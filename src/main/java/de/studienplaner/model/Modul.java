@@ -1,0 +1,108 @@
+package de.studienplaner.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+
+/**
+ * Ein Modul innerhalb eines Studiengangs, inklusive Note, Status und Prüfungsversuchen.
+ */
+@Entity
+public class Modul {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "Bitte einen Modulnamen angeben")
+    private String name;
+
+    @Min(value = 1, message = "Ein Modul hat mindestens 1 CP")
+    private int creditPoints;
+
+    @Min(value = 1, message = "Das Semester muss mindestens 1 sein")
+    private int semester;
+
+    // Note ist optional (null, solange das Modul nicht bestanden ist).
+    // Deutsche Skala: 1,0 (sehr gut) bis 4,0 (ausreichend).
+    @DecimalMin(value = "1.0", message = "Beste Note ist 1,0")
+    @DecimalMax(value = "4.0", message = "Eine bestandene Note ist höchstens 4,0")
+    private Double note;
+
+    // EnumType.STRING speichert den Namen ("BESTANDEN") statt der Ordnungszahl.
+    // Das bleibt lesbar und ist robust, falls die Enum-Reihenfolge geändert wird.
+    @Enumerated(EnumType.STRING)
+    private ModulStatus status = ModulStatus.OFFEN;
+
+    // Anzahl bisheriger Fehlversuche
+    @Min(0)
+    private int fehlversuche = 0;
+
+    // Maximal zulässige Prüfungsversuche (in Deutschland meist 3)
+    @Min(value = 1, message = "Mindestens 1 Versuch muss zulässig sein")
+    private int maxVersuche = 3;
+
+    // Viele Module gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "studiengang_id")
+    private Studiengang studiengang;
+
+    protected Modul() {
+        // von JPA benötigt
+    }
+
+    public Modul(String name, int creditPoints, int semester) {
+        this.name = name;
+        this.creditPoints = creditPoints;
+        this.semester = semester;
+    }
+
+    /**
+     * Wahr, wenn das Modul noch nicht bestanden ist und der nächste Fehlversuch
+     * das Ende der zulässigen Versuche bedeuten würde.
+     */
+    public boolean isLetzterVersuch() {
+        return status != ModulStatus.BESTANDEN && fehlversuche == maxVersuche - 1;
+    }
+
+    /** Wahr, wenn alle zulässigen Versuche aufgebraucht sind. */
+    public boolean isVersucheAufgebraucht() {
+        return status != ModulStatus.BESTANDEN && fehlversuche >= maxVersuche;
+    }
+
+    public Long getId() { return id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public int getCreditPoints() { return creditPoints; }
+    public void setCreditPoints(int creditPoints) { this.creditPoints = creditPoints; }
+
+    public int getSemester() { return semester; }
+    public void setSemester(int semester) { this.semester = semester; }
+
+    public Double getNote() { return note; }
+    public void setNote(Double note) { this.note = note; }
+
+    public ModulStatus getStatus() { return status; }
+    public void setStatus(ModulStatus status) { this.status = status; }
+
+    public int getFehlversuche() { return fehlversuche; }
+    public void setFehlversuche(int fehlversuche) { this.fehlversuche = fehlversuche; }
+
+    public int getMaxVersuche() { return maxVersuche; }
+    public void setMaxVersuche(int maxVersuche) { this.maxVersuche = maxVersuche; }
+
+    public Studiengang getStudiengang() { return studiengang; }
+    void setStudiengang(Studiengang studiengang) { this.studiengang = studiengang; }
+}
