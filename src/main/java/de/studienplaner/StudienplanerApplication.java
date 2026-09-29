@@ -10,3 +10,5 @@ public class StudienplanerApplication {
         SpringApplication.run(StudienplanerApplication.class, args);
     }
 }
+
+// yes
