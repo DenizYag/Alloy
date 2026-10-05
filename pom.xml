@@ -15,24 +15,21 @@
     <artifactId>studienplaner</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>Studienplaner</name>
-    <description>Webanwendung zur Planung und Auswertung von Bachelor- und Masterstudiengängen</description>
+    <description>Desktop-Anwendung zur Planung und Auswertung von Bachelor- und Masterstudiengängen</description>
 
     <properties>
         <java.version>21</java.version>
+        <javafx.version>21.0.5</javafx.version>
     </properties>
 
     <dependencies>
-        <!-- Web-Schicht: Spring MVC + eingebetteter Tomcat -->
+        <!-- Benutzeroberfläche: JavaFX (Fenster, Buttons, TreeView, ...) -->
         <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
         </dependency>
-        <!-- Template-Engine für die HTML-Oberfläche -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-thymeleaf</artifactId>
-        </dependency>
-        <!-- Persistenz: JPA/Hibernate + Spring Data -->
+        <!-- Persistenz: JPA/Hibernate + Spring Data (bringt Spring Boot Kern mit) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -60,6 +57,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>de.studienplaner.Launcher</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>

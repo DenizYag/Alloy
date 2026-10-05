@@ -1,14 +1,13 @@
 package de.studienplaner;
 
-import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/**
+ * Konfigurationsklasse für Spring. Gestartet wird das Programm über {@link Launcher}.
+ * <p>
+ * {@code @SpringBootApplication} sorgt dafür, dass Spring alle Klassen im Paket
+ * "de.studienplaner" (und darunter) findet und die Datenbank automatisch einrichtet.
+ */
 @SpringBootApplication
 public class StudienplanerApplication {
-
-    public static void main(String[] args) {
-        SpringApplication.run(StudienplanerApplication.class, args);
-    }
 }
-
-// yes
