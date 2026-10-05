@@ -13,6 +13,8 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * Ein Modul innerhalb eines Studiengangs, inklusive Note, Status und Prüfungsversuchen.
@@ -56,6 +58,19 @@ public class Modul {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "studiengang_id")
     private Studiengang studiengang;
+
+    // Wann das Modul angeboten wird. @ColumnDefault: Bereits gespeicherte Module
+    // bekommen beim Hinzufügen der neuen Spalte automatisch "BEIDE".
+    @NotNull(message = "Bitte eine Semesterlage wählen")
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'BEIDE'")
+    private Semesterlage semesterTyp = Semesterlage.BEIDE;
+
+    // Viele Module können zu einem Themenbereich gehören.
+    // optional = true: Ein Modul darf (vorerst) ohne Themenbereich sein, die Spalte darf null sein.
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "themenbereich_id")
+    private Themenbereich themenbereich;
 
     protected Modul() {
         // von JPA benötigt
@@ -105,4 +120,11 @@ public class Modul {
 
     public Studiengang getStudiengang() { return studiengang; }
     void setStudiengang(Studiengang studiengang) { this.studiengang = studiengang; }
+
+    public Semesterlage getSemesterTyp() { return semesterTyp; }
+    public void setSemesterTyp(Semesterlage semesterTyp) { this.semesterTyp = semesterTyp; }
+
+    public Themenbereich getThemenbereich() { return themenbereich; }
+    // Paket-sichtbar: Nur Themenbereich.addModul()/removeModul() soll die Beziehung setzen.
+    void setThemenbereich(Themenbereich themenbereich) { this.themenbereich = themenbereich; }
 }

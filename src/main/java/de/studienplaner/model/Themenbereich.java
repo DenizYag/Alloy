@@ -7,8 +7,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Ein Themenbereich innerhalb eines Studiengangs, z. B. "Wahlpflicht" oder "Informatik".
@@ -48,6 +53,12 @@ public class Themenbereich {
     @JoinColumn(name = "studiengang_id")
     private Studiengang studiengang;
 
+    // Die Module dieses Bereichs. "mappedBy" verweist auf das Feld "themenbereich" in Modul.
+    // Kein cascade: Die Module gehören dem Studiengang, der Themenbereich ordnet sie nur zu.
+    @OneToMany(mappedBy = "themenbereich")
+    @OrderBy("semester ASC, name ASC")
+    private List<Modul> module = new ArrayList<>();
+
     protected Themenbereich() {
         // von JPA benötigt
     }
@@ -56,6 +67,18 @@ public class Themenbereich {
         this.name = name;
         this.mindestCp = mindestCp;
         this.pflichtbereich = pflichtbereich;
+    }
+
+    /** Ordnet ein Modul diesem Bereich zu und setzt beide Seiten der Beziehung. */
+    public void addModul(Modul modul) {
+        module.add(modul);
+        modul.setThemenbereich(this);
+    }
+
+    /** Löst die Zuordnung. Das Modul selbst bleibt im Studiengang erhalten. */
+    public void removeModul(Modul modul) {
+        module.remove(modul);
+        modul.setThemenbereich(null);
     }
 
     public Long getId() { return id; }
@@ -82,4 +105,6 @@ public class Themenbereich {
     public Studiengang getStudiengang() { return studiengang; }
     // Paket-sichtbar: Nur Studiengang.addThemenbereich() soll die Beziehung setzen.
     void setStudiengang(Studiengang studiengang) { this.studiengang = studiengang; }
+
+    public List<Modul> getModule() { return module; }
 }
