@@ -1,4 +1,4 @@
-   target/
-   data/
-   .idea/
-   *.iml
+target/
+data/
+.idea/
+*.iml

@@ -65,6 +65,11 @@ public class Studiengang {
     @OrderBy("semester ASC, name ASC")
     private List<Modul> module = new ArrayList<>();
 
+    // Ein Studiengang hat viele Themenbereiche – gleiches Prinzip wie bei den Modulen.
+    @OneToMany(mappedBy = "studiengang", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("name ASC")
+    private List<Themenbereich> themenbereiche = new ArrayList<>();
+
     protected Studiengang() {
         // von JPA benötigt
     }
@@ -84,6 +89,17 @@ public class Studiengang {
     public void removeModul(Modul modul) {
         module.remove(modul);
         modul.setStudiengang(null);
+    }
+
+    /** Wie addModul: setzt beide Seiten der Beziehung. */
+    public void addThemenbereich(Themenbereich themenbereich) {
+        themenbereiche.add(themenbereich);
+        themenbereich.setStudiengang(this);
+    }
+
+    public void removeThemenbereich(Themenbereich themenbereich) {
+        themenbereiche.remove(themenbereich);
+        themenbereich.setStudiengang(null);
     }
 
     public Long getId() { return id; }
@@ -115,4 +131,6 @@ public class Studiengang {
     }
 
     public List<Modul> getModule() { return module; }
+
+    public List<Themenbereich> getThemenbereiche() { return themenbereiche; }
 }

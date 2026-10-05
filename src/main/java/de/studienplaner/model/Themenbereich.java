@@ -1,0 +1,85 @@
+package de.studienplaner.model;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+
+/**
+ * Ein Themenbereich innerhalb eines Studiengangs, z. B. "Wahlpflicht" oder "Informatik".
+ * Er legt fest, wie viele CP (und ggf. Module) man in diesem Bereich braucht.
+ */
+@Entity
+public class Themenbereich {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "Bitte einen Namen für den Themenbereich angeben")
+    private String name;
+
+    // So viele CP muss man in diesem Bereich mindestens sammeln.
+    @Min(value = 0, message = "Die Mindest-CP dürfen nicht negativ sein")
+    private int mindestCp;
+
+    // true = Pflichtbereich mit festen Modulen, false = man darf frei wählen.
+    private boolean pflichtbereich;
+
+    // Integer statt int: Der Wert darf null sein, also "keine Vorgabe".
+    // @Min greift nur, wenn ein Wert gesetzt ist; null ist erlaubt.
+    @Min(value = 0, message = "Die Mindestanzahl Module darf nicht negativ sein")
+    private Integer mindestModule;
+
+    @Min(value = 0, message = "Die Höchstanzahl Module darf nicht negativ sein")
+    private Integer maximalModule;
+
+    // CP, die in diesem Bereich beim Einrichten schon erreicht waren.
+    @Min(value = 0, message = "Die erreichten CP dürfen nicht negativ sein")
+    private int erreichteCp = 0;
+
+    // Viele Themenbereiche gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "studiengang_id")
+    private Studiengang studiengang;
+
+    protected Themenbereich() {
+        // von JPA benötigt
+    }
+
+    public Themenbereich(String name, int mindestCp, boolean pflichtbereich) {
+        this.name = name;
+        this.mindestCp = mindestCp;
+        this.pflichtbereich = pflichtbereich;
+    }
+
+    public Long getId() { return id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public int getMindestCp() { return mindestCp; }
+    public void setMindestCp(int mindestCp) { this.mindestCp = mindestCp; }
+
+    // Bei boolean heißt der Getter nach Java-Konvention "is..." statt "get...".
+    public boolean isPflichtbereich() { return pflichtbereich; }
+    public void setPflichtbereich(boolean pflichtbereich) { this.pflichtbereich = pflichtbereich; }
+
+    public Integer getMindestModule() { return mindestModule; }
+    public void setMindestModule(Integer mindestModule) { this.mindestModule = mindestModule; }
+
+    public Integer getMaximalModule() { return maximalModule; }
+    public void setMaximalModule(Integer maximalModule) { this.maximalModule = maximalModule; }
+
+    public int getErreichteCp() { return erreichteCp; }
+    public void setErreichteCp(int erreichteCp) { this.erreichteCp = erreichteCp; }
+
+    public Studiengang getStudiengang() { return studiengang; }
+    // Paket-sichtbar: Nur Studiengang.addThemenbereich() soll die Beziehung setzen.
+    void setStudiengang(Studiengang studiengang) { this.studiengang = studiengang; }
+}
