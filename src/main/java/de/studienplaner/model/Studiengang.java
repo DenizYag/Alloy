@@ -2,6 +2,8 @@ package de.studienplaner.model;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -9,6 +11,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +35,29 @@ public class Studiengang {
 
     @Min(value = 1, message = "Die Regelstudienzeit muss mindestens 1 Semester betragen")
     private int regelstudienzeit;
+
+    // EnumType.STRING speichert den Namen ("BACHELOR") statt der Position (0).
+    // So bleiben die Daten korrekt, auch wenn man die Enum-Werte später umsortiert.
+    // @ColumnDefault: Standardwert in der Datenbank, damit bereits gespeicherte Zeilen
+    // beim Hinzufügen der neuen Spalte einen gültigen Wert bekommen.
+    @NotNull(message = "Bitte einen Abschluss wählen")
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'BACHELOR'")
+    private Abschluss abschluss = Abschluss.BACHELOR;
+
+    @Min(value = 1, message = "Das aktuelle Semester muss mindestens 1 sein")
+    @ColumnDefault("1")
+    private int aktuellesSemester = 1;
+
+    // CP, die beim Einrichten der App schon vorhanden waren (z. B. aus früheren Semestern).
+    @Min(value = 0, message = "Die erreichten CP dürfen nicht negativ sein")
+    @ColumnDefault("0")
+    private int erreichteCp = 0;
+
+    // Wie viele Prüfungsversuche ein Modul standardmäßig erlaubt.
+    @Min(value = 1, message = "Es muss mindestens 1 Versuch erlaubt sein")
+    @ColumnDefault("4")
+    private int standardFehlversuche = 4;
 
     // Ein Studiengang hat viele Module. "mappedBy" verweist auf das Feld "studiengang" in Modul.
     // cascade = ALL: Module werden mit dem Studiengang gespeichert bzw. gelöscht.
@@ -69,6 +96,23 @@ public class Studiengang {
 
     public int getRegelstudienzeit() { return regelstudienzeit; }
     public void setRegelstudienzeit(int regelstudienzeit) { this.regelstudienzeit = regelstudienzeit; }
+
+    public Abschluss getAbschluss() { return abschluss; }
+    public void setAbschluss(Abschluss abschluss) { this.abschluss = abschluss; }
+
+    public int getAktuellesSemester() { return aktuellesSemester; }
+    public void setAktuellesSemester(int aktuellesSemester) { this.aktuellesSemester = aktuellesSemester; }
+
+    public int getErreichteCp() { return erreichteCp; }
+    public void setErreichteCp(int erreichteCp) { this.erreichteCp = erreichteCp; }
+
+    public int getStandardFehlversuche() { return standardFehlversuche; }
+    public void setStandardFehlversuche(int standardFehlversuche) { this.standardFehlversuche = standardFehlversuche; }
+
+    /** Anzeigename mit Abschluss-Kürzel, z. B. "B.Sc. Wirtschaftsinformatik". */
+    public String getProfilName() {
+        return abschluss.getKuerzel() + " " + name;
+    }
 
     public List<Modul> getModule() { return module; }
 }
