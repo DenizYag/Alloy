@@ -1,0 +1,18 @@
+package de.studienplaner;
+
+import de.studienplaner.ui.StudienplanerFx;
+import javafx.application.Application;
+
+/**
+ * Einstiegspunkt des Programms (hier den grünen Pfeil klicken).
+ * <p>
+ * Warum eine extra Klasse? Ab Java 11 startet eine Klasse, die selbst von
+ * {@code Application} erbt und eine main-Methode hat, nur mit zusätzlicher
+ * JavaFX-Konfiguration. Ein schlanker Launcher umgeht das Problem.
+ */
+public class Launcher {
+
+    public static void main(String[] args) {
+        Application.launch(StudienplanerFx.class, args);
+    }
+}
