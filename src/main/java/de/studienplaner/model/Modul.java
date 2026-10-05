@@ -72,6 +72,12 @@ public class Modul {
     @JoinColumn(name = "themenbereich_id")
     private Themenbereich themenbereich;
 
+    // true = Das Modul wurde vor Beginn der App bestanden und nur nachträglich eingetragen.
+    // Seine CP stecken dann schon in Studiengang.erreichteCp und dürfen nicht doppelt zählen.
+    // @ColumnDefault("false"): Bestehende Module in der DB gelten als "nicht nachgetragen".
+    @ColumnDefault("false")
+    private boolean nachgetragen = false;
+
     protected Modul() {
         // von JPA benötigt
     }
@@ -127,4 +133,7 @@ public class Modul {
     public Themenbereich getThemenbereich() { return themenbereich; }
     // Paket-sichtbar: Nur Themenbereich.addModul()/removeModul() soll die Beziehung setzen.
     void setThemenbereich(Themenbereich themenbereich) { this.themenbereich = themenbereich; }
+
+    public boolean isNachgetragen() { return nachgetragen; }
+    public void setNachgetragen(boolean nachgetragen) { this.nachgetragen = nachgetragen; }
 }
