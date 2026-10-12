@@ -1,7 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.StudienplanerApplication;
-import de.studienplaner.repository.StudiengangRepository;
+import de.studienplaner.service.StudiengangService;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -36,9 +36,17 @@ public class StudienplanerFx extends Application {
     /** Baut das Fenster auf und zeigt es an. */
     @Override
     public void start(Stage stage) {
-        // Ein Bean ist ein Objekt, das Spring für uns verwaltet. Wir lassen uns das Repository geben.
-        StudiengangRepository repository = spring.getBean(StudiengangRepository.class);
-        long anzahl = repository.count();
+        // Ein Bean ist ein Objekt, das Spring für uns verwaltet. Wir lassen uns den Service geben.
+        // Die Oberfläche spricht nur mit dem Service, nicht direkt mit dem Repository.
+        StudiengangService service = spring.getBean(StudiengangService.class);
+
+        // Unten: Statusleiste
+        Label status = new Label();
+        status.setPadding(new Insets(6, 10, 6, 10));
+        // Kleine Hilfsfunktion (Lambda), damit wir den Text nach dem Speichern neu setzen können.
+        Runnable statusAktualisieren = () -> status.setText(
+                "Datenbank verbunden – Studiengänge gespeichert: " + service.alleProfile().size());
+        statusAktualisieren.run();
 
         // Links: Baum mit den Semestern (später gefüllt)
         TreeItem<String> wurzel = new TreeItem<>("Semester");
@@ -47,16 +55,12 @@ public class StudienplanerFx extends Application {
         TreeView<String> baum = new TreeView<>(wurzel);
         baum.setPrefWidth(200);
 
-        // Mitte: aktuelles Semester (später gefüllt)
-        StackPane mitte = new StackPane(new Label("Hier kommt später das aktuelle Semester hin."));
+        // Mitte: Formular zum Anlegen eines Profils. Nach dem Speichern wird die Statusleiste aktualisiert.
+        ProfilFormular mitte = new ProfilFormular(service, statusAktualisieren);
 
         // Rechts: Statistik (später gefüllt)
         StackPane rechts = new StackPane(new Label("Statistik"));
         rechts.setPrefWidth(200);
-
-        // Unten: Statusleiste
-        Label status = new Label("Datenbank verbunden – Studiengänge gespeichert: " + anzahl);
-        status.setPadding(new Insets(6, 10, 6, 10));
 
         // BorderPane teilt das Fenster in Oben/Links/Mitte/Rechts/Unten auf.
         BorderPane layout = new BorderPane();
