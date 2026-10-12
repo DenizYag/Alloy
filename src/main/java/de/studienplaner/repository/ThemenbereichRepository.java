@@ -15,4 +15,7 @@ public interface ThemenbereichRepository extends JpaRepository<Themenbereich, Lo
     // Spring liest den Methodennamen: "findBy" + "StudiengangId"
     // = alle Themenbereiche, deren Feld studiengang die übergebene id hat.
     List<Themenbereich> findByStudiengangId(Long studiengangId);
+
+    // Wie oben, zusätzlich alphabetisch nach Name sortiert (ORDER BY name ASC).
+    List<Themenbereich> findByStudiengangIdOrderByNameAsc(Long studiengangId);
 }
