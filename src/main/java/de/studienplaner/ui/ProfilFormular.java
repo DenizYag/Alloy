@@ -3,23 +3,26 @@ package de.studienplaner.ui;
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.StudiengangService;
-import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
-import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.util.StringConverter;
 
-import java.util.function.Function;
+import java.util.function.Consumer;
+
+import static de.studienplaner.ui.Formularbausteine.spalte;
+import static de.studienplaner.ui.Formularbausteine.zahl;
+import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
+import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
 
 /**
  * Formular zum Anlegen eines Studiengang-Profils, darunter eine Tabelle aller Profile.
@@ -32,6 +35,8 @@ public class ProfilFormular extends VBox {
     private final StudiengangService service;
     // Wird nach jedem erfolgreichen Speichern ausgeführt (z. B. Statusleiste aktualisieren).
     private final Runnable nachDemSpeichern;
+    // Wird mit dem gewählten Profil aufgerufen, wenn es geöffnet werden soll.
+    private final Consumer<Studiengang> profilOeffnen;
 
     private final TextField name = new TextField();
     private final ComboBox<Abschluss> abschluss = new ComboBox<>();
@@ -44,9 +49,11 @@ public class ProfilFormular extends VBox {
     // Jede Zeile der Tabelle ist ein Studiengang-Objekt.
     private final TableView<Studiengang> profilTabelle = new TableView<>();
 
-    public ProfilFormular(StudiengangService service, Runnable nachDemSpeichern) {
+    public ProfilFormular(StudiengangService service, Runnable nachDemSpeichern,
+                          Consumer<Studiengang> profilOeffnen) {
         this.service = service;
         this.nachDemSpeichern = nachDemSpeichern;
+        this.profilOeffnen = profilOeffnen;
 
         name.setPromptText("z. B. Wirtschaftsinformatik");
         abschluss.getItems().addAll(Abschluss.values());
@@ -73,14 +80,25 @@ public class ProfilFormular extends VBox {
         // Die Tabelle soll den restlichen Platz nach unten ausfüllen.
         VBox.setVgrow(profilTabelle, Priority.ALWAYS);
 
+        Button oeffnen = new Button("Profil öffnen");
+        oeffnen.setOnAction(event -> ausgewaehltesProfilOeffnen());
+        // Binding: Der Knopf ist automatisch gesperrt, solange keine Zeile ausgewählt ist.
+        oeffnen.disableProperty().bind(profilTabelle.getSelectionModel().selectedItemProperty().isNull());
+
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(raster, speichern, meldung, new Label("Gespeicherte Profile"), profilTabelle);
+        getChildren().addAll(raster, speichern, meldung,
+                new Label("Gespeicherte Profile"), profilTabelle, oeffnen);
 
         tabelleAktualisieren();
     }
 
-    /** Legt die Spalten der Tabelle fest. */
+    /** Lädt die Profile neu aus der Datenbank (z. B. nach "Zurück"). */
+    public void tabelleAktualisieren() {
+        profilTabelle.getItems().setAll(service.alleProfile());
+    }
+
+    /** Legt die Spalten der Tabelle und den Doppelklick fest. */
     private void tabelleEinrichten() {
         // Nur einfache Felder des Studiengangs, keine Module:
         // Die Module werden verzögert (LAZY) geladen und würden hier einen Fehler auslösen.
@@ -94,26 +112,25 @@ public class ProfilFormular extends VBox {
         // (Nachfolger von CONSTRAINED_RESIZE_POLICY, das seit JavaFX 20 veraltet ist.)
         profilTabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         profilTabelle.setPlaceholder(new Label("Noch keine Profile gespeichert."));
+
+        // RowFactory: Für jede Tabellenzeile erzeugen wir selbst das Zeilenobjekt
+        // und hängen einen Maus-Handler daran. Zwei Klicks = Profil öffnen.
+        profilTabelle.setRowFactory(tabelle -> {
+            TableRow<Studiengang> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    profilOeffnen.accept(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
     }
 
-    /**
-     * Erzeugt eine Spalte. Die Funktion "wert" sagt, welchen Wert die Spalte aus
-     * einem Studiengang anzeigt, z. B. Studiengang::getProfilName.
-     */
-    private static <T> TableColumn<Studiengang, T> spalte(String titel, Function<Studiengang, T> wert) {
-        TableColumn<Studiengang, T> spalte = new TableColumn<>(titel);
-        // Für jede Zeile ruft JavaFX diese Lambda-Funktion auf: zeile.getValue() ist der Studiengang.
-        // ReadOnlyObjectWrapper verpackt den Wert so, wie die Tabelle ihn erwartet.
-        spalte.setCellValueFactory(zeile -> new ReadOnlyObjectWrapper<>(wert.apply(zeile.getValue())));
-        return spalte;
-    }
-
-    /** Wie spalte(), aber rechtsbündig, damit Zahlen untereinander stehen. */
-    private static TableColumn<Studiengang, Integer> zahlenSpalte(String titel,
-                                                                  Function<Studiengang, Integer> wert) {
-        TableColumn<Studiengang, Integer> spalte = spalte(titel, wert);
-        spalte.setStyle("-fx-alignment: CENTER-RIGHT;");
-        return spalte;
+    private void ausgewaehltesProfilOeffnen() {
+        Studiengang ausgewaehlt = profilTabelle.getSelectionModel().getSelectedItem();
+        if (ausgewaehlt != null) {
+            profilOeffnen.accept(ausgewaehlt);
+        }
     }
 
     /** Liest die Eingaben, übergibt sie dem Service und zeigt das Ergebnis an. */
@@ -152,33 +169,6 @@ public class ProfilFormular extends VBox {
         regelstudienzeit.getValueFactory().setValue(6);
         erreichteCp.getValueFactory().setValue(0);
         erlaubteVersuche.getValueFactory().setValue(4);
-    }
-
-    private void tabelleAktualisieren() {
-        profilTabelle.getItems().setAll(service.alleProfile());
-    }
-
-    /**
-     * Liest die Zahl aus einem Spinner. commitValue() übernimmt vorher eine
-     * eingetippte Zahl, auch wenn noch nicht Enter gedrückt wurde.
-     */
-    private static int zahl(Spinner<Integer> spinner) {
-        spinner.commitValue();
-        Integer wert = spinner.getValue();
-        if (wert == null) {
-            throw new IllegalArgumentException("Bitte alle Zahlenfelder ausfüllen.");
-        }
-        return wert;
-    }
-
-    /** Erzeugt einen Spinner für ganze Zahlen, in den man auch direkt tippen darf. */
-    private static Spinner<Integer> zahlenSpinner(int min, int max, int start) {
-        Spinner<Integer> spinner = new Spinner<>(min, max, start);
-        spinner.setEditable(true);
-        // Nur bis zu drei Ziffern zulassen, damit keine Buchstaben im Feld landen.
-        spinner.getEditor().setTextFormatter(new TextFormatter<>(
-                aenderung -> aenderung.getControlNewText().matches("\\d{0,3}") ? aenderung : null));
-        return spinner;
     }
 
     /** Legt fest, wie ein Abschluss in der Auswahlliste angezeigt wird. */
