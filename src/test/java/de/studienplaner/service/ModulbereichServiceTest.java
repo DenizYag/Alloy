@@ -1,7 +1,7 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
-import de.studienplaner.model.Themenbereich;
+import de.studienplaner.model.Modulbereich;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,15 +14,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Testet den ThemenbereichService mit einer Datenbank im Arbeitsspeicher.
+ * Testet den ModulbereichService mit einer Datenbank im Arbeitsspeicher.
  * Den StudiengangService importieren wir mit, um bequem einen Studiengang anzulegen.
  */
 @DataJpaTest
-@Import({ThemenbereichService.class, StudiengangService.class})
-class ThemenbereichServiceTest {
+@Import({ModulbereichService.class, StudiengangService.class})
+class ModulbereichServiceTest {
 
     @Autowired
-    private ThemenbereichService service;
+    private ModulbereichService service;
 
     @Autowired
     private StudiengangService studiengangService;
@@ -39,12 +39,12 @@ class ThemenbereichServiceTest {
 
     @Test
     void gueltigerBereichWirdGespeichertUndGefunden() {
-        Themenbereich angelegt = service.themenbereichAnlegen(
+        Modulbereich angelegt = service.modulbereichAnlegen(
                 studiengangId, " Pflicht ", 90, true, 10, 12, 0);
 
         assertThat(angelegt.getId()).isNotNull();
 
-        List<Themenbereich> bereiche = service.themenbereicheVon(studiengangId);
+        List<Modulbereich> bereiche = service.modulbereicheVon(studiengangId);
         assertThat(bereiche).hasSize(1);
         assertThat(bereiche.get(0).getName()).isEqualTo("Pflicht"); // Leerzeichen entfernt
         assertThat(bereiche.get(0).getMindestModule()).isEqualTo(10);
@@ -53,10 +53,10 @@ class ThemenbereichServiceTest {
 
     @Test
     void doppelterNameWirdAbgelehnt() {
-        service.themenbereichAnlegen(studiengangId, "Pflicht", 60, true, null, null, 0);
+        service.modulbereichAnlegen(studiengangId, "Pflicht", 60, true, null, null, 0);
 
         // Andere Schreibweise, aber derselbe Name.
-        assertThatThrownBy(() -> service.themenbereichAnlegen(
+        assertThatThrownBy(() -> service.modulbereichAnlegen(
                 studiengangId, "pflicht", 20, false, null, null, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("gibt es in diesem Studiengang schon");
@@ -64,7 +64,7 @@ class ThemenbereichServiceTest {
 
     @Test
     void mindestModuleGroesserAlsMaximalModuleWirdAbgelehnt() {
-        assertThatThrownBy(() -> service.themenbereichAnlegen(
+        assertThatThrownBy(() -> service.modulbereichAnlegen(
                 studiengangId, "Wahlpflicht", 30, false, 5, 3, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nicht größer sein als die Höchstanzahl");
@@ -72,24 +72,24 @@ class ThemenbereichServiceTest {
 
     @Test
     void summeDerMindestCpUeberGesamtCpWirdAbgelehnt() {
-        service.themenbereichAnlegen(studiengangId, "Pflicht", 100, true, null, null, 0);
+        service.modulbereichAnlegen(studiengangId, "Pflicht", 100, true, null, null, 0);
 
         // 100 + 90 = 190 > 180
-        assertThatThrownBy(() -> service.themenbereichAnlegen(
+        assertThatThrownBy(() -> service.modulbereichAnlegen(
                 studiengangId, "Wahlpflicht", 90, false, null, null, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("(190)")
                 .hasMessageContaining("(180)");
 
         // Der abgelehnte Bereich wurde nicht gespeichert.
-        assertThat(service.themenbereicheVon(studiengangId))
-                .extracting(Themenbereich::getName)
+        assertThat(service.modulbereicheVon(studiengangId))
+                .extracting(Modulbereich::getName)
                 .containsExactly("Pflicht");
     }
 
     @Test
     void optionaleModulgrenzenDuerfenFehlen() {
-        Themenbereich angelegt = service.themenbereichAnlegen(
+        Modulbereich angelegt = service.modulbereichAnlegen(
                 studiengangId, "Wahlbereich", 20, false, null, null, 0);
 
         assertThat(angelegt.getMindestModule()).isNull();

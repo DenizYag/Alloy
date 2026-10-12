@@ -3,7 +3,7 @@ package de.studienplaner.repository;
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
-import de.studienplaner.model.Themenbereich;
+import de.studienplaner.model.Modulbereich;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -27,7 +27,7 @@ class RepositoryTest {
     private StudiengangRepository studiengangRepository;
 
     @Autowired
-    private ThemenbereichRepository themenbereichRepository;
+    private ModulbereichRepository modulbereichRepository;
 
     @Autowired
     private ModulRepository modulRepository;
@@ -37,11 +37,11 @@ class RepositoryTest {
     private TestEntityManager entityManager;
 
     @Test
-    void speichertUndLaedtStudiengangMitThemenbereichUndModulen() {
+    void speichertUndLaedtStudiengangMitModulbereichUndModulen() {
         // --- Vorbereiten: Testdaten anlegen ---
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Themenbereich pflicht = new Themenbereich("Pflicht", 60, true);
-        studiengang.addThemenbereich(pflicht);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 60, true);
+        studiengang.addModulbereich(pflicht);
 
         // Absichtlich "falsch herum" anlegen: erst Semester 3, dann Semester 1.
         // So sehen wir, ob die Sortierung wirklich von der Abfrage kommt.
@@ -52,7 +52,7 @@ class RepositoryTest {
         pflicht.addModul(datenbanken);
         pflicht.addModul(programmierung);
 
-        // Speichern: cascade speichert Themenbereich und Module automatisch mit.
+        // Speichern: cascade speichert Modulbereich und Module automatisch mit.
         studiengangRepository.save(studiengang);
         Long id = studiengang.getId();
 
@@ -61,8 +61,8 @@ class RepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        // --- Prüfen: Themenbereich ---
-        List<Themenbereich> bereiche = themenbereichRepository.findByStudiengangId(id);
+        // --- Prüfen: Modulbereich ---
+        List<Modulbereich> bereiche = modulbereichRepository.findByStudiengangId(id);
         assertThat(bereiche).hasSize(1);
         assertThat(bereiche.get(0).getName()).isEqualTo("Pflicht");
         assertThat(bereiche.get(0).getModule()).hasSize(2);
@@ -73,9 +73,9 @@ class RepositoryTest {
                 .extracting(Modul::getName)
                 .containsExactly("Programmierung 1", "Datenbanken");
 
-        // --- Prüfen: Verknüpfung Modul -> Themenbereich und Standardwert ---
+        // --- Prüfen: Verknüpfung Modul -> Modulbereich und Standardwert ---
         for (Modul modul : module) {
-            assertThat(modul.getThemenbereich().getName()).isEqualTo("Pflicht");
+            assertThat(modul.getModulbereich().getName()).isEqualTo("Pflicht");
             assertThat(modul.getSemesterTyp()).isEqualTo(Semesterlage.BEIDE);
         }
 

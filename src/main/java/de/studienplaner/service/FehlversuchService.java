@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
-import de.studienplaner.model.Themenbereich;
+import de.studienplaner.model.Modulbereich;
 import org.springframework.stereotype.Service;
 
 /**
@@ -59,17 +59,17 @@ public class FehlversuchService {
      * Legt ein neues Modul im Studiengang an. Die Anzahl erlaubter Versuche kommt
      * aus dem Studiengang (statt der festen 3 im Modul).
      *
-     * @param themenbereich darf null sein (Modul ohne Themenbereich)
+     * @param modulbereich darf null sein (Modul ohne Modulbereich)
      */
     public Modul erstelleModul(Studiengang studiengang, String name, int cp, int semester,
-                               Themenbereich themenbereich) {
+                               Modulbereich modulbereich) {
         Modul modul = new Modul(name, cp, semester);
         modul.setMaxVersuche(studiengang.getStandardFehlversuche());
 
         // Die add-Methoden setzen beide Seiten der Beziehung.
         studiengang.addModul(modul);
-        if (themenbereich != null) {
-            themenbereich.addModul(modul);
+        if (modulbereich != null) {
+            modulbereich.addModul(modul);
         }
         return modul;
     }

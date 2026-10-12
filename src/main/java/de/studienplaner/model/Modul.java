@@ -66,11 +66,11 @@ public class Modul {
     @ColumnDefault("'BEIDE'")
     private Semesterlage semesterTyp = Semesterlage.BEIDE;
 
-    // Viele Module können zu einem Themenbereich gehören.
-    // optional = true: Ein Modul darf (vorerst) ohne Themenbereich sein, die Spalte darf null sein.
+    // Viele Module können zu einem Modulbereich gehören.
+    // optional = true: Ein Modul darf (vorerst) ohne Modulbereich sein, die Spalte darf null sein.
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
-    @JoinColumn(name = "themenbereich_id")
-    private Themenbereich themenbereich;
+    @JoinColumn(name = "modulbereich_id")
+    private Modulbereich modulbereich;
 
     // true = Das Modul wurde vor Beginn der App bestanden und nur nachträglich eingetragen.
     // Seine CP stecken dann schon in Studiengang.erreichteCp und dürfen nicht doppelt zählen.
@@ -130,9 +130,9 @@ public class Modul {
     public Semesterlage getSemesterTyp() { return semesterTyp; }
     public void setSemesterTyp(Semesterlage semesterTyp) { this.semesterTyp = semesterTyp; }
 
-    public Themenbereich getThemenbereich() { return themenbereich; }
-    // Paket-sichtbar: Nur Themenbereich.addModul()/removeModul() soll die Beziehung setzen.
-    void setThemenbereich(Themenbereich themenbereich) { this.themenbereich = themenbereich; }
+    public Modulbereich getModulbereich() { return modulbereich; }
+    // Paket-sichtbar: Nur Modulbereich.addModul()/removeModul() soll die Beziehung setzen.
+    void setModulbereich(Modulbereich modulbereich) { this.modulbereich = modulbereich; }
 
     public boolean isNachgetragen() { return nachgetragen; }
     public void setNachgetragen(boolean nachgetragen) { this.nachgetragen = nachgetragen; }

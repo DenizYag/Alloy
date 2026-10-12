@@ -16,17 +16,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ein Themenbereich innerhalb eines Studiengangs, z. B. "Wahlpflicht" oder "Informatik".
+ * Ein Modulbereich innerhalb eines Studiengangs, z. B. "Wahlpflicht" oder "Informatik".
  * Er legt fest, wie viele CP (und ggf. Module) man in diesem Bereich braucht.
  */
 @Entity
-public class Themenbereich {
+public class Modulbereich {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Bitte einen Namen für den Themenbereich angeben")
+    @NotBlank(message = "Bitte einen Namen für den Modulbereich angeben")
     private String name;
 
     // So viele CP muss man in diesem Bereich mindestens sammeln.
@@ -48,22 +48,22 @@ public class Themenbereich {
     @Min(value = 0, message = "Die erreichten CP dürfen nicht negativ sein")
     private int erreichteCp = 0;
 
-    // Viele Themenbereiche gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
+    // Viele Modulbereiche gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "studiengang_id")
     private Studiengang studiengang;
 
-    // Die Module dieses Bereichs. "mappedBy" verweist auf das Feld "themenbereich" in Modul.
-    // Kein cascade: Die Module gehören dem Studiengang, der Themenbereich ordnet sie nur zu.
-    @OneToMany(mappedBy = "themenbereich")
+    // Die Module dieses Bereichs. "mappedBy" verweist auf das Feld "modulbereich" in Modul.
+    // Kein cascade: Die Module gehören dem Studiengang, der Modulbereich ordnet sie nur zu.
+    @OneToMany(mappedBy = "modulbereich")
     @OrderBy("semester ASC, name ASC")
     private List<Modul> module = new ArrayList<>();
 
-    protected Themenbereich() {
+    protected Modulbereich() {
         // von JPA benötigt
     }
 
-    public Themenbereich(String name, int mindestCp, boolean pflichtbereich) {
+    public Modulbereich(String name, int mindestCp, boolean pflichtbereich) {
         this.name = name;
         this.mindestCp = mindestCp;
         this.pflichtbereich = pflichtbereich;
@@ -72,13 +72,13 @@ public class Themenbereich {
     /** Ordnet ein Modul diesem Bereich zu und setzt beide Seiten der Beziehung. */
     public void addModul(Modul modul) {
         module.add(modul);
-        modul.setThemenbereich(this);
+        modul.setModulbereich(this);
     }
 
     /** Löst die Zuordnung. Das Modul selbst bleibt im Studiengang erhalten. */
     public void removeModul(Modul modul) {
         module.remove(modul);
-        modul.setThemenbereich(null);
+        modul.setModulbereich(null);
     }
 
     public Long getId() { return id; }
@@ -103,7 +103,7 @@ public class Themenbereich {
     public void setErreichteCp(int erreichteCp) { this.erreichteCp = erreichteCp; }
 
     public Studiengang getStudiengang() { return studiengang; }
-    // Paket-sichtbar: Nur Studiengang.addThemenbereich() soll die Beziehung setzen.
+    // Paket-sichtbar: Nur Studiengang.addModulbereich() soll die Beziehung setzen.
     void setStudiengang(Studiengang studiengang) { this.studiengang = studiengang; }
 
     public List<Modul> getModule() { return module; }

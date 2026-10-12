@@ -1,34 +1,34 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Studiengang;
-import de.studienplaner.model.Themenbereich;
+import de.studienplaner.model.Modulbereich;
 import de.studienplaner.repository.StudiengangRepository;
-import de.studienplaner.repository.ThemenbereichRepository;
+import de.studienplaner.repository.ModulbereichRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 /**
- * Anlegen und Abrufen der Themenbereiche eines Studiengangs.
+ * Anlegen und Abrufen der Modulbereiche eines Studiengangs.
  */
 @Service
-public class ThemenbereichService {
+public class ModulbereichService {
 
     private final StudiengangRepository studiengangRepository;
-    private final ThemenbereichRepository themenbereichRepository;
+    private final ModulbereichRepository modulbereichRepository;
 
-    public ThemenbereichService(StudiengangRepository studiengangRepository,
-                                ThemenbereichRepository themenbereichRepository) {
+    public ModulbereichService(StudiengangRepository studiengangRepository,
+                                ModulbereichRepository modulbereichRepository) {
         this.studiengangRepository = studiengangRepository;
-        this.themenbereichRepository = themenbereichRepository;
+        this.modulbereichRepository = modulbereichRepository;
     }
 
     /**
-     * Prüft die Eingaben und legt einen Themenbereich im Studiengang an.
+     * Prüft die Eingaben und legt einen Modulbereich im Studiengang an.
      * <p>
      * {@code @Transactional}: Laden, Prüfen und Speichern laufen in einer Transaktion.
-     * Nur so dürfen wir die verzögert geladenen Themenbereiche des Studiengangs lesen,
+     * Nur so dürfen wir die verzögert geladenen Modulbereiche des Studiengangs lesen,
      * und bei einem Fehler wird nichts halb gespeichert.
      *
      * @param mindestModule darf null sein (keine Vorgabe)
@@ -36,14 +36,14 @@ public class ThemenbereichService {
      * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
      */
     @Transactional
-    public Themenbereich themenbereichAnlegen(Long studiengangId, String name, int mindestCp,
+    public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
                                               boolean pflichtbereich, Integer mindestModule,
                                               Integer maximalModule, int erreichteCp) {
         Studiengang studiengang = studiengangLaden(studiengangId);
 
         // --- Einzelne Felder prüfen ---
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Bitte einen Namen für den Themenbereich angeben.");
+            throw new IllegalArgumentException("Bitte einen Namen für den Modulbereich angeben.");
         }
         String bereinigterName = name.strip();
         if (mindestCp < 0) {
@@ -66,37 +66,37 @@ public class ThemenbereichService {
 
         // --- Regeln, die die anderen Bereiche des Studiengangs betreffen ---
         int summeMindestCp = mindestCp;
-        for (Themenbereich vorhanden : studiengang.getThemenbereiche()) {
+        for (Modulbereich vorhanden : studiengang.getModulbereiche()) {
             // equalsIgnoreCase: "Pflicht" und "pflicht" gelten als gleicher Name.
             if (vorhanden.getName().equalsIgnoreCase(bereinigterName)) {
                 throw new IllegalArgumentException(
-                        "Einen Themenbereich \"" + vorhanden.getName() + "\" gibt es in diesem Studiengang schon.");
+                        "Einen Modulbereich \"" + vorhanden.getName() + "\" gibt es in diesem Studiengang schon.");
             }
             summeMindestCp += vorhanden.getMindestCp();
         }
         if (summeMindestCp > studiengang.getGesamtCp()) {
-            throw new IllegalArgumentException("Die Mindest-CP aller Themenbereiche (" + summeMindestCp
+            throw new IllegalArgumentException("Die Mindest-CP aller Modulbereiche (" + summeMindestCp
                     + ") wären größer als die Gesamt-CP des Studiengangs (" + studiengang.getGesamtCp() + ").");
         }
 
         // --- Alles gültig: anlegen und speichern ---
-        Themenbereich themenbereich = new Themenbereich(bereinigterName, mindestCp, pflichtbereich);
-        themenbereich.setMindestModule(mindestModule);
-        themenbereich.setMaximalModule(maximalModule);
-        themenbereich.setErreichteCp(erreichteCp);
-        // Setzt beide Seiten der Beziehung (Studiengang <-> Themenbereich).
-        studiengang.addThemenbereich(themenbereich);
+        Modulbereich modulbereich = new Modulbereich(bereinigterName, mindestCp, pflichtbereich);
+        modulbereich.setMindestModule(mindestModule);
+        modulbereich.setMaximalModule(maximalModule);
+        modulbereich.setErreichteCp(erreichteCp);
+        // Setzt beide Seiten der Beziehung (Studiengang <-> Modulbereich).
+        studiengang.addModulbereich(modulbereich);
 
-        // save() schreibt sofort in die DB, danach hat der Themenbereich seine id.
-        return themenbereichRepository.save(themenbereich);
+        // save() schreibt sofort in die DB, danach hat der Modulbereich seine id.
+        return modulbereichRepository.save(modulbereich);
     }
 
     /**
-     * Die Themenbereiche eines Studiengangs, alphabetisch nach Name.
+     * Die Modulbereiche eines Studiengangs, alphabetisch nach Name.
      * Die Module der Bereiche werden dabei nicht geladen.
      */
-    public List<Themenbereich> themenbereicheVon(Long studiengangId) {
-        return themenbereichRepository.findByStudiengangIdOrderByNameAsc(studiengangId);
+    public List<Modulbereich> modulbereicheVon(Long studiengangId) {
+        return modulbereichRepository.findByStudiengangIdOrderByNameAsc(studiengangId);
     }
 
     /** Lädt den Studiengang oder meldet verständlich, dass es ihn nicht gibt. */

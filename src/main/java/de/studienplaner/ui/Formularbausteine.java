@@ -1,24 +1,64 @@
 package de.studienplaner.ui;
 
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 
 import java.util.function.Function;
 
 /**
- * Kleine Bausteine, die mehrere Formulare brauchen: Zahlenfelder und Tabellenspalten.
- * So steht derselbe Code nur einmal im Projekt.
+ * Kleine Bausteine, die mehrere Ansichten brauchen: Überschriften, Formularraster,
+ * Zahlenfelder und Tabellenspalten. So steht derselbe Code nur einmal im Projekt.
  */
 final class Formularbausteine {
 
     // Höchstens drei Ziffern; leer ist erlaubt, damit man ein Feld löschen und neu tippen kann.
     private static final String NUR_ZIFFERN = "\\d{0,3}";
+    // Eingabefelder werden höchstens so breit, damit Formulare kompakt bleiben.
+    private static final double MAX_FELDBREITE = 400;
 
     private Formularbausteine() {
         // Nur statische Methoden, kein Objekt nötig.
+    }
+
+    /** Fettgedruckte Überschrift für eine Seite. */
+    static Label ueberschrift(String text) {
+        Label label = new Label(text);
+        label.setFont(Font.font(null, FontWeight.BOLD, 16));
+        return label;
+    }
+
+    /** GridPane mit zwei Spalten (Beschriftung | Feld), die Feldspalte ist höchstens 400 px breit. */
+    static GridPane formularRaster() {
+        GridPane raster = new GridPane();
+        raster.setHgap(10);
+        raster.setVgap(8);
+        ColumnConstraints beschriftung = new ColumnConstraints();
+        ColumnConstraints feld = new ColumnConstraints();
+        feld.setMaxWidth(MAX_FELDBREITE);
+        raster.getColumnConstraints().addAll(beschriftung, feld);
+        // USE_PREF_SIZE: Das Raster wird nur so breit wie sein Inhalt
+        // und nicht über die ganze Fensterbreite gezogen.
+        raster.setMaxWidth(Region.USE_PREF_SIZE);
+        return raster;
+    }
+
+    /**
+     * Blendet ein Element ein oder aus. visible = wird gezeichnet,
+     * managed = belegt Platz im Layout. Nur beides zusammen lässt es ganz verschwinden.
+     */
+    static void sichtbar(Node element, boolean sichtbar) {
+        element.setVisible(sichtbar);
+        element.setManaged(sichtbar);
     }
 
     /** Erzeugt einen Spinner für ganze Zahlen, in den man auch direkt tippen darf. */

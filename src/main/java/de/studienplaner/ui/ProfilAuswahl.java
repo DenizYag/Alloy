@@ -1,0 +1,127 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.StudiengangService;
+import javafx.geometry.Insets;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+
+import java.util.function.Consumer;
+
+import static de.studienplaner.ui.Formularbausteine.sichtbar;
+import static de.studienplaner.ui.Formularbausteine.spalte;
+import static de.studienplaner.ui.Formularbausteine.ueberschrift;
+import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
+
+/**
+ * Startseite: Tabelle "Meine Profile". Ein Profil kann geöffnet oder ein neues angelegt werden.
+ * <p>
+ * Das Formular für ein neues Profil erscheint erst nach Klick auf "Neues Profil erstellen",
+ * und zwar statt der Tabelle. So bleibt die Seite auch bei kleinem Fenster übersichtlich.
+ */
+public class ProfilAuswahl extends VBox {
+
+    private final StudiengangService service;
+    // Wird nach jedem Speichern ausgeführt (z. B. Statusleiste aktualisieren).
+    private final Runnable nachDemSpeichern;
+    // Wird mit dem gewählten Profil aufgerufen, wenn es geöffnet werden soll.
+    private final Consumer<Studiengang> profilOeffnen;
+
+    private final TableView<Studiengang> tabelle = new TableView<>();
+    private final Label meldung = new Label();
+    private final VBox tabellenBereich;
+    private final ProfilFormular formular;
+
+    public ProfilAuswahl(StudiengangService service, Runnable nachDemSpeichern,
+                         Consumer<Studiengang> profilOeffnen) {
+        this.service = service;
+        this.nachDemSpeichern = nachDemSpeichern;
+        this.profilOeffnen = profilOeffnen;
+
+        tabelleEinrichten();
+
+        Button oeffnen = new Button("Profil öffnen");
+        oeffnen.setOnAction(event -> ausgewaehltesProfilOeffnen());
+        // Binding: Der Knopf ist automatisch gesperrt, solange keine Zeile ausgewählt ist.
+        oeffnen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
+
+        Button neu = new Button("Neues Profil erstellen");
+        neu.setOnAction(event -> zeigeFormular(true));
+
+        // Tabelle, Knöpfe und Meldung bilden einen Bereich, den wir als Ganzes ausblenden.
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, neu), meldung);
+        VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
+
+        // Methodenverweise: Das Formular meldet "gespeichert" bzw. "abgebrochen" an diese Seite zurück.
+        formular = new ProfilFormular(service, this::profilGespeichert, () -> zeigeFormular(false));
+        sichtbar(formular, false);
+
+        setSpacing(10);
+        setPadding(new Insets(15));
+        getChildren().addAll(ueberschrift("Meine Profile"), tabellenBereich, formular);
+
+        tabelleAktualisieren();
+    }
+
+    /** Lädt die Profile neu aus der Datenbank. */
+    public void tabelleAktualisieren() {
+        tabelle.getItems().setAll(service.alleProfile());
+    }
+
+    /** Schaltet zwischen Tabelle und Formular um. */
+    private void zeigeFormular(boolean formularAnzeigen) {
+        sichtbar(formular, formularAnzeigen);
+        sichtbar(tabellenBereich, !formularAnzeigen);
+        if (formularAnzeigen) {
+            meldung.setText("");
+        }
+    }
+
+    private void profilGespeichert(Studiengang profil) {
+        zeigeFormular(false);
+        tabelleAktualisieren();
+        meldung.setText("Profil gespeichert: " + profil.getProfilName());
+        meldung.setTextFill(Color.GREEN);
+        nachDemSpeichern.run();
+    }
+
+    /** Legt die Spalten der Tabelle und den Doppelklick fest. */
+    private void tabelleEinrichten() {
+        // Nur einfache Felder des Studiengangs, keine Module (LAZY, würde hier einen Fehler auslösen).
+        tabelle.getColumns().add(spalte("Profil", Studiengang::getProfilName));
+        tabelle.getColumns().add(zahlenSpalte("Semester", Studiengang::getAktuellesSemester));
+        tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
+        tabelle.getColumns().add(zahlenSpalte("CP erreicht", Studiengang::getErreichteCp));
+        tabelle.getColumns().add(zahlenSpalte("CP gesamt", Studiengang::getGesamtCp));
+
+        // Die Spalten teilen sich die volle Breite und wachsen mit dem Fenster mit.
+        tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert."));
+
+        // RowFactory: Für jede Zeile erzeugen wir das Zeilenobjekt selbst
+        // und hängen einen Maus-Handler daran. Zwei Klicks = Profil öffnen.
+        tabelle.setRowFactory(t -> {
+            TableRow<Studiengang> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    profilOeffnen.accept(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
+    }
+
+    private void ausgewaehltesProfilOeffnen() {
+        Studiengang ausgewaehlt = tabelle.getSelectionModel().getSelectedItem();
+        if (ausgewaehlt != null) {
+            profilOeffnen.accept(ausgewaehlt);
+        }
+    }
+}
