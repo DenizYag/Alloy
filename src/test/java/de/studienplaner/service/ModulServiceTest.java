@@ -755,6 +755,28 @@ class ModulServiceTest {
         assertThat(statistik.notenschnitt()).isEqualTo(1.5);       // (6*2,0 + 6*1,0) / 12
     }
 
+    @Test
+    void statistikVonLaedtProfilMitBereichenAusDerDatenbank() {
+        // 3.4b: So ruft der Planer die Statistik auf (nur Id, Service lädt selbst).
+        Long bereich = modulbereichService.modulbereichAnlegen(profilId, "Pflicht", 12, true, null, null, 0).getId();
+        Long neu = service.modulAnlegen(profilId, "Mathe 1", 6, null, bereich, Semesterlage.BEIDE, false, null).id();
+        service.einplanen(neu, 1);
+        service.bestandenEintragen(neu, 1.7, null);
+        service.modulAnlegen(profilId, "Mathe 2", 6, null, bereich, Semesterlage.BEIDE, false, null);
+        leeren();
+
+        Statistik statistik = statistikService.statistikVon(profilId);
+
+        assertThat(statistik.hatDaten()).isTrue();
+        assertThat(statistik.notenschnitt()).isEqualTo(1.7);
+        assertThat(statistik.bereiche()).hasSize(1);
+        BereichStatistik pflicht = statistik.bereiche().get(0);
+        assertThat(pflicht.name()).isEqualTo("Pflicht");
+        assertThat(pflicht.erreichteCp()).isEqualTo(6);             // 6 von 12 CP
+        assertThat(pflicht.bestandeneModule()).isEqualTo(1);
+        assertThat(pflicht.erfuellt()).isFalse();
+    }
+
     // ---------- P1: Semesterlage beim Einplanen (Profil startet im WINTER) ----------
 
     /** Hilfsmethode: Modul mit einer bestimmten Semesterlage anlegen, Id zurück. */

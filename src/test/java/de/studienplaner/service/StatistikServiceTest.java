@@ -1,6 +1,7 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Modul;
+import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
@@ -16,7 +17,8 @@ import static org.assertj.core.api.Assertions.within;
 class StatistikServiceTest {
 
     // Den Service erzeugen wir einfach selbst, Spring wird nicht gebraucht.
-    private final StatistikService service = new StatistikService();
+    // null statt Repository: berechne() lädt nichts, nur statistikVon() bräuchte es.
+    private final StatistikService service = new StatistikService(null);
 
     /** Hilfsmethode: hängt einen Versuch mit Ergebnis (und optional Note) an ein Modul. */
     private static void versuch(Modul modul, Versuchsergebnis ergebnis, Double note) {
@@ -92,5 +94,75 @@ class StatistikServiceTest {
         assertThat(statistik.erreichteCp()).isEqualTo(30);
         // Von den 30 Start-CP sind 10 jetzt einem Modul zugeordnet.
         assertThat(statistik.nochEinzutragendeCp()).isEqualTo(20);
+    }
+
+    // ---------- 3.4b: Modulbereiche und leerer Zustand ----------
+
+    @Test
+    void leeresProfilHatKeineDaten() {
+        Statistik statistik = service.berechne(new Studiengang("Informatik", 180, 6));
+
+        assertThat(statistik.hatDaten()).isFalse();
+        assertThat(statistik.bereiche()).isEmpty();
+        assertThat(statistik.gesamtCp()).isEqualTo(180);
+    }
+
+    @Test
+    void bereichZaehltStartCpUndNeueModuleAberNachgetrageneNurBeiDerAnzahl() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich wahl = new Modulbereich("Wahlpflicht", 20, false);
+        wahl.setErreichteCp(5);
+        wahl.setMindestModule(3);
+        studiengang.addModulbereich(wahl);
+
+        Modul neu = bestanden("Datenbanken", 6, 2.0);
+        Modul alt = bestanden("Grundlagen", 5, 1.7);
+        alt.setNachgetragen(true);               // steckt schon in den 5 Start-CP des Bereichs
+        Modul offen = new Modul("Netze", 6, 2);  // OFFEN: zählt nicht
+        for (Modul modul : new Modul[] {neu, alt, offen}) {
+            studiengang.addModul(modul);
+            wahl.addModul(modul);
+        }
+
+        BereichStatistik bereich = service.berechne(studiengang).bereiche().get(0);
+
+        assertThat(bereich.erreichteCp()).isEqualTo(11);          // 5 Start + 6 neu
+        assertThat(bereich.bestandeneModule()).isEqualTo(2);      // neu + nachgetragen
+        assertThat(bereich.fortschrittProzent()).isCloseTo(55.0, within(0.0001)); // 11 von 20
+        assertThat(bereich.erfuellt()).isFalse();
+    }
+
+    @Test
+    void bereichIstErfuelltErstMitCpUndMindestanzahl() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich wahl = new Modulbereich("Wahlpflicht", 6, false);
+        wahl.setMindestModule(2);
+        studiengang.addModulbereich(wahl);
+        Modul eins = bestanden("Datenbanken", 6, 2.0);
+        studiengang.addModul(eins);
+        wahl.addModul(eins);
+
+        // 6 von 6 CP, aber nur 1 von 2 Modulen.
+        assertThat(service.berechne(studiengang).bereiche().get(0).erfuellt()).isFalse();
+
+        Modul zwei = bestanden("Netze", 3, 1.0);
+        studiengang.addModul(zwei);
+        wahl.addModul(zwei);
+
+        BereichStatistik bereich = service.berechne(studiengang).bereiche().get(0);
+        assertThat(bereich.erfuellt()).isTrue();
+        assertThat(bereich.fortschrittProzent()).isEqualTo(100.0); // 9 von 6, gedeckelt
+    }
+
+    @Test
+    void bereichOhneMindestCpIstGleichVoll() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        studiengang.addModulbereich(new Modulbereich("Sonstiges", 0, false));
+
+        Statistik statistik = service.berechne(studiengang);
+
+        assertThat(statistik.hatDaten()).isTrue();
+        assertThat(statistik.bereiche().get(0).fortschrittProzent()).isEqualTo(100.0);
+        assertThat(statistik.bereiche().get(0).erfuellt()).isTrue();
     }
 }

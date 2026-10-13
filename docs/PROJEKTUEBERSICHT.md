@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach 3.4v (geplanten Versuch löschen, Modulbereiche wie Modulseite).
+Stand: nach 3.4b (Statistik rechts im Planer).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -60,10 +60,11 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
 | `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Ergebnis eines Versuchs ändern; Versuch löschen; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | von `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite` | Service |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
-| `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
+| `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus, auch pro Modulbereich. `statistikVon(id)` lädt das Profil in einer readOnly-Transaktion. | von `PlanerSeite` | Service, Transaktion |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit `hatKommentar`). | gebaut von `ModulService`                 | Record, DTO |
 | `VersuchZeile`        | Ein Versuch als einfache Datenzeile für die UI (mit `ergebnisAenderbar`). | gebaut von `ModulService.versuche`             | Record, DTO |
-| `Statistik`           | Ergebnis der Statistik (5 Zahlen).                            | gebaut von `StatistikService`                  | Record      |
+| `Statistik`           | Ergebnis der Statistik: CP, Schnitt, Fortschritt, Gesamt-CP, Liste `BereichStatistik`, `hatDaten`. | gebaut von `StatistikService` | Record |
+| `BereichStatistik`    | Ein Bereich: Name, erreichte CP, Mindest-CP, Prozent, bestandene Module, Modulvorgaben, erfüllt. | Teil von `Statistik` | Record |
 | `Versuchsinfo`        | Welcher Versuch ansteht und ob gewarnt wird.                  | gebaut von `FehlversuchService`                | Record      |
 | `Warnstufe`           | KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT.                     | Teil von `Versuchsinfo`                        | Enum        |
 
@@ -80,7 +81,8 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
 | `VersuchAnsicht`       | Versuche eines Moduls (aus Modulseite oder Planer, Zurück-Text wählbar): Kopfzeile mit Knopf „Modul bearbeiten“ (nur von der Modulseite), Versuchstabelle mit ✎/✕ (✎: Kommentar, Note, Ergebnis falls änderbar), Fehlversuch/Bestanden eintragen, Note korrigieren, Fehlversuche nachtragen. | ruft `ModulService` | Enum, Listener |
 | `Notenformat`          | Noten anzeigen („4,0“, immer Komma) und einlesen („1,7“ oder „1.7“); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
-| `PlanerSeite`          | Planer: Semesterbaum (Nicht eingeplant, 1. bis N. Semester mit WiSe/SoSe, aktuell, CP), Mitte mit Modulen des Semesters; Einplanen, Verschieben (↔), Rausnehmen (✕); Doppelklick → Versuchsseite; rechts Platzhalter Statistik. | ruft `ModulService` | Enum, Record, Listener |
+| `PlanerSeite`          | Planer: Semesterbaum (Nicht eingeplant, 1. bis N. Semester mit WiSe/SoSe, aktuell, CP), Mitte mit Modulen des Semesters; Einplanen, Verschieben (↔), Rausnehmen (✕); Doppelklick → Versuchsseite; rechts `PlanerStatistik`. Lädt nach jeder Aktion `statistikVon` neu; beim Knotenwechsel nur „Eingeplant: n CP“ (Summe der ModulZeilen des Semesters). | ruft `ModulService`, `StatistikService` | Enum, Record, Listener |
+| `PlanerStatistik`      | Rechter Bereich im Planer (ScrollPane, 280 px): Gesamtfortschritt (Balken, „x von y CP“), „Ø Note“ oder „–“, pro Modulbereich Balken, „x von y CP“, ✓ und ggf. „x von y Modulen“, gewähltes Semester. Rechnet nichts, zeigt nur das DTO. Ohne Module und Bereiche: „Noch keine Daten.“ | von `PlanerSeite` | ScrollPane, ProgressBar |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
 | `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Nummernspalte, Versuch-Spalte mit Warnfarbe, Aktionsspalte (✎/✕ oder eigene Symbole), Auswahlliste mit grauem Hinweis (`auswahlFuellen`), Knopfzeile für Formulare (`formularKnoepfe`), Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
 
@@ -97,7 +99,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ModulbereichServiceTest` | Bereiche anlegen, ändern, löschen, Regeln.                | mit Datenbank         |
 | `ModulServiceTest`        | Module anlegen, ändern, löschen; einplanen, ausplanen, Ergebnisse, nachtragen; Ergebnis ändern, Versuch löschen. | mit Datenbank         |
 | `FehlversuchServiceTest`  | Ergebnis am geplanten Versuch, Sperren nach 4 Versuchen.  | ohne Spring           |
-| `StatistikServiceTest`    | CP, Notenschnitt, nachgetragene Module.                   | ohne Spring           |
+| `StatistikServiceTest`    | CP, Notenschnitt, nachgetragene Module, Modulbereiche (CP, Anzahl, erfüllt), leeres Profil. | ohne Spring           |
 | `NotenformatTest`         | Noten formatieren und einlesen, Fehlermeldung bei Text.   | ohne Spring           |
 
 „Mit Datenbank“ heißt: `@DataJpaTest`, eine leere Datenbank im Arbeitsspeicher.
@@ -207,6 +209,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Text „Versuch 2 von 4“ / „bestanden“               | `ModulService.versuchText`                       |
 | Erreichte CP = Start-CP + bestandene neue Module   | `StatistikService.berechne`                      |
 | Notenschnitt nach CP gewichtet                     | `StatistikService.berechne`                      |
+| Bereich: Start-CP + bestandene neue Module; erfüllt = Mindest-CP und ggf. Mindestanzahl Module | `StatistikService.berechneBereich` |
 | Ankreuzfelder → WiSe / SoSe / beide                | `Semesterlage.ausAuswahl`                        |
 | Löschen nur nach Bestätigung, Standard „Abbrechen“ | `Formularbausteine.bestaetigen`                  |
 | Neues Modul in der UI nur mit Bereich (im Service optional) | `ModulAnsicht.speichern`                |
@@ -232,7 +235,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | LAZY          | Verknüpfte Daten werden erst beim ersten Zugriff aus der Datenbank geladen. | `studiengang.getModule()` lädt die Module erst bei diesem Aufruf. |
 | Kaskade       | Speichern oder Löschen wird automatisch an verknüpfte Objekte weitergegeben. | `profilLoeschen` löscht auch Bereiche, Module und Versuche. |
 | Enum          | Ein Typ mit einer festen Liste erlaubter Werte.                    | `Abschluss` hat nur BACHELOR und MASTER.                        |
-| Record        | Eine Klasse nur für Daten, deren Werte nach dem Erzeugen nicht mehr geändert werden. | `Statistik` enthält fünf berechnete Werte.   |
+| Record        | Eine Klasse nur für Daten, deren Werte nach dem Erzeugen nicht mehr geändert werden. | `Statistik` enthält die berechneten Werte für den Planer.   |
 | Lambda        | Ein Stück Code ohne Namen, das als Wert an eine Methode übergeben wird. | `speichernKnopf.setOnAction(event -> speichern())`.        |
 | Bean / Spring | Ein Objekt, das Spring selbst erzeugt und an andere Klassen übergibt. | `spring.getBean(ModulbereichService.class)` in `StudienplanerFx`. |
 | DTO           | Ein Objekt, das nur Daten zwischen zwei Schichten transportiert, ohne Logik. | `ModulZeile` bringt die Daten eines Moduls zur UI.  |

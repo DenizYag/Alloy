@@ -4,6 +4,7 @@ import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
+import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -37,6 +38,7 @@ public class StudienplanerFx extends Application {
     private StudiengangService studiengangService;
     private ModulbereichService modulbereichService;
     private ModulService modulService;
+    private StatistikService statistikService;
     private Runnable statusAktualisieren;
     private ProfilAuswahl profilAuswahl;
     private Navigationsleiste navigationsleiste;
@@ -59,6 +61,7 @@ public class StudienplanerFx extends Application {
         studiengangService = spring.getBean(StudiengangService.class);
         modulbereichService = spring.getBean(ModulbereichService.class);
         modulService = spring.getBean(ModulService.class);
+        statistikService = spring.getBean(StatistikService.class);
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
         Label status = new Label();
@@ -106,7 +109,7 @@ public class StudienplanerFx extends Application {
         layout.setCenter(new ProfilMenue(aktuellesProfil,
                 () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, aktuellesProfil)),
                 () -> zeigeUnterseite(new ModulAnsicht(modulService, modulbereichService, aktuellesProfil)),
-                () -> zeigeUnterseite(new PlanerSeite(modulService, aktuellesProfil)),
+                () -> zeigeUnterseite(new PlanerSeite(modulService, statistikService, aktuellesProfil)),
                 this::zeigeProfilBearbeiten));
     }
 

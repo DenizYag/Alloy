@@ -4,6 +4,8 @@ import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.Statistik;
+import de.studienplaner.service.StatistikService;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -15,7 +17,6 @@ import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.util.StringConverter;
@@ -34,10 +35,11 @@ import static de.studienplaner.ui.Formularbausteine.versuchSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 
 /**
- * Planer: links ein Semesterbaum, in der Mitte die Module des gewählten Semesters.
+ * Planer: links ein Semesterbaum, in der Mitte die Module des gewählten Semesters,
+ * rechts die Statistik des Profils (PlanerStatistik, Zahlen vom StatistikService).
  * Hier werden Module eingeplant, verschoben und rausgenommen.
  * <p>
- * Die Seite kennt nur ModulZeilen (DTOs) und ruft nur den ModulService auf. Ob ein Modul
+ * Die Seite kennt nur DTOs (ModulZeile, Statistik) und ruft nur Services auf. Ob ein Modul
  * in ein Semester passt (WiSe/SoSe, nach dem letzten Versuch, nicht bestanden ...), prüft
  * der Service; Fehler erscheinen als rote Meldung.
  */
@@ -55,11 +57,15 @@ public class PlanerSeite extends BorderPane {
     }
 
     private final ModulService modulService;
+    private final StatistikService statistikService;
     private final Studiengang studiengang;
 
     private final TreeView<Knoten> baum = new TreeView<>();
     private final VBox mitte = new VBox(10);
     private final Label meldung = new Label();
+    private final PlanerStatistik statistik = new PlanerStatistik();
+    // Zuletzt geladene Statistik; nur für "hat das Profil schon Daten?" beim Knotenwechsel.
+    private Statistik letzteStatistik;
 
     // Alle Module des Profils, frisch vom Service (nach jeder Aktion neu geladen).
     private List<ModulZeile> module = List.of();
@@ -69,8 +75,9 @@ public class PlanerSeite extends BorderPane {
     // Während der Baum neu gebaut wird, sollen Auswahl-Ereignisse nichts überschreiben.
     private boolean baumWirdGebaut;
 
-    public PlanerSeite(ModulService modulService, Studiengang studiengang) {
+    public PlanerSeite(ModulService modulService, StatistikService statistikService, Studiengang studiengang) {
         this.modulService = modulService;
+        this.statistikService = statistikService;
         this.studiengang = studiengang;
         // Beim Öffnen ist das aktuelle Semester des Profils gewählt.
         this.gewaehltesSemester = studiengang.getAktuellesSemester();
@@ -85,28 +92,43 @@ public class PlanerSeite extends BorderPane {
             gewaehltesSemester = jetzt.getValue().semester();
             meldung.setText("");
             mitteAnzeigen();
+            // Beim Knotenwechsel nur Abschnitt 4 ("Eingeplant") neu, Abschnitte 1 bis 3 bleiben.
+            semesterStatistikAnzeigen();
         });
 
         mitte.setPadding(new Insets(15));
 
-        // Rechts: Platzhalter, die Statistik folgt in Schritt 3.4b.
-        StackPane rechts = new StackPane(new Label("Statistik folgt (3.4b)"));
-        rechts.setPrefWidth(200);
-
         setLeft(baum);
         setCenter(mitte);
-        setRight(rechts);
+        // Rechts: Statistik des Profils (eigene Klasse PlanerStatistik, in einer ScrollPane).
+        setRight(statistik);
 
         neuLaden();
     }
 
     // ---------- Laden und Baum ----------
 
-    /** Lädt alle Module neu, baut den Baum (mit CP-Summen) und zeigt die Mitte. */
+    /**
+     * Lädt alle Module und die Statistik neu, baut den Baum (mit CP-Summen) und zeigt die Mitte.
+     * Läuft nach jeder Aktion (Einplanen, Verschieben, Rausnehmen, zurück von der Versuchsseite).
+     */
     private void neuLaden() {
         module = modulService.alleModule(studiengang.getId());
+        // Der Service rechnet in einer readOnly-Transaktion; hier kommt nur das DTO an.
+        letzteStatistik = statistikService.statistikVon(studiengang.getId());
+        statistik.anzeigen(letzteStatistik);
         baumBauen();
         mitteAnzeigen();
+        semesterStatistikAnzeigen();
+    }
+
+    /** Abschnitt 4 der Statistik: nur bei einem gewählten Semester und wenn es Daten gibt. */
+    private void semesterStatistikAnzeigen() {
+        if (gewaehlteArt == Art.SEMESTER && letzteStatistik.hatDaten()) {
+            statistik.semesterAnzeigen(semesterName(gewaehltesSemester), geplanteCp(gewaehltesSemester));
+        } else {
+            statistik.semesterAnzeigen(null, null);
+        }
     }
 
     private void baumBauen() {
@@ -146,7 +168,7 @@ public class PlanerSeite extends BorderPane {
 
     /** z. B. "3. Semester (WiSe) · aktuell · 12 CP". Nur Anzeige, keine Regel. */
     private String semesterKnotenText(int semester) {
-        int cp = geplantIn(semester).stream().mapToInt(ModulZeile::creditPoints).sum();
+        int cp = geplanteCp(semester);
         String text = semesterName(semester);
         if (semester == studiengang.getAktuellesSemester()) {
             text += " · aktuell";
@@ -157,6 +179,11 @@ public class PlanerSeite extends BorderPane {
     /** "3. Semester (WiSe)"; die Lage berechnet der Studiengang. */
     private String semesterName(int semester) {
         return semester + ". Semester (" + studiengang.semesterlage(semester).getKuerzel() + ")";
+    }
+
+    /** Summe der CP aller in diesem Semester eingeplanten Module (für Baum und Statistik). */
+    private int geplanteCp(int semester) {
+        return geplantIn(semester).stream().mapToInt(ModulZeile::creditPoints).sum();
     }
 
     private List<ModulZeile> geplantIn(int semester) {

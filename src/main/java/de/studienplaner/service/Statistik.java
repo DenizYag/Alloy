@@ -1,5 +1,7 @@
 package de.studienplaner.service;
 
+import java.util.List;
+
 /**
  * Ergebnis der Auswertung eines Studiengangs.
  * <p>
@@ -12,12 +14,18 @@ package de.studienplaner.service;
  * @param nochEinzutragendeCp Start-CP, für die noch keine nachgetragenen Module erfasst sind
  * @param notenschnitt        nach CP gewichteter Schnitt, null wenn es noch keine Note gibt
  * @param fortschrittProzent  Anteil erreichter CP am Ziel, 0 bis 100
+ * @param gesamtCp            Ziel des Studiengangs (für "x von y CP")
+ * @param bereiche            eine Auswertung pro Modulbereich, in der Reihenfolge des Studiengangs
+ * @param hatDaten            false, wenn das Profil weder Module noch Bereiche hat
  */
 public record Statistik(
         int erreichteCp,
         int verbleibendeCp,
         int nochEinzutragendeCp,
         Double notenschnitt,
-        double fortschrittProzent
+        double fortschrittProzent,
+        int gesamtCp,
+        List<BereichStatistik> bereiche,
+        boolean hatDaten
 ) {
 }
