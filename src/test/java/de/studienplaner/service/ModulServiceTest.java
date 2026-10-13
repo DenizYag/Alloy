@@ -318,7 +318,7 @@ class ModulServiceTest {
     void einplanenNurNachDemLetztenVersuch() {
         Long id = mathe();
         service.einplanen(id, 2);
-        service.fehlversuchEintragen(id);
+        service.fehlversuchEintragen(id, null);
         leeren();
 
         // Gleiches oder früheres Semester als der letzte Versuch: abgelehnt.
@@ -348,7 +348,7 @@ class ModulServiceTest {
     void einplanenBeiBestandenemModulWirdAbgelehnt() {
         Long id = mathe();
         service.einplanen(id, 1);
-        service.bestandenEintragen(id, 2.0);
+        service.bestandenEintragen(id, 2.0, null);
         leeren();
 
         assertThatThrownBy(() -> service.einplanen(id, 2))
@@ -361,7 +361,7 @@ class ModulServiceTest {
         Long id = mathe();
         service.fehlversuchNachtragen(id, 3);
         service.einplanen(id, 1);
-        service.fehlversuchEintragen(id); // 4. Fehlversuch
+        service.fehlversuchEintragen(id, null); // 4. Fehlversuch
         leeren();
 
         assertThatThrownBy(() -> service.einplanen(id, 2))
@@ -373,7 +373,7 @@ class ModulServiceTest {
     void ausplanenEntferntNurDenGeplantenVersuch() {
         Long id = mathe();
         service.einplanen(id, 1);
-        service.fehlversuchEintragen(id);
+        service.fehlversuchEintragen(id, null);
         service.einplanen(id, 2);
         leeren();
 
@@ -407,7 +407,7 @@ class ModulServiceTest {
     void ablaufFehlversuchNeuEinplanenAusplanen() {
         Long id = mathe();
         service.einplanen(id, 1);
-        service.fehlversuchEintragen(id);
+        service.fehlversuchEintragen(id, null);
         service.einplanen(id, 2);
 
         assertThat(frisch(id).versuchText()).isEqualTo("Versuch 2 von 4");
@@ -423,7 +423,7 @@ class ModulServiceTest {
         Long id = mathe();
         service.einplanen(id, 1);
 
-        service.bestandenEintragen(id, 1.3);
+        service.bestandenEintragen(id, 1.3, null);
 
         ModulZeile zeile = frisch(id);
         assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
@@ -469,6 +469,161 @@ class ModulServiceTest {
         assertThatThrownBy(() -> service.ausplanen(999_999L))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("wurde nicht gefunden");
+    }
+
+    // ---------- B3b: Kommentare, Note korrigieren, Versuchsliste ----------
+
+    /** Hilfsmethode: Modul anlegen, in S1 einplanen und mit Note bestehen. Gibt die Id zurück. */
+    private Long bestandenesModul(double note, String kommentar) {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.bestandenEintragen(id, note, kommentar);
+        leeren();
+        return id;
+    }
+
+    /** Kommentar des (einzigen) bestandenen Versuchs, frisch aus der DB. */
+    private String kommentarDesBestandenenVersuchs(Long id) {
+        leeren();
+        return service.versuche(id).stream()
+                .filter(v -> v.note() != null)
+                .findFirst()
+                .orElseThrow()
+                .kommentar();
+    }
+
+    @Test
+    void ergebnisseMitKommentarWerdenGespeichert() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, "  krank gewesen  ");
+        service.einplanen(id, 2);
+        service.bestandenEintragen(id, 2.0, "Klausur lief gut");
+
+        assertThat(frisch(id).hatKommentar()).isTrue();
+        assertThat(service.versuche(id))
+                .extracting(VersuchZeile::kommentar)
+                .containsExactly("krank gewesen", "Klausur lief gut"); // strip() entfernt Leerzeichen
+    }
+
+    @Test
+    void ohneKommentarIstHatKommentarFalsch() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, null);
+        service.einplanen(id, 2);
+        service.bestandenEintragen(id, 2.0, "   "); // nur Leerzeichen = kein Kommentar
+
+        assertThat(frisch(id).hatKommentar()).isFalse();
+        assertThat(service.versuche(id)).extracting(VersuchZeile::kommentar).containsOnlyNulls();
+    }
+
+    @Test
+    void kommentarMit501ZeichenWirdAbgelehnt() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        String zuLang = "x".repeat(501);
+
+        assertThatThrownBy(() -> service.fehlversuchEintragen(id, zuLang))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("höchstens 500 Zeichen");
+        // Erst prüfen, dann ändern: Der Versuch ist weiter nur geplant.
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(1);
+        assertThat(frisch(id).fehlversuche()).isZero();
+    }
+
+    @Test
+    void noteKorrigierenSchreibtZeileInDenKommentar() {
+        Long id = bestandenesModul(2.0, null);
+
+        service.noteKorrigieren(id, 1.7, "bei der Einsicht");
+
+        assertThat(frisch(id).note()).isEqualTo(1.7);
+        assertThat(kommentarDesBestandenenVersuchs(id))
+                .isEqualTo("Note geändert von 2,0 auf 1,7: bei der Einsicht");
+    }
+
+    @Test
+    void zweiteKorrekturStehtObenAlteDarunter() {
+        Long id = bestandenesModul(2.0, "Klausur lief gut");
+        service.noteKorrigieren(id, 1.7, "bei der Einsicht");
+        leeren();
+
+        service.noteKorrigieren(id, 1.3, null);
+
+        assertThat(kommentarDesBestandenenVersuchs(id)).isEqualTo(
+                "Note geändert von 1,7 auf 1,3\n"
+                        + "Note geändert von 2,0 auf 1,7: bei der Einsicht\n"
+                        + "Klausur lief gut");
+    }
+
+    @Test
+    void noteKorrigierenUngueltigeFaelleWerdenAbgelehnt() {
+        Long offen = mathe();
+        service.einplanen(offen, 1);
+        assertThatThrownBy(() -> service.noteKorrigieren(offen, 1.7, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Nur bei bestandenen Modulen kann die Note korrigiert werden.");
+
+        Long bestanden = service.modulAnlegen(profilId, "Programmieren", 6, 1, null, Semesterlage.BEIDE, false).id();
+        service.einplanen(bestanden, 1);
+        service.bestandenEintragen(bestanden, 2.0, null);
+        leeren();
+
+        assertThatThrownBy(() -> service.noteKorrigieren(bestanden, 0.5, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zwischen 1,0 und 4,0");
+        assertThatThrownBy(() -> service.noteKorrigieren(bestanden, 2.0, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Die Note ist unverändert.");
+    }
+
+    @Test
+    void kommentarAendernUndLoeschen() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, "alt");
+        leeren();
+        Long versuchId = service.versuche(id).get(0).id();
+
+        service.kommentarAendern(id, versuchId, "neu");
+        leeren();
+        assertThat(service.versuche(id).get(0).kommentar()).isEqualTo("neu");
+
+        // Leerer Text löscht den Kommentar.
+        service.kommentarAendern(id, versuchId, "");
+        leeren();
+        assertThat(service.versuche(id).get(0).kommentar()).isNull();
+        assertThat(frisch(id).hatKommentar()).isFalse();
+    }
+
+    @Test
+    void kommentarAendernMitVersuchEinesAnderenModulsWirdAbgelehnt() {
+        Long mathe = mathe();
+        Long anderes = service.modulAnlegen(profilId, "Programmieren", 6, 1, null, Semesterlage.BEIDE, false).id();
+        service.einplanen(anderes, 1);
+        leeren();
+        Long fremderVersuch = service.versuche(anderes).get(0).id();
+
+        assertThatThrownBy(() -> service.kommentarAendern(mathe, fremderVersuch, "Text"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("gehört nicht zu diesem Modul");
+    }
+
+    @Test
+    void versucheKommenInRichtigerReihenfolge() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, "erster Versuch");
+        service.fehlversuchNachtragen(id, 1); // ohne Semester
+        service.einplanen(id, 3);
+        leeren();
+
+        List<VersuchZeile> versuche = service.versuche(id);
+
+        // Ohne Semester zuerst, dann S1, dann S3.
+        assertThat(versuche).extracting(VersuchZeile::semester).containsExactly(null, 1, 3);
+        assertThat(versuche.get(1).kommentar()).isEqualTo("erster Versuch");
     }
 
     // ---------- Abrufen ----------

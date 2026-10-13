@@ -105,7 +105,7 @@ public class Modul {
 
     /** BESTANDEN, wenn ein Versuch bestanden ist; sonst NICHT_BESTANDEN bei mindestens 1 Fehlversuch; sonst OFFEN. */
     public ModulStatus getStatus() {
-        if (bestandenerVersuch() != null) {
+        if (getBestandenerVersuch() != null) {
             return ModulStatus.BESTANDEN;
         }
         return getFehlversuche() >= 1 ? ModulStatus.NICHT_BESTANDEN : ModulStatus.OFFEN;
@@ -113,7 +113,7 @@ public class Modul {
 
     /** Note des bestandenen Versuchs, sonst null. */
     public Double getNote() {
-        Versuch bestanden = bestandenerVersuch();
+        Versuch bestanden = getBestandenerVersuch();
         return bestanden == null ? null : bestanden.getNote();
     }
 
@@ -138,7 +138,8 @@ public class Modul {
         return getStatus() != ModulStatus.BESTANDEN && getFehlversuche() >= maxVersuche;
     }
 
-    private Versuch bestandenerVersuch() {
+    /** Der bestandene Versuch, oder null, wenn das Modul (noch) nicht bestanden ist. */
+    public Versuch getBestandenerVersuch() {
         return versuche.stream()
                 .filter(versuch -> versuch.getErgebnis() == Versuchsergebnis.BESTANDEN)
                 .findFirst()

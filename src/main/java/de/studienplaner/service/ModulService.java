@@ -13,7 +13,9 @@ import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -169,18 +171,103 @@ public class ModulService {
 
     // ---------- Versuche: Ergebnisse ----------
 
-    /** Trägt am geplanten Versuch "nicht bestanden" ein (Regeln im FehlversuchService). */
-    public ModulZeile fehlversuchEintragen(Long modulId) {
+    /**
+     * Trägt am geplanten Versuch "nicht bestanden" ein (Regeln im FehlversuchService).
+     *
+     * @param kommentar optional (null oder leer = kein Kommentar), höchstens 500 Zeichen
+     */
+    public ModulZeile fehlversuchEintragen(Long modulId, String kommentar) {
         Modul modul = modulLaden(modulId);
+        // Erst prüfen, dann ändern: Den Kommentar vor dem Eintragen prüfen.
+        String text = bereinigterKommentar(kommentar);
+        // Den geplanten Versuch vorher merken: Nach dem Eintragen ist er nicht mehr GEPLANT.
+        Versuch geplant = modul.getGeplanterVersuch();
+
         fehlversuchService.registriereFehlversuch(modul);
+        kommentarSetzen(geplant, text);
         return zeile(modul);
     }
 
-    /** Trägt am geplanten Versuch "bestanden" mit Note ein (Regeln im FehlversuchService). */
-    public ModulZeile bestandenEintragen(Long modulId, double note) {
+    /**
+     * Trägt am geplanten Versuch "bestanden" mit Note ein (Regeln im FehlversuchService).
+     *
+     * @param kommentar optional (null oder leer = kein Kommentar), höchstens 500 Zeichen
+     */
+    public ModulZeile bestandenEintragen(Long modulId, double note, String kommentar) {
         Modul modul = modulLaden(modulId);
+        String text = bereinigterKommentar(kommentar);
+        Versuch geplant = modul.getGeplanterVersuch();
+
         fehlversuchService.markiereBestanden(modul, note);
+        kommentarSetzen(geplant, text);
         return zeile(modul);
+    }
+
+    /**
+     * Ändert die Note eines bestandenen Moduls. Im Kommentar des bestandenen Versuchs
+     * wird oben eine Zeile "Note geändert von 2,0 auf 1,7" ergänzt, der alte Text bleibt darunter.
+     *
+     * @param kommentar optional; steht hinter der automatischen Zeile, z. B. ": bei der Einsicht"
+     * @throws IllegalArgumentException wenn das Modul nicht bestanden ist, die Note ungültig
+     *                                  oder unverändert ist oder der Kommentar zu lang würde
+     */
+    public ModulZeile noteKorrigieren(Long modulId, double neueNote, String kommentar) {
+        Modul modul = modulLaden(modulId);
+        Versuch bestanden = modul.getBestandenerVersuch();
+        if (bestanden == null) {
+            throw new IllegalArgumentException("Nur bei bestandenen Modulen kann die Note korrigiert werden.");
+        }
+        // Gleiche Prüfung wie beim Bestehen, aus dem FehlversuchService.
+        FehlversuchService.pruefeNote(neueNote);
+        Double alteNote = bestanden.getNote();
+        if (alteNote != null && Double.compare(alteNote, neueNote) == 0) {
+            throw new IllegalArgumentException("Die Note ist unverändert.");
+        }
+
+        String text = bereinigterKommentar(kommentar);
+        String neueZeile = "Note geändert von " + noteAlsText(alteNote) + " auf " + noteAlsText(neueNote)
+                + (text == null ? "" : ": " + text);
+        String alterKommentar = bestanden.getKommentar();
+        // "\n" ist ein Zeilenumbruch: neue Zeile oben, alter Text darunter.
+        String neuerKommentar = alterKommentar == null ? neueZeile : neueZeile + "\n" + alterKommentar;
+        pruefeKommentarLaenge(neuerKommentar);
+
+        bestanden.setNote(neueNote);
+        bestanden.setKommentar(neuerKommentar);
+        return zeile(modul);
+    }
+
+    /**
+     * Ändert den Kommentar eines Versuchs. Ein leerer Text löscht den Kommentar.
+     *
+     * @throws IllegalArgumentException wenn der Versuch nicht zu diesem Modul gehört
+     */
+    public ModulZeile kommentarAendern(Long modulId, Long versuchId, String text) {
+        Modul modul = modulLaden(modulId);
+        if (versuchId == null) {
+            throw new IllegalArgumentException("Bitte zuerst einen Versuch auswählen.");
+        }
+        // Nur in den Versuchen DIESES Moduls suchen: So kann man keinen fremden Versuch ändern.
+        Versuch versuch = modul.getVersuche().stream()
+                .filter(v -> versuchId.equals(v.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Der Versuch mit der Id " + versuchId + " gehört nicht zu diesem Modul."));
+
+        versuch.setKommentar(bereinigterKommentar(text));
+        return zeile(modul);
+    }
+
+    /** Alle Versuche eines Moduls: ohne Semester zuerst, dann nach Semester, dann nach Id. */
+    public List<VersuchZeile> versuche(Long modulId) {
+        Modul modul = modulLaden(modulId);
+        // Zusätzlich hier sortieren: Neu angelegte Versuche hängen sonst am Ende der Liste,
+        // bis sie das nächste Mal aus der DB geladen werden.
+        return modul.getVersuche().stream()
+                .sorted(Comparator.comparing(Versuch::getSemester, Comparator.nullsFirst(Comparator.<Integer>naturalOrder()))
+                        .thenComparing(Versuch::getId, Comparator.nullsLast(Comparator.<Long>naturalOrder())))
+                .map(v -> new VersuchZeile(v.getId(), v.getSemester(), v.getErgebnis(), v.getNote(), v.getKommentar()))
+                .toList();
     }
 
     /**
@@ -214,6 +301,36 @@ public class ModulService {
     }
 
     // ---------- Hilfsmethoden ----------
+
+    /** strip() und leer = null; wirft eine Ausnahme bei mehr als 500 Zeichen. */
+    private static String bereinigterKommentar(String kommentar) {
+        if (kommentar == null || kommentar.isBlank()) {
+            return null;
+        }
+        String text = kommentar.strip();
+        pruefeKommentarLaenge(text);
+        return text;
+    }
+
+    private static void pruefeKommentarLaenge(String text) {
+        if (text.length() > Versuch.MAX_KOMMENTAR_LAENGE) {
+            throw new IllegalArgumentException("Der Kommentar darf höchstens "
+                    + Versuch.MAX_KOMMENTAR_LAENGE + " Zeichen lang sein, hat aber " + text.length() + ".");
+        }
+    }
+
+    /** Setzt den Kommentar nur, wenn einer angegeben wurde (null überschreibt nichts). */
+    private static void kommentarSetzen(Versuch versuch, String text) {
+        if (text != null) {
+            versuch.setKommentar(text);
+        }
+    }
+
+    /** Deutsches Zahlenformat mit einer Nachkommastelle, z. B. 1.7 -> "1,7". */
+    private static String noteAlsText(Double note) {
+        // Locale.GERMANY sorgt für das Komma statt des Punkts.
+        return note == null ? "–" : String.format(Locale.GERMANY, "%.1f", note);
+    }
 
     /** Prüft den erlaubten Bereich 1 bis 20. Gemeinsam für Modul und Versuch. */
     private static void pruefeSemesterBereich(int semester) {
@@ -328,7 +445,9 @@ public class ModulService {
                 modul.isNachgetragen(),
                 info.versuchNummer(),
                 info.warnung(),
-                versuchText(modul.getStatus(), info));
+                versuchText(modul.getStatus(), info),
+                modul.getVersuche().stream()
+                        .anyMatch(v -> v.getKommentar() != null && !v.getKommentar().isBlank()));
     }
 
     /**

@@ -14,6 +14,8 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import jakarta.persistence.Column;
 
 /**
  * Ein Prüfungsversuch eines Moduls in einem bestimmten Semester.
@@ -23,6 +25,9 @@ import jakarta.validation.constraints.NotNull;
  */
 @Entity
 public class Versuch {
+
+    // Höchstlänge eines Kommentars. "static final" = Konstante, auch in Annotationen nutzbar.
+    public static final int MAX_KOMMENTAR_LAENGE = 500;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -50,6 +55,12 @@ public class Versuch {
     @DecimalMax(value = "4.0", message = "Eine bestandene Note ist höchstens 4,0")
     private Double note;
 
+    // Freier Text zum Versuch, z. B. "krank" oder "Note geändert von 2,0 auf 1,7".
+    // Darf leer sein; die neue Spalte ist nullable, damit die bestehende DB weiter funktioniert.
+    @Size(max = MAX_KOMMENTAR_LAENGE, message = "Der Kommentar darf höchstens 500 Zeichen lang sein")
+    @Column(length = MAX_KOMMENTAR_LAENGE)
+    private String kommentar;
+
     protected Versuch() {
         // von JPA benötigt
     }
@@ -73,4 +84,7 @@ public class Versuch {
 
     public Double getNote() { return note; }
     public void setNote(Double note) { this.note = note; }
+
+    public String getKommentar() { return kommentar; }
+    public void setKommentar(String kommentar) { this.kommentar = kommentar; }
 }

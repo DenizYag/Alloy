@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt B3 (Einplanen, Ausplanen, Ergebnisse im ModulService).
+Stand: nach Schritt B3b (Kommentare, Note korrigieren, Versuchsliste).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -34,7 +34,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | `Studiengang`      | Ein Profil (z. B. „B.Sc. Informatik“) mit Modulen und Bereichen. | wird von allen Services benutzt   | Entity   |
 | `Modulbereich`     | Ein Bereich wie „Pflicht“ mit Mindest-CP.                 | gehört zu `Studiengang`                | Entity   |
 | `Modul`            | Ein Modul mit CP, Semester und Versuchen; Status, Note und Fehlversuche werden aus den Versuchen berechnet. | gehört zu `Studiengang`, optional zu `Modulbereich` | Entity |
-| `Versuch`          | Ein Prüfungsversuch in einem Semester mit Ergebnis und Note. | gehört zu `Modul`; `FehlversuchService` trägt Ergebnisse ein | Entity |
+| `Versuch`          | Ein Prüfungsversuch in einem Semester mit Ergebnis, Note und Kommentar (max. 500 Zeichen). | gehört zu `Modul`; `FehlversuchService` trägt Ergebnisse ein | Entity |
 | `Abschluss`        | Bachelor oder Master mit Kürzel („B.Sc.“).                | Feld in `Studiengang`                  | Enum     |
 | `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | berechnet von `Modul.getStatus()`      | Enum     |
 | `Semesterlage`     | Wann ein Modul angeboten wird (WiSe, SoSe, beide).         | Feld in `Modul`; `ausAuswahl` für die UI | Enum   |
@@ -57,10 +57,11 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
 | `StudiengangService`  | Profile anlegen, ändern, löschen, auflisten.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
-| `ModulService`        | Module anlegen, ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse eintragen; Fehlversuche nachtragen; liefert `ModulZeile`. | noch keine UI (kommt in 3.3b)                  | Service     |
+| `ModulService`        | Module anlegen, ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | noch keine UI (kommt in 3.3b)                  | Service     |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
-| `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI.                 | gebaut von `ModulService`                      | Record, DTO |
+| `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit `hatKommentar`). | gebaut von `ModulService`                 | Record, DTO |
+| `VersuchZeile`        | Ein Versuch als einfache Datenzeile für die UI.               | gebaut von `ModulService.versuche`             | Record, DTO |
 | `Statistik`           | Ergebnis der Statistik (5 Zahlen).                            | gebaut von `StatistikService`                  | Record      |
 | `Versuchsinfo`        | Welcher Versuch ansteht und ob gewarnt wird.                  | gebaut von `FehlversuchService`                | Record      |
 | `Warnstufe`           | KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT.                     | Teil von `Versuchsinfo`                        | Enum        |
@@ -151,8 +152,13 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Neues Semester nach dem letzten bekannten Versuch  | `ModulService.pruefeSemester`                    |
 | Ausplanen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
 | Nachtragen: danach mind. 1 Versuch übrig           | `ModulService.fehlversuchNachtragen`             |
+| Kommentar optional, höchstens 500 Zeichen          | `ModulService.bereinigterKommentar`, `Versuch.MAX_KOMMENTAR_LAENGE` |
+| Note korrigieren nur bei BESTANDEN, nicht gleich   | `ModulService.noteKorrigieren`                   |
+| Note 1,0 bis 4,0 (Bestehen und Korrektur)          | `FehlversuchService.pruefeNote`                  |
+| Korrektur-Vermerk oben im Kommentar                | `ModulService.noteKorrigieren`                   |
+| Kommentar nur an Versuchen des eigenen Moduls      | `ModulService.kommentarAendern`                  |
 | Kein Fehlversuch nach „bestanden“ oder Ende        | `FehlversuchService.registriereFehlversuch`      |
-| Note beim Bestehen zwischen 1,0 und 4,0            | `FehlversuchService.markiereBestanden`           |
+| Note beim Bestehen eintragen                       | `FehlversuchService.markiereBestanden`           |
 | „Versuch Nr.“ höchstens Anzahl erlaubter Versuche  | `FehlversuchService.versuchsInfo`                |
 | Text „Versuch 2 von 4“ / „bestanden“               | `ModulService.versuchText`                       |
 | Erreichte CP = Start-CP + bestandene neue Module   | `StatistikService.berechne`                      |

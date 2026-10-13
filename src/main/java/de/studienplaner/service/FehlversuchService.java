@@ -47,10 +47,7 @@ public class FehlversuchService {
     public void markiereBestanden(Modul modul, double note) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
         pruefeNichtEndgueltigNichtBestanden(modul);
-        if (note < BESTE_NOTE || note > SCHLECHTESTE_BESTANDENE_NOTE) {
-            throw new IllegalArgumentException(
-                    "Eine bestandene Note muss zwischen 1,0 und 4,0 liegen, war aber " + note);
-        }
+        pruefeNote(note);
         Versuch geplant = geplanterVersuch(modul);
 
         geplant.setErgebnis(Versuchsergebnis.BESTANDEN);
@@ -84,6 +81,17 @@ public class FehlversuchService {
     }
 
     /** Wirft eine Ausnahme, wenn das Modul alle Versuche verbraucht hat (endgültig nicht bestanden). */
+    /**
+     * Prüft, ob eine Note für "bestanden" gültig ist (1,0 bis 4,0).
+     * Paket-sichtbar: Auch der ModulService nutzt sie beim Korrigieren einer Note.
+     */
+    static void pruefeNote(double note) {
+        if (note < BESTE_NOTE || note > SCHLECHTESTE_BESTANDENE_NOTE) {
+            throw new IllegalArgumentException(
+                    "Eine bestandene Note muss zwischen 1,0 und 4,0 liegen, war aber " + note);
+        }
+    }
+
     /**
      * Prüft, ob das Modul noch einen weiteren Versuch bekommen darf: nicht bestanden
      * und Versuche nicht aufgebraucht. Paket-sichtbar (ohne "public"), damit auch der
