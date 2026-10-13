@@ -1,0 +1,37 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.ModulStatus;
+import de.studienplaner.model.Semesterlage;
+
+/**
+ * Ein Modul, so wie die Oberfläche es braucht: nur einfache Werte, keine Entity.
+ * <p>
+ * Der ModulService füllt diesen record INNERHALB seiner Transaktion. Danach braucht
+ * die UI nichts mehr nachzuladen und kann keine LazyInitializationException auslösen.
+ * Auch der Text zu den Versuchen ist schon fertig: Die UI zeigt ihn nur an.
+ *
+ * @param bereichId     Id des Modulbereichs, null wenn das Modul keinem Bereich zugeordnet ist
+ * @param bereichName   Name des Modulbereichs, null wenn kein Bereich
+ * @param note          null, solange das Modul nicht bestanden ist
+ * @param versuchNummer der nächste Versuch (höchstens maxVersuche)
+ * @param warnstufe     KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT
+ * @param versuchText   z. B. "Versuch 2 von 4", "bestanden" oder "endgültig nicht bestanden"
+ */
+public record ModulZeile(
+        Long id,
+        String name,
+        int creditPoints,
+        int semester,
+        Semesterlage semesterTyp,
+        Long bereichId,
+        String bereichName,
+        ModulStatus status,
+        Double note,
+        int fehlversuche,
+        int maxVersuche,
+        boolean nachgetragen,
+        int versuchNummer,
+        Warnstufe warnstufe,
+        String versuchText
+) {
+}
