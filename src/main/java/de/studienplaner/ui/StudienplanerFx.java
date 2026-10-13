@@ -113,7 +113,9 @@ public class StudienplanerFx extends Application {
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */
     private void zeigeProfilBearbeiten() {
         // Nach dem Speichern: geändertes Profil übernehmen. Abbrechen: einfach zurück zum Menü.
-        ProfilFormular formular = new ProfilFormular(studiengangService, this::profilGeaendert, this::zeigeMenue);
+        // Löschen: dieselbe Methode wie das ✕ in der Profilauswahl, danach zur Profilauswahl.
+        ProfilFormular formular = new ProfilFormular(studiengangService, this::profilGeaendert, this::zeigeMenue,
+                profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl);
         formular.bearbeiten(aktuellesProfil);
         formular.setPadding(new Insets(15));
         zeigeUnterseite(formular);

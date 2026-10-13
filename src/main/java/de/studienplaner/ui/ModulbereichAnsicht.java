@@ -4,7 +4,6 @@ import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulbereichService;
 import javafx.geometry.Insets;
-import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
@@ -13,7 +12,6 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -22,11 +20,11 @@ import java.util.List;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
+import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.optionaleZahl;
 import static de.studienplaner.ui.Formularbausteine.optionalesZahlenfeld;
-import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahl;
@@ -63,9 +61,8 @@ public class ModulbereichAnsicht extends VBox {
 
     // Teile des Formulars, die sich je nach Modus (Neu / Bearbeiten) ändern.
     private final Label formularUeberschrift = new Label();
-    private final Button speichernKnopf = new Button();
-    private final Button abbrechenKnopf = new Button("Abbrechen");
-    private final Button loeschenKnopf = new Button("Löschen");
+    // Platz für die Knopfzeile; sie wird bei jedem Moduswechsel neu gebaut (mit/ohne Löschen).
+    private final VBox knopfBereich = new VBox();
     // Id des gerade bearbeiteten Bereichs; null = Modus "Neu".
     private Long bearbeiteteId;
     // Name beim Laden, für Sicherheitsabfrage und Meldung (das Namensfeld könnte schon geändert sein).
@@ -103,13 +100,6 @@ public class ModulbereichAnsicht extends VBox {
         });
 
         formularUeberschrift.setStyle("-fx-font-weight: bold;");
-        speichernKnopf.setOnAction(event -> speichern());
-        abbrechenKnopf.setOnAction(event -> {
-            meldung.setText("");
-            zuruecksetzen();
-            tabelleAktualisieren();
-        });
-        loeschenKnopf.setOnAction(event -> loeschen());
 
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -117,7 +107,7 @@ public class ModulbereichAnsicht extends VBox {
         setSpacing(10);
         setPadding(new Insets(15));
         getChildren().addAll(ueberschrift("Modulbereiche"), info, formularUeberschrift, raster,
-                new HBox(10, speichernKnopf, abbrechenKnopf, loeschenKnopf), meldung, tabelle);
+                knopfBereich, meldung, tabelle);
 
         setzeModus(null);
         tabelleAktualisieren();
@@ -125,18 +115,24 @@ public class ModulbereichAnsicht extends VBox {
 
     /**
      * Schaltet zwischen "Neu" (id = null) und "Bearbeiten" (id gesetzt) um:
-     * passt Überschrift und Knopftext an und zeigt "Abbrechen" und "Löschen" nur beim Bearbeiten.
+     * passt die Überschrift an und baut die Knopfzeile neu; "Bereich löschen" nur beim Bearbeiten.
      */
     private void setzeModus(Long id) {
         bearbeiteteId = id;
         boolean bearbeiten = id != null;
         formularUeberschrift.setText(bearbeiten ? "Modulbereich bearbeiten" : "Neuer Modulbereich");
-        speichernKnopf.setText(bearbeiten ? "Änderungen speichern" : "Modulbereich speichern");
-        sichtbar(abbrechenKnopf, bearbeiten);
-        sichtbar(loeschenKnopf, bearbeiten);
+        knopfBereich.getChildren().setAll(formularKnoepfe(this::speichern, this::abbrechen,
+                bearbeiten ? this::loeschen : null, "Bereich löschen"));
     }
 
-    /** Knopf "Löschen" im Bearbeiten-Modus: löscht den gerade bearbeiteten Bereich. */
+    /** Abbrechen: Formular leeren (zurück auf "Neu") und Tabelle neu laden. */
+    private void abbrechen() {
+        meldung.setText("");
+        zuruecksetzen();
+        tabelleAktualisieren();
+    }
+
+    /** Knopf "Bereich löschen" im Bearbeiten-Modus: löscht den gerade bearbeiteten Bereich. */
     private void loeschen() {
         if (bearbeiteteId != null) {
             bereichLoeschen(bearbeiteteId, bearbeiteterName);
@@ -145,7 +141,8 @@ public class ModulbereichAnsicht extends VBox {
 
     /**
      * Fragt nach und löscht dann einen Bereich. Seine Module bleiben erhalten.
-     * Wird vom ✕ in der Tabelle und vom Knopf "Löschen" im Formular benutzt.
+     * Die einzige Lösch-Methode: benutzt vom ✕ in der Tabelle und vom Knopf "Bereich löschen".
+     * Fehler des Services erscheinen rot in der Meldungszeile direkt unter dem Formular.
      */
     private void bereichLoeschen(Long id, String name) {
         boolean bestaetigt = bestaetigen("Modulbereich löschen",

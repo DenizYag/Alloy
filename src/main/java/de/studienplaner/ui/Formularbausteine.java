@@ -19,9 +19,11 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -43,6 +45,8 @@ final class Formularbausteine {
     private static final double MAX_FELDBREITE = 400;
     // Feste Breite der Aktionsspalte mit ✎ und ✕.
     private static final double AKTIONS_BREITE = 70;
+    // Höchstbreite der Knopfzeile in Formularen (Speichern, Abbrechen ... Löschen).
+    private static final double FORMULAR_KNOPF_BREITE = 560;
 
     private Formularbausteine() {
         // Nur statische Methoden, kein Objekt nötig.
@@ -259,7 +263,41 @@ final class Formularbausteine {
         // Maus-Ereignisse statt CSS-":hover", weil wir nur Inline-Styles benutzen.
         knopf.setOnMouseEntered(event -> knopf.setStyle(hover));
         knopf.setOnMouseExited(event -> knopf.setStyle(normal));
+        // Klicks hier "verbrauchen" (consume): Sonst wandern sie weiter zur Tabellenzeile,
+        // und ein schneller Doppelklick auf ✎ würde zusätzlich den Doppelklick der Zeile auslösen.
+        // Die Aktion des Knopfs läuft trotzdem (sie hängt am Loslassen, nicht am "Klick"-Ereignis).
+        knopf.addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
         return knopf;
+    }
+
+    /**
+     * Einheitliche Knopfzeile für alle Bearbeiten-Formulare:
+     * links "Speichern" und "Abbrechen", rechts (flexibler Abstand dazwischen) der rote
+     * Löschen-Knopf. Den gibt es nur, wenn loeschenOderNull nicht null ist (Modus "Bearbeiten").
+     *
+     * @param loeschenText Beschriftung, z. B. "Modul löschen"
+     */
+    static HBox formularKnoepfe(Runnable speichern, Runnable abbrechen, Runnable loeschenOderNull,
+                                String loeschenText) {
+        Button speichernKnopf = new Button("Speichern");
+        speichernKnopf.setOnAction(event -> speichern.run());
+        Button abbrechenKnopf = new Button("Abbrechen");
+        abbrechenKnopf.setOnAction(event -> abbrechen.run());
+
+        HBox zeile = new HBox(10, speichernKnopf, abbrechenKnopf);
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        // Nicht über die ganze Fensterbreite: Der Löschen-Knopf bleibt in der Nähe des Formulars.
+        zeile.setMaxWidth(FORMULAR_KNOPF_BREITE);
+        if (loeschenOderNull != null) {
+            // Leeres Element, das allen freien Platz nimmt: schiebt den Löschen-Knopf nach rechts.
+            Region abstand = new Region();
+            HBox.setHgrow(abstand, Priority.ALWAYS);
+            Button loeschenKnopf = new Button(loeschenText);
+            loeschenKnopf.setStyle("-fx-background-color: #c62828; -fx-text-fill: white;");
+            loeschenKnopf.setOnAction(event -> loeschenOderNull.run());
+            zeile.getChildren().addAll(abstand, loeschenKnopf);
+        }
+        return zeile;
     }
 
     /** Fettgedruckte Überschrift für eine Seite. */

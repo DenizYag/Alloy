@@ -4,7 +4,6 @@ import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.StudiengangService;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
@@ -18,7 +17,9 @@ import javafx.scene.paint.Color;
 import javafx.util.StringConverter;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
+import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahl;
@@ -38,6 +39,11 @@ public class ProfilFormular extends VBox {
     private final Consumer<Studiengang> gespeichert;
     // Wird ausgeführt, wenn der Benutzer abbricht.
     private final Runnable abgebrochen;
+    // Löschen mit Rückfrage, dieselbe Methode wie das ✕ in der Profiltabelle.
+    // Predicate: gibt true zurück, wenn wirklich gelöscht wurde (false = Rückfrage abgebrochen).
+    private final Predicate<Studiengang> loeschen;
+    // Wird nach erfolgreichem Löschen ausgeführt (z. B. zurück zur Profilauswahl).
+    private final Runnable geloescht;
 
     private final TextField name = new TextField();
     private final ComboBox<Abschluss> abschluss = new ComboBox<>();
@@ -50,19 +56,27 @@ public class ProfilFormular extends VBox {
 
     // Teile, die sich je nach Modus (Neu / Bearbeiten) ändern.
     private final Label formularUeberschrift = ueberschrift("");
-    private final Button speichernKnopf = new Button();
-    // Id des bearbeiteten Profils; null = Modus "Neu".
-    private Long bearbeiteteId;
+    // Platz für die Knopfzeile; sie wird bei jedem Moduswechsel neu gebaut (mit/ohne Löschen).
+    private final VBox knopfBereich = new VBox();
+    // Das bearbeitete Profil; null = Modus "Neu".
+    private Studiengang bearbeitetesProfil;
     // Lage des 1. Fachsemesters: zwei Auswahlknöpfe. Die ToggleGroup sorgt dafür,
     // dass immer nur einer von beiden gewählt ist (wie bei einem Radio-Sender).
     private final ToggleGroup lageGruppe = new ToggleGroup();
     private final RadioButton winter = new RadioButton("Wintersemester");
     private final RadioButton sommer = new RadioButton("Sommersemester");
 
-    public ProfilFormular(StudiengangService service, Consumer<Studiengang> gespeichert, Runnable abgebrochen) {
+    /**
+     * @param loeschen  Löschen mit Rückfrage (true = gelöscht); Fehler des Services als Exception
+     * @param geloescht läuft nach erfolgreichem Löschen
+     */
+    public ProfilFormular(StudiengangService service, Consumer<Studiengang> gespeichert, Runnable abgebrochen,
+                          Predicate<Studiengang> loeschen, Runnable geloescht) {
         this.service = service;
         this.gespeichert = gespeichert;
         this.abgebrochen = abgebrochen;
+        this.loeschen = loeschen;
+        this.geloescht = geloescht;
 
         name.setPromptText("z. B. Wirtschaftsinformatik");
         abschluss.getItems().addAll(Abschluss.values());
@@ -82,16 +96,8 @@ public class ProfilFormular extends VBox {
         raster.addRow(6, new Label("Bereits erreichte CP"), erreichteCp);
         raster.addRow(7, new Label("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
 
-        // Event-Handler: Diese Methode läuft, sobald jemand auf den Knopf klickt.
-        speichernKnopf.setOnAction(event -> speichern());
-        Button abbrechen = new Button("Abbrechen");
-        abbrechen.setOnAction(event -> {
-            zuruecksetzen();
-            abgebrochen.run();
-        });
-
         setSpacing(10);
-        getChildren().addAll(formularUeberschrift, raster, new HBox(10, speichernKnopf, abbrechen), meldung);
+        getChildren().addAll(formularUeberschrift, raster, knopfBereich, meldung);
         setzeModus(null);
     }
 
@@ -110,27 +116,50 @@ public class ProfilFormular extends VBox {
         // Den gespeicherten Wert auswählen; die ToggleGroup wählt den anderen Knopf ab.
         (profil.getErsteSemesterLage() == Semesterlage.SOMMER ? sommer : winter).setSelected(true);
         meldung.setText("");
-        setzeModus(profil.getId());
+        setzeModus(profil);
     }
 
-    /** Passt Überschrift und Knopftext an den Modus an (id = null bedeutet "Neu"). */
-    private void setzeModus(Long id) {
-        bearbeiteteId = id;
-        boolean bearbeiten = id != null;
+    /**
+     * Passt Überschrift und Knopfzeile an den Modus an (profil = null bedeutet "Neu").
+     * Den roten Knopf "Profil löschen" gibt es nur beim Bearbeiten.
+     */
+    private void setzeModus(Studiengang profil) {
+        bearbeitetesProfil = profil;
+        boolean bearbeiten = profil != null;
         formularUeberschrift.setText(bearbeiten ? "Profil bearbeiten" : "Neues Profil");
-        speichernKnopf.setText(bearbeiten ? "Änderungen speichern" : "Speichern");
+        knopfBereich.getChildren().setAll(formularKnoepfe(this::speichern, this::abbrechen,
+                bearbeiten ? this::loeschenGeklickt : null, "Profil löschen"));
+    }
+
+    private void abbrechen() {
+        zuruecksetzen();
+        abgebrochen.run();
+    }
+
+    /** "Profil löschen": gleiche Rückfrage und Lösch-Methode wie das ✕ in der Tabelle. */
+    private void loeschenGeklickt() {
+        try {
+            if (loeschen.test(bearbeitetesProfil)) {
+                zuruecksetzen();
+                geloescht.run();
+            }
+        } catch (IllegalArgumentException fehler) {
+            // Der Service hat das Löschen verweigert: Meldung im Formular, Formular bleibt offen.
+            meldung.setText(fehler.getMessage());
+            meldung.setTextFill(Color.RED);
+        }
     }
 
     /** Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf. */
     private void speichern() {
         try {
             Studiengang profil;
-            if (bearbeiteteId == null) {
+            if (bearbeitetesProfil == null) {
                 profil = service.profilAnlegen(name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
                         zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage());
             } else {
-                profil = service.profilAendern(bearbeiteteId, name.getText(), abschluss.getValue(),
+                profil = service.profilAendern(bearbeitetesProfil.getId(), name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
                         zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage());
             }

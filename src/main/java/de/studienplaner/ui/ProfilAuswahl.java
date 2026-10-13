@@ -64,7 +64,9 @@ public class ProfilAuswahl extends VBox {
         VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
 
         // Methodenverweise: Das Formular meldet "gespeichert" bzw. "abgebrochen" an diese Seite zurück.
-        formular = new ProfilFormular(service, this::profilGespeichert, () -> zeigeFormular(false));
+        // Nach dem Löschen aus dem Formular: Formular zu, Tabelle (schon neu geladen) wieder sichtbar.
+        formular = new ProfilFormular(service, this::profilGespeichert, () -> zeigeFormular(false),
+                this::profilLoeschenMitRueckfrage, () -> zeigeFormular(false));
         sichtbar(formular, false);
 
         setSpacing(10);
@@ -101,25 +103,38 @@ public class ProfilAuswahl extends VBox {
         zeigeFormular(true);
     }
 
-    /** ✕: Nach Rückfrage das Profil samt Bereichen, Modulen und Versuchen löschen. */
+    /** ✕ in der Tabelle: löschen mit Rückfrage; einen Fehler des Services hier rot anzeigen. */
     private void profilLoeschen(Studiengang profil) {
+        try {
+            profilLoeschenMitRueckfrage(profil);
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    /**
+     * Die einzige Lösch-Methode für Profile: Rückfrage, löschen, Tabelle und Statusleiste
+     * neu, grüne Meldung. Benutzt vom ✕ und vom Knopf "Profil löschen" im Formular
+     * (auch im Formular, das über die Kachel "Profil bearbeiten" geöffnet wird).
+     *
+     * @return true, wenn gelöscht wurde; false, wenn die Rückfrage abgebrochen wurde
+     * @throws IllegalArgumentException wenn der Service das Löschen verweigert
+     */
+    public boolean profilLoeschenMitRueckfrage(Studiengang profil) {
         String name = profil.getProfilName();
         boolean bestaetigt = bestaetigen("Profil löschen",
                 "Profil '" + name + "' wirklich löschen? Alle Modulbereiche, Module und Versuche "
                         + "dieses Profils werden mit gelöscht.",
                 "Löschen");
         if (!bestaetigt) {
-            return;
+            return false;
         }
-        try {
-            service.profilLoeschen(profil.getId());
-            tabelleAktualisieren();
-            // Gleiches Runnable wie nach dem Speichern: aktualisiert die Statusleiste.
-            nachDemSpeichern.run();
-            zeigeMeldung("'" + name + "' gelöscht.", Color.GREEN);
-        } catch (IllegalArgumentException fehler) {
-            zeigeMeldung(fehler.getMessage(), Color.RED);
-        }
+        service.profilLoeschen(profil.getId());
+        tabelleAktualisieren();
+        // Gleiches Runnable wie nach dem Speichern: aktualisiert die Statusleiste.
+        nachDemSpeichern.run();
+        zeigeMeldung("'" + name + "' gelöscht.", Color.GREEN);
+        return true;
     }
 
     private void zeigeMeldung(String text, Color farbe) {

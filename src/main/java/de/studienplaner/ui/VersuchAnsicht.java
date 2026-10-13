@@ -14,6 +14,7 @@ import javafx.scene.control.RadioButton;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -29,6 +30,7 @@ import java.util.function.Consumer;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
+import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nummernSpalte;
 import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
@@ -96,6 +98,8 @@ public class VersuchAnsicht extends VBox {
     private Aktion aktion;
     // Der Versuch, der mit ✎ bearbeitet wird (nur bei Aktion VERSUCH_BEARBEITEN).
     private VersuchZeile bearbeiteterVersuch;
+    // Platz für die Knopfzeile (Speichern, Abbrechen, ggf. Versuch löschen).
+    private final VBox knopfBereich = new VBox();
 
     private final Label meldung = new Label();
 
@@ -203,6 +207,18 @@ public class VersuchAnsicht extends VBox {
         tabelle.getColumns().add(aktionsSpalte(this::versuchBearbeiten, this::versuchLoeschen));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("Noch keine Versuche."));
+
+        // Doppelklick auf eine Versuchszeile: dieselbe Methode wie ✎.
+        // isEmpty(): leere Zeilen unter dem letzten Versuch lösen nichts aus.
+        tabelle.setRowFactory(t -> {
+            TableRow<VersuchZeile> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    versuchBearbeiten(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
     }
 
     /** "Semester 2 (SoSe)"; ohne Semester "unbekannt" mit erklärendem Tooltip. */
@@ -264,20 +280,49 @@ public class VersuchAnsicht extends VBox {
         oeffneFormular(Aktion.VERSUCH_BEARBEITEN);
     }
 
-    /** ✕: Nach Rückfrage einen einzelnen Versuch löschen. Die Regeln prüft der Service. */
+    /** ✕ in der Tabelle: löschen mit Rückfrage, grüne oder rote Meldung. */
     private void versuchLoeschen(VersuchZeile versuch) {
+        try {
+            if (versuchLoeschenMitRueckfrage(versuch)) {
+                zeigeMeldung("Versuch gelöscht.", Color.GREEN);
+            }
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    /**
+     * Knopf "Versuch löschen" im Formular: gleiche Methode wie ✕. Danach Formular zu,
+     * Versuchsseite neu. Verweigert der Service (z. B. geplanter Versuch), bleibt das
+     * Formular offen; die rote Meldung erscheint direkt darunter.
+     */
+    private void versuchAusFormularLoeschen() {
+        try {
+            if (versuchLoeschenMitRueckfrage(bearbeiteterVersuch)) {
+                schliesseFormular();
+                zeigeMeldung("Versuch gelöscht.", Color.GREEN);
+            }
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    /**
+     * Die einzige Lösch-Methode für Versuche: Rückfrage (Standard "Abbrechen"), löschen,
+     * Kopfzeile und Tabelle neu laden. Die Regeln prüft der Service.
+     *
+     * @return true, wenn gelöscht wurde; false, wenn die Rückfrage abgebrochen wurde
+     * @throws IllegalArgumentException wenn der Service das Löschen verweigert
+     */
+    private boolean versuchLoeschenMitRueckfrage(VersuchZeile versuch) {
         // Nr. wie in der Tabelle: Position in der Liste, beginnend bei 1.
         int nummer = tabelle.getItems().indexOf(versuch) + 1;
         if (!bestaetigen("Versuch löschen", "Versuch Nr. " + nummer
                 + " wirklich löschen? Der Status des Moduls wird danach neu berechnet.", "Löschen")) {
-            return;
+            return false;
         }
-        try {
-            aktualisieren(modulService.versuchLoeschen(versuch.id()));
-            zeigeMeldung("Versuch gelöscht.", Color.GREEN);
-        } catch (IllegalArgumentException fehler) {
-            zeigeMeldung(fehler.getMessage(), Color.RED);
-        }
+        aktualisieren(modulService.versuchLoeschen(versuch.id()));
+        return true;
     }
 
     // ---------- Formular ----------
@@ -302,13 +347,9 @@ public class VersuchAnsicht extends VBox {
         raster.addRow(2, anzahlLabel, anzahl);
         raster.addRow(3, kommentarLabel, kommentarBox);
 
-        Button speichern = new Button("Speichern");
-        speichern.setOnAction(event -> ausfuehren());
-        Button abbrechen = new Button("Abbrechen");
-        abbrechen.setOnAction(event -> schliesseFormular());
-
         formularTitel.setStyle("-fx-font-weight: bold;");
-        return new VBox(8, formularTitel, raster, new HBox(10, speichern, abbrechen));
+        // Die Knopfzeile füllt oeffneFormular() je nach Aktion (Löschen nur beim Bearbeiten).
+        return new VBox(8, formularTitel, raster, knopfBereich);
     }
 
     private void zaehlerAktualisieren() {
@@ -327,6 +368,9 @@ public class VersuchAnsicht extends VBox {
         ergebnisGruppe.selectToggle(null);
 
         boolean bearbeiten = aktion == Aktion.VERSUCH_BEARBEITEN;
+        // Einheitliche Knopfzeile; "Versuch löschen" nur beim Bearbeiten eines Versuchs.
+        knopfBereich.getChildren().setAll(formularKnoepfe(this::ausfuehren, this::schliesseFormular,
+                bearbeiten ? this::versuchAusFormularLoeschen : null, "Versuch löschen"));
         // Ergebnis-Auswahl nur beim Bearbeiten und nur, wenn der Service es erlaubt.
         boolean ergebnisWaehlbar = bearbeiten && bearbeiteterVersuch.ergebnisAenderbar();
         sichtbar(ergebnisLabel, ergebnisWaehlbar);

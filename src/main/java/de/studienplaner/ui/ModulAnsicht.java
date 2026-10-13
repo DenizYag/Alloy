@@ -23,6 +23,7 @@ import javafx.scene.paint.Color;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
+import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
@@ -69,6 +70,8 @@ public class ModulAnsicht extends VBox {
     // Aus ihr kommen beim Speichern die Werte, die das Formular nicht zeigt
     // (Regelsemester, "nachgetragen").
     private ModulZeile bearbeitet;
+    // Platz für die Knopfzeile; setzeModus() baut sie je nach Modus neu (mit/ohne Löschen).
+    private final VBox knopfBereich = new VBox();
 
     // Die gerade offene Versuchsseite (Doppelklick auf ein Modul); null = keine.
     private VersuchAnsicht offeneVersuche;
@@ -222,13 +225,8 @@ public class ModulAnsicht extends VBox {
             }
         });
 
-        Button speichern = new Button("Speichern");
-        speichern.setOnAction(event -> speichern());
-        Button abbrechen = new Button("Abbrechen");
-        // "bearbeitet" wird erst beim Klick gelesen: die Zeile, die gerade im Formular steht.
-        abbrechen.setOnAction(event -> formularBeenden(bearbeitet, null));
-
-        return new VBox(10, formularUeberschrift, raster, new HBox(10, speichern, abbrechen));
+        // Die Knopfzeile füllt setzeModus() (mit "Modul löschen" nur beim Bearbeiten).
+        return new VBox(10, formularUeberschrift, raster, knopfBereich);
     }
 
     /** "Neues Modul": leeres Formular im Modus "Neu". */
@@ -268,6 +266,10 @@ public class ModulAnsicht extends VBox {
         boolean bearbeiten = zeile != null;
         formularUeberschrift.setText(bearbeiten ? "Modul bearbeiten" : "Neues Modul");
         sichtbar(nachgetragen, !bearbeiten);
+        // "bearbeitet" wird erst beim Klick auf Abbrechen gelesen: die Zeile im Formular.
+        knopfBereich.getChildren().setAll(formularKnoepfe(this::speichern,
+                () -> formularBeenden(bearbeitet, null),
+                bearbeiten ? this::modulAusFormularLoeschen : null, "Modul löschen"));
     }
 
     /** Schaltet zwischen Tabelle und Formular um. */
@@ -301,22 +303,53 @@ public class ModulAnsicht extends VBox {
         }
     }
 
-    /** ✕: Nach Rückfrage das Modul mit allen Versuchen und Kommentaren löschen. */
+    /** ✕ in der Tabelle: löschen mit Rückfrage, danach Tabelle neu und grüne Meldung. */
     private void modulLoeschen(ModulZeile zeile) {
+        try {
+            if (modulLoeschenMitRueckfrage(zeile)) {
+                tabelleAktualisieren();
+                zeigeMeldung("'" + zeile.name() + "' gelöscht.", Color.GREEN);
+            }
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    /**
+     * Knopf "Modul löschen" im Formular (auch wenn es über die Versuchsseite geöffnet wurde):
+     * danach immer zur Modultabelle, nicht zurück zur Versuchsseite (das Modul gibt es nicht mehr).
+     * Verweigert der Service, bleibt das Formular offen und zeigt die rote Meldung.
+     */
+    private void modulAusFormularLoeschen() {
+        ModulZeile zeile = bearbeitet;
+        try {
+            if (modulLoeschenMitRueckfrage(zeile)) {
+                zurueckZuVersuchen = false;
+                zeigeFormular(false);
+                tabelleAktualisieren();
+                zeigeMeldung("'" + zeile.name() + "' gelöscht.", Color.GREEN);
+            }
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    /**
+     * Die einzige Lösch-Methode für Module: Rückfrage (Standard "Abbrechen"), dann löschen.
+     *
+     * @return true, wenn gelöscht wurde; false, wenn die Rückfrage abgebrochen wurde
+     * @throws IllegalArgumentException wenn der Service das Löschen verweigert
+     */
+    private boolean modulLoeschenMitRueckfrage(ModulZeile zeile) {
         boolean bestaetigt = bestaetigen("Modul löschen",
                 "Modul '" + zeile.name() + "' wirklich löschen? Alle Versuche und Kommentare "
                         + "dieses Moduls werden mit gelöscht.",
                 "Löschen");
         if (!bestaetigt) {
-            return;
+            return false;
         }
-        try {
-            modulService.modulLoeschen(zeile.id());
-            tabelleAktualisieren();
-            zeigeMeldung("'" + zeile.name() + "' gelöscht.", Color.GREEN);
-        } catch (IllegalArgumentException fehler) {
-            zeigeMeldung(fehler.getMessage(), Color.RED);
-        }
+        modulService.modulLoeschen(zeile.id());
+        return true;
     }
 
     /** Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf. */

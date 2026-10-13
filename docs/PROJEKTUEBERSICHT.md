@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt 3.4a (Planer: Semesterbaum, Einplanen, Verschieben, Rausnehmen).
+Stand: nach 3.4a und der einheitlichen Bedienung (Knopfzeile, Löschen, Doppelklick).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -82,7 +82,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `Notenformat`          | Noten anzeigen („4,0“, immer Komma) und einlesen („1,7“ oder „1.7“); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
 | `PlanerSeite`          | Planer: Semesterbaum (Nicht eingeplant, 1. bis N. Semester mit WiSe/SoSe, aktuell, CP), Mitte mit Modulen des Semesters; Einplanen, Verschieben (↔), Rausnehmen (✕); Doppelklick → Versuchsseite; rechts Platzhalter Statistik. | ruft `ModulService` | Enum, Record, Listener |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
-| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Nummernspalte, Versuch-Spalte mit Warnfarbe, Aktionsspalte (✎/✕ oder eigene Symbole), Auswahlliste mit grauem Hinweis (`auswahlFuellen`), Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
+| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Nummernspalte, Versuch-Spalte mit Warnfarbe, Aktionsspalte (✎/✕ oder eigene Symbole), Auswahlliste mit grauem Hinweis (`auswahlFuellen`), Knopfzeile für Formulare (`formularKnoepfe`), Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
 
 ### `test` – automatische Tests
 
@@ -144,6 +144,21 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 6. „Modul bearbeiten“ ruft `ModulAnsicht.modulAusVersuchenBearbeiten(zeile)` auf: dasselbe
    Formular wie ✎ in der Tabelle. Nach Speichern oder Abbrechen öffnet
    `formularBeenden(...)` wieder die Versuchsseite, mit der neuen `ModulZeile`.
+
+### Bedienregeln (für alle Bildschirme)
+
+| Regel                              | Umsetzung                                     |
+|------------------------------------|-----------------------------------------------|
+| ✎ und ✕ rechts in jeder Tabelle    | `Formularbausteine.aktionsSpalte`             |
+| Formulare: Speichern, Abbrechen,   | `Formularbausteine.formularKnoepfe`; jede     |
+| rot „<Objekt> löschen“             | Ansicht baut die Zeile in `setzeModus` bzw.   |
+| (nur beim Bearbeiten)              | `oeffneFormular` neu                          |
+| Löschen nur nach Rückfrage, eine   | `profilLoeschenMitRueckfrage`,                |
+| Methode für ✕ und Knopf            | `bereichLoeschen`, `modulLoeschenMitRueckfrage`, |
+|                                    | `versuchLoeschenMitRueckfrage`                |
+| Doppelklick: tiefere Ebene, sonst  | RowFactory in jeder Ansicht, mit              |
+| bearbeiten                         | `!zeile.isEmpty()`                            |
+| Klick auf ✎/✕ ist kein Zeilenklick | `symbolKnopf` verbraucht MOUSE_CLICKED        |
 
 ---
 
