@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.ModulZeile;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.geometry.Pos;
@@ -9,7 +10,9 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -23,6 +26,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -124,6 +128,15 @@ final class Formularbausteine {
      * @param loeschen   wird mit dem Objekt der Zeile aufgerufen, wenn ✕ geklickt wird
      */
     static <T> TableColumn<T, Void> aktionsSpalte(Consumer<T> bearbeiten, Consumer<T> loeschen) {
+        return aktionsSpalte("✎", "Bearbeiten", bearbeiten, "✕", "Löschen", loeschen);
+    }
+
+    /**
+     * Wie oben, aber mit frei wählbaren Symbolen und Tooltips (z. B. ↔ "Verschieben").
+     * Das zweite Symbol ist rot, weil es immer etwas entfernt.
+     */
+    static <T> TableColumn<T, Void> aktionsSpalte(String erstesZeichen, String ersterHinweis, Consumer<T> erste,
+                                                  String zweitesZeichen, String zweiterHinweis, Consumer<T> zweite) {
         TableColumn<T, Void> spalte = new TableColumn<>("");
         spalte.setSortable(false);
         spalte.setReorderable(false);
@@ -135,16 +148,16 @@ final class Formularbausteine {
         // CellFactory: Für jede sichtbare Zeile erzeugt JavaFX eine Zelle. Jede Zelle bekommt
         // ihre eigenen zwei Knöpfe (Knöpfe dürfen nicht zwischen Zellen geteilt werden).
         spalte.setCellFactory(s -> new TableCell<>() {
-            private final Button stift = symbolKnopf("✎", "Bearbeiten", "#333333");
-            private final Button kreuz = symbolKnopf("✕", "Löschen", "#c62828");
-            private final HBox knoepfe = new HBox(2, stift, kreuz);
+            private final Button links = symbolKnopf(erstesZeichen, ersterHinweis, "#333333");
+            private final Button rechts = symbolKnopf(zweitesZeichen, zweiterHinweis, "#c62828");
+            private final HBox knoepfe = new HBox(2, links, rechts);
 
             // Initialisierungsblock: läuft einmal beim Erzeugen der Zelle.
             {
                 knoepfe.setAlignment(Pos.CENTER);
                 // getIndex() ist die Zeilennummer; daraus holen wir das Objekt der Zeile.
-                stift.setOnAction(event -> bearbeiten.accept(getTableView().getItems().get(getIndex())));
-                kreuz.setOnAction(event -> loeschen.accept(getTableView().getItems().get(getIndex())));
+                links.setOnAction(event -> erste.accept(getTableView().getItems().get(getIndex())));
+                rechts.setOnAction(event -> zweite.accept(getTableView().getItems().get(getIndex())));
             }
 
             @Override
@@ -155,6 +168,79 @@ final class Formularbausteine {
             }
         });
         return spalte;
+    }
+
+    /**
+     * Spalte "Versuch" für Modultabellen: Text aus ModulZeile.versuchText, beim letzten
+     * Versuch orange, bei aufgebrauchten Versuchen rot. Die Warnstufe berechnet der Service.
+     */
+    static TableColumn<ModulZeile, ModulZeile> versuchSpalte() {
+        TableColumn<ModulZeile, ModulZeile> spalte = new TableColumn<>("Versuch");
+        // Die ganze Zeile als Wert: Die Zelle braucht Text UND Warnstufe.
+        spalte.setCellValueFactory(zeile -> new ReadOnlyObjectWrapper<>(zeile.getValue()));
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(ModulZeile modul, boolean leer) {
+                super.updateItem(modul, leer);
+                if (leer || modul == null) {
+                    setText(null);
+                    setStyle("");
+                    return;
+                }
+                setText(modul.versuchText());
+                setStyle(switch (modul.warnstufe()) {
+                    case LETZTER_VERSUCH -> "-fx-text-fill: #e65100; -fx-font-weight: bold;";
+                    case AUFGEBRAUCHT -> "-fx-text-fill: #c62828; -fx-font-weight: bold;";
+                    case KEINE -> "";
+                });
+            }
+        });
+        return spalte;
+    }
+
+    /**
+     * Füllt eine Auswahlliste und stellt den grauen Hinweis ein: "hinweis", solange nichts
+     * gewählt ist; bei leerer Liste gesperrt mit "leerHinweis". Startet ohne Auswahl.
+     * Den Text der Einträge bestimmt der Converter der ComboBox (Standard: toString()).
+     */
+    static <T> void auswahlFuellen(ComboBox<T> auswahl, List<T> eintraege, String hinweis, String leerHinweis) {
+        auswahl.getItems().setAll(eintraege);
+        boolean leer = eintraege.isEmpty();
+        auswahl.setDisable(leer);
+        // Modena macht gesperrte Controls per -fx-opacity: 0.4 blasser. Inline-Style hat Vorrang.
+        auswahl.setStyle(leer ? "-fx-opacity: 1;" : "");
+        // Normaler Aufruf, keine Bindung: JavaFX setzt den Text der Zellen selbst.
+        auswahl.setPromptText(leer ? leerHinweis : hinweis);
+        auswahl.setValue(null);
+        // Jedes Mal eine neue Zelle: So wird ein geänderter Hinweis sicher neu gezeichnet.
+        auswahl.setButtonCell(new HinweisZelle<>(auswahl));
+    }
+
+    /**
+     * Zelle für den geschlossenen Zustand einer ComboBox ("Button-Zelle").
+     * Bei einer nicht bearbeitbaren ComboBox erscheint der PromptText nicht zuverlässig
+     * wieder, nachdem schon einmal etwas gewählt war. Diese Zelle zeigt bei Wert null den
+     * PromptText in Dunkelgrau. Wichtig: nur setText(), niemals textProperty().bind(...),
+     * denn JavaFX ruft selbst setText() auf dieser Zelle auf.
+     */
+    private static final class HinweisZelle<T> extends ListCell<T> {
+        private final ComboBox<T> auswahl;
+
+        HinweisZelle(ComboBox<T> auswahl) {
+            this.auswahl = auswahl;
+        }
+
+        @Override
+        protected void updateItem(T eintrag, boolean leer) {
+            super.updateItem(eintrag, leer);
+            if (leer || eintrag == null) {
+                setText(auswahl.getPromptText());
+                setStyle("-fx-text-fill: #444444;");
+            } else {
+                setText(auswahl.getConverter().toString(eintrag));
+                setStyle("");
+            }
+        }
     }
 
     /**

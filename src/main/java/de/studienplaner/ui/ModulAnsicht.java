@@ -10,7 +10,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -22,6 +21,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
+import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
@@ -29,6 +29,7 @@ import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
+import static de.studienplaner.ui.Formularbausteine.versuchSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahl;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
@@ -109,7 +110,8 @@ public class ModulAnsicht extends VBox {
         tabelle.getColumns().add(spalte("Bereich", ModulAnsicht::bereichText));
         tabelle.getColumns().add(spalte("Angeboten", ModulAnsicht::angebotenText));
         tabelle.getColumns().add(spalte("Status", ModulAnsicht::statusText));
-        tabelle.getColumns().add(spalte("Versuch", ModulZeile::versuchText));
+        // Versuch mit Warnfarbe (orange = letzter Versuch, rot = aufgebraucht).
+        tabelle.getColumns().add(versuchSpalte());
         tabelle.getColumns().add(spalte("Geplant", this::geplantText));
         tabelle.getColumns().add(spalte("Kommentar", ModulAnsicht::kommentarText));
         // Ganz rechts: ✎ öffnet das Formular im Bearbeiten-Modus, ✕ löscht nach Rückfrage.
@@ -134,7 +136,7 @@ public class ModulAnsicht extends VBox {
     private void versucheOeffnen(ModulZeile zeile) {
         // Methodenverweise: versucheSchliessen läuft bei "Zurück zu den Modulen",
         // modulAusVersuchenBearbeiten beim Knopf "Modul bearbeiten" auf der Versuchsseite.
-        offeneVersuche = new VersuchAnsicht(modulService, studiengang, zeile,
+        offeneVersuche = new VersuchAnsicht(modulService, studiengang, zeile, "Zurück zu den Modulen",
                 this::versucheSchliessen, this::modulAusVersuchenBearbeiten);
         sichtbar(tabellenBereich, false);
         sichtbar(formular, false);
@@ -196,10 +198,6 @@ public class ModulAnsicht extends VBox {
     private VBox formularBauen() {
         name.setPromptText("z. B. Mathematik 1");
         note.setPromptText("z. B. 1,7");
-        // Eigene Zelle für die geschlossene ComboBox: zeigt den Hinweistext grau, solange
-        // nichts gewählt ist (siehe HinweisZelle). Die aufgeklappte Liste nutzt die
-        // Standard-Zellen von JavaFX (keine eigene CellFactory, also keine geteilte Zelle).
-        bereich.setButtonCell(new HinweisZelle());
 
         // Hinweis unter den Ankreuzfeldern, etwas kleiner und grau.
         Label hinweis = new Label("nichts oder beides = in jedem Semester");
@@ -381,44 +379,11 @@ public class ModulAnsicht extends VBox {
 
         // Bereiche frisch laden: Sie könnten seit dem letzten Öffnen geändert worden sein.
         // Nur Id und Name übernehmen, kein Entity-Objekt in der Auswahl.
-        bereich.getItems().setAll(modulbereichService.modulbereicheVon(studiengang.getId()).stream()
-                .map(b -> new BereichAuswahl(b.getId(), b.getName()))
-                .toList());
-        // Ohne Bereiche kann man nichts wählen: gesperrt mit erklärendem Hinweis.
-        boolean keineBereiche = bereich.getItems().isEmpty();
-        bereich.setDisable(keineBereiche);
-        // Das Standard-Design (Modena) macht gesperrte Controls per -fx-opacity: 0.4 blasser.
-        // Ein Inline-Style hat Vorrang vor dem Stylesheet: So bleibt der Hinweis gut lesbar.
-        bereich.setStyle(keineBereiche ? "-fx-opacity: 1;" : "");
-        // Normaler Aufruf, keine Bindung: JavaFX setzt den Text der Zellen selbst.
-        bereich.setPromptText(keineBereiche ? "keine Bereiche angelegt" : "auswählen");
-        bereich.setValue(null); // startet ohne Auswahl
-        // Neue Button-Zelle setzen: So wird der (evtl. geänderte) Hinweis sicher neu gezeichnet.
-        bereich.setButtonCell(new HinweisZelle());
-    }
-
-    /**
-     * Zelle für den geschlossenen Zustand der ComboBox ("Button-Zelle").
-     * Hintergrund: Bei einer nicht bearbeitbaren ComboBox erscheint der PromptText nicht
-     * zuverlässig wieder, nachdem schon einmal etwas gewählt war. Diese Zelle zeigt bei
-     * Wert null den PromptText grau an.
-     * Wichtig: Nur setText(), niemals textProperty().bind(...). JavaFX ruft selbst setText()
-     * auf dieser Zelle auf; ein gebundener Text würde dann eine Exception auslösen.
-     * Nicht-statische innere Klasse: Sie darf auf das Feld "bereich" der Ansicht zugreifen.
-     */
-    private class HinweisZelle extends ListCell<BereichAuswahl> {
-        @Override
-        protected void updateItem(BereichAuswahl auswahl, boolean leer) {
-            super.updateItem(auswahl, leer);
-            if (leer || auswahl == null) {
-                setText(bereich.getPromptText());
-                // Dunkleres Grau als "gray", damit der Hinweis gut lesbar bleibt.
-                setStyle("-fx-text-fill: #444444;");
-            } else {
-                setText(auswahl.name());
-                setStyle("");
-            }
-        }
+        // auswahlFuellen: grauer Hinweis "auswählen", ohne Bereiche gesperrt (Formularbausteine).
+        auswahlFuellen(bereich, modulbereichService.modulbereicheVon(studiengang.getId()).stream()
+                        .map(b -> new BereichAuswahl(b.getId(), b.getName()))
+                        .toList(),
+                "auswählen", "keine Bereiche angelegt");
     }
 
     private void zeigeMeldung(String text, Color farbe) {

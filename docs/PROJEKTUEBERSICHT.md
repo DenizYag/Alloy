@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt 3.3b-3a mit Nachbesserung (Versuche bearbeiten und löschen, Notenformat).
+Stand: nach Schritt 3.4a (Planer: Semesterbaum, Einplanen, Verschieben, Rausnehmen).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -58,7 +58,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
 | `StudiengangService`  | Profile anlegen, ändern, löschen, auflisten.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
-| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Ergebnis eines Versuchs ändern; Versuch löschen; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | von `ModulAnsicht`                             | Service     |
+| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Ergebnis eines Versuchs ändern; Versuch löschen; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | von `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite` | Service |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit `hatKommentar`). | gebaut von `ModulService`                 | Record, DTO |
@@ -78,11 +78,11 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“) und Kacheln. | von `StudienplanerFx`                 | Runnable        |
 | `ModulbereichAnsicht`  | Bereiche anzeigen, anlegen, bearbeiten (✎ oder Doppelklick), löschen (✕ oder Knopf). | ruft `ModulbereichService`            | Binding, Listener |
 | `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
-| `VersuchAnsicht`       | Versuche eines Moduls: Kopfzeile mit Knopf „Modul bearbeiten“, Versuchstabelle mit ✎/✕ (✎: Kommentar, Note, Ergebnis falls änderbar), Fehlversuch/Bestanden eintragen, Note korrigieren, Fehlversuche nachtragen. | ruft `ModulService` | Enum, Listener |
+| `VersuchAnsicht`       | Versuche eines Moduls (aus Modulseite oder Planer, Zurück-Text wählbar): Kopfzeile mit Knopf „Modul bearbeiten“ (nur von der Modulseite), Versuchstabelle mit ✎/✕ (✎: Kommentar, Note, Ergebnis falls änderbar), Fehlversuch/Bestanden eintragen, Note korrigieren, Fehlversuche nachtragen. | ruft `ModulService` | Enum, Listener |
 | `Notenformat`          | Noten anzeigen („4,0“, immer Komma) und einlesen („1,7“ oder „1.7“); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
-| `PlanerSeite`          | Platzhalter für den Planer (Baum + Statistik).               | von `StudienplanerFx`                 | –               |
+| `PlanerSeite`          | Planer: Semesterbaum (Nicht eingeplant, 1. bis N. Semester mit WiSe/SoSe, aktuell, CP), Mitte mit Modulen des Semesters; Einplanen, Verschieben (↔), Rausnehmen (✕); Doppelklick → Versuchsseite; rechts Platzhalter Statistik. | ruft `ModulService` | Enum, Record, Listener |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
-| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Nummernspalte, Aktionsspalte ✎/✕, Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
+| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Nummernspalte, Versuch-Spalte mit Warnfarbe, Aktionsspalte (✎/✕ oder eigene Symbole), Auswahlliste mit grauem Hinweis (`auswahlFuellen`), Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
 
 ### `test` – automatische Tests
 
@@ -195,6 +195,8 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Löschen nur nach Bestätigung, Standard „Abbrechen“ | `Formularbausteine.bestaetigen`                  |
 | Neues Modul in der UI nur mit Bereich (im Service optional) | `ModulAnsicht.speichern`                |
 | Ergebnis-Knöpfe nur bei eingeplantem, offenem Modul | `VersuchAnsicht.knoepfeAnpassen`                |
+| Einplanen/Verschieben: WiSe/SoSe, nach letztem Versuch, nicht bestanden, nicht aufgebraucht | `ModulService.einplanen`, `planungVerschieben` |
+| Rausnehmen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
 | Ergebnis ändern: nur letzter, nicht geplanter Versuch, nicht nachgetragen; BESTANDEN mit Note | `ModulService.ergebnisAendern`, `istErgebnisAenderbar` |
 | Versuch löschen: nicht GEPLANT, nicht BESTANDEN eines nachgetragenen Moduls | `ModulService.versuchLoeschen` |
 | Noten in der UI immer mit Komma, Eingabe mit Komma oder Punkt | `Notenformat`                    |

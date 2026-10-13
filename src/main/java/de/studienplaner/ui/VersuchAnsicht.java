@@ -101,20 +101,26 @@ public class VersuchAnsicht extends VBox {
 
     /**
      * @param modul           die Zeile aus der Modultabelle (Startwerte für die Kopfzeile)
-     * @param zurueck         wird bei "Zurück zu den Modulen" ausgeführt
-     * @param modulBearbeiten öffnet das Bearbeiten-Formular der ModulAnsicht für dieses Modul
+     * @param zurueckText     Beschriftung des Zurück-Knopfs, z. B. "Zurück zu den Modulen"
+     * @param zurueck         wird beim Klick auf den Zurück-Knopf ausgeführt
+     * @param modulBearbeiten öffnet das Bearbeiten-Formular der ModulAnsicht für dieses Modul;
+     *                        null = Knopf "Modul bearbeiten" wird nicht angezeigt (z. B. im Planer)
      */
     public VersuchAnsicht(ModulService modulService, Studiengang studiengang, ModulZeile modul,
-                          Runnable zurueck, Consumer<ModulZeile> modulBearbeiten) {
+                          String zurueckText, Runnable zurueck, Consumer<ModulZeile> modulBearbeiten) {
         this.modulService = modulService;
         this.studiengang = studiengang;
         this.modul = modul;
 
-        Button zurueckKnopf = new Button("Zurück zu den Modulen");
+        Button zurueckKnopf = new Button(zurueckText);
         zurueckKnopf.setOnAction(event -> zurueck.run());
         // Gibt die aktuelle ModulZeile weiter (nach Aktionen ist sie neuer als die aus der Tabelle).
         Button modulBearbeitenKnopf = new Button("Modul bearbeiten");
-        modulBearbeitenKnopf.setOnAction(event -> modulBearbeiten.accept(this.modul));
+        if (modulBearbeiten != null) {
+            modulBearbeitenKnopf.setOnAction(event -> modulBearbeiten.accept(this.modul));
+        } else {
+            sichtbar(modulBearbeitenKnopf, false);
+        }
 
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);

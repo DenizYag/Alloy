@@ -106,7 +106,7 @@ public class StudienplanerFx extends Application {
         layout.setCenter(new ProfilMenue(aktuellesProfil,
                 () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, aktuellesProfil)),
                 () -> zeigeUnterseite(new ModulAnsicht(modulService, modulbereichService, aktuellesProfil)),
-                () -> zeigeUnterseite(new PlanerSeite()),
+                () -> zeigeUnterseite(new PlanerSeite(modulService, aktuellesProfil)),
                 this::zeigeProfilBearbeiten));
     }
 
