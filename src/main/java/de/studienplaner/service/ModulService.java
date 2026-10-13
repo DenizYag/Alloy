@@ -376,8 +376,9 @@ public class ModulService {
     }
 
     /**
-     * Prüft das Semester für einen geplanten Versuch: im Bereich 1 bis 20 und
-     * nach dem letzten Versuch mit bekanntem Semester.
+     * Prüft das Semester für einen geplanten Versuch: im Bereich 1 bis 20,
+     * nach dem letzten Versuch mit bekanntem Semester und passend zur Semesterlage.
+     * Gilt für Einplanen und Verschieben.
      *
      * @param ausgenommen Versuch, der nicht mitzählt (beim Verschieben der geplante selbst)
      */
@@ -396,6 +397,24 @@ public class ModulService {
         if (letztes != null && semester <= letztes) {
             throw new IllegalArgumentException(
                     "Das Semester muss nach Semester " + letztes + " liegen (letzter Versuch).");
+        }
+        pruefeSemesterlage(modul, semester);
+    }
+
+    /**
+     * Ein Nur-SoSe- bzw. Nur-WiSe-Modul darf nur in ein passendes Semester.
+     * Die Lage des Ziel-Semesters berechnet der Studiengang aus dem 1. Fachsemester.
+     */
+    private static void pruefeSemesterlage(Modul modul, int semester) {
+        Semesterlage modulLage = modul.getSemesterTyp();
+        if (modulLage == Semesterlage.BEIDE) {
+            return; // in jedem Semester erlaubt
+        }
+        // Innerhalb der Transaktion dürfen wir den (LAZY geladenen) Studiengang lesen.
+        Semesterlage zielLage = modul.getStudiengang().semesterlage(semester);
+        if (zielLage != modulLage) {
+            throw new IllegalArgumentException("Das Modul wird nur im " + modulLage.getLangname()
+                    + " angeboten, Semester " + semester + " ist ein " + zielLage.getLangname() + ".");
         }
     }
 

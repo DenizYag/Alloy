@@ -1,6 +1,7 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
@@ -53,7 +54,7 @@ class StudiengangServiceTest {
     @Test
     void gueltigesProfilWirdGespeichertUndGefunden() {
         Studiengang gespeichert = service.profilAnlegen(
-                "Informatik", Abschluss.BACHELOR, 3, 180, 6, 60, 4);
+                "Informatik", Abschluss.BACHELOR, 3, 180, 6, 60, 4, Semesterlage.WINTER);
 
         // Nach dem Speichern hat der Studiengang eine id aus der Datenbank.
         assertThat(gespeichert.getId()).isNotNull();
@@ -70,7 +71,7 @@ class StudiengangServiceTest {
     @Test
     void erreichteCpGroesserAlsGesamtCpWirdAbgelehnt() {
         assertThatThrownBy(() -> service.profilAnlegen(
-                "Informatik", Abschluss.BACHELOR, 3, 180, 6, 200, 4))
+                "Informatik", Abschluss.BACHELOR, 3, 180, 6, 200, 4, Semesterlage.WINTER))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nicht größer sein als die Gesamt-CP");
 
@@ -82,7 +83,7 @@ class StudiengangServiceTest {
     void leererNameWirdAbgelehnt() {
         // Nur Leerzeichen zählen auch als leer (isBlank).
         assertThatThrownBy(() -> service.profilAnlegen(
-                "   ", Abschluss.MASTER, 1, 120, 4, 0, 3))
+                "   ", Abschluss.MASTER, 1, 120, 4, 0, 3, Semesterlage.WINTER))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Namen");
     }
@@ -91,7 +92,7 @@ class StudiengangServiceTest {
 
     /** Hilfsmethode: legt ein Standardprofil an (180 CP, 6 Semester) und gibt die Id zurück. */
     private Long profilAnlegen() {
-        return service.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4).getId();
+        return service.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER).getId();
     }
 
     /** Lädt das Profil frisch aus der Datenbank (nicht aus dem Zwischenspeicher). */
@@ -105,7 +106,7 @@ class StudiengangServiceTest {
     void aendernVonNameSemesterUndGesamtCpKlappt() {
         Long id = profilAnlegen();
 
-        service.profilAendern(id, "Wirtschaftsinformatik", Abschluss.MASTER, 2, 120, 4, 30, 4);
+        service.profilAendern(id, "Wirtschaftsinformatik", Abschluss.MASTER, 2, 120, 4, 30, 4, Semesterlage.WINTER);
 
         Studiengang geladen = neuLaden(id);
         assertThat(geladen.getName()).isEqualTo("Wirtschaftsinformatik");
@@ -121,7 +122,7 @@ class StudiengangServiceTest {
     void gleicherNameBleibtErlaubtWennNurSemesterGeaendertWird() {
         Long id = profilAnlegen();
 
-        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 3, 180, 6, 0, 4);
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
 
         assertThat(neuLaden(id).getAktuellesSemester()).isEqualTo(3);
     }
@@ -133,7 +134,7 @@ class StudiengangServiceTest {
         modulbereichService.modulbereichAnlegen(id, "Wahl", 50, false, null, null, 0);
 
         // 120 < 100 + 50 = 150
-        assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 120, 6, 0, 4))
+        assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 120, 6, 0, 4, Semesterlage.WINTER))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Gesamt-CP (120)")
                 .hasMessageContaining("Mindest-CP (150)");
@@ -145,7 +146,7 @@ class StudiengangServiceTest {
         modulbereichService.modulbereichAnlegen(id, "Pflicht", 100, true, null, null, 0);
         modulbereichService.modulbereichAnlegen(id, "Wahl", 50, false, null, null, 0);
 
-        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 150, 6, 0, 4);
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 150, 6, 0, 4, Semesterlage.WINTER);
 
         assertThat(neuLaden(id).getGesamtCp()).isEqualTo(150);
     }
@@ -154,7 +155,7 @@ class StudiengangServiceTest {
     void erreichteCpGroesserAlsNeueGesamtCpWirdAbgelehnt() {
         Long id = profilAnlegen();
 
-        assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 90, 6, 100, 4))
+        assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 90, 6, 100, 4, Semesterlage.WINTER))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nicht größer sein als die Gesamt-CP");
     }
@@ -167,7 +168,7 @@ class StudiengangServiceTest {
         fehlversuchService.erstelleModul(studiengang, "Mathe 1", 8, 1, null);
         studiengangRepository.save(studiengang);
 
-        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 3);
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 3, Semesterlage.WINTER);
 
         neuLaden(id);
         List<Modul> module = modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(id);
@@ -179,9 +180,40 @@ class StudiengangServiceTest {
 
     @Test
     void unbekannteIdWirdAbgelehnt() {
-        assertThatThrownBy(() -> service.profilAendern(999_999L, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4))
+        assertThatThrownBy(() -> service.profilAendern(999_999L, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("wurde nicht gefunden");
+    }
+
+    // ---------- Lage des 1. Fachsemesters (P1) ----------
+
+    @Test
+    void ersteSemesterLageWirdBeimAnlegenUndAendernGespeichert() {
+        Long id = service.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+                Semesterlage.SOMMER).getId();
+        assertThat(neuLaden(id).getErsteSemesterLage()).isEqualTo(Semesterlage.SOMMER);
+
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER);
+
+        assertThat(neuLaden(id).getErsteSemesterLage()).isEqualTo(Semesterlage.WINTER);
+    }
+
+    @Test
+    void ersteSemesterLageNullOderBeideWirdAbgelehnt() {
+        String meldung = "Bitte angeben, ob das 1. Fachsemester ein Winter- oder Sommersemester ist.";
+        assertThatThrownBy(() -> service.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(meldung);
+        assertThatThrownBy(() -> service.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+                Semesterlage.BEIDE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(meldung);
+
+        Long id = profilAnlegen();
+        assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+                Semesterlage.BEIDE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(meldung);
     }
 
     // ---------- Löschen ----------
@@ -189,7 +221,7 @@ class StudiengangServiceTest {
     @Test
     void profilLoeschenEntferntBereicheUndModuleAnderesProfilBleibt() {
         Long id = profilAnlegen();
-        Long anderesId = service.profilAnlegen("Mathematik", Abschluss.BACHELOR, 1, 180, 6, 0, 4).getId();
+        Long anderesId = service.profilAnlegen("Mathematik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER).getId();
 
         // Zu löschendes Profil: ein Bereich, ein Modul darin und ein Modul ohne Bereich.
         Modulbereich pflicht = modulbereichService.modulbereichAnlegen(id, "Pflicht", 60, true, null, null, 0);

@@ -61,7 +61,7 @@ class ModulServiceTest {
     }
 
     private Long neuesProfil(String name) {
-        return studiengangService.profilAnlegen(name, Abschluss.BACHELOR, 1, 180, 6, 0, 4).getId();
+        return studiengangService.profilAnlegen(name, Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER).getId();
     }
 
     /** Hilfsmethode: Modul ohne Bereich, Semesterlage BEIDE, nicht nachgetragen. */
@@ -738,7 +738,7 @@ class ModulServiceTest {
     @Test
     void statistikMitNachgetragenemBestandenemUndOffenemModul() {
         // Profil: 60 Start-CP, 180 Gesamt-CP.
-        profilId = studiengangService.profilAnlegen("Statistik", Abschluss.BACHELOR, 1, 180, 6, 60, 4).getId();
+        profilId = studiengangService.profilAnlegen("Statistik", Abschluss.BACHELOR, 1, 180, 6, 60, 4, Semesterlage.WINTER).getId();
         nachgetragenesModul("Alt", 6, 2.0);           // steckt schon in den 60 Start-CP
         Long neu = anlegen(profilId, "Neu", 1).id();
         service.einplanen(neu, 1);
@@ -752,6 +752,78 @@ class ModulServiceTest {
         assertThat(statistik.erreichteCp()).isEqualTo(66);         // 60 + 6
         assertThat(statistik.nochEinzutragendeCp()).isEqualTo(54); // 60 - 6 nachgetragen
         assertThat(statistik.notenschnitt()).isEqualTo(1.5);       // (6*2,0 + 6*1,0) / 12
+    }
+
+    // ---------- P1: Semesterlage beim Einplanen (Profil startet im WINTER) ----------
+
+    /** Hilfsmethode: Modul mit einer bestimmten Semesterlage anlegen, Id zurück. */
+    private Long modulMitLage(String name, Semesterlage lage) {
+        return service.modulAnlegen(profilId, name, 6, null, null, lage, false, null).id();
+    }
+
+    @Test
+    void soSeModulNurInGeradenSemesternBeiWinterStart() {
+        Long id = modulMitLage("Statistik", Semesterlage.SOMMER);
+
+        assertThatThrownBy(() -> service.einplanen(id, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Modul wird nur im Sommersemester angeboten, Semester 1 ist ein Wintersemester.");
+
+        service.einplanen(id, 2);
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(2);
+    }
+
+    @Test
+    void wiSeModulNurInUngeradenSemesternBeiWinterStart() {
+        Long id = modulMitLage("Analysis", Semesterlage.WINTER);
+
+        assertThatThrownBy(() -> service.einplanen(id, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Modul wird nur im Wintersemester angeboten, Semester 2 ist ein Sommersemester.");
+
+        service.einplanen(id, 3);
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(3);
+    }
+
+    @Test
+    void modulMitBeideIstInJedemSemesterErlaubt() {
+        Long id = modulMitLage("Programmieren", Semesterlage.BEIDE);
+
+        service.einplanen(id, 1);
+        service.planungVerschieben(id, 2);
+        service.planungVerschieben(id, 3);
+
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(3);
+    }
+
+    @Test
+    void verschiebenPrueftDieSemesterlage() {
+        Long id = modulMitLage("Statistik", Semesterlage.SOMMER);
+        service.einplanen(id, 2);
+
+        assertThatThrownBy(() -> service.planungVerschieben(id, 3))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nur im Sommersemester");
+
+        service.planungVerschieben(id, 4);
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(4);
+    }
+
+    @Test
+    void beiSommerStartSpiegelnSichDieRegeln() {
+        profilId = studiengangService.profilAnlegen("Sommerstart", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+                Semesterlage.SOMMER).getId();
+        Long soSe = modulMitLage("Statistik", Semesterlage.SOMMER);
+        Long wiSe = modulMitLage("Analysis", Semesterlage.WINTER);
+
+        service.einplanen(soSe, 1); // Semester 1 ist jetzt ein Sommersemester
+        assertThatThrownBy(() -> service.einplanen(wiSe, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Modul wird nur im Wintersemester angeboten, Semester 1 ist ein Sommersemester.");
+        service.einplanen(wiSe, 2);
+
+        assertThat(frisch(soSe).geplantesSemester()).isEqualTo(1);
+        assertThat(frisch(wiSe).geplantesSemester()).isEqualTo(2);
     }
 
     // ---------- Abrufen ----------

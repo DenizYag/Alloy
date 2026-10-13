@@ -1,6 +1,7 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
@@ -56,7 +57,7 @@ class ModulbereichServiceTest {
     void vorbereiten() {
         // Jeder Test bekommt einen frischen Studiengang mit 180 Gesamt-CP.
         studiengangId = studiengangService
-                .profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4)
+                .profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER)
                 .getId();
     }
 

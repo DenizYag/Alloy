@@ -2,6 +2,7 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Modulbereich;
+import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
@@ -38,16 +39,17 @@ public class StudiengangService {
      */
     public Studiengang profilAnlegen(String name, Abschluss abschluss, int aktuellesSemester,
                                      int gesamtCp, int regelstudienzeit, int erreichteCp,
-                                     int erlaubteVersuche) {
+                                     int erlaubteVersuche, Semesterlage ersteSemesterLage) {
         // Erst alles prüfen, dann speichern: Ungültige Daten landen nie in der Datenbank.
         String bereinigterName = pruefen(name, abschluss, aktuellesSemester, gesamtCp,
-                regelstudienzeit, erreichteCp, erlaubteVersuche);
+                regelstudienzeit, erreichteCp, erlaubteVersuche, ersteSemesterLage);
 
         Studiengang studiengang = new Studiengang(bereinigterName, gesamtCp, regelstudienzeit);
         studiengang.setAbschluss(abschluss);
         studiengang.setAktuellesSemester(aktuellesSemester);
         studiengang.setErreichteCp(erreichteCp);
         studiengang.setErlaubteVersuche(erlaubteVersuche);
+        studiengang.setErsteSemesterLage(ersteSemesterLage);
 
         // save() gibt das gespeicherte Objekt zurück, jetzt mit vergebener id.
         return repository.save(studiengang);
@@ -63,11 +65,12 @@ public class StudiengangService {
     @Transactional
     public Studiengang profilAendern(Long studiengangId, String name, Abschluss abschluss,
                                      int aktuellesSemester, int gesamtCp, int regelstudienzeit,
-                                     int erreichteCp, int erlaubteVersuche) {
+                                     int erreichteCp, int erlaubteVersuche,
+                                     Semesterlage ersteSemesterLage) {
         Studiengang studiengang = profilLaden(studiengangId);
 
         String bereinigterName = pruefen(name, abschluss, aktuellesSemester, gesamtCp,
-                regelstudienzeit, erreichteCp, erlaubteVersuche);
+                regelstudienzeit, erreichteCp, erlaubteVersuche, ersteSemesterLage);
 
         // Nur beim Ändern: Es gibt evtl. schon Modulbereiche mit Mindest-CP.
         // Wir fragen das Repository statt studiengang.getModulbereiche(): eine klare Abfrage,
@@ -91,6 +94,7 @@ public class StudiengangService {
         // ihr maxVersuche, denn für sie galt beim Anlegen die damalige Regel
         // (und ihre Fehlversuche wurden danach gezählt).
         studiengang.setErlaubteVersuche(erlaubteVersuche);
+        studiengang.setErsteSemesterLage(ersteSemesterLage);
 
         return repository.save(studiengang);
     }
@@ -120,7 +124,8 @@ public class StudiengangService {
      * sonst den bereinigten Namen zurück.
      */
     private String pruefen(String name, Abschluss abschluss, int aktuellesSemester, int gesamtCp,
-                           int regelstudienzeit, int erreichteCp, int erlaubteVersuche) {
+                           int regelstudienzeit, int erreichteCp, int erlaubteVersuche,
+                           Semesterlage ersteSemesterLage) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Bitte einen Namen für den Studiengang angeben.");
         }
@@ -146,6 +151,11 @@ public class StudiengangService {
         }
         if (erlaubteVersuche < 1) {
             throw new IllegalArgumentException("Es muss mindestens 1 Prüfungsversuch erlaubt sein.");
+        }
+        // Ein Semester ist entweder Winter oder Sommer, BEIDE ergibt hier keinen Sinn.
+        if (ersteSemesterLage == null || ersteSemesterLage == Semesterlage.BEIDE) {
+            throw new IllegalArgumentException(
+                    "Bitte angeben, ob das 1. Fachsemester ein Winter- oder Sommersemester ist.");
         }
         // strip() entfernt Leerzeichen am Anfang und Ende, z. B. aus " Informatik ".
         return name.strip();

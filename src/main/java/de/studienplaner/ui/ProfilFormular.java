@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.StudiengangService;
 import javafx.scene.control.Button;
@@ -50,6 +51,9 @@ public class ProfilFormular extends VBox {
     private final Button speichernKnopf = new Button();
     // Id des bearbeiteten Profils; null = Modus "Neu".
     private Long bearbeiteteId;
+    // Lage des 1. Fachsemesters. Ein Formularfeld dafür kommt erst in Schritt P2:
+    // Bis dahin ist ein neues Profil WINTER, beim Bearbeiten bleibt der gespeicherte Wert.
+    private Semesterlage ersteSemesterLage = Semesterlage.WINTER;
 
     public ProfilFormular(StudiengangService service, Consumer<Studiengang> gespeichert, Runnable abgebrochen) {
         this.service = service;
@@ -95,6 +99,7 @@ public class ProfilFormular extends VBox {
         regelstudienzeit.getValueFactory().setValue(profil.getRegelstudienzeit());
         erreichteCp.getValueFactory().setValue(profil.getErreichteCp());
         erlaubteVersuche.getValueFactory().setValue(profil.getErlaubteVersuche());
+        ersteSemesterLage = profil.getErsteSemesterLage();
         meldung.setText("");
         setzeModus(profil.getId());
     }
@@ -114,11 +119,11 @@ public class ProfilFormular extends VBox {
             if (bearbeiteteId == null) {
                 profil = service.profilAnlegen(name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche));
+                        zahl(erreichteCp), zahl(erlaubteVersuche), ersteSemesterLage);
             } else {
                 profil = service.profilAendern(bearbeiteteId, name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche));
+                        zahl(erreichteCp), zahl(erlaubteVersuche), ersteSemesterLage);
             }
 
             zuruecksetzen();
@@ -134,6 +139,7 @@ public class ProfilFormular extends VBox {
     /** Setzt alle Felder auf ihre Startwerte zurück, löscht die Meldung und schaltet auf "Neu". */
     private void zuruecksetzen() {
         setzeModus(null);
+        ersteSemesterLage = Semesterlage.WINTER;
         name.clear();
         abschluss.setValue(null);
         aktuellesSemester.getValueFactory().setValue(1);

@@ -61,6 +61,13 @@ public class Studiengang {
     @ColumnDefault("4")
     private int erlaubteVersuche = 4;
 
+    // Lage des 1. Fachsemesters. Daraus folgt die Lage jedes Semesters.
+    // Erlaubt sind nur WINTER und SOMMER (BEIDE prüft der StudiengangService).
+    @NotNull(message = "Bitte angeben, ob das 1. Fachsemester ein Winter- oder Sommersemester ist")
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'WINTER'")
+    private Semesterlage ersteSemesterLage = Semesterlage.WINTER;
+
     // Ein Studiengang hat viele Module. "mappedBy" verweist auf das Feld "studiengang" in Modul.
     // cascade = ALL: Module werden mit dem Studiengang gespeichert bzw. gelöscht.
     @OneToMany(mappedBy = "studiengang", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -126,6 +133,20 @@ public class Studiengang {
 
     public int getErlaubteVersuche() { return erlaubteVersuche; }
     public void setErlaubteVersuche(int erlaubteVersuche) { this.erlaubteVersuche = erlaubteVersuche; }
+
+    public Semesterlage getErsteSemesterLage() { return ersteSemesterLage; }
+    public void setErsteSemesterLage(Semesterlage ersteSemesterLage) { this.ersteSemesterLage = ersteSemesterLage; }
+
+    /**
+     * Lage eines Fachsemesters: Ungerade Semester (1, 3, 5 ...) haben dieselbe Lage
+     * wie das 1. Semester, gerade (2, 4, 6 ...) die andere.
+     * Beispiel: 1. Semester im Winter → Semester 2 ist ein Sommersemester.
+     */
+    public Semesterlage semesterlage(int semester) {
+        // % 2 ist der Rest bei Division durch 2: 1 bei ungeraden, 0 bei geraden Zahlen.
+        boolean ungerade = semester % 2 == 1;
+        return ungerade ? ersteSemesterLage : ersteSemesterLage.andere();
+    }
 
     /** Anzeigename mit Abschluss-Kürzel, z. B. "B.Sc. Wirtschaftsinformatik". */
     public String getProfilName() {

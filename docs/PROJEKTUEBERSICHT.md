@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt B4 (nachgetragene Module, Regelsemester optional).
+Stand: nach Schritt P1 (Lage des 1. Fachsemesters, Prüfung WiSe/SoSe beim Einplanen).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -31,13 +31,13 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 
 | Datei              | Aufgabe in einem Satz                                     | Wer ruft wen?                          | Merkwort |
 |--------------------|-----------------------------------------------------------|----------------------------------------|----------|
-| `Studiengang`      | Ein Profil (z. B. „B.Sc. Informatik“) mit Modulen und Bereichen. | wird von allen Services benutzt   | Entity   |
+| `Studiengang`      | Ein Profil (z. B. „B.Sc. Informatik“) mit Modulen, Bereichen und Lage des 1. Fachsemesters; `semesterlage(n)` berechnet WiSe/SoSe jedes Semesters. | wird von allen Services benutzt   | Entity   |
 | `Modulbereich`     | Ein Bereich wie „Pflicht“ mit Mindest-CP.                 | gehört zu `Studiengang`                | Entity   |
 | `Modul`            | Ein Modul mit CP, optionalem Regelsemester und Versuchen; Status, Note und Fehlversuche werden aus den Versuchen berechnet. | gehört zu `Studiengang`, optional zu `Modulbereich` | Entity |
 | `Versuch`          | Ein Prüfungsversuch in einem Semester mit Ergebnis, Note und Kommentar (max. 500 Zeichen). | gehört zu `Modul`; `FehlversuchService` trägt Ergebnisse ein | Entity |
 | `Abschluss`        | Bachelor oder Master mit Kürzel („B.Sc.“).                | Feld in `Studiengang`                  | Enum     |
 | `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | berechnet von `Modul.getStatus()`      | Enum     |
-| `Semesterlage`     | Wann ein Modul angeboten wird (WiSe, SoSe, beide).         | Feld in `Modul`; `ausAuswahl` für die UI | Enum   |
+| `Semesterlage`     | WiSe, SoSe oder beide; für Module und Semester; `andere()` tauscht WiSe/SoSe. | Feld in `Modul` und `Studiengang`; `ausAuswahl` für die UI | Enum   |
 | `Versuchsergebnis` | GEPLANT, BESTANDEN oder NICHT_BESTANDEN pro Versuch.       | Feld in `Versuch`                      | Enum     |
 
 
@@ -85,6 +85,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | Datei                     | Was wird geprüft?                                         | Art                   |
 |---------------------------|-----------------------------------------------------------|-----------------------|
 | `ModulTest`               | Status, Note, Fehlversuche aus den Versuchen berechnet.   | ohne Spring           |
+| `StudiengangTest`         | WiSe/SoSe jedes Semesters aus dem 1. Fachsemester.       | ohne Spring           |
 | `SemesterlageTest`        | Die 4 Kombinationen der Ankreuzfelder.                    | ohne Spring           |
 | `VersuchPersistenzTest`   | Versuche speichern, sortieren, mitlöschen.                | mit Datenbank         |
 | `RepositoryTest`          | Profil, Bereich, Module speichern und sortiert laden.     | mit Datenbank         |
@@ -132,6 +133,8 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Regel                                              | Datei / Methode                                  |
 |----------------------------------------------------|--------------------------------------------------|
 | Profil: Name, Abschluss, Zahlenbereiche            | `StudiengangService.pruefen`                     |
+| 1. Fachsemester ist WINTER oder SOMMER (nicht BEIDE) | `StudiengangService.pruefen`                   |
+| Ungerade Semester = Lage des 1., gerade = andere   | `Studiengang.semesterlage`                       |
 | Erreichte CP höchstens Gesamt-CP                   | `StudiengangService.pruefen`                     |
 | Gesamt-CP nicht unter Summe der Mindest-CP         | `StudiengangService.profilAendern`               |
 | Profil löschen nimmt Bereiche, Module, Versuche mit | Kaskade in `Studiengang` und `Modul`            |
@@ -150,6 +153,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Einplanen nur, wenn nicht bestanden und nicht aufgebraucht | `FehlversuchService.pruefeWeitererVersuchMoeglich` |
 | Höchstens 1 geplanter Versuch zur Zeit             | `ModulService.einplanen`                         |
 | Neues Semester nach dem letzten bekannten Versuch  | `ModulService.pruefeSemester`                    |
+| Nur-SoSe/-WiSe-Modul nur in passendes Semester (Einplanen, Verschieben) | `ModulService.pruefeSemesterlage` |
 | Ausplanen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
 | Nachtragen: danach mind. 1 Versuch übrig           | `ModulService.fehlversuchNachtragen`             |
 | Nachgetragenes Modul: Note Pflicht, 1 BESTANDEN-Versuch ohne Semester | `ModulService.modulAnlegen`, `pruefeNoteZumNachtragen` |
