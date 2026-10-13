@@ -341,10 +341,14 @@ public class ModulAnsicht extends VBox {
      * @throws IllegalArgumentException wenn der Service das Löschen verweigert
      */
     private boolean modulLoeschenMitRueckfrage(ModulZeile zeile) {
-        boolean bestaetigt = bestaetigen("Modul löschen",
-                "Modul '" + zeile.name() + "' wirklich löschen? Alle Versuche und Kommentare "
-                        + "dieses Moduls werden mit gelöscht.",
-                "Löschen");
+        String text = "Modul '" + zeile.name() + "' wirklich löschen? Alle Versuche und Kommentare "
+                + "dieses Moduls werden mit gelöscht.";
+        // Eingeplant? Dann ausdrücklich sagen, dass der Planer-Eintrag mit verschwindet.
+        if (zeile.geplantesSemester() != null) {
+            text += " Das Modul ist im " + zeile.geplantesSemester() + ". Semester eingeplant. "
+                    + "Der eingeplante Versuch wird ebenfalls gelöscht.";
+        }
+        boolean bestaetigt = bestaetigen("Modul löschen", text, "Löschen");
         if (!bestaetigt) {
             return false;
         }

@@ -315,10 +315,17 @@ public class VersuchAnsicht extends VBox {
      * @throws IllegalArgumentException wenn der Service das Löschen verweigert
      */
     private boolean versuchLoeschenMitRueckfrage(VersuchZeile versuch) {
-        // Nr. wie in der Tabelle: Position in der Liste, beginnend bei 1.
-        int nummer = tabelle.getItems().indexOf(versuch) + 1;
-        if (!bestaetigen("Versuch löschen", "Versuch Nr. " + nummer
-                + " wirklich löschen? Der Status des Moduls wird danach neu berechnet.", "Löschen")) {
+        // Text aus der VersuchZeile: Bei einem eingeplanten Versuch das Semester nennen.
+        String text;
+        if (versuch.ergebnis() == Versuchsergebnis.GEPLANT && versuch.semester() != null) {
+            text = "Der Versuch ist im " + versuch.semester() + ". Semester eingeplant. "
+                    + "Löschen nimmt ihn aus dem Planer. Wirklich löschen?";
+        } else {
+            // Nr. wie in der Tabelle: Position in der Liste, beginnend bei 1.
+            int nummer = tabelle.getItems().indexOf(versuch) + 1;
+            text = "Versuch Nr. " + nummer + " wirklich löschen? Der Status des Moduls wird danach neu berechnet.";
+        }
+        if (!bestaetigen("Versuch löschen", text, "Löschen")) {
             return false;
         }
         aktualisieren(modulService.versuchLoeschen(versuch.id()));
@@ -405,7 +412,10 @@ public class VersuchAnsicht extends VBox {
         notenfeldAnpassen();
         zaehlerAktualisieren();
         meldung.setText("");
+        // Das Formular ersetzt Tabelle und Knöpfe (Bedienregel: nicht daneben).
+        sichtbar(tabelle, false);
         sichtbar(knoepfe, false);
+        sichtbar(planungsHinweis, false);
         sichtbar(formular, true);
     }
 
@@ -429,6 +439,8 @@ public class VersuchAnsicht extends VBox {
         bearbeiteterVersuch = null;
         sichtbar(formular, false);
         sichtbar(knoepfe, true);
+        sichtbar(tabelle, true);
+        knoepfeAnpassen(); // Hinweis und Knöpfe passend zum Stand des Moduls
     }
 
     /** Führt die gewählte Aktion über den ModulService aus. */

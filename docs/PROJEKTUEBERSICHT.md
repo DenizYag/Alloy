@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach 3.4a und der einheitlichen Bedienung (Knopfzeile, Löschen, Doppelklick).
+Stand: nach 3.4v (geplanten Versuch löschen, Modulbereiche wie Modulseite).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -76,7 +76,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“ (Spalte „Semester 1 (WiSe)“), öffnen, neu; pro Zeile ✎ Bearbeiten und ✕ Löschen. | ruft `StudiengangService`             | Consumer, Binding |
 | `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons. | ruft `StudiengangService`             | Consumer        |
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“) und Kacheln. | von `StudienplanerFx`                 | Runnable        |
-| `ModulbereichAnsicht`  | Bereiche anzeigen, anlegen, bearbeiten (✎ oder Doppelklick), löschen (✕ oder Knopf). | ruft `ModulbereichService`            | Binding, Listener |
+| `ModulbereichAnsicht`  | Tabelle der Bereiche mit „Neuer Modulbereich“ und ✎/✕; das Formular ersetzt die Tabelle (Muster wie `ModulAnsicht`); Speichern, Abbrechen und Löschen führen zurück. | ruft `ModulbereichService`            | Binding, Listener |
 | `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
 | `VersuchAnsicht`       | Versuche eines Moduls (aus Modulseite oder Planer, Zurück-Text wählbar): Kopfzeile mit Knopf „Modul bearbeiten“ (nur von der Modulseite), Versuchstabelle mit ✎/✕ (✎: Kommentar, Note, Ergebnis falls änderbar), Fehlversuch/Bestanden eintragen, Note korrigieren, Fehlversuche nachtragen. | ruft `ModulService` | Enum, Listener |
 | `Notenformat`          | Noten anzeigen („4,0“, immer Komma) und einlesen („1,7“ oder „1.7“); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
@@ -159,6 +159,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Doppelklick: tiefere Ebene, sonst  | RowFactory in jeder Ansicht, mit              |
 | bearbeiten                         | `!zeile.isEmpty()`                            |
 | Klick auf ✎/✕ ist kein Zeilenklick | `symbolKnopf` verbraucht MOUSE_CLICKED        |
+| Formular ersetzt die Liste; Abbrechen führt immer zur Liste | `zeigeFormular(...)` in jeder Ansicht bzw. `schliesseFormular` |
 
 ---
 
@@ -213,7 +214,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Einplanen/Verschieben: WiSe/SoSe, nach letztem Versuch, nicht bestanden, nicht aufgebraucht | `ModulService.einplanen`, `planungVerschieben` |
 | Rausnehmen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
 | Ergebnis ändern: nur letzter, nicht geplanter Versuch, nicht nachgetragen; BESTANDEN mit Note | `ModulService.ergebnisAendern`, `istErgebnisAenderbar` |
-| Versuch löschen: nicht GEPLANT, nicht BESTANDEN eines nachgetragenen Moduls | `ModulService.versuchLoeschen` |
+| Versuch löschen: erlaubt (GEPLANT wirkt wie Rausnehmen); nur nicht BESTANDEN eines nachgetragenen Moduls | `ModulService.versuchLoeschen`, `versuchEntfernen` |
 | Noten in der UI immer mit Komma, Eingabe mit Komma oder Punkt | `Notenformat`                    |
 | Rückfrage vor dem letzten Fehlversuch (Warnstufe aus `ModulZeile`) | `VersuchAnsicht.ausfuehren`     |
 | „nachgetragen“ und Note nur beim Anlegen, nicht beim Bearbeiten | `ModulAnsicht.setzeModus`, `ModulService.modulAendern` |

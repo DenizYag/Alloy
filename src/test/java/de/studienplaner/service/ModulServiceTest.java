@@ -948,14 +948,33 @@ class ModulServiceTest {
     }
 
     @Test
-    void geplantenVersuchLoeschenWirdAbgelehnt() {
+    void geplantenVersuchLoeschenNimmtModulAusDemPlaner() {
         Long id = mathe();
         service.einplanen(id, 1);
 
-        assertThatThrownBy(() -> service.versuchLoeschen(versuchId(id, 0)))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Der Versuch ist eingeplant. Bitte im Planer rausnehmen.");
-        assertThat(anzahlVersuche(id)).isEqualTo(1);
+        service.versuchLoeschen(versuchId(id, 0));
+
+        // Wie "Rausnehmen": nicht mehr eingeplant, Versuch weg, Fehlversuche unverändert (0).
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.geplantesSemester()).isNull();
+        assertThat(service.versuche(id)).isEmpty();
+        assertThat(zeile.fehlversuche()).isZero();
+    }
+
+    @Test
+    void geplantenVersuchLoeschenLaesstFruehereFehlversucheStehen() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, "erster Versuch");
+        service.einplanen(id, 2);
+
+        // Zweiter Versuch (geplant in S2) ist der letzte in der Liste.
+        service.versuchLoeschen(versuchId(id, 1));
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.geplantesSemester()).isNull();
+        assertThat(zeile.fehlversuche()).isEqualTo(1);
+        assertThat(service.versuche(id)).extracting(VersuchZeile::kommentar).containsExactly("erster Versuch");
     }
 
     @Test

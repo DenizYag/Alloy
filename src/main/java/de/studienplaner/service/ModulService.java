@@ -193,9 +193,16 @@ public class ModulService {
     public ModulZeile ausplanen(Long modulId) {
         Modul modul = modulLaden(modulId);
         Versuch geplant = geplanterVersuchOderFehler(modul);
+        return versuchEntfernen(modul, geplant);
+    }
 
-        // orphanRemoval löscht den entfernten Versuch in der DB.
-        modul.removeVersuch(geplant);
+    /**
+     * Gemeinsamer Kern von ausplanen() und versuchLoeschen(): Versuch aus dem Modul entfernen.
+     * Über den Helper im Modul (setzt beide Seiten); orphanRemoval löscht ihn in der DB.
+     * Status, Note, Fehlversuche und "geplant" ergeben sich danach aus den übrigen Versuchen.
+     */
+    private ModulZeile versuchEntfernen(Modul modul, Versuch versuch) {
+        modul.removeVersuch(versuch);
         return zeile(modul);
     }
 
@@ -347,24 +354,19 @@ public class ModulService {
     /**
      * Löscht einen einzelnen Versuch. Status, Note und Fehlversuche des Moduls werden
      * danach aus den übrigen Versuchen neu berechnet.
+     * Ein GEPLANTER Versuch darf auch gelöscht werden: Das ist dasselbe wie "Rausnehmen" im
+     * Planer (gleicher Kern versuchEntfernen), das Modul ist danach wieder nicht eingeplant.
      *
-     * @throws IllegalArgumentException bei einem geplanten Versuch oder beim
-     *                                  Bestanden-Versuch eines nachgetragenen Moduls
+     * @throws IllegalArgumentException nur beim Bestanden-Versuch eines nachgetragenen Moduls
      */
     public ModulZeile versuchLoeschen(Long versuchId) {
         Versuch versuch = versuchLaden(versuchId);
         Modul modul = versuch.getModul();
-        if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
-            throw new IllegalArgumentException("Der Versuch ist eingeplant. Bitte im Planer rausnehmen.");
-        }
         if (versuch.getErgebnis() == Versuchsergebnis.BESTANDEN && modul.isNachgetragen()) {
             throw new IllegalArgumentException(
                     "Das Modul ist nachgetragen. Wenn es falsch ist, bitte das Modul löschen und neu anlegen.");
         }
-
-        // Über den Helper im Modul: setzt beide Seiten, orphanRemoval löscht den Versuch.
-        modul.removeVersuch(versuch);
-        return zeile(modul);
+        return versuchEntfernen(modul, versuch);
     }
 
     /**
