@@ -14,13 +14,14 @@ import javafx.scene.paint.Color;
 
 import java.util.function.Consumer;
 
+import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 
 /**
- * Startseite: Tabelle "Meine Profile". Ein Profil kann geöffnet oder ein neues angelegt werden.
+ * Startseite: Tabelle "Meine Profile". Ein Profil kann geöffnet, gelöscht oder neu angelegt werden.
  * <p>
  * Das Formular für ein neues Profil erscheint erst nach Klick auf "Neues Profil erstellen",
  * und zwar statt der Tabelle. So bleibt die Seite auch bei kleinem Fenster übersichtlich.
@@ -51,12 +52,17 @@ public class ProfilAuswahl extends VBox {
         // Binding: Der Knopf ist automatisch gesperrt, solange keine Zeile ausgewählt ist.
         oeffnen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
 
+        Button loeschen = new Button("Profil löschen");
+        loeschen.setOnAction(event -> ausgewaehltesProfilLoeschen());
+        // Gleiches Binding wie bei "Profil öffnen".
+        loeschen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
+
         Button neu = new Button("Neues Profil erstellen");
         neu.setOnAction(event -> zeigeFormular(true));
 
         // Tabelle, Knöpfe und Meldung bilden einen Bereich, den wir als Ganzes ausblenden.
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, neu), meldung);
+        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, loeschen, neu), meldung);
         VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
 
         // Methodenverweise: Das Formular meldet "gespeichert" bzw. "abgebrochen" an diese Seite zurück.
@@ -87,9 +93,38 @@ public class ProfilAuswahl extends VBox {
     private void profilGespeichert(Studiengang profil) {
         zeigeFormular(false);
         tabelleAktualisieren();
-        meldung.setText("Profil gespeichert: " + profil.getProfilName());
-        meldung.setTextFill(Color.GREEN);
+        zeigeMeldung("Profil gespeichert: " + profil.getProfilName(), Color.GREEN);
         nachDemSpeichern.run();
+    }
+
+    /** Fragt nach und löscht dann das ausgewählte Profil samt Bereichen und Modulen. */
+    private void ausgewaehltesProfilLoeschen() {
+        Studiengang profil = tabelle.getSelectionModel().getSelectedItem();
+        if (profil == null) {
+            return;
+        }
+        String name = profil.getProfilName();
+        boolean bestaetigt = bestaetigen("Profil löschen",
+                "Profil '" + name + "' wirklich löschen? Alle Modulbereiche und Module dieses "
+                        + "Profils werden ebenfalls gelöscht. Das kann nicht rückgängig gemacht werden.",
+                "Löschen");
+        if (!bestaetigt) {
+            return;
+        }
+        try {
+            service.profilLoeschen(profil.getId());
+            tabelleAktualisieren();
+            // Gleiches Runnable wie nach dem Speichern: aktualisiert die Statusleiste.
+            nachDemSpeichern.run();
+            zeigeMeldung("Profil gelöscht: " + name, Color.GREEN);
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    private void zeigeMeldung(String text, Color farbe) {
+        meldung.setText(text);
+        meldung.setTextFill(farbe);
     }
 
     /** Legt die Spalten der Tabelle und den Doppelklick fest. */

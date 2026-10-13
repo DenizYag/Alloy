@@ -2,6 +2,10 @@ package de.studienplaner.ui;
 
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
@@ -13,6 +17,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import java.util.Optional;
 import java.util.function.Function;
 
 /**
@@ -28,6 +33,34 @@ final class Formularbausteine {
 
     private Formularbausteine() {
         // Nur statische Methoden, kein Objekt nötig.
+    }
+
+    /**
+     * Sicherheitsabfrage vor gefährlichen Aktionen wie Löschen.
+     * "Abbrechen" ist der Standardknopf: Wer nur Enter drückt, löst nichts aus.
+     *
+     * @return true nur, wenn der Benutzer ausdrücklich bestätigt hat
+     */
+    static boolean bestaetigen(String titel, String text, String bestaetigenText) {
+        ButtonType ja = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);
+        ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, ja, abbrechen);
+        abfrage.setTitle(titel);
+        abfrage.setHeaderText(null);
+
+        // JavaFX macht OK_DONE normalerweise zum Standardknopf. Wir drehen das um
+        // und geben "Abbrechen" beim Öffnen auch den Fokus.
+        Button jaKnopf = (Button) abfrage.getDialogPane().lookupButton(ja);
+        Button abbrechenKnopf = (Button) abfrage.getDialogPane().lookupButton(abbrechen);
+        jaKnopf.setDefaultButton(false);
+        abbrechenKnopf.setDefaultButton(true);
+        abfrage.setOnShown(event -> abbrechenKnopf.requestFocus());
+
+        // showAndWait() hält an, bis der Dialog geschlossen ist.
+        // Optional: leer, wenn das Fenster ohne Knopf geschlossen wurde (z. B. mit X).
+        Optional<ButtonType> antwort = abfrage.showAndWait();
+        return antwort.isPresent() && antwort.get() == ja;
     }
 
     /** Fettgedruckte Überschrift für eine Seite. */

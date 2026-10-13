@@ -22,6 +22,7 @@ import javafx.scene.paint.Color;
 
 import java.util.List;
 
+import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.optionaleZahl;
 import static de.studienplaner.ui.Formularbausteine.optionalesZahlenfeld;
@@ -64,8 +65,11 @@ public class ModulbereichAnsicht extends VBox {
     private final Label formularUeberschrift = new Label();
     private final Button speichernKnopf = new Button();
     private final Button abbrechenKnopf = new Button("Abbrechen");
+    private final Button loeschenKnopf = new Button("Löschen");
     // Id des gerade bearbeiteten Bereichs; null = Modus "Neu".
     private Long bearbeiteteId;
+    // Name beim Laden, für Sicherheitsabfrage und Meldung (das Namensfeld könnte schon geändert sein).
+    private String bearbeiteterName;
 
     // Zurück-Knöpfe gibt es hier nicht mehr: Das übernimmt die Navigationsleiste oben.
     public ModulbereichAnsicht(ModulbereichService service, Studiengang studiengang) {
@@ -105,6 +109,7 @@ public class ModulbereichAnsicht extends VBox {
             zuruecksetzen();
             tabelleAktualisieren();
         });
+        loeschenKnopf.setOnAction(event -> loeschen());
 
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -112,7 +117,7 @@ public class ModulbereichAnsicht extends VBox {
         setSpacing(10);
         setPadding(new Insets(15));
         getChildren().addAll(ueberschrift("Modulbereiche"), info, formularUeberschrift, raster,
-                new HBox(10, speichernKnopf, abbrechenKnopf), meldung, tabelle);
+                new HBox(10, speichernKnopf, abbrechenKnopf, loeschenKnopf), meldung, tabelle);
 
         setzeModus(null);
         tabelleAktualisieren();
@@ -120,7 +125,7 @@ public class ModulbereichAnsicht extends VBox {
 
     /**
      * Schaltet zwischen "Neu" (id = null) und "Bearbeiten" (id gesetzt) um:
-     * passt Überschrift und Knopftext an und zeigt "Abbrechen" nur beim Bearbeiten.
+     * passt Überschrift und Knopftext an und zeigt "Abbrechen" und "Löschen" nur beim Bearbeiten.
      */
     private void setzeModus(Long id) {
         bearbeiteteId = id;
@@ -128,6 +133,32 @@ public class ModulbereichAnsicht extends VBox {
         formularUeberschrift.setText(bearbeiten ? "Modulbereich bearbeiten" : "Neuer Modulbereich");
         speichernKnopf.setText(bearbeiten ? "Änderungen speichern" : "Modulbereich speichern");
         sichtbar(abbrechenKnopf, bearbeiten);
+        sichtbar(loeschenKnopf, bearbeiten);
+    }
+
+    /** Fragt nach und löscht dann den gerade bearbeiteten Bereich. Seine Module bleiben erhalten. */
+    private void loeschen() {
+        if (bearbeiteteId == null) {
+            return;
+        }
+        String name = bearbeiteterName;
+        boolean bestaetigt = bestaetigen("Modulbereich löschen",
+                "Modulbereich '" + name + "' wirklich löschen? Zugeordnete Module bleiben erhalten, "
+                        + "stehen danach aber ohne Bereich da.",
+                "Löschen");
+        if (!bestaetigt) {
+            return;
+        }
+        try {
+            int geloest = service.modulbereichLoeschen(bearbeiteteId);
+            zuruecksetzen();
+            // Lädt die Tabelle neu: aktualisiert auch Infozeile und Spalte "Modulanzahl".
+            tabelleAktualisieren();
+            zeigeMeldung("Modulbereich gelöscht: " + name + " (" + geloest + " Module ohne Bereich)",
+                    Color.GREEN);
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
     }
 
     /**
@@ -149,6 +180,7 @@ public class ModulbereichAnsicht extends VBox {
         maximalModule.setText(max == null ? "" : String.valueOf(max));
 
         meldung.setText("");
+        bearbeiteterName = bereich.getName();
         setzeModus(bereich.getId());
     }
 
