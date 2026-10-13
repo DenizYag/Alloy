@@ -1,0 +1,46 @@
+package de.studienplaner.ui;
+
+import java.util.Locale;
+
+/**
+ * Noten anzeigen und einlesen, immer mit Komma ("1,7"), egal welche Sprache der Rechner hat.
+ * <p>
+ * Ohne JavaFX, deshalb mit einem einfachen JUnit-Test prüfbar. Die einzige Stelle in der
+ * Oberfläche, an der Noten formatiert oder aus Text gelesen werden.
+ */
+final class Notenformat {
+
+    private Notenformat() {
+        // Nur statische Methoden.
+    }
+
+    /**
+     * Eine Nachkommastelle mit Komma: 4 → "4,0", 1.7 → "1,7". null → "".
+     * Number statt Double: So geht auch eine ganze Zahl wie 4.
+     */
+    static String formatieren(Number note) {
+        if (note == null) {
+            return "";
+        }
+        // Locale.GERMANY: Komma als Dezimaltrennzeichen, auch auf einem englischen Windows.
+        return String.format(Locale.GERMANY, "%.1f", note.doubleValue());
+    }
+
+    /**
+     * Liest "4", "4.0", "4,0", "1,7" oder "1.7" (Leerzeichen am Rand egal).
+     * Leer oder null → null. Ob die Note gültig ist (1,0 bis 4,0), prüft der Service.
+     *
+     * @throws IllegalArgumentException wenn der Text keine Zahl ist
+     */
+    static Double parsen(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            // Java erwartet einen Punkt als Dezimaltrennzeichen.
+            return Double.parseDouble(text.strip().replace(',', '.'));
+        } catch (NumberFormatException fehler) {
+            throw new IllegalArgumentException("Bitte eine Note wie 1,7 eingeben.");
+        }
+    }
+}

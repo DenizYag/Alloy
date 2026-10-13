@@ -5,6 +5,7 @@ import de.studienplaner.model.Modul;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.ModulRepository;
 import de.studienplaner.repository.StudiengangRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -824,6 +825,172 @@ class ModulServiceTest {
 
         assertThat(frisch(soSe).geplantesSemester()).isEqualTo(1);
         assertThat(frisch(wiSe).geplantesSemester()).isEqualTo(2);
+    }
+
+    // ---------- Ergebnis ändern und Versuch löschen ----------
+
+    /** Id des n-ten Versuchs (0 = erster) in der üblichen Reihenfolge, frisch aus der DB. */
+    private Long versuchId(Long modulId, int index) {
+        leeren();
+        return service.versuche(modulId).get(index).id();
+    }
+
+    /** Modul mit einem eingetragenen Fehlversuch in Semester 1. */
+    private Long modulMitEinemFehlversuch() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, null);
+        return id;
+    }
+
+    /** Modul, das in Semester 1 mit Note 2,0 bestanden wurde (nicht nachgetragen). */
+    private Long modulBestandenInSemesterEins() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.bestandenEintragen(id, 2.0, null);
+        return id;
+    }
+
+    @Test
+    void ergebnisAendernNichtBestandenZuBestanden() {
+        Long id = modulMitEinemFehlversuch();
+
+        service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.BESTANDEN, 2.0);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(zeile.note()).isEqualTo(2.0);
+        assertThat(zeile.fehlversuche()).isZero(); // vorher 1
+    }
+
+    @Test
+    void ergebnisAendernBestandenZuNichtBestandenEntferntDieNote() {
+        Long id = modulBestandenInSemesterEins();
+
+        service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.NICHT_BESTANDEN, null);
+
+        ModulZeile zeile = frisch(id);
+        // Laut Modell: mindestens 1 Fehlversuch und nichts bestanden = NICHT_BESTANDEN.
+        assertThat(zeile.status()).isEqualTo(ModulStatus.NICHT_BESTANDEN);
+        assertThat(zeile.note()).isNull();
+        assertThat(zeile.fehlversuche()).isEqualTo(1);
+        assertThat(service.versuche(id).get(0).note()).isNull();
+    }
+
+    @Test
+    void ergebnisAendernNurBeimLetztenVersuch() {
+        Long id = mathe();
+        service.fehlversuchNachtragen(id, 2);
+
+        assertThatThrownBy(() -> service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.BESTANDEN, 2.0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Nur der letzte Versuch kann geändert werden.");
+    }
+
+    @Test
+    void ergebnisAendernBeiGeplantemVersuchWirdAbgelehnt() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+
+        assertThatThrownBy(() -> service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.BESTANDEN, 2.0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Der Versuch ist eingeplant.");
+    }
+
+    @Test
+    void ergebnisAendernBeiNachgetragenemModulWirdAbgelehnt() {
+        Long id = nachgetragenesModul("Alt", 6, 2.0);
+
+        assertThatThrownBy(() -> service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.NICHT_BESTANDEN, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Das Modul ist nachgetragen.");
+    }
+
+    @Test
+    void ergebnisAendernZuBestandenOhneNoteWirdAbgelehnt() {
+        Long id = modulMitEinemFehlversuch();
+
+        assertThatThrownBy(() -> service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.BESTANDEN, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Note Pflicht");
+        assertThat(frisch(id).status()).isEqualTo(ModulStatus.NICHT_BESTANDEN);
+    }
+
+    @Test
+    void ergebnisAendernMitGleichemErgebnisWirdAbgelehnt() {
+        Long id = modulMitEinemFehlversuch();
+
+        assertThatThrownBy(() -> service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.NICHT_BESTANDEN, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Ergebnis ist unverändert.");
+    }
+
+    @Test
+    void fehlversuchLoeschenSenktDieFehlversuche() {
+        Long id = mathe();
+        service.fehlversuchNachtragen(id, 2);
+
+        service.versuchLoeschen(versuchId(id, 0));
+
+        assertThat(frisch(id).fehlversuche()).isEqualTo(1); // vorher 2
+        assertThat(anzahlVersuche(id)).isEqualTo(1);
+    }
+
+    @Test
+    void bestandenenVersuchLoeschenMachtModulWiederOffen() {
+        Long id = modulBestandenInSemesterEins();
+
+        service.versuchLoeschen(versuchId(id, 0));
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.OFFEN);
+        assertThat(zeile.note()).isNull();
+    }
+
+    @Test
+    void geplantenVersuchLoeschenWirdAbgelehnt() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+
+        assertThatThrownBy(() -> service.versuchLoeschen(versuchId(id, 0)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Der Versuch ist eingeplant. Bitte im Planer rausnehmen.");
+        assertThat(anzahlVersuche(id)).isEqualTo(1);
+    }
+
+    @Test
+    void bestandenenVersuchEinesNachgetragenenModulsLoeschenWirdAbgelehnt() {
+        Long id = nachgetragenesModul("Alt", 6, 2.0);
+
+        assertThatThrownBy(() -> service.versuchLoeschen(versuchId(id, 0)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Das Modul ist nachgetragen.");
+        assertThat(frisch(id).status()).isEqualTo(ModulStatus.BESTANDEN);
+    }
+
+    @Test
+    void ergebnisAenderbarNurBeimLetztenNichtGeplantenVersuch() {
+        Long id = mathe();
+        service.fehlversuchNachtragen(id, 3);
+        leeren();
+
+        // Drei nachgetragene Fehlversuche: nur der dritte (letzte) ist änderbar.
+        assertThat(service.versuche(id)).extracting(VersuchZeile::ergebnisAenderbar)
+                .containsExactly(false, false, true);
+
+        // Nachgetragenes Modul: nie änderbar.
+        Long alt = nachgetragenesModul("Alt", 6, 2.0);
+        leeren();
+        assertThat(service.versuche(alt)).extracting(VersuchZeile::ergebnisAenderbar).containsExactly(false);
+
+        // Letzter Versuch ist geplant: keiner änderbar.
+        Long geplant = service.modulAnlegen(profilId, "Programmieren", 6, null, null,
+                Semesterlage.BEIDE, false, null).id();
+        service.fehlversuchNachtragen(geplant, 1);
+        service.einplanen(geplant, 1);
+        leeren();
+        assertThat(service.versuche(geplant)).extracting(VersuchZeile::ergebnisAenderbar)
+                .containsExactly(false, false);
     }
 
     // ---------- Abrufen ----------

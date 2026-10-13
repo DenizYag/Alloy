@@ -12,6 +12,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
@@ -24,7 +25,6 @@ import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
-import static de.studienplaner.ui.Formularbausteine.optionaleNote;
 import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
@@ -35,7 +35,8 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
 
 /**
  * Module eines Profils: Tabelle aller Module (mit ✎ Bearbeiten und ✕ Löschen) und ein
- * Formular für ein neues oder ein bestehendes Modul.
+ * Formular für ein neues oder ein bestehendes Modul. Ein Doppelklick auf eine Zeile öffnet
+ * die Versuchsseite des Moduls (VersuchAnsicht) an Stelle der Tabelle.
  * <p>
  * Die Ansicht spricht nur mit ModulService und ModulbereichService. Sie bekommt fertige
  * ModulZeilen und liest vom Studiengang nur einfache Felder (Id, Semesterlage), kein LAZY.
@@ -67,6 +68,11 @@ public class ModulAnsicht extends VBox {
     // Aus ihr kommen beim Speichern die Werte, die das Formular nicht zeigt
     // (Regelsemester, "nachgetragen").
     private ModulZeile bearbeitet;
+
+    // Die gerade offene Versuchsseite (Doppelklick auf ein Modul); null = keine.
+    private VersuchAnsicht offeneVersuche;
+    // true, wenn das Bearbeiten-Formular von der Versuchsseite aus geöffnet wurde.
+    private boolean zurueckZuVersuchen;
 
     private final Label meldung = new Label();
 
@@ -111,6 +117,50 @@ public class ModulAnsicht extends VBox {
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("Noch keine Module angelegt."));
+
+        // Doppelklick auf eine Zeile öffnet die Versuchsseite dieses Moduls.
+        tabelle.setRowFactory(t -> {
+            TableRow<ModulZeile> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    versucheOeffnen(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
+    }
+
+    /** Ersetzt Tabelle und Formular durch die Versuchsseite des Moduls. */
+    private void versucheOeffnen(ModulZeile zeile) {
+        // Methodenverweise: versucheSchliessen läuft bei "Zurück zu den Modulen",
+        // modulAusVersuchenBearbeiten beim Knopf "Modul bearbeiten" auf der Versuchsseite.
+        offeneVersuche = new VersuchAnsicht(modulService, studiengang, zeile,
+                this::versucheSchliessen, this::modulAusVersuchenBearbeiten);
+        sichtbar(tabellenBereich, false);
+        sichtbar(formular, false);
+        meldung.setText("");
+        // Vor der Meldungszeile einfügen (die Meldung ist das letzte Element).
+        getChildren().add(getChildren().indexOf(meldung), offeneVersuche);
+    }
+
+    /**
+     * Knopf "Modul bearbeiten" auf der Versuchsseite: dasselbe Formular wie ✎ in der Tabelle.
+     * Danach (Speichern oder Abbrechen) geht es zurück zur Versuchsseite, nicht zur Tabelle.
+     */
+    private void modulAusVersuchenBearbeiten(ModulZeile zeile) {
+        getChildren().remove(offeneVersuche);
+        offeneVersuche = null;
+        zurueckZuVersuchen = true;
+        modulBearbeiten(zeile);
+    }
+
+    /** Entfernt die Versuchsseite und zeigt die Tabelle mit frischen Daten. */
+    private void versucheSchliessen() {
+        getChildren().remove(offeneVersuche);
+        offeneVersuche = null;
+        // Neu laden: Status, Versuch und Kommentar-✓ können sich geändert haben.
+        tabelleAktualisieren();
+        sichtbar(tabellenBereich, true);
     }
 
     private void tabelleAktualisieren() {
@@ -177,7 +227,8 @@ public class ModulAnsicht extends VBox {
         Button speichern = new Button("Speichern");
         speichern.setOnAction(event -> speichern());
         Button abbrechen = new Button("Abbrechen");
-        abbrechen.setOnAction(event -> zeigeFormular(false));
+        // "bearbeitet" wird erst beim Klick gelesen: die Zeile, die gerade im Formular steht.
+        abbrechen.setOnAction(event -> formularBeenden(bearbeitet, null));
 
         return new VBox(10, formularUeberschrift, raster, new HBox(10, speichern, abbrechen));
     }
@@ -231,6 +282,27 @@ public class ModulAnsicht extends VBox {
         meldung.setText("");
     }
 
+    /**
+     * Formular schließen (nach Speichern oder Abbrechen). Kam man von der Versuchsseite,
+     * öffnet sie sich wieder mit der aktuellen Zeile (z. B. geändertem Namen), sonst die Tabelle.
+     *
+     * @param aktuell     die aktuelle ModulZeile (null bei Abbrechen eines neuen Moduls)
+     * @param gruenerText Erfolgsmeldung oder null
+     */
+    private void formularBeenden(ModulZeile aktuell, String gruenerText) {
+        boolean zurueck = zurueckZuVersuchen && aktuell != null;
+        zurueckZuVersuchen = false;
+        zeigeFormular(false);
+        if (zurueck) {
+            versucheOeffnen(aktuell);
+        } else {
+            tabelleAktualisieren();
+        }
+        if (gruenerText != null) {
+            zeigeMeldung(gruenerText, Color.GREEN);
+        }
+    }
+
     /** ✕: Nach Rückfrage das Modul mit allen Versuchen und Kommentaren löschen. */
     private void modulLoeschen(ModulZeile zeile) {
         boolean bestaetigt = bestaetigen("Modul löschen",
@@ -277,7 +349,7 @@ public class ModulAnsicht extends VBox {
                         gewaehlt.id(),
                         lage,
                         istNachgetragen,
-                        istNachgetragen ? optionaleNote(note) : null);
+                        istNachgetragen ? Notenformat.parsen(note.getText()) : null);
                 text = "Modul angelegt: ";
             } else {
                 // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
@@ -292,9 +364,7 @@ public class ModulAnsicht extends VBox {
                 text = "Modul geändert: ";
             }
 
-            zeigeFormular(false);
-            tabelleAktualisieren();
-            zeigeMeldung(text + gespeichert.name(), Color.GREEN);
+            formularBeenden(gespeichert, text + gespeichert.name());
         } catch (IllegalArgumentException fehler) {
             // Formular bleibt, wie es ist: Man kann direkt korrigieren.
             zeigeMeldung(fehler.getMessage(), Color.RED);

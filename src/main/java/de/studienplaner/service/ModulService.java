@@ -10,6 +10,7 @@ import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.ModulRepository;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
+import de.studienplaner.repository.VersuchRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +21,7 @@ import java.util.Objects;
 
 /**
  * Anlegen, Ändern, Löschen und Abrufen der Module eines Studiengangs,
- * dazu Einplanen, Ausplanen und Ergebnisse der Prüfungsversuche.
+ * dazu Einplanen, Ausplanen, Ergebnisse, Korrektur und Löschen einzelner Prüfungsversuche.
  * <p>
  * {@code @Transactional} an der Klasse gilt für alle öffentlichen Methoden: Jede läuft
  * in einer eigenen Transaktion. Darin dürfen wir LAZY-Beziehungen lesen (z. B. den
@@ -32,19 +33,28 @@ public class ModulService {
 
     private static final int MAX_SEMESTER = 20;
 
+    // Reihenfolge der Versuche: ohne Semester zuerst, dann nach Semester, dann nach Id.
+    // Gleiche Regel wie @OrderBy in Modul.versuche; hier als Comparator für Listen im Speicher.
+    private static final Comparator<Versuch> VERSUCH_REIHENFOLGE =
+            Comparator.comparing(Versuch::getSemester, Comparator.nullsFirst(Comparator.<Integer>naturalOrder()))
+                    .thenComparing(Versuch::getId, Comparator.nullsLast(Comparator.<Long>naturalOrder()));
+
     private final StudiengangRepository studiengangRepository;
     private final ModulbereichRepository modulbereichRepository;
     private final ModulRepository modulRepository;
+    private final VersuchRepository versuchRepository;
     // Wiederverwendet: erstelleModul() übernimmt maxVersuche aus Studiengang.erlaubteVersuche.
     private final FehlversuchService fehlversuchService;
 
     public ModulService(StudiengangRepository studiengangRepository,
                         ModulbereichRepository modulbereichRepository,
                         ModulRepository modulRepository,
+                        VersuchRepository versuchRepository,
                         FehlversuchService fehlversuchService) {
         this.studiengangRepository = studiengangRepository;
         this.modulbereichRepository = modulbereichRepository;
         this.modulRepository = modulRepository;
+        this.versuchRepository = versuchRepository;
         this.fehlversuchService = fehlversuchService;
     }
 
@@ -284,10 +294,77 @@ public class ModulService {
         // Zusätzlich hier sortieren: Neu angelegte Versuche hängen sonst am Ende der Liste,
         // bis sie das nächste Mal aus der DB geladen werden.
         return modul.getVersuche().stream()
-                .sorted(Comparator.comparing(Versuch::getSemester, Comparator.nullsFirst(Comparator.<Integer>naturalOrder()))
-                        .thenComparing(Versuch::getId, Comparator.nullsLast(Comparator.<Long>naturalOrder())))
-                .map(v -> new VersuchZeile(v.getId(), v.getSemester(), v.getErgebnis(), v.getNote(), v.getKommentar()))
+                .sorted(VERSUCH_REIHENFOLGE)
+                .map(v -> new VersuchZeile(v.getId(), v.getSemester(), v.getErgebnis(), v.getNote(),
+                        v.getKommentar(), istErgebnisAenderbar(modul, v)))
                 .toList();
+    }
+
+    /**
+     * Ändert das Ergebnis eines Versuchs nachträglich (Korrektur), z. B. "Nicht bestanden"
+     * war falsch, es war "Bestanden". Fehlversuche, Status und Note des Moduls ergeben sich
+     * danach wie immer aus den Versuchen.
+     *
+     * @param note Pflicht bei BESTANDEN (1,0 bis 4,0); bei NICHT_BESTANDEN wird sie entfernt
+     * @throws IllegalArgumentException wenn eine der Regeln verletzt ist
+     */
+    public ModulZeile ergebnisAendern(Long versuchId, Versuchsergebnis neuesErgebnis, Double note) {
+        Versuch versuch = versuchLaden(versuchId);
+        Modul modul = versuch.getModul();
+        // Gleiche Regeln wie istErgebnisAenderbar(), hier mit genauer Meldung.
+        if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
+            throw new IllegalArgumentException(
+                    "Der Versuch ist eingeplant. Das Ergebnis trägt man über 'Ergebnis eintragen' ein.");
+        }
+        if (modul.isNachgetragen()) {
+            throw new IllegalArgumentException("Das Modul ist nachgetragen. Die Note lässt sich ändern, "
+                    + "das Ergebnis nicht. Wenn das Modul falsch ist, bitte löschen und neu anlegen.");
+        }
+        Versuch letzter = letzterVersuch(modul);
+        if (letzter == null || !Objects.equals(letzter.getId(), versuch.getId())) {
+            throw new IllegalArgumentException("Nur der letzte Versuch kann geändert werden.");
+        }
+        if (neuesErgebnis != Versuchsergebnis.BESTANDEN && neuesErgebnis != Versuchsergebnis.NICHT_BESTANDEN) {
+            throw new IllegalArgumentException("Als neues Ergebnis sind nur 'Bestanden' und 'Nicht bestanden' möglich.");
+        }
+        if (neuesErgebnis == versuch.getErgebnis()) {
+            throw new IllegalArgumentException("Das Ergebnis ist unverändert.");
+        }
+        if (neuesErgebnis == Versuchsergebnis.BESTANDEN) {
+            if (note == null) {
+                throw new IllegalArgumentException("Bei 'Bestanden' ist eine Note Pflicht.");
+            }
+            // Gleiche Prüfung wie beim Bestehen (1,0 bis 4,0).
+            FehlversuchService.pruefeNote(note);
+        }
+
+        versuch.setErgebnis(neuesErgebnis);
+        // Eine Note gibt es nur bei BESTANDEN.
+        versuch.setNote(neuesErgebnis == Versuchsergebnis.BESTANDEN ? note : null);
+        return zeile(modul);
+    }
+
+    /**
+     * Löscht einen einzelnen Versuch. Status, Note und Fehlversuche des Moduls werden
+     * danach aus den übrigen Versuchen neu berechnet.
+     *
+     * @throws IllegalArgumentException bei einem geplanten Versuch oder beim
+     *                                  Bestanden-Versuch eines nachgetragenen Moduls
+     */
+    public ModulZeile versuchLoeschen(Long versuchId) {
+        Versuch versuch = versuchLaden(versuchId);
+        Modul modul = versuch.getModul();
+        if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
+            throw new IllegalArgumentException("Der Versuch ist eingeplant. Bitte im Planer rausnehmen.");
+        }
+        if (versuch.getErgebnis() == Versuchsergebnis.BESTANDEN && modul.isNachgetragen()) {
+            throw new IllegalArgumentException(
+                    "Das Modul ist nachgetragen. Wenn es falsch ist, bitte das Modul löschen und neu anlegen.");
+        }
+
+        // Über den Helper im Modul: setzt beide Seiten, orphanRemoval löscht den Versuch.
+        modul.removeVersuch(versuch);
+        return zeile(modul);
     }
 
     /**
@@ -540,6 +617,33 @@ public class ModulService {
         return modulRepository.findById(modulId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Das Modul mit der Id " + modulId + " wurde nicht gefunden."));
+    }
+
+    private Versuch versuchLaden(Long versuchId) {
+        if (versuchId == null) {
+            throw new IllegalArgumentException("Bitte zuerst einen Versuch auswählen.");
+        }
+        return versuchRepository.findById(versuchId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Der Versuch mit der Id " + versuchId + " wurde nicht gefunden."));
+    }
+
+    /** Der letzte Versuch in der üblichen Reihenfolge, oder null, wenn es keinen gibt. */
+    private static Versuch letzterVersuch(Modul modul) {
+        return modul.getVersuche().stream().max(VERSUCH_REIHENFOLGE).orElse(null);
+    }
+
+    /**
+     * Darf das Ergebnis dieses Versuchs geändert werden? Nur beim letzten Versuch, der nicht
+     * geplant ist, in einem Modul, das nicht nachgetragen ist. Dieselben Regeln prüft
+     * ergebnisAendern() mit genauen Meldungen.
+     */
+    private static boolean istErgebnisAenderbar(Modul modul, Versuch versuch) {
+        Versuch letzter = letzterVersuch(modul);
+        return !modul.isNachgetragen()
+                && versuch.getErgebnis() != Versuchsergebnis.GEPLANT
+                && letzter != null
+                && Objects.equals(letzter.getId(), versuch.getId());
     }
 
     /**

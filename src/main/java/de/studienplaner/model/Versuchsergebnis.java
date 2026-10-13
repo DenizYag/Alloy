@@ -5,9 +5,9 @@ package de.studienplaner.model;
  */
 public enum Versuchsergebnis {
     // Eingeplant, aber noch kein Ergebnis.
-    GEPLANT("geplant"),
-    BESTANDEN("bestanden"),
-    NICHT_BESTANDEN("nicht bestanden");
+    GEPLANT("Geplant"),
+    BESTANDEN("Bestanden"),
+    NICHT_BESTANDEN("Nicht bestanden");
 
     private final String anzeigename;
 

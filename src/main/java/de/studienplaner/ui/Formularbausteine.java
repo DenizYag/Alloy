@@ -97,22 +97,23 @@ final class Formularbausteine {
     }
 
     /**
-     * Liest eine Note aus einem Textfeld. Komma oder Punkt sind erlaubt ("1,7" oder "1.7").
-     * Leer ergibt null. Ob die Note gültig ist (1,0 bis 4,0), prüft danach der Service.
-     *
-     * @throws IllegalArgumentException wenn der Text keine Zahl ist
+     * Spalte mit der laufenden Nummer der Zeile (1, 2, 3 ...). Der Wert kommt nicht aus dem
+     * Objekt, sondern aus der Position in der Tabelle (getIndex() beginnt bei 0).
      */
-    static Double optionaleNote(TextField feld) {
-        String text = feld.getText();
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-        try {
-            // Java erwartet einen Punkt als Dezimaltrennzeichen.
-            return Double.parseDouble(text.strip().replace(',', '.'));
-        } catch (NumberFormatException fehler) {
-            throw new IllegalArgumentException("Bitte eine Note wie 1,7 eingeben.");
-        }
+    static <T> TableColumn<T, Void> nummernSpalte(String titel) {
+        TableColumn<T, Void> spalte = new TableColumn<>(titel);
+        spalte.setSortable(false);
+        spalte.setMinWidth(40);
+        spalte.setMaxWidth(50);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(Void wert, boolean leer) {
+                super.updateItem(wert, leer);
+                // setText ist hier erlaubt: Wir sind selbst die Zelle und setzen ihren Text.
+                setText(leer ? null : String.valueOf(getIndex() + 1));
+            }
+        });
+        return spalte;
     }
 
     /**

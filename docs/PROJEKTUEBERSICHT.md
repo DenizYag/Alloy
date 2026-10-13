@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt 3.3b-2 (Aktionsspalte ✎/✕, Module bearbeiten).
+Stand: nach Schritt 3.3b-3a mit Nachbesserung (Versuche bearbeiten und löschen, Notenformat).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -38,7 +38,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | `Abschluss`        | Bachelor oder Master mit Kürzel („B.Sc.“).                | Feld in `Studiengang`                  | Enum     |
 | `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | berechnet von `Modul.getStatus()`      | Enum     |
 | `Semesterlage`     | WiSe, SoSe oder beide; für Module und Semester; `andere()` tauscht WiSe/SoSe; `getKuerzel()` liefert „WiSe“. | Feld in `Modul` und `Studiengang`; `ausAuswahl` für die UI | Enum   |
-| `Versuchsergebnis` | GEPLANT, BESTANDEN oder NICHT_BESTANDEN pro Versuch.       | Feld in `Versuch`                      | Enum     |
+| `Versuchsergebnis` | GEPLANT, BESTANDEN oder NICHT_BESTANDEN pro Versuch (Anzeige „Geplant“ usw.). | Feld in `Versuch`                      | Enum     |
 
 
 ### `repository` – Datenzugriff
@@ -48,6 +48,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | `StudiengangRepository`  | Speichert und lädt Profile.                            | von `StudiengangService` und anderen Services | Repository |
 | `ModulbereichRepository` | Lädt Bereiche eines Profils, sortiert nach Name.       | von `ModulbereichService`, `ModulService` | Repository |
 | `ModulRepository`        | Lädt Module eines Profils, sortiert nach Regelsemester (ohne Angabe am Ende, eigene `@Query`). | von `ModulService`                        | Repository |
+| `VersuchRepository`       | Findet einen Versuch über seine Id (Speichern und Löschen laufen über das Modul). | von `ModulService`                        | Repository |
 
 Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 
@@ -57,11 +58,11 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
 | `StudiengangService`  | Profile anlegen, ändern, löschen, auflisten.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
-| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | von `ModulAnsicht`                             | Service     |
+| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Ergebnis eines Versuchs ändern; Versuch löschen; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | von `ModulAnsicht`                             | Service     |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit `hatKommentar`). | gebaut von `ModulService`                 | Record, DTO |
-| `VersuchZeile`        | Ein Versuch als einfache Datenzeile für die UI.               | gebaut von `ModulService.versuche`             | Record, DTO |
+| `VersuchZeile`        | Ein Versuch als einfache Datenzeile für die UI (mit `ergebnisAenderbar`). | gebaut von `ModulService.versuche`             | Record, DTO |
 | `Statistik`           | Ergebnis der Statistik (5 Zahlen).                            | gebaut von `StatistikService`                  | Record      |
 | `Versuchsinfo`        | Welcher Versuch ansteht und ob gewarnt wird.                  | gebaut von `FehlversuchService`                | Record      |
 | `Warnstufe`           | KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT.                     | Teil von `Versuchsinfo`                        | Enum        |
@@ -76,10 +77,12 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons. | ruft `StudiengangService`             | Consumer        |
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“) und Kacheln. | von `StudienplanerFx`                 | Runnable        |
 | `ModulbereichAnsicht`  | Bereiche anzeigen, anlegen, bearbeiten (✎ oder Doppelklick), löschen (✕ oder Knopf). | ruft `ModulbereichService`            | Binding, Listener |
-| `ModulAnsicht`         | Tabelle aller Module mit ✎/✕; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
+| `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
+| `VersuchAnsicht`       | Versuche eines Moduls: Kopfzeile mit Knopf „Modul bearbeiten“, Versuchstabelle mit ✎/✕ (✎: Kommentar, Note, Ergebnis falls änderbar), Fehlversuch/Bestanden eintragen, Note korrigieren, Fehlversuche nachtragen. | ruft `ModulService` | Enum, Listener |
+| `Notenformat`          | Noten anzeigen („4,0“, immer Komma) und einlesen („1,7“ oder „1.7“); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
 | `PlanerSeite`          | Platzhalter für den Planer (Baum + Statistik).               | von `StudienplanerFx`                 | –               |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
-| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Note einlesen, Spalten, Aktionsspalte ✎/✕, Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
+| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Nummernspalte, Aktionsspalte ✎/✕, Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
 
 ### `test` – automatische Tests
 
@@ -92,9 +95,10 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `RepositoryTest`          | Profil, Bereich, Module speichern und sortiert laden.     | mit Datenbank         |
 | `StudiengangServiceTest`  | Profil anlegen, ändern, löschen, Regeln.                  | mit Datenbank         |
 | `ModulbereichServiceTest` | Bereiche anlegen, ändern, löschen, Regeln.                | mit Datenbank         |
-| `ModulServiceTest`        | Module anlegen, ändern, löschen; einplanen, ausplanen, Ergebnisse, nachtragen. | mit Datenbank         |
+| `ModulServiceTest`        | Module anlegen, ändern, löschen; einplanen, ausplanen, Ergebnisse, nachtragen; Ergebnis ändern, Versuch löschen. | mit Datenbank         |
 | `FehlversuchServiceTest`  | Ergebnis am geplanten Versuch, Sperren nach 4 Versuchen.  | ohne Spring           |
 | `StatistikServiceTest`    | CP, Notenschnitt, nachgetragene Module.                   | ohne Spring           |
+| `NotenformatTest`         | Noten formatieren und einlesen, Fehlermeldung bei Text.   | ohne Spring           |
 
 „Mit Datenbank“ heißt: `@DataJpaTest`, eine leere Datenbank im Arbeitsspeicher.
 Der Ordner `data/` wird dabei nie angefasst.
@@ -126,6 +130,20 @@ Der Ordner `data/` wird dabei nie angefasst.
 Fehlerfall: `pruefen(...)` wirft eine `IllegalArgumentException`.
 Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 `speichern()` fängt den Fehler und zeigt die Meldung rot an.
+
+### Weg zur Versuchsseite (Doppelklick auf ein Modul)
+
+1. `ModulAnsicht` hat eine RowFactory. Ein Doppelklick ruft `versucheOeffnen(zeile)` auf.
+2. Tabelle und Formular werden ausgeblendet, eine neue `VersuchAnsicht` wird eingefügt.
+3. `VersuchAnsicht` zeigt die Kopfzeile aus der `ModulZeile` und lädt die Versuche
+   über `ModulService.versuche(modulId)` (Liste von `VersuchZeile`).
+4. Eine Aktion (z. B. „Bestanden eintragen“) ruft eine Methode des `ModulService` auf.
+   Sie gibt eine neue `ModulZeile` zurück; damit werden Kopfzeile und Tabelle erneuert.
+5. „Zurück zu den Modulen“ ruft `ModulAnsicht.versucheSchliessen()` auf:
+   Versuchsseite entfernen, Modultabelle neu laden (Status, Versuch, Kommentar-✓).
+6. „Modul bearbeiten“ ruft `ModulAnsicht.modulAusVersuchenBearbeiten(zeile)` auf: dasselbe
+   Formular wie ✎ in der Tabelle. Nach Speichern oder Abbrechen öffnet
+   `formularBeenden(...)` wieder die Versuchsseite, mit der neuen `ModulZeile`.
 
 ---
 
@@ -176,6 +194,11 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Ankreuzfelder → WiSe / SoSe / beide                | `Semesterlage.ausAuswahl`                        |
 | Löschen nur nach Bestätigung, Standard „Abbrechen“ | `Formularbausteine.bestaetigen`                  |
 | Neues Modul in der UI nur mit Bereich (im Service optional) | `ModulAnsicht.speichern`                |
+| Ergebnis-Knöpfe nur bei eingeplantem, offenem Modul | `VersuchAnsicht.knoepfeAnpassen`                |
+| Ergebnis ändern: nur letzter, nicht geplanter Versuch, nicht nachgetragen; BESTANDEN mit Note | `ModulService.ergebnisAendern`, `istErgebnisAenderbar` |
+| Versuch löschen: nicht GEPLANT, nicht BESTANDEN eines nachgetragenen Moduls | `ModulService.versuchLoeschen` |
+| Noten in der UI immer mit Komma, Eingabe mit Komma oder Punkt | `Notenformat`                    |
+| Rückfrage vor dem letzten Fehlversuch (Warnstufe aus `ModulZeile`) | `VersuchAnsicht.ausfuehren`     |
 | „nachgetragen“ und Note nur beim Anlegen, nicht beim Bearbeiten | `ModulAnsicht.setzeModus`, `ModulService.modulAendern` |
 
 ---
