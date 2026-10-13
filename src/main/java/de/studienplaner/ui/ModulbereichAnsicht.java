@@ -11,9 +11,11 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -23,6 +25,7 @@ import java.util.List;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.optionaleZahl;
 import static de.studienplaner.ui.Formularbausteine.optionalesZahlenfeld;
+import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahl;
@@ -30,10 +33,12 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
 
 /**
- * Modulbereiche eines Profils anzeigen und neue anlegen.
+ * Modulbereiche eines Profils anzeigen, neue anlegen und vorhandene bearbeiten.
  * <p>
+ * Dasselbe Formular dient für beides: Ein Doppelklick auf eine Zeile lädt den Bereich
+ * ins Formular (Modus "Bearbeiten"), sonst ist es im Modus "Neu".
  * Die Ansicht kennt den Studiengang nur zum Anzeigen (Name, Gesamt-CP).
- * An den Service gibt sie nur die Id weiter, die Prüfungen macht der Service.
+ * An den Service gibt sie nur Ids weiter, die Prüfungen macht der Service.
  */
 public class ModulbereichAnsicht extends VBox {
 
@@ -54,6 +59,13 @@ public class ModulbereichAnsicht extends VBox {
     // Als Feld gespeichert, damit wir die Spalte später ein- und ausblenden können.
     private final TableColumn<Modulbereich, String> modulanzahlSpalte =
             spalte("Modulanzahl", ModulbereichAnsicht::modulText);
+
+    // Teile des Formulars, die sich je nach Modus (Neu / Bearbeiten) ändern.
+    private final Label formularUeberschrift = new Label();
+    private final Button speichernKnopf = new Button();
+    private final Button abbrechenKnopf = new Button("Abbrechen");
+    // Id des gerade bearbeiteten Bereichs; null = Modus "Neu".
+    private Long bearbeiteteId;
 
     // Zurück-Knöpfe gibt es hier nicht mehr: Das übernimmt die Navigationsleiste oben.
     public ModulbereichAnsicht(ModulbereichService service, Studiengang studiengang) {
@@ -86,17 +98,58 @@ public class ModulbereichAnsicht extends VBox {
             }
         });
 
-        Button speichern = new Button("Modulbereich speichern");
-        speichern.setOnAction(event -> speichern());
+        formularUeberschrift.setStyle("-fx-font-weight: bold;");
+        speichernKnopf.setOnAction(event -> speichern());
+        abbrechenKnopf.setOnAction(event -> {
+            meldung.setText("");
+            zuruecksetzen();
+            tabelleAktualisieren();
+        });
 
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
 
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(ueberschrift("Modulbereiche"), info, raster, speichern, meldung, tabelle);
+        getChildren().addAll(ueberschrift("Modulbereiche"), info, formularUeberschrift, raster,
+                new HBox(10, speichernKnopf, abbrechenKnopf), meldung, tabelle);
 
+        setzeModus(null);
         tabelleAktualisieren();
+    }
+
+    /**
+     * Schaltet zwischen "Neu" (id = null) und "Bearbeiten" (id gesetzt) um:
+     * passt Überschrift und Knopftext an und zeigt "Abbrechen" nur beim Bearbeiten.
+     */
+    private void setzeModus(Long id) {
+        bearbeiteteId = id;
+        boolean bearbeiten = id != null;
+        formularUeberschrift.setText(bearbeiten ? "Modulbereich bearbeiten" : "Neuer Modulbereich");
+        speichernKnopf.setText(bearbeiten ? "Änderungen speichern" : "Modulbereich speichern");
+        sichtbar(abbrechenKnopf, bearbeiten);
+    }
+
+    /**
+     * Lädt einen Bereich aus der Tabelle ins Formular.
+     * Nur einfache Felder, die der Service schon geliefert hat, kein getModule() (LAZY).
+     */
+    private void bereichLaden(Modulbereich bereich) {
+        name.setText(bereich.getName());
+        mindestCp.getValueFactory().setValue(bereich.getMindestCp());
+        pflichtbereich.setSelected(bereich.isPflichtbereich());
+        erreichteCp.getValueFactory().setValue(bereich.getErreichteCp());
+
+        // Erst die Checkbox setzen, dann die Felder füllen:
+        // Das Abhaken leert die Felder (Listener), das würde sonst die Werte wieder löschen.
+        Integer min = bereich.getMindestModule();
+        Integer max = bereich.getMaximalModule();
+        modulVorgabe.setSelected(min != null || max != null);
+        mindestModule.setText(min == null ? "" : String.valueOf(min));
+        maximalModule.setText(max == null ? "" : String.valueOf(max));
+
+        meldung.setText("");
+        setzeModus(bereich.getId());
     }
 
     private void tabelleEinrichten() {
@@ -109,23 +162,48 @@ public class ModulbereichAnsicht extends VBox {
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("Noch keine Modulbereiche angelegt."));
+
+        // Doppelklick auf eine Zeile lädt den Bereich zum Bearbeiten (wie in ProfilAuswahl).
+        tabelle.setRowFactory(t -> {
+            TableRow<Modulbereich> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    bereichLaden(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
     }
 
-    /** Liest die Eingaben, übergibt sie mit der Studiengang-Id an den Service. */
+    /**
+     * Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf.
+     * Bei einem Fehler bleibt das Formular unverändert, damit man korrigieren kann.
+     */
     private void speichern() {
         try {
-            Modulbereich bereich = service.modulbereichAnlegen(
-                    studiengang.getId(),
-                    name.getText(),
-                    zahl(mindestCp),
-                    pflichtbereich.isSelected(),
-                    // Ohne Haken gibt es keine Vorgabe: null an den Service.
-                    modulVorgabe.isSelected() ? optionaleZahl(mindestModule) : null,
-                    modulVorgabe.isSelected() ? optionaleZahl(maximalModule) : null,
-                    zahl(erreichteCp));
+            String eingabeName = name.getText();
+            int eingabeMindestCp = zahl(mindestCp);
+            boolean eingabePflicht = pflichtbereich.isSelected();
+            // Ohne Haken gibt es keine Vorgabe: null an den Service.
+            Integer eingabeMin = modulVorgabe.isSelected() ? optionaleZahl(mindestModule) : null;
+            Integer eingabeMax = modulVorgabe.isSelected() ? optionaleZahl(maximalModule) : null;
+            int eingabeErreichteCp = zahl(erreichteCp);
 
-            zeigeMeldung("Modulbereich gespeichert: " + bereich.getName(), Color.GREEN);
+            Modulbereich bereich;
+            String text;
+            if (bearbeiteteId == null) {
+                bereich = service.modulbereichAnlegen(studiengang.getId(), eingabeName, eingabeMindestCp,
+                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp);
+                text = "Modulbereich gespeichert: ";
+            } else {
+                bereich = service.modulbereichAendern(bearbeiteteId, eingabeName, eingabeMindestCp,
+                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp);
+                text = "Modulbereich geändert: ";
+            }
+
+            zeigeMeldung(text + bereich.getName(), Color.GREEN);
             zuruecksetzen();
+            // Lädt die Tabelle neu: aktualisiert auch Infozeile und Spalte "Modulanzahl".
             tabelleAktualisieren();
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
@@ -154,6 +232,7 @@ public class ModulbereichAnsicht extends VBox {
         meldung.setTextFill(farbe);
     }
 
+    /** Leert das Formular und schaltet zurück in den Modus "Neu". */
     private void zuruecksetzen() {
         name.clear();
         mindestCp.getValueFactory().setValue(0);
@@ -161,6 +240,7 @@ public class ModulbereichAnsicht extends VBox {
         erreichteCp.getValueFactory().setValue(0);
         // Abhaken blendet die Felder aus, der Listener leert sie.
         modulVorgabe.setSelected(false);
+        setzeModus(null);
     }
 
     /**
