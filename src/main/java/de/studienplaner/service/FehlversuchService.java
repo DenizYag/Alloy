@@ -20,8 +20,18 @@ public class FehlversuchService {
     private static final double BESTE_NOTE = 1.0;
     private static final double SCHLECHTESTE_BESTANDENE_NOTE = 4.0;
 
-    /** Zählt einen weiteren Fehlversuch und setzt das Modul auf "nicht bestanden". */
+    /**
+     * Zählt einen weiteren Fehlversuch und setzt das Modul auf "nicht bestanden".
+     *
+     * @throws IllegalArgumentException wenn das Modul schon bestanden ist
+     *                                  oder alle Versuche aufgebraucht sind
+     */
     public void registriereFehlversuch(Modul modul) {
+        // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
+        if (modul.getStatus() == ModulStatus.BESTANDEN) {
+            throw new IllegalArgumentException("Das Modul ist bereits bestanden.");
+        }
+        pruefeNichtEndgueltigNichtBestanden(modul);
         modul.setFehlversuche(modul.getFehlversuche() + 1);
         modul.setStatus(ModulStatus.NICHT_BESTANDEN);
     }
@@ -29,10 +39,12 @@ public class FehlversuchService {
     /**
      * Trägt das Bestehen mit Note ein.
      *
-     * @throws IllegalArgumentException wenn die Note nicht zwischen 1,0 und 4,0 liegt
+     * @throws IllegalArgumentException wenn alle Versuche aufgebraucht sind
+     *                                  oder die Note nicht zwischen 1,0 und 4,0 liegt
      */
     public void markiereBestanden(Modul modul, double note) {
-        // Erst prüfen, dann ändern: Bei einer falschen Note bleibt das Modul unverändert.
+        // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
+        pruefeNichtEndgueltigNichtBestanden(modul);
         if (note < BESTE_NOTE || note > SCHLECHTESTE_BESTANDENE_NOTE) {
             throw new IllegalArgumentException(
                     "Eine bestandene Note muss zwischen 1,0 und 4,0 liegen, war aber " + note);
@@ -52,7 +64,18 @@ public class FehlversuchService {
         } else {
             warnung = Warnstufe.KEINE;
         }
-        return new Versuchsinfo(modul.getFehlversuche() + 1, modul.getMaxVersuche(), warnung);
+        // Math.min: Die Nummer geht nie über maxVersuche hinaus, es gibt also kein
+        // "Versuch Nr. 5 von 4". Ob es endgültig vorbei ist, sagt die Warnstufe AUFGEBRAUCHT.
+        int versuchNummer = Math.min(modul.getFehlversuche() + 1, modul.getMaxVersuche());
+        return new Versuchsinfo(versuchNummer, modul.getMaxVersuche(), warnung);
+    }
+
+    /** Wirft eine Ausnahme, wenn das Modul alle Versuche verbraucht hat (endgültig nicht bestanden). */
+    private static void pruefeNichtEndgueltigNichtBestanden(Modul modul) {
+        if (modul.isVersucheAufgebraucht()) {
+            throw new IllegalArgumentException("Alle " + modul.getMaxVersuche()
+                    + " Versuche sind aufgebraucht. Das Modul ist endgültig nicht bestanden.");
+        }
     }
 
     /**

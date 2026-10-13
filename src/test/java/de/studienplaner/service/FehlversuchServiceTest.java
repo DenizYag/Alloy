@@ -79,4 +79,61 @@ class FehlversuchServiceTest {
         assertThat(modul.getMaxVersuche()).isEqualTo(4);
         assertThat(studiengang.getModule()).containsExactly(modul);
     }
+
+    // ---------- Sperren (2.4b) ----------
+
+    @Test
+    void vierterFehlversuchKlapptFuenfterWirdAbgelehnt() {
+        fehlversuche(4);
+        assertThat(modul.getFehlversuche()).isEqualTo(4);
+
+        assertThatThrownBy(() -> service.registriereFehlversuch(modul))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("aufgebraucht");
+        // Der Zähler bleibt bei 4 stehen.
+        assertThat(modul.getFehlversuche()).isEqualTo(4);
+    }
+
+    @Test
+    void fehlversuchBeiBestandenemModulWirdAbgelehnt() {
+        service.markiereBestanden(modul, 2.3);
+
+        assertThatThrownBy(() -> service.registriereFehlversuch(modul))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bereits bestanden");
+        assertThat(modul.getStatus()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(modul.getFehlversuche()).isZero();
+    }
+
+    @Test
+    void bestehenNachAufgebrauchtenVersuchenWirdAbgelehnt() {
+        fehlversuche(4);
+
+        assertThatThrownBy(() -> service.markiereBestanden(modul, 3.0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("endgültig nicht bestanden");
+        assertThat(modul.getStatus()).isEqualTo(ModulStatus.NICHT_BESTANDEN);
+        assertThat(modul.getNote()).isNull();
+    }
+
+    @Test
+    void bestehenImViertenVersuchKlappt() {
+        fehlversuche(3); // der 4. Versuch ist der letzte
+
+        service.markiereBestanden(modul, 4.0);
+
+        assertThat(modul.getStatus()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(modul.getNote()).isEqualTo(4.0);
+    }
+
+    @Test
+    void versuchNummerGehtNichtUeberMaxVersuche() {
+        fehlversuche(4);
+
+        Versuchsinfo info = service.versuchsInfo(modul);
+
+        // Keine "Versuch Nr. 5": Die Nummer bleibt bei 4, die Warnstufe zeigt das Ende an.
+        assertThat(info.versuchNummer()).isEqualTo(4);
+        assertThat(info.warnung()).isEqualTo(Warnstufe.AUFGEBRAUCHT);
+    }
 }
