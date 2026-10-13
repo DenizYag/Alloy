@@ -7,14 +7,20 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.ColumnDefault;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Ein Modul innerhalb eines Studiengangs, inklusive Note, Status und Prüfungsversuchen.
@@ -79,6 +85,15 @@ public class Modul {
     @ColumnDefault("false")
     private boolean nachgetragen = false;
 
+    // Alle Prüfungsversuche dieses Moduls, ältester zuerst.
+    // cascade = ALL: Versuche werden mit dem Modul gespeichert und gelöscht.
+    // orphanRemoval: Ein aus der Liste entfernter Versuch wird auch in der DB gelöscht.
+    // Reihenfolge: Versuche ohne Semester (nachgetragen) zuerst, dann nach Semester, dann Id.
+    // (Schritt B1: Die alten Felder status/note/fehlversuche bleiben vorerst bestehen.)
+    @OneToMany(mappedBy = "modul", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("semester ASC NULLS FIRST, id ASC")
+    private List<Versuch> versuche = new ArrayList<>();
+
     protected Modul() {
         // von JPA benötigt
     }
@@ -137,4 +152,18 @@ public class Modul {
 
     public boolean isNachgetragen() { return nachgetragen; }
     public void setNachgetragen(boolean nachgetragen) { this.nachgetragen = nachgetragen; }
+
+    /** Hängt einen Versuch an und setzt beide Seiten der Beziehung. */
+    public void addVersuch(Versuch versuch) {
+        versuche.add(versuch);
+        versuch.setModul(this);
+    }
+
+    /** Entfernt einen Versuch; orphanRemoval löscht ihn dann in der DB. */
+    public void removeVersuch(Versuch versuch) {
+        versuche.remove(versuch);
+        versuch.setModul(null);
+    }
+
+    public List<Versuch> getVersuche() { return versuche; }
 }
