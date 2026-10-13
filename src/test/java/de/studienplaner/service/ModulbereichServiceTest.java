@@ -95,4 +95,76 @@ class ModulbereichServiceTest {
         assertThat(angelegt.getMindestModule()).isNull();
         assertThat(angelegt.getMaximalModule()).isNull();
     }
+
+    // ---------- Ändern ----------
+
+    /** Hilfsmethode: legt einen einfachen Bereich ohne Modulgrenzen an und gibt seine Id zurück. */
+    private Long bereichAnlegen(String name, int mindestCp) {
+        return service.modulbereichAnlegen(studiengangId, name, mindestCp, false, null, null, 0).getId();
+    }
+
+    @Test
+    void aendernVonNameUndMindestCpKlappt() {
+        Long id = bereichAnlegen("Pflicht", 60);
+
+        Modulbereich geaendert = service.modulbereichAendern(id, "Pflichtmodule", 90, true, null, null, 10);
+
+        assertThat(geaendert.getName()).isEqualTo("Pflichtmodule");
+        assertThat(geaendert.getMindestCp()).isEqualTo(90);
+        assertThat(geaendert.isPflichtbereich()).isTrue();
+        // Es ist weiterhin nur ein Bereich, kein zusätzlicher.
+        assertThat(service.modulbereicheVon(studiengangId))
+                .extracting(Modulbereich::getName)
+                .containsExactly("Pflichtmodule");
+    }
+
+    @Test
+    void nameEinesAnderenBereichsWirdAbgelehnt() {
+        bereichAnlegen("Pflicht", 60);
+        Long wahlId = bereichAnlegen("Wahl", 30);
+
+        assertThatThrownBy(() -> service.modulbereichAendern(wahlId, "pflicht", 30, false, null, null, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("gibt es in diesem Studiengang schon");
+    }
+
+    @Test
+    void eigenerNameBleibtErlaubtWennNurCpGeaendertWerden() {
+        Long id = bereichAnlegen("Pflicht", 60);
+
+        // Gleicher Name wie vorher: Der Bereich darf sich nicht selbst als "doppelt" sehen.
+        Modulbereich geaendert = service.modulbereichAendern(id, "Pflicht", 80, false, null, null, 0);
+
+        assertThat(geaendert.getMindestCp()).isEqualTo(80);
+    }
+
+    @Test
+    void aenderungUeberGesamtCpWirdAbgelehnt() {
+        bereichAnlegen("Pflicht", 100);
+        Long wahlId = bereichAnlegen("Wahl", 50);
+
+        // Neu: 100 + 90 = 190 > 180. Der alte Wert 50 zählt nicht mehr mit.
+        assertThatThrownBy(() -> service.modulbereichAendern(wahlId, "Wahl", 90, false, null, null, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("(190)");
+    }
+
+    @Test
+    void aenderungGenauAufGesamtCpIstErlaubt() {
+        bereichAnlegen("Pflicht", 100);
+        Long wahlId = bereichAnlegen("Wahl", 50);
+
+        // 100 + 80 = 180, genau die Gesamt-CP. Würde der alte Wert 50 mitzählen,
+        // wären es 230 und die Änderung würde fälschlich abgelehnt.
+        Modulbereich geaendert = service.modulbereichAendern(wahlId, "Wahl", 80, false, null, null, 0);
+
+        assertThat(geaendert.getMindestCp()).isEqualTo(80);
+    }
+
+    @Test
+    void unbekannteIdWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.modulbereichAendern(999_999L, "Egal", 10, false, null, null, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nicht gefunden");
+    }
 }

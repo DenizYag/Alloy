@@ -1,16 +1,17 @@
 package de.studienplaner.service;
 
-import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Modulbereich;
-import de.studienplaner.repository.StudiengangRepository;
+import de.studienplaner.model.Studiengang;
 import de.studienplaner.repository.ModulbereichRepository;
+import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Anlegen und Abrufen der Modulbereiche eines Studiengangs.
+ * Anlegen, Ändern und Abrufen der Modulbereiche eines Studiengangs.
  */
 @Service
 public class ModulbereichService {
@@ -19,7 +20,7 @@ public class ModulbereichService {
     private final ModulbereichRepository modulbereichRepository;
 
     public ModulbereichService(StudiengangRepository studiengangRepository,
-                                ModulbereichRepository modulbereichRepository) {
+                               ModulbereichRepository modulbereichRepository) {
         this.studiengangRepository = studiengangRepository;
         this.modulbereichRepository = modulbereichRepository;
     }
@@ -37,10 +38,76 @@ public class ModulbereichService {
      */
     @Transactional
     public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
-                                              boolean pflichtbereich, Integer mindestModule,
-                                              Integer maximalModule, int erreichteCp) {
+                                            boolean pflichtbereich, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp) {
         Studiengang studiengang = studiengangLaden(studiengangId);
 
+        // null = es gibt noch keinen Bereich, der beim Vergleich ausgenommen werden müsste.
+        String bereinigterName = pruefen(studiengang, null, name, mindestCp,
+                mindestModule, maximalModule, erreichteCp);
+
+        // --- Alles gültig: anlegen und speichern ---
+        Modulbereich modulbereich = new Modulbereich(bereinigterName, mindestCp, pflichtbereich);
+        modulbereich.setMindestModule(mindestModule);
+        modulbereich.setMaximalModule(maximalModule);
+        modulbereich.setErreichteCp(erreichteCp);
+        // Setzt beide Seiten der Beziehung (Studiengang <-> Modulbereich).
+        studiengang.addModulbereich(modulbereich);
+
+        // save() schreibt sofort in die DB, danach hat der Modulbereich seine id.
+        return modulbereichRepository.save(modulbereich);
+    }
+
+    /**
+     * Prüft die Eingaben und ändert einen vorhandenen Modulbereich.
+     * Es gelten dieselben Regeln wie beim Anlegen; der Bereich selbst zählt dabei
+     * nur mit seinen neuen Werten.
+     *
+     * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
+     */
+    @Transactional
+    public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp,
+                                            boolean pflichtbereich, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp) {
+        Modulbereich modulbereich = modulbereichLaden(modulbereichId);
+        // Innerhalb der Transaktion dürfen wir den (LAZY geladenen) Studiengang lesen.
+        Studiengang studiengang = modulbereich.getStudiengang();
+
+        // Den Bereich selbst ausnehmen: Sonst wäre sein eigener Name "schon vergeben"
+        // und sein alter Mindest-CP-Wert würde doppelt zählen.
+        String bereinigterName = pruefen(studiengang, modulbereich, name, mindestCp,
+                mindestModule, maximalModule, erreichteCp);
+
+        // --- Alles gültig: Werte übernehmen ---
+        modulbereich.setName(bereinigterName);
+        modulbereich.setMindestCp(mindestCp);
+        modulbereich.setPflichtbereich(pflichtbereich);
+        modulbereich.setMindestModule(mindestModule);
+        modulbereich.setMaximalModule(maximalModule);
+        modulbereich.setErreichteCp(erreichteCp);
+
+        // Das Objekt ist schon in der DB; save() schreibt die Änderungen zurück.
+        return modulbereichRepository.save(modulbereich);
+    }
+
+    /**
+     * Die Modulbereiche eines Studiengangs, alphabetisch nach Name.
+     * Die Module der Bereiche werden dabei nicht geladen.
+     */
+    public List<Modulbereich> modulbereicheVon(Long studiengangId) {
+        return modulbereichRepository.findByStudiengangIdOrderByNameAsc(studiengangId);
+    }
+
+    /**
+     * Gemeinsame Prüfung für Anlegen und Ändern. Wirft bei der ersten Verletzung
+     * eine IllegalArgumentException und gibt sonst den bereinigten Namen zurück.
+     *
+     * @param ausgenommen Bereich, der beim Vergleich mit den anderen übersprungen wird
+     *                    (beim Ändern der Bereich selbst, beim Anlegen null)
+     */
+    private String pruefen(Studiengang studiengang, Modulbereich ausgenommen, String name,
+                           int mindestCp, Integer mindestModule, Integer maximalModule,
+                           int erreichteCp) {
         // --- Einzelne Felder prüfen ---
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Bitte einen Namen für den Modulbereich angeben.");
@@ -65,8 +132,12 @@ public class ModulbereichService {
         }
 
         // --- Regeln, die die anderen Bereiche des Studiengangs betreffen ---
+        // Startwert ist der neue Wert; die anderen Bereiche kommen in der Schleife dazu.
         int summeMindestCp = mindestCp;
         for (Modulbereich vorhanden : studiengang.getModulbereiche()) {
+            if (istDerselbe(vorhanden, ausgenommen)) {
+                continue;
+            }
             // equalsIgnoreCase: "Pflicht" und "pflicht" gelten als gleicher Name.
             if (vorhanden.getName().equalsIgnoreCase(bereinigterName)) {
                 throw new IllegalArgumentException(
@@ -78,25 +149,12 @@ public class ModulbereichService {
             throw new IllegalArgumentException("Die Mindest-CP aller Modulbereiche (" + summeMindestCp
                     + ") wären größer als die Gesamt-CP des Studiengangs (" + studiengang.getGesamtCp() + ").");
         }
-
-        // --- Alles gültig: anlegen und speichern ---
-        Modulbereich modulbereich = new Modulbereich(bereinigterName, mindestCp, pflichtbereich);
-        modulbereich.setMindestModule(mindestModule);
-        modulbereich.setMaximalModule(maximalModule);
-        modulbereich.setErreichteCp(erreichteCp);
-        // Setzt beide Seiten der Beziehung (Studiengang <-> Modulbereich).
-        studiengang.addModulbereich(modulbereich);
-
-        // save() schreibt sofort in die DB, danach hat der Modulbereich seine id.
-        return modulbereichRepository.save(modulbereich);
+        return bereinigterName;
     }
 
-    /**
-     * Die Modulbereiche eines Studiengangs, alphabetisch nach Name.
-     * Die Module der Bereiche werden dabei nicht geladen.
-     */
-    public List<Modulbereich> modulbereicheVon(Long studiengangId) {
-        return modulbereichRepository.findByStudiengangIdOrderByNameAsc(studiengangId);
+    /** Vergleicht über die Id: Zwei Objekte mit derselben Id sind derselbe Datensatz. */
+    private static boolean istDerselbe(Modulbereich bereich, Modulbereich ausgenommen) {
+        return ausgenommen != null && Objects.equals(bereich.getId(), ausgenommen.getId());
     }
 
     /** Lädt den Studiengang oder meldet verständlich, dass es ihn nicht gibt. */
@@ -108,5 +166,15 @@ public class ModulbereichService {
         return studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Der Studiengang mit der Id " + studiengangId + " wurde nicht gefunden."));
+    }
+
+    /** Lädt den Modulbereich oder meldet verständlich, dass es ihn nicht gibt. */
+    private Modulbereich modulbereichLaden(Long modulbereichId) {
+        if (modulbereichId == null) {
+            throw new IllegalArgumentException("Bitte zuerst einen Modulbereich auswählen.");
+        }
+        return modulbereichRepository.findById(modulbereichId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Der Modulbereich mit der Id " + modulbereichId + " wurde nicht gefunden."));
     }
 }
