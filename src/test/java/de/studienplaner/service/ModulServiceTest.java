@@ -282,6 +282,195 @@ class ModulServiceTest {
         assertThat(service.alleModule(profilId).get(0).versuchText()).isEqualTo("bestanden");
     }
 
+    // ---------- B3: einplanen, verschieben, ausplanen, Ergebnisse, nachtragen ----------
+
+    /** Hilfsmethode: legt "Mathe 1" an und gibt die Id zurück. */
+    private Long mathe() {
+        return anlegen(profilId, "Mathe 1", 1).id();
+    }
+
+    /** Lädt die ModulZeile frisch aus der Datenbank. */
+    private ModulZeile frisch(Long modulId) {
+        leeren();
+        return service.alleModule(profilId).stream()
+                .filter(zeile -> zeile.id().equals(modulId))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private int anzahlVersuche(Long modulId) {
+        return modulRepository.findById(modulId).orElseThrow().getVersuche().size();
+    }
+
+    @Test
+    void einplanenKlapptZweitesEinplanenWirdAbgelehnt() {
+        Long id = mathe();
+
+        service.einplanen(id, 2);
+
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(2);
+        assertThatThrownBy(() -> service.einplanen(id, 3))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Modul ist schon in Semester 2 eingeplant.");
+    }
+
+    @Test
+    void einplanenNurNachDemLetztenVersuch() {
+        Long id = mathe();
+        service.einplanen(id, 2);
+        service.fehlversuchEintragen(id);
+        leeren();
+
+        // Gleiches oder früheres Semester als der letzte Versuch: abgelehnt.
+        assertThatThrownBy(() -> service.einplanen(id, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Semester muss nach Semester 2 liegen (letzter Versuch).");
+        assertThatThrownBy(() -> service.einplanen(id, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nach Semester 2");
+
+        service.einplanen(id, 3);
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(3);
+    }
+
+    @Test
+    void versucheOhneSemesterBlockierenDasEinplanenNicht() {
+        Long id = mathe();
+        service.fehlversuchNachtragen(id, 2);
+        leeren();
+
+        service.einplanen(id, 1);
+
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(1);
+    }
+
+    @Test
+    void einplanenBeiBestandenemModulWirdAbgelehnt() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.bestandenEintragen(id, 2.0);
+        leeren();
+
+        assertThatThrownBy(() -> service.einplanen(id, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bereits bestanden");
+    }
+
+    @Test
+    void einplanenBeiAufgebrauchtenVersuchenWirdAbgelehnt() {
+        Long id = mathe();
+        service.fehlversuchNachtragen(id, 3);
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id); // 4. Fehlversuch
+        leeren();
+
+        assertThatThrownBy(() -> service.einplanen(id, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("aufgebraucht");
+    }
+
+    @Test
+    void ausplanenEntferntNurDenGeplantenVersuch() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id);
+        service.einplanen(id, 2);
+        leeren();
+
+        service.ausplanen(id);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.geplantesSemester()).isNull();
+        assertThat(zeile.fehlversuche()).isEqualTo(1);
+        // Der alte Fehlversuch aus S1 ist noch da.
+        assertThat(anzahlVersuche(id)).isEqualTo(1);
+    }
+
+    @Test
+    void planungVerschiebenKlapptOhneGeplantenVersuchFehler() {
+        Long id = mathe();
+        assertThatThrownBy(() -> service.planungVerschieben(id, 3))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Modul ist nicht eingeplant.");
+        assertThatThrownBy(() -> service.ausplanen(id))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Das Modul ist nicht eingeplant.");
+
+        service.einplanen(id, 2);
+        service.planungVerschieben(id, 5);
+
+        assertThat(frisch(id).geplantesSemester()).isEqualTo(5);
+        assertThat(anzahlVersuche(id)).isEqualTo(1);
+    }
+
+    @Test
+    void ablaufFehlversuchNeuEinplanenAusplanen() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id);
+        service.einplanen(id, 2);
+
+        assertThat(frisch(id).versuchText()).isEqualTo("Versuch 2 von 4");
+
+        service.ausplanen(id);
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.fehlversuche()).isEqualTo(1);
+        assertThat(zeile.geplantesSemester()).isNull();
+    }
+
+    @Test
+    void bestandenEintragenSetztStatusUndNote() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+
+        service.bestandenEintragen(id, 1.3);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(zeile.note()).isEqualTo(1.3);
+        assertThat(zeile.versuchText()).isEqualTo("bestanden");
+    }
+
+    @Test
+    void fehlversucheNachtragen() {
+        Long id = mathe();
+
+        service.fehlversuchNachtragen(id, 2);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.fehlversuche()).isEqualTo(2);
+        assertThat(zeile.versuchText()).isEqualTo("Versuch 3 von 4");
+
+        // Noch 2 dazu wären 4: dann bliebe kein Versuch übrig.
+        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("wären es 4 Fehlversuche")
+                .hasMessageContaining("höchstens 3");
+    }
+
+    @Test
+    void vierFehlversucheAufEinmalNachtragenWirdAbgelehnt() {
+        Long id = mathe();
+
+        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 4))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("wären es 4 Fehlversuche");
+        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("mindestens 1");
+        assertThat(anzahlVersuche(id)).isZero();
+    }
+
+    @Test
+    void ohneModulIdWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.einplanen(null, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Bitte zuerst ein Modul auswählen.");
+        assertThatThrownBy(() -> service.ausplanen(999_999L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("wurde nicht gefunden");
+    }
+
     // ---------- Abrufen ----------
 
     @Test

@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt B2 (Status, Note, Fehlversuche aus den Versuchen).
+Stand: nach Schritt B3 (Einplanen, Ausplanen, Ergebnisse im ModulService).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -57,7 +57,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
 | `StudiengangService`  | Profile anlegen, ändern, löschen, auflisten.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
-| `ModulService`        | Module anlegen, ändern, löschen, als `ModulZeile` liefern.    | noch keine UI (kommt in 3.3b)                  | Service     |
+| `ModulService`        | Module anlegen, ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse eintragen; Fehlversuche nachtragen; liefert `ModulZeile`. | noch keine UI (kommt in 3.3b)                  | Service     |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI.                 | gebaut von `ModulService`                      | Record, DTO |
@@ -89,7 +89,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `RepositoryTest`          | Profil, Bereich, Module speichern und sortiert laden.     | mit Datenbank         |
 | `StudiengangServiceTest`  | Profil anlegen, ändern, löschen, Regeln.                  | mit Datenbank         |
 | `ModulbereichServiceTest` | Bereiche anlegen, ändern, löschen, Regeln.                | mit Datenbank         |
-| `ModulServiceTest`        | Module anlegen, ändern, löschen, Versuchstext.            | mit Datenbank         |
+| `ModulServiceTest`        | Module anlegen, ändern, löschen; einplanen, ausplanen, Ergebnisse, nachtragen. | mit Datenbank         |
 | `FehlversuchServiceTest`  | Ergebnis am geplanten Versuch, Sperren nach 4 Versuchen.  | ohne Spring           |
 | `StatistikServiceTest`    | CP, Notenschnitt, nachgetragene Module.                   | ohne Spring           |
 
@@ -146,6 +146,11 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Note = Note des BESTANDEN-Versuchs                 | `Modul.getNote`                                  |
 | Letzter Versuch / Versuche aufgebraucht            | `Modul.isLetzterVersuch`, `Modul.isVersucheAufgebraucht` |
 | Ergebnis nur an einem GEPLANTEN Versuch            | `FehlversuchService.geplanterVersuch`            |
+| Einplanen nur, wenn nicht bestanden und nicht aufgebraucht | `FehlversuchService.pruefeWeitererVersuchMoeglich` |
+| Höchstens 1 geplanter Versuch zur Zeit             | `ModulService.einplanen`                         |
+| Neues Semester nach dem letzten bekannten Versuch  | `ModulService.pruefeSemester`                    |
+| Ausplanen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
+| Nachtragen: danach mind. 1 Versuch übrig           | `ModulService.fehlversuchNachtragen`             |
 | Kein Fehlversuch nach „bestanden“ oder Ende        | `FehlversuchService.registriereFehlversuch`      |
 | Note beim Bestehen zwischen 1,0 und 4,0            | `FehlversuchService.markiereBestanden`           |
 | „Versuch Nr.“ höchstens Anzahl erlaubter Versuche  | `FehlversuchService.versuchsInfo`                |

@@ -5,6 +5,8 @@ import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.ModulRepository;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
@@ -15,7 +17,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Anlegen, Ändern, Löschen und Abrufen der Module eines Studiengangs.
+ * Anlegen, Ändern, Löschen und Abrufen der Module eines Studiengangs,
+ * dazu Einplanen, Ausplanen und Ergebnisse der Prüfungsversuche.
  * <p>
  * {@code @Transactional} an der Klasse gilt für alle öffentlichen Methoden: Jede läuft
  * in einer eigenen Transaktion. Darin dürfen wir LAZY-Beziehungen lesen (z. B. den
@@ -111,7 +114,146 @@ public class ModulService {
         modul.getStudiengang().removeModul(modul);
     }
 
+    // ---------- Versuche: einplanen, verschieben, ausplanen ----------
+
+    /**
+     * Plant einen neuen Versuch im angegebenen Semester ein (Ergebnis GEPLANT).
+     *
+     * @throws IllegalArgumentException wenn das Modul bestanden ist, die Versuche aufgebraucht
+     *                                  sind, schon ein Versuch geplant ist oder das Semester nicht passt
+     */
+    public ModulZeile einplanen(Long modulId, int semester) {
+        Modul modul = modulLaden(modulId);
+        // Gleiche Regel wie beim Eintragen eines Fehlversuchs, deshalb aus dem FehlversuchService.
+        fehlversuchService.pruefeWeitererVersuchMoeglich(modul);
+        Versuch geplant = modul.getGeplanterVersuch();
+        if (geplant != null) {
+            throw new IllegalArgumentException(
+                    "Das Modul ist schon in Semester " + geplant.getSemester() + " eingeplant.");
+        }
+        pruefeSemester(modul, semester, null);
+
+        modul.addVersuch(new Versuch(semester));
+        return zeile(modul);
+    }
+
+    /**
+     * Verschiebt den geplanten Versuch in ein anderes Semester.
+     *
+     * @throws IllegalArgumentException wenn kein Versuch geplant ist oder das Semester nicht passt
+     */
+    public ModulZeile planungVerschieben(Long modulId, int neuesSemester) {
+        Modul modul = modulLaden(modulId);
+        Versuch geplant = geplanterVersuchOderFehler(modul);
+        // Der geplante Versuch selbst zählt nicht als "letzter Versuch".
+        pruefeSemester(modul, neuesSemester, geplant);
+
+        geplant.setSemester(neuesSemester);
+        return zeile(modul);
+    }
+
+    /**
+     * Nimmt das Modul aus der Planung: Entfernt NUR den geplanten Versuch.
+     * Frühere Versuche (die Historie) bleiben erhalten.
+     *
+     * @throws IllegalArgumentException wenn kein Versuch geplant ist
+     */
+    public ModulZeile ausplanen(Long modulId) {
+        Modul modul = modulLaden(modulId);
+        Versuch geplant = geplanterVersuchOderFehler(modul);
+
+        // orphanRemoval löscht den entfernten Versuch in der DB.
+        modul.removeVersuch(geplant);
+        return zeile(modul);
+    }
+
+    // ---------- Versuche: Ergebnisse ----------
+
+    /** Trägt am geplanten Versuch "nicht bestanden" ein (Regeln im FehlversuchService). */
+    public ModulZeile fehlversuchEintragen(Long modulId) {
+        Modul modul = modulLaden(modulId);
+        fehlversuchService.registriereFehlversuch(modul);
+        return zeile(modul);
+    }
+
+    /** Trägt am geplanten Versuch "bestanden" mit Note ein (Regeln im FehlversuchService). */
+    public ModulZeile bestandenEintragen(Long modulId, double note) {
+        Modul modul = modulLaden(modulId);
+        fehlversuchService.markiereBestanden(modul, note);
+        return zeile(modul);
+    }
+
+    /**
+     * Trägt Fehlversuche von vor der App nach: Versuche mit NICHT_BESTANDEN ohne Semester.
+     * Danach muss mindestens 1 Versuch übrig bleiben.
+     *
+     * @throws IllegalArgumentException wenn anzahl kleiner 1 ist, das Modul bestanden ist
+     *                                  oder danach kein Versuch mehr übrig wäre
+     */
+    public ModulZeile fehlversuchNachtragen(Long modulId, int anzahl) {
+        Modul modul = modulLaden(modulId);
+        if (anzahl < 1) {
+            throw new IllegalArgumentException("Bitte mindestens 1 Fehlversuch zum Nachtragen angeben.");
+        }
+        fehlversuchService.pruefeWeitererVersuchMoeglich(modul);
+        int nachher = modul.getFehlversuche() + anzahl;
+        int hoechstens = modul.getMaxVersuche() - 1;
+        if (nachher > hoechstens) {
+            throw new IllegalArgumentException("Nach dem Nachtragen wären es " + nachher
+                    + " Fehlversuche. Erlaubt sind höchstens " + hoechstens
+                    + ", damit noch 1 von " + modul.getMaxVersuche() + " Versuchen übrig bleibt.");
+        }
+
+        for (int i = 0; i < anzahl; i++) {
+            // null = Semester unbekannt (vor der App).
+            Versuch versuch = new Versuch(null);
+            versuch.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
+            modul.addVersuch(versuch);
+        }
+        return zeile(modul);
+    }
+
     // ---------- Hilfsmethoden ----------
+
+    /** Prüft den erlaubten Bereich 1 bis 20. Gemeinsam für Modul und Versuch. */
+    private static void pruefeSemesterBereich(int semester) {
+        if (semester < 1 || semester > MAX_SEMESTER) {
+            throw new IllegalArgumentException(
+                    "Das Semester muss zwischen 1 und " + MAX_SEMESTER + " liegen, war aber " + semester + ".");
+        }
+    }
+
+    /**
+     * Prüft das Semester für einen geplanten Versuch: im Bereich 1 bis 20 und
+     * nach dem letzten Versuch mit bekanntem Semester.
+     *
+     * @param ausgenommen Versuch, der nicht mitzählt (beim Verschieben der geplante selbst)
+     */
+    private static void pruefeSemester(Modul modul, int semester, Versuch ausgenommen) {
+        pruefeSemesterBereich(semester);
+        // Versuche ohne Semester (nachgetragen) werden ignoriert.
+        Integer letztes = null;
+        for (Versuch versuch : modul.getVersuche()) {
+            if (versuch == ausgenommen || versuch.getSemester() == null) {
+                continue;
+            }
+            if (letztes == null || versuch.getSemester() > letztes) {
+                letztes = versuch.getSemester();
+            }
+        }
+        if (letztes != null && semester <= letztes) {
+            throw new IllegalArgumentException(
+                    "Das Semester muss nach Semester " + letztes + " liegen (letzter Versuch).");
+        }
+    }
+
+    private static Versuch geplanterVersuchOderFehler(Modul modul) {
+        Versuch geplant = modul.getGeplanterVersuch();
+        if (geplant == null) {
+            throw new IllegalArgumentException("Das Modul ist nicht eingeplant.");
+        }
+        return geplant;
+    }
 
     /**
      * Gemeinsame Prüfung für Anlegen und Ändern. Gibt den bereinigten Namen zurück.
@@ -127,10 +269,7 @@ public class ModulService {
         if (creditPoints <= 0) {
             throw new IllegalArgumentException("Ein Modul muss mindestens 1 CP haben.");
         }
-        if (semester < 1 || semester > MAX_SEMESTER) {
-            throw new IllegalArgumentException(
-                    "Das Semester muss zwischen 1 und " + MAX_SEMESTER + " liegen, war aber " + semester + ".");
-        }
+        pruefeSemesterBereich(semester);
         if (semesterTyp == null) {
             throw new IllegalArgumentException("Bitte eine Semesterlage wählen.");
         }
@@ -172,11 +311,13 @@ public class ModulService {
         Modulbereich bereich = modul.getModulbereich();
         // Die Versuchsregeln stehen schon im FehlversuchService, wir nutzen sie nur.
         Versuchsinfo info = fehlversuchService.versuchsInfo(modul);
+        Versuch geplant = modul.getGeplanterVersuch();
         return new ModulZeile(
                 modul.getId(),
                 modul.getName(),
                 modul.getCreditPoints(),
                 modul.getSemester(),
+                geplant == null ? null : geplant.getSemester(),
                 modul.getSemesterTyp(),
                 bereich == null ? null : bereich.getId(),
                 bereich == null ? null : bereich.getName(),

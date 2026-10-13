@@ -32,10 +32,7 @@ public class FehlversuchService {
      */
     public void registriereFehlversuch(Modul modul) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
-        if (modul.getStatus() == ModulStatus.BESTANDEN) {
-            throw new IllegalArgumentException("Das Modul ist bereits bestanden.");
-        }
-        pruefeNichtEndgueltigNichtBestanden(modul);
+        pruefeWeitererVersuchMoeglich(modul);
         Versuch geplant = geplanterVersuch(modul);
 
         geplant.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
@@ -87,6 +84,18 @@ public class FehlversuchService {
     }
 
     /** Wirft eine Ausnahme, wenn das Modul alle Versuche verbraucht hat (endgültig nicht bestanden). */
+    /**
+     * Prüft, ob das Modul noch einen weiteren Versuch bekommen darf: nicht bestanden
+     * und Versuche nicht aufgebraucht. Paket-sichtbar (ohne "public"), damit auch der
+     * ModulService sie beim Einplanen nutzen kann, ohne die Regel zu kopieren.
+     */
+    void pruefeWeitererVersuchMoeglich(Modul modul) {
+        if (modul.getStatus() == ModulStatus.BESTANDEN) {
+            throw new IllegalArgumentException("Das Modul ist bereits bestanden.");
+        }
+        pruefeNichtEndgueltigNichtBestanden(modul);
+    }
+
     private static void pruefeNichtEndgueltigNichtBestanden(Modul modul) {
         if (modul.isVersucheAufgebraucht()) {
             throw new IllegalArgumentException("Alle " + modul.getMaxVersuche()
