@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt P2 (Auswahl 1. Fachsemester im Formular, Anzeige „Semester 1 (WiSe)“).
+Stand: nach Schritt 3.3b-1 (Module-Seite: Tabelle und neues Modul).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -57,7 +57,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
 | `StudiengangService`  | Profile anlegen, ändern, löschen, auflisten.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
-| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | noch keine UI (kommt in 3.3b)                  | Service     |
+| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | von `ModulAnsicht`                             | Service     |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit `hatKommentar`). | gebaut von `ModulService`                 | Record, DTO |
@@ -76,9 +76,10 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons. | ruft `StudiengangService`             | Consumer        |
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“) und Kacheln. | von `StudienplanerFx`                 | Runnable        |
 | `ModulbereichAnsicht`  | Bereiche anzeigen, anlegen, bearbeiten, löschen.             | ruft `ModulbereichService`            | Binding, Listener |
+| `ModulAnsicht`         | Tabelle aller Module eines Profils, Formular „Neues Modul“ (Bereich Pflicht, SoSe/WiSe, nachgetragen mit Note; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
 | `PlanerSeite`          | Platzhalter für den Planer (Baum + Statistik).               | von `StudienplanerFx`                 | –               |
-| `PlatzhalterSeite`     | Einfache Seite „kommt später“.                               | von `StudienplanerFx`                 | –               |
-| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Sicherheitsabfrage, `semesterMitLage`. | von allen Formularen                  | static          |
+| `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
+| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Note einlesen, Spalten, Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
 
 ### `test` – automatische Tests
 
@@ -174,6 +175,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Notenschnitt nach CP gewichtet                     | `StatistikService.berechne`                      |
 | Ankreuzfelder → WiSe / SoSe / beide                | `Semesterlage.ausAuswahl`                        |
 | Löschen nur nach Bestätigung, Standard „Abbrechen“ | `Formularbausteine.bestaetigen`                  |
+| Neues Modul in der UI nur mit Bereich (im Service optional) | `ModulAnsicht.speichern`                |
 
 ---
 

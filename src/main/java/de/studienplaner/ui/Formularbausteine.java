@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -69,8 +70,42 @@ final class Formularbausteine {
      * Liest nur einfache Felder des Profils, kein LAZY.
      */
     static String semesterMitLage(Studiengang profil) {
-        int semester = profil.getAktuellesSemester();
+        return semesterMitLage(profil, profil.getAktuellesSemester());
+    }
+
+    /** Ein beliebiges Semester mit Lage, z. B. "Semester 2 (SoSe)". */
+    static String semesterMitLage(Studiengang profil, int semester) {
         return "Semester " + semester + " (" + profil.semesterlage(semester).getKuerzel() + ")";
+    }
+
+    /**
+     * Koppelt Sichtbarkeit an eine Bedingung (Binding): visible = wird gezeichnet,
+     * managed = belegt Platz. Beide folgen automatisch der Bedingung.
+     */
+    static void nurSichtbarWenn(ObservableBooleanValue bedingung, Node... elemente) {
+        for (Node element : elemente) {
+            element.visibleProperty().bind(bedingung);
+            element.managedProperty().bind(bedingung);
+        }
+    }
+
+    /**
+     * Liest eine Note aus einem Textfeld. Komma oder Punkt sind erlaubt ("1,7" oder "1.7").
+     * Leer ergibt null. Ob die Note gültig ist (1,0 bis 4,0), prüft danach der Service.
+     *
+     * @throws IllegalArgumentException wenn der Text keine Zahl ist
+     */
+    static Double optionaleNote(TextField feld) {
+        String text = feld.getText();
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        try {
+            // Java erwartet einen Punkt als Dezimaltrennzeichen.
+            return Double.parseDouble(text.strip().replace(',', '.'));
+        } catch (NumberFormatException fehler) {
+            throw new IllegalArgumentException("Bitte eine Note wie 1,7 eingeben.");
+        }
     }
 
     /** Fettgedruckte Überschrift für eine Seite. */

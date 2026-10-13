@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.StudiengangService;
 import javafx.application.Application;
@@ -35,6 +36,7 @@ public class StudienplanerFx extends Application {
     private final BorderPane layout = new BorderPane();
     private StudiengangService studiengangService;
     private ModulbereichService modulbereichService;
+    private ModulService modulService;
     private Runnable statusAktualisieren;
     private ProfilAuswahl profilAuswahl;
     private Navigationsleiste navigationsleiste;
@@ -56,6 +58,7 @@ public class StudienplanerFx extends Application {
         // Die Oberfläche spricht nur mit Services, nicht direkt mit Repositories.
         studiengangService = spring.getBean(StudiengangService.class);
         modulbereichService = spring.getBean(ModulbereichService.class);
+        modulService = spring.getBean(ModulService.class);
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
         Label status = new Label();
@@ -102,7 +105,7 @@ public class StudienplanerFx extends Application {
         // Das Lambda liest aktuellesProfil in diesem Moment, also immer den neuesten Stand.
         layout.setCenter(new ProfilMenue(aktuellesProfil,
                 () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, aktuellesProfil)),
-                () -> zeigeUnterseite(new PlatzhalterSeite("Module", "Kommt in Schritt 3.3")),
+                () -> zeigeUnterseite(new ModulAnsicht(modulService, modulbereichService, aktuellesProfil)),
                 () -> zeigeUnterseite(new PlanerSeite()),
                 this::zeigeProfilBearbeiten));
     }

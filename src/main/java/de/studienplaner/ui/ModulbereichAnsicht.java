@@ -3,9 +3,7 @@ package de.studienplaner.ui;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulbereichService;
-import javafx.beans.value.ObservableBooleanValue;
 import javafx.geometry.Insets;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -24,6 +22,7 @@ import java.util.List;
 
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
+import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.optionaleZahl;
 import static de.studienplaner.ui.Formularbausteine.optionalesZahlenfeld;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
@@ -275,17 +274,6 @@ public class ModulbereichAnsicht extends VBox {
         setzeModus(null);
     }
 
-    /**
-     * Koppelt Sichtbarkeit an eine Bedingung (Binding).
-     * visible = wird gezeichnet, managed = belegt Platz im Layout. Beide müssen zusammen
-     * umschalten, sonst bliebe eine leere Lücke stehen.
-     */
-    private static void nurSichtbarWenn(ObservableBooleanValue bedingung, Node... elemente) {
-        for (Node element : elemente) {
-            element.visibleProperty().bind(bedingung);
-            element.managedProperty().bind(bedingung);
-        }
-    }
 
     private static String pflichtText(Modulbereich bereich) {
         return bereich.isPflichtbereich() ? "Ja" : "Nein";
