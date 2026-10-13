@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * nehmen wir die benötigten Services zusätzlich dazu. Die Datei unter data/ bleibt unberührt.
  */
 @DataJpaTest
-@Import({StudiengangService.class, ModulbereichService.class, FehlversuchService.class})
+@Import({StudiengangService.class, ModulbereichService.class, FehlversuchService.class, ModulService.class})
 class StudiengangServiceTest {
 
     @Autowired
@@ -37,6 +37,9 @@ class StudiengangServiceTest {
 
     @Autowired
     private FehlversuchService fehlversuchService;
+
+    @Autowired
+    private ModulService modulService;
 
     @Autowired
     private StudiengangRepository studiengangRepository;
@@ -214,6 +217,81 @@ class StudiengangServiceTest {
                 Semesterlage.BEIDE))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage(meldung);
+    }
+
+    // ---------- Lage ändern bei vorhandenen Versuchen (P2) ----------
+
+    /** Hilfsmethode: Lage des Standardprofils ändern, alle anderen Werte bleiben gleich. */
+    private void lageAendern(Long id, Semesterlage neueLage) {
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, neueLage);
+    }
+
+    /** Hilfsmethode: Modul mit Semesterlage anlegen und im angegebenen Semester einplanen. */
+    private Long eingeplantesModul(Long profilId, String name, Semesterlage lage, int semester) {
+        Long modulId = modulService.modulAnlegen(profilId, name, 6, null, null, lage, false, null).id();
+        modulService.einplanen(modulId, semester);
+        return modulId;
+    }
+
+    @Test
+    void lageAendernMitUngeplantemSoSeModulKlappt() {
+        Long id = profilAnlegen();
+        modulService.modulAnlegen(id, "Statistik", 6, null, null, Semesterlage.SOMMER, false, null);
+        neuLaden(id);
+
+        lageAendern(id, Semesterlage.SOMMER);
+
+        assertThat(neuLaden(id).getErsteSemesterLage()).isEqualTo(Semesterlage.SOMMER);
+    }
+
+    @Test
+    void lageAendernMitGeplantemSoSeModulWirdAbgelehnt() {
+        Long id = profilAnlegen(); // Start im WINTER: Semester 2 ist ein Sommersemester
+        eingeplantesModul(id, "Statistik", Semesterlage.SOMMER, 2);
+        neuLaden(id);
+
+        assertThatThrownBy(() -> lageAendern(id, Semesterlage.SOMMER))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Die Lage des 1. Fachsemesters kann nicht geändert werden: 'Statistik' (nur SoSe) "
+                        + "hat einen Versuch in Semester 2, das dann ein Wintersemester wäre.");
+
+        // Der Wert im Profil bleibt unverändert.
+        assertThat(neuLaden(id).getErsteSemesterLage()).isEqualTo(Semesterlage.WINTER);
+    }
+
+    @Test
+    void lageAendernMitModulFuerBeideSemesterKlappt() {
+        Long id = profilAnlegen();
+        eingeplantesModul(id, "Programmieren", Semesterlage.BEIDE, 2);
+        neuLaden(id);
+
+        lageAendern(id, Semesterlage.SOMMER);
+
+        assertThat(neuLaden(id).getErsteSemesterLage()).isEqualTo(Semesterlage.SOMMER);
+    }
+
+    @Test
+    void lageUnveraendertAndereFelderAendernKlapptAuchMitVersuchen() {
+        Long id = profilAnlegen();
+        eingeplantesModul(id, "Statistik", Semesterlage.SOMMER, 2);
+        neuLaden(id);
+
+        // Lage bleibt WINTER, nur der Name ändert sich: keine Prüfung der Versuche.
+        service.profilAendern(id, "Informatik neu", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER);
+
+        assertThat(neuLaden(id).getName()).isEqualTo("Informatik neu");
+    }
+
+    @Test
+    void nachgetrageneVersucheOhneSemesterZaehlenNicht() {
+        Long id = profilAnlegen();
+        Long modulId = modulService.modulAnlegen(id, "Statistik", 6, null, null, Semesterlage.SOMMER, false, null).id();
+        modulService.fehlversuchNachtragen(modulId, 1); // Versuch ohne Semester
+        neuLaden(id);
+
+        lageAendern(id, Semesterlage.SOMMER);
+
+        assertThat(neuLaden(id).getErsteSemesterLage()).isEqualTo(Semesterlage.SOMMER);
     }
 
     // ---------- Löschen ----------

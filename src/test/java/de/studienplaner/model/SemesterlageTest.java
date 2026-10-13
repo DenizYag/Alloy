@@ -28,4 +28,11 @@ class SemesterlageTest {
     void nurWinterIstWinter() {
         assertThat(Semesterlage.ausAuswahl(false, true)).isEqualTo(Semesterlage.WINTER);
     }
+
+    @Test
+    void kuerzel() {
+        assertThat(Semesterlage.WINTER.getKuerzel()).isEqualTo("WiSe");
+        assertThat(Semesterlage.SOMMER.getKuerzel()).isEqualTo("SoSe");
+        assertThat(Semesterlage.BEIDE.getKuerzel()).isEqualTo("WiSe/SoSe");
+    }
 }

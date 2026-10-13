@@ -7,8 +7,10 @@ import de.studienplaner.service.StudiengangService;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -51,9 +53,11 @@ public class ProfilFormular extends VBox {
     private final Button speichernKnopf = new Button();
     // Id des bearbeiteten Profils; null = Modus "Neu".
     private Long bearbeiteteId;
-    // Lage des 1. Fachsemesters. Ein Formularfeld dafür kommt erst in Schritt P2:
-    // Bis dahin ist ein neues Profil WINTER, beim Bearbeiten bleibt der gespeicherte Wert.
-    private Semesterlage ersteSemesterLage = Semesterlage.WINTER;
+    // Lage des 1. Fachsemesters: zwei Auswahlknöpfe. Die ToggleGroup sorgt dafür,
+    // dass immer nur einer von beiden gewählt ist (wie bei einem Radio-Sender).
+    private final ToggleGroup lageGruppe = new ToggleGroup();
+    private final RadioButton winter = new RadioButton("Wintersemester");
+    private final RadioButton sommer = new RadioButton("Sommersemester");
 
     public ProfilFormular(StudiengangService service, Consumer<Studiengang> gespeichert, Runnable abgebrochen) {
         this.service = service;
@@ -64,15 +68,19 @@ public class ProfilFormular extends VBox {
         abschluss.getItems().addAll(Abschluss.values());
         abschluss.setPromptText("Bitte wählen");
         abschluss.setConverter(new AbschlussAnzeige());
+        winter.setToggleGroup(lageGruppe);
+        sommer.setToggleGroup(lageGruppe);
+        winter.setSelected(true); // Neu: Wintersemester ist vorausgewählt
 
         GridPane raster = formularRaster();
         raster.addRow(0, new Label("Studiengang"), name);
         raster.addRow(1, new Label("Abschluss"), abschluss);
-        raster.addRow(2, new Label("Aktuelles Semester"), aktuellesSemester);
-        raster.addRow(3, new Label("Gesamt-CP"), gesamtCp);
-        raster.addRow(4, new Label("Regelstudienzeit (Semester)"), regelstudienzeit);
-        raster.addRow(5, new Label("Bereits erreichte CP"), erreichteCp);
-        raster.addRow(6, new Label("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
+        raster.addRow(2, new Label("1. Fachsemester"), new HBox(15, winter, sommer));
+        raster.addRow(3, new Label("Aktuelles Semester"), aktuellesSemester);
+        raster.addRow(4, new Label("Gesamt-CP"), gesamtCp);
+        raster.addRow(5, new Label("Regelstudienzeit (Semester)"), regelstudienzeit);
+        raster.addRow(6, new Label("Bereits erreichte CP"), erreichteCp);
+        raster.addRow(7, new Label("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
 
         // Event-Handler: Diese Methode läuft, sobald jemand auf den Knopf klickt.
         speichernKnopf.setOnAction(event -> speichern());
@@ -99,7 +107,8 @@ public class ProfilFormular extends VBox {
         regelstudienzeit.getValueFactory().setValue(profil.getRegelstudienzeit());
         erreichteCp.getValueFactory().setValue(profil.getErreichteCp());
         erlaubteVersuche.getValueFactory().setValue(profil.getErlaubteVersuche());
-        ersteSemesterLage = profil.getErsteSemesterLage();
+        // Den gespeicherten Wert auswählen; die ToggleGroup wählt den anderen Knopf ab.
+        (profil.getErsteSemesterLage() == Semesterlage.SOMMER ? sommer : winter).setSelected(true);
         meldung.setText("");
         setzeModus(profil.getId());
     }
@@ -119,11 +128,11 @@ public class ProfilFormular extends VBox {
             if (bearbeiteteId == null) {
                 profil = service.profilAnlegen(name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche), ersteSemesterLage);
+                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage());
             } else {
                 profil = service.profilAendern(bearbeiteteId, name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche), ersteSemesterLage);
+                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage());
             }
 
             zuruecksetzen();
@@ -136,10 +145,15 @@ public class ProfilFormular extends VBox {
         }
     }
 
+    /** Liest die Auswahl der beiden Knöpfe als Semesterlage. */
+    private Semesterlage gewaehlteLage() {
+        return sommer.isSelected() ? Semesterlage.SOMMER : Semesterlage.WINTER;
+    }
+
     /** Setzt alle Felder auf ihre Startwerte zurück, löscht die Meldung und schaltet auf "Neu". */
     private void zuruecksetzen() {
         setzeModus(null);
-        ersteSemesterLage = Semesterlage.WINTER;
+        winter.setSelected(true);
         name.clear();
         abschluss.setValue(null);
         aktuellesSemester.getValueFactory().setValue(1);

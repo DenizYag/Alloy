@@ -9,6 +9,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
+import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 
 /**
@@ -25,7 +26,8 @@ public class ProfilMenue extends VBox {
     public ProfilMenue(Studiengang studiengang, Runnable modulbereiche, Runnable module, Runnable planer,
                        Runnable profilBearbeiten) {
         // Nur einfache Felder lesen, keine Module (LAZY).
-        Label info = new Label("Aktuelles Semester: " + studiengang.getAktuellesSemester()
+        // semesterMitLage baut z. B. "Semester 1 (WiSe)".
+        Label info = new Label(semesterMitLage(studiengang)
                 + "   |   CP erreicht: " + studiengang.getErreichteCp() + " von " + studiengang.getGesamtCp());
 
         // Kacheln in einem Raster mit 3 Spalten und 2 Zeilen.

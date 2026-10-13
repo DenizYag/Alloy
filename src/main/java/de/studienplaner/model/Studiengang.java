@@ -143,9 +143,17 @@ public class Studiengang {
      * Beispiel: 1. Semester im Winter → Semester 2 ist ein Sommersemester.
      */
     public Semesterlage semesterlage(int semester) {
+        return semesterlage(ersteSemesterLage, semester);
+    }
+
+    /**
+     * Gleiche Regel, aber mit einer beliebigen Lage des 1. Semesters. "static": braucht kein
+     * Profil-Objekt. Der StudiengangService prüft damit, was eine NEUE Lage bedeuten würde.
+     */
+    public static Semesterlage semesterlage(Semesterlage ersteLage, int semester) {
         // % 2 ist der Rest bei Division durch 2: 1 bei ungeraden, 0 bei geraden Zahlen.
         boolean ungerade = semester % 2 == 1;
-        return ungerade ? ersteSemesterLage : ersteSemesterLage.andere();
+        return ungerade ? ersteLage : ersteLage.andere();
     }
 
     /** Anzeigename mit Abschluss-Kürzel, z. B. "B.Sc. Wirtschaftsinformatik". */

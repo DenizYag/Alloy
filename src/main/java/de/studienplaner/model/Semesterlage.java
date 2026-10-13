@@ -5,17 +5,24 @@ package de.studienplaner.model;
  * Winter- oder Sommersemester ist.
  */
 public enum Semesterlage {
-    // Kurze Texte für schmale Tabellenspalten, lange Texte für Meldungen.
-    WINTER("Nur WiSe", "Wintersemester"),
-    SOMMER("Nur SoSe", "Sommersemester"),
-    BEIDE("Beide Semester", "Winter- und Sommersemester");
+    // Anzeigename für Tabellenspalten, Langname für Meldungen, Kürzel z. B. für "Semester 3 (WiSe)".
+    WINTER("Nur WiSe", "Wintersemester", "WiSe"),
+    SOMMER("Nur SoSe", "Sommersemester", "SoSe"),
+    BEIDE("Beide Semester", "Winter- und Sommersemester", "WiSe/SoSe");
 
     private final String anzeigename;
     private final String langname;
+    private final String kuerzel;
 
-    Semesterlage(String anzeigename, String langname) {
+    Semesterlage(String anzeigename, String langname, String kuerzel) {
         this.anzeigename = anzeigename;
         this.langname = langname;
+        this.kuerzel = kuerzel;
+    }
+
+    /** Kurzform, z. B. "WiSe". */
+    public String getKuerzel() {
+        return kuerzel;
     }
 
     public String getAnzeigename() {

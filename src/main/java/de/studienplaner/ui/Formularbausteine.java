@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.model.Studiengang;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -61,6 +62,15 @@ final class Formularbausteine {
         // Optional: leer, wenn das Fenster ohne Knopf geschlossen wurde (z. B. mit X).
         Optional<ButtonType> antwort = abfrage.showAndWait();
         return antwort.isPresent() && antwort.get() == ja;
+    }
+
+    /**
+     * Aktuelles Semester mit Lage, z. B. "Semester 3 (WiSe)".
+     * Liest nur einfache Felder des Profils, kein LAZY.
+     */
+    static String semesterMitLage(Studiengang profil) {
+        int semester = profil.getAktuellesSemester();
+        return "Semester " + semester + " (" + profil.semesterlage(semester).getKuerzel() + ")";
     }
 
     /** Fettgedruckte Überschrift für eine Seite. */

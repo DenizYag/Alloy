@@ -1,9 +1,11 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Modul;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.data.domain.Sort;
@@ -58,7 +60,8 @@ public class StudiengangService {
     /**
      * Prüft die Eingaben und ändert ein vorhandenes Profil.
      * Zusätzlich zu den Regeln beim Anlegen darf die Gesamt-CP nicht unter die
-     * Summe der Mindest-CP der Modulbereiche fallen.
+     * Summe der Mindest-CP der Modulbereiche fallen, und eine geänderte Lage des
+     * 1. Fachsemesters muss zu allen Versuchen von Nur-SoSe-/Nur-WiSe-Modulen passen.
      *
      * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
      */
@@ -81,6 +84,10 @@ public class StudiengangService {
         if (gesamtCp < geplanteMindestCp) {
             throw new IllegalArgumentException("Gesamt-CP (" + gesamtCp
                     + ") darf nicht kleiner sein als die geplanten Mindest-CP (" + geplanteMindestCp + ").");
+        }
+        // Nur wenn sich die Lage des 1. Fachsemesters wirklich ändert, die Versuche prüfen.
+        if (ersteSemesterLage != studiengang.getErsteSemesterLage()) {
+            pruefeLagenwechsel(studiengang, ersteSemesterLage);
         }
 
         // --- Alles gültig: Werte übernehmen ---
@@ -159,6 +166,35 @@ public class StudiengangService {
         }
         // strip() entfernt Leerzeichen am Anfang und Ende, z. B. aus " Informatik ".
         return name.strip();
+    }
+
+    /**
+     * Prüft, ob mit der neuen Lage des 1. Fachsemesters noch alle Versuche zu ihren
+     * Modulen passen. Beispiel: Ein Nur-SoSe-Modul hat einen Versuch in Semester 2.
+     * Startet das Studium jetzt im Sommer, wäre Semester 2 ein Wintersemester.
+     * Läuft in der Transaktion von profilAendern, deshalb dürfen Module und Versuche
+     * (beide LAZY) hier gelesen werden.
+     */
+    private static void pruefeLagenwechsel(Studiengang studiengang, Semesterlage neueLage) {
+        for (Modul modul : studiengang.getModule()) {
+            Semesterlage modulLage = modul.getSemesterTyp();
+            if (modulLage == Semesterlage.BEIDE) {
+                continue; // passt in jedes Semester
+            }
+            for (Versuch versuch : modul.getVersuche()) {
+                // Nachgetragene Versuche ohne Semester zählen nicht.
+                if (versuch.getSemester() == null) {
+                    continue;
+                }
+                Semesterlage neueSemesterlage = Studiengang.semesterlage(neueLage, versuch.getSemester());
+                if (neueSemesterlage != modulLage) {
+                    // Nur das erste gefundene Modul nennen, dann abbrechen.
+                    throw new IllegalArgumentException("Die Lage des 1. Fachsemesters kann nicht geändert werden: '"
+                            + modul.getName() + "' (nur " + modulLage.getKuerzel() + ") hat einen Versuch in Semester "
+                            + versuch.getSemester() + ", das dann ein " + neueSemesterlage.getLangname() + " wäre.");
+                }
+            }
+        }
     }
 
     /** Lädt das Profil oder meldet verständlich, dass es fehlt. */

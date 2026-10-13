@@ -131,7 +131,7 @@ public class ProfilAuswahl extends VBox {
     private void tabelleEinrichten() {
         // Nur einfache Felder des Studiengangs, keine Module (LAZY, würde hier einen Fehler auslösen).
         tabelle.getColumns().add(spalte("Profil", Studiengang::getProfilName));
-        tabelle.getColumns().add(zahlenSpalte("Semester", Studiengang::getAktuellesSemester));
+        tabelle.getColumns().add(spalte("Semester", Formularbausteine::semesterMitLage));
         tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
         tabelle.getColumns().add(zahlenSpalte("CP erreicht", Studiengang::getErreichteCp));
         tabelle.getColumns().add(zahlenSpalte("CP gesamt", Studiengang::getGesamtCp));

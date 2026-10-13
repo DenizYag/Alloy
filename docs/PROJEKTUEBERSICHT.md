@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt P1 (Lage des 1. Fachsemesters, Prüfung WiSe/SoSe beim Einplanen).
+Stand: nach Schritt P2 (Auswahl 1. Fachsemester im Formular, Anzeige „Semester 1 (WiSe)“).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -37,7 +37,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | `Versuch`          | Ein Prüfungsversuch in einem Semester mit Ergebnis, Note und Kommentar (max. 500 Zeichen). | gehört zu `Modul`; `FehlversuchService` trägt Ergebnisse ein | Entity |
 | `Abschluss`        | Bachelor oder Master mit Kürzel („B.Sc.“).                | Feld in `Studiengang`                  | Enum     |
 | `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | berechnet von `Modul.getStatus()`      | Enum     |
-| `Semesterlage`     | WiSe, SoSe oder beide; für Module und Semester; `andere()` tauscht WiSe/SoSe. | Feld in `Modul` und `Studiengang`; `ausAuswahl` für die UI | Enum   |
+| `Semesterlage`     | WiSe, SoSe oder beide; für Module und Semester; `andere()` tauscht WiSe/SoSe; `getKuerzel()` liefert „WiSe“. | Feld in `Modul` und `Studiengang`; `ausAuswahl` für die UI | Enum   |
 | `Versuchsergebnis` | GEPLANT, BESTANDEN oder NICHT_BESTANDEN pro Versuch.       | Feld in `Versuch`                      | Enum     |
 
 
@@ -72,13 +72,13 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |------------------------|--------------------------------------------------------------|---------------------------------------|-----------------|
 | `StudienplanerFx`      | Hauptfenster; tauscht die Mitte aus (Navigation).            | startet Spring, holt Services         | Bean, Lambda    |
 | `Navigationsleiste`    | Leiste oben mit „Zurück“-Knöpfen und Profilname.             | von `StudienplanerFx`                 | Runnable        |
-| `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“, öffnen, löschen, neu.   | ruft `StudiengangService`             | Consumer, Binding |
-| `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“.      | ruft `StudiengangService`             | Consumer        |
-| `ProfilMenue`          | Menü eines Profils mit Kacheln.                              | von `StudienplanerFx`                 | Runnable        |
+| `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“ (Spalte „Semester 1 (WiSe)“), öffnen, löschen, neu. | ruft `StudiengangService`             | Consumer, Binding |
+| `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons. | ruft `StudiengangService`             | Consumer        |
+| `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“) und Kacheln. | von `StudienplanerFx`                 | Runnable        |
 | `ModulbereichAnsicht`  | Bereiche anzeigen, anlegen, bearbeiten, löschen.             | ruft `ModulbereichService`            | Binding, Listener |
 | `PlanerSeite`          | Platzhalter für den Planer (Baum + Statistik).               | von `StudienplanerFx`                 | –               |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“.                               | von `StudienplanerFx`                 | –               |
-| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Sicherheitsabfrage. | von allen Formularen                  | static          |
+| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Sicherheitsabfrage, `semesterMitLage`. | von allen Formularen                  | static          |
 
 ### `test` – automatische Tests
 
@@ -134,6 +134,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 |----------------------------------------------------|--------------------------------------------------|
 | Profil: Name, Abschluss, Zahlenbereiche            | `StudiengangService.pruefen`                     |
 | 1. Fachsemester ist WINTER oder SOMMER (nicht BEIDE) | `StudiengangService.pruefen`                   |
+| Lage des 1. Fachsemesters ändern nur, wenn alle Versuche mit Semester weiter passen | `StudiengangService.pruefeLagenwechsel` |
 | Ungerade Semester = Lage des 1., gerade = andere   | `Studiengang.semesterlage`                       |
 | Erreichte CP höchstens Gesamt-CP                   | `StudiengangService.pruefen`                     |
 | Gesamt-CP nicht unter Summe der Mindest-CP         | `StudiengangService.profilAendern`               |
