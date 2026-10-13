@@ -1,5 +1,6 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.Modul;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.repository.ModulbereichRepository;
@@ -7,11 +8,12 @@ import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Anlegen, Ändern und Abrufen der Modulbereiche eines Studiengangs.
+ * Anlegen, Ändern, Löschen und Abrufen der Modulbereiche eines Studiengangs.
  */
 @Service
 public class ModulbereichService {
@@ -88,6 +90,29 @@ public class ModulbereichService {
 
         // Das Objekt ist schon in der DB; save() schreibt die Änderungen zurück.
         return modulbereichRepository.save(modulbereich);
+    }
+
+    /**
+     * Löscht einen Modulbereich. Seine Module bleiben erhalten, sie verlieren nur
+     * die Zuordnung (modulbereich = null). Module gehören dem Studiengang, nicht dem Bereich.
+     *
+     * @return Anzahl der Module, die vom Bereich gelöst wurden (für eine Meldung in der UI)
+     * @throws IllegalArgumentException wenn die Id fehlt oder unbekannt ist
+     */
+    @Transactional
+    public int modulbereichLoeschen(Long modulbereichId) {
+        Modulbereich modulbereich = modulbereichLaden(modulbereichId);
+
+        // Kopie der Liste: removeModul() verändert die Originalliste. Würden wir direkt
+        // über sie laufen und dabei entfernen, gäbe es eine ConcurrentModificationException.
+        List<Modul> module = new ArrayList<>(modulbereich.getModule());
+        for (Modul modul : module) {
+            modulbereich.removeModul(modul);
+        }
+
+        // Aus der Liste des Studiengangs entfernen: orphanRemoval löscht den Bereich dann in der DB.
+        modulbereich.getStudiengang().removeModulbereich(modulbereich);
+        return module.size();
     }
 
     /**

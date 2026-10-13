@@ -1,11 +1,17 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Modul;
 import de.studienplaner.model.Modulbereich;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.repository.ModulRepository;
+import de.studienplaner.repository.ModulbereichRepository;
+import de.studienplaner.repository.StudiengangRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 import java.util.List;
@@ -15,10 +21,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Testet den ModulbereichService mit einer Datenbank im Arbeitsspeicher.
- * Den StudiengangService importieren wir mit, um bequem einen Studiengang anzulegen.
+ * Den StudiengangService und den FehlversuchService importieren wir mit,
+ * um bequem einen Studiengang und Module anzulegen.
  */
 @DataJpaTest
-@Import({ModulbereichService.class, StudiengangService.class})
+@Import({ModulbereichService.class, StudiengangService.class, FehlversuchService.class})
 class ModulbereichServiceTest {
 
     @Autowired
@@ -26,6 +33,22 @@ class ModulbereichServiceTest {
 
     @Autowired
     private StudiengangService studiengangService;
+
+    @Autowired
+    private FehlversuchService fehlversuchService;
+
+    @Autowired
+    private StudiengangRepository studiengangRepository;
+
+    @Autowired
+    private ModulbereichRepository modulbereichRepository;
+
+    @Autowired
+    private ModulRepository modulRepository;
+
+    // Damit leeren wir den JPA-Zwischenspeicher und laden danach wirklich aus der DB.
+    @Autowired
+    private TestEntityManager entityManager;
 
     private Long studiengangId;
 
@@ -164,6 +187,74 @@ class ModulbereichServiceTest {
     @Test
     void unbekannteIdWirdAbgelehnt() {
         assertThatThrownBy(() -> service.modulbereichAendern(999_999L, "Egal", 10, false, null, null, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nicht gefunden");
+    }
+
+    // ---------- Löschen ----------
+
+    /** Hilfsmethode: legt zwei Module im Bereich "Pflicht" an und gibt die Id des Bereichs zurück. */
+    private Long bereichMitZweiModulen() {
+        Long id = bereichAnlegen("Pflicht", 60);
+        Studiengang studiengang = studiengangRepository.findById(studiengangId).orElseThrow();
+        Modulbereich pflicht = modulbereichRepository.findById(id).orElseThrow();
+        fehlversuchService.erstelleModul(studiengang, "Mathe 1", 8, 1, pflicht);
+        fehlversuchService.erstelleModul(studiengang, "Programmieren", 6, 1, pflicht);
+        leeren();
+        return id;
+    }
+
+    /** Schreibt alles in die DB und leert den Zwischenspeicher: danach kommt alles frisch aus der DB. */
+    private void leeren() {
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    @Test
+    void bereichLoeschenGibtAnzahlGeloesterModuleZurueck() {
+        Long id = bereichMitZweiModulen();
+
+        int geloest = service.modulbereichLoeschen(id);
+
+        leeren();
+        assertThat(geloest).isEqualTo(2);
+        assertThat(modulbereichRepository.findById(id)).isEmpty();
+    }
+
+    @Test
+    void bereichLoeschenLaesstModuleOhneBereichBestehen() {
+        Long id = bereichMitZweiModulen();
+
+        service.modulbereichLoeschen(id);
+
+        leeren();
+        List<Modul> module = modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(studiengangId);
+        assertThat(module)
+                .extracting(Modul::getName)
+                .containsExactly("Mathe 1", "Programmieren");
+        // Die Module gibt es noch, nur die Zuordnung zum Bereich ist weg.
+        assertThat(module).allSatisfy(modul -> assertThat(modul.getModulbereich()).isNull());
+    }
+
+    @Test
+    void bereichLoeschenLaesstAndereBereicheUndSenktVerplanteCp() {
+        Long pflichtId = bereichAnlegen("Pflicht", 100);
+        bereichAnlegen("Wahl", 50);
+        leeren();
+
+        service.modulbereichLoeschen(pflichtId);
+
+        leeren();
+        List<Modulbereich> uebrig = service.modulbereicheVon(studiengangId);
+        assertThat(uebrig).extracting(Modulbereich::getName).containsExactly("Wahl");
+        // Wie die Infozeile "Mindest-CP verplant": vorher 150, jetzt nur noch 50.
+        int verplant = uebrig.stream().mapToInt(Modulbereich::getMindestCp).sum();
+        assertThat(verplant).isEqualTo(50);
+    }
+
+    @Test
+    void bereichLoeschenMitUnbekannterIdWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.modulbereichLoeschen(999_999L))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nicht gefunden");
     }

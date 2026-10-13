@@ -95,6 +95,19 @@ public class StudiengangService {
         return repository.save(studiengang);
     }
 
+    /**
+     * Löscht ein Profil endgültig.
+     * Modulbereiche und Module verschwinden mit, weil der Studiengang sie über
+     * cascade = ALL und orphanRemoval "besitzt".
+     *
+     * @throws IllegalArgumentException wenn die Id fehlt oder unbekannt ist
+     */
+    @Transactional
+    public void profilLoeschen(Long studiengangId) {
+        Studiengang studiengang = profilLaden(studiengangId);
+        repository.delete(studiengang);
+    }
+
     /** Alle gespeicherten Studiengänge, alphabetisch nach Name. */
     public List<Studiengang> alleProfile() {
         // Sort.by("name") sortiert direkt in der Datenbank (ORDER BY name).

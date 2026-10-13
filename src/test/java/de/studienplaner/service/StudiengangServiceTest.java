@@ -2,8 +2,10 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Modul;
+import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.repository.ModulRepository;
+import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +42,9 @@ class StudiengangServiceTest {
 
     @Autowired
     private ModulRepository modulRepository;
+
+    @Autowired
+    private ModulbereichRepository modulbereichRepository;
 
     // Damit leeren wir den JPA-Zwischenspeicher und laden danach wirklich aus der DB.
     @Autowired
@@ -175,6 +180,41 @@ class StudiengangServiceTest {
     @Test
     void unbekannteIdWirdAbgelehnt() {
         assertThatThrownBy(() -> service.profilAendern(999_999L, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("wurde nicht gefunden");
+    }
+
+    // ---------- Löschen ----------
+
+    @Test
+    void profilLoeschenEntferntBereicheUndModuleAnderesProfilBleibt() {
+        Long id = profilAnlegen();
+        Long anderesId = service.profilAnlegen("Mathematik", Abschluss.BACHELOR, 1, 180, 6, 0, 4).getId();
+
+        // Zu löschendes Profil: ein Bereich, ein Modul darin und ein Modul ohne Bereich.
+        Modulbereich pflicht = modulbereichService.modulbereichAnlegen(id, "Pflicht", 60, true, null, null, 0);
+        Studiengang studiengang = studiengangRepository.findById(id).orElseThrow();
+        fehlversuchService.erstelleModul(studiengang, "Mathe 1", 8, 1, pflicht);
+        fehlversuchService.erstelleModul(studiengang, "Programmieren", 6, 1, null);
+        // Anderes Profil mit eigenem Bereich: muss unberührt bleiben.
+        modulbereichService.modulbereichAnlegen(anderesId, "Pflicht", 60, true, null, null, 0);
+        neuLaden(id);
+
+        service.profilLoeschen(id);
+
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(studiengangRepository.findById(id)).isEmpty();
+        assertThat(modulbereichRepository.findByStudiengangId(id)).isEmpty();
+        assertThat(modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(id)).isEmpty();
+        // Das andere Profil ist noch komplett da.
+        assertThat(studiengangRepository.findById(anderesId)).isPresent();
+        assertThat(modulbereichRepository.findByStudiengangId(anderesId)).hasSize(1);
+    }
+
+    @Test
+    void profilLoeschenMitUnbekannterIdWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.profilLoeschen(999_999L))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("wurde nicht gefunden");
     }
