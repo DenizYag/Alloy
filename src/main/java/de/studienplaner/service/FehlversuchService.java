@@ -57,14 +57,14 @@ public class FehlversuchService {
 
     /**
      * Legt ein neues Modul im Studiengang an. Die Anzahl erlaubter Versuche kommt
-     * aus dem Studiengang (statt der festen 3 im Modul).
+     * aus dem Studiengang (Studiengang.erlaubteVersuche).
      *
      * @param modulbereich darf null sein (Modul ohne Modulbereich)
      */
     public Modul erstelleModul(Studiengang studiengang, String name, int cp, int semester,
                                Modulbereich modulbereich) {
         Modul modul = new Modul(name, cp, semester);
-        modul.setMaxVersuche(studiengang.getStandardFehlversuche());
+        modul.setMaxVersuche(studiengang.getErlaubteVersuche());
 
         // Die add-Methoden setzen beide Seiten der Beziehung.
         studiengang.addModul(modul);

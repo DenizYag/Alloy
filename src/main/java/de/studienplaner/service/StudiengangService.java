@@ -66,7 +66,7 @@ public class StudiengangService {
         studiengang.setAbschluss(abschluss);
         studiengang.setAktuellesSemester(aktuellesSemester);
         studiengang.setErreichteCp(erreichteCp);
-        studiengang.setStandardFehlversuche(erlaubteVersuche);
+        studiengang.setErlaubteVersuche(erlaubteVersuche);
 
         // save() gibt das gespeicherte Objekt zurück, jetzt mit vergebener id.
         return repository.save(studiengang);

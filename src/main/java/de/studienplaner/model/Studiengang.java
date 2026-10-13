@@ -54,10 +54,12 @@ public class Studiengang {
     @ColumnDefault("0")
     private int erreichteCp = 0;
 
-    // Wie viele Prüfungsversuche ein Modul standardmäßig erlaubt.
-    @Min(value = 1, message = "Es muss mindestens 1 Versuch erlaubt sein")
+    // Erlaubte Prüfungsversuche pro Modul INSGESAMT (Standard 4: 3 Fehlversuche, der 4. muss klappen).
+    // Jedes neue Modul übernimmt diesen Wert als maxVersuche.
+    // @ColumnDefault gilt für die neue Spalte ERLAUBTE_VERSUCHE.
+    @Min(value = 1, message = "Es muss mindestens 1 Prüfungsversuch erlaubt sein")
     @ColumnDefault("4")
-    private int standardFehlversuche = 4;
+    private int erlaubteVersuche = 4;
 
     // Ein Studiengang hat viele Module. "mappedBy" verweist auf das Feld "studiengang" in Modul.
     // cascade = ALL: Module werden mit dem Studiengang gespeichert bzw. gelöscht.
@@ -122,8 +124,8 @@ public class Studiengang {
     public int getErreichteCp() { return erreichteCp; }
     public void setErreichteCp(int erreichteCp) { this.erreichteCp = erreichteCp; }
 
-    public int getStandardFehlversuche() { return standardFehlversuche; }
-    public void setStandardFehlversuche(int standardFehlversuche) { this.standardFehlversuche = standardFehlversuche; }
+    public int getErlaubteVersuche() { return erlaubteVersuche; }
+    public void setErlaubteVersuche(int erlaubteVersuche) { this.erlaubteVersuche = erlaubteVersuche; }
 
     /** Anzeigename mit Abschluss-Kürzel, z. B. "B.Sc. Wirtschaftsinformatik". */
     public String getProfilName() {

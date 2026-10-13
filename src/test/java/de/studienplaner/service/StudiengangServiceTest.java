@@ -39,7 +39,7 @@ class StudiengangServiceTest {
         assertThat(geladen.getName()).isEqualTo("Informatik");
         assertThat(geladen.getAbschluss()).isEqualTo(Abschluss.BACHELOR);
         assertThat(geladen.getErreichteCp()).isEqualTo(60);
-        assertThat(geladen.getStandardFehlversuche()).isEqualTo(4);
+        assertThat(geladen.getErlaubteVersuche()).isEqualTo(4);
     }
 
     @Test

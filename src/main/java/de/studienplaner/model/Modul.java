@@ -50,9 +50,10 @@ public class Modul {
     @Min(0)
     private int fehlversuche = 0;
 
-    // Maximal zulässige Prüfungsversuche (in Deutschland meist 3)
+    // Erlaubte Versuche insgesamt, an der Uni Hamburg 4.
+    // Neue Module bekommen den Wert normalerweise aus Studiengang.erlaubteVersuche.
     @Min(value = 1, message = "Mindestens 1 Versuch muss zulässig sein")
-    private int maxVersuche = 3;
+    private int maxVersuche = 4;
 
     // Viele Module gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

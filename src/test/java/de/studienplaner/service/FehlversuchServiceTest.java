@@ -23,7 +23,7 @@ class FehlversuchServiceTest {
     @BeforeEach
     void vorbereiten() {
         studiengang = new Studiengang("Informatik", 180, 6);
-        studiengang.setStandardFehlversuche(4);
+        studiengang.setErlaubteVersuche(4);
         modul = service.erstelleModul(studiengang, "Mathe 1", 8, 1, null);
     }
 
