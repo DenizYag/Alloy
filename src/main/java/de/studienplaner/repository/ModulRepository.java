@@ -2,6 +2,8 @@ package de.studienplaner.repository;
 
 import de.studienplaner.model.Modul;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -13,10 +15,14 @@ import java.util.List;
  */
 public interface ModulRepository extends JpaRepository<Modul, Long> {
 
-    // Alle Module eines Studiengangs, sortiert nach Semester und innerhalb
-    // eines Semesters alphabetisch nach Name.
-    List<Modul> findByStudiengangIdOrderBySemesterAscNameAsc(Long studiengangId);
+    // Alle Module eines Studiengangs, sortiert nach Regelsemester und dann nach Name.
+    // Module ohne Regelsemester sollen am Ende stehen ("nulls last"). Das lässt sich nicht
+    // im Methodennamen ausdrücken, deshalb steht die Abfrage hier selbst (JPQL mit @Query).
+    // :studiengangId wird durch den Parameter mit @Param("studiengangId") ersetzt.
+    @Query("select m from Modul m where m.studiengang.id = :studiengangId "
+            + "order by m.regelsemester asc nulls last, m.name asc")
+    List<Modul> findByStudiengangIdOrderByRegelsemesterAscNameAsc(@Param("studiengangId") Long studiengangId);
 
-    // "And" verknüpft zwei Bedingungen: richtiger Studiengang UND richtiges Semester.
-    List<Modul> findByStudiengangIdAndSemester(Long studiengangId, int semester);
+    // "And" verknüpft zwei Bedingungen: richtiger Studiengang UND richtiges Regelsemester.
+    List<Modul> findByStudiengangIdAndRegelsemester(Long studiengangId, Integer regelsemester);
 }

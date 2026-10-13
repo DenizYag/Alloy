@@ -64,7 +64,7 @@ public class Studiengang {
     // Ein Studiengang hat viele Module. "mappedBy" verweist auf das Feld "studiengang" in Modul.
     // cascade = ALL: Module werden mit dem Studiengang gespeichert bzw. gelöscht.
     @OneToMany(mappedBy = "studiengang", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("semester ASC, name ASC")
+    @OrderBy("regelsemester ASC NULLS LAST, name ASC")
     private List<Modul> module = new ArrayList<>();
 
     // Ein Studiengang hat viele Modulbereiche – gleiches Prinzip wie bei den Modulen.

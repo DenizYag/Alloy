@@ -170,7 +170,7 @@ class StudiengangServiceTest {
         service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 3);
 
         neuLaden(id);
-        List<Modul> module = modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(id);
+        List<Modul> module = modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(id);
         assertThat(module).hasSize(1);
         // Das bestehende Modul behält seine 4 Versuche, nur der Standard für neue Module ist jetzt 3.
         assertThat(module.get(0).getMaxVersuche()).isEqualTo(4);
@@ -206,7 +206,7 @@ class StudiengangServiceTest {
         entityManager.clear();
         assertThat(studiengangRepository.findById(id)).isEmpty();
         assertThat(modulbereichRepository.findByStudiengangId(id)).isEmpty();
-        assertThat(modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(id)).isEmpty();
+        assertThat(modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(id)).isEmpty();
         // Das andere Profil ist noch komplett da.
         assertThat(studiengangRepository.findById(anderesId)).isPresent();
         assertThat(modulbereichRepository.findByStudiengangId(anderesId)).hasSize(1);

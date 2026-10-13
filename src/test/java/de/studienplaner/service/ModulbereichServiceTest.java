@@ -228,7 +228,7 @@ class ModulbereichServiceTest {
         service.modulbereichLoeschen(id);
 
         leeren();
-        List<Modul> module = modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(studiengangId);
+        List<Modul> module = modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId);
         assertThat(module)
                 .extracting(Modul::getName)
                 .containsExactly("Mathe 1", "Programmieren");

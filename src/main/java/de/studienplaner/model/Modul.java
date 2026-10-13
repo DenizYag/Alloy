@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -41,8 +42,11 @@ public class Modul {
     @Min(value = 1, message = "Ein Modul hat mindestens 1 CP")
     private int creditPoints;
 
-    @Min(value = 1, message = "Das Semester muss mindestens 1 sein")
-    private int semester;
+    // Semester laut Studienplan (Empfehlung), optional. Das echte Semester steht im Versuch.
+    // Integer statt int: null = keine Angabe. @Min/@Max prüfen nur gesetzte Werte.
+    @Min(value = 1, message = "Das Regelsemester muss mindestens 1 sein")
+    @Max(value = 20, message = "Das Regelsemester darf höchstens 20 sein")
+    private Integer regelsemester;
 
     // Erlaubte Versuche insgesamt, an der Uni Hamburg 4.
     // Neue Module bekommen den Wert normalerweise aus Studiengang.erlaubteVersuche.
@@ -69,6 +73,7 @@ public class Modul {
 
     // true = Das Modul wurde vor Beginn der App bestanden und nur nachträglich eingetragen.
     // Seine CP stecken dann schon in Studiengang.erreichteCp und dürfen nicht doppelt zählen.
+    // Nach dem Anlegen unveränderlich; der ModulService legt dazu einen BESTANDEN-Versuch an.
     // @ColumnDefault("false"): Bestehende Module in der DB gelten als "nicht nachgetragen".
     @ColumnDefault("false")
     private boolean nachgetragen = false;
@@ -85,10 +90,11 @@ public class Modul {
         // von JPA benötigt
     }
 
-    public Modul(String name, int creditPoints, int semester) {
+    /** @param regelsemester Semester laut Studienplan, darf null sein */
+    public Modul(String name, int creditPoints, Integer regelsemester) {
         this.name = name;
         this.creditPoints = creditPoints;
-        this.semester = semester;
+        this.regelsemester = regelsemester;
     }
 
     // ---------- Aus den Versuchen berechnet (kein eigenes Feld in der DB) ----------
@@ -154,8 +160,8 @@ public class Modul {
     public int getCreditPoints() { return creditPoints; }
     public void setCreditPoints(int creditPoints) { this.creditPoints = creditPoints; }
 
-    public int getSemester() { return semester; }
-    public void setSemester(int semester) { this.semester = semester; }
+    public Integer getRegelsemester() { return regelsemester; }
+    public void setRegelsemester(Integer regelsemester) { this.regelsemester = regelsemester; }
 
     public int getMaxVersuche() { return maxVersuche; }
     public void setMaxVersuche(int maxVersuche) { this.maxVersuche = maxVersuche; }

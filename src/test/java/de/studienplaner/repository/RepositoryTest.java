@@ -68,7 +68,7 @@ class RepositoryTest {
         assertThat(bereiche.get(0).getModule()).hasSize(2);
 
         // --- Prüfen: Module, Sortierung nach Semester ---
-        List<Modul> module = modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(id);
+        List<Modul> module = modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(id);
         assertThat(module)
                 .extracting(Modul::getName)
                 .containsExactly("Programmierung 1", "Datenbanken");
@@ -80,7 +80,7 @@ class RepositoryTest {
         }
 
         // --- Prüfen: Suche nach Studiengang UND Semester ---
-        List<Modul> drittesSemester = modulRepository.findByStudiengangIdAndSemester(id, 3);
+        List<Modul> drittesSemester = modulRepository.findByStudiengangIdAndRegelsemester(id, 3);
         assertThat(drittesSemester)
                 .extracting(Modul::getName)
                 .containsExactly("Datenbanken");

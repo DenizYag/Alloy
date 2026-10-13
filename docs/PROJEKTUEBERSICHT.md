@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt B3b (Kommentare, Note korrigieren, Versuchsliste).
+Stand: nach Schritt B4 (nachgetragene Module, Regelsemester optional).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -33,7 +33,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 |--------------------|-----------------------------------------------------------|----------------------------------------|----------|
 | `Studiengang`      | Ein Profil (z. B. „B.Sc. Informatik“) mit Modulen und Bereichen. | wird von allen Services benutzt   | Entity   |
 | `Modulbereich`     | Ein Bereich wie „Pflicht“ mit Mindest-CP.                 | gehört zu `Studiengang`                | Entity   |
-| `Modul`            | Ein Modul mit CP, Semester und Versuchen; Status, Note und Fehlversuche werden aus den Versuchen berechnet. | gehört zu `Studiengang`, optional zu `Modulbereich` | Entity |
+| `Modul`            | Ein Modul mit CP, optionalem Regelsemester und Versuchen; Status, Note und Fehlversuche werden aus den Versuchen berechnet. | gehört zu `Studiengang`, optional zu `Modulbereich` | Entity |
 | `Versuch`          | Ein Prüfungsversuch in einem Semester mit Ergebnis, Note und Kommentar (max. 500 Zeichen). | gehört zu `Modul`; `FehlversuchService` trägt Ergebnisse ein | Entity |
 | `Abschluss`        | Bachelor oder Master mit Kürzel („B.Sc.“).                | Feld in `Studiengang`                  | Enum     |
 | `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | berechnet von `Modul.getStatus()`      | Enum     |
@@ -47,7 +47,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 |--------------------------|--------------------------------------------------------|-------------------------------------------|------------|
 | `StudiengangRepository`  | Speichert und lädt Profile.                            | von `StudiengangService` und anderen Services | Repository |
 | `ModulbereichRepository` | Lädt Bereiche eines Profils, sortiert nach Name.       | von `ModulbereichService`, `ModulService` | Repository |
-| `ModulRepository`        | Lädt Module eines Profils, sortiert nach Semester.     | von `ModulService`                        | Repository |
+| `ModulRepository`        | Lädt Module eines Profils, sortiert nach Regelsemester (ohne Angabe am Ende, eigene `@Query`). | von `ModulService`                        | Repository |
 
 Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 
@@ -57,7 +57,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
 | `StudiengangService`  | Profile anlegen, ändern, löschen, auflisten.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
-| `ModulService`        | Module anlegen, ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | noch keine UI (kommt in 3.3b)                  | Service     |
+| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | noch keine UI (kommt in 3.3b)                  | Service     |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit `hatKommentar`). | gebaut von `ModulService`                 | Record, DTO |
@@ -139,7 +139,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Summe der Mindest-CP höchstens Gesamt-CP           | `ModulbereichService.pruefen`                    |
 | Mindestanzahl Module höchstens Höchstanzahl        | `ModulbereichService.pruefen`                    |
 | Bereich löschen: Module bleiben erhalten           | `ModulbereichService.modulbereichLoeschen`       |
-| Modulname eindeutig, CP > 0, Semester 1 bis 20     | `ModulService.pruefen`                           |
+| Modulname eindeutig, CP > 0, Regelsemester leer oder 1 bis 20 | `ModulService.pruefen`                |
 | Bereich muss zum selben Profil gehören             | `ModulService.bereichLaden`                      |
 | 4 Versuche insgesamt (Standard)                    | `Studiengang.erlaubteVersuche`, übernommen in `FehlversuchService.erstelleModul` |
 | Fehlversuche = Anzahl NICHT_BESTANDEN-Versuche     | `Modul.getFehlversuche`                          |
@@ -152,6 +152,10 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Neues Semester nach dem letzten bekannten Versuch  | `ModulService.pruefeSemester`                    |
 | Ausplanen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
 | Nachtragen: danach mind. 1 Versuch übrig           | `ModulService.fehlversuchNachtragen`             |
+| Nachgetragenes Modul: Note Pflicht, 1 BESTANDEN-Versuch ohne Semester | `ModulService.modulAnlegen`, `pruefeNoteZumNachtragen` |
+| Note beim Anlegen nur bei nachgetragenen Modulen   | `ModulService.pruefeNoteZumNachtragen`           |
+| Haken „nachgetragen“ nach dem Anlegen fest         | `ModulService.modulAendern`                      |
+| Bestanden eintragen nur bei nicht bestandenem Modul | `FehlversuchService.markiereBestanden`          |
 | Kommentar optional, höchstens 500 Zeichen          | `ModulService.bereinigterKommentar`, `Versuch.MAX_KOMMENTAR_LAENGE` |
 | Note korrigieren nur bei BESTANDEN, nicht gleich   | `ModulService.noteKorrigieren`                   |
 | Note 1,0 bis 4,0 (Bestehen und Korrektur)          | `FehlversuchService.pruefeNote`                  |

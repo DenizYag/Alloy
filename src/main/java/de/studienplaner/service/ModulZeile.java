@@ -10,6 +10,7 @@ import de.studienplaner.model.Semesterlage;
  * die UI nichts mehr nachzuladen und kann keine LazyInitializationException auslösen.
  * Auch der Text zu den Versuchen ist schon fertig: Die UI zeigt ihn nur an.
  *
+ * @param regelsemester Semester laut Studienplan, null wenn keine Angabe
  * @param geplantesSemester Semester des GEPLANTEN Versuchs, null wenn das Modul nicht eingeplant ist
  * @param bereichId     Id des Modulbereichs, null wenn das Modul keinem Bereich zugeordnet ist
  * @param bereichName   Name des Modulbereichs, null wenn kein Bereich
@@ -23,7 +24,7 @@ public record ModulZeile(
         Long id,
         String name,
         int creditPoints,
-        int semester,
+        Integer regelsemester,
         Integer geplantesSemester,
         Semesterlage semesterTyp,
         Long bereichId,

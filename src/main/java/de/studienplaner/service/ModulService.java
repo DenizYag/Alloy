@@ -48,31 +48,44 @@ public class ModulService {
         this.fehlversuchService = fehlversuchService;
     }
 
-    /** Alle Module eines Studiengangs, sortiert nach Semester und dann Name. */
+    /** Alle Module eines Studiengangs, sortiert nach Regelsemester (ohne Angabe am Ende), dann Name. */
     public List<ModulZeile> alleModule(Long studiengangId) {
-        return modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(studiengangId).stream()
+        return modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
                 .map(this::zeile)
                 .toList();
     }
 
     /**
      * Prüft die Eingaben und legt ein Modul an.
+     * Ein nachgetragenes Modul (vor der App bestanden) bekommt sofort einen BESTANDEN-Versuch
+     * ohne Semester mit der angegebenen Note.
      *
+     * @param regelsemester  Semester laut Studienplan, darf null sein
      * @param modulbereichId darf null sein (Modul ohne Bereich)
+     * @param note           Pflicht bei nachgetragen = true, sonst muss sie null sein
      * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
      */
-    public ModulZeile modulAnlegen(Long studiengangId, String name, int creditPoints, int semester,
-                                   Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen) {
+    public ModulZeile modulAnlegen(Long studiengangId, String name, int creditPoints, Integer regelsemester,
+                                   Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
+                                   Double note) {
         Studiengang studiengang = studiengangLaden(studiengangId);
         // null = es gibt noch kein Modul, das bei der Namensprüfung ausgenommen werden müsste.
-        String bereinigterName = pruefen(studiengang, null, name, creditPoints, semester, semesterTyp);
+        String bereinigterName = pruefen(studiengang, null, name, creditPoints, regelsemester, semesterTyp);
         Modulbereich bereich = bereichLaden(modulbereichId, studiengang);
+        pruefeNoteZumNachtragen(nachgetragen, note);
 
         // Vorhandene Logik nutzen: setzt maxVersuche und beide Seiten der Beziehungen.
         Modul modul = fehlversuchService.erstelleModul(studiengang, bereinigterName, creditPoints,
-                semester, bereich);
+                regelsemester, bereich);
         modul.setSemesterTyp(semesterTyp);
         modul.setNachgetragen(nachgetragen);
+        if (nachgetragen) {
+            // Bestanden vor der App: ein Versuch ohne Semester. Status BESTANDEN ergibt sich daraus.
+            Versuch bestanden = new Versuch(null);
+            bestanden.setErgebnis(Versuchsergebnis.BESTANDEN);
+            bestanden.setNote(note);
+            modul.addVersuch(bestanden);
+        }
 
         // save() schreibt sofort in die DB, danach hat das Modul seine id.
         return zeile(modulRepository.save(modul));
@@ -80,24 +93,31 @@ public class ModulService {
 
     /**
      * Prüft die Eingaben und ändert Stammdaten eines Moduls.
-     * Status, Note, Fehlversuche und maxVersuche bleiben unverändert (Ergebnisse kommen in 3.3c).
+     * Versuche (Status, Note, Fehlversuche) und maxVersuche bleiben unverändert.
+     * Der Haken "nachgetragen" kann nicht geändert werden.
      *
+     * @param regelsemester  Semester laut Studienplan, darf null sein
      * @param modulbereichId darf null sein (Zuordnung zum Bereich entfernen)
      * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
      */
-    public ModulZeile modulAendern(Long modulId, String name, int creditPoints, int semester,
+    public ModulZeile modulAendern(Long modulId, String name, int creditPoints, Integer regelsemester,
                                    Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen) {
         Modul modul = modulLaden(modulId);
+        // Ein nachgetragenes Modul hat einen BESTANDEN-Versuch ohne Semester. Den Haken
+        // umzuschalten würde die Versuche widersprüchlich machen, deshalb ist er fest.
+        if (nachgetragen != modul.isNachgetragen()) {
+            throw new IllegalArgumentException("Der Haken 'nachgetragen' kann nicht geändert werden. "
+                    + "Bitte das Modul löschen und neu anlegen.");
+        }
         Studiengang studiengang = modul.getStudiengang();
         // Das Modul selbst ausnehmen, sonst wäre sein eigener Name "schon vergeben".
-        String bereinigterName = pruefen(studiengang, modul, name, creditPoints, semester, semesterTyp);
+        String bereinigterName = pruefen(studiengang, modul, name, creditPoints, regelsemester, semesterTyp);
         Modulbereich neuerBereich = bereichLaden(modulbereichId, studiengang);
 
         modul.setName(bereinigterName);
         modul.setCreditPoints(creditPoints);
-        modul.setSemester(semester);
+        modul.setRegelsemester(regelsemester);
         modul.setSemesterTyp(semesterTyp);
-        modul.setNachgetragen(nachgetragen);
         bereichWechseln(modul, neuerBereich);
 
         return zeile(modulRepository.save(modul));
@@ -302,6 +322,21 @@ public class ModulService {
 
     // ---------- Hilfsmethoden ----------
 
+    /**
+     * Nachgetragen: Note ist Pflicht und muss gültig sein (gleiche Prüfung wie beim Bestehen).
+     * Nicht nachgetragen: Es darf keine Note angegeben sein (Noten kommen über die Versuche).
+     */
+    private static void pruefeNoteZumNachtragen(boolean nachgetragen, Double note) {
+        if (nachgetragen) {
+            if (note == null) {
+                throw new IllegalArgumentException("Bei nachgetragenen Modulen ist die Note Pflicht.");
+            }
+            FehlversuchService.pruefeNote(note);
+        } else if (note != null) {
+            throw new IllegalArgumentException("Eine Note gibt es nur bei nachgetragenen Modulen.");
+        }
+    }
+
     /** strip() und leer = null; wirft eine Ausnahme bei mehr als 500 Zeichen. */
     private static String bereinigterKommentar(String kommentar) {
         if (kommentar == null || kommentar.isBlank()) {
@@ -378,7 +413,7 @@ public class ModulService {
      * @param ausgenommen Modul, das bei der Namensprüfung übersprungen wird (beim Anlegen null)
      */
     private String pruefen(Studiengang studiengang, Modul ausgenommen, String name,
-                           int creditPoints, int semester, Semesterlage semesterTyp) {
+                           int creditPoints, Integer regelsemester, Semesterlage semesterTyp) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Bitte einen Namen für das Modul angeben.");
         }
@@ -386,7 +421,10 @@ public class ModulService {
         if (creditPoints <= 0) {
             throw new IllegalArgumentException("Ein Modul muss mindestens 1 CP haben.");
         }
-        pruefeSemesterBereich(semester);
+        // Das Regelsemester ist optional: nur prüfen, wenn ein Wert angegeben ist.
+        if (regelsemester != null) {
+            pruefeSemesterBereich(regelsemester);
+        }
         if (semesterTyp == null) {
             throw new IllegalArgumentException("Bitte eine Semesterlage wählen.");
         }
@@ -433,7 +471,7 @@ public class ModulService {
                 modul.getId(),
                 modul.getName(),
                 modul.getCreditPoints(),
-                modul.getSemester(),
+                modul.getRegelsemester(),
                 geplant == null ? null : geplant.getSemester(),
                 modul.getSemesterTyp(),
                 bereich == null ? null : bereich.getId(),

@@ -6,6 +6,7 @@ import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.repository.ModulRepository;
+import de.studienplaner.repository.StudiengangRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Die anderen Services importieren wir mit, um Profile und Bereiche bequem anzulegen.
  */
 @DataJpaTest
-@Import({ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class})
+@Import({ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class,
+        StatistikService.class})
 class ModulServiceTest {
 
     @Autowired
@@ -39,7 +41,13 @@ class ModulServiceTest {
     private FehlversuchService fehlversuchService;
 
     @Autowired
+    private StatistikService statistikService;
+
+    @Autowired
     private ModulRepository modulRepository;
+
+    @Autowired
+    private StudiengangRepository studiengangRepository;
 
     @Autowired
     private TestEntityManager entityManager;
@@ -57,8 +65,8 @@ class ModulServiceTest {
     }
 
     /** Hilfsmethode: Modul ohne Bereich, Semesterlage BEIDE, nicht nachgetragen. */
-    private ModulZeile anlegen(Long profil, String name, int semester) {
-        return service.modulAnlegen(profil, name, 6, semester, null, Semesterlage.BEIDE, false);
+    private ModulZeile anlegen(Long profil, String name, Integer regelsemester) {
+        return service.modulAnlegen(profil, name, 6, regelsemester, null, Semesterlage.BEIDE, false, null);
     }
 
     /** Hilfsmethode: plant einen Versuch im angegebenen Semester ein (Ergebnis GEPLANT). */
@@ -76,7 +84,7 @@ class ModulServiceTest {
 
     @Test
     void anlegenKlapptUndUebernimmtVersucheVomProfil() {
-        service.modulAnlegen(profilId, " Mathe 1 ", 8, 1, null, Semesterlage.WINTER, false);
+        service.modulAnlegen(profilId, " Mathe 1 ", 8, 1, null, Semesterlage.WINTER, false, null);
 
         leeren();
         List<ModulZeile> module = service.alleModule(profilId);
@@ -84,7 +92,7 @@ class ModulServiceTest {
         ModulZeile zeile = module.get(0);
         assertThat(zeile.name()).isEqualTo("Mathe 1"); // Leerzeichen entfernt
         assertThat(zeile.creditPoints()).isEqualTo(8);
-        assertThat(zeile.semester()).isEqualTo(1);
+        assertThat(zeile.regelsemester()).isEqualTo(1);
         assertThat(zeile.semesterTyp()).isEqualTo(Semesterlage.WINTER);
         assertThat(zeile.maxVersuche()).isEqualTo(4);
         assertThat(zeile.bereichId()).isNull();
@@ -95,7 +103,7 @@ class ModulServiceTest {
     void anlegenMitBereichLiefertBereichName() {
         Long bereichId = modulbereichService.modulbereichAnlegen(profilId, "Pflicht", 60, true, null, null, 0).getId();
 
-        service.modulAnlegen(profilId, "Mathe 1", 8, 1, bereichId, Semesterlage.BEIDE, false);
+        service.modulAnlegen(profilId, "Mathe 1", 8, 1, bereichId, Semesterlage.BEIDE, false, null);
 
         leeren();
         ModulZeile zeile = service.alleModule(profilId).get(0);
@@ -119,7 +127,7 @@ class ModulServiceTest {
 
     @Test
     void ungueltigeCpUndSemesterWerdenAbgelehnt() {
-        assertThatThrownBy(() -> service.modulAnlegen(profilId, "A", 0, 1, null, Semesterlage.BEIDE, false))
+        assertThatThrownBy(() -> service.modulAnlegen(profilId, "A", 0, 1, null, Semesterlage.BEIDE, false, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("mindestens 1 CP");
         assertThatThrownBy(() -> anlegen(profilId, "B", 0))
@@ -135,7 +143,7 @@ class ModulServiceTest {
         Long anderesProfil = neuesProfil("Mathematik");
         Long fremderBereich = modulbereichService.modulbereichAnlegen(anderesProfil, "Pflicht", 60, true, null, null, 0).getId();
 
-        assertThatThrownBy(() -> service.modulAnlegen(profilId, "Mathe 1", 8, 1, fremderBereich, Semesterlage.BEIDE, false))
+        assertThatThrownBy(() -> service.modulAnlegen(profilId, "Mathe 1", 8, 1, fremderBereich, Semesterlage.BEIDE, false, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("anderen Profil");
     }
@@ -153,15 +161,16 @@ class ModulServiceTest {
         fehlversuchService.markiereBestanden(modul, 2.0);
         leeren();
 
-        // Gleicher Name bleibt erlaubt; CP, Semester, Lage und "nachgetragen" ändern sich.
-        service.modulAendern(id, "Mathe 1", 10, 2, null, Semesterlage.SOMMER, true);
+        // Gleicher Name bleibt erlaubt; CP, Regelsemester und Lage ändern sich.
+        // "nachgetragen" bleibt gleich (false), sonst gäbe es seit B4 eine Fehlermeldung.
+        service.modulAendern(id, "Mathe 1", 10, 2, null, Semesterlage.SOMMER, false);
 
         leeren();
         ModulZeile zeile = service.alleModule(profilId).get(0);
         assertThat(zeile.creditPoints()).isEqualTo(10);
-        assertThat(zeile.semester()).isEqualTo(2);
+        assertThat(zeile.regelsemester()).isEqualTo(2);
         assertThat(zeile.semesterTyp()).isEqualTo(Semesterlage.SOMMER);
-        assertThat(zeile.nachgetragen()).isTrue();
+        assertThat(zeile.nachgetragen()).isFalse();
         // Unverändert:
         assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
         assertThat(zeile.note()).isEqualTo(2.0);
@@ -183,7 +192,7 @@ class ModulServiceTest {
     void aendernWechseltUndEntferntBereich() {
         Long pflicht = modulbereichService.modulbereichAnlegen(profilId, "Pflicht", 60, true, null, null, 0).getId();
         Long wahl = modulbereichService.modulbereichAnlegen(profilId, "Wahl", 30, false, null, null, 0).getId();
-        Long id = service.modulAnlegen(profilId, "Mathe 1", 8, 1, pflicht, Semesterlage.BEIDE, false).id();
+        Long id = service.modulAnlegen(profilId, "Mathe 1", 8, 1, pflicht, Semesterlage.BEIDE, false, null).id();
         leeren();
 
         service.modulAendern(id, "Mathe 1", 8, 1, wahl, Semesterlage.BEIDE, false);
@@ -565,7 +574,7 @@ class ModulServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Nur bei bestandenen Modulen kann die Note korrigiert werden.");
 
-        Long bestanden = service.modulAnlegen(profilId, "Programmieren", 6, 1, null, Semesterlage.BEIDE, false).id();
+        Long bestanden = service.modulAnlegen(profilId, "Programmieren", 6, 1, null, Semesterlage.BEIDE, false, null).id();
         service.einplanen(bestanden, 1);
         service.bestandenEintragen(bestanden, 2.0, null);
         leeren();
@@ -600,7 +609,7 @@ class ModulServiceTest {
     @Test
     void kommentarAendernMitVersuchEinesAnderenModulsWirdAbgelehnt() {
         Long mathe = mathe();
-        Long anderes = service.modulAnlegen(profilId, "Programmieren", 6, 1, null, Semesterlage.BEIDE, false).id();
+        Long anderes = service.modulAnlegen(profilId, "Programmieren", 6, 1, null, Semesterlage.BEIDE, false, null).id();
         service.einplanen(anderes, 1);
         leeren();
         Long fremderVersuch = service.versuche(anderes).get(0).id();
@@ -624,6 +633,125 @@ class ModulServiceTest {
         // Ohne Semester zuerst, dann S1, dann S3.
         assertThat(versuche).extracting(VersuchZeile::semester).containsExactly(null, 1, 3);
         assertThat(versuche.get(1).kommentar()).isEqualTo("erster Versuch");
+    }
+
+    // ---------- B4: Regelsemester optional, nachgetragene Module ----------
+
+    /** Hilfsmethode: legt ein nachgetragenes Modul mit Note an und gibt die Id zurück. */
+    private Long nachgetragenesModul(String name, int cp, Double note) {
+        return service.modulAnlegen(profilId, name, cp, null, null, Semesterlage.BEIDE, true, note).id();
+    }
+
+    @Test
+    void modulOhneRegelsemesterKlapptUngueltigeWerdenAbgelehnt() {
+        Long id = anlegen(profilId, "Mathe 1", null).id();
+
+        assertThat(frisch(id).regelsemester()).isNull();
+        assertThatThrownBy(() -> anlegen(profilId, "B", 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zwischen 1 und 20");
+        assertThatThrownBy(() -> anlegen(profilId, "C", 21))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zwischen 1 und 20");
+    }
+
+    @Test
+    void nachgetragenesModulIstBestandenMitEinemVersuchOhneSemester() {
+        Long id = nachgetragenesModul("Mathe 1", 6, 2.0);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(zeile.note()).isEqualTo(2.0);
+        assertThat(zeile.nachgetragen()).isTrue();
+        List<VersuchZeile> versuche = service.versuche(id);
+        assertThat(versuche).hasSize(1);
+        assertThat(versuche.get(0).semester()).isNull();
+    }
+
+    @Test
+    void nachgetragenOhneOderMitUngueltigerNoteWirdAbgelehnt() {
+        assertThatThrownBy(() -> nachgetragenesModul("Mathe 1", 6, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Bei nachgetragenen Modulen ist die Note Pflicht.");
+        assertThatThrownBy(() -> nachgetragenesModul("Mathe 1", 6, 0.5))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zwischen 1,0 und 4,0");
+        assertThat(service.alleModule(profilId)).isEmpty();
+    }
+
+    @Test
+    void noteOhneNachgetragenWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.modulAnlegen(profilId, "Mathe 1", 6, 1, null, Semesterlage.BEIDE, false, 2.0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Eine Note gibt es nur bei nachgetragenen Modulen.");
+    }
+
+    @Test
+    void hakenNachgetragenIstUnveraenderlich() {
+        Long normal = anlegen(profilId, "Mathe 1", 1).id();
+        Long nachgetragen = nachgetragenesModul("Programmieren", 6, 2.0);
+
+        assertThatThrownBy(() -> service.modulAendern(normal, "Mathe 1", 6, 1, null, Semesterlage.BEIDE, true))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("kann nicht geändert werden");
+        assertThatThrownBy(() -> service.modulAendern(nachgetragen, "Programmieren", 6, null, null, Semesterlage.BEIDE, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("kann nicht geändert werden");
+
+        // Gleicher Wert: andere Felder lassen sich ändern.
+        service.modulAendern(nachgetragen, "Programmieren 1", 8, 2, null, Semesterlage.WINTER, true);
+        ModulZeile zeile = frisch(nachgetragen);
+        assertThat(zeile.name()).isEqualTo("Programmieren 1");
+        assertThat(zeile.creditPoints()).isEqualTo(8);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
+    }
+
+    @Test
+    void noteKorrigierenBeiNachgetragenemModul() {
+        Long id = nachgetragenesModul("Mathe 1", 6, 2.0);
+
+        service.noteKorrigieren(id, 1.7, null);
+
+        assertThat(frisch(id).note()).isEqualTo(1.7);
+        assertThat(service.versuche(id).get(0).kommentar()).isEqualTo("Note geändert von 2,0 auf 1,7");
+    }
+
+    @Test
+    void nachgetragenesModulKannNichtEingeplantOderBewertetWerden() {
+        Long id = nachgetragenesModul("Mathe 1", 6, 2.0);
+        leeren();
+
+        assertThatThrownBy(() -> service.einplanen(id, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bereits bestanden");
+        assertThatThrownBy(() -> service.fehlversuchEintragen(id, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bereits bestanden");
+        assertThatThrownBy(() -> service.bestandenEintragen(id, 1.0, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bereits bestanden");
+        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 1))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("bereits bestanden");
+    }
+
+    @Test
+    void statistikMitNachgetragenemBestandenemUndOffenemModul() {
+        // Profil: 60 Start-CP, 180 Gesamt-CP.
+        profilId = studiengangService.profilAnlegen("Statistik", Abschluss.BACHELOR, 1, 180, 6, 60, 4).getId();
+        nachgetragenesModul("Alt", 6, 2.0);           // steckt schon in den 60 Start-CP
+        Long neu = anlegen(profilId, "Neu", 1).id();
+        service.einplanen(neu, 1);
+        service.bestandenEintragen(neu, 1.0, null);   // neu bestanden: +6 CP
+        anlegen(profilId, "Offen", 2);                // zählt nicht
+        leeren();
+
+        // Der Test läuft in einer Transaktion (@DataJpaTest): Die Statistik darf die Versuche lesen.
+        Statistik statistik = statistikService.berechne(studiengangRepository.findById(profilId).orElseThrow());
+
+        assertThat(statistik.erreichteCp()).isEqualTo(66);         // 60 + 6
+        assertThat(statistik.nochEinzutragendeCp()).isEqualTo(54); // 60 - 6 nachgetragen
+        assertThat(statistik.notenschnitt()).isEqualTo(1.5);       // (6*2,0 + 6*1,0) / 12
     }
 
     // ---------- Abrufen ----------

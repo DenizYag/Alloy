@@ -56,7 +56,7 @@ public class Modulbereich {
     // Die Module dieses Bereichs. "mappedBy" verweist auf das Feld "modulbereich" in Modul.
     // Kein cascade: Die Module gehören dem Studiengang, der Modulbereich ordnet sie nur zu.
     @OneToMany(mappedBy = "modulbereich")
-    @OrderBy("semester ASC, name ASC")
+    @OrderBy("regelsemester ASC NULLS LAST, name ASC")
     private List<Modul> module = new ArrayList<>();
 
     protected Modulbereich() {

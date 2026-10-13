@@ -41,12 +41,14 @@ public class FehlversuchService {
     /**
      * Trägt am geplanten Versuch "bestanden" mit Note ein.
      *
-     * @throws IllegalArgumentException wenn alle Versuche aufgebraucht sind, die Note
-     *                                  nicht zwischen 1,0 und 4,0 liegt oder kein Versuch geplant ist
+     * @throws IllegalArgumentException wenn das Modul schon bestanden ist, alle Versuche aufgebraucht
+     *                                  sind, die Note nicht zwischen 1,0 und 4,0 liegt oder kein
+     *                                  Versuch geplant ist
      */
     public void markiereBestanden(Modul modul, double note) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
-        pruefeNichtEndgueltigNichtBestanden(modul);
+        // Gleiche Sperre wie beim Fehlversuch: nicht schon bestanden, nicht aufgebraucht.
+        pruefeWeitererVersuchMoeglich(modul);
         pruefeNote(note);
         Versuch geplant = geplanterVersuch(modul);
 
@@ -115,11 +117,12 @@ public class FehlversuchService {
      * Legt ein neues Modul im Studiengang an. Die Anzahl erlaubter Versuche kommt
      * aus dem Studiengang (Studiengang.erlaubteVersuche).
      *
+     * @param regelsemester Semester laut Studienplan, darf null sein
      * @param modulbereich darf null sein (Modul ohne Modulbereich)
      */
-    public Modul erstelleModul(Studiengang studiengang, String name, int cp, int semester,
+    public Modul erstelleModul(Studiengang studiengang, String name, int cp, Integer regelsemester,
                                Modulbereich modulbereich) {
-        Modul modul = new Modul(name, cp, semester);
+        Modul modul = new Modul(name, cp, regelsemester);
         modul.setMaxVersuche(studiengang.getErlaubteVersuche());
 
         // Die add-Methoden setzen beide Seiten der Beziehung.
