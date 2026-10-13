@@ -12,8 +12,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +21,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ein Modul innerhalb eines Studiengangs, inklusive Note, Status und Prüfungsversuchen.
+ * Ein Modul innerhalb eines Studiengangs mit seinen Prüfungsversuchen.
+ * <p>
+ * Status, Note und Fehlversuche werden nicht gespeichert, sondern aus der Liste
+ * {@code versuche} berechnet. So können sie nie im Widerspruch zu den Versuchen stehen.
+ * Achtung: Die Liste wird LAZY geladen. Die berechneten Getter nur innerhalb
+ * einer Transaktion aufrufen (z. B. in einer Methode des ModulService).
  */
 @Entity
 public class Modul {
@@ -40,21 +43,6 @@ public class Modul {
 
     @Min(value = 1, message = "Das Semester muss mindestens 1 sein")
     private int semester;
-
-    // Note ist optional (null, solange das Modul nicht bestanden ist).
-    // Deutsche Skala: 1,0 (sehr gut) bis 4,0 (ausreichend).
-    @DecimalMin(value = "1.0", message = "Beste Note ist 1,0")
-    @DecimalMax(value = "4.0", message = "Eine bestandene Note ist höchstens 4,0")
-    private Double note;
-
-    // EnumType.STRING speichert den Namen ("BESTANDEN") statt der Ordnungszahl.
-    // Das bleibt lesbar und ist robust, falls die Enum-Reihenfolge geändert wird.
-    @Enumerated(EnumType.STRING)
-    private ModulStatus status = ModulStatus.OFFEN;
-
-    // Anzahl bisheriger Fehlversuche
-    @Min(0)
-    private int fehlversuche = 0;
 
     // Erlaubte Versuche insgesamt, an der Uni Hamburg 4.
     // Neue Module bekommen den Wert normalerweise aus Studiengang.erlaubteVersuche.
@@ -89,7 +77,6 @@ public class Modul {
     // cascade = ALL: Versuche werden mit dem Modul gespeichert und gelöscht.
     // orphanRemoval: Ein aus der Liste entfernter Versuch wird auch in der DB gelöscht.
     // Reihenfolge: Versuche ohne Semester (nachgetragen) zuerst, dann nach Semester, dann Id.
-    // (Schritt B1: Die alten Felder status/note/fehlversuche bleiben vorerst bestehen.)
     @OneToMany(mappedBy = "modul", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("semester ASC NULLS FIRST, id ASC")
     private List<Versuch> versuche = new ArrayList<>();
@@ -104,17 +91,58 @@ public class Modul {
         this.semester = semester;
     }
 
+    // ---------- Aus den Versuchen berechnet (kein eigenes Feld in der DB) ----------
+    // JPA liest die Felder direkt (die Annotationen stehen an den Feldern).
+    // Getter ohne passendes Feld ignoriert JPA deshalb, @Transient ist nicht nötig.
+
+    /** Anzahl der Versuche mit dem Ergebnis NICHT_BESTANDEN. */
+    public int getFehlversuche() {
+        // stream(): geht die Liste durch; filter(): behält nur passende; count(): zählt.
+        return (int) versuche.stream()
+                .filter(versuch -> versuch.getErgebnis() == Versuchsergebnis.NICHT_BESTANDEN)
+                .count();
+    }
+
+    /** BESTANDEN, wenn ein Versuch bestanden ist; sonst NICHT_BESTANDEN bei mindestens 1 Fehlversuch; sonst OFFEN. */
+    public ModulStatus getStatus() {
+        if (bestandenerVersuch() != null) {
+            return ModulStatus.BESTANDEN;
+        }
+        return getFehlversuche() >= 1 ? ModulStatus.NICHT_BESTANDEN : ModulStatus.OFFEN;
+    }
+
+    /** Note des bestandenen Versuchs, sonst null. */
+    public Double getNote() {
+        Versuch bestanden = bestandenerVersuch();
+        return bestanden == null ? null : bestanden.getNote();
+    }
+
+    /** Der eingeplante Versuch ohne Ergebnis, oder null, wenn es keinen gibt. */
+    public Versuch getGeplanterVersuch() {
+        return versuche.stream()
+                .filter(versuch -> versuch.getErgebnis() == Versuchsergebnis.GEPLANT)
+                .findFirst()
+                .orElse(null);
+    }
+
     /**
      * Wahr, wenn das Modul noch nicht bestanden ist und der nächste Fehlversuch
      * das Ende der zulässigen Versuche bedeuten würde.
      */
     public boolean isLetzterVersuch() {
-        return status != ModulStatus.BESTANDEN && fehlversuche == maxVersuche - 1;
+        return getStatus() != ModulStatus.BESTANDEN && getFehlversuche() == maxVersuche - 1;
     }
 
     /** Wahr, wenn alle zulässigen Versuche aufgebraucht sind. */
     public boolean isVersucheAufgebraucht() {
-        return status != ModulStatus.BESTANDEN && fehlversuche >= maxVersuche;
+        return getStatus() != ModulStatus.BESTANDEN && getFehlversuche() >= maxVersuche;
+    }
+
+    private Versuch bestandenerVersuch() {
+        return versuche.stream()
+                .filter(versuch -> versuch.getErgebnis() == Versuchsergebnis.BESTANDEN)
+                .findFirst()
+                .orElse(null);
     }
 
     public Long getId() { return id; }
@@ -127,15 +155,6 @@ public class Modul {
 
     public int getSemester() { return semester; }
     public void setSemester(int semester) { this.semester = semester; }
-
-    public Double getNote() { return note; }
-    public void setNote(Double note) { this.note = note; }
-
-    public ModulStatus getStatus() { return status; }
-    public void setStatus(ModulStatus status) { this.status = status; }
-
-    public int getFehlversuche() { return fehlversuche; }
-    public void setFehlversuche(int fehlversuche) { this.fehlversuche = fehlversuche; }
 
     public int getMaxVersuche() { return maxVersuche; }
     public void setMaxVersuche(int maxVersuche) { this.maxVersuche = maxVersuche; }

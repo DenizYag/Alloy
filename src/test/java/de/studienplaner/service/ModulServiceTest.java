@@ -4,6 +4,7 @@ import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Versuch;
 import de.studienplaner.repository.ModulRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,11 @@ class ModulServiceTest {
     /** Hilfsmethode: Modul ohne Bereich, Semesterlage BEIDE, nicht nachgetragen. */
     private ModulZeile anlegen(Long profil, String name, int semester) {
         return service.modulAnlegen(profil, name, 6, semester, null, Semesterlage.BEIDE, false);
+    }
+
+    /** Hilfsmethode: plant einen Versuch im angegebenen Semester ein (Ergebnis GEPLANT). */
+    private static void einplanen(Modul modul, int semester) {
+        modul.addVersuch(new Versuch(semester));
     }
 
     /** Schreibt alles in die DB und leert den Zwischenspeicher: danach kommt alles frisch aus der DB. */
@@ -141,7 +147,9 @@ class ModulServiceTest {
         Long id = anlegen(profilId, "Mathe 1", 1).id();
         // Ergebnisse eintragen: 1 Fehlversuch, danach bestanden mit 2,0.
         Modul modul = modulRepository.findById(id).orElseThrow();
+        einplanen(modul, 1);
         fehlversuchService.registriereFehlversuch(modul);
+        einplanen(modul, 2);
         fehlversuchService.markiereBestanden(modul, 2.0);
         leeren();
 
@@ -220,6 +228,7 @@ class ModulServiceTest {
         Long id = anlegen(profilId, "Mathe 1", 1).id();
         Modul modul = modulRepository.findById(id).orElseThrow();
         for (int i = 0; i < anzahl; i++) {
+            einplanen(modul, i + 1);
             fehlversuchService.registriereFehlversuch(modul);
         }
         leeren();
@@ -264,7 +273,9 @@ class ModulServiceTest {
     void bestandenesModulZeigtBestanden() {
         Long id = anlegen(profilId, "Mathe 1", 1).id();
         Modul modul = modulRepository.findById(id).orElseThrow();
+        einplanen(modul, 1);
         fehlversuchService.registriereFehlversuch(modul);
+        einplanen(modul, 2);
         fehlversuchService.markiereBestanden(modul, 2.7);
         leeren();
 

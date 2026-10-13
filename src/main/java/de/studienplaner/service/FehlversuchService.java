@@ -2,16 +2,20 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.ModulStatus;
-import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Modulbereich;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
 import org.springframework.stereotype.Service;
 
 /**
  * Regeln rund um Prüfungsversuche: Fehlversuch eintragen, Bestehen eintragen,
  * Warnungen berechnen und neue Module mit der richtigen Versuchszahl anlegen.
  * <p>
+ * Ergebnisse werden immer am GEPLANTEN Versuch des Moduls eingetragen.
+ * Status, Note und Fehlversuche des Moduls ergeben sich daraus von selbst.
  * Wie StatistikService arbeitet er nur mit den übergebenen Objekten.
- * Speichern muss der Aufrufer danach selbst über das Repository.
+ * Speichern muss der Aufrufer danach selbst (innerhalb einer Transaktion).
  */
 @Service
 public class FehlversuchService {
@@ -21,10 +25,10 @@ public class FehlversuchService {
     private static final double SCHLECHTESTE_BESTANDENE_NOTE = 4.0;
 
     /**
-     * Zählt einen weiteren Fehlversuch und setzt das Modul auf "nicht bestanden".
+     * Trägt am geplanten Versuch "nicht bestanden" ein. Dadurch steigen die Fehlversuche um 1.
      *
-     * @throws IllegalArgumentException wenn das Modul schon bestanden ist
-     *                                  oder alle Versuche aufgebraucht sind
+     * @throws IllegalArgumentException wenn das Modul schon bestanden ist, alle Versuche
+     *                                  aufgebraucht sind oder kein Versuch geplant ist
      */
     public void registriereFehlversuch(Modul modul) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
@@ -32,15 +36,16 @@ public class FehlversuchService {
             throw new IllegalArgumentException("Das Modul ist bereits bestanden.");
         }
         pruefeNichtEndgueltigNichtBestanden(modul);
-        modul.setFehlversuche(modul.getFehlversuche() + 1);
-        modul.setStatus(ModulStatus.NICHT_BESTANDEN);
+        Versuch geplant = geplanterVersuch(modul);
+
+        geplant.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
     }
 
     /**
-     * Trägt das Bestehen mit Note ein.
+     * Trägt am geplanten Versuch "bestanden" mit Note ein.
      *
-     * @throws IllegalArgumentException wenn alle Versuche aufgebraucht sind
-     *                                  oder die Note nicht zwischen 1,0 und 4,0 liegt
+     * @throws IllegalArgumentException wenn alle Versuche aufgebraucht sind, die Note
+     *                                  nicht zwischen 1,0 und 4,0 liegt oder kein Versuch geplant ist
      */
     public void markiereBestanden(Modul modul, double note) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
@@ -49,8 +54,19 @@ public class FehlversuchService {
             throw new IllegalArgumentException(
                     "Eine bestandene Note muss zwischen 1,0 und 4,0 liegen, war aber " + note);
         }
-        modul.setNote(note);
-        modul.setStatus(ModulStatus.BESTANDEN);
+        Versuch geplant = geplanterVersuch(modul);
+
+        geplant.setErgebnis(Versuchsergebnis.BESTANDEN);
+        geplant.setNote(note);
+    }
+
+    /** Liefert den geplanten Versuch oder meldet, dass zuerst eingeplant werden muss. */
+    private static Versuch geplanterVersuch(Modul modul) {
+        Versuch geplant = modul.getGeplanterVersuch();
+        if (geplant == null) {
+            throw new IllegalArgumentException("Bitte das Modul zuerst in einem Semester einplanen.");
+        }
+        return geplant;
     }
 
     /** Fasst zusammen, welcher Versuch ansteht und ob gewarnt werden muss. */

@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt B1 (Entity `Versuch`).
+Stand: nach Schritt B2 (Status, Note, Fehlversuche aus den Versuchen).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -33,15 +33,13 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 |--------------------|-----------------------------------------------------------|----------------------------------------|----------|
 | `Studiengang`      | Ein Profil (z. B. „B.Sc. Informatik“) mit Modulen und Bereichen. | wird von allen Services benutzt   | Entity   |
 | `Modulbereich`     | Ein Bereich wie „Pflicht“ mit Mindest-CP.                 | gehört zu `Studiengang`                | Entity   |
-| `Modul`            | Ein Modul mit CP, Semester, Versuchen und Status.         | gehört zu `Studiengang`, optional zu `Modulbereich` | Entity |
-| `Versuch`          | Ein Prüfungsversuch in einem Semester (neu seit B1).      | gehört zu `Modul`; noch von keinem Service benutzt | Entity |
+| `Modul`            | Ein Modul mit CP, Semester und Versuchen; Status, Note und Fehlversuche werden aus den Versuchen berechnet. | gehört zu `Studiengang`, optional zu `Modulbereich` | Entity |
+| `Versuch`          | Ein Prüfungsversuch in einem Semester mit Ergebnis und Note. | gehört zu `Modul`; `FehlversuchService` trägt Ergebnisse ein | Entity |
 | `Abschluss`        | Bachelor oder Master mit Kürzel („B.Sc.“).                | Feld in `Studiengang`                  | Enum     |
-| `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | Feld in `Modul`                        | Enum     |
+| `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | berechnet von `Modul.getStatus()`      | Enum     |
 | `Semesterlage`     | Wann ein Modul angeboten wird (WiSe, SoSe, beide).         | Feld in `Modul`; `ausAuswahl` für die UI | Enum   |
 | `Versuchsergebnis` | GEPLANT, BESTANDEN oder NICHT_BESTANDEN pro Versuch.       | Feld in `Versuch`                      | Enum     |
 
-Hinweis: `Modul` hat noch die alten Felder `status`, `note`, `fehlversuche`.
-In Schritt B2 werden sie aus den Versuchen berechnet.
 
 ### `repository` – Datenzugriff
 
@@ -60,7 +58,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `StudiengangService`  | Profile anlegen, ändern, löschen, auflisten.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
 | `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
 | `ModulService`        | Module anlegen, ändern, löschen, als `ModulZeile` liefern.    | noch keine UI (kommt in 3.3b)                  | Service     |
-| `FehlversuchService`  | Regeln zu Prüfungsversuchen (Fehlversuch, bestanden, Warnung). | von `ModulService`                            | Service     |
+| `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus.                 | noch keine UI                                  | Service     |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI.                 | gebaut von `ModulService`                      | Record, DTO |
 | `Statistik`           | Ergebnis der Statistik (5 Zahlen).                            | gebaut von `StatistikService`                  | Record      |
@@ -85,13 +83,14 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 
 | Datei                     | Was wird geprüft?                                         | Art                   |
 |---------------------------|-----------------------------------------------------------|-----------------------|
+| `ModulTest`               | Status, Note, Fehlversuche aus den Versuchen berechnet.   | ohne Spring           |
 | `SemesterlageTest`        | Die 4 Kombinationen der Ankreuzfelder.                    | ohne Spring           |
 | `VersuchPersistenzTest`   | Versuche speichern, sortieren, mitlöschen.                | mit Datenbank         |
 | `RepositoryTest`          | Profil, Bereich, Module speichern und sortiert laden.     | mit Datenbank         |
 | `StudiengangServiceTest`  | Profil anlegen, ändern, löschen, Regeln.                  | mit Datenbank         |
 | `ModulbereichServiceTest` | Bereiche anlegen, ändern, löschen, Regeln.                | mit Datenbank         |
 | `ModulServiceTest`        | Module anlegen, ändern, löschen, Versuchstext.            | mit Datenbank         |
-| `FehlversuchServiceTest`  | Fehlversuch, bestanden, Sperren nach 4 Versuchen.         | ohne Spring           |
+| `FehlversuchServiceTest`  | Ergebnis am geplanten Versuch, Sperren nach 4 Versuchen.  | ohne Spring           |
 | `StatistikServiceTest`    | CP, Notenschnitt, nachgetragene Module.                   | ohne Spring           |
 
 „Mit Datenbank“ heißt: `@DataJpaTest`, eine leere Datenbank im Arbeitsspeicher.
@@ -142,7 +141,11 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Modulname eindeutig, CP > 0, Semester 1 bis 20     | `ModulService.pruefen`                           |
 | Bereich muss zum selben Profil gehören             | `ModulService.bereichLaden`                      |
 | 4 Versuche insgesamt (Standard)                    | `Studiengang.erlaubteVersuche`, übernommen in `FehlversuchService.erstelleModul` |
+| Fehlversuche = Anzahl NICHT_BESTANDEN-Versuche     | `Modul.getFehlversuche`                          |
+| Status aus den Versuchen (BESTANDEN / NICHT_BESTANDEN / OFFEN) | `Modul.getStatus`                    |
+| Note = Note des BESTANDEN-Versuchs                 | `Modul.getNote`                                  |
 | Letzter Versuch / Versuche aufgebraucht            | `Modul.isLetzterVersuch`, `Modul.isVersucheAufgebraucht` |
+| Ergebnis nur an einem GEPLANTEN Versuch            | `FehlversuchService.geplanterVersuch`            |
 | Kein Fehlversuch nach „bestanden“ oder Ende        | `FehlversuchService.registriereFehlversuch`      |
 | Note beim Bestehen zwischen 1,0 und 4,0            | `FehlversuchService.markiereBestanden`           |
 | „Versuch Nr.“ höchstens Anzahl erlaubter Versuche  | `FehlversuchService.versuchsInfo`                |

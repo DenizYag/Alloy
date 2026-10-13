@@ -1,8 +1,9 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Modul;
-import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,11 +18,18 @@ class StatistikServiceTest {
     // Den Service erzeugen wir einfach selbst, Spring wird nicht gebraucht.
     private final StatistikService service = new StatistikService();
 
-    /** Hilfsmethode: legt ein bestandenes Modul mit Note an. */
+    /** Hilfsmethode: hängt einen Versuch mit Ergebnis (und optional Note) an ein Modul. */
+    private static void versuch(Modul modul, Versuchsergebnis ergebnis, Double note) {
+        Versuch versuch = new Versuch(1);
+        versuch.setErgebnis(ergebnis);
+        versuch.setNote(note);
+        modul.addVersuch(versuch);
+    }
+
+    /** Hilfsmethode: legt ein bestandenes Modul mit Note an (ein BESTANDEN-Versuch). */
     private Modul bestanden(String name, int cp, Double note) {
         Modul modul = new Modul(name, cp, 1);
-        modul.setStatus(ModulStatus.BESTANDEN);
-        modul.setNote(note);
+        versuch(modul, Versuchsergebnis.BESTANDEN, note);
         return modul;
     }
 
@@ -42,10 +50,9 @@ class StatistikServiceTest {
     void nichtBestandeneUndOffeneModuleZaehlenNicht() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
 
-        Modul offen = new Modul("Mathe 2", 8, 2);  // Status ist standardmäßig OFFEN
+        Modul offen = new Modul("Mathe 2", 8, 2);  // ohne Versuche: OFFEN
         Modul durchgefallen = new Modul("Mathe 1", 8, 1);
-        durchgefallen.setStatus(ModulStatus.NICHT_BESTANDEN);
-        durchgefallen.setNote(5.0);
+        versuch(durchgefallen, Versuchsergebnis.NICHT_BESTANDEN, null);
         studiengang.addModul(offen);
         studiengang.addModul(durchgefallen);
 
