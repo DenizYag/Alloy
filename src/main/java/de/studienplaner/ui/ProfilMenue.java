@@ -22,7 +22,8 @@ public class ProfilMenue extends VBox {
     private static final double KACHEL_BREITE = 180;
     private static final double KACHEL_HOEHE = 90;
 
-    public ProfilMenue(Studiengang studiengang, Runnable modulbereiche, Runnable module, Runnable planer) {
+    public ProfilMenue(Studiengang studiengang, Runnable modulbereiche, Runnable module, Runnable planer,
+                       Runnable profilBearbeiten) {
         // Nur einfache Felder lesen, keine Module (LAZY).
         Label info = new Label("Aktuelles Semester: " + studiengang.getAktuellesSemester()
                 + "   |   CP erreicht: " + studiengang.getErreichteCp() + " von " + studiengang.getGesamtCp());
@@ -37,7 +38,7 @@ public class ProfilMenue extends VBox {
         // null = noch keine Funktion: Die Kachel wird ausgegraut.
         kacheln.add(kachel("Lernplaner", null), 0, 1);
         kacheln.add(kachel("Klausurübersicht", null), 1, 1);
-        kacheln.add(kachel("Profil bearbeiten", null), 2, 1);
+        kacheln.add(kachel("Profil bearbeiten", profilBearbeiten), 2, 1);
 
         setSpacing(15);
         setPadding(new Insets(20));

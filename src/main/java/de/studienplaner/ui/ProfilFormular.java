@@ -22,15 +22,16 @@ import static de.studienplaner.ui.Formularbausteine.zahl;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
 
 /**
- * Formular zum Anlegen eines neuen Profils (nur das Formular, ohne Tabelle).
+ * Formular zum Anlegen oder Bearbeiten eines Profils (nur das Formular, ohne Tabelle).
  * <p>
  * Das Formular sammelt nur Eingaben. Ob sie gültig sind, entscheidet der StudiengangService.
  * Was nach "Speichern" oder "Abbrechen" passiert, bestimmt die aufrufende Ansicht.
+ * Gleiches Muster wie in ModulbereichAnsicht: Id gesetzt = Modus "Bearbeiten", null = "Neu".
  */
 public class ProfilFormular extends VBox {
 
     private final StudiengangService service;
-    // Wird mit dem neu gespeicherten Profil aufgerufen.
+    // Wird mit dem gespeicherten Profil aufgerufen (neu angelegt oder geändert).
     private final Consumer<Studiengang> gespeichert;
     // Wird ausgeführt, wenn der Benutzer abbricht.
     private final Runnable abgebrochen;
@@ -43,6 +44,12 @@ public class ProfilFormular extends VBox {
     private final Spinner<Integer> erreichteCp = zahlenSpinner(0, 400, 0);
     private final Spinner<Integer> erlaubteVersuche = zahlenSpinner(1, 10, 4);
     private final Label meldung = new Label();
+
+    // Teile, die sich je nach Modus (Neu / Bearbeiten) ändern.
+    private final Label formularUeberschrift = ueberschrift("");
+    private final Button speichernKnopf = new Button();
+    // Id des bearbeiteten Profils; null = Modus "Neu".
+    private Long bearbeiteteId;
 
     public ProfilFormular(StudiengangService service, Consumer<Studiengang> gespeichert, Runnable abgebrochen) {
         this.service = service;
@@ -63,9 +70,8 @@ public class ProfilFormular extends VBox {
         raster.addRow(5, new Label("Bereits erreichte CP"), erreichteCp);
         raster.addRow(6, new Label("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
 
-        Button speichern = new Button("Speichern");
         // Event-Handler: Diese Methode läuft, sobald jemand auf den Knopf klickt.
-        speichern.setOnAction(event -> speichern());
+        speichernKnopf.setOnAction(event -> speichern());
         Button abbrechen = new Button("Abbrechen");
         abbrechen.setOnAction(event -> {
             zuruecksetzen();
@@ -73,22 +79,50 @@ public class ProfilFormular extends VBox {
         });
 
         setSpacing(10);
-        getChildren().addAll(ueberschrift("Neues Profil"), raster, new HBox(10, speichern, abbrechen), meldung);
+        getChildren().addAll(formularUeberschrift, raster, new HBox(10, speichernKnopf, abbrechen), meldung);
+        setzeModus(null);
     }
 
-    /** Liest die Eingaben, übergibt sie dem Service und meldet das Ergebnis weiter. */
+    /**
+     * Füllt das Formular mit den Werten eines Profils und schaltet in den Modus "Bearbeiten".
+     * Nur einfache Felder, kein getModule()/getModulbereiche() (LAZY).
+     */
+    public void bearbeiten(Studiengang profil) {
+        name.setText(profil.getName());
+        abschluss.setValue(profil.getAbschluss());
+        aktuellesSemester.getValueFactory().setValue(profil.getAktuellesSemester());
+        gesamtCp.getValueFactory().setValue(profil.getGesamtCp());
+        regelstudienzeit.getValueFactory().setValue(profil.getRegelstudienzeit());
+        erreichteCp.getValueFactory().setValue(profil.getErreichteCp());
+        erlaubteVersuche.getValueFactory().setValue(profil.getErlaubteVersuche());
+        meldung.setText("");
+        setzeModus(profil.getId());
+    }
+
+    /** Passt Überschrift und Knopftext an den Modus an (id = null bedeutet "Neu"). */
+    private void setzeModus(Long id) {
+        bearbeiteteId = id;
+        boolean bearbeiten = id != null;
+        formularUeberschrift.setText(bearbeiten ? "Profil bearbeiten" : "Neues Profil");
+        speichernKnopf.setText(bearbeiten ? "Änderungen speichern" : "Speichern");
+    }
+
+    /** Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf. */
     private void speichern() {
         try {
-            Studiengang profil = service.profilAnlegen(
-                    name.getText(),
-                    abschluss.getValue(),
-                    zahl(aktuellesSemester),
-                    zahl(gesamtCp),
-                    zahl(regelstudienzeit),
-                    zahl(erreichteCp),
-                    zahl(erlaubteVersuche));
+            Studiengang profil;
+            if (bearbeiteteId == null) {
+                profil = service.profilAnlegen(name.getText(), abschluss.getValue(),
+                        zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
+                        zahl(erreichteCp), zahl(erlaubteVersuche));
+            } else {
+                profil = service.profilAendern(bearbeiteteId, name.getText(), abschluss.getValue(),
+                        zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
+                        zahl(erreichteCp), zahl(erlaubteVersuche));
+            }
 
             zuruecksetzen();
+            // Das vom Service zurückgegebene Objekt ist der aktuelle Stand aus der Datenbank.
             gespeichert.accept(profil);
         } catch (IllegalArgumentException fehler) {
             // Der Service hat die Eingabe abgelehnt: Meldung zeigen, Felder stehen lassen.
@@ -97,8 +131,9 @@ public class ProfilFormular extends VBox {
         }
     }
 
-    /** Setzt alle Felder auf ihre Startwerte zurück und löscht die Meldung. */
+    /** Setzt alle Felder auf ihre Startwerte zurück, löscht die Meldung und schaltet auf "Neu". */
     private void zuruecksetzen() {
+        setzeModus(null);
         name.clear();
         abschluss.setValue(null);
         aktuellesSemester.getValueFactory().setValue(1);

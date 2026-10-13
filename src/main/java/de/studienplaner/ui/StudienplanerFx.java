@@ -33,7 +33,9 @@ public class StudienplanerFx extends Application {
 
     // Als Felder gespeichert, weil die zeige...()-Methoden sie brauchen.
     private final BorderPane layout = new BorderPane();
+    private StudiengangService studiengangService;
     private ModulbereichService modulbereichService;
+    private Runnable statusAktualisieren;
     private ProfilAuswahl profilAuswahl;
     private Navigationsleiste navigationsleiste;
     // Das gerade geöffnete Profil (null auf der Startseite).
@@ -52,14 +54,14 @@ public class StudienplanerFx extends Application {
     public void start(Stage stage) {
         // Ein Bean ist ein Objekt, das Spring für uns verwaltet. Wir lassen uns die Services geben.
         // Die Oberfläche spricht nur mit Services, nicht direkt mit Repositories.
-        StudiengangService studiengangService = spring.getBean(StudiengangService.class);
+        studiengangService = spring.getBean(StudiengangService.class);
         modulbereichService = spring.getBean(ModulbereichService.class);
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
         Label status = new Label();
         status.setPadding(new Insets(6, 10, 6, 10));
         // Kleine Hilfsfunktion (Lambda), damit wir den Text nach dem Speichern neu setzen können.
-        Runnable statusAktualisieren = () -> status.setText(
+        statusAktualisieren = () -> status.setText(
                 "Datenbank verbunden – Studiengänge gespeichert: " + studiengangService.alleProfile().size());
         statusAktualisieren.run();
         layout.setBottom(status);
@@ -96,11 +98,32 @@ public class StudienplanerFx extends Application {
     private void zeigeMenue() {
         navigationsleiste.anzeigen(aktuellesProfil, true);
         layout.setTop(navigationsleiste);
-        // Jede Kachel bekommt ein Lambda, das die passende Unterseite erzeugt und anzeigt.
+        // Jede Kachel bekommt ein Lambda, das die passende Unterseite erst beim Klick erzeugt.
+        // Das Lambda liest aktuellesProfil in diesem Moment, also immer den neuesten Stand.
         layout.setCenter(new ProfilMenue(aktuellesProfil,
                 () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, aktuellesProfil)),
                 () -> zeigeUnterseite(new PlatzhalterSeite("Module", "Kommt in Schritt 3.3")),
-                () -> zeigeUnterseite(new PlanerSeite())));
+                () -> zeigeUnterseite(new PlanerSeite()),
+                this::zeigeProfilBearbeiten));
+    }
+
+    /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */
+    private void zeigeProfilBearbeiten() {
+        // Nach dem Speichern: geändertes Profil übernehmen. Abbrechen: einfach zurück zum Menü.
+        ProfilFormular formular = new ProfilFormular(studiengangService, this::profilGeaendert, this::zeigeMenue);
+        formular.bearbeiten(aktuellesProfil);
+        formular.setPadding(new Insets(15));
+        zeigeUnterseite(formular);
+    }
+
+    /**
+     * Ersetzt das alte Profil-Objekt durch das gespeicherte. Danach werden Menü,
+     * Navigationsleiste und alle Unterseiten mit dem neuen Objekt gebaut.
+     */
+    private void profilGeaendert(Studiengang geaendert) {
+        aktuellesProfil = geaendert;
+        statusAktualisieren.run();
+        zeigeMenue();
     }
 
     /** Ebene 3: eine Unterseite; "Zurück zum Menü" ist hier aktiv. */
