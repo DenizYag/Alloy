@@ -20,6 +20,7 @@ import javafx.scene.paint.Color;
 
 import java.util.List;
 
+import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
@@ -135,26 +136,34 @@ public class ModulbereichAnsicht extends VBox {
         sichtbar(loeschenKnopf, bearbeiten);
     }
 
-    /** Fragt nach und löscht dann den gerade bearbeiteten Bereich. Seine Module bleiben erhalten. */
+    /** Knopf "Löschen" im Bearbeiten-Modus: löscht den gerade bearbeiteten Bereich. */
     private void loeschen() {
-        if (bearbeiteteId == null) {
-            return;
+        if (bearbeiteteId != null) {
+            bereichLoeschen(bearbeiteteId, bearbeiteterName);
         }
-        String name = bearbeiteterName;
+    }
+
+    /**
+     * Fragt nach und löscht dann einen Bereich. Seine Module bleiben erhalten.
+     * Wird vom ✕ in der Tabelle und vom Knopf "Löschen" im Formular benutzt.
+     */
+    private void bereichLoeschen(Long id, String name) {
         boolean bestaetigt = bestaetigen("Modulbereich löschen",
-                "Modulbereich '" + name + "' wirklich löschen? Zugeordnete Module bleiben erhalten, "
-                        + "stehen danach aber ohne Bereich da.",
+                "Bereich '" + name + "' wirklich löschen? Die Module darin bleiben erhalten, "
+                        + "haben danach aber keinen Bereich.",
                 "Löschen");
         if (!bestaetigt) {
             return;
         }
         try {
-            int geloest = service.modulbereichLoeschen(bearbeiteteId);
-            zuruecksetzen();
+            service.modulbereichLoeschen(id);
+            // War dieser Bereich gerade im Formular geöffnet, das Formular leeren.
+            if (id.equals(bearbeiteteId)) {
+                zuruecksetzen();
+            }
             // Lädt die Tabelle neu: aktualisiert auch Infozeile und Spalte "Modulanzahl".
             tabelleAktualisieren();
-            zeigeMeldung("Modulbereich gelöscht: " + name + " (" + geloest + " Module ohne Bereich)",
-                    Color.GREEN);
+            zeigeMeldung("'" + name + "' gelöscht.", Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
         }
@@ -190,6 +199,9 @@ public class ModulbereichAnsicht extends VBox {
         tabelle.getColumns().add(spalte("Pflicht", ModulbereichAnsicht::pflichtText));
         tabelle.getColumns().add(modulanzahlSpalte);
         tabelle.getColumns().add(zahlenSpalte("CP erreicht", Modulbereich::getErreichteCp));
+        // ✎ macht dasselbe wie ein Doppelklick (bereichLaden), ✕ löscht nach Rückfrage.
+        tabelle.getColumns().add(aktionsSpalte(this::bereichLaden,
+                b -> bereichLoeschen(b.getId(), b.getName())));
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("Noch keine Modulbereiche angelegt."));

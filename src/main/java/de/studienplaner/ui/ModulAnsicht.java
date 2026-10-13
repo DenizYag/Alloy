@@ -20,6 +20,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
+import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.optionaleNote;
@@ -32,7 +34,8 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
 
 /**
- * Module eines Profils: Tabelle aller Module und Formular für ein neues Modul.
+ * Module eines Profils: Tabelle aller Module (mit ✎ Bearbeiten und ✕ Löschen) und ein
+ * Formular für ein neues oder ein bestehendes Modul.
  * <p>
  * Die Ansicht spricht nur mit ModulService und ModulbereichService. Sie bekommt fertige
  * ModulZeilen und liest vom Studiengang nur einfache Felder (Id, Semesterlage), kein LAZY.
@@ -58,6 +61,12 @@ public class ModulAnsicht extends VBox {
     private final CheckBox wiSe = new CheckBox("WiSe-Modul");
     private final CheckBox nachgetragen = new CheckBox("Bereits bestanden / anerkannt (nachgetragen)");
     private final TextField note = new TextField();
+    // Überschrift wechselt zwischen "Neues Modul" und "Modul bearbeiten".
+    private final Label formularUeberschrift = ueberschrift("");
+    // Die Zeile, die gerade bearbeitet wird; null = Modus "Neu".
+    // Aus ihr kommen beim Speichern die Werte, die das Formular nicht zeigt
+    // (Regelsemester, "nachgetragen").
+    private ModulZeile bearbeitet;
 
     private final Label meldung = new Label();
 
@@ -70,7 +79,7 @@ public class ModulAnsicht extends VBox {
         // Tabelle mit Knopf "Neues Modul" darüber.
         tabelleEinrichten();
         Button neu = new Button("Neues Modul");
-        neu.setOnAction(event -> zeigeFormular(true));
+        neu.setOnAction(event -> neuesModul());
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         tabellenBereich = new VBox(10, neu, tabelle);
         VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
@@ -97,6 +106,8 @@ public class ModulAnsicht extends VBox {
         tabelle.getColumns().add(spalte("Versuch", ModulZeile::versuchText));
         tabelle.getColumns().add(spalte("Geplant", this::geplantText));
         tabelle.getColumns().add(spalte("Kommentar", ModulAnsicht::kommentarText));
+        // Ganz rechts: ✎ öffnet das Formular im Bearbeiten-Modus, ✕ löscht nach Rückfrage.
+        tabelle.getColumns().add(aktionsSpalte(this::modulBearbeiten, this::modulLoeschen));
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("Noch keine Module angelegt."));
@@ -168,20 +179,77 @@ public class ModulAnsicht extends VBox {
         Button abbrechen = new Button("Abbrechen");
         abbrechen.setOnAction(event -> zeigeFormular(false));
 
-        return new VBox(10, ueberschrift("Neues Modul"), raster, new HBox(10, speichern, abbrechen));
+        return new VBox(10, formularUeberschrift, raster, new HBox(10, speichern, abbrechen));
     }
 
-    /** Schaltet zwischen Tabelle und Formular um. Beim Öffnen wird das Formular frisch gefüllt. */
+    /** "Neues Modul": leeres Formular im Modus "Neu". */
+    private void neuesModul() {
+        zuruecksetzen();
+        setzeModus(null);
+        zeigeFormular(true);
+    }
+
+    /**
+     * ✎: Formular im Modus "Bearbeiten", vorbelegt aus der ModulZeile.
+     * Nur Werte aus der Zeile, kein Nachladen von Entities (kein LAZY).
+     */
+    private void modulBearbeiten(ModulZeile zeile) {
+        zuruecksetzen(); // lädt auch die Bereiche frisch
+        name.setText(zeile.name());
+        cp.getValueFactory().setValue(zeile.creditPoints());
+        // Den Bereich mit derselben Id auswählen. Ohne Bereich bleibt grau "auswählen" stehen.
+        bereich.getItems().stream()
+                .filter(auswahl -> auswahl.id().equals(zeile.bereichId()))
+                .findFirst()
+                .ifPresent(bereich::setValue);
+        // Umkehrung von Semesterlage.ausAuswahl: BEIDE = nichts angehakt.
+        soSe.setSelected(zeile.semesterTyp() == Semesterlage.SOMMER);
+        wiSe.setSelected(zeile.semesterTyp() == Semesterlage.WINTER);
+        setzeModus(zeile);
+        zeigeFormular(true);
+    }
+
+    /**
+     * Stellt Überschrift und sichtbare Felder auf "Neu" (null) oder "Bearbeiten".
+     * "nachgetragen" und Note gibt es nur beim Anlegen: modulAendern im Service kann
+     * den Haken nicht ändern und hat keinen Parameter für die Note.
+     */
+    private void setzeModus(ModulZeile zeile) {
+        bearbeitet = zeile;
+        boolean bearbeiten = zeile != null;
+        formularUeberschrift.setText(bearbeiten ? "Modul bearbeiten" : "Neues Modul");
+        sichtbar(nachgetragen, !bearbeiten);
+    }
+
+    /** Schaltet zwischen Tabelle und Formular um. */
     private void zeigeFormular(boolean formularAnzeigen) {
-        if (formularAnzeigen) {
-            zuruecksetzen();
+        if (!formularAnzeigen) {
+            bearbeitet = null; // Abbrechen oder fertig: zurück in den Modus "Neu"
         }
         sichtbar(formular, formularAnzeigen);
         sichtbar(tabellenBereich, !formularAnzeigen);
         meldung.setText("");
     }
 
-    /** Liest die Eingaben und übergibt sie dem Service. Regeln prüft der Service. */
+    /** ✕: Nach Rückfrage das Modul mit allen Versuchen und Kommentaren löschen. */
+    private void modulLoeschen(ModulZeile zeile) {
+        boolean bestaetigt = bestaetigen("Modul löschen",
+                "Modul '" + zeile.name() + "' wirklich löschen? Alle Versuche und Kommentare "
+                        + "dieses Moduls werden mit gelöscht.",
+                "Löschen");
+        if (!bestaetigt) {
+            return;
+        }
+        try {
+            modulService.modulLoeschen(zeile.id());
+            tabelleAktualisieren();
+            zeigeMeldung("'" + zeile.name() + "' gelöscht.", Color.GREEN);
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    /** Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf. */
     private void speichern() {
         // Bereich ist im Formular Pflicht. Ohne Bereich gar nicht erst zum Service gehen.
         if (bereich.getItems().isEmpty()) {
@@ -194,23 +262,39 @@ public class ModulAnsicht extends VBox {
             return;
         }
         try {
-            boolean istNachgetragen = nachgetragen.isSelected();
             // Die Umrechnung der Ankreuzfelder steht im Enum, nicht in der UI.
             Semesterlage lage = Semesterlage.ausAuswahl(soSe.isSelected(), wiSe.isSelected());
 
-            ModulZeile angelegt = modulService.modulAnlegen(
-                    studiengang.getId(),
-                    name.getText(),
-                    zahl(cp),
-                    null, // Regelsemester: in der UI ausgeblendet
-                    gewaehlt.id(),
-                    lage,
-                    istNachgetragen,
-                    istNachgetragen ? optionaleNote(note) : null);
+            ModulZeile gespeichert;
+            String text;
+            if (bearbeitet == null) {
+                boolean istNachgetragen = nachgetragen.isSelected();
+                gespeichert = modulService.modulAnlegen(
+                        studiengang.getId(),
+                        name.getText(),
+                        zahl(cp),
+                        null, // Regelsemester: in der UI ausgeblendet
+                        gewaehlt.id(),
+                        lage,
+                        istNachgetragen,
+                        istNachgetragen ? optionaleNote(note) : null);
+                text = "Modul angelegt: ";
+            } else {
+                // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
+                gespeichert = modulService.modulAendern(
+                        bearbeitet.id(),
+                        name.getText(),
+                        zahl(cp),
+                        bearbeitet.regelsemester(),
+                        gewaehlt.id(),
+                        lage,
+                        bearbeitet.nachgetragen());
+                text = "Modul geändert: ";
+            }
 
             zeigeFormular(false);
             tabelleAktualisieren();
-            zeigeMeldung("Modul angelegt: " + angelegt.name(), Color.GREEN);
+            zeigeMeldung(text + gespeichert.name(), Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             // Formular bleibt, wie es ist: Man kann direkt korrigieren.
             zeigeMeldung(fehler.getMessage(), Color.RED);

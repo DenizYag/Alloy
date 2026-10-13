@@ -14,6 +14,7 @@ import javafx.scene.paint.Color;
 
 import java.util.function.Consumer;
 
+import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
@@ -21,7 +22,8 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 
 /**
- * Startseite: Tabelle "Meine Profile". Ein Profil kann geöffnet, gelöscht oder neu angelegt werden.
+ * Startseite: Tabelle "Meine Profile". Ein Profil kann geöffnet, bearbeitet (✎), gelöscht (✕)
+ * oder neu angelegt werden.
  * <p>
  * Das Formular für ein neues Profil erscheint erst nach Klick auf "Neues Profil erstellen",
  * und zwar statt der Tabelle. So bleibt die Seite auch bei kleinem Fenster übersichtlich.
@@ -52,17 +54,13 @@ public class ProfilAuswahl extends VBox {
         // Binding: Der Knopf ist automatisch gesperrt, solange keine Zeile ausgewählt ist.
         oeffnen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
 
-        Button loeschen = new Button("Profil löschen");
-        loeschen.setOnAction(event -> ausgewaehltesProfilLoeschen());
-        // Gleiches Binding wie bei "Profil öffnen".
-        loeschen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
-
+        // Löschen läuft jetzt über das ✕ in jeder Zeile (Aktionsspalte), kein eigener Knopf mehr.
         Button neu = new Button("Neues Profil erstellen");
         neu.setOnAction(event -> zeigeFormular(true));
 
         // Tabelle, Knöpfe und Meldung bilden einen Bereich, den wir als Ganzes ausblenden.
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, loeschen, neu), meldung);
+        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, neu), meldung);
         VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
 
         // Methodenverweise: Das Formular meldet "gespeichert" bzw. "abgebrochen" an diese Seite zurück.
@@ -97,16 +95,18 @@ public class ProfilAuswahl extends VBox {
         nachDemSpeichern.run();
     }
 
-    /** Fragt nach und löscht dann das ausgewählte Profil samt Bereichen und Modulen. */
-    private void ausgewaehltesProfilLoeschen() {
-        Studiengang profil = tabelle.getSelectionModel().getSelectedItem();
-        if (profil == null) {
-            return;
-        }
+    /** ✎: Das Formular im Bearbeiten-Modus mit den Werten dieses Profils öffnen. */
+    private void profilBearbeiten(Studiengang profil) {
+        formular.bearbeiten(profil);
+        zeigeFormular(true);
+    }
+
+    /** ✕: Nach Rückfrage das Profil samt Bereichen, Modulen und Versuchen löschen. */
+    private void profilLoeschen(Studiengang profil) {
         String name = profil.getProfilName();
         boolean bestaetigt = bestaetigen("Profil löschen",
-                "Profil '" + name + "' wirklich löschen? Alle Modulbereiche und Module dieses "
-                        + "Profils werden ebenfalls gelöscht. Das kann nicht rückgängig gemacht werden.",
+                "Profil '" + name + "' wirklich löschen? Alle Modulbereiche, Module und Versuche "
+                        + "dieses Profils werden mit gelöscht.",
                 "Löschen");
         if (!bestaetigt) {
             return;
@@ -116,7 +116,7 @@ public class ProfilAuswahl extends VBox {
             tabelleAktualisieren();
             // Gleiches Runnable wie nach dem Speichern: aktualisiert die Statusleiste.
             nachDemSpeichern.run();
-            zeigeMeldung("Profil gelöscht: " + name, Color.GREEN);
+            zeigeMeldung("'" + name + "' gelöscht.", Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
         }
@@ -135,6 +135,8 @@ public class ProfilAuswahl extends VBox {
         tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
         tabelle.getColumns().add(zahlenSpalte("CP erreicht", Studiengang::getErreichteCp));
         tabelle.getColumns().add(zahlenSpalte("CP gesamt", Studiengang::getGesamtCp));
+        // Ganz rechts: ✎ und ✕ für jede Zeile. Methodenverweise geben an, was beim Klick passiert.
+        tabelle.getColumns().add(aktionsSpalte(this::profilBearbeiten, this::profilLoeschen));
 
         // Die Spalten teilen sich die volle Breite und wachsen mit dem Fenster mit.
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);

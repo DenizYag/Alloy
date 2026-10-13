@@ -3,6 +3,7 @@ package de.studienplaner.ui;
 import de.studienplaner.model.Studiengang;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableBooleanValue;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -10,16 +11,20 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -32,6 +37,8 @@ final class Formularbausteine {
     private static final String NUR_ZIFFERN = "\\d{0,3}";
     // Eingabefelder werden höchstens so breit, damit Formulare kompakt bleiben.
     private static final double MAX_FELDBREITE = 400;
+    // Feste Breite der Aktionsspalte mit ✎ und ✕.
+    private static final double AKTIONS_BREITE = 70;
 
     private Formularbausteine() {
         // Nur statische Methoden, kein Objekt nötig.
@@ -106,6 +113,66 @@ final class Formularbausteine {
         } catch (NumberFormatException fehler) {
             throw new IllegalArgumentException("Bitte eine Note wie 1,7 eingeben.");
         }
+    }
+
+    /**
+     * Aktionsspalte ganz rechts in einer Tabelle: ✎ (Bearbeiten) und ✕ (Löschen) pro Zeile.
+     * Die Spalte zeigt keinen Wert an, deshalb ist ihr Werttyp Void (= "nichts").
+     *
+     * @param bearbeiten wird mit dem Objekt der Zeile aufgerufen, wenn ✎ geklickt wird
+     * @param loeschen   wird mit dem Objekt der Zeile aufgerufen, wenn ✕ geklickt wird
+     */
+    static <T> TableColumn<T, Void> aktionsSpalte(Consumer<T> bearbeiten, Consumer<T> loeschen) {
+        TableColumn<T, Void> spalte = new TableColumn<>("");
+        spalte.setSortable(false);
+        spalte.setReorderable(false);
+        // Feste Breite: min = max = bevorzugt. Die übrigen Spalten teilen sich den Rest.
+        spalte.setMinWidth(AKTIONS_BREITE);
+        spalte.setPrefWidth(AKTIONS_BREITE);
+        spalte.setMaxWidth(AKTIONS_BREITE);
+
+        // CellFactory: Für jede sichtbare Zeile erzeugt JavaFX eine Zelle. Jede Zelle bekommt
+        // ihre eigenen zwei Knöpfe (Knöpfe dürfen nicht zwischen Zellen geteilt werden).
+        spalte.setCellFactory(s -> new TableCell<>() {
+            private final Button stift = symbolKnopf("✎", "Bearbeiten", "#333333");
+            private final Button kreuz = symbolKnopf("✕", "Löschen", "#c62828");
+            private final HBox knoepfe = new HBox(2, stift, kreuz);
+
+            // Initialisierungsblock: läuft einmal beim Erzeugen der Zelle.
+            {
+                knoepfe.setAlignment(Pos.CENTER);
+                // getIndex() ist die Zeilennummer; daraus holen wir das Objekt der Zeile.
+                stift.setOnAction(event -> bearbeiten.accept(getTableView().getItems().get(getIndex())));
+                kreuz.setOnAction(event -> loeschen.accept(getTableView().getItems().get(getIndex())));
+            }
+
+            @Override
+            protected void updateItem(Void wert, boolean leer) {
+                super.updateItem(wert, leer);
+                // Leere Zeilen unter dem letzten Eintrag bekommen keine Knöpfe.
+                setGraphic(leer ? null : knoepfe);
+            }
+        });
+        return spalte;
+    }
+
+    /**
+     * Flacher Knopf mit einem Symbol: ohne Hintergrund, beim Darüberfahren leicht grau.
+     * Schrift "Segoe UI Symbol": Die Standardschrift unter Windows enthält ✎ und ✕ nicht
+     * sicher; so werden sie nicht als Kästchen angezeigt.
+     */
+    private static Button symbolKnopf(String zeichen, String hinweis, String farbe) {
+        Button knopf = new Button(zeichen);
+        knopf.setTooltip(new Tooltip(hinweis));
+        String grundstil = "-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 13px; -fx-padding: 1 6;"
+                + " -fx-cursor: hand; -fx-text-fill: " + farbe + ";";
+        String normal = grundstil + " -fx-background-color: transparent;";
+        String hover = grundstil + " -fx-background-color: #e6e6e6; -fx-background-radius: 3;";
+        knopf.setStyle(normal);
+        // Maus-Ereignisse statt CSS-":hover", weil wir nur Inline-Styles benutzen.
+        knopf.setOnMouseEntered(event -> knopf.setStyle(hover));
+        knopf.setOnMouseExited(event -> knopf.setStyle(normal));
+        return knopf;
     }
 
     /** Fettgedruckte Überschrift für eine Seite. */

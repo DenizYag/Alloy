@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Schritt 3.3b-1 (Module-Seite: Tabelle und neues Modul).
+Stand: nach Schritt 3.3b-2 (Aktionsspalte ✎/✕, Module bearbeiten).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -72,14 +72,14 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |------------------------|--------------------------------------------------------------|---------------------------------------|-----------------|
 | `StudienplanerFx`      | Hauptfenster; tauscht die Mitte aus (Navigation).            | startet Spring, holt Services         | Bean, Lambda    |
 | `Navigationsleiste`    | Leiste oben mit „Zurück“-Knöpfen und Profilname.             | von `StudienplanerFx`                 | Runnable        |
-| `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“ (Spalte „Semester 1 (WiSe)“), öffnen, löschen, neu. | ruft `StudiengangService`             | Consumer, Binding |
+| `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“ (Spalte „Semester 1 (WiSe)“), öffnen, neu; pro Zeile ✎ Bearbeiten und ✕ Löschen. | ruft `StudiengangService`             | Consumer, Binding |
 | `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons. | ruft `StudiengangService`             | Consumer        |
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“) und Kacheln. | von `StudienplanerFx`                 | Runnable        |
-| `ModulbereichAnsicht`  | Bereiche anzeigen, anlegen, bearbeiten, löschen.             | ruft `ModulbereichService`            | Binding, Listener |
-| `ModulAnsicht`         | Tabelle aller Module eines Profils, Formular „Neues Modul“ (Bereich Pflicht, SoSe/WiSe, nachgetragen mit Note; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
+| `ModulbereichAnsicht`  | Bereiche anzeigen, anlegen, bearbeiten (✎ oder Doppelklick), löschen (✕ oder Knopf). | ruft `ModulbereichService`            | Binding, Listener |
+| `ModulAnsicht`         | Tabelle aller Module mit ✎/✕; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
 | `PlanerSeite`          | Platzhalter für den Planer (Baum + Statistik).               | von `StudienplanerFx`                 | –               |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
-| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Note einlesen, Spalten, Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
+| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Note einlesen, Spalten, Aktionsspalte ✎/✕, Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
 
 ### `test` – automatische Tests
 
@@ -176,6 +176,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Ankreuzfelder → WiSe / SoSe / beide                | `Semesterlage.ausAuswahl`                        |
 | Löschen nur nach Bestätigung, Standard „Abbrechen“ | `Formularbausteine.bestaetigen`                  |
 | Neues Modul in der UI nur mit Bereich (im Service optional) | `ModulAnsicht.speichern`                |
+| „nachgetragen“ und Note nur beim Anlegen, nicht beim Bearbeiten | `ModulAnsicht.setzeModus`, `ModulService.modulAendern` |
 
 ---
 
