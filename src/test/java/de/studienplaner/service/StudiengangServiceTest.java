@@ -1,10 +1,14 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Modul;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.repository.ModulRepository;
+import de.studienplaner.repository.StudiengangRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 import java.util.List;
@@ -16,14 +20,30 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Testet den StudiengangService zusammen mit einer echten Datenbank im Arbeitsspeicher.
  * <p>
  * {@code @DataJpaTest} lädt nur Repositories, keine Services. Mit {@code @Import}
- * nehmen wir den StudiengangService zusätzlich dazu. Die Datei unter data/ bleibt unberührt.
+ * nehmen wir die benötigten Services zusätzlich dazu. Die Datei unter data/ bleibt unberührt.
  */
 @DataJpaTest
-@Import(StudiengangService.class)
+@Import({StudiengangService.class, ModulbereichService.class, FehlversuchService.class})
 class StudiengangServiceTest {
 
     @Autowired
     private StudiengangService service;
+
+    @Autowired
+    private ModulbereichService modulbereichService;
+
+    @Autowired
+    private FehlversuchService fehlversuchService;
+
+    @Autowired
+    private StudiengangRepository studiengangRepository;
+
+    @Autowired
+    private ModulRepository modulRepository;
+
+    // Damit leeren wir den JPA-Zwischenspeicher und laden danach wirklich aus der DB.
+    @Autowired
+    private TestEntityManager entityManager;
 
     @Test
     void gueltigesProfilWirdGespeichertUndGefunden() {
@@ -60,5 +80,102 @@ class StudiengangServiceTest {
                 "   ", Abschluss.MASTER, 1, 120, 4, 0, 3))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Namen");
+    }
+
+    // ---------- Ändern ----------
+
+    /** Hilfsmethode: legt ein Standardprofil an (180 CP, 6 Semester) und gibt die Id zurück. */
+    private Long profilAnlegen() {
+        return service.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4).getId();
+    }
+
+    /** Lädt das Profil frisch aus der Datenbank (nicht aus dem Zwischenspeicher). */
+    private Studiengang neuLaden(Long id) {
+        entityManager.flush();
+        entityManager.clear();
+        return studiengangRepository.findById(id).orElseThrow();
+    }
+
+    @Test
+    void aendernVonNameSemesterUndGesamtCpKlappt() {
+        Long id = profilAnlegen();
+
+        service.profilAendern(id, "Wirtschaftsinformatik", Abschluss.MASTER, 2, 120, 4, 30, 4);
+
+        Studiengang geladen = neuLaden(id);
+        assertThat(geladen.getName()).isEqualTo("Wirtschaftsinformatik");
+        assertThat(geladen.getAbschluss()).isEqualTo(Abschluss.MASTER);
+        assertThat(geladen.getAktuellesSemester()).isEqualTo(2);
+        assertThat(geladen.getGesamtCp()).isEqualTo(120);
+        assertThat(geladen.getErreichteCp()).isEqualTo(30);
+        // Es ist weiterhin nur ein Profil, kein zusätzliches.
+        assertThat(service.alleProfile()).hasSize(1);
+    }
+
+    @Test
+    void gleicherNameBleibtErlaubtWennNurSemesterGeaendertWird() {
+        Long id = profilAnlegen();
+
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 3, 180, 6, 0, 4);
+
+        assertThat(neuLaden(id).getAktuellesSemester()).isEqualTo(3);
+    }
+
+    @Test
+    void gesamtCpUnterSummeDerMindestCpWirdAbgelehnt() {
+        Long id = profilAnlegen();
+        modulbereichService.modulbereichAnlegen(id, "Pflicht", 100, true, null, null, 0);
+        modulbereichService.modulbereichAnlegen(id, "Wahl", 50, false, null, null, 0);
+
+        // 120 < 100 + 50 = 150
+        assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 120, 6, 0, 4))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Gesamt-CP (120)")
+                .hasMessageContaining("Mindest-CP (150)");
+    }
+
+    @Test
+    void gesamtCpGenauAufSummeDerMindestCpIstErlaubt() {
+        Long id = profilAnlegen();
+        modulbereichService.modulbereichAnlegen(id, "Pflicht", 100, true, null, null, 0);
+        modulbereichService.modulbereichAnlegen(id, "Wahl", 50, false, null, null, 0);
+
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 150, 6, 0, 4);
+
+        assertThat(neuLaden(id).getGesamtCp()).isEqualTo(150);
+    }
+
+    @Test
+    void erreichteCpGroesserAlsNeueGesamtCpWirdAbgelehnt() {
+        Long id = profilAnlegen();
+
+        assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 90, 6, 100, 4))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nicht größer sein als die Gesamt-CP");
+    }
+
+    @Test
+    void erlaubteVersucheAendernLaesstBestehendesModulUnveraendert() {
+        Long id = profilAnlegen();
+        // Modul über den FehlversuchService anlegen: übernimmt maxVersuche = 4 vom Profil.
+        Studiengang studiengang = studiengangRepository.findById(id).orElseThrow();
+        fehlversuchService.erstelleModul(studiengang, "Mathe 1", 8, 1, null);
+        studiengangRepository.save(studiengang);
+
+        service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 3);
+
+        neuLaden(id);
+        List<Modul> module = modulRepository.findByStudiengangIdOrderBySemesterAscNameAsc(id);
+        assertThat(module).hasSize(1);
+        // Das bestehende Modul behält seine 4 Versuche, nur der Standard für neue Module ist jetzt 3.
+        assertThat(module.get(0).getMaxVersuche()).isEqualTo(4);
+        assertThat(studiengangRepository.findById(id).orElseThrow().getErlaubteVersuche()).isEqualTo(3);
+    }
+
+    @Test
+    void unbekannteIdWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.profilAendern(999_999L, "Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("wurde nicht gefunden");
     }
 }
