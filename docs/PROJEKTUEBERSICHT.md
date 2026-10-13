@@ -7,17 +7,14 @@ Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen g
 
 ## 1. Die Schichten in einem Satz
 
-Bild: ein Restaurant.
+| Schicht      | Aufgabe in einem Satz                                        | Beispiel aus diesem Projekt                                   |
+|--------------|--------------------------------------------------------------|---------------------------------------------------------------|
+| `ui`         | Zeigt Fenster und nimmt Eingaben an, prüft aber keine Regeln. | `ModulbereichAnsicht` liest das Formular und zeigt Meldungen. |
+| `service`    | Prüft die Regeln und entscheidet, was gespeichert wird.       | `ModulbereichService.pruefen` lehnt einen doppelten Namen ab. |
+| `repository` | Liest und schreibt Daten in der Datenbank.                    | `ModulRepository.findByStudiengangIdOrderBySemesterAscNameAsc` lädt die Module eines Profils. |
+| `model`      | Beschreibt, welche Daten es gibt und wie sie verknüpft sind.  | `Modul` hat Name, CP, Semester und eine Liste von `Versuch`.  |
 
-| Schicht      | Im Restaurant | Aufgabe in einem Satz                                          |
-|--------------|---------------|----------------------------------------------------------------|
-| `ui`         | Gast + Kellner | Zeigt Fenster und nimmt Eingaben an, rechnet aber nichts.     |
-| `service`    | Küche         | Prüft die Regeln und entscheidet, was gespeichert wird.        |
-| `repository` | Lager         | Holt Daten aus der Datenbank und legt sie dort ab.             |
-| `model`      | Zutaten       | Beschreibt, welche Daten es gibt (Profil, Modul, Versuch ...). |
-
-Wichtige Regel: Der Gast geht nie selbst ins Lager.
-Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
+Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 
 ---
 
@@ -30,7 +27,7 @@ Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | `Launcher`                     | Startet das Programm (grüner Pfeil).      | ruft `StudienplanerFx` auf        | main      |
 | `StudienplanerApplication`     | Sagt Spring, wo es suchen soll.           | wird von `StudienplanerFx` gestartet | Spring |
 
-### `model` – die Daten
+### `model` – Datenmodell
 
 | Datei              | Aufgabe in einem Satz                                     | Wer ruft wen?                          | Merkwort |
 |--------------------|-----------------------------------------------------------|----------------------------------------|----------|
@@ -46,7 +43,7 @@ Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 Hinweis: `Modul` hat noch die alten Felder `status`, `note`, `fehlversuche`.
 In Schritt B2 werden sie aus den Versuchen berechnet.
 
-### `repository` – das Lager
+### `repository` – Datenzugriff
 
 | Datei                    | Aufgabe in einem Satz                                  | Wer ruft wen?                             | Merkwort   |
 |--------------------------|--------------------------------------------------------|-------------------------------------------|------------|
@@ -56,7 +53,7 @@ In Schritt B2 werden sie aus den Versuchen berechnet.
 
 Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 
-### `service` – die Küche
+### `service` – Regeln und Berechnungen
 
 | Datei                 | Aufgabe in einem Satz                                         | Wer ruft wen?                                  | Merkwort    |
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
@@ -70,7 +67,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `Versuchsinfo`        | Welcher Versuch ansteht und ob gewarnt wird.                  | gebaut von `FehlversuchService`                | Record      |
 | `Warnstufe`           | KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT.                     | Teil von `Versuchsinfo`                        | Enum        |
 
-### `ui` – Gast und Kellner
+### `ui` – Oberfläche
 
 | Datei                  | Aufgabe in einem Satz                                        | Wer ruft wen?                         | Merkwort        |
 |------------------------|--------------------------------------------------------------|---------------------------------------|-----------------|
@@ -84,7 +81,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“.                               | von `StudienplanerFx`                 | –               |
 | `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Sicherheitsabfrage. | von allen Formularen                  | static          |
 
-### `test` – die Probe
+### `test` – automatische Tests
 
 | Datei                     | Was wird geprüft?                                         | Art                   |
 |---------------------------|-----------------------------------------------------------|-----------------------|
@@ -159,20 +156,20 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 
 ## 5. Mini-Glossar
 
-| Begriff        | Erklärung                                                    | Beispiel hier                         |
-|----------------|--------------------------------------------------------------|---------------------------------------|
-| Entity         | Eine Klasse, deren Objekte als Zeile in der Datenbank landen. | `Modul` wird zur Tabelle `MODUL`.    |
-| Repository     | Ein „Lagerist“: lädt und speichert Entities.                 | `ModulRepository.findById(...)`       |
-| Service        | Die „Küche“: hier stehen die Regeln.                         | `ModulService.modulAnlegen(...)`      |
-| Transaktion    | Mehrere Datenbankschritte als Paket: alles klappt oder nichts. | `@Transactional` am `ModulService`  |
-| LAZY           | Verknüpfte Daten werden erst geladen, wenn man sie braucht.  | `studiengang.getModule()`             |
-| Kaskade        | Eine Aktion wird an verknüpfte Objekte weitergegeben.        | Profil löschen löscht seine Module mit. |
-| Enum           | Eine feste Liste von erlaubten Werten.                       | `Abschluss`: BACHELOR, MASTER         |
-| Record         | Eine kurze Klasse nur für Daten, die sich nicht ändern.      | `Statistik`, `ModulZeile`             |
-| Lambda         | Ein kurzes Stück Code ohne Namen, das man weitergibt.        | `event -> speichern()`                |
-| Bean / Spring  | Spring erzeugt Objekte selbst und reicht sie weiter.         | `spring.getBean(ModulbereichService.class)` |
-| DTO            | Ein Objekt nur zum Transportieren von Daten zwischen Schichten. | `ModulZeile` bringt Moduldaten zur UI. |
-| Binding        | Ein Wert folgt automatisch einem anderen Wert.               | Knopf „Profil öffnen“ ist aus, solange keine Zeile gewählt ist. |
+| Begriff       | Was es ist                                                         | Beispiel aus dem Projekt                                        |
+|---------------|--------------------------------------------------------------------|-----------------------------------------------------------------|
+| Entity        | Eine Klasse mit `@Entity`, deren Objekte als Zeilen in einer Datenbanktabelle gespeichert werden. | `Modul` wird in der Tabelle `MODUL` gespeichert. |
+| Repository    | Ein Interface, über das Entities gelesen, gespeichert und gelöscht werden. | `ModulRepository.findById(id)` lädt ein Modul.         |
+| Service       | Eine Klasse mit `@Service`, in der die Regeln stehen.              | `ModulService.modulAnlegen(...)` prüft und speichert ein Modul. |
+| Transaktion   | Mehrere Datenbankschritte, die nur gemeinsam übernommen werden: bei einem Fehler wird alles zurückgenommen. | `@Transactional` an `ModulbereichService.modulbereichAnlegen`. |
+| LAZY          | Verknüpfte Daten werden erst beim ersten Zugriff aus der Datenbank geladen. | `studiengang.getModule()` lädt die Module erst bei diesem Aufruf. |
+| Kaskade       | Speichern oder Löschen wird automatisch an verknüpfte Objekte weitergegeben. | `profilLoeschen` löscht auch Bereiche, Module und Versuche. |
+| Enum          | Ein Typ mit einer festen Liste erlaubter Werte.                    | `Abschluss` hat nur BACHELOR und MASTER.                        |
+| Record        | Eine Klasse nur für Daten, deren Werte nach dem Erzeugen nicht mehr geändert werden. | `Statistik` enthält fünf berechnete Werte.   |
+| Lambda        | Ein Stück Code ohne Namen, das als Wert an eine Methode übergeben wird. | `speichernKnopf.setOnAction(event -> speichern())`.        |
+| Bean / Spring | Ein Objekt, das Spring selbst erzeugt und an andere Klassen übergibt. | `spring.getBean(ModulbereichService.class)` in `StudienplanerFx`. |
+| DTO           | Ein Objekt, das nur Daten zwischen zwei Schichten transportiert, ohne Logik. | `ModulZeile` bringt die Daten eines Moduls zur UI.  |
+| Binding       | Eine Verknüpfung, durch die ein Wert automatisch einem anderen Wert folgt. | „Profil öffnen“ ist gesperrt, solange keine Zeile gewählt ist. |
 
 ---
 
