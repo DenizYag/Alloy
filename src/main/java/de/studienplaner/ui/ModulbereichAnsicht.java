@@ -2,7 +2,9 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.BereichStatistik;
 import de.studienplaner.service.ModulbereichService;
+import de.studienplaner.service.StatistikService;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -17,8 +19,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import static de.studienplaner.ui.Formularbausteine.cpUebersichtZeigen;
+import static de.studienplaner.ui.Formularbausteine.kopfTooltip;
+import static de.studienplaner.ui.Formularbausteine.startwertFeld;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
@@ -44,6 +51,11 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
 public class ModulbereichAnsicht extends VBox {
 
     private final ModulbereichService service;
+    private final StatistikService statistikService;
+    // Auswertung je Bereichs-Id (erreichte CP inkl. Module), beim Laden der Tabelle geholt.
+    private final Map<Long, BereichStatistik> statistikJeBereich = new HashMap<>();
+    // Graue Zeile "Aus Modulen: … · Gesamt: …" unter "Bereits erreichte CP" (nur beim Bearbeiten).
+    private final Label cpUebersicht = new Label();
     private final Studiengang studiengang;
 
     private final Label info = new Label();
@@ -75,8 +87,10 @@ public class ModulbereichAnsicht extends VBox {
     private String bearbeiteterName;
 
     // Zurück-Knöpfe gibt es hier nicht: Das übernimmt die Navigationsleiste oben.
-    public ModulbereichAnsicht(ModulbereichService service, Studiengang studiengang) {
+    public ModulbereichAnsicht(ModulbereichService service, StatistikService statistikService,
+                               Studiengang studiengang) {
         this.service = service;
+        this.statistikService = statistikService;
         this.studiengang = studiengang;
 
         // Tabelle mit Knopf "Neuer Modulbereich" darüber.
@@ -105,7 +119,13 @@ public class ModulbereichAnsicht extends VBox {
         tabelle.getColumns().add(zahlenSpalte("Mindest-CP", Modulbereich::getMindestCp));
         tabelle.getColumns().add(spalte("Pflicht", ModulbereichAnsicht::pflichtText));
         tabelle.getColumns().add(modulanzahlSpalte);
-        tabelle.getColumns().add(zahlenSpalte("CP erreicht", Modulbereich::getErreichteCp));
+        // Gesamtwert aus dem StatistikService (Startwert + bestandene Module), nicht nur der Startwert.
+        TableColumn<Modulbereich, Integer> cpSpalte = zahlenSpalte("CP erreicht", b -> {
+            BereichStatistik auswertung = statistikJeBereich.get(b.getId());
+            return auswertung == null ? null : auswertung.erreichteCp();
+        });
+        kopfTooltip(cpSpalte, "Startwert plus CP bestandener Module.");
+        tabelle.getColumns().add(cpSpalte);
         // ✎ macht dasselbe wie ein Doppelklick, ✕ löscht nach Rückfrage.
         tabelle.getColumns().add(aktionsSpalte(this::bereichBearbeiten,
                 b -> bereichLoeschen(b.getId(), b.getName())));
@@ -128,6 +148,10 @@ public class ModulbereichAnsicht extends VBox {
     /** Lädt die Bereiche neu und aktualisiert die Infozeile. */
     private void tabelleAktualisieren() {
         List<Modulbereich> bereiche = service.modulbereicheVon(studiengang.getId());
+        statistikJeBereich.clear();
+        for (BereichStatistik auswertung : statistikService.statistikVon(studiengang.getId()).bereiche()) {
+            statistikJeBereich.put(auswertung.id(), auswertung);
+        }
         tabelle.getItems().setAll(bereiche);
 
         // Spalte "Modulanzahl" nur zeigen, wenn mindestens ein Bereich eine Vorgabe hat.
@@ -152,7 +176,7 @@ public class ModulbereichAnsicht extends VBox {
         raster.addRow(0, new Label("Name"), name);
         raster.addRow(1, new Label("Mindest-CP"), mindestCp);
         raster.addRow(2, new Label("Art"), pflichtbereich);
-        raster.addRow(3, new Label("Bereits erreichte CP in diesem Bereich"), erreichteCp);
+        raster.addRow(3, new Label("Bereits erreichte CP"), startwertFeld(erreichteCp, cpUebersicht));
         // Die einblendbaren Felder stehen ganz unten: Ausgeblendete Zeilen am Ende
         // des GridPane hinterlassen keine Lücke (in der Mitte bliebe der Zeilenabstand stehen).
         raster.add(modulVorgabe, 1, 4);
@@ -201,6 +225,12 @@ public class ModulbereichAnsicht extends VBox {
         maximalModule.setText(max == null ? "" : String.valueOf(max));
 
         bearbeiteterName = bereich.getName();
+        // Zahlen aus dem StatistikService (beim Laden der Tabelle geholt); hier nur Text.
+        BereichStatistik auswertung = statistikJeBereich.get(bereich.getId());
+        if (auswertung != null) {
+            cpUebersichtZeigen(cpUebersicht, auswertung.modulCp(), auswertung.erreichteCp(),
+                    auswertung.mindestCp());
+        }
         setzeModus(bereich.getId());
         zeigeFormular(true);
     }
@@ -230,6 +260,9 @@ public class ModulbereichAnsicht extends VBox {
         mindestCp.getValueFactory().setValue(0);
         pflichtbereich.setSelected(false);
         erreichteCp.getValueFactory().setValue(0);
+        // Im Neu-Modus nur der Hilfetext, keine Übersichtszeile.
+        cpUebersicht.setText("");
+        sichtbar(cpUebersicht, false);
         // Abhaken blendet die Felder aus, der Listener leert sie.
         modulVorgabe.setSelected(false);
     }

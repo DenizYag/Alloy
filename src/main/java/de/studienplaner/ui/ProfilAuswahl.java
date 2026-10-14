@@ -1,10 +1,12 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
@@ -12,6 +14,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
@@ -31,6 +36,10 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 public class ProfilAuswahl extends VBox {
 
     private final StudiengangService service;
+    private final StatistikService statistikService;
+    // Erreichte CP (Startwert + bestandene Module) je Profil-Id, beim Laden der Tabelle vom
+    // StatistikService geholt. Die Tabelle liest nur aus dieser Map, sie rechnet nichts.
+    private final Map<Long, Integer> erreichteCpJeProfil = new HashMap<>();
     // Wird nach jedem Speichern ausgeführt (z. B. Statusleiste aktualisieren).
     private final Runnable nachDemSpeichern;
     // Wird mit dem gewählten Profil aufgerufen, wenn es geöffnet werden soll.
@@ -41,9 +50,10 @@ public class ProfilAuswahl extends VBox {
     private final VBox tabellenBereich;
     private final ProfilFormular formular;
 
-    public ProfilAuswahl(StudiengangService service, Runnable nachDemSpeichern,
-                         Consumer<Studiengang> profilOeffnen) {
+    public ProfilAuswahl(StudiengangService service, StatistikService statistikService,
+                         Runnable nachDemSpeichern, Consumer<Studiengang> profilOeffnen) {
         this.service = service;
+        this.statistikService = statistikService;
         this.nachDemSpeichern = nachDemSpeichern;
         this.profilOeffnen = profilOeffnen;
 
@@ -65,7 +75,7 @@ public class ProfilAuswahl extends VBox {
 
         // Methodenverweise: Das Formular meldet "gespeichert" bzw. "abgebrochen" an diese Seite zurück.
         // Nach dem Löschen aus dem Formular: Formular zu, Tabelle (schon neu geladen) wieder sichtbar.
-        formular = new ProfilFormular(service, this::profilGespeichert, () -> zeigeFormular(false),
+        formular = new ProfilFormular(service, statistikService, this::profilGespeichert, () -> zeigeFormular(false),
                 this::profilLoeschenMitRueckfrage, () -> zeigeFormular(false));
         sichtbar(formular, false);
 
@@ -78,7 +88,12 @@ public class ProfilAuswahl extends VBox {
 
     /** Lädt die Profile neu aus der Datenbank. */
     public void tabelleAktualisieren() {
-        tabelle.getItems().setAll(service.alleProfile());
+        List<Studiengang> profile = service.alleProfile();
+        erreichteCpJeProfil.clear();
+        for (Studiengang profil : profile) {
+            erreichteCpJeProfil.put(profil.getId(), statistikService.statistikVon(profil.getId()).erreichteCp());
+        }
+        tabelle.getItems().setAll(profile);
     }
 
     /** Schaltet zwischen Tabelle und Formular um. */
@@ -148,7 +163,10 @@ public class ProfilAuswahl extends VBox {
         tabelle.getColumns().add(spalte("Profil", Studiengang::getProfilName));
         tabelle.getColumns().add(spalte("Semester", Formularbausteine::semesterMitLage));
         tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
-        tabelle.getColumns().add(zahlenSpalte("CP erreicht", Studiengang::getErreichteCp));
+        TableColumn<Studiengang, Integer> cpSpalte =
+                zahlenSpalte("CP erreicht", profil -> erreichteCpJeProfil.get(profil.getId()));
+        Formularbausteine.kopfTooltip(cpSpalte, "Startwert plus CP bestandener Module.");
+        tabelle.getColumns().add(cpSpalte);
         tabelle.getColumns().add(zahlenSpalte("CP gesamt", Studiengang::getGesamtCp));
         // Ganz rechts: ✎ und ✕ für jede Zeile. Methodenverweise geben an, was beim Klick passiert.
         tabelle.getColumns().add(aktionsSpalte(this::profilBearbeiten, this::profilLoeschen));

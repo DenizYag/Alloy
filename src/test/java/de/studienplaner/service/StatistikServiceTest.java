@@ -123,27 +123,131 @@ class StatistikServiceTest {
                 .isEqualTo(new BigDecimal("1.66"));
     }
 
+    // ---------- B = bestanden ohne Note ----------
+
+    @Test
+    void bModulZaehltZuDenCpAberNichtZumSchnitt() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        studiengang.addModul(bestanden("Mit Note", 6, 1.7));
+        studiengang.addModul(bestanden("Ohne Note", 6, null)); // B
+
+        Statistik statistik = service.berechne(studiengang);
+
+        // Nur das benotete Modul zählt zum Schnitt: 6 * 1,7 / 6 = 1,70 (nicht 0,85 oder ähnlich).
+        assertThat(statistik.notenschnitt()).isEqualTo(new BigDecimal("1.70"));
+        assertThat(statistik.erreichteCp()).isEqualTo(12); // beide Module zählen zu den CP
+    }
+
+    @Test
+    void nurBModuleErgebenKeinenSchnitt() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        studiengang.addModulbereich(pflicht);
+        Modul b = bestanden("Ohne Note", 6, null);
+        studiengang.addModul(b);
+        pflicht.addModul(b);
+
+        Statistik statistik = service.berechne(studiengang);
+
+        assertThat(statistik.notenschnitt()).isNull(); // Anzeige "–"
+        assertThat(statistik.erreichteCp()).isEqualTo(6);
+        assertThat(statistik.bereiche().get(0).erreichteCp()).isEqualTo(6);
+        assertThat(statistik.bereiche().get(0).bestandeneModule()).isEqualTo(1);
+    }
+
     @Test
     void ohneBestandeneModuleKeinSchnitt() {
         Modul offen = new Modul("Offen", 6, 1); // keine Versuche: OFFEN
         assertThat(schnitt(offen)).isNull();
     }
 
-    @Test
-    void nachgetrageneModuleVerringernNurNochEinzutragendeCp() {
-        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        studiengang.setErreichteCp(30);
+    // ---------- CP-Regel: Startwert + ALLE bestandenen Module ----------
 
-        Modul alt = bestanden("Grundlagen", 10, 2.0);
-        alt.setNachgetragen(true);
-        studiengang.addModul(alt);
+    @Test
+    void nachgetragenesModulZaehltImGesamtUndImBereich() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        studiengang.addModulbereich(pflicht);
+        Modul a = bestanden("A", 6, 1.7);
+        a.setNachgetragen(true);
+        Modul b = bestanden("B", 6, 2.0);
+        b.setNachgetragen(true);
+        for (Modul modul : new Modul[] {a, b}) {
+            studiengang.addModul(modul);
+            pflicht.addModul(modul);
+        }
 
         Statistik statistik = service.berechne(studiengang);
 
-        // Die 10 CP stecken schon in den 30 Start-CP und zählen nicht doppelt.
-        assertThat(statistik.erreichteCp()).isEqualTo(30);
-        // Von den 30 Start-CP sind 10 jetzt einem Modul zugeordnet.
-        assertThat(statistik.nochEinzutragendeCp()).isEqualTo(20);
+        // Der Fall aus dem Test des Besitzers: früher "0 von 180" und "0 von 12".
+        assertThat(statistik.erreichteCp()).isEqualTo(12);
+        assertThat(statistik.bereiche().get(0).erreichteCp()).isEqualTo(12);
+        assertThat(statistik.bereiche().get(0).bestandeneModule()).isEqualTo(2);
+        assertThat(statistik.notenschnitt()).isEqualTo(new BigDecimal("1.85"));
+    }
+
+    @Test
+    void startwertPlusZweiBestandeneModule() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        studiengang.setErreichteCp(20); // CP, die nicht als Modul in der App stehen
+        studiengang.addModul(bestanden("A", 6, 2.0));
+        Modul b = bestanden("B", 6, 1.0);
+        b.setNachgetragen(true);
+        studiengang.addModul(b);
+
+        Statistik statistik = service.berechne(studiengang);
+
+        assertThat(statistik.erreichteCp()).isEqualTo(32); // 20 + 6 + 6
+        assertThat(statistik.modulCp()).isEqualTo(12);     // "Aus Modulen: 12 CP"
+        assertThat(statistik.gesamtCp()).isEqualTo(180);
+        assertThat(statistik.verbleibendeCp()).isEqualTo(148);
+    }
+
+    @Test
+    void modulOhneBereichZaehltNurImGesamt() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        studiengang.addModulbereich(pflicht);
+        studiengang.addModul(bestanden("Ohne Bereich", 6, 2.0)); // kein pflicht.addModul
+
+        Statistik statistik = service.berechne(studiengang);
+
+        assertThat(statistik.erreichteCp()).isEqualTo(6);
+        assertThat(statistik.bereiche().get(0).erreichteCp()).isZero();
+        assertThat(statistik.bereiche().get(0).bestandeneModule()).isZero();
+    }
+
+    @Test
+    void offeneModuleZaehlenWederImGesamtNochImBereich() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        studiengang.addModulbereich(pflicht);
+        Modul offen = new Modul("Offen", 6, 1);
+        studiengang.addModul(offen);
+        pflicht.addModul(offen);
+
+        Statistik statistik = service.berechne(studiengang);
+
+        assertThat(statistik.erreichteCp()).isZero();
+        assertThat(statistik.bereiche().get(0).erreichteCp()).isZero();
+    }
+
+    @Test
+    void bereichErfuelltGenauAbMindestCp() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        pflicht.setErreichteCp(5);
+        studiengang.addModulbereich(pflicht);
+        Modul a = bestanden("A", 6, 2.0);
+        studiengang.addModul(a);
+        pflicht.addModul(a);
+
+        // 5 + 6 = 11 von 12: noch nicht erfüllt
+        assertThat(service.berechne(studiengang).bereiche().get(0).erfuellt()).isFalse();
+
+        pflicht.setErreichteCp(6);
+        // 6 + 6 = 12 von 12: genau erfüllt
+        assertThat(service.berechne(studiengang).bereiche().get(0).erfuellt()).isTrue();
     }
 
     // ---------- 3.4b: Modulbereiche und leerer Zustand ----------
@@ -158,7 +262,7 @@ class StatistikServiceTest {
     }
 
     @Test
-    void bereichZaehltStartCpUndNeueModuleAberNachgetrageneNurBeiDerAnzahl() {
+    void bereichZaehltStartCpUndAlleBestandenenModule() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
         Modulbereich wahl = new Modulbereich("Wahlpflicht", 20, false);
         wahl.setErreichteCp(5);
@@ -167,7 +271,7 @@ class StatistikServiceTest {
 
         Modul neu = bestanden("Datenbanken", 6, 2.0);
         Modul alt = bestanden("Grundlagen", 5, 1.7);
-        alt.setNachgetragen(true);               // steckt schon in den 5 Start-CP des Bereichs
+        alt.setNachgetragen(true);               // zählt seit der neuen Regel ebenfalls mit
         Modul offen = new Modul("Netze", 6, 2);  // OFFEN: zählt nicht
         for (Modul modul : new Modul[] {neu, alt, offen}) {
             studiengang.addModul(modul);
@@ -176,9 +280,9 @@ class StatistikServiceTest {
 
         BereichStatistik bereich = service.berechne(studiengang).bereiche().get(0);
 
-        assertThat(bereich.erreichteCp()).isEqualTo(11);          // 5 Start + 6 neu
+        assertThat(bereich.erreichteCp()).isEqualTo(16);          // 5 Start + 6 neu + 5 nachgetragen
         assertThat(bereich.bestandeneModule()).isEqualTo(2);      // neu + nachgetragen
-        assertThat(bereich.fortschrittProzent()).isCloseTo(55.0, within(0.0001)); // 11 von 20
+        assertThat(bereich.fortschrittProzent()).isCloseTo(80.0, within(0.0001)); // 16 von 20
         assertThat(bereich.erfuellt()).isFalse();
     }
 

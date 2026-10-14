@@ -72,17 +72,23 @@ public class ModulService {
      *
      * @param regelsemester  Semester laut Studienplan, darf null sein
      * @param modulbereichId darf null sein (Modul ohne Bereich)
-     * @param note           Pflicht bei nachgetragen = true, sonst muss sie null sein
+     * @param note           nur bei nachgetragen = true, optional (null = "B"); sonst muss sie null sein
+     * @param kommentar      nur bei nachgetragen: optionaler Kommentar am BESTANDEN-Versuch
+     *                       (höchstens 500 Zeichen), darf null sein
      * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
      */
     public ModulZeile modulAnlegen(Long studiengangId, String name, int creditPoints, Integer regelsemester,
                                    Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
-                                   Double note) {
+                                   Double note, String kommentar) {
         Studiengang studiengang = studiengangLaden(studiengangId);
         // null = es gibt noch kein Modul, das bei der Namensprüfung ausgenommen werden müsste.
         String bereinigterName = pruefen(studiengang, null, name, creditPoints, regelsemester, semesterTyp);
         Modulbereich bereich = bereichLaden(modulbereichId, studiengang);
         pruefeNoteZumNachtragen(nachgetragen, note);
+        String text = bereinigterKommentar(kommentar);
+        if (text != null && !nachgetragen) {
+            throw new IllegalArgumentException("Einen Kommentar beim Anlegen gibt es nur bei nachgetragenen Modulen.");
+        }
 
         // Vorhandene Logik nutzen: setzt maxVersuche und beide Seiten der Beziehungen.
         Modul modul = fehlversuchService.erstelleModul(studiengang, bereinigterName, creditPoints,
@@ -94,11 +100,20 @@ public class ModulService {
             Versuch bestanden = new Versuch(null);
             bestanden.setErgebnis(Versuchsergebnis.BESTANDEN);
             bestanden.setNote(note);
+            bestanden.setKommentar(text);
             modul.addVersuch(bestanden);
         }
 
         // save() schreibt sofort in die DB, danach hat das Modul seine id.
         return zeile(modulRepository.save(modul));
+    }
+
+    /** Wie oben, ohne Kommentar (für alle Aufrufe, die keinen brauchen). */
+    public ModulZeile modulAnlegen(Long studiengangId, String name, int creditPoints, Integer regelsemester,
+                                   Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
+                                   Double note) {
+        return modulAnlegen(studiengangId, name, creditPoints, regelsemester, modulbereichId, semesterTyp,
+                nachgetragen, note, null);
     }
 
     /**
@@ -226,11 +241,12 @@ public class ModulService {
     }
 
     /**
-     * Trägt am geplanten Versuch "bestanden" mit Note ein (Regeln im FehlversuchService).
+     * Trägt am geplanten Versuch "bestanden" ein (Regeln im FehlversuchService).
      *
+     * @param note      optional; null = "B" (bestanden ohne Note: zählt zu den CP, nicht zum Schnitt)
      * @param kommentar optional (null oder leer = kein Kommentar), höchstens 500 Zeichen
      */
-    public ModulZeile bestandenEintragen(Long modulId, double note, String kommentar) {
+    public ModulZeile bestandenEintragen(Long modulId, Double note, String kommentar) {
         Modul modul = modulLaden(modulId);
         String text = bereinigterKommentar(kommentar);
         Versuch geplant = modul.getGeplanterVersuch();
@@ -241,36 +257,38 @@ public class ModulService {
     }
 
     /**
-     * Ändert die Note eines bestandenen Moduls. Im Kommentar des bestandenen Versuchs
-     * wird oben eine Zeile "Note geändert von 2,0 auf 1,7" ergänzt, der alte Text bleibt darunter.
+     * Ändert die Note eines bestandenen Moduls. Der Änderungsvermerk des bestandenen Versuchs
+     * wird auf "Note von 2,0 auf 1,7 geändert" gesetzt (ersetzt einen älteren Vermerk).
+     * Der Kommentar bekommt KEINE automatische Zeile; er bleibt der Text des Nutzers.
+     * Die neue Note darf null sein: Dann wird der Versuch zu "B" (bestanden ohne Note).
      *
-     * @param kommentar optional; steht hinter der automatischen Zeile, z. B. ": bei der Einsicht"
+     * @param neueNote  neue Note oder null für "B"
+     * @param kommentar optional; ein neuer Kommentartext des Nutzers ersetzt den alten,
+     *                  null oder leer lässt den alten Kommentar stehen
      * @throws IllegalArgumentException wenn das Modul nicht bestanden ist, die Note ungültig
-     *                                  oder unverändert ist oder der Kommentar zu lang würde
+     *                                  oder unverändert ist oder der Kommentar zu lang ist
      */
-    public ModulZeile noteKorrigieren(Long modulId, double neueNote, String kommentar) {
+    public ModulZeile noteKorrigieren(Long modulId, Double neueNote, String kommentar) {
         Modul modul = modulLaden(modulId);
         Versuch bestanden = modul.getBestandenerVersuch();
         if (bestanden == null) {
             throw new IllegalArgumentException("Nur bei bestandenen Modulen kann die Note korrigiert werden.");
         }
-        // Gleiche Prüfung wie beim Bestehen, aus dem FehlversuchService.
-        FehlversuchService.pruefeNote(neueNote);
+        // Gleiche Prüfung wie beim Bestehen, aus dem FehlversuchService (nur wenn eine Note angegeben ist).
+        FehlversuchService.pruefeOptionaleNote(neueNote);
         Double alteNote = bestanden.getNote();
-        if (alteNote != null && Double.compare(alteNote, neueNote) == 0) {
+        // Objects.equals vergleicht auch null richtig: B auf B ist ebenfalls unverändert.
+        if (Objects.equals(alteNote, neueNote)) {
             throw new IllegalArgumentException("Die Note ist unverändert.");
         }
 
         String text = bereinigterKommentar(kommentar);
-        String neueZeile = "Note geändert von " + noteAlsText(alteNote) + " auf " + noteAlsText(neueNote)
-                + (text == null ? "" : ": " + text);
-        String alterKommentar = bestanden.getKommentar();
-        // "\n" ist ein Zeilenumbruch: neue Zeile oben, alter Text darunter.
-        String neuerKommentar = alterKommentar == null ? neueZeile : neueZeile + "\n" + alterKommentar;
-        pruefeKommentarLaenge(neuerKommentar);
 
         bestanden.setNote(neueNote);
-        bestanden.setKommentar(neuerKommentar);
+        // Immer nur der neueste Vermerk: Ein älterer wird einfach überschrieben.
+        bestanden.setAenderungsvermerk("Note von " + noteAlsText(alteNote) + " auf " + noteAlsText(neueNote)
+                + " geändert");
+        kommentarSetzen(bestanden, text);
         return zeile(modul);
     }
 
@@ -303,7 +321,7 @@ public class ModulService {
         return modul.getVersuche().stream()
                 .sorted(VERSUCH_REIHENFOLGE)
                 .map(v -> new VersuchZeile(v.getId(), v.getSemester(), v.getErgebnis(), v.getNote(),
-                        v.getKommentar(), istErgebnisAenderbar(modul, v)))
+                        v.getKommentar(), istErgebnisAenderbar(modul, v), v.getAenderungsvermerk()))
                 .toList();
     }
 
@@ -312,7 +330,7 @@ public class ModulService {
      * war falsch, es war "Bestanden". Fehlversuche, Status und Note des Moduls ergeben sich
      * danach wie immer aus den Versuchen.
      *
-     * @param note Pflicht bei BESTANDEN (1,0 bis 4,0); bei NICHT_BESTANDEN wird sie entfernt
+     * @param note bei BESTANDEN optional (null = "B", sonst 1,0 bis 4,0); bei NICHT_BESTANDEN wird sie entfernt
      * @throws IllegalArgumentException wenn eine der Regeln verletzt ist
      */
     public ModulZeile ergebnisAendern(Long versuchId, Versuchsergebnis neuesErgebnis, Double note) {
@@ -338,12 +356,18 @@ public class ModulService {
             throw new IllegalArgumentException("Das Ergebnis ist unverändert.");
         }
         if (neuesErgebnis == Versuchsergebnis.BESTANDEN) {
-            if (note == null) {
-                throw new IllegalArgumentException("Bei 'Bestanden' ist eine Note Pflicht.");
-            }
-            // Gleiche Prüfung wie beim Bestehen (1,0 bis 4,0).
-            FehlversuchService.pruefeNote(note);
+            // Note optional (null = "B"); eine angegebene Note muss zwischen 1,0 und 4,0 liegen.
+            FehlversuchService.pruefeOptionaleNote(note);
         }
+
+        // Vermerk z. B. "Ergebnis von Nicht bestanden auf Bestanden (Note 1,7) geändert"
+        // bzw. "... auf Bestanden (B) geändert"; ersetzt einen älteren Vermerk, Kommentar bleibt.
+        String neu = neuesErgebnis.getAnzeigename();
+        if (neuesErgebnis == Versuchsergebnis.BESTANDEN) {
+            neu += note == null ? " (B)" : " (Note " + noteAlsText(note) + ")";
+        }
+        versuch.setAenderungsvermerk("Ergebnis von " + versuch.getErgebnis().getAnzeigename()
+                + " auf " + neu + " geändert");
 
         versuch.setErgebnis(neuesErgebnis);
         // Eine Note gibt es nur bei BESTANDEN.
@@ -371,10 +395,11 @@ public class ModulService {
 
     /**
      * Trägt Fehlversuche von vor der App nach: Versuche mit NICHT_BESTANDEN ohne Semester.
-     * Danach muss mindestens 1 Versuch übrig bleiben.
+     * Erlaubt bis zur erlaubten Versuchszahl des Profils (siehe nachtragbareFehlversuche).
+     * Sind danach alle Versuche verbraucht, ist das Modul endgültig nicht bestanden (Härtefall).
      *
      * @throws IllegalArgumentException wenn anzahl kleiner 1 ist, das Modul bestanden ist
-     *                                  oder danach kein Versuch mehr übrig wäre
+     *                                  oder mehr nachgetragen werden soll als möglich
      */
     public ModulZeile fehlversuchNachtragen(Long modulId, int anzahl) {
         Modul modul = modulLaden(modulId);
@@ -382,12 +407,11 @@ public class ModulService {
             throw new IllegalArgumentException("Bitte mindestens 1 Fehlversuch zum Nachtragen angeben.");
         }
         fehlversuchService.pruefeWeitererVersuchMoeglich(modul);
-        int nachher = modul.getFehlversuche() + anzahl;
-        int hoechstens = modul.getMaxVersuche() - 1;
-        if (nachher > hoechstens) {
-            throw new IllegalArgumentException("Nach dem Nachtragen wären es " + nachher
-                    + " Fehlversuche. Erlaubt sind höchstens " + hoechstens
-                    + ", damit noch 1 von " + modul.getMaxVersuche() + " Versuchen übrig bleibt.");
+        int moeglich = nachtragbareFehlversuche(modul);
+        if (anzahl > moeglich) {
+            throw new IllegalArgumentException("Es können höchstens " + moeglich + " Fehlversuche nachgetragen "
+                    + "werden (erlaubt sind " + modul.getMaxVersuche() + " Versuche, "
+                    + (modul.getMaxVersuche() - moeglich) + " sind schon belegt).");
         }
 
         for (int i = 0; i < anzahl; i++) {
@@ -402,15 +426,26 @@ public class ModulService {
     // ---------- Hilfsmethoden ----------
 
     /**
-     * Nachgetragen: Note ist Pflicht und muss gültig sein (gleiche Prüfung wie beim Bestehen).
+     * Wie viele Fehlversuche sich noch nachtragen lassen: erlaubte Versuche minus vorhandene
+     * Fehlversuche minus ein eingeplanter Versuch (der zählt schon als Versuch). 0 bei bestanden
+     * oder aufgebraucht. Die einzige Stelle für diese Regel; auch das Formular nutzt sie (ModulZeile).
+     */
+    static int nachtragbareFehlversuche(Modul modul) {
+        if (modul.getStatus() == ModulStatus.BESTANDEN || modul.isVersucheAufgebraucht()) {
+            return 0;
+        }
+        int belegt = modul.getFehlversuche() + (modul.getGeplanterVersuch() != null ? 1 : 0);
+        return Math.max(0, modul.getMaxVersuche() - belegt);
+    }
+
+    /**
+     * Nachgetragen: Note ist optional (null = "B", bestanden ohne Note); eine angegebene Note muss
+     * gültig sein (gleiche Prüfung wie beim Bestehen).
      * Nicht nachgetragen: Es darf keine Note angegeben sein (Noten kommen über die Versuche).
      */
     private static void pruefeNoteZumNachtragen(boolean nachgetragen, Double note) {
         if (nachgetragen) {
-            if (note == null) {
-                throw new IllegalArgumentException("Bei nachgetragenen Modulen ist die Note Pflicht.");
-            }
-            FehlversuchService.pruefeNote(note);
+            FehlversuchService.pruefeOptionaleNote(note);
         } else if (note != null) {
             throw new IllegalArgumentException("Eine Note gibt es nur bei nachgetragenen Modulen.");
         }
@@ -440,10 +475,10 @@ public class ModulService {
         }
     }
 
-    /** Deutsches Zahlenformat mit einer Nachkommastelle, z. B. 1.7 -> "1,7". */
+    /** Deutsches Zahlenformat mit einer Nachkommastelle, z. B. 1.7 -> "1,7"; ohne Note "B". */
     private static String noteAlsText(Double note) {
-        // Locale.GERMANY sorgt für das Komma statt des Punkts.
-        return note == null ? "–" : String.format(Locale.GERMANY, "%.1f", note);
+        // Locale.GERMANY sorgt für das Komma statt des Punkts. null = bestanden ohne Note = "B".
+        return note == null ? "B" : String.format(Locale.GERMANY, "%.1f", note);
     }
 
     /** Prüft den erlaubten Bereich 1 bis 20. Gemeinsam für Modul und Versuch. */
@@ -583,7 +618,21 @@ public class ModulService {
                 info.warnung(),
                 versuchText(modul.getStatus(), info),
                 modul.getVersuche().stream()
-                        .anyMatch(v -> v.getKommentar() != null && !v.getKommentar().isBlank()));
+                        .anyMatch(v -> v.getKommentar() != null && !v.getKommentar().isBlank()),
+                haertefallHinweis(modul),
+                nachtragbareFehlversuche(modul));
+    }
+
+    /**
+     * Text für endgültig nicht bestandene Module (alle Versuche aufgebraucht), sonst null.
+     * Die Bedingung kommt aus dem Modul (isVersucheAufgebraucht), die UI zeigt den Text nur an.
+     */
+    static String haertefallHinweis(Modul modul) {
+        if (!modul.isVersucheAufgebraucht()) {
+            return null;
+        }
+        return "Alle " + modul.getMaxVersuche() + " Versuche sind aufgebraucht. "
+                + "Möglich ist nur noch ein Härtefallantrag (siehe Prüfungsordnung).";
     }
 
     /**

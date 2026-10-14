@@ -1,6 +1,8 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
@@ -15,6 +17,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
@@ -23,6 +26,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import static de.studienplaner.ui.Formularbausteine.notenfeldEinrichten;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
@@ -66,6 +70,9 @@ public class ModulAnsicht extends VBox {
     private final CheckBox wiSe = new CheckBox("WiSe-Modul");
     private final CheckBox nachgetragen = new CheckBox("Bereits bestanden / anerkannt (nachgetragen)");
     private final TextField note = new TextField();
+    // Optionaler Kommentar am BESTANDEN-Versuch, nur bei "nachgetragen".
+    private final TextArea kommentar = new TextArea();
+    private final Label zaehler = new Label();
     // Überschrift wechselt zwischen "Neues Modul" und "Modul bearbeiten".
     private final Label formularUeberschrift = ueberschrift("");
     // Die Zeile, die gerade bearbeitet wird; null = Modus "Neu".
@@ -109,7 +116,7 @@ public class ModulAnsicht extends VBox {
     // ---------- Tabelle ----------
 
     /**
-     * Spalte "Note": Der Wert ist die Zahl aus ModulZeile.note (null, solange nicht bestanden).
+     * Spalte "Note": Der Wert ist die Zahl aus ModulZeile.note (null, solange nicht bestanden, und bei B).
      * Weil die Spalte Zahlen enthält, sortiert JavaFX nach Zahl (1,3 vor 2,0), nicht nach Text.
      * Die Zelle formatiert nur (Notenformat: Komma, eine Stelle); leere Note = leere Zelle.
      */
@@ -120,7 +127,11 @@ public class ModulAnsicht extends VBox {
             @Override
             protected void updateItem(Double note, boolean leer) {
                 super.updateItem(note, leer);
-                setText(leer || note == null ? null : Notenformat.formatieren(note));
+                // Ob bestanden ist, steht in der ModulZeile der Zeile (Status vom Service), nicht in der Note:
+                // bestanden ohne Note zeigt "B". Sortiert wird weiter nach der Zahl (B wie eine leere Zelle).
+                ModulZeile zeile = leer ? null : getTableRow().getItem();
+                setText(zeile == null ? null
+                        : Notenformat.anzeige(zeile.status() == ModulStatus.BESTANDEN, note));
             }
         });
         return spalte;
@@ -237,7 +248,8 @@ public class ModulAnsicht extends VBox {
 
     private VBox formularBauen() {
         name.setPromptText("z. B. Mathematik 1");
-        note.setPromptText("z. B. 1,7");
+        // Hinweis "leer = unbenotet bestanden", Tooltip und genug Breite (gemeinsamer Baustein).
+        notenfeldEinrichten(note);
 
         // Hinweis unter den Ankreuzfeldern, etwas kleiner und grau.
         Label hinweis = new Label("nichts oder beides = in jedem Semester");
@@ -250,20 +262,38 @@ public class ModulAnsicht extends VBox {
         raster.addRow(2, new Label("Bereich"), bereich);
         raster.addRow(3, new Label("Angeboten"), angeboten);
         raster.add(nachgetragen, 1, 4);
-        // Das Notenfeld steht ganz unten: Ausgeblendet hinterlässt es so keine Lücke.
+        // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
         Label noteLabel = new Label("Note");
         raster.addRow(5, noteLabel, note);
+        kommentar.setPromptText("optional, z. B. woher das Modul anerkannt wurde");
+        kommentar.setPrefRowCount(3);
+        kommentar.setWrapText(true);
+        zaehler.setStyle("-fx-font-size: 11px;");
+        // Zähler "x / 500" wie auf der Versuchsseite: ein Listener setzt den Text (kein bind).
+        kommentar.textProperty().addListener((eigenschaft, vorher, jetzt) -> zaehlerAktualisieren());
+        zaehlerAktualisieren();
+        Label kommentarLabel = new Label("Kommentar");
+        VBox kommentarBox = new VBox(2, kommentar, zaehler);
+        raster.addRow(6, kommentarLabel, kommentarBox);
 
-        // Note nur bei "nachgetragen" sichtbar; beim Abhaken leeren.
-        nurSichtbarWenn(nachgetragen.selectedProperty(), noteLabel, note);
+        // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
+        nurSichtbarWenn(nachgetragen.selectedProperty(), noteLabel, note, kommentarLabel, kommentarBox);
         nachgetragen.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (!jetzt) {
                 note.clear();
+                kommentar.clear();
             }
         });
 
         // Die Knopfzeile füllt setzeModus() (mit "Modul löschen" nur beim Bearbeiten).
         return new VBox(10, formularUeberschrift, raster, knopfBereich);
+    }
+
+    private void zaehlerAktualisieren() {
+        int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
+        zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
+        // Rot als Hinweis; abgelehnt wird ein zu langer Kommentar trotzdem erst vom Service.
+        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Color.RED : Color.web("#444444"));
     }
 
     /** "Neues Modul": leeres Formular im Modus "Neu". */
@@ -421,7 +451,8 @@ public class ModulAnsicht extends VBox {
                         gewaehlt.id(),
                         lage,
                         istNachgetragen,
-                        istNachgetragen ? Notenformat.parsen(note.getText()) : null);
+                        istNachgetragen ? Notenformat.parsen(note.getText()) : null,
+                        istNachgetragen ? kommentar.getText() : null); // Länge prüft der Service
                 text = "Modul angelegt: ";
             } else {
                 // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
@@ -449,7 +480,8 @@ public class ModulAnsicht extends VBox {
         cp.getValueFactory().setValue(6);
         soSe.setSelected(false);
         wiSe.setSelected(false);
-        nachgetragen.setSelected(false); // der Listener leert die Note
+        nachgetragen.setSelected(false); // der Listener leert Note und Kommentar
+        kommentar.clear(); // falls der Haken schon aus war, feuert der Listener nicht
 
         // Bereiche frisch laden: Sie könnten seit dem letzten Öffnen geändert worden sein.
         // Nur Id und Name übernehmen, kein Entity-Objekt in der Auswahl.

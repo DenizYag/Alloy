@@ -29,6 +29,14 @@ class NotenformatTest {
     }
 
     @Test
+    void anzeigeZeigtBFuerBestandenOhneNote() {
+        assertThat(Notenformat.anzeige(true, null)).isEqualTo("B");
+        assertThat(Notenformat.anzeige(true, 1.7)).isEqualTo("1,7");
+        assertThat(Notenformat.anzeige(false, null)).isEqualTo("");  // nicht bestanden oder offen
+        assertThat(Notenformat.anzeige(false, 1.7)).isEqualTo("");
+    }
+
+    @Test
     void parsenAkzeptiertPunktUndKomma() {
         assertThat(Notenformat.parsen("4")).isEqualTo(4.0);
         assertThat(Notenformat.parsen("4,0")).isEqualTo(4.0);

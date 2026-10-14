@@ -67,9 +67,9 @@ public class StatistikService {
     public Statistik berechne(Studiengang studiengang) {
         int startCp = studiengang.getErreichteCp();
 
-        // CP der bestandenen Module, getrennt nach "neu" und "nachgetragen".
-        int neueCp = 0;
-        int nachgetrageneCp = 0;
+        // CP ALLER bestandenen Module, nachgetragen oder nicht. Der Startwert im Profil enthält
+        // nur CP, die NICHT als Modul in der App stehen; deshalb zählt jedes Modul hier mit.
+        int modulCp = 0;
 
         // Für den gewichteten Schnitt: Summe (Note * CP) und Summe der CP mit Note.
         // BigDecimal statt double: rechnet mit Dezimalstellen exakt (1,7 * 6 = 10,2 genau).
@@ -82,13 +82,11 @@ public class StatistikService {
                 continue;
             }
 
-            if (modul.isNachgetragen()) {
-                nachgetrageneCp += modul.getCreditPoints();
-            } else {
-                neueCp += modul.getCreditPoints();
-            }
+            modulCp += modul.getCreditPoints();
 
             // Die Note zählt auch bei nachgetragenen Modulen: Sie gehört zum Studium dazu.
+            // "B" (bestanden ohne Note) zählt oben zu den CP, aber NICHT zum Schnitt: Die Gesamtnote
+            // ist das gewichtete Mittel aller BENOTETEN Modulprüfungen (PO; FSB noch nicht geprüft).
             if (modul.getNote() != null) {
                 // valueOf(double) nimmt die kurze Dezimaldarstellung ("1.7"), nicht 1,69999…
                 BigDecimal note = BigDecimal.valueOf(modul.getNote());
@@ -97,9 +95,8 @@ public class StatistikService {
             }
         }
 
-        int erreichteCp = startCp + neueCp;
+        int erreichteCp = startCp + modulCp;
         int verbleibendeCp = Math.max(0, studiengang.getGesamtCp() - erreichteCp);
-        int nochEinzutragendeCp = Math.max(0, startCp - nachgetrageneCp);
 
         // Ohne Noten gibt es keinen Schnitt (null statt einer irreführenden 0,0).
         BigDecimal notenschnitt = cpMitNote > 0 ? notenschnitt(summeNoteMalCp, cpMitNote) : null;
@@ -111,19 +108,18 @@ public class StatistikService {
         // "Noch keine Daten": weder Module noch Bereiche angelegt.
         boolean hatDaten = !studiengang.getModule().isEmpty() || !studiengang.getModulbereiche().isEmpty();
 
-        return new Statistik(erreichteCp, verbleibendeCp, nochEinzutragendeCp,
+        return new Statistik(erreichteCp, verbleibendeCp,
                 notenschnitt, fortschritt(erreichteCp, studiengang.getGesamtCp()),
-                studiengang.getGesamtCp(), bereiche, hatDaten);
+                studiengang.getGesamtCp(), bereiche, hatDaten, modulCp);
     }
 
     /**
      * Ein Bereich, nach derselben Regel wie der ganze Studiengang:
-     * erreichte CP = Start-CP des Bereichs + bestandene, nicht nachgetragene Module darin.
-     * Gezählt werden alle bestandenen Module (auch nachgetragene), denn die Anzahl steckt
-     * nicht in den Start-CP.
+     * erreichte CP = Start-CP des Bereichs + CP aller bestandenen Module darin (auch nachgetragene).
+     * Der Modulzähler zählt ebenfalls alle bestandenen Module des Bereichs.
      */
     private BereichStatistik berechneBereich(Modulbereich bereich, List<Modul> alleModule) {
-        int erreichteCp = bereich.getErreichteCp();
+        int modulCp = 0;
         int bestandeneModule = 0;
         for (Modul modul : alleModule) {
             // == vergleicht das Objekt: Innerhalb einer Transaktion gibt es jeden Bereich nur einmal.
@@ -131,10 +127,9 @@ public class StatistikService {
                 continue;
             }
             bestandeneModule++;
-            if (!modul.isNachgetragen()) {
-                erreichteCp += modul.getCreditPoints();
-            }
+            modulCp += modul.getCreditPoints();
         }
+        int erreichteCp = bereich.getErreichteCp() + modulCp;
 
         Integer mindestModule = bereich.getMindestModule();
         boolean erfuellt = erreichteCp >= bereich.getMindestCp()
@@ -144,7 +139,7 @@ public class StatistikService {
         double prozent = bereich.getMindestCp() <= 0 ? 100.0 : fortschritt(erreichteCp, bereich.getMindestCp());
 
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,
-                bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt);
+                bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt, bereich.getId(), modulCp);
     }
 
     /**

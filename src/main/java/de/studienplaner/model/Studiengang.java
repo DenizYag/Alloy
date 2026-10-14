@@ -1,6 +1,7 @@
 package de.studienplaner.model;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,6 +13,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.util.ArrayList;
@@ -22,6 +24,9 @@ import java.util.List;
  */
 @Entity
 public class Studiengang {
+
+    // Höchstlänge des optionalen Nutzernamens.
+    public static final int MAX_NUTZERNAME_LAENGE = 50;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,6 +72,12 @@ public class Studiengang {
     @Enumerated(EnumType.STRING)
     @ColumnDefault("'WINTER'")
     private Semesterlage ersteSemesterLage = Semesterlage.WINTER;
+
+    // Optionaler Name für die Begrüßung im Menü ("Hallo …!"). nullable, damit die bestehende DB
+    // ohne Löschen weiterläuft (ddl-auto=update legt die Spalte leer an).
+    @Size(max = MAX_NUTZERNAME_LAENGE, message = "Der Name darf höchstens 50 Zeichen lang sein")
+    @Column(length = MAX_NUTZERNAME_LAENGE)
+    private String nutzerName;
 
     // Ein Studiengang hat viele Module. "mappedBy" verweist auf das Feld "studiengang" in Modul.
     // cascade = ALL: Module werden mit dem Studiengang gespeichert bzw. gelöscht.
@@ -136,6 +147,9 @@ public class Studiengang {
 
     public Semesterlage getErsteSemesterLage() { return ersteSemesterLage; }
     public void setErsteSemesterLage(Semesterlage ersteSemesterLage) { this.ersteSemesterLage = ersteSemesterLage; }
+
+    public String getNutzerName() { return nutzerName; }
+    public void setNutzerName(String nutzerName) { this.nutzerName = nutzerName; }
 
     /**
      * Lage eines Fachsemesters: Ungerade Semester (1, 3, 5 ...) haben dieselbe Lage

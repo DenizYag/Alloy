@@ -74,8 +74,9 @@ public class StudienplanerFx extends Application {
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
-        profilAuswahl = new ProfilAuswahl(studiengangService, statusAktualisieren, this::zeigeProfilmenue);
-        navigationsleiste = new Navigationsleiste(this::zeigeMenue, this::zeigeProfilauswahl);
+        profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren,
+                this::zeigeProfilmenue);
+        navigationsleiste = new Navigationsleiste(this::zeigeMenue);
 
         zeigeProfilauswahl();
 
@@ -106,18 +107,23 @@ public class StudienplanerFx extends Application {
         layout.setTop(navigationsleiste);
         // Jede Kachel bekommt ein Lambda, das die passende Unterseite erst beim Klick erzeugt.
         // Das Lambda liest aktuellesProfil in diesem Moment, also immer den neuesten Stand.
-        layout.setCenter(new ProfilMenue(aktuellesProfil,
-                () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, aktuellesProfil)),
+        // Erreichte CP rechnet der StatistikService (Startwert + alle bestandenen Module).
+        int erreichteCp = statistikService.statistikVon(aktuellesProfil.getId()).erreichteCp();
+        layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp,
+                () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, statistikService,
+                        aktuellesProfil)),
                 () -> zeigeUnterseite(new ModulAnsicht(modulService, modulbereichService, aktuellesProfil)),
-                () -> zeigeUnterseite(new PlanerSeite(modulService, statistikService, aktuellesProfil)),
-                this::zeigeProfilBearbeiten));
+                () -> zeigeUnterseite(new PlanerSeite(modulService, statistikService, studiengangService,
+                        aktuellesProfil, this::profilAktualisieren)),
+                this::zeigeProfilBearbeiten, this::zeigeProfilauswahl));
     }
 
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */
     private void zeigeProfilBearbeiten() {
         // Nach dem Speichern: geändertes Profil übernehmen. Abbrechen: einfach zurück zum Menü.
         // Löschen: dieselbe Methode wie das ✕ in der Profilauswahl, danach zur Profilauswahl.
-        ProfilFormular formular = new ProfilFormular(studiengangService, this::profilGeaendert, this::zeigeMenue,
+        ProfilFormular formular = new ProfilFormular(studiengangService, statistikService,
+                this::profilGeaendert, this::zeigeMenue,
                 profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl);
         formular.bearbeiten(aktuellesProfil);
         formular.setPadding(new Insets(15));
@@ -128,6 +134,15 @@ public class StudienplanerFx extends Application {
      * Ersetzt das alte Profil-Objekt durch das gespeicherte. Danach werden Menü,
      * Navigationsleiste und alle Unterseiten mit dem neuen Objekt gebaut.
      */
+    /**
+     * Übernimmt ein geändertes Profil, ohne die Seite zu wechseln (z. B. aktuelles Semester im
+     * Planer). Menü und Unterseiten, die danach gebaut werden, sehen den neuen Stand.
+     */
+    private void profilAktualisieren(Studiengang geaendert) {
+        aktuellesProfil = geaendert;
+        navigationsleiste.anzeigen(aktuellesProfil, false);
+    }
+
     private void profilGeaendert(Studiengang geaendert) {
         aktuellesProfil = geaendert;
         statusAktualisieren.run();

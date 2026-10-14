@@ -3,6 +3,8 @@ package de.studienplaner.ui;
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.Statistik;
+import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -19,6 +21,9 @@ import javafx.util.StringConverter;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import static de.studienplaner.ui.Formularbausteine.cpUebersichtZeigen;
+import static de.studienplaner.ui.Formularbausteine.sichtbar;
+import static de.studienplaner.ui.Formularbausteine.startwertFeld;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
@@ -35,6 +40,8 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
 public class ProfilFormular extends VBox {
 
     private final StudiengangService service;
+    // Nur für die graue Zeile "Aus Modulen: … · Gesamt: …" im Bearbeiten-Modus.
+    private final StatistikService statistikService;
     // Wird mit dem gespeicherten Profil aufgerufen (neu angelegt oder geändert).
     private final Consumer<Studiengang> gespeichert;
     // Wird ausgeführt, wenn der Benutzer abbricht.
@@ -46,11 +53,14 @@ public class ProfilFormular extends VBox {
     private final Runnable geloescht;
 
     private final TextField name = new TextField();
+    // Optional, nur für die Begrüßung im Menü ("Hallo …!").
+    private final TextField nutzerName = new TextField();
     private final ComboBox<Abschluss> abschluss = new ComboBox<>();
     private final Spinner<Integer> aktuellesSemester = zahlenSpinner(1, 20, 1);
     private final Spinner<Integer> gesamtCp = zahlenSpinner(1, 400, 180);
     private final Spinner<Integer> regelstudienzeit = zahlenSpinner(1, 20, 6);
     private final Spinner<Integer> erreichteCp = zahlenSpinner(0, 400, 0);
+    private final Label cpUebersicht = new Label();
     private final Spinner<Integer> erlaubteVersuche = zahlenSpinner(1, 10, 4);
     private final Label meldung = new Label();
 
@@ -70,15 +80,18 @@ public class ProfilFormular extends VBox {
      * @param loeschen  Löschen mit Rückfrage (true = gelöscht); Fehler des Services als Exception
      * @param geloescht läuft nach erfolgreichem Löschen
      */
-    public ProfilFormular(StudiengangService service, Consumer<Studiengang> gespeichert, Runnable abgebrochen,
+    public ProfilFormular(StudiengangService service, StatistikService statistikService,
+                          Consumer<Studiengang> gespeichert, Runnable abgebrochen,
                           Predicate<Studiengang> loeschen, Runnable geloescht) {
         this.service = service;
+        this.statistikService = statistikService;
         this.gespeichert = gespeichert;
         this.abgebrochen = abgebrochen;
         this.loeschen = loeschen;
         this.geloescht = geloescht;
 
         name.setPromptText("z. B. Wirtschaftsinformatik");
+        nutzerName.setPromptText("optional, für die Begrüßung");
         abschluss.getItems().addAll(Abschluss.values());
         abschluss.setPromptText("Bitte wählen");
         abschluss.setConverter(new AbschlussAnzeige());
@@ -87,14 +100,16 @@ public class ProfilFormular extends VBox {
         winter.setSelected(true); // Neu: Wintersemester ist vorausgewählt
 
         GridPane raster = formularRaster();
-        raster.addRow(0, new Label("Studiengang"), name);
-        raster.addRow(1, new Label("Abschluss"), abschluss);
-        raster.addRow(2, new Label("1. Fachsemester"), new HBox(15, winter, sommer));
-        raster.addRow(3, new Label("Aktuelles Semester"), aktuellesSemester);
-        raster.addRow(4, new Label("Gesamt-CP"), gesamtCp);
-        raster.addRow(5, new Label("Regelstudienzeit (Semester)"), regelstudienzeit);
-        raster.addRow(6, new Label("Bereits erreichte CP"), erreichteCp);
-        raster.addRow(7, new Label("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
+        raster.addRow(0, new Label("Dein Name"), nutzerName);
+        raster.addRow(1, new Label("Studiengang"), name);
+        raster.addRow(2, new Label("Abschluss"), abschluss);
+        raster.addRow(3, new Label("1. Fachsemester"), new HBox(15, winter, sommer));
+        raster.addRow(4, new Label("Aktuelles Semester"), aktuellesSemester);
+        raster.addRow(5, new Label("Gesamt-CP"), gesamtCp);
+        raster.addRow(6, new Label("Regelstudienzeit (Semester)"), regelstudienzeit);
+        // Feld mit grauem Hilfetext darunter; die Übersichtszeile füllt bearbeiten().
+        raster.addRow(7, new Label("Bereits erreichte CP"), startwertFeld(erreichteCp, cpUebersicht));
+        raster.addRow(8, new Label("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
 
         setSpacing(10);
         getChildren().addAll(formularUeberschrift, raster, knopfBereich, meldung);
@@ -107,6 +122,7 @@ public class ProfilFormular extends VBox {
      */
     public void bearbeiten(Studiengang profil) {
         name.setText(profil.getName());
+        nutzerName.setText(profil.getNutzerName() == null ? "" : profil.getNutzerName());
         abschluss.setValue(profil.getAbschluss());
         aktuellesSemester.getValueFactory().setValue(profil.getAktuellesSemester());
         gesamtCp.getValueFactory().setValue(profil.getGesamtCp());
@@ -115,6 +131,9 @@ public class ProfilFormular extends VBox {
         erlaubteVersuche.getValueFactory().setValue(profil.getErlaubteVersuche());
         // Den gespeicherten Wert auswählen; die ToggleGroup wählt den anderen Knopf ab.
         (profil.getErsteSemesterLage() == Semesterlage.SOMMER ? sommer : winter).setSelected(true);
+        // Zahlen aus dem StatistikService (readOnly-Transaktion); das Formular rechnet nichts.
+        Statistik statistik = statistikService.statistikVon(profil.getId());
+        cpUebersichtZeigen(cpUebersicht, statistik.modulCp(), statistik.erreichteCp(), statistik.gesamtCp());
         meldung.setText("");
         setzeModus(profil);
     }
@@ -157,11 +176,11 @@ public class ProfilFormular extends VBox {
             if (bearbeitetesProfil == null) {
                 profil = service.profilAnlegen(name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage());
+                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
             } else {
                 profil = service.profilAendern(bearbeitetesProfil.getId(), name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage());
+                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
             }
 
             zuruecksetzen();
@@ -184,7 +203,11 @@ public class ProfilFormular extends VBox {
         setzeModus(null);
         winter.setSelected(true);
         name.clear();
+        nutzerName.clear();
         abschluss.setValue(null);
+        // Im Neu-Modus gibt es noch keine Module: nur der Hilfetext, keine Übersichtszeile.
+        cpUebersicht.setText("");
+        sichtbar(cpUebersicht, false);
         aktuellesSemester.getValueFactory().setValue(1);
         gesamtCp.getValueFactory().setValue(180);
         regelstudienzeit.getValueFactory().setValue(6);

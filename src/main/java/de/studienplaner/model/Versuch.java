@@ -28,6 +28,8 @@ public class Versuch {
 
     // Höchstlänge eines Kommentars. "static final" = Konstante, auch in Annotationen nutzbar.
     public static final int MAX_KOMMENTAR_LAENGE = 500;
+    // Höchstlänge des automatischen Änderungsvermerks.
+    public static final int MAX_VERMERK_LAENGE = 200;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,11 +57,19 @@ public class Versuch {
     @DecimalMax(value = "4.0", message = "Eine bestandene Note ist höchstens 4,0")
     private Double note;
 
-    // Freier Text zum Versuch, z. B. "krank" oder "Note geändert von 2,0 auf 1,7".
+    // Freier Text des Nutzers zum Versuch, z. B. "krank". Automatische Notizen stehen NICHT hier,
+    // sondern in aenderungsvermerk.
     // Darf leer sein; die neue Spalte ist nullable, damit die bestehende DB weiter funktioniert.
     @Size(max = MAX_KOMMENTAR_LAENGE, message = "Der Kommentar darf höchstens 500 Zeichen lang sein")
     @Column(length = MAX_KOMMENTAR_LAENGE)
     private String kommentar;
+
+    // Nur die NEUESTE automatische Notiz, z. B. "Note von 2,0 auf 1,7 geändert".
+    // Getrennt vom Kommentar, damit der Text des Nutzers unverändert bleibt.
+    // nullable: Die neue Spalte darf in der bestehenden DB leer sein (ddl-auto=update).
+    @Size(max = MAX_VERMERK_LAENGE, message = "Der Änderungsvermerk darf höchstens 200 Zeichen lang sein")
+    @Column(length = MAX_VERMERK_LAENGE)
+    private String aenderungsvermerk;
 
     protected Versuch() {
         // von JPA benötigt
@@ -87,4 +97,7 @@ public class Versuch {
 
     public String getKommentar() { return kommentar; }
     public void setKommentar(String kommentar) { this.kommentar = kommentar; }
+
+    public String getAenderungsvermerk() { return aenderungsvermerk; }
+    public void setAenderungsvermerk(String aenderungsvermerk) { this.aenderungsvermerk = aenderungsvermerk; }
 }

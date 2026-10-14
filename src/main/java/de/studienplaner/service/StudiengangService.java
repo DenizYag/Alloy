@@ -41,10 +41,12 @@ public class StudiengangService {
      */
     public Studiengang profilAnlegen(String name, Abschluss abschluss, int aktuellesSemester,
                                      int gesamtCp, int regelstudienzeit, int erreichteCp,
-                                     int erlaubteVersuche, Semesterlage ersteSemesterLage) {
+                                     int erlaubteVersuche, Semesterlage ersteSemesterLage,
+                                     String nutzerName) {
         // Erst alles prüfen, dann speichern: Ungültige Daten landen nie in der Datenbank.
         String bereinigterName = pruefen(name, abschluss, aktuellesSemester, gesamtCp,
                 regelstudienzeit, erreichteCp, erlaubteVersuche, ersteSemesterLage);
+        String bereinigterNutzerName = bereinigterNutzerName(nutzerName);
 
         Studiengang studiengang = new Studiengang(bereinigterName, gesamtCp, regelstudienzeit);
         studiengang.setAbschluss(abschluss);
@@ -52,9 +54,18 @@ public class StudiengangService {
         studiengang.setErreichteCp(erreichteCp);
         studiengang.setErlaubteVersuche(erlaubteVersuche);
         studiengang.setErsteSemesterLage(ersteSemesterLage);
+        studiengang.setNutzerName(bereinigterNutzerName);
 
         // save() gibt das gespeicherte Objekt zurück, jetzt mit vergebener id.
         return repository.save(studiengang);
+    }
+
+    /** Wie oben, ohne Nutzernamen (für Aufrufe, die keinen brauchen). */
+    public Studiengang profilAnlegen(String name, Abschluss abschluss, int aktuellesSemester,
+                                     int gesamtCp, int regelstudienzeit, int erreichteCp,
+                                     int erlaubteVersuche, Semesterlage ersteSemesterLage) {
+        return profilAnlegen(name, abschluss, aktuellesSemester, gesamtCp, regelstudienzeit, erreichteCp,
+                erlaubteVersuche, ersteSemesterLage, null);
     }
 
     /**
@@ -69,11 +80,12 @@ public class StudiengangService {
     public Studiengang profilAendern(Long studiengangId, String name, Abschluss abschluss,
                                      int aktuellesSemester, int gesamtCp, int regelstudienzeit,
                                      int erreichteCp, int erlaubteVersuche,
-                                     Semesterlage ersteSemesterLage) {
+                                     Semesterlage ersteSemesterLage, String nutzerName) {
         Studiengang studiengang = profilLaden(studiengangId);
 
         String bereinigterName = pruefen(name, abschluss, aktuellesSemester, gesamtCp,
                 regelstudienzeit, erreichteCp, erlaubteVersuche, ersteSemesterLage);
+        String bereinigterNutzerName = bereinigterNutzerName(nutzerName);
 
         // Nur beim Ändern: Es gibt evtl. schon Modulbereiche mit Mindest-CP.
         // Wir fragen das Repository statt studiengang.getModulbereiche(): eine klare Abfrage,
@@ -102,7 +114,22 @@ public class StudiengangService {
         // (und ihre Fehlversuche wurden danach gezählt).
         studiengang.setErlaubteVersuche(erlaubteVersuche);
         studiengang.setErsteSemesterLage(ersteSemesterLage);
+        studiengang.setNutzerName(bereinigterNutzerName);
 
+        return repository.save(studiengang);
+    }
+
+    /**
+     * Ändert NUR das aktuelle Semester (z. B. per Planer), alle anderen Felder bleiben.
+     * Gleiche Grenze wie beim Anlegen und Ändern (pruefeAktuellesSemester).
+     *
+     * @throws IllegalArgumentException bei ungültigem Semester oder unbekanntem Profil
+     */
+    @Transactional
+    public Studiengang aktuellesSemesterSetzen(Long studiengangId, int semester) {
+        Studiengang studiengang = profilLaden(studiengangId);
+        pruefeAktuellesSemester(semester);
+        studiengang.setAktuellesSemester(semester);
         return repository.save(studiengang);
     }
 
@@ -145,9 +172,7 @@ public class StudiengangService {
         if (regelstudienzeit < 1) {
             throw new IllegalArgumentException("Die Regelstudienzeit muss mindestens 1 Semester sein.");
         }
-        if (aktuellesSemester < 1) {
-            throw new IllegalArgumentException("Das aktuelle Semester muss mindestens 1 sein.");
-        }
+        pruefeAktuellesSemester(aktuellesSemester);
         if (erreichteCp < 0) {
             throw new IllegalArgumentException("Die erreichten CP dürfen nicht negativ sein.");
         }
@@ -166,6 +191,29 @@ public class StudiengangService {
         }
         // strip() entfernt Leerzeichen am Anfang und Ende, z. B. aus " Informatik ".
         return name.strip();
+    }
+
+    /** Grenze für das aktuelle Semester; gemeinsam für Anlegen, Ändern und aktuellesSemesterSetzen. */
+    private static void pruefeAktuellesSemester(int aktuellesSemester) {
+        if (aktuellesSemester < 1) {
+            throw new IllegalArgumentException("Das aktuelle Semester muss mindestens 1 sein.");
+        }
+    }
+
+    /**
+     * Optionaler Name für die Begrüßung im Menü: Leerzeichen am Rand weg, leer = null,
+     * höchstens Studiengang.MAX_NUTZERNAME_LAENGE Zeichen.
+     */
+    private static String bereinigterNutzerName(String nutzerName) {
+        if (nutzerName == null || nutzerName.isBlank()) {
+            return null;
+        }
+        String name = nutzerName.strip();
+        if (name.length() > Studiengang.MAX_NUTZERNAME_LAENGE) {
+            throw new IllegalArgumentException("Der Name darf höchstens " + Studiengang.MAX_NUTZERNAME_LAENGE
+                    + " Zeichen lang sein, hat aber " + name.length() + ".");
+        }
+        return name;
     }
 
     /**

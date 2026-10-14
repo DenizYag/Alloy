@@ -23,14 +23,18 @@ public class ProfilMenue extends VBox {
     private static final double KACHEL_BREITE = 180;
     private static final double KACHEL_HOEHE = 90;
 
-    public ProfilMenue(Studiengang studiengang, Runnable modulbereiche, Runnable module, Runnable planer,
-                       Runnable profilBearbeiten) {
+    /**
+     * @param erreichteCp erreichte CP laut StatistikService (Startwert + alle bestandenen Module);
+     *                    das Menü rechnet nicht selbst
+     */
+    public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
+                       Runnable planer, Runnable profilBearbeiten, Runnable profilWechseln) {
         // Nur einfache Felder lesen, keine Module (LAZY).
         // semesterMitLage baut z. B. "Semester 1 (WiSe)".
         Label info = new Label(semesterMitLage(studiengang)
-                + "   |   CP erreicht: " + studiengang.getErreichteCp() + " von " + studiengang.getGesamtCp());
+                + "   |   CP erreicht: " + erreichteCp + " von " + studiengang.getGesamtCp());
 
-        // Kacheln in einem Raster mit 3 Spalten und 2 Zeilen.
+        // Kacheln in einem Raster mit 3 Spalten; "Profil wechseln" als letzte Kachel in Zeile 3.
         GridPane kacheln = new GridPane();
         kacheln.setHgap(15);
         kacheln.setVgap(15);
@@ -41,10 +45,18 @@ public class ProfilMenue extends VBox {
         kacheln.add(kachel("Lernplaner", null), 0, 1);
         kacheln.add(kachel("Klausurübersicht", null), 1, 1);
         kacheln.add(kachel("Profil bearbeiten", profilBearbeiten), 2, 1);
+        // Ersetzt den früheren Knopf "Zurück zu den Profilen" in der Leiste oben.
+        kacheln.add(kachel("Profil wechseln", profilWechseln), 0, 2);
 
         setSpacing(15);
         setPadding(new Insets(20));
-        getChildren().addAll(ueberschrift(studiengang.getProfilName()), info, kacheln);
+        // Begrüßung über den Kacheln, etwas größer; ohne Namen ein neutraler Gruß.
+        String nutzerName = studiengang.getNutzerName();
+        Label begruessung = new Label(nutzerName == null
+                ? "Willkommen im Studienplaner" : "Hallo " + nutzerName + "!");
+        begruessung.setFont(Font.font(20));
+
+        getChildren().addAll(ueberschrift(studiengang.getProfilName()), info, begruessung, kacheln);
     }
 
     /**

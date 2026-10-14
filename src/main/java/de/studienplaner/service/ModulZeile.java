@@ -19,6 +19,8 @@ import de.studienplaner.model.Semesterlage;
  * @param warnstufe     KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT
  * @param versuchText   z. B. "Versuch 2 von 4", "endgültig nicht bestanden" oder bei BESTANDEN nur "2"
  * @param hatKommentar  true, wenn mindestens ein Versuch einen Kommentar hat
+ * @param haertefallHinweis Hinweis auf den Härtefallantrag, wenn alle Versuche aufgebraucht sind, sonst null
+ * @param nachtragbareFehlversuche so viele frühere Fehlversuche lassen sich noch nachtragen (0 = keine)
  */
 public record ModulZeile(
         Long id,
@@ -37,6 +39,8 @@ public record ModulZeile(
         int versuchNummer,
         Warnstufe warnstufe,
         String versuchText,
-        boolean hatKommentar
+        boolean hatKommentar,
+        String haertefallHinweis,
+        int nachtragbareFehlversuche
 ) {
 }

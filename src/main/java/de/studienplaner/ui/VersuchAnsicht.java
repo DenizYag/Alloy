@@ -12,6 +12,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -26,8 +27,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import java.util.Objects;
 import java.util.function.Consumer;
 
+import static de.studienplaner.ui.Formularbausteine.notenfeldEinrichten;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
@@ -65,6 +68,8 @@ public class VersuchAnsicht extends VBox {
     private final Label titel = ueberschrift("");
     private final Label details = new Label();
     private final Label versuchsInfo = new Label();
+    // Rot, nur wenn alle Versuche aufgebraucht sind.
+    private final Label haertefallHinweis = new Label();
 
     // --- Tabelle ---
     private final TableView<VersuchZeile> tabelle = new TableView<>();
@@ -88,12 +93,15 @@ public class VersuchAnsicht extends VBox {
     private final HBox ergebnisAuswahl = new HBox(15, nichtBestandenWahl, bestandenWahl);
     private final TextField note = new TextField();
     private final Label noteLabel = new Label("Note");
-    private final Spinner<Integer> anzahl = zahlenSpinner(1, 3, 1);
+    private final Spinner<Integer> anzahl = zahlenSpinner(1, 4, 1); // Obergrenze setzt oeffneFormular()
     private final Label anzahlLabel = new Label("Anzahl");
     private final TextArea kommentar = new TextArea();
     private final Label zaehler = new Label();
     private final Label kommentarLabel = new Label("Kommentar");
     private final VBox kommentarBox = new VBox(2, kommentar, zaehler);
+    // Schreibgeschützt: die neueste automatische Änderungsnotiz (nur beim Bearbeiten, falls vorhanden).
+    private final Label vermerkLabel = new Label("Letzte Änderung");
+    private final TextField vermerk = new TextField();
     private final VBox formular;
     private Aktion aktion;
     // Der Versuch, der mit ✎ bearbeitet wird (nur bei Aktion VERSUCH_BEARBEITEN).
@@ -135,13 +143,15 @@ public class VersuchAnsicht extends VBox {
         nachtragenKnopf.setOnAction(event -> oeffneFormular(Aktion.NACHTRAGEN));
         planungsHinweis.setWrapText(true);
         planungsHinweis.setStyle("-fx-text-fill: #444444;");
+        haertefallHinweis.setWrapText(true);
+        haertefallHinweis.setTextFill(Color.RED);
 
         formular = formularBauen();
         sichtbar(formular, false);
 
         setSpacing(10);
         getChildren().addAll(new HBox(10, zurueckKnopf, modulBearbeitenKnopf), titel, details,
-                versuchsInfo, tabelle, planungsHinweis, knoepfe, formular, meldung);
+                versuchsInfo, haertefallHinweis, tabelle, planungsHinweis, knoepfe, formular, meldung);
 
         aktualisieren(modul);
     }
@@ -155,11 +165,16 @@ public class VersuchAnsicht extends VBox {
         String bereich = modul.bereichName() == null ? "kein Bereich" : modul.bereichName();
         String text = modul.creditPoints() + " CP   |   Bereich: " + bereich
                 + "   |   Status: " + modul.status().getAnzeigename();
-        if (modul.note() != null) {
-            text += "   |   Note: " + Notenformat.formatieren(modul.note());
+        if (modul.status() == ModulStatus.BESTANDEN) {
+            // "1,7" oder "B" (bestanden ohne Note), über die zentrale Anzeige.
+            text += "   |   Note: " + Notenformat.anzeige(true, modul.note());
         }
         details.setText(text);
         versuchsInfo.setText(versuchsInfoText());
+        // Härtefall: Text und Bedingung kommen aus dem Service; null = Zeile ausblenden.
+        String haertefall = modul.haertefallHinweis();
+        haertefallHinweis.setText(haertefall == null ? "" : haertefall);
+        sichtbar(haertefallHinweis, haertefall != null);
 
         tabelle.getItems().setAll(modulService.versuche(modul.id()));
         knoepfeAnpassen();
@@ -170,8 +185,14 @@ public class VersuchAnsicht extends VBox {
      * z. B. "Versuch Nr. 2 von 4, bisher 1 Fehlversuche, geplant in Semester 2 (SoSe)".
      */
     private String versuchsInfoText() {
-        if (modul.status() == ModulStatus.BESTANDEN || modul.warnstufe() == Warnstufe.AUFGEBRAUCHT) {
-            // "bestanden" bzw. "endgültig nicht bestanden" kommt fertig aus dem Service.
+        if (modul.status() == ModulStatus.BESTANDEN) {
+            // versuchNummer ist bei BESTANDEN die Nummer des bestandenen Versuchs (vom Service).
+            return "Bestanden im " + modul.versuchNummer() + ". Versuch · Note "
+                    + Notenformat.anzeige(true, modul.note())
+                    + ", bisher " + modul.fehlversuche() + " Fehlversuche";
+        }
+        if (modul.warnstufe() == Warnstufe.AUFGEBRAUCHT) {
+            // "endgültig nicht bestanden" kommt fertig aus dem Service.
             return modul.versuchText() + ", bisher " + modul.fehlversuche() + " Fehlversuche";
         }
         String text = "Versuch Nr. " + modul.versuchNummer() + " von " + modul.maxVersuche()
@@ -194,7 +215,8 @@ public class VersuchAnsicht extends VBox {
         sichtbar(bestandenKnopf, offen && eingeplant);
         sichtbar(planungsHinweis, offen && !eingeplant);
         sichtbar(noteKnopf, bestanden);
-        sichtbar(nachtragenKnopf, offen);
+        // Nur zeigen, wenn der Service noch Platz zum Nachtragen meldet (Wert aus der ModulZeile).
+        sichtbar(nachtragenKnopf, offen && modul.nachtragbareFehlversuche() > 0);
     }
 
     private void tabelleEinrichten() {
@@ -245,7 +267,7 @@ public class VersuchAnsicht extends VBox {
     }
 
     private static String noteSpaltenText(VersuchZeile versuch) {
-        return Notenformat.formatieren(versuch.note());
+        return Notenformat.anzeige(versuch.ergebnis() == Versuchsergebnis.BESTANDEN, versuch.note());
     }
 
     /** Kommentar gekürzt in der Zelle, voller Text im Tooltip. */
@@ -335,7 +357,8 @@ public class VersuchAnsicht extends VBox {
     // ---------- Formular ----------
 
     private VBox formularBauen() {
-        note.setPromptText("z. B. 1,7");
+        // Hinweis "leer = unbenotet bestanden", Tooltip und genug Breite (gemeinsamer Baustein).
+        notenfeldEinrichten(note);
         kommentar.setPromptText("optional");
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
@@ -353,6 +376,11 @@ public class VersuchAnsicht extends VBox {
         raster.addRow(1, noteLabel, note);
         raster.addRow(2, anzahlLabel, anzahl);
         raster.addRow(3, kommentarLabel, kommentarBox);
+        // Ganz unten: Ausgeblendet hinterlässt die Zeile keine Lücke.
+        vermerk.setEditable(false);
+        vermerk.setFocusTraversable(false);
+        vermerk.setStyle("-fx-text-fill: #666666; -fx-background-color: #eeeeee;");
+        raster.addRow(4, vermerkLabel, vermerk);
 
         formularTitel.setStyle("-fx-font-weight: bold;");
         // Die Knopfzeile füllt oeffneFormular() je nach Aktion (Löschen nur beim Bearbeiten).
@@ -371,6 +399,10 @@ public class VersuchAnsicht extends VBox {
         aktion = neueAktion;
         note.clear();
         kommentar.clear();
+        // Höchstzahl vom Service (ModulZeile): erlaubte Versuche minus schon belegte.
+        // Der Cast ist nötig, weil nur die Integer-Fabrik ein setMax hat.
+        ((SpinnerValueFactory.IntegerSpinnerValueFactory) anzahl.getValueFactory())
+                .setMax(Math.max(1, modul.nachtragbareFehlversuche()));
         anzahl.getValueFactory().setValue(1);
         ergebnisGruppe.selectToggle(null);
 
@@ -388,12 +420,17 @@ public class VersuchAnsicht extends VBox {
         sichtbar(kommentarBox, mitKommentar);
         sichtbar(anzahlLabel, aktion == Aktion.NACHTRAGEN);
         sichtbar(anzahl, aktion == Aktion.NACHTRAGEN);
+        // Vermerk nur beim Bearbeiten und nur, wenn der Service einen geliefert hat.
+        String vermerkText = bearbeiten ? bearbeiteterVersuch.aenderungsvermerk() : null;
+        vermerk.setText(vermerkText == null ? "" : vermerkText);
+        sichtbar(vermerkLabel, vermerkText != null);
+        sichtbar(vermerk, vermerkText != null);
 
         if (bearbeiten) {
             // Vorbelegen aus der Zeile: Kommentar, Note und (falls wählbar) das Ergebnis.
             VersuchZeile v = bearbeiteterVersuch;
             kommentar.setText(v.kommentar() == null ? "" : v.kommentar());
-            note.setText(Notenformat.formatieren(v.note()));
+            note.setText(Notenformat.formatieren(v.note())); // bei B bleibt das Feld leer
             if (ergebnisWaehlbar) {
                 ergebnisGruppe.selectToggle(v.ergebnis() == Versuchsergebnis.BESTANDEN
                         ? bestandenWahl : nichtBestandenWahl);
@@ -404,7 +441,8 @@ public class VersuchAnsicht extends VBox {
             formularTitel.setText(switch (aktion) {
                 case FEHLVERSUCH -> "Fehlversuch eintragen";
                 case BESTANDEN -> "Bestanden eintragen";
-                case NOTE_KORRIGIEREN -> "Note korrigieren (bisher " + Notenformat.formatieren(modul.note()) + ")";
+                case NOTE_KORRIGIEREN ->
+                        "Note korrigieren (bisher " + Notenformat.anzeige(true, modul.note()) + ")";
                 case NACHTRAGEN -> "Frühere Fehlversuche nachtragen (vor der App, ohne Semester)";
                 default -> "";
             });
@@ -461,14 +499,14 @@ public class VersuchAnsicht extends VBox {
                     erfolg = "Fehlversuch eingetragen.";
                 }
                 case BESTANDEN -> {
-                    double wert = pflichtNote();
+                    Double wert = optionaleNote(); // leer = B
                     neu = modulService.bestandenEintragen(modul.id(), wert, kommentar.getText());
-                    erfolg = "Als bestanden eingetragen: Note " + Notenformat.formatieren(wert) + ".";
+                    erfolg = "Als bestanden eingetragen: " + Notenformat.anzeige(true, wert) + ".";
                 }
                 case NOTE_KORRIGIEREN -> {
-                    double wert = pflichtNote();
+                    Double wert = optionaleNote(); // leer = B
                     neu = modulService.noteKorrigieren(modul.id(), wert, kommentar.getText());
-                    erfolg = "Note korrigiert: " + Notenformat.formatieren(wert) + ".";
+                    erfolg = "Note korrigiert: " + Notenformat.anzeige(true, wert) + ".";
                 }
                 case VERSUCH_BEARBEITEN -> {
                     neu = versuchSpeichern();
@@ -494,8 +532,8 @@ public class VersuchAnsicht extends VBox {
     /**
      * Speichert das ✎-Formular mit den vorhandenen Service-Methoden:
      * Ergebnis geändert → ergebnisAendern, danach ggf. kommentarAendern.
-     * Bestanden und Note geändert → erst ggf. kommentarAendern, dann noteKorrigieren
-     * (so steht der Vermerk "Note geändert von …" über dem neuen Kommentar).
+     * Bestanden und Note geändert → erst ggf. kommentarAendern, dann noteKorrigieren.
+     * Ein geleertes Notenfeld bedeutet "B" (bestanden ohne Note).
      * Sonst → nur kommentarAendern.
      */
     private ModulZeile versuchSpeichern() {
@@ -509,14 +547,16 @@ public class VersuchAnsicht extends VBox {
         }
 
         if (neuesErgebnis != v.ergebnis()) {
-            Double neueNote = neuesErgebnis == Versuchsergebnis.BESTANDEN ? pflichtNote() : null;
+            // Bestanden mit leerem Notenfeld = B; die Regeln prüft der Service.
+            Double neueNote = neuesErgebnis == Versuchsergebnis.BESTANDEN ? optionaleNote() : null;
             ModulZeile neu = modulService.ergebnisAendern(v.id(), neuesErgebnis, neueNote);
             return kommentarGeaendert ? modulService.kommentarAendern(modul.id(), v.id(), neuerKommentar) : neu;
         }
 
         if (v.ergebnis() == Versuchsergebnis.BESTANDEN) {
-            double neueNote = pflichtNote();
-            if (v.note() == null || Double.compare(v.note(), neueNote) != 0) {
+            Double neueNote = optionaleNote(); // leer = B
+            // Objects.equals vergleicht auch null: B bleibt B, dann nur den Kommentar speichern.
+            if (!Objects.equals(v.note(), neueNote)) {
                 if (kommentarGeaendert) {
                     modulService.kommentarAendern(modul.id(), v.id(), neuerKommentar);
                 }
@@ -531,15 +571,11 @@ public class VersuchAnsicht extends VBox {
     }
 
     /**
-     * Note aus dem Feld lesen; leer ist hier nicht erlaubt.
+     * Note aus dem Feld lesen; leer ergibt null = "B" (bestanden ohne Note).
      * Nur Eingabe-Prüfung (Zahl ja/nein). Ob 1,0 bis 4,0 gilt, prüft der Service.
      */
-    private double pflichtNote() {
-        Double wert = Notenformat.parsen(note.getText());
-        if (wert == null) {
-            throw new IllegalArgumentException("Bitte eine Note eingeben, z. B. 1,7.");
-        }
-        return wert;
+    private Double optionaleNote() {
+        return Notenformat.parsen(note.getText());
     }
 
     private void zeigeMeldung(String text, Color farbe) {

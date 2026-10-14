@@ -5,13 +5,15 @@ package de.studienplaner.service;
  * Nur Werte, keine Entities: Die Oberfläche kann es ohne Datenbank-Transaktion lesen.
  *
  * @param name               Name des Bereichs
- * @param erreichteCp        Start-CP des Bereichs plus bestandene, nicht nachgetragene Module darin
+ * @param erreichteCp        Startwert des Bereichs plus CP aller bestandenen Module darin (auch nachgetragene)
  * @param mindestCp          so viele CP braucht der Bereich mindestens
  * @param fortschrittProzent erreichte CP im Verhältnis zu den Mindest-CP, 0 bis 100
  * @param bestandeneModule   Anzahl bestandener Module im Bereich (auch nachgetragene)
  * @param mindestModule      Vorgabe aus dem Bereich, null = keine
  * @param maximalModule      Vorgabe aus dem Bereich, null = keine
  * @param erfuellt           Mindest-CP erreicht und (falls vorgegeben) Mindestanzahl Module erreicht
+ * @param id                 Id des Modulbereichs (für Tabellen und Formulare)
+ * @param modulCp            CP aus bestandenen Modulen dieses Bereichs (ohne Startwert)
  */
 public record BereichStatistik(
         String name,
@@ -21,6 +23,8 @@ public record BereichStatistik(
         int bestandeneModule,
         Integer mindestModule,
         Integer maximalModule,
-        boolean erfuellt
+        boolean erfuellt,
+        Long id,
+        int modulCp
 ) {
 }

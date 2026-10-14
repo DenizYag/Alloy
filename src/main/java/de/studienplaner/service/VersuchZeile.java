@@ -8,10 +8,11 @@ import de.studienplaner.model.Versuchsergebnis;
  *
  * @param semester  null bei nachgetragenen Versuchen (Semester unbekannt)
  * @param note      nur bei BESTANDEN gesetzt, sonst null
- * @param kommentar null, wenn es keinen Kommentar gibt
+ * @param kommentar nur der Text des Nutzers, null wenn es keinen Kommentar gibt
  * @param ergebnisAenderbar true, wenn der Service das Ändern des Ergebnisses erlaubt
  *                          (letzter Versuch, nicht geplant, Modul nicht nachgetragen).
  *                          Die UI rechnet das nicht selbst nach.
+ * @param aenderungsvermerk neueste automatische Notiz (z. B. "Note von 2,0 auf 1,7 geändert"), sonst null
  */
 public record VersuchZeile(
         Long id,
@@ -19,6 +20,7 @@ public record VersuchZeile(
         Versuchsergebnis ergebnis,
         Double note,
         String kommentar,
-        boolean ergebnisAenderbar
+        boolean ergebnisAenderbar,
+        String aenderungsvermerk
 ) {
 }

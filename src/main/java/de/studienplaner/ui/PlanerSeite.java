@@ -6,12 +6,15 @@ import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.Statistik;
 import de.studienplaner.service.StatistikService;
+import de.studienplaner.service.StudiengangService;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
+import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.layout.BorderPane;
@@ -22,6 +25,7 @@ import javafx.scene.paint.Color;
 import javafx.util.StringConverter;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
@@ -35,7 +39,8 @@ import static de.studienplaner.ui.Formularbausteine.versuchSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 
 /**
- * Planer: links ein Semesterbaum, in der Mitte die Module des gewählten Semesters,
+ * Planer: links ein Semesterbaum (Anerkannt, Nicht eingeplant, Semester), in der Mitte die Module
+ * des gewählten Knotens,
  * rechts die Statistik des Profils (PlanerStatistik, Zahlen vom StatistikService).
  * Hier werden Module eingeplant, verschoben und rausgenommen.
  * <p>
@@ -46,7 +51,7 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 public class PlanerSeite extends BorderPane {
 
     /** Art eines Knotens im Baum. */
-    private enum Art { WURZEL, NICHT_EINGEPLANT, SEMESTER }
+    private enum Art { WURZEL, ANERKANNT, NICHT_EINGEPLANT, SEMESTER }
 
     /** Ein Knoten im Baum. toString() ist die Beschriftung, die der TreeView anzeigt. */
     private record Knoten(Art art, int semester, String text) {
@@ -58,7 +63,16 @@ public class PlanerSeite extends BorderPane {
 
     private final ModulService modulService;
     private final StatistikService statistikService;
-    private final Studiengang studiengang;
+    private final StudiengangService studiengangService;
+    // Nicht final: Nach "aktuelles Semester setzen" kommt vom Service ein neues Objekt.
+    private Studiengang studiengang;
+    // Meldet ein geändertes Profil an das Hauptfenster (damit Menü und Leiste aktuell sind).
+    private final Consumer<Studiengang> profilGeaendert;
+
+    // Auswahl "Aktuelles Semester" über dem Baum.
+    private final ComboBox<Integer> aktuellesSemester = new ComboBox<>();
+    // Während die Auswahl neu gefüllt wird, soll sie den Service nicht aufrufen.
+    private boolean auswahlWirdGefuellt;
 
     private final TreeView<Knoten> baum = new TreeView<>();
     private final VBox mitte = new VBox(10);
@@ -75,11 +89,18 @@ public class PlanerSeite extends BorderPane {
     // Während der Baum neu gebaut wird, sollen Auswahl-Ereignisse nichts überschreiben.
     private boolean baumWirdGebaut;
 
-    public PlanerSeite(ModulService modulService, StatistikService statistikService, Studiengang studiengang) {
+    /**
+     * @param profilGeaendert bekommt das Profil, nachdem das aktuelle Semester geändert wurde
+     */
+    public PlanerSeite(ModulService modulService, StatistikService statistikService,
+                       StudiengangService studiengangService, Studiengang studiengang,
+                       Consumer<Studiengang> profilGeaendert) {
         this.modulService = modulService;
         this.statistikService = statistikService;
+        this.studiengangService = studiengangService;
         this.studiengang = studiengang;
-        // Beim Öffnen ist das aktuelle Semester des Profils gewählt.
+        this.profilGeaendert = profilGeaendert;
+        // Beim Öffnen ist das aktuelle Semester des Profils gewählt (Fallback in baumBauen).
         this.gewaehltesSemester = studiengang.getAktuellesSemester();
 
         baum.setPrefWidth(240);
@@ -98,7 +119,32 @@ public class PlanerSeite extends BorderPane {
 
         mitte.setPadding(new Insets(15));
 
-        setLeft(baum);
+        // Auswahl "Aktuelles Semester": Texte wie im Baum ("3. Semester (WiSe)").
+        aktuellesSemester.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Integer semester) {
+                return semester == null ? "" : semesterName(semester);
+            }
+
+            @Override
+            public Integer fromString(String text) {
+                return null; // nicht bearbeitbar, wird nicht gebraucht
+            }
+        });
+        aktuellesSemester.setMaxWidth(Double.MAX_VALUE);
+        aktuellesSemester.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!auswahlWirdGefuellt && jetzt != null) {
+                aktuellesSemesterSetzen(jetzt);
+            }
+        });
+
+        // Eigene Zellen: Tooltip und Doppelklick nur bei Semesterknoten.
+        baum.setCellFactory(b -> new SemesterZelle());
+
+        VBox links = new VBox(6, new Label("Aktuelles Semester"), aktuellesSemester, baum);
+        links.setPadding(new Insets(8));
+        VBox.setVgrow(baum, Priority.ALWAYS);
+        setLeft(links);
         setCenter(mitte);
         // Rechts: Statistik des Profils (eigene Klasse PlanerStatistik, in einer ScrollPane).
         setRight(statistik);
@@ -118,8 +164,61 @@ public class PlanerSeite extends BorderPane {
         letzteStatistik = statistikService.statistikVon(studiengang.getId());
         statistik.anzeigen(letzteStatistik);
         baumBauen();
+        semesterAuswahlFuellen();
         mitteAnzeigen();
         semesterStatistikAnzeigen();
+    }
+
+    /** Füllt die Auswahl "Aktuelles Semester" (1 bis N wie im Baum) und wählt das aktuelle vor. */
+    private void semesterAuswahlFuellen() {
+        auswahlWirdGefuellt = true;
+        aktuellesSemester.getItems().setAll(IntStream.rangeClosed(1, anzahlSemester()).boxed().toList());
+        aktuellesSemester.setValue(studiengang.getAktuellesSemester());
+        auswahlWirdGefuellt = false;
+    }
+
+    /**
+     * Macht ein Semester zum aktuellen (Auswahl oben oder Doppelklick im Baum). Die Grenzen prüft
+     * der StudiengangService. Danach: Profil im Hauptfenster aktualisieren, Baum ("aktuell") und
+     * Auswahl neu, gewählter Knoten bleibt, grüne Meldung.
+     */
+    private void aktuellesSemesterSetzen(int semester) {
+        if (semester == studiengang.getAktuellesSemester()) {
+            return;
+        }
+        try {
+            studiengang = studiengangService.aktuellesSemesterSetzen(studiengang.getId(), semester);
+            profilGeaendert.accept(studiengang);
+            neuLaden();
+            zeigeMeldung(semester + ". Semester ist jetzt das aktuelle Semester.", Color.GREEN);
+        } catch (IllegalArgumentException fehler) {
+            semesterAuswahlFuellen(); // Auswahl zurück auf den gespeicherten Wert
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+        }
+    }
+
+    /**
+     * Zelle im Semesterbaum: zeigt den Text des Knotens. Nur Semesterknoten haben einen Tooltip
+     * und reagieren auf Doppelklick; "Anerkannt" und "Nicht eingeplant" tun dabei nichts.
+     */
+    private class SemesterZelle extends TreeCell<Knoten> {
+        SemesterZelle() {
+            setOnMouseClicked(event -> {
+                Knoten knoten = getItem();
+                if (event.getClickCount() == 2 && !isEmpty() && knoten != null
+                        && knoten.art() == Art.SEMESTER) {
+                    aktuellesSemesterSetzen(knoten.semester());
+                }
+            });
+        }
+
+        @Override
+        protected void updateItem(Knoten knoten, boolean leer) {
+            super.updateItem(knoten, leer);
+            setText(leer || knoten == null ? null : knoten.toString());
+            setTooltip(!leer && knoten != null && knoten.art() == Art.SEMESTER
+                    ? new Tooltip("Doppelklick: als aktuelles Semester festlegen.") : null);
+        }
     }
 
     /** Abschnitt 4 der Statistik: nur bei einem gewählten Semester und wenn es Daten gibt. */
@@ -135,6 +234,10 @@ public class PlanerSeite extends BorderPane {
         baumWirdGebaut = true;
         TreeItem<Knoten> wurzel = new TreeItem<>(new Knoten(Art.WURZEL, 0, "Studienverlauf"));
         wurzel.setExpanded(true);
+        // Zuerst die anerkannten (nachgetragenen) Module, mit CP-Summe wie bei den Semestern.
+        int anerkanntCp = anerkannt().stream().mapToInt(ModulZeile::creditPoints).sum();
+        wurzel.getChildren().add(new TreeItem<>(new Knoten(Art.ANERKANNT, 0,
+                "Anerkannt (" + anerkannt().size() + ")" + (anerkanntCp > 0 ? " · " + anerkanntCp + " CP" : ""))));
         wurzel.getChildren().add(new TreeItem<>(new Knoten(Art.NICHT_EINGEPLANT, 0,
                 "Nicht eingeplant (" + nichtEingeplant().size() + ")")));
         for (int n = 1; n <= anzahlSemester(); n++) {
@@ -143,13 +246,29 @@ public class PlanerSeite extends BorderPane {
         baum.setRoot(wurzel);
 
         // Den vorher gewählten Knoten wieder auswählen (gleiche Art und gleiches Semester).
+        // Beim Öffnen ist das das aktuelle Semester des Profils (siehe Konstruktor).
+        TreeItem<Knoten> auswahl = null;
+        TreeItem<Knoten> nichtEingeplantKnoten = null;
         for (TreeItem<Knoten> eintrag : wurzel.getChildren()) {
             Knoten knoten = eintrag.getValue();
+            if (knoten.art() == Art.NICHT_EINGEPLANT) {
+                nichtEingeplantKnoten = eintrag;
+            }
             if (knoten.art() == gewaehlteArt
                     && (gewaehlteArt != Art.SEMESTER || knoten.semester() == gewaehltesSemester)) {
-                baum.getSelectionModel().select(eintrag);
+                auswahl = eintrag;
             }
         }
+        // Gibt es den Knoten nicht (z. B. aktuelles Semester nicht gesetzt): "Nicht eingeplant".
+        if (auswahl == null) {
+            auswahl = nichtEingeplantKnoten;
+            gewaehlteArt = Art.NICHT_EINGEPLANT;
+        }
+        baum.getSelectionModel().select(auswahl);
+        // Den gewählten Knoten auch sichtbar machen (hinscrollen) und markieren.
+        int zeile = baum.getRow(auswahl);
+        baum.scrollTo(zeile);
+        baum.getFocusModel().focus(zeile);
         baumWirdGebaut = false;
     }
 
@@ -192,6 +311,13 @@ public class PlanerSeite extends BorderPane {
                 .toList();
     }
 
+    /** Anerkannt: nachgetragene, bestandene Module (Werte aus der ModulZeile). */
+    private List<ModulZeile> anerkannt() {
+        return module.stream()
+                .filter(m -> m.nachgetragen() && m.status() == ModulStatus.BESTANDEN)
+                .toList();
+    }
+
     /** Nicht eingeplant und nicht bestanden: Kandidaten fürs Einplanen. */
     private List<ModulZeile> nichtEingeplant() {
         return module.stream()
@@ -206,11 +332,27 @@ public class PlanerSeite extends BorderPane {
         setCenter(mitte);
         mitte.getChildren().clear();
         switch (gewaehlteArt) {
+            case ANERKANNT -> anerkanntAnzeigen();
             case NICHT_EINGEPLANT -> nichtEingeplantAnzeigen();
             case SEMESTER -> semesterAnzeigen(gewaehltesSemester);
             case WURZEL -> mitte.getChildren().add(new Label("Bitte links ein Semester wählen."));
         }
         mitte.getChildren().add(meldung);
+    }
+
+    /** Anerkannte Module: nur anzeigen, kein Einplanen. Doppelklick öffnet die Versuchsseite. */
+    private void anerkanntAnzeigen() {
+        TableView<ModulZeile> tabelle = new TableView<>();
+        tabelle.getColumns().add(spalte("Name", ModulZeile::name));
+        tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
+        tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
+        tabelle.getColumns().add(spalte("Note",
+                m -> Notenformat.anzeige(m.status() == ModulStatus.BESTANDEN, m.note())));
+        tabelle.getColumns().add(spalte("Kommentar", m -> m.hatKommentar() ? "✓" : ""));
+        tabelleEinstellen(tabelle, "Noch keine anerkannten Module.");
+        tabelle.getItems().setAll(anerkannt());
+
+        mitte.getChildren().addAll(ueberschrift("Anerkannt"), tabelle);
     }
 
     private void nichtEingeplantAnzeigen() {

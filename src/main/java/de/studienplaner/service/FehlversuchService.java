@@ -39,17 +39,17 @@ public class FehlversuchService {
     }
 
     /**
-     * Trägt am geplanten Versuch "bestanden" mit Note ein.
+     * Trägt am geplanten Versuch "bestanden" ein, mit Note oder ohne (null = "B", bestanden ohne Note).
      *
      * @throws IllegalArgumentException wenn das Modul schon bestanden ist, alle Versuche aufgebraucht
-     *                                  sind, die Note nicht zwischen 1,0 und 4,0 liegt oder kein
-     *                                  Versuch geplant ist
+     *                                  sind, eine angegebene Note nicht zwischen 1,0 und 4,0 liegt oder
+     *                                  kein Versuch geplant ist
      */
-    public void markiereBestanden(Modul modul, double note) {
+    public void markiereBestanden(Modul modul, Double note) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
         // Gleiche Sperre wie beim Fehlversuch: nicht schon bestanden, nicht aufgebraucht.
         pruefeWeitererVersuchMoeglich(modul);
-        pruefeNote(note);
+        pruefeOptionaleNote(note);
         Versuch geplant = geplanterVersuch(modul);
 
         geplant.setErgebnis(Versuchsergebnis.BESTANDEN);
@@ -91,6 +91,16 @@ public class FehlversuchService {
         if (note < BESTE_NOTE || note > SCHLECHTESTE_BESTANDENE_NOTE) {
             throw new IllegalArgumentException(
                     "Eine bestandene Note muss zwischen 1,0 und 4,0 liegen, war aber " + note);
+        }
+    }
+
+    /**
+     * Wie pruefeNote, aber die Note darf fehlen: null bedeutet "B" (bestanden ohne Note) und ist
+     * immer erlaubt. Eine angegebene Note muss zwischen 1,0 und 4,0 liegen.
+     */
+    static void pruefeOptionaleNote(Double note) {
+        if (note != null) {
+            pruefeNote(note);
         }
     }
 

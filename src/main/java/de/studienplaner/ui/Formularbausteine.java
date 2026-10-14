@@ -26,6 +26,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
@@ -196,8 +197,14 @@ final class Formularbausteine {
                 }
                 setText(modul.versuchText());
                 // Bestanden: Die Zelle zeigt nur die Nummer, der Tooltip sagt, was sie bedeutet.
-                setTooltip(modul.status() == ModulStatus.BESTANDEN
-                        ? new Tooltip("Bestanden im " + modul.versuchNummer() + ". Versuch") : null);
+                // Aufgebraucht: Der Tooltip nennt den Härtefallantrag (Text vom Service).
+                if (modul.status() == ModulStatus.BESTANDEN) {
+                    setTooltip(new Tooltip("Bestanden im " + modul.versuchNummer() + ". Versuch"));
+                } else if (modul.haertefallHinweis() != null) {
+                    setTooltip(new Tooltip(modul.haertefallHinweis()));
+                } else {
+                    setTooltip(null);
+                }
                 setStyle(switch (modul.warnstufe()) {
                     case LETZTER_VERSUCH -> "-fx-text-fill: #e65100; -fx-font-weight: bold;";
                     case AUFGEBRAUCHT -> "-fx-text-fill: #c62828; -fx-font-weight: bold;";
@@ -306,6 +313,56 @@ final class Formularbausteine {
         return zeile;
     }
 
+    /**
+     * Feld "Bereits erreichte CP" (Profil und Modulbereich): darunter der graue Hilfetext und eine
+     * graue Zeile für "Aus Modulen: … · Gesamt: …" (nur im Bearbeiten-Modus gefüllt, sonst leer
+     * und ausgeblendet). Module zählt der StatistikService automatisch mit.
+     */
+    static VBox startwertFeld(Spinner<Integer> feld, Label uebersicht) {
+        Label hilfe = grauerText("Für CP, die du nicht als einzelne Module anlegen willst. "
+                + "Module, die du anlegst, werden automatisch dazugerechnet.");
+        uebersicht.setStyle(GRAUER_TEXT);
+        uebersicht.setWrapText(true);
+        sichtbar(uebersicht, false);
+        return new VBox(3, feld, hilfe, uebersicht);
+    }
+
+    // Breite eines Notenfelds: Der graue Hinweis "leer = unbenotet bestanden" passt ganz hinein.
+    private static final double NOTENFELD_BREITE = 220;
+
+    /**
+     * Richtet ein Eingabefeld für eine Note einheitlich ein: grauer Hinweis (nur solange das Feld
+     * leer ist, Standard von PromptText), Tooltip und eine feste Mindestbreite, damit der Hinweis
+     * nicht abgeschnitten wird. Für alle Notenfelder (Neues Modul, Bestanden, Note korrigieren, ✎).
+     */
+    static void notenfeldEinrichten(TextField feld) {
+        feld.setPromptText(Notenformat.NOTE_HINWEIS);
+        feld.setTooltip(new Tooltip(Notenformat.NOTE_TOOLTIP));
+        feld.setMinWidth(NOTENFELD_BREITE);
+        feld.setPrefWidth(NOTENFELD_BREITE);
+    }
+
+    /** Stil für kleine graue Hilfetexte. */
+    static final String GRAUER_TEXT = "-fx-font-size: 11px; -fx-text-fill: gray;";
+
+    /** Kleiner grauer Hilfetext, der umbricht. */
+    static Label grauerText(String text) {
+        Label label = new Label(text);
+        label.setStyle(GRAUER_TEXT);
+        label.setWrapText(true);
+        return label;
+    }
+
+    /**
+     * Füllt die graue Übersichtszeile unter "Bereits erreichte CP" im Bearbeiten-Modus.
+     * Alle Zahlen kommen aus dem StatistikService; hier wird nur Text gebaut.
+     */
+    static void cpUebersichtZeigen(Label uebersicht, int ausModulen, int gesamt, int ziel) {
+        uebersicht.setText("Aus Modulen: " + ausModulen + " CP (automatisch) · Gesamt: "
+                + gesamt + " von " + ziel + " CP");
+        sichtbar(uebersicht, true);
+    }
+
     /** Fettgedruckte Überschrift für eine Seite. */
     static Label ueberschrift(String text) {
         Label label = new Label(text);
@@ -386,6 +443,17 @@ final class Formularbausteine {
         // ReadOnlyObjectWrapper verpackt den Wert so, wie die Tabelle ihn erwartet.
         spalte.setCellValueFactory(zeile -> new ReadOnlyObjectWrapper<>(wert.apply(zeile.getValue())));
         return spalte;
+    }
+
+    /**
+     * Tooltip an der Spaltenüberschrift. Eine TableColumn ist kein Control und hat keinen Tooltip,
+     * deshalb wird die Überschrift als Label (mit Tooltip) in die Kopfzeile gesetzt.
+     */
+    static void kopfTooltip(TableColumn<?, ?> spalte, String text) {
+        Label kopf = new Label(spalte.getText());
+        kopf.setTooltip(new Tooltip(text));
+        spalte.setText("");
+        spalte.setGraphic(kopf);
     }
 
     /** Wie spalte(), aber rechtsbündig, damit Zahlen untereinander stehen. */

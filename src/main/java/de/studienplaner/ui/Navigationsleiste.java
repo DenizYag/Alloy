@@ -11,17 +11,16 @@ import javafx.scene.layout.Region;
 
 /**
  * Leiste oben im Fenster, sobald ein Profil geöffnet ist:
- * links die Zurück-Knöpfe, rechts der Name des Profils.
+ * links "Zurück zum Menü", rechts der Name des Profils.
+ * Zur Profilauswahl geht es über die Kachel "Profil wechseln" im Menü.
  */
 public class Navigationsleiste extends HBox {
 
     private final Button zumMenue = new Button("Zurück zum Menü");
     private final Label profilName = new Label();
 
-    public Navigationsleiste(Runnable zumMenueAktion, Runnable zuDenProfilenAktion) {
+    public Navigationsleiste(Runnable zumMenueAktion) {
         zumMenue.setOnAction(event -> zumMenueAktion.run());
-        Button zuDenProfilen = new Button("Zurück zu den Profilen");
-        zuDenProfilen.setOnAction(event -> zuDenProfilenAktion.run());
 
         // Ein leeres Element, das allen freien Platz einnimmt: Es schiebt den Profilnamen nach rechts.
         Region abstand = new Region();
@@ -32,7 +31,7 @@ public class Navigationsleiste extends HBox {
         setAlignment(Pos.CENTER_LEFT);
         // Dünne Linie unten als Trennung zum Inhalt (CSS: oben rechts unten links).
         setStyle("-fx-border-color: lightgray; -fx-border-width: 0 0 1 0;");
-        getChildren().addAll(zumMenue, zuDenProfilen, abstand, profilName);
+        getChildren().addAll(zumMenue, abstand, profilName);
     }
 
     /**

@@ -270,6 +270,7 @@ class ModulServiceTest {
 
         assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.LETZTER_VERSUCH);
         assertThat(zeile.versuchText()).isEqualTo("Versuch 4 von 4 (letzter Versuch)");
+        assertThat(zeile.haertefallHinweis()).isNull(); // ein Versuch ist noch übrig
     }
 
     @Test
@@ -278,6 +279,15 @@ class ModulServiceTest {
 
         assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.AUFGEBRAUCHT);
         assertThat(zeile.versuchText()).isEqualTo("endgültig nicht bestanden");
+        // y = erlaubte Versuche des Profils (hier 4), vom Service ins DTO geschrieben.
+        assertThat(zeile.haertefallHinweis()).isEqualTo("Alle 4 Versuche sind aufgebraucht. "
+                + "Möglich ist nur noch ein Härtefallantrag (siehe Prüfungsordnung).");
+    }
+
+    @Test
+    void offenesUndBestandenesModulHabenKeinenHaertefallHinweis() {
+        assertThat(frisch(mathe()).haertefallHinweis()).isNull();
+        assertThat(frisch(nachgetragenesModul("Alt", 6, 2.0)).haertefallHinweis()).isNull();
     }
 
     @Test
@@ -503,24 +513,57 @@ class ModulServiceTest {
         assertThat(zeile.fehlversuche()).isEqualTo(2);
         assertThat(zeile.versuchText()).isEqualTo("Versuch 3 von 4");
 
-        // Noch 2 dazu wären 4: dann bliebe kein Versuch übrig.
-        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 2))
+        assertThat(zeile.nachtragbareFehlversuche()).isEqualTo(2); // 4 erlaubt - 2 vorhanden
+
+        // Noch 3 dazu wären 5: mehr als die 4 erlaubten Versuche.
+        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 3))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("wären es 4 Fehlversuche")
-                .hasMessageContaining("höchstens 3");
+                .hasMessage("Es können höchstens 2 Fehlversuche nachgetragen werden "
+                        + "(erlaubt sind 4 Versuche, 2 sind schon belegt).");
     }
 
     @Test
-    void vierFehlversucheAufEinmalNachtragenWirdAbgelehnt() {
+    void vierFehlversucheNachtragenFuehrtZumHaertefall() {
+        Long id = mathe();
+        assertThat(frisch(id).nachtragbareFehlversuche()).isEqualTo(4);
+
+        service.fehlversuchNachtragen(id, 4);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.NICHT_BESTANDEN);
+        assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.AUFGEBRAUCHT);
+        assertThat(zeile.haertefallHinweis()).startsWith("Alle 4 Versuche sind aufgebraucht.");
+        assertThat(zeile.nachtragbareFehlversuche()).isZero();
+    }
+
+    @Test
+    void fuenfFehlversucheNachtragenWirdAbgelehnt() {
         Long id = mathe();
 
-        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 4))
+        assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 5))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("wären es 4 Fehlversuche");
+                .hasMessageContaining("höchstens 4 Fehlversuche");
         assertThatThrownBy(() -> service.fehlversuchNachtragen(id, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("mindestens 1");
         assertThat(anzahlVersuche(id)).isZero();
+    }
+
+    @Test
+    void dreiNachgetragenEingeplantUndFehlversuchFuehrtZumHaertefall() {
+        Long id = mathe();
+        service.fehlversuchNachtragen(id, 3);
+        service.einplanen(id, 1);
+        // Der eingeplante Versuch zählt: Nachtragen ist jetzt nicht mehr möglich.
+        assertThat(frisch(id).nachtragbareFehlversuche()).isZero();
+
+        service.fehlversuchEintragen(id, null); // der 4. Versuch
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.fehlversuche()).isEqualTo(4);
+        assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.AUFGEBRAUCHT);
+        assertThat(zeile.haertefallHinweis()).isEqualTo("Alle 4 Versuche sind aufgebraucht. "
+                + "Möglich ist nur noch ein Härtefallantrag (siehe Prüfungsordnung).");
     }
 
     @Test
@@ -542,16 +585,6 @@ class ModulServiceTest {
         service.bestandenEintragen(id, note, kommentar);
         leeren();
         return id;
-    }
-
-    /** Kommentar des (einzigen) bestandenen Versuchs, frisch aus der DB. */
-    private String kommentarDesBestandenenVersuchs(Long id) {
-        leeren();
-        return service.versuche(id).stream()
-                .filter(v -> v.note() != null)
-                .findFirst()
-                .orElseThrow()
-                .kommentar();
     }
 
     @Test
@@ -594,29 +627,49 @@ class ModulServiceTest {
         assertThat(frisch(id).fehlversuche()).isZero();
     }
 
-    @Test
-    void noteKorrigierenSchreibtZeileInDenKommentar() {
-        Long id = bestandenesModul(2.0, null);
-
-        service.noteKorrigieren(id, 1.7, "bei der Einsicht");
-
-        assertThat(frisch(id).note()).isEqualTo(1.7);
-        assertThat(kommentarDesBestandenenVersuchs(id))
-                .isEqualTo("Note geändert von 2,0 auf 1,7: bei der Einsicht");
+    /** Der (einzige) bestandene Versuch als VersuchZeile, frisch aus der DB. */
+    private VersuchZeile bestandenerVersuch(Long id) {
+        leeren();
+        return service.versuche(id).stream()
+                .filter(v -> v.note() != null)
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test
-    void zweiteKorrekturStehtObenAlteDarunter() {
+    void noteKorrigierenSetztVermerkKommentarBleibtNutzertext() {
         Long id = bestandenesModul(2.0, "Klausur lief gut");
+
+        service.noteKorrigieren(id, 1.7, null);
+
+        assertThat(frisch(id).note()).isEqualTo(1.7);
+        VersuchZeile versuch = bestandenerVersuch(id);
+        assertThat(versuch.aenderungsvermerk()).isEqualTo("Note von 2,0 auf 1,7 geändert");
+        assertThat(versuch.kommentar()).isEqualTo("Klausur lief gut"); // keine automatische Zeile
+    }
+
+    @Test
+    void noteKorrigierenMitNeuemKommentarErsetztNurDenKommentar() {
+        Long id = bestandenesModul(2.0, "alt");
+
         service.noteKorrigieren(id, 1.7, "bei der Einsicht");
+
+        VersuchZeile versuch = bestandenerVersuch(id);
+        assertThat(versuch.kommentar()).isEqualTo("bei der Einsicht");
+        assertThat(versuch.aenderungsvermerk()).isEqualTo("Note von 2,0 auf 1,7 geändert");
+    }
+
+    @Test
+    void zweimalKorrigierenErgibtNurDenNeuestenVermerk() {
+        Long id = bestandenesModul(4.0, null);
+        service.noteKorrigieren(id, 3.7, null);
         leeren();
 
-        service.noteKorrigieren(id, 1.3, null);
+        service.noteKorrigieren(id, 3.3, null);
 
-        assertThat(kommentarDesBestandenenVersuchs(id)).isEqualTo(
-                "Note geändert von 1,7 auf 1,3\n"
-                        + "Note geändert von 2,0 auf 1,7: bei der Einsicht\n"
-                        + "Klausur lief gut");
+        VersuchZeile versuch = bestandenerVersuch(id);
+        assertThat(versuch.aenderungsvermerk()).isEqualTo("Note von 3,7 auf 3,3 geändert");
+        assertThat(versuch.kommentar()).isNull(); // unverändert leer
     }
 
     @Test
@@ -722,14 +775,95 @@ class ModulServiceTest {
     }
 
     @Test
-    void nachgetragenOhneOderMitUngueltigerNoteWirdAbgelehnt() {
-        assertThatThrownBy(() -> nachgetragenesModul("Mathe 1", 6, null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Bei nachgetragenen Modulen ist die Note Pflicht.");
+    void nachgetragenMitUngueltigerNoteWirdAbgelehnt() {
+        // Früher wurde auch "ohne Note" abgelehnt; seit der B-Regel ist das erlaubt (eigener Test unten).
         assertThatThrownBy(() -> nachgetragenesModul("Mathe 1", 6, 0.5))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("zwischen 1,0 und 4,0");
+        assertThatThrownBy(() -> nachgetragenesModul("Mathe 1", 6, 4.5))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zwischen 1,0 und 4,0");
         assertThat(service.alleModule(profilId)).isEmpty();
+    }
+
+    // ---------- B = bestanden ohne Note ----------
+
+    @Test
+    void nachgetragenOhneNoteIstB() {
+        Long bereich = modulbereichService.modulbereichAnlegen(profilId, "Pflicht", 12, true, 1, null, 0).getId();
+        Long id = service.modulAnlegen(profilId, "Alt", 6, null, bereich, Semesterlage.BEIDE, true, null).id();
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(zeile.note()).isNull();
+        assertThat(zeile.versuchText()).isEqualTo("1");
+
+        // Zählt in Gesamt-CP, Bereichs-CP und im Modulzähler, aber nicht zum Schnitt.
+        Statistik statistik = statistikService.statistikVon(profilId);
+        assertThat(statistik.erreichteCp()).isEqualTo(6);
+        assertThat(statistik.bereiche().get(0).erreichteCp()).isEqualTo(6);
+        assertThat(statistik.bereiche().get(0).bestandeneModule()).isEqualTo(1);
+        assertThat(statistik.notenschnitt()).isNull();
+    }
+
+    @Test
+    void bestandenEintragenOhneNoteIstB() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+
+        service.bestandenEintragen(id, null, null);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(zeile.note()).isNull();
+        assertThat(service.versuche(id).get(0).note()).isNull();
+    }
+
+    @Test
+    void bestandenEintragenMitUngueltigerNoteWirdWeiterAbgelehnt() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+
+        assertThatThrownBy(() -> service.bestandenEintragen(id, 4.5, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("zwischen 1,0 und 4,0");
+        assertThat(frisch(id).status()).isEqualTo(ModulStatus.OFFEN);
+    }
+
+    @Test
+    void noteKorrigierenZuBUndZurueck() {
+        Long id = bestandenesModul(1.7, null);
+
+        service.noteKorrigieren(id, null, null);
+        VersuchZeile alsB = bestandenerVersuchMitErgebnis(id);
+        assertThat(alsB.note()).isNull();
+        assertThat(alsB.aenderungsvermerk()).isEqualTo("Note von 1,7 auf B geändert");
+        assertThat(frisch(id).status()).isEqualTo(ModulStatus.BESTANDEN);
+
+        service.noteKorrigieren(id, 2.0, null);
+        VersuchZeile mitNote = bestandenerVersuchMitErgebnis(id);
+        assertThat(mitNote.note()).isEqualTo(2.0);
+        assertThat(mitNote.aenderungsvermerk()).isEqualTo("Note von B auf 2,0 geändert");
+    }
+
+    @Test
+    void noteKorrigierenBaufBIstUnveraendert() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.bestandenEintragen(id, null, null);
+
+        assertThatThrownBy(() -> service.noteKorrigieren(id, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Die Note ist unverändert.");
+    }
+
+    /** Der bestandene Versuch (am Ergebnis erkannt, nicht an der Note), frisch aus der DB. */
+    private VersuchZeile bestandenerVersuchMitErgebnis(Long id) {
+        leeren();
+        return service.versuche(id).stream()
+                .filter(v -> v.ergebnis() == Versuchsergebnis.BESTANDEN)
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test
@@ -759,6 +893,53 @@ class ModulServiceTest {
         assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
     }
 
+    // ---------- Kommentar beim Anlegen eines nachgetragenen Moduls ----------
+
+    @Test
+    void kommentarBeimNachtragenWirdAmBestandenVersuchGespeichert() {
+        Long id = service.modulAnlegen(profilId, "Alt", 6, null, null, Semesterlage.BEIDE, true, 2.0,
+                "  anerkannt aus FH Musterstadt  ").id();
+
+        List<VersuchZeile> versuche = versucheFrisch(id);
+        assertThat(versuche).hasSize(1);
+        assertThat(versuche.get(0).ergebnis()).isEqualTo(Versuchsergebnis.BESTANDEN);
+        assertThat(versuche.get(0).kommentar()).isEqualTo("anerkannt aus FH Musterstadt"); // strip()
+        assertThat(frisch(id).hatKommentar()).isTrue();
+    }
+
+    @Test
+    void ohneKommentarBleibtDerKommentarLeer() {
+        Long id = service.modulAnlegen(profilId, "Alt", 6, null, null, Semesterlage.BEIDE, true, 2.0, null).id();
+
+        assertThat(versucheFrisch(id).get(0).kommentar()).isNull();
+        assertThat(frisch(id).hatKommentar()).isFalse();
+    }
+
+    @Test
+    void zuLangerKommentarBeimNachtragenWirdAbgelehnt() {
+        String zuLang = "x".repeat(Versuch.MAX_KOMMENTAR_LAENGE + 1);
+
+        assertThatThrownBy(() -> service.modulAnlegen(profilId, "Alt", 6, null, null, Semesterlage.BEIDE,
+                true, 2.0, zuLang))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("höchstens 500 Zeichen");
+        assertThat(service.alleModule(profilId)).isEmpty(); // nichts halb angelegt
+    }
+
+    @Test
+    void kommentarOhneNachgetragenWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.modulAnlegen(profilId, "Neu", 6, null, null, Semesterlage.BEIDE,
+                false, null, "Text"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Einen Kommentar beim Anlegen gibt es nur bei nachgetragenen Modulen.");
+    }
+
+    /** Versuche frisch aus der Datenbank. */
+    private List<VersuchZeile> versucheFrisch(Long modulId) {
+        leeren();
+        return service.versuche(modulId);
+    }
+
     @Test
     void noteKorrigierenBeiNachgetragenemModul() {
         Long id = nachgetragenesModul("Mathe 1", 6, 2.0);
@@ -766,7 +947,8 @@ class ModulServiceTest {
         service.noteKorrigieren(id, 1.7, null);
 
         assertThat(frisch(id).note()).isEqualTo(1.7);
-        assertThat(service.versuche(id).get(0).kommentar()).isEqualTo("Note geändert von 2,0 auf 1,7");
+        assertThat(service.versuche(id).get(0).aenderungsvermerk()).isEqualTo("Note von 2,0 auf 1,7 geändert");
+        assertThat(service.versuche(id).get(0).kommentar()).isNull();
     }
 
     @Test
@@ -792,7 +974,7 @@ class ModulServiceTest {
     void statistikMitNachgetragenemBestandenemUndOffenemModul() {
         // Profil: 60 Start-CP, 180 Gesamt-CP.
         profilId = studiengangService.profilAnlegen("Statistik", Abschluss.BACHELOR, 1, 180, 6, 60, 4, Semesterlage.WINTER).getId();
-        nachgetragenesModul("Alt", 6, 2.0);           // steckt schon in den 60 Start-CP
+        nachgetragenesModul("Alt", 6, 2.0);           // zählt mit: +6 CP
         Long neu = anlegen(profilId, "Neu", 1).id();
         service.einplanen(neu, 1);
         service.bestandenEintragen(neu, 1.0, null);   // neu bestanden: +6 CP
@@ -802,8 +984,7 @@ class ModulServiceTest {
         // Der Test läuft in einer Transaktion (@DataJpaTest): Die Statistik darf die Versuche lesen.
         Statistik statistik = statistikService.berechne(studiengangRepository.findById(profilId).orElseThrow());
 
-        assertThat(statistik.erreichteCp()).isEqualTo(66);         // 60 + 6
-        assertThat(statistik.nochEinzutragendeCp()).isEqualTo(54); // 60 - 6 nachgetragen
+        assertThat(statistik.erreichteCp()).isEqualTo(72);         // 60 Start + 6 nachgetragen + 6 neu
         assertThat(statistik.notenschnitt()).isEqualTo(new BigDecimal("1.50"));      // (6*2,0 + 6*1,0) / 12
     }
 
@@ -935,6 +1116,8 @@ class ModulServiceTest {
         assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
         assertThat(zeile.note()).isEqualTo(2.0);
         assertThat(zeile.fehlversuche()).isZero(); // vorher 1
+        assertThat(service.versuche(id).get(0).aenderungsvermerk())
+                .isEqualTo("Ergebnis von Nicht bestanden auf Bestanden (Note 2,0) geändert");
     }
 
     @Test
@@ -949,6 +1132,8 @@ class ModulServiceTest {
         assertThat(zeile.note()).isNull();
         assertThat(zeile.fehlversuche()).isEqualTo(1);
         assertThat(service.versuche(id).get(0).note()).isNull();
+        assertThat(service.versuche(id).get(0).aenderungsvermerk())
+                .isEqualTo("Ergebnis von Bestanden auf Nicht bestanden geändert");
     }
 
     @Test
@@ -981,12 +1166,26 @@ class ModulServiceTest {
     }
 
     @Test
-    void ergebnisAendernZuBestandenOhneNoteWirdAbgelehnt() {
+    void ergebnisAendernZuBestandenOhneNoteIstB() {
+        // Früher abgelehnt ("Note Pflicht"); seit der B-Regel erlaubt.
         Long id = modulMitEinemFehlversuch();
 
-        assertThatThrownBy(() -> service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.BESTANDEN, null))
+        service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.BESTANDEN, null);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
+        assertThat(zeile.note()).isNull();
+        assertThat(service.versuche(id).get(0).aenderungsvermerk())
+                .isEqualTo("Ergebnis von Nicht bestanden auf Bestanden (B) geändert");
+    }
+
+    @Test
+    void ergebnisAendernZuBestandenMitUngueltigerNoteWirdAbgelehnt() {
+        Long id = modulMitEinemFehlversuch();
+
+        assertThatThrownBy(() -> service.ergebnisAendern(versuchId(id, 0), Versuchsergebnis.BESTANDEN, 4.5))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Note Pflicht");
+                .hasMessageContaining("zwischen 1,0 und 4,0");
         assertThat(frisch(id).status()).isEqualTo(ModulStatus.NICHT_BESTANDEN);
     }
 

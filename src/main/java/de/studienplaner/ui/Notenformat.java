@@ -27,6 +27,25 @@ final class Notenformat {
         return String.format(Locale.GERMANY, "%.1f", note.doubleValue());
     }
 
+    /** Grauer Hinweis im leeren Notenfeld: Leer lassen heißt "B" (bestanden ohne Note). */
+    static final String NOTE_HINWEIS = "leer = unbenotet bestanden";
+
+    /** Tooltip am Notenfeld. */
+    static final String NOTE_TOOLTIP =
+            "Leer lassen = bestanden ohne Note (B). Zählt zu den CP, nicht zum Notendurchschnitt.";
+
+    /**
+     * Die zentrale Notenanzeige für Tabellen, Kopfzeilen und Meldungen:
+     * bestanden mit Note → "1,7", bestanden ohne Note → "B", nicht bestanden oder offen → "".
+     * Ob bestanden ist, kommt aus dem Ergebnis bzw. Status (vom Service), nicht aus der Note.
+     */
+    static String anzeige(boolean bestanden, Double note) {
+        if (!bestanden) {
+            return "";
+        }
+        return note == null ? "B" : formatieren(note);
+    }
+
     /**
      * Zwei Nachkommastellen mit Komma, für den Notendurchschnitt: 1,85 → "1,85", 1,8 → "1,80".
      * null → "". BigDecimal statt Number: Der Wert wird exakt formatiert, ohne Umweg über double.
