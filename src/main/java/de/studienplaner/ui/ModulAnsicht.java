@@ -11,9 +11,12 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -26,7 +29,6 @@ import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
-import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
@@ -106,6 +108,24 @@ public class ModulAnsicht extends VBox {
 
     // ---------- Tabelle ----------
 
+    /**
+     * Spalte "Note": Der Wert ist die Zahl aus ModulZeile.note (null, solange nicht bestanden).
+     * Weil die Spalte Zahlen enthält, sortiert JavaFX nach Zahl (1,3 vor 2,0), nicht nach Text.
+     * Die Zelle formatiert nur (Notenformat: Komma, eine Stelle); leere Note = leere Zelle.
+     */
+    private static TableColumn<ModulZeile, Double> noteSpalte() {
+        TableColumn<ModulZeile, Double> spalte = spalte("Note", ModulZeile::note);
+        spalte.setStyle("-fx-alignment: CENTER-RIGHT;");
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(Double note, boolean leer) {
+                super.updateItem(note, leer);
+                setText(leer || note == null ? null : Notenformat.formatieren(note));
+            }
+        });
+        return spalte;
+    }
+
     private void tabelleEinrichten() {
         // Nur Werte aus ModulZeile: Der Service hat alles schon in seiner Transaktion gelesen.
         tabelle.getColumns().add(spalte("Name", ModulZeile::name));
@@ -113,9 +133,10 @@ public class ModulAnsicht extends VBox {
         tabelle.getColumns().add(spalte("Bereich", ModulAnsicht::bereichText));
         tabelle.getColumns().add(spalte("Angeboten", ModulAnsicht::angebotenText));
         tabelle.getColumns().add(spalte("Status", ModulAnsicht::statusText));
+        tabelle.getColumns().add(noteSpalte());
         // Versuch mit Warnfarbe (orange = letzter Versuch, rot = aufgebraucht).
         tabelle.getColumns().add(versuchSpalte());
-        tabelle.getColumns().add(spalte("Geplant", this::geplantText));
+        tabelle.getColumns().add(semesterSpalte());
         tabelle.getColumns().add(spalte("Kommentar", ModulAnsicht::kommentarText));
         // Ganz rechts: ✎ öffnet das Formular im Bearbeiten-Modus, ✕ löscht nach Rückfrage.
         tabelle.getColumns().add(aktionsSpalte(this::modulBearbeiten, this::modulLoeschen));
@@ -186,10 +207,26 @@ public class ModulAnsicht extends VBox {
         return zeile.status().getAnzeigename();
     }
 
-    /** "Semester 2 (SoSe)" oder leer. Braucht den Studiengang, deshalb nicht static. */
+    /**
+     * Spalte "Semester": in welchem Semester das Modul eingeplant ist.
+     * Die Überschrift ist ein Label als Grafik, weil nur ein Control einen Tooltip haben kann.
+     */
+    private TableColumn<ModulZeile, String> semesterSpalte() {
+        TableColumn<ModulZeile, String> spalte = spalte("", this::geplantText);
+        Label kopf = new Label("Semester");
+        kopf.setTooltip(new Tooltip("Semester, in dem das Modul eingeplant ist."));
+        spalte.setGraphic(kopf);
+        return spalte;
+    }
+
+    /**
+     * "3. Semester (WiSe)" wie im Planer, "–" wenn nicht eingeplant. Die Lage (WiSe/SoSe)
+     * berechnet der Studiengang; braucht ihn, deshalb nicht static.
+     */
     private String geplantText(ModulZeile zeile) {
         Integer semester = zeile.geplantesSemester();
-        return semester == null ? "" : semesterMitLage(studiengang, semester);
+        return semester == null ? "–"
+                : semester + ". Semester (" + studiengang.semesterlage(semester).getKuerzel() + ")";
     }
 
     private static String kommentarText(ModulZeile zeile) {

@@ -15,9 +15,9 @@ import de.studienplaner.model.Semesterlage;
  * @param bereichId     Id des Modulbereichs, null wenn das Modul keinem Bereich zugeordnet ist
  * @param bereichName   Name des Modulbereichs, null wenn kein Bereich
  * @param note          null, solange das Modul nicht bestanden ist
- * @param versuchNummer der nächste Versuch (höchstens maxVersuche)
+ * @param versuchNummer der nächste Versuch (höchstens maxVersuche); bei BESTANDEN die Nr. des bestandenen
  * @param warnstufe     KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT
- * @param versuchText   z. B. "Versuch 2 von 4", "bestanden" oder "endgültig nicht bestanden"
+ * @param versuchText   z. B. "Versuch 2 von 4", "endgültig nicht bestanden" oder bei BESTANDEN nur "2"
  * @param hatKommentar  true, wenn mindestens ein Versuch einen Kommentar hat
  */
 public record ModulZeile(

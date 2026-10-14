@@ -6,6 +6,7 @@ import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -56,9 +57,12 @@ class PlanerStatistik extends ScrollPane {
                 new Label(statistik.erreichteCp() + " von " + statistik.gesamtCp() + " CP"));
 
         // 2. Notendurchschnitt; null heißt: noch keine Note
-        String schnitt = statistik.notenschnitt() == null
-                ? "–" : "Ø " + Notenformat.formatieren(statistik.notenschnitt());
-        inhalt.getChildren().addAll(abstand(), abschnittTitel("Notendurchschnitt"), new Label(schnitt));
+        // Zwei Stellen wie in der PO; der Service hat schon gekürzt, hier wird nur formatiert.
+        Label schnitt = new Label(statistik.notenschnitt() == null
+                ? "–" : "Ø " + Notenformat.formatierenZweiStellen(statistik.notenschnitt()));
+        schnitt.setTooltip(new Tooltip(
+                "Nach Leistungspunkten gewichtet, weitere Stellen ohne Rundung gestrichen (PO § 15)."));
+        inhalt.getChildren().addAll(abstand(), abschnittTitel("Notendurchschnitt"), schnitt);
 
         // 3. Modulbereiche
         if (!statistik.bereiche().isEmpty()) {

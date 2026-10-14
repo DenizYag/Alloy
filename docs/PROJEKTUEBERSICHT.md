@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach 3.4b (Statistik rechts im Planer).
+Stand: nach 3.4d (Durchschnitt mit zwei Stellen nach PO § 15, Spalten „Versuch“ und „Semester“).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -78,7 +78,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons. | ruft `StudiengangService`             | Consumer        |
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“) und Kacheln. | von `StudienplanerFx`                 | Runnable        |
 | `ModulbereichAnsicht`  | Tabelle der Bereiche mit „Neuer Modulbereich“ und ✎/✕; das Formular ersetzt die Tabelle (Muster wie `ModulAnsicht`); Speichern, Abbrechen und Löschen führen zurück. | ruft `ModulbereichService`            | Binding, Listener |
-| `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
+| `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Spalte „Note“ (nach Zahl sortiert, leer wenn nicht bestanden), Spalte „Versuch“ (bei bestanden nur die Nummer, Tooltip „Bestanden im n. Versuch“) und Spalte „Semester“ („3. Semester (WiSe)“ oder „–“), Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
 | `VersuchAnsicht`       | Versuche eines Moduls (aus Modulseite oder Planer, Zurück-Text wählbar): Kopfzeile mit Knopf „Modul bearbeiten“ (nur von der Modulseite), Versuchstabelle mit ✎/✕ (✎: Kommentar, Note, Ergebnis falls änderbar), Fehlversuch/Bestanden eintragen, Note korrigieren, Fehlversuche nachtragen. | ruft `ModulService` | Enum, Listener |
 | `Notenformat`          | Noten anzeigen („4,0“, immer Komma) und einlesen („1,7“ oder „1.7“); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
 | `PlanerSeite`          | Planer: Semesterbaum (Nicht eingeplant, 1. bis N. Semester mit WiSe/SoSe, aktuell, CP), Mitte mit Modulen des Semesters; Einplanen, Verschieben (↔), Rausnehmen (✕); Doppelklick → Versuchsseite; rechts `PlanerStatistik`. Lädt nach jeder Aktion `statistikVon` neu; beim Knotenwechsel nur „Eingeplant: n CP“ (Summe der ModulZeilen des Semesters). | ruft `ModulService`, `StatistikService` | Enum, Record, Listener |
@@ -208,7 +208,8 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | „Versuch Nr.“ höchstens Anzahl erlaubter Versuche  | `FehlversuchService.versuchsInfo`                |
 | Text „Versuch 2 von 4“ / „bestanden“               | `ModulService.versuchText`                       |
 | Erreichte CP = Start-CP + bestandene neue Module   | `StatistikService.berechne`                      |
-| Notenschnitt nach CP gewichtet                     | `StatistikService.berechne`                      |
+| Notenschnitt nach CP gewichtet, exakt (BigDecimal), zwei Stellen, weitere ohne Rundung gestrichen (`NOTEN_RUNDUNG` = DOWN; PO § 15 Abs. 3 Satz 3; FSB WI noch nicht geprüft) | `StatistikService.notenschnitt` |
+| Spalte „Versuch“ bei bestanden: Nummer des bestandenen Versuchs (Fehlversuche + 1) | `ModulService.versuchText` |
 | Bereich: Start-CP + bestandene neue Module; erfüllt = Mindest-CP und ggf. Mindestanzahl Module | `StatistikService.berechneBereich` |
 | Ankreuzfelder → WiSe / SoSe / beide                | `Semesterlage.ausAuswahl`                        |
 | Löschen nur nach Bestätigung, Standard „Abbrechen“ | `Formularbausteine.bestaetigen`                  |
@@ -240,6 +241,15 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Bean / Spring | Ein Objekt, das Spring selbst erzeugt und an andere Klassen übergibt. | `spring.getBean(ModulbereichService.class)` in `StudienplanerFx`. |
 | DTO           | Ein Objekt, das nur Daten zwischen zwei Schichten transportiert, ohne Logik. | `ModulZeile` bringt die Daten eines Moduls zur UI.  |
 | Binding       | Eine Verknüpfung, durch die ein Wert automatisch einem anderen Wert folgt. | „Profil öffnen“ ist gesperrt, solange keine Zeile gewählt ist. |
+
+---
+
+
+| Was                   | Wo / Wirkung                                                  |
+|-----------------------|---------------------------------------------------------------|
+| Git-Hooks             | `.git/hooks/post-commit`, `post-checkout`: Graph lokal neu    |
+
+Token (zuletzt ca. 71.000).
 
 ---
 

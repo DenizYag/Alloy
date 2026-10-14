@@ -7,6 +7,8 @@ import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
@@ -73,10 +75,58 @@ class StatistikServiceTest {
 
         Statistik statistik = service.berechne(studiengang);
 
-        // (6 * 1,0 + 3 * 4,0) / 9 = 18 / 9 = 2,0
-        // within(): Kommazahlen vergleicht man mit kleiner Toleranz (Rundungsfehler).
-        assertThat(statistik.notenschnitt()).isCloseTo(2.0, within(0.0001));
+        // (6 * 1,0 + 3 * 4,0) / 9 = 18 / 9 = 2,00
+        // BigDecimal ist exakt: Vergleich ohne Toleranz. equals() prüft auch die Stellenzahl,
+        // "2.00" belegt also gleich mit, dass der Schnitt immer zwei Nachkommastellen hat.
+        assertThat(statistik.notenschnitt()).isEqualTo(new BigDecimal("2.00"));
         assertThat(statistik.erreichteCp()).isEqualTo(9);
+    }
+
+    // ---------- Notendurchschnitt nach PO § 15 Abs. 3 Satz 3: zwei Stellen, Rest gestrichen ----------
+
+    /** Hilfsmethode: Schnitt eines Profils aus den übergebenen bestandenen Modulen. */
+    private BigDecimal schnitt(Modul... module) {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        for (Modul modul : module) {
+            studiengang.addModul(modul);
+        }
+        return service.berechne(studiengang).notenschnitt();
+    }
+
+    @Test
+    void gleicheCpZweiStellen() {
+        // (6 * 1,7 + 6 * 2,0) / 12 = 22,2 / 12 = 1,85 (zwei Stellen reichen, nichts gestrichen)
+        assertThat(schnitt(bestanden("A", 6, 1.7), bestanden("B", 6, 2.0)))
+                .isEqualTo(new BigDecimal("1.85"));
+    }
+
+    @Test
+    void exakterWertWirdNichtDurchGleitkommaVerfaelscht() {
+        // (5 * 1,0 + 8 * 2,3) / 13 = 23,4 / 13 = genau 1,80.
+        // Mit double kommt 1,7999999999999998 heraus, gestrichen wäre das falsch 1,79.
+        assertThat((5 * 1.0 + 8 * 2.3) / 13).isLessThan(1.8); // belegt den alten Fehler
+        assertThat(schnitt(bestanden("A", 5, 1.0), bestanden("B", 8, 2.3)))
+                .isEqualTo(new BigDecimal("1.80"));
+    }
+
+    @Test
+    void ungleicheCpWerdenGewichtet() {
+        // (6 * 1,3 + 9 * 2,7) / 15 = (7,8 + 24,3) / 15 = 32,1 / 15 = 2,14
+        assertThat(schnitt(bestanden("A", 6, 1.3), bestanden("B", 9, 2.7)))
+                .isEqualTo(new BigDecimal("2.14"));
+    }
+
+    @Test
+    void weitereStellenWerdenOhneRundungGestrichen() {
+        // (6 * 1,3 + 6 * 1,7 + 6 * 2,0) / 18 = 30 / 18 = 1,666… → 1,66 (gerundet wäre es 1,67)
+        assertThat(schnitt(bestanden("A", 6, 1.3), bestanden("B", 6, 1.7), bestanden("C", 6, 2.0)))
+                .isEqualTo(new BigDecimal("1.66"));
+    }
+
+    @Test
+    void ohneBestandeneModuleKeinSchnitt() {
+        Modul offen = new Modul("Offen", 6, 1); // keine Versuche: OFFEN
+        assertThat(schnitt(offen)).isNull();
     }
 
     @Test

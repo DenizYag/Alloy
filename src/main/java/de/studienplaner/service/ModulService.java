@@ -592,7 +592,10 @@ public class ModulService {
      */
     private static String versuchText(ModulStatus status, Versuchsinfo info) {
         if (status == ModulStatus.BESTANDEN) {
-            return "bestanden";
+            // Nur die Nummer des Versuchs, der zum Bestehen geführt hat, z. B. "3".
+            // versuchNummer = Fehlversuche + 1: Nach dem Bestehen gibt es keinen weiteren Versuch,
+            // also ist der bestandene immer der letzte (gleiche Nr. wie in der Versuchstabelle).
+            return String.valueOf(info.versuchNummer());
         }
         String text = "Versuch " + info.versuchNummer() + " von " + info.maxVersuche();
         // switch-Ausdruck: liefert je nach Warnstufe einen Wert zurück.

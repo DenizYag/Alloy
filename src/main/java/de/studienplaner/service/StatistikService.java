@@ -8,6 +8,8 @@ import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,6 +26,23 @@ import java.util.List;
  */
 @Service
 public class StatistikService {
+
+    /**
+     * Wie der Notendurchschnitt gekürzt wird: auf NOTEN_STELLEN Stellen, DOWN = weitere Stellen
+     * werden ohne Rundung gestrichen (1,666… → 1,66).
+     * Quelle: PO MIN B.Sc. § 15 Abs. 3 Satz 3 (für die Gesamtnote entsprechend): "Die beiden ersten
+     * Dezimalstellen hinter dem Komma werden berücksichtigt, alle weiteren Stellen werden ohne
+     * Rundung gestrichen." Die Fachspezifischen Bestimmungen WI können abweichen, noch nicht geprüft.
+     * Bewusst NICHT eingebaut: die Zuordnung auf Notenstufen (1,0 / 1,3 / 1,7 …). Diese Tabelle gilt
+     * in der PO bei Teilleistungen eines Moduls; ob sie für die Gesamtnote gilt, ist offen.
+     */
+    public static final RoundingMode NOTEN_RUNDUNG = RoundingMode.DOWN;
+
+    // Zwei Nachkommastellen laut PO § 15 Abs. 3 Satz 3.
+    private static final int NOTEN_STELLEN = 2;
+
+    // Stellen für die Division vor dem Kürzen. Genug, damit z. B. 1,8499999… nicht entsteht.
+    private static final int ZWISCHEN_STELLEN = 10;
 
     private final StudiengangRepository studiengangRepository;
 
@@ -53,7 +72,8 @@ public class StatistikService {
         int nachgetrageneCp = 0;
 
         // Für den gewichteten Schnitt: Summe (Note * CP) und Summe der CP mit Note.
-        double summeNoteMalCp = 0;
+        // BigDecimal statt double: rechnet mit Dezimalstellen exakt (1,7 * 6 = 10,2 genau).
+        BigDecimal summeNoteMalCp = BigDecimal.ZERO;
         int cpMitNote = 0;
 
         for (Modul modul : studiengang.getModule()) {
@@ -70,7 +90,9 @@ public class StatistikService {
 
             // Die Note zählt auch bei nachgetragenen Modulen: Sie gehört zum Studium dazu.
             if (modul.getNote() != null) {
-                summeNoteMalCp += modul.getNote() * modul.getCreditPoints();
+                // valueOf(double) nimmt die kurze Dezimaldarstellung ("1.7"), nicht 1,69999…
+                BigDecimal note = BigDecimal.valueOf(modul.getNote());
+                summeNoteMalCp = summeNoteMalCp.add(note.multiply(BigDecimal.valueOf(modul.getCreditPoints())));
                 cpMitNote += modul.getCreditPoints();
             }
         }
@@ -80,7 +102,7 @@ public class StatistikService {
         int nochEinzutragendeCp = Math.max(0, startCp - nachgetrageneCp);
 
         // Ohne Noten gibt es keinen Schnitt (null statt einer irreführenden 0,0).
-        Double notenschnitt = cpMitNote > 0 ? summeNoteMalCp / cpMitNote : null;
+        BigDecimal notenschnitt = cpMitNote > 0 ? notenschnitt(summeNoteMalCp, cpMitNote) : null;
 
         List<BereichStatistik> bereiche = new ArrayList<>();
         for (Modulbereich bereich : studiengang.getModulbereiche()) {
@@ -123,6 +145,15 @@ public class StatistikService {
 
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,
                 bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt);
+    }
+
+    /**
+     * Summe (Note * CP) / Summe CP: erst mit ZWISCHEN_STELLEN teilen, dann auf
+     * NOTEN_STELLEN Stellen nach NOTEN_RUNDUNG kürzen. Beispiel: 30 / 18 = 1,666… → 1,66.
+     */
+    static BigDecimal notenschnitt(BigDecimal summeNoteMalCp, int cpMitNote) {
+        BigDecimal genau = summeNoteMalCp.divide(BigDecimal.valueOf(cpMitNote), ZWISCHEN_STELLEN, RoundingMode.HALF_UP);
+        return genau.setScale(NOTEN_STELLEN, NOTEN_RUNDUNG);
     }
 
     private double fortschritt(int erreichteCp, int gesamtCp) {

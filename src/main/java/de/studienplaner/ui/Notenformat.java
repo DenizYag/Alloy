@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import java.math.BigDecimal;
 import java.util.Locale;
 
 /**
@@ -24,6 +25,18 @@ final class Notenformat {
         }
         // Locale.GERMANY: Komma als Dezimaltrennzeichen, auch auf einem englischen Windows.
         return String.format(Locale.GERMANY, "%.1f", note.doubleValue());
+    }
+
+    /**
+     * Zwei Nachkommastellen mit Komma, für den Notendurchschnitt: 1,85 → "1,85", 1,8 → "1,80".
+     * null → "". BigDecimal statt Number: Der Wert wird exakt formatiert, ohne Umweg über double.
+     * Gekürzt hat schon der StatistikService; hier wird nur noch angezeigt.
+     */
+    static String formatierenZweiStellen(BigDecimal schnitt) {
+        if (schnitt == null) {
+            return "";
+        }
+        return String.format(Locale.GERMANY, "%.2f", schnitt);
     }
 
     /**

@@ -15,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -280,7 +281,7 @@ class ModulServiceTest {
     }
 
     @Test
-    void bestandenesModulZeigtBestanden() {
+    void bestandenesModulZeigtNummerDesBestandenenVersuchs() {
         Long id = anlegen(profilId, "Mathe 1", 1).id();
         Modul modul = modulRepository.findById(id).orElseThrow();
         einplanen(modul, 1);
@@ -289,7 +290,7 @@ class ModulServiceTest {
         fehlversuchService.markiereBestanden(modul, 2.7);
         leeren();
 
-        assertThat(service.alleModule(profilId).get(0).versuchText()).isEqualTo("bestanden");
+        assertThat(service.alleModule(profilId).get(0).versuchText()).isEqualTo("2"); // 1 Fehlversuch, dann im 2. Versuch bestanden
     }
 
     // ---------- B3: einplanen, verschieben, ausplanen, Ergebnisse, nachtragen ----------
@@ -438,7 +439,58 @@ class ModulServiceTest {
         ModulZeile zeile = frisch(id);
         assertThat(zeile.status()).isEqualTo(ModulStatus.BESTANDEN);
         assertThat(zeile.note()).isEqualTo(1.3);
-        assertThat(zeile.versuchText()).isEqualTo("bestanden");
+        assertThat(zeile.versuchText()).isEqualTo("1"); // gleich im 1. Versuch bestanden
+    }
+
+    // ---------- Spalte "Versuch": Nummer des bestandenen Versuchs ----------
+
+    @Test
+    void zweiFehlversucheDannBestandenZeigtDrei() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, null);
+        service.einplanen(id, 2);
+        service.fehlversuchEintragen(id, null);
+        service.einplanen(id, 3);
+        service.bestandenEintragen(id, 2.0, null);
+
+        ModulZeile zeile = frisch(id);
+        assertThat(zeile.versuchText()).isEqualTo("3");
+        assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.KEINE); // bestanden: keine Warnfarbe
+        // Gleiche Nummer wie in der Versuchstabelle: Der bestandene ist dort Nr. 3.
+        assertThat(service.versuche(id).get(2).ergebnis()).isEqualTo(Versuchsergebnis.BESTANDEN);
+    }
+
+    @Test
+    void nachgetragenOhneFehlversucheZeigtEins() {
+        Long id = nachgetragenesModul("Alt", 6, 2.0);
+
+        assertThat(frisch(id).versuchText()).isEqualTo("1");
+    }
+
+    @Test
+    void nachgetragenMitZweiFruehrenFehlversuchenZeigtDrei() {
+        // Über den Service lässt sich das nicht anlegen: Ein nachgetragenes Modul ist sofort
+        // bestanden, und fehlversuchNachtragen lehnt bestandene Module ab. Der Test baut den
+        // Zustand deshalb direkt an der Entity, um die Regel "Fehlversuche + 1" abzusichern.
+        Long id = nachgetragenesModul("Alt", 6, 2.0);
+        Modul modul = modulRepository.findById(id).orElseThrow();
+        for (int i = 0; i < 2; i++) {
+            Versuch fehlversuch = new Versuch(null);
+            fehlversuch.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
+            modul.addVersuch(fehlversuch);
+        }
+
+        assertThat(frisch(id).versuchText()).isEqualTo("3");
+    }
+
+    @Test
+    void offenesModulZeigtWeiterVersuchXVonY() {
+        Long id = mathe();
+        service.einplanen(id, 1);
+        service.fehlversuchEintragen(id, null);
+
+        assertThat(frisch(id).versuchText()).isEqualTo("Versuch 2 von 4");
     }
 
     @Test
@@ -752,7 +804,7 @@ class ModulServiceTest {
 
         assertThat(statistik.erreichteCp()).isEqualTo(66);         // 60 + 6
         assertThat(statistik.nochEinzutragendeCp()).isEqualTo(54); // 60 - 6 nachgetragen
-        assertThat(statistik.notenschnitt()).isEqualTo(1.5);       // (6*2,0 + 6*1,0) / 12
+        assertThat(statistik.notenschnitt()).isEqualTo(new BigDecimal("1.50"));      // (6*2,0 + 6*1,0) / 12
     }
 
     @Test
@@ -768,7 +820,7 @@ class ModulServiceTest {
         Statistik statistik = statistikService.statistikVon(profilId);
 
         assertThat(statistik.hatDaten()).isTrue();
-        assertThat(statistik.notenschnitt()).isEqualTo(1.7);
+        assertThat(statistik.notenschnitt()).isEqualTo(new BigDecimal("1.70"));
         assertThat(statistik.bereiche()).hasSize(1);
         BereichStatistik pflicht = statistik.bereiche().get(0);
         assertThat(pflicht.name()).isEqualTo("Pflicht");

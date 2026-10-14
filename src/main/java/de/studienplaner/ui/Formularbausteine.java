@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulZeile;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -177,6 +178,7 @@ final class Formularbausteine {
     /**
      * Spalte "Versuch" für Modultabellen: Text aus ModulZeile.versuchText, beim letzten
      * Versuch orange, bei aufgebrauchten Versuchen rot. Die Warnstufe berechnet der Service.
+     * Bestandene Module zeigen nur die Nummer des bestandenen Versuchs (mit Tooltip), ohne Farbe.
      */
     static TableColumn<ModulZeile, ModulZeile> versuchSpalte() {
         TableColumn<ModulZeile, ModulZeile> spalte = new TableColumn<>("Versuch");
@@ -189,9 +191,13 @@ final class Formularbausteine {
                 if (leer || modul == null) {
                     setText(null);
                     setStyle("");
+                    setTooltip(null);
                     return;
                 }
                 setText(modul.versuchText());
+                // Bestanden: Die Zelle zeigt nur die Nummer, der Tooltip sagt, was sie bedeutet.
+                setTooltip(modul.status() == ModulStatus.BESTANDEN
+                        ? new Tooltip("Bestanden im " + modul.versuchNummer() + ". Versuch") : null);
                 setStyle(switch (modul.warnstufe()) {
                     case LETZTER_VERSUCH -> "-fx-text-fill: #e65100; -fx-font-weight: bold;";
                     case AUFGEBRAUCHT -> "-fx-text-fill: #c62828; -fx-font-weight: bold;";

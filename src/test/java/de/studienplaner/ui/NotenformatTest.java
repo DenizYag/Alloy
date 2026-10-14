@@ -2,6 +2,8 @@ package de.studienplaner.ui;
 
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -17,6 +19,13 @@ class NotenformatTest {
         assertThat(Notenformat.formatieren(4.0)).isEqualTo("4,0");
         assertThat(Notenformat.formatieren(1.7)).isEqualTo("1,7");
         assertThat(Notenformat.formatieren(null)).isEqualTo("");
+    }
+
+    @Test
+    void zweiStellenFuerDenDurchschnitt() {
+        assertThat(Notenformat.formatierenZweiStellen(new BigDecimal("1.85"))).isEqualTo("1,85");
+        assertThat(Notenformat.formatierenZweiStellen(new BigDecimal("1.8"))).isEqualTo("1,80");
+        assertThat(Notenformat.formatierenZweiStellen(null)).isEqualTo("");
     }
 
     @Test
