@@ -4,6 +4,7 @@ import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
+import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
 import javafx.application.Application;
@@ -39,6 +40,7 @@ public class StudienplanerFx extends Application {
     private ModulbereichService modulbereichService;
     private ModulService modulService;
     private StatistikService statistikService;
+    private PlanerService planerService;
     private Runnable statusAktualisieren;
     private ProfilAuswahl profilAuswahl;
     private Navigationsleiste navigationsleiste;
@@ -62,13 +64,14 @@ public class StudienplanerFx extends Application {
         modulbereichService = spring.getBean(ModulbereichService.class);
         modulService = spring.getBean(ModulService.class);
         statistikService = spring.getBean(StatistikService.class);
+        planerService = spring.getBean(PlanerService.class);
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
         Label status = new Label();
         status.setPadding(new Insets(6, 10, 6, 10));
         // Kleine Hilfsfunktion (Lambda), damit wir den Text nach dem Speichern neu setzen können.
         statusAktualisieren = () -> status.setText(
-                "Datenbank verbunden – Studiengänge gespeichert: " + studiengangService.alleProfile().size());
+                "Gespeicherte Profile: " + studiengangService.alleProfile().size());
         statusAktualisieren.run();
         layout.setBottom(status);
 
@@ -81,7 +84,11 @@ public class StudienplanerFx extends Application {
         zeigeProfilauswahl();
 
         stage.setTitle("Studienplaner");
-        stage.setScene(new Scene(layout, 1000, 650));
+        // Startgröße 1280 x 760; kleiner als 1100 x 650 lässt sich das Fenster nicht ziehen
+        // (sonst wird die Mitte des Planers zu eng).
+        stage.setScene(new Scene(layout, 1280, 760));
+        stage.setMinWidth(1100);
+        stage.setMinHeight(650);
         stage.show();
     }
 
@@ -114,7 +121,7 @@ public class StudienplanerFx extends Application {
                         aktuellesProfil)),
                 () -> zeigeUnterseite(new ModulAnsicht(modulService, modulbereichService, aktuellesProfil)),
                 () -> zeigeUnterseite(new PlanerSeite(modulService, statistikService, studiengangService,
-                        aktuellesProfil, this::profilAktualisieren)),
+                        planerService, aktuellesProfil, this::profilAktualisieren)),
                 this::zeigeProfilBearbeiten, this::zeigeProfilauswahl));
     }
 

@@ -60,10 +60,11 @@ public class ProfilMenue extends VBox {
     }
 
     /**
-     * Eine Kachel ist ein großer Button. Ohne Aktion (null) ist sie deaktiviert und zeigt "bald".
+     * Eine Kachel ist ein großer Button. Ohne Aktion (null) ist sie deaktiviert und zeigt
+     * "noch nicht verfügbar".
      */
     private static Button kachel(String text, Runnable aktion) {
-        Button kachel = new Button(aktion == null ? text + "\n(bald)" : text);
+        Button kachel = new Button(aktion == null ? text + "\n(noch nicht verfügbar)" : text);
         kachel.setPrefSize(KACHEL_BREITE, KACHEL_HOEHE);
         kachel.setFont(Font.font(15));
         kachel.setWrapText(true);

@@ -3,20 +3,31 @@ package de.studienplaner.ui;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulService;
+import de.studienplaner.service.PlanerKnoten;
+import de.studienplaner.service.PlanerKnoten.Art;
+import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.PlanerZeile;
 import de.studienplaner.service.Statistik;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
+import de.studienplaner.service.Warnstufe;
+import de.studienplaner.ui.Formularbausteine.TabellenAktion;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.Tooltip;
-import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
-import javafx.scene.control.TreeView;
+import javafx.scene.control.TreeTableCell;
+import javafx.scene.control.TreeTableColumn;
+import javafx.scene.control.TreeTableRow;
+import javafx.scene.control.TreeTableView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -26,12 +37,12 @@ import javafx.util.StringConverter;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
-import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
@@ -50,20 +61,10 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
  */
 public class PlanerSeite extends BorderPane {
 
-    /** Art eines Knotens im Baum. */
-    private enum Art { WURZEL, ANERKANNT, NICHT_EINGEPLANT, SEMESTER }
-
-    /** Ein Knoten im Baum. toString() ist die Beschriftung, die der TreeView anzeigt. */
-    private record Knoten(Art art, int semester, String text) {
-        @Override
-        public String toString() {
-            return text;
-        }
-    }
-
     private final ModulService modulService;
     private final StatistikService statistikService;
     private final StudiengangService studiengangService;
+    private final PlanerService planerService;
     // Nicht final: Nach "aktuelles Semester setzen" kommt vom Service ein neues Objekt.
     private Studiengang studiengang;
     // Meldet ein geändertes Profil an das Hauptfenster (damit Menü und Leiste aktuell sind).
@@ -74,7 +75,8 @@ public class PlanerSeite extends BorderPane {
     // Während die Auswahl neu gefüllt wird, soll sie den Service nicht aufrufen.
     private boolean auswahlWirdGefuellt;
 
-    private final TreeView<Knoten> baum = new TreeView<>();
+    // Baum mit Spalten: Warnungen | Name (Baumspalte) | Eingeplant | Bestanden.
+    private final TreeTableView<PlanerKnoten> baum = new TreeTableView<>();
     private final VBox mitte = new VBox(10);
     private final Label meldung = new Label();
     private final PlanerStatistik statistik = new PlanerStatistik();
@@ -83,6 +85,10 @@ public class PlanerSeite extends BorderPane {
 
     // Alle Module des Profils, frisch vom Service (nach jeder Aktion neu geladen).
     private List<ModulZeile> module = List.of();
+    // Knoten "Nicht eingeplant", vom Service (beim Neuladen geholt).
+    private List<ModulZeile> nichtEingeplant = List.of();
+    // Knoten des Baums mit Summen und Warnungen, vom PlanerService (beim Neuladen geholt).
+    private List<PlanerKnoten> knoten = List.of();
     // Der gewählte Knoten, gemerkt als Art + Semester, damit er nach dem Neuaufbau bleibt.
     private Art gewaehlteArt = Art.SEMESTER;
     private int gewaehltesSemester;
@@ -93,9 +99,10 @@ public class PlanerSeite extends BorderPane {
      * @param profilGeaendert bekommt das Profil, nachdem das aktuelle Semester geändert wurde
      */
     public PlanerSeite(ModulService modulService, StatistikService statistikService,
-                       StudiengangService studiengangService, Studiengang studiengang,
-                       Consumer<Studiengang> profilGeaendert) {
+                       StudiengangService studiengangService, PlanerService planerService,
+                       Studiengang studiengang, Consumer<Studiengang> profilGeaendert) {
         this.modulService = modulService;
+        this.planerService = planerService;
         this.statistikService = statistikService;
         this.studiengangService = studiengangService;
         this.studiengang = studiengang;
@@ -103,7 +110,11 @@ public class PlanerSeite extends BorderPane {
         // Beim Öffnen ist das aktuelle Semester des Profils gewählt (Fallback in baumBauen).
         this.gewaehltesSemester = studiengang.getAktuellesSemester();
 
-        baum.setPrefWidth(240);
+        // Layout: Baum ca. 320 px (300 bis 360), Statistik ca. 220 px, die Mitte nimmt den Rest (min 480).
+        baum.setFixedCellSize(24);
+        baum.setStyle("-fx-font-size: 12px;");
+        mitte.setMinWidth(480);
+        baumSpaltenEinrichten();
         // Listener: Wenn der Nutzer einen anderen Knoten wählt, Mitte neu anzeigen.
         baum.getSelectionModel().selectedItemProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (baumWirdGebaut || jetzt == null) {
@@ -138,11 +149,12 @@ public class PlanerSeite extends BorderPane {
             }
         });
 
-        // Eigene Zellen: Tooltip und Doppelklick nur bei Semesterknoten.
-        baum.setCellFactory(b -> new SemesterZelle());
-
         VBox links = new VBox(6, new Label("Aktuelles Semester"), aktuellesSemester, baum);
-        links.setPadding(new Insets(8));
+        // Schmaler Rand (4 px links/rechts), damit der Baum möglichst viel der 320 px bekommt.
+        links.setPadding(new Insets(8, 4, 8, 4));
+        links.setPrefWidth(320);
+        links.setMinWidth(300);
+        links.setMaxWidth(360);
         VBox.setVgrow(baum, Priority.ALWAYS);
         setLeft(links);
         setCenter(mitte);
@@ -155,18 +167,35 @@ public class PlanerSeite extends BorderPane {
     // ---------- Laden und Baum ----------
 
     /**
-     * Lädt alle Module und die Statistik neu, baut den Baum (mit CP-Summen) und zeigt die Mitte.
-     * Läuft nach jeder Aktion (Einplanen, Verschieben, Rausnehmen, zurück von der Versuchsseite).
+     * Lädt alle Module, die Knoten (Summen, Warnungen) und die Statistik neu, baut den Baum und zeigt die
+     * Mitte. Läuft nach jeder Aktion (Einplanen, Verschieben, Rausnehmen, zurück von der Versuchsseite).
      */
     private void neuLaden() {
+        datenLaden();
+        mitteAnzeigen();
+        semesterStatistikAnzeigen();
+    }
+
+    /**
+     * Nach einer Änderung auf der Versuchsseite (Callback "onGeaendert"): Baum, Statistik und die
+     * Daten rechts sofort neu, OHNE die Mitte zu ersetzen (dort bleibt die Versuchsseite offen).
+     * Der gewählte Knoten und der aufgeklappte Baum bleiben erhalten.
+     */
+    private void nachAenderungAktualisieren() {
+        datenLaden();
+        semesterStatistikAnzeigen();
+    }
+
+    /** Holt alle Daten vom Service und baut Statistik, Baum und die Auswahl "Aktuelles Semester" neu. */
+    private void datenLaden() {
         module = modulService.alleModule(studiengang.getId());
+        nichtEingeplant = modulService.nichtEingeplant(studiengang.getId());
+        knoten = planerService.knoten(studiengang.getId());
         // Der Service rechnet in einer readOnly-Transaktion; hier kommt nur das DTO an.
         letzteStatistik = statistikService.statistikVon(studiengang.getId());
         statistik.anzeigen(letzteStatistik);
         baumBauen();
         semesterAuswahlFuellen();
-        mitteAnzeigen();
-        semesterStatistikAnzeigen();
     }
 
     /** Füllt die Auswahl "Aktuelles Semester" (1 bis N wie im Baum) und wählt das aktuelle vor. */
@@ -198,64 +227,147 @@ public class PlanerSeite extends BorderPane {
     }
 
     /**
-     * Zelle im Semesterbaum: zeigt den Text des Knotens. Nur Semesterknoten haben einen Tooltip
-     * und reagieren auf Doppelklick; "Anerkannt" und "Nicht eingeplant" tun dabei nichts.
+     * Spalten des Baums von links nach rechts: 1. Warnungen ("⚠ n", Tooltip mit allen Warnungen),
+     * 2. Name (Baumspalte: Die Einrückung bleibt immer gleich), 3. Eingeplant (blau), 4. Bestanden (grün).
+     * Doppelklick auf ein Semester macht es zum aktuellen Semester.
      */
-    private class SemesterZelle extends TreeCell<Knoten> {
-        SemesterZelle() {
-            setOnMouseClicked(event -> {
-                Knoten knoten = getItem();
-                if (event.getClickCount() == 2 && !isEmpty() && knoten != null
-                        && knoten.art() == Art.SEMESTER) {
-                    aktuellesSemesterSetzen(knoten.semester());
+    private void baumSpaltenEinrichten() {
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> warn = baumSpalte("");
+        warn.setSortable(false);
+        warn.setReorderable(false);
+        warn.setResizable(false);
+        warn.setMinWidth(36);
+        warn.setPrefWidth(36);
+        warn.setMaxWidth(36);
+        warn.setCellFactory(s -> new TreeTableCell<>() {
+            @Override
+            protected void updateItem(PlanerKnoten k, boolean leer) {
+                super.updateItem(k, leer);
+                if (leer || k == null || k.warnungen().isEmpty()) {
+                    setText(null);
+                    setTooltip(null);
+                    setStyle("");
+                    return;
+                }
+                setText(Formularbausteine.warnZeichen(k.warnungen().size()));
+                setStyle(Formularbausteine.WARN_STIL + " -fx-padding: 0 0 0 4;");
+                setTooltip(Formularbausteine.warnTooltip(Formularbausteine.warnText(k.warnungen())));
+            }
+        });
+
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> name = baumSpalte("Semester");
+        name.setSortable(false);
+        name.setReorderable(false);
+        // Der Name nimmt als einzige Spalte den Rest der Breite (die anderen sind fest), mindestens 190 px.
+        name.setMinWidth(190);
+        name.setCellFactory(s -> new TreeTableCell<>() {
+            @Override
+            protected void updateItem(PlanerKnoten k, boolean leer) {
+                super.updateItem(k, leer);
+                setText(leer || k == null ? null : k.name());
+                // Kein Zeilenumbruch; ist der Name länger als die Spalte, zeigt der Tooltip ihn ganz.
+                setWrapText(false);
+                // Notbremse: nie "…". Der Text passt bei 320 px vollständig (geprüft).
+                setTextOverrun(javafx.scene.control.OverrunStyle.CLIP);
+                setStyle("-fx-padding: 0 2 0 2;");
+                setTooltip(leer || k == null ? null : new Tooltip(k.name()
+                        + (k.art() == Art.SEMESTER ? "\nDoppelklick: als aktuelles Semester festlegen." : "")));
+            }
+        });
+
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> eingeplant = cpSpalte("Gepl.", "Eingeplant (CP)", "#1565c0",
+                PlanerKnoten::eingeplanteCp);
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> bestanden = cpSpalte("Best.", "Bestanden (CP)", "#2e7d32",
+                PlanerKnoten::bestandeneCp);
+
+        baum.getColumns().add(warn);
+        baum.getColumns().add(name);
+        baum.getColumns().add(eingeplant);
+        baum.getColumns().add(bestanden);
+        // Die Baumspalte (Pfeile und Einrückung) ist der Name, nicht die Warnspalte.
+        baum.setTreeColumn(name);
+        baum.setColumnResizePolicy(TreeTableView.CONSTRAINED_RESIZE_POLICY);
+
+        // Doppelklick nur bei Semesterknoten; "Anerkannt" und "Nicht eingeplant" tun dabei nichts.
+        baum.setRowFactory(t -> {
+            TreeTableRow<PlanerKnoten> zeile = new TreeTableRow<>();
+            // Kinder nur 12 px eingerückt (Standard ist mehr): spart Platz für den Text.
+            zeile.setStyle("-fx-indentation: 12;");
+            zeile.setOnMouseClicked(event -> {
+                PlanerKnoten k = zeile.getItem();
+                if (event.getClickCount() == 2 && !zeile.isEmpty() && k != null && k.art() == Art.SEMESTER) {
+                    aktuellesSemesterSetzen(k.semester());
                 }
             });
-        }
+            return zeile;
+        });
+    }
 
-        @Override
-        protected void updateItem(Knoten knoten, boolean leer) {
-            super.updateItem(knoten, leer);
-            setText(leer || knoten == null ? null : knoten.toString());
-            setTooltip(!leer && knoten != null && knoten.art() == Art.SEMESTER
-                    ? new Tooltip("Doppelklick: als aktuelles Semester festlegen.") : null);
-        }
+    /** Spalte, deren Wert der ganze Knoten ist (die Zellen lesen sich daraus, was sie brauchen). */
+    private static TreeTableColumn<PlanerKnoten, PlanerKnoten> baumSpalte(String titel) {
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> spalte = new TreeTableColumn<>(titel);
+        spalte.setCellValueFactory(p -> new ReadOnlyObjectWrapper<>(p.getValue().getValue()));
+        return spalte;
+    }
+
+    /** CP-Spalte (rechtsbündig, schmal, feste Breite); ein leerer Wert (null) bleibt leer. */
+    private static TreeTableColumn<PlanerKnoten, PlanerKnoten> cpSpalte(
+            String titel, String hinweis, String farbe,
+            java.util.function.Function<PlanerKnoten, Integer> wert) {
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> spalte = baumSpalte("");
+        // Kurze Überschrift mit Tooltip (eine Spalte hat selbst keinen Tooltip, deshalb ein Label als Grafik).
+        Label kopf = new Label(titel);
+        kopf.setTooltip(new Tooltip(hinweis));
+        spalte.setGraphic(kopf);
+        spalte.setSortable(false);
+        spalte.setReorderable(false);
+        spalte.setResizable(false);
+        spalte.setMinWidth(42);
+        spalte.setPrefWidth(42);
+        spalte.setMaxWidth(42);
+        spalte.setCellFactory(s -> new TreeTableCell<>() {
+            @Override
+            protected void updateItem(PlanerKnoten k, boolean leer) {
+                super.updateItem(k, leer);
+                Integer cp = leer || k == null ? null : wert.apply(k);
+                setText(cp == null ? null : String.valueOf(cp));
+                setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: " + farbe + "; -fx-font-weight: bold;");
+            }
+        });
+        return spalte;
     }
 
     /** Abschnitt 4 der Statistik: nur bei einem gewählten Semester und wenn es Daten gibt. */
     private void semesterStatistikAnzeigen() {
         if (gewaehlteArt == Art.SEMESTER && letzteStatistik.hatDaten()) {
-            statistik.semesterAnzeigen(semesterName(gewaehltesSemester), geplanteCp(gewaehltesSemester));
+            statistik.semesterAnzeigen(semesterName(gewaehltesSemester), geplanteCp(gewaehltesSemester),
+                    bestandeneCp(gewaehltesSemester));
         } else {
-            statistik.semesterAnzeigen(null, null);
+            statistik.semesterAnzeigen(null, null, null);
         }
     }
 
     private void baumBauen() {
         baumWirdGebaut = true;
-        TreeItem<Knoten> wurzel = new TreeItem<>(new Knoten(Art.WURZEL, 0, "Studienverlauf"));
+        // Der erste Knoten des Services ist die Wurzel, alle anderen hängen darunter.
+        TreeItem<PlanerKnoten> wurzel = new TreeItem<>(knoten.get(0));
         wurzel.setExpanded(true);
-        // Zuerst die anerkannten (nachgetragenen) Module, mit CP-Summe wie bei den Semestern.
-        int anerkanntCp = anerkannt().stream().mapToInt(ModulZeile::creditPoints).sum();
-        wurzel.getChildren().add(new TreeItem<>(new Knoten(Art.ANERKANNT, 0,
-                "Anerkannt (" + anerkannt().size() + ")" + (anerkanntCp > 0 ? " · " + anerkanntCp + " CP" : ""))));
-        wurzel.getChildren().add(new TreeItem<>(new Knoten(Art.NICHT_EINGEPLANT, 0,
-                "Nicht eingeplant (" + nichtEingeplant().size() + ")")));
-        for (int n = 1; n <= anzahlSemester(); n++) {
-            wurzel.getChildren().add(new TreeItem<>(new Knoten(Art.SEMESTER, n, semesterKnotenText(n))));
+        for (PlanerKnoten kind : knoten.subList(1, knoten.size())) {
+            wurzel.getChildren().add(new TreeItem<>(kind));
         }
         baum.setRoot(wurzel);
 
         // Den vorher gewählten Knoten wieder auswählen (gleiche Art und gleiches Semester).
         // Beim Öffnen ist das das aktuelle Semester des Profils (siehe Konstruktor).
-        TreeItem<Knoten> auswahl = null;
-        TreeItem<Knoten> nichtEingeplantKnoten = null;
-        for (TreeItem<Knoten> eintrag : wurzel.getChildren()) {
-            Knoten knoten = eintrag.getValue();
-            if (knoten.art() == Art.NICHT_EINGEPLANT) {
+        TreeItem<PlanerKnoten> auswahl = null;
+        TreeItem<PlanerKnoten> nichtEingeplantKnoten = null;
+        for (TreeItem<PlanerKnoten> eintrag : wurzel.getChildren()) {
+            PlanerKnoten k = eintrag.getValue();
+            if (k.art() == Art.NICHT_EINGEPLANT) {
                 nichtEingeplantKnoten = eintrag;
             }
-            if (knoten.art() == gewaehlteArt
-                    && (gewaehlteArt != Art.SEMESTER || knoten.semester() == gewaehltesSemester)) {
+            if (k.art() == gewaehlteArt
+                    && (gewaehlteArt != Art.SEMESTER || k.semester() == gewaehltesSemester)) {
                 auswahl = eintrag;
             }
         }
@@ -272,27 +384,9 @@ public class PlanerSeite extends BorderPane {
         baumWirdGebaut = false;
     }
 
-    /**
-     * Wie viele Semester der Baum zeigt: mindestens die Regelstudienzeit, aber auch bis zum
-     * aktuellen Semester und bis zum höchsten geplanten Semester.
-     */
+    /** Wie viele Semester der Baum zeigt (Zahl der Semesterknoten vom PlanerService). */
     private int anzahlSemester() {
-        int hoechstesGeplant = module.stream()
-                .filter(m -> m.geplantesSemester() != null)
-                .mapToInt(ModulZeile::geplantesSemester)
-                .max().orElse(0);
-        return Math.max(studiengang.getRegelstudienzeit(),
-                Math.max(studiengang.getAktuellesSemester(), hoechstesGeplant));
-    }
-
-    /** z. B. "3. Semester (WiSe) · aktuell · 12 CP". Nur Anzeige, keine Regel. */
-    private String semesterKnotenText(int semester) {
-        int cp = geplanteCp(semester);
-        String text = semesterName(semester);
-        if (semester == studiengang.getAktuellesSemester()) {
-            text += " · aktuell";
-        }
-        return cp > 0 ? text + " · " + cp + " CP" : text;
+        return (int) knoten.stream().filter(k -> k.art() == Art.SEMESTER).count();
     }
 
     /** "3. Semester (WiSe)"; die Lage berechnet der Studiengang. */
@@ -300,15 +394,21 @@ public class PlanerSeite extends BorderPane {
         return semester + ". Semester (" + studiengang.semesterlage(semester).getKuerzel() + ")";
     }
 
-    /** Summe der CP aller in diesem Semester eingeplanten Module (für Baum und Statistik). */
+    /**
+     * Eingeplante CP in diesem Semester (für Statistik): der Wert des Semesterknotens (PlanerService).
+     */
     private int geplanteCp(int semester) {
-        return geplantIn(semester).stream().mapToInt(ModulZeile::creditPoints).sum();
+        return semesterKnoten(semester).eingeplanteCp();
     }
 
-    private List<ModulZeile> geplantIn(int semester) {
-        return module.stream()
-                .filter(m -> m.geplantesSemester() != null && m.geplantesSemester() == semester)
-                .toList();
+    /** Bestandene CP in diesem Semester (PlanerService). */
+    private int bestandeneCp(int semester) {
+        return semesterKnoten(semester).bestandeneCp();
+    }
+
+    private PlanerKnoten semesterKnoten(int semester) {
+        return knoten.stream().filter(k -> k.art() == Art.SEMESTER && k.semester() == semester)
+                .findFirst().orElseThrow();
     }
 
     /** Anerkannt: nachgetragene, bestandene Module (Werte aus der ModulZeile). */
@@ -318,11 +418,20 @@ public class PlanerSeite extends BorderPane {
                 .toList();
     }
 
-    /** Nicht eingeplant und nicht bestanden: Kandidaten fürs Einplanen. */
+    /**
+     * Knoten "Nicht eingeplant": vom Service (nicht bestanden, ohne eingeplanten Versuch, auch mit
+     * Fehlversuchen, ohne aufgebrauchte Module). Beim Neuladen geholt.
+     */
     private List<ModulZeile> nichtEingeplant() {
-        return module.stream()
-                .filter(m -> m.geplantesSemester() == null && m.status() != ModulStatus.BESTANDEN)
-                .toList();
+        return nichtEingeplant;
+    }
+
+    /**
+     * Kandidaten zum Einplanen in DIESES Semester: Der Service liefert nur Module, die er beim
+     * Einplanen auch annehmen würde (u. a. passende Semesterlage, Semester frei, Versuche übrig).
+     */
+    private List<ModulZeile> einplanbarIn(int semester) {
+        return modulService.einplanbareModule(studiengang.getId(), semester);
     }
 
     // ---------- Mitte ----------
@@ -361,36 +470,95 @@ public class PlanerSeite extends BorderPane {
         tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
         tabelle.getColumns().add(spalte("Angeboten", PlanerSeite::angebotenText));
-        tabelle.getColumns().add(versuchSpalte());
+        tabelle.getColumns().add(zahlenSpalte("Fehlversuche", ModulZeile::fehlversuche));
+        tabelle.getColumns().add(versuchSpalte()); // der nächste Versuch
         tabelleEinstellen(tabelle, "Alle offenen Module sind eingeplant.");
         tabelle.getItems().setAll(nichtEingeplant());
 
         mitte.getChildren().addAll(ueberschrift("Nicht eingeplant"),
+                Formularbausteine.grauerText("Diese Module haben keinen eingeplanten Versuch."),
                 new Label("Zum Einplanen links ein Semester wählen."), tabelle);
     }
 
+    /**
+     * Semestertabelle: ALLE Versuche, die in diesem Semester liegen (eingeplant, nicht bestanden,
+     * bestanden), eine Zeile pro Modul (R1). ↔ und ✕ nur bei eingeplanten Zeilen.
+     */
     private void semesterAnzeigen(int semester) {
-        TableView<ModulZeile> tabelle = new TableView<>();
-        tabelle.getColumns().add(spalte("Name", ModulZeile::name));
-        tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
-        tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
-        tabelle.getColumns().add(spalte("Status", PlanerSeite::statusText));
-        tabelle.getColumns().add(versuchSpalte());
-        // ↔ öffnet das Verschieben-Formular, ✕ nimmt das Modul nach Rückfrage raus.
+        TableView<PlanerZeile> tabelle = new TableView<>();
+        // Ganz links: ⚠ mit sofortigem Tooltip (Warnung vom Service, nur ein Hinweis).
+        tabelle.getColumns().add(Formularbausteine.warnSpalte(PlanerZeile::warnungen));
+        // "Name" wächst (großer prefWidth-Anteil), "Versuch" ist breit genug für den ganzen Text.
+        TableColumn<PlanerZeile, String> nameSpalte = spalte("Name", PlanerZeile::name);
+        nameSpalte.setPrefWidth(260);
+        tabelle.getColumns().add(nameSpalte);
+        tabelle.getColumns().add(zahlenSpalte("CP", PlanerZeile::creditPoints));
+        tabelle.getColumns().add(spalte("Bereich", z -> z.bereichName() == null ? "" : z.bereichName()));
+        TableColumn<PlanerZeile, String> ergebnisSpalte = spalte("Ergebnis", PlanerSeite::ergebnisText);
+        ergebnisSpalte.setPrefWidth(110);
+        tabelle.getColumns().add(ergebnisSpalte);
+        tabelle.getColumns().add(planerVersuchSpalte());
+        // ✎ öffnet die Versuchsseite (wie Doppelklick), ↔ verschiebt (nur eingeplante Zeilen),
+        // ✕ entfernt den Versuch nach Rückfrage (eingeplant: rausnehmen, mit Ergebnis: löschen).
         VBox verschiebenFormular = new VBox(6);
         sichtbar(verschiebenFormular, false);
-        tabelle.getColumns().add(aktionsSpalte(
-                "↔", "Verschieben", m -> verschiebenZeigen(verschiebenFormular, m, semester),
-                "✕", "Rausnehmen", m -> rausnehmen(m, semester)));
-        tabelleEinstellen(tabelle, "In diesem Semester ist noch nichts eingeplant.");
-        tabelle.getItems().setAll(geplantIn(semester));
+        tabelle.getColumns().add(aktionsSpalte(List.of(
+                new TabellenAktion<PlanerZeile>("✎", "Versuchsseite öffnen", Formularbausteine.SYMBOL_GRAU,
+                        z -> versucheOeffnen(z.modulId(), z.versuchId())),
+                new TabellenAktion<PlanerZeile>("↔", "Verschieben", Formularbausteine.SYMBOL_GRAU,
+                        z -> verschiebenZeigen(verschiebenFormular, z, semester), PlanerZeile::eingeplant),
+                new TabellenAktion<PlanerZeile>("✕", "Versuch entfernen", Formularbausteine.SYMBOL_ROT,
+                        z -> entfernen(z, semester)))));
+        tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        tabelle.setPlaceholder(new Label("In diesem Semester gibt es noch keine Versuche."));
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        // Doppelklick: Versuchsseite des Moduls, mit dem Versuch DIESES Semesters ausgewählt.
+        tabelle.setRowFactory(t -> {
+            TableRow<PlanerZeile> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    versucheOeffnen(zeile.getItem().modulId(), zeile.getItem().versuchId());
+                }
+            });
+            // Zeilen mit Warnung bekommen einen hellen orangen Hintergrund.
+            Formularbausteine.warnZeile(zeile, PlanerZeile::warnungen);
+            return zeile;
+        });
+        tabelle.getItems().setAll(modulService.versucheImSemester(studiengang.getId(), semester));
 
         mitte.getChildren().addAll(ueberschrift(semesterName(semester)), einplanenBereich(semester),
                 tabelle, verschiebenFormular);
     }
 
-    /** Gemeinsame Einstellungen beider Tabellen, inklusive Doppelklick → Versuchsseite. */
+    /** "Geplant", "Nicht bestanden" oder bei bestanden nur die Note ("3,0") bzw. "B". */
+    private static String ergebnisText(PlanerZeile z) {
+        return Notenformat.ergebnisAnzeige(z.ergebnis(), z.note());
+    }
+
+    /** Spalte "Versuch" der Semestertabelle: Text vom Service, beim letzten möglichen Versuch orange. */
+    private static TableColumn<PlanerZeile, PlanerZeile> planerVersuchSpalte() {
+        TableColumn<PlanerZeile, PlanerZeile> spalte = spalte("Versuch", z -> z);
+        spalte.setMinWidth(130);
+        spalte.setPrefWidth(190);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(PlanerZeile z, boolean leer) {
+                super.updateItem(z, leer);
+                setText(leer || z == null ? null : z.versuchText());
+                setStyle(!leer && z != null && z.warnstufe() == Warnstufe.LETZTER_VERSUCH
+                        ? "-fx-text-fill: #e65100; -fx-font-weight: bold;" : "");
+            }
+        });
+        return spalte;
+    }
+
+    /**
+     * Gemeinsame Einstellungen beider Tabellen ("Anerkannt", "Nicht eingeplant"): ✎ rechts und
+     * Doppelklick öffnen die Versuchsseite.
+     */
     private void tabelleEinstellen(TableView<ModulZeile> tabelle, String leerText) {
+        tabelle.getColumns().add(aktionsSpalte(List.of(new TabellenAktion<ModulZeile>(
+                "✎", "Versuchsseite öffnen", Formularbausteine.SYMBOL_GRAU, this::versucheOeffnen))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label(leerText));
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -423,13 +591,14 @@ public class PlanerSeite extends BorderPane {
                 return null; // nicht bearbeitbar, wird nicht gebraucht
             }
         });
-        auswahlFuellen(auswahl, nichtEingeplant(), "Modul auswählen", "keine Module zum Einplanen");
+        // R6: auch Module, die schon in ANDEREN Semestern eingeplant sind (R1/R2 prüft der Service).
+        auswahlFuellen(auswahl, einplanbarIn(semester), "Modul auswählen", "keine Module zum Einplanen");
 
         // Text zur gewählten Zeile; ein Listener setzt ihn (kein bind).
         Label versuchHinweis = new Label();
         versuchHinweis.setStyle("-fx-text-fill: #444444;");
         auswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> versuchHinweis.setText(
-                jetzt == null ? "" : jetzt.versuchText() + ", bisher " + jetzt.fehlversuche() + " Fehlversuche"));
+                jetzt == null ? "" : einplanHinweis(jetzt)));
 
         Button einplanen = new Button("Einplanen");
         einplanen.setOnAction(event -> einplanen(auswahl.getValue(), semester));
@@ -441,6 +610,20 @@ public class PlanerSeite extends BorderPane {
         return new VBox(6, oeffnen, formular);
     }
 
+    /**
+     * Text unter der Auswahl: Versuchsstand und, falls schon anderswo eingeplant,
+     * "Schon eingeplant in: 3., 4. Semester." Nur Werte aus der ModulZeile.
+     */
+    private static String einplanHinweis(ModulZeile modul) {
+        String text = modul.versuchText() + ", bisher " + modul.fehlversuche() + " Fehlversuche";
+        if (!modul.geplanteSemester().isEmpty()) {
+            text += ". Schon eingeplant in: " + modul.geplanteSemester().stream()
+                    .map(n -> n + ".")
+                    .collect(Collectors.joining(", ")) + " Semester.";
+        }
+        return text;
+    }
+
     private void einplanen(ModulZeile modul, int semester) {
         if (modul == null) {
             zeigeMeldung("Bitte ein Modul auswählen.", Color.RED);
@@ -449,7 +632,8 @@ public class PlanerSeite extends BorderPane {
         try {
             modulService.einplanen(modul.id(), semester);
             neuLaden();
-            zeigeMeldung("'" + modul.name() + "' im " + semester + ". Semester eingeplant.", Color.GREEN);
+            zeigeMeldung("'" + modul.name() + "': Versuch für " + semesterName(semester) + " eingeplant.",
+                    Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             // z. B. "Das Modul wird nur im Sommersemester angeboten, ..." aus dem Service.
             zeigeMeldung(fehler.getMessage(), Color.RED);
@@ -459,7 +643,7 @@ public class PlanerSeite extends BorderPane {
     // ---------- Verschieben und Rausnehmen ----------
 
     /** Füllt das kleine Formular unter der Tabelle für dieses Modul und zeigt es. */
-    private void verschiebenZeigen(VBox formular, ModulZeile modul, int vonSemester) {
+    private void verschiebenZeigen(VBox formular, PlanerZeile modul, int vonSemester) {
         ComboBox<Integer> ziel = new ComboBox<>();
         ziel.setConverter(new StringConverter<>() {
             @Override
@@ -472,13 +656,13 @@ public class PlanerSeite extends BorderPane {
                 return null;
             }
         });
-        // Alle Semester außer dem jetzigen. Ob das Ziel erlaubt ist, prüft der Service.
-        List<Integer> semester = IntStream.rangeClosed(1, anzahlSemester())
-                .filter(n -> n != vonSemester).boxed().toList();
-        auswahlFuellen(ziel, semester, "Semester auswählen", "kein anderes Semester");
+        // Nur erlaubte Ziele vom Service (Lage passt, frei, nach dem letzten Ergebnis), ohne das jetzige.
+        List<Integer> semester = modulService.semesterFuerVersuch(modul.versuchId()).stream()
+                .filter(n -> n != vonSemester).toList();
+        auswahlFuellen(ziel, semester, "Semester auswählen", "kein passendes freies Semester");
 
         Button verschieben = new Button("Verschieben");
-        verschieben.setOnAction(event -> verschieben(modul, ziel.getValue()));
+        verschieben.setOnAction(event -> verschieben(modul, vonSemester, ziel.getValue()));
         Button abbrechen = new Button("Abbrechen");
         abbrechen.setOnAction(event -> sichtbar(formular, false));
 
@@ -488,29 +672,48 @@ public class PlanerSeite extends BorderPane {
         meldung.setText("");
     }
 
-    private void verschieben(ModulZeile modul, Integer zielSemester) {
+    /** R5: verschiebt genau den Versuch aus "vonSemester"; ein belegtes Ziel lehnt der Service ab. */
+    private void verschieben(PlanerZeile modul, int vonSemester, Integer zielSemester) {
         if (zielSemester == null) {
             zeigeMeldung("Bitte ein Semester auswählen.", Color.RED);
             return;
         }
         try {
-            modulService.planungVerschieben(modul.id(), zielSemester);
+            modulService.planungVerschieben(modul.modulId(), vonSemester, zielSemester);
             neuLaden();
-            zeigeMeldung("'" + modul.name() + "' ins " + zielSemester + ". Semester verschoben.", Color.GREEN);
+            zeigeMeldung("'" + modul.name() + "': Versuch auf " + semesterName(zielSemester) + " verschoben.",
+                    Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
         }
     }
 
-    private void rausnehmen(ModulZeile modul, int semester) {
-        if (!bestaetigen("Modul rausnehmen", "Modul '" + modul.name() + "' aus dem " + semester
-                + ". Semester rausnehmen? Der Versuch wird entfernt, bisherige Versuche bleiben.", "Rausnehmen")) {
+    /**
+     * ✕: entfernt den Versuch dieser Zeile nach Rückfrage (Standard "Abbrechen").
+     * Eingeplant: rausnehmen (ausplanen, R5). Mit Ergebnis: Versuch löschen (versuchLoeschen),
+     * die Rückfrage sagt "Das Ergebnis geht verloren." Danach alles neu laden.
+     */
+    private void entfernen(PlanerZeile zeile, int semester) {
+        String wo = "'" + zeile.name() + "' im " + semesterName(semester);
+        boolean eingeplant = zeile.eingeplant();
+        String text = eingeplant
+                ? "Versuch von " + wo + " rausnehmen? Andere Versuche und Einplanungen bleiben."
+                : "Versuch von " + wo + " löschen? Das Ergebnis geht verloren. "
+                        + "Status und Fehlversuche des Moduls werden neu berechnet.";
+        if (!bestaetigen(eingeplant ? "Versuch rausnehmen" : "Versuch löschen", text,
+                eingeplant ? "Rausnehmen" : "Löschen")) {
             return;
         }
         try {
-            modulService.ausplanen(modul.id());
+            if (eingeplant) {
+                // R5: nur den Versuch in DIESEM Semester entfernen, andere Einplanungen bleiben.
+                modulService.ausplanen(zeile.modulId(), semester);
+            } else {
+                modulService.versuchLoeschen(zeile.versuchId());
+            }
             neuLaden();
-            zeigeMeldung("'" + modul.name() + "' aus dem " + semester + ". Semester rausgenommen.", Color.GREEN);
+            zeigeMeldung("'" + zeile.name() + "': Versuch für " + semesterName(semester)
+                    + (eingeplant ? " ausgeplant." : " gelöscht."), Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
         }
@@ -524,9 +727,23 @@ public class PlanerSeite extends BorderPane {
      * "Modul bearbeiten" gibt es hier nicht (null): Das Formular gehört zur Modulseite.
      */
     private void versucheOeffnen(ModulZeile modul) {
-        VersuchAnsicht versuche = new VersuchAnsicht(modulService, studiengang, modul,
-                "Zurück zum Planer", this::neuLaden, null);
+        versucheOeffnen(modul.id(), null);
+    }
+
+    /**
+     * Versuchsseite mit einem vorgewählten Versuch (null = der früheste eingeplante).
+     * Die Seite bekommt die allgemeine ModulZeile (nächster Versuch) aus "module".
+     */
+    private void versucheOeffnen(Long modulId, Long versuchId) {
+        ModulZeile allgemein = module.stream()
+                .filter(m -> m.id().equals(modulId))
+                .findFirst()
+                .orElseThrow();
+        VersuchAnsicht versuche = new VersuchAnsicht(modulService, studiengang, allgemein,
+                "Zurück zum Planer", this::neuLaden, null, versuchId,
+                this::nachAenderungAktualisieren);
         versuche.setPadding(new Insets(15));
+        versuche.setMinWidth(480);
         setCenter(versuche);
     }
 

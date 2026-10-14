@@ -3,6 +3,8 @@ package de.studienplaner.service;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
 
+import java.util.List;
+
 /**
  * Ein Modul, so wie die Oberfläche es braucht: nur einfache Werte, keine Entity.
  * <p>
@@ -11,7 +13,8 @@ import de.studienplaner.model.Semesterlage;
  * Auch der Text zu den Versuchen ist schon fertig: Die UI zeigt ihn nur an.
  *
  * @param regelsemester Semester laut Studienplan, null wenn keine Angabe
- * @param geplantesSemester Semester des GEPLANTEN Versuchs, null wenn das Modul nicht eingeplant ist
+ * @param geplanteSemester alle Semester mit einem GEPLANTEN Versuch, aufsteigend; leer = nicht eingeplant.
+ *                         Ein Modul kann in mehreren verschiedenen Semestern eingeplant sein (R1).
  * @param bereichId     Id des Modulbereichs, null wenn das Modul keinem Bereich zugeordnet ist
  * @param bereichName   Name des Modulbereichs, null wenn kein Bereich
  * @param note          null, solange das Modul nicht bestanden ist
@@ -27,7 +30,7 @@ public record ModulZeile(
         String name,
         int creditPoints,
         Integer regelsemester,
-        Integer geplantesSemester,
+        List<Integer> geplanteSemester,
         Semesterlage semesterTyp,
         Long bereichId,
         String bereichName,

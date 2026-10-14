@@ -12,7 +12,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -26,6 +25,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static de.studienplaner.ui.Formularbausteine.semesterAufzaehlung;
 import static de.studienplaner.ui.Formularbausteine.notenfeldEinrichten;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
@@ -39,7 +43,8 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.versuchSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahl;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
-import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
+import static de.studienplaner.ui.Formularbausteine.zahlSetzen;
+import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
 
 /**
  * Module eines Profils: Tabelle aller Module (mit ✎ Bearbeiten und ✕ Löschen) und ein
@@ -63,7 +68,7 @@ public class ModulAnsicht extends VBox {
     // --- Formular ---
     private final VBox formular;
     private final TextField name = new TextField();
-    private final Spinner<Integer> cp = zahlenSpinner(1, 30, 6);
+    private final TextField cp = zahlenFeld(6);
     // Das Regelsemester gibt es im Modell weiter, die UI blendet es vorerst aus (immer null).
     private final ComboBox<BereichAuswahl> bereich = new ComboBox<>();
     private final CheckBox soSe = new CheckBox("SoSe-Modul");
@@ -219,25 +224,46 @@ public class ModulAnsicht extends VBox {
     }
 
     /**
-     * Spalte "Semester": in welchem Semester das Modul eingeplant ist.
+     * Spalte "Semester": alle Semester, in denen das Modul eingeplant ist, kurz ("3. (WiSe), 4. (SoSe)"),
+     * "–" wenn keines. Der Tooltip der Zelle schreibt sie aus ("3. Semester (WiSe), …").
      * Die Überschrift ist ein Label als Grafik, weil nur ein Control einen Tooltip haben kann.
      */
-    private TableColumn<ModulZeile, String> semesterSpalte() {
-        TableColumn<ModulZeile, String> spalte = spalte("", this::geplantText);
+    private TableColumn<ModulZeile, ModulZeile> semesterSpalte() {
+        TableColumn<ModulZeile, ModulZeile> spalte = spalte("", zeile -> zeile);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(ModulZeile zeile, boolean leer) {
+                super.updateItem(zeile, leer);
+                if (leer || zeile == null) {
+                    setText(null);
+                    setTooltip(null);
+                    return;
+                }
+                setText(geplantText(zeile, false));
+                setTooltip(zeile.geplanteSemester().isEmpty() ? null : new Tooltip(geplantText(zeile, true)));
+            }
+        });
+        // Sortieren nach dem frühesten eingeplanten Semester (nicht eingeplant zuletzt).
+        spalte.setComparator(Comparator.comparing(
+                (ModulZeile z) -> z.geplanteSemester().isEmpty() ? Integer.MAX_VALUE : z.geplanteSemester().get(0)));
         Label kopf = new Label("Semester");
-        kopf.setTooltip(new Tooltip("Semester, in dem das Modul eingeplant ist."));
+        kopf.setTooltip(new Tooltip("Semester, in denen das Modul eingeplant ist."));
         spalte.setGraphic(kopf);
         return spalte;
     }
 
     /**
-     * "3. Semester (WiSe)" wie im Planer, "–" wenn nicht eingeplant. Die Lage (WiSe/SoSe)
+     * Die eingeplanten Semester als Text, kurz "3. (WiSe), 4. (SoSe)" oder lang
+     * "3. Semester (WiSe), 4. Semester (SoSe)"; "–" wenn nicht eingeplant. Die Lage (WiSe/SoSe)
      * berechnet der Studiengang; braucht ihn, deshalb nicht static.
      */
-    private String geplantText(ModulZeile zeile) {
-        Integer semester = zeile.geplantesSemester();
-        return semester == null ? "–"
-                : semester + ". Semester (" + studiengang.semesterlage(semester).getKuerzel() + ")";
+    private String geplantText(ModulZeile zeile, boolean lang) {
+        if (zeile.geplanteSemester().isEmpty()) {
+            return "–";
+        }
+        return zeile.geplanteSemester().stream()
+                .map(n -> n + (lang ? ". Semester (" : ". (") + studiengang.semesterlage(n).getKuerzel() + ")")
+                .collect(Collectors.joining(", "));
     }
 
     private static String kommentarText(ModulZeile zeile) {
@@ -310,7 +336,7 @@ public class ModulAnsicht extends VBox {
     private void modulBearbeiten(ModulZeile zeile) {
         zuruecksetzen(); // lädt auch die Bereiche frisch
         name.setText(zeile.name());
-        cp.getValueFactory().setValue(zeile.creditPoints());
+        zahlSetzen(cp, zeile.creditPoints());
         // Den Bereich mit derselben Id auswählen. Ohne Bereich bleibt grau "auswählen" stehen.
         bereich.getItems().stream()
                 .filter(auswahl -> auswahl.id().equals(zeile.bereichId()))
@@ -410,10 +436,14 @@ public class ModulAnsicht extends VBox {
     private boolean modulLoeschenMitRueckfrage(ModulZeile zeile) {
         String text = "Modul '" + zeile.name() + "' wirklich löschen? Alle Versuche und Kommentare "
                 + "dieses Moduls werden mit gelöscht.";
-        // Eingeplant? Dann ausdrücklich sagen, dass der Planer-Eintrag mit verschwindet.
-        if (zeile.geplantesSemester() != null) {
-            text += " Das Modul ist im " + zeile.geplantesSemester() + ". Semester eingeplant. "
+        // Eingeplant? Dann ausdrücklich alle Semester nennen, deren Planer-Einträge mit verschwinden.
+        List<Integer> geplant = zeile.geplanteSemester();
+        if (geplant.size() == 1) {
+            text += " Das Modul ist im " + geplant.get(0) + ". Semester eingeplant. "
                     + "Der eingeplante Versuch wird ebenfalls gelöscht.";
+        } else if (geplant.size() > 1) {
+            text += " Das Modul ist im " + semesterAufzaehlung(geplant) + " Semester eingeplant. "
+                    + "Die eingeplanten Versuche werden ebenfalls gelöscht.";
         }
         boolean bestaetigt = bestaetigen("Modul löschen", text, "Löschen");
         if (!bestaetigt) {
@@ -453,7 +483,7 @@ public class ModulAnsicht extends VBox {
                         istNachgetragen,
                         istNachgetragen ? Notenformat.parsen(note.getText()) : null,
                         istNachgetragen ? kommentar.getText() : null); // Länge prüft der Service
-                text = "Modul angelegt: ";
+                text = "angelegt";
             } else {
                 // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
                 gespeichert = modulService.modulAendern(
@@ -464,10 +494,10 @@ public class ModulAnsicht extends VBox {
                         gewaehlt.id(),
                         lage,
                         bearbeitet.nachgetragen());
-                text = "Modul geändert: ";
+                text = "geändert";
             }
 
-            formularBeenden(gespeichert, text + gespeichert.name());
+            formularBeenden(gespeichert, "Modul '" + gespeichert.name() + "' " + text + ".");
         } catch (IllegalArgumentException fehler) {
             // Formular bleibt, wie es ist: Man kann direkt korrigieren.
             zeigeMeldung(fehler.getMessage(), Color.RED);
@@ -477,7 +507,7 @@ public class ModulAnsicht extends VBox {
     /** Setzt alle Felder auf Startwerte und lädt die Bereiche des Profils neu. */
     private void zuruecksetzen() {
         name.clear();
-        cp.getValueFactory().setValue(6);
+        zahlSetzen(cp, 6);
         soSe.setSelected(false);
         wiSe.setSelected(false);
         nachgetragen.setSelected(false); // der Listener leert Note und Kommentar

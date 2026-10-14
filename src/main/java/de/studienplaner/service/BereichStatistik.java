@@ -14,6 +14,9 @@ package de.studienplaner.service;
  * @param erfuellt           Mindest-CP erreicht und (falls vorgegeben) Mindestanzahl Module erreicht
  * @param id                 Id des Modulbereichs (für Tabellen und Formulare)
  * @param modulCp            CP aus bestandenen Modulen dieses Bereichs (ohne Startwert)
+ * @param pflichtbereich     true = alle Module müssen angelegt sein
+ * @param angelegteCp        Summe der CP ALLER Module im Bereich (egal ob bestanden) plus Startwert
+ * @param warnung            nur bei Pflichtbereich mit angelegteCp unter den Mindest-CP, sonst null
  */
 public record BereichStatistik(
         String name,
@@ -25,6 +28,9 @@ public record BereichStatistik(
         Integer maximalModule,
         boolean erfuellt,
         Long id,
-        int modulCp
+        int modulCp,
+        boolean pflichtbereich,
+        int angelegteCp,
+        String warnung
 ) {
 }

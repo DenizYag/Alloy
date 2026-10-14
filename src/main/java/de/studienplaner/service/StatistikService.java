@@ -4,6 +4,7 @@ import de.studienplaner.model.Modul;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
 import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,6 +13,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Berechnet CP, Notenschnitt und Fortschritt eines Studiengangs, auch pro Modulbereich.
@@ -105,12 +108,28 @@ public class StatistikService {
         for (Modulbereich bereich : studiengang.getModulbereiche()) {
             bereiche.add(berechneBereich(bereich, studiengang.getModule()));
         }
+        // Eingeplante CP je Semester: Ein Modul zählt in JEDEM Semester, in dem es eingeplant ist (R6).
+        // TreeMap hält die Semester sortiert; merge addiert die CP pro Semester auf.
+        Map<Integer, Integer> eingeplanteCp = new TreeMap<>();
+        Map<Integer, Integer> bestandeneCp = new TreeMap<>();
+        for (Modul modul : studiengang.getModule()) {
+            for (Versuch geplant : modul.getGeplanteVersuche()) {
+                eingeplanteCp.merge(geplant.getSemester(), modul.getCreditPoints(), Integer::sum);
+            }
+            // Bestandene CP je Semester: das Semester des bestandenen Versuchs (unbekannt = nirgends).
+            Versuch bestanden = modul.getBestandenerVersuch();
+            if (bestanden != null && bestanden.getSemester() != null) {
+                bestandeneCp.merge(bestanden.getSemester(), modul.getCreditPoints(), Integer::sum);
+            }
+        }
+
         // "Noch keine Daten": weder Module noch Bereiche angelegt.
         boolean hatDaten = !studiengang.getModule().isEmpty() || !studiengang.getModulbereiche().isEmpty();
 
         return new Statistik(erreichteCp, verbleibendeCp,
                 notenschnitt, fortschritt(erreichteCp, studiengang.getGesamtCp()),
-                studiengang.getGesamtCp(), bereiche, hatDaten, modulCp);
+                studiengang.getGesamtCp(), bereiche, hatDaten, modulCp, eingeplanteCp,
+                bestandeneCp);
     }
 
     /**
@@ -121,14 +140,21 @@ public class StatistikService {
     private BereichStatistik berechneBereich(Modulbereich bereich, List<Modul> alleModule) {
         int modulCp = 0;
         int bestandeneModule = 0;
+        int angelegteModulCp = 0;
         for (Modul modul : alleModule) {
             // == vergleicht das Objekt: Innerhalb einer Transaktion gibt es jeden Bereich nur einmal.
-            if (modul.getModulbereich() != bereich || modul.getStatus() != ModulStatus.BESTANDEN) {
+            if (modul.getModulbereich() != bereich) {
+                continue;
+            }
+            angelegteModulCp += modul.getCreditPoints();
+            if (modul.getStatus() != ModulStatus.BESTANDEN) {
                 continue;
             }
             bestandeneModule++;
             modulCp += modul.getCreditPoints();
         }
+        // Angelegt = alle Module im Bereich (nicht nur bestandene) plus Startwert des Bereichs.
+        int angelegteCp = bereich.getErreichteCp() + angelegteModulCp;
         int erreichteCp = bereich.getErreichteCp() + modulCp;
 
         Integer mindestModule = bereich.getMindestModule();
@@ -138,8 +164,17 @@ public class StatistikService {
         // Bereich ohne Mindest-CP: nichts zu erreichen, also gleich 100 %.
         double prozent = bereich.getMindestCp() <= 0 ? 100.0 : fortschritt(erreichteCp, bereich.getMindestCp());
 
+        // Pflichtbereich: Die Module, die die Mindest-CP füllen, müssen alle angelegt sein.
+        String warnung = null;
+        if (bereich.isPflichtbereich() && angelegteCp < bereich.getMindestCp()) {
+            warnung = "Pflichtbereich '" + bereich.getName() + "': Es sind erst " + angelegteCp + " von "
+                    + bereich.getMindestCp() + " CP als Module angelegt. Lege die fehlenden Module an ("
+                    + (bereich.getMindestCp() - angelegteCp) + " CP).";
+        }
+
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,
-                bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt, bereich.getId(), modulCp);
+                bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt, bereich.getId(), modulCp,
+                bereich.isPflichtbereich(), angelegteCp, warnung);
     }
 
     /**

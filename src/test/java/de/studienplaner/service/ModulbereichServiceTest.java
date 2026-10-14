@@ -64,7 +64,7 @@ class ModulbereichServiceTest {
     @Test
     void gueltigerBereichWirdGespeichertUndGefunden() {
         Modulbereich angelegt = service.modulbereichAnlegen(
-                studiengangId, " Pflicht ", 90, true, 10, 12, 0);
+                studiengangId, " Pflicht ", 90, 10, 12, 0);
 
         assertThat(angelegt.getId()).isNotNull();
 
@@ -77,11 +77,11 @@ class ModulbereichServiceTest {
 
     @Test
     void doppelterNameWirdAbgelehnt() {
-        service.modulbereichAnlegen(studiengangId, "Pflicht", 60, true, null, null, 0);
+        service.modulbereichAnlegen(studiengangId, "Pflicht", 60, null, null, 0);
 
         // Andere Schreibweise, aber derselbe Name.
         assertThatThrownBy(() -> service.modulbereichAnlegen(
-                studiengangId, "pflicht", 20, false, null, null, 0))
+                studiengangId, "pflicht", 20, null, null, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("gibt es in diesem Studiengang schon");
     }
@@ -89,18 +89,18 @@ class ModulbereichServiceTest {
     @Test
     void mindestModuleGroesserAlsMaximalModuleWirdAbgelehnt() {
         assertThatThrownBy(() -> service.modulbereichAnlegen(
-                studiengangId, "Wahlpflicht", 30, false, 5, 3, 0))
+                studiengangId, "Wahlpflicht", 30, 5, 3, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nicht größer sein als die Höchstanzahl");
     }
 
     @Test
     void summeDerMindestCpUeberGesamtCpWirdAbgelehnt() {
-        service.modulbereichAnlegen(studiengangId, "Pflicht", 100, true, null, null, 0);
+        service.modulbereichAnlegen(studiengangId, "Pflicht", 100, null, null, 0);
 
         // 100 + 90 = 190 > 180
         assertThatThrownBy(() -> service.modulbereichAnlegen(
-                studiengangId, "Wahlpflicht", 90, false, null, null, 0))
+                studiengangId, "Wahlpflicht", 90, null, null, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("(190)")
                 .hasMessageContaining("(180)");
@@ -114,7 +114,7 @@ class ModulbereichServiceTest {
     @Test
     void optionaleModulgrenzenDuerfenFehlen() {
         Modulbereich angelegt = service.modulbereichAnlegen(
-                studiengangId, "Wahlbereich", 20, false, null, null, 0);
+                studiengangId, "Wahlbereich", 20, null, null, 0);
 
         assertThat(angelegt.getMindestModule()).isNull();
         assertThat(angelegt.getMaximalModule()).isNull();
@@ -124,18 +124,17 @@ class ModulbereichServiceTest {
 
     /** Hilfsmethode: legt einen einfachen Bereich ohne Modulgrenzen an und gibt seine Id zurück. */
     private Long bereichAnlegen(String name, int mindestCp) {
-        return service.modulbereichAnlegen(studiengangId, name, mindestCp, false, null, null, 0).getId();
+        return service.modulbereichAnlegen(studiengangId, name, mindestCp, null, null, 0).getId();
     }
 
     @Test
     void aendernVonNameUndMindestCpKlappt() {
         Long id = bereichAnlegen("Pflicht", 60);
 
-        Modulbereich geaendert = service.modulbereichAendern(id, "Pflichtmodule", 90, true, null, null, 10);
+        Modulbereich geaendert = service.modulbereichAendern(id, "Pflichtmodule", 90, null, null, 10);
 
         assertThat(geaendert.getName()).isEqualTo("Pflichtmodule");
         assertThat(geaendert.getMindestCp()).isEqualTo(90);
-        assertThat(geaendert.isPflichtbereich()).isTrue();
         // Es ist weiterhin nur ein Bereich, kein zusätzlicher.
         assertThat(service.modulbereicheVon(studiengangId))
                 .extracting(Modulbereich::getName)
@@ -147,7 +146,7 @@ class ModulbereichServiceTest {
         bereichAnlegen("Pflicht", 60);
         Long wahlId = bereichAnlegen("Wahl", 30);
 
-        assertThatThrownBy(() -> service.modulbereichAendern(wahlId, "pflicht", 30, false, null, null, 0))
+        assertThatThrownBy(() -> service.modulbereichAendern(wahlId, "pflicht", 30, null, null, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("gibt es in diesem Studiengang schon");
     }
@@ -157,7 +156,7 @@ class ModulbereichServiceTest {
         Long id = bereichAnlegen("Pflicht", 60);
 
         // Gleicher Name wie vorher: Der Bereich darf sich nicht selbst als "doppelt" sehen.
-        Modulbereich geaendert = service.modulbereichAendern(id, "Pflicht", 80, false, null, null, 0);
+        Modulbereich geaendert = service.modulbereichAendern(id, "Pflicht", 80, null, null, 0);
 
         assertThat(geaendert.getMindestCp()).isEqualTo(80);
     }
@@ -168,7 +167,7 @@ class ModulbereichServiceTest {
         Long wahlId = bereichAnlegen("Wahl", 50);
 
         // Neu: 100 + 90 = 190 > 180. Der alte Wert 50 zählt nicht mehr mit.
-        assertThatThrownBy(() -> service.modulbereichAendern(wahlId, "Wahl", 90, false, null, null, 0))
+        assertThatThrownBy(() -> service.modulbereichAendern(wahlId, "Wahl", 90, null, null, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("(190)");
     }
@@ -180,14 +179,14 @@ class ModulbereichServiceTest {
 
         // 100 + 80 = 180, genau die Gesamt-CP. Würde der alte Wert 50 mitzählen,
         // wären es 230 und die Änderung würde fälschlich abgelehnt.
-        Modulbereich geaendert = service.modulbereichAendern(wahlId, "Wahl", 80, false, null, null, 0);
+        Modulbereich geaendert = service.modulbereichAendern(wahlId, "Wahl", 80, null, null, 0);
 
         assertThat(geaendert.getMindestCp()).isEqualTo(80);
     }
 
     @Test
     void unbekannteIdWirdAbgelehnt() {
-        assertThatThrownBy(() -> service.modulbereichAendern(999_999L, "Egal", 10, false, null, null, 0))
+        assertThatThrownBy(() -> service.modulbereichAendern(999_999L, "Egal", 10, null, null, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nicht gefunden");
     }

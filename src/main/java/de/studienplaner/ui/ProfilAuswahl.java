@@ -11,6 +11,7 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
@@ -64,13 +65,21 @@ public class ProfilAuswahl extends VBox {
         // Binding: Der Knopf ist automatisch gesperrt, solange keine Zeile ausgewählt ist.
         oeffnen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
 
-        // Löschen läuft jetzt über das ✕ in jeder Zeile (Aktionsspalte), kein eigener Knopf mehr.
         Button neu = new Button("Neues Profil erstellen");
         neu.setOnAction(event -> zeigeFormular(true));
 
+        // Rot, unten bei den anderen Knöpfen: löscht das gewählte Profil (gleiche Methode wie das ✕).
+        Button loeschen = new Button("Profil löschen");
+        loeschen.setStyle("-fx-background-color: #c62828; -fx-text-fill: white;");
+        loeschen.setOnAction(event -> profilLoeschen(tabelle.getSelectionModel().getSelectedItem()));
+        loeschen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
+        // Leeres Element mit allem freien Platz: schiebt "Profil löschen" nach rechts.
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+
         // Tabelle, Knöpfe und Meldung bilden einen Bereich, den wir als Ganzes ausblenden.
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, neu), meldung);
+        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, neu, abstand, loeschen), meldung);
         VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
 
         // Methodenverweise: Das Formular meldet "gespeichert" bzw. "abgebrochen" an diese Seite zurück.
@@ -108,7 +117,7 @@ public class ProfilAuswahl extends VBox {
     private void profilGespeichert(Studiengang profil) {
         zeigeFormular(false);
         tabelleAktualisieren();
-        zeigeMeldung("Profil gespeichert: " + profil.getProfilName(), Color.GREEN);
+        zeigeMeldung("Profil '" + profil.getProfilName() + "' gespeichert.", Color.GREEN);
         nachDemSpeichern.run();
     }
 
@@ -129,7 +138,7 @@ public class ProfilAuswahl extends VBox {
 
     /**
      * Die einzige Lösch-Methode für Profile: Rückfrage, löschen, Tabelle und Statusleiste
-     * neu, grüne Meldung. Benutzt vom ✕ und vom Knopf "Profil löschen" im Formular
+     * neu, grüne Meldung. Benutzt vom ✕, vom Knopf "Profil löschen" unter der Tabelle und im Formular
      * (auch im Formular, das über die Kachel "Profil bearbeiten" geöffnet wird).
      *
      * @return true, wenn gelöscht wurde; false, wenn die Rückfrage abgebrochen wurde

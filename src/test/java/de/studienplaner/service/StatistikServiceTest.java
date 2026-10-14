@@ -126,6 +126,47 @@ class StatistikServiceTest {
     // ---------- B = bestanden ohne Note ----------
 
     @Test
+    void eingeplanteCpZaehlenInJedemSemesterErreichteCpBleibenUnberuehrt() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modul mehrfach = new Modul("Mathe 1", 6, 1);
+        // Eingeplant in 3 und 4 (R1): zwei GEPLANTE Versuche.
+        mehrfach.addVersuch(new Versuch(3));
+        mehrfach.addVersuch(new Versuch(4));
+        Modul einfach = new Modul("Netze", 5, 1);
+        einfach.addVersuch(new Versuch(4));
+        studiengang.addModul(mehrfach);
+        studiengang.addModul(einfach);
+
+        Statistik statistik = service.berechne(studiengang);
+
+        assertThat(statistik.eingeplanteCpJeSemester()).containsEntry(3, 6).containsEntry(4, 11);
+        assertThat(statistik.eingeplanteCpJeSemester()).doesNotContainKey(5);
+        assertThat(statistik.erreichteCp()).isZero(); // Einplanen bringt keine CP
+    }
+
+    @Test
+    void bestandeneCpJeSemester() {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modul inZwei = new Modul("Mathe 1", 6, 1);
+        Versuch bestanden = new Versuch(2);
+        bestanden.setErgebnis(Versuchsergebnis.BESTANDEN);
+        inZwei.addVersuch(bestanden);
+        Modul ohneSemester = bestanden("Alt", 5, 2.0); // Hilfsmethode: Versuch in Semester 1
+        Modul nichtBestanden = new Modul("Netze", 4, 1);
+        Versuch fehl = new Versuch(2);
+        fehl.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
+        nichtBestanden.addVersuch(fehl);
+        studiengang.addModul(inZwei);
+        studiengang.addModul(ohneSemester);
+        studiengang.addModul(nichtBestanden);
+
+        Statistik statistik = service.berechne(studiengang);
+
+        assertThat(statistik.bestandeneCpJeSemester()).containsEntry(2, 6).containsEntry(1, 5);
+        assertThat(statistik.eingeplanteCpJeSemester()).isEmpty(); // nichts eingeplant
+    }
+
+    @Test
     void bModulZaehltZuDenCpAberNichtZumSchnitt() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
         studiengang.addModul(bestanden("Mit Note", 6, 1.7));
@@ -141,7 +182,7 @@ class StatistikServiceTest {
     @Test
     void nurBModuleErgebenKeinenSchnitt() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12);
         studiengang.addModulbereich(pflicht);
         Modul b = bestanden("Ohne Note", 6, null);
         studiengang.addModul(b);
@@ -166,7 +207,7 @@ class StatistikServiceTest {
     @Test
     void nachgetragenesModulZaehltImGesamtUndImBereich() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12);
         studiengang.addModulbereich(pflicht);
         Modul a = bestanden("A", 6, 1.7);
         a.setNachgetragen(true);
@@ -206,7 +247,7 @@ class StatistikServiceTest {
     @Test
     void modulOhneBereichZaehltNurImGesamt() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12);
         studiengang.addModulbereich(pflicht);
         studiengang.addModul(bestanden("Ohne Bereich", 6, 2.0)); // kein pflicht.addModul
 
@@ -220,7 +261,7 @@ class StatistikServiceTest {
     @Test
     void offeneModuleZaehlenWederImGesamtNochImBereich() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12);
         studiengang.addModulbereich(pflicht);
         Modul offen = new Modul("Offen", 6, 1);
         studiengang.addModul(offen);
@@ -235,7 +276,7 @@ class StatistikServiceTest {
     @Test
     void bereichErfuelltGenauAbMindestCp() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich pflicht = new Modulbereich("Pflicht", 12, true);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 12);
         pflicht.setErreichteCp(5);
         studiengang.addModulbereich(pflicht);
         Modul a = bestanden("A", 6, 2.0);
@@ -264,7 +305,7 @@ class StatistikServiceTest {
     @Test
     void bereichZaehltStartCpUndAlleBestandenenModule() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich wahl = new Modulbereich("Wahlpflicht", 20, false);
+        Modulbereich wahl = new Modulbereich("Wahlpflicht", 20);
         wahl.setErreichteCp(5);
         wahl.setMindestModule(3);
         studiengang.addModulbereich(wahl);
@@ -289,7 +330,7 @@ class StatistikServiceTest {
     @Test
     void bereichIstErfuelltErstMitCpUndMindestanzahl() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich wahl = new Modulbereich("Wahlpflicht", 6, false);
+        Modulbereich wahl = new Modulbereich("Wahlpflicht", 6);
         wahl.setMindestModule(2);
         studiengang.addModulbereich(wahl);
         Modul eins = bestanden("Datenbanken", 6, 2.0);
@@ -311,12 +352,54 @@ class StatistikServiceTest {
     @Test
     void bereichOhneMindestCpIstGleichVoll() {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        studiengang.addModulbereich(new Modulbereich("Sonstiges", 0, false));
+        studiengang.addModulbereich(new Modulbereich("Sonstiges", 0));
 
         Statistik statistik = service.berechne(studiengang);
 
         assertThat(statistik.hatDaten()).isTrue();
         assertThat(statistik.bereiche().get(0).fortschrittProzent()).isEqualTo(100.0);
         assertThat(statistik.bereiche().get(0).erfuellt()).isTrue();
+    }
+
+    // ---------- Pflichtbereich: Module müssen ANGELEGT sein ----------
+
+    /** Hilfsmethode: Studiengang mit einem Bereich; die Module sind angelegt, aber nicht abgeschlossen. */
+    private BereichStatistik bereichMitModulen(boolean pflicht, int mindestCp, int startwert, int... modulCps) {
+        Studiengang studiengang = new Studiengang("Informatik", 180, 6);
+        Modulbereich bereich = new Modulbereich("Grundlagen", mindestCp, pflicht);
+        bereich.setErreichteCp(startwert);
+        studiengang.addModulbereich(bereich);
+        for (int i = 0; i < modulCps.length; i++) {
+            Modul modul = new Modul("Modul " + i, modulCps[i], 1); // OFFEN: nur angelegt
+            studiengang.addModul(modul);
+            bereich.addModul(modul);
+        }
+        return service.berechne(studiengang).bereiche().get(0);
+    }
+
+    @Test
+    void pflichtbereichMitFehlendenModulenHatEineWarnung() {
+        // 10 + 8 CP als Module angelegt, 5 CP Startwert: angelegt = 23 von 30 CP.
+        BereichStatistik bereich = bereichMitModulen(true, 30, 5, 10, 8);
+
+        assertThat(bereich.angelegteCp()).isEqualTo(23);
+        assertThat(bereich.pflichtbereich()).isTrue();
+        assertThat(bereich.warnung()).isEqualTo("Pflichtbereich 'Grundlagen': Es sind erst 23 von 30 CP als "
+                + "Module angelegt. Lege die fehlenden Module an (7 CP).");
+    }
+
+    @Test
+    void pflichtbereichMitGenugAngelegtenCpHatKeineWarnung() {
+        // Angelegt reicht, die Module müssen nicht bestanden sein.
+        assertThat(bereichMitModulen(true, 30, 10, 10, 10).warnung()).isNull();
+        // Startwert allein kann den Bereich füllen.
+        assertThat(bereichMitModulen(true, 30, 30).warnung()).isNull();
+    }
+
+    @Test
+    void wahlpflichtbereichHatNieEineWarnung() {
+        BereichStatistik bereich = bereichMitModulen(false, 30, 0, 6);
+        assertThat(bereich.angelegteCp()).isEqualTo(6);
+        assertThat(bereich.warnung()).isNull();
     }
 }

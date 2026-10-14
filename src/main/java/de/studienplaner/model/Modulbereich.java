@@ -1,5 +1,6 @@
 package de.studienplaner.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -33,8 +34,12 @@ public class Modulbereich {
     @Min(value = 0, message = "Die Mindest-CP dürfen nicht negativ sein")
     private int mindestCp;
 
-    // true = Pflichtbereich mit festen Modulen, false = man darf frei wählen.
-    private boolean pflichtbereich;
+    // true = Pflichtbereich: Alle Module, die die Mindest-CP füllen, müssen als Module ANGELEGT sein
+    // (nicht abgeschlossen). false = Wahlpflicht, Module müssen nicht sofort angelegt werden.
+    // Wirkung: StatistikService.berechneBereich liefert eine Warnung, solange CP fehlen.
+    // Die Spalte heißt wie früher; sie steht in bestehenden Datenbanken als NOT NULL.
+    @Column(name = "pflichtbereich", nullable = false)
+    private boolean pflichtbereich = false;
 
     // Integer statt int: Der Wert darf null sein, also "keine Vorgabe".
     // @Min greift nur, wenn ein Wert gesetzt ist; null ist erlaubt.
@@ -63,9 +68,13 @@ public class Modulbereich {
         // von JPA benötigt
     }
 
-    public Modulbereich(String name, int mindestCp, boolean pflichtbereich) {
+    public Modulbereich(String name, int mindestCp) {
         this.name = name;
         this.mindestCp = mindestCp;
+    }
+
+    public Modulbereich(String name, int mindestCp, boolean pflichtbereich) {
+        this(name, mindestCp);
         this.pflichtbereich = pflichtbereich;
     }
 

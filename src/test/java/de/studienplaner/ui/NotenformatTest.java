@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.model.Versuchsergebnis;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -34,6 +35,23 @@ class NotenformatTest {
         assertThat(Notenformat.anzeige(true, 1.7)).isEqualTo("1,7");
         assertThat(Notenformat.anzeige(false, null)).isEqualTo("");  // nicht bestanden oder offen
         assertThat(Notenformat.anzeige(false, 1.7)).isEqualTo("");
+    }
+
+    @Test
+    void ergebnisAnzeigeImPlaner() {
+        // Bestanden: nur die Note bzw. "B"; sonst der Name des Ergebnisses.
+        assertThat(Notenformat.ergebnisAnzeige(Versuchsergebnis.BESTANDEN, 3.0)).isEqualTo("3,0");
+        assertThat(Notenformat.ergebnisAnzeige(Versuchsergebnis.BESTANDEN, null)).isEqualTo("B");
+        assertThat(Notenformat.ergebnisAnzeige(Versuchsergebnis.NICHT_BESTANDEN, null)).isEqualTo("Nicht bestanden");
+        assertThat(Notenformat.ergebnisAnzeige(Versuchsergebnis.GEPLANT, null)).isEqualTo("Geplant");
+    }
+
+    @Test
+    void ergebnisAnzeigeLangFuerRueckfragen() {
+        assertThat(Notenformat.ergebnisAnzeigeLang(Versuchsergebnis.BESTANDEN, 2.0)).isEqualTo("Bestanden 2,0");
+        assertThat(Notenformat.ergebnisAnzeigeLang(Versuchsergebnis.BESTANDEN, null)).isEqualTo("Bestanden (B)");
+        assertThat(Notenformat.ergebnisAnzeigeLang(Versuchsergebnis.NICHT_BESTANDEN, null))
+                .isEqualTo("Nicht bestanden");
     }
 
     @Test

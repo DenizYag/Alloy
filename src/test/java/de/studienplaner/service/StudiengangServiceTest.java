@@ -133,8 +133,8 @@ class StudiengangServiceTest {
     @Test
     void gesamtCpUnterSummeDerMindestCpWirdAbgelehnt() {
         Long id = profilAnlegen();
-        modulbereichService.modulbereichAnlegen(id, "Pflicht", 100, true, null, null, 0);
-        modulbereichService.modulbereichAnlegen(id, "Wahl", 50, false, null, null, 0);
+        modulbereichService.modulbereichAnlegen(id, "Pflicht", 100, null, null, 0);
+        modulbereichService.modulbereichAnlegen(id, "Wahl", 50, null, null, 0);
 
         // 120 < 100 + 50 = 150
         assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 120, 6, 0, 4, Semesterlage.WINTER, null))
@@ -146,8 +146,8 @@ class StudiengangServiceTest {
     @Test
     void gesamtCpGenauAufSummeDerMindestCpIstErlaubt() {
         Long id = profilAnlegen();
-        modulbereichService.modulbereichAnlegen(id, "Pflicht", 100, true, null, null, 0);
-        modulbereichService.modulbereichAnlegen(id, "Wahl", 50, false, null, null, 0);
+        modulbereichService.modulbereichAnlegen(id, "Pflicht", 100, null, null, 0);
+        modulbereichService.modulbereichAnlegen(id, "Wahl", 50, null, null, 0);
 
         service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 150, 6, 0, 4, Semesterlage.WINTER, null);
 
@@ -286,7 +286,7 @@ class StudiengangServiceTest {
     void nachgetrageneVersucheOhneSemesterZaehlenNicht() {
         Long id = profilAnlegen();
         Long modulId = modulService.modulAnlegen(id, "Statistik", 6, null, null, Semesterlage.SOMMER, false, null).id();
-        modulService.fehlversuchNachtragen(modulId, 1); // Versuch ohne Semester
+        modulService.fehlversuchNachtragen(modulId, null, null); // Versuch ohne Semester
         neuLaden(id);
 
         lageAendern(id, Semesterlage.SOMMER);
@@ -302,12 +302,12 @@ class StudiengangServiceTest {
         Long anderesId = service.profilAnlegen("Mathematik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER).getId();
 
         // Zu löschendes Profil: ein Bereich, ein Modul darin und ein Modul ohne Bereich.
-        Modulbereich pflicht = modulbereichService.modulbereichAnlegen(id, "Pflicht", 60, true, null, null, 0);
+        Modulbereich pflicht = modulbereichService.modulbereichAnlegen(id, "Pflicht", 60, null, null, 0);
         Studiengang studiengang = studiengangRepository.findById(id).orElseThrow();
         fehlversuchService.erstelleModul(studiengang, "Mathe 1", 8, 1, pflicht);
         fehlversuchService.erstelleModul(studiengang, "Programmieren", 6, 1, null);
         // Anderes Profil mit eigenem Bereich: muss unberührt bleiben.
-        modulbereichService.modulbereichAnlegen(anderesId, "Pflicht", 60, true, null, null, 0);
+        modulbereichService.modulbereichAnlegen(anderesId, "Pflicht", 60, null, null, 0);
         neuLaden(id);
 
         service.profilLoeschen(id);

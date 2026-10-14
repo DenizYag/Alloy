@@ -40,7 +40,7 @@ class RepositoryTest {
     void speichertUndLaedtStudiengangMitModulbereichUndModulen() {
         // --- Vorbereiten: Testdaten anlegen ---
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
-        Modulbereich pflicht = new Modulbereich("Pflicht", 60, true);
+        Modulbereich pflicht = new Modulbereich("Pflicht", 60);
         studiengang.addModulbereich(pflicht);
 
         // Absichtlich "falsch herum" anlegen: erst Semester 3, dann Semester 1.

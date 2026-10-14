@@ -6,6 +6,7 @@ import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -23,7 +24,10 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
  */
 class PlanerStatistik extends ScrollPane {
 
-    private static final double BREITE = 280;
+    // Layout im Planer: Statistik ca. 220 px (min 200, max 250), die Mitte wächst.
+    private static final double BREITE = 220;
+    private static final double MIN_BREITE = 200;
+    private static final double MAX_BREITE = 250;
 
     // Abschnitte 1 bis 3: werden bei jedem anzeigen(...) neu gefüllt.
     private final VBox inhalt = new VBox(8);
@@ -33,13 +37,18 @@ class PlanerStatistik extends ScrollPane {
     private final VBox semesterAbschnitt = new VBox(4, eingeplantTitel, eingeplant);
 
     PlanerStatistik() {
-        VBox rahmen = new VBox(12, ueberschrift("Statistik"), inhalt, semesterAbschnitt);
-        rahmen.setPadding(new Insets(15));
+        VBox rahmen = new VBox(8, ueberschrift("Statistik"), inhalt, semesterAbschnitt);
+        rahmen.setPadding(new Insets(10));
+        rahmen.setStyle("-fx-font-size: 12px;");
         setContent(rahmen);
         // fitToWidth: Der Inhalt ist so breit wie die ScrollPane, die Balken füllen die Breite.
         setFitToWidth(true);
         setPrefWidth(BREITE);
-        setMinWidth(BREITE);
+        setMinWidth(MIN_BREITE);
+        setMaxWidth(MAX_BREITE);
+        // Kein waagerechtes Scrollen: Alles passt in die Breite, Texte brechen um.
+        setHbarPolicy(ScrollBarPolicy.NEVER);
+        eingeplant.setWrapText(true);
         sichtbar(semesterAbschnitt, false);
     }
 
@@ -47,18 +56,18 @@ class PlanerStatistik extends ScrollPane {
     void anzeigen(Statistik statistik) {
         inhalt.getChildren().clear();
         if (!statistik.hatDaten()) {
-            inhalt.getChildren().add(new Label("Noch keine Daten."));
+            inhalt.getChildren().add(umbruch("Noch keine Daten."));
             return;
         }
 
         // 1. Gesamtfortschritt
         inhalt.getChildren().addAll(abschnittTitel("Gesamtfortschritt"),
                 balken(statistik.fortschrittProzent()),
-                new Label(statistik.erreichteCp() + " von " + statistik.gesamtCp() + " CP"));
+                umbruch(statistik.erreichteCp() + " von " + statistik.gesamtCp() + " CP"));
 
         // 2. Notendurchschnitt; null heißt: noch keine Note
         // Zwei Stellen wie in der PO; der Service hat schon gekürzt, hier wird nur formatiert.
-        Label schnitt = new Label(statistik.notenschnitt() == null
+        Label schnitt = umbruch(statistik.notenschnitt() == null
                 ? "–" : "Ø " + Notenformat.formatierenZweiStellen(statistik.notenschnitt()));
         schnitt.setTooltip(new Tooltip("Nur Module mit Note, nach Leistungspunkten gewichtet, weitere "
                 + "Stellen ohne Rundung gestrichen (PO § 15). Module mit B zählen nicht mit."));
@@ -77,12 +86,13 @@ class PlanerStatistik extends ScrollPane {
      * Abschnitt 4: geplante CP des gewählten Semesters; null = ausblenden
      * (bei "Nicht eingeplant", der Wurzel oder einem leeren Profil).
      */
-    void semesterAnzeigen(String semesterName, Integer geplanteCp) {
+    void semesterAnzeigen(String semesterName, Integer geplanteCp, Integer bestandeneCp) {
         boolean zeigen = geplanteCp != null;
         sichtbar(semesterAbschnitt, zeigen);
         if (zeigen) {
             eingeplantTitel.setText(semesterName);
-            eingeplant.setText("Eingeplant: " + geplanteCp + " CP");
+            // Beide Summen rechnet der StatistikService; hier nur Text.
+            eingeplant.setText("Eingeplant: " + geplanteCp + " CP · Bestanden: " + bestandeneCp + " CP");
         }
     }
 
@@ -90,11 +100,19 @@ class PlanerStatistik extends ScrollPane {
     private VBox bereichZeile(BereichStatistik bereich) {
         Label name = new Label(bereich.name() + (bereich.erfuellt() ? "  ✓" : ""));
         name.setWrapText(true);
+        // Pflichtbereich mit fehlenden Modulen: großes ⚠ vor dem Namen, Tooltip mit dem Text vom Service.
+        if (bereich.warnung() != null) {
+            Label warn = new Label("⚠");
+            warn.setStyle(Formularbausteine.WARN_STIL);
+            warn.setTooltip(Formularbausteine.warnTooltip(bereich.warnung()));
+            name.setGraphic(warn);
+            name.setTooltip(Formularbausteine.warnTooltip(bereich.warnung()));
+        }
         VBox zeile = new VBox(3, name, balken(bereich.fortschrittProzent()),
-                new Label(bereich.erreichteCp() + " von " + bereich.mindestCp() + " CP"));
+                umbruch(bereich.erreichteCp() + " von " + bereich.mindestCp() + " CP"));
         String module = modulText(bereich);
         if (module != null) {
-            zeile.getChildren().add(new Label(module));
+            zeile.getChildren().add(umbruch(module));
         }
         return zeile;
     }
@@ -114,6 +132,13 @@ class PlanerStatistik extends ScrollPane {
             return null;
         }
         return bereich.bestandeneModule() + " von " + ziel + " Modulen";
+    }
+
+    /** Label, dessen Text umbricht, statt über den Rand zu laufen. */
+    private static Label umbruch(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        return label;
     }
 
     /** ProgressBar erwartet 0 bis 1, der Service liefert 0 bis 100. */

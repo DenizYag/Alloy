@@ -9,7 +9,6 @@ import de.studienplaner.service.StudiengangService;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.GridPane;
@@ -28,7 +27,9 @@ import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahl;
-import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
+import static de.studienplaner.ui.Formularbausteine.zahlOderNull;
+import static de.studienplaner.ui.Formularbausteine.zahlSetzen;
+import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
 
 /**
  * Formular zum Anlegen oder Bearbeiten eines Profils (nur das Formular, ohne Tabelle).
@@ -56,12 +57,12 @@ public class ProfilFormular extends VBox {
     // Optional, nur für die Begrüßung im Menü ("Hallo …!").
     private final TextField nutzerName = new TextField();
     private final ComboBox<Abschluss> abschluss = new ComboBox<>();
-    private final Spinner<Integer> aktuellesSemester = zahlenSpinner(1, 20, 1);
-    private final Spinner<Integer> gesamtCp = zahlenSpinner(1, 400, 180);
-    private final Spinner<Integer> regelstudienzeit = zahlenSpinner(1, 20, 6);
-    private final Spinner<Integer> erreichteCp = zahlenSpinner(0, 400, 0);
+    private final TextField aktuellesSemester = zahlenFeld(1);
+    private final TextField gesamtCp = zahlenFeld(180);
+    private final TextField regelstudienzeit = zahlenFeld(6);
+    private final TextField erreichteCp = zahlenFeld(0);
     private final Label cpUebersicht = new Label();
-    private final Spinner<Integer> erlaubteVersuche = zahlenSpinner(1, 10, 4);
+    private final TextField erlaubteVersuche = zahlenFeld(4);
     private final Label meldung = new Label();
 
     // Teile, die sich je nach Modus (Neu / Bearbeiten) ändern.
@@ -124,11 +125,11 @@ public class ProfilFormular extends VBox {
         name.setText(profil.getName());
         nutzerName.setText(profil.getNutzerName() == null ? "" : profil.getNutzerName());
         abschluss.setValue(profil.getAbschluss());
-        aktuellesSemester.getValueFactory().setValue(profil.getAktuellesSemester());
-        gesamtCp.getValueFactory().setValue(profil.getGesamtCp());
-        regelstudienzeit.getValueFactory().setValue(profil.getRegelstudienzeit());
-        erreichteCp.getValueFactory().setValue(profil.getErreichteCp());
-        erlaubteVersuche.getValueFactory().setValue(profil.getErlaubteVersuche());
+        zahlSetzen(aktuellesSemester, profil.getAktuellesSemester());
+        zahlSetzen(gesamtCp, profil.getGesamtCp());
+        zahlSetzen(regelstudienzeit, profil.getRegelstudienzeit());
+        zahlSetzen(erreichteCp, profil.getErreichteCp());
+        zahlSetzen(erlaubteVersuche, profil.getErlaubteVersuche());
         // Den gespeicherten Wert auswählen; die ToggleGroup wählt den anderen Knopf ab.
         (profil.getErsteSemesterLage() == Semesterlage.SOMMER ? sommer : winter).setSelected(true);
         // Zahlen aus dem StatistikService (readOnly-Transaktion); das Formular rechnet nichts.
@@ -176,11 +177,11 @@ public class ProfilFormular extends VBox {
             if (bearbeitetesProfil == null) {
                 profil = service.profilAnlegen(name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
+                        zahlOderNull(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
             } else {
                 profil = service.profilAendern(bearbeitetesProfil.getId(), name.getText(), abschluss.getValue(),
                         zahl(aktuellesSemester), zahl(gesamtCp), zahl(regelstudienzeit),
-                        zahl(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
+                        zahlOderNull(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
             }
 
             zuruecksetzen();
@@ -208,11 +209,11 @@ public class ProfilFormular extends VBox {
         // Im Neu-Modus gibt es noch keine Module: nur der Hilfetext, keine Übersichtszeile.
         cpUebersicht.setText("");
         sichtbar(cpUebersicht, false);
-        aktuellesSemester.getValueFactory().setValue(1);
-        gesamtCp.getValueFactory().setValue(180);
-        regelstudienzeit.getValueFactory().setValue(6);
-        erreichteCp.getValueFactory().setValue(0);
-        erlaubteVersuche.getValueFactory().setValue(4);
+        zahlSetzen(aktuellesSemester, 1);
+        zahlSetzen(gesamtCp, 180);
+        zahlSetzen(regelstudienzeit, 6);
+        zahlSetzen(erreichteCp, 0);
+        zahlSetzen(erlaubteVersuche, 4);
         meldung.setText("");
     }
 

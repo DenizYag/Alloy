@@ -39,6 +39,16 @@ public class ModulbereichService {
      * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
      */
     @Transactional
+    public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp) {
+        return modulbereichAnlegen(studiengangId, name, mindestCp, false, mindestModule, maximalModule,
+                erreichteCp);
+    }
+
+    /**
+     * Wie oben, mit der Angabe, ob es ein Pflichtbereich ist (alle Module müssen angelegt sein).
+     */
+    @Transactional
     public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,
                                             Integer maximalModule, int erreichteCp) {
@@ -67,6 +77,16 @@ public class ModulbereichService {
      *
      * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Eingabe ungültig ist
      */
+    @Transactional
+    public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp) {
+        // Alte Signatur: die Pflichtbereich-Angabe bleibt, wie sie ist.
+        boolean pflicht = modulbereichLaden(modulbereichId).isPflichtbereich();
+        return modulbereichAendern(modulbereichId, name, mindestCp, pflicht, mindestModule, maximalModule,
+                erreichteCp);
+    }
+
+    /** Wie oben, mit der Angabe, ob es ein Pflichtbereich ist. */
     @Transactional
     public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,

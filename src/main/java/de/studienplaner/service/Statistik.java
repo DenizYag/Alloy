@@ -2,6 +2,7 @@ package de.studienplaner.service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Ergebnis der Auswertung eines Studiengangs.
@@ -19,6 +20,9 @@ import java.util.List;
  * @param bereiche            eine Auswertung pro Modulbereich, in der Reihenfolge des Studiengangs
  * @param hatDaten            false, wenn das Profil weder Module noch Bereiche hat
  * @param modulCp            CP aus bestandenen Modulen (ohne Startwert), "Aus Modulen: x CP"
+ * @param eingeplanteCpJeSemester eingeplante CP je Semester (Modul zählt in jedem seiner Semester);
+ *                            Semester ohne Einplanung fehlen in der Map
+ * @param bestandeneCpJeSemester  CP der Module, deren bestandener Versuch in diesem Semester liegt
  */
 public record Statistik(
         int erreichteCp,
@@ -28,6 +32,8 @@ public record Statistik(
         int gesamtCp,
         List<BereichStatistik> bereiche,
         boolean hatDaten,
-        int modulCp
+        int modulCp,
+        Map<Integer, Integer> eingeplanteCpJeSemester,
+        Map<Integer, Integer> bestandeneCpJeSemester
 ) {
 }

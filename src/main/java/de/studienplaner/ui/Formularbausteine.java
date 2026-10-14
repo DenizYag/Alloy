@@ -5,6 +5,7 @@ import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulZeile;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableBooleanValue;
+import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -12,11 +13,12 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.Tooltip;
@@ -26,7 +28,9 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
@@ -34,6 +38,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Kleine Bausteine, die mehrere Ansichten brauchen: Überschriften, Formularraster,
@@ -45,8 +50,11 @@ final class Formularbausteine {
     private static final String NUR_ZIFFERN = "\\d{0,3}";
     // Eingabefelder werden höchstens so breit, damit Formulare kompakt bleiben.
     private static final double MAX_FELDBREITE = 400;
-    // Feste Breite der Aktionsspalte mit ✎ und ✕.
-    private static final double AKTIONS_BREITE = 70;
+    // Feste Breite der Beschriftungsspalte in ALLEN Formularen: So beginnen die Felder überall an
+    // derselben Stelle, egal wie lang die Beschriftungen eines Formulars sind.
+    private static final double BESCHRIFTUNG_BREITE = 240;
+    // Breite der Aktionsspalte pro Symbol-Knopf (✎, ↔, ✕).
+    private static final double AKTIONS_BREITE_JE_KNOPF = 36;
     // Höchstbreite der Knopfzeile in Formularen (Speichern, Abbrechen ... Löschen).
     private static final double FORMULAR_KNOPF_BREITE = 560;
 
@@ -80,6 +88,42 @@ final class Formularbausteine {
         // Optional: leer, wenn das Fenster ohne Knopf geschlossen wurde (z. B. mit X).
         Optional<ButtonType> antwort = abfrage.showAndWait();
         return antwort.isPresent() && antwort.get() == ja;
+    }
+
+    /**
+     * Kleiner Dialog mit einer Semester-Auswahl (nur die übergebenen, passenden Semester).
+     *
+     * @param beschriftung Text eines Semesters, z. B. "Semester 3 (WiSe)"
+     * @return das gewählte Semester; leer, wenn der Nutzer abgebrochen hat
+     */
+    static Optional<Integer> semesterWaehlen(String text, List<Integer> semester, int vorauswahl,
+                                             String bestaetigenText, Function<Integer, String> beschriftung) {
+        Dialog<Integer> dialog = new Dialog<>();
+        dialog.setTitle("Semester wählen");
+        dialog.setHeaderText(null);
+        ComboBox<Integer> auswahl = new ComboBox<>();
+        auswahl.getItems().setAll(semester);
+        auswahl.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Integer n) {
+                return n == null ? "" : beschriftung.apply(n);
+            }
+
+            @Override
+            public Integer fromString(String eingabe) {
+                return null; // nicht bearbeitbar
+            }
+        });
+        auswahl.setValue(vorauswahl);
+        Label hinweis = new Label(text);
+        hinweis.setWrapText(true);
+        hinweis.setMaxWidth(380);
+        dialog.getDialogPane().setContent(new VBox(10, hinweis, auswahl));
+        ButtonType ok = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);
+        ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(ok, abbrechen);
+        dialog.setResultConverter(knopf -> knopf == ok ? auswahl.getValue() : null);
+        return dialog.showAndWait();
     }
 
     /**
@@ -127,6 +171,23 @@ final class Formularbausteine {
     }
 
     /**
+     * Ein Knopf in der Aktionsspalte: Symbol, Tooltip, Farbe, Aktion und für welche Zeilen er gilt.
+     *
+     * @param mitKnopf true = der Knopf erscheint in dieser Zeile (sonst bleibt sein Platz leer)
+     */
+    record TabellenAktion<T>(String zeichen, String hinweis, String farbe, Consumer<T> aktion,
+                             Predicate<T> mitKnopf) {
+        /** Knopf in jeder Zeile. */
+        TabellenAktion(String zeichen, String hinweis, String farbe, Consumer<T> aktion) {
+            this(zeichen, hinweis, farbe, aktion, zeile -> true);
+        }
+    }
+
+    // Farben der Symbole: dunkelgrau für Bearbeiten/Verschieben, rot für alles, was etwas entfernt.
+    static final String SYMBOL_GRAU = "#333333";
+    static final String SYMBOL_ROT = "#c62828";
+
+    /**
      * Aktionsspalte ganz rechts in einer Tabelle: ✎ (Bearbeiten) und ✕ (Löschen) pro Zeile.
      * Die Spalte zeigt keinen Wert an, deshalb ist ihr Werttyp Void (= "nichts").
      *
@@ -134,43 +195,59 @@ final class Formularbausteine {
      * @param loeschen   wird mit dem Objekt der Zeile aufgerufen, wenn ✕ geklickt wird
      */
     static <T> TableColumn<T, Void> aktionsSpalte(Consumer<T> bearbeiten, Consumer<T> loeschen) {
-        return aktionsSpalte("✎", "Bearbeiten", bearbeiten, "✕", "Löschen", loeschen);
+        return aktionsSpalte(List.of(
+                new TabellenAktion<>("✎", "Bearbeiten", SYMBOL_GRAU, bearbeiten),
+                new TabellenAktion<>("✕", "Löschen", SYMBOL_ROT, loeschen)));
     }
 
     /**
-     * Wie oben, aber mit frei wählbaren Symbolen und Tooltips (z. B. ↔ "Verschieben").
-     * Das zweite Symbol ist rot, weil es immer etwas entfernt.
+     * Aktionsspalte mit beliebig vielen Symbol-Knöpfen (z. B. im Planer ✎, ↔ und ✕).
+     * Ein Knopf, der in einer Zeile nicht gilt, wird unsichtbar, behält aber seinen Platz:
+     * So stehen gleiche Symbole in allen Zeilen genau untereinander.
      */
-    static <T> TableColumn<T, Void> aktionsSpalte(String erstesZeichen, String ersterHinweis, Consumer<T> erste,
-                                                  String zweitesZeichen, String zweiterHinweis, Consumer<T> zweite) {
+    static <T> TableColumn<T, Void> aktionsSpalte(List<TabellenAktion<T>> aktionen) {
         TableColumn<T, Void> spalte = new TableColumn<>("");
         spalte.setSortable(false);
         spalte.setReorderable(false);
         // Feste Breite: min = max = bevorzugt. Die übrigen Spalten teilen sich den Rest.
-        spalte.setMinWidth(AKTIONS_BREITE);
-        spalte.setPrefWidth(AKTIONS_BREITE);
-        spalte.setMaxWidth(AKTIONS_BREITE);
+        double breite = AKTIONS_BREITE_JE_KNOPF * aktionen.size();
+        spalte.setMinWidth(breite);
+        spalte.setPrefWidth(breite);
+        spalte.setMaxWidth(breite);
 
         // CellFactory: Für jede sichtbare Zeile erzeugt JavaFX eine Zelle. Jede Zelle bekommt
-        // ihre eigenen zwei Knöpfe (Knöpfe dürfen nicht zwischen Zellen geteilt werden).
+        // ihre eigenen Knöpfe (Knöpfe dürfen nicht zwischen Zellen geteilt werden).
         spalte.setCellFactory(s -> new TableCell<>() {
-            private final Button links = symbolKnopf(erstesZeichen, ersterHinweis, "#333333");
-            private final Button rechts = symbolKnopf(zweitesZeichen, zweiterHinweis, "#c62828");
-            private final HBox knoepfe = new HBox(2, links, rechts);
+            private final List<Button> knoepfe = aktionen.stream()
+                    .map(a -> symbolKnopf(a.zeichen(), a.hinweis(), a.farbe()))
+                    .toList();
+            private final HBox zeile = new HBox(2);
 
             // Initialisierungsblock: läuft einmal beim Erzeugen der Zelle.
             {
-                knoepfe.setAlignment(Pos.CENTER);
-                // getIndex() ist die Zeilennummer; daraus holen wir das Objekt der Zeile.
-                links.setOnAction(event -> erste.accept(getTableView().getItems().get(getIndex())));
-                rechts.setOnAction(event -> zweite.accept(getTableView().getItems().get(getIndex())));
+                zeile.setAlignment(Pos.CENTER);
+                zeile.getChildren().addAll(knoepfe);
+                for (int i = 0; i < aktionen.size(); i++) {
+                    Consumer<T> aktion = aktionen.get(i).aktion();
+                    // getIndex() ist die Zeilennummer; daraus holen wir das Objekt der Zeile.
+                    knoepfe.get(i).setOnAction(event -> aktion.accept(getTableView().getItems().get(getIndex())));
+                }
             }
 
             @Override
             protected void updateItem(Void wert, boolean leer) {
                 super.updateItem(wert, leer);
                 // Leere Zeilen unter dem letzten Eintrag bekommen keine Knöpfe.
-                setGraphic(leer ? null : knoepfe);
+                if (leer || getIndex() >= getTableView().getItems().size()) {
+                    setGraphic(null);
+                    return;
+                }
+                T objekt = getTableView().getItems().get(getIndex());
+                for (int i = 0; i < aktionen.size(); i++) {
+                    // Nur unsichtbar (visible), nicht entfernt (managed bleibt): Der Platz bleibt frei.
+                    knoepfe.get(i).setVisible(aktionen.get(i).mitKnopf().test(objekt));
+                }
+                setGraphic(zeile);
             }
         });
         return spalte;
@@ -183,6 +260,8 @@ final class Formularbausteine {
      */
     static TableColumn<ModulZeile, ModulZeile> versuchSpalte() {
         TableColumn<ModulZeile, ModulZeile> spalte = new TableColumn<>("Versuch");
+        spalte.setMinWidth(130);
+        spalte.setPrefWidth(190);
         // Die ganze Zeile als Wert: Die Zelle braucht Text UND Warnstufe.
         spalte.setCellValueFactory(zeile -> new ReadOnlyObjectWrapper<>(zeile.getValue()));
         spalte.setCellFactory(s -> new TableCell<>() {
@@ -314,17 +393,15 @@ final class Formularbausteine {
     }
 
     /**
-     * Feld "Bereits erreichte CP" (Profil und Modulbereich): darunter der graue Hilfetext und eine
-     * graue Zeile für "Aus Modulen: … · Gesamt: …" (nur im Bearbeiten-Modus gefüllt, sonst leer
-     * und ausgeblendet). Module zählt der StatistikService automatisch mit.
+     * Feld "Bereits erreichte CP" im Profilformular: darunter eine graue Zeile für "Aus Modulen: … ·
+     * Gesamt: …" (nur im Bearbeiten-Modus gefüllt, sonst leer und ausgeblendet). Module zählt der
+     * StatistikService automatisch mit.
      */
-    static VBox startwertFeld(Spinner<Integer> feld, Label uebersicht) {
-        Label hilfe = grauerText("Für CP, die du nicht als einzelne Module anlegen willst. "
-                + "Module, die du anlegst, werden automatisch dazugerechnet.");
+    static VBox startwertFeld(TextField feld, Label uebersicht) {
         uebersicht.setStyle(GRAUER_TEXT);
         uebersicht.setWrapText(true);
         sichtbar(uebersicht, false);
-        return new VBox(3, feld, hilfe, uebersicht);
+        return new VBox(3, feld, uebersicht);
     }
 
     // Breite eines Notenfelds: Der graue Hinweis "leer = unbenotet bestanden" passt ganz hinein.
@@ -340,6 +417,140 @@ final class Formularbausteine {
         feld.setTooltip(new Tooltip(Notenformat.NOTE_TOOLTIP));
         feld.setMinWidth(NOTENFELD_BREITE);
         feld.setPrefWidth(NOTENFELD_BREITE);
+    }
+
+    /**
+     * Semester als Aufzählung für Sätze: [3] → "3.", [3, 4] → "3. und 4.", [3, 4, 5] → "3., 4. und 5.".
+     * Nur Text, keine Regel.
+     */
+    static String semesterAufzaehlung(List<Integer> semester) {
+        List<String> teile = semester.stream().map(n -> n + ".").toList();
+        if (teile.size() <= 1) {
+            return String.join("", teile);
+        }
+        return String.join(", ", teile.subList(0, teile.size() - 1)) + " und " + teile.get(teile.size() - 1);
+    }
+
+    // Breite der Warnspalte ganz links: Das große ⚠ (18 px) passt ganz hinein.
+    private static final double WARN_BREITE = 56;
+    /** Stil des Warnzeichens: groß, fett, kräftiges Orange (überall gleich: Tabellen und Baum). */
+    static final String WARN_STIL = "-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 18px; "
+            + "-fx-font-weight: bold; -fx-text-fill: #e65100;";
+    /** Heller oranger Hintergrund für Zeilen mit Warnung. */
+    private static final String WARN_ZEILE = "-fx-background-color: #ffe0b2;";
+
+    /** Tooltip-Text aller Warnungen: "Warnung 1: …", Leerzeile, "Warnung 2: …". */
+    static String warnText(List<String> warnungen) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < warnungen.size(); i++) {
+            if (i > 0) {
+                text.append("\n\n");
+            }
+            text.append("Warnung ").append(i + 1).append(": ").append(warnungen.get(i));
+        }
+        return text.toString();
+    }
+
+    /** Beschriftung der Warnspalte: "⚠ n" mit der Anzahl der Warnungen. */
+    static String warnZeichen(int anzahl) {
+        return "⚠ " + anzahl;
+    }
+
+    /**
+     * Spalte ganz links mit einem großen orangen "⚠ n" (n = Anzahl der Warnungen), wenn der Service
+     * für die Zeile Warnungen liefert. Der Tooltip zeigt alle Warnungen sofort (ohne Verzögerung).
+     * Nur eine Anzeige: Die App läuft normal weiter.
+     *
+     * @param warnungen liest die Warnungen der Zeile (leer = keine)
+     */
+    static <T> TableColumn<T, List<String>> warnSpalte(Function<T, List<String>> warnungen) {
+        TableColumn<T, List<String>> spalte = spalte("", warnungen);
+        spalte.setSortable(false);
+        spalte.setReorderable(false);
+        spalte.setMinWidth(WARN_BREITE);
+        spalte.setPrefWidth(WARN_BREITE);
+        spalte.setMaxWidth(WARN_BREITE);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(List<String> liste, boolean leer) {
+                super.updateItem(liste, leer);
+                if (leer || liste == null || liste.isEmpty()) {
+                    setText(null);
+                    setTooltip(null);
+                    setStyle("");
+                    return;
+                }
+                setText(warnZeichen(liste.size()));
+                setStyle(WARN_STIL + " -fx-alignment: CENTER-LEFT; -fx-padding: 0 0 0 4;");
+                setTooltip(warnTooltip(warnText(liste)));
+            }
+        });
+        return spalte;
+    }
+
+    /** Tooltip für Warnungen: erscheint sofort, bricht lange Texte um. */
+    static Tooltip warnTooltip(String text) {
+        Tooltip hinweis = new Tooltip(text);
+        hinweis.setShowDelay(Duration.ZERO);
+        hinweis.setWrapText(true);
+        hinweis.setMaxWidth(450);
+        return hinweis;
+    }
+
+    /**
+     * Zeile einer Tabelle mit hellem orangem Hintergrund, wenn sie Warnungen hat. Ist die Zeile
+     * ausgewählt, bleibt die normale Auswahlfarbe (sonst sähe man die Auswahl nicht).
+     * Listener statt bind: Wir setzen nur den Style der Zeile, JavaFX setzt ihn sonst nicht.
+     *
+     * @param warnungen liest die Warnungen der Zeile (leer = keine)
+     */
+    static <T> void warnZeile(TableRow<T> zeile, Function<T, List<String>> warnungen) {
+        Runnable anpassen = () -> {
+            T objekt = zeile.getItem();
+            boolean warnen = !zeile.isEmpty() && objekt != null && !warnungen.apply(objekt).isEmpty()
+                    && !zeile.isSelected();
+            zeile.setStyle(warnen ? WARN_ZEILE : "");
+        };
+        zeile.itemProperty().addListener((eigenschaft, vorher, jetzt) -> anpassen.run());
+        zeile.emptyProperty().addListener((eigenschaft, vorher, jetzt) -> anpassen.run());
+        zeile.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> anpassen.run());
+    }
+
+    /**
+     * Knopf, der bei Sperre ausgegraut ist UND den Grund als Tooltip zeigt. JavaFX zeigt an
+     * deaktivierten Knöpfen keinen Tooltip; deshalb steckt der Knopf in einem StackPane, und der
+     * Tooltip hängt am StackPane. Überall verwenden, wo ein Knopf aus einem Grund gesperrt sein kann.
+     */
+    static final class GrundKnopf extends StackPane {
+        private final Button knopf;
+        private final Tooltip grundHinweis = new Tooltip();
+
+        GrundKnopf(Button knopf) {
+            this.knopf = knopf;
+            grundHinweis.setShowDelay(Duration.millis(100));
+            getChildren().add(knopf);
+            setAlignment(Pos.CENTER_LEFT);
+            // Nur so groß wie der Knopf: Der Tooltip erscheint nur über dem Knopf.
+            setMaxWidth(Region.USE_PREF_SIZE);
+            setGrund(null);
+        }
+
+        Button knopf() {
+            return knopf;
+        }
+
+        /** null = Knopf aktiv; sonst gesperrt, der Text erscheint als Tooltip. */
+        void setGrund(String grund) {
+            boolean gesperrt = grund != null;
+            knopf.setDisable(gesperrt);
+            // Ein gesperrter Knopf gibt Mausereignisse an das StackPane weiter (dort hängt der Tooltip).
+            knopf.setMouseTransparent(gesperrt);
+            Tooltip.uninstall(this, grundHinweis);
+            if (gesperrt) {
+                grundHinweis.setText(grund);
+                Tooltip.install(this, grundHinweis);
+            }
+        }
     }
 
     /** Stil für kleine graue Hilfetexte. */
@@ -370,14 +581,24 @@ final class Formularbausteine {
         return label;
     }
 
-    /** GridPane mit zwei Spalten (Beschriftung | Feld), die Feldspalte ist höchstens 400 px breit. */
+    /**
+     * GridPane mit zwei Spalten (Beschriftung | Feld) für alle Formulare: Die Beschriftungsspalte ist
+     * überall gleich breit (BESCHRIFTUNG_BREITE), die Felder stehen linksbündig untereinander, die
+     * Feldspalte ist höchstens 400 px breit.
+     */
     static GridPane formularRaster() {
         GridPane raster = new GridPane();
         raster.setHgap(10);
         raster.setVgap(8);
         ColumnConstraints beschriftung = new ColumnConstraints();
+        // min = bevorzugt = max: Die Spalte wächst und schrumpft nie.
+        beschriftung.setMinWidth(BESCHRIFTUNG_BREITE);
+        beschriftung.setPrefWidth(BESCHRIFTUNG_BREITE);
+        beschriftung.setMaxWidth(BESCHRIFTUNG_BREITE);
+        beschriftung.setHalignment(HPos.LEFT);
         ColumnConstraints feld = new ColumnConstraints();
         feld.setMaxWidth(MAX_FELDBREITE);
+        feld.setHalignment(HPos.LEFT);
         raster.getColumnConstraints().addAll(beschriftung, feld);
         // USE_PREF_SIZE: Das Raster wird nur so breit wie sein Inhalt
         // und nicht über die ganze Fensterbreite gezogen.
@@ -394,25 +615,36 @@ final class Formularbausteine {
         element.setManaged(sichtbar);
     }
 
-    /** Erzeugt einen Spinner für ganze Zahlen, in den man auch direkt tippen darf. */
-    static Spinner<Integer> zahlenSpinner(int min, int max, int start) {
-        Spinner<Integer> spinner = new Spinner<>(min, max, start);
-        spinner.setEditable(true);
-        spinner.getEditor().setTextFormatter(nurZiffern());
-        return spinner;
+    /**
+     * Textfeld für eine ganze Zahl ohne Pfeile: Es nimmt nur Ziffern an (TextFormatter).
+     * Die Grenzen (z. B. 1 bis 20) prüft der Service.
+     *
+     * @param start Startwert, wird als Text eingetragen
+     */
+    static TextField zahlenFeld(int start) {
+        TextField feld = new TextField(String.valueOf(start));
+        feld.setTextFormatter(nurZiffern());
+        return feld;
     }
 
-    /**
-     * Liest die Zahl aus einem Spinner. commitValue() übernimmt vorher eine
-     * eingetippte Zahl, auch wenn noch nicht Enter gedrückt wurde.
-     */
-    static int zahl(Spinner<Integer> spinner) {
-        spinner.commitValue();
-        Integer wert = spinner.getValue();
-        if (wert == null) {
-            throw new IllegalArgumentException("Bitte alle Zahlenfelder ausfüllen.");
+    /** Setzt den Wert eines Zahlenfelds (immer über diese Methode, damit der Text einheitlich ist). */
+    static void zahlSetzen(TextField feld, int wert) {
+        feld.setText(String.valueOf(wert));
+    }
+
+    /** Liest ein PFLICHT-Zahlenfeld. Leer ist ein Fehler. */
+    static int zahl(TextField feld) {
+        String text = feld.getText();
+        if (text == null || text.isBlank()) {
+            throw new IllegalArgumentException("Bitte alle Pflichtfelder mit einer Zahl ausfüllen.");
         }
-        return wert;
+        return Integer.parseInt(text.strip());
+    }
+
+    /** Liest ein OPTIONALES Zahlenfeld mit Standardwert 0: leer ergibt 0, kein Fehler. */
+    static int zahlOderNull(TextField feld) {
+        String text = feld.getText();
+        return text == null || text.isBlank() ? 0 : Integer.parseInt(text.strip());
     }
 
     /** Textfeld für eine Zahl, die man auch leer lassen darf (leer = keine Vorgabe). */

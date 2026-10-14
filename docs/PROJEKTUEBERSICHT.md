@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach 3.4g („B“ = bestanden ohne Note: zählt zu den CP, nicht zum Durchschnitt).
+Stand: nach 3.4m, Abschluss von Baustein 3.4 (Mehrfach einplanen, Versuchsregeln, Warnungen, Planer-Layout: Baum 320 px, Statistik 220 px, Mitte wächst). Nächster Schritt: Block 4 (Lernplaner, Klausurübersicht).
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -32,7 +32,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | Datei              | Aufgabe in einem Satz                                     | Wer ruft wen?                          | Merkwort |
 |--------------------|-----------------------------------------------------------|----------------------------------------|----------|
 | `Studiengang`      | Ein Profil (z. B. „B.Sc. Informatik“) mit Modulen, Bereichen, optionalem `nutzerName` und Lage des 1. Fachsemesters; `semesterlage(n)` berechnet WiSe/SoSe jedes Semesters. | wird von allen Services benutzt   | Entity   |
-| `Modulbereich`     | Ein Bereich wie „Pflicht“ mit Mindest-CP.                 | gehört zu `Studiengang`                | Entity   |
+| `Modulbereich`     | Ein Bereich wie „Pflicht“ mit Mindest-CP (`pflichtbereich`: alle Module müssen angelegt sein, sonst Warnung). | gehört zu `Studiengang`                | Entity   |
 | `Modul`            | Ein Modul mit CP, optionalem Regelsemester und Versuchen; Status, Note und Fehlversuche werden aus den Versuchen berechnet. | gehört zu `Studiengang`, optional zu `Modulbereich` | Entity |
 | `Versuch`          | Ein Prüfungsversuch in einem Semester mit Ergebnis, Note, `aenderungsvermerk` (neueste automatische Notiz, max. 200) und Kommentar des Nutzers (max. 500 Zeichen). | gehört zu `Modul`; `FehlversuchService` trägt Ergebnisse ein | Entity |
 | `Abschluss`        | Bachelor oder Master mit Kürzel („B.Sc.“).                | Feld in `Studiengang`                  | Enum     |
@@ -57,13 +57,17 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | Datei                 | Aufgabe in einem Satz                                         | Wer ruft wen?                                  | Merkwort    |
 |-----------------------|---------------------------------------------------------------|------------------------------------------------|-------------|
 | `StudiengangService`  | Profile anlegen, ändern (mit optionalem Nutzernamen), löschen, auflisten; `aktuellesSemesterSetzen` ändert nur das aktuelle Semester.                  | von `ProfilAuswahl`, `ProfilFormular`, `StudienplanerFx` | Service |
-| `ModulbereichService` | Bereiche anlegen, ändern, löschen, auflisten.                 | von `ModulbereichAnsicht`                      | Service     |
-| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen, verschieben, ausplanen; Ergebnisse mit Kommentar eintragen; Note korrigieren; Kommentar ändern; Ergebnis eines Versuchs ändern; Versuch löschen; Fehlversuche nachtragen; liefert `ModulZeile` und `VersuchZeile`. | von `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite` | Service |
+| `ModulbereichService` | Bereiche anlegen, ändern (mit Pflichtbereich-Angabe), löschen, auflisten. | von `ModulbereichAnsicht`                      | Service     |
+| `ModulService`        | Module anlegen (nachgetragen mit Note), ändern, löschen; Versuche einplanen (mehrfach, R1/R2), verschieben und ausplanen pro Semester (R5); `versucheImSemester` liefert alle Versuche eines Semesters, `nichtEingeplant` die Module ohne Einplanung (R6); Ergebnisse für den gewählten eingeplanten Versuch eintragen (mit Folgen, Vorschau `ergebnisFolgen`); Semester eines Versuchs ändern (`versuchSemesterAendern`); Note korrigieren; Kommentar ändern; Ergebnis JEDES Versuchs mit Ergebnis ändern (mit Folgen); Ergebnis auf „Geplant“ zurücksetzen (`ergebnisZuruecksetzen(versuchId, semester)`, für jeden Versuch mit Ergebnis); Sperrgründe für Knöpfe (`einplanenSperre`, `nachtragenSperre`); Auswahllisten nur mit Passendem (`einplanbareModule`, `einplanbareSemester`, `semesterFuerVersuch`, `nachtragbareSemester`); Versuch löschen; einen früheren Fehlversuch nachtragen (Semester optional, Kommentar); Warnungen je Versuch (`warnung`, `semesterMitWarnung`); liefert `ModulZeile`, `VersuchZeile`, `PlanerZeile` und `ErgebnisFolgen`. | von `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite` | Service |
+| `PlanerService`       | Knoten des Semesterbaums: Name, Eingeplant-CP, Bestanden-CP, Warnungen (`knoten`). | von `PlanerSeite` | Service |
+| `PlanerKnoten`        | Ein Baumknoten (Wurzel, Anerkannt, Nicht eingeplant, Semester) als Record.     | gebaut von `PlanerService` | Record, DTO |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus, auch pro Modulbereich. `statistikVon(id)` lädt das Profil in einer readOnly-Transaktion. | von `PlanerSeite` | Service, Transaktion |
-| `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit `hatKommentar`, `nachtragbareFehlversuche` und `haertefallHinweis`). | gebaut von `ModulService`                 | Record, DTO |
-| `VersuchZeile`        | Ein Versuch als einfache Datenzeile für die UI (mit `ergebnisAenderbar` und `aenderungsvermerk`). | gebaut von `ModulService.versuche`             | Record, DTO |
-| `Statistik`           | Ergebnis der Statistik: CP (gesamt und `modulCp` aus Modulen), Schnitt, Fortschritt, Gesamt-CP, Liste `BereichStatistik`, `hatDaten`. | gebaut von `StatistikService` | Record |
+| `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit sortierter Liste `geplanteSemester`, `hatKommentar`, `nachtragbareFehlversuche` und `haertefallHinweis`). | gebaut von `ModulService`                 | Record, DTO |
+| `VersuchZeile`        | Ein Versuch als einfache Datenzeile für die UI (mit `ergebnisAenderbar`, `warnungen`, `aenderungsvermerk` und `zuruecksetzenSperre`). | gebaut von `ModulService.versuche`             | Record, DTO |
+| `PlanerZeile`         | Ein Versuch in einem Semester für die Planer-Tabelle: Modul, versuchId, Ergebnis, Note, „Versuch x von y“, Warnstufe, Warnungen (⚠ n). | gebaut von `ModulService.versucheImSemester` | Record, DTO |
+| `ErgebnisFolgen`      | Folgen eines Ergebnisses: Semester auf „Nicht bestanden“, gelöschte Versuche (als `VersuchZeile`, auch mit Ergebnis), letzter Versuch, Modul danach. | von `ModulService` (auch als Vorschau) | Record |
+| `Statistik`           | Ergebnis der Statistik: CP (gesamt und `modulCp` aus Modulen), Schnitt, Fortschritt, Gesamt-CP, `eingeplanteCpJeSemester`, Liste `BereichStatistik`, `hatDaten`. | gebaut von `StatistikService` | Record |
 | `BereichStatistik`    | Ein Bereich: Id, Name, `modulCp`, erreichte CP, Mindest-CP, Prozent, bestandene Module, Modulvorgaben, erfüllt. | Teil von `Statistik` | Record |
 | `Versuchsinfo`        | Welcher Versuch ansteht und ob gewarnt wird.                  | gebaut von `FehlversuchService`                | Record      |
 | `Warnstufe`           | KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT.                     | Teil von `Versuchsinfo`                        | Enum        |
@@ -74,17 +78,17 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 |------------------------|--------------------------------------------------------------|---------------------------------------|-----------------|
 | `StudienplanerFx`      | Hauptfenster; tauscht die Mitte aus (Navigation).            | startet Spring, holt Services         | Bean, Lambda    |
 | `Navigationsleiste`    | Leiste oben mit „Zurück zum Menü“ und Profilname (Profil wechseln geht über das Menü).             | von `StudienplanerFx`                 | Runnable        |
-| `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“ (Spalte „Semester 1 (WiSe)“, „CP erreicht“ = Gesamtwert aus der Statistik), öffnen, neu; pro Zeile ✎ Bearbeiten und ✕ Löschen. | ruft `StudiengangService`             | Consumer, Binding |
+| `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“ (Spalte „Semester 1 (WiSe)“, „CP erreicht“ = Gesamtwert aus der Statistik), öffnen, neu, roter Knopf „Profil löschen“ unten rechts; pro Zeile ✎ Bearbeiten und ✕ Löschen. | ruft `StudiengangService`             | Consumer, Binding |
 | `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons; „Dein Name“ (optional); „Bereits erreichte CP“ mit grauem Hilfetext, beim Bearbeiten zusätzlich „Aus Modulen: … · Gesamt: …“ aus der Statistik. | ruft `StudiengangService`             | Consumer        |
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“, erreichte CP aus der Statistik) , Begrüßung „Hallo <Name>!“ bzw. „Willkommen im Studienplaner“ und Kacheln; letzte Kachel „Profil wechseln“. | von `StudienplanerFx`                 | Runnable        |
-| `ModulbereichAnsicht`  | Tabelle der Bereiche mit „Neuer Modulbereich“, ✎/✕ und „CP erreicht“ (Gesamtwert); im Formular „Bereits erreichte CP“ mit Hilfetext und Übersicht beim Bearbeiten; das Formular ersetzt die Tabelle (Muster wie `ModulAnsicht`); Speichern, Abbrechen und Löschen führen zurück. | ruft `ModulbereichService`            | Binding, Listener |
-| `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Spalte „Note“ (nach Zahl sortiert, leer wenn nicht bestanden), Spalte „Versuch“ (bei bestanden nur die Nummer, Tooltip „Bestanden im n. Versuch“) und Spalte „Semester“ („3. Semester (WiSe)“ oder „–“), Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
-| `VersuchAnsicht`       | Versuche eines Moduls (aus Modulseite oder Planer, Zurück-Text wählbar): Kopfzeile mit Knopf „Modul bearbeiten“ (nur von der Modulseite), Versuchstabelle mit ✎/✕ (im Formular schreibgeschützt „Letzte Änderung“ = Änderungsvermerk; ✎: Kommentar, Note, Ergebnis falls änderbar), Fehlversuch/Bestanden eintragen, Note korrigieren, Fehlversuche nachtragen. | ruft `ModulService` | Enum, Listener |
-| `Notenformat`          | Noten anzeigen („4,0“, immer Komma; `anzeige(bestanden, note)` ergibt „1,7“, „B“ oder leer), Hinweis „leer = unbenotet bestanden“ und Tooltip für Notenfelder (eingerichtet über `Formularbausteine.notenfeldEinrichten`) und einlesen („1,7“ oder „1.7“, leer = null); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
-| `PlanerSeite`          | Planer: Auswahl „Aktuelles Semester“ über dem Baum (auch per Doppelklick auf einen Semesterknoten), Semesterbaum (Anerkannt, Nicht eingeplant, 1. bis N. Semester mit WiSe/SoSe, aktuell, CP), Mitte mit Modulen des Semesters; Einplanen, Verschieben (↔), Rausnehmen (✕); Knoten „Anerkannt“ (nachgetragene, bestandene Module, nur Anzeige); beim Öffnen ist das aktuelle Semester gewählt; Doppelklick → Versuchsseite; rechts `PlanerStatistik`. Lädt nach jeder Aktion `statistikVon` neu; beim Knotenwechsel nur „Eingeplant: n CP“ (Summe der ModulZeilen des Semesters). | ruft `ModulService`, `StatistikService` | Enum, Record, Listener |
+| `ModulbereichAnsicht`  | Tabelle der Bereiche mit „Neuer Modulbereich“, ✎/✕ und „CP erreicht“ (Gesamtwert); Warnspalte links (Pflichtbereich ohne alle Module), im Formular Checkbox „Pflichtbereich (alle Module müssen angelegt sein)“ und Checkbox „Bereits erreichte CP angeben“ (Feld nur mit Haken, sonst 0; beim Bearbeiten bei Wert > 0 gesetzt) und Übersicht; das Formular ersetzt die Tabelle (Muster wie `ModulAnsicht`); Speichern, Abbrechen und Löschen führen zurück. | ruft `ModulbereichService`            | Binding, Listener |
+| `ModulAnsicht`         | Tabelle aller Module mit ✎/✕, Spalte „Semester“ (alle eingeplanten Semester, Tooltip ausgeschrieben), Spalte „Note“ (nach Zahl sortiert, leer wenn nicht bestanden), Spalte „Versuch“ (bei bestanden nur die Nummer, Tooltip „Bestanden im n. Versuch“) und Spalte „Semester“ („3. Semester (WiSe)“ oder „–“), Doppelklick öffnet `VersuchAnsicht`; Formular „Neues Modul“ bzw. „Modul bearbeiten“ (Bereich Pflicht, SoSe/WiSe; nachgetragen mit Note nur beim Anlegen; Regelsemester ausgeblendet). | ruft `ModulService`, `ModulbereichService` | Record, Binding, Listener |
+| `VersuchAnsicht`       | Versuche eines Moduls (aus Modulseite oder Planer): Tabelle mit „⚠ n“-Spalte, Knopfzeile Einplanen, Bestanden, Fehlversuch, Auf geplant zurücksetzen (immer aktiv bei gewähltem Versuch, sonst ausgegraut mit Grund-Tooltip über `GrundKnopf`), „Früheren Fehlversuch eintragen“ in eigener Zeile; Versuchsformular für jeden Versuch (Ergebnis Geplant/Nicht bestanden/Bestanden, Note, Semester nur passende freie, Kommentar, Löschen); Rückfrage mit Liste der gelöschten Versuche; Callback `onGeaendert` nach jeder Änderung. | ruft `ModulService` | Enum, Listener |
+| `Notenformat`          | Noten anzeigen („4,0“, immer Komma; `ergebnisAnzeige` für die Planer-Spalte „Ergebnis“: Note, „B“, „Nicht bestanden“, „Geplant“; `ergebnisAnzeigeLang` für Rückfragen: „Bestanden 2,0“; `anzeige(bestanden, note)` ergibt „1,7“, „B“ oder leer), Hinweis „leer = unbenotet bestanden“ und Tooltip für Notenfelder (eingerichtet über `Formularbausteine.notenfeldEinrichten`) und einlesen („1,7“ oder „1.7“, leer = null); ohne JavaFX. | von `ModulAnsicht`, `VersuchAnsicht` | static |
+| `PlanerSeite`          | Planer: Auswahl „Aktuelles Semester“, Semesterbaum als `TreeTableView` (Spalten Warnungen „⚠ n“, Name, Eingeplant, Bestanden; Daten von `PlanerService`), Mitte mit der Semestertabelle (alle Versuche des Semesters, ✎ Versuchsseite, ↔ nur bei eingeplanten, ✕ entfernt jeden Versuch mit Rückfrage), „Anerkannt“ und „Nicht eingeplant“; Einplanen mit passenden Modulen (`einplanbareModule`); rechts `PlanerStatistik`. Lädt nach jeder Änderung auf der Versuchsseite sofort Baum und Statistik neu (`nachAenderungAktualisieren`). | ruft `ModulService`, `PlanerService`, `StatistikService` | Enum, Record, Listener |
 | `PlanerStatistik`      | Rechter Bereich im Planer (ScrollPane, 280 px): Gesamtfortschritt (Balken, „x von y CP“), „Ø Note“ oder „–“, pro Modulbereich Balken, „x von y CP“, ✓ und ggf. „x von y Modulen“, gewähltes Semester. Rechnet nichts, zeigt nur das DTO. Ohne Module und Bereiche: „Noch keine Daten.“ | von `PlanerSeite` | ScrollPane, ProgressBar |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
-| `Formularbausteine`    | Gemeinsame Teile: Zahlenfelder, Spalten, Nummernspalte, Versuch-Spalte mit Warnfarbe, Aktionsspalte (✎/✕ oder eigene Symbole), Auswahlliste mit grauem Hinweis (`auswahlFuellen`), Knopfzeile für Formulare (`formularKnoepfe`), Sicherheitsabfrage, Ein-/Ausblenden, `semesterMitLage`. | von allen Formularen                  | static          |
+| `Formularbausteine`    | Gemeinsame Teile: Formularraster mit fester Beschriftungsbreite, Zahlenfelder ohne Pfeile (`zahlenFeld`, `zahl`, `zahlOderNull`), Warnspalte „⚠ n“ und Warnzeile, `GrundKnopf` (gesperrter Knopf mit Tooltip), `semesterWaehlen` (Dialog), Spalten, Aktionsspalte (`TabellenAktion`), Auswahlliste, Knopfzeile für Formulare, Sicherheitsabfrage, Ein-/Ausblenden. | von allen Formularen | static |
 
 ### `test` – automatische Tests
 
@@ -97,10 +101,10 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `RepositoryTest`          | Profil, Bereich, Module speichern und sortiert laden.     | mit Datenbank         |
 | `StudiengangServiceTest`  | Profil anlegen, ändern, löschen, Regeln.                  | mit Datenbank         |
 | `ModulbereichServiceTest` | Bereiche anlegen, ändern, löschen, Regeln.                | mit Datenbank         |
-| `ModulServiceTest`        | Module anlegen, ändern, löschen; einplanen, ausplanen, Ergebnisse, nachtragen; Ergebnis ändern, Versuch löschen. | mit Datenbank         |
+| `ModulServiceTest`        | Module anlegen, ändern, löschen; einplanen, ausplanen, Ergebnisse, nachtragen; Ergebnis jedes Versuchs ändern (mit Folgen), zurücksetzen, Auswahllisten, Versuch löschen. | mit Datenbank         |
 | `FehlversuchServiceTest`  | Ergebnis am geplanten Versuch, Sperren nach 4 Versuchen.  | ohne Spring           |
 | `StatistikServiceTest`    | CP-Regel (Startwert + alle bestandenen Module), Notenschnitt, Modulbereiche (CP, Anzahl, erfüllt), leeres Profil. | ohne Spring           |
-| `NotenformatTest`         | Noten formatieren und einlesen, Fehlermeldung bei Text.   | ohne Spring           |
+| `NotenformatTest`         | Noten formatieren (auch `ergebnisAnzeigeLang`) und einlesen, Fehlermeldung bei Text. | ohne Spring           |
 
 „Mit Datenbank“ heißt: `@DataJpaTest`, eine leere Datenbank im Arbeitsspeicher.
 Der Ordner `data/` wird dabei nie angefasst.
@@ -187,13 +191,19 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Status aus den Versuchen (BESTANDEN / NICHT_BESTANDEN / OFFEN) | `Modul.getStatus`                    |
 | Note = Note des BESTANDEN-Versuchs                 | `Modul.getNote`                                  |
 | Letzter Versuch / Versuche aufgebraucht            | `Modul.isLetzterVersuch`, `Modul.isVersucheAufgebraucht` |
-| Ergebnis nur an einem GEPLANTEN Versuch            | `FehlversuchService.geplanterVersuch`            |
+| Ergebnis für den GEWÄHLTEN eingeplanten Versuch: frühere eingeplante werden „Nicht bestanden“, bei Bestanden alle späteren Versuche gelöscht (auch mit Ergebnis, ohne Semester bleiben) | `ModulService.fehlversuchEintragen`, `bestandenEintragen`, `ergebnisFolgen` |
 | Einplanen nur, wenn nicht bestanden und nicht aufgebraucht | `FehlversuchService.pruefeWeitererVersuchMoeglich` |
-| Höchstens 1 geplanter Versuch zur Zeit             | `ModulService.einplanen`                         |
-| Neues Semester nach dem letzten bekannten Versuch  | `ModulService.pruefeSemester`                    |
+| Mehrfach einplanen: verschiedene Semester (R1), höchstens so viele wie Versuche frei (R2) | `ModulService.einplanen` |
+| Neues Semester nach dem letzten Versuch MIT ERGEBNIS (eingeplante zählen nicht) | `ModulService.pruefeSemester`                    |
 | Nur-SoSe/-WiSe-Modul nur in passendes Semester (Einplanen, Verschieben) | `ModulService.pruefeSemesterlage` |
-| Ausplanen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
-| Nachtragen: bis zur erlaubten Versuchszahl (danach Härtefall) | `ModulService.fehlversuchNachtragen`             |
+| Ausplanen/Verschieben wirkt auf den Versuch in einem bestimmten Semester (R5) | `ModulService.ausplanen`, `planungVerschieben` |
+| Versuchsnummer = Position in der Versuchsliste (Planer pro Semester) | `ModulService.versucheImSemester` |
+| Semester eines Versuchs ändern: eingeplant wie Verschieben, sonst optional, Lage, nicht belegt | `ModulService.versuchSemesterAendern` |
+| „Nicht eingeplant“: nicht bestanden, ohne Einplanung, nicht aufgebraucht | `ModulService.nichtEingeplant` |
+| Eingeplante CP je Semester (Modul zählt in jedem seiner Semester) | `StatistikService.berechne` |
+| Nachtragen: pro Aufruf ein Fehlversuch, Semester optional (Lage, nicht belegt), bis zur erlaubten Versuchszahl | `ModulService.fehlversuchNachtragen` |
+| Warnungen ⚠ (geplant in vergangenem Semester, Ergebnis in künftigem Semester, bestanden aber noch eingeplant, alle Versuche verbraucht) | `ModulService.warnung` |
+| Nach jeder Aktion neu laden, Auswahl auf den nächsten eingeplanten Versuch | `VersuchAnsicht.nachAktionNeuLaden` |
 | Nachgetragenes Modul: 1 BESTANDEN-Versuch ohne Semester, Note optional (leer = B) | `ModulService.modulAnlegen`, `pruefeNoteZumNachtragen` |
 | Note beim Anlegen nur bei nachgetragenen Modulen, dort optional (leer = B) | `ModulService.pruefeNoteZumNachtragen`           |
 | „B“ = BESTANDEN ohne Note; Note überall optional, 1,0–4,0 nur wenn angegeben | `FehlversuchService.pruefeOptionaleNote` |
@@ -215,7 +225,7 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Bereich: Startwert + alle bestandenen Module darin; erfüllt = Mindest-CP und ggf. Mindestanzahl Module | `StatistikService.berechneBereich` |
 | Kommentar beim Anlegen nur bei nachgetragenen Modulen, max. 500 Zeichen | `ModulService.modulAnlegen` |
 | Änderungsvermerk: nur der neueste, eigenes Feld; Kommentar bleibt Nutzertext | `ModulService.noteKorrigieren`, `ergebnisAendern` |
-| Fehlversuche nachtragen bis zur erlaubten Versuchszahl (minus vorhandene und geplanter Versuch) | `ModulService.nachtragbareFehlversuche` |
+| Fehlversuche nachtragen bis zur erlaubten Versuchszahl (minus vorhandene Fehlversuche und alle eingeplanten Versuche) | `ModulService.nachtragbareFehlversuche` |
 | Aktuelles Semester setzen: gleiche Grenze wie beim Profil | `StudiengangService.pruefeAktuellesSemester` |
 | Nutzername: optional, max. 50 Zeichen, strip, leer = null | `StudiengangService.bereinigterNutzerName` |
 | Härtefall-Hinweis, wenn alle Versuche aufgebraucht sind | `ModulService.haertefallHinweis` → `ModulZeile` |
@@ -223,9 +233,14 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 | Löschen nur nach Bestätigung, Standard „Abbrechen“ | `Formularbausteine.bestaetigen`                  |
 | Neues Modul in der UI nur mit Bereich (im Service optional) | `ModulAnsicht.speichern`                |
 | Ergebnis-Knöpfe nur bei eingeplantem, offenem Modul | `VersuchAnsicht.knoepfeAnpassen`                |
-| Einplanen/Verschieben: WiSe/SoSe, nach letztem Versuch, nicht bestanden, nicht aufgebraucht | `ModulService.einplanen`, `planungVerschieben` |
-| Rausnehmen entfernt nur den geplanten Versuch       | `ModulService.ausplanen`                         |
-| Ergebnis ändern: nur letzter, nicht geplanter Versuch, nicht nachgetragen; BESTANDEN mit optionaler Note (leer = B) | `ModulService.ergebnisAendern`, `istErgebnisAenderbar` |
+| Einplanen/Verschieben: WiSe/SoSe, nach dem letzten Versuch mit Ergebnis, nicht bestanden, nicht aufgebraucht | `ModulService.einplanen`, `planungVerschieben` |
+| Rausnehmen entfernt nur den Versuch im gewählten Semester | `ModulService.ausplanen` |
+| Ergebnis ändern: jeder Versuch mit Ergebnis, nicht nachgetragen; BESTANDEN mit optionaler Note (leer = B) löscht spätere Versuche, NICHT_BESTANDEN lässt sie stehen; frühere eingeplante werden „Nicht bestanden“ | `ModulService.ergebnisAendern`, `istErgebnisAenderbar` |
+| Auf „Geplant“ zurücksetzen: für jeden Versuch mit Ergebnis; ohne Semester wird eines mitgegeben; spätere Ergebnisse erzeugen nur Warnungen | `ModulService.ergebnisZuruecksetzen`, `zuruecksetzenSperre` |
+| Pflichtbereich: angelegte CP (alle Module + Startwert) unter den Mindest-CP → Warnung | `StatistikService.berechneBereich` |
+| Warnungen als Liste, Fälle 1, 2, 4, 5, 6 | `ModulService.warnungen` |
+| Baumknoten: Summen und Warnungen | `PlanerService.knoten` |
+| Auswahllisten zeigen nur, was die Aktion annehmen würde (gleiche Prüfmethoden) | `ModulService.einplanbareModule`, `einplanbareSemester`, `semesterFuerVersuch`, `nachtragbareSemester` |
 | Versuch löschen: erlaubt (GEPLANT wirkt wie Rausnehmen); nur nicht BESTANDEN eines nachgetragenen Moduls | `ModulService.versuchLoeschen`, `versuchEntfernen` |
 | Noten in der UI immer mit Komma, Eingabe mit Komma oder Punkt | `Notenformat`                    |
 | Rückfrage vor dem letzten Fehlversuch (Warnstufe aus `ModulZeile`) | `VersuchAnsicht.ausfuehren`     |

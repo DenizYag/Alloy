@@ -31,10 +31,15 @@ public class FehlversuchService {
      *                                  aufgebraucht sind oder kein Versuch geplant ist
      */
     public void registriereFehlversuch(Modul modul) {
+        // Erst die Sperren prüfen (bestanden, aufgebraucht), dann den geplanten Versuch suchen.
+        pruefeWeitererVersuchMoeglich(modul);
+        registriereFehlversuch(modul, geplanterVersuch(modul));
+    }
+
+    /** Wie oben, aber für einen bestimmten eingeplanten Versuch (vom ModulService ausgewählt). */
+    public void registriereFehlversuch(Modul modul, Versuch geplant) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
         pruefeWeitererVersuchMoeglich(modul);
-        Versuch geplant = geplanterVersuch(modul);
-
         geplant.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
     }
 
@@ -46,12 +51,18 @@ public class FehlversuchService {
      *                                  kein Versuch geplant ist
      */
     public void markiereBestanden(Modul modul, Double note) {
+        // Erst die Sperren und die Note prüfen, dann den geplanten Versuch suchen.
+        pruefeWeitererVersuchMoeglich(modul);
+        pruefeOptionaleNote(note);
+        markiereBestanden(modul, geplanterVersuch(modul), note);
+    }
+
+    /** Wie oben, aber für einen bestimmten eingeplanten Versuch (vom ModulService ausgewählt). */
+    public void markiereBestanden(Modul modul, Versuch geplant, Double note) {
         // Erst prüfen, dann ändern: Bei einer Ablehnung bleibt das Modul unverändert.
         // Gleiche Sperre wie beim Fehlversuch: nicht schon bestanden, nicht aufgebraucht.
         pruefeWeitererVersuchMoeglich(modul);
         pruefeOptionaleNote(note);
-        Versuch geplant = geplanterVersuch(modul);
-
         geplant.setErgebnis(Versuchsergebnis.BESTANDEN);
         geplant.setNote(note);
     }

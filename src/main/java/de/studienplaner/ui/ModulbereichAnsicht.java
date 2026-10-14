@@ -9,7 +9,6 @@ import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -25,7 +24,6 @@ import java.util.Map;
 
 import static de.studienplaner.ui.Formularbausteine.cpUebersichtZeigen;
 import static de.studienplaner.ui.Formularbausteine.kopfTooltip;
-import static de.studienplaner.ui.Formularbausteine.startwertFeld;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
@@ -38,7 +36,9 @@ import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahl;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
-import static de.studienplaner.ui.Formularbausteine.zahlenSpinner;
+import static de.studienplaner.ui.Formularbausteine.zahlOderNull;
+import static de.studienplaner.ui.Formularbausteine.zahlSetzen;
+import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
 
 /**
  * Modulbereiche eines Profils: Tabelle aller Bereiche (mit ✎ und ✕) und ein Formular
@@ -72,9 +72,11 @@ public class ModulbereichAnsicht extends VBox {
     private final VBox formular;
     private final Label formularUeberschrift = new Label();
     private final TextField name = new TextField();
-    private final Spinner<Integer> mindestCp = zahlenSpinner(0, 400, 0);
-    private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (feste Module, die ich einzeln eintrage)");
-    private final Spinner<Integer> erreichteCp = zahlenSpinner(0, 400, 0);
+    private final TextField mindestCp = zahlenFeld(0);
+    private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (alle Module müssen angelegt sein)");
+    // Schaltet das Feld "Bereits erreichte CP" ein und aus (gleiches Muster wie die Modulanzahl).
+    private final CheckBox cpVorgabe = new CheckBox("Bereits erreichte CP angeben");
+    private final TextField erreichteCp = zahlenFeld(0);
     // Schaltet die beiden Felder zur Modulanzahl ein und aus.
     private final CheckBox modulVorgabe = new CheckBox("Vorgabe zur Modulanzahl?");
     private final TextField mindestModule = optionalesZahlenfeld();
@@ -114,10 +116,11 @@ public class ModulbereichAnsicht extends VBox {
     // ---------- Tabelle ----------
 
     private void tabelleEinrichten() {
+        // Ganz links: ⚠ bei einem Pflichtbereich, dem noch Module fehlen (Text vom StatistikService).
+        tabelle.getColumns().add(Formularbausteine.warnSpalte(this::warnungenVon));
         // Nur einfache Felder lesen, niemals getModule() (LAZY, würde hier einen Fehler auslösen).
         tabelle.getColumns().add(spalte("Name", Modulbereich::getName));
         tabelle.getColumns().add(zahlenSpalte("Mindest-CP", Modulbereich::getMindestCp));
-        tabelle.getColumns().add(spalte("Pflicht", ModulbereichAnsicht::pflichtText));
         tabelle.getColumns().add(modulanzahlSpalte);
         // Gesamtwert aus dem StatistikService (Startwert + bestandene Module), nicht nur der Startwert.
         TableColumn<Modulbereich, Integer> cpSpalte = zahlenSpalte("CP erreicht", b -> {
@@ -141,8 +144,15 @@ public class ModulbereichAnsicht extends VBox {
                     bereichBearbeiten(zeile.getItem());
                 }
             });
+            Formularbausteine.warnZeile(zeile, this::warnungenVon);
             return zeile;
         });
+    }
+
+    /** Warnungen eines Bereichs aus der Statistik (höchstens eine: fehlende Module im Pflichtbereich). */
+    private List<String> warnungenVon(Modulbereich bereich) {
+        BereichStatistik auswertung = statistikJeBereich.get(bereich.getId());
+        return auswertung == null || auswertung.warnung() == null ? List.of() : List.of(auswertung.warnung());
     }
 
     /** Lädt die Bereiche neu und aktualisiert die Infozeile. */
@@ -175,16 +185,24 @@ public class ModulbereichAnsicht extends VBox {
         GridPane raster = formularRaster();
         raster.addRow(0, new Label("Name"), name);
         raster.addRow(1, new Label("Mindest-CP"), mindestCp);
-        raster.addRow(2, new Label("Art"), pflichtbereich);
-        raster.addRow(3, new Label("Bereits erreichte CP"), startwertFeld(erreichteCp, cpUebersicht));
-        // Die einblendbaren Felder stehen ganz unten: Ausgeblendete Zeilen am Ende
-        // des GridPane hinterlassen keine Lücke (in der Mitte bliebe der Zeilenabstand stehen).
-        raster.add(modulVorgabe, 1, 4);
+        raster.add(pflichtbereich, 1, 2);
+        // Checkbox in der Feldspalte, darunter das Feld nur mit Haken (wie bei der Modulanzahl).
+        raster.add(cpVorgabe, 1, 3);
+        Label erreichteCpLabel = new Label("Bereits erreichte CP");
+        raster.addRow(4, erreichteCpLabel, erreichteCp);
+        // Graue Zeile "Aus Modulen: … · Gesamt: …", nur beim Bearbeiten (unabhängig vom Haken).
+        cpUebersicht.setStyle(Formularbausteine.GRAUER_TEXT);
+        cpUebersicht.setWrapText(true);
+        raster.add(cpUebersicht, 1, 5);
+        raster.add(modulVorgabe, 1, 6);
         Label mindestLabel = new Label("Mindestanzahl Module");
         Label maximalLabel = new Label("Höchstanzahl Module");
-        raster.addRow(5, mindestLabel, mindestModule);
-        raster.addRow(6, maximalLabel, maximalModule);
+        raster.addRow(7, mindestLabel, mindestModule);
+        raster.addRow(8, maximalLabel, maximalModule);
 
+        // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
+        // Speichern 0 genommen (siehe speichern), so kann kein Listener einen geladenen Wert überschreiben.
+        nurSichtbarWenn(cpVorgabe.selectedProperty(), erreichteCpLabel, erreichteCp);
         nurSichtbarWenn(modulVorgabe.selectedProperty(), mindestLabel, mindestModule, maximalLabel, maximalModule);
         // Listener: Beim Abhaken die Felder leeren, damit keine unsichtbaren alten Werte übrig bleiben.
         modulVorgabe.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
@@ -212,9 +230,11 @@ public class ModulbereichAnsicht extends VBox {
     private void bereichBearbeiten(Modulbereich bereich) {
         zuruecksetzen();
         name.setText(bereich.getName());
-        mindestCp.getValueFactory().setValue(bereich.getMindestCp());
+        zahlSetzen(mindestCp, bereich.getMindestCp());
         pflichtbereich.setSelected(bereich.isPflichtbereich());
-        erreichteCp.getValueFactory().setValue(bereich.getErreichteCp());
+        // Wert eintragen UND Haken setzen, wenn der gespeicherte Wert größer 0 ist (Feld wird sichtbar).
+        zahlSetzen(erreichteCp, bereich.getErreichteCp());
+        cpVorgabe.setSelected(bereich.getErreichteCp() > 0);
 
         // Erst die Checkbox setzen, dann die Felder füllen:
         // Das Abhaken leert die Felder (Listener), das würde sonst die Werte wieder löschen.
@@ -257,10 +277,11 @@ public class ModulbereichAnsicht extends VBox {
     /** Leert alle Felder (die einzige Stelle dafür). Den Modus setzt setzeModus(). */
     private void zuruecksetzen() {
         name.clear();
-        mindestCp.getValueFactory().setValue(0);
+        zahlSetzen(mindestCp, 0);
         pflichtbereich.setSelected(false);
-        erreichteCp.getValueFactory().setValue(0);
-        // Im Neu-Modus nur der Hilfetext, keine Übersichtszeile.
+        cpVorgabe.setSelected(false);
+        zahlSetzen(erreichteCp, 0);
+        // Im Neu-Modus gibt es keine Übersichtszeile.
         cpUebersicht.setText("");
         sichtbar(cpUebersicht, false);
         // Abhaken blendet die Felder aus, der Listener leert sie.
@@ -275,28 +296,29 @@ public class ModulbereichAnsicht extends VBox {
         try {
             String eingabeName = name.getText();
             int eingabeMindestCp = zahl(mindestCp);
-            boolean eingabePflicht = pflichtbereich.isSelected();
             // Ohne Haken gibt es keine Vorgabe: null an den Service.
             Integer eingabeMin = modulVorgabe.isSelected() ? optionaleZahl(mindestModule) : null;
             Integer eingabeMax = modulVorgabe.isSelected() ? optionaleZahl(maximalModule) : null;
-            int eingabeErreichteCp = zahl(erreichteCp);
+            boolean eingabePflicht = pflichtbereich.isSelected();
+            // Ohne Haken (oder bei leerem Feld) sind es 0 erreichte CP, kein Fehler.
+            int eingabeErreichteCp = cpVorgabe.isSelected() ? zahlOderNull(erreichteCp) : 0;
 
             Modulbereich bereich;
             String text;
             if (bearbeiteteId == null) {
                 bereich = service.modulbereichAnlegen(studiengang.getId(), eingabeName, eingabeMindestCp,
                         eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp);
-                text = "Modulbereich gespeichert: ";
+                text = "angelegt";
             } else {
                 bereich = service.modulbereichAendern(bearbeiteteId, eingabeName, eingabeMindestCp,
                         eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp);
-                text = "Modulbereich geändert: ";
+                text = "geändert";
             }
 
             zeigeFormular(false);
             // Lädt die Tabelle neu: aktualisiert auch Infozeile und Spalte "Modulanzahl".
             tabelleAktualisieren();
-            zeigeMeldung(text + bereich.getName(), Color.GREEN);
+            zeigeMeldung("Modulbereich '" + bereich.getName() + "' " + text + ".", Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
         }
@@ -333,10 +355,6 @@ public class ModulbereichAnsicht extends VBox {
     private void zeigeMeldung(String text, Color farbe) {
         meldung.setText(text);
         meldung.setTextFill(farbe);
-    }
-
-    private static String pflichtText(Modulbereich bereich) {
-        return bereich.isPflichtbereich() ? "Ja" : "Nein";
     }
 
     /** Beschreibt die Modulgrenzen kurz, z. B. "4–6", "ab 4", "bis 6" oder "–". */

@@ -19,6 +19,7 @@ import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -123,12 +124,22 @@ public class Modul {
         return bestanden == null ? null : bestanden.getNote();
     }
 
-    /** Der eingeplante Versuch ohne Ergebnis, oder null, wenn es keinen gibt. */
+    /**
+     * Der FRÜHESTE eingeplante Versuch (kleinstes Semester), oder null, wenn es keinen gibt.
+     * Ein Modul kann in mehreren Semestern eingeplant sein; Ergebnisse gelten immer für diesen.
+     */
     public Versuch getGeplanterVersuch() {
+        List<Versuch> geplante = getGeplanteVersuche();
+        return geplante.isEmpty() ? null : geplante.get(0);
+    }
+
+    /** Alle eingeplanten Versuche (Ergebnis GEPLANT), sortiert nach Semester. */
+    public List<Versuch> getGeplanteVersuche() {
         return versuche.stream()
                 .filter(versuch -> versuch.getErgebnis() == Versuchsergebnis.GEPLANT)
-                .findFirst()
-                .orElse(null);
+                // Comparator.comparing: sortiert nach dem Semester; eingeplante haben immer eines.
+                .sorted(Comparator.comparing(Versuch::getSemester))
+                .toList();
     }
 
     /**

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.model.Versuchsergebnis;
+
 import java.math.BigDecimal;
 import java.util.Locale;
 
@@ -44,6 +46,28 @@ final class Notenformat {
             return "";
         }
         return note == null ? "B" : formatieren(note);
+    }
+
+    /**
+     * Spalte "Ergebnis" im Planer: bestanden zeigt nur die Note ("3,0") bzw. "B",
+     * sonst den Namen des Ergebnisses ("Nicht bestanden", "Geplant").
+     */
+    static String ergebnisAnzeige(Versuchsergebnis ergebnis, Double note) {
+        if (ergebnis == Versuchsergebnis.BESTANDEN) {
+            return anzeige(true, note);
+        }
+        return ergebnis.getAnzeigename();
+    }
+
+    /**
+     * Ergebnis mit Note für Sätze und Listen: "Bestanden 2,0", "Bestanden (B)", "Nicht bestanden",
+     * "Geplant" (z. B. in der Rückfrage "Diese Versuche werden gelöscht: …").
+     */
+    static String ergebnisAnzeigeLang(Versuchsergebnis ergebnis, Double note) {
+        if (ergebnis == Versuchsergebnis.BESTANDEN) {
+            return ergebnis.getAnzeigename() + (note == null ? " (B)" : " " + formatieren(note));
+        }
+        return ergebnis.getAnzeigename();
     }
 
     /**
