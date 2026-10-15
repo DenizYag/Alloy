@@ -5,6 +5,7 @@ import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulZeile;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableBooleanValue;
+import javafx.application.Platform;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -18,6 +19,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
@@ -54,7 +56,7 @@ final class Formularbausteine {
     // derselben Stelle, egal wie lang die Beschriftungen eines Formulars sind.
     private static final double BESCHRIFTUNG_BREITE = 240;
     // Breite der Aktionsspalte pro Symbol-Knopf (✎, ↔, ✕).
-    private static final double AKTIONS_BREITE_JE_KNOPF = 36;
+    private static final double AKTIONS_BREITE_JE_KNOPF = 32;
     // Höchstbreite der Knopfzeile in Formularen (Speichern, Abbrechen ... Löschen).
     private static final double FORMULAR_KNOPF_BREITE = 560;
 
@@ -157,8 +159,9 @@ final class Formularbausteine {
     static <T> TableColumn<T, Void> nummernSpalte(String titel) {
         TableColumn<T, Void> spalte = new TableColumn<>(titel);
         spalte.setSortable(false);
-        spalte.setMinWidth(40);
-        spalte.setMaxWidth(50);
+        spalte.setMinWidth(36);
+        spalte.setPrefWidth(36);
+        spalte.setMaxWidth(36);
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(Void wert, boolean leer) {
@@ -210,7 +213,7 @@ final class Formularbausteine {
         spalte.setSortable(false);
         spalte.setReorderable(false);
         // Feste Breite: min = max = bevorzugt. Die übrigen Spalten teilen sich den Rest.
-        double breite = AKTIONS_BREITE_JE_KNOPF * aktionen.size();
+        double breite = AKTIONS_BREITE_JE_KNOPF * aktionen.size() + 8;
         spalte.setMinWidth(breite);
         spalte.setPrefWidth(breite);
         spalte.setMaxWidth(breite);
@@ -371,6 +374,15 @@ final class Formularbausteine {
      */
     static HBox formularKnoepfe(Runnable speichern, Runnable abbrechen, Runnable loeschenOderNull,
                                 String loeschenText) {
+        return formularKnoepfe(speichern, abbrechen, loeschenOderNull, loeschenText, null);
+    }
+
+    /**
+     * Wie oben; ist loeschenGrund nicht null, ist der Löschen-Knopf ausgegraut und der Tooltip nennt
+     * den Grund (GrundKnopf).
+     */
+    static HBox formularKnoepfe(Runnable speichern, Runnable abbrechen, Runnable loeschenOderNull,
+                                String loeschenText, String loeschenGrund) {
         Button speichernKnopf = new Button("Speichern");
         speichernKnopf.setOnAction(event -> speichern.run());
         Button abbrechenKnopf = new Button("Abbrechen");
@@ -387,9 +399,63 @@ final class Formularbausteine {
             Button loeschenKnopf = new Button(loeschenText);
             loeschenKnopf.setStyle("-fx-background-color: #c62828; -fx-text-fill: white;");
             loeschenKnopf.setOnAction(event -> loeschenOderNull.run());
-            zeile.getChildren().addAll(abstand, loeschenKnopf);
+            GrundKnopf loeschenMitGrund = new GrundKnopf(loeschenKnopf);
+            loeschenMitGrund.setGrund(loeschenGrund);
+            zeile.getChildren().addAll(abstand, loeschenMitGrund);
         }
         return zeile;
+    }
+
+    /**
+     * Uhrzeit-Maske HH:mm für ein Textfeld: nur Ziffern, der Doppelpunkt kommt nach zwei Ziffern
+     * von selbst ("1515" ergibt "15:15"), Rücktaste geht. Startwert "00:00", beim Fokus wird alles
+     * markiert, beim Verlassen wird aufgefüllt ("9" wird "09:00", "930" wird "09:30").
+     * Ob die Uhrzeit gültig ist (Stunde bis 23, Minute bis 59), prüft Datumsformat.uhrzeitLesen.
+     */
+    static void uhrzeitFeldEinrichten(TextField feld) {
+        feld.setPrefColumnCount(5);
+        feld.setTextFormatter(new TextFormatter<String>(change -> {
+            if (!change.isContentChange()) {
+                return change;
+            }
+            String ziffern = change.getControlNewText().replaceAll("[^0-9]", "");
+            if (ziffern.length() > 4) {
+                ziffern = ziffern.substring(0, 4);
+            }
+            boolean loeschen = change.getControlNewText().length() < change.getControlText().length();
+            String text;
+            if (ziffern.length() > 2) {
+                text = ziffern.substring(0, 2) + ":" + ziffern.substring(2);
+            } else if (ziffern.length() == 2 && !loeschen) {
+                text = ziffern + ":";
+            } else {
+                text = ziffern;
+            }
+            change.setRange(0, change.getControlText().length());
+            change.setText(text);
+            change.selectRange(text.length(), text.length());
+            return change;
+        }));
+        feld.setText("00:00");
+        feld.focusedProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (jetzt) {
+                Platform.runLater(feld::selectAll);
+            } else {
+                feld.setText(uhrzeitAufgefuellt(feld.getText()));
+            }
+        });
+    }
+
+    /** "" ergibt 00:00, "9" 09:00, "15" 15:00, "930" 09:30, "1515" 15:15. */
+    static String uhrzeitAufgefuellt(String text) {
+        String ziffern = text == null ? "" : text.replaceAll("[^0-9]", "");
+        return switch (ziffern.length()) {
+            case 0 -> "00:00";
+            case 1 -> "0" + ziffern + ":00";
+            case 2 -> ziffern + ":00";
+            case 3 -> "0" + ziffern.charAt(0) + ":" + ziffern.substring(1);
+            default -> ziffern.substring(0, 2) + ":" + ziffern.substring(2, 4);
+        };
     }
 
     /**
@@ -432,12 +498,12 @@ final class Formularbausteine {
     }
 
     // Breite der Warnspalte ganz links: Das große ⚠ (18 px) passt ganz hinein.
-    private static final double WARN_BREITE = 56;
+    private static final double WARN_BREITE = 36;
     /** Stil des Warnzeichens: groß, fett, kräftiges Orange (überall gleich: Tabellen und Baum). */
-    static final String WARN_STIL = "-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 18px; "
+    static final String WARN_STIL = "-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 14px; "
             + "-fx-font-weight: bold; -fx-text-fill: #e65100;";
     /** Heller oranger Hintergrund für Zeilen mit Warnung. */
-    private static final String WARN_ZEILE = "-fx-background-color: #ffe0b2;";
+    static final String WARN_ZEILE = "-fx-background-color: #ffe0b2;";
 
     /** Tooltip-Text aller Warnungen: "Warnung 1: …", Leerzeile, "Warnung 2: …". */
     static String warnText(List<String> warnungen) {
@@ -465,6 +531,7 @@ final class Formularbausteine {
      */
     static <T> TableColumn<T, List<String>> warnSpalte(Function<T, List<String>> warnungen) {
         TableColumn<T, List<String>> spalte = spalte("", warnungen);
+        spalte.setGraphic(warnKopf());
         spalte.setSortable(false);
         spalte.setReorderable(false);
         spalte.setMinWidth(WARN_BREITE);
@@ -481,11 +548,21 @@ final class Formularbausteine {
                     return;
                 }
                 setText(warnZeichen(liste.size()));
-                setStyle(WARN_STIL + " -fx-alignment: CENTER-LEFT; -fx-padding: 0 0 0 4;");
+                setStyle(WARN_STIL + " -fx-alignment: CENTER-LEFT; -fx-padding: 0 0 0 3;");
                 setTooltip(warnTooltip(warnText(liste)));
             }
         });
         return spalte;
+    }
+
+    /** Spaltenkopf jeder Warnspalte: graues "⚠" mit dem Tooltip "Warnungen" (sofort sichtbar). */
+    static Label warnKopf() {
+        Label kopf = new Label("⚠");
+        kopf.setStyle("-fx-text-fill: #757575; -fx-font-family: 'Segoe UI Symbol';");
+        Tooltip hinweis = new Tooltip("Warnungen");
+        hinweis.setShowDelay(Duration.ZERO);
+        kopf.setTooltip(hinweis);
+        return kopf;
     }
 
     /** Tooltip für Warnungen: erscheint sofort, bricht lange Texte um. */
@@ -693,6 +770,159 @@ final class Formularbausteine {
         TableColumn<S, Integer> spalte = spalte(titel, wert);
         spalte.setStyle("-fx-alignment: CENTER-RIGHT;");
         return spalte;
+    }
+
+    /** "1. Termin" / "2. Termin" (Termin im Semester). */
+    static String terminText(Integer terminNr) {
+        return terminNr == null ? "–" : terminNr + ". Termin";
+    }
+
+    /** Zusatz für Meldungen: nur der 2. Termin wird genannt, z. B. ", 2. Termin". */
+    static String terminZusatz(Integer terminNr) {
+        return terminNr != null && terminNr == 2 ? ", 2. Termin" : "";
+    }
+
+    /**
+     * Füllt die Auswahl "Termin" (1. / 2. Termin) mit den Terminen, die der Service als wählbar liefert.
+     * Die Auswahl ist nie ausgegraut und nie leer, außer bei Versuchen ohne Semester (dort zeigt sie "–").
+     * Liefert der Service keinen Termin (oder ist noch kein Semester gewählt), stehen beide Termine in
+     * der Liste; ungültige Wahlen lehnt der Service beim Speichern ab.
+     * Vorauswahl: bevorzugt, sonst der 1. Termin, wenn er in der Liste steht, sonst der erste.
+     *
+     * @param ohneSemester true bei Versuchen ohne Semester: Auswahl gesperrt, zeigt "–"
+     */
+    static void terminAuswahlFuellen(ComboBox<Integer> auswahl, List<Integer> termine, Integer bevorzugt,
+                                     boolean ohneSemester) {
+        auswahl.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Integer termin) {
+                return termin == null ? "–" : terminText(termin);
+            }
+
+            @Override
+            public Integer fromString(String text) {
+                return null;
+            }
+        });
+        auswahl.setStyle("-fx-opacity: 1;");
+        if (ohneSemester) {
+            auswahl.getItems().clear();
+            auswahl.setValue(null);
+            auswahl.setPromptText("–");
+            auswahl.setDisable(true);
+            return;
+        }
+        List<Integer> liste = termine.isEmpty() ? List.of(1, 2) : termine;
+        auswahl.setDisable(false);
+        auswahl.getItems().setAll(liste);
+        if (bevorzugt != null && liste.contains(bevorzugt)) {
+            auswahl.setValue(bevorzugt);
+        } else {
+            auswahl.setValue(liste.contains(1) ? 1 : liste.get(0));
+        }
+    }
+
+    /**
+     * Spaltenbreiten für Tabellen: Nur "Name" (bzw. "Modul") und "Kommentar" wachsen und schrumpfen
+     * (mindestens 80). Alle anderen bekannten Spalten haben eine feste Breite, die für ihren (vom
+     * Programm erzeugten) Inhalt reicht, damit dort nie "…" steht: CP 46, Bereich 90, Ergebnis 105
+     * ("Nicht bestanden"), Versuch 130, Termin 80, Prüfungsdatum 110, Semester 120, Note 50, Datum 105,
+     * Uhrzeit 70, Verbleibend 100. Warn- und Aktionsspalte setzen ihre Breite selbst (36 bzw. 32 px pro
+     * Symbol plus 8 px) und werden nie verdrängt. Nur Texte des Nutzers (Name, Bereich) dürfen mit "…"
+     * gekürzt werden; dann zeigt ein Tooltip den ganzen Text. Spalten mit anderem Titel bleiben unverändert.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void spaltenBreiten(TableView<?> tabelle) {
+        for (TableColumn spalte : tabelle.getColumns()) {
+            String titel = spalte.getText();
+            // Die wachsenden Spalten: Name/Modul (Text des Nutzers) und Kommentar, mindestens 80.
+            if ("Name".equals(titel) || "Modul".equals(titel)) {
+                spalte.setMinWidth(80);
+                spalte.setPrefWidth(140);
+                nutzerTextMitTooltip(spalte);
+                continue;
+            }
+            if ("Kommentar".equals(titel)) {
+                spalte.setMinWidth(80);
+                continue;
+            }
+            double fest = switch (titel) {
+                case "CP" -> 46;
+                case "Bereich" -> 90;
+                case "Ergebnis" -> 105;
+                case "Versuch" -> 130;
+                case "Termin" -> 80;
+                case "Prüfungsdatum" -> 110;
+                case "Semester" -> 120;
+                case "Note" -> 50;
+                case "Datum" -> 105;
+                case "Uhrzeit" -> 70;
+                case "Verbleibend" -> 100;
+                default -> 0;
+            };
+            if (fest > 0) {
+                spalte.setMinWidth(fest);
+                spalte.setPrefWidth(fest);
+                spalte.setMaxWidth(fest);
+            }
+            if ("Bereich".equals(titel)) {
+                nutzerTextMitTooltip(spalte);
+            }
+        }
+    }
+
+    /** Einfache Textspalte: "…" bei zu langem Text, der Tooltip zeigt ihn ganz. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void nutzerTextMitTooltip(TableColumn spalte) {
+        if (spalte.getCellFactory() != TableColumn.DEFAULT_CELL_FACTORY) {
+            return; // eigene Zelle (z. B. mit Farbe): nicht anfassen
+        }
+        spalte.setCellFactory(s -> new TableCell<Object, Object>() {
+            @Override
+            protected void updateItem(Object wert, boolean leer) {
+                super.updateItem(wert, leer);
+                String text = leer || wert == null ? null : wert.toString();
+                setText(text);
+                setTooltip(text == null || text.isEmpty() ? null : new Tooltip(text));
+            }
+        });
+    }
+
+    /**
+     * Löscht die Auswahl einer Tabelle, wenn man auf leeren Raum klickt: auf leere Tabellenzeilen unter
+     * den Daten oder auf freie Fläche der Seite. Ein Klick auf einen Knopf, ein Eingabefeld, eine
+     * Auswahlliste, eine Checkbox, eine gefüllte Zeile, die Spaltenköpfe oder eine Bildlaufleiste lässt die
+     * Auswahl stehen (die Aktion unter der Tabelle braucht sie). Ist die Tabelle nicht sichtbar
+     * (ein Formular ersetzt sie), passiert nichts.
+     *
+     * @param wurzel Bereich, in dem Klicks beachtet werden (meist die ganze Seite)
+     */
+    static void auswahlBeiLeerklickLoeschen(Node wurzel, TableView<?> tabelle) {
+        javafx.event.EventHandler<javafx.scene.input.MouseEvent> filter = event -> {
+            if (!tabelle.isVisible() || tabelle.getScene() == null) {
+                return;
+            }
+            for (Node knoten = event.getTarget() instanceof Node n ? n : null; knoten != null;
+                 knoten = knoten.getParent()) {
+                if (knoten instanceof javafx.scene.control.ButtonBase
+                        || knoten instanceof GrundKnopf
+                        || knoten instanceof javafx.scene.control.ComboBoxBase
+                        || knoten instanceof javafx.scene.control.TextInputControl
+                        || knoten instanceof javafx.scene.control.ScrollBar
+                        || knoten instanceof javafx.scene.control.skin.TableColumnHeader
+                        || knoten instanceof javafx.scene.control.TableRow<?> zeile && !zeile.isEmpty()) {
+                    return;
+                }
+            }
+            tabelle.getSelectionModel().clearSelection();
+        };
+        wurzel.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, filter);
+        // Wird die Tabelle aus der Seite genommen (z. B. neu gebaut), den Filter wieder entfernen.
+        tabelle.sceneProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (jetzt == null) {
+                wurzel.removeEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, filter);
+            }
+        });
     }
 
     /** Lässt in einem Textfeld nur Ziffern zu. Jedes Feld braucht einen eigenen Formatter. */

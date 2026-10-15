@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.PlanerService;
@@ -39,6 +40,7 @@ public class StudienplanerFx extends Application {
     private StudiengangService studiengangService;
     private ModulbereichService modulbereichService;
     private ModulService modulService;
+    private KlausurService klausurService;
     private StatistikService statistikService;
     private PlanerService planerService;
     private Runnable statusAktualisieren;
@@ -63,6 +65,7 @@ public class StudienplanerFx extends Application {
         studiengangService = spring.getBean(StudiengangService.class);
         modulbereichService = spring.getBean(ModulbereichService.class);
         modulService = spring.getBean(ModulService.class);
+        klausurService = spring.getBean(KlausurService.class);
         statistikService = spring.getBean(StatistikService.class);
         planerService = spring.getBean(PlanerService.class);
 
@@ -84,10 +87,10 @@ public class StudienplanerFx extends Application {
         zeigeProfilauswahl();
 
         stage.setTitle("Studienplaner");
-        // Startgröße 1280 x 760; kleiner als 1100 x 650 lässt sich das Fenster nicht ziehen
+        // Startgröße 1280 x 760; kleiner als 1280 x 650 lässt sich das Fenster nicht ziehen
         // (sonst wird die Mitte des Planers zu eng).
         stage.setScene(new Scene(layout, 1280, 760));
-        stage.setMinWidth(1100);
+        stage.setMinWidth(1280);
         stage.setMinHeight(650);
         stage.show();
     }
@@ -119,9 +122,12 @@ public class StudienplanerFx extends Application {
         layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp,
                 () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, statistikService,
                         aktuellesProfil)),
-                () -> zeigeUnterseite(new ModulAnsicht(modulService, modulbereichService, aktuellesProfil)),
-                () -> zeigeUnterseite(new PlanerSeite(modulService, statistikService, studiengangService,
+                () -> zeigeUnterseite(new ModulAnsicht(modulService, klausurService, modulbereichService,
+                        aktuellesProfil)),
+                () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                         planerService, aktuellesProfil, this::profilAktualisieren)),
+                () -> zeigeUnterseite(new KlausurAnsicht(klausurService, modulService, aktuellesProfil,
+                        this::zeigeUnterseite)),
                 this::zeigeProfilBearbeiten, this::zeigeProfilauswahl));
     }
 

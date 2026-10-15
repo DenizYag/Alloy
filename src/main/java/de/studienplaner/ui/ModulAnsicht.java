@@ -4,6 +4,7 @@ import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ModulbereichService;
@@ -58,6 +59,7 @@ import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
 public class ModulAnsicht extends VBox {
 
     private final ModulService modulService;
+    private final KlausurService klausurService;
     private final ModulbereichService modulbereichService;
     private final Studiengang studiengang;
 
@@ -94,9 +96,10 @@ public class ModulAnsicht extends VBox {
 
     private final Label meldung = new Label();
 
-    public ModulAnsicht(ModulService modulService, ModulbereichService modulbereichService,
-                        Studiengang studiengang) {
+    public ModulAnsicht(ModulService modulService, KlausurService klausurService,
+                        ModulbereichService modulbereichService, Studiengang studiengang) {
         this.modulService = modulService;
+        this.klausurService = klausurService;
         this.modulbereichService = modulbereichService;
         this.studiengang = studiengang;
 
@@ -114,6 +117,7 @@ public class ModulAnsicht extends VBox {
         setSpacing(10);
         setPadding(new Insets(15));
         getChildren().addAll(ueberschrift("Module"), tabellenBereich, formular, meldung);
+        Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
     }
@@ -158,6 +162,7 @@ public class ModulAnsicht extends VBox {
         tabelle.getColumns().add(aktionsSpalte(this::modulBearbeiten, this::modulLoeschen));
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        Formularbausteine.spaltenBreiten(tabelle);
         tabelle.setPlaceholder(new Label("Noch keine Module angelegt."));
 
         // Doppelklick auf eine Zeile öffnet die Versuchsseite dieses Moduls.
@@ -176,7 +181,7 @@ public class ModulAnsicht extends VBox {
     private void versucheOeffnen(ModulZeile zeile) {
         // Methodenverweise: versucheSchliessen läuft bei "Zurück zu den Modulen",
         // modulAusVersuchenBearbeiten beim Knopf "Modul bearbeiten" auf der Versuchsseite.
-        offeneVersuche = new VersuchAnsicht(modulService, studiengang, zeile, "Zurück zu den Modulen",
+        offeneVersuche = new VersuchAnsicht(modulService, klausurService, studiengang, zeile, "Zurück zu den Modulen",
                 this::versucheSchliessen, this::modulAusVersuchenBearbeiten);
         sichtbar(tabellenBereich, false);
         sichtbar(formular, false);

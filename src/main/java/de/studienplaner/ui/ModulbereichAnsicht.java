@@ -109,6 +109,7 @@ public class ModulbereichAnsicht extends VBox {
         setSpacing(10);
         setPadding(new Insets(15));
         getChildren().addAll(ueberschrift("Modulbereiche"), info, tabellenBereich, formular, meldung);
+        Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
     }
@@ -134,6 +135,7 @@ public class ModulbereichAnsicht extends VBox {
                 b -> bereichLoeschen(b.getId(), b.getName())));
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        Formularbausteine.spaltenBreiten(tabelle);
         tabelle.setPlaceholder(new Label("Noch keine Modulbereiche angelegt."));
 
         // Doppelklick auf eine Zeile: Bereich bearbeiten (wie ✎).

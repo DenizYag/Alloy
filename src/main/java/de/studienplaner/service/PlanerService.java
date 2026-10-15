@@ -78,7 +78,7 @@ public class PlanerService {
                     } else if (versuch.getErgebnis() == Versuchsergebnis.BESTANDEN) {
                         bestanden += modul.getCreditPoints();
                     }
-                    for (String text : ModulService.warnungen(modul, versuch)) {
+                    for (String text : ModulService.warnungen(modul, versuch, modulService.heute())) {
                         warnungen.add(modul.getName() + ": " + text);
                     }
                 }

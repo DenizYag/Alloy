@@ -84,7 +84,7 @@ public class Modul {
     // orphanRemoval: Ein aus der Liste entfernter Versuch wird auch in der DB gelöscht.
     // Reihenfolge: Versuche ohne Semester (nachgetragen) zuerst, dann nach Semester, dann Id.
     @OneToMany(mappedBy = "modul", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("semester ASC NULLS FIRST, id ASC")
+    @OrderBy("semester ASC NULLS FIRST, terminNr ASC NULLS FIRST, id ASC")
     private List<Versuch> versuche = new ArrayList<>();
 
     protected Modul() {
@@ -138,7 +138,7 @@ public class Modul {
         return versuche.stream()
                 .filter(versuch -> versuch.getErgebnis() == Versuchsergebnis.GEPLANT)
                 // Comparator.comparing: sortiert nach dem Semester; eingeplante haben immer eines.
-                .sorted(Comparator.comparing(Versuch::getSemester))
+                .sorted(Comparator.comparing(Versuch::getSemester).thenComparing(Versuch::getTermin))
                 .toList();
     }
 

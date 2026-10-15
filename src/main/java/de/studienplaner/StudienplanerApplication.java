@@ -1,6 +1,9 @@
 package de.studienplaner;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
+import java.time.Clock;
 
 /**
  * Konfigurationsklasse für Spring. Gestartet wird das Programm über {@link Launcher}.
@@ -10,4 +13,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  */
 @SpringBootApplication
 public class StudienplanerApplication {
+
+    /** Die Uhr für "heute"; Tests ersetzen sie durch eine feste Uhr. */
+    @Bean
+    public Clock uhr() {
+        return Clock.systemDefaultZone();
+    }
 }

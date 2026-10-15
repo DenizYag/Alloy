@@ -91,6 +91,7 @@ public class ProfilAuswahl extends VBox {
         setSpacing(10);
         setPadding(new Insets(15));
         getChildren().addAll(ueberschrift("Meine Profile"), tabellenBereich, formular);
+        Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
     }

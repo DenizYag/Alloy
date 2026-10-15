@@ -2,6 +2,8 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.Versuchsergebnis;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 /**
@@ -18,6 +20,10 @@ import java.util.List;
  * @param warnungen        ALLE Hinweise für das ⚠ dieses Versuchs (leer = keine); nur eine Anzeige,
  *                          nie ein Fehler
  * @param zuruecksetzenSperre Grund, warum "Auf geplant zurücksetzen" nicht geht, sonst null
+ * @param terminNr  1 oder 2 (1. oder 2. Termin im Semester), null ohne Semester
+ * @param datum     Klausurdatum, null = kein Termin
+ * @param uhrzeit   Uhrzeit der Klausur, optional
+ * @param ort       Ort der Klausur, optional
  */
 public record VersuchZeile(
         Long id,
@@ -28,6 +34,10 @@ public record VersuchZeile(
         boolean ergebnisAenderbar,
         String aenderungsvermerk,
         List<String> warnungen,
-        String zuruecksetzenSperre
+        String zuruecksetzenSperre,
+        Integer terminNr,
+        LocalDate datum,
+        LocalTime uhrzeit,
+        String ort
 ) {
 }

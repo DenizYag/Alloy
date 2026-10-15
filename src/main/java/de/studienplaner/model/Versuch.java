@@ -17,6 +17,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.persistence.Column;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+
 /**
  * Ein Prüfungsversuch eines Moduls in einem bestimmten Semester.
  * <p>
@@ -30,6 +33,9 @@ public class Versuch {
     public static final int MAX_KOMMENTAR_LAENGE = 500;
     // Höchstlänge des automatischen Änderungsvermerks.
     public static final int MAX_VERMERK_LAENGE = 200;
+
+    // Höchstlänge des Prüfungsorts.
+    public static final int MAX_ORT_LAENGE = 100;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -71,6 +77,16 @@ public class Versuch {
     @Column(length = MAX_VERMERK_LAENGE)
     private String aenderungsvermerk;
 
+    // 1. oder 2. Prüfungstermin im Semester. null gilt überall als 1 (bestehende Daten); ohne Semester
+    // gibt es keinen Termin. Die Regeln prüft der ModulService.
+    private Integer terminNr;
+
+    // Klausurtermin (alles optional, nullable wegen ddl-auto=update). Die Regeln prüft der KlausurService.
+    private LocalDate pruefungsdatum;
+    private LocalTime pruefungsuhrzeit;
+    @Column(length = MAX_ORT_LAENGE)
+    private String pruefungsort;
+
     protected Versuch() {
         // von JPA benötigt
     }
@@ -100,4 +116,19 @@ public class Versuch {
 
     public String getAenderungsvermerk() { return aenderungsvermerk; }
     public void setAenderungsvermerk(String aenderungsvermerk) { this.aenderungsvermerk = aenderungsvermerk; }
+
+    public Integer getTerminNr() { return terminNr; }
+    public void setTerminNr(Integer terminNr) { this.terminNr = terminNr; }
+
+    /** Der Termin im Semester: 1 oder 2 (null gilt als 1). */
+    public int getTermin() { return terminNr == null ? 1 : terminNr; }
+
+    public LocalDate getPruefungsdatum() { return pruefungsdatum; }
+    public void setPruefungsdatum(LocalDate pruefungsdatum) { this.pruefungsdatum = pruefungsdatum; }
+
+    public LocalTime getPruefungsuhrzeit() { return pruefungsuhrzeit; }
+    public void setPruefungsuhrzeit(LocalTime pruefungsuhrzeit) { this.pruefungsuhrzeit = pruefungsuhrzeit; }
+
+    public String getPruefungsort() { return pruefungsort; }
+    public void setPruefungsort(String pruefungsort) { this.pruefungsort = pruefungsort; }
 }

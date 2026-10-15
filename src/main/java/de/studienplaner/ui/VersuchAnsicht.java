@@ -5,6 +5,7 @@ import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.service.ErgebnisFolgen;
+import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.VersuchZeile;
@@ -75,6 +76,7 @@ public class VersuchAnsicht extends VBox {
     private static final String OHNE_AUSWAHL = "Wähle zuerst einen Versuch in der Tabelle.";
 
     private final ModulService modulService;
+    private final KlausurService klausurService;
     private final Studiengang studiengang;
     private ModulZeile modul;
     // Wird nach jeder erfolgreichen Änderung aufgerufen (z. B. damit der Planer sofort neu lädt).
@@ -103,7 +105,12 @@ public class VersuchAnsicht extends VBox {
     // Zweite Zeile: "Früheren Fehlversuch eintragen" mit grauer Erklärung DARÜBER.
     private final Label nachtragenHinweis =
             Formularbausteine.grauerText("Für Versuche z. B. aus einem vorherigen Studiengang.");
-    private final VBox nachtragenZeile = new VBox(3, nachtragenHinweis, nachtragenKnopf);
+    // Daneben: Klausurtermin des gewählten eingeplanten Versuchs (Formular KlausurFormular).
+    private final GrundKnopf terminKnopf = new GrundKnopf(new Button("Klausurtermin eintragen"));
+    private final HBox nachtragenKnoepfe = new HBox(8, nachtragenKnopf, terminKnopf);
+    private final VBox nachtragenZeile = new VBox(3, nachtragenHinweis, nachtragenKnoepfe);
+    // Das offene Klausurformular (null = keins); es ersetzt Tabelle und Knöpfe.
+    private KlausurFormular klausurFormular;
     private final VBox knoepfe = new VBox(10, ergebnisKnoepfe, nachtragenZeile);
     // Gewählter Versuch in der Tabelle (Id), damit die Auswahl nach dem Neuladen bleibt.
     private Long gewaehlteVersuchId;
@@ -133,6 +140,9 @@ public class VersuchAnsicht extends VBox {
     // Semester im Versuchsformular; 0 = "unbekannt" (nur wenn das Ergebnis nicht "Geplant" ist).
     private final Label semesterLabel = new Label("Semester");
     private final ComboBox<Integer> semesterAuswahl = new ComboBox<>();
+    // 1. oder 2. Termin im gewählten Semester (nur wählbare Termine, siehe terminAuswahlAktualisieren).
+    private final Label terminLabel = new Label("Termin");
+    private final ComboBox<Integer> terminAuswahl = new ComboBox<>();
     private final VBox formular;
     private Aktion aktion;
     // Der Versuch, der mit ✎ bearbeitet wird (nur bei Aktion VERSUCH_BEARBEITEN).
@@ -153,9 +163,10 @@ public class VersuchAnsicht extends VBox {
      * @param modulBearbeiten öffnet das Bearbeiten-Formular der ModulAnsicht für dieses Modul;
      *                        null = Knopf "Modul bearbeiten" wird nicht angezeigt (z. B. im Planer)
      */
-    public VersuchAnsicht(ModulService modulService, Studiengang studiengang, ModulZeile modul,
-                          String zurueckText, Runnable zurueck, Consumer<ModulZeile> modulBearbeiten) {
-        this(modulService, studiengang, modul, zurueckText, zurueck, modulBearbeiten, null, () -> { });
+    public VersuchAnsicht(ModulService modulService, KlausurService klausurService, Studiengang studiengang,
+                          ModulZeile modul, String zurueckText, Runnable zurueck,
+                          Consumer<ModulZeile> modulBearbeiten) {
+        this(modulService, klausurService, studiengang, modul, zurueckText, zurueck, modulBearbeiten, null, () -> { });
     }
 
     /**
@@ -165,10 +176,11 @@ public class VersuchAnsicht extends VBox {
      * @param vorauswahlVersuchId Versuch, der beim Öffnen gewählt ist; null = der früheste eingeplante
      * @param onGeaendert         wird nach jeder erfolgreichen Änderung aufgerufen
      */
-    public VersuchAnsicht(ModulService modulService, Studiengang studiengang, ModulZeile modul,
-                          String zurueckText, Runnable zurueck, Consumer<ModulZeile> modulBearbeiten,
-                          Long vorauswahlVersuchId, Runnable onGeaendert) {
+    public VersuchAnsicht(ModulService modulService, KlausurService klausurService, Studiengang studiengang,
+                          ModulZeile modul, String zurueckText, Runnable zurueck,
+                          Consumer<ModulZeile> modulBearbeiten, Long vorauswahlVersuchId, Runnable onGeaendert) {
         this.modulService = modulService;
+        this.klausurService = klausurService;
         this.studiengang = studiengang;
         this.modul = modul;
         this.gewaehlteVersuchId = vorauswahlVersuchId;
@@ -191,6 +203,7 @@ public class VersuchAnsicht extends VBox {
         fehlversuchKnopf.knopf().setOnAction(event -> oeffneFormular(Aktion.FEHLVERSUCH));
         bestandenKnopf.knopf().setOnAction(event -> oeffneFormular(Aktion.BESTANDEN));
         nachtragenKnopf.knopf().setOnAction(event -> oeffneFormular(Aktion.NACHTRAGEN));
+        terminKnopf.knopf().setOnAction(event -> klausurFormularOeffnen());
         einplanenKnopf.knopf().setOnAction(event -> oeffneFormular(Aktion.EINPLANEN));
         ergebnisKnoepfe.setAlignment(Pos.CENTER_LEFT);
         // Auswahl in der Tabelle: Die Knöpfe passen sich an (aktiv oder gesperrt mit Grund).
@@ -209,6 +222,7 @@ public class VersuchAnsicht extends VBox {
         setSpacing(10);
         getChildren().addAll(new HBox(10, zurueckKnopf, modulBearbeitenKnopf), titel, details,
                 versuchsInfo, haertefallHinweis, tabelle, knoepfe, formular, meldung);
+        Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         aktualisieren(modul);
     }
@@ -277,6 +291,37 @@ public class VersuchAnsicht extends VBox {
         zuruecksetzenKnopf.setGrund(v == null ? OHNE_AUSWAHL : v.zuruecksetzenSperre());
         einplanenKnopf.setGrund(einplanenGrund);
         nachtragenKnopf.setGrund(nachtragenGrund);
+        terminKnopf.setGrund(v != null && v.ergebnis() == Versuchsergebnis.GEPLANT ? null
+                : "Wähle zuerst einen eingeplanten Versuch.");
+    }
+
+    /** "Klausurtermin eintragen": das Formular ersetzt Tabelle und Knöpfe. */
+    private void klausurFormularOeffnen() {
+        VersuchZeile v = gewaehlterVersuch();
+        if (v == null || v.ergebnis() != Versuchsergebnis.GEPLANT) {
+            return;
+        }
+        int nummer = tabelle.getItems().indexOf(v) + 1;
+        klausurFormular = new KlausurFormular(klausurService, v.id(), modul.name(), semesterText(v),
+                Formularbausteine.terminText(v.terminNr()), "Versuch " + nummer + " von " + modul.maxVersuche(), v.datum(), v.uhrzeit(), v.ort(),
+                this::klausurFormularSchliessen, null);
+        sichtbar(tabelle, false);
+        sichtbar(knoepfe, false);
+        meldung.setText("");
+        getChildren().add(getChildren().indexOf(meldung), klausurFormular);
+    }
+
+    /** Schließt das Klausurformular; bei gespeichertem Termin neu laden und melden. */
+    private void klausurFormularSchliessen(String text) {
+        getChildren().remove(klausurFormular);
+        klausurFormular = null;
+        sichtbar(tabelle, true);
+        sichtbar(knoepfe, true);
+        if (text != null) {
+            aktualisieren(modul);
+            onGeaendert.run();
+            zeigeMeldung(text, Color.GREEN);
+        }
     }
 
     /**
@@ -319,12 +364,15 @@ public class VersuchAnsicht extends VBox {
         tabelle.getColumns().add(Formularbausteine.warnSpalte(VersuchZeile::warnungen));
         tabelle.getColumns().add(nummernSpalte("Nr."));
         tabelle.getColumns().add(semesterSpalte());
+        tabelle.getColumns().add(spalte("Termin", v -> Formularbausteine.terminText(v.terminNr())));
         tabelle.getColumns().add(spalte("Ergebnis", VersuchAnsicht::ergebnisText));
         tabelle.getColumns().add(spalte("Note", VersuchAnsicht::noteSpaltenText));
+        tabelle.getColumns().add(terminSpalte());
         tabelle.getColumns().add(kommentarSpalte());
         // Ganz rechts: ✎ öffnet das Formular für diesen Versuch, ✕ löscht ihn nach Rückfrage.
         tabelle.getColumns().add(aktionsSpalte(this::versuchBearbeiten, this::versuchLoeschen));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        Formularbausteine.spaltenBreiten(tabelle);
         tabelle.setPlaceholder(new Label("Noch keine Versuche. Plane das Modul im Planer ein oder trage "
                 + "einen Versuch ein."));
 
@@ -353,6 +401,23 @@ public class VersuchAnsicht extends VBox {
                 setText(leer ? null : text);
                 setTooltip(!leer && UNBEKANNT.equals(text)
                         ? new Tooltip("Früherer Versuch, das Semester wurde nicht erfasst.") : null);
+            }
+        });
+        return spalte;
+    }
+
+    /** Spalte "Prüfungsdatum": "12.02.2027 10:00" bzw. "–"; der Tooltip zeigt den Ort. */
+    private static TableColumn<VersuchZeile, String> terminSpalte() {
+        TableColumn<VersuchZeile, String> spalte = spalte("Prüfungsdatum",
+                v -> Datumsformat.termin(v.datum(), v.uhrzeit()));
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                setText(leer ? null : text);
+                VersuchZeile v = leer || getIndex() >= getTableView().getItems().size() ? null
+                        : getTableView().getItems().get(getIndex());
+                setTooltip(v == null || v.ort() == null ? null : new Tooltip("Ort: " + v.ort()));
             }
         });
         return spalte;
@@ -491,9 +556,16 @@ public class VersuchAnsicht extends VBox {
         GridPane raster = formularRaster();
         // Semester oben: beim Einplanen, Nachtragen und im Versuchsformular.
         raster.addRow(0, semesterLabel, semesterAuswahl);
-        raster.addRow(1, ergebnisLabel, ergebnisAuswahl);
-        raster.addRow(2, noteLabel, note);
-        raster.addRow(3, kommentarLabel, kommentarBox);
+        raster.addRow(1, terminLabel, terminAuswahl);
+        raster.addRow(2, ergebnisLabel, ergebnisAuswahl);
+        raster.addRow(3, noteLabel, note);
+        raster.addRow(4, kommentarLabel, kommentarBox);
+        // Wechselt das Semester, ändert sich die Liste der wählbaren Termine.
+        semesterAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!formularWirdGefuellt) {
+                terminAuswahlAktualisieren(null);
+            }
+        });
         // Semester-Auswahl: 0 steht für "unbekannt" (null im Service); beim Nachtragen mit anderem Text.
         semesterAuswahl.setConverter(new StringConverter<>() {
             @Override
@@ -516,7 +588,7 @@ public class VersuchAnsicht extends VBox {
         vermerk.setEditable(false);
         vermerk.setFocusTraversable(false);
         vermerk.setStyle("-fx-text-fill: #666666; -fx-background-color: #eeeeee;");
-        raster.addRow(4, vermerkLabel, vermerk);
+        raster.addRow(5, vermerkLabel, vermerk);
 
         formularTitel.setStyle("-fx-font-weight: bold;");
         // Die Knopfzeile füllt oeffneFormular() je nach Aktion (Löschen nur beim Bearbeiten).
@@ -563,6 +635,8 @@ public class VersuchAnsicht extends VBox {
         boolean mitSemester = bearbeiten || aktion == Aktion.EINPLANEN || aktion == Aktion.NACHTRAGEN;
         sichtbar(semesterLabel, mitSemester);
         sichtbar(semesterAuswahl, mitSemester);
+        sichtbar(terminLabel, mitSemester);
+        sichtbar(terminAuswahl, mitSemester);
 
         if (bearbeiten) {
             // Vorbelegen aus der Zeile: Kommentar, Note, Ergebnis und Semester.
@@ -579,6 +653,7 @@ public class VersuchAnsicht extends VBox {
             // Nur das jetzige Semester und erlaubte Ziele (Service).
             semesterKandidaten = modulService.semesterFuerVersuch(v.id());
             semesterFuerBearbeitenFuellen(v.semester());
+            terminAuswahlAktualisieren(v.terminNr());
             int nummer = tabelle.getItems().indexOf(v) + 1;
             formularTitel.setText("Versuch Nr. " + nummer + " bearbeiten (" + semesterText(v) + ")");
         } else {
@@ -602,6 +677,9 @@ public class VersuchAnsicht extends VBox {
             });
         }
         formularWirdGefuellt = false;
+        if (!bearbeiten) {
+            terminAuswahlAktualisieren(null);
+        }
         notenfeldAnpassen();
         zaehlerAktualisieren();
         meldung.setText("");
@@ -640,6 +718,34 @@ public class VersuchAnsicht extends VBox {
     private void semesterFuerBearbeitenFuellen(Integer vorbelegung) {
         boolean geplantGewaehlt = geplantWahl.isSelected();
         semesterAuswahlFuellen(semesterKandidaten, !geplantGewaehlt, vorbelegung);
+    }
+
+    /**
+     * Füllt die Auswahl "Termin" passend zum gewählten Semester (Service): Einplanen und Nachtragen
+     * zeigen die freien Termine, das Versuchsformular die für diesen Versuch möglichen. Ohne Semester
+     * gibt es keinen Termin (beim Nachtragen gilt dann der 1.).
+     */
+    private void terminAuswahlAktualisieren(Integer bevorzugt) {
+        Integer semester = gewaehltesSemester();
+        List<Integer> termine;
+        if (semester == null) {
+            termine = List.of();
+        } else if (aktion == Aktion.VERSUCH_BEARBEITEN) {
+            termine = modulService.termineFuerVersuch(bearbeiteterVersuch.id(), semester);
+        } else if (aktion == Aktion.NACHTRAGEN) {
+            termine = modulService.nachtragbareTermine(modul.id(), semester);
+        } else {
+            termine = modulService.einplanbareTermine(modul.id(), semester);
+        }
+        // Beim Wechsel des Semesters die bisherige Wahl behalten, wenn sie noch möglich ist.
+        Integer bisher = bevorzugt != null ? bevorzugt : terminAuswahl.getValue();
+        Formularbausteine.terminAuswahlFuellen(terminAuswahl, termine, bisher, semester == null);
+    }
+
+    /** Gewählter Termin (1 oder 2); ohne Auswahl 1. */
+    private int gewaehlterTermin() {
+        Integer wert = terminAuswahl.getValue();
+        return wert == null ? 1 : wert;
     }
 
     /** Gewähltes Semester der Auswahl; "unbekannt" (0) wird null. */
@@ -710,9 +816,11 @@ public class VersuchAnsicht extends VBox {
                 case VERSUCH_BEARBEITEN -> neu = versuchSpeichern(meldungen);
                 case NACHTRAGEN -> {
                     Integer semester = gewaehltesSemester();
-                    neu = modulService.fehlversuchNachtragen(modul.id(), semester, kommentar.getText());
+                    int termin = semester == null ? 1 : gewaehlterTermin();
+                    neu = modulService.fehlversuchNachtragen(modul.id(), semester, termin, kommentar.getText());
                     meldungen.add(semester == null ? "Fehlversuch nachgetragen."
-                            : "Fehlversuch für " + semesterMitLage(studiengang, semester) + " nachgetragen.");
+                            : "Fehlversuch für " + semesterMitLage(studiengang, semester)
+                            + Formularbausteine.terminZusatz(termin) + " nachgetragen.");
                     auswahlBehalten = false;
                 }
                 case EINPLANEN -> {
@@ -720,8 +828,10 @@ public class VersuchAnsicht extends VBox {
                     if (semester == null) {
                         throw new IllegalArgumentException("Bitte ein Semester auswählen.");
                     }
-                    neu = modulService.einplanen(modul.id(), semester);
-                    meldungen.add("Versuch für " + semesterMitLage(studiengang, semester) + " eingeplant.");
+                    int termin = gewaehlterTermin();
+                    neu = modulService.einplanen(modul.id(), semester, termin);
+                    meldungen.add("Versuch für " + semesterMitLage(studiengang, semester)
+                            + Formularbausteine.terminZusatz(termin) + " eingeplant.");
                     auswahlBehalten = false;
                 }
                 default -> throw new IllegalStateException("Unbekannte Aktion: " + aktion);
@@ -909,6 +1019,10 @@ public class VersuchAnsicht extends VBox {
         }
         Integer semester = gewaehltesSemester();
         boolean semesterAendert = !Objects.equals(semester, v.semester());
+        int termin = semester == null ? 1 : gewaehlterTermin();
+        // Nur der Termin ändert sich (gleiches Semester): versuchTerminAendern.
+        boolean nurTerminAendert = !semesterAendert && semester != null && v.terminNr() != null
+                && termin != v.terminNr();
         Double wert = ziel == Versuchsergebnis.BESTANDEN ? optionaleNote() : null; // leer = B
 
         // 1. Rückfrage zuerst.
@@ -921,6 +1035,10 @@ public class VersuchAnsicht extends VBox {
         }
         // 2. Kommentar.
         neu = kommentarSpeichern(v, meldungen, neu);
+        if (nurTerminAendert) {
+            neu = modulService.versuchTerminAendern(v.id(), termin);
+            meldungen.add("Termin auf " + termin + ". Termin geändert.");
+        }
 
         // 3. Semester und Ergebnis.
         if (v.ergebnis() == Versuchsergebnis.GEPLANT) {
@@ -928,8 +1046,9 @@ public class VersuchAnsicht extends VBox {
                 if (semester == null) {
                     throw new IllegalArgumentException("Ein eingeplanter Versuch braucht ein Semester.");
                 }
-                neu = modulService.versuchSemesterAendern(v.id(), semester);
-                meldungen.add("Versuch auf " + semesterMitLage(studiengang, semester) + " verschoben.");
+                neu = modulService.versuchSemesterAendern(v.id(), semester, termin);
+                meldungen.add("Versuch auf " + semesterMitLage(studiengang, semester)
+                        + Formularbausteine.terminZusatz(termin) + " verschoben.");
             }
             if (ziel != Versuchsergebnis.GEPLANT) {
                 neu = ergebnisSetzen(v, ziel, wert, folgen, neu, meldungen);
@@ -942,15 +1061,18 @@ public class VersuchAnsicht extends VBox {
                 if (semester == null) {
                     throw new IllegalArgumentException("Ein eingeplanter Versuch braucht ein Semester.");
                 }
-                neu = modulService.versuchSemesterAendern(v.id(), semester);
+                neu = modulService.versuchSemesterAendern(v.id(), semester, termin);
             }
             neu = modulService.ergebnisZuruecksetzen(v.id(), v.semester() == null ? semester : null);
+            if (v.semester() == null && termin == 2) {
+                neu = modulService.versuchTerminAendern(v.id(), 2);
+            }
             meldungen.add("Versuch für Semester " + (semester != null ? semester : v.semester())
                     + " auf 'Geplant' zurückgesetzt.");
         } else {
             neu = ergebnisSetzen(v, ziel, wert, folgen, neu, meldungen);
             if (semesterAendert) {
-                neu = modulService.versuchSemesterAendern(v.id(), semester);
+                neu = modulService.versuchSemesterAendern(v.id(), semester, termin);
                 String ziel2 = semester == null ? "unbekannt" : semesterMitLage(studiengang, semester);
                 meldungen.add("Semester des Versuchs auf " + ziel2 + " geändert.");
             }

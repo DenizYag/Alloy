@@ -28,7 +28,7 @@ public class ProfilMenue extends VBox {
      *                    das Menü rechnet nicht selbst
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
-                       Runnable planer, Runnable profilBearbeiten, Runnable profilWechseln) {
+                       Runnable planer, Runnable klausuren, Runnable profilBearbeiten, Runnable profilWechseln) {
         // Nur einfache Felder lesen, keine Module (LAZY).
         // semesterMitLage baut z. B. "Semester 1 (WiSe)".
         Label info = new Label(semesterMitLage(studiengang)
@@ -43,7 +43,7 @@ public class ProfilMenue extends VBox {
         kacheln.add(kachel("Planer", planer), 2, 0);
         // null = noch keine Funktion: Die Kachel wird ausgegraut.
         kacheln.add(kachel("Lernplaner", null), 0, 1);
-        kacheln.add(kachel("Klausurübersicht", null), 1, 1);
+        kacheln.add(kachel("Klausurübersicht", klausuren), 1, 1);
         kacheln.add(kachel("Profil bearbeiten", profilBearbeiten), 2, 1);
         // Ersetzt den früheren Knopf "Zurück zu den Profilen" in der Leiste oben.
         kacheln.add(kachel("Profil wechseln", profilWechseln), 0, 2);

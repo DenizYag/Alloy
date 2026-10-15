@@ -256,7 +256,7 @@ class ModulServiceTest {
 
         assertThat(zeile.versuchNummer()).isEqualTo(1);
         assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.KEINE);
-        assertThat(zeile.versuchText()).isEqualTo("Versuch 1 von 4");
+        assertThat(zeile.versuchText()).isEqualTo("1 von 4");
     }
 
     @Test
@@ -265,7 +265,7 @@ class ModulServiceTest {
 
         assertThat(zeile.versuchNummer()).isEqualTo(3);
         assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.KEINE);
-        assertThat(zeile.versuchText()).isEqualTo("Versuch 3 von 4");
+        assertThat(zeile.versuchText()).isEqualTo("3 von 4");
     }
 
     @Test
@@ -273,7 +273,7 @@ class ModulServiceTest {
         ModulZeile zeile = modulMitFehlversuchen(3);
 
         assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.LETZTER_VERSUCH);
-        assertThat(zeile.versuchText()).isEqualTo("Versuch 4 von 4 (letzter Versuch)");
+        assertThat(zeile.versuchText()).isEqualTo("4 von 4 (letzter)");
         assertThat(zeile.haertefallHinweis()).isNull(); // ein Versuch ist noch übrig
     }
 
@@ -568,7 +568,7 @@ class ModulServiceTest {
         List<PlanerZeile> imVierten = service.versucheImSemester(profilId, 4);
         assertThat(imVierten).hasSize(1);
         assertThat(imVierten.get(0).ergebnis()).isEqualTo(Versuchsergebnis.NICHT_BESTANDEN);
-        assertThat(imVierten.get(0).versuchText()).isEqualTo("Versuch 2 von 4"); // nach dem ohne Semester
+        assertThat(imVierten.get(0).versuchText()).isEqualTo("2 von 4 · 1. Termin"); // nach dem ohne Semester
         assertThat(service.nichtEingeplant(profilId)).extracting(ModulZeile::id).containsExactly(id);
     }
 
@@ -849,10 +849,10 @@ class ModulServiceTest {
         // R6: in Semester 3 als 1. Versuch, in Semester 4 als 2. Versuch.
         assertThat(service.versucheImSemester(profilId, 3))
                 .extracting(PlanerZeile::name, PlanerZeile::versuchText)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "Versuch 1 von 4"));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "1 von 4 · 1. Termin"));
         assertThat(service.versucheImSemester(profilId, 4))
                 .extracting(PlanerZeile::name, PlanerZeile::versuchText)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "Versuch 2 von 4"));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "2 von 4 · 1. Termin"));
         assertThat(service.versucheImSemester(profilId, 5)).isEmpty();
         // Ohne jede Einplanung: Liste der eingeplanten Semester ist leer (= "Nicht eingeplant").
         assertThat(frisch(ohne).geplanteSemester()).isEmpty();
@@ -954,7 +954,7 @@ class ModulServiceTest {
         service.fehlversuchEintragen(geplant(id), null);
         service.einplanen(id, 2);
 
-        assertThat(frisch(id).versuchText()).isEqualTo("Versuch 2 von 4");
+        assertThat(frisch(id).versuchText()).isEqualTo("2 von 4");
 
         service.ausplanen(id, 2);
         ModulZeile zeile = frisch(id);
@@ -1023,7 +1023,7 @@ class ModulServiceTest {
         service.einplanen(id, 1);
         service.fehlversuchEintragen(geplant(id), null);
 
-        assertThat(frisch(id).versuchText()).isEqualTo("Versuch 2 von 4");
+        assertThat(frisch(id).versuchText()).isEqualTo("2 von 4");
     }
 
     @Test
@@ -1034,7 +1034,7 @@ class ModulServiceTest {
 
         ModulZeile zeile = frisch(id);
         assertThat(zeile.fehlversuche()).isEqualTo(2);
-        assertThat(zeile.versuchText()).isEqualTo("Versuch 3 von 4");
+        assertThat(zeile.versuchText()).isEqualTo("3 von 4");
 
         assertThat(zeile.nachtragbareFehlversuche()).isEqualTo(2); // 4 erlaubt - 2 vorhanden
 
@@ -1936,7 +1936,7 @@ class ModulServiceTest {
         leeren();
 
         assertThat(service.einplanbareModule(profilId, 2)).extracting(ModulZeile::name)
-                .containsExactly("Beide", "Nur SoSe");
+                .containsExactly("Beide", "Nur SoSe", "Schon drin"); // "Schon drin": 2. Termin ist frei
         // Gegenprobe: Der Service lehnt das Nur-WiSe-Modul im SoSe weiterhin selbst ab.
         Long wise = service.alleModule(profilId).stream()
                 .filter(m -> m.name().equals("Nur WiSe")).findFirst().orElseThrow().id();
@@ -1953,12 +1953,13 @@ class ModulServiceTest {
 
         service.einplanen(id, 3);
         leeren();
-        assertThat(service.einplanbareSemester(id)).containsExactly(1, 5);
+        // Semester 3 bleibt in der Liste: Der 2. Termin ist noch frei.
+        assertThat(service.einplanbareSemester(id)).containsExactly(1, 3, 5);
 
-        // Ein Ergebnis in Semester 3: Neue Versuche nur noch danach.
+        // Ein Ergebnis in Semester 3: Neue Versuche danach, und im Semester 3 noch der 2. Termin.
         service.fehlversuchEintragen(versuchId(id, 0), null);
         leeren();
-        assertThat(service.einplanbareSemester(id)).containsExactly(5);
+        assertThat(service.einplanbareSemester(id)).containsExactly(3, 5);
     }
 
     @Test
@@ -1969,8 +1970,8 @@ class ModulServiceTest {
 
         // Eingeplant: das eigene Semester und alle erlaubten Ziele.
         assertThat(service.semesterFuerVersuch(versuchId(id, 0))).containsExactly(1, 3, 5);
-        // Nachtragen: Lage passt und frei (Semester 3 ist belegt).
-        assertThat(service.nachtragbareSemester(id)).containsExactly(1, 5);
+        // Nachtragen: Lage passt und ein Termin ist frei (in Semester 3 der 2. Termin).
+        assertThat(service.nachtragbareSemester(id)).containsExactly(1, 3, 5);
     }
 
     @Test
