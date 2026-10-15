@@ -140,7 +140,8 @@ public class ModulAnsicht extends VBox {
                 // bestanden ohne Note zeigt "B". Sortiert wird weiter nach der Zahl (B wie eine leere Zelle).
                 ModulZeile zeile = leer ? null : getTableRow().getItem();
                 setText(zeile == null ? null
-                        : Notenformat.anzeige(zeile.status() == ModulStatus.BESTANDEN, note));
+                        : Formularbausteine.leerAlsStrich(
+                                Notenformat.anzeige(zeile.status() == ModulStatus.BESTANDEN, note)));
             }
         });
         return spalte;
@@ -157,7 +158,10 @@ public class ModulAnsicht extends VBox {
         // Versuch mit Warnfarbe (orange = letzter Versuch, rot = aufgebraucht).
         tabelle.getColumns().add(versuchSpalte());
         tabelle.getColumns().add(semesterSpalte());
-        tabelle.getColumns().add(spalte("Kommentar", ModulAnsicht::kommentarText));
+        TableColumn<ModulZeile, String> kommentarSpalte = spalte("Kommentar", ModulAnsicht::kommentarText);
+        // Nur ein Haken: mittig, obwohl die Spalte "Kommentar" heißt.
+        kommentarSpalte.getProperties().put("ausrichtung", "mitte");
+        tabelle.getColumns().add(kommentarSpalte);
         // Ganz rechts: ✎ öffnet das Formular im Bearbeiten-Modus, ✕ löscht nach Rückfrage.
         tabelle.getColumns().add(aktionsSpalte(this::modulBearbeiten, this::modulLoeschen));
 
@@ -217,7 +221,7 @@ public class ModulAnsicht extends VBox {
     // Kleine Methoden für den Text der Spalten. "" statt null: Die Zelle bleibt einfach leer.
 
     private static String bereichText(ModulZeile zeile) {
-        return zeile.bereichName() == null ? "" : zeile.bereichName();
+        return Formularbausteine.leerAlsStrich(zeile.bereichName());
     }
 
     private static String angebotenText(ModulZeile zeile) {
@@ -272,7 +276,7 @@ public class ModulAnsicht extends VBox {
     }
 
     private static String kommentarText(ModulZeile zeile) {
-        return zeile.hatKommentar() ? "✓" : "";
+        return zeile.hatKommentar() ? "✓" : "–";
     }
 
     // ---------- Formular ----------

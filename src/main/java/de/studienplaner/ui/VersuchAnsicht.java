@@ -432,7 +432,8 @@ public class VersuchAnsicht extends VBox {
     }
 
     private static String noteSpaltenText(VersuchZeile versuch) {
-        return Notenformat.anzeige(versuch.ergebnis() == Versuchsergebnis.BESTANDEN, versuch.note());
+        return Formularbausteine.leerAlsStrich(
+                Notenformat.anzeige(versuch.ergebnis() == Versuchsergebnis.BESTANDEN, versuch.note()));
     }
 
     /** Kommentar gekürzt in der Zelle, voller Text im Tooltip. */
@@ -442,8 +443,11 @@ public class VersuchAnsicht extends VBox {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
-                if (leer || text == null) {
+                if (leer) {
                     setText(null);
+                    setTooltip(null);
+                } else if (text == null || text.isBlank()) {
+                    setText("–");
                     setTooltip(null);
                 } else {
                     // Nur die erste Zeile, höchstens KOMMENTAR_KURZ Zeichen, dann "…".

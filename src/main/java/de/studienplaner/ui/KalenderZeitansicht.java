@@ -1,0 +1,598 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.KalenderTyp;
+import de.studienplaner.service.AufgabenAnzeige;
+import de.studienplaner.service.AufgabenAnzeige.Anzeige;
+import de.studienplaner.service.AufgabenTeile;
+import de.studienplaner.service.AufgabenTeile.Linie;
+import de.studienplaner.service.AufgabenTeile.Platziert;
+import de.studienplaner.service.AufgabenTeile.Teil;
+import de.studienplaner.service.EintragZeile;
+import de.studienplaner.service.KalenderNavigation;
+import de.studienplaner.service.KalenderService;
+import de.studienplaner.service.KalenderTermin;
+import de.studienplaner.service.KalenderText;
+import de.studienplaner.service.TagesLayout;
+import de.studienplaner.service.TagesLayout.Block;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+
+import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+
+/**
+ * Tages- und Wochenansicht (eine Klasse, {@code tage} = 1 oder 7). Zwei klar getrennte Bereiche mit je einer
+ * Titelleiste: "AUFGABEN & FRISTEN" (Puzzle-Teile; im Tag als Karten) und "TAGESABLAUF" (Zeitraster mit festen
+ * Terminen als Blöcken und den Teilen der Aufgaben als Markern). Das Zeitraster zeigt immer volle 24 Stunden ohne
+ * Scrollen: Die Stundenhöhe ergibt sich aus der verfügbaren Höhe (mindestens 18 px). Berechnet wird in
+ * AufgabenTeile, AufgabenAnzeige und TagesLayout; diese Klasse zeichnet nur.
+ */
+class KalenderZeitansicht extends VBox {
+
+    /** Kleinste Stundenhöhe; darunter würde das Raster scrollen. */
+    static final double MIN_STUNDE = 18;
+    /** Ab dieser Stundenhöhe trägt jede Stunde eine Beschriftung, darunter nur jede zweite. */
+    private static final double BESCHRIFTUNG_ALLE = 22;
+    private static final double BLOCK_MIN_HOEHE = 20;
+    /** Mindestdauer eines Blocks im Layout bei der kleinsten Stundenhöhe (20 px = 67 Minuten bei 18 px/h). */
+    private static final int MINDEST_MINUTEN = (int) Math.ceil(BLOCK_MIN_HOEHE / MIN_STUNDE * 60);
+    private static final double STUNDEN_BREITE = 48;
+    private static final double TITELLEISTE = 16;
+    private static final double TEIL_ZEILE = 44;
+    private static final double CHIP_ZEILE = 14;
+    private static final double KARTEN_HOEHE = 44;
+    private static final String AUFGABEN_STIL = "-fx-background-color: #ECEFF1; -fx-border-color: #B0BEC5;"
+            + " -fx-border-width: 1;";
+    private static final String ABLAUF_STIL = "-fx-background-color: white; -fx-border-color: #B0BEC5;"
+            + " -fx-border-width: 1;";
+
+    private final int tage;
+    private final KalenderService service;
+    private final Long studiengangId;
+    private final Consumer<LocalDate> tagGewaehlt;
+    private final Consumer<LocalDate> tagOeffnen;
+    private final Consumer<Long> eintragBearbeiten;
+    private final VorkommenAuswahl auswahl;
+    private final ScrollPane bildlauf = new ScrollPane();
+    // Die Chips "+n" je Tag und die ausgeblendeten Teile: Hover auf einem Marker lässt den passenden Chip leuchten.
+    private final Map<LocalDate, Label> chipsJeTag = new HashMap<>();
+    private final Set<Teil> versteckteTeile = new HashSet<>();
+
+    /**
+     * @param tage        1 (Tagesansicht) oder 7 (Wochenansicht)
+     * @param tagGewaehlt Klick auf einen Tageskopf der Woche
+     * @param tagOeffnen  Doppelklick auf einen Tageskopf der Woche
+     */
+    KalenderZeitansicht(int tage, KalenderService service, Long studiengangId, Consumer<LocalDate> tagGewaehlt,
+                        Consumer<LocalDate> tagOeffnen, Consumer<Long> eintragBearbeiten,
+                        VorkommenAuswahl auswahl) {
+        this.tage = tage;
+        this.service = service;
+        this.studiengangId = studiengangId;
+        this.tagGewaehlt = tagGewaehlt;
+        this.tagOeffnen = tagOeffnen;
+        this.eintragBearbeiten = eintragBearbeiten;
+        this.auswahl = auswahl;
+
+        // Der Inhalt füllt die Höhe; nur wenn sie unter 24 x 18 px fällt, erscheint ein Bildlauf.
+        bildlauf.setFitToWidth(true);
+        bildlauf.setFitToHeight(true);
+        bildlauf.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        bildlauf.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        bildlauf.setStyle("-fx-background-color: white; -fx-padding: 0; -fx-background-insets: 0;");
+        VBox.setVgrow(bildlauf, Priority.ALWAYS);
+    }
+
+    /** Raster aus {@code tage} gleich breiten Spalten (Prozent der Breite des Containers, ohne Zeitspalte). */
+    private GridPane tageGitter() {
+        GridPane gitter = new GridPane();
+        for (int i = 0; i < tage; i++) {
+            ColumnConstraints spalte = new ColumnConstraints();
+            spalte.setPercentWidth(100.0 / tage);
+            spalte.setMinWidth(0);
+            gitter.getColumnConstraints().add(spalte);
+        }
+        HBox.setHgrow(gitter, Priority.ALWAYS);
+        return gitter;
+    }
+
+    /** Linke Spalte (Zeitspalte) in Kopf, Aufgabenbereich und Raster: gleich breit, damit alles fluchtet. */
+    private static void zeitspalte(Region region) {
+        region.setMinWidth(STUNDEN_BREITE);
+        region.setPrefWidth(STUNDEN_BREITE);
+        region.setMaxWidth(STUNDEN_BREITE);
+    }
+
+    /** Zeigt die Woche bzw. den Tag; {@code tag} ist der gewählte Tag. */
+    void zeigen(LocalDate tag) {
+        auswahl.leeren();
+        chipsJeTag.clear();
+        versteckteTeile.clear();
+        LocalDate erster = tage == 7 ? KalenderNavigation.wochenStart(tag) : tag;
+        LocalDate heute = service.heute();
+        List<KalenderTermin> termine = service.termineImZeitraum(studiengangId, erster, erster.plusDays(tage - 1L));
+        Map<Long, EintragZeile> eintraege = service.alleEintraege(studiengangId).stream()
+                .collect(Collectors.toMap(EintragZeile::id, z -> z));
+        List<KalenderTermin> aufgaben = termine.stream().filter(t -> t.typ() != KalenderTyp.FESTER_TERMIN).toList();
+
+        getChildren().clear();
+        if (tage == 7) {
+            Node kopf = tageskoepfe(erster, tag, heute);
+            VBox.setMargin(kopf, new Insets(0, 0, 2, 0));
+            getChildren().add(kopf);
+        }
+        Node aufgabenBereich = tage == 7 ? aufgabenBereichWoche(erster, aufgaben, eintraege)
+                : aufgabenBereichTag(erster, aufgaben, eintraege);
+        VBox.setMargin(aufgabenBereich, new Insets(0, 0, 6, 0));
+        getChildren().add(aufgabenBereich);
+
+        HBox raster = new HBox();
+        raster.setMinHeight(24 * MIN_STUNDE);
+        StundenSpalte stunden = new StundenSpalte();
+        zeitspalte(stunden);
+        GridPane tageRaster = tageGitter();
+        tageRaster.getRowConstraints().add(new RowConstraints(0, 24 * MIN_STUNDE, Double.MAX_VALUE,
+                Priority.ALWAYS, null, true));
+        for (int i = 0; i < tage; i++) {
+            LocalDate datum = erster.plusDays(i);
+            tageRaster.add(tagesSpalte(datum, heute, termine, eintraege), i, 0);
+        }
+        raster.getChildren().addAll(stunden, tageRaster);
+        bildlauf.setContent(raster);
+
+        VBox ablauf = new VBox(titelleiste("TAGESABLAUF", null, "#E3E7EA"), bildlauf);
+        ablauf.setStyle(ABLAUF_STIL);
+        VBox.setVgrow(ablauf, Priority.ALWAYS);
+        getChildren().add(ablauf);
+    }
+
+    // ---------- Titelleiste ----------
+
+    /** Titelleiste über die volle Breite eines Bereichs: 16 px hoch, 11 px fett, Großbuchstaben. */
+    private static HBox titelleiste(String text, Node rechts, String hintergrund) {
+        Label titel = new Label(text);
+        titel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #37474F;");
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox leiste = new HBox(6, titel, abstand);
+        if (rechts != null) {
+            leiste.getChildren().add(rechts);
+        }
+        leiste.setAlignment(Pos.CENTER_LEFT);
+        leiste.setPadding(new Insets(0, 6, 0, 6));
+        leiste.setMinHeight(TITELLEISTE);
+        leiste.setPrefHeight(TITELLEISTE);
+        leiste.setMaxHeight(TITELLEISTE);
+        leiste.setStyle("-fx-background-color: " + hintergrund + ";");
+        return leiste;
+    }
+
+    // ---------- Kopf (Woche) ----------
+
+    private static String kopfStil(boolean heute, boolean gewaehlt, boolean hover) {
+        String hintergrund = heute ? (hover ? "#D6EAFB" : "#E3F2FD") : hover ? "#F5F9FF" : "transparent";
+        return "-fx-font-weight: bold; -fx-padding: 2 0 2 0; -fx-text-fill: " + (heute ? "#1976D2" : "#333333")
+                + "; -fx-background-color: " + hintergrund + "; -fx-border-color: "
+                + (gewaehlt ? "#1976D2" : "transparent") + "; -fx-border-width: 2;";
+    }
+
+    private Node tageskoepfe(LocalDate erster, LocalDate gewaehlt, LocalDate heute) {
+        GridPane gitter = tageGitter();
+        for (int i = 0; i < tage; i++) {
+            LocalDate datum = erster.plusDays(i);
+            Label tag = new Label(datum.getDayOfWeek().getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMAN)
+                    .replace(".", "") + " " + datum.getDayOfMonth());
+            tag.setMaxWidth(Double.MAX_VALUE);
+            tag.setAlignment(Pos.CENTER);
+            boolean istHeute = datum.equals(heute);
+            boolean istGewaehlt = datum.equals(gewaehlt);
+            tag.setStyle(kopfStil(istHeute, istGewaehlt, false));
+            // Hover leicht hervorgehoben, gewählter Tag umrandet; Klick wählt, Doppelklick öffnet den Tag.
+            tag.setOnMouseEntered(event -> tag.setStyle(kopfStil(istHeute, istGewaehlt, true)));
+            tag.setOnMouseExited(event -> tag.setStyle(kopfStil(istHeute, istGewaehlt, false)));
+            tag.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2) {
+                    tagOeffnen.accept(datum);
+                } else {
+                    tagGewaehlt.accept(datum);
+                }
+            });
+            gitter.add(tag, i, 0);
+        }
+        Region zeit = new Region();
+        zeitspalte(zeit);
+        return new HBox(zeit, gitter);
+    }
+
+    // ---------- Aufgaben & Fristen ----------
+
+    /**
+     * Woche: Titelleiste, 2 Zeilen mit Puzzle-Teilen (höchstens 2 Teile je Tag), darunter eine reservierte schmale
+     * Zeile für den Chip "+n" mit Hover-Popup. Die Höhe ist immer gleich, damit das Raster nicht springt.
+     */
+    private Node aufgabenBereichWoche(LocalDate erster, List<KalenderTermin> aufgaben,
+                                      Map<Long, EintragZeile> eintraege) {
+        AufgabenTeile.Layout layout = AufgabenTeile.wochenLayout(erster, 7, aufgaben, 0, AufgabenAnzeige.LIMIT_WOCHE);
+        GridPane gitter = tageGitter();
+        gitter.setVgap(4);
+        for (int i = 0; i < AufgabenAnzeige.LIMIT_WOCHE; i++) {
+            gitter.getRowConstraints().add(new RowConstraints(TEIL_ZEILE));
+        }
+        gitter.getRowConstraints().add(new RowConstraints(CHIP_ZEILE));
+        if (layout.teile().isEmpty()) {
+            Label leer = new Label("Keine Aufgaben");
+            leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: #757575;");
+            gitter.add(leer, 0, 0, 7, 1);
+            GridPane.setHalignment(leer, javafx.geometry.HPos.CENTER);
+            GridPane.setValignment(leer, VPos.CENTER);
+        }
+        // Zuerst die gestrichelten Linien (liegen hinter den Teilen), dann die Teile.
+        for (Linie linie : layout.linien()) {
+            Region strich = new Region();
+            strich.setMaxHeight(1);
+            strich.setMouseTransparent(true);
+            String farbe = KalenderMonatsansicht.farbe(linie.art());
+            boolean[] zustand = new boolean[2];
+            Runnable darstellen = () -> strich.setStyle("-fx-border-color: "
+                    + (zustand[0] ? "#1976D2" : zustand[1] ? KalenderMonatsansicht.dunkler(farbe) : farbe)
+                    + "; -fx-border-style: dashed; -fx-border-width: " + (zustand[0] || zustand[1] ? 2 : 1)
+                    + " 0 0 0;");
+            darstellen.run();
+            auswahl.anmelden(VorkommenAuswahl.schluessel(linie.termin()), g -> {
+                zustand[0] = g;
+                darstellen.run();
+            }, h -> {
+                zustand[1] = h;
+                darstellen.run();
+            });
+            GridPane.setValignment(strich, VPos.CENTER);
+            gitter.add(strich, linie.spalteVon(), linie.lane(), linie.spalteBis() - linie.spalteVon() + 1, 1);
+        }
+        for (Platziert p : layout.teile()) {
+            Node teil = teilKnoten(p.teil(), AufgabenTeil.Zeile2.MODUL_ZEIT, eintraege);
+            GridPane.setMargin(teil, new Insets(0, 2, 0, 2));
+            gitter.add(teil, p.spalte(), p.lane());
+        }
+
+        List<Teil> alle = AufgabenTeile.teileImZeitraum(aufgaben, erster, erster.plusDays(6));
+        Map<LocalDate, List<Teil>> versteckt = AufgabenAnzeige.versteckteJeTag(alle, layout.teile());
+        for (int i = 0; i < 7; i++) {
+            List<Teil> dieses = versteckt.get(erster.plusDays(i));
+            if (dieses == null || dieses.isEmpty()) {
+                continue;
+            }
+            Label chip = pluschip("+" + dieses.size());
+            AufgabenPopup.anbinden(chip, () -> zeilen(dieses), auswahl, eintragBearbeiten);
+            chipsJeTag.put(erster.plusDays(i), chip);
+            versteckteTeile.addAll(dieses);
+            GridPane.setHalignment(chip, javafx.geometry.HPos.CENTER);
+            gitter.add(chip, i, AufgabenAnzeige.LIMIT_WOCHE);
+        }
+
+        Region zeit = new Region();
+        zeitspalte(zeit);
+        HBox inhalt = new HBox(zeit, gitter);
+        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", null, "#CFD8DC"), inhalt);
+        bereich.setStyle(AUFGABEN_STIL);
+        // Klick auf die leere Fläche hebt die Auswahl auf (Teile verbrauchen ihre eigenen Klicks).
+        bereich.setOnMouseClicked(event -> auswahl.aufheben());
+        return bereich;
+    }
+
+    /** Tag: höchstens 8 Karten (4 pro Zeile); der Rest steht im Popup des Chips "+n weitere" in der Titelleiste. */
+    private Node aufgabenBereichTag(LocalDate tag, List<KalenderTermin> aufgaben, Map<Long, EintragZeile> eintraege) {
+        List<Teil> teile = AufgabenTeile.teileImZeitraum(aufgaben, tag, tag);
+        Anzeige anzeige = AufgabenAnzeige.begrenzen(teile, AufgabenAnzeige.LIMIT_TAG);
+
+        GridPane karten = new GridPane();
+        karten.setHgap(6);
+        karten.setVgap(4);
+        karten.setPadding(new Insets(4));
+        for (int i = 0; i < 4; i++) {
+            ColumnConstraints spalte = new ColumnConstraints();
+            spalte.setPercentWidth(25);
+            spalte.setMinWidth(0);
+            karten.getColumnConstraints().add(spalte);
+        }
+        if (anzeige.sichtbar().isEmpty()) {
+            Label leer = new Label("Keine Aufgaben");
+            leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: #757575;");
+            karten.add(leer, 0, 0, 4, 1);
+            GridPane.setHalignment(leer, javafx.geometry.HPos.CENTER);
+            karten.getRowConstraints().add(new RowConstraints(KARTEN_HOEHE));
+        }
+        for (int i = 0; i < anzeige.sichtbar().size(); i++) {
+            Node karte = karte(anzeige.sichtbar().get(i), eintraege);
+            karten.add(karte, i % 4, i / 4);
+        }
+
+        Label weitere = null;
+        if (anzeige.anzahlVersteckt() > 0) {
+            weitere = pluschip("+" + anzeige.anzahlVersteckt() + " weitere");
+            AufgabenPopup.anbinden(weitere, () -> zeilen(anzeige.versteckt()), auswahl, eintragBearbeiten);
+            chipsJeTag.put(tag, weitere);
+            versteckteTeile.addAll(anzeige.versteckt());
+        }
+        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", weitere, "#CFD8DC"), karten);
+        bereich.setStyle(AUFGABEN_STIL);
+        bereich.setOnMouseClicked(event -> auswahl.aufheben());
+        return bereich;
+    }
+
+    private static String chipStil(boolean leuchtet) {
+        return "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + (leuchtet ? "white" : "#37474F")
+                + "; -fx-background-color: " + (leuchtet ? "#607D8B" : "#B0BEC5")
+                + "; -fx-background-radius: 7; -fx-padding: 0 6 0 6; -fx-cursor: hand;";
+    }
+
+    private static Label pluschip(String text) {
+        Label chip = new Label(text);
+        chip.setStyle(chipStil(false));
+        return chip;
+    }
+
+    /** Karten fürs Popup: Termin und Zeittext je Teil. */
+    private static List<AufgabenPopup.Zeile> zeilen(List<Teil> teile) {
+        return teile.stream().map(t -> new AufgabenPopup.Zeile(t.termin(), t.zeit())).toList();
+    }
+
+    /** Lässt die Chips "+n" leuchten, hinter denen Teile dieses Vorkommens versteckt sind (Hover auf dem Marker). */
+    private void chipsLeuchten(KalenderTermin termin, boolean an) {
+        for (Teil teil : AufgabenTeile.teile(termin)) {
+            Label chip = chipsJeTag.get(tage == 7 ? teil.tag() : teil.tag());
+            if (chip != null && versteckteTeile.contains(teil)) {
+                chip.setStyle(chipStil(an));
+            }
+        }
+    }
+
+    /** Ein Puzzle-Teil mit Tooltip, Auswahl, Hover und Doppelklick. */
+    private Node teilKnoten(Teil teil, AufgabenTeil.Zeile2 art, Map<Long, EintragZeile> eintraege) {
+        AufgabenTeil knoten = new AufgabenTeil(teil, art, teil.termin().modulName());
+        knoten.setMinHeight(TEIL_ZEILE);
+        knoten.setPrefHeight(TEIL_ZEILE);
+        knoten.setMaxHeight(TEIL_ZEILE);
+        verdrahten(knoten, teil, eintraege, knoten::gewaehlt, knoten::hervorgehoben);
+        GridPane.setValignment(knoten, VPos.CENTER);
+        return knoten;
+    }
+
+    /** Tooltip, Anmeldung bei der Auswahl und Klicks (einfach = wählen, doppelt = im Formular bearbeiten). */
+    private void verdrahten(Node knoten, Teil teil, Map<Long, EintragZeile> eintraege,
+                            Consumer<Boolean> gewaehlt, Consumer<Boolean> hervorgehoben) {
+        EintragZeile eintrag = eintraege.get(teil.termin().eintragId());
+        Tooltip.install(knoten, new Tooltip(KalenderText.tooltip(teil.termin(),
+                eintrag == null ? null : eintrag.zeitplanText())));
+        String key = VorkommenAuswahl.schluessel(teil.termin());
+        auswahl.anmelden(knoten, key, gewaehlt, hervorgehoben);
+        auswahl.klick(knoten, key, () -> eintragBearbeiten.accept(teil.termin().eintragId()));
+    }
+
+    /** Karte der Tagesansicht: Farbstreifen links, Titel, darunter "Modul · Zeit". */
+    private Node karte(Teil teil, Map<Long, EintragZeile> eintraege) {
+        String farbe = KalenderMonatsansicht.farbe(teil.termin().art());
+        Region streifen = new Region();
+        streifen.setMinWidth(5);
+        streifen.setPrefWidth(5);
+        Label titel = new Label(teil.termin().titel());
+        titel.setFont(Font.font(null, FontWeight.BOLD, 11));
+        titel.setEllipsisString("…");
+        titel.setMinWidth(0);
+        titel.setMaxWidth(Double.MAX_VALUE);
+        titel.setAlignment(Pos.CENTER);
+        String modul = teil.termin().modulName();
+        Label zeit = new Label(modul != null && !modul.isBlank() ? modul + " · " + teil.zeit() : teil.zeit());
+        zeit.setStyle("-fx-font-size: 10px; -fx-text-fill: #555555;");
+        zeit.setEllipsisString("…");
+        zeit.setMinWidth(0);
+        zeit.setMaxWidth(Double.MAX_VALUE);
+        zeit.setAlignment(Pos.CENTER);
+        // Inhalt horizontal und vertikal zentriert, 6 px oben und unten, 12 px links und rechts.
+        VBox texte = new VBox(2, titel, zeit);
+        texte.setAlignment(Pos.CENTER);
+        texte.setPadding(new Insets(6, 12, 6, 12));
+        texte.setMouseTransparent(true);
+        HBox.setHgrow(texte, Priority.ALWAYS);
+        HBox karte = new HBox(streifen, texte);
+        karte.setMinHeight(KARTEN_HOEHE);
+        karte.setPrefHeight(KARTEN_HOEHE);
+        karte.setMaxHeight(KARTEN_HOEHE);
+        karte.setMaxWidth(Double.MAX_VALUE);
+
+        boolean[] zustand = new boolean[2];
+        Runnable darstellen = () -> {
+            streifen.setStyle("-fx-background-color: " + (zustand[1] ? KalenderMonatsansicht.dunkler(farbe) : farbe) + ";");
+            // Immer 2 px Rand (unausgewählt durchsichtig): Die Auswahl ändert die Größe nie.
+            karte.setStyle("-fx-background-color: " + (zustand[1] ? "#F0F4F8" : "white") + "; -fx-border-color: "
+                    + (zustand[0] ? "#1976D2" : "transparent") + "; -fx-border-width: 2;");
+        };
+        darstellen.run();
+        verdrahten(karte, teil, eintraege, g -> {
+            zustand[0] = g;
+            darstellen.run();
+        }, h -> {
+            zustand[1] = h;
+            darstellen.run();
+        });
+        return karte;
+    }
+
+    // ---------- Zeitraster ----------
+
+    private static double stundenHoehe(double hoehe) {
+        return Math.max(MIN_STUNDE, hoehe / 24);
+    }
+
+    private Node tagesSpalte(LocalDate datum, LocalDate heute, List<KalenderTermin> termine,
+                             Map<Long, EintragZeile> eintraege) {
+        TagesSpalte spalte = new TagesSpalte();
+        spalte.setStyle("-fx-background-color: " + (datum.equals(heute) ? "#EAF3FC" : "white")
+                + "; -fx-border-color: #E0E0E0; -fx-border-width: 0 0 0 1;");
+        for (int stunde = 0; stunde < 24; stunde++) {
+            Pane linie = new Pane();
+            linie.setStyle("-fx-background-color: #E8E8E8;");
+            linie.setUserData(stunde);
+            linie.setMouseTransparent(true);
+            spalte.getChildren().add(linie);
+        }
+        for (Block block : TagesLayout.tagesLayout(datum, termine, MINDEST_MINUTEN)) {
+            EintragZeile eintrag = eintraege.get(block.eintragId());
+            String key = VorkommenAuswahl.schluessel(block.termin());
+            Node knoten;
+            if (block.istMarker()) {
+                AufgabenTeil marker = new AufgabenTeil(block.teil(), AufgabenTeil.Zeile2.ZEIT, null);
+                marker.setUserData(block);
+                auswahl.anmelden(marker, key, marker::gewaehlt, marker::hervorgehoben);
+                // Hover (nach etwa 150 ms): die Karten dieses Vorkommens neben dem Marker; ein Chip "+n" leuchtet.
+                AufgabenPopup.anbindenAnMarker(marker, () -> zeilen(AufgabenTeile.teile(block.termin())), auswahl,
+                        eintragBearbeiten, an -> chipsLeuchten(block.termin(), an));
+                knoten = marker;
+            } else {
+                BlockKnoten feste = new BlockKnoten(block, auswahl, key);
+                knoten = feste;
+            }
+            Tooltip.install(knoten, new Tooltip(KalenderText.tooltip(block.termin(),
+                    eintrag == null ? null : eintrag.zeitplanText())));
+            // Einfacher Klick wählt das Vorkommen, Doppelklick lädt den Eintrag ins Formular.
+            auswahl.klick(knoten, key, () -> eintragBearbeiten.accept(block.eintragId()));
+            spalte.getChildren().add(knoten);
+        }
+        // Klick auf die leere Fläche hebt die Auswahl auf (Blöcke und Marker verbrauchen ihre eigenen Klicks).
+        spalte.setOnMouseClicked(event -> auswahl.aufheben());
+        return spalte;
+    }
+
+    private static double blockHoehe(Block block, double stunde) {
+        return Math.max(BLOCK_MIN_HOEHE, (block.endMinute() - block.startMinute()) / 60.0 * stunde);
+    }
+
+    /** Fester Termin als Block: Titel, bei genug Höhe Uhrzeit von–bis und Ort untereinander. */
+    private static final class BlockKnoten extends VBox {
+        private final Block block;
+        private final Label zeit;
+        private final Label ort;
+
+        BlockKnoten(Block block, VorkommenAuswahl auswahl, String key) {
+            super(0);
+            this.block = block;
+            String farbe = KalenderMonatsansicht.textFarbe(block.art());
+            Label titel = new Label(block.text());
+            titel.setFont(Font.font(null, FontWeight.BOLD, 11));
+            titel.setTextFill(Color.web(farbe));
+            titel.setEllipsisString("…");
+            titel.setMinWidth(0);
+            titel.setMaxWidth(Double.MAX_VALUE);
+            zeit = new Label(KalenderText.blockZeit(block.termin()));
+            zeit.setStyle("-fx-font-size: 10px; -fx-text-fill: " + farbe + ";");
+            String ortText = block.termin().ort();
+            ort = ortText == null || ortText.isBlank() ? null : new Label(ortText);
+            if (ort != null) {
+                ort.setStyle("-fx-font-size: 10px; -fx-text-fill: " + farbe + ";");
+            }
+            getChildren().addAll(titel, zeit);
+            if (ort != null) {
+                getChildren().add(ort);
+            }
+            // Nichts ragt über den Block hinaus.
+            Rectangle ausschnitt = new Rectangle();
+            ausschnitt.widthProperty().bind(widthProperty());
+            ausschnitt.heightProperty().bind(heightProperty());
+            setClip(ausschnitt);
+            KalenderMonatsansicht.flaecheAnmelden(auswahl, this, block.art(), key, " -fx-padding: 1 4 1 4;");
+        }
+
+        Block block() {
+            return block;
+        }
+
+        /** Unter 30 px nur der Titel in einer Zeile, ab 30 px auch die Zeit, ab 50 px auch der Ort. */
+        void anpassen(double hoehe) {
+            Formularbausteine.sichtbar(zeit, hoehe >= 30);
+            if (ort != null) {
+                Formularbausteine.sichtbar(ort, hoehe >= 50);
+            }
+        }
+    }
+
+    /** Spalte mit den Stundenmarken: rechtsbündig, 10 px grau, auf der Stundenlinie; bei kleiner Höhe jede zweite. */
+    private static final class StundenSpalte extends Pane {
+        StundenSpalte() {
+            for (int stunde = 0; stunde < 24; stunde++) {
+                Label marke = new Label(String.format("%02d:00", stunde));
+                marke.setStyle("-fx-font-size: 10px; -fx-text-fill: #757575;");
+                marke.setAlignment(Pos.CENTER_RIGHT);
+                marke.setUserData(stunde);
+                getChildren().add(marke);
+            }
+        }
+
+        @Override
+        protected void layoutChildren() {
+            // Wichtig: Ein Pane mit eigenem layoutChildren() ändert die Größe der Kinder nicht selbst.
+            // Ohne resizeRelocate hätten die Marken die Größe 0 und wären unsichtbar.
+            double stunde = stundenHoehe(getHeight());
+            for (Node knoten : getChildren()) {
+                int h = (Integer) knoten.getUserData();
+                knoten.setVisible(stunde >= BESCHRIFTUNG_ALLE || h % 2 == 0);
+                double y = h == 0 ? 0 : h * stunde - 6;
+                knoten.resizeRelocate(0, y, STUNDEN_BREITE - 6, 12);
+            }
+        }
+    }
+
+    /** Eine Tagesspalte: ordnet Stundenlinien, Blöcke und Marker nach Minuten an (Höhe pro Stunde aus der Spaltenhöhe). */
+    private static final class TagesSpalte extends Pane {
+        @Override
+        protected void layoutChildren() {
+            double breite = getWidth();
+            double stunde = stundenHoehe(getHeight());
+            for (Node knoten : getChildren()) {
+                if (knoten.getUserData() instanceof Integer h) {
+                    knoten.resizeRelocate(0, h * stunde, breite, 1);
+                } else if (knoten.getUserData() instanceof Block block) {
+                    positionieren(knoten, block, breite, stunde);
+                } else if (knoten instanceof BlockKnoten bk) {
+                    positionieren(bk, bk.block(), breite, stunde);
+                }
+            }
+        }
+
+        private static void positionieren(Node knoten, Block block, double breite, double stunde) {
+            double teil = breite / block.spaltenAnzahl();
+            double hoehe = blockHoehe(block, stunde);
+            // Ein Marker um 23:59 endet bei 24:00 und wird nicht abgeschnitten.
+            double y = Math.min(block.startMinute() / 60.0 * stunde, 24 * stunde - hoehe);
+            if (knoten instanceof BlockKnoten bk) {
+                bk.anpassen(hoehe - 1);
+            } else if (knoten instanceof AufgabenTeil marker) {
+                marker.zeile2Sichtbar(hoehe - 1 >= 30);
+            }
+            knoten.resizeRelocate(block.spalte() * teil + 1, y, teil - 2, hoehe - 1);
+        }
+    }
+}

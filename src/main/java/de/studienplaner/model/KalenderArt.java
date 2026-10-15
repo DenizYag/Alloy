@@ -1,0 +1,56 @@
+package de.studienplaner.model;
+
+/**
+ * Art eines Kalendereintrags. Der Typ ergibt sich aus der Art (jede Art gehört zu genau einem Typ).
+ * Die Reihenfolge der Konstanten ist die Reihenfolge in Auswahlliste und Tabelle ("Sonstige" ganz unten).
+ */
+public enum KalenderArt {
+    VORLESUNG("Vorlesung", KalenderTyp.FESTER_TERMIN, true, true),
+    UEBUNG("Übung", KalenderTyp.FESTER_TERMIN, true, true),
+    ARBEIT("Arbeit", KalenderTyp.FESTER_TERMIN, false, true),
+    SONSTIGES_TERMIN("Sonstiger Termin", KalenderTyp.FESTER_TERMIN, false, true),
+    UEBUNGSBLATT("Übungsblatt", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
+    FOLIEN("Folien", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
+    HAUSARBEIT("Hausarbeit", KalenderTyp.EINMALIGE_FRIST, true, false),
+    PRAESENTATION("Präsentation", KalenderTyp.EINMALIGE_FRIST, true, true),
+    SONSTIGE_FRIST("Sonstige Frist", KalenderTyp.EINMALIGE_FRIST, false, true);
+
+    private final String anzeigename;
+    private final KalenderTyp typ;
+    private final boolean modulErlaubt;
+    private final boolean ortErlaubt;
+
+    KalenderArt(String anzeigename, KalenderTyp typ, boolean modulErlaubt, boolean ortErlaubt) {
+        this.anzeigename = anzeigename;
+        this.typ = typ;
+        this.modulErlaubt = modulErlaubt;
+        this.ortErlaubt = ortErlaubt;
+    }
+
+    public String getAnzeigename() {
+        return anzeigename;
+    }
+
+    /**
+     * Der Standardtyp der Art. Bei Aufgaben-Arten kann der Haken "Wöchentlich" ihn ändern
+     * (Übungsblatt und Folien: wöchentlich; Hausarbeit, Präsentation, Sonstige Frist: einmalig).
+     */
+    public KalenderTyp getTyp() {
+        return typ;
+    }
+
+    /** Aufgaben-Arten haben den Haken "Wöchentlich". */
+    public boolean hatWoechentlichHaken() {
+        return typ != KalenderTyp.FESTER_TERMIN;
+    }
+
+    /** Darf der Eintrag einem Modul zugeordnet werden? */
+    public boolean isModulErlaubt() {
+        return modulErlaubt;
+    }
+
+    /** Hat die Art einen Ort? */
+    public boolean isOrtErlaubt() {
+        return ortErlaubt;
+    }
+}

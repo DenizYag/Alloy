@@ -17,7 +17,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableCell;
+import javafx.util.Callback;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TableRow;
@@ -38,6 +40,7 @@ import javafx.scene.text.FontWeight;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -347,7 +350,7 @@ final class Formularbausteine {
      * Schrift "Segoe UI Symbol": Die Standardschrift unter Windows enthält ✎ und ✕ nicht
      * sicher; so werden sie nicht als Kästchen angezeigt.
      */
-    private static Button symbolKnopf(String zeichen, String hinweis, String farbe) {
+    static Button symbolKnopf(String zeichen, String hinweis, String farbe) {
         Button knopf = new Button(zeichen);
         knopf.setTooltip(new Tooltip(hinweis));
         String grundstil = "-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 13px; -fx-padding: 1 6;"
@@ -651,6 +654,77 @@ final class Formularbausteine {
         sichtbar(uebersicht, true);
     }
 
+    // Spalten mit freiem Text stehen linksbündig, alle anderen (kurze Werte) mittig.
+    private static final Set<String> LINKS_SPALTEN = Set.of("Name", "Titel", "Kommentar", "Änderungsvermerk",
+            "Bereich", "Modul", "Ort", "Art", "Profil");
+
+    /**
+     * Zentriert die Zellen einer Spalte. Das Zentrieren steckt in der Zelle selbst (nicht nur im Stil der
+     * Spalte), damit es auch bei eigenen Zellen mit setStyle() erhalten bleibt. Mehrfaches Aufrufen schadet nicht.
+     */
+    static <S, T> void zentriert(TableColumn<S, T> spalte) {
+        if (Boolean.TRUE.equals(spalte.getProperties().get("zentriert"))) {
+            return;
+        }
+        spalte.getProperties().put("zentriert", true);
+        spalte.setStyle("-fx-alignment: CENTER;");
+        Callback<TableColumn<S, T>, TableCell<S, T>> vorher = spalte.getCellFactory();
+        spalte.setCellFactory(s -> {
+            TableCell<S, T> zelle = vorher.call(s);
+            zelle.setAlignment(Pos.CENTER);
+            return zelle;
+        });
+    }
+
+    /**
+     * Ausrichtung einer Tabelle: Spalten mit freiem Text (Name, Titel, Kommentar, Bereich, Modul, Ort, Art ...)
+     * linksbündig, alle anderen mittig. Spalten ohne Überschrift (Warnung, Aktionen) bleiben unverändert.
+     * Eine Spalte kann mit getProperties().put("ausrichtung", "mitte") trotz Textüberschrift zentriert werden
+     * (z. B. die Haken-Spalte "Kommentar"). Die Spaltenköpfe zentriert studienplaner.css.
+     */
+    static void ausrichten(TableView<?> tabelle) {
+        for (TableColumn<?, ?> spalte : tabelle.getColumns()) {
+            String titel = spalte.getText();
+            if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof Label kopf) {
+                titel = kopf.getText();
+            }
+            if (titel == null || titel.isBlank() || "⚠".equals(titel)) {
+                continue;
+            }
+            boolean mitte = "mitte".equals(spalte.getProperties().get("ausrichtung"));
+            if (!mitte && LINKS_SPALTEN.contains(titel)) {
+                continue;
+            }
+            zentriert(spalte);
+        }
+    }
+
+    /**
+     * Beim Aufklappen der Auswahlliste steht der gewählte Wert sichtbar in der Mitte der Liste
+     * (gescrollt auf Index minus 3).
+     */
+    static void beimAufklappenZumWertScrollen(ComboBox<?> auswahl) {
+        auswahl.showingProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!jetzt) {
+                return;
+            }
+            Platform.runLater(() -> {
+                if (auswahl.getSkin() instanceof javafx.scene.control.skin.ComboBoxListViewSkin<?> skin
+                        && skin.getPopupContent() instanceof ListView<?> liste) {
+                    int index = auswahl.getItems().indexOf(auswahl.getValue());
+                    if (index >= 0) {
+                        liste.scrollTo(Math.max(0, index - 3));
+                    }
+                }
+            });
+        });
+    }
+
+    /** Leere oder nicht gesetzte Werte erscheinen in Tabellen und Anzeigen als "–" (Gedankenstrich). */
+    static String leerAlsStrich(String text) {
+        return text == null || text.isBlank() ? "–" : text;
+    }
+
     /** Fettgedruckte Überschrift für eine Seite. */
     static Label ueberschrift(String text) {
         Label label = new Label(text);
@@ -768,7 +842,7 @@ final class Formularbausteine {
     /** Wie spalte(), aber rechtsbündig, damit Zahlen untereinander stehen. */
     static <S> TableColumn<S, Integer> zahlenSpalte(String titel, Function<S, Integer> wert) {
         TableColumn<S, Integer> spalte = spalte(titel, wert);
-        spalte.setStyle("-fx-alignment: CENTER-RIGHT;");
+        zentriert(spalte);
         return spalte;
     }
 
@@ -833,6 +907,7 @@ final class Formularbausteine {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void spaltenBreiten(TableView<?> tabelle) {
+        ausrichten(tabelle);
         for (TableColumn spalte : tabelle.getColumns()) {
             String titel = spalte.getText();
             // Die wachsenden Spalten: Name/Modul (Text des Nutzers) und Kommentar, mindestens 80.

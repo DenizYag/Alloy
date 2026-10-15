@@ -378,7 +378,7 @@ public class PlanerSeite extends BorderPane {
         return spalte;
     }
 
-    /** CP-Spalte (rechtsbündig, schmal, feste Breite); ein leerer Wert (null) bleibt leer. */
+    /** CP-Spalte (rechtsbündig, schmal, feste Breite); ein leerer Wert (null) zeigt "–". */
     private static TreeTableColumn<PlanerKnoten, PlanerKnoten> cpSpalte(
             String titel, String hinweis, String farbe, String farbeGewaehlt,
             java.util.function.Function<PlanerKnoten, Integer> wert) {
@@ -398,7 +398,8 @@ public class PlanerSeite extends BorderPane {
             protected void updateItem(PlanerKnoten k, boolean leer) {
                 super.updateItem(k, leer);
                 Integer cp = leer || k == null ? null : wert.apply(k);
-                setText(cp == null ? null : String.valueOf(cp));
+                // Leerer Knoten (keine Zeile) bleibt leer; ein Knoten ohne Wert zeigt "–".
+                setText(leer || k == null ? null : cp == null ? "–" : String.valueOf(cp));
                 stylen();
             }
 
@@ -410,7 +411,7 @@ public class PlanerSeite extends BorderPane {
 
             // Ausgewählte Zeile (hellblau): dunkleres Blau bzw. Grün; sonst die normale Farbe.
             private void stylen() {
-                setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-weight: bold; -fx-text-fill: "
+                setStyle("-fx-alignment: CENTER; -fx-font-weight: bold; -fx-text-fill: "
                         + (isSelected() ? farbeGewaehlt : farbe) + ";");
             }
         });
@@ -536,8 +537,11 @@ public class PlanerSeite extends BorderPane {
         tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
         tabelle.getColumns().add(spalte("Note",
-                m -> Notenformat.anzeige(m.status() == ModulStatus.BESTANDEN, m.note())));
-        tabelle.getColumns().add(spalte("Kommentar", m -> m.hatKommentar() ? "✓" : ""));
+                m -> Formularbausteine.leerAlsStrich(
+                        Notenformat.anzeige(m.status() == ModulStatus.BESTANDEN, m.note()))));
+        tabelle.getColumns().add(spalte("Kommentar", m -> m.hatKommentar() ? "✓" : "–"));
+        // Nur ein Haken: mittig, obwohl die Spalte "Kommentar" heißt.
+        tabelle.getColumns().get(tabelle.getColumns().size() - 1).getProperties().put("ausrichtung", "mitte");
         tabelleEinstellen(tabelle, "Noch keine anerkannten Module.");
         tabelle.getItems().setAll(anerkannt());
 
@@ -572,7 +576,7 @@ public class PlanerSeite extends BorderPane {
         TableColumn<PlanerZeile, String> nameSpalte = spalte("Name", PlanerZeile::name);
         tabelle.getColumns().add(nameSpalte);
         tabelle.getColumns().add(zahlenSpalte("CP", PlanerZeile::creditPoints));
-        tabelle.getColumns().add(spalte("Bereich", z -> z.bereichName() == null ? "" : z.bereichName()));
+        tabelle.getColumns().add(spalte("Bereich", z -> Formularbausteine.leerAlsStrich(z.bereichName())));
         TableColumn<PlanerZeile, String> ergebnisSpalte = spalte("Ergebnis", PlanerSeite::ergebnisText);
         tabelle.getColumns().add(ergebnisSpalte);
         TableColumn<PlanerZeile, PlanerZeile> versuchSpalte = planerVersuchSpalte();
@@ -874,7 +878,7 @@ public class PlanerSeite extends BorderPane {
     // ---------- Kleine Helfer ----------
 
     private static String bereichText(ModulZeile modul) {
-        return modul.bereichName() == null ? "" : modul.bereichName();
+        return Formularbausteine.leerAlsStrich(modul.bereichName());
     }
 
     private static String angebotenText(ModulZeile modul) {

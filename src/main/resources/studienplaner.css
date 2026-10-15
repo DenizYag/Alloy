@@ -1,0 +1,5 @@
+/* Spaltenköpfe in allen Tabellen und Baumtabellen stehen mittig. */
+.table-view .column-header .label,
+.tree-table-view .column-header .label {
+    -fx-alignment: center;
+}

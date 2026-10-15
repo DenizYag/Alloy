@@ -1,0 +1,365 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.EintragZeile;
+import de.studienplaner.service.KalenderNavigation;
+import de.studienplaner.service.KalenderService;
+import de.studienplaner.service.KalenderTermin;
+import de.studienplaner.service.ModulService;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static de.studienplaner.ui.Formularbausteine.spalte;
+import static de.studienplaner.ui.Formularbausteine.ueberschrift;
+
+/**
+ * Kalender-Seite: links das Formular "Eintrag hinzufügen" (feste Breite 320), in der Mitte wahlweise Tag,
+ * Woche, Monat oder die Tabelle "Einträge", rechts in der Monatsansicht die Tagesliste (250). Alle Ansichten
+ * teilen sich den gewählten Tag. Alle Rechnungen machen der KalenderService und die reinen Klassen
+ * KalenderNavigation, KalenderLayout und TagesLayout.
+ */
+public class KalenderAnsicht extends HBox {
+
+    private static final double FORMULAR_BREITE = 320;
+    private static final String ANSICHT_TAG = "Tag";
+    private static final String ANSICHT_WOCHE = "Woche";
+    private static final String ANSICHT_MONAT = "Monat";
+    private static final String ANSICHT_EINTRAEGE = "Einträge";
+
+    private final KalenderService kalenderService;
+    private final Studiengang studiengang;
+    private final KalenderFormular formular;
+    private final TableView<EintragZeile> tabelle = new TableView<>();
+    private final KalenderKopf kopf;
+    private final KalenderMonatsansicht monatsansicht;
+    private final KalenderZeitansicht tagesansicht;
+    private final KalenderZeitansicht wochenansicht;
+    private final KalenderTagesliste tagesliste;
+    private final VBox tabellenSeite;
+    private final VBox inhalt = new VBox();
+    private final Label meldung = new Label();
+    // Gewähltes Vorkommen (Hover und Auswahl) für Monat, Woche und Tag gemeinsam.
+    private final VorkommenAuswahl auswahl = new VorkommenAuswahl();
+    private final ToggleGroup gruppe = new ToggleGroup();
+    private final Map<String, ToggleButton> knoepfe = new LinkedHashMap<>();
+
+    // Gemeinsamer Zustand aller Ansichten: der gewählte Tag; der Monat nur für die Monatsansicht
+    // (ein Klick auf einen Tag eines anderen Monats ändert den angezeigten Monat nicht).
+    private LocalDate tag;
+    private YearMonth monat;
+    // Name der gewählten Schaltfläche.
+    private String ansicht = ANSICHT_MONAT;
+
+    public KalenderAnsicht(KalenderService kalenderService, ModulService modulService, Studiengang studiengang) {
+        this.kalenderService = kalenderService;
+        this.studiengang = studiengang;
+        this.tag = kalenderService.heute();
+        this.monat = YearMonth.from(tag);
+
+        formular = new KalenderFormular(kalenderService, studiengang.getId(),
+                modulService.alleModule(studiengang.getId()), kalenderService.semesterOptionen(studiengang.getId()),
+                this::alleNeuLaden);
+        formular.setPadding(new Insets(0, 10, 0, 0));
+        // Das Formular kann höher sein als das Fenster: Es liegt in einem Bildlauf, nur senkrecht.
+        ScrollPane links = new ScrollPane(formular);
+        links.setFitToWidth(true);
+        links.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        links.setMinWidth(FORMULAR_BREITE);
+        links.setPrefWidth(FORMULAR_BREITE);
+        links.setMaxWidth(FORMULAR_BREITE);
+        links.setStyle("-fx-background-color: transparent;");
+        links.setFocusTraversable(false);
+
+        tabelleEinrichten();
+        tabellenSeite = new VBox(10, ueberschrift("Einträge"), tabelle);
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+
+        tagesliste = new KalenderTagesliste(this::termineBearbeiten, this::terminLoeschen);
+        monatsansicht = new KalenderMonatsansicht(kalenderService, studiengang.getId(), this::tagGewaehlt,
+                this::eintragBearbeitenPerId, this::tagesansichtOeffnen, auswahl);
+        tagesansicht = new KalenderZeitansicht(1, kalenderService, studiengang.getId(), this::tagGewaehlt,
+                this::tagesansichtOeffnen, this::eintragBearbeitenPerId, auswahl);
+        wochenansicht = new KalenderZeitansicht(7, kalenderService, studiengang.getId(), this::tagGewaehlt,
+                this::tagesansichtOeffnen, this::eintragBearbeitenPerId, auswahl);
+        kopf = new KalenderKopf(this::zuHeute, this::schritt, this::springen);
+
+        // Ansichtsleiste: Tag | Woche | Monat | Einträge.
+        HBox leiste = new HBox(6);
+        for (String name : List.of(ANSICHT_TAG, ANSICHT_WOCHE, ANSICHT_MONAT, ANSICHT_EINTRAEGE)) {
+            ToggleButton knopf = new ToggleButton(name);
+            knopf.setToggleGroup(gruppe);
+            knopf.setUserData(name);
+            knoepfe.put(name, knopf);
+            leiste.getChildren().add(knopf);
+        }
+        // Eine Ansicht bleibt immer gewählt: Ein Klick auf den aktiven Knopf macht nichts.
+        gruppe.selectedToggleProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (jetzt == null) {
+                vorher.setSelected(true);
+                return;
+            }
+            ansichtWechseln((String) jetzt.getUserData());
+        });
+        inhalt.setSpacing(4);
+        VBox.setVgrow(inhalt, Priority.ALWAYS);
+        // Kompakt: wenig Abstand, damit das Zeitraster 24 Stunden ohne Scrollen zeigt.
+        meldung.managedProperty().bind(meldung.textProperty().isNotEmpty());
+        VBox mitte = new VBox(4, leiste, kopf, inhalt, meldung);
+        HBox.setHgrow(mitte, Priority.ALWAYS);
+
+        setSpacing(15);
+        setPadding(new Insets(15));
+        getChildren().addAll(links, mitte, tagesliste);
+        Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
+        gruppe.selectToggle(knoepfe.get(ANSICHT_MONAT));
+    }
+
+    // ---------- Ansichten ----------
+
+    private KalenderNavigation.Ansicht zeitAnsicht() {
+        return switch (ansicht) {
+            case ANSICHT_TAG -> KalenderNavigation.Ansicht.TAG;
+            case ANSICHT_WOCHE -> KalenderNavigation.Ansicht.WOCHE;
+            default -> KalenderNavigation.Ansicht.MONAT;
+        };
+    }
+
+    /** Der gewählte Tag bleibt beim Wechsel erhalten: Tag, Woche mit diesem Tag, Monat mit diesem Tag. */
+    private void ansichtWechseln(String name) {
+        ansicht = name;
+        if (ANSICHT_MONAT.equals(name)) {
+            monat = YearMonth.from(tag);
+        }
+        Node seite = switch (name) {
+            case ANSICHT_TAG -> tagesansicht;
+            case ANSICHT_WOCHE -> wochenansicht;
+            case ANSICHT_MONAT -> monatsansicht;
+            default -> tabellenSeite;
+        };
+        inhalt.getChildren().setAll(seite);
+        VBox.setVgrow(seite, Priority.ALWAYS);
+        // Die Tagesliste gehört nur zur Monatsansicht, die Kopfzeile nicht zur Tabelle.
+        Formularbausteine.sichtbar(tagesliste, ANSICHT_MONAT.equals(name));
+        Formularbausteine.sichtbar(kopf, !ANSICHT_EINTRAEGE.equals(name));
+        anzeigen();
+    }
+
+    /** Baut die aktuelle Ansicht mit dem gemeinsamen Zustand neu auf (Monat, Woche oder Tag bleiben). */
+    private void anzeigen() {
+        switch (ansicht) {
+            case ANSICHT_TAG -> {
+                kopf.setzen(KalenderNavigation.Ansicht.TAG, tag);
+                tagesansicht.zeigen(tag);
+            }
+            case ANSICHT_WOCHE -> {
+                kopf.setzen(KalenderNavigation.Ansicht.WOCHE, tag);
+                wochenansicht.zeigen(tag);
+            }
+            case ANSICHT_MONAT -> {
+                kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
+                monatsansicht.zeigen(monat, tag);
+                tagesliste.zeigen(tag, kalenderService.termineAmTag(studiengang.getId(), tag));
+            }
+            default -> laden();
+        }
+    }
+
+    // ---------- Kopfzeile ----------
+
+    private void zuHeute() {
+        tag = kalenderService.heute();
+        monat = YearMonth.from(tag);
+        anzeigen();
+    }
+
+    /** ‹ und ›: Der Monat verschiebt nur den angezeigten Monat, Tag und Woche den gewählten Tag. */
+    private void schritt(int richtung) {
+        if (ANSICHT_MONAT.equals(ansicht)) {
+            monat = YearMonth.from(KalenderNavigation.verschieben(monat.atDay(1),
+                    KalenderNavigation.Ansicht.MONAT, richtung));
+        } else {
+            tag = KalenderNavigation.verschieben(tag, zeitAnsicht(), richtung);
+        }
+        anzeigen();
+    }
+
+    /** Auswahl in Tag, Monat oder Jahr. */
+    private void springen(LocalDate ziel) {
+        LocalDate datum = KalenderNavigation.begrenzen(ziel);
+        if (ANSICHT_MONAT.equals(ansicht)) {
+            monat = YearMonth.from(datum);
+        } else {
+            tag = datum;
+        }
+        anzeigen();
+    }
+
+    /** Klick auf eine Kachel oder einen Tageskopf: Der Tag ist gewählt, die Ansicht bleibt. */
+    private void tagGewaehlt(LocalDate neu) {
+        tag = neu;
+        if (ANSICHT_MONAT.equals(ansicht)) {
+            tagesliste.zeigen(tag, kalenderService.termineAmTag(studiengang.getId(), tag));
+        } else {
+            anzeigen();
+        }
+    }
+
+    /** Doppelklick auf eine Kachel oder einen Tageskopf: die Tagesansicht dieses Tages. */
+    private void tagesansichtOeffnen(LocalDate neu) {
+        tag = neu;
+        if (gruppe.getSelectedToggle() == knoepfe.get(ANSICHT_TAG)) {
+            anzeigen();
+        } else {
+            gruppe.selectToggle(knoepfe.get(ANSICHT_TAG));
+        }
+    }
+
+    // ---------- Tabelle ----------
+
+    private void tabelleEinrichten() {
+        // Nur "Titel" wächst (mindestens 90); alle anderen Spalten sind fest. Breiten für das feste Fenster
+        // 1280 x 760: Mitte (ohne Tagesliste) = 1280 - 320 (Formular) - 2 x 15 (Rand) - 15 (Abstand) = 915,
+        // Tabelle innen ca. 898. Art 105 + Modul 70 + Ort 60 + Wochentage 110 + Wöchentlich 90 + Uhrzeit 80
+        // + Frist 70 + Ab 72 + Bis 72 + Aktion 72 = 801, bleiben 97 für den Titel.
+        TableColumn<EintragZeile, String> art = fest(spalte("Art", EintragZeile::artName), 105);
+        TableColumn<EintragZeile, String> titel = spalte("Titel", EintragZeile::titel);
+        titel.setMinWidth(90);
+        titel.setPrefWidth(140);
+        textMitTooltip(titel);
+        TableColumn<EintragZeile, String> modul = fest(spalte("Modul",
+                z -> Formularbausteine.leerAlsStrich(z.modulName())), 70);
+        textMitTooltip(modul);
+        TableColumn<EintragZeile, String> ort = fest(spalte("Ort",
+                z -> Formularbausteine.leerAlsStrich(z.ort())), 60);
+        textMitTooltip(ort);
+
+        tabelle.getColumns().add(art);
+        tabelle.getColumns().add(titel);
+        tabelle.getColumns().add(modul);
+        tabelle.getColumns().add(ort);
+        tabelle.getColumns().add(fest(spalte("Wochentage", EintragZeile::wochentageText), 110));
+        tabelle.getColumns().add(fest(spalte("Wöchentlich", EintragZeile::woechentlichText), 90));
+        tabelle.getColumns().add(fest(spalte("Uhrzeit", EintragZeile::uhrzeitText), 80));
+        tabelle.getColumns().add(fest(spalte("Frist", EintragZeile::fristText), 70));
+        tabelle.getColumns().add(fest(spalte("Ab", EintragZeile::abText), 72));
+        tabelle.getColumns().add(fest(spalte("Bis", EintragZeile::bisText), 72));
+        tabelle.getColumns().add(Formularbausteine.aktionsSpalte(this::bearbeiten, this::loeschen));
+        tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        Formularbausteine.ausrichten(tabelle);
+        tabelle.setPlaceholder(new Label("Noch keine Einträge. Wähle links eine Art und lege los."));
+
+        // Doppelklick auf eine gefüllte Zeile bearbeitet; der Tooltip der Zeile zeigt den ganzen Zeitplan.
+        tabelle.setRowFactory(t -> {
+            TableRow<EintragZeile> zeile = new TableRow<>() {
+                @Override
+                protected void updateItem(EintragZeile eintrag, boolean leer) {
+                    super.updateItem(eintrag, leer);
+                    setTooltip(leer || eintrag == null ? null : new Tooltip(eintrag.zeitplanText()));
+                }
+            };
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    bearbeiten(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
+    }
+
+    /** Feste Breite (min = bevorzugt = max). */
+    private static TableColumn<EintragZeile, String> fest(TableColumn<EintragZeile, String> spalte, double breite) {
+        spalte.setMinWidth(breite);
+        spalte.setPrefWidth(breite);
+        spalte.setMaxWidth(breite);
+        return spalte;
+    }
+
+    /** Text der Zelle, der Tooltip zeigt ihn vollständig. */
+    private static void textMitTooltip(TableColumn<EintragZeile, String> spalte) {
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                setText(leer ? null : text);
+                setTooltip(leer || text == null || text.isEmpty() ? null : new Tooltip(text));
+            }
+        });
+    }
+
+    /** Tabelle neu laden (Service sortiert nach Typ, Art, Titel). */
+    private void laden() {
+        tabelle.getItems().setAll(kalenderService.alleEintraege(studiengang.getId()));
+    }
+
+    /** Nach Speichern, Ändern und Löschen: alle Ansichten neu; Monat, Woche, Tag und Auswahl bleiben. */
+    private void alleNeuLaden() {
+        laden();
+        anzeigen();
+    }
+
+    // ---------- Bearbeiten und Löschen ----------
+
+    /** ✎ und Doppelklick in der Tabelle: das Formular links lädt den Eintrag. */
+    private void bearbeiten(EintragZeile zeile) {
+        meldung.setText("");
+        formular.bearbeiten(zeile);
+    }
+
+    /** Aus der Tagesliste: den ganzen Eintrag (die Serie) bearbeiten. */
+    private void termineBearbeiten(KalenderTermin termin) {
+        eintragBearbeitenPerId(termin.eintragId());
+    }
+
+    /** Doppelklick auf Balken, Block oder Marker: lädt den Eintrag im Formular links. */
+    private void eintragBearbeitenPerId(Long id) {
+        kalenderService.alleEintraege(studiengang.getId()).stream()
+                .filter(z -> z.id().equals(id)).findFirst().ifPresent(this::bearbeiten);
+    }
+
+    private void terminLoeschen(KalenderTermin termin) {
+        eintragLoeschen(termin.eintragId(), termin.titel());
+    }
+
+    private void loeschen(EintragZeile zeile) {
+        eintragLoeschen(zeile.id(), zeile.titel());
+    }
+
+    /** ✕ (Tabelle und Tagesliste): nach Rückfrage den ganzen Eintrag löschen (Standard "Abbrechen"). */
+    private void eintragLoeschen(Long id, String titel) {
+        if (!Formularbausteine.bestaetigen("Eintrag löschen",
+                "Eintrag '" + titel + "' mit allen Wiederholungen löschen?", "Eintrag löschen")) {
+            return;
+        }
+        try {
+            kalenderService.eintragLoeschen(id);
+            if (id.equals(formular.bearbeiteteId())) {
+                formular.zuruecksetzen();
+            }
+            alleNeuLaden();
+            meldung.setText("Eintrag '" + titel + "' gelöscht.");
+            meldung.setTextFill(Color.GREEN);
+        } catch (IllegalArgumentException fehler) {
+            meldung.setText(fehler.getMessage());
+            meldung.setTextFill(Color.RED);
+        }
+    }
+}

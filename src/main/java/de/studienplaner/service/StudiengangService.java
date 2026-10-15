@@ -6,6 +6,7 @@ import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
+import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.data.domain.Sort;
@@ -25,13 +26,16 @@ public class StudiengangService {
 
     private final StudiengangRepository repository;
     private final ModulbereichRepository modulbereichRepository;
+    private final KalendereintragRepository kalenderRepository;
 
     // Konstruktor-Injektion: Spring sieht die Parameter und übergibt die passenden Repositories.
     // "final" stellt sicher, dass sie danach nicht mehr ausgetauscht werden.
     public StudiengangService(StudiengangRepository repository,
-                              ModulbereichRepository modulbereichRepository) {
+                              ModulbereichRepository modulbereichRepository,
+                              KalendereintragRepository kalenderRepository) {
         this.repository = repository;
         this.modulbereichRepository = modulbereichRepository;
+        this.kalenderRepository = kalenderRepository;
     }
 
     /**
@@ -143,6 +147,9 @@ public class StudiengangService {
     @Transactional
     public void profilLoeschen(Long studiengangId) {
         Studiengang studiengang = profilLaden(studiengangId);
+        // Kalendereinträge zuerst löschen (sie verweisen auf das Profil und ggf. auf Module).
+        kalenderRepository.deleteAll(kalenderRepository.findByStudiengangId(studiengangId));
+        kalenderRepository.flush();
         repository.delete(studiengang);
     }
 

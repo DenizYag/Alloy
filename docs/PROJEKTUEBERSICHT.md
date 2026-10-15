@@ -1,6 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: nach 3.4m, Abschluss von Baustein 3.4 (Mehrfach einplanen, Versuchsregeln, Warnungen, Planer-Layout: Baum 320 px, Statistik 220 px, Mitte wächst). Nächster Schritt: Block 4 (Lernplaner, Klausurübersicht).
+Stand: nach Block 4b (Kalender mit Monat, Woche, Tag, Einträge), 402 Tests, alle grün. Nächster Schritt: 4b-4 (Klausurtermine erscheinen automatisch im Kalender), dann 4c Notenspiegel/Prozentrang.
 Diese Datei erklärt, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen gedacht.
 
 ---
@@ -39,6 +39,9 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | `ModulStatus`      | OFFEN, BESTANDEN oder NICHT_BESTANDEN.                     | berechnet von `Modul.getStatus()`      | Enum     |
 | `Semesterlage`     | WiSe, SoSe oder beide; für Module und Semester; `andere()` tauscht WiSe/SoSe; `getKuerzel()` liefert „WiSe“. | Feld in `Modul` und `Studiengang`; `ausAuswahl` für die UI | Enum   |
 | `Versuchsergebnis` | GEPLANT, BESTANDEN oder NICHT_BESTANDEN pro Versuch (Anzeige „Geplant“ usw.). | Feld in `Versuch`                      | Enum     |
+| `Kalendereintrag`  | Ein Eintrag im Kalender (Termin oder Aufgabe) mit Art, Titel, optionalem Modul, Ort, Zeiten und Fristen; `getTyp()` leitet den Typ ab. | von `KalenderService` gespeichert |
+| `KalenderArt`      | Die Arten (Vorlesung, Übung, Arbeit, Sonstiger Termin, Übungsblatt, Folien, Hausarbeit, Präsentation, Sonstige Frist) mit Regeln: Modul/Ort erlaubt, Haken „Wöchentlich“. | Feld in `Kalendereintrag` |
+| `KalenderTyp`      | FEST (Termin mit Beginn/Ende), WOECHENTLICHE_AUFGABE, EINMALIGE_FRIST. | berechnet aus Art und Feldern |
 
 
 ### `repository` – Datenzugriff
@@ -49,6 +52,7 @@ Wichtige Regel: Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
 | `ModulbereichRepository` | Lädt Bereiche eines Profils, sortiert nach Name.       | von `ModulbereichService`, `ModulService` | Repository |
 | `ModulRepository`        | Lädt Module eines Profils, sortiert nach Regelsemester (ohne Angabe am Ende, eigene `@Query`). | von `ModulService`                        | Repository |
 | `VersuchRepository`       | Findet einen Versuch über seine Id (Speichern und Löschen laufen über das Modul). | von `ModulService`                        | Repository |
+| `KalendereintragRepository` | Lädt die Einträge eines Profils. | von `KalenderService` |
 
 Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 
@@ -63,6 +67,17 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `KlausurZeile`        | Eine Zeile der Klausurübersicht: Modul, Semester, Termin, Versuch x von y, Datum, Uhrzeit, Ort, `resttage`, `resttageText`, `warnungen` (Liste). | gebaut von `KlausurService` | Record, DTO |
 | `PlanerService`       | Knoten des Semesterbaums: Name, Eingeplant-CP, Bestanden-CP, Warnungen (`knoten`). | von `PlanerSeite` | Service |
 | `PlanerKnoten`        | Ein Baumknoten (Wurzel, Anerkannt, Nicht eingeplant, Semester) als Record.     | gebaut von `PlanerService` | Record, DTO |
+| `KalenderService`     | Einträge anlegen, ändern (auch Art-Wechsel), löschen, auflisten; `termineImZeitraum` macht aus Einträgen konkrete Vorkommen; `semesterOptionen` liefert die Semester mit Datum. | von `KalenderAnsicht`, `KalenderFormular` |
+| `KalenderEingabe`     | Alle Formularwerte als Record; `typ()` ergibt sich aus Art und Haken „Wöchentlich“. | von UI an `KalenderService` |
+| `EintragZeile`        | Ein Eintrag als Datenzeile für die Tabelle „Einträge“ (fertige Texte). | gebaut von `KalenderService` |
+| `KalenderTermin`      | Ein Vorkommen an einem Datum (Beginn, Ende, Art, Titel, Modul, Ort). | gebaut von `KalenderService` |
+| `SemesterDatum`       | Ein Semester mit Nummer, WiSe/SoSe und Datumsgrenzen (aus dem Kalendersemester von „heute“). | von `KalenderService` |
+| `AufgabenTeile`       | Zerlegt eine Aufgabe in Puzzle-Teile START/ENDE (oder EINZEL) und ordnet sie nach Tag und Uhrzeit. | von `KalenderLayout`, UI |
+| `AufgabenAnzeige`     | Begrenzt die Teile je Tag (Woche 2, Tag 8) und liefert die versteckten für „+n“. | von `KalenderZeitansicht` |
+| `KalenderLayout`      | Monatsraster und Zeilenvergabe: Jedes Element bekommt die oberste freie Zeile (3 Zeilen, Rest „+n weitere“). | von `KalenderMonatsansicht` |
+| `TagesLayout`         | Ordnet feste Termine und Marker nebeneinander, wenn sie sich überlappen. | von `KalenderZeitansicht` |
+| `KalenderText`        | Alle Kalendertexte (Zeit, Info-Zeile, Tooltip) an einer Stelle. | von UI-Klassen |
+| `KalenderNavigation`  | Ansicht (Tag, Woche, Monat), Vor/Zurück, Titel („KW 42 · 12.10. – 18.10.2026“), Grenzen 2000 bis 2100. | von `KalenderKopf` |
 | `FehlversuchService`  | Trägt Ergebnisse am geplanten Versuch ein und berechnet Warnungen. | von `ModulService`                            | Service     |
 | `StatistikService`    | Rechnet CP, Notenschnitt und Fortschritt aus, auch pro Modulbereich. `statistikVon(id)` lädt das Profil in einer readOnly-Transaktion. | von `PlanerSeite` | Service, Transaktion |
 | `ModulZeile`          | Ein Modul als einfache Datenzeile für die UI (mit sortierter Liste `geplanteSemester`, `hatKommentar`, `nachtragbareFehlversuche` und `haertefallHinweis`). | gebaut von `ModulService`                 | Record, DTO |
@@ -79,7 +94,7 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | Datei                  | Aufgabe in einem Satz                                        | Wer ruft wen?                         | Merkwort        |
 |------------------------|--------------------------------------------------------------|---------------------------------------|-----------------|
 | `StudienplanerFx`      | Hauptfenster; tauscht die Mitte aus (Navigation).            | startet Spring, holt Services         | Bean, Lambda    |
-| `Navigationsleiste`    | Leiste oben mit „Zurück zum Menü“ und Profilname (Profil wechseln geht über das Menü).             | von `StudienplanerFx`                 | Runnable        |
+| `Navigationsleiste`    | Leiste oben mit „Zurück zum Menü“ und dem Profilnamen als Dropdown („Profil bearbeiten“, „Profil wechseln“).             | von `StudienplanerFx`                 | Runnable        |
 | `ProfilAuswahl`        | Startseite: Tabelle „Meine Profile“ (Spalte „Semester 1 (WiSe)“, „CP erreicht“ = Gesamtwert aus der Statistik), öffnen, neu, roter Knopf „Profil löschen“ unten rechts; pro Zeile ✎ Bearbeiten und ✕ Löschen. | ruft `StudiengangService`             | Consumer, Binding |
 | `ProfilFormular`       | Formular für ein Profil, Modus „Neu“ oder „Bearbeiten“; 1. Fachsemester per RadioButtons; „Dein Name“ (optional); „Bereits erreichte CP“ mit grauem Hilfetext, beim Bearbeiten zusätzlich „Aus Modulen: … · Gesamt: …“ aus der Statistik. | ruft `StudiengangService`             | Consumer        |
 | `ProfilMenue`          | Menü eines Profils mit Kurzinfo („Semester 1 (WiSe)“, erreichte CP aus der Statistik) , Begrüßung „Hallo <Name>!“ bzw. „Willkommen im Studienplaner“ und Kacheln; letzte Kachel „Profil wechseln“. | von `StudienplanerFx`                 | Runnable        |
@@ -92,6 +107,15 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `KlausurAnsicht`       | Klausurübersicht (Kachel im Profilmenü): Tabelle mit einer Zeile pro Modul, „Nächste Klausur“, Checkbox für vergangene Termine, Knöpfe „Termin bearbeiten“ und „Versuche des Moduls“ (gesperrt ohne Auswahl), ✎/✕; das Formular ersetzt die Liste. | ruft `KlausurService`, `ModulService` | Record, Listener |
 | `KlausurFormular`      | Formular „Klausurtermin“ für einen Versuch: Datum, Checkbox „Uhrzeit angeben“ mit Maske HH:mm, Ort, Speichern, Abbrechen, „Termin entfernen“; auch von der Versuchsseite aus erreichbar. | von `KlausurAnsicht`, `VersuchAnsicht` | Consumer |
 | `Datumsformat`         | Datum (dd.MM.yyyy), Uhrzeit (HH:mm), Wochentag („Mo“) anzeigen und einlesen; ohne JavaFX. | von den Klausur-Ansichten, `VersuchAnsicht` | static |
+| `KalenderAnsicht`      | Kalenderseite: Formular links, Mitte mit Tag/Woche/Monat/Einträge, rechts Tagesliste im Monat. | ruft `KalenderService` |
+| `KalenderFormular`     | Formular „Eintrag“ (Art, Titel, Modul, Ort, Zeiten, Haken „Wöchentlich“, „Verfügbar ab“). | ruft `KalenderService` |
+| `KalenderKopf`         | Titel, Vor/Zurück und „Heute“ über der Ansicht. | nutzt `KalenderNavigation` |
+| `KalenderMonatsansicht`| Monatsraster: Kacheln mit Tageszahl, Balken, Chips, „+n weitere“. | nutzt `KalenderLayout` |
+| `KalenderZeitansicht`  | Woche und Tag: Aufgabenbereich oben, Zeitraster (24 h ohne Scrollen) mit Blöcken und Markern. | nutzt `TagesLayout`, `AufgabenAnzeige` |
+| `KalenderTagesliste`   | Liste der Einträge des gewählten Tages (rechts im Monat). | ruft `KalenderService` |
+| `AufgabenTeil`         | Zeichnet ein Puzzle-Teil (Pfeil, Kerbe) mit Titel und Zeit. | von Monat und Zeitansicht |
+| `AufgabenPopup`        | Popup mit Aufgabenkarten für „+n“ und für den Marker-Hover. | von Monat und Zeitansicht |
+| `VorkommenAuswahl`     | Hover und Auswahl eines Vorkommens: beide Teile leuchten gemeinsam. | von allen Kalenderansichten |
 | `PlatzhalterSeite`     | Einfache Seite „kommt später“ (derzeit nicht benutzt).       | –                                     | –               |
 | `Formularbausteine`    | Gemeinsame Teile: Formularraster mit fester Beschriftungsbreite, Zahlenfelder ohne Pfeile (`zahlenFeld`, `zahl`, `zahlOderNull`), Uhrzeit-Maske (`uhrzeitFeldEinrichten`), Warnspalte „⚠ n“ mit Kopfsymbol (`warnKopf`) und Warnzeile, Spaltenbreiten (`spaltenBreiten`), Leerklick löscht Auswahl (`auswahlBeiLeerklickLoeschen`), Auswahl „Termin“ (`terminAuswahlFuellen`), `GrundKnopf` (gesperrter Knopf mit Tooltip), `semesterWaehlen` (Dialog), Spalten, Aktionsspalte (`TabellenAktion`), Auswahlliste, Knopfzeile für Formulare, Sicherheitsabfrage, Ein-/Ausblenden. | von allen Formularen | static |
 
@@ -112,6 +136,13 @@ Es gibt hier fast keinen Code: Spring baut die Abfragen aus dem Methodennamen.
 | `KlausurServiceTest`      | Termine setzen und entfernen (Regeln), Klausurübersicht (eine Zeile pro Modul, Sortierung, Hinweise, Ergebnis-Versuche), Resttage-Texte, Warnfall 7; mit fester Uhr. | mit Datenbank         |
 | `TerminNrTest`            | 1. und 2. Termin: `freieTermine`, Einplanen, Ergebnis-Folgen, Versuch Nr., Termin ändern, Verschieben, Versuchszähler, Klausurübersicht. | mit Datenbank         |
 | `NotenformatTest`         | Noten formatieren (auch `ergebnisAnzeigeLang`) und einlesen, Fehlermeldung bei Text. | ohne Spring           |
+| `KalenderServiceTest`     | Einträge anlegen/ändern/löschen, Regeln, Vorkommen im Zeitraum, Semester. | mit Datenbank |
+| `KalenderLayoutTest`      | Monatsraster und Zeilenvergabe (Balken, Chips, Überlauf). | ohne Spring |
+| `AufgabenTeileTest`       | Zerlegung in START/ENDE, Sortierung. | ohne Spring |
+| `AufgabenAnzeigeTest`     | Begrenzung und versteckte Teile. | ohne Spring |
+| `TagesLayoutTest`         | Blöcke und Marker nebeneinander. | ohne Spring |
+| `KalenderNavigationTest`  | Verschieben, Titel, Grenzen. | ohne Spring |
+| `KalenderTextTest`        | Zeit- und Info-Texte. | ohne Spring |
 
 „Mit Datenbank“ heißt: `@DataJpaTest`, eine leere Datenbank im Arbeitsspeicher.
 Der Ordner `data/` wird dabei nie angefasst.
@@ -157,6 +188,16 @@ Die Transaktion wird zurückgerollt, nichts wird gespeichert.
 6. „Modul bearbeiten“ ruft `ModulAnsicht.modulAusVersuchenBearbeiten(zeile)` auf: dasselbe
    Formular wie ✎ in der Tabelle. Nach Speichern oder Abbrechen öffnet
    `formularBeenden(...)` wieder die Versuchsseite, mit der neuen `ModulZeile`.
+
+### Kalender: Zusammenspiel der Schichten
+
+1. `KalenderFormular` sammelt die Eingaben in einer `KalenderEingabe` und ruft `KalenderService`.
+2. Der Service prüft die Regeln (Art, Pflichtfelder, Zeiten) und speichert über `KalendereintragRepository`.
+3. Zum Anzeigen holt die UI `KalenderTermin`-Listen (`termineImZeitraum`). Der Service rechnet wöchentliche
+   Aufgaben auf konkrete Daten um.
+4. Reine Logik ohne JavaFX (`KalenderLayout`, `TagesLayout`, `AufgabenTeile`, `AufgabenAnzeige`,
+   `KalenderNavigation`, `KalenderText`) entscheidet, WO etwas steht. Sie ist mit Unit-Tests abgedeckt.
+5. Die UI-Klassen zeichnen nur, was diese Logik liefert (Kacheln, Balken, Teile, Marker) und rufen nur Services.
 
 ### Bedienregeln (für alle Bildschirme)
 

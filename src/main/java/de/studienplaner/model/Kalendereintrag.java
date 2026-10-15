@@ -1,0 +1,150 @@
+package de.studienplaner.model;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * Ein Eintrag im Kalender eines Studiengangs. Je nach Art (und damit Typ) sind nur bestimmte Felder
+ * gefüllt, alle anderen bleiben null. Die Regeln dazu prüft der KalenderService.
+ */
+@Entity
+public class Kalendereintrag {
+
+    public static final int MAX_TITEL_LAENGE = 80;
+    public static final int MAX_KOMMENTAR_LAENGE = 300;
+    public static final int MAX_ORT_LAENGE = 100;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "studiengang_id")
+    private Studiengang studiengang;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private KalenderArt art;
+
+    @Column(nullable = false, length = MAX_TITEL_LAENGE)
+    private String titel;
+
+    // Optional: gehört der Eintrag zu einem Modul?
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "modul_id")
+    private Modul modul;
+
+    @Column(length = MAX_KOMMENTAR_LAENGE)
+    private String kommentar;
+
+    // Optional, nur bei Arten mit Ort.
+    @Column(length = MAX_ORT_LAENGE)
+    private String ort;
+
+    // Fester Termin: Wochentage, an denen er stattfindet (EAGER: werden immer gebraucht).
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "kalendereintrag_wochentage", joinColumns = @JoinColumn(name = "kalendereintrag_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "wochentag")
+    private Set<DayOfWeek> wochentage = EnumSet.noneOf(DayOfWeek.class);
+
+    private LocalTime beginn;
+    private LocalTime ende;
+
+    // Fester Termin und wöchentliche Aufgabe: Wiederholung ab/bis (bis = offen, wenn null).
+    private LocalDate startdatum;
+    private LocalDate enddatum;
+
+    // Wöchentliche Aufgabe: ab wann in der Woche verfügbar, optional bis wann abzugeben.
+    @Enumerated(EnumType.STRING)
+    private DayOfWeek verfuegbarWochentag;
+    private LocalTime verfuegbarUhrzeit;
+    @Enumerated(EnumType.STRING)
+    private DayOfWeek fristWochentag;
+    private LocalTime fristUhrzeit;
+
+    // Einmalige Frist.
+    private LocalDate faelligDatum;
+    private LocalTime faelligUhrzeit;
+
+    // Einmalige Aufgabe: optional "Verfügbar ab" (Datum; die Uhrzeit steht in verfuegbarUhrzeit).
+    private LocalDate verfuegbarDatum;
+
+    /** Für JPA. */
+    protected Kalendereintrag() {
+    }
+
+    public Kalendereintrag(Studiengang studiengang, KalenderArt art, String titel) {
+        this.studiengang = studiengang;
+        this.art = art;
+        this.titel = titel;
+    }
+
+    public Long getId() { return id; }
+    public Studiengang getStudiengang() { return studiengang; }
+    public KalenderArt getArt() { return art; }
+    public void setArt(KalenderArt art) { this.art = art; }
+    /**
+     * Der Typ ergibt sich aus der Art und, bei Aufgaben-Arten, aus dem Haken "Wöchentlich": Ein Wochentag bei
+     * "Verfügbar ab" bedeutet wöchentlich, sonst ist es eine einmalige Aufgabe oder Frist.
+     */
+    public KalenderTyp getTyp() {
+        if (art.getTyp() == KalenderTyp.FESTER_TERMIN) {
+            return KalenderTyp.FESTER_TERMIN;
+        }
+        return verfuegbarWochentag != null ? KalenderTyp.WOECHENTLICHE_AUFGABE : KalenderTyp.EINMALIGE_FRIST;
+    }
+    public String getTitel() { return titel; }
+    public void setTitel(String titel) { this.titel = titel; }
+    public Modul getModul() { return modul; }
+    public void setModul(Modul modul) { this.modul = modul; }
+    public String getOrt() { return ort; }
+    public void setOrt(String ort) { this.ort = ort; }
+    public String getKommentar() { return kommentar; }
+    public void setKommentar(String kommentar) { this.kommentar = kommentar; }
+    public Set<DayOfWeek> getWochentage() { return wochentage; }
+    public void setWochentage(Set<DayOfWeek> neu) {
+        wochentage.clear();
+        if (neu != null) {
+            wochentage.addAll(neu);
+        }
+    }
+    public LocalTime getBeginn() { return beginn; }
+    public void setBeginn(LocalTime beginn) { this.beginn = beginn; }
+    public LocalTime getEnde() { return ende; }
+    public void setEnde(LocalTime ende) { this.ende = ende; }
+    public LocalDate getStartdatum() { return startdatum; }
+    public void setStartdatum(LocalDate startdatum) { this.startdatum = startdatum; }
+    public LocalDate getEnddatum() { return enddatum; }
+    public void setEnddatum(LocalDate enddatum) { this.enddatum = enddatum; }
+    public DayOfWeek getVerfuegbarWochentag() { return verfuegbarWochentag; }
+    public void setVerfuegbarWochentag(DayOfWeek w) { this.verfuegbarWochentag = w; }
+    public LocalTime getVerfuegbarUhrzeit() { return verfuegbarUhrzeit; }
+    public void setVerfuegbarUhrzeit(LocalTime u) { this.verfuegbarUhrzeit = u; }
+    public DayOfWeek getFristWochentag() { return fristWochentag; }
+    public void setFristWochentag(DayOfWeek w) { this.fristWochentag = w; }
+    public LocalTime getFristUhrzeit() { return fristUhrzeit; }
+    public void setFristUhrzeit(LocalTime u) { this.fristUhrzeit = u; }
+    public LocalDate getVerfuegbarDatum() { return verfuegbarDatum; }
+    public void setVerfuegbarDatum(LocalDate d) { this.verfuegbarDatum = d; }
+    public LocalDate getFaelligDatum() { return faelligDatum; }
+    public void setFaelligDatum(LocalDate d) { this.faelligDatum = d; }
+    public LocalTime getFaelligUhrzeit() { return faelligUhrzeit; }
+    public void setFaelligUhrzeit(LocalTime u) { this.faelligUhrzeit = u; }
+}

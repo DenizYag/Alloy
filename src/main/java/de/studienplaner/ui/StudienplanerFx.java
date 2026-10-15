@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
@@ -41,6 +42,7 @@ public class StudienplanerFx extends Application {
     private ModulbereichService modulbereichService;
     private ModulService modulService;
     private KlausurService klausurService;
+    private KalenderService kalenderService;
     private StatistikService statistikService;
     private PlanerService planerService;
     private Runnable statusAktualisieren;
@@ -66,6 +68,7 @@ public class StudienplanerFx extends Application {
         modulbereichService = spring.getBean(ModulbereichService.class);
         modulService = spring.getBean(ModulService.class);
         klausurService = spring.getBean(KlausurService.class);
+        kalenderService = spring.getBean(KalenderService.class);
         statistikService = spring.getBean(StatistikService.class);
         planerService = spring.getBean(PlanerService.class);
 
@@ -82,16 +85,19 @@ public class StudienplanerFx extends Application {
         // ohne das Hauptfenster selbst zu kennen.
         profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren,
                 this::zeigeProfilmenue);
-        navigationsleiste = new Navigationsleiste(this::zeigeMenue);
+        navigationsleiste = new Navigationsleiste(this::zeigeMenue, this::zeigeProfilBearbeiten,
+                this::zeigeProfilauswahl);
 
         zeigeProfilauswahl();
 
         stage.setTitle("Studienplaner");
-        // Startgröße 1280 x 760; kleiner als 1280 x 650 lässt sich das Fenster nicht ziehen
-        // (sonst wird die Mitte des Planers zu eng).
-        stage.setScene(new Scene(layout, 1280, 760));
-        stage.setMinWidth(1280);
-        stage.setMinHeight(650);
+        // Feste Größe 1280 x 820: Das Fenster lässt sich weder ziehen noch maximieren,
+        // alle Layouts sind für diese Größe gerechnet (820 statt 760, damit das Zeitraster im Kalender
+        // mindestens 19 px pro Stunde bekommt).
+        Scene szene = new Scene(layout, 1280, 820);
+        szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
+        stage.setScene(szene);
+        stage.setResizable(false);
         stage.show();
     }
 
@@ -128,7 +134,7 @@ public class StudienplanerFx extends Application {
                         planerService, aktuellesProfil, this::profilAktualisieren)),
                 () -> zeigeUnterseite(new KlausurAnsicht(klausurService, modulService, aktuellesProfil,
                         this::zeigeUnterseite)),
-                this::zeigeProfilBearbeiten, this::zeigeProfilauswahl));
+                () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, modulService, aktuellesProfil))));
     }
 
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */

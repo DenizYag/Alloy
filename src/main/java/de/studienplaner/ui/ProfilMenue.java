@@ -28,25 +28,23 @@ public class ProfilMenue extends VBox {
      *                    das Menü rechnet nicht selbst
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
-                       Runnable planer, Runnable klausuren, Runnable profilBearbeiten, Runnable profilWechseln) {
+                       Runnable planer, Runnable klausuren, Runnable kalender) {
         // Nur einfache Felder lesen, keine Module (LAZY).
         // semesterMitLage baut z. B. "Semester 1 (WiSe)".
         Label info = new Label(semesterMitLage(studiengang)
                 + "   |   CP erreicht: " + erreichteCp + " von " + studiengang.getGesamtCp());
 
-        // Kacheln in einem Raster mit 3 Spalten; "Profil wechseln" als letzte Kachel in Zeile 3.
+        // Kacheln in einem Raster mit 3 Spalten.
         GridPane kacheln = new GridPane();
         kacheln.setHgap(15);
         kacheln.setVgap(15);
         kacheln.add(kachel("Modulbereiche", modulbereiche), 0, 0);
         kacheln.add(kachel("Module", module), 1, 0);
         kacheln.add(kachel("Planer", planer), 2, 0);
+        kacheln.add(kachel("Klausurübersicht", klausuren), 0, 1);
+        kacheln.add(kachel("Kalender", kalender), 1, 1);
         // null = noch keine Funktion: Die Kachel wird ausgegraut.
-        kacheln.add(kachel("Lernplaner", null), 0, 1);
-        kacheln.add(kachel("Klausurübersicht", klausuren), 1, 1);
-        kacheln.add(kachel("Profil bearbeiten", profilBearbeiten), 2, 1);
-        // Ersetzt den früheren Knopf "Zurück zu den Profilen" in der Leiste oben.
-        kacheln.add(kachel("Profil wechseln", profilWechseln), 0, 2);
+        kacheln.add(kachel("Lernplaner", null), 2, 1);
 
         setSpacing(15);
         setPadding(new Insets(20));
@@ -56,6 +54,7 @@ public class ProfilMenue extends VBox {
                 ? "Willkommen im Studienplaner" : "Hallo " + nutzerName + "!");
         begruessung.setFont(Font.font(20));
 
+        // Der Profilname mit "Profil bearbeiten" und "Profil wechseln" steht als Dropdown in der Navigationsleiste.
         getChildren().addAll(ueberschrift(studiengang.getProfilName()), info, begruessung, kacheln);
     }
 

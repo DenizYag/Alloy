@@ -184,6 +184,7 @@ public class ProfilAuswahl extends VBox {
         // Die Spalten teilen sich die volle Breite und wachsen mit dem Fenster mit.
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert."));
+        Formularbausteine.ausrichten(tabelle);
 
         // RowFactory: Für jede Zeile erzeugen wir das Zeilenobjekt selbst
         // und hängen einen Maus-Handler daran. Zwei Klicks = Profil öffnen.

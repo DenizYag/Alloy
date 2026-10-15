@@ -7,6 +7,7 @@ import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.ModulRepository;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
@@ -50,6 +51,7 @@ public class ModulService {
     private final ModulbereichRepository modulbereichRepository;
     private final ModulRepository modulRepository;
     private final VersuchRepository versuchRepository;
+    private final KalendereintragRepository kalenderRepository;
     // Wiederverwendet: erstelleModul() übernimmt maxVersuche aus Studiengang.erlaubteVersuche.
     private final FehlversuchService fehlversuchService;
     // "Heute" kommt aus einer Clock (Tests setzen eine feste); ohne Bean gilt die Systemuhr.
@@ -59,12 +61,14 @@ public class ModulService {
                         ModulbereichRepository modulbereichRepository,
                         ModulRepository modulRepository,
                         VersuchRepository versuchRepository,
+                        KalendereintragRepository kalenderRepository,
                         FehlversuchService fehlversuchService,
                         ObjectProvider<Clock> uhr) {
         this.studiengangRepository = studiengangRepository;
         this.modulbereichRepository = modulbereichRepository;
         this.modulRepository = modulRepository;
         this.versuchRepository = versuchRepository;
+        this.kalenderRepository = kalenderRepository;
         this.fehlversuchService = fehlversuchService;
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
     }
@@ -171,6 +175,8 @@ public class ModulService {
      */
     public void modulLoeschen(Long modulId) {
         Modul modul = modulLaden(modulId);
+        // Kalendereinträge bleiben bestehen, verlieren aber den Modulbezug.
+        kalenderRepository.findByModulId(modulId).forEach(eintrag -> eintrag.setModul(null));
         // Erst aus dem Bereich lösen, dann aus dem Studiengang entfernen:
         // orphanRemoval im Studiengang löscht das Modul danach in der DB.
         bereichWechseln(modul, null);
