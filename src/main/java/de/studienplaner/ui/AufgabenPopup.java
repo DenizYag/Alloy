@@ -175,11 +175,10 @@ final class AufgabenPopup {
         boolean[] zustand = new boolean[2];
         Runnable darstellen = () -> karte.setStyle("-fx-background-color: " + (zustand[1] ? "#F0F4F8" : "white")
                 + "; -fx-border-color: " + (zustand[0] ? "#1976D2" : "transparent") + "; -fx-border-width: 2;");
-        auswahl.anmelden(key, g -> {
+        auswahl.anmelden(karte, key, g -> {
             zustand[0] = g;
             darstellen.run();
         }, h -> { });
-        auswahl.markierbar(karte, key);
         karte.setOnMouseEntered(event -> {
             zustand[1] = true;
             darstellen.run();

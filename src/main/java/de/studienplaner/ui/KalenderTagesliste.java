@@ -131,7 +131,7 @@ class KalenderTagesliste extends VBox {
 
             /** Hell roter Hintergrund bei "heute"; ausgewählt gilt die hellblaue Auswahl (CSS). */
             private void hintergrund() {
-                setStyle(istBearbeitet(getItem()) ? BERNSTEIN_STIL : isSelected() ? "" : FristEtikett.hintergrund(frist));
+                setStyle(istBearbeitet(getItem()) ? BearbeitetMarkierung.listenStil("white") : isSelected() ? "" : FristEtikett.hintergrund(frist));
             }
         });
         VBox.setVgrow(liste, Priority.ALWAYS);
@@ -183,7 +183,7 @@ class KalenderTagesliste extends VBox {
                 HBox zeile = new HBox(6, streifen, text);
                 setGraphic(zeile);
                 setText(null);
-                setStyle(istBearbeitet(z.termin()) ? BERNSTEIN_STIL : isSelected() ? "" : FristEtikett.hintergrund(frist));
+                setStyle(istBearbeitet(z.termin()) ? BearbeitetMarkierung.listenStil("white") : isSelected() ? "" : FristEtikett.hintergrund(frist));
             }
         });
         anstehendListe.setOnMouseClicked(event -> {
@@ -206,7 +206,6 @@ class KalenderTagesliste extends VBox {
 
     // Schlüssel des bearbeiteten Eintrags (Kennzeichnung in beiden Listen: heller gelber Grund mit Bernstein-Rand).
     private String bearbeitet;
-    private static final String BERNSTEIN_STIL = "-fx-background-color: #F9A825, #FFF8E1; -fx-background-insets: 0, 2;";
 
     /** Kennzeichnet den bearbeiteten Eintrag ("<id>" oder "klausur-<versuchId>") in beiden Listen; null = keinen. */
     void bearbeitetSetzen(String eintragSchluessel) {

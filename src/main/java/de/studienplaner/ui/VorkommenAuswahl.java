@@ -18,16 +18,12 @@ import java.util.function.Consumer;
 class VorkommenAuswahl {
 
     /** Eine Darstellung eines Vorkommens: wie sie "gewählt" bzw. "hervorgehoben" aussieht. */
-    private record Ziel(Consumer<Boolean> gewaehlt, Consumer<Boolean> hervorgehoben) {
+    private record Ziel(Node knoten, Consumer<Boolean> gewaehlt, Consumer<Boolean> hervorgehoben) {
     }
 
     private final Map<String, List<Ziel>> ziele = new HashMap<>();
-    // Alle Darstellungen mit Knoten (für die Kennzeichnung "bearbeitet"): Schlüssel des Vorkommens → Knoten.
-    private final Map<Node, String> knotenSchluessel = new java.util.LinkedHashMap<>();
     // Schlüssel des bearbeiteten EINTRAGS ("<id>" oder "klausur-<versuchId>"); null = nichts bearbeitet.
     private String bearbeitet;
-    private static final javafx.scene.effect.DropShadow BERNSTEIN_RAND = new javafx.scene.effect.DropShadow(
-            javafx.scene.effect.BlurType.ONE_PASS_BOX, javafx.scene.paint.Color.web("#F9A825"), 2, 1.0, 0, 0);
     private String gewaehlt;
     // Wird bei jeder Auswahl gerufen (die Listen im Kalender markieren damit denselben Eintrag).
     private Consumer<String> beobachter;
@@ -47,7 +43,6 @@ class VorkommenAuswahl {
     /** Vor jedem Neuaufbau einer Ansicht aufrufen: Die alten Darstellungen gibt es nicht mehr. */
     void leeren() {
         ziele.clear();
-        knotenSchluessel.clear();
     }
 
     /**
@@ -67,17 +62,21 @@ class VorkommenAuswahl {
      */
     void bearbeitetSetzen(String eintragSchluessel) {
         bearbeitet = eintragSchluessel;
-        knotenSchluessel.forEach(this::kennzeichnen);
+        ziele.forEach((schluessel, liste) -> liste.forEach(ziel -> anwenden(ziel, schluessel)));
     }
 
-    private void kennzeichnen(Node knoten, String schluessel) {
-        knoten.setEffect(gehoertZu(schluessel, bearbeitet) ? BERNSTEIN_RAND : null);
-    }
-
-    /** Meldet nur einen Knoten für die Kennzeichnung "bearbeitet" an (z. B. die Karte im Popup). */
-    void markierbar(Node knoten, String schluessel) {
-        knotenSchluessel.put(knoten, schluessel);
-        kennzeichnen(knoten, schluessel);
+    /**
+     * Setzt Auswahl und Kennzeichnung einer Darstellung. Gehört sie zum bearbeiteten Eintrag, zeichnet
+     * {@link BearbeitetMarkierung} beide Ränder (innen orange, außen blau); die eigene blaue Auswahl der Darstellung
+     * bleibt dann aus, damit sich nichts überlappt.
+     */
+    private void anwenden(Ziel ziel, String schluessel) {
+        boolean bearb = gehoertZu(schluessel, bearbeitet);
+        boolean gew = schluessel.equals(gewaehlt);
+        ziel.gewaehlt().accept(gew && !bearb);
+        if (ziel.knoten() != null) {
+            BearbeitetMarkierung.anwenden(ziel.knoten(), bearb, gew);
+        }
     }
 
     /**
@@ -86,10 +85,10 @@ class VorkommenAuswahl {
      */
     void anmelden(Node knoten, String schluessel, Consumer<Boolean> gewaehltSetzen,
                   Consumer<Boolean> hervorgehobenSetzen) {
-        ziele.computeIfAbsent(schluessel, k -> new ArrayList<>()).add(new Ziel(gewaehltSetzen, hervorgehobenSetzen));
-        gewaehltSetzen.accept(schluessel.equals(gewaehlt));
+        Ziel neu = new Ziel(knoten, gewaehltSetzen, hervorgehobenSetzen);
+        ziele.computeIfAbsent(schluessel, k -> new ArrayList<>()).add(neu);
+        anwenden(neu, schluessel);
         if (knoten != null) {
-            markierbar(knoten, schluessel);
             knoten.addEventHandler(MouseEvent.MOUSE_ENTERED, event -> hover(schluessel, true));
             knoten.addEventHandler(MouseEvent.MOUSE_EXITED, event -> hover(schluessel, false));
         }
@@ -115,12 +114,12 @@ class VorkommenAuswahl {
         }
         if (alt != null) {
             for (Ziel ziel : ziele.getOrDefault(alt, List.of())) {
-                ziel.gewaehlt().accept(false);
+                anwenden(ziel, alt);
             }
         }
         if (schluessel != null) {
             for (Ziel ziel : ziele.getOrDefault(schluessel, List.of())) {
-                ziel.gewaehlt().accept(true);
+                anwenden(ziel, schluessel);
             }
         }
     }
