@@ -71,6 +71,9 @@ public final class TagesLayout {
         List<Roh> roh = new ArrayList<>();
         List<KalenderTermin> aufgaben = new ArrayList<>();
         for (KalenderTermin t : termine) {
+            if (t.ganztaegig()) {
+                continue; // ganztägige Klausuren stehen nur im Aufgabenbereich, nicht im Raster
+            }
             if (t.typ() != KalenderTyp.FESTER_TERMIN) {
                 aufgaben.add(t);
                 continue;

@@ -32,14 +32,15 @@ class PlanerStatistik extends ScrollPane {
     // Abschnitte 1 bis 3: werden bei jedem anzeigen(...) neu gefüllt.
     private final VBox inhalt = new VBox(8);
     // Abschnitt 4: eigener Platz, damit ein Knotenwechsel nur ihn ändert.
-    private final Label eingeplantTitel = abschnittTitel("Gewähltes Semester");
+    private final VBox eingeplantKopf = Formularbausteine.abschnittskopf("Gewähltes Semester");
     private final Label eingeplant = new Label();
-    private final VBox semesterAbschnitt = new VBox(4, eingeplantTitel, eingeplant);
+    private final VBox semesterAbschnitt = new VBox(4, eingeplantKopf, eingeplant);
 
     PlanerStatistik() {
         VBox rahmen = new VBox(8, ueberschrift("Statistik"), inhalt, semesterAbschnitt);
         rahmen.setPadding(new Insets(10));
         rahmen.setStyle("-fx-font-size: 12px;");
+        getStyleClass().add(Leerklick.INHALTSFELD);
         setContent(rahmen);
         // fitToWidth: Der Inhalt ist so breit wie die ScrollPane, die Balken füllen die Breite.
         setFitToWidth(true);
@@ -61,7 +62,7 @@ class PlanerStatistik extends ScrollPane {
         }
 
         // 1. Gesamtfortschritt
-        inhalt.getChildren().addAll(abschnittTitel("Gesamtfortschritt"),
+        inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Gesamtfortschritt"),
                 balken(statistik.fortschrittProzent()),
                 umbruch(statistik.erreichteCp() + " von " + statistik.gesamtCp() + " CP"));
 
@@ -71,11 +72,11 @@ class PlanerStatistik extends ScrollPane {
                 ? "–" : "Ø " + Notenformat.formatierenZweiStellen(statistik.notenschnitt()));
         schnitt.setTooltip(new Tooltip("Nur Module mit Note, nach Leistungspunkten gewichtet, weitere "
                 + "Stellen ohne Rundung gestrichen (PO § 15). Module mit B zählen nicht mit."));
-        inhalt.getChildren().addAll(abstand(), abschnittTitel("Notendurchschnitt"), schnitt);
+        inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Notendurchschnitt"), schnitt);
 
         // 3. Modulbereiche
         if (!statistik.bereiche().isEmpty()) {
-            inhalt.getChildren().addAll(abstand(), abschnittTitel("Modulbereiche"));
+            inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Modulbereiche"));
             for (BereichStatistik bereich : statistik.bereiche()) {
                 inhalt.getChildren().add(bereichZeile(bereich));
             }
@@ -90,7 +91,7 @@ class PlanerStatistik extends ScrollPane {
         boolean zeigen = geplanteCp != null;
         sichtbar(semesterAbschnitt, zeigen);
         if (zeigen) {
-            eingeplantTitel.setText(semesterName);
+            Formularbausteine.abschnittskopfText(eingeplantKopf, semesterName);
             // Beide Summen rechnet der StatistikService; hier nur Text.
             eingeplant.setText("Eingeplant: " + geplanteCp + " CP · Bestanden: " + bestandeneCp + " CP");
         }

@@ -41,12 +41,16 @@ class AufgabenTeil extends Pane {
     private final Teil teil;
     private final Typ typ;
     private final Shape form;
+    // Auswahl: 2 px blau außen mit 1 px weißem Abstand (zwei Konturen außerhalb der Form, die Füllung bleibt).
+    private final Shape rahmen;
+    private final Shape luecke;
     private final Color grundfarbe;
     // Chips im Monat sind schmal: kleinerer Rand links und rechts.
     private final double rand;
     private final VBox texte = new VBox(2);
     private final double randOben;
     private final Label zeile2;
+    private Label titel;
     private boolean hover;
     private boolean gewaehlt;
 
@@ -58,13 +62,27 @@ class AufgabenTeil extends Pane {
         this.grundfarbe = Color.web(KalenderMonatsansicht.farbe(teil.termin().art()));
         form = typ == Typ.EINZEL ? new Rectangle() : new Polygon();
         form.setFill(grundfarbe);
-        if (form instanceof Rectangle rechteck) {
-            rechteck.setArcWidth(8);
-            rechteck.setArcHeight(8);
+        rahmen = typ == Typ.EINZEL ? new Rectangle() : new Polygon();
+        luecke = typ == Typ.EINZEL ? new Rectangle() : new Polygon();
+        for (Shape aussen : new Shape[] {rahmen, luecke}) {
+            aussen.setFill(null);
+            aussen.setMouseTransparent(true);
+            aussen.setVisible(false);
+            aussen.setStrokeType(javafx.scene.shape.StrokeType.OUTSIDE);
+        }
+        rahmen.setStroke(AUSWAHL);
+        rahmen.setStrokeWidth(3); // 3 px außen, die inneren 1 px deckt die weiße Lücke ab
+        luecke.setStroke(Color.WHITE);
+        luecke.setStrokeWidth(1);
+        for (Shape s : new Shape[] {form, rahmen, luecke}) {
+            if (s instanceof Rectangle rechteck) {
+                rechteck.setArcWidth(8);
+                rechteck.setArcHeight(8);
+            }
         }
 
         String textFarbe = KalenderMonatsansicht.textFarbe(teil.termin().art());
-        Label titel = new Label(teil.termin().titel());
+        titel = new Label(teil.termin().titel());
         titel.setFont(Font.font(null, FontWeight.BOLD, 11));
         titel.setTextFill(Color.web(textFarbe));
         titel.setEllipsisString("…");
@@ -86,7 +104,13 @@ class AufgabenTeil extends Pane {
         texte.setAlignment(Pos.CENTER_LEFT);
         // Die Texte sind durchsichtig für die Maus, damit Klicks und Hover am Teil selbst ankommen.
         texte.setMouseTransparent(true);
-        getChildren().addAll(form, texte);
+        getChildren().addAll(rahmen, luecke, form, texte);
+        setOpacity(teil.termin().erledigt() ? 0.6 : 1);
+    }
+
+    /** Frist heute: ein ⚠ vor dem Titel (der Tooltip sagt "Frist heute"). */
+    void fristHeute() {
+        titel.setText("⚠ " + teil.termin().titel());
     }
 
     Teil teil() {
@@ -114,10 +138,9 @@ class AufgabenTeil extends Pane {
 
     private void darstellen() {
         form.setFill(hover ? grundfarbe.darker() : grundfarbe);
-        if (gewaehlt) {
-            form.setStroke(AUSWAHL);
-            form.setStrokeWidth(2);
-        } else if (hover) {
+        rahmen.setVisible(gewaehlt);
+        luecke.setVisible(gewaehlt);
+        if (hover && !gewaehlt) {
             form.setStroke(Color.WHITE);
             form.setStrokeWidth(1);
         } else {
@@ -131,15 +154,17 @@ class AufgabenTeil extends Pane {
         double h = getHeight();
         double links = typ == Typ.ENDE ? SPITZE + rand : rand;
         double rechts = typ == Typ.START ? SPITZE + rand : rand;
-        if (form instanceof Polygon polygon) {
-            if (typ == Typ.START) {
-                polygon.getPoints().setAll(0.0, 0.0, b - SPITZE, 0.0, b, h / 2, b - SPITZE, h, 0.0, h);
-            } else {
-                polygon.getPoints().setAll(0.0, 0.0, b, 0.0, b, h, 0.0, h, SPITZE, h / 2);
+        for (Shape s : new Shape[] {form, rahmen, luecke}) {
+            if (s instanceof Polygon polygon) {
+                if (typ == Typ.START) {
+                    polygon.getPoints().setAll(0.0, 0.0, b - SPITZE, 0.0, b, h / 2, b - SPITZE, h, 0.0, h);
+                } else {
+                    polygon.getPoints().setAll(0.0, 0.0, b, 0.0, b, h, 0.0, h, SPITZE, h / 2);
+                }
+            } else if (s instanceof Rectangle rechteck) {
+                rechteck.setWidth(b);
+                rechteck.setHeight(h);
             }
-        } else if (form instanceof Rectangle rechteck) {
-            rechteck.setWidth(b);
-            rechteck.setHeight(h);
         }
         texte.resizeRelocate(links, randOben, Math.max(0, b - links - rechts), Math.max(0, h - 2 * randOben));
     }

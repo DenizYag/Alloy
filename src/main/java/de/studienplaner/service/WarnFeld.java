@@ -1,0 +1,23 @@
+package de.studienplaner.service;
+
+/**
+ * Die Spalte (das Feld), die eine Warnung verursacht. Die Tabellen markieren genau diese Zelle der Zeile.
+ * <p>
+ * Zuordnung Warnung → Feld:
+ * <ul>
+ *   <li>Fall 1 "Semester ist vorbei, aber noch kein Ergebnis" → SEMESTER</li>
+ *   <li>Fall 2 "Ergebnis eingetragen, Semester hat noch nicht begonnen" → SEMESTER</li>
+ *   <li>Fall 5 "geplant, aber späteres Semester hat schon ein Ergebnis" → ERGEBNIS</li>
+ *   <li>Fall 6 "Modul wurde schon bestanden, Versuch nicht nötig" → VERSUCH</li>
+ *   <li>Fall 4 "Alle Versuche verbraucht, Härtefallantrag" → VERSUCH</li>
+ *   <li>Fall 7 "Termin vorbei, aber kein Ergebnis" → ERGEBNIS</li>
+ *   <li>Fall 8 "Datum nicht in der Prüfungsphase" → DATUM</li>
+ *   <li>"Keine Uhrzeit eingetragen" → UHRZEIT</li>
+ *   <li>Pflichtbereich "erst x von y CP als Module angelegt" → CP</li>
+ * </ul>
+ * In Tabellen ohne eine eigene Spalte für das Feld (z. B. SEMESTER in der Klausurübersicht) wird die nächstpassende
+ * Spalte markiert (Termin).
+ */
+public enum WarnFeld {
+    SEMESTER, TERMIN, ERGEBNIS, VERSUCH, DATUM, UHRZEIT, CP
+}

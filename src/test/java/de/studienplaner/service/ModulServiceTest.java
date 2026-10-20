@@ -568,7 +568,7 @@ class ModulServiceTest {
         List<PlanerZeile> imVierten = service.versucheImSemester(profilId, 4);
         assertThat(imVierten).hasSize(1);
         assertThat(imVierten.get(0).ergebnis()).isEqualTo(Versuchsergebnis.NICHT_BESTANDEN);
-        assertThat(imVierten.get(0).versuchText()).isEqualTo("2 von 4 · 1. Termin"); // nach dem ohne Semester
+        assertThat(imVierten.get(0).versuchText()).isEqualTo("2 von 4"); // nach dem ohne Semester
         assertThat(service.nichtEingeplant(profilId)).extracting(ModulZeile::id).containsExactly(id);
     }
 
@@ -653,8 +653,8 @@ class ModulServiceTest {
         service.einplanen(id, 3);
         studiengangService.aktuellesSemesterSetzen(profilId, 5);
 
-        assertThat(warnungenIn(id, 3)).containsExactly("Semester 3 ist vorbei, der Versuch hat aber noch kein "
-                + "Ergebnis. Bitte Ergebnis eintragen oder Versuch verschieben.");
+        assertThat(warnungenIn(id, 3)).containsExactly("Semester 3 ist vorbei, aber es fehlt das Ergebnis. "
+                + "Trage es ein oder verschiebe den Termin.");
         assertThat(service.versucheImSemester(profilId, 3).get(0).warnungen()).hasSize(1);
         // Im Baum steht der Modulname vor dem Text, die Wurzel sammelt alle Warnungen.
         assertThat(knoten(3).warnungen()).hasSize(1);
@@ -668,8 +668,8 @@ class ModulServiceTest {
         service.einplanen(id, 4);
         service.fehlversuchEintragen(versuchIn(id, 4), null); // aktuelles Semester ist 1
 
-        assertThat(warnungenIn(id, 4)).containsExactly("Für Semester 4 ist ein Ergebnis eingetragen, das Semester "
-                + "hat aber noch nicht begonnen.");
+        assertThat(warnungenIn(id, 4)).containsExactly("Für Semester 4 gibt es schon ein Ergebnis, aber das "
+                + "Semester hat noch nicht begonnen. Prüfe das Semester.");
     }
 
     /** Hilfsmethode: Versuch direkt an der Entity anhängen (so entstehen auch Zustände, die der Service verhindert). */
@@ -689,7 +689,7 @@ class ModulServiceTest {
         versuchAnhaengen(id, 3, Versuchsergebnis.GEPLANT);
         leeren();
 
-        String text = "Das Modul wurde in Semester 1 schon bestanden. Dieser Versuch ist nicht nötig.";
+        String text = "Das Modul ist schon in Semester 1 bestanden. Du brauchst diesen Versuch nicht mehr.";
         assertThat(warnungenIn(id, 1)).isEmpty();
         assertThat(warnungenIn(id, 2)).contains(text);
         assertThat(warnungenIn(id, 3)).contains(text);
@@ -708,12 +708,12 @@ class ModulServiceTest {
 
         // aktuelles Semester ist 1, also keine Warnung 1; nur Warnung 5 an V2.
         assertThat(warnungenIn(id, 2)).hasSize(1);
-        assertThat(warnungenIn(id, 2).get(0)).isEqualTo("Semester 2: Der Versuch ist geplant, aber für Semester 3 "
-                + "ist schon ein Ergebnis eingetragen. Setze ihn auf 'Nicht bestanden' oder lösche ihn.");
+        assertThat(warnungenIn(id, 2).get(0)).isEqualTo("Dieser Versuch ist noch geplant, aber für Semester 3 "
+                + "gibt es schon ein Ergebnis. Setze ihn auf 'Nicht bestanden' oder lösche ihn.");
         assertThat(warnungenIn(id, 1)).isEmpty();
         // Semester 3 liegt nach dem aktuellen Semester 1: nur die Zukunftswarnung (Fall 2), nicht 5 oder 6.
-        assertThat(warnungenIn(id, 3)).containsExactly("Für Semester 3 ist ein Ergebnis eingetragen, das "
-                + "Semester hat aber noch nicht begonnen.");
+        assertThat(warnungenIn(id, 3)).containsExactly("Für Semester 3 gibt es schon ein Ergebnis, aber das "
+                + "Semester hat noch nicht begonnen. Prüfe das Semester.");
     }
 
     @Test
@@ -725,10 +725,10 @@ class ModulServiceTest {
         studiengangService.aktuellesSemesterSetzen(profilId, 2); // damit nur die Fälle 5 und 6 greifen
         leeren();
 
-        assertThat(warnungenIn(id, 1)).containsExactlyInAnyOrder("Semester 1: Der Versuch ist geplant, aber für "
-                + "Semester 2 ist schon ein Ergebnis eingetragen. Setze ihn auf 'Nicht bestanden' oder lösche ihn.",
-                "Semester 1 ist vorbei, der Versuch hat aber noch kein Ergebnis. "
-                        + "Bitte Ergebnis eintragen oder Versuch verschieben.");
+        assertThat(warnungenIn(id, 1)).containsExactlyInAnyOrder("Dieser Versuch ist noch geplant, aber für "
+                + "Semester 2 gibt es schon ein Ergebnis. Setze ihn auf 'Nicht bestanden' oder lösche ihn.",
+                "Semester 1 ist vorbei, aber es fehlt das Ergebnis. "
+                        + "Trage es ein oder verschiebe den Termin.");
         assertThat(warnungenIn(id, 2)).isEmpty();
     }
 
@@ -803,11 +803,11 @@ class ModulServiceTest {
         nachtragen(id, 3);
         service.fehlversuchNachtragen(id, 1, null); // der 4. und letzte, in Semester 1
 
-        assertThat(warnungenIn(id, 1)).containsExactly("Alle 4 Versuche verbraucht. Härtefallantrag nötig.");
+        assertThat(warnungenIn(id, 1)).containsExactly("Alle 4 Prüfungsversuche sind aufgebraucht. Möglich ist nur noch ein Härtefallantrag.");
         // Nur am letzten Versuch, nicht an den früheren.
         leeren();
         assertThat(service.versuche(id)).flatExtracting(VersuchZeile::warnungen).containsOnlyOnce(
-                "Alle 4 Versuche verbraucht. Härtefallantrag nötig.");
+                "Alle 4 Prüfungsversuche sind aufgebraucht. Möglich ist nur noch ein Härtefallantrag.");
     }
 
     @Test
@@ -849,10 +849,10 @@ class ModulServiceTest {
         // R6: in Semester 3 als 1. Versuch, in Semester 4 als 2. Versuch.
         assertThat(service.versucheImSemester(profilId, 3))
                 .extracting(PlanerZeile::name, PlanerZeile::versuchText)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "1 von 4 · 1. Termin"));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "1 von 4"));
         assertThat(service.versucheImSemester(profilId, 4))
                 .extracting(PlanerZeile::name, PlanerZeile::versuchText)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "2 von 4 · 1. Termin"));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Mathe 1", "2 von 4"));
         assertThat(service.versucheImSemester(profilId, 5)).isEmpty();
         // Ohne jede Einplanung: Liste der eingeplanten Semester ist leer (= "Nicht eingeplant").
         assertThat(frisch(ohne).geplanteSemester()).isEmpty();
@@ -1839,7 +1839,7 @@ class ModulServiceTest {
 
         assertThat(service.versuche(id)).extracting(VersuchZeile::ergebnis)
                 .containsExactly(Versuchsergebnis.GEPLANT, Versuchsergebnis.NICHT_BESTANDEN);
-        assertThat(warnungenIn(id, 1)).anyMatch(w -> w.contains("für Semester 2 ist schon ein Ergebnis"));
+        assertThat(warnungenIn(id, 1)).anyMatch(w -> w.contains("für Semester 2 gibt es schon ein Ergebnis"));
     }
 
     @Test
@@ -2113,8 +2113,8 @@ class ModulServiceTest {
 
         BereichStatistik bereich = statistikService.statistikVon(profilId).bereiche().get(0);
         assertThat(bereich.id()).isEqualTo(bereichId);
-        assertThat(bereich.warnung()).isEqualTo("Pflichtbereich 'Grundlagen': Es sind erst 6 von 30 CP als "
-                + "Module angelegt. Lege die fehlenden Module an (24 CP).");
+        assertThat(bereich.warnung()).isEqualTo("Im Pflichtbereich 'Grundlagen' fehlen noch 24 CP als Module. "
+                + "Lege die fehlenden Module an.");
 
         // Ohne Pflichtbereich (Wahlpflicht): keine Warnung.
         modulbereichService.modulbereichAendern(bereichId, "Grundlagen", 30, false, null, null, 0);

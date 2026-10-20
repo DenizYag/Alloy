@@ -5,6 +5,7 @@ import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
+import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -48,6 +49,9 @@ public class KalenderAnsicht extends HBox {
     private final KalenderService kalenderService;
     private final Studiengang studiengang;
     private final KalenderFormular formular;
+    private final ScrollPane links;
+    private final ModulService modulService;
+    private final KlausurService klausurService;
     private final TableView<EintragZeile> tabelle = new TableView<>();
     private final KalenderKopf kopf;
     private final KalenderMonatsansicht monatsansicht;
@@ -56,7 +60,7 @@ public class KalenderAnsicht extends HBox {
     private final KalenderTagesliste tagesliste;
     private final VBox tabellenSeite;
     private final VBox inhalt = new VBox();
-    private final Label meldung = new Label();
+    private final MeldungBox meldung = Formularbausteine.meldung();
     // Gewähltes Vorkommen (Hover und Auswahl) für Monat, Woche und Tag gemeinsam.
     private final VorkommenAuswahl auswahl = new VorkommenAuswahl();
     private final ToggleGroup gruppe = new ToggleGroup();
@@ -69,18 +73,30 @@ public class KalenderAnsicht extends HBox {
     // Name der gewählten Schaltfläche.
     private String ansicht = ANSICHT_MONAT;
 
-    public KalenderAnsicht(KalenderService kalenderService, ModulService modulService, Studiengang studiengang) {
+    /** Öffnet den Kalender in der Tagesansicht auf diesem Tag (Info-Box "Mein Tag"). */
+    public KalenderAnsicht(KalenderService kalenderService, ModulService modulService,
+                           KlausurService klausurService, Studiengang studiengang, LocalDate startTag) {
+        this(kalenderService, modulService, klausurService, studiengang);
+        tagesansichtOeffnen(startTag);
+    }
+
+    public KalenderAnsicht(KalenderService kalenderService, ModulService modulService,
+                           KlausurService klausurService, Studiengang studiengang) {
         this.kalenderService = kalenderService;
+        this.modulService = modulService;
+        this.klausurService = klausurService;
         this.studiengang = studiengang;
         this.tag = kalenderService.heute();
         this.monat = YearMonth.from(tag);
 
         formular = new KalenderFormular(kalenderService, studiengang.getId(),
                 modulService.alleModule(studiengang.getId()), kalenderService.semesterOptionen(studiengang.getId()),
-                this::alleNeuLaden);
+                this::formularFertig);
+        formular.beiAbbrechen(this::beenden);
         formular.setPadding(new Insets(0, 10, 0, 0));
         // Das Formular kann höher sein als das Fenster: Es liegt in einem Bildlauf, nur senkrecht.
-        ScrollPane links = new ScrollPane(formular);
+        links = new ScrollPane(formular);
+        links.getStyleClass().add(Leerklick.INHALTSFELD);
         links.setFitToWidth(true);
         links.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         links.setMinWidth(FORMULAR_BREITE);
@@ -93,7 +109,11 @@ public class KalenderAnsicht extends HBox {
         tabellenSeite = new VBox(10, ueberschrift("Einträge"), tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
 
-        tagesliste = new KalenderTagesliste(this::termineBearbeiten, this::terminLoeschen);
+        tagesliste = new KalenderTagesliste(this::termineBearbeiten, this::terminLoeschen, this::anstehendTagWaehlen,
+                this::termineBearbeiten, kalenderService::jetzt,
+                termin -> auswahl.waehlen(VorkommenAuswahl.schluessel(termin)));
+        // Wählt man im Raster einen Eintrag, ist er in den Listen markiert (und umgekehrt).
+        auswahl.beobachten(tagesliste::markieren);
         monatsansicht = new KalenderMonatsansicht(kalenderService, studiengang.getId(), this::tagGewaehlt,
                 this::eintragBearbeitenPerId, this::tagesansichtOeffnen, auswahl);
         tagesansicht = new KalenderZeitansicht(1, kalenderService, studiengang.getId(), this::tagGewaehlt,
@@ -122,7 +142,6 @@ public class KalenderAnsicht extends HBox {
         inhalt.setSpacing(4);
         VBox.setVgrow(inhalt, Priority.ALWAYS);
         // Kompakt: wenig Abstand, damit das Zeitraster 24 Stunden ohne Scrollen zeigt.
-        meldung.managedProperty().bind(meldung.textProperty().isNotEmpty());
         VBox mitte = new VBox(4, leiste, kopf, inhalt, meldung);
         HBox.setHgrow(mitte, Priority.ALWAYS);
 
@@ -130,6 +149,18 @@ public class KalenderAnsicht extends HBox {
         setPadding(new Insets(15));
         getChildren().addAll(links, mitte, tagesliste);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
+        // Bearbeiten-Modus wie im Planer (BearbeitenZustand): Auswahl (blau) und bearbeiteter Eintrag (Bernstein) sind
+        // unabhängig. Ein Klick ins Leere außerhalb des Kalenderbereichs beendet den Modus (Leerklick-Hook).
+        getProperties().put(Leerklick.AKTION, (Runnable) () -> {
+            BearbeitenZustand.Folge folge = zustand.leerklick(formularHatAenderungen());
+            if (folge == BearbeitenZustand.Folge.FRAGEN_UND_BEENDEN
+                    && !FormularAuswahl.speichernOderBleiben(this::formularSpeichern)) {
+                return;
+            }
+            if (folge != BearbeitenZustand.Folge.NICHTS) {
+                beenden();
+            }
+        });
         gruppe.selectToggle(knoepfe.get(ANSICHT_MONAT));
     }
 
@@ -177,7 +208,9 @@ public class KalenderAnsicht extends HBox {
             case ANSICHT_MONAT -> {
                 kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
                 monatsansicht.zeigen(monat, tag);
-                tagesliste.zeigen(tag, kalenderService.termineAmTag(studiengang.getId(), tag));
+                tagesliste.zeigen(tag, kalenderService.termineAmTagSortiert(studiengang.getId(), tag), auswahl.gewaehlt());
+                tagesliste.anstehendZeigen(kalenderService.anstehend(studiengang.getId(), kalenderService.jetzt(), 30, 20),
+                        kalenderService.heute());
             }
             default -> laden();
         }
@@ -213,11 +246,18 @@ public class KalenderAnsicht extends HBox {
         anzeigen();
     }
 
+    /** Klick auf einen Eintrag von "Anstehend": Der Tag (und sein Monat) wird im Kalender gewählt. */
+    private void anstehendTagWaehlen(LocalDate neu) {
+        tag = neu;
+        monat = YearMonth.from(neu);
+        anzeigen();
+    }
+
     /** Klick auf eine Kachel oder einen Tageskopf: Der Tag ist gewählt, die Ansicht bleibt. */
     private void tagGewaehlt(LocalDate neu) {
         tag = neu;
         if (ANSICHT_MONAT.equals(ansicht)) {
-            tagesliste.zeigen(tag, kalenderService.termineAmTag(studiengang.getId(), tag));
+            tagesliste.zeigen(tag, kalenderService.termineAmTagSortiert(studiengang.getId(), tag), auswahl.gewaehlt());
         } else {
             anzeigen();
         }
@@ -274,6 +314,21 @@ public class KalenderAnsicht extends HBox {
                 protected void updateItem(EintragZeile eintrag, boolean leer) {
                     super.updateItem(eintrag, leer);
                     setTooltip(leer || eintrag == null ? null : new Tooltip(eintrag.zeitplanText()));
+                    stilSetzen();
+                }
+
+                @Override
+                public void updateSelected(boolean gewaehlt) {
+                    super.updateSelected(gewaehlt);
+                    stilSetzen();
+                }
+
+                // Bearbeitete Zeile: Rahmen in Bernstein, unabhängig von der Auswahl (wie im Planer).
+                private void stilSetzen() {
+                    EintragZeile e = getItem();
+                    String stil = isEmpty() || e == null ? null : Formularbausteine.bearbeiteteZeileStil(
+                            String.valueOf(e.id()).equals(zustand.bearbeiteteId()), isSelected());
+                    setStyle(stil == null ? "" : stil);
                 }
             };
             zeile.setOnMouseClicked(event -> {
@@ -318,10 +373,85 @@ public class KalenderAnsicht extends HBox {
 
     // ---------- Bearbeiten und Löschen ----------
 
+    // Zustand des Bearbeiten-Modus: Schlüssel "<id>" für Einträge, "klausur-<versuchId>" für Klausuren.
+    private final BearbeitenZustand<String> zustand = new BearbeitenZustand<>();
+    // Gesetzt, solange links das Versuch-Formular einer Klausur steht.
+    private VersuchFormular klausurFormular;
+
+    private boolean formularHatAenderungen() {
+        if (klausurFormular != null) {
+            return klausurFormular.hatAenderungen();
+        }
+        return formular.bearbeiteteId() != null && formular.hatAenderungen();
+    }
+
+    private boolean formularSpeichern() {
+        return klausurFormular != null ? klausurFormular.speichern() : formular.speichern();
+    }
+
+    /** Kennzeichnet den bearbeiteten Eintrag in allen Darstellungen (oder hebt die Kennzeichnung auf). */
+    private void markierungAktualisieren() {
+        String schluessel = zustand.bearbeiteteId();
+        auswahl.bearbeitetSetzen(schluessel);
+        tagesliste.bearbeitetSetzen(schluessel);
+        tabelle.refresh();
+    }
+
+    /**
+     * Zurück in den Ausgangszustand: links "Eintrag hinzufügen", nichts bearbeitet, die blaue Auswahl aufgehoben.
+     * Gilt nach Aktualisieren, Abbrechen, Löschen, Leerklick und beim Laden eines anderen Eintrags (dann setzt
+     * laden() die Kennzeichnung neu).
+     */
+    private void beenden() {
+        beenden(true);
+    }
+
+    private void beenden(boolean formularLeeren) {
+        zustand.beendet();
+        klausurFormular = null;
+        links.setContent(formular);
+        if (formularLeeren) {
+            formular.zuruecksetzen(); // nach dem Speichern hat das Formular sich selbst geleert (und meldet "gespeichert")
+        }
+        auswahl.aufheben();
+        tabelle.getSelectionModel().clearSelection();
+        markierungAktualisieren();
+    }
+
+    /** Das Formular hat gespeichert oder gelöscht: Ausgangszustand, alle Ansichten neu. */
+    private void formularFertig() {
+        beenden(false);
+        alleNeuLaden();
+    }
+
+    /**
+     * Lädt einen Eintrag ins Formular (Doppelklick, ✎). Derselbe Eintrag, der schon bearbeitet wird: nichts passiert,
+     * die Eingaben bleiben. Ein anderer Eintrag mit ungespeicherten Änderungen: erst "Änderungen speichern?".
+     */
+    private void laden(String schluessel, java.util.function.BooleanSupplier ladeAktion) {
+        BearbeitenZustand.Folge folge = zustand.doppelklick(schluessel, formularHatAenderungen());
+        if (folge == BearbeitenZustand.Folge.NICHTS) {
+            return;
+        }
+        if (folge == BearbeitenZustand.Folge.FRAGEN_UND_LADEN
+                && !FormularAuswahl.speichernOderBleiben(this::formularSpeichern)) {
+            return;
+        }
+        if (ladeAktion.getAsBoolean()) {
+            zustand.geladen(schluessel);
+            markierungAktualisieren();
+        }
+    }
+
     /** ✎ und Doppelklick in der Tabelle: das Formular links lädt den Eintrag. */
     private void bearbeiten(EintragZeile zeile) {
-        meldung.setText("");
-        formular.bearbeiten(zeile);
+        laden(String.valueOf(zeile.id()), () -> {
+            meldung.setText("");
+            klausurFormular = null;
+            links.setContent(formular);
+            formular.bearbeiten(zeile);
+            return true;
+        });
     }
 
     /** Aus der Tagesliste: den ganzen Eintrag (die Serie) bearbeiten. */
@@ -331,8 +461,41 @@ public class KalenderAnsicht extends HBox {
 
     /** Doppelklick auf Balken, Block oder Marker: lädt den Eintrag im Formular links. */
     private void eintragBearbeitenPerId(Long id) {
+        if (id < 0) {
+            // Klausuren haben eine negative Id (-versuchId): links das Versuch-Formular.
+            klausurInfoZeigen(-id);
+            return;
+        }
         kalenderService.alleEintraege(studiengang.getId()).stream()
                 .filter(z -> z.id().equals(id)).findFirst().ifPresent(this::bearbeiten);
+    }
+
+    /**
+     * Doppelklick auf eine Klausur: links das gemeinsame Versuch-Formular (alle Felder bearbeitbar, ohne Löschen).
+     * Nach dem Speichern lädt der Kalender neu; Abbrechen bringt das Eintrags-Formular zurück.
+     */
+    private void klausurInfoZeigen(Long versuchId) {
+        laden("klausur-" + versuchId, () -> {
+            meldung.setText("");
+            try {
+                VersuchFormular klausur = new VersuchFormular(modulService, klausurService, studiengang,
+                        VersuchFormular.Layout.SEITENPANEL, text -> {
+                            beenden();
+                            alleNeuLaden();
+                            meldung.setText(text);
+                            meldung.setTextFill(Color.GREEN);
+                        }, this::beenden, null);
+                klausur.setPadding(new Insets(0, 10, 0, 0));
+                klausur.bearbeiten(versuchId);
+                klausurFormular = klausur;
+                links.setContent(klausur);
+                return true;
+            } catch (IllegalArgumentException fehler) {
+                meldung.setText(fehler.getMessage());
+                meldung.setTextFill(Color.RED);
+                return false;
+            }
+        });
     }
 
     private void terminLoeschen(KalenderTermin termin) {
@@ -351,8 +514,8 @@ public class KalenderAnsicht extends HBox {
         }
         try {
             kalenderService.eintragLoeschen(id);
-            if (id.equals(formular.bearbeiteteId())) {
-                formular.zuruecksetzen();
+            if (String.valueOf(id).equals(zustand.bearbeiteteId())) {
+                beenden();
             }
             alleNeuLaden();
             meldung.setText("Eintrag '" + titel + "' gelöscht.");

@@ -94,7 +94,7 @@ public class ModulAnsicht extends VBox {
     // true, wenn das Bearbeiten-Formular von der Versuchsseite aus geöffnet wurde.
     private boolean zurueckZuVersuchen;
 
-    private final Label meldung = new Label();
+    private final MeldungBox meldung = Formularbausteine.meldung();
 
     public ModulAnsicht(ModulService modulService, KlausurService klausurService,
                         ModulbereichService modulbereichService, Studiengang studiengang) {
@@ -149,7 +149,7 @@ public class ModulAnsicht extends VBox {
 
     private void tabelleEinrichten() {
         // Nur Werte aus ModulZeile: Der Service hat alles schon in seiner Transaktion gelesen.
-        tabelle.getColumns().add(spalte("Name", ModulZeile::name));
+        tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", ModulAnsicht::bereichText));
         tabelle.getColumns().add(spalte("Angeboten", ModulAnsicht::angebotenText));

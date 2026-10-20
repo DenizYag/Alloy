@@ -2,6 +2,7 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.KalenderTyp;
+import de.studienplaner.model.Versuchsergebnis;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -14,6 +15,10 @@ public final class KalenderText {
 
     private static final DateTimeFormatter UHRZEIT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter TAG_MONAT = DateTimeFormatter.ofPattern("dd.MM.");
+
+    /** Tooltip der Warnung an einer ganztägigen Klausur. */
+    public static final String KEINE_UHRZEIT_KALENDER =
+            "Keine Uhrzeit eingetragen. Klausuren dauern nicht den ganzen Tag.";
 
     private KalenderText() {
     }
@@ -71,6 +76,9 @@ public final class KalenderText {
      * "ab Mo 08:00 bis So 23:59".
      */
     public static String tagesZeit(KalenderTermin t) {
+        if (t.ganztaegig()) {
+            return "ganztägig";
+        }
         if (t.ende() == null) {
             return "ab " + uhr(t.start());
         }
@@ -102,10 +110,31 @@ public final class KalenderText {
      * Zeitpunkte, dazu der Zeitplan (falls bekannt).
      */
     public static String tooltip(KalenderTermin t, String zeitplanText) {
+        if (t.istKlausur()) {
+            return klausurTooltip(t);
+        }
         String text = t.titel() + "\n" + infoZeile(t.art(), t.modulName(), t.ort());
         if (t.typ() != KalenderTyp.FESTER_TERMIN) {
             text += "\n" + zeitpunkte(t);
         }
         return zeitplanText == null ? text : text + "\n" + zeitplanText;
+    }
+
+    /** Tooltip einer Klausur: Modul, Termin, Versuch, Datum, Uhrzeit, Ort und Ergebnis (falls vorhanden). */
+    public static String klausurTooltip(KalenderTermin t) {
+        KalenderTermin.KlausurInfo k = t.klausur();
+        List<String> zeilen = new ArrayList<>();
+        zeilen.add(t.modulName());
+        zeilen.add("Klausur · " + k.terminText() + " · Versuch " + k.versuchNr() + " von " + k.maxVersuche());
+        zeilen.add("Datum: " + kurz(t.start().getDayOfWeek()) + " "
+                + DateTimeFormatter.ofPattern("dd.MM.yyyy").format(t.start()));
+        zeilen.add("Uhrzeit: " + (k.ganztaegig() ? "–" : t.zeitText()));
+        zeilen.add("Ort: " + (t.ort() == null || t.ort().isBlank() ? "–" : t.ort()));
+        if (k.ergebnis() != Versuchsergebnis.GEPLANT) {
+            zeilen.add("Ergebnis: " + k.ergebnis().getAnzeigename());
+        } else if (k.ganztaegig()) {
+            zeilen.add("⚠ " + KEINE_UHRZEIT_KALENDER);
+        }
+        return String.join("\n", zeilen);
     }
 }

@@ -11,6 +11,7 @@ import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
+import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderText;
 import de.studienplaner.service.TagesLayout;
 import de.studienplaner.service.TagesLayout.Block;
@@ -91,6 +92,7 @@ class KalenderZeitansicht extends VBox {
     KalenderZeitansicht(int tage, KalenderService service, Long studiengangId, Consumer<LocalDate> tagGewaehlt,
                         Consumer<LocalDate> tagOeffnen, Consumer<Long> eintragBearbeiten,
                         VorkommenAuswahl auswahl) {
+        getStyleClass().add(Leerklick.KALENDERBEREICH);
         this.tage = tage;
         this.service = service;
         this.studiengangId = studiengangId;
@@ -374,6 +376,9 @@ class KalenderZeitansicht extends VBox {
     /** Ein Puzzle-Teil mit Tooltip, Auswahl, Hover und Doppelklick. */
     private Node teilKnoten(Teil teil, AufgabenTeil.Zeile2 art, Map<Long, EintragZeile> eintraege) {
         AufgabenTeil knoten = new AufgabenTeil(teil, art, teil.termin().modulName());
+        if (fristVon(teil) != null && fristVon(teil).stufe() == FristDringlichkeit.Stufe.HEUTE) {
+            knoten.fristHeute();
+        }
         knoten.setMinHeight(TEIL_ZEILE);
         knoten.setPrefHeight(TEIL_ZEILE);
         knoten.setMaxHeight(TEIL_ZEILE);
@@ -386,14 +391,21 @@ class KalenderZeitansicht extends VBox {
     private void verdrahten(Node knoten, Teil teil, Map<Long, EintragZeile> eintraege,
                             Consumer<Boolean> gewaehlt, Consumer<Boolean> hervorgehoben) {
         EintragZeile eintrag = eintraege.get(teil.termin().eintragId());
+        FristDringlichkeit.Frist dringend = fristVon(teil);
         Tooltip.install(knoten, new Tooltip(KalenderText.tooltip(teil.termin(),
-                eintrag == null ? null : eintrag.zeitplanText())));
+                eintrag == null ? null : eintrag.zeitplanText())
+                + (dringend != null && dringend.stufe() == FristDringlichkeit.Stufe.HEUTE ? " – Frist heute" : "")));
         String key = VorkommenAuswahl.schluessel(teil.termin());
         auswahl.anmelden(knoten, key, gewaehlt, hervorgehoben);
         auswahl.klick(knoten, key, () -> eintragBearbeiten.accept(teil.termin().eintragId()));
     }
 
-    /** Karte der Tagesansicht: Farbstreifen links, Titel, darunter "Modul · Zeit". */
+    /** Die Dringlichkeit eines Teils (nie beim Start einer Aufgabe); null = keine. */
+    private FristDringlichkeit.Frist fristVon(Teil teil) {
+        return teil.typ() == AufgabenTeile.Typ.START ? null : FristDringlichkeit.von(teil.termin(), service.jetzt());
+    }
+
+    /** Karte der Tagesansicht: Farbstreifen links, Titel, darunter "Modul · Zeit"; Fristen mit Etikett. */
     private Node karte(Teil teil, Map<Long, EintragZeile> eintraege) {
         String farbe = KalenderMonatsansicht.farbe(teil.termin().art());
         Region streifen = new Region();
@@ -413,7 +425,13 @@ class KalenderZeitansicht extends VBox {
         zeit.setMaxWidth(Double.MAX_VALUE);
         zeit.setAlignment(Pos.CENTER);
         // Inhalt horizontal und vertikal zentriert, 6 px oben und unten, 12 px links und rechts.
-        VBox texte = new VBox(2, titel, zeit);
+        // Fristen und geplante Klausuren: kleines Etikett vor der zweiten Zeile (FRIST / KLAUSUR, mit Dringlichkeit).
+        FristDringlichkeit.Frist frist = fristVon(teil);
+        Label pille = FristEtikett.neu();
+        FristEtikett.anwenden(pille, frist);
+        HBox zweiteZeile = new HBox(6, pille, zeit);
+        zweiteZeile.setAlignment(Pos.CENTER);
+        VBox texte = new VBox(2, titel, zweiteZeile);
         texte.setAlignment(Pos.CENTER);
         texte.setPadding(new Insets(6, 12, 6, 12));
         texte.setMouseTransparent(true);
@@ -423,12 +441,15 @@ class KalenderZeitansicht extends VBox {
         karte.setPrefHeight(KARTEN_HOEHE);
         karte.setMaxHeight(KARTEN_HOEHE);
         karte.setMaxWidth(Double.MAX_VALUE);
+        karte.setOpacity(teil.termin().erledigt() ? 0.6 : 1);
 
         boolean[] zustand = new boolean[2];
         Runnable darstellen = () -> {
             streifen.setStyle("-fx-background-color: " + (zustand[1] ? KalenderMonatsansicht.dunkler(farbe) : farbe) + ";");
             // Immer 2 px Rand (unausgewählt durchsichtig): Die Auswahl ändert die Größe nie.
-            karte.setStyle("-fx-background-color: " + (zustand[1] ? "#F0F4F8" : "white") + "; -fx-border-color: "
+            karte.setStyle("-fx-background-color: " + (zustand[1] ? "#F0F4F8"
+                    : frist != null && frist.stufe() == FristDringlichkeit.Stufe.HEUTE ? FristEtikett.HEUTE_HINTERGRUND
+                    : "white") + "; -fx-border-color: "
                     + (zustand[0] ? "#1976D2" : "transparent") + "; -fx-border-width: 2;");
         };
         darstellen.run();
@@ -495,6 +516,7 @@ class KalenderZeitansicht extends VBox {
     private static final class BlockKnoten extends VBox {
         private final Block block;
         private final Label zeit;
+        private final Label zeitOrt;
         private final Label ort;
 
         BlockKnoten(Block block, VorkommenAuswahl auswahl, String key) {
@@ -514,27 +536,41 @@ class KalenderZeitansicht extends VBox {
             if (ort != null) {
                 ort.setStyle("-fx-font-size: 10px; -fx-text-fill: " + farbe + ";");
             }
-            getChildren().addAll(titel, zeit);
+            zeitOrt = new Label(ort == null ? KalenderText.blockZeit(block.termin())
+                    : KalenderText.blockZeit(block.termin()) + " · " + ortText);
+            zeitOrt.setStyle("-fx-font-size: 10px; -fx-text-fill: " + farbe + ";");
+            for (Label l : new Label[] {titel, zeit, zeitOrt}) {
+                l.setMinWidth(0);
+                l.setMaxWidth(Double.MAX_VALUE);
+                l.setEllipsisString("…");
+            }
+            getChildren().addAll(titel, zeit, zeitOrt);
             if (ort != null) {
+                ort.setMinWidth(0);
+                ort.setMaxWidth(Double.MAX_VALUE);
+                ort.setEllipsisString("…");
                 getChildren().add(ort);
             }
-            // Nichts ragt über den Block hinaus.
-            Rectangle ausschnitt = new Rectangle();
-            ausschnitt.widthProperty().bind(widthProperty());
-            ausschnitt.heightProperty().bind(heightProperty());
-            setClip(ausschnitt);
+            // Kein Clip am Block: Die Auswahl wird außen gezeichnet. Texte werden über die Höhe gesteuert
+            // (anpassen) und kürzen sich selbst mit "…".
             KalenderMonatsansicht.flaecheAnmelden(auswahl, this, block.art(), key, " -fx-padding: 1 4 1 4;");
+            setOpacity(block.termin().erledigt() ? 0.6 : 1);
         }
 
         Block block() {
             return block;
         }
 
-        /** Unter 30 px nur der Titel in einer Zeile, ab 30 px auch die Zeit, ab 50 px auch der Ort. */
+        /**
+         * Unter 38 px nur der Titel; ab 38 px Titel und darunter "Zeit · Ort" (ohne Ort nur die Zeit);
+         * ab 50 px Titel, Zeit und Ort untereinander.
+         */
         void anpassen(double hoehe) {
-            Formularbausteine.sichtbar(zeit, hoehe >= 30);
+            boolean getrennt = hoehe >= 50;
+            Formularbausteine.sichtbar(zeitOrt, hoehe >= 38 && !getrennt);
+            Formularbausteine.sichtbar(zeit, getrennt);
             if (ort != null) {
-                Formularbausteine.sichtbar(ort, hoehe >= 50);
+                Formularbausteine.sichtbar(ort, getrennt);
             }
         }
     }

@@ -14,6 +14,7 @@ import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 import org.springframework.boot.WebApplicationType;
@@ -79,7 +80,13 @@ public class StudienplanerFx extends Application {
         statusAktualisieren = () -> status.setText(
                 "Gespeicherte Profile: " + studiengangService.alleProfile().size());
         statusAktualisieren.run();
-        layout.setBottom(status);
+        // Unten: links das Meldungsband (volle Breite, ERFOLG/HINWEIS blenden aus), rechts der Profilzähler.
+        MeldungBox band = Formularbausteine.meldung();
+        Statusband.installieren(band);
+        HBox.setHgrow(band, javafx.scene.layout.Priority.ALWAYS);
+        HBox statusleiste = new HBox(10, band, status);
+        statusleiste.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        layout.setBottom(statusleiste);
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
@@ -96,6 +103,8 @@ public class StudienplanerFx extends Application {
         // mindestens 19 px pro Stunde bekommt).
         Scene szene = new Scene(layout, 1280, 820);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
+        // Eine zentrale Leerklick-Regel für alle Seiten (Leerklick).
+        Leerklick.installieren(szene);
         stage.setScene(szene);
         stage.setResizable(false);
         stage.show();
@@ -132,9 +141,18 @@ public class StudienplanerFx extends Application {
                         aktuellesProfil)),
                 () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                         planerService, aktuellesProfil, this::profilAktualisieren)),
-                () -> zeigeUnterseite(new KlausurAnsicht(klausurService, modulService, aktuellesProfil,
-                        this::zeigeUnterseite)),
-                () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, modulService, aktuellesProfil))));
+                this::zeigeKlausurAnsicht,
+                () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, modulService, klausurService,
+                        aktuellesProfil)),
+                // Info-Box "Mein Tag": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
+                new TagesBox(kalenderService, aktuellesProfil.getId(),
+                        tag -> zeigeUnterseite(new KalenderAnsicht(kalenderService, modulService, klausurService,
+                                aktuellesProfil, tag)))));
+    }
+
+    /** Unterseite: die Klausurübersicht (Kachel im Menü und Knopf im Kalender). */
+    private void zeigeKlausurAnsicht() {
+        zeigeUnterseite(new KlausurAnsicht(klausurService, modulService, aktuellesProfil));
     }
 
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */

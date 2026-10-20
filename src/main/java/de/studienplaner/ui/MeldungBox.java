@@ -1,0 +1,141 @@
+package de.studienplaner.ui;
+
+import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+
+/**
+ * Die zentrale Meldung der ganzen App (Formularbausteine.meldung): drei Typen mit Symbol, Farbe und Streifen links.
+ * <ul>
+ *   <li>FEHLER: Hintergrund #FDECEA, 3 px Streifen #D32F2F, Symbol ✕</li>
+ *   <li>WARNUNG: Hintergrund #FFF3E0, Streifen #F57C00, Symbol ⚠</li>
+ *   <li>HINWEIS: Hintergrund #E3F2FD, Streifen #1976D2, Symbol ℹ</li>
+ *   <li>ERFOLG: Hintergrund #E8F5E9, Streifen #2E7D32, Symbol ✓, fetter Text; erscheint im Band unten (Statusband)</li>
+ * </ul>
+ * Der Text bricht um und nutzt die volle Breite, nichts wird abgeschnitten. Ohne Text ist die Meldung unsichtbar und
+ * belegt keinen Platz (managed = false). Für alten Code gibt es setText/setTextFill wie bei einem Label: Rot ergibt
+ * FEHLER, Orange WARNUNG, alles andere HINWEIS.
+ */
+class MeldungBox extends VBox {
+
+    /** Art der Meldung. */
+    enum Typ {
+        FEHLER("✕", "#FDECEA", "#D32F2F"),
+        WARNUNG("⚠", "#FFF3E0", "#F57C00"),
+        HINWEIS("ℹ", "#E3F2FD", "#1976D2"),
+        ERFOLG("✓", "#E8F5E9", "#2E7D32");
+
+        private final String symbol;
+        private final String hintergrund;
+        private final String streifen;
+
+        Typ(String symbol, String hintergrund, String streifen) {
+            this.symbol = symbol;
+            this.hintergrund = hintergrund;
+            this.streifen = streifen;
+        }
+
+        String symbol() {
+            return symbol;
+        }
+
+        String hintergrund() {
+            return hintergrund;
+        }
+
+        String streifen() {
+            return streifen;
+        }
+    }
+
+    private final Label text = new Label();
+    private final Label symbol = new Label();
+    private Typ typ = Typ.HINWEIS;
+    private int schrift = 12;
+
+    MeldungBox() {
+        text.setWrapText(true);
+        text.setMinHeight(Region.USE_PREF_SIZE);
+        text.setMaxWidth(Double.MAX_VALUE);
+        text.setStyle("-fx-font-size: 12px; -fx-text-fill: #424242;");
+        text.setGraphic(symbol);
+        text.setGraphicTextGap(8);
+        setMaxWidth(Double.MAX_VALUE);
+        setMinHeight(Region.USE_PREF_SIZE);
+        getChildren().add(text);
+        darstellen();
+        Formularbausteine.sichtbar(this, false);
+    }
+
+    MeldungBox(Typ typ, String meldungstext) {
+        this();
+        zeigen(typ, meldungstext);
+    }
+
+    /** Zeigt die Meldung in diesem Typ; leerer Text blendet sie aus. */
+    void zeigen(Typ neuerTyp, String meldungstext) {
+        // Erfolgsmeldungen der ganzen App stehen im Band unten; hier bleibt nichts zurück.
+        if (neuerTyp == Typ.ERFOLG && Statusband.aktiv() && !Statusband.istBand(this)) {
+            if (meldungstext != null && !meldungstext.isBlank()) {
+                Statusband.zeigen(Typ.ERFOLG, meldungstext);
+            }
+            typ = neuerTyp;
+            text.setText("");
+            Formularbausteine.sichtbar(this, false);
+            return;
+        }
+        typ = neuerTyp;
+        darstellen();
+        text.setText(meldungstext == null ? "" : meldungstext);
+        Formularbausteine.sichtbar(this, meldungstext != null && !meldungstext.isBlank());
+    }
+
+    /** Blendet die Meldung aus. */
+    void leeren() {
+        zeigen(typ, "");
+    }
+
+    /** Wie bei einem Label: setzt den Text (leer = unsichtbar); der Typ bleibt der zuletzt gesetzte. */
+    void setText(String meldungstext) {
+        zeigen(typ, meldungstext);
+    }
+
+    String getText() {
+        return text.getText();
+    }
+
+    /** Wie bei einem Label: Rot ergibt FEHLER, Orange WARNUNG, alles andere (z. B. Grün) HINWEIS. */
+    void setTextFill(Color farbe) {
+        Typ neu = Color.RED.equals(farbe) ? Typ.FEHLER
+                : Color.ORANGE.equals(farbe) || Color.DARKORANGE.equals(farbe) ? Typ.WARNUNG
+                : Color.GREEN.equals(farbe) ? Typ.ERFOLG : Typ.HINWEIS;
+        String aktuell = text.getText();
+        typ = neu;
+        darstellen();
+        // Erst der Text, dann die Farbe (so setzen die Seiten ihre Meldungen): Erfolg wandert ins Statusband.
+        if (neu == Typ.ERFOLG) {
+            zeigen(neu, aktuell);
+        }
+    }
+
+    /** Frühere Label-Methode; der Text bricht immer um. */
+    void setWrapText(boolean umbruch) {
+    }
+
+    /** Schriftgröße in px (Standard 12, im Statusband 13). */
+    void schriftgroesse(int px) {
+        schrift = px;
+        darstellen();
+    }
+
+    private void darstellen() {
+        text.setStyle("-fx-font-size: " + schrift + "px; -fx-text-fill: #424242;"
+                + (typ == Typ.ERFOLG ? " -fx-font-weight: bold;" : ""));
+        symbol.setText(typ.symbol());
+        symbol.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: " + typ.streifen() + ";");
+        setStyle("-fx-background-color: " + typ.hintergrund() + "; -fx-padding: 6 10 6 10;"
+                + " -fx-border-color: transparent transparent transparent " + typ.streifen() + ";"
+                + " -fx-border-width: 0 0 0 3;");
+    }
+}

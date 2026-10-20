@@ -5,6 +5,8 @@ import de.studienplaner.model.KalenderTyp;
 import de.studienplaner.model.Kalendereintrag;
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.ModulRepository;
 import de.studienplaner.repository.StudiengangRepository;
@@ -32,6 +34,9 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class KalenderService {
+
+    /** Dauer einer Klausur im Kalender, wenn eine Uhrzeit eingetragen ist. */
+    public static final int KLAUSUR_DAUER_MINUTEN = 120;
 
     private static final LocalDate FRUEHESTES_DATUM = LocalDate.of(2000, 1, 1);
     private static final LocalDate SPAETESTES_DATUM = LocalDate.of(2100, 12, 31);
@@ -248,6 +253,50 @@ public class KalenderService {
 
     // ---------- Termine im Zeitraum ----------
 
+    /** Eine Klausur (frisch aus dem Versuch gelesen) für das Infofeld im Kalender; leer, wenn es sie nicht gibt. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<KalenderTermin> klausurTermin(Long studiengangId, Long versuchId) {
+        List<KalenderTermin> alle = new ArrayList<>();
+        klausurTermine(studiengangId, FRUEHESTES_DATUM, SPAETESTES_DATUM, alle);
+        return alle.stream().filter(t -> versuchId.equals(t.klausur().versuchId())).findFirst();
+    }
+
+    /**
+     * Die Termine eines Tages für die Tagesliste: Fristen und Klausuren mit Dringlichkeit HEUTE oder MORGEN stehen
+     * zuerst, dann nach Beginn.
+     */
+    @Transactional(readOnly = true)
+    public List<KalenderTermin> termineAmTagSortiert(Long studiengangId, LocalDate tag) {
+        LocalDateTime jetzt = jetzt();
+        List<KalenderTermin> liste = new ArrayList<>(termineAmTag(studiengangId, tag));
+        liste.sort(Comparator.comparingInt((KalenderTermin t) -> {
+            FristDringlichkeit.Frist f = FristDringlichkeit.von(t, jetzt);
+            return f != null && f.dringend() ? 0 : 1;
+        }).thenComparing(KalenderTermin::start));
+        return liste;
+    }
+
+    /** Jetzt (Datum und Uhrzeit) laut Clock, für "Anstehend". */
+    public LocalDateTime jetzt() {
+        return LocalDateTime.now(uhr);
+    }
+
+    /** "Mein Tag": alle Einträge eines Tages (feste Termine, Aufgaben und Fristen, Klausuren), ganztägige zuerst. */
+    @Transactional(readOnly = true)
+    public List<TagesZeilen.TagesZeile> tagesZeilen(Long studiengangId, LocalDate tag) {
+        return TagesZeilen.fuerTag(termineImZeitraum(studiengangId, tag, tag), tag, jetzt());
+    }
+
+    /**
+     * "Anstehend": die kommenden Einträge ab {@code ab} (heute ab der Uhrzeit, ganztägige von heute zählen mit),
+     * höchstens {@code tage} Tage voraus und {@code limit} Einträge, nach Datum und Uhrzeit sortiert.
+     */
+    @Transactional(readOnly = true)
+    public List<TagesZeilen.TagesZeile> anstehend(Long studiengangId, LocalDateTime ab, int tage, int limit) {
+        LocalDate von = ab.toLocalDate();
+        return TagesZeilen.anstehend(termineImZeitraum(studiengangId, von, von.plusDays(tage)), ab, tage, limit);
+    }
+
     /** Das heutige Datum laut Clock (Startmonat und markierter Tag im Kalender). */
     public LocalDate heute() {
         return LocalDate.now(uhr);
@@ -273,9 +322,41 @@ public class KalenderService {
                 case EINMALIGE_FRIST -> fristTermin(eintrag, von, bisEinschliesslich, termine);
             }
         }
+        klausurTermine(studiengangId, von, bisEinschliesslich, termine);
         termine.sort(Comparator.comparing(KalenderTermin::start)
                 .thenComparing(KalenderTermin::titel, String.CASE_INSENSITIVE_ORDER));
         return termine;
+    }
+
+    /**
+     * Klausuren werden bei jedem Aufruf aus den Versuchen gelesen (keine Kopie): jeder Versuch mit Datum, egal
+     * mit welchem Ergebnis. Mit Uhrzeit ein fester Termin von 120 Minuten, ohne Uhrzeit ganztägig.
+     */
+    private void klausurTermine(Long studiengangId, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis) {
+        for (Modul modul : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
+            List<Versuch> reihenfolge = modul.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList();
+            for (int i = 0; i < reihenfolge.size(); i++) {
+                Versuch v = reihenfolge.get(i);
+                LocalDate datum = v.getPruefungsdatum();
+                if (datum == null || datum.isBefore(von) || datum.isAfter(bis)) {
+                    continue;
+                }
+                boolean ganztaegig = v.getPruefungsuhrzeit() == null;
+                LocalDateTime start = ganztaegig ? datum.atStartOfDay() : LocalDateTime.of(datum, v.getPruefungsuhrzeit());
+                LocalDateTime ende = ganztaegig ? start : start.plusMinutes(KLAUSUR_DAUER_MINUTEN);
+                // ✓ bestanden, ✗ nicht bestanden, ⚠ geplant ohne Uhrzeit (ganztägig, aber Klausuren dauern nicht den ganzen Tag).
+                String symbol = v.getErgebnis() == Versuchsergebnis.BESTANDEN ? "✓ "
+                        : v.getErgebnis() == Versuchsergebnis.NICHT_BESTANDEN ? "✗ "
+                        : ganztaegig ? "⚠ " : "";
+                KalenderTermin.KlausurInfo info = new KalenderTermin.KlausurInfo(v.getId(), v.getTermin() + ". Termin",
+                        i + 1, modul.getMaxVersuche(), v.getErgebnis(), ganztaegig);
+                String zeit = ganztaegig ? "ganztägig" : UHRZEIT.format(start) + "–" + UHRZEIT.format(ende);
+                ergebnis.add(new KalenderTermin(-v.getId(), symbol + modul.getName(), KalenderArt.KLAUSUR,
+                        KalenderArt.KLAUSUR.getAnzeigename(), ganztaegig ? KalenderTyp.EINMALIGE_FRIST
+                        : KalenderTyp.FESTER_TERMIN, modul.getName(), v.getPruefungsort(), start, ende, false,
+                        -v.getId(), zeit, info));
+            }
+        }
     }
 
     private void festeTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis) {

@@ -186,7 +186,7 @@ class TerminNrTest {
         // Der neue 1. Termin ist jetzt Versuch 1, der 2. Termin Versuch 2.
         assertThat(versuche()).extracting(VersuchZeile::terminNr).containsExactly(1, 2);
         assertThat(service.versucheImSemester(profilId, 3)).extracting(PlanerZeile::versuchText)
-                .containsExactly("1 von 4 · 1. Termin", "2 von 4 · 2. Termin");
+                .containsExactly("1 von 4", "2 von 4");
     }
 
     @Test
@@ -247,9 +247,9 @@ class TerminNrTest {
         // Reihenfolge: (3,1), (3,2), (4,1)
         assertThat(versuche()).extracting(VersuchZeile::semester).containsExactly(3, 3, 4);
         assertThat(versuche()).extracting(VersuchZeile::terminNr).containsExactly(1, 2, 1);
-        // Der Planer zählt die Nummer genauso: Versuch 2 von 4 · 2. Termin.
+        // Der Planer zählt die Nummer genauso: Versuch 2 von 4.
         assertThat(service.versucheImSemester(profilId, 3)).extracting(PlanerZeile::versuchText)
-                .containsExactly("1 von 4 · 1. Termin", "2 von 4 · 2. Termin");
+                .containsExactly("1 von 4", "2 von 4");
     }
 
     // ---------- Termin ändern, verschieben, zählen ----------
@@ -299,14 +299,13 @@ class TerminNrTest {
     // ---------- Klausurübersicht ----------
 
     @Test
-    void klausurUebersichtWaehltErstenTerminUndNenntZweiten() {
+    void klausurUebersichtZeigtBeideTermineAlsEigeneZeilen() {
         beideGeplant();
         studiengangService.aktuellesSemesterSetzen(profilId, 3);
         List<KlausurZeile> zeilen = klausurService.klausurUebersicht(profilId, false);
-        assertThat(zeilen).hasSize(1);
-        assertThat(zeilen.get(0).terminNr()).isEqualTo(1);
-        assertThat(zeilen.get(0).warnungen())
-                .contains("Das Modul ist auch für Semester 3 (WiSe), 2. Termin eingeplant.");
+        assertThat(zeilen).hasSize(2);
+        assertThat(zeilen).extracting(KlausurZeile::terminNr).containsExactlyInAnyOrder(1, 2);
+        assertThat(zeilen).allMatch(z -> z.warnungen().stream().noneMatch(w -> w.startsWith("Das Modul ist auch")));
     }
 
     @Test
@@ -327,8 +326,8 @@ class TerminNrTest {
         beideGeplantNeu();
         service.fehlversuchEintragen(versuchId(3, 2), null);
         service.ergebnisZuruecksetzen(versuchId(3, 1), null);
-        assertThat(zeile(3, 1).warnungen()).anyMatch(w -> w.startsWith("Semester 3: Der Versuch ist geplant, "
-                + "aber für Semester 3, 2. Termin ist schon ein Ergebnis eingetragen."));
+        assertThat(zeile(3, 1).warnungen()).anyMatch(w -> w.startsWith("Dieser Versuch ist noch geplant, "
+                + "aber für Semester 3, 2. Termin gibt es schon ein Ergebnis."));
     }
 
     private void beideGeplantNeu() {

@@ -60,6 +60,17 @@ final class Notenformat {
     }
 
     /**
+     * Kurzform in allen Tabellen: "✓ 2,0", "✓ B" (bestanden ohne Note), "✗" (nicht bestanden), "–" (geplant).
+     */
+    static String ergebnisKurz(Versuchsergebnis ergebnis, Double note) {
+        return switch (ergebnis) {
+            case BESTANDEN -> "✓ " + anzeige(true, note);
+            case NICHT_BESTANDEN -> "✗";
+            case GEPLANT -> "–";
+        };
+    }
+
+    /**
      * Ergebnis mit Note für Sätze und Listen: "Bestanden 2,0", "Bestanden (B)", "Nicht bestanden",
      * "Geplant" (z. B. in der Rückfrage "Diese Versuche werden gelöscht: …").
      */

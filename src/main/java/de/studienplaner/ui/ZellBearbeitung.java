@@ -1,0 +1,392 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.service.DatumsAnzeige;
+import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.SemesterDatum;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.control.DateCell;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseEvent;
+import javafx.util.Callback;
+import javafx.util.Duration;
+import javafx.util.StringConverter;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/**
+ * Bearbeiten in der Tabelle (wiederverwendbarer Baustein): Ein Doppelklick auf eine Zelle der Spalten "Datum",
+ * "Uhrzeit" oder "Ort" bearbeitet genau diese Zelle; alle anderen Doppelklicks und das ✎ öffnen das Formular.
+ * <ul>
+ *   <li>Datum: DatePicker, nur die Prüfungsphase des Semesters ist wählbar, öffnet im ersten gültigen Monat;</li>
+ *   <li>Uhrzeit: Textfeld HH:mm, Platzhalter 00:00, leer = keine Uhrzeit, 00:00 ist echt;</li>
+ *   <li>Ort: Textfeld, höchstens 100 Zeichen.</li>
+ * </ul>
+ * Enter oder ein Klick woanders (Fokusverlust) speichert, Esc verwirft. Gespeichert wird nur bei geändertem Wert, über
+ * dieselbe Service-Methode wie im Formular (KlausurService.terminSetzen mit allen Prüfungen). Bei einem Fehler springt
+ * der Wert zurück, die Zelle bekommt kurz den roten Rahmen und die Meldung steht als FEHLER im Statusband unten.
+ */
+final class ZellBearbeitung {
+
+    /** Was die Tabelle über ihre Zeilen weiß. */
+    interface Quelle<T> {
+        /** Id des Versuchs der Zeile; null = nicht bearbeitbar (z. B. Kopfzeilen der Semestergruppen). */
+        Long versuchId(T zeile);
+
+        LocalDate datum(T zeile);
+
+        LocalTime uhrzeit(T zeile);
+
+        String ort(T zeile);
+
+        Integer semester(T zeile);
+    }
+
+    private ZellBearbeitung() {
+    }
+
+    // ---------- reine Eingabelogik (testbar ohne Oberfläche) ----------
+
+    /** Ort aus dem Eingabefeld: leer = kein Ort (null), sonst getrimmt; über 100 Zeichen wird abgelehnt. */
+    static String ortLesen(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String ort = text.strip();
+        if (ort.length() > Versuch.MAX_ORT_LAENGE) {
+            throw new IllegalArgumentException("Der Ort darf höchstens " + Versuch.MAX_ORT_LAENGE + " Zeichen haben.");
+        }
+        return ort;
+    }
+
+    /**
+     * Die neuen Werte nach der Bearbeitung einer Zelle: Wird das Datum geleert, verschwinden auch Uhrzeit und Ort.
+     *
+     * @return {Datum, Uhrzeit, Ort}
+     */
+    static Object[] neueWerte(String spalte, String eingabe, LocalDate datum, LocalTime uhrzeit, String ort) {
+        return switch (spalte) {
+            case "Datum" -> {
+                LocalDate neu = Datumsformat.datumLesen(eingabe);
+                yield new Object[] {neu, neu == null ? null : uhrzeit, neu == null ? null : ort};
+            }
+            case "Uhrzeit" -> new Object[] {datum, Datumsformat.uhrzeitOptional(eingabe), ort};
+            case "Ort" -> new Object[] {datum, uhrzeit, ortLesen(eingabe)};
+            default -> throw new IllegalArgumentException("Diese Spalte lässt sich nicht in der Tabelle bearbeiten.");
+        };
+    }
+
+    // ---------- Einbau in eine Tabelle ----------
+
+    /**
+     * Macht die Spalten "Datum", "Uhrzeit" und "Ort" der Tabelle per Doppelklick bearbeitbar (soweit vorhanden).
+     *
+     * @param nachSpeichern wird nach dem Speichern mit der Versuch-Id gerufen (die Seite lädt neu, die Zeile bleibt
+     *                      gewählt)
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T> void installieren(TableView<T> tabelle, Quelle<T> quelle, KlausurService klausurService,
+                                 Studiengang studiengang, Consumer<Long> nachSpeichern) {
+        for (TableColumn spalte : tabelle.getColumns()) {
+            String name = Formularbausteine.spaltenTitel(spalte);
+            if (!List.of("Datum", "Uhrzeit", "Ort").contains(name)) {
+                continue;
+            }
+            Callback<TableColumn, TableCell> alt = spalte.getCellFactory();
+            spalte.setCellFactory(s -> {
+                TableCell zelle = alt.call((TableColumn) s);
+                zelle.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+                    if (event.getClickCount() != 2 || zelle.isEmpty() || zelle.getIndex() < 0
+                            || zelle.getIndex() >= tabelle.getItems().size()) {
+                        return;
+                    }
+                    T zeile = tabelle.getItems().get(zelle.getIndex());
+                    if (quelle.versuchId(zeile) == null) {
+                        return;
+                    }
+                    event.consume(); // der Doppelklick auf der Zelle öffnet NICHT das Formular
+                    if (!bearbeitbar(name, quelle.datum(zeile) != null)) {
+                        Statusband.zeigen(MeldungBox.Typ.HINWEIS, KEIN_DATUM);
+                        return;
+                    }
+                    new Sitzung<>(tabelle, zelle, name, zeile, quelle, klausurService, studiengang, nachSpeichern)
+                            .starten();
+                });
+                // Bearbeitbare Zellen: beim Überfahren hellblau, Textcursor, Tooltip (CSS-Klasse "bearbeitbar").
+                Runnable markieren = () -> bearbeitbarMarkieren(tabelle, zelle, quelle, name);
+                zelle.indexProperty().addListener((o, x, y) -> markieren.run());
+                zelle.itemProperty().addListener((o, x, y) -> markieren.run());
+                zelle.emptyProperty().addListener((o, x, y) -> markieren.run());
+                return zelle;
+            });
+        }
+    }
+
+    static final String KEIN_DATUM = "Trage zuerst ein Datum ein.";
+
+    /** Datum ist immer bearbeitbar; Uhrzeit und Ort gibt es nie ohne Datum. */
+    static boolean bearbeitbar(String spalte, boolean hatDatum) {
+        return "Datum".equals(spalte) || hatDatum;
+    }
+
+    /**
+     * Die Tipp-Zeile unter einer Tabelle mit direkt bearbeitbaren Zellen (feste Höhe, damit sie die Knöpfe darunter
+     * nie verschiebt). Sie nennt nur die Spalten, die die Tabelle wirklich hat.
+     */
+    static javafx.scene.layout.HBox tippZeile(TableView<?> tabelle) {
+        List<String> spalten = tabelle.getColumns().stream().map(Formularbausteine::spaltenTitel)
+                .filter(n -> List.of("Datum", "Uhrzeit", "Ort").contains(n)).toList();
+        String namen = spalten.size() <= 1 ? String.join("", spalten)
+                : String.join(", ", spalten.subList(0, spalten.size() - 1)) + " oder " + spalten.get(spalten.size() - 1);
+        javafx.scene.layout.HBox zeile = Formularbausteine.infoZeile("Tipp: Doppelklick auf " + (spalten.size() == 1 ? "das " : "")
+                + namen + " ändert den Wert direkt in der Tabelle. Doppelklick auf eine andere Spalte öffnet alle Angaben.");
+        zeile.setMinHeight(32);
+        zeile.setPrefHeight(32);
+        zeile.setMaxHeight(32);
+        return zeile;
+    }
+
+    /**
+     * Setzt die CSS-Klasse "bearbeitbar" (Hover #F0F7FF, Textcursor) und den Tooltip "Doppelklick zum Ändern" nur
+     * bei gefüllten Zeilen mit Versuch; Kopfzeilen der Gruppen und leere Zeilen bleiben unberührt. Hat die Zelle
+     * schon einen Warn-Tooltip, bleibt dieser (er erklärt das Problem).
+     */
+    private static <T> void bearbeitbarMarkieren(TableView<T> tabelle, TableCell<T, ?> zelle, Quelle<T> quelle,
+                                                 String spalte) {
+        boolean ja = !zelle.isEmpty() && zelle.getIndex() >= 0 && zelle.getIndex() < tabelle.getItems().size()
+                && quelle.versuchId(tabelle.getItems().get(zelle.getIndex())) != null
+                && bearbeitbar(spalte, quelle.datum(tabelle.getItems().get(zelle.getIndex())) != null);
+        zelle.getStyleClass().remove("bearbeitbar");
+        Object alt = zelle.getProperties().remove("bearbeitTipp");
+        if (alt instanceof Tooltip tipp) {
+            Tooltip.uninstall(zelle, tipp);
+        }
+        if (ja) {
+            zelle.getStyleClass().add("bearbeitbar");
+            // Erst nach dem Markieren der Warnzellen prüfen, ob dort schon ein Tooltip hängt.
+            Platform.runLater(() -> {
+                if (zelle.getStyleClass().contains("bearbeitbar") && !zelle.getProperties().containsKey("warnTipp")
+                        && !zelle.getProperties().containsKey("bearbeitTipp")) {
+                    Tooltip tipp = new Tooltip("Doppelklick zum Ändern");
+                    tipp.setShowDelay(javafx.util.Duration.millis(400));
+                    Tooltip.install(zelle, tipp);
+                    zelle.getProperties().put("bearbeitTipp", tipp);
+                }
+            });
+        }
+    }
+
+    /** Eine einzelne Bearbeitung (ein Editor in einer Zelle). */
+    private static final class Sitzung<T> {
+        private final TableView<T> tabelle;
+        private final TableCell<T, ?> zelle;
+        private final String spalte;
+        private final T zeile;
+        private final Quelle<T> quelle;
+        private final KlausurService klausurService;
+        private final Studiengang studiengang;
+        private final Consumer<Long> nachSpeichern;
+        private boolean fertig;
+        private Node editor;
+        private DatePicker datumFeld;
+        private TextField textFeld;
+        private SemesterDatum.Pruefungsphase phase;
+        private boolean tagGeklickt;
+        private boolean vorlaeufig;
+        private LocalDate vorherigerWert;
+
+        Sitzung(TableView<T> tabelle, TableCell<T, ?> zelle, String spalte, T zeile, Quelle<T> quelle,
+                KlausurService klausurService, Studiengang studiengang, Consumer<Long> nachSpeichern) {
+            this.tabelle = tabelle;
+            this.zelle = zelle;
+            this.spalte = spalte;
+            this.zeile = zeile;
+            this.quelle = quelle;
+            this.klausurService = klausurService;
+            this.studiengang = studiengang;
+            this.nachSpeichern = nachSpeichern;
+        }
+
+        void starten() {
+            if ("Datum".equals(spalte)) {
+                datumEditor();
+            } else {
+                textEditor();
+            }
+            zelle.setText(null);
+            zelle.setGraphic(editor);
+            Platform.runLater(() -> {
+                if (datumFeld != null) {
+                    datumFeld.getEditor().requestFocus();
+                    datumFeld.getEditor().selectAll();
+                } else {
+                    textFeld.requestFocus();
+                    textFeld.selectAll();
+                }
+            });
+        }
+
+        private void textEditor() {
+            textFeld = new TextField();
+            if ("Uhrzeit".equals(spalte)) {
+                Formularbausteine.uhrzeitFeldEinrichten(textFeld, true);
+                textFeld.setText(quelle.uhrzeit(zeile) == null ? "" : Datumsformat.uhrzeit(quelle.uhrzeit(zeile)));
+            } else {
+                textFeld.setText(quelle.ort(zeile) == null ? "" : quelle.ort(zeile));
+            }
+            textFeld.setOnAction(event -> speichern(textFeld.getText()));
+            textFeld.setOnKeyPressed(event -> {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    verwerfen();
+                    event.consume();
+                }
+            });
+            textFeld.focusedProperty().addListener((o, a, hat) -> {
+                if (!hat) {
+                    speichern(textFeld.getText());
+                }
+            });
+            editor = textFeld;
+        }
+
+        private void datumEditor() {
+            Integer semester = quelle.semester(zeile);
+            phase = semester == null ? null
+                    : klausurService.pruefungsphase(semester, studiengang.getAktuellesSemester());
+            datumFeld = new DatePicker(quelle.datum(zeile));
+            datumFeld.setEditable(true);
+            datumFeld.setPromptText("TT.MM.JJJJ");
+            datumFeld.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(LocalDate datum) {
+                    return Datumsformat.datum(datum);
+                }
+
+                @Override
+                public LocalDate fromString(String text) {
+                    try {
+                        return Datumsformat.datumLesen(text);
+                    } catch (IllegalArgumentException fehler) {
+                        return null;
+                    }
+                }
+            });
+            datumFeld.getEditor().setText(quelle.datum(zeile) == null ? "" : Datumsformat.datum(quelle.datum(zeile)));
+            // Nur die Prüfungsphase ist wählbar.
+            datumFeld.setDayCellFactory(p -> {
+                DateCell tag = new DateCell() {
+                    @Override
+                    public void updateItem(LocalDate datum, boolean leer) {
+                        super.updateItem(datum, leer);
+                        boolean ausserhalb = !leer && datum != null && phase != null && !phase.enthaelt(datum);
+                        setDisable(ausserhalb);
+                        setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                        setTooltip(ausserhalb ? new Tooltip("Außerhalb der Prüfungsphase von Semester "
+                                + quelle.semester(zeile) + " (" + phase.kurz() + ")") : null);
+                    }
+                };
+                tag.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> tagGeklickt = true);
+                return tag;
+            });
+            // Öffnet im ersten gültigen Monat (gleiche Lösung wie im Formular).
+            datumFeld.showingProperty().addListener((o, a, zeigt) -> {
+                if (zeigt) {
+                    tagGeklickt = false;
+                    LocalDate wert = datumFeld.getValue();
+                    LocalDate start = DatumsAnzeige.startTag(wert, phase);
+                    if (phase != null && !Objects.equals(start, wert)) {
+                        vorherigerWert = wert;
+                        vorlaeufig = true;
+                        datumFeld.setValue(start);
+                    }
+                } else if (vorlaeufig) {
+                    vorlaeufig = false;
+                    if (!tagGeklickt) {
+                        datumFeld.setValue(vorherigerWert);
+                        datumFeld.getEditor().setText(vorherigerWert == null ? "" : Datumsformat.datum(vorherigerWert));
+                    }
+                }
+            });
+            datumFeld.getEditor().setOnAction(event -> speichern(datumFeld.getEditor().getText()));
+            datumFeld.setOnKeyPressed(event -> {
+                if (event.getCode() == KeyCode.ESCAPE && !datumFeld.isShowing()) {
+                    verwerfen();
+                    event.consume();
+                }
+            });
+            datumFeld.getEditor().focusedProperty().addListener((o, a, hat) -> {
+                if (!hat && !datumFeld.isShowing()) {
+                    speichern(datumFeld.getEditor().getText());
+                }
+            });
+            // Nach der Wahl im Kalender speichern.
+            datumFeld.valueProperty().addListener((o, a, neu) -> {
+                if (tagGeklickt && !vorlaeufig && !datumFeld.isShowing()) {
+                    speichern(datumFeld.getEditor().getText());
+                }
+            });
+            datumFeld.showingProperty().addListener((o, a, zeigt) -> {
+                if (!zeigt && tagGeklickt) {
+                    speichern(datumFeld.getEditor().getText());
+                }
+            });
+            editor = datumFeld;
+        }
+
+        private void verwerfen() {
+            if (fertig) {
+                return;
+            }
+            fertig = true;
+            zuruecksetzen();
+        }
+
+        private void zuruecksetzen() {
+            zelle.setGraphic(null);
+            tabelle.refresh();
+        }
+
+        private void speichern(String eingabe) {
+            if (fertig) {
+                return;
+            }
+            fertig = true;
+            Long versuchId = quelle.versuchId(zeile);
+            try {
+                Object[] neu = neueWerte(spalte, eingabe, quelle.datum(zeile), quelle.uhrzeit(zeile), quelle.ort(zeile));
+                boolean gleich = Objects.equals(neu[0], quelle.datum(zeile)) && Objects.equals(neu[1], quelle.uhrzeit(zeile))
+                        && Objects.equals(neu[2], quelle.ort(zeile));
+                if (gleich) {
+                    zuruecksetzen();
+                    return;
+                }
+                klausurService.terminSetzen(versuchId, (LocalDate) neu[0], (LocalTime) neu[1], (String) neu[2]);
+                zelle.setGraphic(null);
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, spalte + " gespeichert.");
+                nachSpeichern.accept(versuchId);
+            } catch (IllegalArgumentException fehler) {
+                // Der Wert springt zurück, die Zelle zeigt kurz den roten Rahmen, die Meldung steht unten.
+                zuruecksetzen();
+                zelle.getStyleClass().add("fehlerfeld");
+                PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
+                pause.setOnFinished(event -> zelle.getStyleClass().remove("fehlerfeld"));
+                pause.play();
+                Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            }
+        }
+    }
+}

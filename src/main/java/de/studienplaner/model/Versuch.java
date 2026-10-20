@@ -1,5 +1,7 @@
 package de.studienplaner.model;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -19,6 +21,8 @@ import jakarta.persistence.Column;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Ein Prüfungsversuch eines Moduls in einem bestimmten Semester.
@@ -87,6 +91,14 @@ public class Versuch {
     @Column(length = MAX_ORT_LAENGE)
     private String pruefungsort;
 
+    // Notenspiegel der Klausur: Anzahl Teilnehmer je Note, Schlüssel "1,0" bis "5,0". Eigene Tabelle
+    // (neu, ändert keine bestehende Spalte). Gehört zum Versuch, bleibt beim Zurücksetzen auf GEPLANT erhalten.
+    @ElementCollection
+    @CollectionTable(name = "versuch_notenspiegel", joinColumns = @JoinColumn(name = "versuch_id"))
+    @jakarta.persistence.MapKeyColumn(name = "note")
+    @Column(name = "anzahl")
+    private Map<String, Integer> notenspiegel = new LinkedHashMap<>();
+
     protected Versuch() {
         // von JPA benötigt
     }
@@ -128,6 +140,8 @@ public class Versuch {
 
     public LocalTime getPruefungsuhrzeit() { return pruefungsuhrzeit; }
     public void setPruefungsuhrzeit(LocalTime pruefungsuhrzeit) { this.pruefungsuhrzeit = pruefungsuhrzeit; }
+
+    public Map<String, Integer> getNotenspiegel() { return notenspiegel; }
 
     public String getPruefungsort() { return pruefungsort; }
     public void setPruefungsort(String pruefungsort) { this.pruefungsort = pruefungsort; }

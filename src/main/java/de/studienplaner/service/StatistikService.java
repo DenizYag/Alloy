@@ -167,9 +167,8 @@ public class StatistikService {
         // Pflichtbereich: Die Module, die die Mindest-CP füllen, müssen alle angelegt sein.
         String warnung = null;
         if (bereich.isPflichtbereich() && angelegteCp < bereich.getMindestCp()) {
-            warnung = "Pflichtbereich '" + bereich.getName() + "': Es sind erst " + angelegteCp + " von "
-                    + bereich.getMindestCp() + " CP als Module angelegt. Lege die fehlenden Module an ("
-                    + (bereich.getMindestCp() - angelegteCp) + " CP).";
+            warnung = "Im Pflichtbereich '" + bereich.getName() + "' fehlen noch "
+                    + (bereich.getMindestCp() - angelegteCp) + " CP als Module. Lege die fehlenden Module an.";
         }
 
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,

@@ -56,10 +56,11 @@ public class Navigationsleiste extends HBox {
     /**
      * Passt die Leiste an die aktuelle Seite an.
      *
-     * @param imMenue true im Profilmenü selbst: Dort ist "Zurück zum Menü" ausgegraut
+     * @param imMenue true im Profilmenü selbst: Dort ist "Zurück zum Menü" ausgeblendet
      */
     public void anzeigen(Studiengang profil, boolean imMenue) {
         profilName.setText(profil.getProfilName());
-        zumMenue.setDisable(imMenue);
+        // Auf dem Menü selbst wird "Zurück zum Menü" ausgeblendet (nicht ausgegraut).
+        Formularbausteine.sichtbar(zumMenue, !imMenue);
     }
 }

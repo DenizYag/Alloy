@@ -42,12 +42,12 @@ import java.util.stream.Collectors;
  */
 class KalenderMonatsansicht extends VBox {
 
-    private static final double BALKEN_HOEHE = 16;
+    private static final double BALKEN_HOEHE = 18;
     /** Feste Kopfzeile: 4 px Rand + Zahlenbox 22 px, danach 4 px Abstand bis zur ersten Chip-Zeile. */
     private static final double KOPF_HOEHE = 26;
     private static final double ZAHL_ABSTAND = 4;
     private static final double ZAHL_HOEHE = KOPF_HOEHE + ZAHL_ABSTAND;
-    private static final double LANE_HOEHE = 18;
+    private static final double LANE_HOEHE = 19;
     private static final double WEITERE_HOEHE = 14;
     private static final String BOX_STIL = "-fx-font-size: 12px; -fx-alignment: center; -fx-min-width: 22;"
             + " -fx-pref-width: 22; -fx-max-width: 22; -fx-min-height: 22; -fx-pref-height: 22; -fx-max-height: 22;";
@@ -70,6 +70,7 @@ class KalenderMonatsansicht extends VBox {
     KalenderMonatsansicht(KalenderService service, Long studiengangId, Consumer<LocalDate> tagGewaehlt,
                           Consumer<Long> eintragBearbeiten, Consumer<LocalDate> tagOeffnen,
                           VorkommenAuswahl auswahl) {
+        getStyleClass().add(Leerklick.KALENDERBEREICH);
         this.service = service;
         this.auswahl = auswahl;
         this.studiengangId = studiengangId;
@@ -205,14 +206,17 @@ class KalenderMonatsansicht extends VBox {
             chip.setMinHeight(BALKEN_HOEHE);
             chip.setPrefHeight(BALKEN_HOEHE);
             chip.setMaxHeight(BALKEN_HOEHE);
-            GridPane.setMargin(chip, new Insets(1, 2, 1, 2));
+            GridPane.setMargin(chip, new Insets(0, 2, 1, 2));
             EintragZeile eintrag = eintraege.get(p.teil().termin().eintragId());
             Tooltip.install(chip, new Tooltip(KalenderText.tooltip(p.teil().termin(),
                     eintrag == null ? null : eintrag.zeitplanText())));
             // Einfacher Klick wählt das Vorkommen (unabhängig vom gewählten Tag), Doppelklick bearbeitet.
             String key = VorkommenAuswahl.schluessel(p.teil().termin());
             auswahl.anmelden(chip, key, chip::gewaehlt, chip::hervorgehoben);
-            auswahl.klick(chip, key, () -> eintragBearbeiten.accept(p.teil().termin().eintragId()));
+            // Einfacher Klick wählt zusätzlich den Tag des Chips (Tagesliste rechts zeigt ihn).
+            LocalDate chipTag = montag.plusDays(p.spalte());
+            auswahl.klick(chip, key, () -> eintragBearbeiten.accept(p.teil().termin().eintragId()),
+                    event -> tagWaehlen(chipTag));
             chips.add(chip);
             ebene.add(chip, p.spalte(), p.lane() + 1);
         }
@@ -258,11 +262,18 @@ class KalenderMonatsansicht extends VBox {
         String key = VorkommenAuswahl.schluessel(balken.termin());
         flaecheAnmelden(auswahl, label, balken.art(), key,
                 " -fx-text-fill: " + textFarbe(balken.art()) + "; -fx-font-size: 11px; -fx-padding: 0 4 0 4;");
-        GridPane.setMargin(label, new Insets(1, 2, 1, 2));
+        GridPane.setMargin(label, new Insets(0, 2, 1, 2));
+        // Erledigte Klausuren (Ergebnis eingetragen) sind blasser.
+        label.setOpacity(balken.termin().erledigt() ? 0.6 : 1);
         label.setTooltip(new Tooltip(KalenderText.tooltip(balken.termin(), eintrag == null ? null
                 : eintrag.zeitplanText())));
         // Einfacher Klick wählt das Vorkommen (unabhängig vom gewählten Tag), Doppelklick bearbeitet den Eintrag.
-        auswahl.klick(label, key, () -> eintragBearbeiten.accept(balken.eintragId()));
+        // Bei Balken über mehrere Tage zählt die angeklickte Spalte.
+        int spalten = balken.spalteEnde() - balken.spalteStart() + 1;
+        auswahl.klick(label, key, () -> eintragBearbeiten.accept(balken.eintragId()), event -> {
+            int offset = (int) Math.floor(event.getX() / Math.max(1, label.getWidth() / spalten));
+            tagWaehlen(montag.plusDays(balken.spalteStart() + Math.max(0, Math.min(spalten - 1, offset))));
+        });
         return label;
     }
 
@@ -290,10 +301,17 @@ class KalenderMonatsansicht extends VBox {
                                 String key, String zusatz) {
         boolean[] zustand = new boolean[2]; // [0] gewählt, [1] hervorgehoben
         Runnable darstellen = () -> {
-            String rand = zustand[0] ? " -fx-border-color: #1976D2; -fx-border-width: 2; -fx-border-radius: 3;"
-                    : zustand[1] ? " -fx-border-color: white; -fx-border-width: 1; -fx-border-radius: 3;" : "";
-            flaeche.setStyle("-fx-background-color: " + (zustand[1] ? dunkler(farbe(art)) : farbe(art))
-                    + "; -fx-background-radius: 3;" + rand + zusatz);
+            String fuellung = zustand[1] ? dunkler(farbe(art)) : farbe(art);
+            if (zustand[0]) {
+                // Auswahl: 2 px #1976D2 AUSSEN (negative border-insets) mit 1 px weißem Abstand; Füllung, Text und
+                // Innenmaße bleiben unverändert, der Text bleibt lesbar.
+                flaeche.setStyle("-fx-background-color: white, " + fuellung + "; -fx-background-insets: -1, 0;"
+                        + " -fx-background-radius: 4, 3; -fx-border-color: #1976D2; -fx-border-width: 2;"
+                        + " -fx-border-insets: -3; -fx-border-radius: 5;" + zusatz);
+                return;
+            }
+            String rand = zustand[1] ? " -fx-border-color: white; -fx-border-width: 1; -fx-border-radius: 3;" : "";
+            flaeche.setStyle("-fx-background-color: " + fuellung + "; -fx-background-radius: 3;" + rand + zusatz);
         };
         darstellen.run();
         auswahl.anmelden(flaeche, key, gewaehlt -> {
@@ -318,6 +336,7 @@ class KalenderMonatsansicht extends VBox {
             case HAUSARBEIT -> "#FB8C00";
             case PRAESENTATION -> "#F4511E";
             case SONSTIGE_FRIST -> "#FDD835";
+            case KLAUSUR -> "#D32F2F";
         };
     }
 

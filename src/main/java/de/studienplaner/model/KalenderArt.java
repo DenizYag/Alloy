@@ -13,7 +13,9 @@ public enum KalenderArt {
     FOLIEN("Folien", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
     HAUSARBEIT("Hausarbeit", KalenderTyp.EINMALIGE_FRIST, true, false),
     PRAESENTATION("Präsentation", KalenderTyp.EINMALIGE_FRIST, true, true),
-    SONSTIGE_FRIST("Sonstige Frist", KalenderTyp.EINMALIGE_FRIST, false, true);
+    SONSTIGE_FRIST("Sonstige Frist", KalenderTyp.EINMALIGE_FRIST, false, true),
+    // Nur Anzeige-Art: Klausuren kommen aus den Versuchen, es gibt nie einen Kalendereintrag dieser Art.
+    KLAUSUR("Klausur", KalenderTyp.FESTER_TERMIN, true, true);
 
     private final String anzeigename;
     private final KalenderTyp typ;
@@ -37,6 +39,11 @@ public enum KalenderArt {
      */
     public KalenderTyp getTyp() {
         return typ;
+    }
+
+    /** Nur echte Arten sind im Formular wählbar; KLAUSUR gehört der Klausurübersicht. */
+    public boolean isWaehlbar() {
+        return this != KLAUSUR;
     }
 
     /** Aufgaben-Arten haben den Haken "Wöchentlich". */

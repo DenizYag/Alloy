@@ -179,6 +179,7 @@ final class AufgabenPopup {
             zustand[0] = g;
             darstellen.run();
         }, h -> { });
+        auswahl.markierbar(karte, key);
         karte.setOnMouseEntered(event -> {
             zustand[1] = true;
             darstellen.run();

@@ -736,7 +736,33 @@ public class ModulService {
                 v.getKommentar(), istErgebnisAenderbar(modul, v), v.getAenderungsvermerk(),
                 warnungen(modul, v, heute()), zuruecksetzenSperre(v),
                 v.getSemester() == null ? null : v.getTermin(),
-                v.getPruefungsdatum(), v.getPruefungsuhrzeit(), v.getPruefungsort());
+                v.getPruefungsdatum(), v.getPruefungsuhrzeit(), v.getPruefungsort(),
+                new java.util.LinkedHashMap<>(v.getNotenspiegel()), warnungenMitFeld(modul, v, heute()));
+    }
+
+    /** Ein Versuch mit Modul und Nummer für das gemeinsame Versuch-Formular (Klausurübersicht, Modul, Kalender). */
+    public VersuchDetail versuchDetail(Long versuchId) {
+        Versuch versuch = versuchLaden(versuchId);
+        Modul modul = versuch.getModul();
+        List<Versuch> reihenfolge = modul.getVersuche().stream().sorted(VERSUCH_REIHENFOLGE).toList();
+        return new VersuchDetail(zeile(modul), versuchZeile(modul, versuch), reihenfolge.indexOf(versuch) + 1);
+    }
+
+    /** Wie einplanen(), aber mit Klausurdatum, Uhrzeit und Ort (alle optional; Uhrzeit oder Ort brauchen ein Datum). */
+    public ModulZeile einplanen(Long modulId, int semester, int terminNr, LocalDate datum, java.time.LocalTime uhrzeit,
+                                String ort) {
+        // Zuerst prüfen, damit bei einem Fehler nichts gespeichert wird.
+        String bereinigterOrt = KlausurService.terminPruefen(datum, uhrzeit, ort);
+        Modul modul = modulLaden(modulId);
+        // Das Datum muss in der Prüfungsphase des Semesters liegen.
+        KlausurService.pruefeDatumInPhase(semester, modul.getStudiengang().getAktuellesSemester(), heute(), datum);
+        pruefeEinplanen(modul, semester, terminNr);
+        Versuch versuch = neuerVersuch(semester, terminNr);
+        versuch.setPruefungsdatum(datum);
+        versuch.setPruefungsuhrzeit(datum == null ? null : uhrzeit);
+        versuch.setPruefungsort(bereinigterOrt);
+        modul.addVersuch(versuch);
+        return zeile(modul);
     }
 
     /**
@@ -1291,15 +1317,16 @@ public class ModulService {
                 // Nur ein eingeplanter Versuch kann "der letzte mögliche" sein (Warnfarbe im Planer).
                 boolean letzter = versuch.getErgebnis() == Versuchsergebnis.GEPLANT
                         && nummer >= modul.getMaxVersuche();
-                // Kurz, damit die Spalte schmal bleibt: "1 von 4 · 1. Termin", "4 von 4 (letzter) · 1. Termin".
-                // In dieser Tabelle hat jeder Versuch ein Semester, also immer mit Terminzusatz.
-                String text = nummer + " von " + modul.getMaxVersuche() + (letzter ? " (letzter)" : "")
-                        + " · " + versuch.getTermin() + ". Termin";
+                // Kurz wie überall: "2 von 4" (der Termin steht in einer eigenen Spalte; der letzte Versuch wird
+                // von der UI orange hervorgehoben, siehe Warnstufe).
+                String text = nummer + " von " + modul.getMaxVersuche();
                 Modulbereich bereich = modul.getModulbereich();
                 zeilen.add(new PlanerZeile(modul.getId(), modul.getName(), modul.getCreditPoints(),
                         bereich == null ? null : bereich.getName(), versuch.getId(), versuch.getErgebnis(),
                         versuch.getNote(), text, letzter ? Warnstufe.LETZTER_VERSUCH : Warnstufe.KEINE,
-                        warnungen(modul, versuch, heute())));
+                        warnungen(modul, versuch, heute()), versuch.getPruefungsdatum(),
+                        versuch.getTermin(), warnungenMitFeld(modul, versuch, heute()),
+                        versuch.getPruefungsuhrzeit(), versuch.getPruefungsort()));
             }
         }
         return zeilen;
@@ -1319,17 +1346,22 @@ public class ModulService {
      * Muss in einer Transaktion laufen (liest das Profil des Moduls).
      */
     static List<String> warnungen(Modul modul, Versuch versuch, LocalDate heute) {
-        List<String> liste = new ArrayList<>();
+        return warnungenMitFeld(modul, versuch, heute).stream().map(Warnung::text).toList();
+    }
+
+    /** Wie warnungen(), aber mit dem Feld (der Spalte), das die Warnung verursacht (siehe WarnFeld). */
+    static List<Warnung> warnungenMitFeld(Modul modul, Versuch versuch, LocalDate heute) {
+        List<Warnung> liste = new ArrayList<>();
         int aktuell = modul.getStudiengang().getAktuellesSemester();
         Integer semester = versuch.getSemester();
         boolean geplant = versuch.getErgebnis() == Versuchsergebnis.GEPLANT;
         if (geplant && semester != null && semester < aktuell) {
-            liste.add("Semester " + semester + " ist vorbei, der Versuch hat aber noch kein Ergebnis. "
-                    + "Bitte Ergebnis eintragen oder Versuch verschieben.");
+            liste.add(new Warnung(WarnFeld.SEMESTER, "Semester " + semester + " ist vorbei, aber es fehlt das Ergebnis. "
+                    + "Trage es ein oder verschiebe den Termin."));
         }
         if (!geplant && semester != null && semester > aktuell) {
-            liste.add("Für Semester " + semester + " ist ein Ergebnis eingetragen, das Semester hat aber "
-                    + "noch nicht begonnen.");
+            liste.add(new Warnung(WarnFeld.SEMESTER, "Für Semester " + semester + " gibt es schon ein Ergebnis, "
+                    + "aber das Semester hat noch nicht begonnen. Prüfe das Semester."));
         }
         if (geplant && semester != null) {
             // Das früheste spätere Ergebnis nennen.
@@ -1337,27 +1369,58 @@ public class ModulService {
                     .filter(v -> v != versuch && v.getErgebnis() != Versuchsergebnis.GEPLANT
                             && v.getSemester() != null && vorher(versuch, v))
                     .min(VERSUCH_REIHENFOLGE)
-                    .ifPresent(spaeter -> liste.add(semesterMitTermin(versuch) + ": Der Versuch ist geplant, aber "
-                            + "für " + semesterMitTermin(spaeter) + " ist schon ein Ergebnis eingetragen. "
-                            + "Setze ihn auf 'Nicht bestanden' oder lösche ihn."));
+                    .ifPresent(spaeter -> liste.add(new Warnung(WarnFeld.ERGEBNIS, "Dieser Versuch ist noch geplant, aber für "
+                            + semesterMitTermin(spaeter) + " gibt es schon ein Ergebnis. "
+                            + "Setze ihn auf 'Nicht bestanden' oder lösche ihn.")));
         }
         if (semester != null) {
             modul.getVersuche().stream()
                     .filter(v -> v != versuch && v.getErgebnis() == Versuchsergebnis.BESTANDEN
                             && v.getSemester() != null && vorher(v, versuch))
                     .min(VERSUCH_REIHENFOLGE)
-                    .ifPresent(bestanden -> liste.add("Das Modul wurde in " + semesterMitTermin(bestanden)
-                            + " schon bestanden. Dieser Versuch ist nicht nötig."));
+                    .ifPresent(bestanden -> liste.add(new Warnung(WarnFeld.VERSUCH, "Das Modul ist schon in "
+                            + semesterMitTermin(bestanden) + " bestanden. Du brauchst diesen Versuch nicht mehr.")));
         }
         if (modul.isVersucheAufgebraucht() && versuch == letzterVersuch(modul)) {
-            liste.add("Alle " + modul.getMaxVersuche() + " Versuche verbraucht. Härtefallantrag nötig.");
+            liste.add(new Warnung(WarnFeld.VERSUCH, "Alle " + modul.getMaxVersuche()
+                    + " Prüfungsversuche sind aufgebraucht. Möglich ist nur noch ein Härtefallantrag."));
         }
         if (geplant && versuch.getPruefungsdatum() != null && versuch.getPruefungsdatum().isBefore(heute)) {
-            liste.add("Der Prüfungstermin (" + versuch.getPruefungsdatum().format(DATUM)
-                    + ") ist vorbei, aber es ist kein Ergebnis eingetragen. "
-                    + "Trage das Ergebnis ein oder verschiebe den Termin.");
+            liste.add(new Warnung(WarnFeld.ERGEBNIS, "Der Termin ist vorbei. "
+                    + "Trage das Ergebnis ein oder verschiebe den Termin."));
+        }
+        // 8. Das Datum liegt nicht in der Prüfungsphase des Semesters (alte Daten bleiben unverändert erhalten).
+        String phase = pruefungsphaseWarnung(modul, versuch, heute);
+        if (phase != null) {
+            liste.add(new Warnung(WarnFeld.DATUM, phase));
         }
         return liste;
+    }
+
+    /**
+     * Warnfall 8: Das Datum liegt nicht in der Prüfungsphase (WiSe 15.01.-31.03., SoSe 15.07.-30.09.) des Semesters
+     * des Versuchs. Null, wenn alles passt, es kein Datum oder kein Semester gibt.
+     */
+    static String pruefungsphaseWarnung(Modul modul, Versuch versuch, LocalDate heute) {
+        if (versuch.getPruefungsdatum() == null || versuch.getSemester() == null) {
+            return null;
+        }
+        SemesterDatum.Pruefungsphase phase = SemesterDatum.pruefungsphase(versuch.getSemester(),
+                modul.getStudiengang().getAktuellesSemester(), heute);
+        return phase.enthaelt(versuch.getPruefungsdatum()) ? null
+                : "Das Datum liegt nicht in der Prüfungsphase (" + phase.kurz() + "). Wähle ein anderes Datum.";
+    }
+
+    /**
+     * Klausurübersicht, "Versuch eintragen": Module, die noch einen Versuch aufnehmen können (in irgendeinem
+     * Semester, mit denselben Regeln wie im Planer: Semesterlage, freier Termin, Versuche übrig).
+     */
+    @Transactional(readOnly = true)
+    public List<ModulZeile> einplanbareModule(Long studiengangId) {
+        return modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
+                .filter(m -> semesterZurAuswahl(m).stream().anyMatch(n -> einplanbar(m, n)))
+                .map(this::zeile)
+                .toList();
     }
 
     /**

@@ -47,7 +47,7 @@ public class ProfilAuswahl extends VBox {
     private final Consumer<Studiengang> profilOeffnen;
 
     private final TableView<Studiengang> tabelle = new TableView<>();
-    private final Label meldung = new Label();
+    private final MeldungBox meldung = Formularbausteine.meldung();
     private final VBox tabellenBereich;
     private final ProfilFormular formular;
 

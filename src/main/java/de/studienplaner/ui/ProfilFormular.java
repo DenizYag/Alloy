@@ -63,7 +63,7 @@ public class ProfilFormular extends VBox {
     private final TextField erreichteCp = zahlenFeld(0);
     private final Label cpUebersicht = new Label();
     private final TextField erlaubteVersuche = zahlenFeld(4);
-    private final Label meldung = new Label();
+    private final MeldungBox meldung = Formularbausteine.meldung();
 
     // Teile, die sich je nach Modus (Neu / Bearbeiten) ändern.
     private final Label formularUeberschrift = ueberschrift("");

@@ -5,6 +5,7 @@ import de.studienplaner.model.Versuchsergebnis;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Ein Prüfungsversuch, so wie die Oberfläche ihn braucht: nur einfache Werte.
@@ -24,6 +25,8 @@ import java.util.List;
  * @param datum     Klausurdatum, null = kein Termin
  * @param uhrzeit   Uhrzeit der Klausur, optional
  * @param ort       Ort der Klausur, optional
+ * @param markierungen  dieselben Warnungen mit dem Feld (der Spalte), das sie verursacht; die Tabellen markieren damit die Zelle
+ * @param notenspiegel Anzahl je Note ("1,0" bis "5,0"); leer = keiner eingetragen
  */
 public record VersuchZeile(
         Long id,
@@ -38,6 +41,8 @@ public record VersuchZeile(
         Integer terminNr,
         LocalDate datum,
         LocalTime uhrzeit,
-        String ort
+        String ort,
+        Map<String, Integer> notenspiegel,
+        List<Warnung> markierungen
 ) {
 }

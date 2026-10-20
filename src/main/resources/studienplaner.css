@@ -3,3 +3,75 @@
 .tree-table-view .column-header .label {
     -fx-alignment: center;
 }
+
+/* Kalenderformular, Auswahl "Was möchtest du eintragen?": Hover und Auswahl der echten Einträge hellblau. */
+.art-eintrag:hover,
+.art-eintrag:filled:selected,
+.art-eintrag:filled:focused {
+    -fx-background-color: #BBDEFB;
+    -fx-text-fill: #0D2B45;
+}
+
+/* Zelle mit einem problematischen Wert (Warnung): oranger Hintergrund mit 1 px Innenrand, verschiebt nichts. */
+.table-cell:warnfeld,
+.table-row-cell:selected .table-cell:warnfeld {
+    -fx-background-color: #F57C00, #FFE0B2;
+    -fx-background-insets: 0, 1;
+    -fx-text-fill: #424242;
+    /* Die Trennlinie der Zelle liegt rechts über dem Hintergrund: Sie wird selbst orange, damit der Rand rundum sichtbar ist. */
+    -fx-border-color: transparent #F57C00 transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+/* Eingabefeld mit einem FEHLER: roter Rahmen, verschwindet bei der nächsten Eingabe. */
+.fehlerfeld {
+    -fx-border-color: #D32F2F;
+    -fx-border-width: 2;
+}
+
+/* Auswahl in den Kalenderlisten (Tagesliste, Anstehend): hellblau mit dunklem Text, der Farbstreifen bleibt sichtbar. */
+.kalender-liste .list-cell:filled:selected,
+.kalender-liste .list-cell:filled:selected:focused,
+.kalender-liste .list-cell:filled:hover {
+    -fx-background-color: #BBDEFB;
+    -fx-text-fill: #212121;
+}
+
+/* Gemeinsame Kartenoptik (Menü-Dashboard, Info-Box, später weitere Seiten). */
+.karte {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #E0E0E0;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 8, 0.0, 0, 2);
+}
+
+.kachel {
+    -fx-cursor: hand;
+}
+
+.kachel:hover {
+    -fx-border-color: #1976D2;
+    -fx-effect: dropshadow(gaussian, rgba(25,118,210,0.30), 14, 0.0, 0, 4);
+}
+
+.kachel:pressed {
+    -fx-background-color: #F0F4F8;
+}
+
+.kachel:focused {
+    -fx-border-color: #1976D2;
+    -fx-border-width: 2;
+}
+
+.kachel-gesperrt {
+    -fx-cursor: default;
+    -fx-opacity: 0.75;
+}
+
+/* Zellen, die per Doppelklick direkt in der Tabelle bearbeitet werden (Datum, Uhrzeit, Ort). */
+.table-cell.bearbeitbar:hover {
+    -fx-background-color: #F0F7FF;
+    -fx-cursor: text;
+}

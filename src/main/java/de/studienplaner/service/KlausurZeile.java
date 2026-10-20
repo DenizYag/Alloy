@@ -17,6 +17,8 @@ import java.util.List;
  * @param maxVersuche  erlaubte Versuche des Moduls (für "Versuch 2 von 4")
  * @param resttage     Tage von heute bis zum Datum (negativ = vorbei), null ohne Datum
  * @param resttageText "heute", "morgen", "in 5 Tagen", "gestern", "vor 3 Tagen" oder "kein Termin"
+ * @param markierungen Warnungen mit Feld (Spalte), für die Markierung der Zelle
+ * @param note         Note bei bestandenem Versuch, null bei B oder ohne Ergebnis
  * @param warnungen    Warnungen des Versuchs (Fälle 1 bis 7) plus Hinweise auf weitere geplante Versuche
  *                     des Moduls; leer = keine
  */
@@ -35,6 +37,8 @@ public record KlausurZeile(
         String ort,
         Long resttage,
         String resttageText,
-        List<String> warnungen
+        List<String> warnungen,
+        Double note,
+        List<Warnung> markierungen
 ) {
 }

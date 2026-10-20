@@ -14,7 +14,8 @@ final class Datumsformat {
 
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     // Eingabe auch ohne führende Nullen ("5.2.2027").
-    private static final DateTimeFormatter DATUM_EINGABE = DateTimeFormatter.ofPattern("d.M.uuuu");
+    private static final DateTimeFormatter DATUM_EINGABE = DateTimeFormatter.ofPattern("d.M.uuuu")
+            .withResolverStyle(java.time.format.ResolverStyle.STRICT);
     private static final DateTimeFormatter UHRZEIT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter UHRZEIT_EINGABE = DateTimeFormatter.ofPattern("H:mm");
 
@@ -56,7 +57,10 @@ final class Datumsformat {
         return datum == null ? "" : wochentag(datum) + ", " + datum(datum);
     }
 
-    /** Leerer Text ergibt null; ein ungültiger Text wirft IllegalArgumentException. */
+    /** Meldung für jedes Datum, das es nicht gibt (31.02., 29.02. im Nichtschaltjahr, Buchstaben). */
+    static final String DATUM_UNGUELTIG = "Dieses Datum gibt es nicht. Bitte prüfe Tag und Monat.";
+
+    /** Streng (31.02. gibt es nicht). Leerer Text ergibt null; ein ungültiger Text wirft IllegalArgumentException. */
     static LocalDate datumLesen(String text) {
         if (text == null || text.isBlank()) {
             return null;
@@ -64,7 +68,7 @@ final class Datumsformat {
         try {
             return LocalDate.parse(text.strip(), DATUM_EINGABE);
         } catch (DateTimeParseException fehler) {
-            throw new IllegalArgumentException("Das Datum ist ungültig. Format: TT.MM.JJJJ.");
+            throw new IllegalArgumentException(DATUM_UNGUELTIG);
         }
     }
 
@@ -77,6 +81,25 @@ final class Datumsformat {
             return LocalTime.parse(text.strip(), UHRZEIT_EINGABE);
         } catch (DateTimeParseException fehler) {
             throw new IllegalArgumentException("Die Uhrzeit ist ungültig.");
+        }
+    }
+
+    /**
+     * Optionale Uhrzeit aus einem Eingabefeld ohne Haken: leer = keine Uhrzeit (null); "9" ergibt 09:00, "930" 09:30,
+     * "00:00" ist eine echte Uhrzeit. Ungültiges ("25:00", "12:75") wirft IllegalArgumentException.
+     */
+    static LocalTime uhrzeitOptional(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String ziffern = text.replaceAll("[^0-9]", "");
+        if (ziffern.isEmpty()) {
+            throw new IllegalArgumentException("Die Uhrzeit ist ungültig. Bitte gib sie so ein: 09:30.");
+        }
+        try {
+            return uhrzeitLesen(Formularbausteine.uhrzeitAufgefuellt(text));
+        } catch (IllegalArgumentException fehler) {
+            throw new IllegalArgumentException("Die Uhrzeit ist ungültig. Bitte gib sie so ein: 09:30.");
         }
     }
 }

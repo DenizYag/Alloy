@@ -64,7 +64,13 @@ class KalenderFormular extends VBox {
     private final SemesterDatum aktuellesSemester;
 
     private final Label kopf = ueberschrift("Eintrag hinzufügen");
-    private final ComboBox<KalenderArt> artAuswahl = new ComboBox<>();
+    /** Ein Eintrag der Art-Auswahl: der Platzhalter, eine Zwischenüberschrift oder eine echte Art. */
+    private record ArtWahl(KalenderArt art, String text, boolean ueberschrift) {
+    }
+
+    private static final ArtWahl PLATZHALTER = new ArtWahl(null, "Bitte auswählen …", false);
+    private final ComboBox<ArtWahl> artAuswahl = new ComboBox<>();
+    private final Label artHilfe = new Label();
     private final TextField titelFeld = new TextField();
     private final ComboBox<ModulWahl> modulAuswahl = new ComboBox<>();
     private final TextField ortFeld = new TextField();
@@ -79,7 +85,7 @@ class KalenderFormular extends VBox {
     private final ComboBox<DayOfWeek> verfuegbarTag = tagAuswahl();
     private final TextField verfuegbarUhr = new TextField();
     private final CheckBox woechentlich = new CheckBox("Wöchentlich");
-    private final CheckBox mitFrist = new CheckBox("Mit Frist");
+    private final CheckBox mitFrist = new CheckBox("Mit Abgabefrist");
     private final ComboBox<DayOfWeek> fristTag = tagAuswahl();
     private final TextField fristUhr = new TextField();
 
@@ -110,7 +116,7 @@ class KalenderFormular extends VBox {
     private final VBox bisDatumBox;
     private final VBox fristFelder;
     private final HBox knopfBereich = new HBox();
-    private final Label meldung = new Label();
+    private final MeldungBox meldung = Formularbausteine.meldung();
 
     // null = Modus "Neu", sonst der bearbeitete Eintrag.
     private EintragZeile bearbeitet;
@@ -124,25 +130,70 @@ class KalenderFormular extends VBox {
                 .orElse(semester.get(0));
 
         // Art: nur die Namen. Der Typ ergibt sich aus der Art und dem Haken "Wöchentlich".
-        artAuswahl.getItems().setAll(KalenderArt.values());
-        artAuswahl.setPromptText("Art wählen");
+        // KLAUSUR ist keine wählbare Art (Klausuren gehören der Klausurübersicht).
+        // Erster Eintrag: "Bitte auswählen …" (wählbar, setzt zurück auf "nichts gewählt"). Dazu zwei nicht wählbare
+        // Zwischenüberschriften: "Feste Termine" und "Aufgaben und Fristen".
+        List<KalenderArt> waehlbar = java.util.Arrays.stream(KalenderArt.values())
+                .filter(KalenderArt::isWaehlbar).toList();
+        List<ArtWahl> eintraege = new java.util.ArrayList<>();
+        eintraege.add(PLATZHALTER);
+        eintraege.add(new ArtWahl(null, "Feste Termine", true));
+        waehlbar.stream().filter(a -> a.getTyp() == KalenderTyp.FESTER_TERMIN)
+                .forEach(a -> eintraege.add(new ArtWahl(a, a.getAnzeigename(), false)));
+        eintraege.add(new ArtWahl(null, "Aufgaben und Fristen", true));
+        waehlbar.stream().filter(a -> a.getTyp() != KalenderTyp.FESTER_TERMIN)
+                .forEach(a -> eintraege.add(new ArtWahl(a, a.getAnzeigename(), false)));
+        artAuswahl.getItems().setAll(eintraege);
+        artAuswahl.setValue(PLATZHALTER);
+        // Zellen der aufgeklappten Liste: Breite nie größer als die ComboBox (prefWidth 0, lange Texte mit "…").
+        artAuswahl.setCellFactory(liste -> new ListCell<>() {
+            @Override
+            protected void updateItem(ArtWahl wahl, boolean leer) {
+                super.updateItem(wahl, leer);
+                setPrefWidth(0);
+                setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+                getStyleClass().remove("art-eintrag");
+                if (leer || wahl == null) {
+                    setText(null);
+                    setStyle("");
+                    setMouseTransparent(false);
+                    return;
+                }
+                setText(wahl.text());
+                setMouseTransparent(wahl.ueberschrift());
+                setFocusTraversable(!wahl.ueberschrift());
+                if (wahl.ueberschrift()) {
+                    // Immer gut lesbar: fett, dunkelgrau, kein Auswahl- oder Hover-Hintergrund, nicht anklickbar.
+                    setStyle("-fx-font-weight: bold; -fx-text-fill: #546E7A; -fx-background-color: transparent;"
+                            + " -fx-opacity: 1; -fx-padding: 6 3 2 6;");
+                } else if (wahl == PLATZHALTER) {
+                    setStyle("-fx-font-style: italic; -fx-text-fill: #757575; -fx-padding: 3 3 3 6;");
+                    getStyleClass().add("art-eintrag");
+                } else {
+                    setStyle("-fx-padding: 3 3 3 16;");
+                    getStyleClass().add("art-eintrag");
+                }
+            }
+        });
         artAuswahl.setConverter(new StringConverter<>() {
             @Override
-            public String toString(KalenderArt art) {
-                return art == null ? "" : art.getAnzeigename();
+            public String toString(ArtWahl wahl) {
+                return wahl == null ? "" : wahl.text();
             }
 
             @Override
-            public KalenderArt fromString(String text) {
+            public ArtWahl fromString(String text) {
                 return null;
             }
         });
-        // Eigene Knopfzelle: Ohne Wert (nach dem Zurücksetzen) steht wieder der Prompt da, nie ein leeres Feld.
+        // Knopfzelle: zeigt die Wahl; beim Platzhalter grau kursiv.
         artAuswahl.setButtonCell(new ListCell<>() {
             @Override
-            protected void updateItem(KalenderArt art, boolean leer) {
-                super.updateItem(art, leer);
-                setText(leer || art == null ? "Art wählen" : art.getAnzeigename());
+            protected void updateItem(ArtWahl wahl, boolean leer) {
+                super.updateItem(wahl, leer);
+                setText(leer || wahl == null ? PLATZHALTER.text() : wahl.text());
+                setStyle(leer || wahl == null || wahl == PLATZHALTER
+                        ? "-fx-font-style: italic; -fx-text-fill: #757575;" : "");
             }
         });
         artAuswahl.setMaxWidth(Double.MAX_VALUE);
@@ -189,17 +240,17 @@ class KalenderFormular extends VBox {
         tage.getChildren().addAll(tagesKnoepfe);
         festerBox = new VBox(8, feld("Wochentage", tage),
                 new HBox(10, feld("Beginn", beginnFeld), feld("Ende", endeFeld)));
-        fristFelder = new VBox(8, new HBox(10, feld("Frist bis (Wochentag)", fristTag), feld("Uhrzeit", fristUhr)));
+        fristFelder = new VBox(8, new HBox(10, feld("Abgabe bis (Wochentag)", fristTag), feld("Uhrzeit", fristUhr)));
         aufgabeBox = new VBox(8, new HBox(10, feld("Verfügbar ab (Wochentag)", verfuegbarTag),
                 feld("Uhrzeit", verfuegbarUhr)), mitFrist, fristFelder);
         bisDatumBox = new VBox(feld("Datum", bisDatum));
-        zeitraumBox = new VBox(8, ueberschriftKlein("Zeitraum (wöchentlich)"), feld("Von", vonFeld),
+        zeitraumBox = new VBox(8, ueberschriftKlein("Von wann bis wann wiederholt sich das?"), feld("Von", vonFeld),
                 feld("Bis", bisAuswahl), bisDatumBox);
         // Einmalig (Haken "Wöchentlich" aus): optional "Verfügbar ab" mit Datum und Uhrzeit, dazu die Frist.
         verfuegbarBox = new VBox(8, new HBox(10, feld("Verfügbar ab (Datum)", verfuegbarDatumFeld),
                 feld("Uhrzeit", einmaligVerfuegbarUhr)));
         fristBox = new VBox(8, mitVerfuegbarDatum, verfuegbarBox,
-                new HBox(10, feld("Frist (Datum)", faelligDatum), feld("Uhrzeit", faelligUhr)));
+                new HBox(10, feld("Abgabe bis (Datum)", faelligDatum), feld("Uhrzeit", faelligUhr)));
         titelBox = feld("Titel", titelFeld);
         modulBox = feld("Modul", modulAuswahl);
         ortBox = feld("Ort", ortFeld);
@@ -209,7 +260,18 @@ class KalenderFormular extends VBox {
         mitFrist.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> sichtbar(fristFelder, jetzt));
         mitVerfuegbarDatum.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> felderAnpassen());
         woechentlich.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> felderAnpassen());
-        artAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+        artAuswahl.valueProperty().addListener((eigenschaft, vorherWahl, jetztWahl) -> {
+            // Zwischenüberschriften sind nicht wählbar: Mit der Tastatur wird zum nächsten echten Eintrag gesprungen.
+            if (jetztWahl != null && jetztWahl.ueberschrift()) {
+                List<ArtWahl> liste = artAuswahl.getItems();
+                int ziel = liste.indexOf(jetztWahl) + (liste.indexOf(jetztWahl) > liste.indexOf(vorherWahl) ? 1 : -1);
+                javafx.application.Platform.runLater(() -> artAuswahl.setValue(liste.get(Math.max(0, ziel))));
+                return;
+            }
+            KalenderArt vorher = vorherWahl == null ? null : vorherWahl.art();
+            KalenderArt jetzt = jetztWahl == null ? null : jetztWahl.art();
+            artHilfe.setText(jetzt == null ? "" : hilfeText(jetzt));
+            sichtbar(artHilfe, jetzt != null);
             // Standard des Hakens: an bei Übungsblatt und Folien, aus bei Hausarbeit, Präsentation, Sonstige Frist.
             if (!laedt && jetzt != null) {
                 woechentlich.setSelected(jetzt.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE);
@@ -217,14 +279,44 @@ class KalenderFormular extends VBox {
             felderAnpassen();
         });
 
-        meldung.setWrapText(true);
         setSpacing(10);
-        getChildren().addAll(kopf, feld("Art", artAuswahl), woechentlich, titelBox, modulBox, ortBox, festerBox, aufgabeBox,
+        // Kurzer grauer Hilfetext zur gewählten Art.
+        artHilfe.setWrapText(true);
+        artHilfe.setStyle(Formularbausteine.GRAUER_TEXT);
+        sichtbar(artHilfe, false);
+        getChildren().addAll(kopf, new VBox(3, feld("Was möchtest du eintragen?", artAuswahl), artHilfe), woechentlich, titelBox, modulBox, ortBox, festerBox, aufgabeBox,
                 zeitraumBox, fristBox, kommentarBox, knopfBereich, meldung);
         zuruecksetzen();
     }
 
     // ---------- Bausteine ----------
+
+    /** Die gewählte Art; null, solange "Bitte auswählen …" gewählt ist. */
+    private KalenderArt gewaehlteArt() {
+        ArtWahl wahl = artAuswahl.getValue();
+        return wahl == null ? null : wahl.art();
+    }
+
+    /** Wählt die Art (null = "Bitte auswählen …"). */
+    private void artSetzen(KalenderArt art) {
+        artAuswahl.setValue(art == null ? PLATZHALTER : artAuswahl.getItems().stream()
+                .filter(w -> w.art() == art).findFirst().orElse(PLATZHALTER));
+    }
+
+    /** Kurzer Hilfetext zur Art, in einfachen Worten. */
+    static String hilfeText(KalenderArt art) {
+        return switch (art) {
+            case VORLESUNG, UEBUNG -> "Ein fester Termin mit Uhrzeit, meist jede Woche.";
+            case ARBEIT -> "Deine Arbeitszeiten, zum Beispiel Dienstag 09:00–15:00.";
+            case SONSTIGES_TERMIN -> "Ein Termin, der zu keiner anderen Art passt.";
+            case UEBUNGSBLATT -> "Ein Aufgabenblatt mit Start und Abgabefrist, einmalig oder jede Woche.";
+            case FOLIEN -> "Vorlesungsfolien, die du bis zu einer Frist durcharbeiten willst, einmalig oder jede Woche.";
+            case HAUSARBEIT -> "Eine Abgabe mit Frist.";
+            case PRAESENTATION -> "Ein Vortrag mit Frist.";
+            case SONSTIGE_FRIST -> "Eine Frist, die zu keiner anderen Art passt.";
+            case KLAUSUR -> "";
+        };
+    }
 
     private static Label ueberschriftKlein(String text) {
         Label label = new Label(text);
@@ -364,7 +456,7 @@ class KalenderFormular extends VBox {
 
     /** Zeigt nur die Felder, die zur gewählten Art passen. */
     private void felderAnpassen() {
-        KalenderArt art = artAuswahl.getValue();
+        KalenderArt art = gewaehlteArt();
         boolean gewaehlt = art != null;
         boolean aufgabenArt = gewaehlt && art.hatWoechentlichHaken();
         boolean woech = aufgabenArt && woechentlich.isSelected();
@@ -392,7 +484,7 @@ class KalenderFormular extends VBox {
     void zuruecksetzen() {
         bearbeitet = null;
         kopf.setText("Eintrag hinzufügen");
-        artAuswahl.setValue(null);
+        artSetzen(null);
         woechentlich.setSelected(false);
         titelFeld.setText("");
         modulAuswahl.setValue(KEIN_MODUL);
@@ -419,6 +511,38 @@ class KalenderFormular extends VBox {
         meldung.setText("");
         knoepfeSetzen();
         felderAnpassen();
+        zustandMerken();
+    }
+
+    private String geladenerZustand = "";
+
+    /** Alle Eingaben als ein Text: Grundlage für "Änderungen speichern?". */
+    private String zustand() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(artAuswahl.getValue() == null ? "" : artAuswahl.getValue().text()).append('|')
+                .append(woechentlich.isSelected()).append('|').append(titelFeld.getText()).append('|')
+                .append(modulAuswahl.getValue()).append('|').append(ortFeld.getText()).append('|')
+                .append(kommentarFeld.getText()).append('|');
+        tagesKnoepfe.forEach(k -> sb.append(k.isSelected() ? '1' : '0'));
+        sb.append('|').append(beginnFeld.getText()).append('|').append(endeFeld.getText()).append('|')
+                .append(verfuegbarTag.getValue()).append('|').append(verfuegbarUhr.getText()).append('|')
+                .append(mitFrist.isSelected()).append('|').append(fristTag.getValue()).append('|')
+                .append(fristUhr.getText()).append('|').append(startdatumWert).append('|')
+                .append(bisAuswahl.getValue()).append('|').append(bisDatum.getEditor().getText()).append('|')
+                .append(faelligDatum.getEditor().getText()).append('|').append(faelligUhr.getText()).append('|')
+                .append(mitVerfuegbarDatum.isSelected()).append('|')
+                .append(verfuegbarDatumFeld.getEditor().getText()).append('|')
+                .append(einmaligVerfuegbarUhr.getText());
+        return sb.toString();
+    }
+
+    private void zustandMerken() {
+        geladenerZustand = zustand();
+    }
+
+    /** Hat der Nutzer seit dem Öffnen etwas geändert? */
+    boolean hatAenderungen() {
+        return !zustand().equals(geladenerZustand);
     }
 
     /** Lädt einen Eintrag zum Bearbeiten; die Art darf gewechselt werden. */
@@ -428,7 +552,7 @@ class KalenderFormular extends VBox {
         KalenderEingabe e = zeile.eingabe();
         kopf.setText("Eintrag bearbeiten");
         laedt = true;
-        artAuswahl.setValue(e.art());
+        artSetzen(e.art());
         // Der Haken ergibt sich aus dem Typ des gespeicherten Eintrags.
         woechentlich.setSelected(e.typ() == KalenderTyp.WOECHENTLICHE_AUFGABE);
         laedt = false;
@@ -469,6 +593,7 @@ class KalenderFormular extends VBox {
         meldung.setText("");
         knoepfeSetzen();
         felderAnpassen();
+        zustandMerken();
     }
 
     /** Welcher Eintrag gerade bearbeitet wird (null im Modus "Neu"). */
@@ -487,9 +612,35 @@ class KalenderFormular extends VBox {
 
     private void abbrechen() {
         zuruecksetzen();
+        if (beiAbbrechen != null) {
+            beiAbbrechen.run();
+        }
     }
 
-    private void speichern() {
+    private Runnable beiAbbrechen;
+
+    /** Wird nach "Abbrechen" gerufen (die Seite beendet damit den Bearbeiten-Modus). */
+    void beiAbbrechen(Runnable aktion) {
+        this.beiAbbrechen = aktion;
+    }
+
+    /** Entfernt den roten Rahmen von den Datumsfeldern und setzt ihn bei jedem Feld, dessen Text kein Datum ist. */
+    private void ungueltigeDatenMarkieren(boolean setzen) {
+        for (DatePicker feld : List.of(bisDatum, faelligDatum, verfuegbarDatumFeld)) {
+            feld.getStyleClass().remove("fehlerfeld");
+            if (setzen && feld.isVisible()) {
+                try {
+                    Datumsformat.datumLesen(feld.getEditor().getText());
+                } catch (IllegalArgumentException fehler) {
+                    feld.getStyleClass().add("fehlerfeld");
+                }
+            }
+        }
+    }
+
+    /** Speichert wie der Knopf; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
+    boolean speichern() {
+        ungueltigeDatenMarkieren(false);
         try {
             KalenderEingabe eingabe = eingabeLesen();
             if (bearbeitet == null) {
@@ -500,8 +651,13 @@ class KalenderFormular extends VBox {
             zuruecksetzen();
             zeigeMeldung("Eintrag '" + eingabe.titel().strip() + "' gespeichert.", Color.GREEN);
             geaendert.run();
+            return true;
         } catch (IllegalArgumentException fehler) {
+            if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
+                ungueltigeDatenMarkieren(true);
+            }
             zeigeMeldung(fehler.getMessage(), Color.RED);
+            return false;
         }
     }
 
@@ -532,7 +688,7 @@ class KalenderFormular extends VBox {
 
     /** Liest nur die Felder, die zur Art gehören; alle anderen bleiben null. */
     private KalenderEingabe eingabeLesen() {
-        KalenderArt art = artAuswahl.getValue();
+        KalenderArt art = gewaehlteArt();
         if (art == null) {
             throw new IllegalArgumentException("Wähle eine Art.");
         }

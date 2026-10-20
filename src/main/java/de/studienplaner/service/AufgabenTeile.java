@@ -57,6 +57,11 @@ public final class AufgabenTeile {
         if (t.typ() == KalenderTyp.FESTER_TERMIN) {
             return ergebnis;
         }
+        if (t.ganztaegig()) {
+            // Ganztägige Klausur: ein Einzel-Teil ohne Uhrzeit.
+            ergebnis.add(new Teil(Typ.EINZEL, t, t.start().toLocalDate(), "ganztägig", t.start()));
+            return ergebnis;
+        }
         String ab = "ab " + UHRZEIT.format(t.start());
         if (t.ende() == null) {
             // Aufgabe ohne Frist (Folien): nur der Start.

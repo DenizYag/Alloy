@@ -1,7 +1,9 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.KalenderTermin;
+import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderText;
+import de.studienplaner.service.TagesZeilen;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -30,12 +32,38 @@ class KalenderTagesliste extends VBox {
 
     static final double BREITE = 250;
 
-    private final Label ueberschrift = new Label();
+    // Abschnittsköpfe (Titel, Abschnittskopf, Inhalt): oben die Tagesliste, unten "Anstehend".
+    private final VBox tagKopf = Formularbausteine.abschnittskopf("");
+    private final VBox anstehendKopf = Formularbausteine.abschnittskopf("Anstehend");
+    private final ListView<TagesZeilen.TagesZeile> anstehendListe = new ListView<>();
+    private LocalDate heute = LocalDate.now();
+    private TagesZeilen.TagesZeile zuletzt;
     private final ListView<KalenderTermin> liste = new ListView<>();
+    private java.util.function.Supplier<java.time.LocalDateTime> jetzt;
+    // Auswahl im Raster: das Vorkommen wird gewählt (VorkommenAuswahl), damit es dort umrandet ist.
+    private Consumer<KalenderTermin> gewaehltTermin;
 
-    KalenderTagesliste(Consumer<KalenderTermin> bearbeiten, Consumer<KalenderTermin> loeschen) {
-        ueberschrift.setFont(Font.font(null, FontWeight.BOLD, 14));
-        ueberschrift.setWrapText(true);
+    /**
+     * @param bearbeiten      Doppelklick/✎ auf einen Eintrag der Tagesliste
+     * @param loeschen        ✕ in der Tagesliste
+     * @param tagWaehlen      Klick auf einen Eintrag von "Anstehend": den Tag im Kalender wählen
+     * @param anstehendOeffnen Doppelklick auf einen Eintrag von "Anstehend": wie in der Tagesliste bearbeiten
+     */
+    KalenderTagesliste(Consumer<KalenderTermin> bearbeiten, Consumer<KalenderTermin> loeschen,
+                       Consumer<LocalDate> tagWaehlen, Consumer<KalenderTermin> anstehendOeffnen,
+                       java.util.function.Supplier<java.time.LocalDateTime> jetzt,
+                       Consumer<KalenderTermin> gewaehlt) {
+        this.jetzt = jetzt;
+        this.gewaehltTermin = gewaehlt;
+        liste.getStyleClass().add("kalender-liste");
+        anstehendListe.getStyleClass().add("kalender-liste");
+        anstehendEinrichten(tagWaehlen, anstehendOeffnen);
+        liste.setOnMouseClicked(event -> {
+            KalenderTermin t = liste.getSelectionModel().getSelectedItem();
+            if (t != null && event.getClickCount() == 1) {
+                gewaehltTermin.accept(t);
+            }
+        });
         liste.setPlaceholder(new Label("Keine Einträge an diesem Tag."));
         liste.setCellFactory(l -> new ListCell<>() {
             private final Label zeit = new Label();
@@ -46,6 +74,9 @@ class KalenderTagesliste extends VBox {
             private final Button loeschenKnopf = Formularbausteine.symbolKnopf("✕", "Eintrag löschen",
                     Formularbausteine.SYMBOL_ROT);
             private final VBox inhalt;
+            private final Label pille = FristEtikett.neu();
+            private final Region streifen = new Region();
+            private final HBox gesamt;
 
             {
                 zeit.setStyle("-fx-text-fill: #555555; -fx-font-size: 11px;");
@@ -57,7 +88,14 @@ class KalenderTagesliste extends VBox {
                 HBox.setHgrow(abstand, Priority.ALWAYS);
                 HBox kopf = new HBox(2, zeit, abstand, bearbeitenKnopf, loeschenKnopf);
                 kopf.setAlignment(Pos.CENTER_LEFT);
-                inhalt = new VBox(1, kopf, titel, info);
+                HBox untenZeile = new HBox(6, pille, info);
+                untenZeile.setAlignment(Pos.CENTER_LEFT);
+                inhalt = new VBox(1, kopf, titel, untenZeile);
+                streifen.setMinWidth(4);
+                streifen.setPrefWidth(4);
+                HBox.setHgrow(inhalt, Priority.ALWAYS);
+                gesamt = new HBox(6, streifen, inhalt);
+                selectedProperty().addListener((o, a, b) -> hintergrund());
                 bearbeitenKnopf.setOnAction(event -> bearbeiten.accept(getItem()));
                 loeschenKnopf.setOnAction(event -> loeschen.accept(getItem()));
                 setOnMouseClicked(event -> {
@@ -77,25 +115,144 @@ class KalenderTagesliste extends VBox {
                 }
                 zeit.setText(KalenderText.tagesZeit(t));
                 titel.setText(t.titel());
+                // Klausuren löscht man nicht hier: ✕ fehlt, ✎ öffnet das Infofeld (siehe KalenderAnsicht).
+                Formularbausteine.sichtbar(loeschenKnopf, !t.istKlausur());
                 // Nur vorhandene Teile: "Vorlesung · Hörsaal 3" (die Art steht immer).
                 info.setText(KalenderText.infoZeile(t.art(), t.modulName(), t.ort()));
-                setGraphic(inhalt);
+                streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.farbe(t.art()) + ";");
+                // Fristen und geplante Klausuren: Etikett mit Dringlichkeit, bei "heute" hell roter Eintrag.
+                frist = FristDringlichkeit.von(t, jetzt.get());
+                FristEtikett.anwenden(pille, frist);
+                hintergrund();
+                setGraphic(gesamt);
+            }
+
+            private FristDringlichkeit.Frist frist;
+
+            /** Hell roter Hintergrund bei "heute"; ausgewählt gilt die hellblaue Auswahl (CSS). */
+            private void hintergrund() {
+                setStyle(istBearbeitet(getItem()) ? BERNSTEIN_STIL : isSelected() ? "" : FristEtikett.hintergrund(frist));
             }
         });
         VBox.setVgrow(liste, Priority.ALWAYS);
 
+        getStyleClass().add(Leerklick.INHALTSFELD);
         setSpacing(8);
         setPadding(new Insets(0));
         setMinWidth(BREITE);
         setPrefWidth(BREITE);
         setMaxWidth(BREITE);
-        getChildren().addAll(ueberschrift, liste);
+        // Obere zwei Drittel: Tagesliste; unteres Drittel: "Anstehend".
+        VBox.setVgrow(liste, Priority.ALWAYS);
+        anstehendListe.prefHeightProperty().bind(heightProperty().multiply(0.30));
+        anstehendListe.minHeightProperty().bind(heightProperty().multiply(0.30));
+        anstehendListe.maxHeightProperty().bind(heightProperty().multiply(0.30));
+        getChildren().addAll(tagKopf, liste, anstehendKopf, anstehendListe);
+    }
+
+    /** Die Liste "Anstehend": Titel mit Farbstreifen der Art, darunter "Fr 16.10. · 12:30 · Ort". */
+    private void anstehendEinrichten(Consumer<LocalDate> tagWaehlen, Consumer<KalenderTermin> oeffnen) {
+        anstehendListe.setPlaceholder(new Label("Nichts in den nächsten 30 Tagen."));
+        anstehendListe.setCellFactory(l -> new ListCell<>() {
+            @Override
+            protected void updateItem(TagesZeilen.TagesZeile z, boolean leer) {
+                super.updateItem(z, leer);
+                setPrefWidth(0);
+                if (leer || z == null) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                Region streifen = new Region();
+                streifen.setMinWidth(4);
+                streifen.setPrefWidth(4);
+                streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.farbe(z.art()) + ";");
+                Label titel = new Label(z.titel());
+                titel.setStyle("-fx-font-weight: bold; -fx-font-size: 12px;");
+                titel.setMinWidth(0);
+                Label detail = new Label(z.anstehendText(heute));
+                detail.setStyle("-fx-text-fill: #555555; -fx-font-size: 11px;");
+                detail.setMinWidth(0);
+                FristDringlichkeit.Frist frist = z.frist(jetzt.get());
+                Label pille = FristEtikett.neu();
+                FristEtikett.anwenden(pille, frist);
+                HBox unten = new HBox(6, pille, detail);
+                unten.setAlignment(Pos.CENTER_LEFT);
+                VBox text = new VBox(1, titel, unten);
+                HBox.setHgrow(text, Priority.ALWAYS);
+                HBox zeile = new HBox(6, streifen, text);
+                setGraphic(zeile);
+                setText(null);
+                setStyle(istBearbeitet(z.termin()) ? BERNSTEIN_STIL : isSelected() ? "" : FristEtikett.hintergrund(frist));
+            }
+        });
+        anstehendListe.setOnMouseClicked(event -> {
+            TagesZeilen.TagesZeile z = anstehendListe.getSelectionModel().getSelectedItem();
+            if (z != null && event.getClickCount() == 1) {
+                gewaehltTermin.accept(z.termin());
+            }
+            if (event.getClickCount() == 2) {
+                // Der erste Klick hat den Kalender neu aufgebaut (und die Auswahl der Liste geleert): der Eintrag
+                // des ersten Klicks wird deshalb gemerkt.
+                if (z != null || zuletzt != null) {
+                    oeffnen.accept((z != null ? z : zuletzt).termin());
+                }
+            } else if (z != null) {
+                zuletzt = z;
+                tagWaehlen.accept(z.tag());
+            }
+        });
+    }
+
+    // Schlüssel des bearbeiteten Eintrags (Kennzeichnung in beiden Listen: heller gelber Grund mit Bernstein-Rand).
+    private String bearbeitet;
+    private static final String BERNSTEIN_STIL = "-fx-background-color: #F9A825, #FFF8E1; -fx-background-insets: 0, 2;";
+
+    /** Kennzeichnet den bearbeiteten Eintrag ("<id>" oder "klausur-<versuchId>") in beiden Listen; null = keinen. */
+    void bearbeitetSetzen(String eintragSchluessel) {
+        bearbeitet = eintragSchluessel;
+        liste.refresh();
+        anstehendListe.refresh();
+    }
+
+    private boolean istBearbeitet(KalenderTermin t) {
+        return t != null && VorkommenAuswahl.gehoertZu(VorkommenAuswahl.schluessel(t), bearbeitet);
+    }
+
+    /** Markiert den Eintrag mit diesem Schlüssel (VorkommenAuswahl.schluessel) in beiden Listen; null = keinen. */
+    void markieren(String schluessel) {
+        liste.getSelectionModel().clearSelection();
+        anstehendListe.getSelectionModel().clearSelection();
+        if (schluessel == null) {
+            return;
+        }
+        liste.getItems().stream().filter(t -> schluessel.equals(VorkommenAuswahl.schluessel(t))).findFirst()
+                .ifPresent(liste.getSelectionModel()::select);
+        anstehendListe.getItems().stream().filter(z -> schluessel.equals(VorkommenAuswahl.schluessel(z.termin())))
+                .findFirst().ifPresent(anstehendListe.getSelectionModel()::select);
+    }
+
+    /** Zeigt die Liste "Anstehend" (vom KalenderService). */
+    void anstehendZeigen(List<TagesZeilen.TagesZeile> zeilen, LocalDate heuteTag) {
+        this.heute = heuteTag;
+        anstehendListe.getItems().setAll(zeilen);
+        anstehendListe.getSelectionModel().clearSelection();
     }
 
     /** Zeigt den Tag mit seinen Terminen. */
     void zeigen(LocalDate tag, List<KalenderTermin> termine) {
-        ueberschrift.setText(tag.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.GERMAN) + ", "
-                + Datumsformat.datum(tag));
+        zeigen(tag, termine, null);
+    }
+
+    /** Wie oben; der Eintrag mit diesem Schlüssel (VorkommenAuswahl.schluessel) bleibt in der Liste markiert. */
+    void zeigen(LocalDate tag, List<KalenderTermin> termine, String gewaehlterSchluessel) {
+        Formularbausteine.abschnittskopfText(tagKopf, tag.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.GERMAN)
+                + ", " + Datumsformat.datum(tag));
         liste.getItems().setAll(termine);
+        liste.getSelectionModel().clearSelection();
+        if (gewaehlterSchluessel != null) {
+            termine.stream().filter(t -> gewaehlterSchluessel.equals(VorkommenAuswahl.schluessel(t))).findFirst()
+                    .ifPresent(liste.getSelectionModel()::select);
+        }
     }
 }

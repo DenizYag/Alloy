@@ -4,6 +4,7 @@ import de.studienplaner.model.Modul;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.ModulRepository;
+import de.studienplaner.repository.StudiengangRepository;
 import de.studienplaner.repository.VersuchRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,9 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Klausurtermine pro Versuch und die Klausurübersicht. Alle Regeln stehen hier, die UI zeigt nur an.
@@ -24,16 +27,21 @@ import java.util.List;
 @Transactional
 public class KlausurService {
 
+    /** Hinweis in der Warnspalte der Klausurübersicht. */
+    public static final String KEINE_UHRZEIT = "Keine Uhrzeit eingetragen. Klausuren dauern nicht den ganzen Tag.";
+
     private static final LocalDate FRUEHESTES_DATUM = LocalDate.of(2000, 1, 1);
     private static final LocalDate SPAETESTES_DATUM = LocalDate.of(2100, 12, 31);
 
     private final VersuchRepository versuchRepository;
     private final ModulRepository modulRepository;
+    private final StudiengangRepository studiengangRepository;
     // "Heute" kommt aus einer Clock, damit Tests ein festes Datum nutzen können.
     private final Clock uhr;
 
     public KlausurService(VersuchRepository versuchRepository, ModulRepository modulRepository,
-                          ObjectProvider<Clock> uhr) {
+                          StudiengangRepository studiengangRepository, ObjectProvider<Clock> uhr) {
+        this.studiengangRepository = studiengangRepository;
         this.versuchRepository = versuchRepository;
         this.modulRepository = modulRepository;
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
@@ -45,13 +53,31 @@ public class KlausurService {
      */
     public void terminSetzen(Long versuchId, LocalDate datum, LocalTime uhrzeit, String ort) {
         Versuch versuch = versuchLaden(versuchId);
-        String bereinigterOrt = ort == null || ort.isBlank() ? null : ort.strip();
+        String bereinigterOrt = terminPruefen(datum, uhrzeit, ort);
         if (datum == null && uhrzeit == null && bereinigterOrt == null) {
             terminLoeschen(versuch);
             return;
         }
+        // Das Datum muss in der Prüfungsphase des Semesters liegen; ohne Semester gibt es kein Datum.
+        pruefeDatumInPhase(versuch.getSemester(), versuch.getModul().getStudiengang().getAktuellesSemester(),
+                heute(), datum);
+        versuch.setPruefungsdatum(datum);
+        versuch.setPruefungsuhrzeit(uhrzeit);
+        versuch.setPruefungsort(bereinigterOrt);
+    }
+
+    /**
+     * Die Regeln für Datum, Uhrzeit und Ort an einer Stelle (auch für ModulService.einplanen).
+     *
+     * @return der bereinigte Ort (leer = null)
+     */
+    public static String terminPruefen(LocalDate datum, LocalTime uhrzeit, String ort) {
+        String bereinigterOrt = ort == null || ort.isBlank() ? null : ort.strip();
+        if (datum == null && uhrzeit == null && bereinigterOrt == null) {
+            return null;
+        }
         if (datum == null) {
-            throw new IllegalArgumentException("Gib zuerst ein Datum an.");
+            throw new IllegalArgumentException("Trage zuerst ein Datum ein.");
         }
         if (datum.isBefore(FRUEHESTES_DATUM) || datum.isAfter(SPAETESTES_DATUM)) {
             throw new IllegalArgumentException("Das Datum ist ungültig.");
@@ -59,9 +85,70 @@ public class KlausurService {
         if (bereinigterOrt != null && bereinigterOrt.length() > Versuch.MAX_ORT_LAENGE) {
             throw new IllegalArgumentException("Der Ort darf höchstens 100 Zeichen haben.");
         }
-        versuch.setPruefungsdatum(datum);
-        versuch.setPruefungsuhrzeit(uhrzeit);
-        versuch.setPruefungsort(bereinigterOrt);
+        return bereinigterOrt;
+    }
+
+    /**
+     * Das Datum muss in der Prüfungsphase des Semesters liegen (beide Grenzen gehören dazu). Ohne Semester gibt es
+     * kein Datum. Ein leeres Datum (null) ist immer erlaubt. Auch für ModulService.einplanen.
+     */
+    public static void pruefeDatumInPhase(Integer semester, int aktuellesSemester, LocalDate heute, LocalDate datum) {
+        if (datum == null) {
+            return;
+        }
+        if (semester == null) {
+            throw new IllegalArgumentException("Ohne Semester gibt es kein Datum. Wähle zuerst ein Semester.");
+        }
+        SemesterDatum.Pruefungsphase phase = SemesterDatum.pruefungsphase(semester, aktuellesSemester, heute);
+        if (!phase.enthaelt(datum)) {
+            throw new IllegalArgumentException("Das Datum liegt nicht in der Prüfungsphase ("
+                    + phase.text() + "). Wähle ein anderes Datum.");
+        }
+    }
+
+    /** Wie oben mit der Uhr dieses Services (für das Formular: Tage außerhalb sind dort nicht wählbar). */
+    public void datumPruefen(Integer semester, int aktuellesSemester, LocalDate datum) {
+        pruefeDatumInPhase(semester, aktuellesSemester, heute(), datum);
+    }
+
+    /** Die Prüfungsphase eines Fachsemesters (für den Auswahlkalender im Formular). */
+    public SemesterDatum.Pruefungsphase pruefungsphase(int semester, int aktuellesSemester) {
+        return SemesterDatum.pruefungsphase(semester, aktuellesSemester, heute());
+    }
+
+    /**
+     * Speichert den Notenspiegel eines Versuchs (nur bei Ergebnis BESTANDEN oder NICHT_BESTANDEN).
+     * Fehlende Stufen und null zählen als 0 und werden nicht gespeichert; sind alle leer, wird er gelöscht.
+     */
+    public void notenspiegelSetzen(Long versuchId, Map<String, Integer> werte) {
+        Versuch versuch = versuchLaden(versuchId);
+        if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
+            throw new IllegalArgumentException("Den Notenspiegel kannst du erst nach dem Ergebnis eintragen.");
+        }
+        Map<String, Integer> neu = new LinkedHashMap<>();
+        for (String note : Notenspiegel.NOTEN) {
+            Integer n = werte == null ? null : werte.get(note);
+            if (n == null) {
+                continue;
+            }
+            if (n < 0 || n > 99999) {
+                throw new IllegalArgumentException("Im Notenspiegel sind nur Zahlen von 0 bis 99999 erlaubt.");
+            }
+            neu.put(note, n);
+        }
+        for (String schluessel : werte == null ? java.util.Set.<String>of() : werte.keySet()) {
+            if (!Notenspiegel.NOTEN.contains(schluessel)) {
+                throw new IllegalArgumentException("Unbekannte Note im Notenspiegel: " + schluessel);
+            }
+        }
+        versuch.getNotenspiegel().clear();
+        versuch.getNotenspiegel().putAll(neu);
+    }
+
+    /** Der gespeicherte Notenspiegel (leer = keiner). */
+    @Transactional(readOnly = true)
+    public Map<String, Integer> notenspiegel(Long versuchId) {
+        return new LinkedHashMap<>(versuchLaden(versuchId).getNotenspiegel());
     }
 
     /** Das heutige Datum laut Clock (Vorauswahl im Formular). */
@@ -75,11 +162,11 @@ public class KlausurService {
     }
 
     /**
-     * Pro Modul höchstens EINE Zeile für geplante Versuche: der GEPLANTE Versuch mit dem kleinsten
-     * Semester ab dem aktuellen Semester; gibt es keinen, der GEPLANTE mit dem größten Semester davor
-     * (überfällig). Weitere geplante Versuche des Moduls erscheinen als Hinweise in den Warnungen.
-     * Reihenfolge: Zeilen mit Datum (Datum, Uhrzeit), Zeilen ohne Datum (Semester, Modulname), dann
-     * - nur bei auchMitErgebnis - Versuche mit Ergebnis und Datum (Datum absteigend).
+     * JEDER Versuch ist eine eigene Zeile, auch ohne Datum: alle GEPLANTEN Versuche (auch mehrere desselben Moduls,
+     * auch zwei Termine im selben Semester) und - nur bei auchMitErgebnis - ALLE Versuche mit Ergebnis (bestanden und
+     * nicht bestanden), unabhängig vom Datum. Der Haken blendet also nur Ergebnisse aus. Versuche ohne Semester
+     * (z. B. anerkannte Module) landen in KlausurGruppen unter "Ohne Semester". Die Sortierung nach Semestern
+     * übernimmt KlausurGruppen.
      */
     @Transactional(readOnly = true)
     public List<KlausurZeile> klausurUebersicht(Long studiengangId, boolean auchMitErgebnis) {
@@ -89,35 +176,23 @@ public class KlausurService {
         for (Modul modul : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
             List<Versuch> reihenfolge = modul.getVersuche().stream()
                     .sorted(ModulService.VERSUCH_REIHENFOLGE).toList();
-            int aktuell = Math.max(1, modul.getStudiengang().getAktuellesSemester());
-            List<Versuch> offene = reihenfolge.stream()
-                    .filter(v -> v.getErgebnis() == Versuchsergebnis.GEPLANT && v.getSemester() != null)
-                    .toList();
-            // offene ist nach (Semester, Termin) sortiert: der erste ab dem aktuellen Semester ist der kleinste
-            // solche, sonst der letzte davor (überfällig).
-            Versuch relevant = offene.stream().filter(v -> v.getSemester() >= aktuell).findFirst()
-                    .orElse(offene.isEmpty() ? null : offene.get(offene.size() - 1));
-            if (relevant != null) {
-                List<String> warnungen = new ArrayList<>(ModulService.warnungen(modul, relevant, heute));
-                for (Versuch anderer : offene) {
-                    if (anderer == relevant) {
-                        continue;
+            for (int i = 0; i < reihenfolge.size(); i++) {
+                Versuch v = reihenfolge.get(i);
+                if (v.getErgebnis() == Versuchsergebnis.GEPLANT) {
+                    // Die Prüfungsphasen-Warnung steckt in der zentralen Warnliste (Fall 8).
+                    List<Warnung> warnungen = new ArrayList<>(ModulService.warnungenMitFeld(modul, v, heute));
+                    // Ein Termin ohne Uhrzeit erscheint im Kalender ganztägig, Klausuren dauern aber nicht den ganzen Tag.
+                    if (v.getPruefungsdatum() != null && v.getPruefungsuhrzeit() == null) {
+                        warnungen.add(new Warnung(WarnFeld.UHRZEIT, KEINE_UHRZEIT));
                     }
-                    String semester = anderer.getSemester() + " ("
-                            + modul.getStudiengang().semesterlage(anderer.getSemester()).getKuerzel() + ")"
-                            + (anderer.getTermin() == 2 ? ", 2. Termin" : "");
-                    warnungen.add(ModulService.vorher(relevant, anderer)
-                            ? "Das Modul ist auch für Semester " + semester + " eingeplant."
-                            : "Für Semester " + semester + " ist noch ein Versuch ohne Ergebnis offen.");
-                }
-                geplant.add(zeile(modul, relevant, reihenfolge.indexOf(relevant) + 1, heute, warnungen));
-            }
-            if (auchMitErgebnis) {
-                for (int i = 0; i < reihenfolge.size(); i++) {
-                    Versuch v = reihenfolge.get(i);
-                    if (v.getErgebnis() != Versuchsergebnis.GEPLANT && v.getPruefungsdatum() != null) {
-                        vergangen.add(zeile(modul, v, i + 1, heute, List.of()));
+                    geplant.add(zeile(modul, v, i + 1, heute, warnungen));
+                } else if (auchMitErgebnis) {
+                    List<Warnung> warnungen = new ArrayList<>();
+                    String phase = ModulService.pruefungsphaseWarnung(modul, v, heute);
+                    if (phase != null) {
+                        warnungen.add(new Warnung(WarnFeld.DATUM, phase));
                     }
+                    vergangen.add(zeile(modul, v, i + 1, heute, warnungen));
                 }
             }
         }
@@ -128,7 +203,7 @@ public class KlausurService {
                 .thenComparing(KlausurZeile::semester, Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
                 .thenComparing(KlausurZeile::terminNr, Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
                 .thenComparing(KlausurZeile::modulName));
-        vergangen.sort(Comparator.comparing(KlausurZeile::datum).reversed()
+        vergangen.sort(Comparator.comparing(KlausurZeile::datum, Comparator.nullsLast(Comparator.<LocalDate>reverseOrder()))
                 .thenComparing(KlausurZeile::modulName));
         List<KlausurZeile> alle = new ArrayList<>(geplant);
         alle.addAll(vergangen);
@@ -136,13 +211,88 @@ public class KlausurService {
     }
 
     private static KlausurZeile zeile(Modul modul, Versuch v, int nummer, LocalDate heute,
-                                      List<String> warnungen) {
+                                      List<Warnung> markierungen) {
         Long resttage = v.getPruefungsdatum() == null ? null
                 : ChronoUnit.DAYS.between(heute, v.getPruefungsdatum());
         return new KlausurZeile(v.getId(), modul.getId(), modul.getName(), v.getSemester(),
                 v.getSemester() == null ? null : modul.getStudiengang().semesterlage(v.getSemester()),
-                v.getSemester() == null ? null : v.getTermin(), nummer, modul.getMaxVersuche(), v.getErgebnis(), v.getPruefungsdatum(),
-                v.getPruefungsuhrzeit(), v.getPruefungsort(), resttage, resttageText(resttage), warnungen);
+                v.getSemester() == null ? null : v.getTermin(), nummer, modul.getMaxVersuche(), v.getErgebnis(),
+                v.getPruefungsdatum(), v.getPruefungsuhrzeit(), v.getPruefungsort(), resttage, resttageText(resttage),
+                markierungen.stream().map(Warnung::text).toList(),
+                v.getErgebnis() == Versuchsergebnis.BESTANDEN ? v.getNote() : null, markierungen);
+    }
+
+    /** Werte für das Statistik-Feld rechts in der Klausurübersicht (rechnet der Service, die UI zeigt nur an). */
+    @Transactional(readOnly = true)
+    public KlausurStatistik klausurStatistik(Long versuchId) {
+        Versuch v = versuchLaden(versuchId);
+        Modul modul = v.getModul();
+        List<Versuch> reihenfolge = modul.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList();
+        String semesterTermin = v.getSemester() == null ? "Ohne Semester"
+                : "Semester " + v.getSemester() + " · " + v.getTermin() + ". Termin";
+        String versuchText = "Versuch " + (reihenfolge.indexOf(v) + 1) + " von " + modul.getMaxVersuche();
+        Map<String, Integer> spiegel = new LinkedHashMap<>(v.getNotenspiegel());
+        boolean hat = v.getErgebnis() != Versuchsergebnis.GEPLANT && Notenspiegel.teilnehmer(spiegel) > 0;
+        if (!hat) {
+            return new KlausurStatistik(modul.getName(), v.getPruefungsdatum(), semesterTermin, versuchText,
+                    v.getErgebnis(), false, 0, 0, null, 0, null, null, null, null, null, null, Map.of(), null);
+        }
+        String eigeneNote = null;
+        Integer top = null;
+        Integer besser = null;
+        Double stufe = null;
+        if (v.getErgebnis() == Versuchsergebnis.BESTANDEN) {
+            if (v.getNote() == null) {
+                eigeneNote = "B";
+            } else {
+                stufe = v.getNote();
+                eigeneNote = Notenspiegel.schluessel(stufe) != null ? Notenspiegel.schluessel(stufe)
+                        : String.format(java.util.Locale.GERMANY, "%.1f", stufe);
+                Notenspiegel.Prozentrang rang = Notenspiegel.berechnen(spiegel, stufe);
+                top = rang.prozent();
+                besser = rang.besserAlsProzent();
+            }
+        } else {
+            eigeneNote = "5,0";
+            stufe = 5.0;
+        }
+        return new KlausurStatistik(modul.getName(), v.getPruefungsdatum(), semesterTermin, versuchText,
+                v.getErgebnis(), true, Notenspiegel.teilnehmer(spiegel), Notenspiegel.bestanden(spiegel),
+                Notenspiegel.bestandenProzent(spiegel), Notenspiegel.durchgefallen(spiegel),
+                Notenspiegel.durchgefallenProzent(spiegel), Notenspiegel.durchschnittAlle(spiegel),
+                Notenspiegel.durchschnitt(spiegel), eigeneNote, top, besser, spiegel, Notenspiegel.schluessel(stufe));
+    }
+
+    /**
+     * Die geplanten Klausuren des aktuellen Semesters (Ergebnis GEPLANT), nach Datum aufsteigend (dann Uhrzeit,
+     * Modulname), Versuche ohne Datum zuletzt. Für das rechte Feld der Klausurübersicht, wenn nichts gewählt ist.
+     */
+    @Transactional(readOnly = true)
+    public List<KlausurZeile> aktuelleKlausuren(Long studiengangId) {
+        int aktuell = Math.max(1, studiengangRepository.findById(studiengangId)
+                .map(st -> st.getAktuellesSemester()).orElse(1));
+        return klausurUebersicht(studiengangId, false).stream()
+                .filter(z -> z.ergebnis() == Versuchsergebnis.GEPLANT && z.semester() != null && z.semester() == aktuell)
+                .sorted(Comparator
+                        .comparing((KlausurZeile z) -> z.datum() == null)
+                        .thenComparing(KlausurZeile::datum, Comparator.nullsLast(Comparator.<LocalDate>naturalOrder()))
+                        .thenComparing(KlausurZeile::uhrzeit, Comparator.nullsLast(Comparator.<LocalTime>naturalOrder()))
+                        .thenComparing(KlausurZeile::modulName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /** Das aktuelle Semester des Profils (für den Titel "Aktuelle Klausuren · Semester 3"). */
+    @Transactional(readOnly = true)
+    public int aktuellesSemester(Long studiengangId) {
+        return Math.max(1, studiengangRepository.findById(studiengangId).map(st -> st.getAktuellesSemester()).orElse(1));
+    }
+
+    /** Die Klausurübersicht gruppiert: Semester absteigend mit Kopfzeilen (siehe KlausurGruppen). */
+    @Transactional(readOnly = true)
+    public List<KlausurGruppen.Eintrag> klausurGruppen(Long studiengangId, boolean auchMitErgebnis) {
+        int aktuell = studiengangRepository.findById(studiengangId)
+                .map(s -> s.getAktuellesSemester()).orElse(1);
+        return KlausurGruppen.gruppieren(klausurUebersicht(studiengangId, auchMitErgebnis), aktuell, heute());
     }
 
     static String resttageText(Long tage) {

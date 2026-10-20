@@ -44,6 +44,7 @@ class KalenderKopf extends HBox {
      * @param springen    ein Auswahlfeld wurde geändert; bekommt das gewählte Datum (Tag, Monat, Jahr)
      */
     KalenderKopf(Runnable heute, IntConsumer verschieben, Consumer<LocalDate> springen) {
+        getStyleClass().add(Leerklick.KALENDERBEREICH);
         this.springen = springen;
         Button heuteKnopf = new Button("Heute");
         heuteKnopf.setOnAction(event -> heute.run());

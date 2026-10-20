@@ -384,8 +384,8 @@ class StatistikServiceTest {
 
         assertThat(bereich.angelegteCp()).isEqualTo(23);
         assertThat(bereich.pflichtbereich()).isTrue();
-        assertThat(bereich.warnung()).isEqualTo("Pflichtbereich 'Grundlagen': Es sind erst 23 von 30 CP als "
-                + "Module angelegt. Lege die fehlenden Module an (7 CP).");
+        assertThat(bereich.warnung()).isEqualTo("Im Pflichtbereich 'Grundlagen' fehlen noch 7 CP als Module. "
+                + "Lege die fehlenden Module an.");
     }
 
     @Test

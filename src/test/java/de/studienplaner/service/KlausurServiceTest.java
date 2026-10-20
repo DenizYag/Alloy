@@ -109,7 +109,7 @@ class KlausurServiceTest {
         Long versuch = geplanterVersuch("Mathe");
         assertThatThrownBy(() -> service.terminSetzen(versuch, null, LocalTime.of(10, 0), null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Gib zuerst ein Datum an.");
+                .hasMessage("Trage zuerst ein Datum ein.");
     }
 
     @Test
@@ -117,7 +117,7 @@ class KlausurServiceTest {
         Long versuch = geplanterVersuch("Mathe");
         assertThatThrownBy(() -> service.terminSetzen(versuch, null, null, "Raum 5"))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Gib zuerst ein Datum an.");
+                .hasMessage("Trage zuerst ein Datum ein.");
     }
 
     @Test
@@ -194,7 +194,7 @@ class KlausurServiceTest {
     }
 
     @Test
-    void versucheMitErgebnisNurAufWunschUndMitDatum() {
+    void versucheMitErgebnisNurAufWunschAberAuchOhneDatum() {
         Long geplant = geplanterVersuch("Analysis");
         Long mitDatum = geplanterVersuch("Biologie");
         Long ohneDatum = geplanterVersuch("Chemie");
@@ -206,13 +206,13 @@ class KlausurServiceTest {
         assertThat(service.klausurUebersicht(profilId, false)).extracting(KlausurZeile::modulName)
                 .containsExactly("Analysis");
         assertThat(service.klausurUebersicht(profilId, true)).extracting(KlausurZeile::modulName)
-                .containsExactly("Analysis", "Biologie"); // Biologie (Ergebnis) steht unten; Chemie hat kein Datum
+                .containsExactly("Analysis", "Biologie", "Chemie"); // Ergebnisse stehen unten, auch ohne Datum
     }
 
     @Test
     void geplanterVersuchMitVergangenemDatumBleibtInDerListe() {
         Long versuch = geplanterVersuch("Analysis");
-        service.terminSetzen(versuch, LocalDate.of(2027, 1, 5), null, null);
+        service.terminSetzen(versuch, LocalDate.of(2027, 1, 20), null, null);
         List<KlausurZeile> zeilen = service.klausurUebersicht(profilId, false);
         assertThat(zeilen).hasSize(1);
         assertThat(zeilen.get(0).ergebnis()).isEqualTo(Versuchsergebnis.GEPLANT);
@@ -242,13 +242,13 @@ class KlausurServiceTest {
 
     // ---------- Warnung Fall 7 ----------
 
-    private static final String FALL_7 = "Der Prüfungstermin (05.01.2027) ist vorbei, aber es ist kein Ergebnis "
-            + "eingetragen. Trage das Ergebnis ein oder verschiebe den Termin.";
+    private static final String FALL_7 = "Der Termin ist vorbei. "
+            + "Trage das Ergebnis ein oder verschiebe den Termin.";
 
     @Test
     void warnungFuerGeplantenVersuchMitVergangenemDatum() {
         Long versuch = geplanterVersuch("Analysis");
-        service.terminSetzen(versuch, LocalDate.of(2027, 1, 5), null, null);
+        service.terminSetzen(versuch, LocalDate.of(2027, 1, 20), null, null);
 
         assertThat(zeile(modulIdVon("Analysis")).warnungen()).contains(FALL_7);
         assertThat(service.klausurUebersicht(profilId, false).get(0).warnungen()).contains(FALL_7);
@@ -263,7 +263,7 @@ class KlausurServiceTest {
         Long mitErgebnis = geplanterVersuch("Chemie");
         service.terminSetzen(heute, HEUTE, null, null);
         service.terminSetzen(zukunft, HEUTE.plusDays(3), null, null);
-        service.terminSetzen(mitErgebnis, LocalDate.of(2027, 1, 5), null, null);
+        service.terminSetzen(mitErgebnis, LocalDate.of(2027, 1, 20), null, null);
         modulService.fehlversuchEintragen(mitErgebnis, null);
 
         for (String name : List.of("Analysis", "Biologie", "Chemie")) {
@@ -300,24 +300,25 @@ class KlausurServiceTest {
     }
 
     @Test
-    void zweiVersuchePlusAktuellesSemester2GibtEineZeileMitHinweisAufS3() {
+    void zweiVersucheDesselbenModulsSindZweiZeilenOhneHinweis() {
         Long modul = modulMitSemestern("Analysis", 2, 3);
         studiengangService.aktuellesSemesterSetzen(profilId, 2);
         List<KlausurZeile> zeilen = service.klausurUebersicht(profilId, false);
-        assertThat(zeilen).hasSize(1);
-        assertThat(zeilen.get(0).versuchId()).isEqualTo(versuchIn(modul, 2));
-        assertThat(zeilen.get(0).warnungen()).contains("Das Modul ist auch für Semester 3 (WiSe) eingeplant.");
+        assertThat(zeilen).hasSize(2);
+        assertThat(zeilen).extracting(KlausurZeile::versuchId)
+                .containsExactlyInAnyOrder(versuchIn(modul, 2), versuchIn(modul, 3));
+        // Weil beide sichtbar sind, gibt es keine Hinweise auf "weitere geplante Versuche" mehr.
+        assertThat(zeilen).allMatch(z -> z.warnungen().stream().noneMatch(w -> w.startsWith("Das Modul ist auch")));
     }
 
     @Test
-    void aktuellesSemester3WaehltS3UndMeldetOffenenS2() {
+    void auchBeiAktuellemSemester3ErscheinenBeideVersuche() {
         Long modul = modulMitSemestern("Analysis", 2, 3);
         studiengangService.aktuellesSemesterSetzen(profilId, 3);
         List<KlausurZeile> zeilen = service.klausurUebersicht(profilId, false);
-        assertThat(zeilen).hasSize(1);
-        assertThat(zeilen.get(0).versuchId()).isEqualTo(versuchIn(modul, 3));
-        assertThat(zeilen.get(0).warnungen())
-                .contains("Für Semester 2 (SoSe) ist noch ein Versuch ohne Ergebnis offen.");
+        assertThat(zeilen).extracting(KlausurZeile::versuchId)
+                .containsExactlyInAnyOrder(versuchIn(modul, 2), versuchIn(modul, 3));
+        assertThat(zeilen).allMatch(z -> z.warnungen().stream().noneMatch(w -> w.startsWith("Für Semester")));
     }
 
     @Test
@@ -333,10 +334,11 @@ class KlausurServiceTest {
     void zweiModuleJeEineZeileSortiertNachDatum() {
         Long a = modulMitSemestern("Analysis", 1, 3);
         Long b = modulMitSemestern("Biologie", 1);
-        service.terminSetzen(versuchIn(a, 1), LocalDate.of(2027, 4, 1), null, null);
+        service.terminSetzen(versuchIn(a, 1), LocalDate.of(2027, 3, 20), null, null);
         service.terminSetzen(versuchIn(b, 1), LocalDate.of(2027, 3, 1), null, null);
+        // Analysis ist auch in Semester 3 geplant (eigene Zeile, ohne Datum, steht hinten).
         assertThat(service.klausurUebersicht(profilId, false)).extracting(KlausurZeile::modulName)
-                .containsExactly("Biologie", "Analysis");
+                .containsExactly("Biologie", "Analysis", "Analysis");
     }
 
     @Test
@@ -379,7 +381,7 @@ class KlausurServiceTest {
     @Test
     void warnungenEnthaltenFall7BeiVergangenemDatum() {
         Long modul = modulMitSemestern("Analysis", 1);
-        service.terminSetzen(versuchIn(modul, 1), LocalDate.of(2027, 1, 5), null, null);
+        service.terminSetzen(versuchIn(modul, 1), LocalDate.of(2027, 1, 20), null, null);
         assertThat(service.klausurUebersicht(profilId, false).get(0).warnungen()).contains(FALL_7);
     }
 }

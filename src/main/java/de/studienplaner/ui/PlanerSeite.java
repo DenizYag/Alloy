@@ -16,6 +16,7 @@ import de.studienplaner.service.Warnstufe;
 import de.studienplaner.ui.Formularbausteine.TabellenAktion;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import de.studienplaner.ui.Formularbausteine.GrundKnopf;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -82,7 +83,7 @@ public class PlanerSeite extends BorderPane {
     // Baum mit Spalten: Warnungen | Name (Baumspalte) | Eingeplant | Bestanden.
     private final TreeTableView<PlanerKnoten> baum = new TreeTableView<>();
     private final VBox mitte = new VBox(10);
-    private final Label meldung = new Label();
+    private final MeldungBox meldung = Formularbausteine.meldung();
     private final PlanerStatistik statistik = new PlanerStatistik();
     // Zuletzt geladene Statistik; nur für "hat das Profil schon Daten?" beim Knotenwechsel.
     private Statistik letzteStatistik;
@@ -323,6 +324,8 @@ public class PlanerSeite extends BorderPane {
         baum.setColumnResizePolicy(TreeTableView.CONSTRAINED_RESIZE_POLICY);
 
         // Doppelklick nur bei Semesterknoten; "Anerkannt" und "Nicht eingeplant" tun dabei nichts.
+        // Die Auswahl des Semesterbaums steuert die Seite: der Leerklick lässt ihn in Ruhe.
+        baum.getProperties().put(Leerklick.KEIN_LEERKLICK, true);
         baum.setRowFactory(t -> {
             // Die Zeile stylt sich selbst: bei jedem Neuzeichnen (auch baum.refresh()) und bei Auswahlwechsel.
             TreeTableRow<PlanerKnoten> zeile = new TreeTableRow<>() {
@@ -533,7 +536,7 @@ public class PlanerSeite extends BorderPane {
     /** Anerkannte Module: nur anzeigen, kein Einplanen. Doppelklick öffnet die Versuchsseite. */
     private void anerkanntAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
-        tabelle.getColumns().add(spalte("Name", ModulZeile::name));
+        tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
         tabelle.getColumns().add(spalte("Note",
@@ -550,7 +553,7 @@ public class PlanerSeite extends BorderPane {
 
     private void nichtEingeplantAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
-        tabelle.getColumns().add(spalte("Name", ModulZeile::name));
+        tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
         tabelle.getColumns().add(spalte("Angeboten", PlanerSeite::angebotenText));
@@ -571,23 +574,65 @@ public class PlanerSeite extends BorderPane {
     private void semesterAnzeigen(int semester) {
         TableView<PlanerZeile> tabelle = new TableView<>();
         // Ganz links: ⚠ mit sofortigem Tooltip (Warnung vom Service, nur ein Hinweis).
-        tabelle.getColumns().add(Formularbausteine.warnSpalte(PlanerZeile::warnungen));
-        // "Name" wächst (großer prefWidth-Anteil), "Versuch" ist breit genug für den ganzen Text.
-        TableColumn<PlanerZeile, String> nameSpalte = spalte("Name", PlanerZeile::name);
-        tabelle.getColumns().add(nameSpalte);
+        tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(PlanerZeile::markierungen));
+        // Spalten wie überall: ⚠ | Modul | CP | Bereich | Ergebnis | Termin | Versuch | Datum | Aktionen.
+        // Nur "Modul" wächst; alle anderen sind fest und schmal (Summe ohne Modul ca. 535 px, damit die
+        // Aktionsspalte in der Mitte nie abgeschnitten wird).
+        tabelle.getColumns().add(spalte("Modul", PlanerZeile::name));
         tabelle.getColumns().add(zahlenSpalte("CP", PlanerZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", z -> Formularbausteine.leerAlsStrich(z.bereichName())));
-        TableColumn<PlanerZeile, String> ergebnisSpalte = spalte("Ergebnis", PlanerSeite::ergebnisText);
-        tabelle.getColumns().add(ergebnisSpalte);
+        tabelle.getColumns().add(Formularbausteine.ergebnisSpalte(PlanerZeile::ergebnis, PlanerZeile::note));
+        tabelle.getColumns().add(spalte("Termin", z -> Formularbausteine.terminText(z.terminNr())));
         TableColumn<PlanerZeile, PlanerZeile> versuchSpalte = planerVersuchSpalte();
         tabelle.getColumns().add(versuchSpalte);
+        // Schmale Spalte "Datum" (Klausurdatum des Versuchs), zentriert, "–" wenn leer.
+        TableColumn<PlanerZeile, String> datumSpalte = spalte("Datum",
+                z -> z.datum() == null ? "–" : Datumsformat.datum(z.datum()));
+        tabelle.getColumns().add(datumSpalte);
+        // Der Abschnitt "Versuch einplanen" über der Tabelle: eintragen, ändern, löschen (gemeinsames Formular).
+        VersuchFormular[] formular = new VersuchFormular[1];
+        // Bearbeitet (Rahmen bernstein) und ausgewählt (hellblau) sind unabhängig voneinander (BearbeitenZustand).
+        BearbeitenZustand<Long> zustand = new BearbeitenZustand<>();
+        // Lädt einen Versuch ins Formular (mit Rückfrage bei ungespeicherten Änderungen); Doppelklick und ✎.
+        Consumer<Long> bearbeiten = new Consumer<>() {
+            @Override
+            public void accept(Long id) {
+                BearbeitenZustand.Folge folge = zustand.doppelklick(id, formular[0].hatAenderungen());
+                if (folge == BearbeitenZustand.Folge.NICHTS) {
+                    return;
+                }
+                if (folge == BearbeitenZustand.Folge.FRAGEN_UND_LADEN
+                        && !FormularAuswahl.speichernOderBleiben(formular[0]::speichern)) {
+                    return;
+                }
+                if (folge == BearbeitenZustand.Folge.FRAGEN_UND_LADEN) {
+                    // Gespeichert: die Seite wurde neu aufgebaut, dort jetzt die gewünschte Zeile laden.
+                    Platform.runLater(() -> {
+                        if (aktuellesBearbeiten != null) {
+                            aktuellesBearbeiten.accept(id);
+                        }
+                    });
+                    return;
+                }
+                formular[0].bearbeiten(id);
+                zustand.geladen(id);
+                tabelle.refresh();
+            }
+        };
+        aktuellesBearbeiten = bearbeiten;
+        // Zurück zu "Versuch einplanen": nichts mehr als bearbeitet gekennzeichnet.
+        Runnable erstellenModus = () -> {
+            zustand.beendet();
+            formular[0].neuMitAuswahl(einplanbarIn(semester), semester);
+            tabelle.refresh();
+        };
         // ✎ öffnet die Versuchsseite (wie Doppelklick), ↔ verschiebt (nur eingeplante Zeilen),
         // ✕ entfernt den Versuch nach Rückfrage (eingeplant: rausnehmen, mit Ergebnis: löschen).
         VBox verschiebenFormular = new VBox(6);
         sichtbar(verschiebenFormular, false);
         tabelle.getColumns().add(aktionsSpalte(List.of(
-                new TabellenAktion<PlanerZeile>("✎", "Versuchsseite öffnen", Formularbausteine.SYMBOL_GRAU,
-                        z -> versucheOeffnen(z.modulId(), z.versuchId())),
+                new TabellenAktion<PlanerZeile>("✎", "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                        z -> bearbeiten.accept(z.versuchId())),
                 new TabellenAktion<PlanerZeile>("↔", "Verschieben", Formularbausteine.SYMBOL_GRAU,
                         z -> verschiebenZeigen(verschiebenFormular, z, semester), PlanerZeile::eingeplant),
                 new TabellenAktion<PlanerZeile>("✕", "Versuch entfernen", Formularbausteine.SYMBOL_ROT,
@@ -595,28 +640,135 @@ public class PlanerSeite extends BorderPane {
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("In diesem Semester gibt es noch keine Versuche."));
         Formularbausteine.spaltenBreiten(tabelle);
-        // Nur in dieser Tabelle steht der Terminzusatz im Text ("4 von 4 (letzter) · 1. Termin"): 180 px.
-        versuchSpalte.setMinWidth(180);
-        versuchSpalte.setPrefWidth(180);
-        versuchSpalte.setMaxWidth(180);
+        // Endgültige feste Breiten (px): CP 40, Bereich 70, Ergebnis 75, Termin 70, Versuch 60, Datum 80.
+        for (TableColumn<PlanerZeile, ?> spalte : tabelle.getColumns()) {
+            double breite = switch (String.valueOf(spalte.getText())) {
+                case "CP" -> 40;
+                case "Bereich" -> 70;
+                case "Termin" -> 70;
+                case "Versuch" -> 60;
+                case "Datum" -> 80;
+                default -> 0;
+            };
+            if (breite > 0) {
+                spalte.setMinWidth(breite);
+                spalte.setPrefWidth(breite);
+                spalte.setMaxWidth(breite);
+            }
+        }
+        // Mindestens 8 Zeilen bleiben sichtbar, auch wenn der Abschnitt darüber Platz braucht.
+        tabelle.setMinHeight(8 * 24 + 30);
         Formularbausteine.auswahlBeiLeerklickLoeschen(mitte, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        // Doppelklick: Versuchsseite des Moduls, mit dem Versuch DIESES Semesters ausgewählt.
+        // Doppelklick lädt den Versuch in den Abschnitt "Versuch einplanen" (nicht mehr auf die Versuchsseite).
         tabelle.setRowFactory(t -> {
-            TableRow<PlanerZeile> zeile = new TableRow<>();
+            // Zeilenfarbe: Warnung hell orange, bearbeitete Zeile mit bernsteinfarbenem Rahmen (nichts verschiebt sich).
+            // updateItem läuft auch bei tabelle.refresh(), so folgt der Stil dem Zustand (BearbeitenZustand).
+            TableRow<PlanerZeile> zeile = new TableRow<>() {
+                @Override
+                protected void updateItem(PlanerZeile z, boolean leer) {
+                    super.updateItem(z, leer);
+                    setStyle(zeilenStil(this, zustand));
+                }
+
+                @Override
+                public void updateSelected(boolean gewaehlt) {
+                    super.updateSelected(gewaehlt);
+                    setStyle(zeilenStil(this, zustand));
+                }
+            };
             zeile.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !zeile.isEmpty()) {
-                    versucheOeffnen(zeile.getItem().modulId(), zeile.getItem().versuchId());
+                    bearbeiten.accept(zeile.getItem().versuchId());
                 }
             });
-            // Zeilen mit Warnung bekommen einen hellen orangen Hintergrund.
-            Formularbausteine.warnZeile(zeile, PlanerZeile::warnungen);
             return zeile;
+        });
+        Formularbausteine.warnFelder(tabelle, PlanerZeile::markierungen);
+        // Doppelklick auf das Datum bearbeitet es in der Tabelle (die Semestertabelle hat nur diese Spalte).
+        ZellBearbeitung.installieren(tabelle, new ZellBearbeitung.Quelle<PlanerZeile>() {
+            public Long versuchId(PlanerZeile z) {
+                return z.versuchId();
+            }
+
+            public java.time.LocalDate datum(PlanerZeile z) {
+                return z.datum();
+            }
+
+            public java.time.LocalTime uhrzeit(PlanerZeile z) {
+                return z.uhrzeit();
+            }
+
+            public String ort(PlanerZeile z) {
+                return z.ort();
+            }
+
+            public Integer semester(PlanerZeile z) {
+                return semester;
+            }
+        }, klausurService, studiengang, id -> {
+            // Nach dem Speichern bleibt die bearbeitete Zeile gewählt (Auswahl über die Versuch-Id); kein Formular öffnet.
+            // Die bearbeitete Zeile bleibt über die Versuch-ID gekennzeichnet (BearbeitenZustand).
+            datenLaden();
+            semesterStatistikAnzeigen();
+            tabelle.getItems().setAll(modulService.versucheImSemester(studiengang.getId(), semester));
+            tabelle.getItems().stream().filter(z -> id.equals(z.versuchId())).findFirst().ifPresent(z -> {
+                tabelle.getSelectionModel().select(z);
+                tabelle.scrollTo(z);
+            });
+            tabelle.refresh();
         });
         tabelle.getItems().setAll(modulService.versucheImSemester(studiengang.getId(), semester));
 
-        mitte.getChildren().addAll(ueberschrift(semesterName(semester)), einplanenBereich(semester),
-                tabelle, verschiebenFormular);
+        formular[0] = new VersuchFormular(modulService, klausurService, studiengang,
+                VersuchFormular.Layout.EINGEBETTET,
+                text -> {
+                    neuLaden();
+                    zeigeMeldung(text, Color.GREEN);
+                },
+                () -> {
+                    // Abbrechen: wieder im Erstellen-Modus, nichts mehr als bearbeitet gekennzeichnet.
+                    tabelle.getSelectionModel().clearSelection();
+                    erstellenModus.run();
+                },
+                v -> tabelle.getItems().stream().filter(z -> z.versuchId().equals(v.id())).findFirst()
+                        .ifPresent(z -> entfernen(z, semester)));
+        formular[0].neuMitAuswahl(einplanbarIn(semester), semester);
+        // Leerklick beendet den Bearbeiten-Modus (bei ungespeicherten Änderungen erst "Änderungen speichern?").
+        tabelle.getProperties().put(Leerklick.AKTION, (Runnable) () -> {
+            BearbeitenZustand.Folge folge = zustand.leerklick(formular[0].hatAenderungen());
+            if (folge == BearbeitenZustand.Folge.FRAGEN_UND_BEENDEN
+                    && !FormularAuswahl.speichernOderBleiben(formular[0]::speichern)) {
+                return;
+            }
+            if (folge == BearbeitenZustand.Folge.BEENDEN) {
+                erstellenModus.run();
+            }
+            // Nach "Speichern" hat die Seite sich neu aufgebaut: dort ist der Erstellen-Modus schon aktiv.
+        });
+        mitte.getChildren().addAll(ueberschrift(semesterName(semester)), formular[0],
+                tabelle, ZellBearbeitung.tippZeile(tabelle), verschiebenFormular);
+    }
+
+    /** Zuletzt gebaute Semestertabelle: lädt einen Versuch ins Formular (für "Speichern, dann weiter laden"). */
+    private java.util.function.Consumer<Long> aktuellesBearbeiten;
+
+    /**
+     * Stil einer Zeile der Semestertabelle (Hintergrundebenen, nichts verschiebt sich): Warnung hell orange;
+     * bearbeitete Zeile mit 2 px Rahmen in Bernstein (#F9A825) und hellgelbem Grund (#FFF8E1), ist sie auch
+     * ausgewählt, bleibt der Rahmen bernsteinfarben und der Grund hellblau (#BBDEFB).
+     */
+    static String zeilenStil(TableRow<PlanerZeile> zeile, BearbeitenZustand<Long> zustand) {
+        PlanerZeile z = zeile.getItem();
+        if (zeile.isEmpty() || z == null) {
+            return "";
+        }
+        String bearbeitet = Formularbausteine.bearbeiteteZeileStil(zustand.bearbeitetWird(z.versuchId()),
+                zeile.isSelected());
+        if (bearbeitet != null) {
+            return bearbeitet;
+        }
+        return !z.warnungen().isEmpty() && !zeile.isSelected() ? Formularbausteine.WARN_ZEILE : "";
     }
 
     /** "Geplant", "Nicht bestanden" oder bei bestanden nur die Note ("3,0") bzw. "B". */
@@ -633,8 +785,9 @@ public class PlanerSeite extends BorderPane {
             protected void updateItem(PlanerZeile z, boolean leer) {
                 super.updateItem(z, leer);
                 setText(leer || z == null ? null : z.versuchText());
-                setStyle(!leer && z != null && z.warnstufe() == Warnstufe.LETZTER_VERSUCH
-                        ? "-fx-text-fill: #e65100; -fx-font-weight: bold;" : "");
+                boolean letzter = !leer && z != null && z.warnstufe() == Warnstufe.LETZTER_VERSUCH;
+                setStyle(letzter ? "-fx-text-fill: #e65100; -fx-font-weight: bold;" : "");
+                setTooltip(letzter ? new Tooltip("Letzter möglicher Versuch") : null);
             }
         });
         return spalte;
@@ -660,97 +813,6 @@ public class PlanerSeite extends BorderPane {
             });
             return zeile;
         });
-    }
-
-    // ---------- Einplanen ----------
-
-    /**
-     * Abschnitt "Modul einplanen" über der Semestertabelle (nur bei einem Semesterknoten): fette
-     * Überschrift, darunter Modulauswahl, Auswahl "Termin" und der Knopf "Einplanen" (gesperrt mit
-     * Tooltip, bis ein Modul gewählt ist).
-     */
-    private VBox einplanenBereich(int semester) {
-        ComboBox<ModulZeile> auswahl = new ComboBox<>();
-        // Converter: bestimmt den Text der Einträge (auch in der aufgeklappten Liste).
-        auswahl.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(ModulZeile modul) {
-                return modul == null ? "" : modul.name() + " (" + modul.creditPoints() + " CP, "
-                        + modul.semesterTyp().getAnzeigename() + ")";
-            }
-
-            @Override
-            public ModulZeile fromString(String text) {
-                return null; // nicht bearbeitbar, wird nicht gebraucht
-            }
-        });
-        // R6: auch Module, die schon in diesem oder in ANDEREN Semestern eingeplant sind, solange ein
-        // Termin frei ist (R1/R2 prüft der Service).
-        auswahlFuellen(auswahl, einplanbarIn(semester), "Modul auswählen", "keine Module zum Einplanen");
-
-        // Text zur gewählten Zeile; ein Listener setzt ihn (kein bind).
-        Label versuchHinweis = new Label();
-        versuchHinweis.setStyle("-fx-text-fill: #444444;");
-
-        // Termin: immer sichtbar und bedienbar, vorbelegt mit "1. Termin"; nach der Modulwahl nur die
-        // gültigen Termine (vom Service).
-        ComboBox<Integer> termin = new ComboBox<>();
-        Formularbausteine.terminAuswahlFuellen(termin, List.of(1, 2), 1, false);
-
-        GrundKnopf einplanen = new GrundKnopf(new Button("Einplanen"));
-        einplanen.setGrund("Wähle zuerst ein Modul.");
-        einplanen.knopf().setOnAction(event -> einplanen(auswahl.getValue(),
-                termin.getValue() == null ? 1 : termin.getValue(), semester));
-
-        auswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
-            versuchHinweis.setText(jetzt == null ? "" : einplanHinweis(jetzt));
-            einplanen.setGrund(jetzt == null ? "Wähle zuerst ein Modul." : null);
-            if (jetzt == null) {
-                Formularbausteine.terminAuswahlFuellen(termin, List.of(1, 2), 1, false);
-            } else {
-                Formularbausteine.terminAuswahlFuellen(termin,
-                        modulService.einplanbareTermine(jetzt.id(), semester), termin.getValue(), false);
-            }
-        });
-
-        Label titel = new Label("Modul einplanen");
-        titel.setStyle("-fx-font-weight: bold;");
-        HBox zeile = new HBox(10, auswahl, termin, einplanen);
-        zeile.setAlignment(Pos.CENTER_LEFT);
-        return new VBox(6, titel, zeile, versuchHinweis);
-    }
-
-    /**
-     * Text unter der Auswahl: Versuchsstand und, falls schon anderswo eingeplant,
-     * "Schon eingeplant in: 3., 4. Semester." Nur Werte aus der ModulZeile.
-     */
-    private static String einplanHinweis(ModulZeile modul) {
-        // versuchText ist kurz ("1 von 4"); "endgültig nicht bestanden" steht schon als ganzer Satz da.
-        String text = (Character.isDigit(modul.versuchText().charAt(0)) ? "Versuch " : "")
-                + modul.versuchText() + ", bisher " + modul.fehlversuche() + " Fehlversuche";
-        if (!modul.geplanteSemester().isEmpty()) {
-            text += ". Schon eingeplant in: " + modul.geplanteSemester().stream()
-                    .map(n -> n + ".")
-                    .collect(Collectors.joining(", ")) + " Semester.";
-        }
-        return text;
-    }
-
-    private void einplanen(ModulZeile modul, int termin, int semester) {
-        if (modul == null) {
-            zeigeMeldung("Bitte ein Modul auswählen.", Color.RED);
-            return;
-        }
-        try {
-            modulService.einplanen(modul.id(), semester, termin);
-            neuLaden();
-            zeigeMeldung("'" + modul.name() + "': Versuch für " + semesterName(semester)
-                            + Formularbausteine.terminZusatz(termin) + " eingeplant.",
-                    Color.GREEN);
-        } catch (IllegalArgumentException fehler) {
-            // z. B. "Das Modul wird nur im Sommersemester angeboten, ..." aus dem Service.
-            zeigeMeldung(fehler.getMessage(), Color.RED);
-        }
     }
 
     // ---------- Verschieben und Rausnehmen ----------
@@ -832,12 +894,8 @@ public class PlanerSeite extends BorderPane {
             return;
         }
         try {
-            if (eingeplant) {
-                // R5: nur den Versuch in DIESEM Semester entfernen, andere Einplanungen bleiben.
-                modulService.ausplanen(zeile.modulId(), semester);
-            } else {
-                modulService.versuchLoeschen(zeile.versuchId());
-            }
+            // Genau dieser Versuch (bei zwei Terminen im Semester nicht der andere): wirkt wie Rausnehmen.
+            modulService.versuchLoeschen(zeile.versuchId());
             neuLaden();
             zeigeMeldung("'" + zeile.name() + "': Versuch für " + semesterName(semester)
                     + (eingeplant ? " ausgeplant." : " gelöscht."), Color.GREEN);

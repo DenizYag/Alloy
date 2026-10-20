@@ -59,7 +59,7 @@ public class ModulbereichAnsicht extends VBox {
     private final Studiengang studiengang;
 
     private final Label info = new Label();
-    private final Label meldung = new Label();
+    private final MeldungBox meldung = Formularbausteine.meldung();
 
     // --- Tabellenbereich ---
     private final TableView<Modulbereich> tabelle = new TableView<>();

@@ -742,4 +742,64 @@ class KalenderServiceTest {
         assertThat(eintraege).hasSize(1);
         assertThat(eintraege.get(0).modulName()).isNull();
     }
+
+    // ---------- Anstehend und Mein Tag ----------
+
+    private static final LocalDate DO = LocalDate.of(2026, 10, 15); // heute, 12:00 Uhr
+
+    private KalenderEingabe einmalig(String titel, DayOfWeek tag, LocalDate datum, LocalTime beginn, LocalTime ende) {
+        return fester(titel, Set.of(tag), beginn, ende, datum, datum);
+    }
+
+    @Test
+    void anstehendIstSortiertUndLaesstVergangenesWeg() {
+        service.eintragAnlegen(profilId, einmalig("Morgens", DayOfWeek.THURSDAY, DO, LocalTime.of(8, 0), LocalTime.of(9, 0)));
+        service.eintragAnlegen(profilId, einmalig("Nachmittags", DayOfWeek.THURSDAY, DO, LocalTime.of(14, 0), LocalTime.of(15, 0)));
+        service.eintragAnlegen(profilId, einmalig("Freitag", DayOfWeek.FRIDAY, DO.plusDays(1), LocalTime.of(9, 0), LocalTime.of(10, 0)));
+        service.eintragAnlegen(profilId, frist("Abgabe", LocalDate.of(2026, 10, 20), LocalTime.of(23, 59)));
+
+        List<TagesZeilen.TagesZeile> liste = service.anstehend(profilId, service.jetzt(), 30, 20);
+        // "Morgens" liegt vor der aktuellen Uhrzeit (12:00) und fällt heraus.
+        assertThat(liste).extracting(TagesZeilen.TagesZeile::titel).containsExactly("Nachmittags", "Freitag", "Abgabe");
+        assertThat(liste.get(0).anstehendText(DO)).isEqualTo("Heute · 14:00");
+        assertThat(liste.get(1).anstehendText(DO)).isEqualTo("Morgen · 09:00");
+        assertThat(liste.get(2).anstehendText(DO)).isEqualTo("Di 20.10. · bis 23:59");
+    }
+
+    @Test
+    void anstehendBeachtetLimitUndDreissigTageGrenze() {
+        for (int i = 0; i < 5; i++) {
+            LocalDate tag = DO.plusDays(1 + i);
+            service.eintragAnlegen(profilId, einmalig("T" + i, tag.getDayOfWeek(), tag, LocalTime.of(10, 0), LocalTime.of(11, 0)));
+        }
+        service.eintragAnlegen(profilId, frist("Zu weit", DO.plusDays(40), LocalTime.of(12, 0)));
+        assertThat(service.anstehend(profilId, service.jetzt(), 30, 3)).extracting(TagesZeilen.TagesZeile::titel)
+                .containsExactly("T0", "T1", "T2");
+        assertThat(service.anstehend(profilId, service.jetzt(), 30, 20)).extracting(TagesZeilen.TagesZeile::titel)
+                .doesNotContain("Zu weit").hasSize(5);
+    }
+
+    @Test
+    void anstehendZeigtStartUndEndeEinerAufgabeAlsEinzelneEintraege() {
+        service.eintragAnlegen(profilId, blatt(KalenderArt.UEBUNGSBLATT, DayOfWeek.MONDAY, LocalTime.of(11, 30),
+                DayOfWeek.SUNDAY, LocalTime.of(22, 0), MO, MO.plusDays(6)));
+        List<TagesZeilen.TagesZeile> liste = service.anstehend(profilId, service.jetzt(), 30, 20);
+        assertThat(liste).hasSize(2);
+        assertThat(liste.get(0).zeit()).isEqualTo("ab 11:30");
+        assertThat(liste.get(1).zeit()).isEqualTo("bis 22:00");
+        assertThat(liste.get(0).anstehendText(DO)).isEqualTo("Mo 19.10. · ab 11:30");
+    }
+
+    @Test
+    void tagesZeilenSortierenUndZeigenZeitModulOrt() {
+        service.eintragAnlegen(profilId, einmalig("Spät", DayOfWeek.FRIDAY, DO.plusDays(1), LocalTime.of(16, 0), LocalTime.of(17, 0)));
+        service.eintragAnlegen(profilId, einmalig("Früh", DayOfWeek.FRIDAY, DO.plusDays(1), LocalTime.of(8, 0), LocalTime.of(9, 30)));
+        service.eintragAnlegen(profilId, frist("Abgabe", DO.plusDays(1), LocalTime.of(23, 59)));
+        List<TagesZeilen.TagesZeile> tag = service.tagesZeilen(profilId, DO.plusDays(1));
+        // Die Frist von morgen ist dringend (MORGEN) und steht innerhalb des Tages oben, dann nach Uhrzeit.
+        assertThat(tag).extracting(TagesZeilen.TagesZeile::titel).containsExactly("Abgabe", "Früh", "Spät");
+        assertThat(tag.get(1).detailText()).isEqualTo("08:00–09:30");
+        assertThat(tag.get(0).detailText()).isEqualTo("bis 23:59");
+        assertThat(service.tagesZeilen(profilId, DO.plusDays(3))).isEmpty();
+    }
 }

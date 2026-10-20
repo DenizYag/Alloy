@@ -7,6 +7,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.application.Platform;
 import javafx.geometry.HPos;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -73,6 +74,19 @@ final class Formularbausteine {
      *
      * @return true nur, wenn der Benutzer ausdrücklich bestätigt hat
      */
+    static boolean speichernFragen(String titel, String text) {
+        ButtonType speichern = new ButtonType("Speichern", ButtonBar.ButtonData.OK_DONE);
+        ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, speichern, abbrechen);
+        abfrage.setTitle(titel);
+        abfrage.setHeaderText(null);
+        ((Button) abfrage.getDialogPane().lookupButton(speichern)).setDefaultButton(true);
+        ((Button) abfrage.getDialogPane().lookupButton(abbrechen)).setDefaultButton(false);
+        Optional<ButtonType> antwort = abfrage.showAndWait();
+        return antwort.isPresent() && antwort.get() == speichern;
+    }
+
+    /** Wie bestaetigen, aber für die Frage "Änderungen speichern?" mit "Speichern" als Standard. */
     static boolean bestaetigen(String titel, String text, String bestaetigenText) {
         ButtonType ja = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);
         ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -281,6 +295,8 @@ final class Formularbausteine {
                     return;
                 }
                 setText(modul.versuchText());
+                // Letzter Versuch oder alle verbraucht: die Zelle ist markiert (wie in den anderen Tabellen).
+                pseudoClassStateChanged(WARNFELD, modul.warnstufe() != de.studienplaner.service.Warnstufe.KEINE);
                 // Bestanden: Die Zelle zeigt nur die Nummer, der Tooltip sagt, was sie bedeutet.
                 // Aufgebraucht: Der Tooltip nennt den Härtefallantrag (Text vom Service).
                 if (modul.status() == ModulStatus.BESTANDEN) {
@@ -386,12 +402,19 @@ final class Formularbausteine {
      */
     static HBox formularKnoepfe(Runnable speichern, Runnable abbrechen, Runnable loeschenOderNull,
                                 String loeschenText, String loeschenGrund) {
-        Button speichernKnopf = new Button("Speichern");
+        return formularKnoepfe("Speichern", speichern, abbrechen, loeschenOderNull, loeschenText, loeschenGrund);
+    }
+
+    /** Wie oben mit eigener Beschriftung des ersten Knopfs (z. B. "Einplanen" oder "Aktualisieren"). */
+    static HBox formularKnoepfe(String speichernText, Runnable speichern, Runnable abbrechen,
+                                Runnable loeschenOderNull, String loeschenText, String loeschenGrund) {
+        Button speichernKnopf = new Button(speichernText);
         speichernKnopf.setOnAction(event -> speichern.run());
         Button abbrechenKnopf = new Button("Abbrechen");
         abbrechenKnopf.setOnAction(event -> abbrechen.run());
 
-        HBox zeile = new HBox(10, speichernKnopf, abbrechenKnopf);
+        // Speichern ist ein GrundKnopf: Formulare können ihn mit Tooltip sperren (z. B. Versuch-Formular).
+        HBox zeile = new HBox(10, new GrundKnopf(speichernKnopf), abbrechenKnopf);
         zeile.setAlignment(Pos.CENTER_LEFT);
         // Nicht über die ganze Fensterbreite: Der Löschen-Knopf bleibt in der Nähe des Formulars.
         zeile.setMaxWidth(FORMULAR_KNOPF_BREITE);
@@ -416,7 +439,18 @@ final class Formularbausteine {
      * Ob die Uhrzeit gültig ist (Stunde bis 23, Minute bis 59), prüft Datumsformat.uhrzeitLesen.
      */
     static void uhrzeitFeldEinrichten(TextField feld) {
+        uhrzeitFeldEinrichten(feld, false);
+    }
+
+    /**
+     * Wie oben; mit {@code optional} bleibt das Feld leer (Platzhalter "optional"): Leer bedeutet "keine Uhrzeit",
+     * 00:00 ist nur dann eine Uhrzeit, wenn sie eingetragen wird. Gelesen wird mit Datumsformat.uhrzeitOptional.
+     */
+    static void uhrzeitFeldEinrichten(TextField feld, boolean optional) {
         feld.setPrefColumnCount(5);
+        if (optional) {
+            feld.setPromptText("00:00");
+        }
         feld.setTextFormatter(new TextFormatter<String>(change -> {
             if (!change.isContentChange()) {
                 return change;
@@ -439,11 +473,11 @@ final class Formularbausteine {
             change.selectRange(text.length(), text.length());
             return change;
         }));
-        feld.setText("00:00");
+        feld.setText(optional ? "" : "00:00");
         feld.focusedProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (jetzt) {
                 Platform.runLater(feld::selectAll);
-            } else {
+            } else if (!optional || !feld.getText().isBlank()) {
                 feld.setText(uhrzeitAufgefuellt(feld.getText()));
             }
         });
@@ -508,16 +542,70 @@ final class Formularbausteine {
     /** Heller oranger Hintergrund für Zeilen mit Warnung. */
     static final String WARN_ZEILE = "-fx-background-color: #ffe0b2;";
 
-    /** Tooltip-Text aller Warnungen: "Warnung 1: …", Leerzeile, "Warnung 2: …". */
+    /** Das einheitliche Info-Symbol (blauer Kreis mit "i"): Tooltip nach 150 ms, Klick zeigt den Text in einem Fenster. */
+    static Node infoSymbol(String text) {
+        return InfoHinweis.symbol(text);
+    }
+
+    /** Hinweiszeile: Symbol links, Text 12 px grau daneben, bricht um und füllt die Breite. */
+    static HBox infoZeile(String text) {
+        return InfoHinweis.zeile(text);
+    }
+
+    /** Tooltip-Text mehrerer Warnungen: eine Zeile je Warnung mit "• " davor. */
     static String warnText(List<String> warnungen) {
-        StringBuilder text = new StringBuilder();
-        for (int i = 0; i < warnungen.size(); i++) {
-            if (i > 0) {
-                text.append("\n\n");
+        return warnungen.stream().map(w -> "• " + w).collect(java.util.stream.Collectors.joining("\n"));
+    }
+
+    /** Kurzname der Spalte, in der ein Warnfeld erscheint (Präfix im Tooltip der ⚠-Spalte). */
+    static String feldName(de.studienplaner.service.WarnFeld feld) {
+        return switch (feld) {
+            case SEMESTER -> "Semester";
+            case TERMIN -> "Termin";
+            case ERGEBNIS -> "Ergebnis";
+            case VERSUCH -> "Versuch";
+            case DATUM -> "Datum";
+            case UHRZEIT -> "Uhrzeit";
+            case CP -> "CP";
+        };
+    }
+
+    /** Tooltip der ⚠-Spalte: alle Warnungen der Zeile als "• Datum: …". */
+    static String warnListe(List<de.studienplaner.service.Warnung> warnungen) {
+        return warnText(warnungen.stream().map(w -> feldName(w.feld()) + ": " + w.text()).toList());
+    }
+
+    /** Tooltip einer markierten Zelle: nur ihre Warnung; bei mehreren je eine Zeile mit "• ". */
+    static String zellText(List<String> warnungen) {
+        return warnungen.size() == 1 ? warnungen.get(0) : warnText(warnungen);
+    }
+
+    /**
+     * Wie warnSpalte, aber der Tooltip nennt vor jeder Warnung die Spalte ("• Datum: …"); die Zeile liefert dafür die
+     * Warnungen mit Feld.
+     */
+    static <T> TableColumn<T, List<String>> warnSpalteMitFeld(
+            Function<T, List<de.studienplaner.service.Warnung>> markierungen) {
+        TableColumn<T, List<String>> spalte = warnSpalte(
+                z -> markierungen.apply(z).stream().map(de.studienplaner.service.Warnung::text).toList());
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(List<String> liste, boolean leer) {
+                super.updateItem(liste, leer);
+                int index = getIndex();
+                if (leer || liste == null || liste.isEmpty() || index < 0
+                        || index >= getTableView().getItems().size()) {
+                    setText(null);
+                    setTooltip(null);
+                    setStyle("");
+                    return;
+                }
+                setText(warnZeichen(liste.size()));
+                setStyle(WARN_STIL + " -fx-alignment: CENTER-LEFT; -fx-padding: 0 0 0 3;");
+                setTooltip(warnTooltip(warnListe(markierungen.apply(getTableView().getItems().get(index)))));
             }
-            text.append("Warnung ").append(i + 1).append(": ").append(warnungen.get(i));
-        }
-        return text.toString();
+        });
+        return spalte;
     }
 
     /** Beschriftung der Warnspalte: "⚠ n" mit der Anzahl der Warnungen. */
@@ -597,6 +685,20 @@ final class Formularbausteine {
     }
 
     /**
+     * Stil einer Tabellenzeile, die gerade im Formular bearbeitet wird (Planer und Kalender): 2 px Rahmen in Bernstein
+     * (#F9A825), Grund hellgelb (#FFF8E1); ist die Zeile auch ausgewählt, bleibt der Rahmen bernsteinfarben und der
+     * Grund wird hellblau (#BBDEFB). Hintergrundebenen, nichts verschiebt sich. Null, wenn die Zeile nicht bearbeitet wird.
+     */
+    static String bearbeiteteZeileStil(boolean bearbeitet, boolean gewaehlt) {
+        if (!bearbeitet) {
+            return null;
+        }
+        return "-fx-background-color: #F9A825, " + (gewaehlt ? "#BBDEFB" : "#FFF8E1") + "; -fx-background-insets: 0, 2;"
+                + " -fx-selection-bar: #BBDEFB; -fx-selection-bar-non-focused: #BBDEFB;"
+                + " -fx-selection-bar-text: #0D2B45; -fx-text-background-color: #0D2B45;";
+    }
+
+    /**
      * Knopf, der bei Sperre ausgegraut ist UND den Grund als Tooltip zeigt. JavaFX zeigt an
      * deaktivierten Knöpfen keinen Tooltip; deshalb steckt der Knopf in einem StackPane, und der
      * Tooltip hängt am StackPane. Überall verwenden, wo ein Knopf aus einem Grund gesperrt sein kann.
@@ -604,10 +706,16 @@ final class Formularbausteine {
     static final class GrundKnopf extends StackPane {
         private final Button knopf;
         private final Tooltip grundHinweis = new Tooltip();
+        private final Tooltip dauerHinweis = new Tooltip();
+        private boolean gesperrt;
 
         GrundKnopf(Button knopf) {
             this.knopf = knopf;
             grundHinweis.setShowDelay(Duration.millis(100));
+            dauerHinweis.setShowDelay(Duration.millis(150));
+            dauerHinweis.setShowDuration(Duration.seconds(30));
+            dauerHinweis.setWrapText(true);
+            dauerHinweis.setMaxWidth(320);
             getChildren().add(knopf);
             setAlignment(Pos.CENTER_LEFT);
             // Nur so groß wie der Knopf: Der Tooltip erscheint nur über dem Knopf.
@@ -619,9 +727,21 @@ final class Formularbausteine {
             return knopf;
         }
 
+        /**
+         * Hinweis zum Knopf (Tooltip direkt am Knopf, nach 150 ms, 30 s sichtbar). Ist der Knopf gesperrt, steht
+         * stattdessen der Grund der Sperre da.
+         */
+        void setHinweis(String text) {
+            dauerHinweis.setText(text);
+            Tooltip.uninstall(this, dauerHinweis);
+            if (text != null && !gesperrt) {
+                Tooltip.install(this, dauerHinweis);
+            }
+        }
+
         /** null = Knopf aktiv; sonst gesperrt, der Text erscheint als Tooltip. */
         void setGrund(String grund) {
-            boolean gesperrt = grund != null;
+            gesperrt = grund != null;
             knopf.setDisable(gesperrt);
             // Ein gesperrter Knopf gibt Mausereignisse an das StackPane weiter (dort hängt der Tooltip).
             knopf.setMouseTransparent(gesperrt);
@@ -629,6 +749,9 @@ final class Formularbausteine {
             if (gesperrt) {
                 grundHinweis.setText(grund);
                 Tooltip.install(this, grundHinweis);
+                Tooltip.uninstall(this, dauerHinweis);
+            } else if (dauerHinweis.getText() != null && !dauerHinweis.getText().isEmpty()) {
+                Tooltip.install(this, dauerHinweis);
             }
         }
     }
@@ -723,6 +846,184 @@ final class Formularbausteine {
     /** Leere oder nicht gesetzte Werte erscheinen in Tabellen und Anzeigen als "–" (Gedankenstrich). */
     static String leerAlsStrich(String text) {
         return text == null || text.isBlank() ? "–" : text;
+    }
+
+    /**
+     * Spalte "Ergebnis" für ALLE Tabellen (Planer, Klausurübersicht, Versuchstabelle): "✓ 2,0" / "✓ B" in Grün,
+     * "✗" in Rot, "–" bei geplant; schmal (75 px) und zentriert, Tooltip auf dem Kopf. In einer gewählten Zeile
+     * (blauer Hintergrund) ist die Schrift weiß. Die Formatierung steckt in Notenformat.ergebnisKurz.
+     *
+     * @param ergebnis liest das Ergebnis aus der Zeile
+     * @param note     liest die Note aus der Zeile (null = B)
+     */
+    static <S> TableColumn<S, S> ergebnisSpalte(Function<S, de.studienplaner.model.Versuchsergebnis> ergebnis,
+                                                Function<S, Double> note) {
+        TableColumn<S, S> spalte = spalte("Ergebnis", z -> z);
+        spalte.setMinWidth(75);
+        spalte.setPrefWidth(75);
+        spalte.setMaxWidth(75);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            {
+                tableRowProperty().addListener((eigenschaft, vorher, jetzt) -> {
+                    if (jetzt != null) {
+                        jetzt.selectedProperty().addListener((o, a, b) -> darstellen(getItem()));
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(S zeile, boolean leer) {
+                super.updateItem(zeile, leer);
+                darstellen(leer ? null : zeile);
+            }
+
+            private void darstellen(S zeile) {
+                if (zeile == null) {
+                    setText(null);
+                    setStyle("");
+                    return;
+                }
+                de.studienplaner.model.Versuchsergebnis e = ergebnis.apply(zeile);
+                if (e == null) {
+                    // z. B. Kopfzeilen der Semestergruppen: nichts anzeigen, auch kein "–"
+                    setText(null);
+                    setStyle("");
+                    return;
+                }
+                setText(Notenformat.ergebnisKurz(e, note.apply(zeile)));
+                boolean gewaehlt = getTableRow() != null && getTableRow().isSelected();
+                setStyle(switch (e) {
+                    case BESTANDEN -> "-fx-font-weight: bold; -fx-text-fill: " + (gewaehlt ? "white" : "#2E7D32") + ";";
+                    case NICHT_BESTANDEN -> "-fx-font-weight: bold; -fx-text-fill: "
+                            + (gewaehlt ? "white" : "#C62828") + ";";
+                    case GEPLANT -> "";
+                });
+            }
+        });
+        zentriert(spalte);
+        kopfTooltip(spalte, "Ergebnis");
+        return spalte;
+    }
+
+    /**
+     * Abschnittskopf für alle Seitenfelder (Titel, Abschnittskopf, Inhalt): 11 px, grau (#757575), Großbuchstaben,
+     * darunter eine 1-px-Linie (#DDDDDD), 14 px Abstand darüber und 6 px darunter. Der Titel ist {@link #ueberschrift}
+     * (16 px fett).
+     */
+    static VBox abschnittskopf(String text) {
+        Label name = new Label();
+        name.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
+        Region linie = new Region();
+        linie.setMinHeight(1);
+        linie.setPrefHeight(1);
+        linie.setMaxHeight(1);
+        linie.setStyle("-fx-background-color: #DDDDDD;");
+        VBox kopf = new VBox(3, name, linie);
+        kopf.setPadding(new Insets(14, 0, 6, 0));
+        abschnittskopfText(kopf, text);
+        return kopf;
+    }
+
+    /** Ändert den Text eines Abschnittskopfs (immer Großbuchstaben). */
+    static void abschnittskopfText(VBox kopf, String text) {
+        ((Label) kopf.getChildren().get(0)).setText(text == null ? "" : text.toUpperCase(java.util.Locale.GERMAN));
+    }
+
+    /** CSS-Pseudoklasse einer markierten Zelle (orange, siehe studienplaner.css). */
+    static final javafx.css.PseudoClass WARNFELD = javafx.css.PseudoClass.getPseudoClass("warnfeld");
+
+    /** Der Spaltentitel einer Spalte (Text oder, wie bei "Ergebnis" mit Tooltip, die Beschriftung im Kopf). */
+    static String spaltenTitel(TableColumn<?, ?> spalte) {
+        String titel = spalte.getText();
+        if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof Label kopf) {
+            titel = kopf.getText();
+        }
+        return titel == null ? "" : titel;
+    }
+
+    /**
+     * Die Spalte, in der ein Warnfeld markiert wird. Hat die Tabelle keine Spalte "Semester" (z. B. die
+     * Klausurübersicht), steht das Semester-Problem beim Termin.
+     */
+    static String warnSpaltenName(de.studienplaner.service.WarnFeld feld, List<String> vorhandene) {
+        List<String> kandidaten = switch (feld) {
+            case SEMESTER -> List.of("Semester", "Termin");
+            case TERMIN -> List.of("Termin");
+            case ERGEBNIS -> List.of("Ergebnis");
+            case VERSUCH -> List.of("Versuch");
+            case DATUM -> List.of("Datum");
+            case UHRZEIT -> List.of("Uhrzeit");
+            case CP -> List.of("CP");
+        };
+        return kandidaten.stream().filter(vorhandene::contains).findFirst().orElse(null);
+    }
+
+    /**
+     * Markiert in einer Tabelle genau die Zellen, die eine Warnung verursachen: oranger Hintergrund (#FFE0B2) mit
+     * 1 px Innenrand (#F57C00) als zweite Hintergrundebene (verschiebt nichts) und demselben Tooltip wie das ⚠ der
+     * Zeile. Bei mehreren Problemen sind mehrere Zellen markiert. Die Zuordnung Warnung → Spalte steht in WarnFeld
+     * und warnSpaltenName.
+     *
+     * @param quelle liefert die Warnungen mit Feld zur Zeile
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T> void warnFelder(TableView<T> tabelle, Function<T, List<de.studienplaner.service.Warnung>> quelle) {
+        List<String> titel = tabelle.getColumns().stream().map(Formularbausteine::spaltenTitel).toList();
+        for (TableColumn spalte : tabelle.getColumns()) {
+            String name = spaltenTitel(spalte);
+            boolean ziel = java.util.Arrays.stream(de.studienplaner.service.WarnFeld.values())
+                    .anyMatch(f -> name.equals(warnSpaltenName(f, titel)));
+            if (!ziel) {
+                continue;
+            }
+            Callback<TableColumn, TableCell> alt = spalte.getCellFactory();
+            spalte.setCellFactory(s -> {
+                TableCell zelle = alt.call((TableColumn) s);
+                Runnable aktualisieren = () -> markieren(tabelle, zelle, name, titel, quelle);
+                zelle.indexProperty().addListener((o, a, b) -> aktualisieren.run());
+                zelle.itemProperty().addListener((o, a, b) -> aktualisieren.run());
+                zelle.emptyProperty().addListener((o, a, b) -> aktualisieren.run());
+                zelle.tableRowProperty().addListener((o, a, zeile) -> {
+                    if (zeile != null) {
+                        ((TableRow) zeile).itemProperty().addListener((p, x, y) -> aktualisieren.run());
+                    }
+                });
+                return zelle;
+            });
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T> void markieren(TableView<T> tabelle, TableCell zelle, String spaltenName, List<String> titel,
+                                      Function<T, List<de.studienplaner.service.Warnung>> quelle) {
+        List<de.studienplaner.service.Warnung> alle = List.of();
+        int index = zelle.getIndex();
+        if (!zelle.isEmpty() && index >= 0 && index < tabelle.getItems().size()) {
+            alle = quelle.apply(tabelle.getItems().get(index));
+        }
+        boolean hier = alle.stream().anyMatch(w -> spaltenName.equals(warnSpaltenName(w.feld(), titel)));
+        zelle.pseudoClassStateChanged(WARNFELD, hier);
+        Object alt = zelle.getProperties().remove("warnTipp");
+        if (alt instanceof Tooltip tipp) {
+            Tooltip.uninstall(zelle, tipp);
+        }
+        if (hier) {
+            Tooltip tipp = warnTooltip(zellText(alle.stream()
+                    .filter(w -> spaltenName.equals(warnSpaltenName(w.feld(), titel)))
+                    .map(de.studienplaner.service.Warnung::text).toList()));
+            Tooltip.install(zelle, tipp);
+            zelle.getProperties().put("warnTipp", tipp);
+        }
+    }
+
+    /** Eine leere, unsichtbare Meldung (zentrale Komponente für Fehler, Warnungen und Hinweise, siehe MeldungBox). */
+    static MeldungBox meldung() {
+        return new MeldungBox();
+    }
+
+    /** Eine fertige Meldung in diesem Typ. */
+    static MeldungBox meldung(MeldungBox.Typ typ, String text) {
+        return new MeldungBox(typ, text);
     }
 
     /** Fettgedruckte Überschrift für eine Seite. */
@@ -964,40 +1265,12 @@ final class Formularbausteine {
     }
 
     /**
-     * Löscht die Auswahl einer Tabelle, wenn man auf leeren Raum klickt: auf leere Tabellenzeilen unter
-     * den Daten oder auf freie Fläche der Seite. Ein Klick auf einen Knopf, ein Eingabefeld, eine
-     * Auswahlliste, eine Checkbox, eine gefüllte Zeile, die Spaltenköpfe oder eine Bildlaufleiste lässt die
-     * Auswahl stehen (die Aktion unter der Tabelle braucht sie). Ist die Tabelle nicht sichtbar
-     * (ein Formular ersetzt sie), passiert nichts.
-     *
-     * @param wurzel Bereich, in dem Klicks beachtet werden (meist die ganze Seite)
+     * Früher hatte jede Seite ihren eigenen Leerklick-Filter. Heute gibt es genau EINE Lösung für die ganze App
+     * (Leerklick.installieren, am Szenen-Filter in StudienplanerFx); diese Methode bleibt nur, damit die Aufrufe
+     * der Seiten nichts mehr doppelt tun. Sie macht nichts.
      */
     static void auswahlBeiLeerklickLoeschen(Node wurzel, TableView<?> tabelle) {
-        javafx.event.EventHandler<javafx.scene.input.MouseEvent> filter = event -> {
-            if (!tabelle.isVisible() || tabelle.getScene() == null) {
-                return;
-            }
-            for (Node knoten = event.getTarget() instanceof Node n ? n : null; knoten != null;
-                 knoten = knoten.getParent()) {
-                if (knoten instanceof javafx.scene.control.ButtonBase
-                        || knoten instanceof GrundKnopf
-                        || knoten instanceof javafx.scene.control.ComboBoxBase
-                        || knoten instanceof javafx.scene.control.TextInputControl
-                        || knoten instanceof javafx.scene.control.ScrollBar
-                        || knoten instanceof javafx.scene.control.skin.TableColumnHeader
-                        || knoten instanceof javafx.scene.control.TableRow<?> zeile && !zeile.isEmpty()) {
-                    return;
-                }
-            }
-            tabelle.getSelectionModel().clearSelection();
-        };
-        wurzel.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, filter);
-        // Wird die Tabelle aus der Seite genommen (z. B. neu gebaut), den Filter wieder entfernen.
-        tabelle.sceneProperty().addListener((eigenschaft, vorher, jetzt) -> {
-            if (jetzt == null) {
-                wurzel.removeEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, filter);
-            }
-        });
+        // absichtlich leer: siehe Leerklick
     }
 
     /** Lässt in einem Textfeld nur Ziffern zu. Jedes Feld braucht einen eigenen Formatter. */

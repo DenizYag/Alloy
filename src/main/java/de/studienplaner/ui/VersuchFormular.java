@@ -1,0 +1,1212 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.service.DatumsAnzeige;
+import de.studienplaner.service.ErgebnisFolgen;
+import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.ModulService;
+import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.Notenspiegel;
+import de.studienplaner.service.SemesterDatum;
+import de.studienplaner.service.VersuchDetail;
+import de.studienplaner.service.VersuchZeile;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DateCell;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.util.StringConverter;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+
+import static de.studienplaner.ui.Formularbausteine.bestaetigen;
+import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
+import static de.studienplaner.ui.Formularbausteine.notenfeldEinrichten;
+import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
+import static de.studienplaner.ui.Formularbausteine.sichtbar;
+
+/**
+ * Das gemeinsame Versuch-Formular: EINE Komponente für die Klausurübersicht, das Modul ("Versuche des Moduls"), den
+ * Kalender (Doppelklick auf eine Klausur) und den Planer (eingebetteter Abschnitt "Versuch einplanen").
+ * Überall dieselben Felder und dieselben Prüfungen: Modul, Semester, Termin, Datum (nur Prüfungsphase), Uhrzeit, Ort,
+ * Ergebnis, Note, Kommentar, Änderungsvermerk und (bei Ergebnis) der Notenspiegel.
+ * <p>
+ * Zwei Layouts (der frühere Vollseiten-Modus entfällt, er wird nirgends mehr gebraucht): SEITENPANEL (Beschriftung über
+ * dem Feld, schmale Spalte: Kalender und Klausurübersicht) und EINGEBETTET (mehrere Felder nebeneinander, Planer).
+ * Der Kommentar steht immer direkt im Formular, der Notenspiegel nur bei einem Ergebnis, die Uhrzeit immer als Feld.
+ * Drei Modi: Versuch bearbeiten, neuer Versuch für ein festes Modul, neuer Versuch mit Modulauswahl.
+ * <p>
+ * Alle Regeln stehen im ModulService bzw. KlausurService (einplanbareTermine, versuchTerminAendern, ergebnisAendern mit
+ * ergebnisFolgen, ergebnisZuruecksetzen, Prüfungsphase). Das Formular zeigt nur an und ruft sie auf. Vor dem Speichern
+ * wird alles Eingegebene geprüft; bei einem Fehler erscheint eine rote Meldung und das Formular bleibt offen.
+ */
+class VersuchFormular extends VBox {
+
+    /** Wie das Formular aufgebaut ist. */
+    enum Layout { EINGEBETTET, SEITENPANEL }
+
+    private enum Modus { BEARBEITEN, NEU_FEST, NEU_AUSWAHL }
+
+    /** Signal "Rückfrage mit Abbrechen beantwortet": nichts wird geändert, das Formular bleibt offen. */
+    static final class Abgebrochen extends RuntimeException {
+    }
+
+    // Erste Option: kein Semester.
+    private static final String UNBEKANNT = "unbekannt";
+
+    private final ModulService modulService;
+    private final KlausurService klausurService;
+    private final Studiengang studiengang;
+    private final Layout layout;
+    // Nach dem Speichern (mit grüner Meldung), nach Abbrechen, nach Löschen (null = kein Löschen-Knopf).
+    private final Consumer<String> gespeichert;
+    private final Runnable abgebrochen;
+    private final Consumer<VersuchZeile> loeschen;
+
+    private final Label titel = new Label();
+    private final Button zurueckKnopf = new Button();
+    private final Label modulName = new Label();
+    private final ComboBox<ModulZeile> modulAuswahl = new ComboBox<>();
+    private final ComboBox<Integer> semesterAuswahl = new ComboBox<>();
+    private final ComboBox<Integer> terminAuswahl = new ComboBox<>();
+    private final DatePicker datumFeld = new DatePicker();
+    private final TextField uhrzeitFeld = new TextField();
+    private final TextField ortFeld = new TextField();
+    // Hinweiszeilen unter dem Datum: "Datum zurückgesetzt …" und "Ohne Datum werden auch Uhrzeit und Ort entfernt."
+    private final MeldungBox datumHinweis = Formularbausteine.meldung();
+    private final MeldungBox leerHinweis = Formularbausteine.meldung();
+    private final StackPane datumBox = new StackPane(datumFeld);
+    // Wrapper für die Felder, die nacheinander freigegeben werden (FormularSchritte): Der Tooltip mit dem Grund
+    // hängt am Wrapper, weil JavaFX an gesperrten Controls keinen zeigt.
+    private final StackPane semesterBox = new StackPane(semesterAuswahl);
+    private final StackPane terminBox = new StackPane(terminAuswahl);
+    private final StackPane uhrzeitBox = new StackPane(uhrzeitFeld);
+    private final StackPane ortBox = new StackPane(ortFeld);
+    private final StackPane ergebnisBox = new StackPane();
+    private final Tooltip sperrTipp = new Tooltip();
+    private final java.util.Map<Node, Tooltip> sperrTipps = new java.util.HashMap<>();
+    private GrundKnopfRef speichernKnopf;
+    private final ToggleGroup ergebnisGruppe = new ToggleGroup();
+    private final RadioButton geplantWahl = new RadioButton("Geplant");
+    private final RadioButton nichtBestandenWahl = new RadioButton("Nicht bestanden");
+    private final RadioButton bestandenWahl = new RadioButton("Bestanden");
+    private final TextField note = new TextField();
+    private final TextArea kommentar = new TextArea();
+    private final Label zaehler = new Label();
+    private final TextField vermerk = new TextField();
+    private final Map<String, TextField> notenspiegelFelder = new LinkedHashMap<>();
+    private final Label notenspiegelZeile = new Label();
+    private final MeldungBox notenspiegelWarnung = Formularbausteine.meldung();
+    private final TitledPane notenspiegelPane = new TitledPane();
+    private final MeldungBox meldung = Formularbausteine.meldung();
+    private final VBox knopfBereich = new VBox();
+
+    // Beschriftungen und Zeilen, die je nach Modus und Ergebnis ein- oder ausgeblendet werden.
+    private Label modulLabel;
+    private Label semesterLabel;
+    private Label terminLabel;
+    private Label uhrzeitLabel;
+    private Label ergebnisLabel;
+    private Label noteLabel;
+    private Label kommentarLabel;
+    private Label vermerkLabel;
+    private FlowPane ergebnisAuswahl;
+    private VBox kommentarBox;
+
+    // Zustand: bearbeitet = der Versuch (null bei einem neuen), modul = sein Modul.
+    private Modus modus = Modus.NEU_FEST;
+    private VersuchZeile bearbeitet;
+    private ModulZeile modul;
+    private int nummer;
+    private Integer vorSemester;
+    private List<Integer> semesterKandidaten = List.of();
+    // Prüfungsphase des gewählten Semesters (null = kein Semester gewählt) und dessen Nummer.
+    private SemesterDatum.Pruefungsphase phase;
+    private Integer phaseSemester;
+    // Auswahlkalender: Beim Öffnen steht kurz der erste erlaubte Tag als Wert (damit der Monat stimmt).
+    private boolean vorlaeufig;
+    private boolean tagGeklickt;
+    private LocalDate vorherigerWert;
+    // true, solange die Felder gefüllt werden: Die Listener sollen dann nichts tun.
+    private boolean wirdGefuellt;
+    // Das Feld mit rotem Rahmen nach einem FEHLER (null = keins).
+    private Node fehlerFeld;
+
+    /**
+     * @param layout      EINGEBETTET (Planer) oder SEITENPANEL (Kalender, Klausurübersicht, Versuchsseite)
+     * @param gespeichert bekommt nach dem Speichern die grüne Meldung
+     * @param abbrechen   wird bei "Abbrechen" (und beim Zurück-Knopf) aufgerufen
+     * @param loeschen    bekommt den Versuch bei "Versuch löschen"; null = der Knopf fehlt
+     */
+    VersuchFormular(ModulService modulService, KlausurService klausurService, Studiengang studiengang,
+                    Layout layout, Consumer<String> gespeichert, Runnable abbrechen,
+                    Consumer<VersuchZeile> loeschen) {
+        this.modulService = modulService;
+        this.klausurService = klausurService;
+        this.studiengang = studiengang;
+        this.layout = layout;
+        this.gespeichert = gespeichert;
+        this.abgebrochen = abbrechen;
+        this.loeschen = loeschen;
+        feldernEinrichten();
+        Node inhalt = inhaltBauen();
+        titel.setStyle("-fx-font-weight: bold;");
+        zurueckKnopf.setOnAction(event -> abgebrochen.run());
+        sichtbar(zurueckKnopf, false);
+        setSpacing(8);
+        getStyleClass().add("inhaltsfeld"); // ein Klick hier löscht nie die Auswahl der Tabellen (Leerklick)
+        getChildren().addAll(zurueckKnopf, titel, inhalt);
+        getChildren().add(notenspiegelPane);
+        getChildren().addAll(knopfBereich, meldung);
+    }
+
+    /** Klappt den Notenspiegel auf (z. B. nach "Notenspiegel eintragen" im Statistik-Feld). */
+    void notenspiegelAufklappen() {
+        notenspiegelPane.setExpanded(true);
+    }
+
+    /** Alle Eingaben als ein Text: Grundlage für "Änderungen speichern?". */
+    private String zustand() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(modulAuswahl.getValue() == null ? "" : modulAuswahl.getValue().id()).append('|')
+                .append(semesterAuswahl.getValue()).append('|').append(terminAuswahl.getValue()).append('|')
+                .append(datumFeld.getEditor().getText()).append('|').append(uhrzeitFeld.getText()).append('|')
+                .append(ortFeld.getText()).append('|').append(gewaehltesErgebnis()).append('|')
+                .append(note.getText()).append('|').append(kommentar.getText());
+        notenspiegelFelder.values().forEach(f -> sb.append('|').append(f.getText()));
+        return sb.toString();
+    }
+
+    private String geladenerZustand = "";
+
+    /** Id des Versuchs im Bearbeiten-Modus; null im Neu-Modus (das Formular hängt dann an keiner Tabellenzeile). */
+    Long bearbeiteterVersuchId() {
+        return modus == Modus.BEARBEITEN && bearbeitet != null ? bearbeitet.id() : null;
+    }
+
+    /** Hat der Nutzer seit dem Öffnen etwas geändert? */
+    boolean hatAenderungen() {
+        return !zustand().equals(geladenerZustand);
+    }
+
+    /** Merkt sich den frisch geladenen Stand. */
+    private void zustandMerken() {
+        geladenerZustand = zustand();
+    }
+
+    /** Zusätzlich ein Knopf ganz oben ("‹ Zurück zur Klausurübersicht"), der wie "Abbrechen" wirkt. */
+    VersuchFormular zurueckKnopf(String text) {
+        zurueckKnopf.setText(text);
+        sichtbar(zurueckKnopf, true);
+        return this;
+    }
+
+    // ---------- Aufbau ----------
+
+    private void feldernEinrichten() {
+        notenfeldEinrichten(note);
+        kommentar.setPromptText("optional");
+        kommentar.setPrefRowCount(3);
+        kommentar.setWrapText(true);
+        kommentar.textProperty().addListener((eigenschaft, vorher, jetzt) -> zaehlerAktualisieren());
+        zaehler.setStyle("-fx-font-size: 11px;");
+        vermerk.setEditable(false);
+        vermerk.setFocusTraversable(false);
+        vermerk.setStyle("-fx-text-fill: #666666; -fx-background-color: #eeeeee;");
+
+        geplantWahl.setToggleGroup(ergebnisGruppe);
+        nichtBestandenWahl.setToggleGroup(ergebnisGruppe);
+        bestandenWahl.setToggleGroup(ergebnisGruppe);
+        ergebnisGruppe.selectedToggleProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (wirdGefuellt) {
+                return;
+            }
+            // "unbekannt" gibt es nur, wenn das Ergebnis nicht "Geplant" ist.
+            if (bearbeitet != null) {
+                semesterFuerBearbeitenFuellen(gewaehltesSemester());
+            }
+            ergebnisAbhaengigesAnpassen();
+        });
+
+        modulAuswahl.setMaxWidth(Double.MAX_VALUE);
+        semesterAuswahl.setMaxWidth(Double.MAX_VALUE);
+        terminAuswahl.setMaxWidth(Double.MAX_VALUE);
+        modulAuswahl.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(ModulZeile m) {
+                return m == null ? "" : m.name() + " (" + m.creditPoints() + " CP)";
+            }
+
+            @Override
+            public ModulZeile fromString(String text) {
+                return null;
+            }
+        });
+        // Neuer Versuch mit Modulauswahl: Nach der Wahl gelten Semester und Termine dieses Moduls.
+        modulAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!wirdGefuellt && modus == Modus.NEU_AUSWAHL) {
+                modulGewaehlt(jetzt);
+            }
+            freigabeAktualisieren();
+        });
+        semesterAuswahl.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Integer semester) {
+                if (semester == null) {
+                    return "";
+                }
+                return semester == 0 ? UNBEKANNT : semesterMitLage(studiengang, semester);
+            }
+
+            @Override
+            public Integer fromString(String text) {
+                return null;
+            }
+        });
+        semesterAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!wirdGefuellt) {
+                terminAuswahlAktualisieren(null);
+                // Anderes Semester = andere Prüfungsphase: ein Datum außerhalb wird geleert (mit Hinweis).
+                phaseAktualisieren(true);
+            }
+        });
+        terminAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!wirdGefuellt && jetzt != null && !jetzt.equals(vorher)) {
+                phaseAktualisieren(true);
+            }
+        });
+
+        // Datum: Tippen erlaubt; gelesen wird der Text des Feldes (Datumsformat.datumLesen). Leer = kein Termin.
+        datumFeld.setEditable(true);
+        datumFeld.setPromptText("TT.MM.JJJJ");
+        datumFeld.setMaxWidth(Double.MAX_VALUE);
+        datumFeld.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(LocalDate datum) {
+                return Datumsformat.datum(datum);
+            }
+
+            @Override
+            public LocalDate fromString(String text) {
+                try {
+                    return Datumsformat.datumLesen(text);
+                } catch (IllegalArgumentException fehler) {
+                    return null; // beim Speichern meldet datumLesen den Fehler
+                }
+            }
+        });
+        datumEinrichten();
+        Formularbausteine.uhrzeitFeldEinrichten(uhrzeitFeld, true);
+        // Der rote Rahmen verschwindet bei der nächsten Eingabe.
+        datumFeld.getEditor().textProperty().addListener((o, a, b) -> fehlerLoeschen());
+        uhrzeitFeld.textProperty().addListener((o, a, b) -> fehlerLoeschen());
+        semesterAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
+        terminAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
+        terminAuswahl.valueProperty().addListener((o, a, b) -> freigabeAktualisieren());
+        ortFeld.setPromptText("optional, höchstens 100 Zeichen");
+
+        // Notenspiegel: einklappbar, standardmäßig zu, 11 kleine Zahlenfelder.
+        FlowPane felder = new FlowPane(8, 6);
+        for (String stufe : Notenspiegel.NOTEN) {
+            TextField feld = Formularbausteine.optionalesZahlenfeld();
+            feld.setPromptText(null); // kein Platzhalter: leer zählt als 0, die Überschrift genügt
+            feld.setPrefColumnCount(4);
+            feld.setPrefWidth(56);
+            feld.setMinWidth(56);
+            feld.textProperty().addListener((eigenschaft, vorher, jetzt) -> notenspiegelAktualisieren());
+            notenspiegelFelder.put(stufe, feld);
+            Label name = new Label(stufe);
+            name.setStyle("-fx-font-size: 11px;");
+            felder.getChildren().add(new VBox(1, name, feld));
+        }
+        notenspiegelZeile.setWrapText(true);
+        VBox inhalt = new VBox(6, felder, notenspiegelZeile, notenspiegelWarnung);
+        notenspiegelPane.setText("Notenspiegel (optional)");
+        notenspiegelPane.setContent(inhalt);
+        notenspiegelPane.setExpanded(false);
+        notenspiegelPane.setAnimated(false);
+        // Änderungen der Note wirken sofort auf die Live-Zeile.
+        note.textProperty().addListener((eigenschaft, vorher, jetzt) -> notenspiegelAktualisieren());
+    }
+
+    /**
+     * Das Datum ist auf die Prüfungsphase des Semesters begrenzt: Tage außerhalb sind ausgegraut und nicht wählbar
+     * (Tooltip nennt die Phase). Der Auswahlkalender öffnet im ersten Monat der Phase, wenn der Wert leer ist oder
+     * außerhalb liegt (DatumsAnzeige.startTag), sonst bei seinem Wert. Lösung: Beim Öffnen wird kurz der erste
+     * erlaubte Tag als Wert gesetzt (der Kalender zeigt dann diesen Monat); schließt man ohne Klick auf einen Tag,
+     * wird der vorherige Wert (auch ein alter, ungültiger) wiederhergestellt. Den Klick erkennt ein Filter an der
+     * Tageszelle.
+     */
+    private void datumEinrichten() {
+        datumFeld.setDayCellFactory(picker -> {
+            DateCell zelle = new DateCell() {
+                @Override
+                public void updateItem(LocalDate tag, boolean leer) {
+                    super.updateItem(tag, leer);
+                    boolean ausserhalb = !leer && tag != null && phase != null && !phase.enthaelt(tag);
+                    setDisable(ausserhalb);
+                    setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                    setTooltip(ausserhalb ? new Tooltip("Außerhalb der Prüfungsphase von Semester " + phaseSemester
+                            + " (" + phase.kurz() + ")") : null);
+                }
+            };
+            zelle.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> tagGeklickt = true);
+            return zelle;
+        });
+        datumFeld.showingProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (jetzt) {
+                tagGeklickt = false;
+                LocalDate wert = datumFeld.getValue();
+                LocalDate start = DatumsAnzeige.startTag(wert, phase);
+                if (phase != null && !Objects.equals(start, wert)) {
+                    vorherigerWert = wert;
+                    vorlaeufig = true;
+                    datumFeld.setValue(start);
+                }
+            } else if (vorlaeufig) {
+                vorlaeufig = false;
+                if (!tagGeklickt) {
+                    datumFeld.setValue(vorherigerWert);
+                    datumFeld.getEditor().setText(vorherigerWert == null ? "" : Datumsformat.datum(vorherigerWert));
+                }
+            }
+        });
+        // Wird das Datum geleert (oder wegen eines Semesterwechsels zurückgesetzt), verschwinden Uhrzeit und Ort; ein
+        // Hinweis sagt das nur, wenn wirklich etwas entfernt wurde. Uhrzeit und Ort gibt es nie ohne Datum.
+        Runnable leerPruefen = () -> {
+            if (wirdGefuellt) {
+                return;
+            }
+            String text = datumFeld.getEditor().getText();
+            boolean ohneDatum = text == null || text.isBlank();
+            if (ohneDatum && !vorlaeufig) {
+                boolean etwas = !uhrzeitFeld.getText().isBlank() || !ortFeld.getText().isBlank();
+                if (etwas) {
+                    uhrzeitFeld.setText("");
+                    ortFeld.setText("");
+                    leerHinweis.zeigen(MeldungBox.Typ.HINWEIS,
+                            "Uhrzeit und Ort wurden entfernt, weil kein Datum mehr da ist.");
+                }
+            } else if (!ohneDatum) {
+                leerHinweis.zeigen(MeldungBox.Typ.HINWEIS, "");
+            }
+            freigabeAktualisieren();
+        };
+        datumFeld.getEditor().textProperty().addListener((eigenschaft, vorher, jetzt) -> leerPruefen.run());
+    }
+
+    /**
+     * Stellt die Prüfungsphase des gewählten Semesters ein. Ohne Semester ist das Datumsfeld gesperrt (Tooltip am
+     * umgebenden Feld, weil JavaFX an gesperrten Feldern keinen zeigt). Mit {@code zuruecksetzen} wird ein Datum
+     * außerhalb der neuen Phase geleert; eine Zeile sagt das. Nur dann, nie sonst.
+     */
+    private void phaseAktualisieren(boolean zuruecksetzen) {
+        Integer semester = gewaehltesSemester();
+        phaseSemester = semester;
+        phase = semester == null ? null
+                : klausurService.pruefungsphase(semester, studiengang.getAktuellesSemester());
+        freigabeAktualisieren();
+        if (zuruecksetzen) {
+            LocalDate gewaehlt;
+            try {
+                gewaehlt = Datumsformat.datumLesen(datumFeld.getEditor().getText());
+            } catch (IllegalArgumentException fehler) {
+                gewaehlt = null;
+            }
+            boolean ausserhalb = gewaehlt != null && (phase == null || !phase.enthaelt(gewaehlt));
+            if (ausserhalb) {
+                datumFeld.setValue(null);
+                datumFeld.getEditor().setText("");
+                datumHinweis.zeigen(MeldungBox.Typ.HINWEIS, "Das Datum wurde zurückgesetzt, weil es nicht in der "
+                        + "Prüfungsphase von Semester " + semester + " (" + phase.kurz() + ") lag. "
+                        + "Bitte wähle ein neues Datum.");
+            }
+        }
+        freigabeAktualisieren();
+    }
+
+    /**
+     * Gibt die Felder nacheinander frei (FormularSchritte): Modul, dann Semester und Termin, dann Datum, dann Uhrzeit
+     * und Ort. Gesperrte Felder sind ausgegraut; der Tooltip am Wrapper nennt den Grund. "Einplanen" bzw.
+     * "Aktualisieren" sind erst mit Modul, Semester und Termin aktiv.
+     */
+    private void freigabeAktualisieren() {
+        boolean hatModul = modul != null;
+        Integer semesterWert = semesterAuswahl.getValue();
+        boolean hatSemester = semesterWert != null;
+        boolean hatTermin = terminAuswahl.getValue() != null || (hatSemester && semesterWert == 0);
+        String datumText = datumFeld.getEditor().getText();
+        boolean hatDatum = datumText != null && !datumText.isBlank();
+        java.util.Set<FormularSchritte.Feld> frei = FormularSchritte.freigegeben(hatModul, hatSemester, hatTermin,
+                hatDatum);
+        sperren(semesterBox, semesterAuswahl, frei, FormularSchritte.Feld.SEMESTER, hatModul, hatSemester, hatTermin,
+                hatDatum);
+        sperren(terminBox, terminAuswahl, frei, FormularSchritte.Feld.TERMIN, hatModul, hatSemester, hatTermin,
+                hatDatum);
+        // Ohne echtes Semester ("unbekannt") gibt es kein Datum.
+        boolean datumFrei = frei.contains(FormularSchritte.Feld.DATUM) && gewaehltesSemester() != null;
+        datumFeld.setDisable(!datumFrei);
+        datumFeld.setStyle(datumFrei ? "" : "-fx-opacity: 1;");
+        String datumGrund = datumFrei ? null : frei.contains(FormularSchritte.Feld.DATUM)
+                ? "Ohne Semester gibt es kein Datum."
+                : FormularSchritte.grund(FormularSchritte.Feld.DATUM, hatModul, hatSemester, hatTermin, hatDatum);
+        tippSetzen(datumBox, datumGrund);
+        sperren(uhrzeitBox, uhrzeitFeld, frei, FormularSchritte.Feld.UHRZEIT, hatModul, hatSemester, hatTermin,
+                hatDatum);
+        sperren(ortBox, ortFeld, frei, FormularSchritte.Feld.ORT, hatModul, hatSemester, hatTermin, hatDatum);
+        sperren(ergebnisBox, ergebnisAuswahl, frei, FormularSchritte.Feld.ERGEBNIS, hatModul, hatSemester,
+                hatTermin, hatDatum);
+        sperren(kommentarBox, kommentar, frei, FormularSchritte.Feld.KOMMENTAR, hatModul, hatSemester, hatTermin,
+                hatDatum);
+        if (speichernKnopf != null) {
+            speichernKnopf.setzen(FormularSchritte.grund(FormularSchritte.Feld.SPEICHERN, hatModul, hatSemester,
+                    hatTermin, hatDatum));
+        }
+    }
+
+    private void sperren(Node box, Node feld, java.util.Set<FormularSchritte.Feld> frei, FormularSchritte.Feld art,
+                         boolean modul, boolean semester, boolean termin, boolean datum) {
+        boolean offen = frei.contains(art);
+        feld.setDisable(!offen);
+        feld.setStyle(offen ? "" : "-fx-opacity: 1;");
+        tippSetzen(box, FormularSchritte.grund(art, modul, semester, termin, datum));
+    }
+
+    /** Hängt den Grund als Tooltip an den Wrapper (null = frei, kein Tooltip). */
+    private void tippSetzen(Node box, String grund) {
+        Tooltip tipp = sperrTipps.computeIfAbsent(box, k -> {
+            Tooltip t = new Tooltip();
+            t.setShowDelay(javafx.util.Duration.millis(100));
+            return t;
+        });
+        Tooltip.uninstall(box, tipp);
+        if (grund != null) {
+            tipp.setText(grund);
+            Tooltip.install(box, tipp);
+        }
+    }
+
+    /** Verweis auf den Speichern-Knopf in der Knopfzeile (GrundKnopf). */
+    private interface GrundKnopfRef {
+        void setzen(String grund);
+    }
+
+    /** Baut die Felder je nach Layout zusammen. */
+    private Node inhaltBauen() {
+        modulLabel = new Label("Modul");
+        semesterLabel = new Label("Semester");
+        terminLabel = new Label("Termin");
+        uhrzeitLabel = new Label("Uhrzeit");
+        ergebnisLabel = new Label("Ergebnis");
+        noteLabel = new Label("Note");
+        kommentarLabel = new Label("Kommentar");
+        vermerkLabel = new Label("Letzte Änderung");
+        ergebnisAuswahl = new FlowPane(15, 4, geplantWahl, nichtBestandenWahl, bestandenWahl);
+        ergebnisBox.getChildren().setAll(ergebnisAuswahl);
+        kommentarBox = new VBox(2, kommentar, zaehler);
+
+        VBox modulFeld = new VBox(2, modulAuswahl, modulName);
+        VBox datumFeldBox = new VBox(2, datumBox, datumHinweis, leerHinweis);
+
+        if (layout == Layout.EINGEBETTET) {
+            return eingebettetBauen(modulFeld, datumFeldBox);
+        }
+        GridPane raster = new GridPane();
+        if (layout == Layout.SEITENPANEL) {
+            raster.setVgap(3);
+            raster.setMaxWidth(Double.MAX_VALUE);
+            ColumnConstraints spalte = new ColumnConstraints();
+            spalte.setHgrow(Priority.ALWAYS);
+            spalte.setFillWidth(true);
+            raster.getColumnConstraints().add(spalte);
+        }
+        int[] zeile = {0};
+        zeileAdd(raster, zeile, modulLabel, modulFeld);
+        zeileAdd(raster, zeile, semesterLabel, semesterAuswahl);
+        zeileAdd(raster, zeile, terminLabel, terminAuswahl);
+        zeileAdd(raster, zeile, new Label("Datum"), datumFeldBox);
+        zeileAdd(raster, zeile, uhrzeitLabel, uhrzeitFeld);
+        zeileAdd(raster, zeile, new Label("Ort"), ortFeld);
+        zeileAdd(raster, zeile, ergebnisLabel, ergebnisAuswahl);
+        zeileAdd(raster, zeile, noteLabel, note);
+        zeileAdd(raster, zeile, kommentarLabel, kommentarBox);
+        zeileAdd(raster, zeile, vermerkLabel, vermerk);
+        return raster;
+    }
+
+    /**
+     * Eingebettete Form (Planer): drei Spalten nebeneinander. Zeile 1: Modul, Semester, Termin. Zeile 2: Datum,
+     * Uhrzeit, Ort. Zeile 3: Ergebnis, Note. Darunter Kommentar und letzte Änderung; der Notenspiegel folgt unten.
+     */
+    private Node eingebettetBauen(VBox modulFeld, VBox datumFeldBox) {
+        GridPane g = new GridPane();
+        g.setHgap(12);
+        g.setVgap(6);
+        for (int i = 0; i < 3; i++) {
+            ColumnConstraints c = new ColumnConstraints();
+            c.setPercentWidth(100.0 / 3);
+            c.setFillWidth(true);
+            g.getColumnConstraints().add(c);
+        }
+        // Der Kommentar steht immer direkt im Formular (hier eine bis zwei Zeilen).
+        kommentar.setPrefRowCount(2);
+        Node[] zellen = {
+                zelle(modulLabel, modulFeld), zelle(semesterLabel, semesterBox), zelle(terminLabel, terminBox),
+                zelle(new Label("Datum"), datumFeldBox), zelle(uhrzeitLabel, uhrzeitBox), zelle(new Label("Ort"), ortBox),
+                zelle(ergebnisLabel, ergebnisBox), zelle(noteLabel, note),
+                zelle(kommentarLabel, kommentarBox), zelle(vermerkLabel, vermerk)};
+        for (int i = 0; i < zellen.length; i++) {
+            if (i < 6) {
+                g.add(zellen[i], i % 3, i / 3);
+            } else if (i == 6) {
+                g.add(zellen[i], 0, 2, 2, 1); // das Ergebnis (drei Auswahlpunkte) bekommt zwei Spalten
+            } else if (i == 7) {
+                g.add(zellen[i], 2, 2);
+            } else {
+                g.add(zellen[i], 0, i - 5, 3, 1); // Kommentar und letzte Änderung über die ganze Breite
+            }
+        }
+        return g;
+    }
+
+    /** Beschriftung (grau, klein) über dem Feld. */
+    private static VBox zelle(Label beschriftung, Node feld) {
+        VBox box = new VBox(2);
+        if (beschriftung != null) {
+            beschriftung.setStyle(Formularbausteine.GRAUER_TEXT);
+            box.getChildren().add(beschriftung);
+        }
+        box.getChildren().add(feld);
+        return box;
+    }
+
+    /** Fügt Beschriftung und Feld hinzu: untereinander (SEITENPANEL). */
+    private void zeileAdd(GridPane raster, int[] zeile, Label beschriftung, Node feld) {
+        if (layout == Layout.SEITENPANEL) {
+            if (beschriftung.getText().isEmpty()) {
+                raster.add(feld, 0, zeile[0]++);
+                return;
+            }
+            beschriftung.setStyle(Formularbausteine.GRAUER_TEXT);
+            raster.add(beschriftung, 0, zeile[0]++);
+            raster.add(feld, 0, zeile[0]++);
+        } else {
+            raster.addRow(zeile[0]++, beschriftung, feld);
+        }
+    }
+
+    /** Blendet Elemente gemeinsam ein oder aus. */
+    private static void zeigen(boolean an, Node... elemente) {
+        for (Node element : elemente) {
+            sichtbar(element, an);
+        }
+    }
+
+    // ---------- Öffnen ----------
+
+    private void knoepfeSetzen(String speichernText, Runnable loeschenAktion) {
+        javafx.scene.layout.HBox knoepfe = formularKnoepfe(speichernText, this::speichern, abgebrochen, loeschenAktion,
+                "Versuch löschen", null);
+        knopfBereich.getChildren().setAll(knoepfe);
+        if (knoepfe.getChildren().get(0) instanceof Formularbausteine.GrundKnopf grundKnopf) {
+            speichernKnopf = grund -> grundKnopf.setGrund(grund);
+        }
+        freigabeAktualisieren();
+    }
+
+    /** Bearbeitet einen vorhandenen Versuch; alle Werte werden frisch aus dem Service geladen. */
+    void bearbeiten(Long versuchId) {
+        VersuchDetail detail = modulService.versuchDetail(versuchId);
+        modus = Modus.BEARBEITEN;
+        bearbeitet = detail.versuch();
+        modul = detail.modul();
+        nummer = detail.nummer();
+        VersuchZeile v = bearbeitet;
+
+        wirdGefuellt = true;
+        titel.setText("Versuch bearbeiten · " + modul.name());
+        modulName.setText(modul.name());
+        // Das Modul ist beim Bearbeiten nicht änderbar (nur Anzeige).
+        zeigen(true, modulLabel, modulName);
+        zeigen(false, modulAuswahl);
+        kommentar.setText(v.kommentar() == null ? "" : v.kommentar());
+        note.setText(Notenformat.formatieren(v.note())); // bei B bleibt das Feld leer
+        zeigen(true, kommentarLabel, kommentarBox);
+        String vermerkText = v.aenderungsvermerk();
+        vermerk.setText(vermerkText == null ? "" : vermerkText);
+        zeigen(vermerkText != null, vermerkLabel, vermerk);
+
+        boolean waehlbar = v.ergebnisAenderbar();
+        zeigen(waehlbar, ergebnisLabel, ergebnisBox);
+        ergebnisGruppe.selectToggle(switch (v.ergebnis()) {
+            case GEPLANT -> geplantWahl;
+            case BESTANDEN -> bestandenWahl;
+            case NICHT_BESTANDEN -> nichtBestandenWahl;
+        });
+        zeigen(true, semesterLabel, semesterBox, terminLabel, terminBox);
+        // Nur das jetzige Semester und erlaubte Ziele (Service).
+        semesterKandidaten = modulService.semesterFuerVersuch(v.id());
+        semesterFuerBearbeitenFuellen(v.semester());
+        terminAuswahlAktualisieren(v.terminNr());
+
+        datumFeld.setValue(v.datum());
+        datumFeld.getEditor().setText(v.datum() == null ? "" : Datumsformat.datum(v.datum()));
+        sichtbar(datumHinweis, false);
+        uhrzeitFeld.setText(v.uhrzeit() == null ? "" : Datumsformat.uhrzeit(v.uhrzeit()));
+        ortFeld.setText(v.ort() == null ? "" : v.ort());
+        notenspiegelFelder.forEach((stufe, feld) -> {
+            Integer anzahl = v.notenspiegel() == null ? null : v.notenspiegel().get(stufe);
+            feld.setText(anzahl == null ? "" : String.valueOf(anzahl));
+        });
+        notenspiegelPane.setExpanded(false);
+        wirdGefuellt = false;
+        // Bestehende Daten bleiben erhalten, auch wenn das Datum außerhalb der Phase liegt (Speichern verlangt dann
+        // ein gültiges oder ein geleertes Datum).
+        phaseAktualisieren(false);
+
+        ergebnisAbhaengigesAnpassen();
+        zaehlerAktualisieren();
+        meldung.setText("");
+        knoepfeSetzen("Aktualisieren",
+                loeschen == null ? null : () -> loeschen.accept(bearbeitet));
+        zustandMerken();
+    }
+
+    /** Neuer Versuch für ein festes Modul (Versuchsseite des Moduls). */
+    void neu(ModulZeile neuesModul) {
+        neuVorbereiten(Modus.NEU_FEST, "Versuch einplanen");
+        modul = neuesModul;
+        modulName.setText(neuesModul.name());
+        zeigen(true, modulLabel, modulName);
+        zeigen(false, modulAuswahl);
+        wirdGefuellt = true;
+        // Nur passende, freie Semester (Service); Vorschlag: das aktuelle Semester, falls dabei.
+        semesterKandidaten = modulService.einplanbareSemester(modul.id());
+        semesterAuswahlFuellen(semesterKandidaten, false, studiengang.getAktuellesSemester());
+        wirdGefuellt = false;
+        terminAuswahlAktualisieren(null);
+        phaseAktualisieren(false);
+        zustandMerken();
+    }
+
+    /**
+     * Neuer Versuch mit Modulauswahl (Klausurübersicht, Planer): nur die übergebenen Module, die noch einen Versuch
+     * aufnehmen können. Das Semester ist {@code vorSemester} vorbelegt, wenn es für das Modul möglich ist.
+     */
+    void neuMitAuswahl(List<ModulZeile> module, Integer vorSemesterNr) {
+        neuVorbereiten(Modus.NEU_AUSWAHL, layout == Layout.EINGEBETTET ? "Versuch einplanen" : "Versuch eintragen");
+        this.vorSemester = vorSemesterNr;
+        wirdGefuellt = true;
+        Formularbausteine.auswahlFuellen(modulAuswahl, module, "Modul auswählen", "keine Module zum Einplanen");
+        zeigen(true, modulLabel, modulAuswahl);
+        zeigen(false, modulName);
+        zeigen(true, ergebnisLabel, ergebnisBox);
+        modul = null;
+        semesterKandidaten = List.of();
+        semesterAuswahlFuellen(List.of(), false, null);
+        wirdGefuellt = false;
+        terminAuswahlAktualisieren(null);
+        phaseAktualisieren(false);
+        ergebnisAbhaengigesAnpassen();
+        zustandMerken();
+    }
+
+    /** Gemeinsame Vorbereitung beider Modi für einen neuen Versuch. */
+    private void neuVorbereiten(Modus neuerModus, String titelText) {
+        modus = neuerModus;
+        bearbeitet = null;
+        vorSemester = null;
+        wirdGefuellt = true;
+        titel.setText(titelText);
+        zeigen(false, ergebnisLabel, ergebnisBox, noteLabel, note, vermerkLabel, vermerk, notenspiegelPane);
+        zeigen(true, kommentarLabel, kommentarBox);
+        zeigen(true, semesterLabel, semesterBox, terminLabel, terminBox);
+        ergebnisGruppe.selectToggle(geplantWahl);
+        note.clear();
+        kommentar.clear();
+        vermerk.clear();
+        notenspiegelFelder.values().forEach(TextField::clear);
+        datumFeld.setValue(null);
+        datumFeld.getEditor().setText("");
+        sichtbar(datumHinweis, false);
+        uhrzeitFeld.setText("");
+        ortFeld.setText("");
+        wirdGefuellt = false;
+        meldung.setText("");
+        knoepfeSetzen("Einplanen", null);
+    }
+
+    /** Ein Modul wurde gewählt (nur "Neu mit Auswahl"): Semester und Termine dieses Moduls laden. */
+    private void modulGewaehlt(ModulZeile gewaehlt) {
+        modul = gewaehlt;
+        wirdGefuellt = true;
+        if (gewaehlt == null) {
+            semesterKandidaten = List.of();
+            semesterAuswahlFuellen(List.of(), false, null);
+        } else {
+            semesterKandidaten = modulService.einplanbareSemester(gewaehlt.id());
+            Integer wunsch = vorSemester != null ? vorSemester : studiengang.getAktuellesSemester();
+            semesterAuswahlFuellen(semesterKandidaten, false, wunsch);
+        }
+        wirdGefuellt = false;
+        terminAuswahlAktualisieren(null);
+        phaseAktualisieren(true);
+    }
+
+    // ---------- Auswahllisten ----------
+
+    private void semesterAuswahlFuellen(List<Integer> passend, boolean mitUnbekannt, Integer vorbelegung) {
+        List<Integer> werte = new ArrayList<>();
+        if (mitUnbekannt) {
+            werte.add(0);
+        }
+        werte.addAll(passend);
+        Formularbausteine.auswahlFuellen(semesterAuswahl, werte, "Semester auswählen",
+                modus == Modus.NEU_AUSWAHL && modul == null ? "Wähle zuerst ein Modul"
+                        : "kein passendes freies Semester");
+        Integer wunsch = vorbelegung == null ? Integer.valueOf(0) : vorbelegung;
+        if (werte.contains(wunsch)) {
+            semesterAuswahl.setValue(wunsch);
+        } else if (!werte.isEmpty()) {
+            Integer aktuell = studiengang.getAktuellesSemester();
+            semesterAuswahl.setValue(werte.contains(aktuell) ? aktuell : werte.get(0));
+        }
+    }
+
+    private void semesterFuerBearbeitenFuellen(Integer vorbelegung) {
+        semesterAuswahlFuellen(semesterKandidaten, !geplantWahl.isSelected(), vorbelegung);
+    }
+
+    /** Termin-Auswahl: nur die Termine, die der Service für dieses Semester als möglich liefert. */
+    private void terminAuswahlAktualisieren(Integer bevorzugt) {
+        Integer semester = gewaehltesSemester();
+        List<Integer> termine;
+        if (semester == null || (bearbeitet == null && modul == null)) {
+            termine = List.of();
+            semester = null;
+        } else if (bearbeitet != null) {
+            termine = modulService.termineFuerVersuch(bearbeitet.id(), semester);
+        } else {
+            termine = modulService.einplanbareTermine(modul.id(), semester);
+        }
+        Integer bisher = bevorzugt != null ? bevorzugt : terminAuswahl.getValue();
+        Formularbausteine.terminAuswahlFuellen(terminAuswahl, termine, bisher, semester == null);
+    }
+
+    private int gewaehlterTermin() {
+        Integer wert = terminAuswahl.getValue();
+        return wert == null ? 1 : wert;
+    }
+
+    /** Gewähltes Semester; "unbekannt" (0) wird null. */
+    private Integer gewaehltesSemester() {
+        Integer wert = semesterAuswahl.getValue();
+        return wert == null || wert == 0 ? null : wert;
+    }
+
+    private Versuchsergebnis gewaehltesErgebnis() {
+        return geplantWahl.isSelected() ? Versuchsergebnis.GEPLANT
+                : bestandenWahl.isSelected() ? Versuchsergebnis.BESTANDEN : Versuchsergebnis.NICHT_BESTANDEN;
+    }
+
+    /** Das Ergebnis, das nach dem Speichern gelten soll (bei nicht änderbarem Ergebnis das jetzige). */
+    private Versuchsergebnis zielErgebnis() {
+        if (bearbeitet == null) {
+            return modus == Modus.NEU_AUSWAHL ? gewaehltesErgebnis() : Versuchsergebnis.GEPLANT;
+        }
+        return bearbeitet.ergebnisAenderbar() ? gewaehltesErgebnis() : bearbeitet.ergebnis();
+    }
+
+    /** Note und Notenspiegel hängen am gewählten Ergebnis. */
+    private void ergebnisAbhaengigesAnpassen() {
+        if (modus == Modus.NEU_FEST) {
+            return;
+        }
+        Versuchsergebnis ziel = zielErgebnis();
+        zeigen(ziel == Versuchsergebnis.BESTANDEN, noteLabel, note);
+        // Der Notenspiegel gehört nur zu Klausuren mit Ergebnis; bei "Geplant" bleiben die Daten erhalten.
+        zeigen(ziel != Versuchsergebnis.GEPLANT, notenspiegelPane);
+        notenspiegelAktualisieren();
+    }
+
+    private void zaehlerAktualisieren() {
+        int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
+        zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
+        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Color.RED : Color.web("#444444"));
+    }
+
+    /** Live-Zeile unter dem Notenspiegel: Teilnehmer, eigene Note und Prozentrang. */
+    private void notenspiegelAktualisieren() {
+        if (modus == Modus.NEU_FEST) {
+            return;
+        }
+        Map<String, Integer> werte = new LinkedHashMap<>();
+        for (Map.Entry<String, TextField> e : notenspiegelFelder.entrySet()) {
+            try {
+                werte.put(e.getKey(), Notenspiegel.zahl(e.getValue().getText()));
+            } catch (IllegalArgumentException fehler) {
+                werte.put(e.getKey(), 0);
+            }
+        }
+        Double eigene = null;
+        if (zielErgebnis() == Versuchsergebnis.BESTANDEN) {
+            try {
+                eigene = Notenformat.parsen(note.getText());
+            } catch (IllegalArgumentException fehler) {
+                eigene = null;
+            }
+        }
+        Notenspiegel.Prozentrang rang = Notenspiegel.berechnen(werte, eigene);
+        // Ein leerer Notenspiegel (alle Felder leer) zählt nicht: keine Zeile, keine Warnung.
+        if (rang.teilnehmer() == 0) {
+            notenspiegelZeile.setText("");
+            sichtbar(notenspiegelZeile, false);
+            notenspiegelWarnung.zeigen(MeldungBox.Typ.WARNUNG, "");
+            return;
+        }
+        sichtbar(notenspiegelZeile, true);
+        String notenText = eigene == null ? "" : " · Deine Note " + Notenformat.formatieren(eigene);
+        notenspiegelZeile.setText("Teilnehmer: " + rang.teilnehmer() + notenText + " → " + rang.satz());
+        String warnung = rang.warnung();
+        notenspiegelWarnung.zeigen(MeldungBox.Typ.WARNUNG, warnung == null ? "" : warnung);
+    }
+
+    // ---------- Speichern ----------
+
+    /** Nimmt den roten Rahmen weg. */
+    private void fehlerLoeschen() {
+        if (fehlerFeld != null) {
+            fehlerFeld.getStyleClass().remove("fehlerfeld");
+            fehlerFeld = null;
+        }
+    }
+
+    /** Rahmt das Eingabefeld rot, zu dem der Fehlertext eindeutig passt (Uhrzeit, Datum, Termin, Semester). */
+    private void fehlerMarkieren(String text) {
+        fehlerLoeschen();
+        if (text == null) {
+            return;
+        }
+        Node feld = null;
+        if (text.contains("Uhrzeit")) {
+            feld = uhrzeitFeld;
+        } else if (text.contains("Prüfungsphase") || text.contains("Datum")) {
+            feld = datumFeld;
+        } else if (text.contains("Termin")) {
+            feld = terminAuswahl;
+        } else if (text.contains("Semester")) {
+            feld = semesterAuswahl;
+        }
+        if (feld != null && !feld.getStyleClass().contains("fehlerfeld")) {
+            feld.getStyleClass().add("fehlerfeld");
+            fehlerFeld = feld;
+        }
+    }
+
+    /** Speichert wie "Aktualisieren"/"Einplanen"; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
+    boolean speichern() {
+        fehlerLoeschen();
+        try {
+            // 1. Alles Eingegebene lesen und prüfen, bevor etwas gespeichert wird.
+            LocalDate datum = Datumsformat.datumLesen(datumFeld.getEditor().getText());
+            // Ohne Datum gibt es weder Uhrzeit noch Ort (Hinweiszeile unter dem Datum).
+            // Leeres Feld = keine Uhrzeit, 00:00 ist eine echte Uhrzeit, Ungültiges wird abgelehnt (Datumsformat).
+            LocalTime eingegeben = Datumsformat.uhrzeitOptional(uhrzeitFeld.getText());
+            LocalTime uhrzeit = eingegeben;
+            String ort = ortFeld.getText();
+            KlausurService.terminPruefen(datum, uhrzeit, ort);
+            // Das Datum muss in der Prüfungsphase des gewählten Semesters liegen (der Service prüft es ebenfalls).
+            klausurService.datumPruefen(gewaehltesSemester(), studiengang.getAktuellesSemester(), datum);
+            List<String> meldungen = new ArrayList<>();
+            Map<String, Integer> spiegel = notenspiegelLesen();
+            if (bearbeitet == null) {
+                einplanen(datum, uhrzeit, ort, spiegel, meldungen);
+            } else {
+                versuchSpeichern(datum, uhrzeit, ort, spiegel, meldungen);
+            }
+            gespeichert.accept(meldungen.isEmpty() ? "Keine Änderung." : String.join(" ", meldungen));
+            return true;
+        } catch (Abgebrochen abbruch) {
+            meldung.setText(""); // Rückfrage mit "Abbrechen" beantwortet: nichts gespeichert
+            return false;
+        } catch (IllegalArgumentException fehler) {
+            meldung.setText(fehler.getMessage());
+            meldung.setTextFill(Color.RED);
+            fehlerMarkieren(fehler.getMessage());
+            return false;
+        }
+    }
+
+    private Map<String, Integer> notenspiegelLesen() {
+        Map<String, Integer> werte = new LinkedHashMap<>();
+        for (Map.Entry<String, TextField> e : notenspiegelFelder.entrySet()) {
+            String text = e.getValue().getText();
+            if (text != null && !text.isBlank()) {
+                werte.put(e.getKey(), Notenspiegel.zahl(text));
+            }
+        }
+        return werte;
+    }
+
+    /**
+     * Neuer Versuch: erst einplanen (mit allen Regeln des Planers), danach - falls ein Ergebnis, ein Kommentar oder ein
+     * Notenspiegel angegeben ist - dieselben Schritte wie beim Bearbeiten. Schlägt ein späterer Schritt fehl oder
+     * bricht der Nutzer die Rückfrage ab, wird der neue Versuch wieder gelöscht: Es bleibt nichts zurück.
+     */
+    private void einplanen(LocalDate datum, LocalTime uhrzeit, String ort, Map<String, Integer> spiegel,
+                           List<String> meldungen) {
+        if (modul == null) {
+            throw new IllegalArgumentException("Bitte ein Modul auswählen.");
+        }
+        Integer semester = gewaehltesSemester();
+        if (semester == null) {
+            throw new IllegalArgumentException("Bitte ein Semester auswählen.");
+        }
+        int termin = gewaehlterTermin();
+        Versuchsergebnis ziel = zielErgebnis();
+        modulService.einplanen(modul.id(), semester, termin, datum, uhrzeit, ort);
+        meldungen.add("Versuch für " + semesterMitLage(studiengang, semester)
+                + Formularbausteine.terminZusatz(termin) + " eingeplant.");
+        boolean weiteres = ziel != Versuchsergebnis.GEPLANT || !textOderLeer(kommentar.getText()).isBlank();
+        if (!weiteres) {
+            return;
+        }
+        VersuchZeile neu = modulService.versuche(modul.id()).stream()
+                .filter(v -> semester.equals(v.semester()) && v.terminNr() != null && v.terminNr() == termin)
+                .findFirst().orElseThrow();
+        VersuchZeile vorher = bearbeitet;
+        bearbeitet = neu;
+        try {
+            versuchSpeichern(datum, uhrzeit, ort, spiegel, meldungen);
+            bearbeitet = vorher;
+        } catch (RuntimeException fehler) {
+            try {
+                modulService.versuchLoeschen(neu.id());
+            } catch (IllegalArgumentException ignoriert) {
+                // Der Versuch bleibt dann eingeplant; die Fehlermeldung unten nennt den eigentlichen Grund.
+            }
+            bearbeitet = vorher;
+            meldungen.clear();
+            throw fehler;
+        }
+    }
+
+    /**
+     * Speichert die Änderungen mit den vorhandenen Service-Methoden. Reihenfolge:
+     * 1. Rückfrage zu den Folgen (vor jeder Änderung; Abbrechen speichert nichts),
+     * 2. Kommentar (ein zu langer Text ändert dann nichts anderes),
+     * 3. Termin und Semester, Ergebnis,
+     * 4. Klausurtermin (Datum, Uhrzeit, Ort), 5. Notenspiegel (nur bei Ergebnis).
+     * Kein Service löscht dabei von selbst ein Datum; geleert wird es nur, wenn das Feld leer ist.
+     */
+    private void versuchSpeichern(LocalDate datum, LocalTime uhrzeit, String ort, Map<String, Integer> spiegel,
+                                  List<String> meldungen) {
+        VersuchZeile v = bearbeitet;
+        ModulZeile neu = modul;
+        Versuchsergebnis ziel = zielErgebnis();
+        Integer semester = gewaehltesSemester();
+        boolean semesterAendert = !Objects.equals(semester, v.semester());
+        int termin = semester == null ? 1 : gewaehlterTermin();
+        boolean nurTerminAendert = !semesterAendert && semester != null && v.terminNr() != null
+                && termin != v.terminNr();
+        Double wert = ziel == Versuchsergebnis.BESTANDEN ? optionaleNote() : null; // leer = B
+
+        // 1. Rückfrage zuerst.
+        ErgebnisFolgen folgen = null;
+        if (ziel != v.ergebnis() && ziel != Versuchsergebnis.GEPLANT) {
+            folgen = folgenBestaetigt(modulService, v, ziel == Versuchsergebnis.BESTANDEN,
+                    g -> semesterText(studiengang, g));
+            if (folgen == null) {
+                throw new Abgebrochen();
+            }
+        }
+        // 2. Kommentar.
+        neu = kommentarSpeichern(modulService, modul.id(), v, kommentar.getText(), meldungen, neu);
+        if (nurTerminAendert) {
+            neu = modulService.versuchTerminAendern(v.id(), termin);
+            meldungen.add("Termin auf " + termin + ". Termin geändert.");
+        }
+
+        // 3. Semester und Ergebnis.
+        if (v.ergebnis() == Versuchsergebnis.GEPLANT) {
+            if (semesterAendert) {
+                if (semester == null) {
+                    throw new IllegalArgumentException("Ein eingeplanter Versuch braucht ein Semester.");
+                }
+                neu = modulService.versuchSemesterAendern(v.id(), semester, termin);
+                meldungen.add("Versuch auf " + semesterMitLage(studiengang, semester)
+                        + Formularbausteine.terminZusatz(termin) + " verschoben.");
+            }
+            if (ziel != Versuchsergebnis.GEPLANT) {
+                neu = ergebnisSetzen(modulService, modul.id(), v, ziel, wert, folgen, neu, meldungen);
+            }
+        } else if (ziel == Versuchsergebnis.GEPLANT) {
+            if (v.semester() == null && semester == null) {
+                throw new IllegalArgumentException("Bitte ein Semester auswählen.");
+            }
+            if (v.semester() != null && semesterAendert) {
+                if (semester == null) {
+                    throw new IllegalArgumentException("Ein eingeplanter Versuch braucht ein Semester.");
+                }
+                neu = modulService.versuchSemesterAendern(v.id(), semester, termin);
+            }
+            modulService.ergebnisZuruecksetzen(v.id(), v.semester() == null ? semester : null);
+            if (v.semester() == null && termin == 2) {
+                modulService.versuchTerminAendern(v.id(), 2);
+            }
+            meldungen.add("Versuch für Semester " + (semester != null ? semester : v.semester())
+                    + " auf 'Geplant' zurückgesetzt.");
+        } else {
+            neu = ergebnisSetzen(modulService, modul.id(), v, ziel, wert, folgen, neu, meldungen);
+            if (semesterAendert) {
+                modulService.versuchSemesterAendern(v.id(), semester, termin);
+                String ziel2 = semester == null ? "unbekannt" : semesterMitLage(studiengang, semester);
+                meldungen.add("Semester des Versuchs auf " + ziel2 + " geändert.");
+            }
+        }
+
+        // 4. Klausurtermin, nur wenn er sich geändert hat.
+        String bereinigterOrt = ort == null || ort.isBlank() ? null : ort.strip();
+        if (!Objects.equals(datum, v.datum()) || !Objects.equals(uhrzeit, v.uhrzeit())
+                || !Objects.equals(bereinigterOrt, v.ort())) {
+            klausurService.terminSetzen(v.id(), datum, uhrzeit, ort);
+            meldungen.add(datum == null ? "Termin entfernt." : "Klausurtermin gespeichert.");
+        }
+        // 5. Notenspiegel: nur bei einem Ergebnis; bei "Geplant" bleiben die Daten unverändert.
+        if (ziel != Versuchsergebnis.GEPLANT) {
+            Map<String, Integer> alt = v.notenspiegel() == null ? Map.of() : v.notenspiegel();
+            if (!alt.equals(spiegel)) {
+                klausurService.notenspiegelSetzen(v.id(), spiegel);
+                meldungen.add("Notenspiegel gespeichert.");
+            }
+        }
+    }
+
+    private Double optionaleNote() {
+        return Notenformat.parsen(note.getText());
+    }
+
+    // ---------- gemeinsame Bausteine (auch von VersuchAnsicht genutzt) ----------
+
+    static String semesterText(Studiengang studiengang, VersuchZeile versuch) {
+        return versuch.semester() == null ? UNBEKANNT : semesterMitLage(studiengang, versuch.semester());
+    }
+
+    static String textOderLeer(String text) {
+        return text == null ? "" : text;
+    }
+
+    /** Speichert einen geänderten Kommentar (zuerst, damit ein zu langer Text nichts anderes verändert). */
+    static ModulZeile kommentarSpeichern(ModulService modulService, Long modulId, VersuchZeile v,
+                                         String neuerKommentar, List<String> meldungen, ModulZeile aktuell) {
+        if (textOderLeer(neuerKommentar).strip().equals(textOderLeer(v.kommentar()))) {
+            return aktuell;
+        }
+        meldungen.add("Kommentar gespeichert.");
+        return modulService.kommentarAendern(modulId, v.id(), neuerKommentar);
+    }
+
+    /**
+     * Bringt den Versuch auf das Ziel-Ergebnis (Bestanden oder Nicht bestanden) und sammelt die Meldung.
+     * Die Rückfrage zu den Folgen ist vorher schon beantwortet (folgen); null, wenn es nichts zu fragen gab.
+     */
+    static ModulZeile ergebnisSetzen(ModulService modulService, Long modulId, VersuchZeile v, Versuchsergebnis ziel,
+                                     Double wert, ErgebnisFolgen folgen, ModulZeile aktuell,
+                                     List<String> meldungen) {
+        String wo = v.semester() == null ? "unbekanntes Semester" : "Semester " + v.semester();
+        if (ziel == v.ergebnis()) {
+            if (ziel == Versuchsergebnis.NICHT_BESTANDEN) {
+                meldungen.add("Der Versuch ist schon 'Nicht bestanden'.");
+            } else if (!Objects.equals(v.note(), wert)) {
+                // Schon bestanden: nur die Note ändern.
+                ModulZeile neu = modulService.noteKorrigieren(modulId, wert, null);
+                meldungen.add("Note von " + Notenformat.anzeige(true, v.note()) + " auf "
+                        + Notenformat.anzeige(true, wert) + " geändert.");
+                return neu;
+            }
+            return aktuell;
+        }
+        ModulZeile neu = modulService.ergebnisAendern(v.id(), ziel, wert);
+        String anfang = "Ergebnis für " + wo + " gespeichert: " + ziel.getAnzeigename()
+                + (ziel == Versuchsergebnis.BESTANDEN ? " (" + Notenformat.anzeige(true, wert) + ")" : "");
+        meldungen.add(folgen == null ? anfang + "." : erfolgText(anfang, folgen));
+        return neu;
+    }
+
+    /**
+     * Rückfrage vor einem Ergebnis, wenn es Folgen hat (frühere werden "Nicht bestanden", spätere werden
+     * gelöscht, mit Liste) oder bei einem Fehlversuch der letzte mögliche Versuch ist. Standard ist "Abbrechen".
+     *
+     * @return die Vorschau, wenn eingetragen werden soll; null, wenn der Nutzer abgebrochen hat
+     */
+    static ErgebnisFolgen folgenBestaetigt(ModulService modulService, VersuchZeile v, boolean bestanden,
+                                           java.util.function.Function<VersuchZeile, String> semesterText) {
+        ErgebnisFolgen vorschau = modulService.ergebnisFolgen(v.id(), bestanden);
+        boolean letzter = !bestanden && vorschau.letzterVersuch();
+        if (!vorschau.hatFolgen() && !letzter) {
+            return vorschau;
+        }
+        List<String> teile = new ArrayList<>();
+        if (!vorschau.geloeschteVersuche().isEmpty()) {
+            teile.add("Diese Versuche werden gelöscht:\n" + vorschau.geloeschteVersuche().stream()
+                    .map(g -> "  " + semesterText.apply(g) + " "
+                            + Notenformat.ergebnisAnzeigeLang(g.ergebnis(), g.note()))
+                    .collect(Collectors.joining("\n")));
+        }
+        if (!vorschau.semesterAufNichtBestanden().isEmpty()) {
+            teile.add("Frühere eingeplante Versuche (Semester " + liste(vorschau.semesterAufNichtBestanden())
+                    + ") werden auf 'Nicht bestanden' gesetzt.");
+        }
+        if (letzter) {
+            teile.add("Das ist dein letzter möglicher Versuch.");
+        }
+        teile.add("Wirklich eintragen?");
+        boolean ja = bestaetigen(bestanden ? "Bestanden eintragen" : "Fehlversuch eintragen",
+                String.join("\n\n", teile), "Eintragen");
+        return ja ? vorschau : null;
+    }
+
+    /** [1, 3] → "1, 3". */
+    static String liste(List<Integer> semester) {
+        return semester.stream().map(String::valueOf).collect(Collectors.joining(", "));
+    }
+
+    /** Grüne Meldung nach dem Eintragen, z. B. "Ergebnis für Semester 2 gespeichert: Bestanden (1,7). …". */
+    static String erfolgText(String anfang, ErgebnisFolgen folgen) {
+        List<String> teile = new ArrayList<>();
+        if (!folgen.semesterAufNichtBestanden().isEmpty()) {
+            teile.add("Semester " + liste(folgen.semesterAufNichtBestanden())
+                    + (folgen.semesterAufNichtBestanden().size() == 1 ? " wurde" : " wurden")
+                    + " auf 'Nicht bestanden' gesetzt");
+        }
+        if (!folgen.geloeschteSemester().isEmpty()) {
+            teile.add("Semester " + liste(folgen.geloeschteSemester())
+                    + (folgen.geloeschteSemester().size() == 1 ? " wurde" : " wurden") + " gelöscht");
+        }
+        return anfang + "." + (teile.isEmpty() ? "" : " " + String.join(", ", teile) + ".");
+    }
+}
