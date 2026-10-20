@@ -21,6 +21,8 @@ final class TrackerRechts extends ScrollPane {
     TrackerRechts() {
         getStyleClass().add(Leerklick.INHALTSFELD);
         setFitToWidth(true);
+        // Der Inhalt füllt die Höhe: Im Stundenkonto nimmt die Liste den freien Platz, nur sie scrollt.
+        setFitToHeight(true);
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setMinWidth(BREITE);
         setPrefWidth(BREITE);

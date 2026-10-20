@@ -265,3 +265,19 @@
 .abschnittskopf-linie {
     -fx-background-color: #DDDDDD;
 }
+
+/* Stundenkonto: Vorzeichen immer auch als Zeichen (+ / −); die Farbe unterstützt es nur. */
+.konto-plus,
+.table-cell.konto-plus {
+    -fx-text-fill: #2E7D32;
+}
+
+.konto-minus,
+.table-cell.konto-minus {
+    -fx-text-fill: #B4534B;
+}
+
+.konto-null,
+.table-cell.konto-null {
+    -fx-text-fill: #212121;
+}

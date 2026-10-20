@@ -20,6 +20,15 @@ public final class JobProfilPflicht {
      * @param betrag Text des Betragsfelds (bei Gehalt das Monatsgehalt)
      */
     public static String grund(String name, String arbeitgeber, boolean verguetungGewaehlt, String betrag) {
+        return grund(name, arbeitgeber, verguetungGewaehlt, betrag, false, null);
+    }
+
+    /**
+     * Wie oben; bei "Stundenlohn × Soll-Stunden" ({@code sollPflicht}) gehören auch die Soll-Stunden pro Woche zu den
+     * Pflichtfeldern.
+     */
+    public static String grund(String name, String arbeitgeber, boolean verguetungGewaehlt, String betrag,
+                               boolean sollPflicht, String sollStunden) {
         if (!verguetungGewaehlt) {
             return "Wähle zuerst die Vergütung.";
         }
@@ -32,6 +41,9 @@ public final class JobProfilPflicht {
         }
         if (leer(betrag)) {
             fehlt.add("Betrag");
+        }
+        if (sollPflicht && leer(sollStunden)) {
+            fehlt.add("Soll-Stunden");
         }
         if (fehlt.isEmpty()) {
             return null;

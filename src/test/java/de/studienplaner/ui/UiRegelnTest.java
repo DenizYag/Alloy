@@ -236,4 +236,25 @@ class UiRegelnTest {
         assertThat(code(UI.resolve("JobFormular.java"))).contains("VonBisFelder.datumsPaar(seit, bis")
                 .contains("VonBisFelder.zeitPaar(von, bisUhr");
     }
+
+    @Test
+    void dieWeisheitDesTagesIstEinBlockAusUeberschriftUndZitat() throws IOException {
+        String menue = code(UI.resolve("ProfilMenue.java"));
+        // Überschrift groß und fett, im selben Block wie das Zitat; der ganze Block wird zusammen ein- und ausgeblendet.
+        assertThat(menue).contains("\"Weisheit des Tages\"").contains("-fx-font-size: 20px; -fx-font-weight: bold;")
+                .contains("new VBox(3, ueberschrift, text, quelle)").contains("Formularbausteine.sichtbar(zitatBox, passt)");
+        assertThat(menue).doesNotContain("sichtbar(ueberschrift");
+    }
+
+    @Test
+    void stundenkontoZeigtVorzeichenImmerAlsZeichenUndNieNurAlsFarbe() throws IOException {
+        String block = code(UI.resolve("StundenkontoBlock.java"));
+        assertThat(block).contains("Stundenkonto.vorzeichenText(").contains("Stundenkonto.vorzeichenZahl(")
+                .contains("konto-plus").contains("konto-minus");
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        assertThat(css).contains(".konto-plus").contains("#2E7D32").contains(".konto-minus");
+        // Das echte Minuszeichen steht an einer einzigen Stelle: in der reinen Klasse.
+        assertThat(text(Path.of("src", "main", "java", "de", "studienplaner", "service", "Stundenkonto.java")))
+                .contains("case MINUS -> \"\u2212\"");
+    }
 }

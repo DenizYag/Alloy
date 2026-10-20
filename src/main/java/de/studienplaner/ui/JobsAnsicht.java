@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.JobZeile;
+import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.Warnung;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -13,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -39,7 +41,7 @@ final class JobsAnsicht extends HBox {
     private final TrackerRechts rechts = new TrackerRechts();
 
     // Das offene Formular (Bearbeiten oder Neu), sonst null; bearbeiteteId ist null im Neu-Modus.
-    private JobFormular formular;
+    private TrackerFormular formular;
     private Long bearbeiteteId;
     // true, solange das Programm selbst die Auswahl der Tabelle ändert (der Listener soll dann nichts tun).
     private boolean ignoriere;
@@ -143,8 +145,9 @@ final class JobsAnsicht extends HBox {
         if (gewaehlt == null) {
             rechts.zeige(TrackerStatistikFelder.keinJobGewaehlt(this::neuerJob));
         } else {
-            rechts.zeige(TrackerStatistikFelder.job(gewaehlt, service.jobStatistik(gewaehlt.id()),
-                    () -> terminHinzufuegen.accept(gewaehlt.id())));
+            Stundenkonto.Ergebnis konto = service.stundenkonto(gewaehlt.id());
+            rechts.zeige(TrackerStatistikFelder.job(gewaehlt, service.jobStatistik(gewaehlt.id()), konto,
+                    monat -> korrekturOeffnen(gewaehlt, monat), () -> terminHinzufuegen.accept(gewaehlt.id())));
         }
     }
 
@@ -215,10 +218,11 @@ final class JobsAnsicht extends HBox {
         if (formular != null && !aenderungenOk()) {
             return;
         }
-        formular = neuesFormular();
+        JobFormular neu = neuesFormular();
+        formular = neu;
         bearbeiteteId = null;
         auswahlSetzen(null);
-        rechts.zeige(formular);
+        rechts.zeige(neu);
     }
 
     /** ✎ und Doppelklick: das Formular zum Bearbeiten (die Zeile bleibt gewählt). */
@@ -227,7 +231,7 @@ final class JobsAnsicht extends HBox {
             return;
         }
         // Derselbe Job, der schon bearbeitet wird: nichts wird neu geladen, die Eingaben bleiben.
-        if (formular != null && Objects.equals(bearbeiteteId, zeile.id())) {
+        if (formular instanceof JobFormular && Objects.equals(bearbeiteteId, zeile.id())) {
             return;
         }
         if (formular != null && !aenderungenOk()) {
@@ -239,6 +243,34 @@ final class JobsAnsicht extends HBox {
         bearbeiteteId = zeile.id();
         auswahlSetzen(zeile.id());
         rechts.zeige(neu);
+    }
+
+    /** ✎ im Stundenkonto: das kleine Korrektur-Formular im rechten Feld (das Job-Profil bleibt gewählt). */
+    private void korrekturOeffnen(JobZeile job, YearMonth monat) {
+        if (formular != null && !aenderungenOk()) {
+            return;
+        }
+        formular = new KorrekturFormular(service, job.id(), job.name(), monat, this::nachKorrektur,
+                this::korrekturAbbrechen);
+        ((KorrekturFormular) formular).setPadding(new Insets(10));
+        bearbeiteteId = job.id();
+        auswahlSetzen(job.id());
+        rechts.zeige(formular.knoten());
+    }
+
+    /** Abbrechen im Korrektur-Formular: zurück zur Statistik, das Job-Profil bleibt gewählt. */
+    private void korrekturAbbrechen() {
+        formular = null;
+        bearbeiteteId = null;
+        rechtsAktualisieren();
+    }
+
+    /** Die Korrektur ist gespeichert: Statistik und Konto laden sofort neu. */
+    private void nachKorrektur(String text) {
+        formular = null;
+        bearbeiteteId = null;
+        aktualisieren();
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, text);
     }
 
     private void formularSchliessen() {

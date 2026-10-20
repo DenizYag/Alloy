@@ -4,8 +4,10 @@ import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.JobFilter;
 import de.studienplaner.service.JobService.JobZeile;
+import de.studienplaner.service.JobService.KontoGruppe;
 import de.studienplaner.service.JobStatistik;
 import de.studienplaner.service.MonatsStatistik;
+import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.StatusText;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -16,6 +18,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+
+import java.time.YearMonth;
+import java.util.List;
+import java.util.function.Consumer;
 
 import static de.studienplaner.ui.Formularbausteine.abschnittskopf;
 
@@ -41,9 +47,13 @@ final class TrackerStatistikFelder {
 
     /**
      * Mit gewählter Job-Profil: die JobStatistik (TÄTIGKEIT, ZEIT, VERDIENST) und darunter der Knopf "Einsatz
-     * hinzufügen" für diese Job-Profil.
+     * hinzufügen" für diese Job-Profil. Hat sie ein Stundenkonto, steht davor der Block STUNDENKONTO.
+     *
+     * @param konto    das Stundenkonto; null ohne Konto
+     * @param korrektur ✎ in der Zeile eines Monats des Kontos
      */
-    static VBox job(JobZeile job, JobStatistik s, Runnable terminHinzufuegen) {
+    static VBox job(JobZeile job, JobStatistik s, Stundenkonto.Ergebnis konto, Consumer<YearMonth> korrektur,
+                    Runnable terminHinzufuegen) {
         VBox box = TrackerRechts.rahmen();
         // Kein Titel: Das Feld beginnt direkt mit dem ersten Abschnittskopf (ohne den 14-px-Abstand darüber).
         VBox erster = abschnittskopf("Job-Profil");
@@ -74,6 +84,9 @@ final class TrackerStatistikFelder {
         box.getChildren().add(TrackerRechts.zeile("davon offen", ArbeitRechnung.geld(s.offen())));
         box.getChildren().add(TrackerRechts.hinweis("Bis heute gerechnet; der laufende Monat zählt voll. "
                 + "Ausgefallene Einsätze zählen nicht."));
+        if (konto != null) {
+            box.getChildren().add(StundenkontoBlock.block(konto, korrektur));
+        }
         Button termin = new Button("Einsatz hinzufügen");
         termin.setOnAction(event -> terminHinzufuegen.run());
         VBox.setMargin(termin, new Insets(10, 0, 0, 0));
@@ -88,7 +101,7 @@ final class TrackerStatistikFelder {
      *
      * @param filterName Name der gefilterten Job-Profil bzw. "Ohne Job-Profil"; null bei "Alle"
      */
-    static VBox monat(MonatsStatistik s, JobFilter filter, String filterName) {
+    static VBox monat(MonatsStatistik s, JobFilter filter, String filterName, List<KontoGruppe> konten) {
         VBox box = TrackerRechts.rahmen();
         Label titel = new Label(ArbeitRechnung.monatText(s.monat()));
         titel.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
@@ -109,6 +122,10 @@ final class TrackerStatistikFelder {
         box.getChildren().add(abschnittskopf("Stunden"));
         box.getChildren().add(TrackerRechts.zeile("Gesamt", ArbeitRechnung.stundenText(s.minutenGesamt())));
         box.getChildren().add(TrackerRechts.zeile("Geleistet", ArbeitRechnung.stundenText(s.minutenGeleistet())));
+        // Stundenkonto je Job-Profil mit Soll-Stunden (bei einem Filter nur dieses).
+        for (KontoGruppe gruppe : konten) {
+            box.getChildren().add(StundenkontoBlock.gruppe(gruppe));
+        }
         box.getChildren().add(abschnittskopf("Verdienst"));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.GEPLANT, 14)}, "Geplant",
                 ArbeitRechnung.geld(s.geplant()), "wert-geplant"));

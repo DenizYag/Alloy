@@ -35,8 +35,8 @@ public class ProfilMenue extends StackPane {
 
     /** Höchstbreite des Zitat-Blocks (oder 45 % des Fensters, was kleiner ist); er sitzt in der Mitte des Fensters. */
     private static final double ZITAT_BREITE = 560;
-    /** Der Kopf ist mit Zitat immer so hoch, dass drei Zeilen, Autorzeile und ⓘ nie in die Karten ragen. */
-    private static final double KOPF_MIN_HOEHE = 104;
+    /** Der Kopf ist mit Zitat immer so hoch, dass Überschrift, drei Zeilen, Autorzeile und ⓘ nie in die Karten ragen. */
+    private static final double KOPF_MIN_HOEHE = 136;
     private static final double RAND = 32;
 
     /**
@@ -118,7 +118,7 @@ public class ProfilMenue extends StackPane {
                 double zitatBreite = Math.min(ZITAT_BREITE, breite * 0.45);
                 zitatBox.setMaxWidth(zitatBreite);
                 zitatBox.setPrefWidth(zitatBreite);
-                ((Label) zitatBox.getChildren().get(0)).setMaxWidth(zitatBreite);
+                ((Label) zitatBox.getProperties().get("text")).setMaxWidth(zitatBreite);
                 double linksEnde = RAND + kopfLinks.getWidth() + 24;
                 boolean passt = breite / 2 - zitatBreite / 2 >= linksEnde
                         && breite / 2 + zitatBreite / 2 <= breite - RAND;
@@ -130,7 +130,8 @@ public class ProfilMenue extends StackPane {
     }
 
     /**
-     * Das Zitat des Tages: Text kursiv (14 px, gedämpftes Dunkelgrau, zentriert, umbricht in bis zu drei Zeilen), darunter
+     * Der Block "Weisheit des Tages": große Überschrift (20 px fett, dunkel, zentriert), darunter das Zitat. Der ganze Block
+     * wird zusammen ein- und ausgeblendet, nie nur ein Teil. Das Zitat: Text kursiv (14 px, gedämpftes Dunkelgrau, zentriert, umbricht in bis zu drei Zeilen), darunter
      * Autor und Werk klein, danach das ⓘ mit der einfachen Erklärung (nur wenn es eine gibt). Es steht mittig im freien
      * Bereich auf Höhe der Begrüßung. Nur das ⓘ reagiert auf die Maus.
      */
@@ -148,7 +149,12 @@ public class ProfilMenue extends StackPane {
         Label quelle = new Label(zitat.quelle());
         quelle.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
         quelle.setMouseTransparent(true);
-        VBox box = new VBox(3, text, quelle);
+        Label ueberschrift = new Label("Weisheit des Tages");
+        ueberschrift.getStyleClass().add("ueberschrift");
+        ueberschrift.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #212121;");
+        ueberschrift.setMouseTransparent(true);
+        VBox box = new VBox(3, ueberschrift, text, quelle);
+        box.getProperties().put("text", text);
         if (zitat.hatErklaerung()) {
             box.getChildren().add(InfoHinweis.symbol(zitat.erklaerung()));
         }

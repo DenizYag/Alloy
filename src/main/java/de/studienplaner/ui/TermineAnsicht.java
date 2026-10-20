@@ -10,6 +10,7 @@ import de.studienplaner.service.JobService.TerminEingabe;
 import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobService.Umfang;
 import de.studienplaner.service.KalenderNavigation;
+import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.VormonatsOffen;
 import de.studienplaner.service.Warnung;
 import de.studienplaner.ui.Formularbausteine.TabellenAktion;
@@ -211,7 +212,8 @@ final class TermineAnsicht extends HBox {
 
     private void statistikZeigen() {
         rechts.zeige(TrackerStatistikFelder.monat(service.monatsStatistik(studiengangId, monat, filter.filter()),
-                filter.filter(), filter.filter().art() == JobFilter.Art.ALLE ? null : filter.text()));
+                filter.filter(), filter.filter().art() == JobFilter.Art.ALLE ? null : filter.text(),
+                service.kontoGruppen(studiengangId, monat, filter.filter())));
     }
 
     // ---------- Kopf: Navigation und Filter ----------
@@ -350,13 +352,37 @@ final class TermineAnsicht extends HBox {
             }
         });
         TableColumn<TerminZeile, String> zeit = spalte("Zeit", TerminZeile::zeitText);
-        fest(zeit, 100);
+        fest(zeit, 120); // "nach Soll-Stunden" muss in die Monatszeile passen
         TableColumn<TerminZeile, String> stunden = spalte("Stunden", TerminZeile::stundenText);
         fest(stunden, 72);
         TableColumn<TerminZeile, String> verdienst = spalte("Verdienst", TerminZeile::verdienstText);
         fest(verdienst, 95);
-        TableColumn<TerminZeile, String> ort = spalte("Ort", z -> Formularbausteine.leerAlsStrich(z.ort()));
-        fest(ort, 90);
+        // Bei der Monatszeile eines abgeschlossenen Monats mit Stundenkonto steht hier "Saldo +2,50 h" (mit Vorzeichen und Farbe).
+        TableColumn<TerminZeile, String> ort = spalte("Ort", z -> z.gehaltZeile() && z.saldoMinuten() != null
+                ? z.saldoText() : Formularbausteine.leerAlsStrich(z.ort()));
+        fest(ort, 110);
+        ort.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                getStyleClass().removeAll("konto-plus", "konto-minus", "konto-null");
+                setText(leer ? null : text);
+                setTooltip(null);
+                int index = getIndex();
+                TerminZeile z = !leer && index >= 0 && index < getTableView().getItems().size()
+                        ? getTableView().getItems().get(index) : null;
+                if (z != null && z.gehaltZeile() && z.saldoMinuten() != null) {
+                    getStyleClass().add(switch (Stundenkonto.vorzeichen(z.saldoMinuten())) {
+                        case PLUS -> "konto-plus";
+                        case MINUS -> "konto-minus";
+                        case NULL -> "konto-null";
+                    });
+                    setTooltip(new Tooltip("Saldo des Monats: Ist minus Soll (plus Korrektur)"));
+                } else if (z != null && !z.gehaltZeile() && z.ort() != null) {
+                    setTooltip(new Tooltip(z.ort()));
+                }
+            }
+        });
         // Reihenfolge: ⚠ | Status | Titel | Job-Profil | Datum | Zeit | Stunden | Verdienst | Ort | Aktionen
         tabelle.getColumns().addAll(List.of(titel, job, datum, zeit, stunden, verdienst, ort));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(

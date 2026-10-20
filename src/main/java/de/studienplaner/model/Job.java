@@ -65,9 +65,25 @@ public class Job {
     @Column(precision = 10, scale = 2)
     private BigDecimal monatsgehalt;
 
-    // Nur bei GEHALT: true = Monatsbetrag aus den Stunden des Monats; null = festes Monatsgehalt. Neue Spalte.
+    // Nur bei GEHALT: true = Monatsbetrag aus den Ist-Stunden des Monats (Runde 12); null = festes Monatsgehalt. Bleibt
+    // für diesen Wert erhalten, damit bestehende Profile unverändert sind.
     @Column(name = "gehalt_nach_stunden")
     private Boolean gehaltNachStunden;
+
+    // Nur bei GEHALT: die Berechnungsart als Text (VARCHAR, keine Enum-Spalte): null, NACH_STUNDEN oder NACH_SOLL_STUNDEN.
+    // Ist sie null, gilt der alte Boolean oben. Neue Spalte.
+    @Column(name = "gehaltsart", length = 50)
+    private String gehaltsartName;
+
+    // Nur bei GEHALT, alles freiwillig und neu (nullable): Soll-Stunden pro Woche schalten das Stundenkonto ein.
+    @Column(name = "soll_stunden_pro_woche", precision = 6, scale = 2)
+    private BigDecimal sollStundenProWoche;
+
+    @Column(name = "wochen_pro_monat", precision = 5, scale = 2)
+    private BigDecimal wochenProMonat;
+
+    @Column(name = "startsaldo_stunden", precision = 8, scale = 2)
+    private BigDecimal startsaldoStunden;
 
     // Freiwillig: Fehlt "seit", gilt das Datum des ersten Einsatzes als Beginn (JobService.wirksamerBeginn).
     @Column(name = "beschaeftigt_seit")
@@ -119,13 +135,34 @@ public class Job {
     public BigDecimal getMonatsgehalt() { return monatsgehalt; }
     public void setMonatsgehalt(BigDecimal monatsgehalt) { this.monatsgehalt = monatsgehalt; }
     public Gehaltsart getGehaltsart() {
+        if (gehaltsartName != null) {
+            return Gehaltsart.valueOf(gehaltsartName);
+        }
         return Boolean.TRUE.equals(gehaltNachStunden) ? Gehaltsart.NACH_STUNDEN : Gehaltsart.FEST;
     }
-    public void setGehaltsart(Gehaltsart art) { this.gehaltNachStunden = art == Gehaltsart.NACH_STUNDEN ? Boolean.TRUE : null; }
-    /** Gehalt, dessen Monatsbetrag aus den Stunden des Monats entsteht (der Betrag ist dann der Stundenlohn). */
+    public void setGehaltsart(Gehaltsart art) {
+        // FEST wird als "leer" gespeichert; der alte Boolean bleibt für NACH_STUNDEN in Takt.
+        this.gehaltsartName = art == null || art == Gehaltsart.FEST ? null : art.name();
+        this.gehaltNachStunden = art == Gehaltsart.NACH_STUNDEN ? Boolean.TRUE : null;
+    }
+    /** Gehalt, dessen Monatsbetrag aus den Ist-Stunden des Monats entsteht (der Betrag ist dann der Stundenlohn). */
     public boolean istGehaltNachStunden() {
         return verguetung == Verguetung.GEHALT && getGehaltsart() == Gehaltsart.NACH_STUNDEN;
     }
+    /** Gehalt aus Soll-Stunden × Wochen × Stundenlohn, jeden Monat gleich (der Betrag ist der Stundenlohn). */
+    public boolean istGehaltNachSoll() {
+        return verguetung == Verguetung.GEHALT && getGehaltsart() == Gehaltsart.NACH_SOLL_STUNDEN;
+    }
+    /** Hat das Job-Profil ein Stundenkonto? Nur bei Gehalt (monatlich) mit gesetzten Soll-Stunden pro Woche. */
+    public boolean hatStundenkonto() {
+        return verguetung == Verguetung.GEHALT && de.studienplaner.service.Stundenkonto.hatKonto(sollStundenProWoche);
+    }
+    public BigDecimal getSollStundenProWoche() { return sollStundenProWoche; }
+    public void setSollStundenProWoche(BigDecimal wert) { this.sollStundenProWoche = wert; }
+    public BigDecimal getWochenProMonat() { return wochenProMonat; }
+    public void setWochenProMonat(BigDecimal wert) { this.wochenProMonat = wert; }
+    public BigDecimal getStartsaldoStunden() { return startsaldoStunden; }
+    public void setStartsaldoStunden(BigDecimal wert) { this.startsaldoStunden = wert; }
     public LocalDate getBeschaeftigtSeit() { return beschaeftigtSeit; }
     public void setBeschaeftigtSeit(LocalDate beschaeftigtSeit) { this.beschaeftigtSeit = beschaeftigtSeit; }
     public LocalDate getBeschaeftigtBis() { return beschaeftigtBis; }

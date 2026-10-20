@@ -75,6 +75,11 @@ public final class ArbeitRechnung {
      */
     public static BigDecimal gehaltImMonat(de.studienplaner.model.Job job, YearMonth monat,
                                            java.util.List<ArbeitVorkommen> vorkommen) {
+        if (job.istGehaltNachSoll()) {
+            // Jeden Monat gleich, unabhängig von den gearbeiteten Stunden.
+            return Stundenkonto.monatsgehaltNachSoll(job.getSollStundenProWoche(), job.getWochenProMonat(),
+                    job.getMonatsgehalt());
+        }
         if (!job.istGehaltNachStunden()) {
             return job.getMonatsgehalt();
         }
@@ -190,14 +195,25 @@ public final class ArbeitRechnung {
      * @throws IllegalArgumentException wenn der Text kein Betrag ist
      */
     public static BigDecimal betragLesen(String text) {
+        return zahlLesen(text, false, "Bitte gib einen Betrag ein, zum Beispiel 12,50.");
+    }
+
+    /**
+     * Liest eine Zahl mit Komma oder Punkt ("16", "4,33", bei {@code mitVorzeichen} auch "-2,5" oder "+3"); leer ergibt null.
+     * Ein Fehler hat den übergebenen Text.
+     */
+    public static BigDecimal zahlLesen(String text, boolean mitVorzeichen, String fehler) {
         if (text == null || text.isBlank()) {
             return null;
         }
-        String roh = text.replace("€", "").replaceAll("\\s", "");
+        String roh = text.replace("€", "").replaceAll("\\s", "").replace('\u2212', '-');
         // Mit Komma ist der Punkt ein Tausenderpunkt ("1.234,56"); ohne Komma ist er das Dezimalzeichen ("12.50").
         String zahl = roh.contains(",") ? roh.replace(".", "").replace(',', '.') : roh;
-        if (!zahl.matches("\\d+(\\.\\d+)?")) {
-            throw new IllegalArgumentException("Bitte gib einen Betrag ein, zum Beispiel 12,50.");
+        if (!zahl.matches((mitVorzeichen ? "[+-]?" : "") + "\\d+(\\.\\d+)?")) {
+            throw new IllegalArgumentException(fehler);
+        }
+        if (zahl.startsWith("+")) {
+            zahl = zahl.substring(1);
         }
         return new BigDecimal(zahl);
     }

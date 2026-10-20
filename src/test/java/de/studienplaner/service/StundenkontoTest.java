@@ -1,0 +1,219 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.ArbeitStatus;
+import de.studienplaner.model.Verguetung;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Die reine Rechnung des Stundenkontos (ohne Datenbank). Heute ist, wenn nichts anderes steht, der 15.10.2026. */
+class StundenkontoTest {
+
+    private static final BigDecimal SOLL = new BigDecimal("16");
+    private static final BigDecimal WOCHEN = new BigDecimal("4.33");
+    private static final LocalDate HEUTE = LocalDate.of(2026, 10, 15);
+    private static final YearMonth AUGUST = YearMonth.of(2026, 8);
+    private static final YearMonth SEPTEMBER = YearMonth.of(2026, 9);
+    private static final YearMonth OKTOBER = YearMonth.of(2026, 10);
+
+    private static ArbeitVorkommen einsatz(LocalDate datum, int minuten) {
+        return new ArbeitVorkommen(1L, datum, 1L, Verguetung.GEHALT, null, minuten, null);
+    }
+
+    private static Stundenkonto.Monat monat(Stundenkonto.Ergebnis e, YearMonth m) {
+        return e.monate().stream().filter(x -> x.monat().equals(m)).findFirst().orElseThrow();
+    }
+
+    // ---------- Soll ----------
+
+    @Test
+    void sollEinesMonatsIstSollStundenMalWochenMalSechzig() {
+        // 16 h × 4,33 = 69,28 h = 4.156,8 Minuten, auf ganze Minuten gerundet
+        assertThat(Stundenkonto.sollMinuten(SOLL, WOCHEN)).isEqualTo(4157);
+        assertThat(Stundenkonto.stundenText(4157)).isEqualTo("69,28 h");
+        // ohne Angabe gelten 4,33 Wochen
+        assertThat(Stundenkonto.sollMinuten(SOLL, null)).isEqualTo(4157);
+        assertThat(Stundenkonto.sollMinuten(new BigDecimal("12.5"), new BigDecimal("4"))).isEqualTo(3000);
+    }
+
+    @Test
+    void ersterUndLetzterMonatZaehlenAnteiligNachTagen() {
+        // Oktober hat 31 Tage; Beginn am 16.: 16 Tage; 4.156,8 × 16 ÷ 31 = 2.145,37
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, OKTOBER, LocalDate.of(2026, 10, 16), null)).isEqualTo(2145);
+        // Ende am 10.: 10 Tage; 4.156,8 × 10 ÷ 31 = 1.340,9
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, OKTOBER, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 10, 10)))
+                .isEqualTo(1341);
+        // Beginn und Ende im selben Monat: 5. bis 14. = 10 Tage
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, OKTOBER, LocalDate.of(2026, 10, 5), LocalDate.of(2026, 10, 14)))
+                .isEqualTo(1341);
+        // ein voller Monat dazwischen ist nicht anteilig
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, SEPTEMBER, LocalDate.of(2026, 8, 20), null)).isEqualTo(4157);
+        // vor dem Beginn und nach dem Ende: 0
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, AUGUST, LocalDate.of(2026, 9, 1), null)).isZero();
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, OKTOBER, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 9, 30)))
+                .isZero();
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, OKTOBER, null, null)).isZero();
+    }
+
+    @Test
+    void schaltjahrUndMonatsgrenzen() {
+        // Februar 2028 hat 29 Tage: Beginn am 15. = 15 Tage; 4.156,8 × 15 ÷ 29 = 2.150,07
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, YearMonth.of(2028, 2), LocalDate.of(2028, 2, 15), null))
+                .isEqualTo(2150);
+        // Februar 2027 hat 28 Tage: Beginn am 15. = 14 Tage; 4.156,8 × 14 ÷ 28 = 2.078,4
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, YearMonth.of(2027, 2), LocalDate.of(2027, 2, 15), null))
+                .isEqualTo(2078);
+        // Beginn am Monatsletzten: genau ein Tag
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, OKTOBER, LocalDate.of(2026, 10, 31), null)).isEqualTo(134);
+        // Beginn am Monatsersten: ganzer Monat
+        assertThat(Stundenkonto.sollImMonat(SOLL, WOCHEN, OKTOBER, LocalDate.of(2026, 10, 1), null)).isEqualTo(4157);
+    }
+
+    // ---------- Konto ----------
+
+    @Test
+    void kontostandZaehltNurAbgeschlosseneMonateMitStartsaldoUndKorrektur() {
+        List<ArbeitVorkommen> einsaetze = List.of(
+                einsatz(LocalDate.of(2026, 8, 5), 4800),   // 80 h im August
+                einsatz(LocalDate.of(2026, 9, 7), 3600),   // 60 h im September
+                einsatz(LocalDate.of(2026, 10, 2), 1200),  // 20 h im Oktober bis heute
+                einsatz(LocalDate.of(2026, 10, 20), 600)); // 10 h geplant
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 600, LocalDate.of(2026, 8, 1), null, HEUTE,
+                einsaetze, Map.of(SEPTEMBER, 480));
+        assertThat(monat(e, AUGUST).saldoMinuten()).isEqualTo(4800 - 4157);            // +643
+        assertThat(monat(e, SEPTEMBER).saldoMinuten()).isEqualTo(3600 - 4157 + 480);   // −77 mit Korrektur
+        // Startsaldo 600 + 643 − 77: der laufende Oktober ist nicht dabei
+        assertThat(e.kontostandMinuten()).isEqualTo(1166);
+        assertThat(monat(e, AUGUST).kontoMinuten()).isEqualTo(600 + 643);
+        assertThat(monat(e, SEPTEMBER).kontoMinuten()).isEqualTo(1166);
+        // Der laufende Monat steht zuerst und wird getrennt gezeigt.
+        assertThat(e.monate()).extracting(Stundenkonto.Monat::monat).containsExactly(OKTOBER, SEPTEMBER, AUGUST);
+        Stundenkonto.Monat laufend = e.laufend();
+        assertThat(laufend.laufend()).isTrue();
+        assertThat(laufend.istMinuten()).isEqualTo(1200);        // Ist bisher
+        assertThat(laufend.restMinuten()).isEqualTo(600);        // geplant bis Monatsende
+        assertThat(laufend.voraussichtlichMinuten()).isEqualTo(1800 - 4157);
+        assertThat(e.kontoVoraussichtlichMinuten()).isEqualTo(1166 + 1800 - 4157);
+        assertThat(e.sollProMonatMinuten()).isEqualTo(4157);
+    }
+
+    @Test
+    void ausgefalleneEinsaetzeZaehlenNicht() {
+        ArbeitVorkommen ausgefallen = new ArbeitVorkommen(2L, LocalDate.of(2026, 9, 8), 1L, Verguetung.GEHALT, null, 600,
+                ArbeitStatus.AUSGEFALLEN);
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 0, LocalDate.of(2026, 9, 1), null, HEUTE,
+                List.of(einsatz(LocalDate.of(2026, 9, 7), 3600), ausgefallen), Map.of());
+        assertThat(monat(e, SEPTEMBER).istMinuten()).isEqualTo(3600);
+    }
+
+    @Test
+    void monatOhneEinsaetzeZaehltMitIstNull() {
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 0, LocalDate.of(2026, 8, 1), null, HEUTE, List.of(),
+                Map.of());
+        assertThat(monat(e, AUGUST).istMinuten()).isZero();
+        assertThat(monat(e, AUGUST).saldoMinuten()).isEqualTo(-4157);
+        assertThat(e.kontostandMinuten()).isEqualTo(-2 * 4157); // August und September; der Oktober läuft noch
+    }
+
+    @Test
+    void ohneSollStundenGibtEsKeinKonto() {
+        assertThat(Stundenkonto.hatKonto(null)).isFalse();
+        assertThat(Stundenkonto.hatKonto(BigDecimal.ZERO)).isFalse();
+        assertThat(Stundenkonto.hatKonto(new BigDecimal("0.5"))).isTrue();
+        assertThat(Stundenkonto.berechnen(null, WOCHEN, 0, LocalDate.of(2026, 8, 1), null, HEUTE, List.of(), Map.of()))
+                .isNull();
+    }
+
+    @Test
+    void zukunftEndeUndFehlenderBeginn() {
+        // Beginn erst im November: keine Monate, nur der Startsaldo
+        Stundenkonto.Ergebnis spaeter = Stundenkonto.berechnen(SOLL, WOCHEN, -300, LocalDate.of(2026, 11, 1), null, HEUTE,
+                List.of(), Map.of());
+        assertThat(spaeter.monate()).isEmpty();
+        assertThat(spaeter.laufend()).isNull();
+        assertThat(spaeter.kontostandMinuten()).isEqualTo(-300);
+        assertThat(spaeter.kontoVoraussichtlichMinuten()).isNull();
+        // ohne Beginn ebenso
+        assertThat(Stundenkonto.berechnen(SOLL, WOCHEN, 0, null, null, HEUTE, List.of(), Map.of()).monate()).isEmpty();
+        // Ende im September: der letzte Monat ist anteilig und abgeschlossen, der Oktober fehlt
+        Stundenkonto.Ergebnis beendet = Stundenkonto.berechnen(SOLL, WOCHEN, 0, LocalDate.of(2026, 8, 1),
+                LocalDate.of(2026, 9, 15), HEUTE, List.of(), Map.of());
+        assertThat(beendet.monate()).extracting(Stundenkonto.Monat::monat).containsExactly(SEPTEMBER, AUGUST);
+        assertThat(beendet.laufend()).isNull();
+        assertThat(monat(beendet, SEPTEMBER).sollMinuten()).isEqualTo(2078); // 15 von 30 Tagen
+        assertThat(beendet.kontostandMinuten()).isEqualTo(-4157 - 2078);
+    }
+
+    @Test
+    void jahreswechselUndErsterMonatLaufend() {
+        LocalDate heute = LocalDate.of(2027, 1, 10);
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 0, LocalDate.of(2026, 12, 1), null, heute,
+                List.of(einsatz(LocalDate.of(2026, 12, 3), 2400)), Map.of());
+        assertThat(e.monate()).extracting(Stundenkonto.Monat::monat).containsExactly(YearMonth.of(2027, 1),
+                YearMonth.of(2026, 12));
+        assertThat(e.kontostandMinuten()).isEqualTo(2400 - 4157);
+        // Beginn im laufenden Monat: Der Kontostand bleibt beim Startsaldo, nur der laufende Monat ist da.
+        Stundenkonto.Ergebnis neu = Stundenkonto.berechnen(SOLL, WOCHEN, 120, LocalDate.of(2027, 1, 5), null, heute,
+                List.of(), Map.of());
+        assertThat(neu.kontostandMinuten()).isEqualTo(120);
+        assertThat(neu.laufend().sollMinuten()).isEqualTo(Stundenkonto.sollImMonat(SOLL, WOCHEN, YearMonth.of(2027, 1),
+                LocalDate.of(2027, 1, 5), null));
+    }
+
+    // ---------- Gehalt nach Soll-Stunden, Umrechnungen, Anzeige ----------
+
+    @Test
+    void gehaltNachSollStundenIstJedenMonatGleich() {
+        // 16 h × 4,33 × 20 € = 1.385,60 €
+        assertThat(Stundenkonto.monatsgehaltNachSoll(SOLL, WOCHEN, new BigDecimal("20"))).isEqualByComparingTo("1385.60");
+        // ohne Wochen gilt 4,33; Rundung HALF_UP: 10 × 4,33 × 13,33 = 577,189 → 577,19
+        assertThat(Stundenkonto.monatsgehaltNachSoll(BigDecimal.TEN, null, new BigDecimal("13.33")))
+                .isEqualByComparingTo("577.19");
+    }
+
+    @Test
+    void stundenWerdenInMinutenUmgerechnet() {
+        assertThat(Stundenkonto.minuten(new BigDecimal("2.5"))).isEqualTo(150);
+        assertThat(Stundenkonto.minuten(new BigDecimal("-8"))).isEqualTo(-480);
+        assertThat(Stundenkonto.minuten(new BigDecimal("0.01"))).isEqualTo(1); // 0,6 Minuten → 1
+        assertThat(Stundenkonto.minuten(null)).isZero();
+    }
+
+    @Test
+    void anzeigeHatVorzeichenMitEchtemMinuszeichen() {
+        assertThat(Stundenkonto.vorzeichenText(150)).isEqualTo("+2,50 h");
+        assertThat(Stundenkonto.vorzeichenText(-180)).isEqualTo("−3,00 h");
+        assertThat(Stundenkonto.vorzeichenText(0)).isEqualTo("0,00 h");
+        assertThat(Stundenkonto.vorzeichenZahl(-4157)).isEqualTo("−69,28");
+        assertThat(Stundenkonto.vorzeichen(5)).isEqualTo(Stundenkonto.Vorzeichen.PLUS);
+        assertThat(Stundenkonto.vorzeichen(-5)).isEqualTo(Stundenkonto.Vorzeichen.MINUS);
+        assertThat(Stundenkonto.vorzeichen(0)).isEqualTo(Stundenkonto.Vorzeichen.NULL);
+        assertThat(Stundenkonto.stundenText(-90)).isEqualTo("1,50 h");
+    }
+
+    @Test
+    void zahlenMitVorzeichenWerdenGelesen() {
+        assertThat(ArbeitRechnung.zahlLesen("-8", true, "x")).isEqualByComparingTo("-8");
+        assertThat(ArbeitRechnung.zahlLesen("−2,5", true, "x")).isEqualByComparingTo("-2.5");
+        assertThat(ArbeitRechnung.zahlLesen("+3", true, "x")).isEqualByComparingTo("3");
+        assertThat(ArbeitRechnung.zahlLesen("", true, "x")).isNull();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ArbeitRechnung.zahlLesen("-8", false, "kein Minus"))
+                .hasMessage("kein Minus");
+    }
+
+    @Test
+    void sollStundenSindPflichtBeiDerBerechnungNachSollStunden() {
+        assertThat(JobProfilPflicht.grund("A", "B", true, "20,00", true, "")).isEqualTo("Gib zuerst Soll-Stunden ein.");
+        assertThat(JobProfilPflicht.grund("", "B", true, "", true, " "))
+                .isEqualTo("Gib zuerst Name, Betrag und Soll-Stunden ein.");
+        assertThat(JobProfilPflicht.grund("A", "B", true, "20,00", true, "16")).isNull();
+        // ohne diese Berechnung sind die Soll-Stunden freiwillig
+        assertThat(JobProfilPflicht.grund("A", "B", true, "20,00", false, "")).isNull();
+    }
+}

@@ -39,7 +39,7 @@ import static de.studienplaner.ui.KalenderFormular.feld;
  * und Kommentar (immer sichtbar). Alle Regeln prüft der JobService; hier steht nur, was angezeigt, gesperrt und gelesen
  * wird.
  */
-final class JobFormular extends VBox {
+final class JobFormular extends VBox implements TrackerFormular {
 
     private static final List<DayOfWeek> WOCHE = List.of(DayOfWeek.values());
 
@@ -57,6 +57,10 @@ final class JobFormular extends VBox {
     private final TextField einheit = Formularbausteine.optionalesZahlenfeld();
     private final TextField monatsgehalt = new TextField();
     private final ComboBox<Gehaltsart> gehaltsart = new ComboBox<>(); // Standard: festes Monatsgehalt
+    // Stundenkonto (nur bei Gehalt): Soll-Stunden schalten es ein; Wochen pro Monat und Startsaldo erscheinen erst dann.
+    private final TextField sollStunden = new TextField();
+    private final TextField wochenProMonat = new TextField();
+    private final TextField startsaldo = new TextField();
     private final DatePicker seit = new DatePicker();
     private final DatePicker bis = new DatePicker();
     private final CheckBox festeZeiten = new CheckBox("Feste Zeiten");
@@ -70,6 +74,7 @@ final class JobFormular extends VBox {
 
     private final VBox lohnBox;
     private final VBox gehaltBox;
+    private final HBox kontoBox;
     private final VBox festeBox;
     private Formularbausteine.GrundKnopf speichernKnopf;
 
@@ -140,7 +145,16 @@ final class JobFormular extends VBox {
         kommentar.setWrapText(true);
 
         lohnBox = new VBox(8, new HBox(10, feld("Betrag (€)", betrag), feld("je (Minuten)", einheit)));
-        gehaltBox = new VBox(8, feld("Berechnung", gehaltsart), feld("Monatsgehalt (€)", monatsgehalt));
+        Formularbausteine.optional(sollStunden, "Mit Soll-Stunden führt dieses Job-Profil ein Stundenkonto: Du siehst "
+                + "pro Monat Plus oder Minus. Das Gehalt wird dadurch nie gekürzt.");
+        wochenProMonat.setPromptText("4,33");
+        startsaldo.setPromptText("0");
+        wochenProMonat.setTooltip(new javafx.scene.control.Tooltip("Wie viele Wochen ein Monat zählt. Leer = 4,33."));
+        startsaldo.setTooltip(new javafx.scene.control.Tooltip("Plus- oder Minusstunden aus der Zeit vor dem ersten "
+                + "Monat im Programm. Darf negativ sein. Leer = 0."));
+        kontoBox = new HBox(10, feld("Wochen pro Monat", wochenProMonat), feld("Startsaldo (Stunden)", startsaldo));
+        gehaltBox = new VBox(8, feld("Berechnung", gehaltsart), feld("Monatsgehalt (€)", monatsgehalt),
+                feld("Soll-Stunden pro Woche", sollStunden), kontoBox);
         HBox tageZeile = new HBox(3);
         tageZeile.getChildren().addAll(tage);
         festeBox = new VBox(8, feld("Wochentage", tageZeile), new HBox(10, feld("von", von), feld("bis", bisUhr)),
@@ -155,6 +169,7 @@ final class JobFormular extends VBox {
         arbeitgeber.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         betrag.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         monatsgehalt.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
+        sollStunden.textProperty().addListener((o, alt, neu) -> vergueungAnpassen());
         Formularbausteine.optional(seit, "Leer = Datum des ersten Einsatzes.");
         festeZeiten.selectedProperty().addListener((o, alt, neu) -> festeZeitenGeaendert(alt, neu));
         // Von-Bis-Paare (VonBisFelder): Beschäftigt seit/bis und die festen Zeiten von/bis.
@@ -183,6 +198,9 @@ final class JobFormular extends VBox {
         betrag.setText("");
         einheit.setText("");
         monatsgehalt.setText("");
+        sollStunden.setText("");
+        wochenProMonat.setText("");
+        startsaldo.setText("");
         KalenderFormular.datumSetzen(seit, null); // freiwillig: leer = das Datum des ersten Einsatzes
         KalenderFormular.datumSetzen(bis, null);
         festeZeiten.setSelected(false);
@@ -215,6 +233,9 @@ final class JobFormular extends VBox {
         betrag.setText(e.stundenlohn() == null ? "" : betragText(e.stundenlohn()));
         einheit.setText(e.einheitMinuten() == null ? "" : String.valueOf(e.einheitMinuten()));
         monatsgehalt.setText(e.monatsgehalt() == null ? "" : betragText(e.monatsgehalt()));
+        sollStunden.setText(zahlText(e.sollStundenProWoche()));
+        wochenProMonat.setText(zahlText(e.wochenProMonat()));
+        startsaldo.setText(zahlText(e.startsaldoStunden()));
         KalenderFormular.datumSetzen(seit, e.seit());
         KalenderFormular.datumSetzen(bis, e.bis());
         Set<DayOfWeek> gewaehlt = e.festeTage() == null ? Set.of() : e.festeTage();
@@ -238,6 +259,20 @@ final class JobFormular extends VBox {
         return wert.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 
+    /** Eine Zahl ohne überflüssige Nullen mit Komma ("16", "12,5", "-3"); null ergibt ein leeres Feld. */
+    private static String zahlText(BigDecimal wert) {
+        if (wert == null) {
+            return "";
+        }
+        BigDecimal ohneNullen = wert.stripTrailingZeros();
+        return (ohneNullen.scale() < 0 ? ohneNullen.setScale(0) : ohneNullen).toPlainString().replace('.', ',');
+    }
+
+    @Override
+    public javafx.scene.Node knoten() {
+        return this;
+    }
+
     /** Id der bearbeiteten Job-Profil; null im Modus "Neu". */
     Long bearbeiteteId() {
         return bearbeiteteId;
@@ -247,10 +282,14 @@ final class JobFormular extends VBox {
         boolean lohn = verguetung.getValue() != Verguetung.GEHALT;
         sichtbar(lohnBox, lohn);
         sichtbar(gehaltBox, !lohn);
-        boolean nachStunden = gehaltsart.getValue() == Gehaltsart.NACH_STUNDEN;
+        Gehaltsart art = gehaltsart.getValue();
+        boolean stundenlohn = art != null && art.hatStundenlohn();
         ((Label) ((VBox) monatsgehalt.getParent()).getChildren().get(0))
-                .setText(nachStunden ? "Stundenlohn (€ pro Stunde)" : "Monatsgehalt (€)");
-        monatsgehalt.setPromptText(nachStunden ? "z. B. 13,50" : "z. B. 520,00");
+                .setText(stundenlohn ? "Stundenlohn (€ pro Stunde)" : "Monatsgehalt (€)");
+        monatsgehalt.setPromptText(stundenlohn ? "z. B. 13,50" : "z. B. 520,00");
+        // Bei "Stundenlohn × Soll-Stunden" sind die Soll-Stunden Pflicht (dann kein Platzhalter "optional").
+        sollStunden.setPromptText(art == Gehaltsart.NACH_SOLL_STUNDEN ? "z. B. 16" : "optional");
+        sichtbar(kontoBox, !lohn && !leer(sollStunden));
         freigabeAktualisieren();
     }
 
@@ -312,7 +351,8 @@ final class JobFormular extends VBox {
         if (speichernKnopf != null) {
             boolean gehalt = verguetung.getValue() == Verguetung.GEHALT;
             speichernKnopf.setGrund(JobProfilPflicht.grund(name.getText(), arbeitgeber.getText(),
-                    verguetung.getValue() != null, gehalt ? monatsgehalt.getText() : betrag.getText()));
+                    verguetung.getValue() != null, gehalt ? monatsgehalt.getText() : betrag.getText(),
+                    gehalt && gehaltsart.getValue() == Gehaltsart.NACH_SOLL_STUNDEN, sollStunden.getText()));
         }
     }
 
@@ -322,7 +362,9 @@ final class JobFormular extends VBox {
         StringBuilder sb = new StringBuilder();
         sb.append(name.getText()).append('|').append(arbeitgeber.getText()).append('|').append(verguetung.getValue())
                 .append('|').append(betrag.getText()).append('|').append(einheit.getText()).append('|')
-                .append(monatsgehalt.getText()).append('|').append(gehaltsart.getValue()).append('|').append(seit.getEditor().getText()).append('|')
+                .append(monatsgehalt.getText()).append('|').append(gehaltsart.getValue()).append('|')
+                .append(sollStunden.getText()).append('|').append(wochenProMonat.getText()).append('|')
+                .append(startsaldo.getText()).append('|').append(seit.getEditor().getText()).append('|')
                 .append(bis.getEditor().getText()).append('|').append(festeZeiten.isSelected()).append('|');
         tage.forEach(k -> sb.append(k.isSelected() ? '1' : '0'));
         sb.append('|').append(von.getText()).append('|').append(bisUhr.getText()).append('|').append(ort.getText())
@@ -335,7 +377,8 @@ final class JobFormular extends VBox {
     }
 
     /** Hat der Nutzer seit dem Öffnen etwas geändert? */
-    boolean hatAenderungen() {
+    @Override
+    public boolean hatAenderungen() {
         return !zustand().equals(geladenerZustand);
     }
 
@@ -356,9 +399,17 @@ final class JobFormular extends VBox {
         LocalDate bisDatum = Datumsformat.datumLesen(bis.getEditor().getText());
         LocalTime vonZeit = fest ? Datumsformat.uhrzeitOptional(von.getText()) : null;
         LocalTime bisZeit = fest ? Datumsformat.uhrzeitOptional(bisUhr.getText()) : null;
+        boolean gehaltArt = art == Verguetung.GEHALT;
+        BigDecimal soll = gehaltArt ? ArbeitRechnung.zahlLesen(sollStunden.getText(), false,
+                "Bitte gib die Soll-Stunden als Zahl ein, zum Beispiel 16.") : null;
+        BigDecimal wochen = gehaltArt ? ArbeitRechnung.zahlLesen(wochenProMonat.getText(), false,
+                "Bitte gib die Wochen pro Monat als Zahl ein, zum Beispiel 4,33.") : null;
+        BigDecimal start = gehaltArt ? ArbeitRechnung.zahlLesen(startsaldo.getText(), true,
+                "Bitte gib den Startsaldo als Zahl ein, zum Beispiel 12,5 oder -3.") : null;
         return new JobEingabe(name.getText(), arbeitgeber.getText(), art, lohn, gehalt, seitDatum, bisDatum, gewaehlt,
                 vonZeit, bisZeit, fest ? ort.getText() : null, kommentar.getText(), minuten,
-                art == Verguetung.GEHALT ? gehaltsart.getValue() : null);
+                gehaltArt ? gehaltsart.getValue() : null, soll, soll == null ? null : wochen,
+                soll == null ? null : start);
     }
 
     private void datenMarkieren(boolean setzen) {
@@ -375,7 +426,8 @@ final class JobFormular extends VBox {
     }
 
     /** Speichert wie der Knopf; true = gelungen (bei einem Fehler steht die rote Meldung im Formular). */
-    boolean speichern() {
+    @Override
+    public boolean speichern() {
         datenMarkieren(false);
         try {
             JobEingabe eingabe = eingabeLesen();

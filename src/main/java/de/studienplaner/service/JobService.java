@@ -8,12 +8,14 @@ import de.studienplaner.model.JobMonatStatus;
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.Kalendereintrag;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.StundenkontoKorrektur;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.repository.ArbeitStatusRepository;
 import de.studienplaner.repository.JobMonatStatusRepository;
 import de.studienplaner.repository.JobRepository;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.StudiengangRepository;
+import de.studienplaner.repository.StundenkontoKorrekturRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,16 +64,19 @@ public class JobService {
     private final StudiengangRepository studiengangRepository;
     private final ArbeitStatusRepository statusRepository;
     private final JobMonatStatusRepository monatStatusRepository;
+    private final StundenkontoKorrekturRepository korrekturRepository;
     private final KalenderService kalender;
 
     public JobService(JobRepository jobRepository, KalendereintragRepository eintragRepository,
                       StudiengangRepository studiengangRepository, ArbeitStatusRepository statusRepository,
-                      JobMonatStatusRepository monatStatusRepository, KalenderService kalender) {
+                      JobMonatStatusRepository monatStatusRepository,
+                      StundenkontoKorrekturRepository korrekturRepository, KalenderService kalender) {
         this.jobRepository = jobRepository;
         this.eintragRepository = eintragRepository;
         this.studiengangRepository = studiengangRepository;
         this.statusRepository = statusRepository;
         this.monatStatusRepository = monatStatusRepository;
+        this.korrekturRepository = korrekturRepository;
         this.kalender = kalender;
     }
 
@@ -81,7 +86,17 @@ public class JobService {
     public record JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
                              BigDecimal monatsgehalt, LocalDate seit, LocalDate bis, Set<DayOfWeek> festeTage,
                              LocalTime zeitVon, LocalTime zeitBis, String ort, String kommentar,
-                             Integer einheitMinuten, Gehaltsart gehaltsart) {
+                             Integer einheitMinuten, Gehaltsart gehaltsart, BigDecimal sollStundenProWoche,
+                             BigDecimal wochenProMonat, BigDecimal startsaldoStunden) {
+
+        /** Ohne Stundenkonto (keine Soll-Stunden). */
+        public JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
+                          BigDecimal monatsgehalt, LocalDate seit, LocalDate bis, Set<DayOfWeek> festeTage,
+                          LocalTime zeitVon, LocalTime zeitBis, String ort, String kommentar, Integer einheitMinuten,
+                          Gehaltsart gehaltsart) {
+            this(name, arbeitgeber, verguetung, stundenlohn, monatsgehalt, seit, bis, festeTage, zeitVon, zeitBis,
+                    ort, kommentar, einheitMinuten, gehaltsart, null, null, null);
+        }
 
         /** Ohne Gehaltsart (null = festes Monatsgehalt). */
         public JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
@@ -129,12 +144,19 @@ public class JobService {
      * bei Lohn der Betrag je Einheit, bei Gehalt das Monatsgehalt; feste Zeiten ergänzt man später im Tab "Job-Profile".
      */
     public record NeueTaetigkeit(String name, Verguetung verguetung, BigDecimal betrag, Integer einheitMinuten,
-                                 LocalDate seit, String arbeitgeber, Gehaltsart gehaltsart) {
+                                 LocalDate seit, String arbeitgeber, Gehaltsart gehaltsart,
+                                 BigDecimal sollStundenProWoche) {
+
+        /** Ohne Soll-Stunden (kein Stundenkonto). */
+        public NeueTaetigkeit(String name, Verguetung verguetung, BigDecimal betrag, Integer einheitMinuten,
+                              LocalDate seit, String arbeitgeber, Gehaltsart gehaltsart) {
+            this(name, verguetung, betrag, einheitMinuten, seit, arbeitgeber, gehaltsart, null);
+        }
 
         /** Ohne Gehaltsart (festes Monatsgehalt). */
         public NeueTaetigkeit(String name, Verguetung verguetung, BigDecimal betrag, Integer einheitMinuten,
                               LocalDate seit, String arbeitgeber) {
-            this(name, verguetung, betrag, einheitMinuten, seit, arbeitgeber, null);
+            this(name, verguetung, betrag, einheitMinuten, seit, arbeitgeber, null, null);
         }
     }
 
@@ -168,15 +190,16 @@ public class JobService {
     public record TerminZeile(boolean gehaltZeile, Long eintragId, LocalDate datum, Long jobId, String jobName,
                               String titel, LocalTime von, LocalTime bis, int minuten, BigDecimal verdienst,
                               String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
-                              boolean serie, boolean gehaltJob, StatusDaten daten, boolean nachStunden) {
+                              boolean serie, boolean gehaltJob, StatusDaten daten, Gehaltsart gehaltsart,
+                              Integer saldoMinuten) {
 
-        /** Ohne Angabe "nach Stunden" (fester Betrag). */
+        /** Ohne Berechnungsart und Saldo (fester Betrag, kein Stundenkonto). */
         public TerminZeile(boolean gehaltZeile, Long eintragId, LocalDate datum, Long jobId, String jobName,
                            String titel, LocalTime von, LocalTime bis, int minuten, BigDecimal verdienst,
                            String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
                            boolean serie, boolean gehaltJob, StatusDaten daten) {
             this(gehaltZeile, eintragId, datum, jobId, jobName, titel, von, bis, minuten, verdienst, ort, status, monat,
-                    warnungen, serie, gehaltJob, daten, false);
+                    warnungen, serie, gehaltJob, daten, null, null);
         }
 
         /** Der Titel für Meldungen und Rückfragen: der eigene Titel, sonst der Name des Job-Profils. */
@@ -214,15 +237,23 @@ public class JobService {
 
         /** "14:00–16:00" oder "–". */
         public String zeitText() {
-            if (gehaltZeile && nachStunden) {
-                return "nach Stunden"; // die Monatszeile eines Gehalts nach Stunden
+            if (gehaltZeile && gehaltsart == Gehaltsart.NACH_STUNDEN) {
+                return "nach Stunden"; // die Monatszeile eines Gehalts nach Ist-Stunden
+            }
+            if (gehaltZeile && gehaltsart == Gehaltsart.NACH_SOLL_STUNDEN) {
+                return "nach Soll-Stunden";
             }
             return von == null || bis == null ? "–" : UHRZEIT.format(von) + "–" + UHRZEIT.format(bis);
         }
 
         /** "2,50 h" oder "–" bei der Gehaltszeile (bei "nach Stunden" die Stunden des Monats). */
         public String stundenText() {
-            return gehaltZeile && !nachStunden ? "–" : ArbeitRechnung.stundenText(minuten);
+            return gehaltZeile && gehaltsart != Gehaltsart.NACH_STUNDEN ? "–" : ArbeitRechnung.stundenText(minuten);
+        }
+
+        /** "Saldo +2,50 h" in der Monatszeile eines abgeschlossenen Monats mit Stundenkonto; sonst "–". */
+        public String saldoText() {
+            return saldoMinuten == null ? "–" : "Saldo " + Stundenkonto.vorzeichenText(saldoMinuten);
         }
 
         /** "31,25 €" oder "–". */
@@ -290,6 +321,7 @@ public class JobService {
             throw new IllegalArgumentException(JOB_HAT_TERMINE);
         }
         monatStatusRepository.deleteByJobId(jobId);
+        korrekturRepository.deleteByJobId(jobId);
         jobRepository.delete(job);
     }
 
@@ -327,10 +359,13 @@ public class JobService {
             if (e.einheitMinuten() != null && (e.einheitMinuten() < 1 || e.einheitMinuten() > 1440)) {
                 throw new IllegalArgumentException("Die Einheit muss zwischen 1 und 1440 Minuten liegen.");
             }
-        } else if (e.gehaltsart() == Gehaltsart.NACH_STUNDEN) {
+        } else if (e.gehaltsart() != null && e.gehaltsart().hatStundenlohn()) {
             betragPruefen(e.monatsgehalt(), "Der Stundenlohn muss größer als 0 sein.");
         } else {
             betragPruefen(e.monatsgehalt(), "Das Monatsgehalt muss größer als 0 sein.");
+        }
+        if (e.verguetung() == Verguetung.GEHALT) {
+            stundenkontoPruefen(e);
         }
         boolean hatTage = e.festeTage() != null && !e.festeTage().isEmpty();
         boolean hatZeit = e.zeitVon() != null || e.zeitBis() != null;
@@ -351,6 +386,41 @@ public class JobService {
         if (e.kommentar() != null && e.kommentar().strip().length() > Job.MAX_KOMMENTAR_LAENGE) {
             throw new IllegalArgumentException("Der Kommentar darf höchstens " + Job.MAX_KOMMENTAR_LAENGE
                     + " Zeichen haben.");
+        }
+    }
+
+    /** Soll-Stunden, Wochen pro Monat und Startsaldo (nur bei Gehalt); "Stundenlohn × Soll-Stunden" braucht die Soll-Stunden. */
+    private static void stundenkontoPruefen(JobEingabe e) {
+        BigDecimal soll = e.sollStundenProWoche();
+        if (soll == null) {
+            if (e.gehaltsart() == Gehaltsart.NACH_SOLL_STUNDEN) {
+                throw new IllegalArgumentException("Gib die Soll-Stunden pro Woche ein.");
+            }
+            return;
+        }
+        if (soll.signum() <= 0 || soll.compareTo(BigDecimal.valueOf(168)) > 0) {
+            throw new IllegalArgumentException("Die Soll-Stunden pro Woche müssen zwischen 0 und 168 liegen.");
+        }
+        zweiStellenPruefen(soll);
+        BigDecimal wochen = e.wochenProMonat();
+        if (wochen != null) {
+            if (wochen.signum() <= 0 || wochen.compareTo(BigDecimal.valueOf(5)) > 0) {
+                throw new IllegalArgumentException("Wochen pro Monat müssen zwischen 0 und 5 liegen.");
+            }
+            zweiStellenPruefen(wochen);
+        }
+        BigDecimal start = e.startsaldoStunden();
+        if (start != null) {
+            if (start.abs().compareTo(BigDecimal.valueOf(10000)) >= 0) {
+                throw new IllegalArgumentException("Der Startsaldo ist zu groß.");
+            }
+            zweiStellenPruefen(start);
+        }
+    }
+
+    private static void zweiStellenPruefen(BigDecimal wert) {
+        if (wert.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Bitte höchstens zwei Nachkommastellen angeben.");
         }
     }
 
@@ -375,6 +445,11 @@ public class JobService {
                 && e.einheitMinuten() != 60 ? e.einheitMinuten() : null);
         job.setMonatsgehalt(e.verguetung() == Verguetung.GEHALT ? e.monatsgehalt().setScale(2) : null);
         job.setGehaltsart(e.verguetung() == Verguetung.GEHALT ? e.gehaltsart() : null);
+        // Das Stundenkonto gibt es nur bei Gehalt und nur mit Soll-Stunden; ohne sie werden Wochen und Startsaldo verworfen.
+        boolean konto = e.verguetung() == Verguetung.GEHALT && e.sollStundenProWoche() != null;
+        job.setSollStundenProWoche(konto ? e.sollStundenProWoche() : null);
+        job.setWochenProMonat(konto ? e.wochenProMonat() : null);
+        job.setStartsaldoStunden(konto ? e.startsaldoStunden() : null);
         job.setBeschaeftigtBis(e.bis());
         boolean festeZeiten = e.festeTage() != null && !e.festeTage().isEmpty();
         job.setFesteWochentage(festeZeiten ? e.festeTage() : Set.of());
@@ -393,15 +468,18 @@ public class JobService {
         JobEingabe eingabe = new JobEingabe(j.getName(), j.getArbeitgeber(), j.getVerguetung(), j.getStundenlohn(),
                 j.getMonatsgehalt(), j.getBeschaeftigtSeit(), j.getBeschaeftigtBis(), tage, j.getZeitVon(),
                 j.getZeitBis(), j.getOrt(), j.getKommentar(), j.getEinheitMinuten(),
-                j.getVerguetung() == Verguetung.GEHALT ? j.getGehaltsart() : null);
+                j.getVerguetung() == Verguetung.GEHALT ? j.getGehaltsart() : null, j.getSollStundenProWoche(),
+                j.getWochenProMonat(), j.getStartsaldoStunden());
         // "Lohn (direkt) · 25,00 € je 45 min", "Lohn (direkt) · 14,00 € je Stunde", "Gehalt (monatlich) · 520,00 €",
         // "Gehalt (monatlich) · 13,50 € je Stunde"
         Integer einheit = j.getEinheitMinuten();
+        BigDecimal anzeigeBetrag = j.istGehaltNachSoll() ? ArbeitRechnung.gehaltImMonat(j, null, List.of())
+                : j.getMonatsgehalt();
         String verguetungText = j.getVerguetung() == Verguetung.LOHN
                 ? Verguetung.LOHN.getAnzeigename() + " · " + ArbeitRechnung.geld(j.getStundenlohn()) + " je "
                 + (einheit == null || einheit == 60 ? "Stunde" : einheit + " min")
-                : Verguetung.GEHALT.getAnzeigename() + " · " + ArbeitRechnung.geld(j.getMonatsgehalt())
-                + (j.istGehaltNachStunden() ? " je Stunde" : "");
+                : Verguetung.GEHALT.getAnzeigename() + " · " + ArbeitRechnung.geld(anzeigeBetrag)
+                + (j.istGehaltNachStunden() ? " je Stunde" : j.istGehaltNachSoll() ? " nach Soll" : "");
         String zeiten = null;
         if (!tage.isEmpty() && j.getZeitVon() != null && j.getZeitBis() != null) {
             zeiten = tage.stream().sorted().map(KalenderText::kurz).collect(Collectors.joining(", ")) + " · "
@@ -468,7 +546,7 @@ public class JobService {
                     nachStunden ? ArbeitRechnung.monatsMinuten(job.getId(), monat, vorkommen) : 0,
                     ArbeitRechnung.gehaltImMonat(job, monat, vorkommen), null,
                     monatsStatus(job.getId(), monat), monat, List.of(), false, true,
-                    monatsDaten(job.getId(), monat), nachStunden));
+                    monatsDaten(job.getId(), monat), job.getGehaltsart(), abgeschlossenerSaldo(job, monat)));
         }
         for (KalenderTermin t : termine) {
             ergebnis.add(terminZeile(t, jobs));
@@ -501,6 +579,129 @@ public class JobService {
     /** Ein Eintrag mit genau einem Datum (Start gleich Ende) ist ein Einzeltermin, sonst eine Serie. */
     private static boolean einzeltermin(Kalendereintrag e) {
         return e.getStartdatum() != null && e.getStartdatum().equals(e.getEnddatum());
+    }
+
+    // ---------- Stundenkonto ----------
+
+    /**
+     * Das Stundenkonto eines Job-Profils (Soll, Ist, Korrektur, Saldo und Konto je Monat, der laufende Monat, der Kontostand);
+     * null, wenn das Job-Profil keins hat (kein Gehalt oder keine Soll-Stunden).
+     */
+    @Transactional(readOnly = true)
+    public Stundenkonto.Ergebnis stundenkonto(Long jobId) {
+        Job job = jobLaden(jobId);
+        if (!job.hatStundenkonto()) {
+            return null;
+        }
+        LocalDate heute = kalender.heute();
+        LocalDate beginn = wirksamerBeginn(job);
+        List<ArbeitVorkommen> vorkommen = List.of();
+        if (beginn != null) {
+            Map<Long, Job> jobs = Map.of(job.getId(), job);
+            vorkommen = kalender.arbeitTermine(job.getStudiengang().getId(), beginn,
+                    YearMonth.from(heute).atEndOfMonth()).stream()
+                    .filter(t -> jobId.equals(t.arbeit().jobId())).map(t -> vorkommen(t, jobs)).toList();
+        }
+        Map<YearMonth, Integer> korrekturen = new HashMap<>();
+        for (StundenkontoKorrektur k : korrekturRepository.findByJobId(jobId)) {
+            korrekturen.put(k.getMonat(), Stundenkonto.minuten(k.getStunden()));
+        }
+        return Stundenkonto.berechnen(job.getSollStundenProWoche(), job.getWochenProMonat(),
+                Stundenkonto.minuten(job.getStartsaldoStunden()), beginn, job.getBeschaeftigtBis(), heute, vorkommen,
+                korrekturen);
+    }
+
+    /** Saldo eines abgeschlossenen Monats für die Monatszeile; null bei laufendem oder künftigem Monat oder ohne Konto. */
+    private Integer abgeschlossenerSaldo(Job job, YearMonth monat) {
+        if (!job.hatStundenkonto() || !monat.isBefore(YearMonth.from(kalender.heute()))) {
+            return null;
+        }
+        Stundenkonto.Ergebnis konto = stundenkonto(job.getId());
+        return konto.monate().stream().filter(m -> m.monat().equals(monat) && !m.laufend()).findFirst()
+                .map(Stundenkonto.Monat::saldoMinuten).orElse(null);
+    }
+
+    /** Die gespeicherte Korrektur eines Monats; null, wenn es keine gibt. */
+    public record KorrekturDaten(BigDecimal stunden, String kommentar) {
+    }
+
+    @Transactional(readOnly = true)
+    public KorrekturDaten korrektur(Long jobId, YearMonth monat) {
+        return korrekturRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue())
+                .map(k -> new KorrekturDaten(k.getStunden(), k.getKommentar())).orElse(null);
+    }
+
+    /**
+     * Speichert die Korrektur eines Monats (Stunden mit Vorzeichen, z. B. −8 für einen Urlaubstag). Der Wert 0 löscht die
+     * Korrektur. Nicht möglich für künftige Monate, Monate ohne Beschäftigung und Job-Profile ohne Stundenkonto.
+     */
+    public void korrekturSetzen(Long jobId, YearMonth monat, BigDecimal stunden, String kommentar) {
+        Job job = jobLaden(jobId);
+        if (!job.hatStundenkonto()) {
+            throw new IllegalArgumentException("Dieses Job-Profil hat kein Stundenkonto.");
+        }
+        if (stunden == null) {
+            throw new IllegalArgumentException("Gib die Korrektur in Stunden ein.");
+        }
+        if (monat.isAfter(YearMonth.from(kalender.heute()))) {
+            throw new IllegalArgumentException("Für einen künftigen Monat gibt es noch keine Korrektur.");
+        }
+        if (!ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(job), job.getBeschaeftigtBis(), monat)) {
+            throw new IllegalArgumentException("Das Job-Profil ist in diesem Monat nicht beschäftigt.");
+        }
+        if (stunden.abs().compareTo(BigDecimal.valueOf(744)) > 0) {
+            throw new IllegalArgumentException("Ein Monat hat höchstens 744 Stunden.");
+        }
+        zweiStellenPruefen(stunden);
+        String text = leerAlsNull(kommentar);
+        if (text != null && text.length() > StundenkontoKorrektur.MAX_KOMMENTAR_LAENGE) {
+            throw new IllegalArgumentException("Der Kommentar darf höchstens " + StundenkontoKorrektur.MAX_KOMMENTAR_LAENGE
+                    + " Zeichen haben.");
+        }
+        var vorhanden = korrekturRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
+        if (stunden.signum() == 0) {
+            vorhanden.ifPresent(korrekturRepository::delete);
+            return;
+        }
+        BigDecimal wert = stunden.setScale(2, java.math.RoundingMode.HALF_UP);
+        if (vorhanden.isPresent()) {
+            vorhanden.get().setStunden(wert);
+            vorhanden.get().setKommentar(text);
+        } else {
+            korrekturRepository.save(new StundenkontoKorrektur(jobId, monat, wert, text));
+        }
+    }
+
+    /**
+     * Eine Gruppe des Stundenkontos in der Statistik eines Monats (Tab Einsätze): Soll und Ist des gewählten Monats, bei einem
+     * abgeschlossenen Monat sein Saldo, beim laufenden die Voraussage, dazu der aktuelle Kontostand (abgeschlossene Monate).
+     */
+    public record KontoGruppe(Long jobId, String jobName, Art art, int sollMinuten, int istMinuten, int saldoMinuten,
+                              int kontostandMinuten) {
+        public enum Art { ABGESCHLOSSEN, LAUFEND, ZUKUNFT }
+    }
+
+    /** Die Konto-Gruppen für die Statistik eines Monats; bei einem Job-Filter nur dieses Job-Profil. */
+    @Transactional(readOnly = true)
+    public List<KontoGruppe> kontoGruppen(Long studiengangId, YearMonth monat, JobFilter filter) {
+        YearMonth aktuell = YearMonth.from(kalender.heute());
+        List<KontoGruppe> gruppen = new ArrayList<>();
+        for (Job job : jobRepository.findByStudiengangId(studiengangId).stream()
+                .filter(j -> j.hatStundenkonto() && filter.passtJob(j.getId()))
+                .sorted(Comparator.comparing(Job::getName, String.CASE_INSENSITIVE_ORDER)).toList()) {
+            Stundenkonto.Ergebnis konto = stundenkonto(job.getId());
+            var zeile = konto.monate().stream().filter(m -> m.monat().equals(monat)).findFirst();
+            KontoGruppe.Art art = monat.isAfter(aktuell) ? KontoGruppe.Art.ZUKUNFT
+                    : monat.equals(aktuell) ? KontoGruppe.Art.LAUFEND : KontoGruppe.Art.ABGESCHLOSSEN;
+            int soll = zeile.map(Stundenkonto.Monat::sollMinuten).orElseGet(() -> Stundenkonto.sollImMonat(
+                    job.getSollStundenProWoche(), job.getWochenProMonat(), monat, wirksamerBeginn(job),
+                    job.getBeschaeftigtBis()));
+            int ist = zeile.map(Stundenkonto.Monat::istMinuten).orElse(0);
+            int saldo = zeile.map(m -> art == KontoGruppe.Art.LAUFEND ? m.voraussichtlichMinuten() : m.saldoMinuten())
+                    .orElse(0);
+            gruppen.add(new KontoGruppe(job.getId(), job.getName(), art, soll, ist, saldo, konto.kontostandMinuten()));
+        }
+        return gruppen;
     }
 
     /** Die Statistik eines Monats; bei einem Job-Filter nur dessen Werte. */
@@ -650,7 +851,8 @@ public class JobService {
         boolean lohn = neu.verguetung() == Verguetung.LOHN;
         JobZeile angelegt = jobAnlegen(studiengangId, new JobEingabe(neu.name(), neu.arbeitgeber(), neu.verguetung(),
                 lohn ? neu.betrag() : null, lohn ? null : neu.betrag(), neu.seit(), null, Set.of(), null, null, null,
-                null, lohn ? neu.einheitMinuten() : null, lohn ? null : neu.gehaltsart()));
+                null, lohn ? neu.einheitMinuten() : null, lohn ? null : neu.gehaltsart(),
+                lohn ? null : neu.sollStundenProWoche(), null, null));
         return jobLaden(angelegt.id());
     }
 

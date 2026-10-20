@@ -95,6 +95,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final TextField nName = new TextField();
     private final ComboBox<Verguetung> nVerguetung = new ComboBox<>();
     private final ComboBox<Gehaltsart> nGehaltsart = new ComboBox<>(); // nur bei Gehalt
+    private final TextField nSoll = new TextField(); // Soll-Stunden pro Woche, nur bei Gehalt (Pflicht bei "× Soll-Stunden")
     private final TextField nBetrag = new TextField();
     private final TextField nEinheit = Formularbausteine.optionalesZahlenfeld();
     private final DatePicker nSeit = new DatePicker();
@@ -218,6 +219,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         nGehaltsart.getItems().setAll(Gehaltsart.values());
         nName.setPromptText("z. B. Nachhilfe");
         nBetrag.setPromptText("z. B. 25,00");
+        Formularbausteine.optional(nSoll, "Mit Soll-Stunden führt das Job-Profil ein Stundenkonto. Wochen pro Monat und "
+                + "Startsaldo ergänzt du später im Tab \"Job-Profile\".");
         Formularbausteine.optional(nEinheit); // der Tooltip unten erklärt "leer = 60 Minuten"
         nEinheit.setTooltip(new javafx.scene.control.Tooltip("Für wie viele Minuten gilt der Betrag? Leer = 60 Minuten "
                 + "(eine Stunde). Beispiel: Honorar 25 € je 45 Minuten."));
@@ -257,7 +260,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         taetigkeitBox = feld("Job-Profil", taetigkeit);
         HBox betragZeile = new HBox(10, feld("Betrag (€)", nBetrag), feld("je (Minuten)", nEinheit));
         neueBox = new VBox(8, feld("Name", nName), feld("Arbeitgeber", nArbeitgeber),
-                feld("Vergütung", nVerguetung), feld("Berechnung", nGehaltsart), betragZeile, feld("Beschäftigt seit", nSeit),
+                feld("Vergütung", nVerguetung), feld("Berechnung", nGehaltsart), betragZeile,
+                feld("Soll-Stunden pro Woche", nSoll), feld("Beschäftigt seit", nSeit),
                 Formularbausteine.grauerText("Feste Zeiten und weitere Angaben ergänzt du später im Tab "
                         + "\"Job-Profile\"."));
         neueBox.setPadding(new Insets(6, 0, 6, 8));
@@ -286,6 +290,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         status.valueProperty().addListener((o, alt, neu) -> statusGewaehlt(neu));
         nVerguetung.valueProperty().addListener((o, alt, neu) -> sektionenAktualisieren());
         nGehaltsart.valueProperty().addListener((o, alt, neu) -> sektionenAktualisieren());
+        nSoll.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         nName.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         nArbeitgeber.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         nBetrag.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
@@ -333,6 +338,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         nName.setText("");
         nVerguetung.setValue(Verguetung.LOHN);
         nGehaltsart.setValue(Gehaltsart.FEST);
+        nSoll.setText("");
         nBetrag.setText("");
         nEinheit.setText("");
         nArbeitgeber.setText("");
@@ -369,6 +375,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         nName.setText("");
         nVerguetung.setValue(Verguetung.LOHN);
         nGehaltsart.setValue(Gehaltsart.FEST);
+        nSoll.setText("");
         nBetrag.setText("");
         nEinheit.setText("");
         nArbeitgeber.setText("");
@@ -588,8 +595,11 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         boolean lohn = nVerguetung.getValue() != Verguetung.GEHALT;
         sichtbar(nEinheit.getParent(), lohn);
         sichtbar(nGehaltsart.getParent(), !lohn);
+        sichtbar(nSoll.getParent(), !lohn);
+        Gehaltsart art = nGehaltsart.getValue();
         ((Label) ((VBox) nBetrag.getParent()).getChildren().get(0)).setText(lohn ? "Betrag (€)"
-                : nGehaltsart.getValue() == Gehaltsart.NACH_STUNDEN ? "Stundenlohn (€ pro Stunde)" : "Monatsgehalt (€)");
+                : art != null && art.hatStundenlohn() ? "Stundenlohn (€ pro Stunde)" : "Monatsgehalt (€)");
+        nSoll.setPromptText(art == Gehaltsart.NACH_SOLL_STUNDEN ? "z. B. 16" : "optional");
         sichtbar(statusBox, bearbeitet != null);
         statusDatenAnzeigen();
         // Wiederholung: eingeklappt, bis der Haken gesetzt ist; bei "Nur diesen Einsatz" bleibt sie zu.
@@ -719,10 +729,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         boolean altbestandOhne = bearbeitet != null && bearbeitet.jobId() == null;
         if (taetigkeit.getValue() == null && !altbestandOhne) {
             knopfGrund = "Wähle ein Job-Profil aus oder lege ein neues an.";
-        } else if (neueTaetigkeitGewaehlt() && JobProfilPflicht.grund(nName.getText(), nArbeitgeber.getText(),
-                nVerguetung.getValue() != null, nBetrag.getText()) != null) {
-            knopfGrund = JobProfilPflicht.grund(nName.getText(), nArbeitgeber.getText(),
-                    nVerguetung.getValue() != null, nBetrag.getText());
+        } else if (neueTaetigkeitGewaehlt() && neuesProfilGrund() != null) {
+            knopfGrund = neuesProfilGrund();
         } else if (!hatTag) {
             knopfGrund = grund;
         } else if (leer(beginn) || leer(ende)) {
@@ -754,7 +762,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 .append('|').append(erhaltenAm.getEditor().getText());
         if (neueTaetigkeitGewaehlt()) {
             sb.append('|').append(nName.getText()).append('|').append(nVerguetung.getValue()).append('|')
-                    .append(nGehaltsart.getValue()).append('|').append(nBetrag.getText()).append('|').append(nEinheit.getText()).append('|')
+                    .append(nGehaltsart.getValue()).append('|').append(nSoll.getText()).append('|').append(nBetrag.getText()).append('|').append(nEinheit.getText()).append('|')
                     .append(nSeit.getEditor().getText()).append('|').append(nArbeitgeber.getText());
         }
         return sb.toString();
@@ -791,6 +799,13 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 Datumsformat.datumLesen(wiederholtBis.getEditor().getText()), kommentar.getText());
     }
 
+    /** Was zum Anlegen des neuen Job-Profils noch fehlt (Pflichtfelder); null, wenn nichts fehlt. */
+    private String neuesProfilGrund() {
+        boolean gehalt = nVerguetung.getValue() == Verguetung.GEHALT;
+        return JobProfilPflicht.grund(nName.getText(), nArbeitgeber.getText(), nVerguetung.getValue() != null,
+                nBetrag.getText(), gehalt && nGehaltsart.getValue() == Gehaltsart.NACH_SOLL_STUNDEN, nSoll.getText());
+    }
+
     private NeueTaetigkeit neueTaetigkeitLesen() {
         if (!neueTaetigkeitGewaehlt()) {
             return null;
@@ -800,7 +815,9 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         return new NeueTaetigkeit(nName.getText(), nVerguetung.getValue(), betrag,
                 lohn ? Formularbausteine.optionaleZahl(nEinheit) : null,
                 Datumsformat.datumLesen(nSeit.getEditor().getText()), nArbeitgeber.getText(),
-                lohn ? null : nGehaltsart.getValue());
+                lohn ? null : nGehaltsart.getValue(),
+                lohn ? null : ArbeitRechnung.zahlLesen(nSoll.getText(), false,
+                "Bitte gib die Soll-Stunden als Zahl ein, zum Beispiel 16."));
     }
 
     private void datenMarkieren(boolean setzen) {
