@@ -12,6 +12,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -39,7 +41,8 @@ public class Kalendereintrag {
     private Studiengang studiengang;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50, nullable = false)
     private KalenderArt art;
 
     @Column(nullable = false, length = MAX_TITEL_LAENGE)
@@ -61,7 +64,8 @@ public class Kalendereintrag {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "kalendereintrag_wochentage", joinColumns = @JoinColumn(name = "kalendereintrag_id"))
     @Enumerated(EnumType.STRING)
-    @Column(name = "wochentag")
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50, name = "wochentag")
     private Set<DayOfWeek> wochentage = EnumSet.noneOf(DayOfWeek.class);
 
     private LocalTime beginn;
@@ -73,9 +77,13 @@ public class Kalendereintrag {
 
     // Wöchentliche Aufgabe: ab wann in der Woche verfügbar, optional bis wann abzugeben.
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
     private DayOfWeek verfuegbarWochentag;
     private LocalTime verfuegbarUhrzeit;
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
     private DayOfWeek fristWochentag;
     private LocalTime fristUhrzeit;
 
@@ -85,6 +93,11 @@ public class Kalendereintrag {
 
     // Einmalige Aufgabe: optional "Verfügbar ab" (Datum; die Uhrzeit steht in verfuegbarUhrzeit).
     private LocalDate verfuegbarDatum;
+
+    // Nur bei der Art ARBEIT: zu welchem Job gehört der Termin (null = "Ohne Job"). Neue Spalte, nullable.
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "job_id")
+    private Job job;
 
     /** Für JPA. */
     protected Kalendereintrag() {
@@ -147,4 +160,6 @@ public class Kalendereintrag {
     public void setFaelligDatum(LocalDate d) { this.faelligDatum = d; }
     public LocalTime getFaelligUhrzeit() { return faelligUhrzeit; }
     public void setFaelligUhrzeit(LocalTime u) { this.faelligUhrzeit = u; }
+    public Job getJob() { return job; }
+    public void setJob(Job job) { this.job = job; }
 }

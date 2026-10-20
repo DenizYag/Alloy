@@ -1,0 +1,991 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.ArbeitStatus;
+import de.studienplaner.model.ArbeitStatusEintrag;
+import de.studienplaner.model.Gehaltsart;
+import de.studienplaner.model.Job;
+import de.studienplaner.model.JobMonatStatus;
+import de.studienplaner.model.KalenderArt;
+import de.studienplaner.model.Kalendereintrag;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Verguetung;
+import de.studienplaner.repository.ArbeitStatusRepository;
+import de.studienplaner.repository.JobMonatStatusRepository;
+import de.studienplaner.repository.JobRepository;
+import de.studienplaner.repository.KalendereintragRepository;
+import de.studienplaner.repository.StudiengangRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Der Arbeit: Jobs und Arbeitstermine mit Status und Verdienst. Ein Arbeitstermin ist ein Kalendereintrag der Art
+ * ARBEIT plus Job und Status pro Vorkommen; es gibt keine zweite Kopie. Tracker und Kalender zeigen dieselben Daten:
+ * ein im Tracker angelegter Termin erscheint im Kalender, ein im Kalender angelegter Arbeitseintrag erscheint im
+ * Tracker (ohne Job). Alle Regeln stehen hier, die UI zeigt nur an.
+ * <ul>
+ *   <li>Lohn: Status pro Vorkommen, Verdienst = Stunden × Stundenlohn. Gehalt: Status pro Monat ("Gehalt Oktober 2026"),
+ *       die Termine zählen nur Stunden. Ohne Job: kein Verdienst, Status pro Vorkommen möglich.</li>
+ *   <li>Ein Vorkommen in der Zukunft kann nur GEPLANT sein; ein Monat kann erst auf Fertig/Abgeschickt/Erhalten, wenn er
+ *       begonnen hat. Die Reihenfolge der Status wird nicht erzwungen.</li>
+ * </ul>
+ */
+@Service
+@Transactional
+public class JobService {
+
+    private static final DateTimeFormatter UHRZEIT = DateTimeFormatter.ofPattern("HH:mm");
+    private static final BigDecimal HOECHSTBETRAG = new BigDecimal("100000");
+
+    public static final String ZUKUNFT_TERMIN = "Dieser Einsatz liegt noch in der Zukunft.";
+    public static final String ZUKUNFT_MONAT = "Dieser Monat hat noch nicht begonnen.";
+    public static final String JOB_HAT_TERMINE =
+            "Zu diesem Job-Profil gibt es noch Einsätze. Beende das Job-Profil stattdessen mit einem Enddatum.";
+
+    private final JobRepository jobRepository;
+    private final KalendereintragRepository eintragRepository;
+    private final StudiengangRepository studiengangRepository;
+    private final ArbeitStatusRepository statusRepository;
+    private final JobMonatStatusRepository monatStatusRepository;
+    private final KalenderService kalender;
+
+    public JobService(JobRepository jobRepository, KalendereintragRepository eintragRepository,
+                      StudiengangRepository studiengangRepository, ArbeitStatusRepository statusRepository,
+                      JobMonatStatusRepository monatStatusRepository, KalenderService kalender) {
+        this.jobRepository = jobRepository;
+        this.eintragRepository = eintragRepository;
+        this.studiengangRepository = studiengangRepository;
+        this.statusRepository = statusRepository;
+        this.monatStatusRepository = monatStatusRepository;
+        this.kalender = kalender;
+    }
+
+    // ================= Datenzeilen für die UI =================
+
+    /** Alle Eingabefelder eines Jobs. Der nicht passende Betrag (Gehalt bei LOHN) wird beim Speichern verworfen. */
+    public record JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
+                             BigDecimal monatsgehalt, LocalDate seit, LocalDate bis, Set<DayOfWeek> festeTage,
+                             LocalTime zeitVon, LocalTime zeitBis, String ort, String kommentar,
+                             Integer einheitMinuten, Gehaltsart gehaltsart) {
+
+        /** Ohne Gehaltsart (null = festes Monatsgehalt). */
+        public JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
+                          BigDecimal monatsgehalt, LocalDate seit, LocalDate bis, Set<DayOfWeek> festeTage,
+                          LocalTime zeitVon, LocalTime zeitBis, String ort, String kommentar, Integer einheitMinuten) {
+            this(name, arbeitgeber, verguetung, stundenlohn, monatsgehalt, seit, bis, festeTage, zeitVon, zeitBis,
+                    ort, kommentar, einheitMinuten, null);
+        }
+
+        /** Ohne Einheit: Der Betrag gilt je Stunde (60 Minuten). */
+        public JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
+                          BigDecimal monatsgehalt, LocalDate seit, LocalDate bis, Set<DayOfWeek> festeTage,
+                          LocalTime zeitVon, LocalTime zeitBis, String ort, String kommentar) {
+            this(name, arbeitgeber, verguetung, stundenlohn, monatsgehalt, seit, bis, festeTage, zeitVon, zeitBis,
+                    ort, kommentar, null);
+        }
+    }
+
+    /**
+     * Eine Zeile der Jobtabelle.
+     *
+     * @param festeZeitenText "Mo, Mi · 14:00–16:00" oder null
+     * @param aktiv           false bei beendeten Jobs (Bis liegt in der Vergangenheit)
+     * @param eingabe         die gespeicherten Werte, damit das Formular beim Bearbeiten gefüllt werden kann
+     * @param wirksamerBeginn "seit", sonst das Datum des ersten Einsatzes; null ohne beides
+     */
+    public record JobZeile(Long id, String name, String arbeitgeber, Verguetung verguetung, String verguetungText,
+                           LocalDate seit, LocalDate bis, String festeZeitenText, boolean aktiv,
+                           List<Warnung> warnungen, JobEingabe eingabe, LocalDate wirksamerBeginn) {
+    }
+
+    /** Alle Eingabefelder eines Arbeitstermins (Formular des Trackers). */
+    public record TerminEingabe(Long jobId, String titel, LocalDate datum, LocalTime beginn, LocalTime ende,
+                                String ort, boolean woechentlich, Set<DayOfWeek> wochentage,
+                                LocalDate wiederholtVon, LocalDate wiederholtBis, String kommentar) {
+    }
+
+    /** Gilt eine Änderung oder das Löschen nur für einen Einsatz oder für alle Einsätze der Serie? */
+    public enum Umfang {
+        NUR_DIESER, SERIE
+    }
+
+    /**
+     * Eine neue Job-Profil, die zusammen mit dem Einsatz angelegt wird (kompakter Block im Einsatz-Formular). Der Betrag ist
+     * bei Lohn der Betrag je Einheit, bei Gehalt das Monatsgehalt; feste Zeiten ergänzt man später im Tab "Job-Profile".
+     */
+    public record NeueTaetigkeit(String name, Verguetung verguetung, BigDecimal betrag, Integer einheitMinuten,
+                                 LocalDate seit, String arbeitgeber, Gehaltsart gehaltsart) {
+
+        /** Ohne Gehaltsart (festes Monatsgehalt). */
+        public NeueTaetigkeit(String name, Verguetung verguetung, BigDecimal betrag, Integer einheitMinuten,
+                              LocalDate seit, String arbeitgeber) {
+            this(name, verguetung, betrag, einheitMinuten, seit, arbeitgeber, null);
+        }
+    }
+
+    /**
+     * Alles, was das Einsatz-Formular zum Bearbeiten braucht: die Werte des gewählten Tages (Serie plus Ausnahme),
+     * die Werte der Serie und die Wiederholung.
+     *
+     * @param serie         der Einsatz gehört zu einer Serie (mehr als ein Datum)
+     * @param datum         das gewählte Vorkommen
+     * @param hatAbweichung dieser Tag hat eine Ausnahme
+     * @param status        Status dieses Vorkommens; null bei Gehalt-Job-Profile
+     */
+    public record EinsatzDetail(Long eintragId, Long jobId, boolean gehaltJob, boolean serie, LocalDate datum,
+                                String titel, LocalTime beginn, LocalTime ende, String ort, String kommentar,
+                                String serieTitel, LocalTime serieBeginn, LocalTime serieEnde, String serieOrt,
+                                String serieKommentar, boolean hatAbweichung, Set<DayOfWeek> wochentage,
+                                LocalDate wiederholtVon, LocalDate wiederholtBis, ArbeitStatus status,
+                                StatusDaten statusDaten) {
+    }
+
+    /**
+     * Eine Zeile der Terminliste: ein Vorkommen oder (bei Gehalt-Jobs) die Monatszeile "Gehalt Oktober 2026".
+     *
+     * @param gehaltZeile true bei der Monatszeile eines Gehalt-Jobs
+     * @param verdienst   bei Lohn Stunden × Stundenlohn, bei der Gehaltszeile das Monatsgehalt, sonst null
+     * @param status      Status des Vorkommens bzw. der Gehaltszahlung; null = kein Statussymbol (Termin eines Gehalt-Jobs)
+     * @param monat       der Monat (bei der Gehaltszeile; sonst der Monat des Datums)
+     * @param serie       der Eintrag wiederholt sich (eine Änderung gilt für alle Termine der Serie)
+     * @param gehaltJob   der Termin gehört zu einem Gehalt-Job
+     */
+    public record TerminZeile(boolean gehaltZeile, Long eintragId, LocalDate datum, Long jobId, String jobName,
+                              String titel, LocalTime von, LocalTime bis, int minuten, BigDecimal verdienst,
+                              String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
+                              boolean serie, boolean gehaltJob, StatusDaten daten, boolean nachStunden) {
+
+        /** Ohne Angabe "nach Stunden" (fester Betrag). */
+        public TerminZeile(boolean gehaltZeile, Long eintragId, LocalDate datum, Long jobId, String jobName,
+                           String titel, LocalTime von, LocalTime bis, int minuten, BigDecimal verdienst,
+                           String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
+                           boolean serie, boolean gehaltJob, StatusDaten daten) {
+            this(gehaltZeile, eintragId, datum, jobId, jobName, titel, von, bis, minuten, verdienst, ort, status, monat,
+                    warnungen, serie, gehaltJob, daten, false);
+        }
+
+        /** Der Titel für Meldungen und Rückfragen: der eigene Titel, sonst der Name des Job-Profils. */
+        public String anzeigeTitel() {
+            if (titel != null && !titel.isBlank()) {
+                return titel;
+            }
+            return jobName != null ? jobName : "Arbeit";
+        }
+
+        /** Ausgefallen: durchgestrichen und gedämpft, zählt nirgends. */
+        public boolean ausgefallen() {
+            return status == ArbeitStatus.AUSGEFALLEN;
+        }
+
+        /**
+         * Eine Kopfzeile der Monatsgruppen ("September 2026 · noch offen"): keine Aktionen, nicht wählbar. Der Text steht
+         * im Titel.
+         */
+        public static TerminZeile kopf(YearMonth monat, String text) {
+            return new TerminZeile(false, null, monat.atDay(1), null, null, text, null, null, 0, null, null, null, monat,
+                    List.of(), false, false, StatusDaten.LEER);
+        }
+
+        /** Ist das eine Kopfzeile einer Monatsgruppe? (Echte Einsätze haben immer eine Eintrag-Id.) */
+        public boolean istKopf() {
+            return !gehaltZeile && eintragId == null;
+        }
+
+        /** Eindeutiger Schlüssel der Zeile (für Auswahl und Bearbeiten). */
+        public String schluessel() {
+            return istKopf() ? "kopf|" + monat : gehaltZeile ? "gehalt|" + jobId + "|" + monat
+                    : eintragId + "|" + datum;
+        }
+
+        /** "14:00–16:00" oder "–". */
+        public String zeitText() {
+            if (gehaltZeile && nachStunden) {
+                return "nach Stunden"; // die Monatszeile eines Gehalts nach Stunden
+            }
+            return von == null || bis == null ? "–" : UHRZEIT.format(von) + "–" + UHRZEIT.format(bis);
+        }
+
+        /** "2,50 h" oder "–" bei der Gehaltszeile (bei "nach Stunden" die Stunden des Monats). */
+        public String stundenText() {
+            return gehaltZeile && !nachStunden ? "–" : ArbeitRechnung.stundenText(minuten);
+        }
+
+        /** "31,25 €" oder "–". */
+        public String verdienstText() {
+            return ArbeitRechnung.geld(verdienst);
+        }
+    }
+
+    /**
+     * Die Werte eines Arbeitstermins zum Bearbeiten im Formular.
+     *
+     * @param datum  das gewählte Vorkommen (bei Serien: der angeklickte Tag)
+     * @param status Status dieses Vorkommens; null bei Gehalt-Jobs
+     */
+    public record TerminDetail(Long eintragId, Long jobId, boolean gehaltJob, String titel, LocalDate datum,
+                               LocalTime beginn, LocalTime ende, String ort, boolean woechentlich,
+                               Set<DayOfWeek> wochentage, LocalDate wiederholtVon, LocalDate wiederholtBis,
+                               String kommentar, ArbeitStatus status) {
+    }
+
+    // ================= Jobs =================
+
+    /** Alle Jobs eines Profils: aktive zuerst, dann nach Name (Groß-/Kleinschreibung egal). */
+    @Transactional(readOnly = true)
+    public List<JobZeile> jobsListe(Long studiengangId) {
+        LocalDate heute = kalender.heute();
+        return jobRepository.findByStudiengangId(studiengangId).stream()
+                .map(j -> zeile(j, heute))
+                .sorted(Comparator.comparing((JobZeile z) -> !z.aktiv())
+                        .thenComparing(JobZeile::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public JobZeile jobDetail(Long jobId) {
+        return zeile(jobLaden(jobId), kalender.heute());
+    }
+
+    public JobZeile jobAnlegen(Long studiengangId, JobEingabe e) {
+        Studiengang studiengang = studiengangRepository.findById(studiengangId)
+                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+        pruefen(studiengangId, null, e);
+        Job job = new Job(studiengang, e.name().strip(), e.verguetung(), e.seit());
+        uebernehmen(job, e);
+        return zeile(jobRepository.save(job), kalender.heute());
+    }
+
+    public JobZeile jobAendern(Long jobId, JobEingabe e) {
+        Job job = jobLaden(jobId);
+        pruefen(job.getStudiengang().getId(), jobId, e);
+        job.setName(e.name().strip());
+        job.setVerguetung(e.verguetung());
+        job.setBeschaeftigtSeit(e.seit());
+        uebernehmen(job, e);
+        return zeile(job, kalender.heute());
+    }
+
+    /**
+     * Löscht einen Job. Gibt es noch Termine, die zu ihm gehören, lehnt der Service ab: Man beendet den Job stattdessen
+     * mit einem Enddatum.
+     */
+    public void jobLoeschen(Long jobId) {
+        Job job = jobLaden(jobId);
+        if (eintragRepository.existsByJobId(jobId)) {
+            throw new IllegalArgumentException(JOB_HAT_TERMINE);
+        }
+        monatStatusRepository.deleteByJobId(jobId);
+        jobRepository.delete(job);
+    }
+
+    private Job jobLaden(Long id) {
+        return jobRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Das Job-Profil wurde nicht gefunden."));
+    }
+
+    private void pruefen(Long studiengangId, Long eigeneId, JobEingabe e) {
+        if (e.name() == null || e.name().isBlank()) {
+            throw new IllegalArgumentException("Gib einen Namen ein.");
+        }
+        if (e.name().strip().length() > Job.MAX_NAME_LAENGE) {
+            throw new IllegalArgumentException("Der Name darf höchstens " + Job.MAX_NAME_LAENGE + " Zeichen haben.");
+        }
+        var gleicherName = jobRepository.findByStudiengangIdAndNameIgnoreCase(studiengangId, e.name().strip());
+        if (gleicherName.isPresent() && !gleicherName.get().getId().equals(eigeneId)) {
+            throw new IllegalArgumentException("Ein Job-Profil mit diesem Namen gibt es schon.");
+        }
+        if (e.arbeitgeber() != null && e.arbeitgeber().strip().length() > Job.MAX_ARBEITGEBER_LAENGE) {
+            throw new IllegalArgumentException("Der Arbeitgeber darf höchstens " + Job.MAX_ARBEITGEBER_LAENGE
+                    + " Zeichen haben.");
+        }
+        if (e.verguetung() == null) {
+            throw new IllegalArgumentException("Wähle die Vergütung.");
+        }
+        // Pflicht sind Name, Arbeitgeber, Vergütung und Betrag; "Beschäftigt seit" ist freiwillig.
+        if (e.arbeitgeber() == null || e.arbeitgeber().isBlank()) {
+            throw new IllegalArgumentException("Gib den Arbeitgeber ein.");
+        }
+        if (e.seit() != null && e.bis() != null && e.bis().isBefore(e.seit())) {
+            throw new IllegalArgumentException("Das Ende darf nicht vor dem Beginn liegen.");
+        }
+        if (e.verguetung() == Verguetung.LOHN) {
+            betragPruefen(e.stundenlohn(), "Der Betrag muss größer als 0 sein.");
+            if (e.einheitMinuten() != null && (e.einheitMinuten() < 1 || e.einheitMinuten() > 1440)) {
+                throw new IllegalArgumentException("Die Einheit muss zwischen 1 und 1440 Minuten liegen.");
+            }
+        } else if (e.gehaltsart() == Gehaltsart.NACH_STUNDEN) {
+            betragPruefen(e.monatsgehalt(), "Der Stundenlohn muss größer als 0 sein.");
+        } else {
+            betragPruefen(e.monatsgehalt(), "Das Monatsgehalt muss größer als 0 sein.");
+        }
+        boolean hatTage = e.festeTage() != null && !e.festeTage().isEmpty();
+        boolean hatZeit = e.zeitVon() != null || e.zeitBis() != null;
+        if (hatTage || hatZeit) {
+            if (!hatTage) {
+                throw new IllegalArgumentException("Wähle mindestens einen Wochentag.");
+            }
+            if (e.zeitVon() == null || e.zeitBis() == null) {
+                throw new IllegalArgumentException("Gib Beginn und Ende der festen Zeiten an.");
+            }
+            if (!e.zeitBis().isAfter(e.zeitVon())) {
+                throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
+            }
+        }
+        if (e.ort() != null && e.ort().strip().length() > Job.MAX_ORT_LAENGE) {
+            throw new IllegalArgumentException("Der Ort darf höchstens " + Job.MAX_ORT_LAENGE + " Zeichen haben.");
+        }
+        if (e.kommentar() != null && e.kommentar().strip().length() > Job.MAX_KOMMENTAR_LAENGE) {
+            throw new IllegalArgumentException("Der Kommentar darf höchstens " + Job.MAX_KOMMENTAR_LAENGE
+                    + " Zeichen haben.");
+        }
+    }
+
+    private static void betragPruefen(BigDecimal betrag, String fehler) {
+        if (betrag == null || betrag.signum() <= 0) {
+            throw new IllegalArgumentException(fehler);
+        }
+        if (betrag.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Beträge haben höchstens zwei Nachkommastellen.");
+        }
+        if (betrag.compareTo(HOECHSTBETRAG) >= 0) {
+            throw new IllegalArgumentException("Der Betrag ist zu groß.");
+        }
+    }
+
+    private static void uebernehmen(Job job, JobEingabe e) {
+        job.setArbeitgeber(leerAlsNull(e.arbeitgeber()));
+        // Nur der passende Betrag bleibt; der andere wird verworfen.
+        job.setStundenlohn(e.verguetung() == Verguetung.LOHN ? e.stundenlohn().setScale(2) : null);
+        // Die Einheit gibt es nur bei Lohn; 60 Minuten (der Normalfall) wird als "leer" gespeichert.
+        job.setEinheitMinuten(e.verguetung() == Verguetung.LOHN && e.einheitMinuten() != null
+                && e.einheitMinuten() != 60 ? e.einheitMinuten() : null);
+        job.setMonatsgehalt(e.verguetung() == Verguetung.GEHALT ? e.monatsgehalt().setScale(2) : null);
+        job.setGehaltsart(e.verguetung() == Verguetung.GEHALT ? e.gehaltsart() : null);
+        job.setBeschaeftigtBis(e.bis());
+        boolean festeZeiten = e.festeTage() != null && !e.festeTage().isEmpty();
+        job.setFesteWochentage(festeZeiten ? e.festeTage() : Set.of());
+        job.setZeitVon(festeZeiten ? e.zeitVon() : null);
+        job.setZeitBis(festeZeiten ? e.zeitBis() : null);
+        job.setOrt(leerAlsNull(e.ort()));
+        job.setKommentar(leerAlsNull(e.kommentar()));
+    }
+
+    private static String leerAlsNull(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
+    }
+
+    private JobZeile zeile(Job j, LocalDate heute) {
+        Set<DayOfWeek> tage = j.getFesteWochentage().isEmpty() ? Set.of() : EnumSet.copyOf(j.getFesteWochentage());
+        JobEingabe eingabe = new JobEingabe(j.getName(), j.getArbeitgeber(), j.getVerguetung(), j.getStundenlohn(),
+                j.getMonatsgehalt(), j.getBeschaeftigtSeit(), j.getBeschaeftigtBis(), tage, j.getZeitVon(),
+                j.getZeitBis(), j.getOrt(), j.getKommentar(), j.getEinheitMinuten(),
+                j.getVerguetung() == Verguetung.GEHALT ? j.getGehaltsart() : null);
+        // "Lohn (direkt) · 25,00 € je 45 min", "Lohn (direkt) · 14,00 € je Stunde", "Gehalt (monatlich) · 520,00 €",
+        // "Gehalt (monatlich) · 13,50 € je Stunde"
+        Integer einheit = j.getEinheitMinuten();
+        String verguetungText = j.getVerguetung() == Verguetung.LOHN
+                ? Verguetung.LOHN.getAnzeigename() + " · " + ArbeitRechnung.geld(j.getStundenlohn()) + " je "
+                + (einheit == null || einheit == 60 ? "Stunde" : einheit + " min")
+                : Verguetung.GEHALT.getAnzeigename() + " · " + ArbeitRechnung.geld(j.getMonatsgehalt())
+                + (j.istGehaltNachStunden() ? " je Stunde" : "");
+        String zeiten = null;
+        if (!tage.isEmpty() && j.getZeitVon() != null && j.getZeitBis() != null) {
+            zeiten = tage.stream().sorted().map(KalenderText::kurz).collect(Collectors.joining(", ")) + " · "
+                    + UHRZEIT.format(j.getZeitVon()) + "–" + UHRZEIT.format(j.getZeitBis());
+        }
+        boolean aktiv = j.getBeschaeftigtBis() == null || !j.getBeschaeftigtBis().isBefore(heute);
+        return new JobZeile(j.getId(), j.getName(), j.getArbeitgeber(), j.getVerguetung(), verguetungText,
+                j.getBeschaeftigtSeit(), j.getBeschaeftigtBis(), zeiten, aktiv, jobWarnungen(j), eingabe,
+                wirksamerBeginn(j));
+    }
+
+    /**
+     * Der wirksame Beginn eines Job-Profils: "Beschäftigt seit", sonst das Datum des ersten Einsatzes (null, wenn es
+     * weder das eine noch das andere gibt). Gehalt-Monate und Durchschnitte rechnen ab diesem Datum.
+     */
+    private LocalDate wirksamerBeginn(Job j) {
+        LocalDate erster = j.getBeschaeftigtSeit() != null ? null : eintragRepository.findByJobId(j.getId()).stream()
+                .map(Kalendereintrag::getStartdatum).filter(d -> d != null).min(LocalDate::compareTo).orElse(null);
+        return ArbeitRechnung.wirksamerBeginn(j.getBeschaeftigtSeit(), erster);
+    }
+
+    /** Warnungen eines Jobs: Termine vor dem Beginn (Feld SEIT) oder nach dem Ende (Feld BIS) der Beschäftigung. */
+    private List<Warnung> jobWarnungen(Job job) {
+        List<Warnung> liste = new ArrayList<>();
+        List<Kalendereintrag> termine = eintragRepository.findByJobId(job.getId());
+        if (termine.isEmpty()) {
+            return liste;
+        }
+        LocalDate fruehester = termine.stream().map(Kalendereintrag::getStartdatum).min(LocalDate::compareTo)
+                .orElse(null);
+        if (fruehester != null && job.getBeschaeftigtSeit() != null && fruehester.isBefore(job.getBeschaeftigtSeit())) {
+            liste.add(new Warnung(WarnFeld.SEIT, "Es gibt Einsätze vor dem Beginn der Beschäftigung."));
+        }
+        if (job.getBeschaeftigtBis() != null) {
+            boolean offen = termine.stream().anyMatch(t -> t.getEnddatum() == null);
+            LocalDate spaetester = termine.stream().map(Kalendereintrag::getEnddatum)
+                    .filter(d -> d != null).max(LocalDate::compareTo).orElse(null);
+            if (offen || spaetester != null && spaetester.isAfter(job.getBeschaeftigtBis())) {
+                liste.add(new Warnung(WarnFeld.BIS, "Es gibt Einsätze nach dem Ende der Beschäftigung."));
+            }
+        }
+        return liste;
+    }
+
+    // ================= Termine =================
+
+    /**
+     * Alle Zeilen eines Monats: zuerst die Monatszeilen "Gehalt …" der Gehalt-Jobs (oberhalb ihrer Termine), dann alle
+     * Vorkommen nach Datum und Uhrzeit.
+     */
+    @Transactional(readOnly = true)
+    public List<TerminZeile> termineImMonat(Long studiengangId, YearMonth monat, JobFilter filter) {
+        Map<Long, Job> jobs = jobsNachId(studiengangId);
+        List<TerminZeile> ergebnis = new ArrayList<>();
+        List<KalenderTermin> termine = termineDesMonats(studiengangId, monat, filter);
+        List<ArbeitVorkommen> vorkommen = termine.stream().map(t -> vorkommen(t, jobs)).toList();
+        for (Job job : jobs.values().stream().filter(j -> j.getVerguetung() == Verguetung.GEHALT
+                && filter.passtJob(j.getId()) && ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(j),
+                j.getBeschaeftigtBis(), monat)).sorted(Comparator.comparing(Job::getName,
+                String.CASE_INSENSITIVE_ORDER)).toList()) {
+            boolean nachStunden = job.istGehaltNachStunden();
+            ergebnis.add(new TerminZeile(true, null, monat.atDay(1), job.getId(), job.getName(),
+                    "Gehalt " + ArbeitRechnung.monatText(monat), null, null,
+                    nachStunden ? ArbeitRechnung.monatsMinuten(job.getId(), monat, vorkommen) : 0,
+                    ArbeitRechnung.gehaltImMonat(job, monat, vorkommen), null,
+                    monatsStatus(job.getId(), monat), monat, List.of(), false, true,
+                    monatsDaten(job.getId(), monat), nachStunden));
+        }
+        for (KalenderTermin t : termine) {
+            ergebnis.add(terminZeile(t, jobs));
+        }
+        return ergebnis;
+    }
+
+    private List<KalenderTermin> termineDesMonats(Long studiengangId, YearMonth monat, JobFilter filter) {
+        return kalender.arbeitTermine(studiengangId, monat.atDay(1), monat.atEndOfMonth()).stream()
+                .filter(t -> YearMonth.from(t.start()).equals(monat))
+                .filter(t -> filter.passt(t.arbeit().jobId()))
+                .toList();
+    }
+
+    private TerminZeile terminZeile(KalenderTermin t, Map<Long, Job> jobs) {
+        Job job = t.arbeit().jobId() == null ? null : jobs.get(t.arbeit().jobId());
+        int minuten = ArbeitRechnung.minuten(t.start().toLocalTime(), t.ende() == null ? null : t.ende().toLocalTime());
+        BigDecimal verdienst = job != null && job.getVerguetung() == Verguetung.LOHN
+                ? ArbeitRechnung.lohn(minuten, job.getStundenlohn(), job.getEinheitMinuten()) : null;
+        List<Warnung> warnungen = ArbeitRechnung.warnungen(minuten, t.start().toLocalDate(), job != null,
+                job == null ? null : job.getBeschaeftigtSeit(), job == null ? null : job.getBeschaeftigtBis());
+        Kalendereintrag eintrag = eintragRepository.findById(t.eintragId()).orElse(null);
+        boolean serie = eintrag != null && !einzeltermin(eintrag);
+        return new TerminZeile(false, t.eintragId(), t.start().toLocalDate(), t.arbeit().jobId(),
+                t.arbeit().jobName(), t.arbeit().titel(), t.start().toLocalTime(),
+                t.ende() == null ? null : t.ende().toLocalTime(), minuten, verdienst, t.ort(), t.arbeit().status(),
+                YearMonth.from(t.start()), warnungen, serie, t.arbeit().gehalt(), t.arbeit().daten());
+    }
+
+    /** Ein Eintrag mit genau einem Datum (Start gleich Ende) ist ein Einzeltermin, sonst eine Serie. */
+    private static boolean einzeltermin(Kalendereintrag e) {
+        return e.getStartdatum() != null && e.getStartdatum().equals(e.getEnddatum());
+    }
+
+    /** Die Statistik eines Monats; bei einem Job-Filter nur dessen Werte. */
+    @Transactional(readOnly = true)
+    public MonatsStatistik monatsStatistik(Long studiengangId, YearMonth monat, JobFilter filter) {
+        Map<Long, Job> jobs = jobsNachId(studiengangId);
+        List<ArbeitVorkommen> vorkommen = termineDesMonats(studiengangId, monat, filter).stream()
+                .map(t -> vorkommen(t, jobs)).toList();
+        List<GehaltsMonat> gehalt = jobs.values().stream()
+                .filter(j -> j.getVerguetung() == Verguetung.GEHALT && filter.passtJob(j.getId())
+                        && ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(j), j.getBeschaeftigtBis(), monat))
+                .map(j -> new GehaltsMonat(j.getId(), monat, ArbeitRechnung.gehaltImMonat(j, monat, vorkommen),
+                        monatsStatus(j.getId(), monat)))
+                .toList();
+        Map<Long, String> namen = new HashMap<>();
+        jobs.values().forEach(j -> namen.put(j.getId(), j.getName()));
+        BigDecimal offenFrueher = VormonatsOffen.summe(offeneAusVormonaten(studiengangId, monat, filter).stream()
+                .map(TerminZeile::verdienst).toList());
+        return MonatsStatistik.berechnen(monat, vorkommen, gehalt, kalender.heute(), namen)
+                .mitOffenFrueher(offenFrueher);
+    }
+
+    // ---------- Vormonate: Offenes sehen ----------
+
+    /**
+     * Die Einsätze früherer Monate, die noch offen sind (nur Lohn-Job-Profile: Geplant in der Vergangenheit, Fertig,
+     * Abgeschickt; siehe {@link VormonatsOffen}). Der Filter gilt auch hier.
+     */
+    @Transactional(readOnly = true)
+    public List<TerminZeile> offeneAusVormonaten(Long studiengangId, YearMonth monat, JobFilter filter) {
+        Map<Long, Job> jobs = jobsNachId(studiengangId);
+        LocalDate heute = kalender.heute();
+        // Ab dem frühesten Einsatz einer Lohn-Job-Profil bis zum Ende des Vormonats.
+        LocalDate ab = eintragRepository.findByStudiengangIdAndArt(studiengangId, KalenderArt.ARBEIT).stream()
+                .filter(e -> e.getJob() != null && e.getJob().getVerguetung() == Verguetung.LOHN
+                        && e.getStartdatum() != null)
+                .map(Kalendereintrag::getStartdatum).min(LocalDate::compareTo).orElse(null);
+        LocalDate bis = monat.minusMonths(1).atEndOfMonth();
+        if (ab == null || ab.isAfter(bis)) {
+            return List.of();
+        }
+        List<TerminZeile> offen = new ArrayList<>();
+        for (KalenderTermin t : kalender.arbeitTermine(studiengangId, ab, bis)) {
+            Long jobId = t.arbeit().jobId();
+            Job job = jobId == null ? null : jobs.get(jobId);
+            if (job == null || !filter.passt(jobId)) {
+                continue;
+            }
+            if (VormonatsOffen.offen(job.getVerguetung(), t.arbeit().status(), t.start().toLocalDate(), heute)) {
+                offen.add(terminZeile(t, jobs));
+            }
+        }
+        offen.sort(Comparator.comparing(TerminZeile::datum).thenComparing(z -> z.von() == null ? LocalTime.MIN : z.von()));
+        return offen;
+    }
+
+    /**
+     * Die Anzeige der Einsätze als Monatsgruppen: Gibt es offene Einsätze aus früheren Monaten, steht je Monat eine Gruppe
+     * ("September 2026 · noch offen", ältester zuerst) vor der Gruppe des gewählten Monats. Sonst ist die Liste leer
+     * und die Anzeige zeigt nur den Monat.
+     */
+    @Transactional(readOnly = true)
+    public List<VormonatsOffen.Gruppe<TerminZeile>> einsatzGruppen(Long studiengangId, YearMonth monat,
+                                                                     JobFilter filter) {
+        List<TerminZeile> frueher = offeneAusVormonaten(studiengangId, monat, filter);
+        if (frueher.isEmpty()) {
+            return List.of();
+        }
+        return VormonatsOffen.gruppen(monat, YearMonth.from(kalender.heute()), frueher,
+                termineImMonat(studiengangId, monat, filter), TerminZeile::monat, TerminZeile::datum);
+    }
+
+    /** Die Statistik eines Jobs über die gesamte Laufzeit (bis heute). */
+    @Transactional(readOnly = true)
+    public JobStatistik jobStatistik(Long jobId) {
+        Job job = jobLaden(jobId);
+        LocalDate heute = kalender.heute();
+        LocalDate bisDatum = job.getBeschaeftigtBis() != null && job.getBeschaeftigtBis().isBefore(heute)
+                ? job.getBeschaeftigtBis() : heute;
+        Map<Long, Job> jobs = Map.of(job.getId(), job);
+        LocalDate beginn = wirksamerBeginn(job);
+        List<ArbeitVorkommen> vorkommen = beginn == null || beginn.isAfter(bisDatum) ? List.of()
+                : kalender.arbeitTermine(job.getStudiengang().getId(), beginn, bisDatum).stream()
+                .filter(t -> jobId.equals(t.arbeit().jobId())).map(t -> vorkommen(t, jobs)).toList();
+        List<GehaltsMonat> gehalt = new ArrayList<>();
+        if (job.getVerguetung() == Verguetung.GEHALT && beginn != null) {
+            YearMonth letzter = YearMonth.from(bisDatum);
+            // Nach Stunden zählt der ganze Monat (auch die Einsätze nach heute); sonst genügt der feste Betrag.
+            List<ArbeitVorkommen> ganzeMonate = !job.istGehaltNachStunden() ? List.of()
+                    : kalender.arbeitTermine(job.getStudiengang().getId(), beginn, letzter.atEndOfMonth()).stream()
+                    .filter(t -> jobId.equals(t.arbeit().jobId())).map(t -> vorkommen(t, jobs)).toList();
+            for (YearMonth m = YearMonth.from(beginn); !m.isAfter(letzter); m = m.plusMonths(1)) {
+                gehalt.add(new GehaltsMonat(jobId, m, ArbeitRechnung.gehaltImMonat(job, m, ganzeMonate),
+                        monatsStatus(jobId, m)));
+            }
+        }
+        return JobStatistik.berechnen(beginn, job.getBeschaeftigtSeit() == null, job.getBeschaeftigtBis(), vorkommen,
+                gehalt, heute);
+    }
+
+    private ArbeitVorkommen vorkommen(KalenderTermin t, Map<Long, Job> jobs) {
+        Job job = t.arbeit().jobId() == null ? null : jobs.get(t.arbeit().jobId());
+        int minuten = ArbeitRechnung.minuten(t.start().toLocalTime(), t.ende() == null ? null : t.ende().toLocalTime());
+        return new ArbeitVorkommen(t.eintragId(), t.start().toLocalDate(), t.arbeit().jobId(),
+                job == null ? null : job.getVerguetung(), job == null ? null : job.getStundenlohn(),
+                job == null ? null : job.getEinheitMinuten(), minuten, t.arbeit().status());
+    }
+
+    private Map<Long, Job> jobsNachId(Long studiengangId) {
+        Map<Long, Job> karte = new HashMap<>();
+        for (Job job : jobRepository.findByStudiengangId(studiengangId)) {
+            karte.put(job.getId(), job);
+        }
+        return karte;
+    }
+
+    // ---------- Termine anlegen, ändern, löschen ----------
+
+    /**
+     * Legt einen Arbeitstermin an: einen Kalendereintrag der Art ARBEIT mit denselben Regeln wie im Kalender, dazu den
+     * Job. Ohne Titel gilt der Jobname. Ohne Wiederholung ist es ein Einzeltermin (Start gleich Ende). Gibt die Id des
+     * Eintrags zurück; er erscheint sofort im Kalender.
+     */
+    public Long terminAnlegen(Long studiengangId, TerminEingabe e) {
+        return einsatzAnlegen(studiengangId, e, null);
+    }
+
+    /**
+     * Legt einen Einsatz an. Die Job-Profil ist Pflicht: entweder eine bestehende ({@code e.jobId()}) oder eine neue
+     * ({@code neu}); dann entstehen Job-Profil und Einsatz in einer Transaktion (schlägt der Einsatz fehl, gibt es auch
+     * die Job-Profil nicht). Fehlt beides, lautet der Fehler "Wähle ein Job-Profil aus oder lege ein neues an."
+     */
+    public Long einsatzAnlegen(Long studiengangId, TerminEingabe e, NeueTaetigkeit neu) {
+        Job job = taetigkeitWaehlen(studiengangId, e.jobId(), neu);
+        if (job == null) {
+            throw new IllegalArgumentException(KalenderService.TAETIGKEIT_FEHLT);
+        }
+        // Der Titel ist optional, solange es eine Job-Profil gibt (sonst fehlt jeder Name).
+        return kalender.eintragAnlegen(studiengangId, kalenderEingabe(e), true, job).id();
+    }
+
+    /** Eine bestehende Job-Profil oder (wenn {@code neu} gesetzt ist) eine neu angelegte; null, wenn keine gewählt ist. */
+    private Job taetigkeitWaehlen(Long studiengangId, Long jobId, NeueTaetigkeit neu) {
+        if (neu == null) {
+            return jobFuerTermin(studiengangId, jobId);
+        }
+        boolean lohn = neu.verguetung() == Verguetung.LOHN;
+        JobZeile angelegt = jobAnlegen(studiengangId, new JobEingabe(neu.name(), neu.arbeitgeber(), neu.verguetung(),
+                lohn ? neu.betrag() : null, lohn ? null : neu.betrag(), neu.seit(), null, Set.of(), null, null, null,
+                null, lohn ? neu.einheitMinuten() : null, lohn ? null : neu.gehaltsart()));
+        return jobLaden(angelegt.id());
+    }
+
+    /**
+     * Ändert einen Arbeitstermin. Bei einer Serie gilt die Änderung für alle Termine der Serie, genau wie im Kalender.
+     * Der Status eines einzelnen Vorkommens wird getrennt gesetzt (statusSetzen).
+     */
+    public void terminAendern(Long eintragId, TerminEingabe e) {
+        einsatzAendern(eintragId, null, Umfang.SERIE, e, null);
+    }
+
+    /**
+     * Ändert einen Einsatz.
+     * <ul>
+     *   <li>{@code SERIE} (und bei einem einzelnen Einsatz immer): alle Felder gelten für die ganze Serie; bestehende
+     *       Ausnahmen einzelner Tage bleiben erhalten. Die Job-Profil darf gewechselt, aber nicht entfernt werden; nur
+     *       ein Altbestand ohne Job-Profil darf ohne bleiben.</li>
+     *   <li>{@code NUR_DIESER} (nur bei einer Serie): Titel, Beginn, Ende, Ort und Kommentar gelten nur für den Tag
+     *       {@code vorkommen} (als Ausnahme). Datum und Wiederholung bleiben unberührt. Eine Job-Profil wird nur
+     *       übernommen, wenn der Einsatz noch keine hat (Altbestand); sie gilt dann für die ganze Serie.</li>
+     * </ul>
+     * Der Status gilt immer nur für einen einzelnen Einsatz (statusSetzen).
+     */
+    public void einsatzAendern(Long eintragId, LocalDate vorkommen, Umfang umfang, TerminEingabe e,
+                               NeueTaetigkeit neu) {
+        Kalendereintrag eintrag = arbeitEintrag(eintragId);
+        Long studiengangId = eintrag.getStudiengang().getId();
+        boolean nurDieser = umfang == Umfang.NUR_DIESER && !einzeltermin(eintrag);
+        if (nurDieser) {
+            if (vorkommen == null) {
+                throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+            }
+            if (eintrag.getJob() == null) {
+                Job zugeordnet = taetigkeitWaehlen(studiengangId, e.jobId(), neu);
+                if (zugeordnet != null) {
+                    eintrag.setJob(zugeordnet);
+                }
+            }
+            kalender.abweichungSetzen(eintragId, vorkommen, new VorkommenZusammenbau.Werte(e.titel(), e.beginn(),
+                    e.ende(), e.ort(), e.kommentar()));
+            return;
+        }
+        Job job = taetigkeitWaehlen(studiengangId, e.jobId(), neu);
+        if (job == null && eintrag.getJob() != null) {
+            throw new IllegalArgumentException(KalenderService.TAETIGKEIT_FEHLT);
+        }
+        kalender.eintragAendern(eintragId, kalenderEingabe(e), job != null);
+        eintrag.setJob(job);
+    }
+
+    /**
+     * Löscht einen Arbeitstermin mit allen Wiederholungen; Status und Ausnahmen werden mitgelöscht (KalenderService).
+     */
+    public void terminLoeschen(Long eintragId) {
+        arbeitEintrag(eintragId);
+        kalender.eintragLoeschen(eintragId);
+    }
+
+    /**
+     * ✕ bei einem Einsatz: {@code SERIE} löscht die ganze Serie samt Ausnahmen und Status; {@code NUR_DIESER} sagt nur
+     * diesen Einsatz ab (Status Ausgefallen, rückgängig machbar). Bei einem einzelnen Einsatz wird immer gelöscht.
+     * Gehalt-Job-Profile haben keinen Status pro Einsatz, dort geht nur die ganze Serie.
+     */
+    public void einsatzLoeschen(Long eintragId, LocalDate vorkommen, Umfang umfang) {
+        Kalendereintrag eintrag = arbeitEintrag(eintragId);
+        if (umfang == Umfang.SERIE || einzeltermin(eintrag)) {
+            kalender.eintragLoeschen(eintragId);
+            return;
+        }
+        if (eintrag.getJob() != null && eintrag.getJob().getVerguetung() == Verguetung.GEHALT) {
+            throw new IllegalArgumentException("Bei Gehalt-Job-Profilen lässt sich nur die ganze Serie löschen.");
+        }
+        statusSetzen(eintragId, vorkommen, ArbeitStatus.AUSGEFALLEN);
+    }
+
+    private Kalendereintrag arbeitEintrag(Long eintragId) {
+        Kalendereintrag eintrag = eintragRepository.findById(eintragId)
+                .orElseThrow(() -> new IllegalArgumentException("Der Einsatz wurde nicht gefunden."));
+        if (eintrag.getArt() != KalenderArt.ARBEIT) {
+            throw new IllegalArgumentException("Dieser Eintrag ist kein Arbeitseinsatz.");
+        }
+        return eintrag;
+    }
+
+    private Job jobFuerTermin(Long studiengangId, Long jobId) {
+        if (jobId == null) {
+            return null;
+        }
+        Job job = jobLaden(jobId);
+        if (!job.getStudiengang().getId().equals(studiengangId)) {
+            throw new IllegalArgumentException("Das Job-Profil gehört nicht zu diesem Profil.");
+        }
+        return job;
+    }
+
+    private KalenderEingabe kalenderEingabe(TerminEingabe e) {
+        // Der Titel bleibt, wie er ist (auch leer): Kalender und Listen zeigen dann den Namen der Job-Profil.
+        String titel = e.titel();
+        LocalDate start;
+        LocalDate ende;
+        Set<DayOfWeek> tage;
+        if (e.woechentlich()) {
+            tage = e.wochentage() == null || e.wochentage().isEmpty() ? Set.of() : EnumSet.copyOf(e.wochentage());
+            start = e.wiederholtVon() != null ? e.wiederholtVon() : e.datum();
+            if (start == null) {
+                throw new IllegalArgumentException("Gib an, ab wann sich der Einsatz wiederholt.");
+            }
+            ende = e.wiederholtBis();
+        } else {
+            if (e.datum() == null) {
+                throw new IllegalArgumentException("Gib das Datum ein.");
+            }
+            tage = EnumSet.of(e.datum().getDayOfWeek());
+            start = e.datum();
+            ende = e.datum();
+        }
+        return new KalenderEingabe(KalenderArt.ARBEIT, titel, null, e.kommentar(), e.ort(), tage, e.beginn(),
+                e.ende(), start, ende, null, null, null, null, null, null);
+    }
+
+    /**
+     * Die Werte eines Arbeitstermins für das Formular. {@code datum} ist das gewählte Vorkommen (null = der Starttag);
+     * der Status gilt für genau dieses Vorkommen und fehlt bei Gehalt-Jobs.
+     */
+    @Transactional(readOnly = true)
+    public TerminDetail terminDetail(Long eintragId, LocalDate datum) {
+        Kalendereintrag e = arbeitEintrag(eintragId);
+        LocalDate tag = datum != null ? datum : e.getStartdatum();
+        Job job = e.getJob();
+        boolean gehalt = job != null && job.getVerguetung() == Verguetung.GEHALT;
+        boolean serie = !einzeltermin(e);
+        return new TerminDetail(e.getId(), job == null ? null : job.getId(), gehalt, e.getTitel(), tag, e.getBeginn(),
+                e.getEnde(), e.getOrt(), serie, e.getWochentage().isEmpty() ? Set.of()
+                : EnumSet.copyOf(e.getWochentage()), e.getStartdatum(), e.getEnddatum(), e.getKommentar(),
+                gehalt ? null : statusAm(eintragId, tag));
+    }
+
+    /**
+     * Die Werte eines Einsatzes für das Einsatz-Formular. {@code datum} ist das gewählte Vorkommen (null = der Starttag).
+     */
+    @Transactional(readOnly = true)
+    public EinsatzDetail einsatzDetail(Long eintragId, LocalDate datum) {
+        Kalendereintrag e = arbeitEintrag(eintragId);
+        LocalDate tag = datum != null ? datum : e.getStartdatum();
+        Job job = e.getJob();
+        boolean gehalt = job != null && job.getVerguetung() == Verguetung.GEHALT;
+        VorkommenZusammenbau.Werte serie = kalender.serieWerte(eintragId);
+        VorkommenZusammenbau.Werte heute = kalender.vorkommenWerte(eintragId, tag);
+        return new EinsatzDetail(e.getId(), job == null ? null : job.getId(), gehalt, !einzeltermin(e), tag,
+                heute.titel(), heute.beginn(), heute.ende(), heute.ort(), heute.kommentar(), serie.titel(),
+                serie.beginn(), serie.ende(), serie.ort(), serie.kommentar(), kalender.hatAbweichung(eintragId, tag),
+                e.getWochentage().isEmpty() ? Set.of() : EnumSet.copyOf(e.getWochentage()), e.getStartdatum(),
+                e.getEnddatum(), gehalt ? null : statusAm(eintragId, tag), statusDatenAm(eintragId, tag));
+    }
+
+    // ================= Status =================
+
+    /** Die Status, die für ein Datum erlaubt sind: In der Zukunft nur GEPLANT und AUSGEFALLEN, sonst alle fünf. */
+    public List<ArbeitStatus> erlaubteStatus(LocalDate datum) {
+        return datum.isAfter(kalender.heute()) ? List.of(ArbeitStatus.GEPLANT, ArbeitStatus.AUSGEFALLEN)
+                : List.of(ArbeitStatus.values());
+    }
+
+    /**
+     * Setzt den Status eines einzelnen Vorkommens (Lohn und ohne Job). Ein Vorkommen in der Zukunft kann nur GEPLANT
+     * sein; bei Gehalt-Jobs gilt der Status für den Monat (monatsStatusSetzen). GEPLANT löscht die gespeicherte Zeile
+     * (kein Eintrag bedeutet GEPLANT); wer schon den gewünschten Status hat, ändert nichts.
+     */
+    public void statusSetzen(Long eintragId, LocalDate datum, ArbeitStatus status) {
+        vorkommenPruefen(eintragId, datum, status);
+        var vorhanden = statusRepository.findByEintragIdAndVorkommenDatum(eintragId, datum);
+        if (status == ArbeitStatus.GEPLANT) {
+            vorhanden.ifPresent(statusRepository::delete);
+        } else if (vorhanden.isPresent()) {
+            ArbeitStatusEintrag zeile = vorhanden.get();
+            if (zeile.getStatus() != status) {
+                StatusDaten alt = new StatusDaten(zeile.getFertigAm(), zeile.getAbgeschicktAm(), zeile.getErhaltenAm());
+                StatusDaten neu = StatusDaten.setzen(alt, status, kalender.heute());
+                zeile.setStatus(status, kalender.jetzt());
+                zeile.setDaten(neu.fertigAm(), neu.abgeschicktAm(), neu.erhaltenAm());
+            }
+        } else {
+            ArbeitStatusEintrag zeile = new ArbeitStatusEintrag(eintragId, datum, status, kalender.jetzt());
+            StatusDaten neu = StatusDaten.setzen(StatusDaten.LEER, status, kalender.heute());
+            zeile.setDaten(neu.fertigAm(), neu.abgeschicktAm(), neu.erhaltenAm());
+            statusRepository.save(zeile);
+        }
+    }
+
+    /** Die gemeinsamen Regeln beim Setzen eines Status (nur Lohn und ohne Job-Profil; das Vorkommen muss es geben). */
+    private void vorkommenPruefen(Long eintragId, LocalDate datum, ArbeitStatus status) {
+        Kalendereintrag eintrag = arbeitEintrag(eintragId);
+        if (eintrag.getJob() != null && eintrag.getJob().getVerguetung() == Verguetung.GEHALT) {
+            throw new IllegalArgumentException("Bei Gehalt-Job-Profilen gilt der Status für den ganzen Monat.");
+        }
+        boolean gibtEs = kalender.arbeitTermine(eintrag.getStudiengang().getId(), datum, datum).stream()
+                .anyMatch(t -> t.eintragId().equals(eintragId) && t.start().toLocalDate().equals(datum));
+        if (!gibtEs) {
+            throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+        }
+        // In der Zukunft sind nur GEPLANT und AUSGEFALLEN möglich.
+        if (datum.isAfter(kalender.heute()) && status != ArbeitStatus.GEPLANT && status != ArbeitStatus.AUSGEFALLEN) {
+            throw new IllegalArgumentException(ZUKUNFT_TERMIN);
+        }
+    }
+
+    /**
+     * Setzt Status UND Datumsangaben eines einzelnen Vorkommens (Einsatz-Formular). Die Daten SPÄTERER Status werden
+     * geleert; dann gelten die Regeln von {@link StatusDaten#pruefen} (kein Datum in der Zukunft, Reihenfolge Fertig ≤
+     * Abgeschickt ≤ Erhalten, Fertig nicht vor dem Einsatz). Die Daten gelten nur für diesen einen Einsatz.
+     */
+    public void statusMitDatenSetzen(Long eintragId, LocalDate datum, ArbeitStatus status, StatusDaten daten) {
+        vorkommenPruefen(eintragId, datum, status);
+        StatusDaten d = StatusDaten.bereinigen(daten, status);
+        String fehler = StatusDaten.pruefen(d, datum, kalender.heute());
+        if (fehler != null) {
+            throw new IllegalArgumentException(fehler);
+        }
+        var vorhanden = statusRepository.findByEintragIdAndVorkommenDatum(eintragId, datum);
+        if (status == ArbeitStatus.GEPLANT) {
+            vorhanden.ifPresent(statusRepository::delete);
+            return;
+        }
+        ArbeitStatusEintrag zeile = vorhanden.orElseGet(
+                () -> new ArbeitStatusEintrag(eintragId, datum, status, kalender.jetzt()));
+        zeile.setStatus(status, kalender.jetzt());
+        zeile.setDaten(d.fertigAm(), d.abgeschicktAm(), d.erhaltenAm());
+        if (vorhanden.isEmpty()) {
+            statusRepository.save(zeile);
+        }
+    }
+
+    /** Die Datumsangaben des Status eines Vorkommens (leer ohne gespeicherten Status). */
+    @Transactional(readOnly = true)
+    public StatusDaten statusDatenAm(Long eintragId, LocalDate datum) {
+        return statusRepository.findByEintragIdAndVorkommenDatum(eintragId, datum)
+                .map(z -> new StatusDaten(z.getFertigAm(), z.getAbgeschicktAm(), z.getErhaltenAm()))
+                .orElse(StatusDaten.LEER);
+    }
+
+    /** Der Status eines Vorkommens; kein gespeicherter Eintrag bedeutet GEPLANT. */
+    @Transactional(readOnly = true)
+    public ArbeitStatus statusAm(Long eintragId, LocalDate datum) {
+        return statusRepository.findByEintragIdAndVorkommenDatum(eintragId, datum).map(ArbeitStatusEintrag::getStatus)
+                .orElse(ArbeitStatus.GEPLANT);
+    }
+
+    /**
+     * Setzt den Status der Gehaltszahlung eines Gehalt-Jobs für einen Monat. Ein Monat kann erst auf Fertig, Abgeschickt
+     * oder Erhalten, wenn er begonnen hat; der Job muss in dem Monat beschäftigt sein.
+     */
+    public void monatsStatusSetzen(Long jobId, YearMonth monat, ArbeitStatus status) {
+        monatPruefen(jobId, monat, status);
+        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(),
+                monat.getMonthValue());
+        if (status == ArbeitStatus.GEPLANT) {
+            vorhanden.ifPresent(monatStatusRepository::delete);
+        } else if (vorhanden.isPresent()) {
+            JobMonatStatus zeile = vorhanden.get();
+            if (zeile.getStatus() != status) {
+                StatusDaten alt = new StatusDaten(zeile.getFertigAm(), zeile.getAbgeschicktAm(), zeile.getErhaltenAm());
+                StatusDaten neu = StatusDaten.setzen(alt, status, kalender.heute());
+                zeile.setStatus(status);
+                zeile.setDaten(neu.fertigAm(), neu.abgeschicktAm(), neu.erhaltenAm());
+            }
+        } else {
+            JobMonatStatus zeile = new JobMonatStatus(jobId, monat, status);
+            StatusDaten neu = StatusDaten.setzen(StatusDaten.LEER, status, kalender.heute());
+            zeile.setDaten(neu.fertigAm(), neu.abgeschicktAm(), neu.erhaltenAm());
+            monatStatusRepository.save(zeile);
+        }
+    }
+
+    private void monatPruefen(Long jobId, YearMonth monat, ArbeitStatus status) {
+        Job job = jobLaden(jobId);
+        if (job.getVerguetung() != Verguetung.GEHALT) {
+            throw new IllegalArgumentException("Nur bei Gehalt-Job-Profilen gibt es einen Monatsstatus.");
+        }
+        if (!ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(job), job.getBeschaeftigtBis(), monat)) {
+            throw new IllegalArgumentException("Das Job-Profil ist in diesem Monat nicht beschäftigt.");
+        }
+        if (status == ArbeitStatus.AUSGEFALLEN) {
+            throw new IllegalArgumentException("Ausgefallen gibt es für Gehalt-Monate nicht.");
+        }
+        if (monat.atDay(1).isAfter(kalender.heute()) && status != ArbeitStatus.GEPLANT) {
+            throw new IllegalArgumentException(ZUKUNFT_MONAT);
+        }
+    }
+
+    /**
+     * Wie {@link #statusMitDatenSetzen} für die Gehaltszahlung eines Monats (Tabelle job_monat_status): Status und die
+     * Daten Fertig am, Abgeschickt am, Erhalten am mit denselben Regeln ("Fertig am" nicht vor dem Monatsanfang).
+     */
+    public void monatsStatusMitDatenSetzen(Long jobId, YearMonth monat, ArbeitStatus status, StatusDaten daten) {
+        monatPruefen(jobId, monat, status);
+        StatusDaten d = StatusDaten.bereinigen(daten, status);
+        String fehler = StatusDaten.pruefen(d, monat.atDay(1), kalender.heute());
+        if (fehler != null) {
+            throw new IllegalArgumentException(fehler);
+        }
+        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
+        if (status == ArbeitStatus.GEPLANT) {
+            vorhanden.ifPresent(monatStatusRepository::delete);
+            return;
+        }
+        JobMonatStatus zeile = vorhanden.orElseGet(() -> new JobMonatStatus(jobId, monat, status));
+        zeile.setStatus(status);
+        zeile.setDaten(d.fertigAm(), d.abgeschicktAm(), d.erhaltenAm());
+        if (vorhanden.isEmpty()) {
+            monatStatusRepository.save(zeile);
+        }
+    }
+
+    /** Die Datumsangaben der Gehaltszahlung eines Monats (leer ohne gespeicherten Status). */
+    @Transactional(readOnly = true)
+    public StatusDaten monatsDaten(Long jobId, YearMonth monat) {
+        return monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue())
+                .map(z -> new StatusDaten(z.getFertigAm(), z.getAbgeschicktAm(), z.getErhaltenAm()))
+                .orElse(StatusDaten.LEER);
+    }
+
+    /** Der Status der Gehaltszahlung eines Monats; kein gespeicherter Eintrag bedeutet GEPLANT. */
+    @Transactional(readOnly = true)
+    public ArbeitStatus monatsStatus(Long jobId, YearMonth monat) {
+        return monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue())
+                .map(JobMonatStatus::getStatus).orElse(ArbeitStatus.GEPLANT);
+    }
+
+    /** Heute laut Clock (für Formulare des Trackers). */
+    public LocalDate heute() {
+        return kalender.heute();
+    }
+
+    /** Jetzt laut Clock. */
+    public LocalDateTime jetzt() {
+        return kalender.jetzt();
+    }
+}

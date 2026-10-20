@@ -81,7 +81,7 @@ public final class AufgabenTeile {
         return ergebnis;
     }
 
-    /** Reihenfolge der Teile: nach Tag, Uhrzeit, Titel. */
+    /** Reihenfolge der Teile: nach Tag, Uhrzeit, Titel (nie nach Erledigt-Status). */
     public static final Comparator<Teil> REIHENFOLGE = Comparator.comparing(Teil::tag)
             .thenComparing(teil -> teil.zeitpunkt().toLocalTime())
             .thenComparing(teil -> teil.termin().titel(), String.CASE_INSENSITIVE_ORDER);

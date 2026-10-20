@@ -7,6 +7,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -30,6 +31,8 @@ import java.util.stream.IntStream;
  */
 class KalenderKopf extends HBox {
 
+    private final Button zurueck = new Button("‹");
+    private final Button weiter = new Button("›");
     private final Label titel = new Label();
     private final ComboBox<Integer> tagAuswahl = new ComboBox<>();
     private final ComboBox<Month> monatAuswahl = new ComboBox<>();
@@ -48,9 +51,7 @@ class KalenderKopf extends HBox {
         this.springen = springen;
         Button heuteKnopf = new Button("Heute");
         heuteKnopf.setOnAction(event -> heute.run());
-        Button zurueck = new Button("‹");
         zurueck.setOnAction(event -> verschieben.accept(-1));
-        Button weiter = new Button("›");
         weiter.setOnAction(event -> verschieben.accept(1));
         titel.setFont(Font.font(null, FontWeight.BOLD, 16));
         titel.setPadding(new Insets(0, 0, 0, 8));
@@ -89,6 +90,15 @@ class KalenderKopf extends HBox {
      */
     void setzen(Ansicht ansicht, LocalDate datum) {
         aktualisiere = true;
+        // Die Pfeile haben keine Beschriftung: Der Tooltip sagt, was sie blättern.
+        String einheit = switch (ansicht) {
+            case TAG -> "Tag";
+            case WOCHE -> "Woche";
+            case MONAT -> "Monat";
+        };
+        String endung = ansicht == Ansicht.WOCHE ? "e" : "er";
+        zurueck.setTooltip(new Tooltip("Vorherig" + endung + " " + einheit));
+        weiter.setTooltip(new Tooltip("Nächst" + endung + " " + einheit));
         titel.setText(KalenderNavigation.titel(datum, ansicht));
         Formularbausteine.sichtbar(tagAuswahl, ansicht != Ansicht.MONAT);
         tagAuswahl.getItems().setAll(IntStream.rangeClosed(1, YearMonth.from(datum).lengthOfMonth()).boxed().toList());

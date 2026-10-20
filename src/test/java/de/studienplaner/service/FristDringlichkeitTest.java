@@ -45,9 +45,38 @@ class FristDringlichkeitTest {
     }
 
     @Test
-    void heuteNachDerFristZaehltNichtMehr() {
-        assertThat(FristDringlichkeit.von(frist("Blatt", LocalDateTime.of(2026, 10, 15, 9, 0)), JETZT)).isNull();
-        assertThat(FristDringlichkeit.von(frist("Blatt", LocalDateTime.of(2026, 10, 14, 23, 59)), JETZT)).isNull();
+    void nachDerFristIstEineOffeneAufgabeUeberfaellig() {
+        // Heute, aber die Fristzeit (09:00) liegt vor jetzt: nicht mehr "heute", sondern überfällig.
+        Frist heuteFrueh = FristDringlichkeit.von(frist("Blatt", LocalDateTime.of(2026, 10, 15, 9, 0)), JETZT);
+        assertThat(heuteFrueh.stufe()).isEqualTo(Stufe.UEBERFAELLIG);
+        assertThat(heuteFrueh.etikett()).isEqualTo("ÜBERFÄLLIG");
+        assertThat(heuteFrueh.ueberfaellig()).isTrue();
+        assertThat(heuteFrueh.dringend()).isTrue();
+        Frist gestern = FristDringlichkeit.von(frist("Blatt", LocalDateTime.of(2026, 10, 14, 23, 59)), JETZT);
+        assertThat(gestern.stufe()).isEqualTo(Stufe.UEBERFAELLIG);
+        assertThat(gestern.tage()).isEqualTo(-1);
+    }
+
+    @Test
+    void erledigteAufgabeHatNieEineDringlichkeit() {
+        // erledigt und überfällig: keine Dringlichkeit
+        assertThat(FristDringlichkeit.von(frist("Blatt", LocalDateTime.of(2026, 10, 14, 23, 59)).mitErledigt(true),
+                JETZT)).isNull();
+        // erledigt und noch nicht fällig (heute, morgen, später): ebenfalls keine
+        assertThat(FristDringlichkeit.von(frist("Blatt", LocalDateTime.of(2026, 10, 15, 23, 59)).mitErledigt(true),
+                JETZT)).isNull();
+        assertThat(FristDringlichkeit.von(frist("Blatt", LocalDateTime.of(2026, 10, 30, 23, 59)).mitErledigt(true),
+                JETZT)).isNull();
+    }
+
+    @Test
+    void ueberfaelligGiltNichtFuerKlausurenUndFesteTermine() {
+        assertThat(FristDringlichkeit.von(klausur(LocalDate.of(2026, 10, 14), LocalTime.of(9, 0),
+                Versuchsergebnis.GEPLANT), JETZT)).isNull();
+        KalenderTermin fest = new KalenderTermin(2L, "Übung", KalenderArt.UEBUNG, "Übung", KalenderTyp.FESTER_TERMIN,
+                null, null, LocalDateTime.of(2026, 10, 14, 15, 0), LocalDateTime.of(2026, 10, 14, 17, 0), false, 2L,
+                "15:00–17:00");
+        assertThat(FristDringlichkeit.von(fest, JETZT)).isNull();
     }
 
     @Test

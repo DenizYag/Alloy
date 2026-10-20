@@ -174,7 +174,7 @@ class VersuchFormular extends VBox {
         this.loeschen = loeschen;
         feldernEinrichten();
         Node inhalt = inhaltBauen();
-        titel.setStyle("-fx-font-weight: bold;");
+        titel.getStyleClass().add("ueberschrift");
         zurueckKnopf.setOnAction(event -> abgebrochen.run());
         sichtbar(zurueckKnopf, false);
         setSpacing(8);
@@ -201,7 +201,8 @@ class VersuchFormular extends VBox {
         return sb.toString();
     }
 
-    private String geladenerZustand = "";
+    // Ausgangszustand nach dem vollständigen Laden; vorher gilt nichts als geändert (FormularZustand).
+    private final FormularZustand ausgangszustand = new FormularZustand();
 
     /** Id des Versuchs im Bearbeiten-Modus; null im Neu-Modus (das Formular hängt dann an keiner Tabellenzeile). */
     Long bearbeiteterVersuchId() {
@@ -210,12 +211,12 @@ class VersuchFormular extends VBox {
 
     /** Hat der Nutzer seit dem Öffnen etwas geändert? */
     boolean hatAenderungen() {
-        return !zustand().equals(geladenerZustand);
+        return ausgangszustand.geaendert(zustand());
     }
 
     /** Merkt sich den frisch geladenen Stand. */
     private void zustandMerken() {
-        geladenerZustand = zustand();
+        ausgangszustand.merken(zustand());
     }
 
     /** Zusätzlich ein Knopf ganz oben ("‹ Zurück zur Klausurübersicht"), der wie "Abbrechen" wirkt. */
@@ -229,7 +230,7 @@ class VersuchFormular extends VBox {
 
     private void feldernEinrichten() {
         notenfeldEinrichten(note);
-        kommentar.setPromptText("optional");
+        Formularbausteine.optional(kommentar);
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
         kommentar.textProperty().addListener((eigenschaft, vorher, jetzt) -> zaehlerAktualisieren());
@@ -302,7 +303,7 @@ class VersuchFormular extends VBox {
 
         // Datum: Tippen erlaubt; gelesen wird der Text des Feldes (Datumsformat.datumLesen). Leer = kein Termin.
         datumFeld.setEditable(true);
-        datumFeld.setPromptText("TT.MM.JJJJ");
+        Formularbausteine.optional(datumFeld, "Format TT.MM.JJJJ. Leer = noch kein Termin.");
         datumFeld.setMaxWidth(Double.MAX_VALUE);
         datumFeld.setConverter(new StringConverter<>() {
             @Override
@@ -321,13 +322,14 @@ class VersuchFormular extends VBox {
         });
         datumEinrichten();
         Formularbausteine.uhrzeitFeldEinrichten(uhrzeitFeld, true);
+        Formularbausteine.optional(uhrzeitFeld); // optional: Platzhalter "optional" statt "00:00"
         // Der rote Rahmen verschwindet bei der nächsten Eingabe.
         datumFeld.getEditor().textProperty().addListener((o, a, b) -> fehlerLoeschen());
         uhrzeitFeld.textProperty().addListener((o, a, b) -> fehlerLoeschen());
         semesterAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
         terminAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
         terminAuswahl.valueProperty().addListener((o, a, b) -> freigabeAktualisieren());
-        ortFeld.setPromptText("optional, höchstens 100 Zeichen");
+        Formularbausteine.optional(ortFeld, "Höchstens 100 Zeichen.");
 
         // Notenspiegel: einklappbar, standardmäßig zu, 11 kleine Zahlenfelder.
         FlowPane felder = new FlowPane(8, 6);
@@ -517,14 +519,14 @@ class VersuchFormular extends VBox {
 
     /** Baut die Felder je nach Layout zusammen. */
     private Node inhaltBauen() {
-        modulLabel = new Label("Modul");
-        semesterLabel = new Label("Semester");
-        terminLabel = new Label("Termin");
-        uhrzeitLabel = new Label("Uhrzeit");
-        ergebnisLabel = new Label("Ergebnis");
-        noteLabel = new Label("Note");
-        kommentarLabel = new Label("Kommentar");
-        vermerkLabel = new Label("Letzte Änderung");
+        modulLabel = Formularbausteine.beschriftung("Modul");
+        semesterLabel = Formularbausteine.beschriftung("Semester");
+        terminLabel = Formularbausteine.beschriftung("Termin");
+        uhrzeitLabel = Formularbausteine.beschriftung("Uhrzeit");
+        ergebnisLabel = Formularbausteine.beschriftung("Ergebnis");
+        noteLabel = Formularbausteine.beschriftung("Note");
+        kommentarLabel = Formularbausteine.beschriftung("Kommentar");
+        vermerkLabel = Formularbausteine.beschriftung("Letzte Änderung");
         ergebnisAuswahl = new FlowPane(15, 4, geplantWahl, nichtBestandenWahl, bestandenWahl);
         ergebnisBox.getChildren().setAll(ergebnisAuswahl);
         kommentarBox = new VBox(2, kommentar, zaehler);
@@ -548,9 +550,9 @@ class VersuchFormular extends VBox {
         zeileAdd(raster, zeile, modulLabel, modulFeld);
         zeileAdd(raster, zeile, semesterLabel, semesterAuswahl);
         zeileAdd(raster, zeile, terminLabel, terminAuswahl);
-        zeileAdd(raster, zeile, new Label("Datum"), datumFeldBox);
+        zeileAdd(raster, zeile, Formularbausteine.beschriftung("Datum"), datumFeldBox);
         zeileAdd(raster, zeile, uhrzeitLabel, uhrzeitFeld);
-        zeileAdd(raster, zeile, new Label("Ort"), ortFeld);
+        zeileAdd(raster, zeile, Formularbausteine.beschriftung("Ort"), ortFeld);
         zeileAdd(raster, zeile, ergebnisLabel, ergebnisAuswahl);
         zeileAdd(raster, zeile, noteLabel, note);
         zeileAdd(raster, zeile, kommentarLabel, kommentarBox);
@@ -576,7 +578,7 @@ class VersuchFormular extends VBox {
         kommentar.setPrefRowCount(2);
         Node[] zellen = {
                 zelle(modulLabel, modulFeld), zelle(semesterLabel, semesterBox), zelle(terminLabel, terminBox),
-                zelle(new Label("Datum"), datumFeldBox), zelle(uhrzeitLabel, uhrzeitBox), zelle(new Label("Ort"), ortBox),
+                zelle(Formularbausteine.beschriftung("Datum"), datumFeldBox), zelle(uhrzeitLabel, uhrzeitBox), zelle(Formularbausteine.beschriftung("Ort"), ortBox),
                 zelle(ergebnisLabel, ergebnisBox), zelle(noteLabel, note),
                 zelle(kommentarLabel, kommentarBox), zelle(vermerkLabel, vermerk)};
         for (int i = 0; i < zellen.length; i++) {
@@ -597,7 +599,6 @@ class VersuchFormular extends VBox {
     private static VBox zelle(Label beschriftung, Node feld) {
         VBox box = new VBox(2);
         if (beschriftung != null) {
-            beschriftung.setStyle(Formularbausteine.GRAUER_TEXT);
             box.getChildren().add(beschriftung);
         }
         box.getChildren().add(feld);
@@ -611,7 +612,6 @@ class VersuchFormular extends VBox {
                 raster.add(feld, 0, zeile[0]++);
                 return;
             }
-            beschriftung.setStyle(Formularbausteine.GRAUER_TEXT);
             raster.add(beschriftung, 0, zeile[0]++);
             raster.add(feld, 0, zeile[0]++);
         } else {

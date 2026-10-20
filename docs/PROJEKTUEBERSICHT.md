@@ -1,28 +1,46 @@
 # Projektübersicht Studienplaner
 
-Stand: nach Block 4c (Klausuren im Kalender, Notenspiegel und Statistik, Menü-Dashboard), 573 Tests, alle grün.
+Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik), dazu die
+Korrekturrunden bis 12. 891 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
 ---
 
-## 1. Die vier Schichten
+## 1. Was ist fertig?
 
-| Schicht      | Aufgabe in einem Satz                                         | Beispiel aus diesem Projekt                                   |
-|--------------|---------------------------------------------------------------|---------------------------------------------------------------|
-| `model`      | Beschreibt, welche Daten es gibt und wie sie verknüpft sind.  | `Versuch` hat Semester, Ergebnis, Note, Prüfungsdatum.        |
-| `repository` | Liest und schreibt Daten in der Datenbank (Spring baut den Code). | `ModulRepository` lädt die Module eines Profils.          |
-| `service`    | Prüft die Regeln und entscheidet, was gespeichert wird.       | `KlausurService.terminSetzen` lehnt ein Datum außerhalb der Prüfungsphase ab. |
-| `ui`         | Zeigt Fenster, nimmt Eingaben an, prüft keine Regeln.         | `VersuchFormular` liest die Felder und ruft den Service.      |
+| Block | Inhalt |
+|-------|--------|
+| 1–3   | Profil, Modulbereiche, Module, Versuche, Planer, Notenschnitt, Warnungen. |
+| 4a    | Klausurtermine mit Prüfungsphase, Klausurübersicht in Semestergruppen. |
+| 4b    | Kalender (Monat, Woche, Tag) mit festen Terminen, Aufgaben und Fristen als Puzzle-Teile, Serien und Ausnahmen. |
+| 4b-4  | Klausuren erscheinen automatisch im Kalender. |
+| 4c    | Notenspiegel, Prozentrang, Statistik zur Klausur. |
+| Menü  | Dashboard mit 3 x 3 Kacheln, Info-Box „Heute“, Zitat des Tages. |
+| Arbeit | Job-Profile (Lohn oder Gehalt, Gehalt auch nach Stunden), Einsätze mit Status, Monatsstatistik, offene Beträge aus Vormonaten. |
+| Runden 11 und 12 | Online-Test, einheitliche Formulare, ein Dialog für Änderungen, Von-Bis-Abgleich, Gehalt nach Stunden. |
 
-Zwei Grundregeln:
-- Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
-- Reine Logik ohne JavaFX (Layout, Zustände, Texte, Freigaben) steht in eigenen Klassen und ist mit Unit-Tests abgedeckt.
-  Beispiel: `FormularSchritte` entscheidet, welche Felder frei sind; das Formular schaltet sie nur ein oder aus.
+Noch nicht gebaut: Prognose, Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
 ---
 
-## 2. Die Klassen pro Paket
+## 2. Die vier Schichten
+
+| Schicht      | Aufgabe in einem Satz                                         | Beispiel aus diesem Projekt                                   |
+|--------------|---------------------------------------------------------------|---------------------------------------------------------------|
+| `model`      | Beschreibt, welche Daten es gibt und wie sie verknüpft sind.  | `Job` hat Name, Vergütung, Betrag, Beschäftigt seit/bis.      |
+| `repository` | Liest und schreibt Daten in der Datenbank (Spring baut den Code). | `JobRepository` lädt die Job-Profile eines Profils.       |
+| `service`    | Prüft die Regeln und entscheidet, was gespeichert wird.       | `JobService.jobAnlegen` lehnt einen Betrag von 0 ab.          |
+| `ui`         | Zeigt Fenster, nimmt Eingaben an, prüft keine Regeln.         | `EinsatzFormular` liest die Felder und ruft den Service.      |
+
+Zwei Grundregeln:
+- Die `ui` spricht nur mit `service`, nie direkt mit `repository`.
+- Reine Logik ohne JavaFX (Layout, Zustände, Texte, Freigaben, Von-Bis) steht in eigenen Klassen und hat Unit-Tests.
+  Beispiel: `VonBisAbgleich` rechnet, wie ein „Ende“ nach einem neuen „Beginn“ aussieht; `VonBisFelder` hängt die Regel an die Felder.
+
+---
+
+## 3. Die Klassen pro Paket
 
 ### Start
 | Datei                      | Aufgabe                                                                 |
@@ -33,117 +51,145 @@ Zwei Grundregeln:
 ### `model` (Entities und Enums)
 | Datei                          | Aufgabe                                                                |
 |--------------------------------|------------------------------------------------------------------------|
-| `Studiengang`                  | Ein Profil: Abschluss, aktuelles Semester, Startwert der CP, Lage des 1. Semesters (WiSe/SoSe). |
-| `Modulbereich`                 | Ein Bereich mit Mindest-CP, optional Pflichtbereich.                   |
-| `Modul`                        | Ein Modul mit CP; Status, Note und Fehlversuche werden aus den Versuchen berechnet. |
-| `Versuch`                      | Ein Prüfungsversuch: Semester, Termin (1./2.), Ergebnis, Note, Klausurdatum, Uhrzeit, Ort, Notenspiegel, Kommentar. |
-| `Kalendereintrag`, `KalenderArt`, `KalenderTyp` | Ein Eintrag im Kalender (Termin, Aufgabe, Frist), seine Arten und Typen. |
-| `Abschluss`, `ModulStatus`, `Semesterlage`, `Versuchsergebnis` | Enums mit festen Werten. |
+| `Studiengang`                  | Ein Profil: Abschluss, aktuelles Semester, Startwert der CP, Lage des 1. Semesters. |
+| `Modulbereich`, `Modul`        | Ein Bereich mit Mindest-CP; ein Modul mit CP (Status, Note, Fehlversuche kommen aus den Versuchen). |
+| `Versuch`                      | Ein Prüfungsversuch: Semester, Termin, Ergebnis, Note, Klausurdatum, Uhrzeit, Ort, Notenspiegel. |
+| `Kalendereintrag`, `KalenderArt`, `KalenderTyp` | Ein Eintrag im Kalender, seine Arten (Vorlesung … Online-Test, Arbeit) und Typen. |
+| `AufgabeErledigt`              | Merkt, welches Vorkommen einer Aufgabe erledigt ist.                    |
+| `EinsatzAbweichung`            | Eine Ausnahme: ein einzelner Tag einer Serie weicht ab oder entfällt.   |
+| `Job`, `Verguetung`, `Gehaltsart` | Ein Job-Profil; Lohn oder Gehalt; Gehalt fest oder nach Stunden.      |
+| `ArbeitStatus`, `ArbeitStatusEintrag`, `JobMonatStatus` | Status eines Einsatzes bzw. einer Gehaltszahlung (mit Daten). |
+| `Abschluss`, `ModulStatus`, `Semesterlage`, `Versuchsergebnis` | Enums mit festen Werten.      |
+
+### `repository`
+Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `KalendereintragRepository`, `JobRepository`,
+`ArbeitStatusRepository`, `JobMonatStatusRepository`, `EinsatzAbweichungRepository`, `AufgabeErledigtRepository` u. a.).
 
 ### `service` (Regeln, Berechnungen, Datenzeilen)
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
 | Profil und Bereiche | `StudiengangService`, `ModulbereichService` | Anlegen, Ändern, Löschen mit allen Eingaberegeln. |
-| Module und Versuche | `ModulService`, `FehlversuchService`, `ModulZeile`, `VersuchZeile`, `VersuchDetail`, `PlanerZeile`, `ErgebnisFolgen`, `Versuchsinfo`, `Warnstufe` | Einplanen, Verschieben, Ergebnisse, Nachtragen, Auswahllisten, Sperrgründe, Warnungen. |
-| Warnungen | `Warnung`, `WarnFeld` | Eine Warnung mit der Spalte, die sie betrifft (für die Zellmarkierung). |
-| Planer und Statistik | `PlanerService`, `PlanerKnoten`, `StatistikService`, `Statistik`, `BereichStatistik` | Semesterbaum, CP, Notenschnitt, Fortschritt. |
-| Klausuren | `KlausurService`, `KlausurZeile`, `KlausurGruppen`, `KlausurStatistik`, `SemesterDatum`, `DatumsAnzeige` | Termine setzen, Klausurübersicht in Semestergruppen, Prüfungsphase, Statistik zur Klausur. |
-| Notenspiegel | `Notenspiegel` | Reine Rechnung: Top X %, besser als Y %, Durchschnitt, Quote. |
-| Kalender | `KalenderService`, `KalenderEingabe`, `EintragZeile`, `KalenderTermin`, `KalenderText` | Einträge verwalten, Vorkommen im Zeitraum (inkl. Klausuren), Texte. |
-| Kalender-Logik (ohne Spring) | `KalenderLayout`, `TagesLayout`, `AufgabenTeile`, `AufgabenAnzeige`, `KalenderNavigation`, `TagesZeilen`, `FristDringlichkeit` | Wo etwas im Raster steht, Puzzle-Teile, Dringlichkeit von Fristen, Listen „Mein Tag“ und „Anstehend“. |
+| Module und Versuche | `ModulService`, `FehlversuchService`, `ModulZeile`, `VersuchZeile`, `PlanerZeile`, `ErgebnisFolgen` | Einplanen, Verschieben, Ergebnisse, Auswahllisten, Sperrgründe, Warnungen. |
+| Warnungen | `Warnung`, `WarnFeld` | Eine Warnung mit der Spalte, die sie betrifft. |
+| Planer und Statistik | `PlanerService`, `PlanerKnoten`, `StatistikService`, `Statistik` | Semesterbaum, CP, Notenschnitt. |
+| Klausuren | `KlausurService`, `KlausurGruppen`, `KlausurStatistik`, `SemesterDatum`, `Notenspiegel` | Termine, Prüfungsphase, Übersicht, Prozentrang. |
+| Kalender | `KalenderService`, `KalenderEingabe`, `KalenderTermin`, `EintragZeile`, `VorkommenZusammenbau`, `ModulAuswahl`, `SerienBegriffe`, `AufgabenBegriffe` | Einträge, Vorkommen im Zeitraum (mit Ausnahmen und Klausuren), Wörter je Art. |
+| Kalender-Logik (ohne Spring) | `KalenderLayout`, `TagesLayout`, `AufgabenTeile`, `FristDringlichkeit`, `TagesZeilen` | Wo etwas im Raster steht, Puzzle-Teile, Dringlichkeit, Listen „Heute“ und „Anstehend“. |
+| Arbeit | `JobService`, `JobFilter`, `JobProfilPflicht`, `ArbeitInfo` | Job-Profile, Einsätze, Status, Monatszeilen, Statistik. |
+| Arbeit, Rechnung (ohne Spring) | `ArbeitRechnung`, `ArbeitVorkommen`, `GehaltsMonat`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen`, `StatusDaten`, `StatusDatenFreigabe`, `StatusText`, `AbgeschicktStufe` | Verdienst (Lohn, Gehalt, Gehalt nach Stunden), Monats- und Gesamtstatistik, offene Vormonate, Status-Daten und Texte. |
+| Von-Bis | `VonBisAbgleich` | Reine Regeln für alle Paare „Von … Bis“ (Datum, Uhrzeit, Zeitpunkt, Status-Daten). |
+| Menü und Start | `Zitat`, `ZitatDesTages`, `ZitatReihenfolge`, `EnumSpaltenReparatur` | Zitat ohne Wiederholung; Schema-Reparatur beim Start (ENUM zu VARCHAR, CHECK-Regeln löschen). |
 
 ### `ui` (JavaFX)
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
-| Rahmen | `StudienplanerFx`, `Navigationsleiste`, `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü-Dashboard mit „Mein Tag“. |
-| Seiten | `ModulbereichAnsicht`, `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite`, `PlanerStatistik`, `KlausurAnsicht`, `KalenderAnsicht` | Eine Seite je Kachel; sie rufen nur Services. |
-| Formulare | `VersuchFormular`, `KalenderFormular` | Das gemeinsame Versuch-Formular (zwei Layouts) und das Eintrags-Formular. |
-| Kalender-Teile | `KalenderKopf`, `KalenderMonatsansicht`, `KalenderZeitansicht`, `KalenderTagesliste`, `AufgabenTeil`, `AufgabenPopup`, `VorkommenAuswahl`, `FristEtikett` | Raster, Listen, Puzzle-Teile; Auswahl und Kennzeichnung „bearbeitet“. |
-| Bausteine | `Formularbausteine`, `MeldungBox`, `Statusband`, `InfoHinweis`, `RechtesFeld`, `KlausurStatistikFeld`, `Datumsformat`, `Notenformat` | Wiederverwendbare Teile: Spalten, Knöpfe mit Grund-Tooltip, Meldungen, Info-Symbol ⓘ, rechtes Feld. |
-| Verhalten | `Leerklick`, `ZellBearbeitung` | Klick ins Leere, Bearbeiten direkt in der Tabelle. |
-| Reine Zustandslogik | `BearbeitenZustand`, `FormularAuswahl`, `FormularSchritte` | Wann endet der Bearbeiten-Modus, wann kommt die Rückfrage, welche Felder sind frei. Ohne JavaFX, getestet. |
+| Rahmen | `StudienplanerFx`, `Navigationsleiste`, `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
+| Seiten | `ModulbereichAnsicht`, `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite`, `KlausurAnsicht`, `KalenderAnsicht`, `JobTrackerAnsicht` | Eine Seite je Kachel; sie rufen nur Services. |
+| Arbeit | `TermineAnsicht`, `JobsAnsicht`, `TrackerFormular`, `TrackerRechts`, `TrackerStatistikFelder`, `StatusSymbol`, `EinsatzLoeschen`, `MonatsStatusFormular` | Einsatz-Tabelle, Job-Profil-Tabelle, rechtes Feld mit Statistik, Statussymbole und -menü. |
+| Formulare | `VersuchFormular`, `KalenderFormular`, `EinsatzFormular`, `JobFormular`, `MonatsStatusFormular` | Eingabeformulare; jedes meldet `hatAenderungen()`. |
+| Kalender-Teile | `KalenderKopf`, `KalenderMonatsansicht`, `KalenderZeitansicht`, `KalenderTagesliste`, `AufgabenTeil`, `AufgabenPopup`, `VorkommenAuswahl`, `FristEtikett`, `ErledigtSymbol`, `KalenderSymbole`, `KachelSymbole`, `BearbeitetAbzeichen`, `ListenFarben` | Raster, Listen, Puzzle-Teile, Symbole, Farben. |
+| Bausteine | `Formularbausteine`, `MeldungBox`, `Statusband`, `InfoHinweis`, `RechtesFeld`, `Datumsformat`, `Notenformat`, `VonBisFelder` | Wiederverwendbare Teile: Spalten, Knöpfe mit Grund-Tooltip, Meldungen, ⓘ, Von-Bis-Anbindung der Felder. |
+| Verhalten | `Leerklick`, `ZellBearbeitung`, `TerminZellBearbeitung` | Klick ins Leere, Bearbeiten direkt in der Tabelle. |
+| Reine Zustandslogik (ohne JavaFX, getestet) | `BearbeitenZustand`, `BearbeitetMarkierung`, `FormularAuswahl`, `FormularSchritte`, `Aenderungswaechter`, `FormularZustand`, `Pflichtfelder`, `TabellenAufbau`, `HeuteAuswahl` | Wann endet der Bearbeiten-Modus, wann kommt die Rückfrage, was fehlt zum Speichern, Spaltenreihenfolge, Auswahl in „Heute“. |
+| Rückfrage und Verlassen | `AenderungenDialog`, `Verlassbar` | Der eine Dialog „Änderungen speichern?“ (Speichern, Verwerfen, Abbrechen); Seiten mit Formularen implementieren `Verlassbar`. |
 
 Die Datei `PlatzhalterSeite` ist ungenutzt und kann gelöscht werden.
 
 ---
 
-## 3. Der Weg einer Klausur (Formular → Service → Datenbank → Kalender)
+## 4. Wie die Schichten zusammenarbeiten
 
-1. Im Planer wählt der Nutzer ein Modul, ein Semester und einen Termin im `VersuchFormular`.
-   `FormularSchritte` schaltet danach das Datum frei, und mit einem Datum auch Uhrzeit und Ort.
-2. Ein Klick auf „Einplanen“ ruft `speichern()`: Das Formular liest die Felder (`Datumsformat.datumLesen` prüft das Datum
-   streng, 31.02. gibt es nicht) und ruft `ModulService.einplanen(...)`.
-3. Der Service prüft alle Regeln (`KlausurService.terminPruefen`, Prüfungsphase, Semesterlage, freie Termine). Bei einem Fehler
-   wirft er eine `IllegalArgumentException`; die Transaktion wird zurückgerollt, das Formular zeigt die Meldung rot.
-4. Sonst legt er einen `Versuch` an und speichert ihn über das Modul (`INSERT`, danach `COMMIT`).
-5. Der Planer lädt neu (`ModulService.versucheImSemester`) und zeigt die Zeile; der Service hängt Warnungen (`Warnung`) an.
-6. Der Kalender fragt `KalenderService.termineImZeitraum`; dieser nimmt auch die Klausuren aus den Versuchen (Schlüssel
-   `klausur-<id>`, 120 Minuten oder ganztägig). Die Monatsansicht zeichnet daraus Chips, `KalenderLayout` entscheidet die Zeile.
-7. Ein Doppelklick auf die Klausur im Kalender lädt dasselbe `VersuchFormular` links; `BearbeitenZustand` kennzeichnet den
-   Eintrag in Bernstein, bis man aktualisiert, abbricht, löscht oder ins Leere klickt.
-
-### Beispiel pro Schicht
-- `model`: `Versuch.setPruefungsdatum(...)` speichert das Datum.
-- `repository`: `ModulRepository.findByStudiengangId...` lädt die Module.
-- `service`: `KlausurService.pruefeDatumInPhase` lehnt ein Datum außerhalb von 15.01.–31.03. (WiSe) ab.
-- `ui`: `VersuchFormular` zeigt nur die Meldung; die Regel kennt es nicht.
-
-### Zusammenspiel im Kalender
-`KalenderFormular` sammelt die Eingaben in einer `KalenderEingabe` und ruft `KalenderService`; der prüft und speichert über
-`KalendereintragRepository`. Die UI-Klassen zeichnen nur, was die reine Logik liefert.
+- Die `ui` holt Zeilen (Records wie `TerminZeile`, `JobZeile`) vom Service und zeichnet sie. Sie rechnet nichts selbst.
+- Der Service prüft Regeln. Bei einem Fehler wirft er eine `IllegalArgumentException`; die Transaktion wird zurückgerollt und das
+  Formular zeigt die Meldung rot (`MeldungBox`).
+- Reine Klassen ohne JavaFX und ohne Datenbank (zum Beispiel `ArbeitRechnung`, `VonBisAbgleich`, `FormularSchritte`) sind der Teil,
+  den man leicht testen kann. Die Oberfläche selbst wird nicht automatisch getestet; `UiRegelnTest` prüft aber per Quelltext,
+  dass wichtige Regeln überall gelten (ein Dialog, `hatAenderungen` in jedem Formular, `VonBisFelder` in jedem Formular mit Paaren).
+- Die Uhr („heute“) kommt aus einer `Clock`; Tests stellen sie fest ein.
 
 ---
 
-## 4. Wo liegen welche Regeln?
+## 5. Der Weg eines Einsatzes (Formular → Service → Datenbank → Kalender und Statistik)
+
+Beispiel: Ein Werkstudent mit „Gehalt nach Stunden“ trägt einen Einsatz von 8:00 bis 16:00 Uhr ein.
+
+1. **Formular (`EinsatzFormular`).** Der Nutzer wählt das Job-Profil, Datum, Beginn und Ende. Ändert er den Beginn so, dass das Ende
+   davor liegt, zieht `VonBisFelder` das Ende nach (die Regel steht in `VonBisAbgleich`) und zeigt „Ende wurde angepasst.“ im Statusband.
+   „Speichern“ bleibt gesperrt, solange ein Pflichtfeld fehlt (`Pflichtfelder`, der Tooltip nennt den Grund).
+2. **Service (`JobService.einsatzAnlegen`).** Das Formular liest die Felder in eine `TerminEingabe` (Datum streng geprüft,
+   `Datumsformat.datumLesen`). Der Service verlangt ein Job-Profil, legt bei Bedarf in derselben Transaktion ein neues an und ruft
+   `KalenderService.eintragAnlegen` mit der Art Arbeit.
+3. **Datenbank.** Der `KalenderService` prüft die Regeln und speichert über das `KalendereintragRepository` einen `Kalendereintrag`
+   (Art Arbeit, Job, Wochentage, Beginn, Ende). Danach `COMMIT`. Der Status liegt später in `ArbeitStatusEintrag`, bei Gehalt in
+   `JobMonatStatus` (pro Monat).
+4. **Kalender.** `KalenderService.termineImZeitraum` erzeugt die Vorkommen einer Serie, setzt Ausnahmen darauf (`VorkommenZusammenbau`)
+   und liefert `KalenderTermin`. Die Monatsansicht zeichnet daraus Chips; `KalenderLayout` entscheidet die Zeile. Dieselben Daten
+   zeigt die Seite Arbeit (`TermineAnsicht`).
+5. **Statistik.** `JobService.termineImMonat` baut die Monatszeile „Gehalt Oktober 2026“. `ArbeitRechnung.gehaltImMonat` summiert die
+   Minuten aller Einsätze des Monats (ohne Ausgefallene) und rechnet einmal Minuten × Stundenlohn ÷ 60 (HALF_UP, zwei Stellen).
+   Beispiel: 40 h 30 min × 13,50 € = 546,75 €. `MonatsStatistik` und `JobStatistik` verwenden denselben Betrag. Ändert man einen Einsatz,
+   lädt die Seite neu und der Betrag stimmt sofort.
+
+### Beispiel pro Schicht
+- `model`: `Job.istGehaltNachStunden()` sagt, wie das Gehalt berechnet wird.
+- `repository`: `KalendereintragRepository.findByJobId` lädt die Einsätze eines Job-Profils.
+- `service`: `JobService` lehnt „Stundenlohn 0“ ab (`betragPruefen`).
+- `ui`: `JobFormular` blendet je nach Berechnung „Monatsgehalt (€)“ oder „Stundenlohn (€ pro Stunde)“ ein; die Regel kennt es nicht.
+
+### Der Weg einer Klausur (Kurzfassung)
+Im Planer wählt der Nutzer Modul, Semester, Termin (`VersuchFormular`, `FormularSchritte` gibt Datum, Uhrzeit und Ort nacheinander
+frei). `ModulService.einplanen` prüft Prüfungsphase, Semesterlage und freie Termine (`KlausurService`) und speichert einen `Versuch`.
+Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-<id>`).
+
+---
+
+## 6. Wo liegen welche Regeln?
 
 | Thema | Wo |
 |-------|----|
 | Profil, Bereiche: Namen, Zahlenbereiche, Summen | `StudiengangService.pruefen`, `ModulbereichService.pruefen` |
-| 4 Versuche; Status, Note, Fehlversuche aus Versuchen | `Modul`, `FehlversuchService` |
-| Einplanen, Verschieben, Semesterlage, 1./2. Termin | `ModulService` (`einplanen`, `planungVerschieben`, `freieTermine`) |
-| Ergebnis eintragen/ändern/zurücksetzen mit Folgen | `ModulService` (`ergebnisAendern`, `ergebnisFolgen`, `ergebnisZuruecksetzen`) |
-| Auswahllisten und Sperrgründe der Knöpfe | `ModulService` (`einplanbare…`, `einplanenSperre`) |
-| Warnungen (Fälle 1, 2, 4–8) mit Spalte | `ModulService.warnungenMitFeld`, `WarnFeld` |
-| Pflichtbereich-Warnung, CP, Notenschnitt | `StatistikService` |
-| Klausurtermin, Prüfungsphase, Klausurübersicht | `KlausurService`, `SemesterDatum` |
-| Notenspiegel und Prozentrang | `Notenspiegel`, `KlausurService.klausurStatistik` |
-| Kalendereinträge, Vorkommen, Fristen | `KalenderService`, `FristDringlichkeit` |
-| Freigabe der Formularfelder, Bearbeiten-Modus, Rückfrage | `FormularSchritte`, `BearbeitenZustand`, `FormularAuswahl` |
+| 4 Versuche; Status, Note, Fehlversuche | `Modul`, `FehlversuchService` |
+| Einplanen, Verschieben, Ergebnisse, Sperrgründe | `ModulService` |
+| Warnungen mit Spalte | `ModulService.warnungenMitFeld`, `WarnFeld` |
+| Klausurtermin, Prüfungsphase, Notenspiegel | `KlausurService`, `SemesterDatum`, `Notenspiegel` |
+| Kalendereinträge, Vorkommen, Serien, Ausnahmen | `KalenderService`, `VorkommenZusammenbau`, `FristDringlichkeit` |
+| Job-Profile, Einsätze, Status, Monatszeilen | `JobService` |
+| Verdienst, Statistik, offene Vormonate | `ArbeitRechnung`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen` |
+| Status-Daten (Reihenfolge, Freigabe, Texte) | `StatusDaten`, `StatusDatenFreigabe`, `StatusText` |
+| Von-Bis-Paare (Datum, Uhrzeit, Status-Daten) | `VonBisAbgleich` (Regeln), `VonBisFelder` (Felder) |
+| Freigabe der Felder, Bearbeiten-Modus, Rückfrage | `FormularSchritte`, `BearbeitenZustand`, `FormularAuswahl`, `Pflichtfelder`, `AenderungenDialog` |
 | Streng geprüftes Datum, Uhrzeit-Maske | `Datumsformat` |
-
-### Bedienregeln (für alle Bildschirme, Kurzfassung)
-Wichtig: ✎/✕ rechts in jeder Tabelle, Formulare mit Speichern/Abbrechen/
-Löschen, Löschen nur nach Rückfrage, Rückfrage „Änderungen speichern?“, Meldungen über `MeldungBox`, Hinweise zu Knöpfen als
-Tooltip, Klick ins Leere hebt die Auswahl auf (`Leerklick`).
 
 ---
 
-## 5. Tests (573, alle grün)
+## 7. Tests (891, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|
-| ohne Spring (reine Logik) | `ModulTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `DatumStrengTest` | Rechnungen, Layout, Zustände, Datumsprüfung. |
-| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `KlausurServiceTest`, `TerminNrTest`, `PruefungsphaseTest`, `KalenderServiceTest`, `StatistikServiceTest` | Services mit echten Entities und fester Uhr. |
+| ohne Spring (reine Logik) | `ModulTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `VonBisAbgleichTest`, `ArbeitRechnungTest`, `TabellenAufbauTest` | Rechnungen, Layout, Zustände, Datumsprüfung, Von-Bis. |
+| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `KlausurServiceTest`, `KalenderServiceTest`, `JobServiceTest`, `GehaltNachStundenTest`, `SerienAusnahmenTest`, `EinsatzTransaktionTest` | Services mit echten Entities und fester Uhr. |
+| Quelltext-Prüfungen | `UiRegelnTest`, `KalenderArtVollstaendigTest` | Regeln, die in der Oberfläche überall gelten müssen (ein Dialog, Spaltenreihenfolge, CSS-Regeln, Farben und Kontrast). |
 
-Der Ordner `data/` wird bei Tests nie angefasst.
+Der Ordner `data/` wird bei Tests nie angefasst. Die Oberfläche wird nicht automatisch gestartet; sie wird von Hand geprüft.
 
 ---
 
-## 6. Mini-Glossar
+## 8. Mini-Glossar
 
 | Begriff     | Was es ist                                                        | Beispiel |
 |-------------|-------------------------------------------------------------------|----------|
-| Entity      | Klasse, deren Objekte als Zeilen in der Datenbank liegen.         | `Modul` |
-| Repository  | Interface zum Lesen und Speichern von Entities.                   | `ModulRepository.findById(id)` |
-| Service     | Klasse mit den Regeln.                                            | `ModulService.einplanen(...)` |
+| Entity      | Klasse, deren Objekte als Zeilen in der Datenbank liegen.         | `Job` |
+| Repository  | Interface zum Lesen und Speichern von Entities.                   | `JobRepository.findById(id)` |
+| Service     | Klasse mit den Regeln.                                            | `JobService.einsatzAnlegen(...)` |
 | Transaktion | Datenbankschritte, die nur gemeinsam gelten; bei Fehler alles zurück. | `@Transactional` |
 | LAZY        | Verknüpfte Daten werden erst beim Zugriff geladen (nie in der UI). | `studiengang.getModule()` |
-| DTO / Record| Reine Datenzeile zwischen Schichten.                              | `ModulZeile`, `Statistik` |
+| Record      | Reine Datenzeile zwischen Schichten.                              | `TerminZeile`, `JobEingabe` |
+| Serie, Ausnahme | Ein wiederholender Eintrag; ein einzelner Tag, der abweicht.   | `EinsatzAbweichung` |
 | Bean        | Objekt, das Spring erzeugt und weitergibt.                        | `Clock` |
 
 ---
 
-## 7. Starten und Testen
+## 9. Starten und Testen
 
 | Was | So geht's |
 |-----|-----------|

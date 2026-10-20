@@ -63,7 +63,7 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
  * in ein Semester passt (WiSe/SoSe, nach dem letzten Versuch, nicht bestanden ...), prüft
  * der Service; Fehler erscheinen als rote Meldung.
  */
-public class PlanerSeite extends BorderPane {
+public class PlanerSeite extends BorderPane implements Verlassbar {
 
     private final ModulService modulService;
     private final KlausurService klausurService;
@@ -99,6 +99,11 @@ public class PlanerSeite extends BorderPane {
     private int gewaehltesSemester;
     // Während der Baum neu gebaut wird, sollen Auswahl-Ereignisse nichts überschreiben.
     private boolean baumWirdGebaut;
+    // true, solange die Seite die Auswahl nach "Abbrechen" selbst zurücksetzt (der Listener soll dann nichts tun).
+    private boolean baumWirdZurueckgesetzt;
+    // Das Formular "Versuch einplanen" der Semestertabelle in der Mitte (null, wenn dort keins steht) und sein Zurücksetzen.
+    private VersuchFormular aktuellesFormular;
+    private Runnable formularZuruecksetzen;
 
     /**
      * @param profilGeaendert bekommt das Profil, nachdem das aktuelle Semester geändert wurde
@@ -123,7 +128,19 @@ public class PlanerSeite extends BorderPane {
         baumSpaltenEinrichten();
         // Listener: Wenn der Nutzer einen anderen Knoten wählt, Mitte neu anzeigen.
         baum.getSelectionModel().selectedItemProperty().addListener((eigenschaft, vorher, jetzt) -> {
-            if (baumWirdGebaut || jetzt == null) {
+            if (baumWirdGebaut || baumWirdZurueckgesetzt || jetzt == null) {
+                return;
+            }
+            // Die Mitte wird neu gebaut: Ein offenes Formular mit Eingaben fragt vorher. Bei Abbrechen bleibt der alte Knoten.
+            if (!mitteVerlassenOk()) {
+                baumWirdZurueckgesetzt = true;
+                Platform.runLater(() -> {
+                    try {
+                        baum.getSelectionModel().select(vorher);
+                    } finally {
+                        baumWirdZurueckgesetzt = false;
+                    }
+                });
                 return;
             }
             gewaehlteArt = jetzt.getValue().art();
@@ -156,7 +173,7 @@ public class PlanerSeite extends BorderPane {
             }
         });
 
-        VBox links = new VBox(6, new Label("Aktuelles Semester"), aktuellesSemester, baum);
+        VBox links = new VBox(6, Formularbausteine.beschriftung("Aktuelles Semester"), aktuellesSemester, baum);
         // Schmaler Rand (4 px links/rechts), damit der Baum möglichst viel der 320 px bekommt.
         links.setPadding(new Insets(8, 4, 8, 4));
         links.setPrefWidth(350);
@@ -221,6 +238,11 @@ public class PlanerSeite extends BorderPane {
      */
     private void aktuellesSemesterSetzen(int semester) {
         if (semester == studiengang.getAktuellesSemester()) {
+            return;
+        }
+        // Die Seite baut sich neu auf: Ein offenes Formular mit Eingaben fragt vorher; bei Abbrechen springt die Auswahl zurück.
+        if (!mitteVerlassenOk()) {
+            semesterAuswahlFuellen();
             return;
         }
         try {
@@ -524,6 +546,8 @@ public class PlanerSeite extends BorderPane {
     private void mitteAnzeigen() {
         setCenter(mitte);
         mitte.getChildren().clear();
+        aktuellesFormular = null;
+        formularZuruecksetzen = null;
         switch (gewaehlteArt) {
             case ANERKANNT -> anerkanntAnzeigen();
             case NICHT_EINGEPLANT -> nichtEingeplantAnzeigen();
@@ -601,18 +625,21 @@ public class PlanerSeite extends BorderPane {
                 if (folge == BearbeitenZustand.Folge.NICHTS) {
                     return;
                 }
-                if (folge == BearbeitenZustand.Folge.FRAGEN_UND_LADEN
-                        && !FormularAuswahl.speichernOderBleiben(formular[0]::speichern)) {
-                    return;
-                }
                 if (folge == BearbeitenZustand.Folge.FRAGEN_UND_LADEN) {
-                    // Gespeichert: die Seite wurde neu aufgebaut, dort jetzt die gewünschte Zeile laden.
-                    Platform.runLater(() -> {
-                        if (aktuellesBearbeiten != null) {
-                            aktuellesBearbeiten.accept(id);
-                        }
-                    });
-                    return;
+                    FormularAuswahl.Ergebnis ergebnis = FormularAuswahl.frage(formular[0]::speichern);
+                    if (!ergebnis.weiter()) {
+                        return;
+                    }
+                    if (ergebnis == FormularAuswahl.Ergebnis.GESPEICHERT) {
+                        // Gespeichert: die Seite wurde neu aufgebaut, dort jetzt die gewünschte Zeile laden.
+                        Platform.runLater(() -> {
+                            if (aktuellesBearbeiten != null) {
+                                aktuellesBearbeiten.accept(id);
+                            }
+                        });
+                        return;
+                    }
+                    // Verworfen: nichts wurde neu gebaut, die Zeile wird gleich unten geladen.
                 }
                 formular[0].bearbeiten(id);
                 zustand.geladen(id);
@@ -734,12 +761,19 @@ public class PlanerSeite extends BorderPane {
                 v -> tabelle.getItems().stream().filter(z -> z.versuchId().equals(v.id())).findFirst()
                         .ifPresent(z -> entfernen(z, semester)));
         formular[0].neuMitAuswahl(einplanbarIn(semester), semester);
+        aktuellesFormular = formular[0];
+        formularZuruecksetzen = erstellenModus;
         // Leerklick beendet den Bearbeiten-Modus (bei ungespeicherten Änderungen erst "Änderungen speichern?").
         tabelle.getProperties().put(Leerklick.AKTION, (Runnable) () -> {
             BearbeitenZustand.Folge folge = zustand.leerklick(formular[0].hatAenderungen());
-            if (folge == BearbeitenZustand.Folge.FRAGEN_UND_BEENDEN
-                    && !FormularAuswahl.speichernOderBleiben(formular[0]::speichern)) {
-                return;
+            if (folge == BearbeitenZustand.Folge.FRAGEN_UND_BEENDEN) {
+                FormularAuswahl.Ergebnis ergebnis = FormularAuswahl.frage(formular[0]::speichern);
+                if (!ergebnis.weiter()) {
+                    return;
+                }
+                if (ergebnis != FormularAuswahl.Ergebnis.GESPEICHERT) {
+                    erstellenModus.run(); // verworfen: zurück in den Erstellen-Modus
+                }
             }
             if (folge == BearbeitenZustand.Folge.BEENDEN) {
                 erstellenModus.run();
@@ -748,6 +782,27 @@ public class PlanerSeite extends BorderPane {
         });
         mitte.getChildren().addAll(ueberschrift(semesterName(semester)), formular[0],
                 tabelle, ZellBearbeitung.tippZeile(tabelle), verschiebenFormular);
+    }
+
+    /**
+     * Darf die Mitte neu gebaut werden (anderer Knoten, anderes aktuelles Semester, Löschen, Verschieben)? Ein offenes
+     * Formular "Versuch einplanen" mit Eingaben fragt "Änderungen speichern?"; Verwerfen setzt es zurück.
+     */
+    private boolean mitteVerlassenOk() {
+        if (aktuellesFormular == null || getCenter() != mitte) {
+            return true;
+        }
+        return FormularAuswahl.pruefen(aktuellesFormular::hatAenderungen, aktuellesFormular::speichern,
+                formularZuruecksetzen).weiter();
+    }
+
+    /** Seitenwechsel und Fenster schließen: die Versuchsseite in der Mitte oder das Formular der Semestertabelle fragt. */
+    @Override
+    public boolean verlassenErlaubt() {
+        if (getCenter() instanceof VersuchAnsicht versuche) {
+            return versuche.verlassenErlaubt();
+        }
+        return mitteVerlassenOk();
     }
 
     /** Zuletzt gebaute Semestertabelle: lädt einen Versuch ins Formular (für "Speichern, dann weiter laden"). */
@@ -851,11 +906,17 @@ public class PlanerSeite extends BorderPane {
         Button verschieben = new Button("Verschieben");
         verschieben.setOnAction(event -> verschieben(modul, vonSemester, ziel.getValue(),
                 termin.getValue() == null ? 1 : termin.getValue()));
+        // Gesperrt mit Tooltip, bis ein Zielsemester gewählt ist (Pflichtfelder).
+        Formularbausteine.GrundKnopf verschiebenKnopf = new Formularbausteine.GrundKnopf(verschieben);
+        Runnable verschiebenFreigabe = () -> verschiebenKnopf.setGrund(Pflichtfelder.grund(
+                Pflichtfelder.Pflichtfeld.auswahl("ein Semester", ziel.getValue() != null)));
+        ziel.valueProperty().addListener((eigenschaft, vorher, jetzt) -> verschiebenFreigabe.run());
+        verschiebenFreigabe.run();
         Button abbrechen = new Button("Abbrechen");
         abbrechen.setOnAction(event -> sichtbar(formular, false));
 
-        formular.getChildren().setAll(new Label("'" + modul.name() + "' verschieben nach:"),
-                new HBox(10, ziel, termin, verschieben, abbrechen));
+        formular.getChildren().setAll(Formularbausteine.beschriftung("'" + modul.name() + "' verschieben nach:"),
+                new HBox(10, ziel, termin, verschiebenKnopf, abbrechen));
         sichtbar(formular, true);
         meldung.setText("");
     }
@@ -863,7 +924,10 @@ public class PlanerSeite extends BorderPane {
     /** R5: verschiebt genau den Versuch aus "vonSemester"; ein belegtes Ziel lehnt der Service ab. */
     private void verschieben(PlanerZeile modul, int vonSemester, Integer zielSemester, int terminNr) {
         if (zielSemester == null) {
-            zeigeMeldung("Bitte ein Semester auswählen.", Color.RED);
+            zeigeMeldung("Wähle zuerst ein Semester.", Color.RED);
+            return;
+        }
+        if (!mitteVerlassenOk()) {
             return;
         }
         try {
@@ -891,6 +955,10 @@ public class PlanerSeite extends BorderPane {
                         + "Status und Fehlversuche des Moduls werden neu berechnet.";
         if (!bestaetigen(eingeplant ? "Versuch rausnehmen" : "Versuch löschen", text,
                 eingeplant ? "Rausnehmen" : "Löschen")) {
+            return;
+        }
+        // Die Seite baut sich danach neu auf: Ein offenes Formular mit Eingaben fragt vorher.
+        if (!mitteVerlassenOk()) {
             return;
         }
         try {

@@ -12,6 +12,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.Column;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -63,6 +66,8 @@ public class Modul {
     // bekommen beim Hinzufügen der neuen Spalte automatisch "BEIDE".
     @NotNull(message = "Bitte eine Semesterlage wählen")
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
     @ColumnDefault("'BEIDE'")
     private Semesterlage semesterTyp = Semesterlage.BEIDE;
 

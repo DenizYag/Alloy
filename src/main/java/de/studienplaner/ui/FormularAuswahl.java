@@ -1,21 +1,17 @@
 package de.studienplaner.ui;
 
-import javafx.application.Platform;
-import javafx.scene.control.TableView;
-
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
  * Ein Formular im Bearbeiten-Modus gehört zur Auswahl der Tabelle: Ändert sich die Auswahl (andere Zeile oder
  * aufgehoben), endet der Bearbeiten-Modus und das Formular kehrt in den Ausgangszustand zurück. Bei ungespeicherten
- * Änderungen kommt vorher die Frage "Änderungen speichern?" ("Speichern" oder "Abbrechen"; Abbrechen behält
- * Auswahl und Formular).
+ * Änderungen kommt vorher die Frage "Änderungen speichern?" mit "Speichern", "Verwerfen" und "Abbrechen" (Abbrechen
+ * behält Auswahl und Formular).
  * <p>
- * Die Entscheidung steht in {@link #folge} (reine Logik, ohne Oberfläche, getestet); {@link #verbinden} hängt sie an
- * eine Tabelle.
+ * Die Entscheidung steht in {@link #folge} und {@link #pruefen} (reine Logik, ohne Oberfläche, getestet); den Dialog zeigt
+ * {@link AenderungenDialog}.
  */
 final class FormularAuswahl {
 
@@ -51,79 +47,100 @@ final class FormularAuswahl {
         return aenderungen ? Folge.FRAGEN : Folge.ZURUECKSETZEN;
     }
 
-    /** Antwort auf die Frage "Änderungen speichern?". */
-    enum Antwort { SPEICHERN, ABBRECHEN }
+    /** Antwort auf die Frage "Änderungen speichern?" (Esc und Schließen zählen als ABBRECHEN). */
+    enum Antwort { SPEICHERN, VERWERFEN, ABBRECHEN }
 
-    /**
-     * Der EINE Dialog für ungespeicherte Änderungen: "Änderungen speichern?" mit "Speichern" (Standard) und
-     * "Abbrechen". Einen Knopf "Verwerfen" gibt es nicht.
-     */
-    static Antwort fragen() {
-        return Formularbausteine.speichernFragen("Änderungen speichern?",
-                "Im Formular gibt es Änderungen, die noch nicht gespeichert sind. Jetzt speichern?")
-                ? Antwort.SPEICHERN : Antwort.ABBRECHEN;
+    /** Was aus der Prüfung folgt. */
+    enum Ergebnis {
+        /** Es gab nichts Ungespeichertes (oder der Nutzer hat für diese Aktion eben schon geantwortet): ohne Dialog weiter. */
+        KEINE_AENDERUNG,
+        /** Gespeichert: weiter. Die Seite hat dabei meist neu geladen. */
+        GESPEICHERT,
+        /** Verworfen: weiter; das Formular ist zurückgesetzt, die Seite wurde NICHT neu geladen. */
+        VERWORFEN,
+        /** Abbrechen oder Speichern mit Fehler (die Meldung steht im Formular): Die Aktion wird nicht ausgeführt. */
+        BLEIBEN;
+
+        /** Darf die ausgelöste Aktion weiterlaufen? */
+        boolean weiter() {
+            return this != BLEIBEN;
+        }
     }
 
+    // Der eine Wächter der App: nie zwei Dialoge zugleich, keine zweite Frage für dieselbe Aktion.
+    private static final Aenderungswaechter WAECHTER = new Aenderungswaechter(System::currentTimeMillis);
+
     /**
-     * Reine Entscheidung: Bei "Speichern" wird gespeichert wie bei "Aktualisieren"; nur wenn das gelingt, darf die
-     * ursprünglich gewünschte Aktion weiterlaufen. Bei einem Fehler (die Meldung steht im Formular) und bei
-     * "Abbrechen" bleibt alles, wie es ist.
+     * Reine Entscheidung der Rückfrage (ohne Oberfläche, getestet).
+     * <ul>
+     *   <li>Keine Änderungen: kein Dialog.</li>
+     *   <li>Ein Dialog ist schon offen: BLEIBEN (kein zweiter).</li>
+     *   <li>Die Aktion wurde eben schon beantwortet: kein zweiter Dialog.</li>
+     *   <li>Speichern: gelingt es, geht die Aktion weiter; schlägt es fehl, bleibt man im Formular (BLEIBEN).</li>
+     *   <li>Verwerfen: {@code verwerfen} setzt das Formular zurück, die Aktion geht weiter.</li>
+     *   <li>Abbrechen: BLEIBEN.</li>
+     * </ul>
      *
-     * @param speichern speichert das Formular; true = gelungen
-     * @return true = die gewünschte Aktion darf weiterlaufen
+     * @param speichern speichert wie "Aktualisieren"; true = gelungen
+     * @param verwerfen setzt das Formular in den Ausgangszustand (damit keine zweite Prüfung mehr fragt)
      */
-    static boolean entscheiden(Antwort antwort, BooleanSupplier speichern) {
-        return antwort == Antwort.SPEICHERN && speichern.getAsBoolean();
+    static Ergebnis pruefen(boolean aenderungen, Supplier<Antwort> frage, BooleanSupplier speichern, Runnable verwerfen,
+                            Aenderungswaechter waechter) {
+        if (!aenderungen) {
+            return Ergebnis.KEINE_AENDERUNG;
+        }
+        if (waechter.dialogOffen()) {
+            return Ergebnis.BLEIBEN;
+        }
+        if (waechter.freigegeben()) {
+            return Ergebnis.KEINE_AENDERUNG;
+        }
+        waechter.dialogBeginnt();
+        Antwort antwort;
+        try {
+            antwort = frage.get();
+        } finally {
+            waechter.dialogEndet();
+        }
+        switch (antwort) {
+            case SPEICHERN -> {
+                if (!speichern.getAsBoolean()) {
+                    return Ergebnis.BLEIBEN;
+                }
+                waechter.freigeben();
+                return Ergebnis.GESPEICHERT;
+            }
+            case VERWERFEN -> {
+                verwerfen.run();
+                waechter.freigeben();
+                return Ergebnis.VERWORFEN;
+            }
+            default -> {
+                return Ergebnis.BLEIBEN;
+            }
+        }
     }
 
-    /** Frage stellen und entscheiden: true = weitermachen (gespeichert), false = im Formular bleiben. */
+    /** Mit dem echten Dialog und dem Wächter der App. */
+    static Ergebnis pruefen(boolean aenderungen, BooleanSupplier speichern, Runnable verwerfen) {
+        return pruefen(aenderungen, AenderungenDialog::fragen, speichern, verwerfen, WAECHTER);
+    }
+
+    /** Wie oben für ein Formular mit {@code hatAenderungen()}. */
+    static Ergebnis pruefen(BooleanSupplier hatAenderungen, BooleanSupplier speichern, Runnable verwerfen) {
+        return pruefen(hatAenderungen.getAsBoolean(), speichern, verwerfen);
+    }
+
+    /**
+     * Frage stellen (es gibt Änderungen, der Aufrufer hat das geprüft): true = die Aktion darf weiterlaufen (gespeichert oder
+     * verworfen), false = im Formular bleiben. Wer wissen muss, ob gespeichert oder verworfen wurde, nimmt {@link #frage}.
+     */
     static boolean speichernOderBleiben(BooleanSupplier speichern) {
-        return entscheiden(fragen(), speichern);
+        return frage(speichern).weiter();
     }
 
-    /**
-     * Hängt die Regel an eine Tabelle, deren Formular außerhalb der Tabelle steht.
-     *
-     * @param schluessel   Schlüssel einer Zeile (z. B. die Versuch-Id)
-     * @param formularOffen ist ein Formular offen?
-     * @param bearbeitet   Schlüssel der Zeile im Bearbeiten-Modus (null = Neu-Modus)
-     * @param aenderungen  gibt es ungespeicherte Änderungen?
-     * @param speichern    speichert das Formular wie "Aktualisieren"; true = gelungen
-     * @param zuruecksetzen bringt das Formular in den Ausgangszustand (Neu-Modus bzw. rechtes Feld im Grundzustand)
-     */
-    static <T> void verbinden(TableView<T> tabelle, Function<T, Object> schluessel, BooleanSupplier formularOffen,
-                              Supplier<Object> bearbeitet, BooleanSupplier aenderungen, BooleanSupplier speichern,
-                              Runnable zuruecksetzen) {
-        boolean[] ignorieren = {false};
-        tabelle.getSelectionModel().selectedItemProperty().addListener((eigenschaft, alt, neu) -> {
-            if (ignorieren[0]) {
-                return;
-            }
-            Folge folge = folge(formularOffen.getAsBoolean(), bearbeitet.get(),
-                    neu == null ? null : schluessel.apply(neu), aenderungen.getAsBoolean());
-            switch (folge) {
-                case NICHTS -> {
-                }
-                case ZURUECKSETZEN -> zuruecksetzen.run();
-                case FRAGEN -> {
-                    if (speichernOderBleiben(speichern)) {
-                        zuruecksetzen.run();
-                    } else {
-                        // Abbrechen: Auswahl und Formular bleiben, wie sie waren.
-                        Object zurueck = bearbeitet.get();
-                        Platform.runLater(() -> {
-                            ignorieren[0] = true;
-                            try {
-                                tabelle.getSelectionModel().clearSelection();
-                                tabelle.getItems().stream().filter(z -> Objects.equals(schluessel.apply(z), zurueck))
-                                        .findFirst().ifPresent(tabelle.getSelectionModel()::select);
-                            } finally {
-                                ignorieren[0] = false;
-                            }
-                        });
-                    }
-                }
-            }
-        });
+    /** Wie {@link #speichernOderBleiben}, aber mit der Unterscheidung GESPEICHERT oder VERWORFEN. */
+    static Ergebnis frage(BooleanSupplier speichern) {
+        return pruefen(true, speichern, () -> { });
     }
 }

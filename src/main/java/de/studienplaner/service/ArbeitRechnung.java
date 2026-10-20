@@ -1,0 +1,240 @@
+package de.studienplaner.service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.Month;
+import java.time.YearMonth;
+import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Reine Rechenhilfen für den Arbeit (ohne JavaFX, ohne Datenbank): Stunden und Verdienst, Anzeigeformate und die
+ * zentrale Warnungsliste der Arbeitstermine. Geld ist immer BigDecimal und wird HALF_UP auf zwei Stellen gerundet;
+ * Stunden werden als ganze Minuten (int) gerechnet und erst zur Anzeige in Stunden mit zwei Nachkommastellen umgerechnet.
+ */
+public final class ArbeitRechnung {
+
+    public static final String KEINE_UHRZEIT = "Keine Uhrzeit, Stunden fehlen.";
+    public static final String AUSSERHALB = "Einsatz liegt außerhalb der Beschäftigung.";
+    public static final String KEINE_TAETIGKEIT = "Keinem Job-Profil zugeordnet.";
+
+    private static final BigDecimal SECHZIG = BigDecimal.valueOf(60);
+    private static final Pattern UHRZEIT = Pattern.compile("^(\\d{1,2})(?::?(\\d{2}))?$");
+
+    private ArbeitRechnung() {
+    }
+
+    // ---------- Stunden und Verdienst ----------
+
+    /** Dauer in Minuten; fehlt eine Uhrzeit (oder liegt das Ende nicht nach dem Beginn), sind es 0. */
+    public static int minuten(LocalTime von, LocalTime bis) {
+        if (von == null || bis == null) {
+            return 0;
+        }
+        return (int) Math.max(0, Duration.between(von, bis).toMinutes());
+    }
+
+    /** Stunden × Stundenlohn, HALF_UP auf zwei Stellen: 2 h 30 min × 12,50 € = 31,25 €. */
+    public static BigDecimal lohn(int minuten, BigDecimal stundenlohn) {
+        return lohn(minuten, stundenlohn, null);
+    }
+
+    /**
+     * Verdienst = Minuten ÷ Einheit × Betrag, erst am Ende HALF_UP auf zwei Stellen. Die Einheit ist die Länge in
+     * Minuten, für die der Betrag gilt (Honorar 25 € je 45 Minuten); null oder 0 bedeutet 60 Minuten (Stundenlohn).
+     * Beispiel: 90 min bei 25 € je 45 min = 50,00 €, 30 min = 16,67 €.
+     */
+    public static BigDecimal lohn(int minuten, BigDecimal betrag, Integer einheitMinuten) {
+        if (betrag == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        int einheit = einheitMinuten == null || einheitMinuten <= 0 ? 60 : einheitMinuten;
+        return betrag.multiply(BigDecimal.valueOf(minuten)).divide(BigDecimal.valueOf(einheit), 2, RoundingMode.HALF_UP);
+    }
+
+    /** Summe der Minuten einer Job-Profil in einem Monat aus den Einsätzen; Ausgefallene zählen nicht. */
+    public static int monatsMinuten(Long jobId, YearMonth monat, java.util.List<ArbeitVorkommen> vorkommen) {
+        return vorkommen.stream().filter(v -> jobId.equals(v.jobId()) && !v.ausgefallen()
+                && YearMonth.from(v.datum()).equals(monat)).mapToInt(ArbeitVorkommen::minuten).sum();
+    }
+
+    /**
+     * Das Gehalt einer Gehalt-Job-Profil für einen Monat: der feste Betrag oder, bei "nach Stunden", die Summe der Minuten
+     * aller Einsätze des Monats × Stundenlohn (erst die Minuten summieren, dann einmal HALF_UP auf zwei Stellen).
+     * Ein Monat ohne Einsätze ergibt 0,00 €.
+     */
+    public static BigDecimal gehaltImMonat(de.studienplaner.model.Job job, YearMonth monat,
+                                           java.util.List<ArbeitVorkommen> vorkommen) {
+        if (!job.istGehaltNachStunden()) {
+            return job.getMonatsgehalt();
+        }
+        return lohn(monatsMinuten(job.getId(), monat, vorkommen), job.getMonatsgehalt());
+    }
+
+    /** Minuten in Stunden mit zwei Nachkommastellen (HALF_UP). */
+    public static BigDecimal stunden(int minuten) {
+        return BigDecimal.valueOf(minuten).divide(SECHZIG, 2, RoundingMode.HALF_UP);
+    }
+
+    /** Wie oben für eine durchschnittliche Minutenzahl (z. B. Minuten gesamt durch Monate). */
+    public static BigDecimal stunden(BigDecimal minuten) {
+        return minuten.divide(SECHZIG, 2, RoundingMode.HALF_UP);
+    }
+
+    // ---------- Anzeige ----------
+
+    private static DecimalFormat format() {
+        return new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.GERMANY));
+    }
+
+    /** "1.234,56 €"; null ergibt "–". */
+    public static String geld(BigDecimal betrag) {
+        return betrag == null ? "–" : format().format(betrag) + " €";
+    }
+
+    /** "12,50 h" (Minuten werden in Stunden umgerechnet). */
+    public static String stundenText(int minuten) {
+        return stundenText(stunden(minuten));
+    }
+
+    /** "12,50 h". */
+    public static String stundenText(BigDecimal stunden) {
+        return format().format(stunden) + " h";
+    }
+
+    /** "Oktober 2026". */
+    public static String monatText(YearMonth monat) {
+        return monat.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, Locale.GERMAN) + " " + monat.getYear();
+    }
+
+    /** Name eines Monats auf Deutsch ("Oktober"). */
+    public static String monatName(Month monat) {
+        return monat.getDisplayName(TextStyle.FULL_STANDALONE, Locale.GERMAN);
+    }
+
+    /** "seit 7 Monaten", "seit 1 Monat" oder "seit weniger als einem Monat" (Seit-Datum in der Zukunft: "ab dem …"). */
+    public static String seitText(LocalDate seit, LocalDate heute) {
+        if (seit.isAfter(heute)) {
+            return "noch nicht begonnen";
+        }
+        long monate = ChronoUnit.MONTHS.between(seit, heute);
+        if (monate < 1) {
+            return "seit weniger als einem Monat";
+        }
+        return monate == 1 ? "seit 1 Monat" : "seit " + monate + " Monaten";
+    }
+
+    // ---------- Beschäftigung ----------
+
+    /** Ist der Job im Monat beschäftigt? Seit ≤ Monatsende und Bis leer oder ≥ Monatsanfang. */
+    public static boolean beschaeftigtIm(LocalDate seit, LocalDate bis, YearMonth monat) {
+        if (seit == null) {
+            return false; // ohne Beginn (kein "seit", kein Einsatz) ist das Job-Profil in keinem Monat beschäftigt
+        }
+        return !seit.isAfter(monat.atEndOfMonth()) && (bis == null || !bis.isBefore(monat.atDay(1)));
+    }
+
+    /**
+     * Der wirksame Beginn eines Job-Profils: "Beschäftigt seit", sonst das Datum des ersten Einsatzes; null, wenn beides
+     * fehlt. Gehalt-Monate und Durchschnitte rechnen ab diesem Datum.
+     */
+    public static LocalDate wirksamerBeginn(LocalDate seit, LocalDate ersterEinsatz) {
+        return seit != null ? seit : ersterEinsatz;
+    }
+
+    /** Liegt das Datum zwischen Seit und Bis (Bis leer = laufend)? */
+    public static boolean imZeitraum(LocalDate datum, LocalDate seit, LocalDate bis) {
+        return !datum.isBefore(seit) && (bis == null || !datum.isAfter(bis));
+    }
+
+    // ---------- Warnungen ----------
+
+    /**
+     * Die zentrale Liste der Warnungen eines Arbeitstermins (nur Anzeige, nie ein Fehler):
+     * "Keine Uhrzeit, Stunden fehlen." (Feld UHRZEIT) und "Termin liegt außerhalb der Beschäftigung." (Feld DATUM,
+     * nur bei einem Termin mit Job).
+     *
+     * @param hatJob false bei "Ohne Job": dann gibt es keinen Zeitraum zu prüfen
+     */
+    public static List<Warnung> warnungen(int minuten, LocalDate datum, boolean hatJob, LocalDate seit,
+                                          LocalDate bis) {
+        List<Warnung> liste = new ArrayList<>();
+        if (!hatJob) {
+            liste.add(new Warnung(WarnFeld.TAETIGKEIT, KEINE_TAETIGKEIT));
+        }
+        if (minuten <= 0) {
+            liste.add(new Warnung(WarnFeld.UHRZEIT, KEINE_UHRZEIT));
+        }
+        if (hatJob && seit != null && !imZeitraum(datum, seit, bis)) {
+            liste.add(new Warnung(WarnFeld.DATUM, AUSSERHALB));
+        }
+        return liste;
+    }
+
+    // ---------- Eingabe ----------
+
+    /**
+     * Liest einen Geldbetrag aus einem Eingabefeld: deutsche Eingabe mit Komma ("12,50", "1.234,56") oder mit Punkt
+     * ("12.50"); ein "€" und Leerzeichen stören nicht. Leer ergibt null.
+     *
+     * @throws IllegalArgumentException wenn der Text kein Betrag ist
+     */
+    public static BigDecimal betragLesen(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        String roh = text.replace("€", "").replaceAll("\\s", "");
+        // Mit Komma ist der Punkt ein Tausenderpunkt ("1.234,56"); ohne Komma ist er das Dezimalzeichen ("12.50").
+        String zahl = roh.contains(",") ? roh.replace(".", "").replace(',', '.') : roh;
+        if (!zahl.matches("\\d+(\\.\\d+)?")) {
+            throw new IllegalArgumentException("Bitte gib einen Betrag ein, zum Beispiel 12,50.");
+        }
+        return new BigDecimal(zahl);
+    }
+
+    /**
+     * Liest "14:00–16:00", "14:00-16:00", "1400-1600" oder "9-17" als Beginn und Ende.
+     *
+     * @return {Beginn, Ende}; bei ungültiger Eingabe oder wenn das Ende nicht nach dem Beginn liegt wirft es
+     *         IllegalArgumentException
+     */
+    public static LocalTime[] zeitBereichLesen(String text) {
+        String fehler = "Die Zeit ist ungültig. Bitte gib sie so ein: 14:00–16:00.";
+        if (text == null || text.isBlank()) {
+            throw new IllegalArgumentException(fehler);
+        }
+        String[] teile = text.strip().split("\\s*[-–—]\\s*");
+        if (teile.length != 2) {
+            throw new IllegalArgumentException(fehler);
+        }
+        LocalTime von = uhrzeitLesen(teile[0], fehler);
+        LocalTime bis = uhrzeitLesen(teile[1], fehler);
+        if (!bis.isAfter(von)) {
+            throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
+        }
+        return new LocalTime[] {von, bis};
+    }
+
+    private static LocalTime uhrzeitLesen(String text, String fehler) {
+        Matcher m = UHRZEIT.matcher(text.strip());
+        if (!m.matches()) {
+            throw new IllegalArgumentException(fehler);
+        }
+        int stunde = Integer.parseInt(m.group(1));
+        int minute = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+        if (stunde > 23 || minute > 59) {
+            throw new IllegalArgumentException(fehler);
+        }
+        return LocalTime.of(stunde, minute);
+    }
+}

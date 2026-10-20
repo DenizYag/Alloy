@@ -1,0 +1,239 @@
+package de.studienplaner.ui;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Regeln für die Oberfläche, die der Quelltext selbst belegt (liest die Dateien unter src/main/java/.../ui, ohne JavaFX).
+ * So fällt auf, wenn eine spätere Tabelle die Reihenfolge der Spalten wieder bricht.
+ */
+class UiRegelnTest {
+
+    private static final Path UI = Path.of("src", "main", "java", "de", "studienplaner", "ui");
+
+    private static List<Path> dateien() throws IOException {
+        try (Stream<Path> alle = Files.list(UI)) {
+            return alle.filter(p -> p.toString().endsWith(".java")).toList();
+        }
+    }
+
+    private static String text(Path datei) throws IOException {
+        return Files.readString(datei, StandardCharsets.UTF_8);
+    }
+
+    /** Der Quelltext ohne Kommentare (Zeichenketten bleiben): Die Regeln gelten für Code und sichtbare Texte, nicht für Doku. */
+    private static String code(Path datei) throws IOException {
+        return text(datei).replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)^\\s*//.*$", "")
+                .replaceAll("(?m)\\s//[^\"\\n]*$", "");
+    }
+
+    @Test
+    void jedeTabelleMitWarnspalteOrdnetIhreSpaltenUeberDenZentralenBaustein() throws IOException {
+        // ausrichten (auch aus spaltenBreiten) ruft TabellenAufbau.ordnen: ⚠ steht dann immer links, Aktionen rechts.
+        for (Path datei : dateien()) {
+            String quelltext = text(datei);
+            String name = datei.getFileName().toString();
+            if (name.equals("Formularbausteine.java") || name.equals("TabellenAufbau.java")) {
+                continue;
+            }
+            boolean hatWarnspalte = quelltext.contains("warnSpalte(") || quelltext.contains("warnSpalteMitFeld(");
+            if (hatWarnspalte && quelltext.contains("new TableView")) {
+                assertThat(quelltext.contains("ausrichten(") || quelltext.contains("spaltenBreiten(")
+                        || quelltext.contains("TabellenAufbau.ordnen("))
+                        .as(name + " hat eine Warnspalte und muss die Spalten ordnen").isTrue();
+            }
+        }
+    }
+
+    @Test
+    void ausrichtenOrdnetDieSpalten() throws IOException {
+        String bausteine = text(UI.resolve("Formularbausteine.java"));
+        int start = bausteine.indexOf("static void ausrichten(");
+        assertThat(start).isPositive();
+        assertThat(bausteine.substring(start, start + 400)).contains("TabellenAufbau.ordnen(tabelle)");
+    }
+
+    @Test
+    void warnspalteUndAktionsspalteMeldenIhreRolle() throws IOException {
+        String bausteine = text(UI.resolve("Formularbausteine.java"));
+        assertThat(bausteine).contains("TabellenAufbau.rolleSetzen(spalte, TabellenAufbau.Rolle.WARNUNG)")
+                .contains("TabellenAufbau.rolleSetzen(spalte, TabellenAufbau.Rolle.AKTION)");
+    }
+
+    @Test
+    void keineTabelleBautDieWarnspalteNachDenAktionen() throws IOException {
+        // Die Einsatz- und die Job-Profil-Tabelle fügten ⚠ früher hinten an; jetzt steht es vor allen Inhaltsspalten.
+        for (String datei : List.of("TermineAnsicht.java", "JobsAnsicht.java")) {
+            String quelltext = text(UI.resolve(datei));
+            int warn = Math.max(quelltext.indexOf("getColumns().add(warnSpalte())"),
+                    quelltext.indexOf("getColumns().add(Formularbausteine.warnSpalteMitFeld"));
+            int inhalt = quelltext.indexOf("getColumns().addAll(");
+            assertThat(warn).as(datei).isPositive();
+            assertThat(warn).as(datei + ": ⚠ vor den Inhaltsspalten").isLessThan(inhalt);
+        }
+    }
+
+    // ---------- Pflichtfelder, Platzhalter, Beschriftungen ----------
+
+    @Test
+    void keineBeschriftungTraegtEinenStern() throws IOException {
+        // Pflichtfelder sind nicht markiert; "Speichern" ist gesperrt, bis sie gefüllt sind (Tooltip nennt die fehlenden).
+        java.util.regex.Pattern stern = java.util.regex.Pattern.compile("[\\w)] \\*\"");
+        for (Path datei : dateien()) {
+            assertThat(stern.matcher(text(datei)).find()).as(datei.getFileName() + " enthält eine Beschriftung mit Stern")
+                    .isFalse();
+        }
+    }
+
+    @Test
+    void optionaleFelderHabenGenauDenPlatzhalterOptional() throws IOException {
+        java.util.regex.Pattern prompt = java.util.regex.Pattern.compile("setPromptText\\(\"(optional[^\"]*|leer =[^\"]*)\"\\)");
+        for (Path datei : dateien()) {
+            java.util.regex.Matcher treffer = prompt.matcher(text(datei));
+            while (treffer.find()) {
+                assertThat(treffer.group(1)).as(datei.getFileName() + ": Platzhalter optionaler Felder").isEqualTo("optional");
+            }
+        }
+    }
+
+    @Test
+    void pflichtfelderTragenNieDenPlatzhalterOptional() throws IOException {
+        // Arbeitgeber ist Pflicht (Job-Profil und neues Job-Profil im Einsatz-Formular).
+        for (String datei : List.of("JobFormular.java", "EinsatzFormular.java")) {
+            String quelltext = text(UI.resolve(datei));
+            assertThat(quelltext).as(datei).doesNotContain("arbeitgeber.setPromptText(\"optional\")")
+                    .doesNotContain("nArbeitgeber.setPromptText(\"optional\")");
+        }
+    }
+
+    @Test
+    void beschriftungenKommenAusDerZentralenFabrikUndBleibenBeiGesperrtenFeldernDunkel() throws IOException {
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"), StandardCharsets.UTF_8);
+        assertThat(css).contains(".form-beschriftung:disabled").contains(".ueberschrift").contains(".abschnittskopf-text");
+        assertThat(text(UI.resolve("Formularbausteine.java"))).contains("static Label beschriftung(String text)")
+                .contains("getStyleClass().add(\"form-beschriftung\")");
+        // Die Frage über Von und Bis ist keine fette Überschrift mehr, und gesperrt werden nur Eingabefelder.
+        String kalender = text(UI.resolve("KalenderFormular.java"));
+        assertThat(kalender).doesNotContain("sperrGrund(zeitraumHuelle").doesNotContain("sperrGrund(zeitraumBox")
+                .doesNotContain("label.setStyle(\"-fx-font-weight: bold;\")");
+        // Keine Feldbeschriftung wird mehr einzeln gestylt.
+        for (String datei : List.of("KalenderFormular.java", "EinsatzFormular.java", "JobFormular.java",
+                "MonatsStatusFormular.java", "ProfilFormular.java", "VersuchFormular.java")) {
+            String quelltext = text(UI.resolve(datei));
+            assertThat(quelltext).as(datei).doesNotContain("beschriftung.setStyle(");
+        }
+    }
+
+    @Test
+    void aufDerSeiteArbeitSagtKeinTextTermin() throws IOException {
+        // Begriffe: "Einsatz" und "Job-Profil" (kein "Termin" in sichtbaren Texten der Seite Arbeit).
+        java.util.regex.Pattern text = java.util.regex.Pattern.compile("\"[^\"\\n]*\\bTermin[^\"\\n]*\"");
+        for (String datei : List.of("TermineAnsicht.java", "TerminZellBearbeitung.java", "EinsatzFormular.java",
+                "JobsAnsicht.java", "JobFormular.java", "MonatsStatusFormular.java", "TrackerStatistikFelder.java",
+                "EinsatzLoeschen.java", "JobTrackerAnsicht.java")) {
+            java.util.regex.Matcher treffer = text.matcher(code(UI.resolve(datei)));
+            assertThat(treffer.find()).as(datei + " enthält den Text " + (treffer.find(0) ? treffer.group() : "")).isFalse();
+        }
+    }
+
+    // ---------- Rückfrage bei ungespeicherten Änderungen ----------
+
+    @Test
+    void esGibtGenauEinenDialogAenderungenSpeichern() throws IOException {
+        java.util.regex.Pattern frage = java.util.regex.Pattern.compile("\"[^\"\\n]*Änderungen speichern[^\"\\n]*\"");
+        for (Path datei : dateien()) {
+            if (datei.getFileName().toString().equals("AenderungenDialog.java")) {
+                continue;
+            }
+            assertThat(frage.matcher(code(datei)).find()).as(datei.getFileName() + " baut eine eigene Frage").isFalse();
+        }
+        assertThat(text(UI.resolve("AenderungenDialog.java"))).contains("\"Speichern\"").contains("\"Verwerfen\"")
+                .contains("\"Abbrechen\"");
+    }
+
+    @Test
+    void nurDieErlaubtenKlassenBauenEinenAlert() throws IOException {
+        Set<String> erlaubt = Set.of("AenderungenDialog.java", "Formularbausteine.java", "EinsatzLoeschen.java");
+        for (Path datei : dateien()) {
+            if (!erlaubt.contains(datei.getFileName().toString())) {
+                assertThat(text(datei)).as(datei.getFileName().toString()).doesNotContain("new Alert(");
+            }
+        }
+    }
+
+    @Test
+    void dieFrageNachAenderungenWirdNurUeberFormularAuswahlGestellt() throws IOException {
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            if (!name.equals("FormularAuswahl.java")) {
+                assertThat(text(datei)).as(name).doesNotContain("AenderungenDialog.fragen(");
+            }
+        }
+    }
+
+    @Test
+    void jedeKlasseFormularKannAenderungenMelden() throws IOException {
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            if (name.endsWith("Formular.java")) {
+                assertThat(text(datei)).as(name + " braucht hatAenderungen()").contains("hatAenderungen()");
+            }
+        }
+    }
+
+    @Test
+    void jedeSeiteMitFormularKannVerlassenWerdenOhneDatenverlust() throws IOException {
+        for (String seite : List.of("KalenderAnsicht", "JobTrackerAnsicht", "KlausurAnsicht", "ModulAnsicht",
+                "ModulbereichAnsicht", "PlanerSeite", "VersuchAnsicht", "ProfilAuswahl", "ProfilFormular")) {
+            assertThat(text(UI.resolve(seite + ".java"))).as(seite).contains("Verlassbar")
+                    .contains("boolean verlassenErlaubt()");
+        }
+    }
+
+    @Test
+    void dasHauptfensterFragtVorJedemSeitenwechselUndBeimSchliessen() throws IOException {
+        String fenster = text(UI.resolve("StudienplanerFx.java"));
+        for (String methode : List.of("private void zeigeProfilauswahl()", "private void zeigeMenue()",
+                "private void zeigeTaetigkeiten()", "private void zeigeUnterseite(Node seite)")) {
+            int start = fenster.indexOf(methode);
+            assertThat(start).as(methode).isPositive();
+            assertThat(fenster.substring(start, start + 160)).as(methode + " fragt die Seite").contains("darfVerlassen()");
+        }
+        assertThat(fenster).contains("setOnCloseRequest").contains("instanceof Verlassbar");
+    }
+
+    @Test
+    void dasStatusMenuUndPopupsErbenNieDieDurchstreichungEinerAusgefallenenZeile() throws IOException {
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        // Durchgestrichen wird nur der Text der Zelle selbst (Kindselektor), nie ein Popup, das von der Zeile erbt.
+        assertThat(css).contains(".ausgefallen-zeile .table-cell > .text").doesNotContain(".ausgefallen-zeile .table-cell .text");
+        int menue = css.indexOf(".status-menue,");
+        assertThat(menue).as("Rücksetz-Regel für das Statusmenü").isNotNegative();
+        String regel = css.substring(menue, css.indexOf('}', menue));
+        assertThat(regel).contains("-fx-strikethrough: false").contains("-fx-opacity: 1");
+        assertThat(css).contains(".tooltip .text");
+    }
+
+    @Test
+    void jedesFormularMitVonBisPaarenNutztDenZentralenAbgleich() throws IOException {
+        for (String formular : List.of("KalenderFormular", "EinsatzFormular", "JobFormular", "MonatsStatusFormular")) {
+            assertThat(code(UI.resolve(formular + ".java"))).as(formular).contains("VonBisFelder.");
+        }
+        // Die Paare selbst: Beginn/Ende, Datum und Uhrzeit, Wiederholung von/bis, Beschäftigt seit/bis, die drei Status-Daten.
+        assertThat(code(UI.resolve("EinsatzFormular.java"))).contains("VonBisFelder.zeitPaar(beginn, ende")
+                .contains("VonBisFelder.datumsPaar(wiederholtVon, wiederholtBis").contains("VonBisFelder.statusPaar(");
+        assertThat(code(UI.resolve("KalenderFormular.java"))).contains("VonBisFelder.zeitPaar(beginnFeld, endeFeld")
+                .contains("VonBisFelder.zeitpunktPaar(").contains("VonBisFelder.beiAenderung(bisDatum");
+        assertThat(code(UI.resolve("JobFormular.java"))).contains("VonBisFelder.datumsPaar(seit, bis")
+                .contains("VonBisFelder.zeitPaar(von, bisUhr");
+    }
+}

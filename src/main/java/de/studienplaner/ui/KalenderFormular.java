@@ -2,17 +2,25 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.KalenderTyp;
+import de.studienplaner.model.ModulStatus;
+import de.studienplaner.service.AufgabenBegriffe;
 import de.studienplaner.service.EintragZeile;
+import de.studienplaner.service.JobService;
 import de.studienplaner.service.KalenderEingabe;
 import de.studienplaner.service.KalenderService;
+import de.studienplaner.service.ModulAuswahl;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.SemesterDatum;
+import de.studienplaner.service.SerienBegriffe;
+import de.studienplaner.service.VorkommenZusammenbau;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -39,6 +47,9 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
  * Eingabeformular für Kalendereinträge (schmale Spalte links, Beschriftung über dem Feld). Erst nach der
  * Wahl der Art erscheinen die passenden Felder. Dasselbe Formular dient zum Anlegen und Bearbeiten; beim
  * Bearbeiten darf die Art wechseln (gleiche Felder behalten ihren Wert). Alle Regeln prüft der KalenderService.
+ * Für die Art "Arbeit" erscheint stattdessen das gemeinsame {@link EinsatzFormular} (dasselbe wie im Arbeit; mit
+ * Job-Profil, Serien-Bearbeitung und Ausnahmen); eine bestehende Arbeit lässt sich nicht in eine andere Art verwandeln
+ * und umgekehrt, deshalb ist "Arbeit" beim Bearbeiten eines anderen Eintrags gesperrt.
  */
 class KalenderFormular extends VBox {
 
@@ -57,9 +68,14 @@ class KalenderFormular extends VBox {
     private static final BisWahl BIS_OHNE = new BisWahl(BisWahl.Art.OHNE, null, "Ohne Ende");
 
     private final KalenderService service;
+    private final JobService jobService;
     private final Long studiengangId;
     // Wird nach Speichern und Löschen aufgerufen (die Liste lädt neu).
     private final Runnable geaendert;
+    // Das Formular der Art "Arbeit" (gemeinsam mit dem Arbeit).
+    private final EinsatzFormular einsatz;
+    // true beim Bearbeiten eines anderen Eintrags als Arbeit: "Arbeit" ist dann nicht wählbar.
+    private boolean arbeitGesperrt;
     // Das aktuelle Semester des Profils (Vorgabe für Start und Ende).
     private final SemesterDatum aktuellesSemester;
 
@@ -71,8 +87,32 @@ class KalenderFormular extends VBox {
     private static final ArtWahl PLATZHALTER = new ArtWahl(null, "Bitte auswählen …", false);
     private final ComboBox<ArtWahl> artAuswahl = new ComboBox<>();
     private final Label artHilfe = new Label();
+    // Serien-Bearbeitung (wie im Einsatz-Formular): "Nur diesen …" / "Alle … der Serie" für jede wiederholende Art.
+    private final RadioButton nurDieser = new RadioButton();
+    private final RadioButton alleSerie = new RadioButton();
+    private final ToggleGroup umfangGruppe = new ToggleGroup();
+    private final Label umfangHinweis = Formularbausteine.grauerText("");
+    private final VBox umfangBox = new VBox(4, nurDieser, alleSerie, umfangHinweis);
+    private VBox artBox;
+    private VBox wochentageBox;
+    private HBox wochentageZeile;
+    private VBox verfuegbarTagBox;
+    private VBox fristTagBox;
+    private VBox faelligDatumBox;
+    private VBox woechentlichHuelle;
+    private VBox mitFristHuelle;
+    private VBox zeitraumHuelle;
+    // true beim Bearbeiten eines Eintrags einer Serie (nicht Arbeit): Dann gilt "Nur diesen …" oder "Alle … der Serie".
+    private boolean serieModus;
+    // Der gewählte Tag der Serie (für "Nur diesen …").
+    private LocalDate vorkommen;
+    private String felderBasis = "";
+    // Grund, warum das Modul gesperrt ist (bestanden); null = frei. Die Serien-Sperre kommt dazu.
+    private String modulGrundBasis;
     private final TextField titelFeld = new TextField();
     private final ComboBox<ModulWahl> modulAuswahl = new ComboBox<>();
+    private final Label modulHinweis = Formularbausteine.grauerText(ModulAuswahl.KEINE_OFFENEN);
+    private List<ModulZeile> alleModule = List.of();
     private final TextField ortFeld = new TextField();
     private final TextArea kommentarFeld = new TextArea();
 
@@ -114,6 +154,7 @@ class KalenderFormular extends VBox {
     private final VBox verfuegbarBox;
     private final VBox zeitraumBox;
     private final VBox bisDatumBox;
+    private final VBox bisBox;
     private final VBox fristFelder;
     private final HBox knopfBereich = new HBox();
     private final MeldungBox meldung = Formularbausteine.meldung();
@@ -121,11 +162,14 @@ class KalenderFormular extends VBox {
     // null = Modus "Neu", sonst der bearbeitete Eintrag.
     private EintragZeile bearbeitet;
 
-    KalenderFormular(KalenderService service, Long studiengangId, List<ModulZeile> module,
-                     List<SemesterDatum> semester, Runnable geaendert) {
+    KalenderFormular(KalenderService service, JobService jobService, Long studiengangId, List<ModulZeile> module,
+                     List<SemesterDatum> semester, Runnable geaendert, Runnable zuTaetigkeiten) {
         this.service = service;
+        this.jobService = jobService;
         this.studiengangId = studiengangId;
         this.geaendert = geaendert;
+        this.einsatz = new EinsatzFormular(jobService, studiengangId, jobService.jobsListe(studiengangId), false,
+                this::arbeitFertig, this::abbrechen, zuTaetigkeiten);
         this.aktuellesSemester = semester.stream().filter(SemesterDatum::aktuell).findFirst()
                 .orElse(semester.get(0));
 
@@ -160,9 +204,12 @@ class KalenderFormular extends VBox {
                     return;
                 }
                 setText(wahl.text());
-                setMouseTransparent(wahl.ueberschrift());
-                setFocusTraversable(!wahl.ueberschrift());
-                if (wahl.ueberschrift()) {
+                boolean gesperrt = arbeitGesperrt && wahl.art() == KalenderArt.ARBEIT;
+                setMouseTransparent(wahl.ueberschrift() || gesperrt);
+                setFocusTraversable(!wahl.ueberschrift() && !gesperrt);
+                if (gesperrt) {
+                    setStyle("-fx-text-fill: #9E9E9E; -fx-padding: 3 3 3 16;");
+                } else if (wahl.ueberschrift()) {
                     // Immer gut lesbar: fett, dunkelgrau, kein Auswahl- oder Hover-Hintergrund, nicht anklickbar.
                     setStyle("-fx-font-weight: bold; -fx-text-fill: #546E7A; -fx-background-color: transparent;"
                             + " -fx-opacity: 1; -fx-padding: 6 3 2 6;");
@@ -198,9 +245,9 @@ class KalenderFormular extends VBox {
         });
         artAuswahl.setMaxWidth(Double.MAX_VALUE);
 
-        titelFeld.setPromptText("höchstens 80 Zeichen");
-        modulAuswahl.getItems().add(KEIN_MODUL);
-        module.forEach(m -> modulAuswahl.getItems().add(new ModulWahl(m.id(), m.name())));
+        titelFeld.setPromptText("z. B. Übungsblatt 3"); // Pflicht: kein "optional"
+        titelFeld.setTooltip(new javafx.scene.control.Tooltip("Höchstens 80 Zeichen."));
+        this.alleModule = module;
         modulAuswahl.setConverter(new StringConverter<>() {
             @Override
             public String toString(ModulWahl wahl) {
@@ -214,9 +261,9 @@ class KalenderFormular extends VBox {
         });
         modulAuswahl.setPromptText("kein Modul");
         modulAuswahl.setMaxWidth(Double.MAX_VALUE);
-        ortFeld.setPromptText("optional, höchstens 100 Zeichen");
+        Formularbausteine.optional(ortFeld, "Höchstens 100 Zeichen.");
 
-        kommentarFeld.setPromptText("optional, höchstens 300 Zeichen");
+        Formularbausteine.optional(kommentarFeld, "Höchstens 300 Zeichen.");
         kommentarFeld.setPrefRowCount(3);
         kommentarFeld.setWrapText(true);
 
@@ -238,25 +285,41 @@ class KalenderFormular extends VBox {
         // Gruppen je Typ
         HBox tage = new HBox(3);
         tage.getChildren().addAll(tagesKnoepfe);
-        festerBox = new VBox(8, feld("Wochentage", tage),
+        wochentageZeile = tage;
+        wochentageBox = feld("Wochentage", tage);
+        festerBox = new VBox(8, wochentageBox,
                 new HBox(10, feld("Beginn", beginnFeld), feld("Ende", endeFeld)));
-        fristFelder = new VBox(8, new HBox(10, feld("Abgabe bis (Wochentag)", fristTag), feld("Uhrzeit", fristUhr)));
-        aufgabeBox = new VBox(8, new HBox(10, feld("Verfügbar ab (Wochentag)", verfuegbarTag),
-                feld("Uhrzeit", verfuegbarUhr)), mitFrist, fristFelder);
+        fristTagBox = feld("Abgabe bis (Wochentag)", fristTag);
+        verfuegbarTagBox = feld("Verfügbar ab (Wochentag)", verfuegbarTag);
+        fristFelder = new VBox(8, new HBox(10, fristTagBox, feld("Uhrzeit", fristUhr)));
+        mitFristHuelle = new VBox(mitFrist);
+        aufgabeBox = new VBox(8, new HBox(10, verfuegbarTagBox,
+                feld("Uhrzeit", verfuegbarUhr)), mitFristHuelle, fristFelder);
+        bisBox = feld("Bis", bisAuswahl);
         bisDatumBox = new VBox(feld("Datum", bisDatum));
         zeitraumBox = new VBox(8, ueberschriftKlein("Von wann bis wann wiederholt sich das?"), feld("Von", vonFeld),
-                feld("Bis", bisAuswahl), bisDatumBox);
+                bisBox, bisDatumBox);
+        zeitraumHuelle = new VBox(zeitraumBox);
+        woechentlichHuelle = new VBox(woechentlich);
+        nurDieser.setToggleGroup(umfangGruppe);
+        alleSerie.setToggleGroup(umfangGruppe);
+        umfangGruppe.selectedToggleProperty().addListener((o, alt, neu) -> umfangGeaendert(neu));
+        sichtbar(umfangBox, false);
         // Einmalig (Haken "Wöchentlich" aus): optional "Verfügbar ab" mit Datum und Uhrzeit, dazu die Frist.
         verfuegbarBox = new VBox(8, new HBox(10, feld("Verfügbar ab (Datum)", verfuegbarDatumFeld),
                 feld("Uhrzeit", einmaligVerfuegbarUhr)));
+        faelligDatumBox = feld("Abgabe bis (Datum)", faelligDatum);
         fristBox = new VBox(8, mitVerfuegbarDatum, verfuegbarBox,
-                new HBox(10, feld("Abgabe bis (Datum)", faelligDatum), feld("Uhrzeit", faelligUhr)));
+                new HBox(10, faelligDatumBox, feld("Uhrzeit", faelligUhr)));
         titelBox = feld("Titel", titelFeld);
-        modulBox = feld("Modul", modulAuswahl);
+        modulBox = feld("Modul", new VBox(2, modulAuswahl, modulHinweis));
+        modulAuswahlFuellen(null);
         ortBox = feld("Ort", ortFeld);
         kommentarBox = feld("Kommentar", kommentarFeld);
 
         bisAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> bisDatumAnpassen());
+        titelFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        tagesKnoepfe.forEach(k -> k.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren()));
         mitFrist.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> sichtbar(fristFelder, jetzt));
         mitVerfuegbarDatum.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> felderAnpassen());
         woechentlich.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> felderAnpassen());
@@ -270,13 +333,24 @@ class KalenderFormular extends VBox {
             }
             KalenderArt vorher = vorherWahl == null ? null : vorherWahl.art();
             KalenderArt jetzt = jetztWahl == null ? null : jetztWahl.art();
-            artHilfe.setText(jetzt == null ? "" : hilfeText(jetzt));
-            sichtbar(artHilfe, jetzt != null);
+            // Beim Bearbeiten eines anderen Eintrags lässt sich nicht zu "Arbeit" wechseln (Arbeit braucht eine Job-Profil).
+            if (jetzt == KalenderArt.ARBEIT && arbeitGesperrt) {
+                javafx.application.Platform.runLater(() -> artAuswahl.setValue(vorherWahl));
+                zeigeMeldung("Eine Arbeit legst du als neuen Eintrag an.", Color.DARKORANGE);
+                return;
+            }
+            artHilfe.setText(jetzt == null ? "" : AufgabenBegriffe.hilfe(jetzt));
+            // Der Hinweis zur Art steht nur beim Hinzufügen, nie beim Bearbeiten.
+            sichtbar(artHilfe, jetzt != null && bearbeitet == null);
             // Standard des Hakens: an bei Übungsblatt und Folien, aus bei Hausarbeit, Präsentation, Sonstige Frist.
             if (!laedt && jetzt != null) {
                 woechentlich.setSelected(jetzt.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE);
             }
             felderAnpassen();
+            // Wer "Arbeit" wählt, bekommt das leere Einsatz-Formular (Job-Profil, Datum, Zeiten …).
+            if (!laedt && jetzt == KalenderArt.ARBEIT && vorher != KalenderArt.ARBEIT) {
+                einsatz.neu(null, service.heute());
+            }
         });
 
         setSpacing(10);
@@ -284,17 +358,53 @@ class KalenderFormular extends VBox {
         artHilfe.setWrapText(true);
         artHilfe.setStyle(Formularbausteine.GRAUER_TEXT);
         sichtbar(artHilfe, false);
-        getChildren().addAll(kopf, new VBox(3, feld("Was möchtest du eintragen?", artAuswahl), artHilfe), woechentlich, titelBox, modulBox, ortBox, festerBox, aufgabeBox,
-                zeitraumBox, fristBox, kommentarBox, knopfBereich, meldung);
+        artBox = feld("Was möchtest du eintragen?", artAuswahl);
+        getChildren().addAll(kopf, new VBox(3, artBox, artHilfe), umfangBox, einsatz,
+                woechentlichHuelle, titelBox, modulBox, ortBox, festerBox, aufgabeBox,
+                zeitraumHuelle, fristBox, kommentarBox, knopfBereich, meldung);
+        // Von-Bis-Paare (VonBisFelder): Beginn/Ende fester Termine, "Verfügbar ab"/"Frist" einmaliger Aufgaben (Datum plus
+        // Uhrzeit) und "Bis" des Zeitraums gegen den Start. Wöchentliche Aufgaben (Wochentag plus Uhrzeit) wiederholen sich im
+        // Kreis, dort gibt es kein früher oder später.
+        VonBisFelder.zeitPaar(beginnFeld, endeFeld, "Beginn", "Ende", () -> true);
+        VonBisFelder.zeitpunktPaar(verfuegbarDatumFeld, einmaligVerfuegbarUhr, faelligDatum, faelligUhr, "Verfügbar ab",
+                "Frist", mitVerfuegbarDatum::isSelected);
+        VonBisFelder.beiAenderung(bisDatum, () -> { }, this::bisGegenStartAbgleichen);
         zuruecksetzen();
     }
 
     // ---------- Bausteine ----------
 
+    /**
+     * Füllt die Modulauswahl: nur Module, die noch nicht bestanden sind (ModulAuswahl). Das bestandene Modul eines
+     * vorhandenen Eintrags bleibt sichtbar, ist aber nicht änderbar (Tooltip); gibt es keine offenen Module, steht der
+     * Hinweis "Keine offenen Module." unter dem Feld.
+     */
+    private void modulAuswahlFuellen(Long aktuell) {
+        ModulAuswahl.Ergebnis e = ModulAuswahl.fuer(alleModule.stream().map(m -> new ModulAuswahl.Modul(m.id(), m.name(),
+                m.status() == ModulStatus.BESTANDEN)).toList(), aktuell);
+        modulAuswahl.getItems().clear();
+        if (!e.gesperrt()) {
+            modulAuswahl.getItems().add(KEIN_MODUL);
+        }
+        e.module().forEach(m -> modulAuswahl.getItems().add(new ModulWahl(m.id(), m.name())));
+        modulAuswahl.setValue(e.gesperrt() ? modulAuswahl.getItems().get(0) : KEIN_MODUL);
+        sichtbar(modulHinweis, e.hinweis() != null);
+        // modulBox kann beim ersten Aufruf noch fehlen (Konstruktor); dann setzt der Aufrufer nichts.
+        modulGrundBasis = e.gesperrt() ? ModulAuswahl.BESTANDEN_GRUND : null;
+        if (modulBox != null) {
+            Formularbausteine.sperrGrund(modulBox, modulAuswahl, modulGrundBasis);
+        }
+    }
+
     /** Die gewählte Art; null, solange "Bitte auswählen …" gewählt ist. */
     private KalenderArt gewaehlteArt() {
         ArtWahl wahl = artAuswahl.getValue();
         return wahl == null ? null : wahl.art();
+    }
+
+    /** Ist gerade die Art "Arbeit" gewählt (dann gilt das Einsatz-Formular)? */
+    boolean gewaehlteArtIstArbeit() {
+        return gewaehlteArt() == KalenderArt.ARBEIT;
     }
 
     /** Wählt die Art (null = "Bitte auswählen …"). */
@@ -303,28 +413,12 @@ class KalenderFormular extends VBox {
                 .filter(w -> w.art() == art).findFirst().orElse(PLATZHALTER));
     }
 
-    /** Kurzer Hilfetext zur Art, in einfachen Worten. */
-    static String hilfeText(KalenderArt art) {
-        return switch (art) {
-            case VORLESUNG, UEBUNG -> "Ein fester Termin mit Uhrzeit, meist jede Woche.";
-            case ARBEIT -> "Deine Arbeitszeiten, zum Beispiel Dienstag 09:00–15:00.";
-            case SONSTIGES_TERMIN -> "Ein Termin, der zu keiner anderen Art passt.";
-            case UEBUNGSBLATT -> "Ein Aufgabenblatt mit Start und Abgabefrist, einmalig oder jede Woche.";
-            case FOLIEN -> "Vorlesungsfolien, die du bis zu einer Frist durcharbeiten willst, einmalig oder jede Woche.";
-            case HAUSARBEIT -> "Eine Abgabe mit Frist.";
-            case PRAESENTATION -> "Ein Vortrag mit Frist.";
-            case SONSTIGE_FRIST -> "Eine Frist, die zu keiner anderen Art passt.";
-            case KLAUSUR -> "";
-        };
-    }
-
+    /** Die Frage über "Von" und "Bis": eine ganz normale Beschriftung (kein Fett, auch bei gesperrten Feldern dunkel). */
     private static Label ueberschriftKlein(String text) {
-        Label label = new Label(text);
-        label.setStyle("-fx-font-weight: bold;");
-        return label;
+        return Formularbausteine.beschriftung(text);
     }
 
-    private static ToggleButton tagesKnopf(DayOfWeek tag) {
+    static ToggleButton tagesKnopf(DayOfWeek tag) {
         ToggleButton knopf = new ToggleButton(tag.getDisplayName(TextStyle.SHORT, Locale.GERMAN).replace(".", ""));
         knopf.setUserData(tag);
         knopf.setMinWidth(36);
@@ -352,13 +446,13 @@ class KalenderFormular extends VBox {
     }
 
     /** Beschriftung über dem Feld (wegen der schmalen Spalte). */
-    private static VBox feld(String beschriftung, Node feld) {
-        VBox box = new VBox(2, new Label(beschriftung), feld);
+    static VBox feld(String beschriftung, Node feld) {
+        VBox box = new VBox(2, Formularbausteine.beschriftung(beschriftung), feld);
         HBox.setHgrow(box, Priority.ALWAYS);
         return box;
     }
 
-    private static void datumFeldEinrichten(DatePicker picker) {
+    static void datumFeldEinrichten(DatePicker picker) {
         picker.setEditable(true);
         picker.setPromptText("TT.MM.JJJJ");
         picker.setMaxWidth(Double.MAX_VALUE);
@@ -379,7 +473,7 @@ class KalenderFormular extends VBox {
         });
     }
 
-    private static void datumSetzen(DatePicker picker, LocalDate datum) {
+    static void datumSetzen(DatePicker picker, LocalDate datum) {
         picker.setValue(datum);
         picker.getEditor().setText(Datumsformat.datum(datum));
     }
@@ -447,6 +541,19 @@ class KalenderFormular extends VBox {
         }
     }
 
+    /** Der Nutzer hat ein "Bis" vor dem Start gewählt: Der Start ("Von", nur eine Anzeige) wird auf dieses Datum gesetzt. */
+    private void bisGegenStartAbgleichen() {
+        LocalDate bis = VonBisFelder.datum(bisDatum);
+        if (bis != null && startdatumWert != null) {
+            LocalDate neuerStart = de.studienplaner.service.VonBisAbgleich.datumNachBis(startdatumWert, bis).von();
+            if (!neuerStart.equals(startdatumWert)) {
+                startdatumWert = neuerStart;
+                vonTextSetzen();
+                VonBisFelder.hinweis(java.util.List.of("Von"));
+            }
+        }
+    }
+
     private void vonTextSetzen() {
         vonFeld.setText(startdatumWert.equals(aktuellesSemester.start())
                 ? "Aktuelles Semester: " + aktuellesSemester.bezeichnung() + " – ab "
@@ -460,12 +567,21 @@ class KalenderFormular extends VBox {
         boolean gewaehlt = art != null;
         boolean aufgabenArt = gewaehlt && art.hatWoechentlichHaken();
         boolean woech = aufgabenArt && woechentlich.isSelected();
-        boolean fest = gewaehlt && !aufgabenArt;
-        sichtbar(titelBox, gewaehlt);
-        sichtbar(kommentarBox, gewaehlt);
-        sichtbar(knopfBereich, gewaehlt);
+        // Arbeit hat ein eigenes Formular (EinsatzFormular); alle anderen Felder bleiben dann aus.
+        boolean arbeit = art == KalenderArt.ARBEIT;
+        boolean fest = gewaehlt && !aufgabenArt && !arbeit;
+        if (aufgabenArt) {
+            // Die Wörter hängen an der Art (AufgabenBegriffe): "Abgabe bis" beim Übungsblatt, "Frist bis" beim Online-Test.
+            ((Label) fristTagBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Wochentag)");
+            ((Label) faelligDatumBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Datum)");
+            mitFrist.setText(AufgabenBegriffe.mitFristName(art));
+        }
+        sichtbar(einsatz, arbeit);
+        sichtbar(titelBox, gewaehlt && !arbeit);
+        sichtbar(kommentarBox, gewaehlt && !arbeit);
+        sichtbar(knopfBereich, gewaehlt && !arbeit);
         sichtbar(modulBox, gewaehlt && art.isModulErlaubt());
-        sichtbar(ortBox, gewaehlt && art.isOrtErlaubt());
+        sichtbar(ortBox, gewaehlt && art.isOrtErlaubt() && !arbeit);
         sichtbar(woechentlich, aufgabenArt);
         sichtbar(festerBox, fest);
         sichtbar(aufgabeBox, woech);
@@ -476,6 +592,7 @@ class KalenderFormular extends VBox {
         sichtbar(mitFrist, woech && art != KalenderArt.FOLIEN);
         sichtbar(fristFelder, woech && art != KalenderArt.FOLIEN && mitFrist.isSelected());
         bisDatumAnpassen();
+        freigabeAktualisieren();
     }
 
     // ---------- Modi ----------
@@ -483,6 +600,16 @@ class KalenderFormular extends VBox {
     /** Einzige Stelle, die die Felder leert: Modus "Neu" mit den Vorgaben. */
     void zuruecksetzen() {
         bearbeitet = null;
+        serieModus = false;
+        vorkommen = null;
+        arbeitGesperrt = false;
+        if (artBox != null) {
+            Formularbausteine.sperrGrund(artBox, artAuswahl, null);
+            sichtbar(umfangBox, false);
+            serienSperren();
+        }
+        modulAuswahlFuellen(null);
+        einsatz.neu(null, service.heute());
         kopf.setText("Eintrag hinzufügen");
         artSetzen(null);
         woechentlich.setSelected(false);
@@ -542,21 +669,34 @@ class KalenderFormular extends VBox {
 
     /** Hat der Nutzer seit dem Öffnen etwas geändert? */
     boolean hatAenderungen() {
+        if (gewaehlteArt() == KalenderArt.ARBEIT) {
+            return einsatz.hatAenderungen();
+        }
         return !zustand().equals(geladenerZustand);
     }
 
-    /** Lädt einen Eintrag zum Bearbeiten; die Art darf gewechselt werden. */
+    /** Lädt einen Eintrag zum Bearbeiten; die Art darf gewechselt werden. Bei Arbeit gilt der erste Einsatz. */
     void bearbeiten(EintragZeile zeile) {
+        bearbeiten(zeile, null);
+    }
+
+    /**
+     * Wie oben; {@code vorkommen} ist bei einer Arbeit der gewählte Tag (für "Nur diesen Einsatz"). Eine Arbeit wird im
+     * Einsatz-Formular geladen, die Art lässt sich dann nur noch zu einer anderen Art ändern.
+     */
+    void bearbeiten(EintragZeile zeile, LocalDate vorkommen) {
         zuruecksetzen();
         bearbeitet = zeile;
         KalenderEingabe e = zeile.eingabe();
         kopf.setText("Eintrag bearbeiten");
+        arbeitGesperrt = e.art() != KalenderArt.ARBEIT;
         laedt = true;
         artSetzen(e.art());
         // Der Haken ergibt sich aus dem Typ des gespeicherten Eintrags.
         woechentlich.setSelected(e.typ() == KalenderTyp.WOECHENTLICHE_AUFGABE);
         laedt = false;
         titelFeld.setText(e.titel());
+        modulAuswahlFuellen(e.modulId());
         modulAuswahl.getItems().stream().filter(w -> Objects.equals(w.id(), e.modulId())).findFirst()
                 .ifPresent(modulAuswahl::setValue);
         ortFeld.setText(e.ort() == null ? "" : e.ort());
@@ -594,6 +734,144 @@ class KalenderFormular extends VBox {
         knoepfeSetzen();
         felderAnpassen();
         zustandMerken();
+        // Beim Bearbeiten ist die Art gesperrt und ohne Hinweistext.
+        Formularbausteine.sperrGrund(artBox, artAuswahl, "Die Art lässt sich beim Bearbeiten nicht ändern.");
+        sichtbar(artHilfe, false);
+        this.vorkommen = vorkommen;
+        serieModus = e.art() != KalenderArt.ARBEIT && vorkommen != null && service.istSerie(zeile.id());
+        if (serieModus) {
+            // Standard "Nur diesen …": Die Felder zeigen die Werte dieses Tages (Serie plus Ausnahme).
+            nurDieser.setText(SerienBegriffe.nurDieser(e.art()));
+            alleSerie.setText(SerienBegriffe.alle(e.art()));
+            laedt = true;
+            umfangGruppe.selectToggle(nurDieser);
+            laedt = false;
+            werteSetzen(service.vorkommenWerte(zeile.id(), vorkommen));
+            felderMerken();
+            zustandMerken();
+        }
+        sichtbar(umfangBox, serieModus);
+        serienSperren();
+        if (e.art() == KalenderArt.ARBEIT) {
+            try {
+                einsatz.bearbeiten(jobService.einsatzDetail(zeile.id(), vorkommen != null ? vorkommen : e.startdatum()));
+            } catch (IllegalArgumentException fehler) {
+                zeigeMeldung(fehler.getMessage(), Color.RED);
+            }
+        }
+    }
+
+    // ---------- Serien: "Nur diesen …" / "Alle … der Serie" ----------
+
+    private boolean nurDiesenTag() {
+        return serieModus && umfangGruppe.getSelectedToggle() != alleSerie;
+    }
+
+    /** Titel, Uhrzeiten, Ort und Kommentar: die Felder, die für einen einzelnen Tag änderbar sind. */
+    private String felderStand() {
+        return titelFeld.getText() + "|" + beginnFeld.getText() + "|" + endeFeld.getText() + "|"
+                + verfuegbarUhr.getText() + "|" + fristUhr.getText() + "|" + ortFeld.getText() + "|"
+                + kommentarFeld.getText();
+    }
+
+    private void felderMerken() {
+        felderBasis = felderStand();
+    }
+
+    /** Setzt die änderbaren Felder aus den Werten eines Tages oder der Serie (je nach Art Beginn/Ende oder Uhrzeiten). */
+    private void werteSetzen(VorkommenZusammenbau.Werte w) {
+        titelFeld.setText(w.titel() == null ? "" : w.titel());
+        if (bearbeitet != null && bearbeitet.art().getTyp() == KalenderTyp.FESTER_TERMIN) {
+            uhrSetzen(beginnFeld, w.beginn(), "09:00");
+            uhrSetzen(endeFeld, w.ende(), "10:00");
+        } else {
+            uhrSetzen(verfuegbarUhr, w.beginn(), "08:00");
+            uhrSetzen(fristUhr, w.ende(), "23:59");
+        }
+        ortFeld.setText(w.ort() == null ? "" : w.ort());
+        kommentarFeld.setText(w.kommentar() == null ? "" : w.kommentar());
+    }
+
+    /** Wechsel zwischen "Nur diesen …" und "Alle … der Serie". */
+    private void umfangGeaendert(javafx.scene.control.Toggle neu) {
+        if (neu == null) {
+            laedt = true;
+            umfangGruppe.selectToggle(nurDieser); // eine Wahl bleibt immer gewählt
+            laedt = false;
+            return;
+        }
+        if (laedt || !serieModus) {
+            return;
+        }
+        // Wurden die Felder noch nicht angefasst, zeigen sie die Werte der neuen Wahl; sonst bleiben die Eingaben.
+        boolean sauber = !hatAenderungen();
+        if (felderStand().equals(felderBasis)) {
+            laedt = true;
+            werteSetzen(neu == alleSerie ? service.serieWerte(bearbeitet.id())
+                    : service.vorkommenWerte(bearbeitet.id(), vorkommen));
+            laedt = false;
+            felderMerken();
+        }
+        serienSperren();
+        if (sauber) {
+            zustandMerken();
+        }
+    }
+
+    /**
+     * Bei "Nur diesen …" sind Datum, Modul, Art und die Wiederholung gesperrt (Tooltip am Wrapper): Sie gelten für die
+     * ganze Serie. Frei bleiben Titel, Beginn und Ende (bzw. die Uhrzeiten einer Aufgabe), Ort und Kommentar. Außerhalb
+     * der Serien-Bearbeitung ist nichts gesperrt.
+     */
+    private void serienSperren() {
+        boolean nur = nurDiesenTag();
+        KalenderArt art = bearbeitet == null ? null : bearbeitet.art();
+        String grund = nur && art != null ? SerienBegriffe.gesperrtGrund(art) : null;
+        Formularbausteine.sperrGrund(woechentlichHuelle, woechentlich, grund);
+        Formularbausteine.sperrGrund(wochentageBox, wochentageZeile, grund);
+        Formularbausteine.sperrGrund(verfuegbarTagBox, verfuegbarTag, grund);
+        Formularbausteine.sperrGrund(fristTagBox, fristTag, grund);
+        Formularbausteine.sperrGrund(mitFristHuelle, mitFrist, grund);
+        // Nur die Eingabefelder werden gesperrt, nie Beschriftungen oder die Frage darüber ("Von" ist immer eine Anzeige).
+        Formularbausteine.sperrGrund(bisBox, bisAuswahl, grund);
+        Formularbausteine.sperrGrund(bisDatumBox, bisDatum, grund);
+        Formularbausteine.sperrGrund(modulBox, modulAuswahl, grund != null ? grund : modulGrundBasis);
+        if (art != null && serieModus) {
+            umfangHinweis.setText(SerienBegriffe.hinweis(art, nur, Datumsformat.datum(vorkommen)));
+        }
+    }
+
+    /** "Nur diesen …": speichert die Ausnahme dieses einen Tages (die Serie und alle anderen Tage bleiben). */
+    private boolean nurDiesenTagSpeichern() {
+        try {
+            KalenderArt art = bearbeitet.art();
+            if (titelFeld.getText() == null || titelFeld.getText().isBlank()) {
+                throw new IllegalArgumentException("Gib einen Titel ein.");
+            }
+            boolean fester = art.getTyp() == KalenderTyp.FESTER_TERMIN;
+            boolean mitFristZeit = bearbeitet.eingabe().fristWochentag() != null;
+            VorkommenZusammenbau.Werte werte = new VorkommenZusammenbau.Werte(titelFeld.getText(),
+                    fester ? uhrLesen(beginnFeld) : uhrLesen(verfuegbarUhr),
+                    fester ? uhrLesen(endeFeld) : mitFristZeit ? uhrLesen(fristUhr) : null,
+                    art.isOrtErlaubt() ? ortFeld.getText() : null, kommentarFeld.getText());
+            service.abweichungSetzen(bearbeitet.id(), vorkommen, werte);
+            String titel = titelFeld.getText().strip();
+            String tag = Datumsformat.datum(vorkommen);
+            zuruecksetzen();
+            zeigeMeldung("'" + titel + "' am " + tag + " geändert.", Color.GREEN);
+            geaendert.run();
+            return true;
+        } catch (IllegalArgumentException fehler) {
+            zeigeMeldung(fehler.getMessage(), Color.RED);
+            return false;
+        }
+    }
+
+    /** Das Einsatz-Formular hat gespeichert oder gelöscht: Ausgangszustand, die Ansichten laden neu. */
+    private void arbeitFertig(String text) {
+        zuruecksetzen();
+        zeigeMeldung(text, Color.GREEN);
+        geaendert.run();
     }
 
     /** Welcher Eintrag gerade bearbeitet wird (null im Modus "Neu"). */
@@ -601,11 +879,38 @@ class KalenderFormular extends VBox {
         return bearbeitet == null ? null : bearbeitet.id();
     }
 
+    private Formularbausteine.GrundKnopf speichernKnopf;
+
+    /**
+     * "Speichern" bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder): Art, Titel und bei festen Terminen mindestens
+     * ein Wochentag. Arbeit hat ihr eigenes Formular mit eigener Sperre.
+     */
+    private void freigabeAktualisieren() {
+        if (speichernKnopf == null) {
+            return;
+        }
+        speichernKnopf.setGrund(pflichtGrund());
+    }
+
+    private String pflichtGrund() {
+        KalenderArt art = gewaehlteArt();
+        if (art == KalenderArt.ARBEIT) {
+            return null;
+        }
+        boolean fest = art != null && !art.hatWoechentlichHaken();
+        boolean hatTag = tagesKnoepfe.stream().anyMatch(ToggleButton::isSelected);
+        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.auswahl("eine Art", art != null),
+                Pflichtfelder.Pflichtfeld.eingabe("Titel", titelFeld.getText()),
+                Pflichtfelder.Pflichtfeld.auswahl("mindestens einen Wochentag", !fest || nurDiesenTag() || hatTag));
+    }
+
     private void knoepfeSetzen() {
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::abbrechen,
                 bearbeitet == null ? null : this::loeschen, "Eintrag löschen");
         knopfBereich.getChildren().setAll(knoepfe);
         HBox.setHgrow(knoepfe, Priority.ALWAYS);
+        speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
+        freigabeAktualisieren();
     }
 
     // ---------- Aktionen ----------
@@ -640,6 +945,17 @@ class KalenderFormular extends VBox {
 
     /** Speichert wie der Knopf; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
     boolean speichern() {
+        if (gewaehlteArt() == KalenderArt.ARBEIT) {
+            return einsatz.speichern();
+        }
+        String grund = pflichtGrund();
+        if (grund != null) {
+            zeigeMeldung(grund, Color.RED);
+            return false;
+        }
+        if (nurDiesenTag()) {
+            return nurDiesenTagSpeichern();
+        }
         ungueltigeDatenMarkieren(false);
         try {
             KalenderEingabe eingabe = eingabeLesen();
@@ -663,6 +979,28 @@ class KalenderFormular extends VBox {
 
     private void loeschen() {
         EintragZeile zeile = bearbeitet;
+        // Eintrag einer Serie: "Nur diesen …" (entfällt) oder "Ganze Serie" (wie das ✕ in den Listen).
+        if (zeile != null && serieModus) {
+            var wahl = EinsatzLoeschen.serieFragen(zeile.art(), zeile.titel(), vorkommen);
+            if (wahl.isEmpty()) {
+                return;
+            }
+            try {
+                if (wahl.get() == de.studienplaner.service.JobService.Umfang.NUR_DIESER) {
+                    service.entfaelltSetzen(zeile.id(), vorkommen, true);
+                    zuruecksetzen();
+                    zeigeMeldung("'" + zeile.titel() + "' am " + Datumsformat.datum(vorkommen) + " entfällt.", Color.GREEN);
+                } else {
+                    service.eintragLoeschen(zeile.id());
+                    zuruecksetzen();
+                    zeigeMeldung("Eintrag '" + zeile.titel() + "' gelöscht.", Color.GREEN);
+                }
+                geaendert.run();
+            } catch (IllegalArgumentException fehler) {
+                zeigeMeldung(fehler.getMessage(), Color.RED);
+            }
+            return;
+        }
         if (zeile == null || !Formularbausteine.bestaetigen("Eintrag löschen",
                 "Eintrag '" + zeile.titel() + "' mit allen Wiederholungen löschen?", "Eintrag löschen")) {
             return;

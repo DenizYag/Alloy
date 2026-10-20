@@ -10,6 +10,7 @@ public enum KalenderArt {
     ARBEIT("Arbeit", KalenderTyp.FESTER_TERMIN, false, true),
     SONSTIGES_TERMIN("Sonstiger Termin", KalenderTyp.FESTER_TERMIN, false, true),
     UEBUNGSBLATT("Übungsblatt", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
+    ONLINE_TEST("Online-Test", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
     FOLIEN("Folien", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
     HAUSARBEIT("Hausarbeit", KalenderTyp.EINMALIGE_FRIST, true, false),
     PRAESENTATION("Präsentation", KalenderTyp.EINMALIGE_FRIST, true, true),
@@ -35,7 +36,7 @@ public enum KalenderArt {
 
     /**
      * Der Standardtyp der Art. Bei Aufgaben-Arten kann der Haken "Wöchentlich" ihn ändern
-     * (Übungsblatt und Folien: wöchentlich; Hausarbeit, Präsentation, Sonstige Frist: einmalig).
+     * (Übungsblatt, Online-Test und Folien: wöchentlich; Hausarbeit, Präsentation, Sonstige Frist: einmalig).
      */
     public KalenderTyp getTyp() {
         return typ;

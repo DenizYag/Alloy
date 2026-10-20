@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.JobService;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
@@ -9,6 +10,8 @@ import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
+import de.studienplaner.service.Zitat;
+import de.studienplaner.service.ZitatDesTages;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -20,6 +23,8 @@ import javafx.stage.Stage;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
+
+import java.util.List;
 
 /**
  * Hauptfenster. JavaFX ruft die Methoden in dieser Reihenfolge auf: init() -> start() -> stop().
@@ -44,8 +49,11 @@ public class StudienplanerFx extends Application {
     private ModulService modulService;
     private KlausurService klausurService;
     private KalenderService kalenderService;
+    private JobService jobService;
     private StatistikService statistikService;
     private PlanerService planerService;
+    // Zitate aus der mitgelieferten Datei zitate.txt (einmal beim Start gelesen).
+    private List<Zitat> zitate = List.of();
     private Runnable statusAktualisieren;
     private ProfilAuswahl profilAuswahl;
     private Navigationsleiste navigationsleiste;
@@ -70,8 +78,10 @@ public class StudienplanerFx extends Application {
         modulService = spring.getBean(ModulService.class);
         klausurService = spring.getBean(KlausurService.class);
         kalenderService = spring.getBean(KalenderService.class);
+        jobService = spring.getBean(JobService.class);
         statistikService = spring.getBean(StatistikService.class);
         planerService = spring.getBean(PlanerService.class);
+        zitate = ZitatDesTages.ausDatei();
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
         Label status = new Label();
@@ -107,13 +117,31 @@ public class StudienplanerFx extends Application {
         Leerklick.installieren(szene);
         stage.setScene(szene);
         stage.setResizable(false);
+        // Das Kreuz des Fensters fragt wie jeder Seitenwechsel; bei "Abbrechen" bleibt das Fenster offen.
+        stage.setOnCloseRequest(event -> {
+            if (!darfVerlassen()) {
+                event.consume();
+            }
+        });
         stage.show();
     }
 
     // ---------- Navigation ----------
 
+    /**
+     * Fragt die aktuelle Seite, ob sie verlassen werden darf (Verlassbar): Bei ungespeicherten Änderungen kommt "Änderungen
+     * speichern?" (Speichern, Verwerfen, Abbrechen). Gilt für jeden Seitenwechsel (Menü, Unterseiten, Profil bearbeiten oder
+     * wechseln, die Knöpfe auf den Seiten) und für das Schließen des Fensters.
+     */
+    private boolean darfVerlassen() {
+        return !(layout.getCenter() instanceof Verlassbar seite) || seite.verlassenErlaubt();
+    }
+
     /** Ebene 1: Startseite mit allen Profilen, ohne Navigationsleiste. */
     private void zeigeProfilauswahl() {
+        if (!darfVerlassen()) {
+            return;
+        }
         aktuellesProfil = null;
         layout.setTop(null);
         profilAuswahl.tabelleAktualisieren();
@@ -128,26 +156,46 @@ public class StudienplanerFx extends Application {
 
     /** Ebene 2: Menü des aktuellen Profils. */
     private void zeigeMenue() {
+        if (!darfVerlassen()) {
+            return;
+        }
         navigationsleiste.anzeigen(aktuellesProfil, true);
         layout.setTop(navigationsleiste);
         // Jede Kachel bekommt ein Lambda, das die passende Unterseite erst beim Klick erzeugt.
         // Das Lambda liest aktuellesProfil in diesem Moment, also immer den neuesten Stand.
         // Erreichte CP rechnet der StatistikService (Startwert + alle bestandenen Module).
         int erreichteCp = statistikService.statistikVon(aktuellesProfil.getId()).erreichteCp();
+        // Zitat des Tages: aus zitate.txt, deterministisch nach dem heutigen Datum (kein Internet).
+        Zitat zitat = ZitatDesTages.fuer(zitate, kalenderService.heute()).orElse(null);
         layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp,
                 () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, statistikService,
                         aktuellesProfil)),
                 () -> zeigeUnterseite(new ModulAnsicht(modulService, klausurService, modulbereichService,
                         aktuellesProfil)),
+                this::zeigeKlausurAnsicht,
+                () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService, klausurService,
+                        aktuellesProfil, this::zeigeTaetigkeiten)),
                 () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                         planerService, aktuellesProfil, this::profilAktualisieren)),
-                this::zeigeKlausurAnsicht,
-                () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, modulService, klausurService,
-                        aktuellesProfil)),
-                // Info-Box "Mein Tag": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
+                () -> zeigeUnterseite(new JobTrackerAnsicht(jobService, aktuellesProfil)),
+                zitat,
+                // Info-Box "Heute": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
                 new TagesBox(kalenderService, aktuellesProfil.getId(),
-                        tag -> zeigeUnterseite(new KalenderAnsicht(kalenderService, modulService, klausurService,
-                                aktuellesProfil, tag)))));
+                        tag -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
+                                klausurService, aktuellesProfil, this::zeigeTaetigkeiten, tag)),
+                        termin -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
+                                klausurService, aktuellesProfil, this::zeigeTaetigkeiten, termin)),
+                        new KachelSymbole(kalenderService, jobService))));
+    }
+
+    /** Unterseite: der Arbeit im Tab "Job-Profile" (Link im Einsatz-Formular des Kalenders). */
+    private void zeigeTaetigkeiten() {
+        if (!darfVerlassen()) {
+            return;
+        }
+        JobTrackerAnsicht tracker = new JobTrackerAnsicht(jobService, aktuellesProfil);
+        zeigeUnterseite(tracker);
+        tracker.taetigkeitenOeffnen();
     }
 
     /** Unterseite: die Klausurübersicht (Kachel im Menü und Knopf im Kalender). */
@@ -188,6 +236,9 @@ public class StudienplanerFx extends Application {
 
     /** Ebene 3: eine Unterseite; "Zurück zum Menü" ist hier aktiv. */
     private void zeigeUnterseite(Node seite) {
+        if (!darfVerlassen()) {
+            return;
+        }
         navigationsleiste.anzeigen(aktuellesProfil, false);
         layout.setCenter(seite);
     }

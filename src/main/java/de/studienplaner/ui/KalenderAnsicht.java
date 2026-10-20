@@ -1,7 +1,10 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.KalenderArt;
 import de.studienplaner.service.EintragZeile;
+import de.studienplaner.service.JobService;
+import de.studienplaner.service.JobService.EinsatzDetail;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
@@ -38,7 +41,7 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
  * teilen sich den gewählten Tag. Alle Rechnungen machen der KalenderService und die reinen Klassen
  * KalenderNavigation, KalenderLayout und TagesLayout.
  */
-public class KalenderAnsicht extends HBox {
+public class KalenderAnsicht extends HBox implements Verlassbar {
 
     private static final double FORMULAR_BREITE = 320;
     private static final String ANSICHT_TAG = "Tag";
@@ -47,6 +50,8 @@ public class KalenderAnsicht extends HBox {
     private static final String ANSICHT_EINTRAEGE = "Einträge";
 
     private final KalenderService kalenderService;
+    private final JobService jobService;
+    private final Runnable zuTaetigkeiten;
     private final Studiengang studiengang;
     private final KalenderFormular formular;
     private final ScrollPane links;
@@ -73,25 +78,44 @@ public class KalenderAnsicht extends HBox {
     // Name der gewählten Schaltfläche.
     private String ansicht = ANSICHT_MONAT;
 
-    /** Öffnet den Kalender in der Tagesansicht auf diesem Tag (Info-Box "Mein Tag"). */
-    public KalenderAnsicht(KalenderService kalenderService, ModulService modulService,
-                           KlausurService klausurService, Studiengang studiengang, LocalDate startTag) {
-        this(kalenderService, modulService, klausurService, studiengang);
+    /** Öffnet den Kalender in der Tagesansicht auf diesem Tag (Info-Box "Heute"). */
+    public KalenderAnsicht(KalenderService kalenderService, JobService jobService, ModulService modulService,
+                           KlausurService klausurService, Studiengang studiengang, Runnable zuTaetigkeiten,
+                           LocalDate startTag) {
+        this(kalenderService, jobService, modulService, klausurService, studiengang, zuTaetigkeiten);
         tagesansichtOeffnen(startTag);
     }
 
-    public KalenderAnsicht(KalenderService kalenderService, ModulService modulService,
-                           KlausurService klausurService, Studiengang studiengang) {
+    /**
+     * Öffnet den Kalender in der Monatsansicht im Monat des Eintrags, mit gewähltem Tag und dem Eintrag im
+     * Bearbeiten-Modus (Doppelklick in der Info-Box "Heute"); bei einer Klausur öffnet sich das Versuch-Formular.
+     */
+    public KalenderAnsicht(KalenderService kalenderService, JobService jobService, ModulService modulService,
+                           KlausurService klausurService, Studiengang studiengang, Runnable zuTaetigkeiten,
+                           KalenderTermin termin) {
+        this(kalenderService, jobService, modulService, klausurService, studiengang, zuTaetigkeiten);
+        tag = termin.start().toLocalDate();
+        monat = YearMonth.from(tag);
+        anzeigen();
+        auswahl.waehlen(VorkommenAuswahl.schluessel(termin));
+        eintragBearbeiten(termin.eintragId(), tag);
+    }
+
+    /** @param zuTaetigkeiten Link "Zu den Job-Profilen ›" im Einsatz-Formular: wechselt in den Arbeit */
+    public KalenderAnsicht(KalenderService kalenderService, JobService jobService, ModulService modulService,
+                           KlausurService klausurService, Studiengang studiengang, Runnable zuTaetigkeiten) {
         this.kalenderService = kalenderService;
+        this.jobService = jobService;
+        this.zuTaetigkeiten = zuTaetigkeiten;
         this.modulService = modulService;
         this.klausurService = klausurService;
         this.studiengang = studiengang;
         this.tag = kalenderService.heute();
         this.monat = YearMonth.from(tag);
 
-        formular = new KalenderFormular(kalenderService, studiengang.getId(),
+        formular = new KalenderFormular(kalenderService, jobService, studiengang.getId(),
                 modulService.alleModule(studiengang.getId()), kalenderService.semesterOptionen(studiengang.getId()),
-                this::formularFertig);
+                this::formularFertig, this::zuTaetigkeitenGehen);
         formular.beiAbbrechen(this::beenden);
         formular.setPadding(new Insets(0, 10, 0, 0));
         // Das Formular kann höher sein als das Fenster: Es liegt in einem Bildlauf, nur senkrecht.
@@ -109,18 +133,25 @@ public class KalenderAnsicht extends HBox {
         tabellenSeite = new VBox(10, ueberschrift("Einträge"), tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
 
-        tagesliste = new KalenderTagesliste(this::termineBearbeiten, this::terminLoeschen, this::anstehendTagWaehlen,
+        // Symbole an Kacheln und in Listen (Erledigt-Kreis); nach jeder Änderung laden alle Ansichten neu.
+        KachelSymbole symbole = new KachelSymbole(kalenderService, jobService);
+        symbole.nachAenderung(this::alleNeuLaden);        tagesliste = new KalenderTagesliste(this::termineBearbeiten, this::terminLoeschen, this::anstehendTagWaehlen,
                 this::termineBearbeiten, kalenderService::jetzt,
-                termin -> auswahl.waehlen(VorkommenAuswahl.schluessel(termin)));
+                termin -> auswahl.waehlen(VorkommenAuswahl.schluessel(termin)), symbole);
         // Wählt man im Raster einen Eintrag, ist er in den Listen markiert (und umgekehrt).
         auswahl.beobachten(tagesliste::markieren);
         monatsansicht = new KalenderMonatsansicht(kalenderService, studiengang.getId(), this::tagGewaehlt,
-                this::eintragBearbeitenPerId, this::tagesansichtOeffnen, auswahl);
+                this::eintragBearbeitenPerId, this::tagesansichtOeffnen, auswahl, symbole);
         tagesansicht = new KalenderZeitansicht(1, kalenderService, studiengang.getId(), this::tagGewaehlt,
-                this::tagesansichtOeffnen, this::eintragBearbeitenPerId, auswahl);
+                this::tagesansichtOeffnen, this::eintragBearbeitenPerId, auswahl, symbole);
         wochenansicht = new KalenderZeitansicht(7, kalenderService, studiengang.getId(), this::tagGewaehlt,
-                this::tagesansichtOeffnen, this::eintragBearbeitenPerId, auswahl);
+                this::tagesansichtOeffnen, this::eintragBearbeitenPerId, auswahl, symbole);
         kopf = new KalenderKopf(this::zuHeute, this::schritt, this::springen);
+        // Erledigt-Kreis: nur das Raster wird neu gezeichnet; in den Listen wird nur der betroffene Eintrag ersetzt.
+        symbole.beiErledigt(neu -> {
+            rasterNeu();
+            tagesliste.erledigtErsetzen(neu);
+        });
 
         // Ansichtsleiste: Tag | Woche | Monat | Einträge.
         HBox leiste = new HBox(6);
@@ -216,6 +247,16 @@ public class KalenderAnsicht extends HBox {
         }
     }
 
+    /** Zeichnet nur das Raster (Tag, Woche oder Monat) neu, nicht die Listen rechts. */
+    private void rasterNeu() {
+        switch (ansicht) {
+            case ANSICHT_TAG -> tagesansicht.zeigen(tag);
+            case ANSICHT_WOCHE -> wochenansicht.zeigen(tag);
+            case ANSICHT_MONAT -> monatsansicht.zeigen(monat, tag);
+            default -> { }
+        }
+    }
+
     // ---------- Kopfzeile ----------
 
     private void zuHeute() {
@@ -281,6 +322,19 @@ public class KalenderAnsicht extends HBox {
         // Tabelle innen ca. 898. Art 105 + Modul 70 + Ort 60 + Wochentage 110 + Wöchentlich 90 + Uhrzeit 80
         // + Frist 70 + Ab 72 + Bis 72 + Aktion 72 = 801, bleiben 97 für den Titel.
         TableColumn<EintragZeile, String> art = fest(spalte("Art", EintragZeile::artName), 105);
+        // Symbol der Art links vom Namen.
+        art.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                int index = getIndex();
+                boolean gefuellt = !leer && index >= 0 && index < getTableView().getItems().size();
+                setText(leer ? null : text);
+                setGraphic(gefuellt ? KalenderSymbole.symbol(getTableView().getItems().get(index).art(), "#424242")
+                        : null);
+                setGraphicTextGap(4);
+            }
+        });
         TableColumn<EintragZeile, String> titel = spalte("Titel", EintragZeile::titel);
         titel.setMinWidth(90);
         titel.setPrefWidth(140);
@@ -382,7 +436,25 @@ public class KalenderAnsicht extends HBox {
         if (klausurFormular != null) {
             return klausurFormular.hatAenderungen();
         }
-        return formular.bearbeiteteId() != null && formular.hatAenderungen();
+        // Auch der Neu-Modus mit Eingaben zählt: Sie gehen nie ohne Rückfrage verloren.
+        return formular.hatAenderungen();
+    }
+
+    /**
+     * Seitenwechsel und Fenster schließen: Das offene Formular (Eintrag oder Klausur) fragt bei Änderungen; Verwerfen setzt
+     * das Formular zurück (beenden).
+     */
+    @Override
+    public boolean verlassenErlaubt() {
+        return FormularAuswahl.pruefen(this::formularHatAenderungen, this::formularSpeichern, this::beenden).weiter();
+    }
+
+    /** Link "Zu den Job-Profilen ›" im Einsatz-Formular: bei ungespeicherten Änderungen erst fragen, dann wechseln. */
+    private void zuTaetigkeitenGehen() {
+        boolean offen = formular.gewaehlteArtIstArbeit() && formular.hatAenderungen();
+        if (FormularAuswahl.pruefen(offen, this::formularSpeichern, this::beenden).weiter()) {
+            zuTaetigkeiten.run();
+        }
     }
 
     private boolean formularSpeichern() {
@@ -443,31 +515,66 @@ public class KalenderAnsicht extends HBox {
         }
     }
 
-    /** ✎ und Doppelklick in der Tabelle: das Formular links lädt den Eintrag. */
+    /** ✎ und Doppelklick in der Tabelle: das Formular links lädt den Eintrag (bei Arbeit den ersten Einsatz). */
     private void bearbeiten(EintragZeile zeile) {
+        bearbeiten(zeile, null);
+    }
+
+    /** Wie oben mit dem gewählten Tag (bei Arbeit: der Einsatz, für den "Nur diesen Einsatz" gilt). */
+    private void bearbeiten(EintragZeile zeile, LocalDate vorkommen) {
         laden(String.valueOf(zeile.id()), () -> {
             meldung.setText("");
             klausurFormular = null;
             links.setContent(formular);
-            formular.bearbeiten(zeile);
+            // Bei einer Serie (jede wiederholende Art) gilt der gewählte Tag für "Nur diesen …".
+            formular.bearbeiten(zeile, kalenderService.istSerie(zeile.id()) ? ersterEinsatz(zeile, vorkommen) : null);
             return true;
         });
     }
 
-    /** Aus der Tagesliste: den ganzen Eintrag (die Serie) bearbeiten. */
+    /** Der Tag eines Einsatzes: der gewünschte, wenn es ihn gibt, sonst der erste Einsatz der Serie. */
+    private LocalDate ersterEinsatz(EintragZeile zeile, LocalDate gewuenscht) {
+        LocalDate start = zeile.eingabe().startdatum();
+        if (start == null) {
+            return gewuenscht;
+        }
+        LocalDate von = gewuenscht != null ? gewuenscht : start;
+        return kalenderService.termineImZeitraum(studiengang.getId(), von, von.plusDays(7)).stream()
+                .filter(t -> t.eintragId().equals(zeile.id())).map(t -> t.start().toLocalDate()).sorted().findFirst()
+                .orElse(start);
+    }
+
+    /** Aus der Tagesliste: den ganzen Eintrag (die Serie) bearbeiten, bei Arbeit mit diesem Tag. */
     private void termineBearbeiten(KalenderTermin termin) {
-        eintragBearbeitenPerId(termin.eintragId());
+        eintragBearbeiten(termin.eintragId(), termin.start().toLocalDate());
     }
 
     /** Doppelklick auf Balken, Block oder Marker: lädt den Eintrag im Formular links. */
     private void eintragBearbeitenPerId(Long id) {
+        eintragBearbeiten(id, vorkommenAusAuswahl(id));
+    }
+
+    /** Der Tag des gewählten Vorkommens dieses Eintrags (der erste Klick eines Doppelklicks wählt es); sonst null. */
+    private LocalDate vorkommenAusAuswahl(Long id) {
+        String gewaehlt = auswahl.gewaehlt();
+        if (gewaehlt == null || !gewaehlt.startsWith(id + "|")) {
+            return null;
+        }
+        try {
+            return java.time.LocalDateTime.parse(gewaehlt.substring((id + "|").length())).toLocalDate();
+        } catch (java.time.format.DateTimeParseException fehler) {
+            return null;
+        }
+    }
+
+    private void eintragBearbeiten(Long id, LocalDate vorkommen) {
         if (id < 0) {
             // Klausuren haben eine negative Id (-versuchId): links das Versuch-Formular.
             klausurInfoZeigen(-id);
             return;
         }
         kalenderService.alleEintraege(studiengang.getId()).stream()
-                .filter(z -> z.id().equals(id)).findFirst().ifPresent(this::bearbeiten);
+                .filter(z -> z.id().equals(id)).findFirst().ifPresent(zeile -> bearbeiten(zeile, vorkommen));
     }
 
     /**
@@ -499,7 +606,65 @@ public class KalenderAnsicht extends HBox {
     }
 
     private void terminLoeschen(KalenderTermin termin) {
+        if (termin.art() == KalenderArt.ARBEIT) {
+            arbeitLoeschen(termin);
+            return;
+        }
+        // Eintrag einer Serie: "Nur diesen …" (entfällt) / "Ganze Serie" / "Abbrechen"; sonst wie bisher.
+        if (!termin.istKlausur() && kalenderService.istSerie(termin.eintragId())) {
+            serieLoeschen(termin);
+            return;
+        }
         eintragLoeschen(termin.eintragId(), termin.titel());
+    }
+
+    /** ✕ bei einem Eintrag einer Serie (Termin oder Aufgabe): Der Tag entfällt oder die ganze Serie wird gelöscht. */
+    private void serieLoeschen(KalenderTermin termin) {
+        var wahl = EinsatzLoeschen.serieFragen(termin.art(), termin.titel(), termin.start().toLocalDate());
+        if (wahl.isEmpty()) {
+            return;
+        }
+        if (wahl.get() == JobService.Umfang.SERIE) {
+            eintragLoeschenOhneFrage(termin.eintragId(), termin.titel());
+            return;
+        }
+        try {
+            kalenderService.entfaelltSetzen(termin.eintragId(), termin.start().toLocalDate(), true);
+            if (String.valueOf(termin.eintragId()).equals(zustand.bearbeiteteId())) {
+                beenden();
+            }
+            alleNeuLaden();
+            meldung.setText("'" + termin.titel() + "' am " + Datumsformat.datum(termin.start().toLocalDate())
+                    + " entfällt.");
+            meldung.setTextFill(Color.GREEN);
+        } catch (IllegalArgumentException fehler) {
+            meldung.setText(fehler.getMessage());
+            meldung.setTextFill(Color.RED);
+        }
+    }
+
+    /**
+     * ✕ bei einem Einsatz in den Listen: Gehört er zu einer Serie, fragt der Dialog "Nur diesen Einsatz" (Ausgefallen,
+     * rückgängig machbar) oder "Ganze Serie"; bei einem einzelnen Einsatz wie bisher.
+     */
+    private void arbeitLoeschen(KalenderTermin termin) {
+        try {
+            EinsatzDetail detail = jobService.einsatzDetail(termin.eintragId(), termin.start().toLocalDate());
+            String text = EinsatzLoeschen.fragenUndLoeschen(jobService, detail.eintragId(), detail.datum(),
+                    termin.titel(), detail.serie(), detail.gehaltJob());
+            if (text == null) {
+                return;
+            }
+            if (String.valueOf(termin.eintragId()).equals(zustand.bearbeiteteId())) {
+                beenden();
+            }
+            alleNeuLaden();
+            meldung.setText(text);
+            meldung.setTextFill(Color.GREEN);
+        } catch (IllegalArgumentException fehler) {
+            meldung.setText(fehler.getMessage());
+            meldung.setTextFill(Color.RED);
+        }
     }
 
     private void loeschen(EintragZeile zeile) {
@@ -512,6 +677,10 @@ public class KalenderAnsicht extends HBox {
                 "Eintrag '" + titel + "' mit allen Wiederholungen löschen?", "Eintrag löschen")) {
             return;
         }
+        eintragLoeschenOhneFrage(id, titel);
+    }
+
+    private void eintragLoeschenOhneFrage(Long id, String titel) {
         try {
             kalenderService.eintragLoeschen(id);
             if (String.valueOf(id).equals(zustand.bearbeiteteId())) {

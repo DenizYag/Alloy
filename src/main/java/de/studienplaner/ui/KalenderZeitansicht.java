@@ -79,6 +79,7 @@ class KalenderZeitansicht extends VBox {
     private final Consumer<LocalDate> tagOeffnen;
     private final Consumer<Long> eintragBearbeiten;
     private final VorkommenAuswahl auswahl;
+    private final KachelSymbole symbole;
     private final ScrollPane bildlauf = new ScrollPane();
     // Die Chips "+n" je Tag und die ausgeblendeten Teile: Hover auf einem Marker lässt den passenden Chip leuchten.
     private final Map<LocalDate, Label> chipsJeTag = new HashMap<>();
@@ -91,8 +92,9 @@ class KalenderZeitansicht extends VBox {
      */
     KalenderZeitansicht(int tage, KalenderService service, Long studiengangId, Consumer<LocalDate> tagGewaehlt,
                         Consumer<LocalDate> tagOeffnen, Consumer<Long> eintragBearbeiten,
-                        VorkommenAuswahl auswahl) {
+                        VorkommenAuswahl auswahl, KachelSymbole symbole) {
         getStyleClass().add(Leerklick.KALENDERBEREICH);
+        this.symbole = symbole;
         this.tage = tage;
         this.service = service;
         this.studiengangId = studiengangId;
@@ -289,7 +291,7 @@ class KalenderZeitansicht extends VBox {
                 continue;
             }
             Label chip = pluschip("+" + dieses.size());
-            AufgabenPopup.anbinden(chip, () -> zeilen(dieses), auswahl, eintragBearbeiten);
+            AufgabenPopup.anbinden(chip, () -> zeilen(dieses), auswahl, eintragBearbeiten, symbole);
             chipsJeTag.put(erster.plusDays(i), chip);
             versteckteTeile.addAll(dieses);
             GridPane.setHalignment(chip, javafx.geometry.HPos.CENTER);
@@ -336,7 +338,7 @@ class KalenderZeitansicht extends VBox {
         Label weitere = null;
         if (anzeige.anzahlVersteckt() > 0) {
             weitere = pluschip("+" + anzeige.anzahlVersteckt() + " weitere");
-            AufgabenPopup.anbinden(weitere, () -> zeilen(anzeige.versteckt()), auswahl, eintragBearbeiten);
+            AufgabenPopup.anbinden(weitere, () -> zeilen(anzeige.versteckt()), auswahl, eintragBearbeiten, symbole);
             chipsJeTag.put(tag, weitere);
             versteckteTeile.addAll(anzeige.versteckt());
         }
@@ -360,7 +362,7 @@ class KalenderZeitansicht extends VBox {
 
     /** Karten fürs Popup: Termin und Zeittext je Teil. */
     private static List<AufgabenPopup.Zeile> zeilen(List<Teil> teile) {
-        return teile.stream().map(t -> new AufgabenPopup.Zeile(t.termin(), t.zeit())).toList();
+        return teile.stream().map(t -> new AufgabenPopup.Zeile(t.termin(), t.zeit(), t)).toList();
     }
 
     /** Lässt die Chips "+n" leuchten, hinter denen Teile dieses Vorkommens versteckt sind (Hover auf dem Marker). */
@@ -376,15 +378,28 @@ class KalenderZeitansicht extends VBox {
     /** Ein Puzzle-Teil mit Tooltip, Auswahl, Hover und Doppelklick. */
     private Node teilKnoten(Teil teil, AufgabenTeil.Zeile2 art, Map<Long, EintragZeile> eintraege) {
         AufgabenTeil knoten = new AufgabenTeil(teil, art, teil.termin().modulName());
+        BearbeitetAbzeichen.erlauben(knoten);
         if (fristVon(teil) != null && fristVon(teil).stufe() == FristDringlichkeit.Stufe.HEUTE) {
             knoten.fristHeute();
         }
         knoten.setMinHeight(TEIL_ZEILE);
         knoten.setPrefHeight(TEIL_ZEILE);
         knoten.setMaxHeight(TEIL_ZEILE);
+        symboleSetzen(knoten, teil, 16);
         verdrahten(knoten, teil, eintraege, knoten::gewaehlt, knoten::hervorgehoben);
         GridPane.setValignment(knoten, VPos.CENTER);
         return knoten;
+    }
+
+    /**
+     * Erledigt-Kreis ganz rechts im Teil (nicht am START) und rote Marke "überfällig" davor; die Größe des Teils
+     * ändert sich dadurch nie.
+     */
+    private void symboleSetzen(AufgabenTeil knoten, Teil teil, double groesse) {
+        knoten.symbolSetzen(symbole.fuer(teil, KalenderMonatsansicht.textFarbe(teil.termin().art()), groesse));
+        if (KachelSymbole.ueberfaellig(teil, service.jetzt())) {
+            knoten.ueberfaelligMarkieren(groesse - 4);
+        }
     }
 
     /** Tooltip, Anmeldung bei der Auswahl und Klicks (einfach = wählen, doppelt = im Formular bearbeiten). */
@@ -394,7 +409,8 @@ class KalenderZeitansicht extends VBox {
         FristDringlichkeit.Frist dringend = fristVon(teil);
         Tooltip.install(knoten, new Tooltip(KalenderText.tooltip(teil.termin(),
                 eintrag == null ? null : eintrag.zeitplanText())
-                + (dringend != null && dringend.stufe() == FristDringlichkeit.Stufe.HEUTE ? " – Frist heute" : "")));
+                + (dringend != null && dringend.stufe() == FristDringlichkeit.Stufe.HEUTE ? " – Frist heute" : "")
+                + (dringend != null && dringend.ueberfaellig() ? " – überfällig" : "")));
         String key = VorkommenAuswahl.schluessel(teil.termin());
         auswahl.anmelden(knoten, key, gewaehlt, hervorgehoben);
         auswahl.klick(knoten, key, () -> eintragBearbeiten.accept(teil.termin().eintragId()));
@@ -437,6 +453,22 @@ class KalenderZeitansicht extends VBox {
         texte.setMouseTransparent(true);
         HBox.setHgrow(texte, Priority.ALWAYS);
         HBox karte = new HBox(streifen, texte);
+        // Ganz rechts: rote Marke "überfällig" und der Erledigt-Kreis (nicht am START); die Karte bleibt gleich groß.
+        karte.setAlignment(Pos.CENTER_LEFT);
+        if (KachelSymbole.ueberfaellig(teil, service.jetzt())) {
+            Node marke = KachelSymbole.ueberfaelligMarke(12);
+            HBox.setMargin(marke, new Insets(0, 4, 0, 0));
+            karte.getChildren().add(marke);
+        }
+        Node symbol = symbole.fuer(teil, "#424242", 16);
+        if (symbol != null) {
+            HBox.setMargin(symbol, new Insets(0, 8, 0, 0));
+            karte.getChildren().add(symbol);
+        }
+        if (teil.termin().abgehakt()) {
+            texte.setOpacity(AufgabenTeil.DAEMPFUNG);
+            titel.getStyleClass().add("erledigt-titel");
+        }
         karte.setMinHeight(KARTEN_HOEHE);
         karte.setPrefHeight(KARTEN_HOEHE);
         karte.setMaxHeight(KARTEN_HOEHE);
@@ -488,13 +520,16 @@ class KalenderZeitansicht extends VBox {
             if (block.istMarker()) {
                 AufgabenTeil marker = new AufgabenTeil(block.teil(), AufgabenTeil.Zeile2.ZEIT, null);
                 marker.setUserData(block);
+                symboleSetzen(marker, block.teil(), 14);
                 auswahl.anmelden(marker, key, marker::gewaehlt, marker::hervorgehoben);
                 // Hover (nach etwa 150 ms): die Karten dieses Vorkommens neben dem Marker; ein Chip "+n" leuchtet.
                 AufgabenPopup.anbindenAnMarker(marker, () -> zeilen(AufgabenTeile.teile(block.termin())), auswahl,
-                        eintragBearbeiten, an -> chipsLeuchten(block.termin(), an));
+                        eintragBearbeiten, symbole, an -> chipsLeuchten(block.termin(), an));
                 knoten = marker;
             } else {
-                BlockKnoten feste = new BlockKnoten(block, auswahl, key);
+                // Arbeit: Das Statussymbol steht ganz rechts in der Titelzeile des Blocks (nicht bei Gehalt-Jobs).
+                BlockKnoten feste = new BlockKnoten(block, auswahl, key,
+                        symbole.fuer(block.termin(), KalenderMonatsansicht.textFarbe(block.art()), 14));
                 knoten = feste;
             }
             Tooltip.install(knoten, new Tooltip(KalenderText.tooltip(block.termin(),
@@ -519,7 +554,7 @@ class KalenderZeitansicht extends VBox {
         private final Label zeitOrt;
         private final Label ort;
 
-        BlockKnoten(Block block, VorkommenAuswahl auswahl, String key) {
+        BlockKnoten(Block block, VorkommenAuswahl auswahl, String key, Node symbol) {
             super(0);
             this.block = block;
             String farbe = KalenderMonatsansicht.textFarbe(block.art());
@@ -544,7 +579,14 @@ class KalenderZeitansicht extends VBox {
                 l.setMaxWidth(Double.MAX_VALUE);
                 l.setEllipsisString("…");
             }
-            getChildren().addAll(titel, zeit, zeitOrt);
+            // Titelzeile: Titel (kürzt sich mit "…") und ganz rechts das Symbol, falls es eins gibt.
+            HBox titelZeile = new HBox(3, KalenderSymbole.symbol(block.art(), farbe), titel);
+            titelZeile.setAlignment(Pos.CENTER_LEFT);
+            HBox.setHgrow(titel, Priority.ALWAYS);
+            if (symbol != null) {
+                titelZeile.getChildren().add(symbol);
+            }
+            getChildren().addAll(titelZeile, zeit, zeitOrt);
             if (ort != null) {
                 ort.setMinWidth(0);
                 ort.setMaxWidth(Double.MAX_VALUE);
@@ -553,8 +595,12 @@ class KalenderZeitansicht extends VBox {
             }
             // Kein Clip am Block: Die Auswahl wird außen gezeichnet. Texte werden über die Höhe gesteuert
             // (anpassen) und kürzen sich selbst mit "…".
+            // Deckkraft vor dem Anmelden setzen, damit der Fokus-Effekt die ursprüngliche kennt.
+            setOpacity(block.termin().ausgefallen() ? AufgabenTeil.DAEMPFUNG : block.termin().erledigt() ? 0.6 : 1);
+            if (block.termin().ausgefallen()) {
+                titel.getStyleClass().add("erledigt-titel"); // ausgefallen: durchgestrichen
+            }
             KalenderMonatsansicht.flaecheAnmelden(auswahl, this, block.art(), key, " -fx-padding: 1 4 1 4;");
-            setOpacity(block.termin().erledigt() ? 0.6 : 1);
         }
 
         Block block() {

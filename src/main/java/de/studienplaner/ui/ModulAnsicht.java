@@ -56,7 +56,7 @@ import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
  * ModulZeilen und liest vom Studiengang nur einfache Felder (Id, Semesterlage), kein LAZY.
  * Das Formular erscheint erst nach "Neues Modul", und zwar statt der Tabelle.
  */
-public class ModulAnsicht extends VBox {
+public class ModulAnsicht extends VBox implements Verlassbar {
 
     private final ModulService modulService;
     private final KlausurService klausurService;
@@ -283,6 +283,10 @@ public class ModulAnsicht extends VBox {
 
     private VBox formularBauen() {
         name.setPromptText("z. B. Mathematik 1");
+        // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
+        name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        cp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        bereich.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         // Hinweis "leer = unbenotet bestanden", Tooltip und genug Breite (gemeinsamer Baustein).
         notenfeldEinrichten(note);
 
@@ -292,22 +296,22 @@ public class ModulAnsicht extends VBox {
         VBox angeboten = new VBox(4, new HBox(15, soSe, wiSe), hinweis);
 
         GridPane raster = formularRaster();
-        raster.addRow(0, new Label("Name"), name);
-        raster.addRow(1, new Label("CP"), cp);
-        raster.addRow(2, new Label("Bereich"), bereich);
-        raster.addRow(3, new Label("Angeboten"), angeboten);
+        raster.addRow(0, Formularbausteine.beschriftung("Name"), name);
+        raster.addRow(1, Formularbausteine.beschriftung("CP"), cp);
+        raster.addRow(2, Formularbausteine.beschriftung("Bereich"), bereich);
+        raster.addRow(3, Formularbausteine.beschriftung("Angeboten"), angeboten);
         raster.add(nachgetragen, 1, 4);
         // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
-        Label noteLabel = new Label("Note");
+        Label noteLabel = Formularbausteine.beschriftung("Note");
         raster.addRow(5, noteLabel, note);
-        kommentar.setPromptText("optional, z. B. woher das Modul anerkannt wurde");
+        Formularbausteine.optional(kommentar, "Zum Beispiel, woher das Modul anerkannt wurde.");
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
         zaehler.setStyle("-fx-font-size: 11px;");
         // Zähler "x / 500" wie auf der Versuchsseite: ein Listener setzt den Text (kein bind).
         kommentar.textProperty().addListener((eigenschaft, vorher, jetzt) -> zaehlerAktualisieren());
         zaehlerAktualisieren();
-        Label kommentarLabel = new Label("Kommentar");
+        Label kommentarLabel = Formularbausteine.beschriftung("Kommentar");
         VBox kommentarBox = new VBox(2, kommentar, zaehler);
         raster.addRow(6, kommentarLabel, kommentarBox);
 
@@ -324,6 +328,50 @@ public class ModulAnsicht extends VBox {
         return new VBox(10, formularUeberschrift, raster, knopfBereich);
     }
 
+    // ---------- Pflichtfelder und Änderungen ----------
+
+    private final FormularZustand zustand = new FormularZustand();
+    private Formularbausteine.GrundKnopf speichernKnopf;
+
+    private String pflichtGrund() {
+        if (bereich.getItems().isEmpty()) {
+            return "Lege zuerst einen Modulbereich an.";
+        }
+        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe("CP", cp.getText()),
+                Pflichtfelder.Pflichtfeld.auswahl("einen Bereich", bereich.getValue() != null));
+    }
+
+    private void freigabeAktualisieren() {
+        if (speichernKnopf != null) {
+            speichernKnopf.setGrund(pflichtGrund());
+        }
+    }
+
+    /** Alle Eingaben als ein Text (Ausgangszustand nach dem Laden, siehe FormularZustand). */
+    private String stand() {
+        return String.join("|", name.getText(), cp.getText(), String.valueOf(bereich.getValue()),
+                String.valueOf(soSe.isSelected()), String.valueOf(wiSe.isSelected()),
+                String.valueOf(nachgetragen.isSelected()), note.getText(), kommentar.getText());
+    }
+
+    /** Hat der Nutzer im offenen Formular etwas geändert? */
+    boolean hatAenderungen() {
+        return formular.isVisible() && zustand.geaendert(stand());
+    }
+
+    /** Seitenwechsel und Fenster schließen: offenes Formular oder offene Versuchsseite fragen bei Änderungen. */
+    @Override
+    public boolean verlassenErlaubt() {
+        if (formular.isVisible()) {
+            return FormularAuswahl.pruefen(this::hatAenderungen, this::speichernOk, () -> {
+                zuruecksetzen();
+                zeigeFormular(false);
+            }).weiter();
+        }
+        return offeneVersuche == null || offeneVersuche.verlassenErlaubt();
+    }
+
     private void zaehlerAktualisieren() {
         int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
         zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
@@ -336,6 +384,7 @@ public class ModulAnsicht extends VBox {
         zuruecksetzen();
         setzeModus(null);
         zeigeFormular(true);
+        zustand.merken(stand());
     }
 
     /**
@@ -356,6 +405,7 @@ public class ModulAnsicht extends VBox {
         wiSe.setSelected(zeile.semesterTyp() == Semesterlage.WINTER);
         setzeModus(zeile);
         zeigeFormular(true);
+        zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
     }
 
     /**
@@ -369,9 +419,12 @@ public class ModulAnsicht extends VBox {
         formularUeberschrift.setText(bearbeiten ? "Modul bearbeiten" : "Neues Modul");
         sichtbar(nachgetragen, !bearbeiten);
         // "bearbeitet" wird erst beim Klick auf Abbrechen gelesen: die Zeile im Formular.
-        knopfBereich.getChildren().setAll(formularKnoepfe(this::speichern,
+        javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern,
                 () -> formularBeenden(bearbeitet, null),
-                bearbeiten ? this::modulAusFormularLoeschen : null, "Modul löschen"));
+                bearbeiten ? this::modulAusFormularLoeschen : null, "Modul löschen");
+        speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
+        knopfBereich.getChildren().setAll(knoepfe);
+        freigabeAktualisieren();
     }
 
     /** Schaltet zwischen Tabelle und Formular um. */
@@ -464,16 +517,18 @@ public class ModulAnsicht extends VBox {
 
     /** Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf. */
     private void speichern() {
-        // Bereich ist im Formular Pflicht. Ohne Bereich gar nicht erst zum Service gehen.
-        if (bereich.getItems().isEmpty()) {
-            zeigeMeldung("Bitte zuerst einen Modulbereich anlegen.", Color.RED);
-            return;
+        speichernOk();
+    }
+
+    /** Speichert wie der Knopf; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
+    private boolean speichernOk() {
+        // Die Pflichtfelder sperren "Speichern" schon; derselbe Grund gilt, wenn der Dialog "Speichern" ruft.
+        String grund = pflichtGrund();
+        if (grund != null) {
+            zeigeMeldung(grund, Color.RED);
+            return false;
         }
         BereichAuswahl gewaehlt = bereich.getValue();
-        if (gewaehlt == null) {
-            zeigeMeldung("Bitte einen Bereich auswählen.", Color.RED);
-            return;
-        }
         try {
             // Die Umrechnung der Ankreuzfelder steht im Enum, nicht in der UI.
             Semesterlage lage = Semesterlage.ausAuswahl(soSe.isSelected(), wiSe.isSelected());
@@ -507,9 +562,11 @@ public class ModulAnsicht extends VBox {
             }
 
             formularBeenden(gespeichert, "Modul '" + gespeichert.name() + "' " + text + ".");
+            return true;
         } catch (IllegalArgumentException fehler) {
             // Formular bleibt, wie es ist: Man kann direkt korrigieren.
             zeigeMeldung(fehler.getMessage(), Color.RED);
+            return false;
         }
     }
 

@@ -34,7 +34,7 @@ import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
  * Das Formular für ein neues Profil erscheint erst nach Klick auf "Neues Profil erstellen",
  * und zwar statt der Tabelle. So bleibt die Seite auch bei kleinem Fenster übersichtlich.
  */
-public class ProfilAuswahl extends VBox {
+public class ProfilAuswahl extends VBox implements Verlassbar {
 
     private final StudiengangService service;
     private final StatistikService statistikService;
@@ -94,6 +94,12 @@ public class ProfilAuswahl extends VBox {
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
+    }
+
+    /** Fenster schließen: Das offene Profilformular fragt bei Änderungen. */
+    @Override
+    public boolean verlassenErlaubt() {
+        return !formular.isVisible() || formular.verlassenErlaubt();
     }
 
     /** Lädt die Profile neu aus der Datenbank. */

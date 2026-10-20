@@ -6,6 +6,7 @@ import de.studienplaner.service.KalenderText;
 import de.studienplaner.service.TagesZeilen;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -42,6 +43,7 @@ class KalenderTagesliste extends VBox {
     private java.util.function.Supplier<java.time.LocalDateTime> jetzt;
     // Auswahl im Raster: das Vorkommen wird gewählt (VorkommenAuswahl), damit es dort umrandet ist.
     private Consumer<KalenderTermin> gewaehltTermin;
+    private final KachelSymbole symbole;
 
     /**
      * @param bearbeiten      Doppelklick/✎ auf einen Eintrag der Tagesliste
@@ -52,9 +54,10 @@ class KalenderTagesliste extends VBox {
     KalenderTagesliste(Consumer<KalenderTermin> bearbeiten, Consumer<KalenderTermin> loeschen,
                        Consumer<LocalDate> tagWaehlen, Consumer<KalenderTermin> anstehendOeffnen,
                        java.util.function.Supplier<java.time.LocalDateTime> jetzt,
-                       Consumer<KalenderTermin> gewaehlt) {
+                       Consumer<KalenderTermin> gewaehlt, KachelSymbole symbole) {
         this.jetzt = jetzt;
         this.gewaehltTermin = gewaehlt;
+        this.symbole = symbole;
         liste.getStyleClass().add("kalender-liste");
         anstehendListe.getStyleClass().add("kalender-liste");
         anstehendEinrichten(tagWaehlen, anstehendOeffnen);
@@ -77,16 +80,21 @@ class KalenderTagesliste extends VBox {
             private final Label pille = FristEtikett.neu();
             private final Region streifen = new Region();
             private final HBox gesamt;
+            // Platz für das Symbol links neben ✎ (Erledigt-Kreis bzw. Statussymbol); leer, wenn es keins gibt.
+            private final HBox symbolPlatz = new HBox();
 
             {
-                zeit.setStyle("-fx-text-fill: #555555; -fx-font-size: 11px;");
+                zeit.setStyle("-fx-text-fill: " + ListenFarben.NEBEN_LISTE + "; -fx-font-size: 11px;");
                 titel.setFont(Font.font(null, FontWeight.BOLD, 12));
                 titel.setWrapText(true);
-                info.setStyle(Formularbausteine.GRAUER_TEXT);
+                titel.setTextFill(javafx.scene.paint.Color.web(ListenFarben.TITEL));
+                info.setStyle("-fx-font-size: 11px; -fx-text-fill: " + ListenFarben.NEBEN_LISTE + ";");
                 info.setWrapText(true);
+                symbolPlatz.setAlignment(Pos.CENTER);
                 Region abstand = new Region();
                 HBox.setHgrow(abstand, Priority.ALWAYS);
-                HBox kopf = new HBox(2, zeit, abstand, bearbeitenKnopf, loeschenKnopf);
+                // Reihenfolge rechts: Symbol (Kreis), ✎, ✕.
+                HBox kopf = new HBox(2, zeit, abstand, symbolPlatz, bearbeitenKnopf, loeschenKnopf);
                 kopf.setAlignment(Pos.CENTER_LEFT);
                 HBox untenZeile = new HBox(6, pille, info);
                 untenZeile.setAlignment(Pos.CENTER_LEFT);
@@ -116,14 +124,25 @@ class KalenderTagesliste extends VBox {
                 }
                 zeit.setText(KalenderText.tagesZeit(t));
                 titel.setText(t.titel());
+                titel.setGraphic(KalenderSymbole.symbol(t.art(), ListenFarben.TITEL));
+                titel.setGraphicTextGap(4);
                 // Klausuren löscht man nicht hier: ✕ fehlt, ✎ öffnet das Infofeld (siehe KalenderAnsicht).
                 Formularbausteine.sichtbar(loeschenKnopf, !t.istKlausur());
                 // Nur vorhandene Teile: "Vorlesung · Hörsaal 3" (die Art steht immer).
                 info.setText(KalenderText.infoZeile(t.art(), t.modulName(), t.ort()));
-                streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.farbe(t.art()) + ";");
+                streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.streifenFarbe(t.art()) + ";");
                 // Fristen und geplante Klausuren: Etikett mit Dringlichkeit, bei "heute" hell roter Eintrag.
                 frist = FristDringlichkeit.von(t, jetzt.get());
                 FristEtikett.anwenden(pille, frist);
+                // Erledigt: Titel durchgestrichen, Text gedämpft (der Farbstreifen bleibt voll).
+                listenTextDaempfen(t.abgehakt() || t.ausgefallen(), titel, zeit, info, pille);
+                // Symbol links neben ✎: Erledigt-Kreis (Aufgaben, Fristen) oder Statussymbol (Arbeit).
+                Node symbol = symbole.fuer(t, "#424242", 16);
+                symbolPlatz.getChildren().clear();
+                if (symbol != null) {
+                    symbolPlatz.getChildren().add(symbol);
+                }
+                Formularbausteine.sichtbar(symbolPlatz, symbol != null);
                 hintergrund();
                 setGraphic(gesamt);
             }
@@ -168,21 +187,32 @@ class KalenderTagesliste extends VBox {
                 Region streifen = new Region();
                 streifen.setMinWidth(4);
                 streifen.setPrefWidth(4);
-                streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.farbe(z.art()) + ";");
+                streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.streifenFarbe(z.art()) + ";");
                 Label titel = new Label(z.titel());
-                titel.setStyle("-fx-font-weight: bold; -fx-font-size: 12px;");
+                titel.setGraphic(KalenderSymbole.symbol(z.art(), ListenFarben.TITEL));
+                titel.setGraphicTextGap(4);
+                titel.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: " + ListenFarben.TITEL + ";");
                 titel.setMinWidth(0);
                 Label detail = new Label(z.anstehendText(heute));
-                detail.setStyle("-fx-text-fill: #555555; -fx-font-size: 11px;");
+                detail.setStyle("-fx-text-fill: " + ListenFarben.NEBEN_LISTE + "; -fx-font-size: 11px;");
                 detail.setMinWidth(0);
                 FristDringlichkeit.Frist frist = z.frist(jetzt.get());
                 Label pille = FristEtikett.neu();
                 FristEtikett.anwenden(pille, frist);
+                // Erledigte bleiben sichtbar: Titel durchgestrichen, Text gedämpft.
+                listenTextDaempfen(z.abgehakt() || z.termin().ausgefallen(), titel, detail, pille);
                 HBox unten = new HBox(6, pille, detail);
                 unten.setAlignment(Pos.CENTER_LEFT);
                 VBox text = new VBox(1, titel, unten);
                 HBox.setHgrow(text, Priority.ALWAYS);
                 HBox zeile = new HBox(6, streifen, text);
+                zeile.setAlignment(Pos.CENTER_LEFT);
+                // Rechts am Ende: Erledigt-Kreis bzw. Statussymbol (nicht am START einer mehrtägigen Aufgabe).
+                Node symbol = z.teil() != null ? symbole.fuer(z.teil(), "#424242", 16)
+                        : symbole.fuer(z.termin(), "#424242", 16);
+                if (symbol != null) {
+                    zeile.getChildren().add(symbol);
+                }
                 setGraphic(zeile);
                 setText(null);
                 setStyle(istBearbeitet(z.termin()) ? BearbeitetMarkierung.listenStil() : isSelected() ? "" : FristEtikett.hintergrund(frist));
@@ -204,6 +234,40 @@ class KalenderTagesliste extends VBox {
                 tagWaehlen.accept(z.tag());
             }
         });
+    }
+
+    /**
+     * Gedämpfter Text bei erledigten Einträgen (Titel durchgestrichen, Deckkraft 55 %); bei offenen wird alles
+     * zurückgesetzt (die Zellen werden wiederverwendet).
+     */
+    static void listenTextDaempfen(boolean erledigt, Label titel, Label... weitere) {
+        titel.getStyleClass().remove("erledigt-titel");
+        if (erledigt) {
+            titel.getStyleClass().add("erledigt-titel");
+        }
+        titel.setOpacity(erledigt ? AufgabenTeil.DAEMPFUNG : 1);
+        for (Label label : weitere) {
+            label.setOpacity(erledigt ? AufgabenTeil.DAEMPFUNG : 1);
+        }
+    }
+
+    /**
+     * Zeichnet nur die Einträge neu, deren Erledigt-Zustand sich geändert hat (gleicher Schlüssel): Sie werden an
+     * ihrer Stelle ersetzt; die Listen werden nicht neu aufgebaut, Scrollposition, Auswahl und Reihenfolge bleiben.
+     */
+    void erledigtErsetzen(KalenderTermin neu) {
+        for (int i = 0; i < liste.getItems().size(); i++) {
+            KalenderTermin alt = liste.getItems().get(i);
+            if (alt.schluessel().equals(neu.schluessel())) {
+                liste.getItems().set(i, alt.mitErledigt(neu.abgehakt()));
+            }
+        }
+        for (int i = 0; i < anstehendListe.getItems().size(); i++) {
+            TagesZeilen.TagesZeile alt = anstehendListe.getItems().get(i);
+            if (alt.termin().schluessel().equals(neu.schluessel())) {
+                anstehendListe.getItems().set(i, alt.mitErledigt(neu.abgehakt()));
+            }
+        }
     }
 
     // Schlüssel des bearbeiteten Eintrags (Kennzeichnung in beiden Listen: heller gelber Grund mit Bernstein-Rand).

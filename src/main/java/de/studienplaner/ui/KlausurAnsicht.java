@@ -44,7 +44,7 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
  * Die Ansicht kennt nur DTOs und ruft nur Services auf; Sortierung (KlausurGruppen), Resttage, Warnungen und
  * Statistik kommen vom KlausurService.
  */
-public class KlausurAnsicht extends VBox {
+public class KlausurAnsicht extends VBox implements Verlassbar {
 
     private static final double RECHTS_BREITE = 320;
 
@@ -258,6 +258,16 @@ public class KlausurAnsicht extends VBox {
         } else {
             zustandStatistik(neu.zeile());
         }
+    }
+
+    /** Seitenwechsel und Fenster schließen: Das offene Formular fragt bei Änderungen; Verwerfen setzt das rechte Feld zurück. */
+    @Override
+    public boolean verlassenErlaubt() {
+        return FormularAuswahl.pruefen(() -> formular != null && formular.hatAenderungen(), () -> formular.speichern(),
+                () -> {
+                    auswahlSetzen(null);
+                    zustandAktuelle();
+                }).weiter();
     }
 
     /** Fragt bei ungespeicherten Änderungen "Änderungen speichern?"; true = weitermachen. */

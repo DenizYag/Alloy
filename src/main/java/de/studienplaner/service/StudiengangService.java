@@ -6,6 +6,13 @@ import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Job;
+import de.studienplaner.model.Kalendereintrag;
+import de.studienplaner.repository.ArbeitStatusRepository;
+import de.studienplaner.repository.AufgabeErledigtRepository;
+import de.studienplaner.repository.EinsatzAbweichungRepository;
+import de.studienplaner.repository.JobMonatStatusRepository;
+import de.studienplaner.repository.JobRepository;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
@@ -27,15 +34,29 @@ public class StudiengangService {
     private final StudiengangRepository repository;
     private final ModulbereichRepository modulbereichRepository;
     private final KalendereintragRepository kalenderRepository;
+    private final JobRepository jobRepository;
+    private final JobMonatStatusRepository monatStatusRepository;
+    private final ArbeitStatusRepository arbeitStatusRepository;
+    private final AufgabeErledigtRepository erledigtRepository;
+    private final EinsatzAbweichungRepository abweichungRepository;
 
     // Konstruktor-Injektion: Spring sieht die Parameter und übergibt die passenden Repositories.
     // "final" stellt sicher, dass sie danach nicht mehr ausgetauscht werden.
     public StudiengangService(StudiengangRepository repository,
                               ModulbereichRepository modulbereichRepository,
-                              KalendereintragRepository kalenderRepository) {
+                              KalendereintragRepository kalenderRepository, JobRepository jobRepository,
+                              JobMonatStatusRepository monatStatusRepository,
+                              ArbeitStatusRepository arbeitStatusRepository,
+                              AufgabeErledigtRepository erledigtRepository,
+                              EinsatzAbweichungRepository abweichungRepository) {
         this.repository = repository;
         this.modulbereichRepository = modulbereichRepository;
         this.kalenderRepository = kalenderRepository;
+        this.jobRepository = jobRepository;
+        this.monatStatusRepository = monatStatusRepository;
+        this.arbeitStatusRepository = arbeitStatusRepository;
+        this.erledigtRepository = erledigtRepository;
+        this.abweichungRepository = abweichungRepository;
     }
 
     /**
@@ -147,9 +168,20 @@ public class StudiengangService {
     @Transactional
     public void profilLoeschen(Long studiengangId) {
         Studiengang studiengang = profilLaden(studiengangId);
-        // Kalendereinträge zuerst löschen (sie verweisen auf das Profil und ggf. auf Module).
-        kalenderRepository.deleteAll(kalenderRepository.findByStudiengangId(studiengangId));
+        // Kalendereinträge zuerst löschen (sie verweisen auf das Profil und ggf. auf Module), mit ihren Markierungen,
+        // Status und Ausnahmen; danach die Job-Profile mit ihrem Monatsstatus.
+        for (Kalendereintrag e : kalenderRepository.findByStudiengangId(studiengangId)) {
+            erledigtRepository.deleteByEintragId(e.getId());
+            arbeitStatusRepository.deleteByEintragId(e.getId());
+            abweichungRepository.deleteByEintragId(e.getId());
+            kalenderRepository.delete(e);
+        }
         kalenderRepository.flush();
+        for (Job job : jobRepository.findByStudiengangId(studiengangId)) {
+            monatStatusRepository.deleteByJobId(job.getId());
+            jobRepository.delete(job);
+        }
+        jobRepository.flush();
         repository.delete(studiengang);
     }
 

@@ -1,0 +1,719 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.ArbeitStatus;
+import de.studienplaner.service.ArbeitRechnung;
+import de.studienplaner.service.JobFilter;
+import de.studienplaner.service.JobService;
+import de.studienplaner.service.JobService.JobZeile;
+import de.studienplaner.service.JobService.EinsatzDetail;
+import de.studienplaner.service.JobService.TerminEingabe;
+import de.studienplaner.service.JobService.TerminZeile;
+import de.studienplaner.service.JobService.Umfang;
+import de.studienplaner.service.KalenderNavigation;
+import de.studienplaner.service.VormonatsOffen;
+import de.studienplaner.service.Warnung;
+import de.studienplaner.ui.Formularbausteine.TabellenAktion;
+import javafx.application.Platform;
+import javafx.scene.Cursor;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+import static de.studienplaner.ui.Formularbausteine.spalte;
+
+/**
+ * Die Ansicht "Einsätze" des Arbeits: die Vorkommen eines Monats als Tabelle (⚠, Status, Titel, Job-Profil, Datum, Zeit,
+ * Stunden, Verdienst, Ort, Aktionen) und rechts das feste Feld (320 px) mit der Monatsstatistik oder dem Einsatz-Formular.
+ * Gibt es noch offene Lohn-Einsätze aus früheren Monaten, stehen sie oberhalb des gewählten Monats in Gruppen mit Kopfzeilen
+ * ("September 2026 · noch offen"); die Kopfzeilen haben keine Aktionen und sind nicht wählbar.
+ * Bei Gehalt-Jobs steht oberhalb der Termine pro Monat eine hervorgehobene Zeile "Gehalt <Monat Jahr>" mit Betrag und
+ * Statussymbol. Die Seite gehört zur Familie "Formular teilt Platz mit Statistik" (wie die Klausurübersicht): Das
+ * Bearbeiten hängt an der Auswahl, bei ungespeicherten Änderungen kommt die Rückfrage "Änderungen speichern?".
+ * <p>
+ * Die Ansicht kennt nur Datenzeilen und ruft nur den JobService auf; Stunden, Verdienst, Warnungen und Statistik
+ * kommen vom Service.
+ */
+final class TermineAnsicht extends HBox {
+
+    /** Eintrag der Filterauswahl "Job". */
+    private record FilterWahl(JobFilter filter, String text) {
+    }
+
+    private final JobService service;
+    private final Long studiengangId;
+
+    private final TableView<TerminZeile> tabelle = new TableView<>();
+    private final KalenderKopf kopf;
+    private final ComboBox<FilterWahl> filterAuswahl = new ComboBox<>();
+    private final TrackerRechts rechts = new TrackerRechts();
+
+    private YearMonth monat;
+    private FilterWahl filter = new FilterWahl(JobFilter.ALLE, "Alle");
+    private List<JobZeile> jobs = List.of();
+    // Das offene Formular (Bearbeiten oder Neu), sonst null; bearbeitetSchluessel ist null im Neu-Modus.
+    private TrackerFormular formular;
+    private String bearbeitetSchluessel;
+    private final Runnable zuTaetigkeiten;
+    // Spalten, die der Nutzer sortieren darf; mit Monatsgruppen ist das Sortieren aus (es würde die Gruppen zerreißen).
+    private final List<TableColumn<TerminZeile, ?>> sortierbar = new ArrayList<>();
+    // true, solange das Programm selbst die Auswahl der Tabelle oder des Filters ändert (die Listener tun dann nichts).
+    private boolean ignoriere;
+
+    /** @param zuTaetigkeiten wechselt in den Tab "Job-Profile" (Link im Einsatz-Formular) */
+    TermineAnsicht(JobService service, Long studiengangId, Runnable zuTaetigkeiten) {
+        super(10);
+        this.service = service;
+        this.studiengangId = studiengangId;
+        this.zuTaetigkeiten = zuTaetigkeiten;
+        this.monat = YearMonth.from(service.heute());
+
+        kopf = new KalenderKopf(this::zuHeute, this::schritt, this::springen);
+        tabelleEinrichten();
+        filterEinrichten();
+        Button neu = new Button("Einsatz hinzufügen");
+        neu.setOnAction(event -> neuerTermin(null));
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox filterZeile = new HBox(8, new Label("Job-Profil"), filterAuswahl, abstand, neu);
+        filterZeile.setAlignment(Pos.CENTER_LEFT);
+
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        HBox tipp = Formularbausteine.infoZeile("Tipp: Doppelklick auf Datum, Zeit oder Ort ändert den Wert direkt in "
+                + "der Tabelle. Doppelklick auf eine andere Spalte öffnet alle Angaben. "
+                + "Klicke auf das Status-Symbol, um den Status zu ändern.");
+        tipp.setMinHeight(32);
+        tipp.setPrefHeight(32);
+        tipp.setMaxHeight(32);
+        VBox links = new VBox(10, kopf, filterZeile, tabelle, tipp);
+        HBox.setHgrow(links, Priority.ALWAYS);
+        getChildren().addAll(links, rechts);
+
+        tabelle.getSelectionModel().selectedItemProperty().addListener((o, alt, gewaehlt) -> auswahlGeaendert(gewaehlt));
+        aktualisieren();
+    }
+
+    /**
+     * Die Auswahl der Tabelle hat sich geändert (Klick, Tastatur, Leerklick). Das Formular im Bearbeiten-Modus gehört
+     * zur Auswahl (FormularAuswahl): eine andere Zeile oder eine aufgehobene Auswahl beendet es, bei ungespeicherten
+     * Änderungen erst nach der Frage "Änderungen speichern?". Der Neu-Modus bleibt bei einem Leerklick offen.
+     */
+    private void auswahlGeaendert(TerminZeile neu) {
+        if (ignoriere || neu != null && neu.istKopf()) {
+            return;
+        }
+        FormularAuswahl.Folge folge = FormularAuswahl.folge(formular != null, bearbeitetSchluessel,
+                neu == null ? null : neu.schluessel(), formular != null && formular.hatAenderungen());
+        switch (folge) {
+            case NICHTS -> {
+            }
+            case ZURUECKSETZEN -> formularSchliessen();
+            case FRAGEN -> {
+                if (FormularAuswahl.speichernOderBleiben(formular::speichern)) {
+                    // Gespeichert: Die Liste wurde neu geladen, die gewünschte Zeile wird wieder gewählt.
+                    formularSchliessen();
+                    if (neu != null) {
+                        auswahlSetzen(neu.schluessel());
+                    }
+                } else {
+                    // Abbrechen: Auswahl und Formular bleiben, wie sie waren.
+                    String zurueck = bearbeitetSchluessel;
+                    Platform.runLater(() -> auswahlSetzen(zurueck));
+                }
+            }
+        }
+    }
+
+    // ---------- Daten ----------
+
+    /** Lädt Jobs (für Filter und Formular) und Tabelle neu; wird auch beim Wechsel auf diese Ansicht gerufen. */
+    void aktualisieren() {
+        jobs = service.jobsListe(studiengangId);
+        filterFuellen();
+        kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
+        neuLaden(null, null);
+        if (formular == null) {
+            statistikZeigen();
+        } else {
+            formular.jobsSetzen(jobs);
+        }
+    }
+
+    /**
+     * Lädt die Zeilen des Monats neu; danach ist die Zeile gewählt, die zur Auswahl gehört (nach Schlüssel, sonst nach
+     * Eintrag), solange es sie noch gibt.
+     */
+    private void neuLaden(String schluessel, Long eintragId) {
+        String vorher = schluessel != null ? schluessel : gewaehlterSchluessel();
+        List<TerminZeile> zeilen = zeilenLaden();
+        ignoriere = true;
+        try {
+            tabelle.getItems().setAll(zeilen);
+            tabelle.getSelectionModel().clearSelection();
+            zeilen.stream().filter(z -> !z.gehaltZeile() && z.schluessel().equals(vorher)).findFirst()
+                    .or(() -> eintragId == null ? java.util.Optional.empty() : zeilen.stream()
+                            .filter(z -> !z.gehaltZeile() && eintragId.equals(z.eintragId())).findFirst())
+                    .ifPresent(tabelle.getSelectionModel()::select);
+        } finally {
+            ignoriere = false;
+        }
+        if (formular == null) {
+            statistikZeigen();
+        }
+    }
+
+    /**
+     * Die Zeilen der Tabelle: Gibt es offene Einsätze aus früheren Monaten, stehen sie in Gruppen mit Kopfzeile vor dem
+     * gewählten Monat (auch dieser bekommt dann eine Kopfzeile); sonst nur die Zeilen des Monats.
+     */
+    private List<TerminZeile> zeilenLaden() {
+        List<VormonatsOffen.Gruppe<TerminZeile>> gruppen = service.einsatzGruppen(studiengangId, monat, filter.filter());
+        boolean gruppiert = !gruppen.isEmpty();
+        if (gruppiert) {
+            tabelle.getSortOrder().clear();
+        }
+        sortierbar.forEach(spalte -> spalte.setSortable(!gruppiert));
+        if (!gruppiert) {
+            return service.termineImMonat(studiengangId, monat, filter.filter());
+        }
+        List<TerminZeile> zeilen = new ArrayList<>();
+        for (VormonatsOffen.Gruppe<TerminZeile> gruppe : gruppen) {
+            zeilen.add(TerminZeile.kopf(gruppe.monat(), gruppe.kopfText()));
+            zeilen.addAll(gruppe.zeilen());
+        }
+        return zeilen;
+    }
+
+    private String gewaehlterSchluessel() {
+        TerminZeile z = tabelle.getSelectionModel().getSelectedItem();
+        return z == null ? null : z.schluessel();
+    }
+
+    private void statistikZeigen() {
+        rechts.zeige(TrackerStatistikFelder.monat(service.monatsStatistik(studiengangId, monat, filter.filter()),
+                filter.filter(), filter.filter().art() == JobFilter.Art.ALLE ? null : filter.text()));
+    }
+
+    // ---------- Kopf: Navigation und Filter ----------
+
+    /** Vor jeder Navigation: bei ungespeicherten Änderungen fragen; true = weitermachen (das Formular schließt dann). */
+    private boolean navigationOk() {
+        if (formular != null && formular.hatAenderungen() && !FormularAuswahl.speichernOderBleiben(formular::speichern)) {
+            return false;
+        }
+        formular = null;
+        bearbeitetSchluessel = null;
+        return true;
+    }
+
+    private void monatWechseln(YearMonth neu) {
+        if (!navigationOk()) {
+            kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
+            return;
+        }
+        monat = neu;
+        kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
+        neuLaden(null, null);
+        statistikZeigen();
+    }
+
+    private void zuHeute() {
+        monatWechseln(YearMonth.from(service.heute()));
+    }
+
+    private void schritt(int richtung) {
+        monatWechseln(YearMonth.from(KalenderNavigation.begrenzen(monat.plusMonths(richtung).atDay(1))));
+    }
+
+    private void springen(LocalDate ziel) {
+        monatWechseln(YearMonth.from(KalenderNavigation.begrenzen(ziel)));
+    }
+
+    private void filterEinrichten() {
+        filterAuswahl.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(FilterWahl wahl) {
+                return wahl == null ? "" : wahl.text();
+            }
+
+            @Override
+            public FilterWahl fromString(String text) {
+                return null;
+            }
+        });
+        filterAuswahl.setPrefWidth(180);
+        filterAuswahl.valueProperty().addListener((o, alt, neu) -> {
+            if (ignoriere || neu == null) {
+                return;
+            }
+            if (!navigationOk()) {
+                ignoriere = true;
+                filterAuswahl.setValue(alt);
+                ignoriere = false;
+                return;
+            }
+            filter = neu;
+            neuLaden(null, null);
+            statistikZeigen();
+        });
+    }
+
+    /** Füllt die Filterauswahl: Alle, jeder Job, Ohne Job; die bisherige Wahl bleibt, solange es sie gibt. */
+    private void filterFuellen() {
+        ignoriere = true;
+        try {
+            filterAuswahl.getItems().clear();
+            filterAuswahl.getItems().add(new FilterWahl(JobFilter.ALLE, "Alle"));
+            jobs.forEach(j -> filterAuswahl.getItems().add(new FilterWahl(JobFilter.job(j.id()), j.name())));
+            filterAuswahl.getItems().add(new FilterWahl(JobFilter.OHNE_JOB, "Ohne Job-Profil"));
+            FilterWahl bleibt = filterAuswahl.getItems().stream().filter(w -> w.filter().equals(filter.filter()))
+                    .findFirst().orElse(filterAuswahl.getItems().get(0));
+            filter = bleibt;
+            filterAuswahl.setValue(bleibt);
+        } finally {
+            ignoriere = false;
+        }
+    }
+
+    // ---------- Tabelle ----------
+
+    private static <T> void fest(TableColumn<TerminZeile, T> spalte, double breite) {
+        spalte.setMinWidth(breite);
+        spalte.setPrefWidth(breite);
+        spalte.setMaxWidth(breite);
+    }
+
+    private void tabelleEinrichten() {
+        // ⚠ steht in jeder Tabelle ganz links (TabellenAufbau).
+        tabelle.getColumns().add(warnSpalte());
+        tabelle.getColumns().add(statusSpalte());
+        TableColumn<TerminZeile, String> datum = spalte("Datum",
+                z -> z.gehaltZeile() ? "–" : Datumsformat.datumMitWochentag(z.datum()));
+        fest(datum, 125);
+        TableColumn<TerminZeile, TerminZeile> job = spalte("Job-Profil", z -> z);
+        job.setMinWidth(70);
+        job.setPrefWidth(110);
+        job.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(TerminZeile z, boolean leer) {
+                super.updateItem(z, leer);
+                if (leer || z == null || z.istKopf()) {
+                    setText(null);
+                    setStyle("");
+                    setTooltip(null);
+                    return;
+                }
+                // Einträge ohne Job-Profil (aus dem Kalender): kursiv und grau.
+                boolean ohne = z.jobName() == null;
+                setText(ohne ? "(aus Kalender)" : z.jobName());
+                setStyle(ohne ? "-fx-font-style: italic; -fx-text-fill: #757575;" : "");
+                setTooltip(ohne ? new Tooltip("Diesem Einsatz ist noch kein Job-Profil zugeordnet.")
+                        : new Tooltip(z.jobName()));
+            }
+        });
+        // Titel ist optional: leer ergibt "–" (Kalender und Listen zeigen dann den Namen der Job-Profil).
+        TableColumn<TerminZeile, String> titel = spalte("Titel", z -> z.istKopf() ? z.titel()
+                : Formularbausteine.leerAlsStrich(z.titel()));
+        titel.setMinWidth(90);
+        titel.setPrefWidth(170);
+        // Die Kopfzeile einer Monatsgruppe steht im Titel: klein, fett, gedämpft (die anderen Zellen sind leer).
+        titel.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                int index = getIndex();
+                boolean kopf = !leer && index >= 0 && index < getTableView().getItems().size()
+                        && getTableView().getItems().get(index).istKopf();
+                setText(leer ? null : text);
+                setStyle(kopf ? "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #546E7A;" : "");
+                setTooltip(kopf ? new Tooltip(text) : null);
+            }
+        });
+        TableColumn<TerminZeile, String> zeit = spalte("Zeit", TerminZeile::zeitText);
+        fest(zeit, 100);
+        TableColumn<TerminZeile, String> stunden = spalte("Stunden", TerminZeile::stundenText);
+        fest(stunden, 72);
+        TableColumn<TerminZeile, String> verdienst = spalte("Verdienst", TerminZeile::verdienstText);
+        fest(verdienst, 95);
+        TableColumn<TerminZeile, String> ort = spalte("Ort", z -> Formularbausteine.leerAlsStrich(z.ort()));
+        fest(ort, 90);
+        // Reihenfolge: ⚠ | Status | Titel | Job-Profil | Datum | Zeit | Stunden | Verdienst | Ort | Aktionen
+        tabelle.getColumns().addAll(List.of(titel, job, datum, zeit, stunden, verdienst, ort));
+        tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
+                new TabellenAktion<TerminZeile>("✎", "Einsatz bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                        this::formularOeffnen, z -> !z.istKopf()),
+                new TabellenAktion<TerminZeile>("✕", "Einsatz löschen", Formularbausteine.SYMBOL_ROT,
+                        this::terminLoeschen, z -> !z.gehaltZeile() && !z.istKopf()))));
+        tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        Formularbausteine.ausrichten(tabelle);
+        Formularbausteine.warnFelder(tabelle, TerminZeile::warnungen);
+        tabelle.setPlaceholder(new Label("In diesem Monat gibt es keine Einsätze."));
+        TerminZellBearbeitung.installieren(tabelle, zellAktionen());
+        for (TableColumn<TerminZeile, ?> spalte : tabelle.getColumns()) {
+            if (spalte.isSortable()) {
+                sortierbar.add(spalte);
+            }
+        }
+
+        tabelle.setRowFactory(t -> {
+            TableRow<TerminZeile> zeile = new TableRow<>() {
+                @Override
+                protected void updateItem(TerminZeile z, boolean leer) {
+                    super.updateItem(z, leer);
+                    getStyleClass().remove("gehalt-zeile");
+                    getStyleClass().remove("ausgefallen-zeile");
+                    getStyleClass().remove("kopf-zeile");
+                    if (!leer && z != null && z.gehaltZeile()) {
+                        getStyleClass().add("gehalt-zeile");
+                    }
+                    if (!leer && z != null && z.istKopf()) {
+                        getStyleClass().add("kopf-zeile");
+                    }
+                    // Ausgefallen: alle Spalten gedämpft und durchgestrichen (Status und Aktionen bleiben).
+                    if (!leer && z != null && z.ausgefallen()) {
+                        getStyleClass().add("ausgefallen-zeile");
+                    }
+                }
+            };
+            // Die Monatszeilen "Gehalt …" sind nicht wählbar; nur das Statussymbol darin bleibt klickbar.
+            // Die Kopfzeilen der Monatsgruppen sind gar nicht wählbar und haben keine Aktionen.
+            zeile.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+                if (!zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().istKopf()) {
+                    event.consume();
+                } else if (!zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().gehaltZeile()
+                        && !(event.getTarget() instanceof Node ziel && imStatusSymbol(ziel))) {
+                    event.consume();
+                }
+            });
+            zeile.selectedProperty().addListener((o, alt, gewaehlt) -> {
+                if (gewaehlt && !zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().istKopf()) {
+                    int index = zeile.getIndex();
+                    Platform.runLater(() -> tabelle.getSelectionModel().clearSelection(index));
+                }
+            });
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty() && !zeile.getItem().gehaltZeile()
+                        && !zeile.getItem().istKopf()) {
+                    formularOeffnen(zeile.getItem());
+                }
+            });
+            Formularbausteine.warnZeile(zeile,
+                    z -> z.warnungen().stream().map(Warnung::text).toList());
+            return zeile;
+        });
+    }
+
+    /** Die Warnspalte; ein Klick auf das ⚠ öffnet das Einsatz-Formular zu diesem Einsatz. */
+    private TableColumn<TerminZeile, List<String>> warnSpalte() {
+        TableColumn<TerminZeile, List<String>> spalte = Formularbausteine.warnSpalteMitFeld(TerminZeile::warnungen);
+        var alt = spalte.getCellFactory();
+        spalte.setCellFactory(s -> {
+            TableCell<TerminZeile, List<String>> zelle = alt.call(s);
+            zelle.itemProperty().addListener((o, a, neu) -> zelle.setCursor(
+                    neu == null || neu.isEmpty() ? Cursor.DEFAULT : Cursor.HAND));
+            zelle.setOnMouseClicked(event -> {
+                int index = zelle.getIndex();
+                if (event.getClickCount() == 1 && !zelle.isEmpty() && index >= 0 && index < tabelle.getItems().size()) {
+                    formularOeffnen(tabelle.getItems().get(index));
+                }
+            });
+            return zelle;
+        });
+        return spalte;
+    }
+
+    // (Tooltip für die Job-Profil-Spalte kommt aus javafx.scene.control)
+    private static boolean imStatusSymbol(Node knoten) {
+        for (Node n = knoten; n != null; n = n.getParent()) {
+            if (n.getProperties().containsKey("statusSymbol")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Spalte "Status": Symbol mit Menü (Tooltip mit Bedeutung); bei Einsätzen von Gehalt-Job-Profilen "–". */
+    private TableColumn<TerminZeile, TerminZeile> statusSpalte() {
+        TableColumn<TerminZeile, TerminZeile> spalte = spalte("Status", z -> z);
+        fest(spalte, 60);
+        spalte.setSortable(false);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(TerminZeile z, boolean leer) {
+                super.updateItem(z, leer);
+                if (leer || z == null || z.istKopf()) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                if (z.status() == null) {
+                    setGraphic(null);
+                    setText("–");
+                    return;
+                }
+                setText(null);
+                // Gehalt-Monate kennen AUSGEFALLEN nicht.
+                setGraphic(StatusSymbol.symbol(z.status(), z.daten(), service.heute(), 18, false, !z.gehaltZeile(),
+                        neu -> statusSetzen(z, neu)));
+            }
+        });
+        return spalte;
+    }
+
+    /** Wahl im Statusmenü: Termin (Lohn, ohne Job) oder Monatszeile (Gehalt); ein Fehler erscheint als FEHLER. */
+    private void statusSetzen(TerminZeile zeile, ArbeitStatus neu) {
+        try {
+            if (zeile.gehaltZeile()) {
+                service.monatsStatusSetzen(zeile.jobId(), zeile.monat(), neu);
+            } else {
+                service.statusSetzen(zeile.eintragId(), zeile.datum(), neu);
+            }
+        } catch (IllegalArgumentException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+        }
+        // Die Auswahl und ein offenes Formular bleiben, wie sie sind.
+        String vorher = gewaehlterSchluessel();
+        neuLaden(vorher, null);
+        if (formular == null) {
+            statistikZeigen();
+        }
+    }
+
+    // ---------- Bearbeiten in der Zelle ----------
+
+    private TerminZellBearbeitung.Aktionen zellAktionen() {
+        return new TerminZellBearbeitung.Aktionen() {
+            @Override
+            public String sperrGrund(TerminZeile zeile, String spalte) {
+                return "Datum".equals(spalte) && zeile.serie()
+                        ? "Bei einer Serie ändere die Wiederholung im Formular (Alle Einsätze der Serie)." : null;
+            }
+
+            @Override
+            public String aktuellerWert(TerminZeile zeile, String spalte) {
+                return switch (spalte) {
+                    case "Zeit" -> "–".equals(zeile.zeitText()) ? "" : zeile.zeitText();
+                    case "Ort" -> zeile.ort() == null ? "" : zeile.ort();
+                    default -> "";
+                };
+            }
+
+            @Override
+            public void speichern(TerminZeile zeile, String spalte, String eingabe) {
+                EinsatzDetail d = service.einsatzDetail(zeile.eintragId(), zeile.datum());
+                LocalDate tag = d.datum();
+                LocalTime beginn = d.beginn();
+                LocalTime ende = d.ende();
+                String ort = d.ort();
+                switch (spalte) {
+                    case "Datum" -> {
+                        tag = Datumsformat.datumLesen(eingabe);
+                        if (tag == null) {
+                            throw new IllegalArgumentException("Gib das Datum ein.");
+                        }
+                    }
+                    case "Zeit" -> {
+                        LocalTime[] zeiten = ArbeitRechnung.zeitBereichLesen(eingabe);
+                        beginn = zeiten[0];
+                        ende = zeiten[1];
+                    }
+                    case "Ort" -> ort = ZellBearbeitung.ortLesen(eingabe);
+                    default -> throw new IllegalArgumentException("Diese Spalte lässt sich nicht in der Tabelle bearbeiten.");
+                }
+                boolean gleich = Objects.equals(tag, d.datum()) && Objects.equals(beginn, d.beginn())
+                        && Objects.equals(ende, d.ende()) && Objects.equals(ort, d.ort());
+                if (gleich) {
+                    return;
+                }
+                // Eine Zeile ist ein Einsatz: Bei einer Serie ändert die Zelle nur diesen einen Tag (Ausnahme).
+                service.einsatzAendern(zeile.eintragId(), d.datum(), d.serie() ? Umfang.NUR_DIESER : Umfang.SERIE,
+                        new TerminEingabe(d.jobId(), d.titel(), tag, beginn, ende, ort, d.serie(), d.wochentage(),
+                                d.wiederholtVon(), d.wiederholtBis(), d.kommentar()), null);
+            }
+
+            @Override
+            public void nachSpeichern(TerminZeile zeile) {
+                // Die Zeile bleibt gewählt (auch wenn sich ihr Datum geändert hat: dann über den Eintrag).
+                neuLaden(zeile.schluessel(), zeile.eintragId());
+                if (formular == null) {
+                    statistikZeigen();
+                }
+            }
+        };
+    }
+
+    // ---------- Formular im rechten Feld ----------
+
+    private EinsatzFormular neuesFormular() {
+        return new EinsatzFormular(service, studiengangId, jobs, true, this::nachSpeichern, this::abbrechen,
+                zuTaetigkeiten);
+    }
+
+    /** Fragt bei ungespeicherten Änderungen "Änderungen speichern?"; true = weitermachen. */
+    private boolean aenderungenOk() {
+        if (formular == null || !formular.hatAenderungen()) {
+            return true;
+        }
+        return FormularAuswahl.speichernOderBleiben(formular::speichern);
+    }
+
+    /** ✎ und Doppelklick: das Formular im rechten Feld zum Bearbeiten (die Zeile bleibt gewählt). */
+    private void formularOeffnen(TerminZeile zeile) {
+        if (zeile == null || zeile.istKopf()) {
+            return;
+        }
+        // Die Monatszeile "Gehalt …": kleines Formular mit Status und Daten (job_monat_status).
+        if (zeile.gehaltZeile()) {
+            monatsFormularOeffnen(zeile);
+            return;
+        }
+        // Derselbe Termin, der schon bearbeitet wird: nichts wird neu geladen, die Eingaben bleiben.
+        if (formular != null && Objects.equals(bearbeitetSchluessel, zeile.schluessel())) {
+            return;
+        }
+        if (formular != null && !aenderungenOk()) {
+            return;
+        }
+        try {
+            EinsatzDetail detail = service.einsatzDetail(zeile.eintragId(), zeile.datum());
+            EinsatzFormular neu = neuesFormular();
+            neu.bearbeiten(detail);
+            formular = neu;
+            bearbeitetSchluessel = zeile.schluessel();
+            auswahlSetzen(zeile.schluessel());
+            rechts.zeige(neu);
+            neu.setPadding(new Insets(10));
+        } catch (IllegalArgumentException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+        }
+    }
+
+    /** ✎ an der Monatszeile eines Gehalt-Job-Profils: Status und Daten der Gehaltszahlung im rechten Feld. */
+    private void monatsFormularOeffnen(TerminZeile zeile) {
+        if (formular != null && Objects.equals(bearbeitetSchluessel, zeile.schluessel())) {
+            return;
+        }
+        if (formular != null && !aenderungenOk()) {
+            return;
+        }
+        MonatsStatusFormular neu = new MonatsStatusFormular(service, zeile.jobId(), zeile.jobName(), zeile.monat(),
+                this::nachSpeichern, this::abbrechen);
+        neu.setPadding(new Insets(10));
+        formular = neu;
+        bearbeitetSchluessel = zeile.schluessel();
+        auswahlSetzen(null);
+        rechts.zeige(neu);
+    }
+
+    /**
+     * "Einsatz hinzufügen": das Formular im Neu-Modus; {@code jobId} wählt eine Job-Profil vor. Ohne Angabe gilt die
+     * Job-Profil des Filters, falls einer gewählt ist.
+     */
+    void neuerTermin(Long jobId) {
+        if (formular != null && !aenderungenOk()) {
+            return;
+        }
+        LocalDate heute = service.heute();
+        EinsatzFormular neu = neuesFormular();
+        Long vorwahl = jobId != null ? jobId : filter.filter().art() == JobFilter.Art.JOB ? filter.filter().jobId() : null;
+        neu.neu(vorwahl, YearMonth.from(heute).equals(monat) ? heute : monat.atDay(1));
+        neu.setPadding(new Insets(10));
+        formular = neu;
+        bearbeitetSchluessel = null;
+        auswahlSetzen(null);
+        rechts.zeige(neu);
+    }
+
+    /** Setzt die Auswahl der Tabelle selbst (null = nichts), ohne die Regeln der Auswahl auszulösen. */
+    private void auswahlSetzen(String schluessel) {
+        ignoriere = true;
+        try {
+            tabelle.getSelectionModel().clearSelection();
+            if (schluessel != null) {
+                tabelle.getItems().stream().filter(z -> !z.gehaltZeile() && z.schluessel().equals(schluessel))
+                        .findFirst().ifPresent(tabelle.getSelectionModel()::select);
+            }
+        } finally {
+            ignoriere = false;
+        }
+    }
+
+    /** Zurück in den Ausgangszustand: kein Formular, rechts die Monatsstatistik. */
+    private void formularSchliessen() {
+        formular = null;
+        bearbeitetSchluessel = null;
+        statistikZeigen();
+    }
+
+    private void abbrechen() {
+        formularSchliessen();
+        auswahlSetzen(null);
+    }
+
+    /** Das Formular hat gespeichert: Ausgangszustand, die Liste lädt neu, nichts ist mehr markiert. */
+    private void nachSpeichern(String text) {
+        formular = null;
+        bearbeitetSchluessel = null;
+        neuLaden("", null);
+        statistikZeigen();
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, text);
+    }
+
+    // ---------- Löschen ----------
+
+    /**
+     * ✕: Rückfrage (Standard "Abbrechen"). Bei einem einzelnen Einsatz wie bisher; bei einem Einsatz einer Serie mit der
+     * Wahl "Nur diesen Einsatz" (Ausgefallen, rückgängig machbar), "Ganze Serie" oder "Abbrechen".
+     */
+    private void terminLoeschen(TerminZeile zeile) {
+        String text;
+        try {
+            text = EinsatzLoeschen.fragenUndLoeschen(service, zeile.eintragId(), zeile.datum(), zeile.anzeigeTitel(),
+                    zeile.serie(), zeile.gehaltJob());
+        } catch (IllegalArgumentException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            return;
+        }
+        if (text == null) {
+            return;
+        }
+        // Das Formular schließt, wenn es den gelöschten Einsatz bearbeitet hat; sonst bleibt es wie es ist.
+        if (formular != null && Objects.equals(formular.bearbeiteteEintragId(), zeile.eintragId())) {
+            formular = null;
+            bearbeitetSchluessel = null;
+        }
+        neuLaden(formular == null ? "" : null, null);
+        if (formular == null) {
+            statistikZeigen();
+        }
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, text);
+    }
+
+    /** Darf die Ansicht verlassen werden? Bei ungespeicherten Änderungen fragt sie "Änderungen speichern?". */
+    boolean verlassenOk() {
+        if (!navigationOk()) {
+            return false;
+        }
+        return true;
+    }
+}

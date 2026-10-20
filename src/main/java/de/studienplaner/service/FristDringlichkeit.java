@@ -8,35 +8,44 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Reine Logik (ohne JavaFX): Wie dringend ist eine Frist oder eine geplante Klausur? Stufen: HEUTE, MORGEN, BALD
- * (in 2 bis 3 Tagen), SPAETER (ab 4 Tagen). Sie gilt für Fristen (Aufgaben und Fristen mit Frist, also das Ende bzw.
- * die einzelne Frist, nie der Start) und für Klausuren mit Ergebnis GEPLANT. Einträge anderer Arten (feste Termine,
- * Folien ohne Frist, Klausuren mit Ergebnis) haben keine Dringlichkeit.
+ * Reine Logik (ohne JavaFX): Wie dringend ist eine Frist oder eine geplante Klausur? Stufen: UEBERFAELLIG (nicht
+ * erledigt und das Ende liegt vor "jetzt"), HEUTE, MORGEN, BALD (in 2 bis 3 Tagen), SPAETER (ab 4 Tagen). Sie gilt für
+ * Fristen (Aufgaben und Fristen mit Frist, also das Ende bzw. die einzelne Frist, nie der Start) und für Klausuren mit
+ * Ergebnis GEPLANT. Einträge anderer Arten (feste Termine, Folien ohne Frist, Klausuren mit Ergebnis) haben keine
+ * Dringlichkeit. Eine abgehakte (erledigte) Aufgabe oder Frist hat nie eine Dringlichkeit: weder ÜBERFÄLLIG noch eine
+ * der anderen Stufen.
  * <p>
- * "Heute" zählt bis zur Fristzeit (bei Klausuren bis zum Beginn; ohne Uhrzeit der ganze Tag), danach nicht mehr.
+ * "Heute" zählt bis zur Fristzeit (bei Klausuren bis zum Beginn; ohne Uhrzeit der ganze Tag). Danach ist eine offene
+ * Aufgabe oder Frist ÜBERFÄLLIG; eine vergangene Klausur hat keine Dringlichkeit mehr.
  */
 public final class FristDringlichkeit {
 
     /** Wie dringend. */
-    public enum Stufe { HEUTE, MORGEN, BALD, SPAETER }
+    public enum Stufe { UEBERFAELLIG, HEUTE, MORGEN, BALD, SPAETER }
 
     /**
      * Die Dringlichkeit eines Eintrags.
      *
-     * @param tage    Tage von jetzt bis zur Frist (0 = heute)
+     * @param tage    Tage von jetzt bis zur Frist (0 = heute, bei ÜBERFÄLLIG negativ)
      * @param klausur true bei einer Klausur (Etikett "KLAUSUR"), sonst "FRIST"
      */
     public record Frist(Stufe stufe, long tage, boolean klausur) {
 
-        /** HEUTE und MORGEN stehen innerhalb eines Tages oben. */
+        /** ÜBERFÄLLIG, HEUTE und MORGEN stehen innerhalb eines Tages oben. */
         public boolean dringend() {
-            return stufe == Stufe.HEUTE || stufe == Stufe.MORGEN;
+            return stufe == Stufe.UEBERFAELLIG || stufe == Stufe.HEUTE || stufe == Stufe.MORGEN;
         }
 
-        /** "⚠ FRIST HEUTE", "FRIST MORGEN", "FRIST IN 3 TAGEN" oder "FRIST" (bei Klausuren "KLAUSUR …"). */
+        /** Offen und das Ende liegt vor "jetzt". */
+        public boolean ueberfaellig() {
+            return stufe == Stufe.UEBERFAELLIG;
+        }
+
+        /** "ÜBERFÄLLIG", "⚠ FRIST HEUTE", "FRIST MORGEN", "FRIST IN 3 TAGEN" oder "FRIST" (bei Klausuren "KLAUSUR …"). */
         public String etikett() {
             String name = klausur ? "KLAUSUR" : "FRIST";
             return switch (stufe) {
+                case UEBERFAELLIG -> "ÜBERFÄLLIG";
                 case HEUTE -> "⚠ " + name + " HEUTE";
                 case MORGEN -> name + " MORGEN";
                 case BALD -> name + " IN " + tage + " TAGEN";
@@ -50,7 +59,7 @@ public final class FristDringlichkeit {
 
     /**
      * Die Dringlichkeit eines Termins zum Zeitpunkt {@code jetzt}; null, wenn der Eintrag keine hat (andere Art,
-     * Frist schon vorbei).
+     * Aufgabe erledigt, Klausur vorbei).
      */
     public static Frist von(KalenderTermin t, LocalDateTime jetzt) {
         LocalDateTime frist;
@@ -60,13 +69,20 @@ public final class FristDringlichkeit {
                 return null;
             }
             frist = t.ganztaegig() ? t.start().toLocalDate().atTime(LocalTime.MAX) : t.start();
+            if (frist.isBefore(jetzt)) {
+                return null; // vorbei: "heute" zählt nur bis zur Fristzeit
+            }
         } else if (t.typ() != KalenderTyp.FESTER_TERMIN && t.ende() != null) {
+            if (t.abgehakt()) {
+                return null; // erledigt: keine Dringlichkeit, keine Warnung
+            }
             frist = t.ende();
+            if (frist.isBefore(jetzt)) {
+                return new Frist(Stufe.UEBERFAELLIG, ChronoUnit.DAYS.between(jetzt.toLocalDate(), frist.toLocalDate()),
+                        false);
+            }
         } else {
             return null;
-        }
-        if (frist.isBefore(jetzt)) {
-            return null; // vorbei: "heute" zählt nur bis zur Fristzeit
         }
         long tage = ChronoUnit.DAYS.between(jetzt.toLocalDate(), frist.toLocalDate());
         Stufe stufe = tage == 0 ? Stufe.HEUTE : tage == 1 ? Stufe.MORGEN : tage <= 3 ? Stufe.BALD : Stufe.SPAETER;

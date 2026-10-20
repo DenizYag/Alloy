@@ -1,5 +1,6 @@
 package de.studienplaner.repository;
 
+import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.Kalendereintrag;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -11,4 +12,12 @@ public interface KalendereintragRepository extends JpaRepository<Kalendereintrag
     List<Kalendereintrag> findByStudiengangId(Long studiengangId);
 
     List<Kalendereintrag> findByModulId(Long modulId);
+
+    /** Einträge einer Art (der Arbeit liest die Arbeitstermine). */
+    List<Kalendereintrag> findByStudiengangIdAndArt(Long studiengangId, KalenderArt art);
+
+    /** Gibt es Termine, die zu diesem Job gehören? */
+    boolean existsByJobId(Long jobId);
+
+    List<Kalendereintrag> findByJobId(Long jobId);
 }

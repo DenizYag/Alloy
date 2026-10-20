@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Reine Logik (ohne JavaFX) für Listen von Kalendereinträgen nach Tag und Uhrzeit: "Anstehend" im Kalender und
- * "Mein Tag" im Menü. Alle Arten kommen vor: feste Termine, Aufgaben und Fristen (START und ENDE als einzelne
+ * "Heute" im Menü. Alle Arten kommen vor: feste Termine, Aufgaben und Fristen (START und ENDE als einzelne
  * Einträge) und Klausuren (aus den Versuchen, wie im Kalender). Es gibt keine neue Datenquelle.
  */
 public final class TagesZeilen {
@@ -53,6 +53,24 @@ public final class TagesZeilen {
             return f != null && f.dringend() ? 0 : 1;
         }
 
+        /** Dieselbe Zeile mit gesetztem oder gelöschtem Erledigt-Haken (für das Neuzeichnen nur dieser Zeile). */
+        public TagesZeile mitErledigt(boolean erledigt) {
+            KalenderTermin neu = termin.mitErledigt(erledigt);
+            Teil neuerTeil = teil == null ? null : new Teil(teil.typ(), neu, teil.tag(), teil.zeit(), teil.zeitpunkt());
+            return new TagesZeile(neu, neuerTeil, zeitpunkt, ganztaegig, zeit, zeitKurz);
+        }
+
+        /** Die Aufgabe oder Frist dieser Zeile ist abgehakt (erledigt). */
+        public boolean abgehakt() {
+            return termin.abgehakt();
+        }
+
+        /** Offen und das Ende liegt vor {@code jetzt}. */
+        public boolean ueberfaellig(LocalDateTime jetzt) {
+            FristDringlichkeit.Frist f = frist(jetzt);
+            return f != null && f.ueberfaellig();
+        }
+
         public KalenderArt art() {
             return termin.art();
         }
@@ -61,7 +79,7 @@ public final class TagesZeilen {
             return zeitpunkt.toLocalDate();
         }
 
-        /** "Zeit · Modul · Ort" für "Mein Tag" (fehlende Teile fallen weg). */
+        /** "Zeit · Modul · Ort" für "Heute" (fehlende Teile fallen weg). */
         public String detailText() {
             return verbinden(zeit, termin.modulName(), termin.ort());
         }
@@ -127,7 +145,7 @@ public final class TagesZeilen {
         return ergebnis;
     }
 
-    /** "Mein Tag": alle Zeilen eines Tages, ganztägige zuerst, dann nach Uhrzeit, dann nach Titel. */
+    /** "Heute": alle Zeilen eines Tages, ganztägige zuerst, dann nach Uhrzeit, dann nach Titel. */
     public static List<TagesZeile> fuerTag(List<KalenderTermin> termine, LocalDate tag) {
         return fuerTag(termine, tag, tag.atStartOfDay());
     }
@@ -138,6 +156,8 @@ public final class TagesZeilen {
      */
     public static List<TagesZeile> fuerTag(List<KalenderTermin> termine, LocalDate tag, LocalDateTime jetzt) {
         List<TagesZeile> liste = zeilen(termine, tag, tag);
+        // Erledigte Aufgaben und Fristen bleiben sichtbar, stehen aber am Ende der Liste.
+        // Die Reihenfolge hängt nie vom Erledigt-Status ab: Ein Klick auf den Kreis verschiebt nichts.
         liste.sort(Comparator.comparingInt((TagesZeile z) -> z.dringlichkeitsRang(jetzt))
                 .thenComparing((TagesZeile z) -> !z.ganztaegig())
                 .thenComparing(TagesZeile::zeitpunkt)
@@ -145,25 +165,42 @@ public final class TagesZeilen {
         return liste;
     }
 
+    /** So viele Tage zurück sucht "Anstehend" nach überfälligen, noch offenen Aufgaben und Fristen. */
+    public static final int UEBERFAELLIG_RUECKBLICK_TAGE = 30;
+
     /**
-     * "Anstehend": alle Zeilen ab {@code ab} (heute ab der aktuellen Uhrzeit; ganztägige Einträge von heute zählen
-     * mit), höchstens {@code tage} Tage voraus und {@code limit} Einträge, nach Datum und Uhrzeit sortiert.
+     * "Anstehend": ganz oben die überfälligen (offenen) Aufgaben und Fristen der letzten
+     * {@value #UEBERFAELLIG_RUECKBLICK_TAGE} Tage, nach ihrer Frist sortiert (die älteste zuerst); danach alle Zeilen
+     * ab {@code ab} (heute ab der aktuellen Uhrzeit; ganztägige Einträge von heute zählen mit), höchstens
+     * {@code tage} Tage voraus, nach Datum und Uhrzeit sortiert. Insgesamt höchstens {@code limit} Einträge. Erledigte
+     * Aufgaben und Fristen fehlen in dieser Liste ganz.
      */
     public static List<TagesZeile> anstehend(List<KalenderTermin> termine, LocalDateTime ab, int tage, int limit) {
         LocalDate von = ab.toLocalDate();
         LocalDate bis = von.plusDays(tage);
+        List<TagesZeile> ueberfaellig = new ArrayList<>();
         List<TagesZeile> liste = new ArrayList<>();
-        for (TagesZeile z : zeilen(termine, von, bis)) {
+        for (TagesZeile z : zeilen(termine, von.minusDays(UEBERFAELLIG_RUECKBLICK_TAGE), bis)) {
+            // Erledigte bleiben an ihrer Stelle (gedämpft, durchgestrichen); sie fallen weg, sobald sie nicht mehr
+            // anstehen (Frist vorbei). Erledigte sind nie überfällig.
+            if (z.ueberfaellig(ab)) {
+                ueberfaellig.add(z);
+                continue;
+            }
             boolean kommt = z.ganztaegig() ? !z.tag().isBefore(von) : !z.zeitpunkt().isBefore(ab);
             if (kommt && !z.tag().isAfter(bis)) {
                 liste.add(z);
             }
         }
+        ueberfaellig.sort(Comparator.comparing((TagesZeile z) -> z.termin().ende())
+                .thenComparing(TagesZeile::titel, String.CASE_INSENSITIVE_ORDER));
         // Nach Tag; innerhalb eines Tages zuerst die Fristen von heute und morgen, dann nach Uhrzeit.
         liste.sort(Comparator.comparing(TagesZeile::tag)
                 .thenComparingInt((TagesZeile z) -> z.dringlichkeitsRang(ab))
                 .thenComparing(TagesZeile::zeitpunkt)
                 .thenComparing(TagesZeile::titel, String.CASE_INSENSITIVE_ORDER));
-        return liste.size() > limit ? new ArrayList<>(liste.subList(0, limit)) : liste;
+        List<TagesZeile> alle = new ArrayList<>(ueberfaellig);
+        alle.addAll(liste);
+        return alle.size() > limit ? new ArrayList<>(alle.subList(0, limit)) : alle;
     }
 }

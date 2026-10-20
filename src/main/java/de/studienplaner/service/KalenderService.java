@@ -1,12 +1,22 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.AufgabeErledigt;
+import de.studienplaner.model.EinsatzAbweichung;
+import de.studienplaner.model.ArbeitStatus;
+import de.studienplaner.model.ArbeitStatusEintrag;
+import de.studienplaner.model.Job;
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.KalenderTyp;
 import de.studienplaner.model.Kalendereintrag;
 import de.studienplaner.model.Modul;
+import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Verguetung;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.repository.AufgabeErledigtRepository;
+import de.studienplaner.repository.ArbeitStatusRepository;
+import de.studienplaner.repository.EinsatzAbweichungRepository;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.ModulRepository;
 import de.studienplaner.repository.StudiengangRepository;
@@ -23,7 +33,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -46,42 +58,348 @@ public class KalenderService {
     private final KalendereintragRepository repository;
     private final StudiengangRepository studiengangRepository;
     private final ModulRepository modulRepository;
+    private final AufgabeErledigtRepository erledigtRepository;
+    private final ArbeitStatusRepository arbeitStatusRepository;
+    private final EinsatzAbweichungRepository abweichungRepository;
     // "Heute" kommt aus einer Clock (Tests setzen eine feste); nur für semesterOptionen.
     private final Clock uhr;
 
     public KalenderService(KalendereintragRepository repository, StudiengangRepository studiengangRepository,
-                           ModulRepository modulRepository, ObjectProvider<Clock> uhr) {
+                           ModulRepository modulRepository, AufgabeErledigtRepository erledigtRepository,
+                           ArbeitStatusRepository arbeitStatusRepository,
+                           EinsatzAbweichungRepository abweichungRepository, ObjectProvider<Clock> uhr) {
         this.repository = repository;
         this.studiengangRepository = studiengangRepository;
         this.modulRepository = modulRepository;
+        this.erledigtRepository = erledigtRepository;
+        this.arbeitStatusRepository = arbeitStatusRepository;
+        this.abweichungRepository = abweichungRepository;
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
     }
+
+    /**
+     * Was beim Berechnen der Termine zusätzlich bekannt sein muss: welche Vorkommen abgehakt sind (Schlüssel
+     * {@link KalenderTermin#schluessel}) und welchen Status Arbeitstermine haben (Schlüssel "eintragId|datum"); dazu
+     * die Ausnahmen einzelner Tage einer Serie (derselbe Schlüssel).
+     */
+    private record Zusatz(Set<String> erledigt, Map<String, ArbeitStatusEintrag> status,
+                          Map<String, EinsatzAbweichung> abweichungen) {
+        static final Zusatz LEER = new Zusatz(Set.of(), Map.of(), Map.of());
+    }
+
+    /** Fehlertext, wenn ein Arbeits-Eintrag ohne Job-Profil angelegt werden soll. */
+    public static final String TAETIGKEIT_FEHLT = "Wähle ein Job-Profil aus oder lege ein neues an.";
 
     // ---------- Anlegen, Ändern, Löschen ----------
 
     /** Prüft die Eingabe und legt einen Eintrag an. */
     public EintragZeile eintragAnlegen(Long studiengangId, KalenderEingabe eingabe) {
+        return eintragAnlegen(studiengangId, eingabe, false);
+    }
+
+    /**
+     * Wie oben; mit {@code titelOptional} darf der Titel leer sein (nur Arbeitseinsätze: dann zeigen Kalender und
+     * Listen den Namen der Job-Profil).
+     */
+    public EintragZeile eintragAnlegen(Long studiengangId, KalenderEingabe eingabe, boolean titelOptional) {
+        return eintragAnlegen(studiengangId, eingabe, titelOptional, null);
+    }
+
+    /**
+     * Wie oben mit der Job-Profil eines Arbeits-Eintrags. Ein neuer Eintrag der Art Arbeit braucht eine Job-Profil
+     * (TAETIGKEIT_FEHLT); bei anderen Arten wird sie ignoriert.
+     */
+    public EintragZeile eintragAnlegen(Long studiengangId, KalenderEingabe eingabe, boolean titelOptional, Job job) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
-        pruefen(studiengangId, eingabe);
-        Kalendereintrag eintrag = new Kalendereintrag(studiengang, eingabe.art(), eingabe.titel().strip());
+        pruefen(studiengangId, eingabe, titelOptional, null);
+        if (eingabe.art() == KalenderArt.ARBEIT && job == null) {
+            throw new IllegalArgumentException(TAETIGKEIT_FEHLT);
+        }
+        Kalendereintrag eintrag = new Kalendereintrag(studiengang, eingabe.art(),
+                eingabe.titel() == null ? "" : eingabe.titel().strip());
         uebernehmen(eintrag, eingabe);
+        eintrag.setJob(eingabe.art() == KalenderArt.ARBEIT ? job : null);
         return zeile(repository.save(eintrag));
     }
 
     /** Ändert einen Eintrag (auch die Art); Felder, die die neue Art nicht hat, werden null. */
     public EintragZeile eintragAendern(Long id, KalenderEingabe eingabe) {
+        return eintragAendern(id, eingabe, false);
+    }
+
+    /** Wie oben; mit {@code titelOptional} darf der Titel leer sein (nur Arbeitseinsätze). */
+    public EintragZeile eintragAendern(Long id, KalenderEingabe eingabe, boolean titelOptional) {
         Kalendereintrag eintrag = laden(id);
-        pruefen(eintrag.getStudiengang().getId(), eingabe);
+        pruefen(eintrag.getStudiengang().getId(), eingabe, titelOptional,
+                eintrag.getModul() == null ? null : eintrag.getModul().getId());
+        // Wer zur Art Arbeit wechselt, braucht eine Job-Profil; bestehende Arbeits-Einträge ohne Job-Profil bleiben änderbar.
+        if (eingabe.art() == KalenderArt.ARBEIT && eintrag.getArt() != KalenderArt.ARBEIT) {
+            throw new IllegalArgumentException(TAETIGKEIT_FEHLT);
+        }
         // Die Art darf wechseln, auch über Typen hinweg; uebernehmen() überschreibt alle Felder.
         eintrag.setArt(eingabe.art());
-        eintrag.setTitel(eingabe.titel().strip());
+        eintrag.setTitel(eingabe.titel() == null ? "" : eingabe.titel().strip());
         uebernehmen(eintrag, eingabe);
+        // Nur Arbeitstermine haben einen Job; wechselt die Art, fällt der Job weg.
+        if (eingabe.art() != KalenderArt.ARBEIT) {
+            eintrag.setJob(null);
+        }
+        markierungenBereinigen(eintrag);
         return zeile(eintrag);
     }
 
+    /** Löscht den Eintrag mit allen Wiederholungen, seinen Erledigt-Markierungen, seinem Arbeitsstatus und seinen Ausnahmen. */
     public void eintragLoeschen(Long id) {
-        repository.delete(laden(id));
+        Kalendereintrag eintrag = laden(id);
+        erledigtRepository.deleteByEintragId(id);
+        arbeitStatusRepository.deleteByEintragId(id);
+        abweichungRepository.deleteByEintragId(id);
+        repository.delete(eintrag);
+    }
+
+    // ---------- Ausnahmen einzelner Tage ----------
+
+    /** Die Werte der Serie (ohne Ausnahmen) als Grundlage für {@link VorkommenZusammenbau}. */
+    private static VorkommenZusammenbau.Werte serienWerte(Kalendereintrag e) {
+        // Feste Termine: Beginn und Ende. Wöchentliche Aufgaben: "Verfügbar ab"-Uhrzeit und Frist-Uhrzeit (null ohne Frist).
+        if (e.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE) {
+            return new VorkommenZusammenbau.Werte(e.getTitel(), e.getVerfuegbarUhrzeit(),
+                    e.getFristWochentag() == null ? null : e.getFristUhrzeit(), e.getOrt(), e.getKommentar());
+        }
+        return new VorkommenZusammenbau.Werte(e.getTitel(), e.getBeginn(), e.getEnde(), e.getOrt(), e.getKommentar());
+    }
+
+    private static VorkommenZusammenbau.Abweichung abweichungVon(EinsatzAbweichung a) {
+        return a == null ? null : new VorkommenZusammenbau.Abweichung(a.getTitel(), a.getBeginn(), a.getEnde(),
+                a.getOrt(), a.getKommentar());
+    }
+
+    /** Die Werte der Serie eines festen Termins (Titel, Beginn, Ende, Ort, Kommentar) ohne Ausnahmen. */
+    @Transactional(readOnly = true)
+    public VorkommenZusammenbau.Werte serieWerte(Long eintragId) {
+        return serienWerte(laden(eintragId));
+    }
+
+    /** Die Werte eines einzelnen Tages: Serie plus Ausnahme (falls es eine gibt). */
+    @Transactional(readOnly = true)
+    public VorkommenZusammenbau.Werte vorkommenWerte(Long eintragId, LocalDate datum) {
+        Kalendereintrag e = laden(eintragId);
+        return VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(
+                abweichungRepository.findByEintragIdAndDatum(eintragId, datum).orElse(null)));
+    }
+
+    /** Gibt es für diesen Tag eine Ausnahme? */
+    @Transactional(readOnly = true)
+    public boolean hatAbweichung(Long eintragId, LocalDate datum) {
+        return abweichungRepository.findByEintragIdAndDatum(eintragId, datum).isPresent();
+    }
+
+    /**
+     * Ändert nur einen Tag einer Serie (fester Termin): Gespeichert wird eine Ausnahme mit genau den Feldern, die vom
+     * Wert der Serie abweichen; die anderen Tage bleiben unberührt. Unterscheidet sich nichts mehr von der Serie, fällt
+     * die Ausnahme weg.
+     */
+    public void abweichungSetzen(Long eintragId, LocalDate datum, VorkommenZusammenbau.Werte gewuenscht) {
+        Kalendereintrag eintrag = laden(eintragId);
+        if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
+            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen lässt sich ein einzelner Tag ändern.");
+        }
+        vorkommenPruefen(eintrag, datum);
+        if (eintrag.getTyp() == KalenderTyp.FESTER_TERMIN) {
+            if (gewuenscht.beginn() == null || gewuenscht.ende() == null) {
+                throw new IllegalArgumentException("Gib Beginn und Ende an.");
+            }
+            if (!gewuenscht.ende().isAfter(gewuenscht.beginn())) {
+                throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
+            }
+        } else {
+            // Aufgabe: Uhrzeit von "Verfügbar ab" und (falls es eine Frist gibt) der Frist.
+            if (gewuenscht.beginn() == null) {
+                throw new IllegalArgumentException("Gib die Uhrzeit für 'Verfügbar ab' an.");
+            }
+            if (eintrag.getFristWochentag() == null && gewuenscht.ende() != null) {
+                throw new IllegalArgumentException("Diese Aufgabe hat keine Frist.");
+            }
+        }
+        if (gewuenscht.titel() != null && gewuenscht.titel().strip().length() > Kalendereintrag.MAX_TITEL_LAENGE) {
+            throw new IllegalArgumentException("Der Titel darf höchstens 80 Zeichen haben.");
+        }
+        if (gewuenscht.ort() != null && gewuenscht.ort().strip().length() > Kalendereintrag.MAX_ORT_LAENGE) {
+            throw new IllegalArgumentException("Der Ort darf höchstens 100 Zeichen haben.");
+        }
+        if (gewuenscht.kommentar() != null
+                && gewuenscht.kommentar().strip().length() > Kalendereintrag.MAX_KOMMENTAR_LAENGE) {
+            throw new IllegalArgumentException("Der Kommentar darf höchstens 300 Zeichen haben.");
+        }
+        VorkommenZusammenbau.Abweichung neu = VorkommenZusammenbau.abweichungVon(serienWerte(eintrag), gewuenscht);
+        var vorhanden = abweichungRepository.findByEintragIdAndDatum(eintragId, datum);
+        EinsatzAbweichung zeile = vorhanden.orElseGet(() -> new EinsatzAbweichung(eintragId, datum));
+        zeile.setWerte(neu.titel(), neu.beginn(), neu.ende(), neu.ort(), neu.kommentar());
+        if (zeile.istLeer()) {
+            // Unterscheidet sich nichts mehr von der Serie (und das Vorkommen entfällt nicht), ist die Ausnahme überflüssig.
+            vorhanden.ifPresent(abweichungRepository::delete);
+        } else if (vorhanden.isEmpty()) {
+            abweichungRepository.save(zeile);
+        }
+        markierungenBereinigen(eintrag);
+    }
+
+    /**
+     * Lässt ein einzelnes Vorkommen einer Serie entfallen (oder holt es zurück): Es ist dann nicht mehr im Kalender
+     * sichtbar. Die Serie und alle anderen Tage bleiben. Gilt für feste Termine und wöchentliche Aufgaben außer Arbeit
+     * (dort setzt man den Status "Ausgefallen"); die übrigen Felder der Ausnahme bleiben erhalten.
+     */
+    public void entfaelltSetzen(Long eintragId, LocalDate datum, boolean entfaellt) {
+        Kalendereintrag eintrag = laden(eintragId);
+        if (eintrag.getArt() == KalenderArt.ARBEIT) {
+            throw new IllegalArgumentException("Einen Einsatz sagt man mit dem Status 'Ausgefallen' ab.");
+        }
+        if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
+            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen kann ein einzelner Tag entfallen.");
+        }
+        vorkommenPruefen(eintrag, datum);
+        var vorhanden = abweichungRepository.findByEintragIdAndDatum(eintragId, datum);
+        EinsatzAbweichung zeile = vorhanden.orElseGet(() -> new EinsatzAbweichung(eintragId, datum));
+        zeile.setEntfaellt(entfaellt);
+        if (zeile.istLeer()) {
+            vorhanden.ifPresent(abweichungRepository::delete);
+        } else if (vorhanden.isEmpty()) {
+            abweichungRepository.save(zeile);
+        }
+        markierungenBereinigen(eintrag);
+    }
+
+    /** Entfällt dieses Vorkommen? */
+    @Transactional(readOnly = true)
+    public boolean entfaellt(Long eintragId, LocalDate datum) {
+        return abweichungRepository.findByEintragIdAndDatum(eintragId, datum)
+                .map(EinsatzAbweichung::istEntfallen).orElse(false);
+    }
+
+    /**
+     * Gehört der Eintrag zu einer Serie (feste Termine und wöchentliche Aufgaben mit mehr als einem Datum)? Nur dann
+     * gibt es "Nur dieser Tag / Alle Tage der Serie"; einmalige Fristen und einzelne Termine sind keine Serie.
+     */
+    @Transactional(readOnly = true)
+    public boolean istSerie(Long eintragId) {
+        Kalendereintrag e = laden(eintragId);
+        return e.getTyp() != KalenderTyp.EINMALIGE_FRIST
+                && (e.getEnddatum() == null || !e.getEnddatum().equals(e.getStartdatum()));
+    }
+
+    /** Das Vorkommen muss es in der Serie (ohne Ausnahmen) geben. */
+    private void vorkommenPruefen(Kalendereintrag eintrag, LocalDate datum) {
+        if (vorkommen(eintrag, datum, datum, false).stream().noneMatch(t -> t.start().toLocalDate().equals(datum))) {
+            throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+        }
+    }
+
+    // ---------- Erledigt ----------
+
+    /**
+     * Hakt ein einzelnes Vorkommen einer Aufgabe oder Frist ab oder öffnet es wieder (idempotent: Wer schon erledigt
+     * ist, bleibt erledigt, wer schon offen ist, bleibt offen). Der Schlüssel des Vorkommens ist Eintrag plus Beginn,
+     * bei einer wöchentlichen Aufgabe wird also nur dieses eine Vorkommen abgehakt.
+     */
+    public void erledigtSetzen(Long eintragId, LocalDateTime beginn, boolean erledigt) {
+        Kalendereintrag eintrag = laden(eintragId);
+        if (eintrag.getTyp() == KalenderTyp.FESTER_TERMIN) {
+            throw new IllegalArgumentException("Nur Aufgaben und Fristen lassen sich abhaken.");
+        }
+        if (vorkommen(eintrag, beginn.toLocalDate(), beginn.toLocalDate(), true).stream()
+                .noneMatch(t -> t.start().equals(beginn))) {
+            throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");
+        }
+        var vorhanden = erledigtRepository.findByEintragIdAndVorkommenBeginn(eintragId, beginn);
+        if (erledigt && vorhanden.isEmpty()) {
+            erledigtRepository.save(new AufgabeErledigt(eintragId, beginn, jetzt()));
+        } else if (!erledigt && vorhanden.isPresent()) {
+            erledigtRepository.delete(vorhanden.get());
+        }
+    }
+
+    /** Die abgehakten Vorkommen eines Eintrags (Beginn), z. B. für Tests und Auswertungen. */
+    @Transactional(readOnly = true)
+    public Set<LocalDateTime> erledigteVorkommen(Long eintragId) {
+        return erledigtRepository.findByEintragId(eintragId).stream().map(AufgabeErledigt::getVorkommenBeginn)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Nach dem Ändern eines Eintrags: Markierungen, deren Vorkommen es nicht mehr gibt, werden verworfen. Ein
+     * Vorkommen, das sich verschoben hat (anderer Beginn, anderer Tag), gilt als neues Vorkommen und ist wieder offen;
+     * die Markierung wird nie mitgenommen. Markierungen von Vorkommen, die gleich bleiben, bleiben erhalten (z. B. wenn
+     * nur der Titel oder das Enddatum der Serie geändert wird).
+     */
+    private void markierungenBereinigen(Kalendereintrag eintrag) {
+        List<AufgabeErledigt> erledigte = erledigtRepository.findByEintragId(eintrag.getId());
+        if (!erledigte.isEmpty()) {
+            if (eintrag.getTyp() == KalenderTyp.FESTER_TERMIN) {
+                erledigtRepository.deleteAll(erledigte);
+            } else {
+                LocalDate erster = erledigte.stream().map(r -> r.getVorkommenBeginn().toLocalDate())
+                        .min(LocalDate::compareTo).orElseThrow();
+                LocalDate letzter = erledigte.stream().map(r -> r.getVorkommenBeginn().toLocalDate())
+                        .max(LocalDate::compareTo).orElseThrow();
+                Set<LocalDateTime> gueltig = vorkommen(eintrag, erster, letzter, true).stream().map(KalenderTermin::start)
+                        .collect(Collectors.toSet());
+                erledigtRepository.deleteAll(erledigte.stream()
+                        .filter(r -> !gueltig.contains(r.getVorkommenBeginn())).toList());
+            }
+        }
+        // Ausnahmen bleiben bei einer Änderung der Serie erhalten, solange es den Tag noch gibt.
+        List<EinsatzAbweichung> abweichungen = abweichungRepository.findByEintragId(eintrag.getId());
+        if (!abweichungen.isEmpty()) {
+            if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
+                abweichungRepository.deleteAll(abweichungen);
+            } else {
+                LocalDate erster = abweichungen.stream().map(EinsatzAbweichung::getDatum)
+                        .min(LocalDate::compareTo).orElseThrow();
+                LocalDate letzter = abweichungen.stream().map(EinsatzAbweichung::getDatum)
+                        .max(LocalDate::compareTo).orElseThrow();
+                Set<LocalDate> gueltig = vorkommen(eintrag, erster, letzter).stream()
+                        .map(t -> t.start().toLocalDate()).collect(Collectors.toSet());
+                abweichungRepository.deleteAll(abweichungen.stream()
+                        .filter(a -> !gueltig.contains(a.getDatum())).toList());
+            }
+        }
+        List<ArbeitStatusEintrag> status = arbeitStatusRepository.findByEintragId(eintrag.getId());
+        if (!status.isEmpty()) {
+            if (eintrag.getArt() != KalenderArt.ARBEIT) {
+                arbeitStatusRepository.deleteAll(status);
+            } else {
+                LocalDate erster = status.stream().map(ArbeitStatusEintrag::getVorkommenDatum)
+                        .min(LocalDate::compareTo).orElseThrow();
+                LocalDate letzter = status.stream().map(ArbeitStatusEintrag::getVorkommenDatum)
+                        .max(LocalDate::compareTo).orElseThrow();
+                Set<LocalDate> gueltig = vorkommen(eintrag, erster, letzter).stream()
+                        .map(t -> t.start().toLocalDate()).collect(Collectors.toSet());
+                arbeitStatusRepository.deleteAll(status.stream()
+                        .filter(s -> !gueltig.contains(s.getVorkommenDatum())).toList());
+            }
+        }
+    }
+
+    /** Die Vorkommen eines einzelnen Eintrags im Zeitraum (ohne Erledigt- und Statusangaben). */
+    private List<KalenderTermin> vorkommen(Kalendereintrag eintrag, LocalDate von, LocalDate bis) {
+        return vorkommen(eintrag, von, bis, false);
+    }
+
+    /** Wie oben; {@code mitAbweichungen} wendet die Ausnahmen an (verschobene Zeiten, entfallene Tage). */
+    private List<KalenderTermin> vorkommen(Kalendereintrag eintrag, LocalDate von, LocalDate bis,
+                                           boolean mitAbweichungen) {
+        List<KalenderTermin> termine = new ArrayList<>();
+        Zusatz zusatz = Zusatz.LEER;
+        if (mitAbweichungen) {
+            Map<String, EinsatzAbweichung> karte = new HashMap<>();
+            for (EinsatzAbweichung a : abweichungRepository.findByEintragId(eintrag.getId())) {
+                karte.put(a.getEintragId() + "|" + a.getDatum(), a);
+            }
+            zusatz = new Zusatz(Set.of(), Map.of(), karte);
+        }
+        zeitraumTermine(eintrag, von, bis, termine, zusatz);
+        return termine;
     }
 
     /** Alle Einträge eines Profils, sortiert nach Art, dann Titel. */
@@ -102,14 +420,19 @@ public class KalenderService {
 
     // ---------- Prüfung ----------
 
-    private void pruefen(Long studiengangId, KalenderEingabe e) {
+    /**
+     * @param bisherModulId das Modul, das der Eintrag schon hatte (beim Ändern); ein bestandenes Modul bleibt dann erlaubt,
+     *                      nur ein Wechsel auf ein bestandenes Modul wird abgelehnt
+     */
+    private void pruefen(Long studiengangId, KalenderEingabe e, boolean titelOptional, Long bisherModulId) {
         if (e.art() == null) {
             throw new IllegalArgumentException("Wähle eine Art.");
         }
-        if (e.titel() == null || e.titel().isBlank()) {
+        boolean titelLeer = e.titel() == null || e.titel().isBlank();
+        if (titelLeer && !(titelOptional && e.art() == KalenderArt.ARBEIT)) {
             throw new IllegalArgumentException("Gib einen Titel ein.");
         }
-        if (e.titel().strip().length() > Kalendereintrag.MAX_TITEL_LAENGE) {
+        if (!titelLeer && e.titel().strip().length() > Kalendereintrag.MAX_TITEL_LAENGE) {
             throw new IllegalArgumentException("Der Titel darf höchstens 80 Zeichen haben.");
         }
         if (e.kommentar() != null && e.kommentar().strip().length() > Kalendereintrag.MAX_KOMMENTAR_LAENGE) {
@@ -153,6 +476,10 @@ public class KalenderService {
                     .orElseThrow(() -> new IllegalArgumentException("Das Modul wurde nicht gefunden."));
             if (!modul.getStudiengang().getId().equals(studiengangId)) {
                 throw new IllegalArgumentException("Das Modul gehört nicht zu diesem Profil.");
+            }
+            // Zu einem bestandenen (abgeschlossenen) Modul gibt es keine neuen Einträge; vorhandene bleiben änderbar.
+            if (modul.getStatus() == ModulStatus.BESTANDEN && !e.modulId().equals(bisherModulId)) {
+                throw new IllegalArgumentException(ModulAuswahl.BEREITS_BESTANDEN);
             }
         }
     }
@@ -269,10 +596,11 @@ public class KalenderService {
     public List<KalenderTermin> termineAmTagSortiert(Long studiengangId, LocalDate tag) {
         LocalDateTime jetzt = jetzt();
         List<KalenderTermin> liste = new ArrayList<>(termineAmTag(studiengangId, tag));
+        // Unabhängig vom Erledigt-Status: Ein Klick auf den Kreis verschiebt den Eintrag nicht.
         liste.sort(Comparator.comparingInt((KalenderTermin t) -> {
-            FristDringlichkeit.Frist f = FristDringlichkeit.von(t, jetzt);
-            return f != null && f.dringend() ? 0 : 1;
-        }).thenComparing(KalenderTermin::start));
+                    FristDringlichkeit.Frist f = FristDringlichkeit.von(t, jetzt);
+                    return f != null && f.dringend() ? 0 : 1;
+                }).thenComparing(KalenderTermin::start));
         return liste;
     }
 
@@ -281,7 +609,7 @@ public class KalenderService {
         return LocalDateTime.now(uhr);
     }
 
-    /** "Mein Tag": alle Einträge eines Tages (feste Termine, Aufgaben und Fristen, Klausuren), ganztägige zuerst. */
+    /** "Heute": alle Einträge eines Tages (feste Termine, Aufgaben und Fristen, Klausuren), ganztägige zuerst. */
     @Transactional(readOnly = true)
     public List<TagesZeilen.TagesZeile> tagesZeilen(Long studiengangId, LocalDate tag) {
         return TagesZeilen.fuerTag(termineImZeitraum(studiengangId, tag, tag), tag, jetzt());
@@ -294,7 +622,9 @@ public class KalenderService {
     @Transactional(readOnly = true)
     public List<TagesZeilen.TagesZeile> anstehend(Long studiengangId, LocalDateTime ab, int tage, int limit) {
         LocalDate von = ab.toLocalDate();
-        return TagesZeilen.anstehend(termineImZeitraum(studiengangId, von, von.plusDays(tage)), ab, tage, limit);
+        // Ein Stück in die Vergangenheit, damit überfällige (offene) Aufgaben und Fristen ganz oben stehen können.
+        return TagesZeilen.anstehend(termineImZeitraum(studiengangId,
+                von.minusDays(TagesZeilen.UEBERFAELLIG_RUECKBLICK_TAGE), von.plusDays(tage)), ab, tage, limit);
     }
 
     /** Das heutige Datum laut Clock (Startmonat und markierter Tag im Kalender). */
@@ -315,17 +645,61 @@ public class KalenderService {
     @Transactional(readOnly = true)
     public List<KalenderTermin> termineImZeitraum(Long studiengangId, LocalDate von, LocalDate bisEinschliesslich) {
         List<KalenderTermin> termine = new ArrayList<>();
-        for (Kalendereintrag eintrag : repository.findByStudiengangId(studiengangId)) {
-            switch (eintrag.getTyp()) {
-                case FESTER_TERMIN -> festeTermine(eintrag, von, bisEinschliesslich, termine);
-                case WOECHENTLICHE_AUFGABE -> aufgabenTermine(eintrag, von, bisEinschliesslich, termine);
-                case EINMALIGE_FRIST -> fristTermin(eintrag, von, bisEinschliesslich, termine);
-            }
+        List<Kalendereintrag> eintraege = repository.findByStudiengangId(studiengangId);
+        Zusatz zusatz = zusatzFuer(eintraege);
+        for (Kalendereintrag eintrag : eintraege) {
+            zeitraumTermine(eintrag, von, bisEinschliesslich, termine, zusatz);
         }
         klausurTermine(studiengangId, von, bisEinschliesslich, termine);
         termine.sort(Comparator.comparing(KalenderTermin::start)
                 .thenComparing(KalenderTermin::titel, String.CASE_INSENSITIVE_ORDER));
         return termine;
+    }
+
+    /**
+     * Nur die Arbeitstermine (Art ARBEIT) im Zeitraum, mit Job und Status des Vorkommens (KalenderTermin.arbeit).
+     * Der Arbeit und der Kalender lesen damit dieselben Daten.
+     */
+    @Transactional(readOnly = true)
+    public List<KalenderTermin> arbeitTermine(Long studiengangId, LocalDate von, LocalDate bisEinschliesslich) {
+        List<KalenderTermin> termine = new ArrayList<>();
+        List<Kalendereintrag> eintraege = repository.findByStudiengangIdAndArt(studiengangId, KalenderArt.ARBEIT);
+        Zusatz zusatz = zusatzFuer(eintraege);
+        for (Kalendereintrag eintrag : eintraege) {
+            zeitraumTermine(eintrag, von, bisEinschliesslich, termine, zusatz);
+        }
+        termine.sort(Comparator.comparing(KalenderTermin::start)
+                .thenComparing(KalenderTermin::titel, String.CASE_INSENSITIVE_ORDER));
+        return termine;
+    }
+
+    /** Lädt für diese Einträge, welche Vorkommen abgehakt sind, welchen Status die Arbeitstermine haben und welche Ausnahmen es gibt. */
+    private Zusatz zusatzFuer(List<Kalendereintrag> eintraege) {
+        if (eintraege.isEmpty()) {
+            return Zusatz.LEER;
+        }
+        List<Long> ids = eintraege.stream().map(Kalendereintrag::getId).toList();
+        Set<String> erledigt = erledigtRepository.findByEintragIdIn(ids).stream()
+                .map(r -> KalenderTermin.schluessel(r.getEintragId(), r.getVorkommenBeginn()))
+                .collect(Collectors.toSet());
+        Map<String, ArbeitStatusEintrag> status = new HashMap<>();
+        for (ArbeitStatusEintrag s : arbeitStatusRepository.findByEintragIdIn(ids)) {
+            status.put(s.getEintragId() + "|" + s.getVorkommenDatum(), s);
+        }
+        Map<String, EinsatzAbweichung> abweichungen = new HashMap<>();
+        for (EinsatzAbweichung a : abweichungRepository.findByEintragIdIn(ids)) {
+            abweichungen.put(a.getEintragId() + "|" + a.getDatum(), a);
+        }
+        return new Zusatz(erledigt, status, abweichungen);
+    }
+
+    private void zeitraumTermine(Kalendereintrag eintrag, LocalDate von, LocalDate bis, List<KalenderTermin> termine,
+                                 Zusatz zusatz) {
+        switch (eintrag.getTyp()) {
+            case FESTER_TERMIN -> festeTermine(eintrag, von, bis, termine, zusatz);
+            case WOECHENTLICHE_AUFGABE -> aufgabenTermine(eintrag, von, bis, termine, zusatz);
+            case EINMALIGE_FRIST -> fristTermin(eintrag, von, bis, termine, zusatz);
+        }
     }
 
     /**
@@ -359,19 +733,29 @@ public class KalenderService {
         }
     }
 
-    private void festeTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis) {
+    private void festeTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
+                              Zusatz zusatz) {
         LocalDate erster = von.isAfter(e.getStartdatum()) ? von : e.getStartdatum();
         LocalDate letzter = e.getEnddatum() != null && e.getEnddatum().isBefore(bis) ? e.getEnddatum() : bis;
         for (LocalDate tag = erster; !tag.isAfter(letzter); tag = tag.plusDays(1)) {
             if (e.getWochentage().contains(tag.getDayOfWeek())) {
-                String zeit = UHRZEIT.format(e.getBeginn()) + "–" + UHRZEIT.format(e.getEnde());
-                ergebnis.add(termin(e, LocalDateTime.of(tag, e.getBeginn()), LocalDateTime.of(tag, e.getEnde()),
-                        false, zeit));
+                // Die Ausnahme dieses Tages (falls es eine gibt) überschreibt nur ihre gesetzten Felder.
+                EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + tag);
+                if (a != null && a.istEntfallen()) {
+                    continue; // dieses Vorkommen entfällt
+                }
+                VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
+                String zeit = UHRZEIT.format(w.beginn()) + "–" + UHRZEIT.format(w.ende());
+                // Ein ausdrücklich leerer Ort (Ausnahme "") ist kein Ort.
+                String ort = w.ort() == null || w.ort().isBlank() ? null : w.ort();
+                ergebnis.add(termin(e, w.titel(), ort, LocalDateTime.of(tag, w.beginn()),
+                        LocalDateTime.of(tag, w.ende()), false, zeit, zusatz));
             }
         }
     }
 
-    private void aufgabenTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis) {
+    private void aufgabenTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
+                                 Zusatz zusatz) {
         boolean mitFrist = e.getFristWochentag() != null;
         // Ein Termin dauert höchstens 7 Tage; Wochen ab 8 Tage vor "von" können also noch hineinragen.
         LocalDate montag = von.minusDays(8).with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -381,11 +765,17 @@ public class KalenderService {
                     || e.getEnddatum() != null && verfuegbar.isAfter(e.getEnddatum())) {
                 continue;
             }
-            LocalDateTime start = LocalDateTime.of(verfuegbar, e.getVerfuegbarUhrzeit());
+            // Die Ausnahme dieses Vorkommens (Schlüssel: Tag von "Verfügbar ab"): andere Uhrzeiten, anderer Titel, oder es entfällt.
+            EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + verfuegbar);
+            if (a != null && a.istEntfallen()) {
+                continue;
+            }
+            VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
+            LocalDateTime start = LocalDateTime.of(verfuegbar, w.beginn());
             LocalDateTime ende = null;
             if (mitFrist) {
                 long tage = Math.floorMod(e.getFristWochentag().getValue() - e.getVerfuegbarWochentag().getValue(), 7);
-                LocalDateTime frist = LocalDateTime.of(verfuegbar.plusDays(tage), e.getFristUhrzeit());
+                LocalDateTime frist = LocalDateTime.of(verfuegbar.plusDays(tage), w.ende());
                 // Gleicher Wochentag, aber nicht später: erst die Folgewoche.
                 ende = frist.isAfter(start) ? frist : frist.plusWeeks(1);
             }
@@ -394,12 +784,13 @@ public class KalenderService {
                 continue;
             }
             String zeit = mitFrist ? "ab " + UHRZEIT.format(start) + ", Frist " + kurz(e.getFristWochentag())
-                    + " " + UHRZEIT.format(e.getFristUhrzeit()) : "ab " + UHRZEIT.format(start);
-            ergebnis.add(termin(e, start, ende, mitFrist, zeit));
+                    + " " + UHRZEIT.format(w.ende()) : "ab " + UHRZEIT.format(start);
+            ergebnis.add(termin(e, w.titel(), e.getOrt(), start, ende, mitFrist, zeit, zusatz));
         }
     }
 
-    private void fristTermin(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis) {
+    private void fristTermin(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
+                             Zusatz zusatz) {
         LocalDateTime frist = LocalDateTime.of(e.getFaelligDatum(), e.getFaelligUhrzeit());
         // Mit "Verfügbar ab" dauert die Aufgabe vom Start bis zur Frist, sonst ist nur die Frist ein Zeitpunkt.
         LocalDateTime start = e.getVerfuegbarDatum() == null ? frist
@@ -407,14 +798,48 @@ public class KalenderService {
         if (frist.toLocalDate().isBefore(von) || start.toLocalDate().isAfter(bis)) {
             return;
         }
-        ergebnis.add(termin(e, start, frist, true, "Frist " + UHRZEIT.format(frist)));
+        ergebnis.add(termin(e, e.getTitel(), e.getOrt(), start, frist, true, "Frist " + UHRZEIT.format(frist),
+                zusatz));
     }
 
-    private KalenderTermin termin(Kalendereintrag e, LocalDateTime start, LocalDateTime ende, boolean hatFrist,
-                                  String zeitText) {
-        return new KalenderTermin(e.getId(), e.getTitel(), e.getArt(), e.getArt().getAnzeigename(), e.getTyp(),
-                e.getModul() == null ? null : e.getModul().getName(), e.getOrt(), start, ende, hatFrist, e.getId(),
-                zeitText);
+    /**
+     * Der Titel, den Kalender und Listen zeigen: Bei Arbeit ohne eigenen Titel der Name des Job-Profils (ohne Job-Profil
+     * "Arbeit"); sonst der Titel des Eintrags.
+     */
+    private static String anzeigeTitel(Kalendereintrag e) {
+        return anzeigeTitel(e, e.getTitel());
+    }
+
+    /** Wie oben mit dem Titel des Vorkommens (kann durch eine Ausnahme vom Titel der Serie abweichen). */
+    private static String anzeigeTitel(Kalendereintrag e, String titel) {
+        boolean leer = titel == null || titel.isBlank();
+        if (e.getArt() == KalenderArt.ARBEIT && leer) {
+            return e.getJob() == null ? "Arbeit" : e.getJob().getName();
+        }
+        return titel;
+    }
+
+    private KalenderTermin termin(Kalendereintrag e, String titel, String ort, LocalDateTime start,
+                                  LocalDateTime ende, boolean hatFrist, String zeitText, Zusatz zusatz) {
+        // Erledigt gilt nur für Aufgaben und Fristen, und nur für genau dieses Vorkommen (Eintrag plus Beginn).
+        boolean erledigt = e.getTyp() != KalenderTyp.FESTER_TERMIN
+                && zusatz.erledigt().contains(KalenderTermin.schluessel(e.getId(), start));
+        ArbeitInfo arbeit = null;
+        if (e.getArt() == KalenderArt.ARBEIT) {
+            Job job = e.getJob();
+            boolean gehalt = job != null && job.getVerguetung() == Verguetung.GEHALT;
+            // Gehalt-Job-Profile haben keinen Status am Einsatz (er liegt am Monat); sonst gilt "kein Eintrag = Geplant".
+            ArbeitStatusEintrag gespeichert = gehalt ? null
+                    : zusatz.status().get(e.getId() + "|" + start.toLocalDate());
+            ArbeitStatus status = gehalt ? null : gespeichert == null ? ArbeitStatus.GEPLANT : gespeichert.getStatus();
+            StatusDaten daten = gespeichert == null ? StatusDaten.LEER : new StatusDaten(gespeichert.getFertigAm(),
+                    gespeichert.getAbgeschicktAm(), gespeichert.getErhaltenAm());
+            arbeit = new ArbeitInfo(job == null ? null : job.getId(), job == null ? null : job.getName(), gehalt,
+                    status, daten, titel == null ? "" : titel);
+        }
+        return new KalenderTermin(e.getId(), anzeigeTitel(e, titel), e.getArt(), e.getArt().getAnzeigename(),
+                e.getTyp(), e.getModul() == null ? null : e.getModul().getName(), ort, start, ende, hatFrist, e.getId(),
+                zeitText, null, erledigt, arbeit);
     }
 
     // ---------- Anzeige ----------
@@ -426,7 +851,7 @@ public class KalenderService {
                 e.getBeginn(), e.getEnde(), e.getStartdatum(), e.getEnddatum(), e.getVerfuegbarWochentag(),
                 e.getVerfuegbarUhrzeit(), e.getFristWochentag(), e.getFristUhrzeit(), e.getFaelligDatum(),
                 e.getFaelligUhrzeit(), e.getVerfuegbarDatum());
-        return new EintragZeile(e.getId(), e.getTitel(), e.getArt(), e.getArt().getAnzeigename(),
+        return new EintragZeile(e.getId(), anzeigeTitel(e), e.getArt(), e.getArt().getAnzeigename(),
                 e.getTyp().getAnzeigename(), eingabe.modulId(), e.getModul() == null ? null : e.getModul().getName(),
                 zeitplanText(e), e.getOrt(), wochentageText(e),
                 e.getTyp() == KalenderTyp.EINMALIGE_FRIST ? "–" : "✓", uhrzeitText(e), fristText(e),

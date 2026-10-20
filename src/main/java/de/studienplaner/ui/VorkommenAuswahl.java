@@ -75,7 +75,8 @@ class VorkommenAuswahl {
         boolean gew = schluessel.equals(gewaehlt);
         ziel.gewaehlt().accept(gew && !bearb);
         if (ziel.knoten() != null) {
-            BearbeitetMarkierung.anwenden(ziel.knoten(), bearb, gew);
+            // Fokus-Effekt: Solange ein Eintrag bearbeitet wird, sind alle anderen Kacheln abgeblendet.
+            BearbeitetMarkierung.anwenden(ziel.knoten(), bearb, gew, bearbeitet != null && !bearb);
         }
     }
 

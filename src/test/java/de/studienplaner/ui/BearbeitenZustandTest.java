@@ -1,14 +1,11 @@
 package de.studienplaner.ui;
 
-import de.studienplaner.ui.FormularAuswahl.Antwort;
 import de.studienplaner.ui.BearbeitenZustand.Folge;
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Zustandslogik des Planers (bearbeitete und ausgewählte Zeile) und die Entscheidung zu "Änderungen speichern?". */
+/** Zustandslogik des Planers (bearbeitete und ausgewählte Zeile) (die Rückfrage testet FormularAuswahlTest). */
 class BearbeitenZustandTest {
 
     @Test
@@ -99,30 +96,24 @@ class BearbeitenZustandTest {
         assertThat(z.leerklick()).isEqualTo(Folge.NICHTS);
     }
 
-    // ---------- Rückfrage "Änderungen speichern?" ----------
-
     @Test
-    void speichernErfolgreichLaesstDieAktionWeiterlaufen() {
-        AtomicInteger aufrufe = new AtomicInteger();
-        assertThat(FormularAuswahl.entscheiden(Antwort.SPEICHERN, () -> {
-            aufrufe.incrementAndGet();
-            return true;
-        })).isTrue();
-        assertThat(aufrufe.get()).isEqualTo(1);
+    void auchImNeuModusFragtEinDoppelklickBeiEingaben() {
+        BearbeitenZustand<Long> z = new BearbeitenZustand<>();
+        // nichts bearbeitet (Neu-Modus), aber im Formular stehen Eingaben
+        assertThat(z.doppelklick(2L, true)).isEqualTo(Folge.FRAGEN_UND_LADEN);
+        assertThat(z.doppelklick(2L, false)).isEqualTo(Folge.LADEN);
     }
 
     @Test
-    void speichernMitFehlerBleibtImFormular() {
-        assertThat(FormularAuswahl.entscheiden(Antwort.SPEICHERN, () -> false)).isFalse();
-    }
-
-    @Test
-    void abbrechenSpeichertNichtUndBleibtImFormular() {
-        AtomicInteger aufrufe = new AtomicInteger();
-        assertThat(FormularAuswahl.entscheiden(Antwort.ABBRECHEN, () -> {
-            aufrufe.incrementAndGet();
-            return true;
-        })).isFalse();
-        assertThat(aufrufe.get()).isZero();
+    void doppelklickAufEinenAnderenTagDerselbenGeoeffnetenSerieLaedtNichtsNeu() {
+        // Die Serie ist durch ihre Eintrag-Id gekennzeichnet; alle Tage gehören dazu (egal ob Änderungen da sind).
+        BearbeitenZustand<String> z = new BearbeitenZustand<>();
+        z.geladen("7");
+        assertThat(z.doppelklick("7", false)).isEqualTo(Folge.NICHTS);
+        assertThat(z.doppelklick("7", true)).isEqualTo(Folge.NICHTS);
+        assertThat(VorkommenAuswahl.gehoertZu("7|2026-10-12T09:00", "7")).isTrue();
+        assertThat(VorkommenAuswahl.gehoertZu("7|2026-10-19T09:00", "7")).isTrue();
+        // ein anderer Eintrag lädt oder fragt wie bisher
+        assertThat(z.doppelklick("8", true)).isEqualTo(Folge.FRAGEN_UND_LADEN);
     }
 }

@@ -9,6 +9,7 @@ import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -48,7 +49,7 @@ import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
  * Formular an Stelle der Tabelle. Speichern, Abbrechen und Löschen führen zur Tabelle zurück.
  * Die Ansicht kennt den Studiengang nur zum Anzeigen (Id, Gesamt-CP); die Regeln prüft der Service.
  */
-public class ModulbereichAnsicht extends VBox {
+public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
     private final ModulbereichService service;
     private final StatistikService statistikService;
@@ -70,7 +71,7 @@ public class ModulbereichAnsicht extends VBox {
 
     // --- Formular ---
     private final VBox formular;
-    private final Label formularUeberschrift = new Label();
+    private final Label formularUeberschrift = ueberschrift("");
     private final TextField name = new TextField();
     private final TextField mindestCp = zahlenFeld(0);
     private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (alle Module müssen angelegt sein)");
@@ -182,23 +183,28 @@ public class ModulbereichAnsicht extends VBox {
 
     private VBox formularBauen() {
         name.setPromptText("z. B. Wahlpflicht");
+        // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
+        name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        mindestCp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        mindestModule.setTooltip(new Tooltip("Leer = keine Vorgabe."));
+        maximalModule.setTooltip(new Tooltip("Leer = keine Vorgabe."));
 
         // Raster mit begrenzter Feldbreite, damit das Formular kompakt bleibt.
         GridPane raster = formularRaster();
-        raster.addRow(0, new Label("Name"), name);
-        raster.addRow(1, new Label("Mindest-CP"), mindestCp);
+        raster.addRow(0, Formularbausteine.beschriftung("Name"), name);
+        raster.addRow(1, Formularbausteine.beschriftung("Mindest-CP"), mindestCp);
         raster.add(pflichtbereich, 1, 2);
         // Checkbox in der Feldspalte, darunter das Feld nur mit Haken (wie bei der Modulanzahl).
         raster.add(cpVorgabe, 1, 3);
-        Label erreichteCpLabel = new Label("Bereits erreichte CP");
+        Label erreichteCpLabel = Formularbausteine.beschriftung("Bereits erreichte CP");
         raster.addRow(4, erreichteCpLabel, erreichteCp);
         // Graue Zeile "Aus Modulen: … · Gesamt: …", nur beim Bearbeiten (unabhängig vom Haken).
         cpUebersicht.setStyle(Formularbausteine.GRAUER_TEXT);
         cpUebersicht.setWrapText(true);
         raster.add(cpUebersicht, 1, 5);
         raster.add(modulVorgabe, 1, 6);
-        Label mindestLabel = new Label("Mindestanzahl Module");
-        Label maximalLabel = new Label("Höchstanzahl Module");
+        Label mindestLabel = Formularbausteine.beschriftung("Mindestanzahl Module");
+        Label maximalLabel = Formularbausteine.beschriftung("Höchstanzahl Module");
         raster.addRow(7, mindestLabel, mindestModule);
         raster.addRow(8, maximalLabel, maximalModule);
 
@@ -214,8 +220,44 @@ public class ModulbereichAnsicht extends VBox {
             }
         });
 
-        formularUeberschrift.setStyle("-fx-font-weight: bold;");
         return new VBox(10, formularUeberschrift, raster, knopfBereich);
+    }
+
+    // ---------- Pflichtfelder und Änderungen ----------
+
+    private final FormularZustand zustand = new FormularZustand();
+    private Formularbausteine.GrundKnopf speichernKnopf;
+
+    private String pflichtGrund() {
+        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe("Mindest-CP", mindestCp.getText()));
+    }
+
+    private void freigabeAktualisieren() {
+        if (speichernKnopf != null) {
+            speichernKnopf.setGrund(pflichtGrund());
+        }
+    }
+
+    /** Alle Eingaben als ein Text (Ausgangszustand nach dem Laden, siehe FormularZustand). */
+    private String stand() {
+        return String.join("|", name.getText(), mindestCp.getText(), String.valueOf(pflichtbereich.isSelected()),
+                String.valueOf(cpVorgabe.isSelected()), erreichteCp.getText(), String.valueOf(modulVorgabe.isSelected()),
+                mindestModule.getText(), maximalModule.getText());
+    }
+
+    /** Hat der Nutzer im offenen Formular etwas geändert? */
+    boolean hatAenderungen() {
+        return formular.isVisible() && zustand.geaendert(stand());
+    }
+
+    /** Seitenwechsel und Fenster schließen: bei Änderungen im offenen Formular "Änderungen speichern?". */
+    @Override
+    public boolean verlassenErlaubt() {
+        return !formular.isVisible() || FormularAuswahl.pruefen(this::hatAenderungen, this::speichernOk, () -> {
+            zuruecksetzen();
+            zeigeFormular(false);
+        }).weiter();
     }
 
     /** "Neuer Modulbereich": leeres Formular im Modus "Neu", an Stelle der Tabelle. */
@@ -223,6 +265,7 @@ public class ModulbereichAnsicht extends VBox {
         zuruecksetzen();
         setzeModus(null);
         zeigeFormular(true);
+        zustand.merken(stand());
     }
 
     /**
@@ -255,6 +298,7 @@ public class ModulbereichAnsicht extends VBox {
         }
         setzeModus(bereich.getId());
         zeigeFormular(true);
+        zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
     }
 
     /**
@@ -265,8 +309,11 @@ public class ModulbereichAnsicht extends VBox {
         bearbeiteteId = id;
         boolean bearbeiten = id != null;
         formularUeberschrift.setText(bearbeiten ? "Modulbereich bearbeiten" : "Neuer Modulbereich");
-        knopfBereich.getChildren().setAll(formularKnoepfe(this::speichern, () -> zeigeFormular(false),
-                bearbeiten ? this::loeschen : null, "Bereich löschen"));
+        javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, () -> zeigeFormular(false),
+                bearbeiten ? this::loeschen : null, "Bereich löschen");
+        speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
+        knopfBereich.getChildren().setAll(knoepfe);
+        freigabeAktualisieren();
     }
 
     /** Schaltet zwischen Tabelle und Formular um. Abbrechen = zurück zur Tabelle, immer. */
@@ -295,6 +342,16 @@ public class ModulbereichAnsicht extends VBox {
      * Bei einem Fehler (z. B. leerer Name) bleibt das Formular offen, damit man korrigieren kann.
      */
     private void speichern() {
+        speichernOk();
+    }
+
+    /** Speichert wie der Knopf; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
+    private boolean speichernOk() {
+        String grund = pflichtGrund();
+        if (grund != null) {
+            zeigeMeldung(grund, Color.RED);
+            return false;
+        }
         try {
             String eingabeName = name.getText();
             int eingabeMindestCp = zahl(mindestCp);
@@ -321,8 +378,10 @@ public class ModulbereichAnsicht extends VBox {
             // Lädt die Tabelle neu: aktualisiert auch Infozeile und Spalte "Modulanzahl".
             tabelleAktualisieren();
             zeigeMeldung("Modulbereich '" + bereich.getName() + "' " + text + ".", Color.GREEN);
+            return true;
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
+            return false;
         }
     }
 

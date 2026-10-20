@@ -59,6 +59,7 @@ class KalenderMonatsansicht extends VBox {
     private final Consumer<Long> eintragBearbeiten;
     private final Consumer<LocalDate> tagOeffnen;
     private final VorkommenAuswahl auswahl;
+    private final KachelSymbole symbole;
     private final VBox raster = new VBox();
 
     private YearMonth monat;
@@ -69,10 +70,11 @@ class KalenderMonatsansicht extends VBox {
 
     KalenderMonatsansicht(KalenderService service, Long studiengangId, Consumer<LocalDate> tagGewaehlt,
                           Consumer<Long> eintragBearbeiten, Consumer<LocalDate> tagOeffnen,
-                          VorkommenAuswahl auswahl) {
+                          VorkommenAuswahl auswahl, KachelSymbole symbole) {
         getStyleClass().add(Leerklick.KALENDERBEREICH);
         this.service = service;
         this.auswahl = auswahl;
+        this.symbole = symbole;
         this.studiengangId = studiengangId;
         this.tagGewaehlt = tagGewaehlt;
         this.eintragBearbeiten = eintragBearbeiten;
@@ -197,19 +199,34 @@ class KalenderMonatsansicht extends VBox {
         }
         ebene.getRowConstraints().add(feste(WEITERE_HOEHE));
         for (Balken balken : balkenLayout.balken()) {
-            ebene.add(balkenLabel(balken, ebene, montag, eintraege.get(balken.eintragId())),
+            // Arbeit: Das Statussymbol steht ganz rechts im Balken (nicht bei Gehalt-Jobs) und macht ihn nicht größer.
+            Node symbol = symbole.fuer(balken.termin(), textFarbe(balken.art()), 14);
+            ebene.add(balkenLabel(balken, ebene, montag, eintraege.get(balken.eintragId()), symbol != null),
                     balken.spalteStart(), balken.lane() + 1, balken.spalteEnde() - balken.spalteStart() + 1, 1);
+            if (symbol != null) {
+                GridPane.setHalignment(symbol, javafx.geometry.HPos.RIGHT);
+                GridPane.setValignment(symbol, javafx.geometry.VPos.CENTER);
+                GridPane.setMargin(symbol, new Insets(0, 5, 1, 0));
+                ebene.add(symbol, balken.spalteEnde(), balken.lane() + 1);
+            }
         }
         List<AufgabenTeil> chips = new ArrayList<>();
+        java.time.LocalDateTime jetzt = service.jetzt();
         for (Platziert p : balkenLayout.teile()) {
             AufgabenTeil chip = new AufgabenTeil(p.teil(), AufgabenTeil.Zeile2.KEINE, null);
             chip.setMinHeight(BALKEN_HOEHE);
             chip.setPrefHeight(BALKEN_HOEHE);
             chip.setMaxHeight(BALKEN_HOEHE);
             GridPane.setMargin(chip, new Insets(0, 2, 1, 2));
+            // Ganz rechts im Chip: der Erledigt-Kreis (nicht am START), davor die rote Marke bei "überfällig".
+            chip.symbolSetzen(symbole.fuer(p.teil(), textFarbe(p.teil().termin().art()), 12));
+            if (KachelSymbole.ueberfaellig(p.teil(), jetzt)) {
+                chip.ueberfaelligMarkieren(10);
+            }
             EintragZeile eintrag = eintraege.get(p.teil().termin().eintragId());
             Tooltip.install(chip, new Tooltip(KalenderText.tooltip(p.teil().termin(),
-                    eintrag == null ? null : eintrag.zeitplanText())));
+                    eintrag == null ? null : eintrag.zeitplanText())
+                    + (KachelSymbole.ueberfaellig(p.teil(), jetzt) ? " – überfällig" : "")));
             // Einfacher Klick wählt das Vorkommen (unabhängig vom gewählten Tag), Doppelklick bearbeitet.
             String key = VorkommenAuswahl.schluessel(p.teil().termin());
             auswahl.anmelden(chip, key, chip::gewaehlt, chip::hervorgehoben);
@@ -231,8 +248,8 @@ class KalenderMonatsansicht extends VBox {
                 AufgabenPopup.anbinden(weitere, () -> balkenLayout.versteckt().stream()
                         .filter(v -> v.spalte() == spalte)
                         .map(v -> new AufgabenPopup.Zeile(v.termin(), v.teil() != null ? v.teil().zeit()
-                                : KalenderText.blockZeit(v.termin())))
-                        .toList(), auswahl, eintragBearbeiten);
+                                : KalenderText.blockZeit(v.termin()), v.teil()))
+                        .toList(), auswahl, eintragBearbeiten, symbole);
                 ebene.add(weitere, i, KalenderLayout.MAX_LANES + 1);
             }
         }
@@ -254,17 +271,27 @@ class KalenderMonatsansicht extends VBox {
         return zeile;
     }
 
-    private Label balkenLabel(Balken balken, GridPane ebene, LocalDate montag, EintragZeile eintrag) {
+    private Label balkenLabel(Balken balken, GridPane ebene, LocalDate montag, EintragZeile eintrag,
+                              boolean mitSymbol) {
         // Nur der Titel; ◀ und ▶ zeigen, dass der Eintrag in der Nachbarwoche weitergeht.
         Label label = new Label((balken.startetVorher() ? "◀ " : "") + balken.text()
                 + (balken.endetNachher() ? " ▶" : ""));
+        // Das Symbol der Art steht links vom Titel; bei Platzmangel kürzt sich der Text, nicht das Symbol.
+        label.setGraphic(KalenderSymbole.symbol(balken.art(), textFarbe(balken.art())));
+        label.setGraphicTextGap(3);
         balkenGroesse(label);
         String key = VorkommenAuswahl.schluessel(balken.termin());
+        // Erledigte Klausuren (Ergebnis eingetragen) sind blasser. Vor dem Anmelden, damit der Fokus-Effekt die
+        // ursprüngliche Deckkraft kennt.
+        label.setOpacity(balken.termin().ausgefallen() ? AufgabenTeil.DAEMPFUNG : balken.termin().erledigt() ? 0.6 : 1);
+        if (balken.termin().ausgefallen()) {
+            label.getStyleClass().add("erledigt-titel"); // ausgefallen: durchgestrichen
+        }
+        // Mit Symbol bleibt rechts Platz frei (Text kürzt sich mit "…"), der Balken wird nicht größer.
         flaecheAnmelden(auswahl, label, balken.art(), key,
-                " -fx-text-fill: " + textFarbe(balken.art()) + "; -fx-font-size: 11px; -fx-padding: 0 4 0 4;");
+                " -fx-text-fill: " + textFarbe(balken.art()) + "; -fx-font-size: 11px; -fx-padding: 0 "
+                        + (mitSymbol ? 22 : 4) + " 0 4;");
         GridPane.setMargin(label, new Insets(0, 2, 1, 2));
-        // Erledigte Klausuren (Ergebnis eingetragen) sind blasser.
-        label.setOpacity(balken.termin().erledigt() ? 0.6 : 1);
         label.setTooltip(new Tooltip(KalenderText.tooltip(balken.termin(), eintrag == null ? null
                 : eintrag.zeitplanText())));
         // Einfacher Klick wählt das Vorkommen (unabhängig vom gewählten Tag), Doppelklick bearbeitet den Eintrag.
@@ -299,6 +326,8 @@ class KalenderMonatsansicht extends VBox {
      */
     static void flaecheAnmelden(VorkommenAuswahl auswahl, javafx.scene.layout.Region flaeche, KalenderArt art,
                                 String key, String zusatz) {
+        // Balken und Blöcke sind groß genug für das ✎-Abzeichen der Kennzeichnung (Chips nicht).
+        BearbeitetAbzeichen.erlauben(flaeche);
         boolean[] zustand = new boolean[2]; // [0] gewählt, [1] hervorgehoben
         Runnable darstellen = () -> {
             String fuellung = zustand[1] ? dunkler(farbe(art)) : farbe(art);
@@ -328,10 +357,12 @@ class KalenderMonatsansicht extends VBox {
     static String farbe(KalenderArt art) {
         return switch (art) {
             case VORLESUNG -> "#1976D2";
-            case UEBUNG -> "#00897B";
-            case ARBEIT -> "#546E7A";
+            case UEBUNG -> "#00796B";
+            case ARBEIT -> ARBEIT_FARBE;
             case SONSTIGES_TERMIN -> "#7E57C2";
             case UEBUNGSBLATT -> "#43A047";
+            // Magenta; #AD1457 hob sich nur mit 1,77 : 1 vom Indigo-Rand des bearbeiteten Eintrags ab (Test verlangt 1,8)
+            case ONLINE_TEST -> "#C2185B";
             case FOLIEN -> "#7CB342";
             case HAUSARBEIT -> "#FB8C00";
             case PRAESENTATION -> "#F4511E";
@@ -340,10 +371,26 @@ class KalenderMonatsansicht extends VBox {
         };
     }
 
-    /** Weißer Text auf dunklen Farben, dunkler Text auf den hellen (Folien, Hausarbeit, Sonstige Frist). */
+    /**
+     * Die Farbe der Art Arbeit: ein warmes Braun, das kein anderer Eintragstyp nutzt (das frühere Schiefergrau ließ die
+     * Kennzeichnung untergehen). Weiße Schrift darauf hat einen Kontrast von mindestens 4,5 : 1 (siehe Test).
+     */
+    static final String ARBEIT_FARBE = "#8D6E63";
+    /** Dunklere Variante für die Farbstreifen in Listen. */
+    static final String ARBEIT_STREIFEN = "#6D4C41";
+
+    /** Farbe des Streifens links in Listen (bei Arbeit die dunklere Variante, sonst die Kachelfarbe). */
+    static String streifenFarbe(KalenderArt art) {
+        return art == KalenderArt.ARBEIT ? ARBEIT_STREIFEN : farbe(art);
+    }
+
+    /**
+     * Weißer Text auf dunklen Farben, dunkler Text auf den helleren (Übungsblatt, Folien, Hausarbeit, Präsentation,
+     * Sonstige Frist). Mindestens 4,5 : 1 für jede Art (siehe KalenderArtVollstaendigTest).
+     */
     static String textFarbe(KalenderArt art) {
         return switch (art) {
-            case FOLIEN, HAUSARBEIT, SONSTIGE_FRIST -> "#212121";
+            case UEBUNGSBLATT, FOLIEN, HAUSARBEIT, PRAESENTATION, SONSTIGE_FRIST -> "#212121";
             default -> "white";
         };
     }

@@ -2,13 +2,17 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderService;
+import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.KalenderText;
 import de.studienplaner.service.TagesZeilen.TagesZeile;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -26,10 +30,12 @@ import static de.studienplaner.ui.Formularbausteine.abschnittskopfText;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 
 /**
- * Info-Box "Mein Tag" im Menü (Kartenoptik): Was ist an einem Tag im Kalender geplant (feste Termine, Aufgaben und
+ * Info-Box "Heute" im Menü (Kartenoptik): Was ist an einem Tag im Kalender geplant (feste Termine, Aufgaben und
  * Fristen, Klausuren)? Mit ‹ und › blättert man einen Tag zurück oder vor, "Heute" springt zurück; beim Öffnen steht
- * immer heute. Fristen und Klausuren tragen Etiketten (FRIST, KLAUSUR) mit Dringlichkeit; wer heute etwas fällig hat,
- * sieht oben ein WARNUNG-Band. Die Daten liefert der KalenderService (keine neue Datenquelle), die Box zeigt nur an.
+ * immer heute. Fristen und Klausuren tragen Etiketten (FRIST, KLAUSUR) mit Dringlichkeit (HEUTE rot); ein eigenes
+ * Warnband "Heute fällig" gibt es nicht mehr, das Etikett sagt es schon. Ein einfacher Klick wählt eine Zeile (hellblau wie in
+ * den Kalenderlisten; ein Klick auf eine andere Zeile oder ins Leere wechselt bzw. hebt die Auswahl auf), ein Doppelklick
+ * öffnet den Eintrag im Kalender. Die Daten liefert der KalenderService (keine neue Datenquelle), die Box zeigt nur an.
  * <p>
  * Die Box ist als eigene Klasse gebaut, damit hier später weitere Hinweise Platz finden (Lernplaner, Honorarrechnungen,
  * Bewerbungen); jetzt zeigt sie nur den Tag.
@@ -42,17 +48,32 @@ class TagesBox extends VBox {
     private final KalenderService service;
     private final Long studiengangId;
     private final VBox kopf = abschnittskopf("");
-    private final MeldungBox faelligBand = Formularbausteine.meldung();
     private final VBox eintraege = new VBox(0);
     private final LocalDate heute;
+    private final KachelSymbole symbole;
+    private final Consumer<KalenderTermin> eintragOeffnen;
     private LocalDate tag;
+    // Schlüssel der gewählten Zeile (HeuteAuswahl.schluessel); null = keine. Überlebt das Neuzeichnen der Zeilen.
+    private String gewaehlt;
+    // Die gezeigten Zeilen (in der Reihenfolge der Knoten in "eintraege"), damit einzelne neu gezeichnet werden können.
+    private final List<TagesZeile> angezeigt = new ArrayList<>();
 
-    /** @param imKalenderOeffnen öffnet den Kalender in der Tagesansicht auf dem angezeigten Tag */
-    TagesBox(KalenderService service, Long studiengangId, Consumer<LocalDate> imKalenderOeffnen) {
+    /**
+     * @param imKalenderOeffnen öffnet den Kalender in der Tagesansicht auf dem angezeigten Tag
+     * @param eintragOeffnen    Doppelklick auf eine Zeile: öffnet den Kalender im Monat des Eintrags, der Eintrag ist im
+     *                          Bearbeiten-Modus (bei Klausuren das Versuch-Formular)
+     * @param symbole           die Symbole (Erledigt-Kreis); nach einem Klick lädt die Box neu
+     */
+    TagesBox(KalenderService service, Long studiengangId, Consumer<LocalDate> imKalenderOeffnen,
+             Consumer<KalenderTermin> eintragOeffnen, KachelSymbole symbole) {
         super(4);
         this.service = service;
         this.studiengangId = studiengangId;
         this.heute = service.heute();
+        this.symbole = symbole;
+        this.eintragOeffnen = eintragOeffnen;
+        this.symbole.nachAenderung(this::anzeigen);
+        this.symbole.beiErledigt(this::erledigtErsetzen);
         this.tag = heute;
         getStyleClass().addAll("karte", Leerklick.INHALTSFELD);
         setPadding(new Insets(18));
@@ -60,24 +81,30 @@ class TagesBox extends VBox {
         setPrefWidth(BREITE);
         setMaxWidth(BREITE);
 
+        // Ein anderer Tag hat andere Zeilen: Die Auswahl endet.
         Button zurueck = flach("‹");
+        zurueck.setTooltip(new Tooltip("Vorheriger Tag"));
         zurueck.setOnAction(event -> {
             tag = tag.minusDays(1);
+            gewaehlt = null;
             anzeigen();
         });
         Button vor = flach("›");
+        vor.setTooltip(new Tooltip("Nächster Tag"));
         vor.setOnAction(event -> {
             tag = tag.plusDays(1);
+            gewaehlt = null;
             anzeigen();
         });
         Button heuteKnopf = flach("Heute");
         heuteKnopf.setOnAction(event -> {
             tag = heute;
+            gewaehlt = null;
             anzeigen();
         });
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox titelZeile = new HBox(2, ueberschrift("Mein Tag"), abstand, zurueck, heuteKnopf, vor);
+        HBox titelZeile = new HBox(2, ueberschrift("Heute"), abstand, zurueck, heuteKnopf, vor);
         titelZeile.setAlignment(Pos.CENTER_LEFT);
 
         ScrollPane bildlauf = new ScrollPane(eintraege);
@@ -91,7 +118,15 @@ class TagesBox extends VBox {
         oeffnen.setOnAction(event -> imKalenderOeffnen.accept(tag));
         HBox unten = new HBox(oeffnen);
         unten.setAlignment(Pos.CENTER_RIGHT);
-        getChildren().addAll(titelZeile, kopf, faelligBand, bildlauf, unten);
+        getChildren().addAll(titelZeile, kopf, bildlauf, unten);
+        // Klick ins Leere: außerhalb der Box über die zentrale Leerklick-Regel, innerhalb über diesen Filter
+        // (die Box zählt sonst als Inhaltsfeld). Zeilen und Knöpfe zählen nie als leer.
+        getProperties().put(Leerklick.AKTION, (Runnable) this::auswahlAufheben);
+        addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            if (!(event.getTarget() instanceof Node ziel) || !aufZeileOderKnopf(ziel)) {
+                auswahlAufheben();
+            }
+        });
         anzeigen();
     }
 
@@ -112,26 +147,12 @@ class TagesBox extends VBox {
         return tag.equals(heute) ? "Heute · " + text : text;
     }
 
-    /** "Heute fällig: Übungsblatt 1 (bis 23:59), Physik-Klausur (12:30)" oder leer. */
-    static String faelligText(List<TagesZeile> zeilen, LocalDateTime jetzt) {
-        List<String> teile = new ArrayList<>();
-        for (TagesZeile z : zeilen) {
-            FristDringlichkeit.Frist frist = z.frist(jetzt);
-            if (frist != null && frist.stufe() == FristDringlichkeit.Stufe.HEUTE) {
-                String name = z.termin().istKlausur() ? z.termin().modulName() + "-Klausur" : z.titel();
-                teile.add(name + " (" + z.zeitKurz() + ")");
-            }
-        }
-        return teile.isEmpty() ? "" : "Heute fällig: " + String.join(", ", teile);
-    }
-
     private void anzeigen() {
         abschnittskopfText(kopf, kopfText(tag, heute));
         LocalDateTime jetzt = service.jetzt();
         List<TagesZeile> zeilen = service.tagesZeilen(studiengangId, tag);
-        // Das Band erscheint nur beim Blick auf heute.
-        faelligBand.zeigen(MeldungBox.Typ.WARNUNG, tag.equals(heute) ? faelligText(zeilen, jetzt) : "");
         eintraege.getChildren().clear();
+        angezeigt.clear();
         if (zeilen.isEmpty()) {
             Label leer = new Label("Für diesen Tag ist nichts geplant.");
             leer.setStyle(Formularbausteine.GRAUER_TEXT);
@@ -139,33 +160,114 @@ class TagesBox extends VBox {
             eintraege.getChildren().add(leer);
             return;
         }
+        angezeigt.addAll(zeilen);
         for (TagesZeile z : zeilen) {
             eintraege.getChildren().add(zeile(z, jetzt));
         }
     }
 
-    /** Eine Zeile auf weißem Grund: 4 px Farbstreifen, Titel 14 px fett, darunter Etikett und Zeit · Modul · Ort. */
-    private static VBox zeile(TagesZeile z, LocalDateTime jetzt) {
+    private static final String ZEILE = "heuteZeile";
+    private static final String FRIST = "heuteFrist";
+    private static final Object KEINE_FRIST = new Object();
+
+    /** Setzt den Hintergrund einer Zeile: gewählt blau, sonst nach Dringlichkeit (HeuteAuswahl.hintergrund). */
+    private void zeileStylen(HBox inhalt) {
+        Object frist = inhalt.getProperties().get(FRIST);
+        inhalt.setStyle(HeuteAuswahl.hintergrund(inhalt.getProperties().get(ZEILE).equals(gewaehlt),
+                frist instanceof FristDringlichkeit.Frist f ? f : null));
+    }
+
+    private void waehlen(String schluessel) {
+        gewaehlt = schluessel;
+        for (Node knoten : eintraege.getChildren()) {
+            if (knoten instanceof VBox zeile && zeile.getChildren().get(0) instanceof HBox inhalt) {
+                zeileStylen(inhalt);
+            }
+        }
+    }
+
+    private void auswahlAufheben() {
+        if (gewaehlt != null) {
+            waehlen(null);
+        }
+    }
+
+    /** Liegt das Ziel in einer Eintragszeile oder in einem Knopf? Dann ist es kein Klick ins Leere. */
+    private static boolean aufZeileOderKnopf(Node ziel) {
+        for (Node n = ziel; n != null; n = n.getParent()) {
+            if (n instanceof Button || n instanceof javafx.scene.control.ScrollBar || n.getProperties().containsKey(ZEILE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Erledigt-Kreis: Nur die betroffenen Zeilen werden an ihrer Stelle neu gezeichnet (Reihenfolge und Scrollposition
+     * bleiben); das Band "Heute fällig" wird neu berechnet.
+     */
+    private void erledigtErsetzen(KalenderTermin neu) {
+        LocalDateTime jetzt = service.jetzt();
+        for (int i = 0; i < angezeigt.size(); i++) {
+            TagesZeile alt = angezeigt.get(i);
+            if (alt.termin().schluessel().equals(neu.schluessel())) {
+                TagesZeile ersetzt = alt.mitErledigt(neu.abgehakt());
+                angezeigt.set(i, ersetzt);
+                eintraege.getChildren().set(i, zeile(ersetzt, jetzt));
+            }
+        }
+    }
+
+    /**
+     * Eine Zeile auf weißem Grund: 4 px Farbstreifen, Titel 14 px fett, darunter Etikett und Zeit · Modul · Ort.
+     * Rechts steht das Symbol (Erledigt-Kreis bei Aufgaben und Fristen, Statussymbol bei Arbeit); erledigte
+     * Aufgaben sind durchgestrichen und gedämpft, der Farbstreifen bleibt.
+     */
+    private VBox zeile(TagesZeile z, LocalDateTime jetzt) {
         Region streifen = new Region();
         streifen.setMinWidth(4);
         streifen.setPrefWidth(4);
-        streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.farbe(z.art()) + ";");
+        streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.streifenFarbe(z.art()) + ";");
         Label titel = new Label(z.titel());
-        titel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+        titel.setGraphic(KalenderSymbole.symbol(z.art(), ListenFarben.TITEL, 14));
+        titel.setGraphicTextGap(5);
+        titel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: " + ListenFarben.TITEL + ";");
         titel.setWrapText(true);
+        titel.setMaxWidth(Double.MAX_VALUE);
         Label detail = new Label(z.detailText());
-        detail.setStyle("-fx-text-fill: #757575; -fx-font-size: 12px;");
+        detail.setStyle("-fx-text-fill: " + ListenFarben.NEBEN_HEUTE + "; -fx-font-size: 12px;");
         detail.setWrapText(true);
         FristDringlichkeit.Frist frist = z.frist(jetzt);
         Label pille = FristEtikett.neu();
         FristEtikett.anwenden(pille, frist);
+        KalenderTagesliste.listenTextDaempfen(z.abgehakt() || z.termin().ausgefallen(), titel, detail, pille);
         HBox unten = new HBox(6, pille, detail);
         unten.setAlignment(Pos.CENTER_LEFT);
-        VBox text = new VBox(2, titel, unten);
+        HBox.setHgrow(titel, Priority.ALWAYS);
+        HBox titelZeile = new HBox(6, titel);
+        titelZeile.setAlignment(Pos.CENTER_LEFT);
+        Node symbol = z.teil() != null ? symbole.fuer(z.teil(), "#424242", 16) : symbole.fuer(z.termin(), "#424242", 16);
+        if (symbol != null) {
+            titelZeile.getChildren().add(symbol);
+        }
+        VBox text = new VBox(2, titelZeile, unten);
         HBox.setHgrow(text, Priority.ALWAYS);
         HBox inhalt = new HBox(8, streifen, text);
         inhalt.setPadding(new Insets(8, 4, 8, 0));
-        inhalt.setStyle(FristEtikett.hintergrund(frist));
+        // Die Zeile merkt sich Schlüssel und Frist; Auswahl und Hintergrund setzt zeileStylen (am vorhandenen Knoten,
+        // ohne Neuaufbau, damit der zweite Klick eines Doppelklicks dieselbe Zeile trifft).
+        String schluessel = HeuteAuswahl.schluessel(z);
+        inhalt.getProperties().put(ZEILE, schluessel);
+        inhalt.getProperties().put(FRIST, frist == null ? KEINE_FRIST : frist);
+        zeileStylen(inhalt);
+        // Einfacher Klick wählt die Zeile (blau), Doppelklick öffnet den Eintrag im Kalender.
+        inhalt.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2) {
+                eintragOeffnen.accept(z.termin());
+            } else {
+                waehlen(schluessel);
+            }
+        });
         Region linie = new Region();
         linie.setMinHeight(1);
         linie.setPrefHeight(1);

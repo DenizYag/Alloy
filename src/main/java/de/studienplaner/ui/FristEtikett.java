@@ -27,6 +27,7 @@ final class FristEtikett {
         }
         pille.setText(frist.etikett());
         String farbe = switch (frist.stufe()) {
+            case UEBERFAELLIG -> "-fx-background-color: #B71C1C; -fx-text-fill: white;";
             case HEUTE -> "-fx-background-color: #C62828; -fx-text-fill: white;";
             case MORGEN -> "-fx-background-color: #EF6C00; -fx-text-fill: white;";
             case BALD, SPAETER -> "-fx-background-color: #F5F5F5; -fx-text-fill: #616161;"

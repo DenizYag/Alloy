@@ -30,7 +30,6 @@ final class Notenformat {
     }
 
     /** Grauer Hinweis im leeren Notenfeld: Leer lassen heißt "B" (bestanden ohne Note). */
-    static final String NOTE_HINWEIS = "leer = unbenotet bestanden";
 
     /** Tooltip am Notenfeld. */
     static final String NOTE_TOOLTIP =

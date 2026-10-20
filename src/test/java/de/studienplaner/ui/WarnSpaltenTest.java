@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WarnSpaltenTest {
 
     private static final List<String> ALLE = List.of("Modul", "CP", "Bereich", "Ergebnis", "Termin", "Versuch",
-            "Datum", "Uhrzeit", "Semester");
+            "Datum", "Uhrzeit", "Semester", "Seit", "Bis", "Job-Profil");
 
     @Test
     void keinFeldOhneSpalte() {

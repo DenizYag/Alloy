@@ -36,8 +36,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontWeight;
 
 import java.util.List;
 import java.util.Optional;
@@ -69,24 +67,12 @@ final class Formularbausteine {
     }
 
     /**
-     * Sicherheitsabfrage vor gefährlichen Aktionen wie Löschen.
-     * "Abbrechen" ist der Standardknopf: Wer nur Enter drückt, löst nichts aus.
+     * Sicherheitsabfrage vor gefährlichen Aktionen wie Löschen (Bestätigen oder Abbrechen). Die Frage nach ungespeicherten
+     * Änderungen steht nicht hier, sondern im AenderungenDialog. "Abbrechen" ist der Standardknopf: Wer nur Enter drückt,
+     * löst nichts aus.
      *
      * @return true nur, wenn der Benutzer ausdrücklich bestätigt hat
      */
-    static boolean speichernFragen(String titel, String text) {
-        ButtonType speichern = new ButtonType("Speichern", ButtonBar.ButtonData.OK_DONE);
-        ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, speichern, abbrechen);
-        abfrage.setTitle(titel);
-        abfrage.setHeaderText(null);
-        ((Button) abfrage.getDialogPane().lookupButton(speichern)).setDefaultButton(true);
-        ((Button) abfrage.getDialogPane().lookupButton(abbrechen)).setDefaultButton(false);
-        Optional<ButtonType> antwort = abfrage.showAndWait();
-        return antwort.isPresent() && antwort.get() == speichern;
-    }
-
-    /** Wie bestaetigen, aber für die Frage "Änderungen speichern?" mit "Speichern" als Standard. */
     static boolean bestaetigen(String titel, String text, String bestaetigenText) {
         ButtonType ja = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);
         ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -229,6 +215,7 @@ final class Formularbausteine {
         TableColumn<T, Void> spalte = new TableColumn<>("");
         spalte.setSortable(false);
         spalte.setReorderable(false);
+        TabellenAufbau.rolleSetzen(spalte, TabellenAufbau.Rolle.AKTION);
         // Feste Breite: min = max = bevorzugt. Die übrigen Spalten teilen sich den Rest.
         double breite = AKTIONS_BREITE_JE_KNOPF * aktionen.size() + 8;
         spalte.setMinWidth(breite);
@@ -516,7 +503,7 @@ final class Formularbausteine {
      * nicht abgeschnitten wird. Für alle Notenfelder (Neues Modul, Bestanden, Note korrigieren, ✎).
      */
     static void notenfeldEinrichten(TextField feld) {
-        feld.setPromptText(Notenformat.NOTE_HINWEIS);
+        feld.setPromptText(OPTIONAL); // der Tooltip erklärt: leer = bestanden ohne Note
         feld.setTooltip(new Tooltip(Notenformat.NOTE_TOOLTIP));
         feld.setMinWidth(NOTENFELD_BREITE);
         feld.setPrefWidth(NOTENFELD_BREITE);
@@ -567,6 +554,9 @@ final class Formularbausteine {
             case DATUM -> "Datum";
             case UHRZEIT -> "Uhrzeit";
             case CP -> "CP";
+            case SEIT -> "Seit";
+            case BIS -> "Bis";
+            case TAETIGKEIT -> "Job-Profil";
         };
     }
 
@@ -625,6 +615,7 @@ final class Formularbausteine {
         spalte.setGraphic(warnKopf());
         spalte.setSortable(false);
         spalte.setReorderable(false);
+        TabellenAufbau.rolleSetzen(spalte, TabellenAufbau.Rolle.WARNUNG);
         spalte.setMinWidth(WARN_BREITE);
         spalte.setPrefWidth(WARN_BREITE);
         spalte.setMaxWidth(WARN_BREITE);
@@ -779,7 +770,27 @@ final class Formularbausteine {
 
     // Spalten mit freiem Text stehen linksbündig, alle anderen (kurze Werte) mittig.
     private static final Set<String> LINKS_SPALTEN = Set.of("Name", "Titel", "Kommentar", "Änderungsvermerk",
-            "Bereich", "Modul", "Ort", "Art", "Profil");
+            "Bereich", "Modul", "Ort", "Art", "Profil", "Job", "Job-Profil", "Arbeitgeber");
+
+    /**
+     * Sperrt ein Formularfeld mit Grund: ausgegraut (aber lesbar) und ein Tooltip am umgebenden Wrapper nennt den
+     * Grund (JavaFX zeigt an gesperrten Controls keinen Tooltip). {@code grund} null = Feld frei, kein Tooltip.
+     */
+    static void sperrGrund(Node wrapper, Node feld, String grund) {
+        boolean gesperrt = grund != null;
+        feld.setDisable(gesperrt);
+        feld.setStyle(gesperrt ? "-fx-opacity: 1;" : "");
+        Object alt = wrapper.getProperties().remove("sperrTipp");
+        if (alt instanceof Tooltip tipp) {
+            Tooltip.uninstall(wrapper, tipp);
+        }
+        if (gesperrt) {
+            Tooltip tipp = new Tooltip(grund);
+            tipp.setShowDelay(Duration.millis(100));
+            Tooltip.install(wrapper, tipp);
+            wrapper.getProperties().put("sperrTipp", tipp);
+        }
+    }
 
     /**
      * Zentriert die Zellen einer Spalte. Das Zentrieren steckt in der Zelle selbst (nicht nur im Stil der
@@ -800,12 +811,14 @@ final class Formularbausteine {
     }
 
     /**
-     * Ausrichtung einer Tabelle: Spalten mit freiem Text (Name, Titel, Kommentar, Bereich, Modul, Ort, Art ...)
+     * Ordnet die Spalten (TabellenAufbau) und richtet sie aus: Spalten mit freiem Text (Name, Titel, Kommentar, Bereich, Modul, Ort, Art ...)
      * linksbündig, alle anderen mittig. Spalten ohne Überschrift (Warnung, Aktionen) bleiben unverändert.
      * Eine Spalte kann mit getProperties().put("ausrichtung", "mitte") trotz Textüberschrift zentriert werden
      * (z. B. die Haken-Spalte "Kommentar"). Die Spaltenköpfe zentriert studienplaner.css.
      */
     static void ausrichten(TableView<?> tabelle) {
+        // Jede Tabelle ruft dies am Ende ihres Aufbaus: ⚠ steht dann immer ganz links, die Aktionen ganz rechts.
+        TabellenAufbau.ordnen(tabelle);
         for (TableColumn<?, ?> spalte : tabelle.getColumns()) {
             String titel = spalte.getText();
             if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof Label kopf) {
@@ -912,12 +925,12 @@ final class Formularbausteine {
      */
     static VBox abschnittskopf(String text) {
         Label name = new Label();
-        name.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
+        name.getStyleClass().add("abschnittskopf-text");
         Region linie = new Region();
         linie.setMinHeight(1);
         linie.setPrefHeight(1);
         linie.setMaxHeight(1);
-        linie.setStyle("-fx-background-color: #DDDDDD;");
+        linie.getStyleClass().add("abschnittskopf-linie");
         VBox kopf = new VBox(3, name, linie);
         kopf.setPadding(new Insets(14, 0, 6, 0));
         abschnittskopfText(kopf, text);
@@ -952,8 +965,11 @@ final class Formularbausteine {
             case ERGEBNIS -> List.of("Ergebnis");
             case VERSUCH -> List.of("Versuch");
             case DATUM -> List.of("Datum");
-            case UHRZEIT -> List.of("Uhrzeit");
+            case UHRZEIT -> List.of("Uhrzeit", "Zeit");
             case CP -> List.of("CP");
+            case SEIT -> List.of("Seit");
+            case BIS -> List.of("Bis");
+            case TAETIGKEIT -> List.of("Job-Profil");
         };
         return kandidaten.stream().filter(vorhandene::contains).findFirst().orElse(null);
     }
@@ -1026,11 +1042,47 @@ final class Formularbausteine {
         return new MeldungBox(typ, text);
     }
 
-    /** Fettgedruckte Überschrift für eine Seite. */
+    /** Überschrift einer Seite oder eines Formulars (CSS-Klasse "ueberschrift": 16 px, fett, #212121). */
     static Label ueberschrift(String text) {
         Label label = new Label(text);
-        label.setFont(Font.font(null, FontWeight.BOLD, 16));
+        label.getStyleClass().add("ueberschrift");
         return label;
+    }
+
+    /**
+     * Beschriftung eines Formularfelds: die EINZIGE Fabrik dafür (CSS-Klasse "form-beschriftung": 12 px, normal, #212121).
+     * Die Beschriftung sieht überall gleich aus, auch wenn das Feld gesperrt ist, einen Fehler oder eine Warnung hat; nur das
+     * Eingabefeld selbst wird ausgegraut, nie seine Beschriftung.
+     */
+    static Label beschriftung(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("form-beschriftung");
+        return label;
+    }
+
+    /** Platzhalter optionaler Felder: genau dieses Wort. Wer mehr erklären will, nimmt den Tooltip ({@link #optional(TextInputControl, String)}). */
+    static final String OPTIONAL = "optional";
+
+    /** Macht ein Textfeld zum optionalen Feld (Platzhalter "optional"). */
+    static void optional(javafx.scene.control.TextInputControl feld) {
+        feld.setPromptText(OPTIONAL);
+    }
+
+    /** Wie oben mit einer Erklärung als Tooltip, z. B. "Leer = Name des Job-Profils." */
+    static void optional(javafx.scene.control.TextInputControl feld, String erklaerung) {
+        optional(feld);
+        feld.setTooltip(new Tooltip(erklaerung));
+    }
+
+    /** Optionales Datumsfeld (Platzhalter "optional", Erklärung als Tooltip am Feld). */
+    static void optional(javafx.scene.control.DatePicker feld, String erklaerung) {
+        feld.setPromptText(OPTIONAL);
+        feld.setTooltip(new Tooltip(erklaerung));
+    }
+
+    /** Der Speichern-Knopf (GrundKnopf) einer Knopfzeile aus {@code formularKnoepfe}. */
+    static GrundKnopf speichernKnopf(HBox knoepfe) {
+        return (GrundKnopf) knoepfe.getChildren().get(0);
     }
 
     /**
@@ -1102,7 +1154,7 @@ final class Formularbausteine {
     /** Textfeld für eine Zahl, die man auch leer lassen darf (leer = keine Vorgabe). */
     static TextField optionalesZahlenfeld() {
         TextField feld = new TextField();
-        feld.setPromptText("leer = keine Vorgabe");
+        feld.setPromptText(OPTIONAL);
         feld.setTextFormatter(nurZiffern());
         return feld;
     }

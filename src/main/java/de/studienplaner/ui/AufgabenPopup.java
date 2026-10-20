@@ -37,8 +37,14 @@ final class AufgabenPopup {
     private static final String KARTE_NORMAL = "-fx-background-color: white; -fx-border-color: transparent;"
             + " -fx-border-width: 2;";
 
-    /** Eine Karte: der Termin und der Zeittext darunter (z. B. "ab 08:00" oder "15:00–17:00"). */
-    record Zeile(KalenderTermin termin, String zeit) {
+    /**
+     * Eine Karte: der Termin und der Zeittext darunter (z. B. "ab 08:00" oder "15:00–17:00"); {@code teil} ist das
+     * Puzzle-Teil, wenn die Karte zu einem gehört (am START einer Aufgabe steht kein Erledigt-Kreis), sonst null.
+     */
+    record Zeile(KalenderTermin termin, String zeit, de.studienplaner.service.AufgabenTeile.Teil teil) {
+        Zeile(KalenderTermin termin, String zeit) {
+            this(termin, zeit, null);
+        }
     }
 
     private final Popup popup = new Popup();
@@ -48,17 +54,20 @@ final class AufgabenPopup {
     private final Supplier<List<Zeile>> zeilen;
     private final VorkommenAuswahl auswahl;
     private final Consumer<Long> bearbeiten;
+    private final KachelSymbole symbole;
     private final boolean neben;
     private final Consumer<Boolean> geoeffnet;
     private boolean ueberAusloeser;
     private boolean ueberPopup;
 
     private AufgabenPopup(Node ausloeser, Supplier<List<Zeile>> zeilen, VorkommenAuswahl auswahl,
-                          Consumer<Long> bearbeiten, boolean marker, Consumer<Boolean> geoeffnet) {
+                          Consumer<Long> bearbeiten, KachelSymbole symbole, boolean marker,
+                          Consumer<Boolean> geoeffnet) {
         this.ausloeser = ausloeser;
         this.zeilen = zeilen;
         this.auswahl = auswahl;
         this.bearbeiten = bearbeiten;
+        this.symbole = symbole;
         this.neben = marker;
         this.geoeffnet = geoeffnet;
         popup.setAutoFix(true);
@@ -102,8 +111,8 @@ final class AufgabenPopup {
 
     /** Chip "+n": Popup mit den ausgeblendeten Einträgen, öffnet sofort beim Überfahren oder Klicken. */
     static void anbinden(Node chip, Supplier<List<Zeile>> zeilen, VorkommenAuswahl auswahl,
-                         Consumer<Long> bearbeiten) {
-        new AufgabenPopup(chip, zeilen, auswahl, bearbeiten, false, null);
+                         Consumer<Long> bearbeiten, KachelSymbole symbole) {
+        new AufgabenPopup(chip, zeilen, auswahl, bearbeiten, symbole, false, null);
     }
 
     /**
@@ -112,8 +121,8 @@ final class AufgabenPopup {
      * @param geoeffnet bekommt true beim Öffnen und false beim Schließen (z. B. um den Chip "+n" leuchten zu lassen)
      */
     static void anbindenAnMarker(Node marker, Supplier<List<Zeile>> zeilen, VorkommenAuswahl auswahl,
-                                 Consumer<Long> bearbeiten, Consumer<Boolean> geoeffnet) {
-        new AufgabenPopup(marker, zeilen, auswahl, bearbeiten, true, geoeffnet);
+                                 Consumer<Long> bearbeiten, KachelSymbole symbole, Consumer<Boolean> geoeffnet) {
+        new AufgabenPopup(marker, zeilen, auswahl, bearbeiten, symbole, true, geoeffnet);
     }
 
     private void zeigen() {
@@ -153,20 +162,38 @@ final class AufgabenPopup {
         Region streifen = new Region();
         streifen.setMinWidth(5);
         streifen.setPrefWidth(5);
-        streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.farbe(termin.art()) + ";");
+        streifen.setStyle("-fx-background-color: " + KalenderMonatsansicht.streifenFarbe(termin.art()) + ";");
         Label titel = new Label(termin.titel());
+        titel.setGraphic(KalenderSymbole.symbol(termin.art(), ListenFarben.TITEL));
+        titel.setGraphicTextGap(3);
         titel.setFont(Font.font(null, FontWeight.BOLD, 11));
         titel.setEllipsisString("…");
+        titel.setMinWidth(0);
         String modul = termin.modulName();
         Label zeit = new Label(modul != null && !modul.isBlank() ? modul + " · " + zeile.zeit() : zeile.zeit());
         zeit.setStyle("-fx-font-size: 10px; -fx-text-fill: #555555;");
         zeit.setEllipsisString("…");
+        zeit.setMinWidth(0);
         VBox texte = new VBox(2, titel, zeit);
         texte.setAlignment(Pos.CENTER_LEFT);
         texte.setPadding(new Insets(6, 12, 6, 12));
         texte.setMouseTransparent(true);
         HBox.setHgrow(texte, Priority.ALWAYS);
+        if (termin.abgehakt()) {
+            texte.setOpacity(AufgabenTeil.DAEMPFUNG);
+            titel.getStyleClass().add("erledigt-titel");
+        }
         HBox karte = new HBox(streifen, texte);
+        // Ganz rechts: der Erledigt-Kreis (nicht am START einer Aufgabe); nach dem Umschalten schließt das Popup.
+        Node symbol = zeile.teil() != null
+                ? symbole.fuer(zeile.teil(), KalenderMonatsansicht.textFarbe(termin.art()), 16)
+                : symbole.fuer(termin, "#212121", 16);
+        if (symbol != null) {
+            symbol.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, event -> popup.hide());
+            HBox.setMargin(symbol, new Insets(0, 8, 0, 0));
+            karte.getChildren().add(symbol);
+            karte.setAlignment(Pos.CENTER_LEFT);
+        }
         karte.setMinHeight(44);
         karte.setPrefWidth(230);
 

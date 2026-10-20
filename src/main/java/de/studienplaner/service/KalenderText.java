@@ -117,6 +117,13 @@ public final class KalenderText {
         if (t.typ() != KalenderTyp.FESTER_TERMIN) {
             text += "\n" + zeitpunkte(t);
         }
+        // Arbeit: "Job: Kellner · Fertig"; abgehakte Aufgaben: "Erledigt".
+        if (t.arbeit() != null) {
+            text += "\n" + t.arbeit().tooltipZeile();
+        }
+        if (t.abgehakt()) {
+            text += "\nErledigt";
+        }
         return zeitplanText == null ? text : text + "\n" + zeitplanText;
     }
 

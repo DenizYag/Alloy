@@ -2,6 +2,7 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.KalenderArt;
+import de.studienplaner.model.Kalendereintrag;
 import de.studienplaner.model.Semesterlage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,15 @@ class KalenderServiceTest {
 
     @Autowired
     private ModulService modulService;
+
+    @Autowired
+    private de.studienplaner.repository.KalendereintragRepository eintragRepository;
+
+    @Autowired
+    private de.studienplaner.repository.ModulRepository modulRepository;
+
+    @Autowired
+    private de.studienplaner.repository.StudiengangRepository studiengangRepository;
 
     @Autowired
     private StudiengangService studiengangService;
@@ -549,10 +559,21 @@ class KalenderServiceTest {
     }
 
     @Test
-    void ortBeiArbeitIstErlaubtUndWirdGespeichert() {
-        EintragZeile zeile = service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.ARBEIT, null, " Büro "));
+    void ortBeiSonstigemTerminIstErlaubtUndWirdGespeichert() {
+        EintragZeile zeile = service.eintragAnlegen(profilId,
+                mitModulUndOrt(KalenderArt.SONSTIGES_TERMIN, null, " Büro "));
 
         assertThat(zeile.ort()).isEqualTo("Büro");
+    }
+
+    @Test
+    void neuerArbeitsEintragOhneTaetigkeitWirdAbgelehnt() {
+        assertThatThrownBy(() -> service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.ARBEIT, null, "Büro")))
+                .hasMessage("Wähle ein Job-Profil aus oder lege ein neues an.");
+        // Auch der Wechsel einer bestehenden Art zu Arbeit braucht eine Job-Profil.
+        Long id = service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.SONSTIGES_TERMIN, null, "Büro")).id();
+        assertThatThrownBy(() -> service.eintragAendern(id, mitModulUndOrt(KalenderArt.ARBEIT, null, "Büro")))
+                .hasMessage("Wähle ein Job-Profil aus oder lege ein neues an.");
     }
 
     @Test
@@ -660,8 +681,8 @@ class KalenderServiceTest {
     // ---------- Art wechseln und Sortierung ----------
 
     @Test
-    void artWechselVonArbeitZuUebungsblattSetztFelderUndLoeschtAndere() {
-        Long id = service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.ARBEIT, null, "Büro")).id();
+    void artWechselVonSonstigemTerminZuUebungsblattSetztFelderUndLoeschtAndere() {
+        Long id = service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.SONSTIGES_TERMIN, null, "Büro")).id();
         KalenderEingabe neu = blatt(KalenderArt.UEBUNGSBLATT, DayOfWeek.MONDAY, LocalTime.of(8, 0),
                 DayOfWeek.SUNDAY, LocalTime.of(23, 59), MO, null);
 
@@ -801,5 +822,47 @@ class KalenderServiceTest {
         assertThat(tag.get(1).detailText()).isEqualTo("08:00–09:30");
         assertThat(tag.get(0).detailText()).isEqualTo("bis 23:59");
         assertThat(service.tagesZeilen(profilId, DO.plusDays(3))).isEmpty();
+    }
+
+    // ---------- Abgeschlossene Module ----------
+
+    private Long bestandenesModul(String name) {
+        return modulService.modulAnlegen(profilId, name, 6, null, null, Semesterlage.BEIDE, true, 2.0).id();
+    }
+
+    @Test
+    void neuerEintragZuEinemBestandenenModulWirdAbgelehnt() {
+        Long bestanden = bestandenesModul("Mathe");
+
+        assertThatThrownBy(() -> service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.VORLESUNG, bestanden, null)))
+                .hasMessage("Dieses Modul ist bereits bestanden.");
+        // ein offenes Modul ist weiter erlaubt
+        assertThat(service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.VORLESUNG, modulId(), null)).modulName())
+                .isEqualTo("SE1");
+    }
+
+    @Test
+    void vorhandenerEintragZuEinemBestandenenModulBleibtBearbeitbarAberDasModulLaesstSichNichtWechseln() {
+        Long bestanden = bestandenesModul("Mathe");
+        Long anderesBestanden = bestandenesModul("Physik");
+        Kalendereintrag vorhanden = new Kalendereintrag(studiengangRepository.getReferenceById(profilId),
+                KalenderArt.VORLESUNG, "Mathe-Vorlesung");
+        vorhanden.setModul(modulRepository.getReferenceById(bestanden));
+        vorhanden.setWochentage(Set.of(DayOfWeek.MONDAY));
+        vorhanden.setBeginn(LocalTime.of(9, 0));
+        vorhanden.setEnde(LocalTime.of(10, 0));
+        vorhanden.setStartdatum(MO);
+        Long id = eintragRepository.save(vorhanden).getId();
+
+        // Titel ändern, Modul bleibt: erlaubt
+        KalenderEingabe gleichesModul = new KalenderEingabe(KalenderArt.VORLESUNG, "Mathe 2", bestanden, null, null,
+                Set.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), LocalTime.of(10, 0), MO, null, null, null, null, null, null,
+                null);
+        assertThat(service.eintragAendern(id, gleichesModul).titel()).isEqualTo("Mathe 2");
+        // auf ein anderes bestandenes Modul wechseln: abgelehnt
+        KalenderEingabe anderes = new KalenderEingabe(KalenderArt.VORLESUNG, "Mathe 2", anderesBestanden, null, null,
+                Set.of(DayOfWeek.MONDAY), LocalTime.of(9, 0), LocalTime.of(10, 0), MO, null, null, null, null, null, null,
+                null);
+        assertThatThrownBy(() -> service.eintragAendern(id, anderes)).hasMessage("Dieses Modul ist bereits bestanden.");
     }
 }

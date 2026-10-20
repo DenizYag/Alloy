@@ -3,6 +3,7 @@ package de.studienplaner.ui;
 import de.studienplaner.service.AufgabenTeile.Teil;
 import de.studienplaner.service.AufgabenTeile.Typ;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
@@ -51,6 +52,9 @@ class AufgabenTeil extends Pane {
     private final double randOben;
     private final Label zeile2;
     private Label titel;
+    // Erledigt-Kreis ganz rechts und rote Marke "überfällig" (beide optional, nie am START).
+    private Node symbol;
+    private Node marke;
     private boolean hover;
     private boolean gewaehlt;
 
@@ -88,6 +92,10 @@ class AufgabenTeil extends Pane {
         titel.setEllipsisString("…");
         titel.setMinWidth(0);
         titel.setMaxWidth(Double.MAX_VALUE);
+        // Symbol der Art links vom Titel (in schmalen Chips 11 px).
+        titel.setGraphic(KalenderSymbole.symbol(teil.termin().art(), textFarbe,
+                art == Zeile2.KEINE ? KalenderSymbole.GROESSE_CHIP : KalenderSymbole.GROESSE));
+        titel.setGraphicTextGap(3);
         texte.getChildren().add(titel);
         if (art == Zeile2.KEINE) {
             zeile2 = null;
@@ -105,7 +113,42 @@ class AufgabenTeil extends Pane {
         // Die Texte sind durchsichtig für die Maus, damit Klicks und Hover am Teil selbst ankommen.
         texte.setMouseTransparent(true);
         getChildren().addAll(rahmen, luecke, form, texte);
+        // Erledigte Klausuren sind blasser. Abgehakte Aufgaben: Fläche und Text gedämpft, der Titel durchgestrichen;
+        // das Symbol (Haken) bleibt voll sichtbar.
         setOpacity(teil.termin().erledigt() ? 0.6 : 1);
+        if (teil.termin().abgehakt()) {
+            form.setOpacity(DAEMPFUNG);
+            texte.setOpacity(DAEMPFUNG);
+            titel.getStyleClass().add("erledigt-titel");
+        }
+    }
+
+    /** Deckkraft von Fläche und Text bei abgehakten Aufgaben und Fristen. */
+    static final double DAEMPFUNG = 0.55;
+
+    /**
+     * Setzt das Symbol (Erledigt-Kreis) ganz rechts im Teil; der Text kürzt sich mit "…", das Teil wird nicht größer.
+     * Null = kein Symbol.
+     */
+    void symbolSetzen(Node neu) {
+        if (symbol != null) {
+            getChildren().remove(symbol);
+        }
+        symbol = neu;
+        if (symbol != null) {
+            getChildren().add(symbol);
+        }
+        requestLayout();
+    }
+
+    /** Kleine rote Marke links vom Symbol: Das Ende der Aufgabe ist überfällig. */
+    void ueberfaelligMarkieren(double groesse) {
+        if (marke != null) {
+            getChildren().remove(marke);
+        }
+        marke = KachelSymbole.ueberfaelligMarke(groesse);
+        getChildren().add(marke);
+        requestLayout();
     }
 
     /** Frist heute: ein ⚠ vor dem Titel (der Tooltip sagt "Frist heute"). */
@@ -166,6 +209,21 @@ class AufgabenTeil extends Pane {
                 rechteck.setHeight(h);
             }
         }
-        texte.resizeRelocate(links, randOben, Math.max(0, b - links - rechts), Math.max(0, h - 2 * randOben));
+        // Symbole stehen am rechten Rand (vor der Spitze bzw. dem Rand), vertikal mittig; der Text wird entsprechend
+        // schmaler und kürzt sich mit "…".
+        double rechtsKante = b - rechts;
+        double frei = 0;
+        if (symbol != null) {
+            double s = symbol.prefWidth(-1);
+            symbol.resizeRelocate(rechtsKante - s, (h - s) / 2, s, s);
+            rechtsKante -= s + 3;
+            frei += s + 3;
+        }
+        if (marke != null) {
+            double s = marke.prefWidth(-1);
+            marke.resizeRelocate(rechtsKante - s, (h - s) / 2, s, s);
+            frei += s + 3;
+        }
+        texte.resizeRelocate(links, randOben, Math.max(0, b - links - rechts - frei), Math.max(0, h - 2 * randOben));
     }
 }

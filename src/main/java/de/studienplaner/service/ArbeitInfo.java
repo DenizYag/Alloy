@@ -1,0 +1,42 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.ArbeitStatus;
+
+/**
+ * Zusatzangaben eines Arbeitseinsatzes im Kalender (nur bei der Art ARBEIT): zu welcher Job-Profil er gehört und welchen
+ * Status der Einsatz hat. Bei Gehalt-Job-Profilen hat der Einsatz keinen eigenen Status (er liegt am Monat): dann ist
+ * {@code status} null und es gibt kein Statussymbol. Ohne Job-Profil ist {@code jobId} null.
+ *
+ * @param jobId   Id der Job-Profil; null = "Ohne Job-Profil"
+ * @param jobName Name des Job-Profils; null ohne Job-Profil
+ * @param gehalt  true bei einer Gehalt-Job-Profil
+ * @param status  Status des Einsatzes; null bei Gehalt-Job-Profile
+ * @param daten   Datumsangaben des Status (fertig, abgeschickt, erhalten)
+ * @param titel   der eigene Titel des Einsatzes (kann leer sein; dann zeigen Kalender und Listen den Namen der Job-Profil)
+ */
+public record ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatus status, StatusDaten daten,
+                         String titel) {
+
+    /** Ohne Datumsangaben und eigenen Titel. */
+    public ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatus status) {
+        this(jobId, jobName, gehalt, status, StatusDaten.LEER, "");
+    }
+
+    /** Zeigt der Kalender für diesen Einsatz ein Statussymbol? (Nicht bei Gehalt-Job-Profile.) */
+    public boolean hatStatusSymbol() {
+        return !gehalt && status != null;
+    }
+
+    /** Ausgefallen: wird durchgestrichen und gedämpft, zählt nirgends. */
+    public boolean ausgefallen() {
+        return status == ArbeitStatus.AUSGEFALLEN;
+    }
+
+    /** Zeile für den Tooltip der Kachel: "Job-Profil: Kellner · Fertig" bzw. "Ohne Job-Profil · Geplant". */
+    public String tooltipZeile() {
+        String job = jobName == null ? "Ohne Job-Profil" : "Job-Profil: " + jobName;
+        String zeile = hatStatusSymbol() ? job + " · " + status.getAnzeigename() : job;
+        // Altbestand ohne Job-Profil: die zentrale Warnung steht auch im Tooltip der Kachel.
+        return jobName == null ? zeile + "\n⚠ " + ArbeitRechnung.KEINE_TAETIGKEIT : zeile;
+    }
+}

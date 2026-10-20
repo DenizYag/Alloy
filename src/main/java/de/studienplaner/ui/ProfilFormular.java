@@ -20,6 +20,7 @@ import javafx.util.StringConverter;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import static de.studienplaner.ui.Formularbausteine.beschriftung;
 import static de.studienplaner.ui.Formularbausteine.cpUebersichtZeigen;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.startwertFeld;
@@ -38,7 +39,7 @@ import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
  * Was nach "Speichern" oder "Abbrechen" passiert, bestimmt die aufrufende Ansicht.
  * Gleiches Muster wie in ModulbereichAnsicht: Id gesetzt = Modus "Bearbeiten", null = "Neu".
  */
-public class ProfilFormular extends VBox {
+public class ProfilFormular extends VBox implements Verlassbar {
 
     private final StudiengangService service;
     // Nur für die graue Zeile "Aus Modulen: … · Gesamt: …" im Bearbeiten-Modus.
@@ -92,7 +93,7 @@ public class ProfilFormular extends VBox {
         this.geloescht = geloescht;
 
         name.setPromptText("z. B. Wirtschaftsinformatik");
-        nutzerName.setPromptText("optional, für die Begrüßung");
+        Formularbausteine.optional(nutzerName, "Nur für die Begrüßung im Menü.");
         abschluss.getItems().addAll(Abschluss.values());
         abschluss.setPromptText("Bitte wählen");
         abschluss.setConverter(new AbschlussAnzeige());
@@ -101,20 +102,65 @@ public class ProfilFormular extends VBox {
         winter.setSelected(true); // Neu: Wintersemester ist vorausgewählt
 
         GridPane raster = formularRaster();
-        raster.addRow(0, new Label("Dein Name"), nutzerName);
-        raster.addRow(1, new Label("Studiengang"), name);
-        raster.addRow(2, new Label("Abschluss"), abschluss);
-        raster.addRow(3, new Label("1. Fachsemester"), new HBox(15, winter, sommer));
-        raster.addRow(4, new Label("Aktuelles Semester"), aktuellesSemester);
-        raster.addRow(5, new Label("Gesamt-CP"), gesamtCp);
-        raster.addRow(6, new Label("Regelstudienzeit (Semester)"), regelstudienzeit);
+        raster.addRow(0, beschriftung("Dein Name"), nutzerName);
+        raster.addRow(1, beschriftung("Studiengang"), name);
+        raster.addRow(2, beschriftung("Abschluss"), abschluss);
+        raster.addRow(3, beschriftung("1. Fachsemester"), new HBox(15, winter, sommer));
+        raster.addRow(4, beschriftung("Aktuelles Semester"), aktuellesSemester);
+        raster.addRow(5, beschriftung("Gesamt-CP"), gesamtCp);
+        raster.addRow(6, beschriftung("Regelstudienzeit (Semester)"), regelstudienzeit);
         // Feld mit grauem Hilfetext darunter; die Übersichtszeile füllt bearbeiten().
-        raster.addRow(7, new Label("Bereits erreichte CP"), startwertFeld(erreichteCp, cpUebersicht));
-        raster.addRow(8, new Label("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
+        raster.addRow(7, beschriftung("Bereits erreichte CP"), startwertFeld(erreichteCp, cpUebersicht));
+        raster.addRow(8, beschriftung("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
 
         setSpacing(10);
         getChildren().addAll(formularUeberschrift, raster, knopfBereich, meldung);
+        // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
+        name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        abschluss.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        for (TextField zahlenFeld : java.util.List.of(aktuellesSemester, gesamtCp, regelstudienzeit, erlaubteVersuche)) {
+            zahlenFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        }
         setzeModus(null);
+        zustand.merken(stand());
+    }
+
+    // ---------- Pflichtfelder und Änderungen ----------
+
+    private final FormularZustand zustand = new FormularZustand();
+    private Formularbausteine.GrundKnopf speichernKnopf;
+
+    private String pflichtGrund() {
+        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Studiengang", name.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe("Aktuelles Semester", aktuellesSemester.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe("Gesamt-CP", gesamtCp.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe("Regelstudienzeit", regelstudienzeit.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe("Erlaubte Versuche", erlaubteVersuche.getText()),
+                Pflichtfelder.Pflichtfeld.auswahl("einen Abschluss", abschluss.getValue() != null));
+    }
+
+    private void freigabeAktualisieren() {
+        if (speichernKnopf != null) {
+            speichernKnopf.setGrund(pflichtGrund());
+        }
+    }
+
+    /** Alle Eingaben als ein Text: Grundlage für "Änderungen speichern?" (Ausgangszustand nach dem Laden). */
+    private String stand() {
+        return String.join("|", name.getText(), nutzerName.getText(), String.valueOf(abschluss.getValue()),
+                String.valueOf(sommer.isSelected()), aktuellesSemester.getText(), gesamtCp.getText(),
+                regelstudienzeit.getText(), erreichteCp.getText(), erlaubteVersuche.getText());
+    }
+
+    /** Hat der Nutzer seit dem Öffnen etwas geändert? */
+    public boolean hatAenderungen() {
+        return zustand.geaendert(stand());
+    }
+
+    /** Seitenwechsel und Fenster schließen: bei Änderungen "Änderungen speichern?" (Verwerfen setzt zurück). */
+    @Override
+    public boolean verlassenErlaubt() {
+        return FormularAuswahl.pruefen(this::hatAenderungen, this::speichernOk, this::zuruecksetzen).weiter();
     }
 
     /**
@@ -137,6 +183,7 @@ public class ProfilFormular extends VBox {
         cpUebersichtZeigen(cpUebersicht, statistik.modulCp(), statistik.erreichteCp(), statistik.gesamtCp());
         meldung.setText("");
         setzeModus(profil);
+        zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
     }
 
     /**
@@ -147,8 +194,11 @@ public class ProfilFormular extends VBox {
         bearbeitetesProfil = profil;
         boolean bearbeiten = profil != null;
         formularUeberschrift.setText(bearbeiten ? "Profil bearbeiten" : "Neues Profil");
-        knopfBereich.getChildren().setAll(formularKnoepfe(this::speichern, this::abbrechen,
-                bearbeiten ? this::loeschenGeklickt : null, "Profil löschen"));
+        javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, this::abbrechen,
+                bearbeiten ? this::loeschenGeklickt : null, "Profil löschen");
+        speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
+        knopfBereich.getChildren().setAll(knoepfe);
+        freigabeAktualisieren();
     }
 
     private void abbrechen() {
@@ -170,8 +220,22 @@ public class ProfilFormular extends VBox {
         }
     }
 
-    /** Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf. */
+    /** Der Speichern-Knopf. */
     private void speichern() {
+        speichernOk();
+    }
+
+    /**
+     * Liest die Eingaben und ruft je nach Modus "anlegen" oder "ändern" im Service auf; true = gelungen. Bei einem Fehler
+     * bleibt das Formular offen und zeigt die Meldung.
+     */
+    boolean speichernOk() {
+        String grund = pflichtGrund();
+        if (grund != null) {
+            meldung.setText(grund);
+            meldung.setTextFill(Color.RED);
+            return false;
+        }
         try {
             Studiengang profil;
             if (bearbeitetesProfil == null) {
@@ -187,10 +251,12 @@ public class ProfilFormular extends VBox {
             zuruecksetzen();
             // Das vom Service zurückgegebene Objekt ist der aktuelle Stand aus der Datenbank.
             gespeichert.accept(profil);
+            return true;
         } catch (IllegalArgumentException fehler) {
             // Der Service hat die Eingabe abgelehnt: Meldung zeigen, Felder stehen lassen.
             meldung.setText(fehler.getMessage());
             meldung.setTextFill(Color.RED);
+            return false;
         }
     }
 
@@ -215,6 +281,7 @@ public class ProfilFormular extends VBox {
         zahlSetzen(erreichteCp, 0);
         zahlSetzen(erlaubteVersuche, 4);
         meldung.setText("");
+        zustand.merken(stand());
     }
 
     /** Legt fest, wie ein Abschluss in der Auswahlliste angezeigt wird. */

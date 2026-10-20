@@ -18,6 +18,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.persistence.Column;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -60,6 +62,8 @@ public class Versuch {
     // Ein neuer Versuch ist zunächst nur eingeplant.
     @NotNull
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
     private Versuchsergebnis ergebnis = Versuchsergebnis.GEPLANT;
 
     // Nur bei BESTANDEN gesetzt, sonst null.

@@ -60,7 +60,8 @@ final class BearbeitenZustand<K> {
         if (bearbeitet != null && bearbeitet.equals(schluessel)) {
             return Folge.NICHTS; // derselbe Eintrag: das Formular zeigt ihn schon, nichts wird neu geladen
         }
-        return bearbeitet != null && ungespeichert ? Folge.FRAGEN_UND_LADEN : Folge.LADEN;
+        // Auch im Neu-Modus (nichts bearbeitet) gehen Eingaben nie ohne Rückfrage verloren.
+        return ungespeichert ? Folge.FRAGEN_UND_LADEN : Folge.LADEN;
     }
 
     /** Einfacher Klick auf einen Eintrag: wählt ihn nur aus. */

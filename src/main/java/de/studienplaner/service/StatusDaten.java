@@ -1,0 +1,85 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.ArbeitStatus;
+
+import java.time.LocalDate;
+
+/**
+ * Die Datumsangaben der Status eines Einsatzes (bzw. einer Gehaltszahlung): seit wann Fertig, wann abgeschickt, wann
+ * erhalten. Ein Datum fehlt (null), wenn der Status übersprungen oder zurückgesetzt wurde. Reine Logik ohne Datenbank.
+ */
+public record StatusDaten(LocalDate fertigAm, LocalDate abgeschicktAm, LocalDate erhaltenAm) {
+
+    public static final StatusDaten LEER = new StatusDaten(null, null, null);
+
+    /**
+     * Die Daten nach dem Setzen eines Status: Das Datum des neuen Status ist heute; die Daten SPÄTERER Status werden
+     * gelöscht (Zurücksetzen auf einen früheren Status). Überspringt man einen Status (Geplant direkt Erhalten),
+     * bleiben die übersprungenen Daten leer; frühere Daten, die schon da waren, bleiben. Geplant und Ausgefallen haben
+     * keine Daten.
+     */
+    /**
+     * Die Daten, die zu einem Status passen: Die Daten SPÄTERER Status werden geleert (Fertig hat nur "Fertig am",
+     * Abgeschickt "Fertig am" und "Abgeschickt am", Erhalten alle drei; Geplant und Ausgefallen keines).
+     */
+    public static StatusDaten bereinigen(StatusDaten d, ArbeitStatus status) {
+        return switch (status) {
+            case GEPLANT, AUSGEFALLEN -> LEER;
+            case FERTIG -> new StatusDaten(d.fertigAm(), null, null);
+            case ABGESCHICKT -> new StatusDaten(d.fertigAm(), d.abgeschicktAm(), null);
+            case ERHALTEN -> d;
+        };
+    }
+
+    /**
+     * Prüft die Daten eines Einsatzes (FEHLER-Text; null = in Ordnung): kein Datum in der Zukunft; die Reihenfolge
+     * Fertig am ≤ Abgeschickt am ≤ Erhalten am (nur zwischen gesetzten Daten); Fertig am nicht vor dem Einsatzdatum.
+     *
+     * @param einsatzDatum Datum des Einsatzes (bei einem Gehalt-Monat der Monatsanfang)
+     */
+    public static String pruefen(StatusDaten d, LocalDate einsatzDatum, LocalDate heute) {
+        for (LocalDate datum : new LocalDate[] {d.fertigAm(), d.abgeschicktAm(), d.erhaltenAm()}) {
+            if (datum != null && datum.isAfter(heute)) {
+                return "Ein Datum darf nicht in der Zukunft liegen.";
+            }
+        }
+        if (d.fertigAm() != null && einsatzDatum != null && d.fertigAm().isBefore(einsatzDatum)) {
+            return "Fertig am darf nicht vor dem Einsatz liegen.";
+        }
+        if (d.fertigAm() != null && d.abgeschicktAm() != null && d.fertigAm().isAfter(d.abgeschicktAm())) {
+            return "Fertig am darf nicht nach Abgeschickt am liegen.";
+        }
+        if (d.abgeschicktAm() != null && d.erhaltenAm() != null && d.abgeschicktAm().isAfter(d.erhaltenAm())) {
+            return "Abgeschickt am darf nicht nach Erhalten am liegen.";
+        }
+        if (d.fertigAm() != null && d.abgeschicktAm() == null && d.erhaltenAm() != null
+                && d.fertigAm().isAfter(d.erhaltenAm())) {
+            return "Fertig am darf nicht nach Erhalten am liegen.";
+        }
+        return null;
+    }
+
+    /**
+     * Die Daten nach dem Wechsel des Status im Formular: Der neue Status bekommt heute als Datum, wenn er noch keins hat;
+     * die Daten späterer Status werden geleert; vorhandene frühere Daten bleiben.
+     */
+    public static StatusDaten nachWechsel(StatusDaten d, ArbeitStatus neu, LocalDate heute) {
+        StatusDaten mitHeute = switch (neu) {
+            case FERTIG -> new StatusDaten(d.fertigAm() != null ? d.fertigAm() : heute, d.abgeschicktAm(), d.erhaltenAm());
+            case ABGESCHICKT -> new StatusDaten(d.fertigAm(), d.abgeschicktAm() != null ? d.abgeschicktAm() : heute,
+                    d.erhaltenAm());
+            case ERHALTEN -> new StatusDaten(d.fertigAm(), d.abgeschicktAm(), d.erhaltenAm() != null ? d.erhaltenAm() : heute);
+            case GEPLANT, AUSGEFALLEN -> d;
+        };
+        return bereinigen(mitHeute, neu);
+    }
+
+    public static StatusDaten setzen(StatusDaten alt, ArbeitStatus neu, LocalDate heute) {
+        return switch (neu) {
+            case GEPLANT, AUSGEFALLEN -> LEER;
+            case FERTIG -> new StatusDaten(heute, null, null);
+            case ABGESCHICKT -> new StatusDaten(alt.fertigAm(), heute, null);
+            case ERHALTEN -> new StatusDaten(alt.fertigAm(), alt.abgeschicktAm(), heute);
+        };
+    }
+}

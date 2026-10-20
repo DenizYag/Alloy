@@ -52,7 +52,7 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
  * Rückfragen zu den Folgen kommen von dort. Die Ansicht kennt nur DTOs und ruft nur Services auf. Nach Aktualisieren,
  * Abbrechen oder Löschen ist nichts markiert. Doppelklick auf Datum oder Uhrzeit bearbeitet direkt in der Tabelle.
  */
-public class VersuchAnsicht extends VBox {
+public class VersuchAnsicht extends VBox implements Verlassbar {
 
     // Kommentare in der Tabelle werden nach so vielen Zeichen abgeschnitten (Tooltip zeigt alles).
     private static final int KOMMENTAR_KURZ = 40;
@@ -127,10 +127,18 @@ public class VersuchAnsicht extends VBox {
         rechts.nichtsAusgewaehltIst(this::zusammenfassung);
 
         Button zurueckKnopf = new Button(zurueckText);
-        zurueckKnopf.setOnAction(event -> zurueck.run());
+        zurueckKnopf.setOnAction(event -> {
+            if (verlassenErlaubt()) {
+                zurueck.run();
+            }
+        });
         Button modulBearbeitenKnopf = new Button("Modul bearbeiten");
         if (modulBearbeiten != null) {
-            modulBearbeitenKnopf.setOnAction(event -> modulBearbeiten.accept(this.modul));
+            modulBearbeitenKnopf.setOnAction(event -> {
+                if (verlassenErlaubt()) {
+                    modulBearbeiten.accept(this.modul);
+                }
+            });
         } else {
             sichtbar(modulBearbeitenKnopf, false);
         }
@@ -516,6 +524,22 @@ public class VersuchAnsicht extends VBox {
         return true;
     }
 
+    /**
+     * Zurück, "Modul bearbeiten", Seitenwechsel und Fenster schließen: Das offene Formular (Versuch oder "Früheren
+     * Fehlversuch eintragen") fragt bei Änderungen "Änderungen speichern?"; Verwerfen setzt das rechte Feld zurück.
+     */
+    @Override
+    public boolean verlassenErlaubt() {
+        if (nachtragenKommentar != null) {
+            boolean eingaben = nachtragenKommentar.getText() != null && !nachtragenKommentar.getText().isBlank();
+            return FormularAuswahl.pruefen(eingaben, this::fehlversuchNachtragenSpeichern, this::abbrechen).weiter();
+        }
+        if (rechts.formularOffen()) {
+            return FormularAuswahl.pruefen(rechts::hatAenderungen, rechts::formularSpeichern, this::abbrechen).weiter();
+        }
+        return true;
+    }
+
     /** Das kleine Formular "Früheren Fehlversuch eintragen" mit Kommentar: bei Eingaben "Änderungen speichern?". */
     private boolean nachtragenSpeichernOk() {
         return nachtragenKommentar == null || nachtragenKommentar.getText() == null
@@ -580,7 +604,7 @@ public class VersuchAnsicht extends VBox {
         }
         auswahlSetzen(null);
         TextArea kommentar = new TextArea();
-        kommentar.setPromptText("optional");
+        Formularbausteine.optional(kommentar);
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
         Label zaehler = new Label();
@@ -607,7 +631,7 @@ public class VersuchAnsicht extends VBox {
         VBox box = new VBox(8, ueberschrift("Früheren Fehlversuch eintragen"),
                 Formularbausteine.grauerText("Für einen Versuch aus einem vorherigen Studiengang: Das Semester bleibt "
                         + "unbekannt, das Ergebnis ist 'Nicht bestanden'."),
-                new Label("Kommentar"), kommentar, zaehler, new HBox(10, eintragen, abbrechenKnopf), fehler);
+                Formularbausteine.beschriftung("Kommentar"), kommentar, zaehler, new HBox(10, eintragen, abbrechenKnopf), fehler);
         box.setPadding(new Insets(10));
         nachtragenKommentar = kommentar;
         rechts.zeigeInhalt(box);

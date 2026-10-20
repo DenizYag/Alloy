@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.Zitat;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -21,24 +22,37 @@ import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
 
 /**
  * Menü eines geöffneten Profils als Dashboard (Fenster 1280 x 820): Seitenhintergrund #F4F6F8 mit 32 px Rand, oben
- * der Kopf (Begrüßung, Studiengang · Semester · CP, dünner Fortschrittsbalken), darunter zwei Spalten gleicher Höhe:
- * links die Kacheln (3 x 2, gleich groß), rechts die Info-Box "Mein Tag" (380 px). Die Karten benutzen die
- * CSS-Klasse "karte" aus studienplaner.css.
+ * der Kopf (Begrüßung, Studiengang · Semester · CP, dünner Fortschrittsbalken, mittig das Zitat des Tages), darunter
+ * zwei Spalten gleicher Höhe: links die Kacheln (3 x 3, gleich groß), rechts die Info-Box "Heute" (380 px).
+ * Die Karten benutzen die CSS-Klasse "karte" aus studienplaner.css.
+ * <p>
+ * Reihenfolge der Kacheln (Zeile für Zeile): Modulbereiche, Module, Klausurübersicht / Kalender, Planer, Lernplaner /
+ * Prognose, Semesterplaner, Arbeit.
  * <p>
  * Das Menü weiß nicht, wie die Unterseiten aussehen: Es bekommt für jede Kachel ein Runnable.
  */
-public class ProfilMenue extends VBox {
+public class ProfilMenue extends StackPane {
+
+    /** Höchstbreite des Zitat-Blocks (oder 45 % des Fensters, was kleiner ist); er sitzt in der Mitte des Fensters. */
+    private static final double ZITAT_BREITE = 560;
+    /** Der Kopf ist mit Zitat immer so hoch, dass drei Zeilen, Autorzeile und ⓘ nie in die Karten ragen. */
+    private static final double KOPF_MIN_HOEHE = 104;
+    private static final double RAND = 32;
 
     /**
      * @param erreichteCp erreichte CP laut StatistikService (Startwert + alle bestandenen Module);
      *                    das Menü rechnet nicht selbst
-     * @param infoBox     die Info-Box rechts (Mein Tag)
+     * @param zitat       das Zitat des Tages; null = der Bereich bleibt leer
+     * @param infoBox     die Info-Box rechts (Heute)
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
-                       Runnable planer, Runnable klausuren, Runnable kalender, Node infoBox) {
+                       Runnable klausuren, Runnable kalender, Runnable planer, Runnable jobTracker, Zitat zitat,
+                       Node infoBox) {
         setStyle("-fx-background-color: #F4F6F8;");
-        setPadding(new Insets(32));
-        setSpacing(24);
+        // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
+        // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
+        VBox inhalt = new VBox(24);
+        inhalt.setPadding(new Insets(RAND));
 
         // Kopf: "Hallo x!" (26 px fett), Zeile mit Studiengang, Semester und CP (13 px grau), Fortschrittsbalken.
         String nutzerName = studiengang.getNutzerName();
@@ -47,38 +61,101 @@ public class ProfilMenue extends VBox {
         Label info = new Label(studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
                 + semesterMitLage(studiengang) + " · CP " + erreichteCp + " von " + studiengang.getGesamtCp());
         info.setStyle("-fx-font-size: 13px; -fx-text-fill: #757575;");
-        VBox kopf = new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()));
+        VBox kopfLinks = new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()));
+        HBox kopf = new HBox(24, kopfLinks);
+        kopf.setAlignment(Pos.TOP_LEFT);
+        VBox zitatBox = zitat == null ? null : zitatBox(zitat);
+        if (zitatBox != null) {
+            // Immer gleich hoch, egal wie lang das Zitat ist: Begrüßung und Karten verschieben sich nicht.
+            kopf.setMinHeight(KOPF_MIN_HOEHE);
+        }
 
-        // Kacheln 3 x 2, gleich groß, füllen die Höhe der Spalte.
+        // Kacheln 3 x 3, gleich groß, füllen die Höhe der Spalte.
         GridPane kacheln = new GridPane();
-        kacheln.setHgap(16);
-        kacheln.setVgap(16);
+        kacheln.setHgap(14);
+        kacheln.setVgap(14);
         for (int i = 0; i < 3; i++) {
             ColumnConstraints spalte = new ColumnConstraints();
             spalte.setPercentWidth(100.0 / 3);
             spalte.setFillWidth(true);
             kacheln.getColumnConstraints().add(spalte);
-        }
-        for (int i = 0; i < 2; i++) {
             RowConstraints zeile = new RowConstraints();
-            zeile.setPercentHeight(50);
+            zeile.setPercentHeight(100.0 / 3);
             zeile.setFillHeight(true);
             kacheln.getRowConstraints().add(zeile);
         }
         kacheln.add(new Kachel("Modulbereiche", "Bereiche und Pflicht-CP", ICON_BEREICHE, modulbereiche), 0, 0);
         kacheln.add(new Kachel("Module", "Alle Module und ihre Versuche", ICON_MODULE, module), 1, 0);
-        kacheln.add(new Kachel("Planer", "Semester planen", ICON_PLANER, planer), 2, 0);
-        kacheln.add(new Kachel("Klausurübersicht", "Termine, Ergebnisse, Statistik", ICON_KLAUSUR, klausuren), 0, 1);
-        kacheln.add(new Kachel("Kalender", "Termine, Aufgaben, Fristen", ICON_KALENDER, kalender), 1, 1);
+        kacheln.add(new Kachel("Klausurübersicht", "Termine, Ergebnisse, Statistik", ICON_KLAUSUR, klausuren), 2, 0);
+        kacheln.add(new Kachel("Kalender", "Termine, Aufgaben, Fristen", ICON_KALENDER, kalender), 0, 1);
+        kacheln.add(new Kachel("Planer", "Semester planen", ICON_PLANER, planer), 1, 1);
         // Ohne Aktion: "Bald verfügbar", nicht klickbar, ohne Hover-Effekt.
         kacheln.add(new Kachel("Lernplaner", "Lernzeit planen", ICON_LERNEN, null), 2, 1);
+        kacheln.add(new Kachel("Prognose", "Fortschritt und Ausblick", ICON_PROGNOSE, null), 0, 2);
+        kacheln.add(new Kachel("Arbeit", "Arbeitszeiten und Honorar", ICON_JOB, jobTracker), 1, 2);
+        kacheln.add(new Kachel("Semesterplaner", "Semester im Voraus planen", ICON_SEMESTERPLANER, null), 2, 2);
         HBox.setHgrow(kacheln, Priority.ALWAYS);
 
         // Beide Spalten oben bündig und gleich hoch.
         HBox spalten = new HBox(24, kacheln, infoBox);
         spalten.setFillHeight(true);
         VBox.setVgrow(spalten, Priority.ALWAYS);
-        getChildren().addAll(kopf, spalten);
+        inhalt.getChildren().addAll(kopf, spalten);
+        getChildren().add(inhalt);
+
+        if (zitatBox != null) {
+            // Eigene Schicht: oben mittig auf Höhe der Begrüßung, für die Maus durchsichtig.
+            StackPane schicht = new StackPane(zitatBox);
+            schicht.setAlignment(Pos.TOP_CENTER);
+            schicht.setPadding(new Insets(RAND, 0, 0, 0));
+            schicht.setPickOnBounds(false);
+            StackPane.setAlignment(zitatBox, Pos.TOP_CENTER);
+            getChildren().add(schicht);
+            // Breite: höchstens 560 px oder 45 % des Fensters. Ausblenden, wenn das Zitat mit der Begrüßung (linker
+            // Block) oder dem Fensterrand überlappen würde.
+            Runnable pruefen = () -> {
+                double breite = getWidth();
+                double zitatBreite = Math.min(ZITAT_BREITE, breite * 0.45);
+                zitatBox.setMaxWidth(zitatBreite);
+                zitatBox.setPrefWidth(zitatBreite);
+                ((Label) zitatBox.getChildren().get(0)).setMaxWidth(zitatBreite);
+                double linksEnde = RAND + kopfLinks.getWidth() + 24;
+                boolean passt = breite / 2 - zitatBreite / 2 >= linksEnde
+                        && breite / 2 + zitatBreite / 2 <= breite - RAND;
+                Formularbausteine.sichtbar(zitatBox, passt);
+            };
+            widthProperty().addListener((o, alt, neu) -> pruefen.run());
+            kopfLinks.widthProperty().addListener((o, alt, neu) -> pruefen.run());
+        }
+    }
+
+    /**
+     * Das Zitat des Tages: Text kursiv (14 px, gedämpftes Dunkelgrau, zentriert, umbricht in bis zu drei Zeilen), darunter
+     * Autor und Werk klein, danach das ⓘ mit der einfachen Erklärung (nur wenn es eine gibt). Es steht mittig im freien
+     * Bereich auf Höhe der Begrüßung. Nur das ⓘ reagiert auf die Maus.
+     */
+    private static VBox zitatBox(Zitat zitat) {
+        Label text = new Label("„" + zitat.text() + "“");
+        text.setStyle("-fx-font-size: 14px; -fx-font-style: italic; -fx-text-fill: #616161;");
+        text.setWrapText(true);
+        text.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        text.setAlignment(Pos.CENTER);
+        // Bis zu drei Zeilen (14 px kursiv ≈ 19 px je Zeile); nichts wird mit "…" abgeschnitten, solange es passt.
+        text.setMinHeight(Region.USE_PREF_SIZE);
+        text.setMaxHeight(60);
+        text.setMaxWidth(ZITAT_BREITE);
+        text.setMouseTransparent(true);
+        Label quelle = new Label(zitat.quelle());
+        quelle.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
+        quelle.setMouseTransparent(true);
+        VBox box = new VBox(3, text, quelle);
+        if (zitat.hatErklaerung()) {
+            box.getChildren().add(InfoHinweis.symbol(zitat.erklaerung()));
+        }
+        box.setAlignment(Pos.TOP_CENTER);
+        box.setPickOnBounds(false);
+        box.setPadding(new Insets(2, 0, 0, 0));
+        return box;
     }
 
     /** Dünner Balken (6 px hoch, 280 px breit) für die erreichten CP. */
@@ -108,19 +185,26 @@ public class ProfilMenue extends VBox {
     private static final String ICON_KLAUSUR = "M6 2h9l5 5v15H6z M14 2v6h6 M9 13h8 M9 17h8";
     private static final String ICON_KALENDER = "M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4";
     private static final String ICON_LERNEN = "M12 3a9 9 0 1 0 0.01 0z M12 7v5l3 2";
+    // Achsen, Linie mit Knicken und Pfeilspitze nach oben rechts.
+    private static final String ICON_PROGNOSE = "M3 3v18h18 M6 17l4-5 3 3 6-8 M15 7h4v4";
+    // Kalender mit Wochenraster (Kästchen in Spalten).
+    private static final String ICON_SEMESTERPLANER = "M3 4h18v17H3z M3 9h18 M9 9v12 M15 9v12 M7 2v4 M17 2v4";
+    // Aktentasche mit Griff und Verschluss.
+    private static final String ICON_JOB = "M3 8h18v12H3z M8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3 M3 13h18 M10 12v3h4v-3";
 
     /**
      * Eine Kachel: weiße Karte mit Piktogramm (#1976D2, ca. 28 px), Titel (16 px fett) und Beschreibung (12 px grau,
-     * höchstens 2 Zeilen). Hover: stärkerer Schatten und blauer Rand; gedrückt etwas dunkler; Tastatur: Fokusring,
-     * Enter oder Leertaste. Ohne Aktion ist sie gesperrt ("Bald verfügbar").
+     * höchstens 2 Zeilen), alles vertikal zentriert. Hover: stärkerer Schatten und blauer Rand; gedrückt etwas
+     * dunkler; Tastatur: Fokusring, Enter oder Leertaste. Ohne Aktion ist sie gesperrt ("Bald verfügbar").
      */
     private static final class Kachel extends VBox {
 
         Kachel(String titel, String beschreibung, String icon, Runnable aktion) {
-            super(8);
+            super(6);
             boolean aktiv = aktion != null;
             getStyleClass().add("karte");
-            setPadding(new Insets(18));
+            setPadding(new Insets(12, 16, 12, 16));
+            setAlignment(Pos.CENTER_LEFT);
             setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
             SVGPath piktogramm = new SVGPath();
@@ -139,11 +223,14 @@ public class ProfilMenue extends VBox {
 
             Label name = new Label(titel);
             name.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #212121;");
+            name.setMinWidth(Region.USE_PREF_SIZE);
+            HBox titelZeile = new HBox(8, name);
+            titelZeile.setAlignment(Pos.CENTER_LEFT);
             Label text = new Label(beschreibung);
             text.setStyle("-fx-font-size: 12px; -fx-text-fill: #757575;");
             text.setWrapText(true);
             text.setMaxHeight(34); // höchstens zwei Zeilen
-            getChildren().addAll(symbolPlatz, name, text);
+            getChildren().addAll(symbolPlatz, titelZeile, text);
 
             if (aktiv) {
                 getStyleClass().add("kachel");
@@ -161,7 +248,7 @@ public class ProfilMenue extends VBox {
                 etikett.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #616161;"
                         + " -fx-background-color: #F5F5F5; -fx-border-color: #BDBDBD; -fx-border-radius: 8;"
                         + " -fx-background-radius: 8; -fx-padding: 0 6 0 6;");
-                getChildren().add(etikett);
+                titelZeile.getChildren().add(etikett);
             }
         }
     }

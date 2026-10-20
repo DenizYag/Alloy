@@ -70,8 +70,198 @@
     -fx-opacity: 0.75;
 }
 
+/* Job-Tracker: Statussymbole der Arbeitstermine (Linien-Icons; Form und Farbe unterscheiden sich). */
+.status-icon {
+    -fx-stroke: #757575;
+}
+
+.status-geplant {
+    -fx-stroke: #757575;
+}
+
+.status-fertig {
+    -fx-stroke: #1976D2;
+}
+
+.status-abgeschickt {
+    -fx-stroke: #D98324;
+}
+
+.status-erhalten {
+    -fx-stroke: #2E7D32;
+}
+
+.status-ausgefallen {
+    -fx-stroke: #9E9E9E;
+}
+
+/* Hintergrund des Symbols "Abgeschickt" nach Tagen seit dem Abschicken (ab 7, 14 und 21 Tagen); nie nur Farbe: Tooltip. */
+.status-stufe-gelb {
+    -fx-background-color: #FFF3C4;
+    -fx-background-radius: 20;
+}
+
+.status-stufe-orange {
+    -fx-background-color: #FFD6CC;
+    -fx-background-radius: 20;
+}
+
+.status-stufe-rot {
+    -fx-background-color: #FFB4A8;
+    -fx-background-radius: 20;
+}
+
+/* Statusmenü: Text immer dunkel, auch bei Hover und beim aktuellen Eintrag; Hover-Grund hellblau. */
+.status-menue .menu-item .label,
+.status-menue .menu-item:focused .label,
+.status-menue .menu-item:hover .label {
+    -fx-text-fill: #212121;
+}
+
+.status-menue .menu-item:focused,
+.status-menue .menu-item:hover {
+    -fx-background-color: #BBDEFB;
+}
+
+/* Das Statusmenü ist nie durchgestrichen, gedämpft oder grau, auch wenn es aus einer ausgefallenen Zeile oder Kachel aufgeht. */
+.status-menue,
+.status-menue .menu-item,
+.status-menue .menu-item .label,
+.status-menue .menu-item .label .text,
+.status-menue .menu-item .text {
+    -fx-strikethrough: false;
+    -fx-underline: false;
+    -fx-opacity: 1;
+}
+
+/* Tooltips und Kontextmenüs: nie durchgestrichen oder gedämpft, egal aus welcher Zeile sie kommen. */
+.tooltip,
+.tooltip .text,
+.tooltip .label,
+.context-menu .menu-item .label .text {
+    -fx-strikethrough: false;
+}
+
+/* Ausgefallene Einsätze im Tracker: alle Spalten gedämpft und durchgestrichen (Symbole bleiben voll sichtbar). */
+.ausgefallen-zeile .table-cell {
+    -fx-text-fill: #9E9E9E;
+}
+
+/* Nur der eigene Text der Zelle (direktes Kind) wird durchgestrichen, nie Popups, Menüs oder Tooltips, die aus der Zeile heraus
+   aufgehen (ihre Stile erben sonst über den Besitzerknoten die Regeln der Zeile). */
+.ausgefallen-zeile .table-cell > .text {
+    -fx-strikethrough: true;
+}
+
+/* Statistik im Job-Tracker: Farben der Werte (gedämpft, nicht knallig). */
+.wert-geplant {
+    -fx-text-fill: #757575;
+}
+
+.wert-fertig {
+    -fx-text-fill: #1565C0;
+}
+
+.wert-abgeschickt {
+    -fx-text-fill: #B26A00;
+}
+
+.wert-erhalten {
+    -fx-text-fill: #2E7D32;
+    -fx-font-weight: bold;
+}
+
+/* Offen aus früheren Monaten: gedämpftes Rot; Hinweis auf Einsätze ohne Tätigkeit: Orange. */
+.wert-offen-frueher {
+    -fx-text-fill: #B4534B;
+}
+
+.wert-ohne-taetigkeit {
+    -fx-text-fill: #E65100;
+    -fx-font-size: 11px;
+}
+
+.wert-offen {
+    -fx-text-fill: #B85C5C;
+}
+
+/* Auf farbigen Kacheln liegt das Symbol auf einem weißen Kreis, damit es auf jeder Farbe lesbar bleibt. */
+.status-grund {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+}
+
+/* Auf farbigen Kacheln gewinnt die Farbstufe gegen den weißen Grund. */
+.status-grund.status-stufe-gelb {
+    -fx-background-color: #FFF3C4;
+}
+
+.status-grund.status-stufe-orange {
+    -fx-background-color: #FFD6CC;
+}
+
+.status-grund.status-stufe-rot {
+    -fx-background-color: #FFB4A8;
+}
+
+/* Job-Tracker: beendete Tätigkeiten gedämpft, Monatszeile "Gehalt …" hervorgehoben. */
+.job-beendet {
+    -fx-text-background-color: #9E9E9E;
+}
+
+.gehalt-zeile {
+    -fx-background-color: #E8EEF4;
+}
+
+.gehalt-zeile .table-cell {
+    -fx-font-weight: bold;
+}
+
+/* Kopfzeile einer Monatsgruppe im Job-Tracker ("September 2026 · noch offen"): dezent, mit Trennlinie, keine Aktionen. */
+.kopf-zeile {
+    -fx-background-color: #EEF1F5;
+    -fx-border-color: #CFD8DC transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.kopf-zeile .table-cell {
+    -fx-text-fill: transparent;
+    -fx-background-color: transparent;
+}
+
+/* Titel einer erledigten Aufgabe oder Frist im Kalender: durchgestrichen (der Text steckt im Kind ".text" des Labels). */
+.erledigt-titel .text {
+    -fx-strikethrough: true;
+}
+
 /* Zellen, die per Doppelklick direkt in der Tabelle bearbeitet werden (Datum, Uhrzeit, Ort). */
 .table-cell.bearbeitbar:hover {
     -fx-background-color: #F0F7FF;
     -fx-cursor: text;
+}
+
+/* Überschrift einer Seite oder eines Formulars. */
+.ueberschrift {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #212121;
+}
+
+/* Beschriftung eines Formularfelds: überall gleich (12 px, normal, dunkel), auch wenn das Feld oder sein Bereich gesperrt ist. */
+.form-beschriftung,
+.form-beschriftung:disabled {
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #212121;
+    -fx-opacity: 1;
+}
+
+/* Abschnittskopf (Seitenfelder, Statistik): kleine graue Großbuchstaben mit Linie. */
+.abschnittskopf-text {
+    -fx-font-size: 11px;
+    -fx-text-fill: #757575;
+}
+
+.abschnittskopf-linie {
+    -fx-background-color: #DDDDDD;
 }

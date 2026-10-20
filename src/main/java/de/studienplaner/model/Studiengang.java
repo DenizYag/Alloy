@@ -10,6 +10,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -47,6 +49,8 @@ public class Studiengang {
     // beim Hinzufügen der neuen Spalte einen gültigen Wert bekommen.
     @NotNull(message = "Bitte einen Abschluss wählen")
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
     @ColumnDefault("'BACHELOR'")
     private Abschluss abschluss = Abschluss.BACHELOR;
 
@@ -70,6 +74,8 @@ public class Studiengang {
     // Erlaubt sind nur WINTER und SOMMER (BEIDE prüft der StudiengangService).
     @NotNull(message = "Bitte angeben, ob das 1. Fachsemester ein Winter- oder Sommersemester ist")
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
     @ColumnDefault("'WINTER'")
     private Semesterlage ersteSemesterLage = Semesterlage.WINTER;
 
