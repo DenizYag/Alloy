@@ -111,6 +111,7 @@ class KalenderTagesliste extends VBox {
                 super.updateItem(t, leer);
                 if (leer || t == null) {
                     setGraphic(null);
+                    setStyle(""); // leere Zeilen werden nie gekennzeichnet (die Zelle wird wiederverwendet)
                     return;
                 }
                 zeit.setText(KalenderText.tagesZeit(t));
@@ -131,7 +132,7 @@ class KalenderTagesliste extends VBox {
 
             /** Hell roter Hintergrund bei "heute"; ausgewählt gilt die hellblaue Auswahl (CSS). */
             private void hintergrund() {
-                setStyle(istBearbeitet(getItem()) ? BearbeitetMarkierung.listenStil("white") : isSelected() ? "" : FristEtikett.hintergrund(frist));
+                setStyle(istBearbeitet(getItem()) ? BearbeitetMarkierung.listenStil() : isSelected() ? "" : FristEtikett.hintergrund(frist));
             }
         });
         VBox.setVgrow(liste, Priority.ALWAYS);
@@ -161,6 +162,7 @@ class KalenderTagesliste extends VBox {
                 if (leer || z == null) {
                     setGraphic(null);
                     setText(null);
+                    setStyle(""); // leere Zeilen werden nie gekennzeichnet
                     return;
                 }
                 Region streifen = new Region();
@@ -183,7 +185,7 @@ class KalenderTagesliste extends VBox {
                 HBox zeile = new HBox(6, streifen, text);
                 setGraphic(zeile);
                 setText(null);
-                setStyle(istBearbeitet(z.termin()) ? BearbeitetMarkierung.listenStil("white") : isSelected() ? "" : FristEtikett.hintergrund(frist));
+                setStyle(istBearbeitet(z.termin()) ? BearbeitetMarkierung.listenStil() : isSelected() ? "" : FristEtikett.hintergrund(frist));
             }
         });
         anstehendListe.setOnMouseClicked(event -> {

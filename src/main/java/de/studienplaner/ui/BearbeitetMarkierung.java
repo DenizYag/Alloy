@@ -1,82 +1,60 @@
 package de.studienplaner.ui;
 
-import javafx.geometry.Bounds;
 import javafx.scene.Node;
-import javafx.scene.effect.Blend;
-import javafx.scene.effect.BlendMode;
 import javafx.scene.effect.BlurType;
-import javafx.scene.effect.ColorInput;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.Effect;
 import javafx.scene.paint.Color;
 
 /**
- * Die Kennzeichnung des bearbeiteten Eintrags im Kalender, mit allen Farben und Breiten an EINER Stelle:
- * innen eine helle Füllung (#FFE082, etwa 45 % Deckkraft, die Eintragsfarbe und die Schrift bleiben erkennbar), darum ein
- * 3 px breiter Rand in #EF6C00. Ist der Eintrag zugleich ausgewählt, kommen außen 2 px Weiß und 2 px Blau (#1976D2) dazu.
- * Alles ist ein Effekt am Knoten (kein Border, kein Padding), nichts verschiebt sich.
+ * Die Kennzeichnung des bearbeiteten Eintrags im Kalender, mit allen Farben und Breiten an EINER Stelle.
+ * <ul>
+ *   <li>Kacheln (Chips, Balken, Blöcke, Teile, Marker, Popup-Karten): 3 px Rand in der festen Farbe {@link #RAND_FARBE}
+ *       (Violett, kommt sonst nirgends vor), außen, mit 1 px Weiß dazwischen, ohne Füllung. Ist der Eintrag zugleich
+ *       ausgewählt: außen 2 px Blau, dazwischen 2 px Weiß, innen Violett.</li>
+ *   <li>Rechte Listen (Tagesliste, Anstehend): dezent, Hintergrund {@link #LISTE_FUELLUNG}, 1 px Rand {@link #LISTE_RAND}.</li>
+ * </ul>
+ * Die Ränder der Kacheln sind Effekte ohne eigene Größe (kein Border, kein Padding, kein Listener auf die Größe), so
+ * ändert sich nie etwas am Layout.
  */
 final class BearbeitetMarkierung {
 
-    static final String RAND_FARBE = "#EF6C00";
+    static final String RAND_FARBE = "#AA00FF";
     static final int RAND_BREITE = 3;
-    static final String FUELLUNG_FARBE = "#FFE082";
-    static final double FUELLUNG_DECKKRAFT = 0.45;
+    static final int ABSTAND_INNEN = 1;
     static final int AUSWAHL_ABSTAND = 2;
     static final int AUSWAHL_BREITE = 2;
     static final String AUSWAHL_FARBE = "#1976D2";
 
-    private static final String EIGENSCHAFT = "bearbeitetMarkierung";
+    static final String LISTE_RAND = "#F9A825";
+    static final String LISTE_FUELLUNG = "#FFF8E1";
 
     private BearbeitetMarkierung() {
     }
 
-    /** Stil für Listenzellen (Tagesliste, Anstehend): 3 px Rand, darüber die helle Füllung, Hintergrundebenen. */
-    static String listenStil(String grundFarbe) {
-        return "-fx-background-color: " + RAND_FARBE + ", " + grundFarbe + ", " + fuellungCss() + ";"
-                + " -fx-background-insets: 0, " + RAND_BREITE + ", " + RAND_BREITE + ";";
-    }
-
-    static String fuellungCss() {
-        Color c = Color.web(FUELLUNG_FARBE);
-        return "rgba(" + (int) Math.round(c.getRed() * 255) + "," + (int) Math.round(c.getGreen() * 255) + ","
-                + (int) Math.round(c.getBlue() * 255) + "," + FUELLUNG_DECKKRAFT + ")";
+    /** Stil einer Listenzelle mit dem bearbeiteten Eintrag: 1 px Rand in Gelb, hellgelber Grund (Hintergrundebenen). */
+    static String listenStil() {
+        return "-fx-background-color: " + LISTE_RAND + ", " + LISTE_FUELLUNG + "; -fx-background-insets: 0, 1;";
     }
 
     /**
-     * Setzt oder entfernt die Kennzeichnung an einem Knoten.
+     * Setzt oder entfernt die Kennzeichnung an einer Kachel.
      *
-     * @param bearbeitet der Knoten gehört zum bearbeiteten Eintrag
+     * @param bearbeitet die Kachel gehört zum bearbeiteten Eintrag
      * @param gewaehlt   das Vorkommen ist zugleich ausgewählt (dann liegt der blaue Rand außen)
      */
     static void anwenden(Node knoten, boolean bearbeitet, boolean gewaehlt) {
-        Object alt = knoten.getProperties().remove(EIGENSCHAFT);
-        if (alt instanceof javafx.beans.value.ChangeListener<?> hoerer) {
-            @SuppressWarnings("unchecked")
-            javafx.beans.value.ChangeListener<Bounds> typisiert = (javafx.beans.value.ChangeListener<Bounds>) hoerer;
-            knoten.layoutBoundsProperty().removeListener(typisiert);
-        }
-        if (!bearbeitet) {
-            knoten.setEffect(null);
-            return;
-        }
-        // Die Füllung deckt die Fläche des Knotens; sie folgt seiner Größe.
-        javafx.beans.value.ChangeListener<Bounds> folgen = (o, a, b) -> knoten.setEffect(effekt(b, gewaehlt));
-        knoten.layoutBoundsProperty().addListener(folgen);
-        knoten.getProperties().put(EIGENSCHAFT, folgen);
-        knoten.setEffect(effekt(knoten.getLayoutBounds(), gewaehlt));
+        knoten.setEffect(bearbeitet ? effekt(gewaehlt) : null);
     }
 
-    private static Effect effekt(Bounds b, boolean gewaehlt) {
-        Color fuellung = Color.web(FUELLUNG_FARBE, FUELLUNG_DECKKRAFT);
-        Blend mitFuellung = new Blend(BlendMode.SRC_ATOP);
-        mitFuellung.setTopInput(new ColorInput(b.getMinX(), b.getMinY(), b.getWidth(), b.getHeight(), fuellung));
-        DropShadow rand = schatten(Color.web(RAND_FARBE), RAND_BREITE, mitFuellung);
+    private static Effect effekt(boolean gewaehlt) {
+        Effect weissInnen = schatten(Color.WHITE, ABSTAND_INNEN, null);
+        Effect violett = schatten(Color.web(RAND_FARBE), RAND_BREITE, weissInnen);
         if (!gewaehlt) {
-            return rand;
+            return violett;
         }
-        DropShadow weiss = schatten(Color.WHITE, AUSWAHL_ABSTAND, rand);
-        return schatten(Color.web(AUSWAHL_FARBE), AUSWAHL_BREITE, weiss);
+        Effect weissAussen = schatten(Color.WHITE, AUSWAHL_ABSTAND, violett);
+        return schatten(Color.web(AUSWAHL_FARBE), AUSWAHL_BREITE, weissAussen);
     }
 
     private static DropShadow schatten(Color farbe, int breite, Effect eingang) {

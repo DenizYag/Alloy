@@ -25,4 +25,14 @@ class VorkommenTest {
         assertThat(VorkommenAuswahl.gehoertZu("12|x", null)).isFalse();
         assertThat(VorkommenAuswahl.gehoertZu(null, "12")).isFalse();
     }
+
+    @Test
+    void nurDerBearbeiteteEintragIstGekennzeichnetPlatzhalterNie() {
+        assertThat(VorkommenAuswahl.gehoertZu("5|2026-10-19T10:00", "5")).isTrue();
+        assertThat(VorkommenAuswahl.gehoertZu("6|2026-10-19T10:00", "5")).isFalse();
+        // leere Zeile (kein Eintrag) und leerer Schlüssel
+        assertThat(VorkommenAuswahl.gehoertZu(null, "5")).isFalse();
+        assertThat(VorkommenAuswahl.gehoertZu("", "5")).isFalse();
+        assertThat(VorkommenAuswahl.gehoertZu("5|x", "")).isFalse();
+    }
 }
