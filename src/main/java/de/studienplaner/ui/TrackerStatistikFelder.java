@@ -58,18 +58,18 @@ final class TrackerStatistikFelder {
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
         box.getChildren().add(TrackerRechts.zeile("Name", job.name()));
-        box.getChildren().add(TrackerRechts.zeile("Vergütung", job.verguetungVoll()));
+        // Kurzform ("500,00 € / Monat"); die lange Beschreibung steht im Tooltip.
+        box.getChildren().add(TrackerRechts.zeile("Vergütung", job.verguetungText(), job.verguetungVoll()));
         // Ohne "Beschäftigt seit" gilt der erste Einsatz als Beginn.
         if (s.seit() == null) {
             box.getChildren().add(TrackerRechts.zeile("Erster Einsatz", "noch keiner"));
-        } else if (s.abgeleitet()) {
-            box.getChildren().add(TrackerRechts.zeile("Erster Einsatz", Datumsformat.datum(s.seit())));
         } else {
-            box.getChildren().add(TrackerRechts.zeile("Beschäftigt seit",
-                    Datumsformat.datum(s.seit()) + " (" + s.seitText() + ")"));
+            box.getChildren().add(TrackerRechts.zeile(s.abgeleitet() ? "Erster Einsatz" : "Seit", Datumsformat.datum(s.seit())));
+            // "seit 7 Monaten" bzw. "noch nicht begonnen" als kurzer grauer Text darunter
+            box.getChildren().add(TrackerRechts.hinweis(s.seitText()));
         }
         if (job.bis() != null) {
-            box.getChildren().add(TrackerRechts.zeile("Beschäftigt bis", Datumsformat.datum(job.bis())));
+            box.getChildren().add(TrackerRechts.zeile("Bis", Datumsformat.datum(job.bis())));
         }
         box.getChildren().add(abschnittskopf("Zeit"));
         box.getChildren().add(TrackerRechts.zeile("Einsätze", String.valueOf(s.termine())));
@@ -80,8 +80,7 @@ final class TrackerStatistikFelder {
         box.getChildren().add(TrackerRechts.zeile("Gesamtverdienst", ArbeitRechnung.geld(s.gesamtVerdienst())));
         box.getChildren().add(TrackerRechts.zeile("davon erhalten", ArbeitRechnung.geld(s.erhalten())));
         box.getChildren().add(TrackerRechts.zeile("davon offen", ArbeitRechnung.geld(s.offen())));
-        box.getChildren().add(TrackerRechts.hinweis("Bis heute gerechnet; der laufende Monat zählt voll. "
-                + "Ausgefallene Einsätze zählen nicht."));
+        box.getChildren().add(TrackerRechts.hinweis("Bis heute gerechnet, der laufende Monat zählt voll."));
         if (kontoTeil != null) {
             box.getChildren().add(kontoTeil);
         }

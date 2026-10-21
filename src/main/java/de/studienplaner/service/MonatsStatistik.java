@@ -94,10 +94,11 @@ public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt,
                 ohneTaetigkeit++;
             }
             gesamt += v.minuten();
-            boolean geleistetEinsatz = v.hatEigenenStatus()
-                    ? v.status() == ArbeitStatus.FERTIG || v.status() == ArbeitStatus.ABGESCHICKT
-                    || v.status() == ArbeitStatus.ERHALTEN
-                    : !v.datum().isAfter(heute);
+            // Gehalt: bis heute gearbeitet (auch ohne Fertig), außer Krank; Lohn: nur mit Status Fertig, Abgeschickt, Erhalten.
+            boolean geleistetEinsatz = v.verguetung() == de.studienplaner.model.Verguetung.GEHALT
+                    ? !v.datum().isAfter(heute) && !v.krank()
+                    : v.status() == ArbeitStatus.FERTIG || v.status() == ArbeitStatus.ABGESCHICKT
+                    || v.status() == ArbeitStatus.ERHALTEN;
             if (geleistetEinsatz) {
                 geleistet += v.minuten();
             }

@@ -947,10 +947,9 @@ public class KalenderService {
         if (e.getArt() == KalenderArt.ARBEIT) {
             Job job = e.getJob();
             boolean gehalt = job != null && job.getVerguetung() == Verguetung.GEHALT;
-            // Gehalt-Job-Profile haben keinen Status am Einsatz (er liegt am Monat); sonst gilt "kein Eintrag = Geplant".
-            ArbeitStatusEintrag gespeichert = gehalt ? null
-                    : zusatz.status().get(e.getId() + "|" + start.toLocalDate());
-            ArbeitStatus status = gehalt ? null : gespeichert == null ? ArbeitStatus.GEPLANT : gespeichert.getStatus();
+            // Auch Gehalt-Einsätze haben einen Status (Geplant, Fertig, Krank, Ausgefallen); "kein Eintrag = Geplant".
+            ArbeitStatusEintrag gespeichert = zusatz.status().get(e.getId() + "|" + start.toLocalDate());
+            ArbeitStatus status = gespeichert == null ? ArbeitStatus.GEPLANT : gespeichert.getStatus();
             StatusDaten daten = gespeichert == null ? StatusDaten.LEER : new StatusDaten(gespeichert.getFertigAm(),
                     gespeichert.getAbgeschicktAm(), gespeichert.getErhaltenAm());
             arbeit = new ArbeitInfo(job == null ? null : job.getId(), job == null ? null : job.getName(), gehalt,

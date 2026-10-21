@@ -35,7 +35,7 @@ public final class VormonatsOffen {
         return switch (status) {
             case GEPLANT -> datum.isBefore(heute);
             case FERTIG, ABGESCHICKT -> true;
-            case ERHALTEN, AUSGEFALLEN -> false;
+            case ERHALTEN, AUSGEFALLEN, KRANK -> false;
         };
     }
 

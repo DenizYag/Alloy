@@ -26,6 +26,9 @@ public final class StatusText {
     private StatusText() {
     }
 
+    /** Tooltip des Status Krank (Symbol, Menü und Zelle). */
+    public static final String KRANK_HINWEIS = "Krank: gilt als gearbeitet, Stunden werden gutgeschrieben";
+
     /** Hinweis zur Zeile "Offen" der Statistik (Fertig plus Abgeschickt). */
     public static final String OFFEN_HINWEIS = "Offen – Fertig oder abgeschickt, noch nicht erhalten";
 
@@ -34,6 +37,9 @@ public final class StatusText {
      * noch nicht abgerechnet". Die Tabelle zeigt stattdessen {@link #tooltip} mit dem Datum des einzelnen Einsatzes.
      */
     public static String hinweis(ArbeitStatus status) {
+        if (status == ArbeitStatus.KRANK) {
+            return KRANK_HINWEIS;
+        }
         return status.getAnzeigename() + " – " + status.getBedeutung();
     }
 
@@ -93,6 +99,9 @@ public final class StatusText {
             }
             case AUSGEFALLEN -> {
                 return "Ausgefallen";
+            }
+            case KRANK -> {
+                return KRANK_HINWEIS;
             }
             default -> {
                 return "Geplant";

@@ -12,9 +12,9 @@ class GehaltsartTest {
         for (Gehaltsart art : Gehaltsart.values()) {
             assertThat(art.getAnzeigename()).as(art.name()).isNotBlank();
             assertThat(art.getKurzname()).as(art.name()).isNotBlank();
+            // kurze Sätze, der letzte endet mit einem Punkt; höchstens zwei
             assertThat(art.getErklaerung()).as(art.name()).isNotBlank().endsWith(".");
-            // ein Satz: genau ein Punkt am Ende
-            assertThat(art.getErklaerung().chars().filter(c -> c == '.').count()).as(art.name()).isEqualTo(1);
+            assertThat(art.getErklaerung().chars().filter(c -> c == '.').count()).as(art.name()).isBetween(1L, 2L);
         }
     }
 
@@ -28,10 +28,10 @@ class GehaltsartTest {
     @Test
     void dieErklaerungenSindDieVereinbartenSaetze() {
         assertThat(Gehaltsart.NACH_SOLL_STUNDEN.getErklaerung())
-                .isEqualTo("Jeden Monat gleich viel: Stundenlohn × vereinbarte Wochenstunden × Wochen pro Monat.");
+                .isEqualTo("Du sollst auf deine vereinbarten Stunden kommen. Dafür gibt es jeden Monat gleich viel Gehalt.");
         assertThat(Gehaltsart.NACH_STUNDEN.getErklaerung())
-                .isEqualTo("Du wirst für die Stunden bezahlt, die du wirklich arbeitest.");
-        assertThat(Gehaltsart.FEST.getErklaerung()).isEqualTo("Jeden Monat derselbe Betrag, den du selbst einträgst.");
+                .isEqualTo("Du bekommst Geld für die Stunden, die du wirklich arbeitest.");
+        assertThat(Gehaltsart.FEST.getErklaerung()).isEqualTo("Du bekommst jeden Monat denselben Betrag.");
     }
 
     @Test

@@ -32,9 +32,9 @@ public record ArbeitVorkommen(Long eintragId, LocalDate datum, Long jobId, Vergu
         return ArbeitRechnung.lohn(minuten, stundenlohn, einheitMinuten);
     }
 
-    /** Hat der Einsatz einen eigenen Status? (Nicht bei Gehalt-Job-Profile.) */
-    public boolean hatEigenenStatus() {
-        return verguetung != Verguetung.GEHALT;
+    /** Krank (nur bei Gehalt): zählt als gearbeitet, aber als Gutschrift, nicht als Ist und nicht als Verdienst. */
+    public boolean krank() {
+        return status == ArbeitStatus.KRANK;
     }
 
     /** Ausgefallen: zählt in keiner Statistik. */

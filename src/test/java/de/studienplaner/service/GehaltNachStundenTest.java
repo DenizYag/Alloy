@@ -97,7 +97,8 @@ class GehaltNachStundenTest {
         assertThat(zeile.verdienst()).isEqualByComparingTo("546.75"); // 40 h 30 min × 13,50 €
         assertThat(zeile.verdienstText()).isEqualTo("546,75 €");
         assertThat(zeile.stundenText()).isEqualTo("40,50 h");
-        assertThat(zeile.zeitText()).isEqualTo("× Ist-Stunden");
+        assertThat(zeile.zeitText()).isEqualTo("–"); // die Monatszeile hat keine Zeit
+        assertThat(zeile.berechnungTooltip()).isEqualTo("nach Ist-Stunden: 40,50 Std. × 13,50 €/Std.");
     }
 
     @Test
@@ -153,10 +154,12 @@ class GehaltNachStundenTest {
         assertThat(fertig.offen()).isEqualByComparingTo("546.75");
         service.monatsStatusSetzen(jobId, OKTOBER, ArbeitStatus.ERHALTEN);
         assertThat(service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE).erhalten()).isEqualByComparingTo("546.75");
-        // Ein Einsatz hat bei Gehalt keinen eigenen Status.
-        assertThatThrownBy(() -> service.statusSetzen(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream()
-                .filter(z -> !z.gehaltZeile()).findFirst().orElseThrow().eintragId(), LocalDate.of(2026, 10, 1),
-                ArbeitStatus.FERTIG)).isInstanceOf(IllegalArgumentException.class);
+        // Ein Einsatz hat bei Gehalt einen eigenen Status, aber nur Geplant, Fertig, Krank und Ausgefallen.
+        Long einsatzId = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream()
+                .filter(z -> !z.gehaltZeile()).findFirst().orElseThrow().eintragId();
+        assertThatThrownBy(() -> service.statusSetzen(einsatzId, LocalDate.of(2026, 10, 1), ArbeitStatus.ERHALTEN))
+                .isInstanceOf(IllegalArgumentException.class);
+        service.statusSetzen(einsatzId, LocalDate.of(2026, 10, 1), ArbeitStatus.FERTIG);
     }
 
     @Test

@@ -36,19 +36,37 @@ final class TrackerRechts extends ScrollPane {
 
     /** Eine Zeile "Name … Wert" der Statistik: der Name links, der Wert rechts. */
     static HBox zeile(String name, String wert) {
+        return zeile(name, wert, null);
+    }
+
+    /**
+     * Name links (bricht nie um, behält seine volle Breite), Wert rechts (bricht um, bei Bedarf mehrzeilig); der Tooltip
+     * zeigt den ganzen Wert.
+     */
+    static HBox zeile(String name, String wert, String tooltip) {
         Label links = new Label(name);
-        links.setWrapText(true);
+        links.setMinWidth(Region.USE_PREF_SIZE);
         Label rechts = new Label(wert);
         rechts.setStyle("-fx-font-weight: bold;");
-        Region abstand = new Region();
-        HBox.setHgrow(abstand, Priority.ALWAYS);
-        return new HBox(6, links, abstand, rechts);
+        rechts.setWrapText(true);
+        rechts.setMinHeight(Region.USE_PREF_SIZE);
+        rechts.setMaxWidth(Double.MAX_VALUE);
+        rechts.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
+        rechts.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
+        if (tooltip != null) {
+            rechts.setTooltip(new javafx.scene.control.Tooltip(tooltip));
+        }
+        HBox.setHgrow(rechts, Priority.ALWAYS);
+        HBox zeile = new HBox(6, links, rechts);
+        zeile.setAlignment(javafx.geometry.Pos.TOP_LEFT);
+        return zeile;
     }
 
     /** Ein grauer, umbrechender Hinweistext. */
     static Label hinweis(String text) {
         Label label = new Label(text);
         label.setWrapText(true);
+        label.setMinHeight(Region.USE_PREF_SIZE); // nie mit "…" abgeschnitten
         label.setStyle(Formularbausteine.GRAUER_TEXT);
         return label;
     }

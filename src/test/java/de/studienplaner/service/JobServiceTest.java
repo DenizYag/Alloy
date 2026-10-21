@@ -323,7 +323,7 @@ class JobServiceTest {
         service.statusSetzen(id, LocalDate.of(2026, 10, 16), ArbeitStatus.GEPLANT); // erlaubt
         assertThat(service.erlaubteStatus(LocalDate.of(2026, 10, 16)))
                 .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.AUSGEFALLEN);
-        assertThat(service.erlaubteStatus(LocalDate.of(2026, 10, 15))).containsExactly(ArbeitStatus.values());
+        assertThat(service.erlaubteStatus(LocalDate.of(2026, 10, 15))).containsExactlyElementsOf(ArbeitStatus.fuerLohn());
 
         // Heute ist erlaubt: Der Tag hat begonnen.
         Long heute = einzelTermin(job.id(), LocalDate.of(2026, 10, 15), LocalTime.of(9, 0), LocalTime.of(11, 0));
@@ -415,16 +415,16 @@ class JobServiceTest {
         assertThat(gehalt.verdienstText()).isEqualTo("520,00 €");
         assertThat(gehalt.status()).isEqualTo(ArbeitStatus.GEPLANT);
         TerminZeile termin = zeilen.get(1);
-        assertThat(termin.status()).isNull(); // kein Statussymbol
+        assertThat(termin.status()).isEqualTo(ArbeitStatus.GEPLANT); // auch Gehalt-Einsätze haben ein Statussymbol
         assertThat(termin.verdienst()).isNull();
         assertThat(termin.gehaltJob()).isTrue();
-        // im Kalender: kein Statussymbol bei Gehalt-Jobs
-        assertThat(kalender.termineAmTag(profilId, LocalDate.of(2026, 10, 12)).get(0).arbeit().hatStatusSymbol())
-                .isFalse();
+        // im Kalender: Statussymbol mit den vier Werten des Gehalts
+        assertThat(kalender.termineAmTag(profilId, LocalDate.of(2026, 10, 12)).get(0).arbeit().statusWerte())
+                .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.KRANK, ArbeitStatus.AUSGEFALLEN);
 
-        // Der Status gehört zum Monat; am Termin selbst ist er nicht setzbar.
-        assertThatThrownBy(() -> service.statusSetzen(id, LocalDate.of(2026, 10, 12), ArbeitStatus.FERTIG))
-                .hasMessage("Bei Gehalt-Job-Profilen gilt der Status für den ganzen Monat.");
+        // Die Zahlung gehört zum Monat; am Einsatz selbst gibt es Abgeschickt und Erhalten nicht.
+        assertThatThrownBy(() -> service.statusSetzen(id, LocalDate.of(2026, 10, 12), ArbeitStatus.ERHALTEN))
+                .hasMessageContaining("nur Geplant, Fertig, Krank und Ausgefallen");
         service.monatsStatusSetzen(job.id(), OKTOBER, ArbeitStatus.ERHALTEN);
         assertThat(service.monatsStatus(job.id(), OKTOBER)).isEqualTo(ArbeitStatus.ERHALTEN);
         assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).get(0).status())

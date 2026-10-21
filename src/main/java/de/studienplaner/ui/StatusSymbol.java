@@ -24,6 +24,7 @@ import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -48,6 +49,8 @@ final class StatusSymbol {
             case ERHALTEN -> "M12 3a9 9 0 1 0 0.01 0z M15.5 9a4 4 0 0 0-7 2.5v1a4 4 0 0 0 7 2.5 M7 11h6 M7 13.5h6";
             // Ausgefallen: Kreis mit Schrägstrich
             case AUSGEFALLEN -> "M12 3a9 9 0 1 0 0.01 0z M5.6 5.6l12.8 12.8";
+            // Krank: Kreuz im Kreis
+            case KRANK -> "M12 3a9 9 0 1 0 0.01 0z M12 7.5v9 M7.5 12h9";
         };
     }
 
@@ -100,7 +103,7 @@ final class StatusSymbol {
      * @param wahl     läuft mit dem gewählten Status
      */
     static Node symbol(ArbeitStatus status, StatusDaten daten, LocalDate heute, double groesse, boolean mitGrund,
-                       boolean mitAusgefallen, Consumer<ArbeitStatus> wahl) {
+                       List<ArbeitStatus> werte, Consumer<ArbeitStatus> wahl) {
         double aussen = mitGrund ? groesse + 2 : groesse;
         StackPane huelle = new StackPane(icon(status, groesse - (mitGrund ? 2 : 0)));
         huelle.setMinSize(aussen, aussen);
@@ -128,7 +131,7 @@ final class StatusSymbol {
         huelle.addEventHandler(MouseEvent.MOUSE_RELEASED, MouseEvent::consume);
         huelle.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
             if (event.getButton() == MouseButton.PRIMARY) {
-                menue(huelle, status, mitAusgefallen, wahl);
+                menue(huelle, status, werte, wahl);
             }
             event.consume();
         });
@@ -139,15 +142,13 @@ final class StatusSymbol {
      * Das kleine Menü mit den Werten; der aktuelle ist mit ✓ und fett markiert. Es hat die eigene CSS-Klasse
      * "status-menue": Der Text ist immer dunkel (auch bei Hover und beim gewählten Eintrag), der Hover-Grund hellblau.
      *
-     * @param mitAusgefallen false bei Gehalt-Monaten (dort gibt es AUSGEFALLEN nicht)
+     * @param werte die Werte des Menüs: Lohn Geplant, Fertig, Abgeschickt, Erhalten, Ausgefallen; Gehalt-Einsatz Geplant,
+     *              Fertig, Krank, Ausgefallen; Gehalt-Monat Geplant, Fertig, Abgeschickt, Erhalten
      */
-    static void menue(Node anker, ArbeitStatus aktuell, boolean mitAusgefallen, Consumer<ArbeitStatus> wahl) {
+    static void menue(Node anker, ArbeitStatus aktuell, List<ArbeitStatus> werte, Consumer<ArbeitStatus> wahl) {
         ContextMenu menue = new ContextMenu();
         menue.getStyleClass().add("status-menue");
-        for (ArbeitStatus status : ArbeitStatus.values()) {
-            if (status == ArbeitStatus.AUSGEFALLEN && !mitAusgefallen) {
-                continue;
-            }
+        for (ArbeitStatus status : werte) {
             Label haken = new Label(status == aktuell ? "✓" : "");
             haken.setMinWidth(14);
             Label text = new Label(status.getAnzeigename());

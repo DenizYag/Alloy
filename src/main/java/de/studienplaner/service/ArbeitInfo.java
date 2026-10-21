@@ -22,9 +22,14 @@ public record ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatu
         this(jobId, jobName, gehalt, status, StatusDaten.LEER, "");
     }
 
-    /** Zeigt der Kalender für diesen Einsatz ein Statussymbol? (Nicht bei Gehalt-Job-Profile.) */
+    /** Zeigt der Kalender für diesen Einsatz ein Statussymbol? */
     public boolean hatStatusSymbol() {
-        return !gehalt && status != null;
+        return status != null;
+    }
+
+    /** Die Werte im Statusmenü: bei Gehalt Geplant, Fertig, Krank, Ausgefallen; sonst die des Lohns. */
+    public java.util.List<ArbeitStatus> statusWerte() {
+        return gehalt ? ArbeitStatus.fuerGehaltEinsatz() : ArbeitStatus.fuerLohn();
     }
 
     /** Ausgefallen: wird durchgestrichen und gedämpft, zählt nirgends. */

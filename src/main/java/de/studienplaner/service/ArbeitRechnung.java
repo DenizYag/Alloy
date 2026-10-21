@@ -64,7 +64,8 @@ public final class ArbeitRechnung {
 
     /** Summe der Minuten einer Job-Profil in einem Monat aus den Einsätzen; Ausgefallene zählen nicht. */
     public static int monatsMinuten(Long jobId, YearMonth monat, java.util.List<ArbeitVorkommen> vorkommen) {
-        return vorkommen.stream().filter(v -> jobId.equals(v.jobId()) && !v.ausgefallen()
+        // Ausgefallene zählen nicht, Krank-Einsätze nicht als Verdienst (sie sind eine Gutschrift im Stundenkonto).
+        return vorkommen.stream().filter(v -> jobId.equals(v.jobId()) && !v.ausgefallen() && !v.krank()
                 && YearMonth.from(v.datum()).equals(monat)).mapToInt(ArbeitVorkommen::minuten).sum();
     }
 

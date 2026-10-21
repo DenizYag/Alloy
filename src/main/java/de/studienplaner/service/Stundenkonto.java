@@ -22,7 +22,9 @@ import java.util.Map;
  *   <li>Soll eines Monats = Soll-Stunden pro Woche × Wochen pro Monat (Standard 4,33) × 60 Minuten, HALF_UP auf ganze
  *       Minuten. Im ersten Monat (wirksamer Beginn) und im letzten (Beschäftigt bis) anteilig: Tage der Beschäftigung im Monat
  *       ÷ Tage des Monats, HALF_UP.</li>
- *   <li>Ist eines Monats = Minuten aller Einsätze des Monats mit Datum bis einschließlich heute, ohne Ausgefallene.</li>
+ *   <li>Ist eines Monats = Minuten aller Einsätze des Monats mit Datum bis einschließlich heute, ohne Ausgefallene und
+ *       Krank (auch ohne Status Fertig: Ein vergangener Einsatz gilt als gearbeitet). Krank-Einsätze zählen in voller Dauer
+ *       als Gutschrift.</li>
  *   <li>Saldo eines Monats = Ist − Soll + Buchungen (Gutschriften wie Urlaub, Krank, Feiertag; Sonstiges auch als Abzug).</li>
  *   <li>Kontostand = Startsaldo + Summe der Salden aller ABGESCHLOSSENEN Monate (vor dem laufenden Monat, ab dem wirksamen
  *       Beginn bis höchstens zum Beschäftigt-bis-Monat). Monate ohne Einsätze zählen mit Ist 0.</li>
@@ -160,17 +162,21 @@ public final class Stundenkonto {
                 int soll = sollImMonat(sollProWoche, wochenProMonat, m, beginn, bis);
                 int ist = 0;
                 int rest = 0;
+                int krank = 0;
                 for (ArbeitVorkommen v : vorkommen) {
                     if (v.ausgefallen() || !YearMonth.from(v.datum()).equals(m)) {
                         continue;
                     }
-                    if (v.datum().isAfter(heute)) {
+                    if (v.krank()) {
+                        // Ein Krank-Einsatz gilt in voller Dauer als Gutschrift (nicht als Ist); nur vergangene zählen.
+                        krank += v.datum().isAfter(heute) ? 0 : v.minuten();
+                    } else if (v.datum().isAfter(heute)) {
                         rest += v.minuten();
                     } else {
                         ist += v.minuten();
                     }
                 }
-                int gutschrift = buchungen.getOrDefault(m, 0);
+                int gutschrift = buchungen.getOrDefault(m, 0) + krank;
                 boolean istLaufend = m.equals(aktuell);
                 if (istLaufend) {
                     Monat voraus = new Monat(m, soll, ist, rest, gutschrift, true, 0);

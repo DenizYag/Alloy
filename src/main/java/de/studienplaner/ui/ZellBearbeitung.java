@@ -214,12 +214,8 @@ final class ZellBearbeitung {
                 .filter(n -> List.of("Datum", "Uhrzeit", "Ort").contains(n)).toList();
         String namen = spalten.size() <= 1 ? String.join("", spalten)
                 : String.join(", ", spalten.subList(0, spalten.size() - 1)) + " oder " + spalten.get(spalten.size() - 1);
-        javafx.scene.layout.HBox zeile = Formularbausteine.infoZeile("Tipp: Doppelklick auf " + (spalten.size() == 1 ? "das " : "")
+        return InfoHinweis.tippZeile("Tipp: Doppelklick auf " + (spalten.size() == 1 ? "das " : "")
                 + namen + " ändert den Wert direkt in der Tabelle. Doppelklick auf eine andere Spalte öffnet alle Angaben.");
-        zeile.setMinHeight(32);
-        zeile.setPrefHeight(32);
-        zeile.setMaxHeight(32);
-        return zeile;
     }
 
     /**

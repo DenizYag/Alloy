@@ -63,7 +63,7 @@ public record JobStatistik(LocalDate seit, String seitText, int termine, int min
                 continue; // künftige und ausgefallene Einsätze zählen nicht
             }
             termine++;
-            minuten += v.minuten();
+            minuten += v.krank() ? 0 : v.minuten(); // Krank zählt nicht als geleistete Stunden
             BigDecimal verdienst = v.verdienst();
             if (verdienst != null) {
                 gesamt = gesamt.add(verdienst);

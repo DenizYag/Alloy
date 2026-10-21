@@ -1,9 +1,10 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.EinsatzDatum;
 import de.studienplaner.service.JobService.TerminZeile;
-import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.Node;
+import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -50,6 +51,14 @@ final class TerminZellBearbeitung {
 
         /** Der aktuelle Text, der im Editor steht ("14:00–16:00", der Ort, …). */
         String aktuellerWert(TerminZeile zeile, String spalte);
+
+        /**
+         * Die Grenzen {Beschäftigt seit, Beschäftigt bis} des Job-Profils der Zeile für den Datumspicker (null in einem Wert =
+         * keine Einschränkung; null = keine Grenzen). Ein getipptes Datum außerhalb wird trotzdem gespeichert (WARNUNG).
+         */
+        default LocalDate[] grenzen(TerminZeile zeile) {
+            return null;
+        }
     }
 
     private TerminZellBearbeitung() {
@@ -169,12 +178,27 @@ final class TerminZellBearbeitung {
                     speichern(datumFeld.getEditor().getText());
                 }
             });
-            // Nach der Wahl im aufgeklappten Kalender speichern.
-            datumFeld.showingProperty().addListener((o, a, zeigt) -> {
-                if (!zeigt) {
-                    speichern(datumFeld.getEditor().getText());
+            // Nach der Wahl eines Tages im aufgeklappten Kalender speichern. Der Wert des Pickers zählt, nicht der Text des
+            // Feldes: Beim Schließen des Kalenders ist der Text oft noch der alte (dann ginge die Wahl verloren).
+            datumFeld.valueProperty().addListener((o, a, neu) -> {
+                if (neu != null) {
+                    speichern(Datumsformat.datum(neu));
                 }
             });
+            // Tage außerhalb der Beschäftigung des Job-Profils sind grau und nicht wählbar.
+            LocalDate[] grenzen = aktionen.grenzen(zeile);
+            if (grenzen != null) {
+                datumFeld.setDayCellFactory(picker -> new DateCell() {
+                    @Override
+                    public void updateItem(LocalDate tag, boolean leerZelle) {
+                        super.updateItem(tag, leerZelle);
+                        boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, grenzen[0], grenzen[1]);
+                        setDisable(aus);
+                        setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                        setTooltip(aus ? new Tooltip(EinsatzDatum.graueTagHinweis(tag, grenzen[0], grenzen[1])) : null);
+                    }
+                });
+            }
             return datumFeld;
         }
 

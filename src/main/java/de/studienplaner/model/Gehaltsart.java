@@ -13,11 +13,11 @@ import java.util.List;
  */
 public enum Gehaltsart {
     FEST("Festes Monatsgehalt", "Fester Betrag",
-            "Jeden Monat derselbe Betrag, den du selbst einträgst."),
+            "Du bekommst jeden Monat denselben Betrag."),
     NACH_STUNDEN("Stundenlohn × Ist-Stunden", "× Ist-Stunden",
-            "Du wirst für die Stunden bezahlt, die du wirklich arbeitest."),
+            "Du bekommst Geld für die Stunden, die du wirklich arbeitest."),
     NACH_SOLL_STUNDEN("Stundenlohn × Soll-Stunden", "× Soll-Stunden",
-            "Jeden Monat gleich viel: Stundenlohn × vereinbarte Wochenstunden × Wochen pro Monat.");
+            "Du sollst auf deine vereinbarten Stunden kommen. Dafür gibt es jeden Monat gleich viel Gehalt.");
 
     private final String anzeigename;
     private final String kurzname;

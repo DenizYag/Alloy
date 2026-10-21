@@ -11,10 +11,14 @@ class StatusTextHinweisTest {
     @Test
     void jederStatusHatEinenHinweisMitNamenUndBedeutung() {
         for (ArbeitStatus status : ArbeitStatus.values()) {
+            if (status == ArbeitStatus.KRANK) {
+                continue; // Krank hat einen eigenen Satz mit Doppelpunkt (siehe unten)
+            }
             assertThat(StatusText.hinweis(status)).as(status.name())
                     .startsWith(status.getAnzeigename() + " – ").endsWith(status.getBedeutung());
             assertThat(status.getBedeutung()).as(status.name()).matches("^[A-ZÄÖÜ].+");
         }
+        assertThat(StatusText.hinweis(ArbeitStatus.KRANK)).isEqualTo("Krank: gilt als gearbeitet, Stunden werden gutgeschrieben");
     }
 
     @Test

@@ -203,7 +203,7 @@ public class JobService {
                               String titel, LocalTime von, LocalTime bis, int minuten, BigDecimal verdienst,
                               String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
                               boolean serie, boolean gehaltJob, StatusDaten daten, Gehaltsart gehaltsart,
-                              Integer saldoMinuten, LocalDate ursprung) {
+                              Integer saldoMinuten, LocalDate ursprung, String berechnungText) {
 
         /** Ohne ursprünglichen Tag: Das Vorkommen ist nicht verschoben. */
         public TerminZeile {
@@ -219,7 +219,7 @@ public class JobService {
                            boolean serie, boolean gehaltJob, StatusDaten daten, Gehaltsart gehaltsart,
                            Integer saldoMinuten) {
             this(gehaltZeile, eintragId, datum, jobId, jobName, titel, von, bis, minuten, verdienst, ort, status, monat,
-                    warnungen, serie, gehaltJob, daten, gehaltsart, saldoMinuten, null);
+                    warnungen, serie, gehaltJob, daten, gehaltsart, saldoMinuten, null, null);
         }
 
         /** Ohne Berechnungsart und Saldo (fester Betrag, kein Stundenkonto). */
@@ -228,7 +228,13 @@ public class JobService {
                            String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
                            boolean serie, boolean gehaltJob, StatusDaten daten) {
             this(gehaltZeile, eintragId, datum, jobId, jobName, titel, von, bis, minuten, verdienst, ort, status, monat,
-                    warnungen, serie, gehaltJob, daten, null, null, null);
+                    warnungen, serie, gehaltJob, daten, null, null, null, null);
+        }
+
+        /** Die Werte im Statusmenü dieser Zeile: Monatszeile, Gehalt-Einsatz oder Lohn (auch ohne Job-Profil). */
+        public List<ArbeitStatus> statusWerte() {
+            return gehaltZeile ? ArbeitStatus.fuerGehaltMonat()
+                    : gehaltJob ? ArbeitStatus.fuerGehaltEinsatz() : ArbeitStatus.fuerLohn();
         }
 
         /** Wurde dieser Einsatz auf ein anderes Datum verschoben? */
@@ -277,12 +283,6 @@ public class JobService {
 
         /** "14:00–16:00" oder "–". */
         public String zeitText() {
-            if (gehaltZeile && gehaltsart == Gehaltsart.NACH_STUNDEN) {
-                return Gehaltsart.NACH_STUNDEN.getKurzname(); // die Monatszeile eines Gehalts nach Ist-Stunden
-            }
-            if (gehaltZeile && gehaltsart == Gehaltsart.NACH_SOLL_STUNDEN) {
-                return Gehaltsart.NACH_SOLL_STUNDEN.getKurzname();
-            }
             return von == null || bis == null ? "–" : UHRZEIT.format(von) + "–" + UHRZEIT.format(bis);
         }
 
@@ -291,10 +291,12 @@ public class JobService {
             return gehaltZeile && gehaltsart != Gehaltsart.NACH_STUNDEN ? "–" : ArbeitRechnung.stundenText(minuten);
         }
 
-        /** Tooltip der Spalte Zeit bei der Monatszeile: voller Name der Berechnung mit Erklärung; sonst null. */
+        /**
+         * Tooltip der Zelle "Verdienst" der Monatszeile: wie sich der Betrag zusammensetzt ("nach Soll-Stunden: 16 Std./Woche
+         * × 4,33 × 20,00 €/Std."); null bei festem Gehalt und bei Einsätzen.
+         */
         public String berechnungTooltip() {
-            return gehaltZeile && gehaltsart != null && gehaltsart != Gehaltsart.FEST
-                    ? gehaltsart.getAnzeigename() + ": " + gehaltsart.getErklaerung() : null;
+            return gehaltZeile ? berechnungText : null;
         }
 
         /** "Saldo +2,50 h" in der Monatszeile eines abgeschlossenen Monats mit Stundenkonto; sonst "–". */
@@ -623,7 +625,8 @@ public class JobService {
                     nachStunden ? ArbeitRechnung.monatsMinuten(job.getId(), monat, vorkommen) : 0,
                     ArbeitRechnung.gehaltImMonat(job, monat, vorkommen), null,
                     monatsStatus(job.getId(), monat), monat, List.of(), false, true,
-                    monatsDaten(job.getId(), monat), job.getGehaltsart(), abgeschlossenerSaldo(job, monat)));
+                    monatsDaten(job.getId(), monat), job.getGehaltsart(), abgeschlossenerSaldo(job, monat), null,
+                    berechnungText(job, monat, vorkommen)));
         }
         for (KalenderTermin t : termine) {
             ergebnis.add(terminZeile(t, jobs));
@@ -651,7 +654,7 @@ public class JobService {
                 t.arbeit().jobName(), t.arbeit().titel(), t.start().toLocalTime(),
                 t.ende() == null ? null : t.ende().toLocalTime(), minuten, verdienst, t.ort(), t.arbeit().status(),
                 YearMonth.from(t.start()), warnungen, serie, t.arbeit().gehalt(), t.arbeit().daten(), null, null,
-                t.ursprung());
+                t.ursprung(), null);
     }
 
     /** Ein Eintrag mit genau einem Datum (Start gleich Ende) ist ein Einzeltermin, sonst eine Serie. */
@@ -688,6 +691,21 @@ public class JobService {
         return Stundenkonto.berechnen(job.getSollStundenProWoche(), job.getWochenProMonat(),
                 Stundenkonto.minuten(job.getStartsaldoStunden()), beginn, job.getBeschaeftigtBis(), heute, vorkommen,
                 buchungen);
+    }
+
+    /** Wie sich das Gehalt eines Monats zusammensetzt (Tooltip der Monatszeile); null bei festem Gehalt. */
+    private static String berechnungText(Job job, YearMonth monat, List<ArbeitVorkommen> vorkommen) {
+        String lohn = ArbeitRechnung.geld(job.getMonatsgehalt()) + "/Std.";
+        if (job.istGehaltNachSoll()) {
+            return "nach Soll-Stunden: " + Stundenkonto.zahlOhneNullen(job.getSollStundenProWoche()) + " Std./Woche × "
+                    + Stundenkonto.zahlOhneNullen(job.getWochenProMonat() == null ? Stundenkonto.STANDARD_WOCHEN
+                    : job.getWochenProMonat()) + " × " + lohn;
+        }
+        if (job.istGehaltNachStunden()) {
+            return "nach Ist-Stunden: " + ArbeitRechnung.stundenText(ArbeitRechnung.monatsMinuten(job.getId(), monat,
+                    vorkommen)).replace(" h", " Std.") + " × " + lohn;
+        }
+        return null;
     }
 
     /** Saldo eines abgeschlossenen Monats für die Monatszeile; null bei laufendem oder künftigem Monat oder ohne Konto. */
@@ -1117,7 +1135,7 @@ public class JobService {
         return new TerminDetail(e.getId(), job == null ? null : job.getId(), gehalt, e.getTitel(), tag, e.getBeginn(),
                 e.getEnde(), e.getOrt(), serie, e.getWochentage().isEmpty() ? Set.of()
                 : EnumSet.copyOf(e.getWochentage()), e.getStartdatum(), e.getEnddatum(), e.getKommentar(),
-                gehalt ? null : statusAm(eintragId, tag));
+                statusAm(eintragId, tag));
     }
 
     /**
@@ -1137,15 +1155,26 @@ public class JobService {
                 heute.titel(), heute.beginn(), heute.ende(), heute.ort(), heute.kommentar(), serie.titel(),
                 serie.beginn(), serie.ende(), serie.ort(), serie.kommentar(), kalender.hatAbweichung(eintragId, tag),
                 e.getWochentage().isEmpty() ? Set.of() : EnumSet.copyOf(e.getWochentage()), e.getStartdatum(),
-                e.getEnddatum(), gehalt ? null : statusAm(eintragId, tag), statusDatenAm(eintragId, tag), tag);
+                e.getEnddatum(), statusAm(eintragId, tag), statusDatenAm(eintragId, tag), tag);
     }
 
     // ================= Status =================
 
     /** Die Status, die für ein Datum erlaubt sind: In der Zukunft nur GEPLANT und AUSGEFALLEN, sonst alle fünf. */
     public List<ArbeitStatus> erlaubteStatus(LocalDate datum) {
-        return datum.isAfter(kalender.heute()) ? List.of(ArbeitStatus.GEPLANT, ArbeitStatus.AUSGEFALLEN)
-                : List.of(ArbeitStatus.values());
+        return erlaubteStatus(null, datum);
+    }
+
+    /**
+     * Die Werte des Statusmenüs eines Einsatzes: bei Gehalt Geplant, Fertig, Krank, Ausgefallen; bei Lohn und ohne Job-Profil
+     * (null) Geplant, Fertig, Abgeschickt, Erhalten, Ausgefallen. In der Zukunft nur Geplant und Ausgefallen.
+     */
+    public List<ArbeitStatus> erlaubteStatus(Verguetung verguetung, LocalDate datum) {
+        List<ArbeitStatus> werte = verguetung == Verguetung.GEHALT ? ArbeitStatus.fuerGehaltEinsatz()
+                : ArbeitStatus.fuerLohn();
+        return datum.isAfter(kalender.heute())
+                ? werte.stream().filter(s -> s == ArbeitStatus.GEPLANT || s == ArbeitStatus.AUSGEFALLEN).toList()
+                : werte;
     }
 
     /**
@@ -1192,8 +1221,14 @@ public class JobService {
 
     private void vorkommenPruefen(Long eintragId, LocalDate datum, ArbeitStatus status) {
         Kalendereintrag eintrag = arbeitEintrag(eintragId);
-        if (eintrag.getJob() != null && eintrag.getJob().getVerguetung() == Verguetung.GEHALT) {
-            throw new IllegalArgumentException("Bei Gehalt-Job-Profilen gilt der Status für den ganzen Monat.");
+        boolean gehalt = eintrag.getJob() != null && eintrag.getJob().getVerguetung() == Verguetung.GEHALT;
+        // Gehalt wird pro Monat gezahlt: Für Einsätze gibt es dort nur Geplant, Fertig, Krank und Ausgefallen; Krank nur bei Gehalt.
+        if (gehalt && !ArbeitStatus.fuerGehaltEinsatz().contains(status)) {
+            throw new IllegalArgumentException("Bei Gehalt-Job-Profilen gibt es für Einsätze nur Geplant, Fertig, Krank und "
+                    + "Ausgefallen. Die Zahlung trägst du in der Monatszeile ein.");
+        }
+        if (!gehalt && status == ArbeitStatus.KRANK) {
+            throw new IllegalArgumentException("Krank gibt es nur bei Gehalt-Job-Profilen.");
         }
         if (!kalender.istVorkommen(eintragId, datum)) {
             throw new IllegalArgumentException("Dieses Vorkommen gibt es nicht.");

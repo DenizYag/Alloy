@@ -24,7 +24,7 @@ public record StatusDaten(LocalDate fertigAm, LocalDate abgeschicktAm, LocalDate
      */
     public static StatusDaten bereinigen(StatusDaten d, ArbeitStatus status) {
         return switch (status) {
-            case GEPLANT, AUSGEFALLEN -> LEER;
+            case GEPLANT, AUSGEFALLEN, KRANK -> LEER;
             case FERTIG -> new StatusDaten(d.fertigAm(), null, null);
             case ABGESCHICKT -> new StatusDaten(d.fertigAm(), d.abgeschicktAm(), null);
             case ERHALTEN -> d;
@@ -69,14 +69,14 @@ public record StatusDaten(LocalDate fertigAm, LocalDate abgeschicktAm, LocalDate
             case ABGESCHICKT -> new StatusDaten(d.fertigAm(), d.abgeschicktAm() != null ? d.abgeschicktAm() : heute,
                     d.erhaltenAm());
             case ERHALTEN -> new StatusDaten(d.fertigAm(), d.abgeschicktAm(), d.erhaltenAm() != null ? d.erhaltenAm() : heute);
-            case GEPLANT, AUSGEFALLEN -> d;
+            case GEPLANT, AUSGEFALLEN, KRANK -> d;
         };
         return bereinigen(mitHeute, neu);
     }
 
     public static StatusDaten setzen(StatusDaten alt, ArbeitStatus neu, LocalDate heute) {
         return switch (neu) {
-            case GEPLANT, AUSGEFALLEN -> LEER;
+            case GEPLANT, AUSGEFALLEN, KRANK -> LEER;
             case FERTIG -> new StatusDaten(heute, null, null);
             case ABGESCHICKT -> new StatusDaten(alt.fertigAm(), heute, null);
             case ERHALTEN -> new StatusDaten(alt.fertigAm(), alt.abgeschicktAm(), heute);

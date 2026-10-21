@@ -3,6 +3,7 @@ package de.studienplaner.ui;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
+import de.studienplaner.service.EinsatzDatum;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.EinsatzDetail;
 import de.studienplaner.service.JobService.JobZeile;
@@ -92,7 +93,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final ComboBox<Wahl> taetigkeit = new ComboBox<>();
     private final TextField nName = new TextField();
     // Vergütung und Berechnung des neuen Job-Profils: dieselbe Komponente wie im Job-Profil-Formular (ohne Startsaldo).
-    private final VerguetungFelder nVerguetung = new VerguetungFelder(false, this::freigabeAktualisieren);
+    private final VerguetungFelder nVerguetung = new VerguetungFelder(false, this::verguetungGeaendert);
     private final DatePicker nSeit = new DatePicker();
     private boolean nSeitFolgt;
     private boolean nSeitSynchron;
@@ -264,6 +265,9 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         umfangGruppe.selectedToggleProperty().addListener((o, alt, neu) -> umfangGeaendert(neu));
         woechentlich.selectedProperty().addListener((o, alt, neu) -> wiederholungUmgeschaltet(neu));
         datum.getEditor().textProperty().addListener((o, alt, neu) -> datumGeaendert());
+        tageBegrenzen(datum);
+        tageBegrenzen(wiederholtVon);
+        tageBegrenzen(wiederholtBis);
         beginn.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         ende.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         for (ToggleButton knopf : tage) {
@@ -536,6 +540,54 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         statusAktualisieren();
     }
 
+    /** Beim Hinzufügen: Ist noch kein Job-Profil gewählt? (Ein bestehender Einsatz hat sein Datum schon.) */
+    private boolean ohneJobProfil() {
+        return bearbeitet == null && taetigkeit.getValue() == null;
+    }
+
+    /** Die Vergütung des gewählten oder neuen Job-Profils; null ohne Job-Profil. */
+    private Verguetung gewaehlteVerguetung() {
+        Wahl w = taetigkeit.getValue();
+        if (w == null) {
+            return null;
+        }
+        return w.neu() ? nVerguetung.verguetung() : w.job() == null ? null : w.job().verguetung();
+    }
+
+    /** Die Vergütung des neuen Job-Profils hat sich geändert: Pflichtfelder prüfen und das Statusmenü anpassen. */
+    private void verguetungGeaendert() {
+        freigabeAktualisieren();
+        if (statusBox != null && !laedt) {
+            statusAktualisieren();
+        }
+    }
+
+    /** Grenzen des Datumspickers: Beschäftigt seit / bis des gewählten Job-Profils (null = keine Einschränkung). */
+    private LocalDate grenzeSeit() {
+        Wahl w = taetigkeit.getValue();
+        return w == null || w.job() == null ? null : w.job().seit();
+    }
+
+    private LocalDate grenzeBis() {
+        Wahl w = taetigkeit.getValue();
+        return w == null || w.job() == null ? null : w.job().bis();
+    }
+
+    /** Tage vor "Beschäftigt seit" und nach "Beschäftigt bis" sind im Picker grau und nicht wählbar. */
+    private void tageBegrenzen(DatePicker picker) {
+        picker.setDayCellFactory(p -> new javafx.scene.control.DateCell() {
+            @Override
+            public void updateItem(LocalDate tag, boolean leerZelle) {
+                super.updateItem(tag, leerZelle);
+                boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, grenzeSeit(), grenzeBis());
+                setDisable(aus);
+                setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                setTooltip(aus ? new javafx.scene.control.Tooltip(
+                        EinsatzDatum.graueTagHinweis(tag, grenzeSeit(), grenzeBis())) : null);
+            }
+        });
+    }
+
     private void datumGeaendert() {
         if (!laedt) {
             statusAktualisieren();
@@ -561,7 +613,10 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         boolean ohneTaetigkeit = bearbeitet != null && bearbeitet.jobId() == null;
         Formularbausteine.sperrGrund(taetigkeitBox, taetigkeit, nur && !ohneTaetigkeit ? SERIEN_GRUND : null);
         // Bei "Nur diesen Einsatz" ist das Datum frei: Ein anderes Datum verschiebt nur diesen Einsatz, die Serie bleibt.
-        Formularbausteine.sperrGrund(datumBox, datum, !nur && woechentlich.isSelected() ? WIEDERHOLUNG_GRUND : null);
+        // Neue Einsätze: erst das Job-Profil, dann Datum, dann Beginn, Ende und Ort (wie im Versuch-Formular).
+        String datumGrund = ohneJobProfil() ? EinsatzDatum.gesperrtGrund(false)
+                : !nur && woechentlich.isSelected() ? WIEDERHOLUNG_GRUND : null;
+        Formularbausteine.sperrGrund(datumBox, datum, datumGrund);
         datum.setTooltip(nur ? new javafx.scene.control.Tooltip(
                 de.studienplaner.service.SerienBegriffe.verschiebenHinweis(de.studienplaner.model.KalenderArt.ARBEIT)) : null);
         freigabeAktualisieren();
@@ -576,7 +631,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
 
     private void statusFuellenNachTag(ArbeitStatus wert) {
         LocalDate tag = bearbeitet == null ? null : bearbeitet.datum();
-        List<ArbeitStatus> erlaubt = tag == null ? List.of(ArbeitStatus.values()) : service.erlaubteStatus(tag);
+        List<ArbeitStatus> erlaubt = tag == null ? werteOhneTag() : service.erlaubteStatus(gewaehlteVerguetung(), tag);
         statusIntern = true;
         status.getItems().setAll(erlaubt);
         status.setValue(erlaubt.contains(wert) ? wert : ArbeitStatus.GEPLANT);
@@ -597,7 +652,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private void statusDatenAnzeigen() {
         // Die drei Felder stehen immer da, solange der Status gezeigt wird (nur beim Bearbeiten). Welche frei sind, sagt
         // StatusDatenFreigabe; gesperrte sind ausgegraut, nicht anklickbar und tragen den Grund als Tooltip am Wrapper.
-        sichtbar(statusDatenBox, bearbeitet != null);
+        // Bei Gehalt gibt es für Einsätze nur Fertig ohne Daten (Abgeschickt und Erhalten gehören zur Monatszeile).
+        sichtbar(statusDatenBox, bearbeitet != null && gewaehlteVerguetung() != Verguetung.GEHALT);
         ArbeitStatus s = status.getValue();
         boolean statusGesperrt = status.isDisable(); // Gehalt-Job-Profil: der Status gilt für den ganzen Monat
         datumSperren(fertigBox, fertigAm, s, StatusDatenFreigabe.Feld.FERTIG, statusGesperrt);
@@ -644,7 +700,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         // Bei "Nur diesen Einsatz" zählt das Datum im Feld (verschoben in die Zukunft: nur Geplant und Ausgefallen).
         LocalDate gewaehlt = nurDieserTag() ? tagOderNull() : null;
         LocalDate tag = gewaehlt != null ? gewaehlt : bearbeitet != null && serieBearbeiten() ? bearbeitet.datum() : tagOderNull();
-        List<ArbeitStatus> erlaubt = tag == null ? List.of(ArbeitStatus.values()) : service.erlaubteStatus(tag);
+        List<ArbeitStatus> erlaubt = tag == null ? werteOhneTag() : service.erlaubteStatus(gewaehlteVerguetung(), tag);
         statusIntern = true;
         status.getItems().setAll(erlaubt);
         status.setValue(alt != null && erlaubt.contains(alt) ? alt : ArbeitStatus.GEPLANT);
@@ -652,12 +708,12 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         statusSperren();
     }
 
+    /** Die Werte des Statusmenüs ohne bekannten Tag: je nach Vergütung (Gehalt: Geplant, Fertig, Krank, Ausgefallen). */
+    private List<ArbeitStatus> werteOhneTag() {
+        return gewaehlteVerguetung() == Verguetung.GEHALT ? ArbeitStatus.fuerGehaltEinsatz() : ArbeitStatus.fuerLohn();
+    }
+
     private void statusSperren() {
-        Wahl wahl = taetigkeit.getValue();
-        boolean gehalt = wahl != null && wahl.job() != null && wahl.job().verguetung() == Verguetung.GEHALT
-                || wahl != null && wahl.neu() && nVerguetung.verguetung() == Verguetung.GEHALT;
-        Formularbausteine.sperrGrund(statusBox, status,
-                gehalt ? "Bei Gehalt-Job-Profilen gilt der Status für den ganzen Monat." : null);
         statusDatenAnzeigen();
     }
 
@@ -671,9 +727,15 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
 
     /** Beginn, Ende und Ort sind erst frei, wenn der Einsatz einen Tag hat; Speichern nennt sonst den Grund. */
     private void freigabeAktualisieren() {
+        // Beim Bauen des Formulars können Rückrufe von Teilbausteinen kommen, bevor alle Felder da sind: dann nichts tun.
+        if (woechentlich == null || tage == null || beginnBox == null || endeBox == null || ortBox == null
+                || taetigkeit == null) {
+            return;
+        }
         boolean hatTag = nurDieserTag() || (woechentlich.isSelected() ? tage.stream().anyMatch(ToggleButton::isSelected)
                 : tagOderNull() != null);
-        String grund = hatTag ? null : woechentlich.isSelected() ? "Wähle zuerst mindestens einen Wochentag."
+        String grund = ohneJobProfil() ? EinsatzDatum.gesperrtGrund(false)
+                : hatTag ? null : woechentlich.isSelected() ? "Wähle zuerst mindestens einen Wochentag."
                 : "Wähle zuerst ein Datum.";
         Formularbausteine.sperrGrund(beginnBox, beginn, grund);
         Formularbausteine.sperrGrund(endeBox, ende, grund);

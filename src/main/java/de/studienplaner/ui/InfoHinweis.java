@@ -8,6 +8,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -94,10 +95,22 @@ final class InfoHinweis {
         label.setWrapText(true);
         label.setStyle("-fx-font-size: 12px; -fx-text-fill: #616161;");
         label.setMaxWidth(Double.MAX_VALUE);
+        label.setMinHeight(Region.USE_PREF_SIZE); // nie mit "…" abgeschnitten: die Höhe folgt dem umgebrochenen Text
         HBox.setHgrow(label, Priority.ALWAYS);
         HBox zeile = new HBox(8, symbol(text, false), label);
         zeile.setAlignment(Pos.CENTER_LEFT);
         zeile.setMaxWidth(Double.MAX_VALUE);
         return zeile;
     }
+
+    /** Die Tipp-Zeile unter einer Tabelle: umbrechender Text in fester Höhe für zwei Zeilen (verschiebt nichts). */
+    static HBox tippZeile(String text) {
+        HBox zeile = zeile(text);
+        zeile.setMinHeight(HOEHE_TIPP);
+        zeile.setPrefHeight(HOEHE_TIPP);
+        zeile.setMaxHeight(HOEHE_TIPP);
+        return zeile;
+    }
+
+    private static final double HOEHE_TIPP = 40;
 }

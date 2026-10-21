@@ -95,6 +95,11 @@
     -fx-stroke: #9E9E9E;
 }
 
+/* Krank (nur Gehalt-Einsätze): Kreuz im Kreis in gedämpftem Rot; Form und Farbe unterscheiden es von Ausgefallen. */
+.status-krank {
+    -fx-stroke: #B4534B;
+}
+
 /* Hintergrund des Symbols "Abgeschickt" nach Tagen seit dem Abschicken (ab 7, 14 und 21 Tagen); nie nur Farbe: Tooltip. */
 .status-stufe-gelb {
     -fx-background-color: #FFF3C4;
@@ -209,12 +214,13 @@
     -fx-text-background-color: #9E9E9E;
 }
 
+/* Monatszeile "Gehalt <Monat Jahr>": keine Einsatz-Zeile, heller Hintergrund, Titel kursiv. */
 .gehalt-zeile {
-    -fx-background-color: #E8EEF4;
+    -fx-background-color: #F1F5F9;
 }
 
 .gehalt-zeile .table-cell {
-    -fx-font-weight: bold;
+    -fx-font-weight: normal;
 }
 
 /* Kopfzeile einer Monatsgruppe im Job-Tracker ("September 2026 · noch offen"): dezent, mit Trennlinie, keine Aktionen. */

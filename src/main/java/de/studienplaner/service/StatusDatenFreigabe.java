@@ -40,7 +40,7 @@ public final class StatusDatenFreigabe {
     public static boolean frei(ArbeitStatus status, Feld feld) {
         ArbeitStatus s = status == null ? ArbeitStatus.GEPLANT : status;
         return switch (s) {
-            case GEPLANT, AUSGEFALLEN -> false;
+            case GEPLANT, AUSGEFALLEN, KRANK -> false;
             case FERTIG -> feld == Feld.FERTIG;
             case ABGESCHICKT -> feld != Feld.ERHALTEN;
             case ERHALTEN -> true;
@@ -54,6 +54,9 @@ public final class StatusDatenFreigabe {
         }
         if (status == ArbeitStatus.AUSGEFALLEN) {
             return "Ein ausgefallener Einsatz hat keine Daten.";
+        }
+        if (status == ArbeitStatus.KRANK) {
+            return "Ein kranker Einsatz hat keine Daten.";
         }
         return "Wird frei, sobald der Status " + feld.statusName + " erreicht ist.";
     }

@@ -37,6 +37,23 @@ class UiRegelnTest {
     }
 
     @Test
+    void hinweisUndTippZeilenBrechenUmUndWerdenNieAbgeschnitten() throws IOException {
+        // Alle Hinweis-Zeilen laufen über diese zwei Bausteine: Umbruch an, Höhe folgt dem Text (kein "…").
+        for (String datei : List.of("InfoHinweis.java", "TrackerRechts.java")) {
+            String code = code(UI.resolve(datei));
+            assertThat(code).as(datei).contains("setWrapText(true)").contains("setMinHeight(Region.USE_PREF_SIZE)");
+        }
+        // Eine Tipp-Zeile unter einer Tabelle setzt ihre feste Höhe nur im zentralen Baustein.
+        for (Path datei : dateien()) {
+            if (datei.getFileName().toString().equals("InfoHinweis.java")) {
+                continue;
+            }
+            assertThat(code(datei)).as(datei.getFileName().toString()).doesNotContain("tipp.setMaxHeight")
+                    .doesNotContain("zeile.setMaxHeight(32)");
+        }
+    }
+
+    @Test
     void jedeTabelleMitWarnspalteOrdnetIhreSpaltenUeberDenZentralenBaustein() throws IOException {
         // ausrichten (auch aus spaltenBreiten) ruft TabellenAufbau.ordnen: ⚠ steht dann immer links, Aktionen rechts.
         for (Path datei : dateien()) {

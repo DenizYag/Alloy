@@ -65,6 +65,9 @@ final class VerguetungFelder extends VBox {
     private final VBox startBox;
     private final HBox kontoZeile;
     private final Tooltip berechnungTipp = tooltip("");
+    // Rückrufe an das Eltern-Formular gibt es erst, wenn dieser Baustein vollständig aufgebaut ist: Das Formular hat beim
+    // Bauen seiner Felder (diese Komponente entsteht in einem Feld-Initialisierer) die eigenen Felder noch nicht.
+    private boolean bereit;
 
     /**
      * @param mitStartsaldo false im kompakten Block (Wochen pro Monat gibt es dort, den Startsaldo ergänzt man im Job-Profil)
@@ -119,6 +122,7 @@ final class VerguetungFelder extends VBox {
             feld.textProperty().addListener((o, alt, neu) -> anpassen());
         }
         leeren();
+        bereit = true; // ab jetzt melden Änderungen an das Formular (leeren() oben lief noch ohne Rückruf)
     }
 
     // ---------- Auswahlmenü mit Sofort-Hinweis ----------
@@ -186,7 +190,9 @@ final class VerguetungFelder extends VBox {
         sichtbar(startBox, mitStartsaldo && (soll || fest) && hatStunden);
         sichtbar(kontoZeile, wochenBox.isVisible() || startBox.isVisible());
         liveAnzeigen(soll);
-        geaendert.run();
+        if (bereit) {
+            geaendert.run();
+        }
     }
 
     /** Bei "Stundenlohn × Soll-Stunden": "= 1.385,60 € pro Monat", sobald Stundenlohn und Stunden gültig sind. */

@@ -62,8 +62,8 @@ final class KachelSymbole {
         }
         if (termin.arbeit() != null && termin.arbeit().hatStatusSymbol()) {
             return StatusSymbol.symbol(termin.arbeit().status(), termin.arbeit().daten(), kalender.heute(), groesse,
-                    "white".equalsIgnoreCase(textFarbe), true,
-                    neu -> statusSetzen(termin.eintragId(), termin.ursprung(), neu));
+                    "white".equalsIgnoreCase(textFarbe),
+                    termin.arbeit().statusWerte(), neu -> statusSetzen(termin.eintragId(), termin.ursprung(), neu));
         }
         return null;
     }
