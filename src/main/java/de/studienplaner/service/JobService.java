@@ -206,7 +206,17 @@ public class JobService {
                               String titel, LocalTime von, LocalTime bis, int minuten, BigDecimal verdienst,
                               String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
                               boolean serie, boolean gehaltJob, StatusDaten daten, Gehaltsart gehaltsart,
-                              Integer saldoMinuten, LocalDate ursprung, String berechnungText) {
+                              Integer saldoMinuten, LocalDate ursprung, String berechnungText, boolean trenner) {
+
+        /** Ohne Angabe zur Trennzeile (die meisten Zeilen). */
+        public TerminZeile(boolean monatsZeile, Long eintragId, LocalDate datum, Long jobId, String jobName,
+                           String titel, LocalTime von, LocalTime bis, int minuten, BigDecimal verdienst,
+                           String ort, ArbeitStatus status, YearMonth monat, List<Warnung> warnungen,
+                           boolean serie, boolean gehaltJob, StatusDaten daten, Gehaltsart gehaltsart,
+                           Integer saldoMinuten, LocalDate ursprung, String berechnungText) {
+            this(monatsZeile, eintragId, datum, jobId, jobName, titel, von, bis, minuten, verdienst, ort, status, monat,
+                    warnungen, serie, gehaltJob, daten, gehaltsart, saldoMinuten, ursprung, berechnungText, false);
+        }
 
         /** Ohne ursprünglichen Tag: Das Vorkommen ist nicht verschoben. */
         public TerminZeile {
@@ -239,7 +249,7 @@ public class JobService {
             List<Warnung> neu = new ArrayList<>(warnungen);
             neu.add(warnung);
             return new TerminZeile(monatsZeile, eintragId, datum, jobId, jobName, titel, von, bis, minuten, verdienst, ort,
-                    status, monat, neu, serie, gehaltJob, daten, gehaltsart, saldoMinuten, ursprung, berechnungText);
+                    status, monat, neu, serie, gehaltJob, daten, gehaltsart, saldoMinuten, ursprung, berechnungText, trenner);
         }
 
         /** Die Ebene der Statusregeln: Monatszeile, Gehalt-Einsatz, Lohn oder ohne Job-Profil. */
@@ -292,14 +302,33 @@ public class JobService {
                     List.of(), false, false, StatusDaten.LEER);
         }
 
-        /** Ist das eine Kopfzeile einer Monatsgruppe? (Echte Einsätze haben immer eine Eintrag-Id.) */
+        /**
+         * Eine niedrige Trennzeile zwischen zwei Blöcken (Job-Profilen) einer Monatsgruppe: nicht wählbar, ohne Aktionen und
+         * ohne Inhalt. Sie zählt wie die Gruppenkopfzeile als Kopf ({@link #istKopf()}).
+         */
+        public static TerminZeile trenner(YearMonth monat, Long naechsterJobId) {
+            return new TerminZeile(false, null, monat.atDay(1), naechsterJobId, null, "", null, null, 0, null, null, null,
+                    monat, List.of(), false, false, StatusDaten.LEER, null, null, null, null, true);
+        }
+
+        /** Ist das eine Kopfzeile einer Monatsgruppe oder eine Trennzeile? (Echte Einsätze haben immer eine Eintrag-Id.) */
         public boolean istKopf() {
             return !monatsZeile && eintragId == null;
         }
 
+        /** Ist das eine Trennzeile zwischen zwei Blöcken? */
+        public boolean istTrenner() {
+            return trenner;
+        }
+
+        /** Ist das die Kopfzeile des laufenden Monats ("Oktober 2026 · aktuell", hellblau)? */
+        public boolean kopfAktuell() {
+            return istKopf() && !trenner && titel != null && titel.endsWith("· aktuell");
+        }
+
         /** Eindeutiger Schlüssel der Zeile (für Auswahl und Bearbeiten). */
         public String schluessel() {
-            return istKopf() ? "kopf|" + monat : monatsZeile ? "gehalt|" + jobId + "|" + monat
+            return trenner ? "trenner|" + monat + "|" + jobId : istKopf() ? "kopf|" + monat : monatsZeile ? "gehalt|" + jobId + "|" + monat
                     : eintragId + "|" + ursprung;
         }
 
@@ -947,20 +976,50 @@ public class JobService {
         return offen;
     }
 
+    /** So viele Monate vor dem gewählten Monat werden für nicht erhaltenes Gehalt höchstens gezeigt (Schutz vor sehr langen Listen). */
+    static final int GEHALT_RUECKBLICK_MONATE = 12;
+
     /**
-     * Die Anzeige der Einsätze als Monatsgruppen: Gibt es offene Einsätze aus früheren Monaten, steht je Monat eine Gruppe
-     * ("September 2026 · noch offen", ältester zuerst) vor der Gruppe des gewählten Monats. Sonst ist die Liste leer
-     * und die Anzeige zeigt nur den Monat.
+     * Alle Zeilen der Einsätze-Tabelle in der Reihenfolge der Anzeige ({@link ZeilenFolge}): frühere Monate nur, wenn dort noch
+     * Offenes liegt (Lohn: nicht alle Einsätze Erhalten, mit den offenen Einsätzen; Gehalt: nicht Erhalten, nur die Monatszeile),
+     * zuletzt der gewählte Monat mit allen Job-Profilen. Der Filter gilt überall.
      */
     @Transactional(readOnly = true)
-    public List<VormonatsOffen.Gruppe<TerminZeile>> einsatzGruppen(Long studiengangId, YearMonth monat,
-                                                                     JobFilter filter) {
-        List<TerminZeile> frueher = offeneAusVormonaten(studiengangId, monat, filter);
-        if (frueher.isEmpty()) {
-            return List.of();
+    public List<TerminZeile> einsatzZeilen(Long studiengangId, YearMonth monat, JobFilter filter) {
+        YearMonth aktuell = YearMonth.from(kalender.heute());
+        List<TerminZeile> offene = offeneAusVormonaten(studiengangId, monat, filter);
+        Map<YearMonth, List<TerminZeile>> offeneJeMonat = new java.util.TreeMap<>();
+        for (TerminZeile z : offene) {
+            offeneJeMonat.computeIfAbsent(z.monat(), k -> new ArrayList<>()).add(z);
         }
-        return VormonatsOffen.gruppen(monat, YearMonth.from(kalender.heute()), frueher,
-                termineImMonat(studiengangId, monat, filter), TerminZeile::monat, TerminZeile::datum);
+        java.util.TreeSet<YearMonth> kandidaten = new java.util.TreeSet<>(offeneJeMonat.keySet());
+        for (Job job : jobsNachId(studiengangId).values()) {
+            LocalDate beginn = wirksamerBeginn(job);
+            if (job.getVerguetung() != Verguetung.GEHALT || !filter.passtJob(job.getId()) || beginn == null) {
+                continue;
+            }
+            YearMonth von = YearMonth.from(beginn).isBefore(monat.minusMonths(GEHALT_RUECKBLICK_MONATE))
+                    ? monat.minusMonths(GEHALT_RUECKBLICK_MONATE) : YearMonth.from(beginn);
+            for (YearMonth m = von; m.isBefore(monat) && m.isBefore(aktuell); m = m.plusMonths(1)) {
+                if (ArbeitRechnung.beschaeftigtIm(beginn, job.getBeschaeftigtBis(), m)) {
+                    kandidaten.add(m);
+                }
+            }
+        }
+        List<ZeilenFolge.MonatsInhalt> inhalte = new ArrayList<>();
+        for (YearMonth m : kandidaten) {
+            // Monatszeile nur, wenn in dem Monat noch Offenes liegt (nicht Erhalten); die Einsätze darunter sind die offenen.
+            List<TerminZeile> zeilen = termineImMonat(studiengangId, m, filter).stream()
+                    .filter(z -> z.monatsZeile() && z.status() != ArbeitStatus.ERHALTEN).toList();
+            List<TerminZeile> einsaetze = offeneJeMonat.getOrDefault(m, List.of());
+            if (!zeilen.isEmpty() || !einsaetze.isEmpty()) {
+                inhalte.add(new ZeilenFolge.MonatsInhalt(m, true, zeilen, einsaetze));
+            }
+        }
+        List<TerminZeile> alle = termineImMonat(studiengangId, monat, filter);
+        inhalte.add(new ZeilenFolge.MonatsInhalt(monat, false, alle.stream().filter(TerminZeile::monatsZeile).toList(),
+                alle.stream().filter(z -> !z.monatsZeile()).toList()));
+        return ZeilenFolge.bauen(inhalte, aktuell);
     }
 
     /** Die Statistik eines Jobs über die gesamte Laufzeit (bis heute). */

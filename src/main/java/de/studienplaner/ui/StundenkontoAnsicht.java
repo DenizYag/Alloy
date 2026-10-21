@@ -40,11 +40,14 @@ import static de.studienplaner.ui.Formularbausteine.spalte;
  * Der Tab "Stundenkonto" der Seite Arbeit (Familie "Formular teilt Platz mit rechter Seite", rechts 320 px):
  * <ul>
  *   <li>Oben die Auswahl des Job-Profils (nur Job-Profile mit vereinbarten Stunden pro Woche) und "Buchung hinzufügen".</li>
- *   <li>Die Kopfzeile: Kontostand groß (Plus grün mit "+", Minus gedämpftes Rot mit "−", Null neutral), Soll pro Monat und
- *       der Startsaldo, wenn er gesetzt ist.</li>
- *   <li>Die Tabelle der Monate (⚠ zuerst, dann Monat | Soll | Ist | Gutschriften | Saldo | Konto), neueste zuerst, der laufende
- *       Monat oben mit Zusatz "laufend", "Ist bisher" und "voraussichtlich". Die Auswahl einer Zeile zeigt rechts die Buchungen
- *       dieses Monats (Datum, Grund, Stunden, Kommentar, ✎, ✕) und den Knopf "Buchung hinzufügen".</li>
+ *   <li>Die Zusammenfassung: der Stand der abgeschlossenen Monate groß (Plus gedämpftes Grün mit "+", Minus gedämpftes Rot
+ *       mit "−", Null neutral), darunter ein Satz in Klartext ("Du bist im Minus: ..."), klein und grau die Prognose zum
+ *       Monatsende und was vereinbart ist.</li>
+ *   <li>Die Tabelle der Monate in fünf fachlichen Spalten (⚠ zuerst, dann Monat | Vereinbart | Angerechnet | Differenz | Stand),
+ *       der laufende Monat oben ("Oktober 2026 (läuft)", Prognose inklusive der geplanten Einsätze), danach die
+ *       abgeschlossenen Monate, neueste zuerst. Der laufende Monat ist beim Öffnen vorgewählt; rechts stehen nur die Buchungen
+ *       des gewählten Monats (Datum, Grund, Stunden, Kommentar, ✎, ✕) und der Knopf "Buchung hinzufügen".</li>
+ *   <li>Unter der Tabelle zwei Tipp-Zeilen mit ⓘ.</li>
  *   <li>Ohne ein Job-Profil mit vereinbarten Stunden steht mittig eine Erklärung mit dem Knopf "Job-Profil einrichten".</li>
  * </ul>
  * Das Bearbeiten einer Buchung hängt an der Auswahl des Monats (FormularAuswahl): ein anderer Monat oder aufgehobene Auswahl
@@ -102,8 +105,10 @@ final class StundenkontoAnsicht extends HBox {
 
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        // Der Hinweis steht als Tipp-Zeile mit ⓘ unter der Tabelle (wie bei den anderen Tabellen), nie mitten darüber.
-        links.getChildren().addAll(leiste, kopfzeile, tabelle, InfoHinweis.tippZeile(StundenkontoBlock.HINWEIS));
+        // Zwei Tipp-Zeilen mit ⓘ unter der Tabelle (wie bei den anderen Tabellen), nie mitten darüber.
+        VBox tipps = new VBox(2, InfoHinweis.tippZeile("Stand = Summe aller Differenzen der abgeschlossenen Monate, plus "
+                + "Startsaldo."), InfoHinweis.tippZeile(StundenkontoBlock.HINWEIS));
+        links.getChildren().addAll(leiste, kopfzeile, tabelle, tipps);
         HBox.setHgrow(links, Priority.ALWAYS);
 
         Label erklaerung = new Label("Noch kein Stundenkonto. Trage bei einem Job-Profil mit Gehalt die vereinbarten "
@@ -133,8 +138,11 @@ final class StundenkontoAnsicht extends HBox {
     }
 
     /** Eine Zelle mit Text; Saldo und Konto bekommen Vorzeichen und Farbe, der laufende Monat "≈" und einen Tooltip. */
-    private TableColumn<Monat, Monat> wertSpalte(String titel, String kopfHinweis, java.util.function.Function<Monat, Integer> wert,
-                                                 boolean mitVorzeichen, boolean laufendVoraus, double breite) {
+    private static final String MONAT_LAEUFT = "Prognose bis Monatsende, inklusive der geplanten Einsätze.";
+
+    /** Ein Wert mit Vorzeichen und Farbe in einer Zelle ("+2,50 h" gedämpft grün, "−3,00 h" gedämpft rot, 0 neutral). */
+    private TableColumn<Monat, Monat> vorzeichenSpalte(String titel, String kopfHinweis,
+                                                       java.util.function.Function<Monat, Integer> wert, double breite) {
         TableColumn<Monat, Monat> spalte = spalte(titel, m -> m);
         fest(spalte, breite);
         spalte.setCellFactory(s -> new TableCell<>() {
@@ -148,18 +156,14 @@ final class StundenkontoAnsicht extends HBox {
                     return;
                 }
                 int minuten = wert.apply(m);
-                boolean voraus = m.laufend() && laufendVoraus;
-                setText((voraus ? "≈ " : "") + (mitVorzeichen ? Stundenkonto.vorzeichenText(minuten)
-                        : Stundenkonto.stundenText(minuten)));
-                if (mitVorzeichen) {
-                    getStyleClass().add(switch (Stundenkonto.vorzeichen(minuten)) {
-                        case PLUS -> "konto-plus";
-                        case MINUS -> "konto-minus";
-                        case NULL -> "konto-null";
-                    });
-                }
-                if (voraus) {
-                    setTooltip(new Tooltip(VORAUSSICHTLICH));
+                setText(Stundenkonto.vorzeichenText(minuten));
+                getStyleClass().add(switch (Stundenkonto.vorzeichen(minuten)) {
+                    case PLUS -> "konto-plus";
+                    case MINUS -> "konto-minus";
+                    case NULL -> "konto-null";
+                });
+                if (m.laufend()) {
+                    setTooltip(new Tooltip(MONAT_LAEUFT));
                 }
             }
         });
@@ -168,13 +172,10 @@ final class StundenkontoAnsicht extends HBox {
         return spalte;
     }
 
-    /** Voraussichtlich-Tooltip der Werte des laufenden Monats (das "≈"). */
-    static final String VORAUSSICHTLICH = "Voraussichtlich: mit den geplanten Einsätzen bis Monatsende.";
-
-    /** Die Spalte Soll: Im ersten und letzten Monat der Beschäftigung steht "anteilig" (Tooltip: wie viele Tage). */
-    private TableColumn<Monat, Monat> sollSpalte() {
-        TableColumn<Monat, Monat> spalte = spalte("Soll", m -> m);
-        fest(spalte, 120);
+    /** Vereinbart = das Soll des Monats; im ersten und letzten Monat der Beschäftigung steht der graue Zusatz "anteilig". */
+    private TableColumn<Monat, Monat> vereinbartSpalte() {
+        TableColumn<Monat, Monat> spalte = spalte("Vereinbart", m -> m);
+        fest(spalte, 130);
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(Monat m, boolean leerZelle) {
@@ -199,54 +200,76 @@ final class StundenkontoAnsicht extends HBox {
             }
         });
         Formularbausteine.zentriert(spalte);
-        Formularbausteine.kopfTooltip(spalte, "Soll = vereinbarte Stunden pro Woche × Wochen pro Monat; im ersten und letzten "
-                + "Monat anteilig nach Tagen");
+        Formularbausteine.kopfTooltip(spalte, "Vereinbart = vereinbarte Stunden pro Woche × Wochen pro Monat; im ersten und "
+                + "letzten Monat anteilig nach Tagen");
         return spalte;
     }
 
-    /** Die Spalte Geplant: nur im laufenden Monat die Stunden der noch kommenden Einsätze (mit "≈"-Tooltip), sonst "–". */
-    private TableColumn<Monat, Monat> geplantSpalte() {
-        TableColumn<Monat, Monat> spalte = spalte("Geplant", m -> m);
-        fest(spalte, 90);
+    /**
+     * Angerechnet = gearbeitete Stunden + Gutschriften. Im laufenden Monat zählen die geplanten Einsätze bis Monatsende dazu
+     * (kleiner grauer Zusatz "inkl. 5,93 h geplant"); der Tooltip zeigt die Aufteilung.
+     */
+    private TableColumn<Monat, Monat> angerechnetSpalte() {
+        TableColumn<Monat, Monat> spalte = spalte("Angerechnet", m -> m);
+        fest(spalte, 160);
         spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(Monat m, boolean leerZelle) {
+                super.updateItem(m, leerZelle);
+                setTooltip(null);
+                setGraphic(null);
+                if (leerZelle || m == null) {
+                    setText(null);
+                    return;
+                }
+                setText(Stundenkonto.stundenText(m.angerechnetMinuten()));
+                setTooltip(new Tooltip(m.angerechnetText()));
+                if (m.laufend()) {
+                    Label zusatz = new Label("inkl. " + Stundenkonto.stundenText(m.geplantMinuten()) + " geplant");
+                    zusatz.setStyle("-fx-font-size: 10px; -fx-text-fill: #757575;");
+                    setGraphic(zusatz);
+                    setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
+                    setGraphicTextGap(4);
+                } else {
+                    setContentDisplay(javafx.scene.control.ContentDisplay.TEXT_ONLY);
+                }
+            }
+        });
+        Formularbausteine.zentriert(spalte);
+        Formularbausteine.kopfTooltip(spalte, "Angerechnet = gearbeitete Stunden + Gutschriften (Buchungen und Krank-Einsätze); "
+                + "im laufenden Monat dazu die geplanten Einsätze bis Monatsende");
+        return spalte;
+    }
+
+    private void tabelleEinrichten() {
+        tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(StundenkontoAnsicht::warnungen));
+        TableColumn<Monat, Monat> monat = spalte("Monat", m -> m);
+        monat.setMinWidth(150);
+        monat.setPrefWidth(190);
+        monat.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(Monat m, boolean leerZelle) {
                 super.updateItem(m, leerZelle);
                 setTooltip(null);
                 if (leerZelle || m == null) {
                     setText(null);
+                    setStyle("");
                     return;
                 }
-                setText(m.laufend() ? Stundenkonto.stundenText(m.geplantMinuten()) : "–");
+                setText(ArbeitRechnung.monatText(m.monat()) + (m.laufend() ? " (läuft)" : ""));
+                setStyle(m.laufend() ? "-fx-font-style: italic;" : "");
                 if (m.laufend()) {
-                    setTooltip(new Tooltip("Noch kommende, nicht ausgefallene Einsätze bis Monatsende."));
+                    setTooltip(new Tooltip(MONAT_LAEUFT));
                 }
             }
         });
-        Formularbausteine.zentriert(spalte);
-        Formularbausteine.kopfTooltip(spalte, "Geplant = Stunden der noch kommenden Einsätze bis Monatsende (nur im laufenden "
-                + "Monat)");
-        return spalte;
-    }
-
-    private void tabelleEinrichten() {
-        tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(StundenkontoAnsicht::warnungen));
-        TableColumn<Monat, String> monat = spalte("Monat", m -> ArbeitRechnung.monatText(m.monat())
-                + (m.laufend() ? " · laufend" : ""));
-        monat.setMinWidth(150);
-        monat.setPrefWidth(190);
         tabelle.getColumns().add(monat);
-        tabelle.getColumns().add(sollSpalte());
-        // Im laufenden Monat steht hier das Ist bisher (kein Ausgleich durch geplante Einsätze).
-        tabelle.getColumns().add(wertSpalte("Ist", "Ist = gearbeitete Stunden bis heute (ohne Ausgefallen und Krank)",
-                Monat::istMinuten, false, false, 90));
-        tabelle.getColumns().add(geplantSpalte());
-        tabelle.getColumns().add(wertSpalte("Gutschriften", "Gutschriften = Buchungen des Monats (Urlaub, Krank, Feiertag, "
-                + "Sonstiges) und Krank-Einsätze", Monat::gutschriftMinuten, true, false, 105));
-        tabelle.getColumns().add(wertSpalte("Saldo", "Saldo = Ist + Geplant + Gutschriften − Soll (nur im laufenden Monat "
-                + "kommt Geplant dazu, sonst Ist + Gutschriften − Soll)", Monat::saldoAnzeigeMinuten, true, true, 105));
-        tabelle.getColumns().add(wertSpalte("Konto", "Konto = Startsaldo + alle Salden bis einschließlich dieses Monats; im "
-                + "laufenden Monat der voraussichtliche Stand zum Monatsende", Monat::kontoMinuten, true, true, 105));
+        tabelle.getColumns().add(vereinbartSpalte());
+        tabelle.getColumns().add(angerechnetSpalte());
+        tabelle.getColumns().add(vorzeichenSpalte("Differenz", "Differenz = Angerechnet − Vereinbart",
+                Monat::differenzMinuten, 105));
+        tabelle.getColumns().add(vorzeichenSpalte("Stand", "Stand = Startsaldo + alle Differenzen bis einschließlich dieses "
+                + "Monats; im laufenden Monat der voraussichtliche Stand zum Monatsende", Monat::kontoMinuten, 105));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
         Formularbausteine.warnFelder(tabelle, StundenkontoAnsicht::warnungen);
@@ -308,6 +331,10 @@ final class StundenkontoAnsicht extends HBox {
             tabelle.getItems().stream().filter(m -> m.monat().equals(auswahl)).findFirst()
                     .ifPresent(tabelle.getSelectionModel()::select);
         }
+        // Ohne bisherige Wahl ist der laufende Monat vorgewählt (sonst der neueste): Das rechte Feld ist nie leer.
+        if (tabelle.getSelectionModel().isEmpty() && !tabelle.getItems().isEmpty()) {
+            tabelle.getSelectionModel().select(0);
+        }
     }
 
     /** Das Job-Profil wurde gewechselt: Ein offenes Formular fragt vorher bei Änderungen; sonst lädt das Konto. */
@@ -341,27 +368,33 @@ final class StundenkontoAnsicht extends HBox {
         if (konto == null) {
             return;
         }
+        // Links: Stand der abgeschlossenen Monate (groß) und ein Satz in Klartext
+        Label beschriftung = new Label("Stand der abgeschlossenen Monate");
+        beschriftung.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
         Label stand = StundenkontoBlock.wert(konto.kontostandMinuten(), true, "");
-        stand.setStyle("-fx-font-size: 26px; -fx-font-weight: bold;");
-        StatusSymbol.hinweisAn(stand, "Startsaldo plus die Salden aller abgeschlossenen Monate.");
-        VBox kontostand = new VBox(0, new Label("Kontostand (abgeschlossene Monate)"), stand);
-        VBox soll = new VBox(0, new Label("Soll pro Monat (vereinbart)"),
-                fett(new Label(Stundenkonto.stundenText(konto.sollProMonatMinuten()))));
-        kopfzeile.getChildren().addAll(kontostand, soll);
-        if (konto.startsaldoMinuten() != 0) {
-            Label start = StundenkontoBlock.wert(konto.startsaldoMinuten(), true, "");
-            start.setStyle("-fx-font-weight: bold;");
-            kopfzeile.getChildren().add(new VBox(0, new Label("Startsaldo"), start));
-        }
+        stand.setStyle("-fx-font-size: 28px; -fx-font-weight: bold;");
+        StatusSymbol.hinweisAn(stand, "Startsaldo" + (konto.startsaldoMinuten() != 0 ? " (" + Stundenkonto.vorzeichenText(
+                konto.startsaldoMinuten()) + ")" : "") + " plus alle Differenzen der abgeschlossenen Monate.");
+        Label satz = new Label(Stundenkonto.klartext(konto.kontostandMinuten()));
+        satz.setStyle("-fx-font-size: 13px;");
+        satz.setWrapText(true);
+        VBox links = new VBox(2, beschriftung, stand, satz);
+        HBox.setHgrow(links, Priority.ALWAYS);
+        // Rechts klein und grau: die Prognose zum Monatsende und was vereinbart ist
+        VBox rechtsBox = new VBox(4);
+        rechtsBox.setAlignment(Pos.CENTER_RIGHT);
         if (konto.laufend() != null) {
-            Label voraus = StundenkontoBlock.wert(konto.kontoVoraussichtlichMinuten(), true, "≈ ");
-            voraus.setStyle("-fx-font-weight: bold;");
-            StatusSymbol.hinweisAn(voraus, "Kontostand der abgeschlossenen Monate plus der voraussichtliche Saldo des "
-                    + "laufenden Monats (mit den geplanten Einsätzen bis Monatsende).");
-            kopfzeile.getChildren().add(new VBox(0, new Label("Voraussichtlich zum Monatsende"), voraus));
+            Label voraus = new Label(Stundenkonto.endeText(konto.laufend().monat(), konto.kontoVoraussichtlichMinuten()));
+            voraus.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
+            StatusSymbol.hinweisAn(voraus, "Stand der abgeschlossenen Monate plus die Differenz des laufenden Monats (mit den "
+                    + "geplanten Einsätzen bis Monatsende).");
+            rechtsBox.getChildren().add(voraus);
         }
-        kopfzeile.setSpacing(32);
-        kopfzeile.setAlignment(Pos.BOTTOM_LEFT);
+        Label vereinbart = new Label(Stundenkonto.vereinbartText(konto.sollProWoche(), konto.sollProMonatMinuten()));
+        vereinbart.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
+        rechtsBox.getChildren().add(vereinbart);
+        kopfzeile.getChildren().addAll(links, rechtsBox);
+        kopfzeile.setAlignment(Pos.CENTER_LEFT);
         kopfzeile.setPadding(new Insets(4, 0, 4, 2));
     }
 
@@ -377,13 +410,8 @@ final class StundenkontoAnsicht extends HBox {
         VBox box = TrackerRechts.rahmen();
         YearMonth monat = gewaehlterMonat();
         if (monat == null || gewaehlterJob() == null) {
-            // Leerer Zustand: das Konto in drei kurzen Zeilen erklärt
-            box.getChildren().add(abschnittskopf("So rechnet das Konto"));
-            box.getChildren().add(TrackerRechts.hinweis("Kontostand = Ist − Soll + Gutschriften, summiert über alle "
-                    + "abgeschlossenen Monate."));
-            box.getChildren().add(TrackerRechts.hinweis("Plus: du hast mehr gearbeitet als vereinbart. Minus: weniger."));
-            box.getChildren().add(TrackerRechts.hinweis("Das Konto stimmt nur, wenn alle Einsätze eingetragen sind."));
-            box.getChildren().add(TrackerRechts.hinweis("Wähle einen Monat aus, um die Buchungen zu sehen."));
+            // Ohne Monat (noch kein Monat seit dem Beginn) bleibt ein kurzer Hinweis
+            box.getChildren().add(TrackerRechts.hinweis("Sobald es einen Monat gibt, stehen hier seine Buchungen."));
             rechts.zeige(box);
             return;
         }

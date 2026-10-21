@@ -62,30 +62,6 @@ class VormonatsOffenTest {
     }
 
     @Test
-    void gruppenStehenAeltesterMonatZuerstDannDerGewaehlte() {
-        E august = new E("a", LocalDate.of(2026, 8, 30));
-        E septemberSpaet = new E("s2", LocalDate.of(2026, 9, 25));
-        E septemberFrueh = new E("s1", LocalDate.of(2026, 9, 3));
-        E oktober = new E("o", LocalDate.of(2026, 10, 2));
-
-        List<VormonatsOffen.Gruppe<E>> gruppen = VormonatsOffen.gruppen(YearMonth.of(2026, 10),
-                YearMonth.of(2026, 10), List.of(septemberSpaet, august, septemberFrueh), List.of(oktober), E::monat,
-                E::datum);
-
-        assertThat(gruppen).extracting(VormonatsOffen.Gruppe::kopfText).containsExactly("August 2026 · noch offen",
-                "September 2026 · noch offen", "Oktober 2026 · aktuell");
-        assertThat(gruppen.get(1).zeilen()).containsExactly(septemberFrueh, septemberSpaet);
-        assertThat(gruppen.get(2).zeilen()).containsExactly(oktober);
-        assertThat(gruppen).extracting(VormonatsOffen.Gruppe::frueher).containsExactly(true, true, false);
-    }
-
-    @Test
-    void ohneOffenesAusFruehherenMonatenGibtEsKeineGruppen() {
-        assertThat(VormonatsOffen.gruppen(YearMonth.of(2026, 10), YearMonth.of(2026, 10), List.<E>of(),
-                List.of(new E("o", LocalDate.of(2026, 10, 2))), E::monat, E::datum)).isEmpty();
-    }
-
-    @Test
     void kopfzeileDesGewaehltenMonatsOhneAktuell() {
         assertThat(VormonatsOffen.kopfText(YearMonth.of(2026, 11), false, false)).isEqualTo("November 2026");
         assertThat(VormonatsOffen.kopfText(YearMonth.of(2026, 10), false, true)).isEqualTo("Oktober 2026 · aktuell");

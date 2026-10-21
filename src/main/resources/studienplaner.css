@@ -214,25 +214,92 @@
     -fx-text-background-color: #9E9E9E;
 }
 
-/* Monatszeile "Gehalt <Monat Jahr>": keine Einsatz-Zeile, heller Hintergrund, Titel kursiv. */
-.monats-zeile {
-    -fx-background-color: #F1F5F9;
+/* ---------- Einsätze-Tabelle: Gruppen, Monatszeilen, Trennungen (nur gedämpfte Töne, gleiche wie die Klausurübersicht) ---------- */
+.root {
+    -gruppe-frueher-grund: #ECEFF1;
+    -gruppe-frueher-text: #455A64;
+    -gruppe-aktuell-grund: #E3F2FD;
+    -gruppe-aktuell-text: #1565C0;
+    -monatszeile-grund: #F3F6F9;
+    -tabelle-linie: #CFD8DC;
+    -streifen-erhalten: #2E7D32; /* wie "bestanden" in der Klausurübersicht */
+    -streifen-fertig: #1976D2;   /* wie "aktuell" in der Klausurübersicht */
+    -zeile-auswahl: #BBDEFB;
 }
 
-.monats-zeile .table-cell {
-    -fx-font-weight: normal;
-}
-
-/* Kopfzeile einer Monatsgruppe im Job-Tracker ("September 2026 · noch offen"): dezent, mit Trennlinie, keine Aktionen. */
+/* Gruppenkopfzeile eines Monats: volle Breite, nicht wählbar; die Linie darüber ist eine Hintergrundebene (verschiebt nichts). */
 .kopf-zeile {
-    -fx-background-color: #EEF1F5;
-    -fx-border-color: #CFD8DC transparent transparent transparent;
-    -fx-border-width: 1 0 0 0;
+    -fx-background-color: -tabelle-linie, -gruppe-frueher-grund;
+    -fx-background-insets: 0, 1 0 0 0;
+}
+
+.kopf-zeile.kopf-aktuell {
+    -fx-background-color: -tabelle-linie, -streifen-fertig, -gruppe-aktuell-grund;
+    -fx-background-insets: 0, 1 0 0 0, 1 0 0 3;
 }
 
 .kopf-zeile .table-cell {
     -fx-text-fill: transparent;
     -fx-background-color: transparent;
+}
+
+.kopf-zeile .table-cell.kopf-text {
+    -fx-text-fill: -gruppe-frueher-text;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.kopf-zeile .table-cell.kopf-text-aktuell {
+    -fx-text-fill: -gruppe-aktuell-text;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+/* Trennzeile zwischen zwei Job-Profil-Blöcken: niedrig, dünne Linie als Hintergrundebene, ohne Inhalt. */
+.trenn-zeile {
+    -fx-background-color: -tabelle-linie, white;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-pref-height: 8;
+    -fx-min-height: 8;
+    -fx-max-height: 8;
+}
+
+.trenn-zeile .table-cell {
+    -fx-text-fill: transparent;
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-pref-height: 8;
+    -fx-min-height: 8;
+    -fx-max-height: 8;
+}
+
+/* Monatszeile eines Job-Profils: sehr hell, Titel fett; ein dünner Streifen links nach dem Status (nur Erhalten und Fertig). */
+.monats-zeile {
+    -fx-background-color: -monatszeile-grund;
+}
+
+.monats-zeile.monat-erhalten {
+    -fx-background-color: -streifen-erhalten, -monatszeile-grund;
+    -fx-background-insets: 0, 0 0 0 3;
+}
+
+.monats-zeile.monat-fertig {
+    -fx-background-color: -streifen-fertig, -monatszeile-grund;
+    -fx-background-insets: 0, 0 0 0 3;
+}
+
+.monats-zeile .table-cell.monats-titel {
+    -fx-font-weight: bold;
+}
+
+/* Auswahl in der Einsätze-Tabelle: hellblau mit dunkler Schrift (keine weiße Schrift in Tabellenzeilen). */
+.einsaetze-tabelle .table-row-cell:filled:selected {
+    -fx-background-color: -zeile-auswahl;
+    -fx-text-background-color: #212121;
+}
+
+.einsaetze-tabelle .table-row-cell:filled:selected .table-cell {
+    -fx-text-fill: #212121;
 }
 
 /* Titel einer erledigten Aufgabe oder Frist im Kalender: durchgestrichen (der Text steckt im Kind ".text" des Labels). */

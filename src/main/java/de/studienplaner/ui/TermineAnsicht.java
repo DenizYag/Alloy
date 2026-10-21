@@ -105,7 +105,11 @@ final class TermineAnsicht extends HBox {
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox tipp = InfoHinweis.tippZeile("Tipp: Doppelklick auf Titel, Datum, Zeit oder Ort ändert den Wert direkt. "
                 + "Ein Klick auf das Status-Symbol ändert den Status.");
-        VBox links = new VBox(10, kopf, filterZeile, tabelle, tipp);
+        // Zweiter Tipp direkt darunter (gleiche Komponente, kleiner Abstand): wie der Status der Monatszeile entsteht
+        HBox tippMonat = InfoHinweis.tippZeile("Monatszeile: Bei Lohn ergibt sich der Status aus den einzelnen Einsätzen. "
+                + "Bei Gehalt setzt du ihn selbst, weil das Geld einmal im Monat kommt.");
+        VBox tipps = new VBox(2, tipp, tippMonat);
+        VBox links = new VBox(10, kopf, filterZeile, tabelle, tipps);
         HBox.setHgrow(links, Priority.ALWAYS);
         getChildren().addAll(links, rechts);
 
@@ -182,25 +186,14 @@ final class TermineAnsicht extends HBox {
     }
 
     /**
-     * Die Zeilen der Tabelle: Gibt es offene Einsätze aus früheren Monaten, stehen sie in Gruppen mit Kopfzeile vor dem
-     * gewählten Monat (auch dieser bekommt dann eine Kopfzeile); sonst nur die Zeilen des Monats.
+     * Die Zeilen der Tabelle in der Reihenfolge von {@link de.studienplaner.service.ZeilenFolge}: Gruppenkopf je Monat (frühere
+     * Monate nur mit Offenem, der gewählte zuletzt), darin je Job-Profil ein Block aus Monatszeile und Einsätzen, getrennt durch
+     * niedrige Trennzeilen. Solange Gruppen angezeigt werden (immer), ist das Sortieren der Spalten aus.
      */
     private List<TerminZeile> zeilenLaden() {
-        List<VormonatsOffen.Gruppe<TerminZeile>> gruppen = service.einsatzGruppen(studiengangId, monat, filter.filter());
-        boolean gruppiert = !gruppen.isEmpty();
-        if (gruppiert) {
-            tabelle.getSortOrder().clear();
-        }
-        sortierbar.forEach(spalte -> spalte.setSortable(!gruppiert));
-        if (!gruppiert) {
-            return service.termineImMonat(studiengangId, monat, filter.filter());
-        }
-        List<TerminZeile> zeilen = new ArrayList<>();
-        for (VormonatsOffen.Gruppe<TerminZeile> gruppe : gruppen) {
-            zeilen.add(TerminZeile.kopf(gruppe.monat(), gruppe.kopfText()));
-            zeilen.addAll(gruppe.zeilen());
-        }
-        return zeilen;
+        tabelle.getSortOrder().clear();
+        sortierbar.forEach(spalte -> spalte.setSortable(false));
+        return service.einsatzZeilen(studiengangId, monat, filter.filter());
     }
 
     private String gewaehlterSchluessel() {
@@ -346,10 +339,17 @@ final class TermineAnsicht extends HBox {
                 setText(leer ? null : text);
                 boolean monat = !leer && !kopf && index >= 0 && index < getTableView().getItems().size()
                         && getTableView().getItems().get(index).monatsZeile();
-                setStyle(kopf ? "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #546E7A;"
-                        : monat ? "-fx-font-style: italic;" : "");
-                setTooltip(kopf ? new Tooltip(text) : monat ? new Tooltip(erklaerung(getTableView().getItems().get(index)))
-                        : null);
+                TerminZeile hier = !leer && index >= 0 && index < getTableView().getItems().size()
+                        ? getTableView().getItems().get(index) : null;
+                // Farben und Schrift stehen in der CSS-Datei (kopf-text, kopf-text-aktuell, monats-titel)
+                getStyleClass().removeAll("kopf-text", "kopf-text-aktuell", "monats-titel");
+                if (kopf && hier != null && !hier.istTrenner()) {
+                    getStyleClass().add(hier.kopfAktuell() ? "kopf-text-aktuell" : "kopf-text");
+                }
+                if (monat) {
+                    getStyleClass().add("monats-titel");
+                }
+                setTooltip(kopf ? null : monat ? new Tooltip(erklaerung(hier)) : null);
             }
         });
         TableColumn<TerminZeile, String> zeit = spalte("Zeit", TerminZeile::zeitText);
@@ -412,6 +412,7 @@ final class TermineAnsicht extends HBox {
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
         Formularbausteine.warnFelder(tabelle, TerminZeile::warnungen);
+        tabelle.getStyleClass().add("einsaetze-tabelle");
         tabelle.setPlaceholder(new Label("In diesem Monat gibt es keine Einsätze."));
         TerminZellBearbeitung.installieren(tabelle, zellAktionen());
         for (TableColumn<TerminZeile, ?> spalte : tabelle.getColumns()) {
@@ -425,15 +426,22 @@ final class TermineAnsicht extends HBox {
                 @Override
                 protected void updateItem(TerminZeile z, boolean leer) {
                     super.updateItem(z, leer);
-                    getStyleClass().remove("monats-zeile");
-                    getStyleClass().remove("ausgefallen-zeile");
-                    getStyleClass().remove("kopf-zeile");
+                    getStyleClass().removeAll("monats-zeile", "monat-erhalten", "monat-fertig", "ausgefallen-zeile",
+                            "kopf-zeile", "kopf-aktuell", "trenn-zeile");
                     if (!leer && z != null && z.monatsZeile()) {
                         getStyleClass().add("monats-zeile");
+                        // dünner Streifen links: Erhalten gedämpft grün, Fertig gedämpft blau, Geplant keiner
+                        if (z.status() == ArbeitStatus.ERHALTEN) {
+                            getStyleClass().add("monat-erhalten");
+                        } else if (z.status() == ArbeitStatus.FERTIG) {
+                            getStyleClass().add("monat-fertig");
+                        }
                     }
                     setTooltip(!leer && z != null && z.monatsZeile() ? new Tooltip(erklaerung(z)) : null);
-                    if (!leer && z != null && z.istKopf()) {
-                        getStyleClass().add("kopf-zeile");
+                    if (!leer && z != null && z.istTrenner()) {
+                        getStyleClass().add("trenn-zeile");
+                    } else if (!leer && z != null && z.istKopf()) {
+                        getStyleClass().addAll("kopf-zeile", z.kopfAktuell() ? "kopf-aktuell" : "kopf-frueher");
                     }
                     // Ausgefallen: alle Spalten gedämpft und durchgestrichen (Status und Aktionen bleiben).
                     if (!leer && z != null && z.ausgefallen()) {

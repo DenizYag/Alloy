@@ -83,6 +83,21 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieFarbenDerEinsaetzeTabelleStehenAlsKonstantenInDerCssDateiOhneWeisseSchrift() throws IOException {
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        // gedämpfte Töne, gleiche wie in der Klausurübersicht
+        assertThat(css).contains("-gruppe-frueher-grund: #ECEFF1").contains("-gruppe-frueher-text: #455A64")
+                .contains("-gruppe-aktuell-grund: #E3F2FD").contains("-gruppe-aktuell-text: #1565C0")
+                .contains("-monatszeile-grund: #F3F6F9").contains("-tabelle-linie: #CFD8DC")
+                .contains("-streifen-erhalten: #2E7D32").contains("-streifen-fertig: #1976D2");
+        int von = css.indexOf("/* ---------- Einsätze-Tabelle");
+        String block = css.substring(von, css.indexOf("/* Titel einer erledigten Aufgabe", von));
+        assertThat(block).doesNotContain("-fx-text-fill: white").doesNotContain("-fx-text-background-color: white");
+        // Gruppenkopf, Trennzeile und Monatszeile sind Hintergrundebenen mit Insets (nichts verschiebt sich)
+        assertThat(block).contains("-fx-background-insets");
+    }
+
+    @Test
     void jedeTabelleMitWarnspalteOrdnetIhreSpaltenUeberDenZentralenBaustein() throws IOException {
         // ausrichten (auch aus spaltenBreiten) ruft TabellenAufbau.ordnen: ⚠ steht dann immer links, Aktionen rechts.
         for (Path datei : dateien()) {

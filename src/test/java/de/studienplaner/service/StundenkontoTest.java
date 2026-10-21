@@ -247,6 +247,62 @@ class StundenkontoTest {
     }
 
     @Test
+    void dasBeispielGehtAufAngerechnetDifferenzUndStandInMinutenGenau() {
+        // Vereinbart 69,28 h; 0,18 h gearbeitet (11 min), 5,93 h geplant (356 min), 9,00 h Gutschrift (540 min);
+        // der Stand der abgeschlossenen Monate vorher: −165,57 h (−9.934 min, hier als Startsaldo)
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, -9934, LocalDate.of(2026, 10, 1), null, HEUTE,
+                List.of(einsatz(LocalDate.of(2026, 10, 5), 11), einsatz(LocalDate.of(2026, 10, 20), 356)),
+                Map.of(OKTOBER, 540));
+        Stundenkonto.Monat okt = monat(e, OKTOBER);
+
+        assertThat(Stundenkonto.stundenText(okt.sollMinuten())).isEqualTo("69,28 h");
+        assertThat(Stundenkonto.stundenText(okt.istMinuten())).isEqualTo("0,18 h");
+        assertThat(Stundenkonto.stundenText(okt.geplantMinuten())).isEqualTo("5,93 h");
+        assertThat(Stundenkonto.stundenText(okt.gutschriftMinuten())).isEqualTo("9,00 h");
+        // Angerechnet − Vereinbart = Differenz
+        assertThat(okt.angerechnetMinuten()).isEqualTo(11 + 356 + 540);
+        assertThat(okt.differenzMinuten()).isEqualTo(okt.angerechnetMinuten() - okt.sollMinuten());
+        assertThat(Stundenkonto.vorzeichenText(okt.differenzMinuten())).isEqualTo("−54,17 h");
+        // Stand der laufenden Zeile = Stand der abgeschlossenen Monate + Differenz; die Kopfzeile "Voraussichtlich" ist derselbe Wert
+        assertThat(e.kontostandMinuten()).isEqualTo(-9934);
+        assertThat(Stundenkonto.vorzeichenText(e.kontostandMinuten())).isEqualTo("−165,57 h");
+        assertThat(okt.kontoMinuten()).isEqualTo(e.kontostandMinuten() + okt.differenzMinuten());
+        assertThat(e.kontoVoraussichtlichMinuten()).isEqualTo(okt.kontoMinuten());
+        // Rundungsregel: Gerechnet wird in ganzen Minuten, jeder Wert wird für sich auf zwei Stellen gerundet (HALF_UP).
+        // −13.184 min = −219,7333 h, also "−219,73 h"; addiert man die schon gerundeten Anzeigen (−165,57 und −54,17), käme
+        // −219,74 heraus - die Minutenrechnung hat Vorrang und ist die konsistente.
+        assertThat(okt.kontoMinuten()).isEqualTo(-13184);
+        assertThat(Stundenkonto.vorzeichenText(okt.kontoMinuten())).isEqualTo("−219,73 h");
+        // Tooltip von "Angerechnet": die Aufteilung
+        assertThat(okt.angerechnetText()).isEqualTo("0,18 h gearbeitet + 5,93 h geplant + 9,00 h Gutschriften");
+    }
+
+    @Test
+    void derKlartextSatzFuerPlusMinusUndNull() {
+        assertThat(Stundenkonto.klartext(-9934))
+                .isEqualTo("Du bist im Minus: 165,57 Stunden weniger gearbeitet als vereinbart.");
+        assertThat(Stundenkonto.klartext(1230)).isEqualTo("Du bist im Plus: 20,50 Stunden mehr gearbeitet als vereinbart.");
+        assertThat(Stundenkonto.klartext(0)).isEqualTo("Dein Konto ist ausgeglichen.");
+        assertThat(Stundenkonto.endeText(OKTOBER, -13184)).isEqualTo("Voraussichtlich Ende Oktober: −219,73 h");
+        assertThat(Stundenkonto.vereinbartText(SOLL, 4157)).isEqualTo("Vereinbart: 16 Std./Woche = 69,28 h pro Monat");
+    }
+
+    @Test
+    void abgeschlosseneMonateHabenKeinGeplantUndDerStandIstKumuliertMitStartsaldo() {
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 600, LocalDate.of(2026, 8, 1), null, HEUTE,
+                List.of(einsatz(LocalDate.of(2026, 8, 3), 480)), Map.of(SEPTEMBER, 60));
+        Stundenkonto.Monat aug = monat(e, AUGUST);
+        Stundenkonto.Monat sep = monat(e, SEPTEMBER);
+        assertThat(aug.angerechnetMinuten()).isEqualTo(480);
+        assertThat(sep.angerechnetMinuten()).isEqualTo(60);
+        assertThat(sep.geplantMinuten()).isZero();
+        assertThat(aug.kontoMinuten()).isEqualTo(600 + 480 - 4157);
+        assertThat(sep.kontoMinuten()).isEqualTo(aug.kontoMinuten() + 60 - 4157);
+        assertThat(e.kontostandMinuten()).isEqualTo(sep.kontoMinuten());
+        assertThat(e.sollProWoche()).isEqualByComparingTo("16");
+    }
+
+    @Test
     void dasSollImErstenMonatIstAnteiligUndDerTextSagtWie() {
         Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 0, LocalDate.of(2026, 10, 2), null, HEUTE, List.of(),
                 Map.of());

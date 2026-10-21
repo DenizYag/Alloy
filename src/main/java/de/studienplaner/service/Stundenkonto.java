@@ -70,6 +70,25 @@ public final class Stundenkonto {
             return laufend ? voraussichtlichMinuten() : saldoMinuten();
         }
 
+        /**
+         * Angerechnet = gearbeitete Stunden + Gutschriften; im laufenden Monat zählen die geplanten Einsätze bis Monatsende
+         * dazu (Prognose), damit die Zeile aufgeht.
+         */
+        public int angerechnetMinuten() {
+            return istMinuten + geplantMinuten() + gutschriftMinuten;
+        }
+
+        /** Differenz = Angerechnet − Vereinbart (das Soll). */
+        public int differenzMinuten() {
+            return angerechnetMinuten() - sollMinuten;
+        }
+
+        /** Tooltip von "Angerechnet": "0,18 h gearbeitet + 9,00 h Gutschriften" (+ " + 5,93 h geplant" im laufenden Monat). */
+        public String angerechnetText() {
+            return stundenText(istMinuten) + " gearbeitet" + (laufend ? " + " + stundenText(geplantMinuten()) + " geplant" : "")
+                    + " + " + stundenText(gutschriftMinuten) + " Gutschriften";
+        }
+
         /** Ist − Soll + Buchungen (im laufenden Monat mit dem Ist bis heute). */
         public int saldoMinuten() {
             return istMinuten - sollMinuten + gutschriftMinuten;
@@ -123,7 +142,7 @@ public final class Stundenkonto {
      * @param laufend der laufende Monat; null, wenn das Job-Profil in diesem Monat nicht beschäftigt ist
      */
     public record Ergebnis(int sollProMonatMinuten, int startsaldoMinuten, List<Monat> monate, int kontostandMinuten,
-                           Monat laufend) {
+                           Monat laufend, BigDecimal sollProWoche) {
 
         /** Kontostand voraussichtlich zum Monatsende; null ohne laufenden Monat. */
         public Integer kontoVoraussichtlichMinuten() {
@@ -242,7 +261,7 @@ public final class Stundenkonto {
         }
         Collections.reverse(chronologisch);
         int sollVoll = sollMinuten(sollProWoche, wochenProMonat);
-        return new Ergebnis(sollVoll, startsaldoMinuten, List.copyOf(chronologisch), konto, laufend);
+        return new Ergebnis(sollVoll, startsaldoMinuten, List.copyOf(chronologisch), konto, laufend, sollProWoche);
     }
 
     /**
@@ -253,7 +272,32 @@ public final class Stundenkonto {
         if (m.laufend() || m.sollMinuten() == 0 || m.istMinuten() != 0 || m.gutschriftMinuten() != 0) {
             return null;
         }
-        return "Kein Einsatz und keine Buchung in diesem Monat. Trage Einsätze oder z. B. Urlaub als Buchung ein.";
+        return "Keine Einsätze eingetragen. Das Konto stimmt nur, wenn alle Einsätze eingetragen sind.";
+    }
+
+    // ---------- Texte der Zusammenfassung ----------
+
+    /**
+     * Der Klartext-Satz zum Stand der abgeschlossenen Monate: "Du bist im Minus: 165,57 Stunden weniger gearbeitet als
+     * vereinbart.", "Du bist im Plus: … mehr gearbeitet als vereinbart." oder "Dein Konto ist ausgeglichen."
+     */
+    public static String klartext(int standMinuten) {
+        return switch (vorzeichen(standMinuten)) {
+            case MINUS -> "Du bist im Minus: " + zahl(standMinuten) + " Stunden weniger gearbeitet als vereinbart.";
+            case PLUS -> "Du bist im Plus: " + zahl(standMinuten) + " Stunden mehr gearbeitet als vereinbart.";
+            case NULL -> "Dein Konto ist ausgeglichen.";
+        };
+    }
+
+    /** "Voraussichtlich Ende Oktober: −219,73 h" (der Stand mit dem laufenden Monat und seinen geplanten Einsätzen). */
+    public static String endeText(YearMonth monat, int standMinuten) {
+        return "Voraussichtlich Ende " + ArbeitRechnung.monatName(monat.getMonth()) + ": " + vorzeichenText(standMinuten);
+    }
+
+    /** "Vereinbart: 16 Std./Woche = 69,28 h pro Monat". */
+    public static String vereinbartText(BigDecimal sollProWoche, int sollProMonatMinuten) {
+        return "Vereinbart: " + zahlOhneNullen(sollProWoche) + " Std./Woche = " + stundenText(sollProMonatMinuten)
+                + " pro Monat";
     }
 
     // ---------- Anzeige ----------

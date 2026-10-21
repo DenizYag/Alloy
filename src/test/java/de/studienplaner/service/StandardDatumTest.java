@@ -57,6 +57,6 @@ class StandardDatumTest {
         Stundenkonto.Ergebnis leer = Stundenkonto.berechnen(new java.math.BigDecimal("16"), null, 0, LocalDate.of(2026, 8, 1),
                 null, HEUTE, List.of(), Map.of());
         assertThat(Stundenkonto.warnung(leer.monate().get(1))).isEqualTo(
-                "Kein Einsatz und keine Buchung in diesem Monat. Trage Einsätze oder z. B. Urlaub als Buchung ein.");
+                "Keine Einsätze eingetragen. Das Konto stimmt nur, wenn alle Einsätze eingetragen sind.");
     }
 }

@@ -540,16 +540,14 @@ class EinsatzServiceTest {
         service.terminAnlegen(profilId, new TerminEingabe(lohnId, null, MO_12, LocalTime.of(9, 0),
                 LocalTime.of(11, 0), null, false, null, null, null, null));
 
-        var gruppen = service.einsatzGruppen(profilId, OKTOBER, JobFilter.ALLE);
+        List<TerminZeile> zeilen = service.einsatzZeilen(profilId, OKTOBER, JobFilter.ALLE);
 
-        assertThat(gruppen).extracting(VormonatsOffen.Gruppe::kopfText)
-                .containsExactly("September 2026 · noch offen", "Oktober 2026 · aktuell");
-        // Die Gruppe des gewählten Monats beginnt mit der Monatszeile (die Vormonats-Gruppe hat keine)
-        assertThat(gruppen.get(1).zeilen()).hasSize(2);
-        assertThat(gruppen.get(1).zeilen().get(0).monatsZeile()).isTrue();
-        assertThat(gruppen.get(0).zeilen()).noneMatch(TerminZeile::monatsZeile);
-        // Im September selbst gibt es keine früheren offenen Einsätze: keine Gruppen.
-        assertThat(service.einsatzGruppen(profilId, SEPTEMBER, JobFilter.ALLE)).isEmpty();
+        // Gruppenkopf, Monatszeile des Job-Profils, seine Einsätze - der Vormonat zuerst, der gewählte Monat zuletzt
+        assertThat(zeilen).extracting(EinsatzServiceTest::art).containsExactly("K:September 2026 · noch offen",
+                "M:Lohn September 2026", "E", "K:Oktober 2026 · aktuell", "M:Lohn Oktober 2026", "E");
+        // Im September selbst gibt es keine früheren offenen Einsätze: nur seine eigene Gruppe.
+        assertThat(service.einsatzZeilen(profilId, SEPTEMBER, JobFilter.ALLE)).extracting(EinsatzServiceTest::art)
+                .containsExactly("K:September 2026", "M:Lohn September 2026", "E");
     }
 
     @Test
@@ -564,9 +562,15 @@ class EinsatzServiceTest {
     }
 
     @Test
-    void ohneOffenesGibtEsKeineGruppen() {
+    void ohneOffenesGibtEsKeineFruehereGruppeUndKeineMonatszeileDafuer() {
         septemberEinsatz(2, ArbeitStatus.ERHALTEN);
-        assertThat(service.einsatzGruppen(profilId, OKTOBER, JobFilter.ALLE)).isEmpty();
+        // Der September ist erhalten (nichts Offenes): keine Gruppe. Der Oktober hat keine Einsätze: die Liste ist leer.
+        assertThat(service.einsatzZeilen(profilId, OKTOBER, JobFilter.ALLE)).isEmpty();
+    }
+
+    /** Beschreibt eine Zeile kurz: K:<Kopftext>, M:<Titel der Monatszeile>, T (Trennzeile) oder E (Einsatz). */
+    private static String art(TerminZeile z) {
+        return z.istTrenner() ? "T" : z.istKopf() ? "K:" + z.titel() : z.monatsZeile() ? "M:" + z.titel() : "E";
     }
 
     // ---------- F: Datumsangaben der Status ----------

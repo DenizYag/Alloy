@@ -250,11 +250,15 @@ final class Formularbausteine {
                     return;
                 }
                 T objekt = getTableView().getItems().get(getIndex());
+                boolean irgendeiner = false;
                 for (int i = 0; i < aktionen.size(); i++) {
                     // Nur unsichtbar (visible), nicht entfernt (managed bleibt): Der Platz bleibt frei.
-                    knoepfe.get(i).setVisible(aktionen.get(i).mitKnopf().test(objekt));
+                    boolean sichtbar = aktionen.get(i).mitKnopf().test(objekt);
+                    knoepfe.get(i).setVisible(sichtbar);
+                    irgendeiner |= sichtbar;
                 }
-                setGraphic(zeile);
+                // Eine Zeile ohne jede Aktion (Gruppenkopf, Trennzeile) hat gar keinen Inhalt und kann niedrig sein.
+                setGraphic(irgendeiner ? zeile : null);
             }
         });
         return spalte;
@@ -974,7 +978,7 @@ final class Formularbausteine {
             case SEIT -> List.of("Seit");
             case BIS -> List.of("Bis");
             case TAETIGKEIT -> List.of("Job-Profil");
-            case IST -> List.of("Ist");
+            case IST -> List.of("Ist", "Angerechnet");
             case STATUS -> List.of("Status");
         };
         return kandidaten.stream().filter(vorhandene::contains).findFirst().orElse(null);

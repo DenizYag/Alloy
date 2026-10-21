@@ -509,12 +509,16 @@ class UiAufbauTest {
             assertThat(hoehe).as("Höhe der Statistik in Pixeln (erlaubt " + HOEHE_STATISTIK + ")")
                     .isLessThanOrEqualTo(HOEHE_STATISTIK);
         });
-        pruefe("Stundenkonto-Tab: Spaltenfolge mit Geplant, Zeilen, erklärender leerer Zustand", () -> {
+        pruefe("Stundenkonto-Tab: fünf Spalten, laufender Monat vorgewählt, nur Buchungen rechts", () -> {
             try {
                 StundenkontoAnsicht konto = new StundenkontoAnsicht(jobService, id, () -> { });
                 TableView<?> tabelle = (TableView<?>) feld(konto, "tabelle");
                 assertThat(tabelle.getColumns().stream().map(Formularbausteine::spaltenTitel).toList())
-                        .containsExactly("⚠", "Monat", "Soll", "Ist", "Geplant", "Gutschriften", "Saldo", "Konto");
+                        .containsExactly("⚠", "Monat", "Vereinbart", "Angerechnet", "Differenz", "Stand");
+                // Beim Öffnen ist der laufende Monat vorgewählt (das rechte Feld zeigt dessen Buchungen, nie leer)
+                var gewaehlt = (de.studienplaner.service.Stundenkonto.Monat) tabelle.getSelectionModel().getSelectedItem();
+                assertThat(gewaehlt).isNotNull();
+                assertThat(gewaehlt.laufend()).isTrue();
                 ComboBox<?> auswahl = (ComboBox<?>) feld(konto, "jobAuswahl");
                 for (int i = 0; i < auswahl.getItems().size(); i++) {
                     auswahl.getSelectionModel().select(i);
