@@ -404,7 +404,8 @@ class KalenderFormular extends VBox {
             modulAuswahl.getItems().add(KEIN_MODUL);
         }
         e.module().forEach(m -> modulAuswahl.getItems().add(new ModulWahl(m.id(), m.name())));
-        modulAuswahl.setValue(e.gesperrt() ? modulAuswahl.getItems().get(0) : KEIN_MODUL);
+        modulAuswahl.setValue(!e.gesperrt() ? KEIN_MODUL
+                : modulAuswahl.getItems().isEmpty() ? null : modulAuswahl.getItems().get(0));
         sichtbar(modulHinweis, e.hinweis() != null);
         // modulBox kann beim ersten Aufruf noch fehlen (Konstruktor); dann setzt der Aufrufer nichts.
         modulGrundBasis = e.gesperrt() ? ModulAuswahl.BESTANDEN_GRUND : null;

@@ -138,8 +138,8 @@ final class TrackerStatistikFelder {
                 StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, "Offen", ArbeitRechnung.geld(s.offen()),
                 "wert-offen", StatusText.OFFEN_HINWEIS));
         if (s.offenFrueher().signum() > 0) {
-            HBox frueher = TrackerRechts.zeile("Offen aus früheren Monaten", ArbeitRechnung.geld(s.offenFrueher()));
-            frueher.getChildren().get(2).getStyleClass().add("wert-offen-frueher");
+            HBox frueher = TrackerRechts.zeile("Offen aus früheren Monaten", ArbeitRechnung.geld(s.offenFrueher()), null,
+                    "wert-offen-frueher", false);
             frueher.setPadding(new Insets(0, 0, 0, 20));
             box.getChildren().add(frueher);
         }
@@ -157,8 +157,7 @@ final class TrackerStatistikFelder {
         box.getChildren().add(abstand(10));
         box.getChildren().add(abschnittskopf("Summe"));
         HBox gesamt = TrackerRechts.zeile("Gesamt für " + ArbeitRechnung.monatName(s.monat().getMonth()),
-                ArbeitRechnung.geld(s.gesamt()));
-        ((Label) gesamt.getChildren().get(0)).setStyle("-fx-font-weight: bold;");
+                ArbeitRechnung.geld(s.gesamt()), null, null, true);
         box.getChildren().add(gesamt);
         box.getChildren().add(TrackerRechts.hinweis("Doppelklick auf einen Einsatz oder ✎ öffnet ihn zum Bearbeiten."));
         return box;

@@ -44,10 +44,24 @@ final class TrackerRechts extends ScrollPane {
      * zeigt den ganzen Wert.
      */
     static HBox zeile(String name, String wert, String tooltip) {
+        return zeile(name, wert, tooltip, null, false);
+    }
+
+    /**
+     * Wie oben; {@code wertKlasse} ist eine CSS-Klasse des Werts (null = keine), {@code nameFett} macht den Namen fett.
+     * Greife nie über Kinder-Indizes auf die Labels zu, sondern übergib solche Wünsche hier.
+     */
+    static HBox zeile(String name, String wert, String tooltip, String wertKlasse, boolean nameFett) {
         Label links = new Label(name);
         links.setMinWidth(Region.USE_PREF_SIZE);
+        if (nameFett) {
+            links.setStyle("-fx-font-weight: bold;");
+        }
         Label rechts = new Label(wert);
         rechts.setStyle("-fx-font-weight: bold;");
+        if (wertKlasse != null) {
+            rechts.getStyleClass().add(wertKlasse);
+        }
         rechts.setWrapText(true);
         rechts.setMinHeight(Region.USE_PREF_SIZE);
         rechts.setMaxWidth(Double.MAX_VALUE);

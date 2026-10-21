@@ -1,0 +1,441 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.ArbeitStatus;
+import de.studienplaner.model.BuchungsGrund;
+import de.studienplaner.model.Gehaltsart;
+import de.studienplaner.model.KalenderArt;
+import de.studienplaner.model.Kalendereintrag;
+import de.studienplaner.model.KalenderTyp;
+import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Verguetung;
+import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.repository.KalendereintragRepository;
+import de.studienplaner.repository.StudiengangRepository;
+import de.studienplaner.service.FehlversuchService;
+import de.studienplaner.service.JobService;
+import de.studienplaner.service.JobService.BuchungEingabe;
+import de.studienplaner.service.JobService.JobEingabe;
+import de.studienplaner.service.JobService.JobZeile;
+import de.studienplaner.service.JobService.TerminEingabe;
+import de.studienplaner.service.JobService.TerminZeile;
+import de.studienplaner.service.JobFilter;
+import de.studienplaner.service.KalenderEingabe;
+import de.studienplaner.service.KalenderService;
+import de.studienplaner.service.KalenderTermin;
+import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.ModulService;
+import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.ModulbereichService;
+import de.studienplaner.service.PlanerService;
+import de.studienplaner.service.StatistikService;
+import de.studienplaner.service.StudiengangService;
+import de.studienplaner.service.Zitat;
+import javafx.application.Platform;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Smoke-Test für den Aufbau der Oberfläche: Mit einer Test-Datenbank und Beispieldaten werden alle Hauptansichten und
+ * Formulare einmal aufgebaut (ohne Fenster) und ihre Aktualisierung bzw. Statistik aufgerufen. Der Test schlägt fehl, wenn
+ * dabei eine Exception auftritt; die Meldung nennt die Ansicht. Ohne JavaFX-Toolkit (z. B. ohne Bildschirm) wird er übersprungen.
+ *
+ * Nicht abgedeckt: Klicks, Menüs, Dialoge und das Aussehen (Layout, Farben); das prüft man von Hand.
+ */
+@DataJpaTest
+// Die Oberfläche läuft in einem anderen Thread: Die Beispieldaten müssen schon gespeichert sein (keine Test-Transaktion).
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@Import({KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
+        KlausurService.class, PlanerService.class, StatistikService.class, ModulbereichService.class,
+        UiAufbauTest.FesteUhr.class})
+class UiAufbauTest {
+
+    private static final boolean TOOLKIT = toolkitStarten();
+
+    private static boolean toolkitStarten() {
+        try {
+            Platform.startup(() -> { });
+            Platform.setImplicitExit(false);
+            return true;
+        } catch (IllegalStateException schonGestartet) {
+            return true;
+        } catch (Throwable keinToolkit) {
+            return false;
+        }
+    }
+
+    @TestConfiguration
+    static class FesteUhr {
+        @Bean
+        @Primary
+        Clock festeUhr() {
+            return Clock.fixed(Instant.parse("2026-10-15T12:00:00Z"), ZoneId.of("UTC"));
+        }
+    }
+
+    @Autowired
+    private StudiengangService studiengangService;
+    @Autowired
+    private ModulbereichService modulbereichService;
+    @Autowired
+    private ModulService modulService;
+    @Autowired
+    private KlausurService klausurService;
+    @Autowired
+    private KalenderService kalender;
+    @Autowired
+    private JobService jobService;
+    @Autowired
+    private StatistikService statistikService;
+    @Autowired
+    private PlanerService planerService;
+    @Autowired
+    private KalendereintragRepository eintragRepository;
+    @Autowired
+    private StudiengangRepository studiengangRepository;
+
+    private final List<String> fehler = new ArrayList<>();
+
+    // ---------- Beispieldaten ----------
+
+    private static final LocalDate OKT = LocalDate.of(2026, 10, 1);
+
+    private Studiengang daten() {
+        Studiengang profil = studiengangService.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+                Semesterlage.WINTER);
+        Long id = profil.getId();
+        Long pflicht = modulbereichService.modulbereichAnlegen(id, "Pflicht", 12, true, null, null, 0).getId();
+        Long wahl = modulbereichService.modulbereichAnlegen(id, "Wahl", 6, null, null, 0).getId();
+        ModulZeile mathe = modulService.modulAnlegen(id, "Mathe", 6, 1, pflicht, Semesterlage.BEIDE, false, null);
+        ModulZeile info = modulService.modulAnlegen(id, "Info", 6, 1, pflicht, Semesterlage.BEIDE, false, null);
+        ModulZeile wahl1 = modulService.modulAnlegen(id, "Wahl 1", 6, 2, wahl, Semesterlage.BEIDE, false, null);
+        modulService.modulAnlegen(id, "Alt", 6, null, wahl, Semesterlage.BEIDE, true, 1.7);
+        modulService.modulAnlegen(id, "Ohne Bereich", 3, null, null, Semesterlage.BEIDE, false, null);
+
+        // Versuche: geplant mit Termin, bestanden mit Note, nicht bestanden
+        modulService.einplanen(mathe.id(), 1);
+        Long matheVersuch = modulService.versuche(mathe.id()).get(0).id();
+        klausurService.terminSetzen(matheVersuch, LocalDate.of(2027, 2, 1), LocalTime.of(9, 0), "H1");
+        modulService.einplanen(info.id(), 1);
+        modulService.ergebnisAendern(modulService.versuche(info.id()).get(0).id(), Versuchsergebnis.BESTANDEN, 2.0);
+        modulService.einplanen(wahl1.id(), 1);
+        modulService.ergebnisAendern(modulService.versuche(wahl1.id()).get(0).id(), Versuchsergebnis.NICHT_BESTANDEN, null);
+
+        kalenderEintraege(id, mathe.id());
+        jobs(id);
+        return profil;
+    }
+
+    private void kalenderEintraege(Long id, Long modulId) {
+        for (KalenderArt art : KalenderArt.values()) {
+            if (art == KalenderArt.KLAUSUR || art == KalenderArt.ARBEIT) {
+                continue;
+            }
+            KalenderEingabe e;
+            Long modul = art.isModulErlaubt() ? modulId : null;
+            if (art.getTyp() == KalenderTyp.FESTER_TERMIN) {
+                e = new KalenderEingabe(art, art.getAnzeigename(), modul, null, art.isOrtErlaubt() ? "H1" : null, Set.of(DayOfWeek.MONDAY),
+                        LocalTime.of(9, 0), LocalTime.of(10, 30), OKT, LocalDate.of(2027, 1, 31), null, null, null, null,
+                        null, null);
+            } else if (art.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE) {
+                e = new KalenderEingabe(art, art.getAnzeigename(), modul, null, null, null, null, null, OKT,
+                        LocalDate.of(2027, 1, 31), DayOfWeek.MONDAY, LocalTime.of(8, 0),
+                        art == KalenderArt.FOLIEN ? null : DayOfWeek.FRIDAY,
+                        art == KalenderArt.FOLIEN ? null : LocalTime.of(18, 0), null, null);
+            } else {
+                e = new KalenderEingabe(art, art.getAnzeigename(), modul, null, null, null, null, null, null, null, null,
+                        null, null, null, LocalDate.of(2026, 10, 20), LocalTime.of(12, 0));
+            }
+            kalender.eintragAnlegen(id, e);
+        }
+    }
+
+    private void jobs(Long id) {
+        LocalDate seit = LocalDate.of(2026, 8, 1);
+        JobZeile lohn = jobService.jobAnlegen(id, new JobEingabe("Kellner", "Bar", Verguetung.LOHN, new BigDecimal("12.50"),
+                null, seit, null, Set.of(), null, null, null, null));
+        JobZeile fest = jobService.jobAnlegen(id, gehalt("Fest", Gehaltsart.FEST, "520", "16", seit));
+        JobZeile ist = jobService.jobAnlegen(id, gehalt("Ist", Gehaltsart.NACH_STUNDEN, "13.50", null, seit));
+        JobZeile soll = jobService.jobAnlegen(id, gehalt("Soll", Gehaltsart.NACH_SOLL_STUNDEN, "20", "16", seit));
+        JobZeile ohneStunden = jobService.jobAnlegen(id, gehalt("Fest ohne Stunden", Gehaltsart.FEST, "400", null, seit));
+
+        for (JobZeile job : List.of(lohn, fest, ist, soll, ohneStunden)) {
+            Long a = einsatz(id, job.id(), LocalDate.of(2026, 10, 5));
+            Long b = einsatz(id, job.id(), LocalDate.of(2026, 10, 6));
+            Long c = einsatz(id, job.id(), LocalDate.of(2026, 10, 7));
+            einsatz(id, job.id(), LocalDate.of(2026, 10, 20)); // Zukunft: Geplant
+            einsatz(id, job.id(), LocalDate.of(2026, 9, 14)); // Vormonat, bleibt Geplant
+            jobService.statusSetzen(a, LocalDate.of(2026, 10, 5), ArbeitStatus.FERTIG);
+            if (job.verguetung() == Verguetung.LOHN) {
+                jobService.statusSetzen(b, LocalDate.of(2026, 10, 6), ArbeitStatus.ABGESCHICKT);
+                jobService.statusSetzen(c, LocalDate.of(2026, 10, 7), ArbeitStatus.ERHALTEN);
+            } else {
+                jobService.statusSetzen(b, LocalDate.of(2026, 10, 6), ArbeitStatus.KRANK);
+                jobService.statusSetzen(c, LocalDate.of(2026, 10, 7), ArbeitStatus.AUSGEFALLEN);
+            }
+        }
+        jobService.monatsStatusSetzen(soll.id(), YearMonth.of(2026, 9), ArbeitStatus.FERTIG);
+        jobService.buchungAnlegen(fest.id(), new BuchungEingabe(LocalDate.of(2026, 9, 10), BuchungsGrund.URLAUB,
+                new BigDecimal("8"), "Brückentag"));
+        // Einsatz ohne Job-Profil (Altbestand)
+        Kalendereintrag alt = new Kalendereintrag(studiengangRepository.getReferenceById(id), KalenderArt.ARBEIT,
+                "Altbestand");
+        alt.setWochentage(Set.of(DayOfWeek.THURSDAY));
+        alt.setBeginn(LocalTime.of(9, 0));
+        alt.setEnde(LocalTime.of(11, 0));
+        alt.setStartdatum(OKT);
+        alt.setEnddatum(LocalDate.of(2026, 10, 31));
+        eintragRepository.save(alt);
+    }
+
+    private JobEingabe gehalt(String name, Gehaltsart art, String betrag, String sollStunden, LocalDate seit) {
+        return new JobEingabe(name, "Uni", Verguetung.GEHALT, null, new BigDecimal(betrag), seit, null, Set.of(), null, null,
+                null, null, null, art, sollStunden == null ? null : new BigDecimal(sollStunden), null, null);
+    }
+
+    private Long einsatz(Long profilId, Long jobId, LocalDate tag) {
+        return jobService.terminAnlegen(profilId, new TerminEingabe(jobId, null, tag, LocalTime.of(8, 0),
+                LocalTime.of(12, 0), null, false, null, null, null, null));
+    }
+
+    // ---------- Hilfen ----------
+
+    /** Führt den Aufbau im FX-Thread aus; eine Exception wird mit dem Namen der Ansicht gesammelt. */
+    private void pruefe(String ansicht, Runnable aufbau) {
+        try {
+            aufbau.run();
+        } catch (Throwable t) {
+            StackTraceElement[] spur = t.getStackTrace();
+            StringBuilder ort = new StringBuilder();
+            for (int i = 0; i < Math.min(4, spur.length); i++) {
+                ort.append("\n    at ").append(spur[i]);
+            }
+            fehler.add(ansicht + ": " + t + ort);
+        }
+    }
+
+    private static void imFxThread(Runnable aktion) throws InterruptedException {
+        CountDownLatch fertig = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                aktion.run();
+            } finally {
+                fertig.countDown();
+            }
+        });
+        assertThat(fertig.await(120, TimeUnit.SECONDS)).as("Der Aufbau im FX-Thread wurde nicht fertig").isTrue();
+    }
+
+    private static Object feld(Object objekt, String name) throws ReflectiveOperationException {
+        Field f = objekt.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(objekt);
+    }
+
+    private static void aufrufen(Object objekt, String methode, Class<?>[] typen, Object... argumente)
+            throws ReflectiveOperationException {
+        Method m = objekt.getClass().getDeclaredMethod(methode, typen);
+        m.setAccessible(true);
+        m.invoke(objekt, argumente);
+    }
+
+    // ---------- Test ----------
+
+    @Test
+    void alleAnsichtenUndFormulareLassenSichAufbauen() throws Exception {
+        assumeTrue(TOOLKIT, "Kein JavaFX-Toolkit verfügbar: Smoke-Test übersprungen");
+        Studiengang profil = daten();
+        Long id = profil.getId();
+        List<ModulZeile> module = modulService.alleModule(id);
+        List<JobZeile> jobs = jobService.jobsListe(id);
+
+        imFxThread(() -> {
+            pruefe("ProfilMenue", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
+                    () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
+                    new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
+            pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
+                    planerService, profil, p -> { }));
+            pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
+            pruefe("ModulAnsicht", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, profil));
+            pruefe("KlausurAnsicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
+            for (ModulZeile modul : module) {
+                pruefe("VersuchAnsicht (" + modul.name() + ")", () -> new VersuchAnsicht(modulService, klausurService,
+                        profil, modul, "Zurück", () -> { }, m -> { }));
+                pruefe("VersuchFormular bearbeiten (" + modul.name() + ")", () -> {
+                    VersuchFormular f = new VersuchFormular(modulService, klausurService, profil,
+                            VersuchFormular.Layout.SEITENPANEL, s -> { }, () -> { }, v -> { });
+                    modulService.versuche(modul.id()).forEach(v -> f.bearbeiten(v.id()));
+                });
+            }
+            pruefe("VersuchFormular neu", () -> {
+                VersuchFormular eingebettet = new VersuchFormular(modulService, klausurService, profil,
+                        VersuchFormular.Layout.EINGEBETTET, s -> { }, () -> { }, v -> { });
+                eingebettet.neu(module.get(0));
+                VersuchFormular seite = new VersuchFormular(modulService, klausurService, profil,
+                        VersuchFormular.Layout.SEITENPANEL, s -> { }, () -> { }, v -> { });
+                seite.neuMitAuswahl(module, 1);
+            });
+            kalenderAnsichten(profil);
+            arbeitAnsichten(profil, jobs);
+            formulare(profil, jobs, module);
+        });
+        assertThat(fehler).as("Fehler beim Aufbau der Oberfläche").isEmpty();
+    }
+
+    private void kalenderAnsichten(Studiengang profil) {
+        pruefe("KalenderAnsicht", () -> {
+            KalenderAnsicht ansicht = new KalenderAnsicht(kalender, jobService, modulService, klausurService, profil, () -> { });
+            for (String name : List.of("Tag", "Woche", "Monat", "Einträge")) {
+                pruefe("KalenderAnsicht (" + name + ")", () -> {
+                    try {
+                        aufrufen(ansicht, "ansichtWechseln", new Class<?>[] {String.class}, name);
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+                    }
+                });
+            }
+        });
+        pruefe("KalenderAnsicht (Tag öffnen)", () -> new KalenderAnsicht(kalender, jobService, modulService, klausurService,
+                profil, () -> { }, LocalDate.of(2026, 10, 15)));
+        // Je Art ein Eintrag im Bearbeiten-Modus (Klausur: Versuch-Formular, Arbeit: Einsatz-Formular)
+        Set<KalenderArt> gesehen = new HashSet<>();
+        for (KalenderTermin termin : kalender.termineImZeitraum(profil.getId(), LocalDate.of(2026, 10, 1),
+                LocalDate.of(2027, 2, 28))) {
+            if (gesehen.add(termin.art())) {
+                pruefe("KalenderAnsicht bearbeiten (" + termin.art() + ")", () -> new KalenderAnsicht(kalender, jobService,
+                        modulService, klausurService, profil, () -> { }, termin));
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void arbeitAnsichten(Studiengang profil, List<JobZeile> jobs) {
+        Long id = profil.getId();
+        pruefe("JobTrackerAnsicht", () -> new JobTrackerAnsicht(jobService, profil));
+        pruefe("TermineAnsicht (Filter und Monate)", () -> {
+            try {
+                TermineAnsicht termine = new TermineAnsicht(jobService, id, () -> { });
+                ComboBox<?> filter = (ComboBox<?>) feld(termine, "filterAuswahl");
+                TableView<TerminZeile> tabelle = (TableView<TerminZeile>) feld(termine, "tabelle");
+                // Jede Filterwahl (Alle, jedes Job-Profil, Ohne Job-Profil) in einem Monat mit und ohne Einsätze
+                for (YearMonth monat : List.of(YearMonth.of(2026, 10), YearMonth.of(2026, 9), YearMonth.of(2025, 1))) {
+                    Field monatFeld = TermineAnsicht.class.getDeclaredField("monat");
+                    monatFeld.setAccessible(true);
+                    monatFeld.set(termine, monat);
+                    for (int i = 0; i < filter.getItems().size(); i++) {
+                        filter.getSelectionModel().select(i);
+                        aufrufen(termine, "aktualisieren", new Class<?>[0]);
+                        // jede Zeile einmal wählen (zeigt die Statistik des Einsatzes bzw. der Monatszeile)
+                        for (int z = 0; z < tabelle.getItems().size(); z++) {
+                            tabelle.getSelectionModel().select(z);
+                        }
+                        tabelle.getSelectionModel().clearSelection();
+                    }
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
+        pruefe("JobsAnsicht (jedes Job-Profil gewählt)", () -> {
+            try {
+                JobsAnsicht ansicht = new JobsAnsicht(jobService, id, j -> { }, j -> { });
+                TableView<JobZeile> tabelle = (TableView<JobZeile>) feld(ansicht, "tabelle");
+                for (int i = 0; i < tabelle.getItems().size(); i++) {
+                    tabelle.getSelectionModel().select(i);
+                }
+                tabelle.getSelectionModel().clearSelection();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
+        pruefe("StundenkontoAnsicht (jedes Job-Profil und jeder Monat)", () -> {
+            try {
+                StundenkontoAnsicht ansicht = new StundenkontoAnsicht(jobService, id, () -> { });
+                ComboBox<?> auswahl = (ComboBox<?>) feld(ansicht, "jobAuswahl");
+                TableView<?> tabelle = (TableView<?>) feld(ansicht, "tabelle");
+                for (int i = 0; i < auswahl.getItems().size(); i++) {
+                    auswahl.getSelectionModel().select(i);
+                    for (int z = 0; z < tabelle.getItems().size(); z++) {
+                        tabelle.getSelectionModel().select(z);
+                    }
+                    tabelle.getSelectionModel().clearSelection();
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
+        pruefe("StundenkontoAnsicht (ohne Job-Profil mit Stunden)", () -> {
+            Studiengang leer = studiengangService.profilAnlegen("Leer", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+                    Semesterlage.WINTER);
+            new JobTrackerAnsicht(jobService, leer);
+        });
+        pruefe("MonatsStatusFormular", () -> jobs.stream().filter(j -> j.verguetung() == Verguetung.GEHALT).forEach(
+                j -> new MonatsStatusFormular(jobService, j.id(), j.name(), YearMonth.of(2026, 10), s -> { }, () -> { })));
+        pruefe("BuchungFormular", () -> {
+            JobZeile fest = jobs.stream().filter(j -> j.name().equals("Fest")).findFirst().orElseThrow();
+            new BuchungFormular(jobService, fest.id(), fest.name(), null, LocalDate.of(2026, 10, 15), s -> { }, () -> { },
+                    () -> { });
+            new BuchungFormular(jobService, fest.id(), fest.name(), jobService.buchungen(fest.id(),
+                    YearMonth.of(2026, 9)).get(0), LocalDate.of(2026, 10, 15), s -> { }, () -> { }, () -> { });
+        });
+    }
+
+    private void formulare(Studiengang profil, List<JobZeile> jobs, List<ModulZeile> module) {
+        Long id = profil.getId();
+        pruefe("EinsatzFormular (neu und mit bestehendem Einsatz)", () -> {
+            EinsatzFormular formular = new EinsatzFormular(jobService, id, jobs, true, s -> { }, () -> { }, () -> { });
+            formular.neu(null, LocalDate.of(2026, 10, 15));
+            for (JobZeile job : jobs) {
+                formular.neu(job.id(), LocalDate.of(2026, 10, 15));
+            }
+            for (TerminZeile zeile : jobService.termineImMonat(id, YearMonth.of(2026, 10), JobFilter.ALLE)) {
+                if (!zeile.gehaltZeile() && !zeile.istKopf()) {
+                    formular.bearbeiten(jobService.einsatzDetail(zeile.eintragId(), zeile.ursprung()));
+                }
+            }
+        });
+        pruefe("JobFormular (neu und bearbeiten)", () -> {
+            JobFormular formular = new JobFormular(jobService, id, s -> { }, () -> { }, l -> { });
+            formular.neu();
+            jobs.forEach(formular::bearbeiten);
+        });
+        pruefe("KalenderFormular (alle Arten bearbeiten)", () -> {
+            KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,
+                    kalender.semesterOptionen(id), () -> { }, () -> { });
+            kalender.alleEintraege(id).forEach(formular::bearbeiten);
+            formular.zuruecksetzen();
+        });
+        pruefe("Label-Probe", () -> new Label("ok"));
+    }
+}
