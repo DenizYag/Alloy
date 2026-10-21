@@ -43,8 +43,11 @@ final class TerminZellBearbeitung {
         /** Grund, warum diese Zelle nicht bearbeitbar ist (wird als HINWEIS gezeigt); null = bearbeitbar. */
         String sperrGrund(TerminZeile zeile, String spalte);
 
-        /** Speichert den neuen Wert; bei ungültiger Eingabe wirft sie IllegalArgumentException. */
-        void speichern(TerminZeile zeile, String spalte, String eingabe);
+        /**
+         * Speichert den neuen Wert; bei ungültiger Eingabe wirft sie IllegalArgumentException. Die Rückgabe sind HINWEISE
+         * (z. B. "Status wurde auf Geplant gesetzt, weil das Datum in der Zukunft liegt."), meist eine leere Liste.
+         */
+        List<String> speichern(TerminZeile zeile, String spalte, String eingabe);
 
         /** Läuft nach dem Speichern: die Seite lädt neu (die Zeile bleibt gewählt). */
         void nachSpeichern(TerminZeile zeile);
@@ -221,10 +224,12 @@ final class TerminZellBearbeitung {
             }
             fertig = true;
             try {
-                aktionen.speichern(zeile, spalte, eingabe);
+                List<String> hinweise = aktionen.speichern(zeile, spalte, eingabe);
                 zelle.setGraphic(null);
-                Statusband.zeigen(MeldungBox.Typ.ERFOLG, spalte + " gespeichert."
-                        + (zeile.serie() && !"Datum".equals(spalte) ? " Gilt nur für diesen Einsatz, die Serie bleibt." : ""));
+                String text = spalte + " gespeichert."
+                        + (zeile.serie() && !"Datum".equals(spalte) ? " Gilt nur für diesen Einsatz, die Serie bleibt." : "");
+                Statusband.zeigen(hinweise.isEmpty() ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS,
+                        hinweise.isEmpty() ? text : text + " " + String.join(" ", hinweise));
                 aktionen.nachSpeichern(zeile);
             } catch (IllegalArgumentException fehler) {
                 // Der Wert springt zurück, die Zelle zeigt kurz den roten Rahmen, die Meldung steht unten.

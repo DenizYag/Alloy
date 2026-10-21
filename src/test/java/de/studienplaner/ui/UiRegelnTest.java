@@ -54,6 +54,22 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieOberflaecheHatKeineEigenenStatuslistenUndZukunftsvergleiche() throws IOException {
+        // Werte je Vergütungsart, Zukunftsregel und "offen" stehen nur in service/StatusRegeln; ui/ fragt dort.
+        for (Path datei : dateien()) {
+            String code = code(datei);
+            String name = datei.getFileName().toString();
+            assertThat(code).as(name).doesNotContain("ArbeitStatus.values()").doesNotContain("List.of(ArbeitStatus")
+                    .doesNotContainPattern("isAfter\\([^)]*heute").doesNotContainPattern("heute[^;]*isAfter\\(")
+                    .doesNotContainPattern("isBefore\\([^)]*heute");
+        }
+        // Ein einziger Aktualisierungsweg: Die Statistik rechts wird nur in datenGeaendert und beim Schließen des Formulars gezeigt.
+        String termine = code(UI.resolve("TermineAnsicht.java"));
+        assertThat(termine.split("statistikZeigen\\(\\);", -1).length - 1).as("statistikZeigen()-Aufrufe").isEqualTo(2);
+        assertThat(termine).doesNotContain("neuLaden(");
+    }
+
+    @Test
     void jedeTabelleMitWarnspalteOrdnetIhreSpaltenUeberDenZentralenBaustein() throws IOException {
         // ausrichten (auch aus spaltenBreiten) ruft TabellenAufbau.ordnen: ⚠ steht dann immer links, Aktionen rechts.
         for (Path datei : dateien()) {
@@ -242,7 +258,7 @@ class UiRegelnTest {
 
     @Test
     void jedesFormularMitVonBisPaarenNutztDenZentralenAbgleich() throws IOException {
-        for (String formular : List.of("KalenderFormular", "EinsatzFormular", "JobFormular", "MonatsStatusFormular")) {
+        for (String formular : List.of("KalenderFormular", "EinsatzFormular", "JobFormular")) {
             assertThat(code(UI.resolve(formular + ".java"))).as(formular).contains("VonBisFelder.");
         }
         // Die Paare selbst: Beginn/Ende, Datum und Uhrzeit, Wiederholung von/bis, Beschäftigt seit/bis, die drei Status-Daten.

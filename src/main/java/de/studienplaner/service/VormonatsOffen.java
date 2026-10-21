@@ -29,14 +29,8 @@ public final class VormonatsOffen {
      * @param status     Status des Einsatzes; null bei Gehalt-Job-Profile
      */
     public static boolean offen(Verguetung verguetung, ArbeitStatus status, LocalDate datum, LocalDate heute) {
-        if (verguetung != Verguetung.LOHN || status == null) {
-            return false;
-        }
-        return switch (status) {
-            case GEPLANT -> datum.isBefore(heute);
-            case FERTIG, ABGESCHICKT -> true;
-            case ERHALTEN, AUSGEFALLEN, KRANK -> false;
-        };
+        // Die einzige Definition von "offen" steht in StatusRegeln; hier nur für Einsätze (nicht für Gehalt-Monate).
+        return verguetung == Verguetung.LOHN && StatusRegeln.offen(StatusRegeln.Ebene.EINSATZ_LOHN, status, datum, heute);
     }
 
     /** Eine Gruppe der Anzeige: Kopfzeile plus ihre Einsätze. */

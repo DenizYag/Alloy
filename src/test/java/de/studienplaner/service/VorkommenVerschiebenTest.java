@@ -254,15 +254,13 @@ class VorkommenVerschiebenTest {
         assertThat(z.schluessel()).isEqualTo(id + "|" + zwoelfter);
         assertThat(jobService.einsatzDetail(id, zwoelfter).datum()).isEqualTo(LocalDate.of(2026, 10, 14));
         assertThat(jobService.einsatzDetail(id, zwoelfter).ursprung()).isEqualTo(zwoelfter);
-        // in die Zukunft geht ein Einsatz mit Status Fertig nicht; erst zurücksetzen
-        assertThatThrownBy(() -> jobService.einsatzAendern(id, zwoelfter, Umfang.NUR_DIESER, new TerminEingabe(job, null,
-                LocalDate.of(2026, 10, 21), LocalTime.of(8, 0), LocalTime.of(16, 0), null, true,
-                Set.of(DayOfWeek.MONDAY), LocalDate.of(2026, 9, 7), LocalDate.of(2026, 10, 26), null), null))
-                .hasMessageContaining("lässt sich nicht in die Zukunft legen");
-        jobService.statusSetzen(id, zwoelfter, ArbeitStatus.GEPLANT);
-        jobService.einsatzAendern(id, zwoelfter, Umfang.NUR_DIESER, new TerminEingabe(job, null,
+        // In die Zukunft geht es immer: Der Status wird automatisch Geplant, mit einem Hinweis (keine Sperre)
+        List<String> hinweise = jobService.einsatzAendern(id, zwoelfter, Umfang.NUR_DIESER, new TerminEingabe(job, null,
                 LocalDate.of(2026, 10, 21), LocalTime.of(8, 0), LocalTime.of(16, 0), null, true, Set.of(DayOfWeek.MONDAY),
                 LocalDate.of(2026, 9, 7), LocalDate.of(2026, 10, 26), null), null);
+        assertThat(hinweise).containsExactly(StatusRegeln.HINWEIS_ZUKUNFT);
+        assertThat(jobService.statusAm(id, zwoelfter)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(jobService.statusDatenAm(id, zwoelfter)).isEqualTo(StatusDaten.LEER);
         // ein Einsatz, der jetzt in der Zukunft liegt, kann nur noch Geplant sein
         assertThatThrownBy(() -> jobService.statusSetzen(id, zwoelfter, ArbeitStatus.FERTIG))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -142,7 +142,7 @@ final class VerguetungFelder extends VBox {
         berechnung.setConverter(new StringConverter<>() {
             @Override
             public String toString(Gehaltsart art) {
-                return art == null ? "" : art.getAnzeigename();
+                return art == null ? "" : art.getAuswahlname();
             }
 
             @Override
@@ -156,7 +156,7 @@ final class VerguetungFelder extends VBox {
             @Override
             protected void updateItem(Gehaltsart art, boolean leer) {
                 super.updateItem(art, leer);
-                setText(leer || art == null ? null : art.getAnzeigename());
+                setText(leer || art == null ? null : art.getAuswahlname());
                 setTooltip(leer || art == null ? null : tooltip(art.getErklaerung()));
             }
         });
@@ -220,10 +220,11 @@ final class VerguetungFelder extends VBox {
 
     // ---------- Setzen ----------
 
-    /** Modus "Neu": Lohn, Festes Monatsgehalt (die wenigsten Pflichtfelder), alle Felder leer. */
+    /** Modus "Neu": Lohn, bei Gehalt "Stundenlohn × Soll-Stunden" ("Festes Monatsgehalt" gibt es nur noch im Altbestand). */
     void leeren() {
         verguetung.setValue(Verguetung.LOHN);
-        berechnung.setValue(Gehaltsart.FEST);
+        berechnung.getItems().setAll(Gehaltsart.auswahl());
+        berechnung.setValue(Gehaltsart.NACH_SOLL_STUNDEN);
         for (TextField feld : List.of(lohnBetrag, einheit, gehaltBetrag, stunden, wochen, startsaldo)) {
             feld.setText("");
         }
@@ -234,7 +235,14 @@ final class VerguetungFelder extends VBox {
     void setzen(Verguetung art, Gehaltsart gehaltsart, BigDecimal lohn, Integer einheitMinuten, BigDecimal gehalt,
                 BigDecimal vereinbarteStunden, BigDecimal wochenProMonat, BigDecimal saldo) {
         verguetung.setValue(art);
-        berechnung.setValue(gehaltsart == null ? Gehaltsart.FEST : gehaltsart);
+        // Ein bestehendes Profil mit "Festes Monatsgehalt" behält den Eintrag (mit dem Zusatz "(alt)"); sonst gibt es ihn nicht.
+        boolean alt = art == Verguetung.GEHALT && gehaltsart == Gehaltsart.FEST;
+        List<Gehaltsart> werte = new java.util.ArrayList<>(Gehaltsart.auswahl());
+        if (alt) {
+            werte.add(Gehaltsart.FEST);
+        }
+        berechnung.getItems().setAll(werte);
+        berechnung.setValue(gehaltsart == null || !werte.contains(gehaltsart) ? Gehaltsart.NACH_SOLL_STUNDEN : gehaltsart);
         lohnBetrag.setText(lohn == null ? "" : betragText(lohn));
         einheit.setText(einheitMinuten == null ? "" : String.valueOf(einheitMinuten));
         gehaltBetrag.setText(gehalt == null ? "" : betragText(gehalt));

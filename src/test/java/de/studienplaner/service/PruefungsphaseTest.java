@@ -176,9 +176,12 @@ class PruefungsphaseTest {
         assertThat(zeilen).hasSize(1);
         assertThat(zeilen.get(0).warnungen()).contains(
                 "Das Datum liegt nicht in der Prüfungsphase (15.07.–30.09.2027). Wähle ein anderes Datum.");
-        // Speichern verlangt ein gültiges Datum oder ein geleertes Feld.
-        assertThatThrownBy(() -> klausurService.terminSetzen(v, LocalDate.of(2027, 3, 1), null, null))
-                .isInstanceOf(IllegalArgumentException.class);
+        // Das alte Datum bleibt unverändert: Uhrzeit und Ort sind trotzdem änderbar (keine Sackgasse).
+        klausurService.terminSetzen(v, LocalDate.of(2027, 3, 1), LocalTime.of(10, 30), "H2");
+        assertThat(modulService.versuchDetail(v).versuch().uhrzeit()).isEqualTo(LocalTime.of(10, 30));
+        // Ein NEUES Datum muss in der Prüfungsphase liegen (die Meldung nennt den Ausweg).
+        assertThatThrownBy(() -> klausurService.terminSetzen(v, LocalDate.of(2027, 3, 2), null, null))
+                .hasMessageContaining("Wähle ein anderes Datum");
         klausurService.terminSetzen(v, LocalDate.of(2027, 8, 1), null, null);
         assertThat(klausurService.klausurUebersicht(profilId, false).get(0).warnungen())
                 .noneMatch(w -> w.startsWith("Das Datum liegt nicht"));

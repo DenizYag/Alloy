@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WarnSpaltenTest {
 
     private static final List<String> ALLE = List.of("Modul", "CP", "Bereich", "Ergebnis", "Termin", "Versuch",
-            "Datum", "Uhrzeit", "Semester", "Seit", "Bis", "Job-Profil", "Ist");
+            "Datum", "Uhrzeit", "Semester", "Seit", "Bis", "Job-Profil", "Ist", "Status");
 
     @Test
     void keinFeldOhneSpalte() {
@@ -27,6 +27,9 @@ class WarnSpaltenTest {
         assertThat(Formularbausteine.warnSpaltenName(WarnFeld.ERGEBNIS, ALLE)).isEqualTo("Ergebnis");
         assertThat(Formularbausteine.warnSpaltenName(WarnFeld.VERSUCH, ALLE)).isEqualTo("Versuch");
         assertThat(Formularbausteine.warnSpaltenName(WarnFeld.SEMESTER, ALLE)).isEqualTo("Semester");
+        // Die Erinnerung bei offenen Vormonats-Einsätzen markiert die Status-Zelle
+        assertThat(Formularbausteine.warnSpaltenName(WarnFeld.STATUS, ALLE)).isEqualTo("Status");
+        assertThat(Formularbausteine.feldName(WarnFeld.STATUS)).isEqualTo("Status");
     }
 
     @Test

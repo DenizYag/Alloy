@@ -26,24 +26,14 @@ final class EinsatzLoeschen {
     /**
      * Fragt nach und löscht.
      *
-     * @param serie  der Einsatz gehört zu einer Serie
-     * @param gehalt Gehalt-Job-Profil: dort gibt es "Nur diesen Einsatz" nicht (kein Status pro Einsatz)
+     * @param serie  der Einsatz gehört zu einer Serie ("Nur diesen Einsatz" = Ausgefallen gilt auch bei Gehalt)
      * @return der Erfolgstext; null, wenn der Nutzer abgebrochen hat
      * @throws IllegalArgumentException wenn der Service ablehnt (die Seite zeigt den Text als FEHLER)
      */
-    static String fragenUndLoeschen(JobService service, Long eintragId, LocalDate datum, String titel, boolean serie,
-                                    boolean gehalt) {
+    static String fragenUndLoeschen(JobService service, Long eintragId, LocalDate datum, String titel, boolean serie) {
         if (!serie) {
             if (!Formularbausteine.bestaetigen("Einsatz löschen",
                     "Einsatz '" + titel + "' am " + Datumsformat.datum(datum) + " löschen?", "Einsatz löschen")) {
-                return null;
-            }
-            service.einsatzLoeschen(eintragId, datum, Umfang.SERIE);
-            return "Einsatz '" + titel + "' gelöscht.";
-        }
-        if (gehalt) {
-            if (!Formularbausteine.bestaetigen("Einsatz löschen",
-                    "Einsatz '" + titel + "' mit allen Wiederholungen löschen?", "Ganze Serie")) {
                 return null;
             }
             service.einsatzLoeschen(eintragId, datum, Umfang.SERIE);

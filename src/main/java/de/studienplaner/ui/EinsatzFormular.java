@@ -5,6 +5,7 @@ import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.EinsatzDatum;
 import de.studienplaner.service.JobService;
+import de.studienplaner.service.StatusRegeln;
 import de.studienplaner.service.JobService.EinsatzDetail;
 import de.studienplaner.service.JobService.JobZeile;
 import de.studienplaner.service.JobService.NeueTaetigkeit;
@@ -710,7 +711,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
 
     /** Die Werte des Statusmenüs ohne bekannten Tag: je nach Vergütung (Gehalt: Geplant, Fertig, Krank, Ausgefallen). */
     private List<ArbeitStatus> werteOhneTag() {
-        return gewaehlteVerguetung() == Verguetung.GEHALT ? ArbeitStatus.fuerGehaltEinsatz() : ArbeitStatus.fuerLohn();
+        return StatusRegeln.alle(StatusRegeln.Ebene.einsatz(gewaehlteVerguetung()));
     }
 
     private void statusSperren() {
@@ -878,18 +879,20 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
             boolean statusAenderbar = !status.isDisable();
             // Bei einer Serie bleibt das Vorkommen das gewählte; bei einem einzelnen Einsatz gilt das (neue) Datum.
             LocalDate vorkommen = woechentlich.isSelected() ? bearbeitet.ursprung() : eingabe.datum();
-            service.einsatzAendern(bearbeitet.eintragId(), bearbeitet.ursprung(), umfang(), eingabe, neueTaetigkeit);
-            // Der Status gilt für genau dieses Vorkommen und wird nur gesetzt, wenn er sich geändert hat.
-            boolean gleicherTag = Objects.equals(vorkommen, bearbeitet.ursprung());
-            ArbeitStatus vorher = !gleicherTag ? ArbeitStatus.GEPLANT : bearbeitet.status();
-            StatusDaten vorherDaten = !gleicherTag || bearbeitet.statusDaten() == null ? StatusDaten.LEER
-                    : bearbeitet.statusDaten();
+            // Der Status gilt für genau dieses Vorkommen und wird nur gesetzt, wenn der Nutzer ihn geändert hat. Eintrag und
+            // Status werden in EINER Transaktion gespeichert; ändert sich nur das Datum, passt der Service den Status an.
+            ArbeitStatus vorher = bearbeitet.status();
+            StatusDaten vorherDaten = bearbeitet.statusDaten() == null ? StatusDaten.LEER : bearbeitet.statusDaten();
             StatusDaten gewDaten = statusDatenAnzeigenGelesen(gewaehlt);
-            if (statusAenderbar && vorkommen != null && gewaehlt != null
-                    && (gewaehlt != vorher || !gewDaten.equals(StatusDaten.bereinigen(vorherDaten, vorher)))) {
-                service.statusMitDatenSetzen(bearbeitet.eintragId(), vorkommen, gewaehlt, gewDaten);
+            boolean statusGeaendert = statusAenderbar && vorkommen != null && gewaehlt != null
+                    && (gewaehlt != vorher || !gewDaten.equals(StatusDaten.bereinigen(vorherDaten, vorher)));
+            List<String> hinweise = service.einsatzSpeichern(bearbeitet.eintragId(), bearbeitet.ursprung(), umfang(),
+                    eingabe, neueTaetigkeit, statusGeaendert ? vorkommen : null, statusGeaendert ? gewaehlt : null, gewDaten);
+            String text = "Einsatz '" + name + "' geändert.";
+            nachSpeichern.accept(text);
+            if (!hinweise.isEmpty()) {
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, text + " " + String.join(" ", hinweise));
             }
-            nachSpeichern.accept("Einsatz '" + name + "' geändert.");
             return true;
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
@@ -925,7 +928,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         String name = !text(bearbeitet.titel()).isBlank() ? bearbeitet.titel() : wahlName(null);
         try {
             String text = EinsatzLoeschen.fragenUndLoeschen(service, bearbeitet.eintragId(), bearbeitet.ursprung(), name,
-                    bearbeitet.serie(), bearbeitet.gehaltJob());
+                    bearbeitet.serie());
             if (text != null) {
                 nachSpeichern.accept(text);
             }

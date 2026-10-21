@@ -253,7 +253,8 @@ class StudiengangServiceTest {
         assertThatThrownBy(() -> lageAendern(id, Semesterlage.SOMMER))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Die Lage des 1. Fachsemesters kann nicht geändert werden: 'Statistik' (nur SoSe) "
-                        + "hat einen Versuch in Semester 2, das dann ein Wintersemester wäre.");
+                        + "hat einen Versuch in Semester 2, das dann ein Wintersemester wäre. "
+                        + "Verschiebe zuerst den Versuch in ein passendes Semester.");
 
         // Der Wert im Profil bleibt unverändert.
         assertThat(neuLaden(id).getErsteSemesterLage()).isEqualTo(Semesterlage.WINTER);

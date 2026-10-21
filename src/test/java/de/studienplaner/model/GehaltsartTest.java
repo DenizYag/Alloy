@@ -19,10 +19,13 @@ class GehaltsartTest {
     }
 
     @Test
-    void dasAuswahlmenuHatDieDreiNamenInDieserReihenfolge() {
+    void dasAuswahlmenuBietetNurSollUndIstAn() {
         assertThat(Gehaltsart.auswahl()).extracting(Gehaltsart::getAnzeigename).containsExactly(
-                "Stundenlohn × Soll-Stunden", "Stundenlohn × Ist-Stunden", "Festes Monatsgehalt");
-        assertThat(Gehaltsart.auswahl()).containsExactlyInAnyOrder(Gehaltsart.values());
+                "Stundenlohn × Soll-Stunden", "Stundenlohn × Ist-Stunden");
+        // "Festes Monatsgehalt" gibt es nur noch im Altbestand und trägt dort den Zusatz "(alt)"
+        assertThat(Gehaltsart.auswahl()).doesNotContain(Gehaltsart.FEST);
+        assertThat(Gehaltsart.FEST.getAuswahlname()).isEqualTo("Festes Monatsgehalt (alt)");
+        assertThat(Gehaltsart.NACH_SOLL_STUNDEN.getAuswahlname()).isEqualTo("Stundenlohn × Soll-Stunden");
     }
 
     @Test

@@ -654,7 +654,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         try {
             EinsatzDetail detail = jobService.einsatzDetail(termin.eintragId(), termin.ursprung());
             String text = EinsatzLoeschen.fragenUndLoeschen(jobService, detail.eintragId(), detail.ursprung(),
-                    termin.titel(), detail.serie(), detail.gehaltJob());
+                    termin.titel(), detail.serie());
             if (text == null) {
                 return;
             }

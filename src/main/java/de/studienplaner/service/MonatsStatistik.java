@@ -37,7 +37,48 @@ import java.util.Map;
 public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
                               BigDecimal geplant, BigDecimal fertig, BigDecimal abgeschickt, BigDecimal erhalten,
                               List<WochenStunden> wochenstunden, int einsaetzeOhneTaetigkeit,
-                              BigDecimal offenFrueher) {
+                              BigDecimal offenFrueher, BigDecimal gehaltOffen, Fruehere fruehere) {
+
+    /**
+     * Der Block "Aus früheren Monaten" (zählt nicht zu "Gesamt für <Monat>"): was aus Vormonaten noch fehlt, nach Stand
+     * getrennt, und was im gewählten Monat aus Vormonaten eingegangen ist ("Erhalten am" fällt in diesen Monat).
+     *
+     * @param nichtFertig  Lohn-Einsätze, die vorbei sind, aber noch Geplant
+     * @param gehaltOffen  Gehalt vergangener Monate, das noch nicht erhalten ist
+     * @param erhalten     in diesem Monat erhalten (Lohn-Einsätze und Gehalt früherer Monate)
+     */
+    public record Fruehere(int einsaetze, BigDecimal nichtFertig, BigDecimal fertig, BigDecimal abgeschickt,
+                           BigDecimal gehaltOffen, BigDecimal erhalten) {
+        public static final Fruehere LEER = new Fruehere(0, BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2),
+                BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2));
+
+        /** Noch nicht bezahlt: alles außer "erhalten". */
+        public BigDecimal offen() {
+            return nichtFertig.add(fertig).add(abgeschickt).add(gehaltOffen);
+        }
+
+        /** Gibt es etwas anzuzeigen? */
+        public boolean leer() {
+            return einsaetze == 0 && offen().signum() == 0 && erhalten.signum() == 0;
+        }
+    }
+
+    /** Mit Angaben zu früheren Monaten (gedämpfte Zahlen im Block "Aus früheren Monaten"). */
+    public MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
+                           BigDecimal geplant, BigDecimal fertig, BigDecimal abgeschickt, BigDecimal erhalten,
+                           List<WochenStunden> wochenstunden, int einsaetzeOhneTaetigkeit, BigDecimal offenFrueher,
+                           BigDecimal gehaltOffen) {
+        this(monat, einsaetze, minutenGesamt, minutenGeleistet, geplant, fertig, abgeschickt, erhalten, wochenstunden,
+                einsaetzeOhneTaetigkeit, offenFrueher, gehaltOffen, Fruehere.LEER);
+    }
+
+    /** Ohne Gehalt-Monate, die vergangen und noch nicht erhalten sind. */
+    public MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
+                           BigDecimal geplant, BigDecimal fertig, BigDecimal abgeschickt, BigDecimal erhalten,
+                           List<WochenStunden> wochenstunden, int einsaetzeOhneTaetigkeit, BigDecimal offenFrueher) {
+        this(monat, einsaetze, minutenGesamt, minutenGeleistet, geplant, fertig, abgeschickt, erhalten, wochenstunden,
+                einsaetzeOhneTaetigkeit, offenFrueher, BigDecimal.ZERO.setScale(2));
+    }
 
     /** Ohne Angaben zu Einsätzen ohne Job-Profil und zu früheren Monaten. */
     public MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
@@ -47,10 +88,10 @@ public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt,
                 0, BigDecimal.ZERO.setScale(2));
     }
 
-    /** Dieselbe Statistik mit dem Betrag, der aus früheren Monaten noch offen ist (fließt nicht in "Gesamt" ein). */
-    public MonatsStatistik mitOffenFrueher(BigDecimal betrag) {
+    /** Dieselbe Statistik mit dem Block "Aus früheren Monaten" (fließt nicht in "Gesamt" ein). */
+    public MonatsStatistik mitFrueheren(Fruehere f) {
         return new MonatsStatistik(monat, einsaetze, minutenGesamt, minutenGeleistet, geplant, fertig, abgeschickt,
-                erhalten, wochenstunden, einsaetzeOhneTaetigkeit, betrag);
+                erhalten, wochenstunden, einsaetzeOhneTaetigkeit, f.offen(), gehaltOffen, f);
     }
 
     /** Der Name, unter dem Einsätze ohne Job-Profil zusammen aufgeführt werden. */
@@ -62,12 +103,12 @@ public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt,
 
     /** Verdienst gesamt. */
     public BigDecimal gesamt() {
-        return geplant.add(fertig).add(abgeschickt).add(erhalten);
+        return geplant.add(fertig).add(abgeschickt).add(erhalten).add(gehaltOffen);
     }
 
-    /** Noch nicht eingegangen: Fertig + Abgeschickt. */
+    /** Noch nicht eingegangen: Fertig + Abgeschickt + das Gehalt eines vergangenen, nicht erhaltenen Monats. */
     public BigDecimal offen() {
-        return fertig.add(abgeschickt);
+        return fertig.add(abgeschickt).add(gehaltOffen);
     }
 
     /**
@@ -109,9 +150,15 @@ public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt,
             String name = v.jobId() == null ? OHNE_TAETIGKEIT : namen.getOrDefault(v.jobId(), OHNE_TAETIGKEIT);
             minutenJeName.merge(name, v.minuten(), Integer::sum);
         }
+        BigDecimal gehaltOffen = BigDecimal.ZERO.setScale(2);
         for (GehaltsMonat g : gehalt) {
             if (g.betrag() != null && g.status() != null && g.status() != ArbeitStatus.AUSGEFALLEN) {
-                summe[g.status().ordinal()] = summe[g.status().ordinal()].add(g.betrag());
+                // Ein vergangener Monat, dessen Gehalt noch nicht erhalten ist, gilt als offen (StatusRegeln)
+                if (StatusRegeln.offen(StatusRegeln.Ebene.MONAT_GEHALT, g.status(), g.monat().atDay(1), heute)) {
+                    gehaltOffen = gehaltOffen.add(g.betrag());
+                } else {
+                    summe[g.status().ordinal()] = summe[g.status().ordinal()].add(g.betrag());
+                }
             }
         }
         long tage = monat.lengthOfMonth();
@@ -123,6 +170,6 @@ public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt,
                         .divide(BigDecimal.valueOf(60L * tage), 2, RoundingMode.HALF_UP))));
         return new MonatsStatistik(monat, anzahl, gesamt, geleistet, summe[ArbeitStatus.GEPLANT.ordinal()],
                 summe[ArbeitStatus.FERTIG.ordinal()], summe[ArbeitStatus.ABGESCHICKT.ordinal()],
-                summe[ArbeitStatus.ERHALTEN.ordinal()], woche, ohneTaetigkeit, BigDecimal.ZERO.setScale(2));
+                summe[ArbeitStatus.ERHALTEN.ordinal()], woche, ohneTaetigkeit, BigDecimal.ZERO.setScale(2), gehaltOffen);
     }
 }

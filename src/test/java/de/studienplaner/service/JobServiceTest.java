@@ -319,11 +319,11 @@ class JobServiceTest {
         Long id = einzelTermin(job.id(), LocalDate.of(2026, 10, 16), LocalTime.of(9, 0), LocalTime.of(11, 0));
 
         assertThatThrownBy(() -> service.statusSetzen(id, LocalDate.of(2026, 10, 16), ArbeitStatus.FERTIG))
-                .hasMessage("Dieser Einsatz liegt noch in der Zukunft.");
+                .hasMessage(StatusRegeln.ZUKUNFT_EINSATZ);
         service.statusSetzen(id, LocalDate.of(2026, 10, 16), ArbeitStatus.GEPLANT); // erlaubt
         assertThat(service.erlaubteStatus(LocalDate.of(2026, 10, 16)))
                 .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.AUSGEFALLEN);
-        assertThat(service.erlaubteStatus(LocalDate.of(2026, 10, 15))).containsExactlyElementsOf(ArbeitStatus.fuerLohn());
+        assertThat(service.erlaubteStatus(LocalDate.of(2026, 10, 15))).containsExactlyElementsOf(StatusRegeln.alle(StatusRegeln.Ebene.EINSATZ_LOHN));
 
         // Heute ist erlaubt: Der Tag hat begonnen.
         Long heute = einzelTermin(job.id(), LocalDate.of(2026, 10, 15), LocalTime.of(9, 0), LocalTime.of(11, 0));
@@ -386,17 +386,18 @@ class JobServiceTest {
     }
 
     @Test
-    void verschiebtSichEinVorkommenWirdSeinStatusVerworfen() {
+    void verschiebtSichEinEinzelnerEinsatzBleibtSeinStatusAmNeuenTag() {
         JobZeile job = service.jobAnlegen(profilId, lohnJob("Kellner"));
         Long id = einzelTermin(job.id(), LocalDate.of(2026, 10, 12), LocalTime.of(9, 0), LocalTime.of(11, 0));
         service.statusSetzen(id, LocalDate.of(2026, 10, 12), ArbeitStatus.ERHALTEN);
 
-        // Der Termin zieht auf den 13.10.: Das alte Vorkommen gibt es nicht mehr, der neue Tag ist wieder GEPLANT.
+        // Der Termin zieht auf den 13.10. (nicht in der Zukunft): Der Status geht mit, nichts wird still gelöscht.
         service.terminAendern(id, new TerminEingabe(job.id(), null, LocalDate.of(2026, 10, 13), LocalTime.of(9, 0),
                 LocalTime.of(11, 0), null, false, null, null, null, null));
 
-        assertThat(statusRepository.findByEintragId(id)).isEmpty();
-        assertThat(service.statusAm(id, LocalDate.of(2026, 10, 13))).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(statusRepository.findByEintragId(id)).hasSize(1);
+        assertThat(service.statusAm(id, LocalDate.of(2026, 10, 13))).isEqualTo(ArbeitStatus.ERHALTEN);
+        assertThat(service.statusAm(id, LocalDate.of(2026, 10, 12))).isEqualTo(ArbeitStatus.GEPLANT);
     }
 
     // ---------- Gehalt ----------
@@ -419,7 +420,7 @@ class JobServiceTest {
         assertThat(termin.verdienst()).isNull();
         assertThat(termin.gehaltJob()).isTrue();
         // im Kalender: Statussymbol mit den vier Werten des Gehalts
-        assertThat(kalender.termineAmTag(profilId, LocalDate.of(2026, 10, 12)).get(0).arbeit().statusWerte())
+        assertThat(kalender.termineAmTag(profilId, LocalDate.of(2026, 10, 12)).get(0).arbeit().statusWerte(LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 15)))
                 .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.KRANK, ArbeitStatus.AUSGEFALLEN);
 
         // Die Zahlung gehört zum Monat; am Einsatz selbst gibt es Abgeschickt und Erhalten nicht.
@@ -437,11 +438,14 @@ class JobServiceTest {
     @Test
     void erstEinBegonnenerMonatKannAbgerechnetWerden() {
         JobZeile job = service.jobAnlegen(profilId, gehaltJob("Werkstudent"));
-        assertThatThrownBy(() -> service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 11), ArbeitStatus.FERTIG))
-                .hasMessage("Dieser Monat hat noch nicht begonnen.");
+        assertThatThrownBy(() -> service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 11), ArbeitStatus.ERHALTEN))
+                .hasMessage(StatusRegeln.ZUKUNFT_MONAT);
         service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 11), ArbeitStatus.GEPLANT); // erlaubt
         // der laufende Monat hat begonnen
-        service.monatsStatusSetzen(job.id(), OKTOBER, ArbeitStatus.FERTIG);
+        service.monatsStatusSetzen(job.id(), OKTOBER, ArbeitStatus.ERHALTEN);
+        // Fertig und Abgeschickt gibt es für das Gehalt nicht mehr (Ausweg im Text)
+        assertThatThrownBy(() -> service.monatsStatusSetzen(job.id(), OKTOBER, ArbeitStatus.FERTIG))
+                .hasMessage(StatusRegeln.NUR_GEHALT_MONAT);
     }
 
     @Test
@@ -495,18 +499,18 @@ class JobServiceTest {
         einzelTermin(werk.id(), LocalDate.of(2026, 10, 5), LocalTime.of(9, 0), LocalTime.of(13, 0));
         service.statusSetzen(a, LocalDate.of(2026, 10, 1), ArbeitStatus.ERHALTEN);
         service.statusSetzen(b, LocalDate.of(2026, 10, 2), ArbeitStatus.FERTIG);
-        service.monatsStatusSetzen(werk.id(), OKTOBER, ArbeitStatus.ABGESCHICKT);
+        service.monatsStatusSetzen(werk.id(), OKTOBER, ArbeitStatus.ERHALTEN);
 
         MonatsStatistik alle = service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE);
         assertThat(alle.einsaetze()).isEqualTo(4);
         assertThat(alle.minutenGesamt()).isEqualTo(150 * 3 + 240);
         assertThat(alle.minutenGeleistet()).isEqualTo(150 * 2 + 240); // der 20.10. liegt in der Zukunft
-        assertThat(alle.erhalten()).isEqualByComparingTo("31.25");
+        assertThat(alle.erhalten()).isEqualByComparingTo("551.25"); // 31,25 € Einsatz + 520 € Gehalt
         assertThat(alle.fertig()).isEqualByComparingTo("31.25");
-        assertThat(alle.abgeschickt()).isEqualByComparingTo("520.00");
+        assertThat(alle.abgeschickt()).isEqualByComparingTo("0.00");
         assertThat(alle.geplant()).isEqualByComparingTo("31.25");
         assertThat(alle.gesamt()).isEqualByComparingTo("613.75");
-        assertThat(alle.offen()).isEqualByComparingTo("551.25");
+        assertThat(alle.offen()).isEqualByComparingTo("31.25");
 
         MonatsStatistik nurKellner = service.monatsStatistik(profilId, OKTOBER, JobFilter.job(kellner.id()));
         assertThat(nurKellner.einsaetze()).isEqualTo(3);
@@ -563,11 +567,11 @@ class JobServiceTest {
         service.statusSetzen(id, LocalDate.of(2026, 10, 30), ArbeitStatus.AUSGEFALLEN);
         assertThat(service.statusAm(id, LocalDate.of(2026, 10, 30))).isEqualTo(ArbeitStatus.AUSGEFALLEN);
         assertThatThrownBy(() -> service.statusSetzen(id, LocalDate.of(2026, 10, 30), ArbeitStatus.FERTIG))
-                .hasMessage("Dieser Einsatz liegt noch in der Zukunft.");
+                .hasMessage(StatusRegeln.ZUKUNFT_EINSATZ);
 
         JobZeile gehalt = service.jobAnlegen(profilId, gehaltJob("Werkstudent"));
         assertThatThrownBy(() -> service.monatsStatusSetzen(gehalt.id(), OKTOBER, ArbeitStatus.AUSGEFALLEN))
-                .hasMessage("Ausgefallen gibt es für Gehalt-Monate nicht.");
+                .hasMessage(StatusRegeln.NUR_GEHALT_MONAT);
     }
 
     @Test

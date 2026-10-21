@@ -96,8 +96,8 @@ class GehaltNachStundenTest {
         TerminZeile zeile = monatsZeile(jobId, OKTOBER);
         assertThat(zeile.verdienst()).isEqualByComparingTo("546.75"); // 40 h 30 min × 13,50 €
         assertThat(zeile.verdienstText()).isEqualTo("546,75 €");
-        assertThat(zeile.stundenText()).isEqualTo("40,50 h");
-        assertThat(zeile.zeitText()).isEqualTo("–"); // die Monatszeile hat keine Zeit
+        assertThat(zeile.stundenText()).isEqualTo("40,00 h"); // Ist bis heute (die 30 min am 20.10. liegen in der Zukunft)
+        assertThat(zeile.zeitText()).isEmpty(); // die Monatszeile hat keine Zeit
         assertThat(zeile.berechnungTooltip()).isEqualTo("nach Ist-Stunden: 40,50 Std. × 13,50 €/Std.");
     }
 
@@ -147,13 +147,11 @@ class GehaltNachStundenTest {
     void statusGehoertZumMonatUndFliesstInDieStatistik() {
         Long jobId = jobMitVierzigEinhalbStunden();
         assertThat(service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE).geplant()).isEqualByComparingTo("546.75");
-        service.monatsStatusSetzen(jobId, OKTOBER, ArbeitStatus.FERTIG);
-        var fertig = service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE);
-        assertThat(fertig.fertig()).isEqualByComparingTo("546.75");
-        assertThat(fertig.geplant()).isEqualByComparingTo("0.00");
-        assertThat(fertig.offen()).isEqualByComparingTo("546.75");
         service.monatsStatusSetzen(jobId, OKTOBER, ArbeitStatus.ERHALTEN);
-        assertThat(service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE).erhalten()).isEqualByComparingTo("546.75");
+        var erhalten = service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE);
+        assertThat(erhalten.erhalten()).isEqualByComparingTo("546.75");
+        assertThat(erhalten.geplant()).isEqualByComparingTo("0.00");
+        assertThat(erhalten.offen()).isEqualByComparingTo("0.00");
         // Ein Einsatz hat bei Gehalt einen eigenen Status, aber nur Geplant, Fertig, Krank und Ausgefallen.
         Long einsatzId = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream()
                 .filter(z -> !z.gehaltZeile()).findFirst().orElseThrow().eintragId();
@@ -183,7 +181,7 @@ class GehaltNachStundenTest {
         JobZeile festZeile = service.jobAendern(jobId, fest);
         assertThat(festZeile.verguetungText()).isEqualTo("520,00 € / Monat");
         assertThat(monatsZeile(jobId, OKTOBER).verdienst()).isEqualByComparingTo("520.00");
-        assertThat(monatsZeile(jobId, OKTOBER).zeitText()).isEqualTo("–");
+        assertThat(monatsZeile(jobId, OKTOBER).zeitText()).isEmpty();
         JobZeile stundenZeile = service.jobAendern(jobId, nachStunden("Werkstudent"));
         assertThat(stundenZeile.verguetungText()).isEqualTo("13,50 € / Std.");
         assertThat(stundenZeile.eingabe().gehaltsart()).isEqualTo(Gehaltsart.NACH_STUNDEN);
@@ -199,7 +197,7 @@ class GehaltNachStundenTest {
         assertThat(job.istGehaltNachStunden()).isFalse();
         TerminZeile zeile = monatsZeile(jobId, OKTOBER);
         assertThat(zeile.verdienst()).isEqualByComparingTo("520.00");
-        assertThat(zeile.stundenText()).isEqualTo("–");
+        assertThat(zeile.stundenText()).isEqualTo("8,00 h"); // Ist-Stunden des Monats bis heute
         assertThat(service.jobAnlegen(profilId, festesGehalt("Zweites")).verguetungText())
                 .isEqualTo("520,00 € / Monat");
     }
@@ -234,6 +232,9 @@ class GehaltNachStundenTest {
         Long jobId = service.jobAnlegen(profilId, nachStunden("Vormonat")).id();
         einsatz(jobId, LocalDate.of(2026, 9, 10), 8, 0, 120);
         assertThat(service.offeneAusVormonaten(profilId, OKTOBER, JobFilter.ALLE)).isEmpty();
-        assertThat(service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE).offenFrueher()).isEqualByComparingTo("0.00");
+        // Die Einsätze sind nie offen; offen ist das nicht erhaltene Gehalt des Vormonats (2 h × 13,50 €)
+        MonatsStatistik s = service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE);
+        assertThat(s.fruehere().nichtFertig()).isEqualByComparingTo("0.00");
+        assertThat(s.fruehere().gehaltOffen()).isEqualByComparingTo("27.00");
     }
 }

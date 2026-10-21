@@ -502,10 +502,14 @@ class EinsatzServiceTest {
 
         assertThat(offen).extracting(z -> z.datum().getDayOfMonth()).containsExactly(1, 2, 3);
         assertThat(offen).allSatisfy(z -> assertThat(z.monat()).isEqualTo(SEPTEMBER));
-        // Der Betrag fließt in die Statistik, aber nicht in "Gesamt" und nicht in "Offen" des gewählten Monats
-        // (im Oktober zählt nur das Gehalt von 400 €).
+        // Der Betrag steht im Block "Aus früheren Monaten", aber nicht in "Gesamt" und nicht in "Offen" des gewählten Monats
+        // (im Oktober zählt nur das Gehalt von 400 €). Das Gehalt von März bis September ist nicht erhalten: 7 × 400 € offen.
         MonatsStatistik s = service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE);
-        assertThat(s.offenFrueher()).isEqualByComparingTo("75.00");
+        assertThat(s.fruehere().nichtFertig()).isEqualByComparingTo("25.00");
+        assertThat(s.fruehere().fertig()).isEqualByComparingTo("25.00");
+        assertThat(s.fruehere().abgeschickt()).isEqualByComparingTo("25.00");
+        assertThat(s.fruehere().gehaltOffen()).isEqualByComparingTo("2800.00");
+        assertThat(s.offenFrueher()).isEqualByComparingTo("2875.00");
         assertThat(s.gesamt()).isEqualByComparingTo("400.00");
         assertThat(s.offen()).isEqualByComparingTo("0");
     }
@@ -636,16 +640,18 @@ class EinsatzServiceTest {
         Long gehalt = service.jobAnlegen(profilId, new JobEingabe("Büro", "Firma", Verguetung.GEHALT, null,
                 new BigDecimal("400"), SEIT, null, Set.of(), null, null, null, null)).id();
 
-        service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.ERHALTEN,
-                daten("2026-09-28", "2026-09-29", "2026-10-02"));
+        // Beim Gehalt gibt es nur "Erhalten am"
+        service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.ERHALTEN, daten(null, null, "2026-10-02"));
 
         assertThat(service.monatsStatus(gehalt, SEPTEMBER)).isEqualTo(ArbeitStatus.ERHALTEN);
-        assertThat(service.monatsDaten(gehalt, SEPTEMBER)).isEqualTo(daten("2026-09-28", "2026-09-29", "2026-10-02"));
-        assertThatThrownBy(() -> service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.FERTIG,
-                daten("2026-08-30", null, null))).hasMessage("Fertig am darf nicht vor dem Einsatz liegen.");
+        assertThat(service.monatsDaten(gehalt, SEPTEMBER)).isEqualTo(daten(null, null, "2026-10-02"));
+        assertThatThrownBy(() -> service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.ERHALTEN,
+                daten(null, null, "2026-08-30"))).hasMessageContaining("nicht vor dem Monatsanfang");
+        assertThatThrownBy(() -> service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.ERHALTEN,
+                daten(null, null, "2026-10-20"))).hasMessage("Ein Datum darf nicht in der Zukunft liegen.");
         assertThatThrownBy(() -> service.monatsStatusMitDatenSetzen(gehalt, YearMonth.of(2026, 11),
-                ArbeitStatus.FERTIG, daten("2026-10-10", null, null)))
-                .hasMessage("Dieser Monat hat noch nicht begonnen.");
+                ArbeitStatus.ERHALTEN, daten(null, null, "2026-10-10")))
+                .hasMessage(StatusRegeln.ZUKUNFT_MONAT);
         service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.GEPLANT, StatusDaten.LEER);
         assertThat(service.monatsStatus(gehalt, SEPTEMBER)).isEqualTo(ArbeitStatus.GEPLANT);
     }

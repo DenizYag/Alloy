@@ -192,7 +192,8 @@ public class ModulbereichService {
         }
         if (summeMindestCp > studiengang.getGesamtCp()) {
             throw new IllegalArgumentException("Die Mindest-CP aller Modulbereiche (" + summeMindestCp
-                    + ") wären größer als die Gesamt-CP des Studiengangs (" + studiengang.getGesamtCp() + ").");
+                    + ") wären größer als die Gesamt-CP des Studiengangs (" + studiengang.getGesamtCp() + "). "
+                    + "Senke die Mindest-CP oder erhöhe die Gesamt-CP des Profils.");
         }
         return bereinigterName;
     }

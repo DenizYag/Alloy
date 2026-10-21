@@ -120,7 +120,8 @@ public class StudiengangService {
                 .sum();
         if (gesamtCp < geplanteMindestCp) {
             throw new IllegalArgumentException("Gesamt-CP (" + gesamtCp
-                    + ") darf nicht kleiner sein als die geplanten Mindest-CP (" + geplanteMindestCp + ").");
+                    + ") darf nicht kleiner sein als die geplanten Mindest-CP (" + geplanteMindestCp + "). "
+                    + "Senke zuerst die Mindest-CP der Modulbereiche.");
         }
         // Nur wenn sich die Lage des 1. Fachsemesters wirklich ändert, die Versuche prüfen.
         if (ersteSemesterLage != studiengang.getErsteSemesterLage()) {
@@ -278,7 +279,8 @@ public class StudiengangService {
                     // Nur das erste gefundene Modul nennen, dann abbrechen.
                     throw new IllegalArgumentException("Die Lage des 1. Fachsemesters kann nicht geändert werden: '"
                             + modul.getName() + "' (nur " + modulLage.getKuerzel() + ") hat einen Versuch in Semester "
-                            + versuch.getSemester() + ", das dann ein " + neueSemesterlage.getLangname() + " wäre.");
+                            + versuch.getSemester() + ", das dann ein " + neueSemesterlage.getLangname() + " wäre. "
+                            + "Verschiebe zuerst den Versuch in ein passendes Semester.");
                 }
             }
         }

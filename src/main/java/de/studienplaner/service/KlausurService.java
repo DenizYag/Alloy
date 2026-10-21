@@ -58,9 +58,12 @@ public class KlausurService {
             terminLoeschen(versuch);
             return;
         }
-        // Das Datum muss in der Prüfungsphase des Semesters liegen; ohne Semester gibt es kein Datum.
-        pruefeDatumInPhase(versuch.getSemester(), versuch.getModul().getStudiengang().getAktuellesSemester(),
-                heute(), datum);
+        // Das Datum muss in der Prüfungsphase des Semesters liegen; ohne Semester gibt es kein Datum. Ein unverändertes
+        // Datum wird nicht neu geprüft: Alte Daten außerhalb bleiben (mit Warnung), Uhrzeit und Ort bleiben änderbar.
+        if (!java.util.Objects.equals(datum, versuch.getPruefungsdatum())) {
+            pruefeDatumInPhase(versuch.getSemester(), versuch.getModul().getStudiengang().getAktuellesSemester(),
+                    heute(), datum);
+        }
         versuch.setPruefungsdatum(datum);
         versuch.setPruefungsuhrzeit(uhrzeit);
         versuch.setPruefungsort(bereinigterOrt);

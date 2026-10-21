@@ -18,10 +18,11 @@ package de.studienplaner.service;
  *   <li>Job "Es gibt Termine vor dem Beginn" → SEIT, "Es gibt Termine nach dem Ende" → BIS</li>
  *   <li>Arbeitseinsatz "Keinem Job-Profil zugeordnet." → TAETIGKEIT</li>
  *   <li>Stundenkonto "Kein Einsatz und keine Buchung in diesem Monat." → IST</li>
+ *   <li>Erinnerung bei einem offenen Lohn-Einsatz aus einem Vormonat ("Noch nicht abgeschickt." …) → STATUS</li>
  * </ul>
  * In Tabellen ohne eine eigene Spalte für das Feld (z. B. SEMESTER in der Klausurübersicht) wird die nächstpassende
  * Spalte markiert (Termin).
  */
 public enum WarnFeld {
-    SEMESTER, TERMIN, ERGEBNIS, VERSUCH, DATUM, UHRZEIT, CP, SEIT, BIS, TAETIGKEIT, IST
+    SEMESTER, TERMIN, ERGEBNIS, VERSUCH, DATUM, UHRZEIT, CP, SEIT, BIS, TAETIGKEIT, IST, STATUS
 }

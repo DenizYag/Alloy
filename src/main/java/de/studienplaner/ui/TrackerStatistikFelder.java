@@ -58,6 +58,8 @@ final class TrackerStatistikFelder {
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
         box.getChildren().add(TrackerRechts.zeile("Name", job.name()));
+        // Lohn (direkt) oder Gehalt (monatlich): kurz, die lange Beschreibung steht bei "Vergütung" im Tooltip
+        box.getChildren().add(TrackerRechts.zeile("Art", job.verguetung().getAnzeigename()));
         // Kurzform ("500,00 € / Monat"); die lange Beschreibung steht im Tooltip.
         box.getChildren().add(TrackerRechts.zeile("Vergütung", job.verguetungText(), job.verguetungVoll()));
         // Ohne "Beschäftigt seit" gilt der erste Einsatz als Beginn.
@@ -137,15 +139,28 @@ final class TrackerStatistikFelder {
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.FERTIG, 14),
                 StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, "Offen", ArbeitRechnung.geld(s.offen()),
                 "wert-offen", StatusText.OFFEN_HINWEIS));
-        if (s.offenFrueher().signum() > 0) {
-            HBox frueher = TrackerRechts.zeile("Offen aus früheren Monaten", ArbeitRechnung.geld(s.offenFrueher()), null,
-                    "wert-offen-frueher", false);
-            frueher.setPadding(new Insets(0, 0, 0, 20));
-            box.getChildren().add(frueher);
-        }
         box.getChildren().add(abstand(4));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ERHALTEN, 14)}, "Erhalten",
                 ArbeitRechnung.geld(s.erhalten()), "wert-erhalten"));
+        // Aus früheren Monaten (gedämpft; zählt nicht zu "Gesamt"): jeder Statuswechsel ändert hier sofort eine Zahl.
+        if (!s.fruehere().leer()) {
+            box.getChildren().add(abstand(6));
+            box.getChildren().add(abschnittskopf("Aus früheren Monaten"));
+            MonatsStatistik.Fruehere f = s.fruehere();
+            box.getChildren().add(TrackerRechts.zeile("Noch nicht fertig", ArbeitRechnung.geld(f.nichtFertig()),
+                    "Einsätze aus früheren Monaten, die vorbei sind, aber noch nicht als fertig markiert wurden.", null, false));
+            box.getChildren().add(TrackerRechts.zeile("Fertig (nicht abgeschickt)", ArbeitRechnung.geld(f.fertig()), null,
+                    null, false));
+            box.getChildren().add(TrackerRechts.zeile("Abgeschickt", ArbeitRechnung.geld(f.abgeschickt()), null, null, false));
+            if (f.gehaltOffen().signum() > 0) {
+                box.getChildren().add(TrackerRechts.zeile("Gehalt offen", ArbeitRechnung.geld(f.gehaltOffen()),
+                        "Gehalt vergangener Monate, das noch nicht als erhalten eingetragen ist.", null, false));
+            }
+            box.getChildren().add(TrackerRechts.zeile("Offen", ArbeitRechnung.geld(f.offen()), StatusText.OFFEN_HINWEIS,
+                    "wert-offen-frueher", false));
+            box.getChildren().add(TrackerRechts.zeile("Erhalten in diesem Monat", ArbeitRechnung.geld(f.erhalten()),
+                    "Aus früheren Monaten eingegangen: \"Erhalten am\" liegt in diesem Monat.", null, false));
+        }
         // Einsätze ohne Job-Profil (Altbestand): Ihr Verdienst lässt sich nicht berechnen.
         if (s.einsaetzeOhneTaetigkeit() > 0) {
             Label ohne = new Label("Ohne Job-Profil: Verdienst nicht berechenbar");

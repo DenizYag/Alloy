@@ -116,8 +116,8 @@ class GehaltStatusTest {
         assertThat(service.erlaubteStatus(Verguetung.LOHN, vergangen)).containsExactly(ArbeitStatus.GEPLANT,
                 ArbeitStatus.FERTIG, ArbeitStatus.ABGESCHICKT, ArbeitStatus.ERHALTEN, ArbeitStatus.AUSGEFALLEN);
         assertThat(service.erlaubteStatus(null, vergangen)).isEqualTo(service.erlaubteStatus(Verguetung.LOHN, vergangen));
-        assertThat(ArbeitStatus.fuerGehaltMonat()).containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG,
-                ArbeitStatus.ABGESCHICKT, ArbeitStatus.ERHALTEN);
+        assertThat(StatusRegeln.alle(StatusRegeln.Ebene.MONAT_GEHALT))
+                .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.ERHALTEN);
     }
 
     @Test
@@ -126,7 +126,7 @@ class GehaltStatusTest {
                 new BigDecimal("12.50"), null, LocalDate.of(2026, 8, 1), null, Set.of(), null, null, null, null)).id();
         Long id = einsatz(lohn, SEPTEMBER_TAG, 2);
         assertThatThrownBy(() -> service.statusSetzen(id, SEPTEMBER_TAG, ArbeitStatus.KRANK))
-                .hasMessage("Krank gibt es nur bei Gehalt-Job-Profilen.");
+                .hasMessage(StatusRegeln.KRANK_NUR_GEHALT);
     }
 
     @Test
@@ -141,5 +141,19 @@ class GehaltStatusTest {
                 .filter(z -> z.gehaltZeile()).findFirst().orElseThrow();
         assertThat(zeile.verdienst()).isEqualByComparingTo("40.00"); // nur die 4 gearbeiteten Stunden
         assertThat(service.monatsStatistik(profilId, SEPTEMBER, JobFilter.ALLE).minutenGeleistet()).isEqualTo(240);
+    }
+
+    @Test
+    void beiGehaltLaesstSichEinEinzelnerEinsatzEinerSerieAbsagen() {
+        Long job = soll16();
+        Long serie = service.terminAnlegen(profilId, new TerminEingabe(job, null, null, LocalTime.of(8, 0),
+                LocalTime.of(12, 0), null, true, Set.of(java.time.DayOfWeek.MONDAY), LocalDate.of(2026, 9, 7),
+                LocalDate.of(2026, 9, 28), null));
+        LocalDate montag = LocalDate.of(2026, 9, 14);
+
+        service.einsatzLoeschen(serie, montag, JobService.Umfang.NUR_DIESER); // früher: nur "Ganze Serie"
+
+        assertThat(service.statusAm(serie, montag)).isEqualTo(ArbeitStatus.AUSGEFALLEN);
+        assertThat(service.statusAm(serie, LocalDate.of(2026, 9, 21))).isEqualTo(ArbeitStatus.GEPLANT);
     }
 }

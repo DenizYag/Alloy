@@ -49,8 +49,16 @@ public enum Gehaltsart {
         return this != FEST;
     }
 
-    /** Die Einträge des Auswahlmenüs in dieser Reihenfolge: Soll-Stunden, Ist-Stunden, Festes Monatsgehalt. */
+    /** Der Name im Auswahlmenü: Das alte "Festes Monatsgehalt" trägt den Zusatz "(alt)". */
+    public String getAuswahlname() {
+        return this == FEST ? anzeigename + " (alt)" : anzeigename;
+    }
+
+    /**
+     * Die Einträge des Auswahlmenüs für neue Profile in dieser Reihenfolge: Soll-Stunden, Ist-Stunden. "Festes Monatsgehalt"
+     * wird nicht mehr angeboten; ein bestehendes Profil mit diesem Wert behält ihn (der Eintrag kommt dann dazu).
+     */
     public static List<Gehaltsart> auswahl() {
-        return List.of(NACH_SOLL_STUNDEN, NACH_STUNDEN, FEST);
+        return List.of(NACH_SOLL_STUNDEN, NACH_STUNDEN);
     }
 }

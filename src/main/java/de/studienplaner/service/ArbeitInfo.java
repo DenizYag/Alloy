@@ -27,9 +27,15 @@ public record ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatu
         return status != null;
     }
 
-    /** Die Werte im Statusmenü: bei Gehalt Geplant, Fertig, Krank, Ausgefallen; sonst die des Lohns. */
-    public java.util.List<ArbeitStatus> statusWerte() {
-        return gehalt ? ArbeitStatus.fuerGehaltEinsatz() : ArbeitStatus.fuerLohn();
+    /** Die Ebene der Statusregeln: Gehalt, Lohn oder ohne Job-Profil. */
+    public StatusRegeln.Ebene ebene() {
+        return gehalt ? StatusRegeln.Ebene.EINSATZ_GEHALT
+                : jobId == null ? StatusRegeln.Ebene.EINSATZ_OHNE_PROFIL : StatusRegeln.Ebene.EINSATZ_LOHN;
+    }
+
+    /** Die Werte im Statusmenü bei diesem Datum (aus den StatusRegeln). */
+    public java.util.List<ArbeitStatus> statusWerte(java.time.LocalDate datum, java.time.LocalDate heute) {
+        return StatusRegeln.erlaubt(ebene(), datum, heute);
     }
 
     /** Ausgefallen: wird durchgestrichen und gedämpft, zählt nirgends. */

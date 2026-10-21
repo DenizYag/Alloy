@@ -68,7 +68,8 @@ public record JobStatistik(LocalDate seit, String seitText, int termine, int min
             if (verdienst != null) {
                 gesamt = gesamt.add(verdienst);
                 erhalten = erhalten.add(v.status() == ArbeitStatus.ERHALTEN ? verdienst : BigDecimal.ZERO);
-                offen = offen.add(offenStatus(v.status()) ? verdienst : BigDecimal.ZERO);
+                offen = offen.add(StatusRegeln.offen(StatusRegeln.Ebene.einsatz(v.verguetung()), v.status(), v.datum(), heute)
+                        ? verdienst : BigDecimal.ZERO);
             }
         }
         for (GehaltsMonat g : gehalt) {
@@ -77,7 +78,8 @@ public record JobStatistik(LocalDate seit, String seitText, int termine, int min
             }
             gesamt = gesamt.add(g.betrag());
             erhalten = erhalten.add(g.status() == ArbeitStatus.ERHALTEN ? g.betrag() : BigDecimal.ZERO);
-            offen = offen.add(offenStatus(g.status()) ? g.betrag() : BigDecimal.ZERO);
+            offen = offen.add(StatusRegeln.offen(StatusRegeln.Ebene.MONAT_GEHALT, g.status(), g.monat().atDay(1), heute)
+                    ? g.betrag() : BigDecimal.ZERO);
         }
         BigDecimal stundenProMonat = monate == 0 ? BigDecimal.ZERO.setScale(2)
                 : ArbeitRechnung.stunden(BigDecimal.valueOf(minuten).divide(BigDecimal.valueOf(monate), 10,
@@ -86,9 +88,5 @@ public record JobStatistik(LocalDate seit, String seitText, int termine, int min
                 : gesamt.divide(BigDecimal.valueOf(monate), 2, RoundingMode.HALF_UP);
         return new JobStatistik(seit, seit == null ? "noch keine Einsätze" : ArbeitRechnung.seitText(seit, heute),
                 termine, minuten, monate, stundenProMonat, verdienstProMonat, gesamt, erhalten, offen, abgeleitet);
-    }
-
-    private static boolean offenStatus(ArbeitStatus status) {
-        return status == ArbeitStatus.FERTIG || status == ArbeitStatus.ABGESCHICKT;
     }
 }

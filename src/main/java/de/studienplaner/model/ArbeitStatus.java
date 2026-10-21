@@ -22,21 +22,6 @@ public enum ArbeitStatus {
         this.bedeutung = bedeutung;
     }
 
-    /** Die Werte im Statusmenü eines Einsatzes mit Lohn (und ohne Job-Profil). */
-    public static java.util.List<ArbeitStatus> fuerLohn() {
-        return java.util.List.of(GEPLANT, FERTIG, ABGESCHICKT, ERHALTEN, AUSGEFALLEN);
-    }
-
-    /** Die Werte eines Einsatzes mit Gehalt: Das Gehalt wird pro Monat gezahlt, daher kein Abgeschickt und Erhalten. */
-    public static java.util.List<ArbeitStatus> fuerGehaltEinsatz() {
-        return java.util.List.of(GEPLANT, FERTIG, KRANK, AUSGEFALLEN);
-    }
-
-    /** Die Werte der Monatszeile "Gehalt <Monat Jahr>". */
-    public static java.util.List<ArbeitStatus> fuerGehaltMonat() {
-        return java.util.List.of(GEPLANT, FERTIG, ABGESCHICKT, ERHALTEN);
-    }
-
     public String getAnzeigename() {
         return anzeigename;
     }

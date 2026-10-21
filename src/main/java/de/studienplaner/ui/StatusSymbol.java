@@ -104,6 +104,12 @@ final class StatusSymbol {
      */
     static Node symbol(ArbeitStatus status, StatusDaten daten, LocalDate heute, double groesse, boolean mitGrund,
                        List<ArbeitStatus> werte, Consumer<ArbeitStatus> wahl) {
+        return symbol(status, daten, heute, groesse, mitGrund, werte, wahl, null);
+    }
+
+    /** Wie oben; {@code erinnerung} (Warnung zum Status, z. B. "Noch nicht abgeschickt.") steht zusätzlich im Tooltip. */
+    static Node symbol(ArbeitStatus status, StatusDaten daten, LocalDate heute, double groesse, boolean mitGrund,
+                       List<ArbeitStatus> werte, Consumer<ArbeitStatus> wahl, String erinnerung) {
         double aussen = mitGrund ? groesse + 2 : groesse;
         StackPane huelle = new StackPane(icon(status, groesse - (mitGrund ? 2 : 0)));
         huelle.setMinSize(aussen, aussen);
@@ -123,7 +129,8 @@ final class StatusSymbol {
         huelle.setCursor(Cursor.HAND);
         // Markierung für Tabellen: Klicks auf dieses Symbol dürfen nie von der Zeile verschluckt werden.
         huelle.getProperties().put("statusSymbol", true);
-        Tooltip tipp = new Tooltip(StatusText.tooltip(status, daten, heute) + "\nKlick zum Ändern");
+        Tooltip tipp = new Tooltip((erinnerung == null ? "" : "⚠ " + erinnerung + "\n") + StatusText.tooltip(status, daten, heute)
+                + "\nKlick zum Ändern");
         tipp.setShowDelay(Duration.millis(300));
         Tooltip.install(huelle, tipp);
         // Klicks verbrauchen: Das Symbol wählt den Eintrag nicht aus und öffnet ihn nicht.

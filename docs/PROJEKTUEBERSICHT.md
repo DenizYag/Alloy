@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 15. 959 Tests, alle grün.
+die Korrekturrunden bis 16. 986 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -22,6 +22,7 @@ Vorstellungsgespräch gedacht.
 | Runde 13 | Überschrift „Weisheit des Tages“; Stundenkonto (Soll, Ist, Saldo, Kontostand, Korrekturen); Gehalt nach Soll-Stunden. |
 | Runde 14 | Kompakte Vergütungsspalte; Auswahlmenü „Berechnung“ mit Sofort-Hinweis; Tab „Stundenkonto“ mit Buchungen (Urlaub, Krank, Feiertag, Sonstiges); einzelne Einsätze und Termine einer Serie auf ein anderes Datum verschieben; Zellbearbeitung für alle Einsätze; Standarddatum heute. |
 | Runde 15 | Fehler beim Öffnen des Einsatz-Formulars behoben (Rückruf vor vollständigem Aufbau); Status Krank bei Gehalt-Einsätzen (Gutschrift im Stundenkonto); Statuswerte je Vergütung; Monatszeile „Gehalt …“ nur mit Status und Formular; Datum erst nach dem Job-Profil und innerhalb der Beschäftigung wählbar; Warnungen blockieren die Zellbearbeitung nie; kompakter Block JOB-PROFIL, Hinweiszeilen nie abgeschnitten; neue Sätze der Berechnungsarten. |
+| Runde 16 | Zentrale Statusregeln (`StatusRegeln`); das Datum eines Einsatzes ist immer änderbar (der Status passt sich mit HINWEIS an, Eintrag und Status in einer Transaktion); Gehaltszeile mit Geplant/Erhalten, Datum = Erhalten am, Stunden = Ist; Erinnerungen bei offenen Vormonats-Einsätzen; Block „Aus früheren Monaten“ in der Statistik; Zeile „Art“ im Job-Profil; „Festes Monatsgehalt“ nur noch im Altbestand; Sackgassen behoben (Klausur-Datum, ✕ bei Gehalt); Smoke-Test erweitert. |
 
 Noch nicht gebaut: Prognose, Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -82,7 +83,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Kalender | `KalenderService`, `KalenderEingabe`, `KalenderTermin`, `EintragZeile`, `VorkommenZusammenbau`, `ModulAuswahl`, `SerienBegriffe`, `AufgabenBegriffe` | Einträge, Vorkommen im Zeitraum (mit Ausnahmen und Klausuren), Wörter je Art. |
 | Kalender-Logik (ohne Spring) | `KalenderLayout`, `TagesLayout`, `AufgabenTeile`, `FristDringlichkeit`, `TagesZeilen` | Wo etwas im Raster steht, Puzzle-Teile, Dringlichkeit, Listen „Heute“ und „Anstehend“. |
 | Arbeit | `JobService`, `JobFilter`, `JobProfilPflicht`, `ArbeitInfo`, `EinsatzDatum` | Job-Profile, Einsätze, Status (`ArbeitStatus.fuerLohn/fuerGehaltEinsatz/fuerGehaltMonat`, Krank nur bei Gehalt), Monatszeilen mit Tooltip der Berechnung, Statistik. `EinsatzDatum` (rein): Datum erst nach dem Job-Profil, Grenzen „Beschäftigt seit/bis“ im Datumspicker. |
-| Arbeit, Rechnung (ohne Spring) | `ArbeitRechnung`, `ArbeitVorkommen`, `GehaltsMonat`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen`, `StatusDaten`, `StatusDatenFreigabe`, `StatusText`, `AbgeschicktStufe` | Verdienst (Lohn, Gehalt, Gehalt nach Stunden), Monats- und Gesamtstatistik, offene Vormonate, Status-Daten und Texte. |
+| Arbeit, Rechnung (ohne Spring) | `StatusRegeln`, `ArbeitRechnung`, `ArbeitVorkommen`, `GehaltsMonat`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen`, `StatusDaten`, `StatusDatenFreigabe`, `StatusText`, `AbgeschicktStufe` | Verdienst (Lohn, Gehalt, Gehalt nach Stunden), Monats- und Gesamtstatistik, offene Vormonate, Status-Daten und Texte. |
 | Von-Bis | `VonBisAbgleich` | Reine Regeln für alle Paare „Von … Bis“ (Datum, Uhrzeit, Zeitpunkt, Status-Daten). |
 | Stundenkonto (ohne Spring) | `Stundenkonto` | Reine Rechnung in Minuten: Soll (auch anteilig im ersten und letzten Monat), Ist, Saldo, Kontostand der abgeschlossenen Monate, laufender Monat „voraussichtlich“, Gehalt nach Soll-Stunden, Vorzeichen-Anzeige. `JobService` liefert die Daten (`stundenkonto`, `kontoGruppen`) und verwaltet die Buchungen. `StundenkontoUebernahme` übernimmt beim Start die alten Korrekturen einmal als Buchung. |
 | Datum und Verschieben | `StandardDatum`, `KalenderService.vorkommenVerschieben`, `KalenderTermin.ursprung` | Reine Regeln, welches Datum ein neuer Eintrag bekommt (heute); ein Vorkommen steht am neuen Tag, seine Identität ist der ursprüngliche Tag. |
@@ -131,7 +132,8 @@ Beispiel: Eine Hilfskraft mit Gehalt (monatlich), 16 Soll-Stunden pro Woche, tr�
    `KalenderService.eintragAnlegen` mit der Art Arbeit.
 3. **Datenbank.** Der `KalenderService` prüft die Regeln und speichert über das `KalendereintragRepository` einen `Kalendereintrag`
    (Art Arbeit, Job, Wochentage, Beginn, Ende). Danach `COMMIT`. Der Status liegt später in `ArbeitStatusEintrag`, bei Gehalt in
-   `JobMonatStatus` (pro Monat).
+   `JobMonatStatus` (pro Monat). Beim Ändern speichert `JobService.einsatzSpeichern` Eintrag und Status in EINER Transaktion; ändert sich
+   das Datum, fragt der Service `StatusRegeln.nachDatumsaenderung` (Zukunft: Status wird Geplant mit HINWEIS, sonst bleiben Status und Daten).
 4. **Kalender.** `KalenderService.termineImZeitraum` erzeugt die Vorkommen einer Serie, setzt Ausnahmen darauf (`VorkommenZusammenbau`)
    und liefert `KalenderTermin`. Die Monatsansicht zeichnet daraus Chips; `KalenderLayout` entscheidet die Zeile. Dieselben Daten
    zeigt die Seite Arbeit (`TermineAnsicht`).
@@ -174,19 +176,20 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 | Verschieben eines Vorkommens | `KalenderService.vorkommenVerschieben`, `EinsatzAbweichung.neues_datum` |
 | Welches Datum ein neues Formular vorbelegt | `StandardDatum` |
 | Verdienst, Statistik, offene Vormonate | `ArbeitRechnung`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen` |
-| Status-Daten (Reihenfolge, Freigabe, Texte) | `StatusDaten`, `StatusDatenFreigabe`, `StatusText` |
+| Status-Regeln (Werte je Ebene, Zukunft, Datumsänderung, offen, Erinnerung) | `StatusRegeln`: EINE Stelle, die Service und Oberfläche fragen |
+| Status-Daten (Reihenfolge, Freigabe, Texte) | `StatusDaten` (auch `anDatumAnpassen`), `StatusDatenFreigabe`, `StatusText` |
 | Von-Bis-Paare (Datum, Uhrzeit, Status-Daten) | `VonBisAbgleich` (Regeln), `VonBisFelder` (Felder) |
 | Freigabe der Felder, Bearbeiten-Modus, Rückfrage | `FormularSchritte`, `BearbeitenZustand`, `FormularAuswahl`, `Pflichtfelder`, `AenderungenDialog` |
 | Streng geprüftes Datum, Uhrzeit-Maske | `Datumsformat` |
 
 ---
 
-## 7. Tests (959, alle grün)
+## 7. Tests (986, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|
-| ohne Spring (reine Logik) | `ModulTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `VonBisAbgleichTest`, `StundenkontoTest`, `StandardDatumTest`, `EinsatzDatumTest`, `GehaltsartTest`, `ArbeitRechnungTest`, `TabellenAufbauTest` | Rechnungen, Layout, Zustände, Datumsprüfung, Von-Bis. |
-| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `KlausurServiceTest`, `KalenderServiceTest`, `JobServiceTest`, `GehaltNachStundenTest`, `StundenkontoServiceTest`, `GehaltStatusTest`, `VorkommenVerschiebenTest`, `SerienAusnahmenTest`, `EinsatzTransaktionTest` | Services mit echten Entities und fester Uhr. |
+| ohne Spring (reine Logik) | `ModulTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `VonBisAbgleichTest`, `StundenkontoTest`, `StatusRegelnTest` (Matrix aller Kombinationen), `StandardDatumTest`, `EinsatzDatumTest`, `GehaltsartTest`, `ArbeitRechnungTest`, `TabellenAufbauTest` | Rechnungen, Layout, Zustände, Datumsprüfung, Von-Bis. |
+| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `KlausurServiceTest`, `KalenderServiceTest`, `JobServiceTest`, `GehaltNachStundenTest`, `StundenkontoServiceTest`, `GehaltStatusTest`, `DatumStatusTest`, `GehaltMonatsStatusTest`, `VormonatsErinnerungTest`, `VormonatsStatistikTest`, `VorkommenVerschiebenTest`, `SerienAusnahmenTest`, `EinsatzTransaktionTest` | Services mit echten Entities und fester Uhr. |
 | Quelltext-Prüfungen und Smoke-Test | `UiRegelnTest`, `KalenderArtVollstaendigTest`, `UiAufbauTest` (baut alle Ansichten und Formulare mit Beispieldaten im JavaFX-Toolkit auf, ohne Fenster; ohne Toolkit übersprungen) | Regeln, die in der Oberfläche überall gelten müssen (ein Dialog, Spaltenreihenfolge, CSS-Regeln, Farben und Kontrast). |
 
 Der Ordner `data/` wird bei Tests nie angefasst. Die Oberfläche wird nicht automatisch gestartet; sie wird von Hand geprüft.

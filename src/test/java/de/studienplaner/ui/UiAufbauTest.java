@@ -11,6 +11,8 @@ import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.model.JobMonatStatus;
+import de.studienplaner.repository.JobMonatStatusRepository;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.StudiengangRepository;
 import de.studienplaner.service.FehlversuchService;
@@ -124,6 +126,8 @@ class UiAufbauTest {
     private KalendereintragRepository eintragRepository;
     @Autowired
     private StudiengangRepository studiengangRepository;
+    @Autowired
+    private JobMonatStatusRepository monatStatusRepository;
 
     private final List<String> fehler = new ArrayList<>();
 
@@ -205,7 +209,9 @@ class UiAufbauTest {
                 jobService.statusSetzen(c, LocalDate.of(2026, 10, 7), ArbeitStatus.AUSGEFALLEN);
             }
         }
-        jobService.monatsStatusSetzen(soll.id(), YearMonth.of(2026, 9), ArbeitStatus.FERTIG);
+        jobService.monatsStatusSetzen(soll.id(), YearMonth.of(2026, 9), ArbeitStatus.ERHALTEN);
+        // Altwert: Ein früher gespeicherter Monatsstatus "Fertig" bleibt lesbar (wird als Geplant angezeigt)
+        monatStatusRepository.save(new JobMonatStatus(ist.id(), YearMonth.of(2026, 9), ArbeitStatus.FERTIG));
         jobService.buchungAnlegen(fest.id(), new BuchungEingabe(LocalDate.of(2026, 9, 10), BuchungsGrund.URLAUB,
                 new BigDecimal("8"), "Brückentag"));
         // Einsatz ohne Job-Profil (Altbestand)
@@ -308,6 +314,7 @@ class UiAufbauTest {
             });
             kalenderAnsichten(profil);
             arbeitAnsichten(profil, jobs);
+            statusUndDatum(profil, jobs);
             formulare(profil, jobs, module);
         });
         assertThat(fehler).as("Fehler beim Aufbau der Oberfläche").isEmpty();
@@ -408,6 +415,75 @@ class UiAufbauTest {
                     () -> { });
             new BuchungFormular(jobService, fest.id(), fest.name(), jobService.buchungen(fest.id(),
                     YearMonth.of(2026, 9)).get(0), LocalDate.of(2026, 10, 15), s -> { }, () -> { }, () -> { });
+        });
+    }
+
+    /** Einsatz mit Status Fertig und Datumsänderung (Zelle und Formular), Gehaltszeile, Statistik mit Vormonaten, Art-Zeile. */
+    private void statusUndDatum(Studiengang profil, List<JobZeile> jobs) {
+        Long id = profil.getId();
+        YearMonth oktober = YearMonth.of(2026, 10);
+        LocalDate zukunft = LocalDate.of(2026, 10, 22);
+        pruefe("Zelle: Einsatz mit Status Fertig auf ein Zukunftsdatum", () -> {
+            try {
+                TermineAnsicht termine = new TermineAnsicht(jobService, id, () -> { });
+                TerminZeile zeile = jobService.termineImMonat(id, oktober, JobFilter.ALLE).stream()
+                        .filter(z -> !z.gehaltZeile() && !z.istKopf() && !z.gehaltJob() && z.jobId() != null
+                                && z.status() == ArbeitStatus.FERTIG).findFirst().orElseThrow();
+                Method methode = TermineAnsicht.class.getDeclaredMethod("zellAktionen");
+                methode.setAccessible(true);
+                TerminZellBearbeitung.Aktionen aktionen = (TerminZellBearbeitung.Aktionen) methode.invoke(termine);
+                List<String> hinweise = aktionen.speichern(zeile, "Datum", "22.10.2026");
+                aktionen.nachSpeichern(zeile);
+                assertThat(hinweise).containsExactly(de.studienplaner.service.StatusRegeln.HINWEIS_ZUKUNFT);
+                assertThat(jobService.statusAm(zeile.eintragId(), zukunft)).isEqualTo(ArbeitStatus.GEPLANT);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
+        pruefe("Formular: Gehalt-Einsatz mit Status Fertig auf ein Zukunftsdatum speichern", () -> {
+            try {
+                TerminZeile zeile = jobService.termineImMonat(id, oktober, JobFilter.ALLE).stream()
+                        .filter(z -> !z.gehaltZeile() && !z.istKopf() && z.gehaltJob() && z.status() == ArbeitStatus.FERTIG)
+                        .findFirst().orElseThrow();
+                EinsatzFormular formular = new EinsatzFormular(jobService, id, jobService.jobsListe(id), true, s -> { },
+                        () -> { }, () -> { });
+                formular.bearbeiten(jobService.einsatzDetail(zeile.eintragId(), zeile.ursprung()));
+                KalenderFormular.datumSetzen((javafx.scene.control.DatePicker) feld(formular, "datum"), zukunft);
+                assertThat(formular.speichern()).as("Speichern").isTrue();
+                assertThat(jobService.einsatzDetail(zeile.eintragId(), zukunft).datum()).isEqualTo(zukunft);
+                assertThat(jobService.statusAm(zeile.eintragId(), zukunft)).isEqualTo(ArbeitStatus.GEPLANT);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
+        pruefe("Gehaltszeile und Statistik mit Vormonaten", () -> {
+            for (JobZeile job : jobs) {
+                if (job.verguetung() != Verguetung.GEHALT) {
+                    continue;
+                }
+                TerminZeile zeile = jobService.termineImMonat(id, oktober, JobFilter.ALLE).stream()
+                        .filter(z -> z.gehaltZeile() && z.jobId().equals(job.id())).findFirst().orElseThrow();
+                assertThat(zeile.statusWerte(LocalDate.of(2026, 10, 15))).containsExactly(ArbeitStatus.GEPLANT,
+                        ArbeitStatus.ERHALTEN);
+                assertThat(zeile.zeitText()).isEmpty();
+                new MonatsStatusFormular(jobService, job.id(), job.name(), oktober, s -> { }, () -> { });
+                new MonatsStatusFormular(jobService, job.id(), job.name(), YearMonth.of(2026, 9), s -> { }, () -> { });
+                new MonatsStatusFormular(jobService, job.id(), job.name(), YearMonth.of(2026, 11), s -> { }, () -> { });
+            }
+            var statistik = jobService.monatsStatistik(id, oktober, JobFilter.ALLE);
+            assertThat(statistik.fruehere().leer()).as("Vormonate vorhanden").isFalse();
+            assertThat(TrackerStatistikFelder.monat(statistik, JobFilter.ALLE, null,
+                    jobService.kontoGruppen(id, oktober, JobFilter.ALLE)).getChildren()).isNotEmpty();
+        });
+        pruefe("Job-Profil mit Art-Zeile", () -> {
+            for (JobZeile job : jobs) {
+                var block = TrackerStatistikFelder.job(job, jobService.jobStatistik(job.id()), null, () -> { });
+                String art = job.verguetung() == Verguetung.GEHALT ? "Gehalt (monatlich)" : "Lohn (direkt)";
+                boolean artZeile = block.getChildren().stream().anyMatch(n -> n instanceof javafx.scene.layout.HBox h
+                        && h.getChildren().size() == 2 && h.getChildren().get(0) instanceof Label l && "Art".equals(l.getText())
+                        && h.getChildren().get(1) instanceof Label w && art.equals(w.getText()));
+                assertThat(artZeile).as("Zeile Art bei " + job.name()).isTrue();
+            }
         });
     }
 

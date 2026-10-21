@@ -298,16 +298,14 @@ class StundenkontoServiceTest {
         for (YearMonth monat : new YearMonth[] {AUGUST, SEPTEMBER, OKTOBER}) {
             TerminZeile zeile = monatsZeile(id, monat);
             assertThat(zeile.verdienst()).isEqualByComparingTo("1385.60"); // 16 × 4,33 × 20 €
-            assertThat(zeile.zeitText()).isEqualTo("–");
+            assertThat(zeile.zeitText()).isEmpty();
             assertThat(zeile.berechnungTooltip()).isEqualTo("nach Soll-Stunden: 16 Std./Woche × 4,33 × 20,00 €/Std.");
-            assertThat(zeile.stundenText()).isEqualTo("–");
         }
         assertThat(service.jobDetail(id).verguetungText()).isEqualTo("20,00 € / Std.");
         assertThat(service.jobDetail(id).verguetungVoll()).contains("Stundenlohn × Soll-Stunden")
                 .contains("1.385,60 € pro Monat").contains("16 Std./Woche vereinbart");
         // Statistik: Status am Monat, Betrag fest
         service.monatsStatusSetzen(id, SEPTEMBER, ArbeitStatus.ERHALTEN);
-        service.monatsStatusSetzen(id, AUGUST, ArbeitStatus.ABGESCHICKT);
         MonatsStatistik september = service.monatsStatistik(profilId, SEPTEMBER, JobFilter.ALLE);
         assertThat(september.erhalten()).isEqualByComparingTo("1385.60");
         assertThat(september.gesamt()).isEqualByComparingTo("1385.60");
@@ -347,7 +345,7 @@ class StundenkontoServiceTest {
         assertThat(monatsZeile(fest, OKTOBER).verdienst()).isEqualByComparingTo("520.00");
         assertThat(monatsZeile(fest, OKTOBER).saldoMinuten()).isNull();
         assertThat(monatsZeile(ist, OKTOBER).verdienst()).isEqualByComparingTo("108.00");
-        assertThat(monatsZeile(ist, OKTOBER).zeitText()).isEqualTo("–");
+        assertThat(monatsZeile(ist, OKTOBER).zeitText()).isEmpty();
         assertThat(monatsZeile(fest, OKTOBER).berechnungTooltip()).isNull();
         Job job = jobRepository.findById(fest).orElseThrow();
         assertThat(job.hatStundenkonto()).isFalse();
