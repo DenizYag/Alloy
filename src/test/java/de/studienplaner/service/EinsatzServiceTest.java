@@ -102,7 +102,7 @@ class EinsatzServiceTest {
 
     private TerminZeile zeile(Long id, LocalDate datum) {
         return service.termineImMonat(profilId, YearMonth.from(datum), JobFilter.ALLE).stream()
-                .filter(z -> !z.gehaltZeile() && z.eintragId().equals(id) && z.datum().equals(datum))
+                .filter(z -> !z.monatsZeile() && z.eintragId().equals(id) && z.datum().equals(datum))
                 .findFirst().orElseThrow();
     }
 
@@ -401,7 +401,8 @@ class EinsatzServiceTest {
                 LocalTime.of(9, 0), LocalTime.of(11, 0), null, true, Set.of(DayOfWeek.MONDAY), MO_5, MO_26, null),
                 null);
 
-        List<TerminZeile> nachher = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE);
+        List<TerminZeile> nachher = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream()
+                .filter(z -> !z.monatsZeile()).toList();
         assertThat(nachher).hasSize(4).allSatisfy(z -> {
             assertThat(z.jobId()).isEqualTo(lohnId);
             assertThat(z.warnungen()).extracting(Warnung::feld).doesNotContain(WarnFeld.TAETIGKEIT);
@@ -419,7 +420,8 @@ class EinsatzServiceTest {
                 LocalTime.of(11, 0), null, true, Set.of(DayOfWeek.MONDAY), MO_5, MO_26, null), new NeueTaetigkeit(
                 "Aushilfe", Verguetung.LOHN, new BigDecimal("14.00"), null, SEIT, "Firma"));
 
-        assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE)).allSatisfy(z -> {
+        assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream().filter(z -> !z.monatsZeile()).toList())
+                .allSatisfy(z -> {
             assertThat(z.jobName()).isEqualTo("Aushilfe");
             assertThat(z.verdienst()).isEqualByComparingTo("28.00");
         });
@@ -502,14 +504,9 @@ class EinsatzServiceTest {
 
         assertThat(offen).extracting(z -> z.datum().getDayOfMonth()).containsExactly(1, 2, 3);
         assertThat(offen).allSatisfy(z -> assertThat(z.monat()).isEqualTo(SEPTEMBER));
-        // Der Betrag steht im Block "Aus früheren Monaten", aber nicht in "Gesamt" und nicht in "Offen" des gewählten Monats
-        // (im Oktober zählt nur das Gehalt von 400 €). Das Gehalt von März bis September ist nicht erhalten: 7 × 400 € offen.
+        // Die Statistik rechnet nur den gewählten Monat: Die Vormonats-Einsätze stehen nicht darin (im Oktober zählt nur das
+        // Gehalt von 400 €).
         MonatsStatistik s = service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE);
-        assertThat(s.fruehere().nichtFertig()).isEqualByComparingTo("25.00");
-        assertThat(s.fruehere().fertig()).isEqualByComparingTo("25.00");
-        assertThat(s.fruehere().abgeschickt()).isEqualByComparingTo("25.00");
-        assertThat(s.fruehere().gehaltOffen()).isEqualByComparingTo("2800.00");
-        assertThat(s.offenFrueher()).isEqualByComparingTo("2875.00");
         assertThat(s.gesamt()).isEqualByComparingTo("400.00");
         assertThat(s.offen()).isEqualByComparingTo("0");
     }
@@ -522,7 +519,6 @@ class EinsatzServiceTest {
         service.statusSetzen(id, LocalDate.of(2026, 9, 2), ArbeitStatus.ERHALTEN);
 
         assertThat(service.offeneAusVormonaten(profilId, OKTOBER, JobFilter.ALLE)).isEmpty();
-        assertThat(service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE).offenFrueher()).isEqualByComparingTo("0");
     }
 
     @Test
@@ -548,7 +544,10 @@ class EinsatzServiceTest {
 
         assertThat(gruppen).extracting(VormonatsOffen.Gruppe::kopfText)
                 .containsExactly("September 2026 · noch offen", "Oktober 2026 · aktuell");
-        assertThat(gruppen.get(1).zeilen()).hasSize(1);
+        // Die Gruppe des gewählten Monats beginnt mit der Monatszeile (die Vormonats-Gruppe hat keine)
+        assertThat(gruppen.get(1).zeilen()).hasSize(2);
+        assertThat(gruppen.get(1).zeilen().get(0).monatsZeile()).isTrue();
+        assertThat(gruppen.get(0).zeilen()).noneMatch(TerminZeile::monatsZeile);
         // Im September selbst gibt es keine früheren offenen Einsätze: keine Gruppen.
         assertThat(service.einsatzGruppen(profilId, SEPTEMBER, JobFilter.ALLE)).isEmpty();
     }
@@ -558,7 +557,7 @@ class EinsatzServiceTest {
         TerminZeile kopf = TerminZeile.kopf(SEPTEMBER, "September 2026 · noch offen");
 
         assertThat(kopf.istKopf()).isTrue();
-        assertThat(kopf.gehaltZeile()).isFalse();
+        assertThat(kopf.monatsZeile()).isFalse();
         assertThat(kopf.schluessel()).isEqualTo("kopf|2026-09");
         assertThat(kopf.titel()).isEqualTo("September 2026 · noch offen");
         assertThat(zeile(service.terminAnlegen(profilId, serie()), MO_5).istKopf()).isFalse();
@@ -600,13 +599,17 @@ class EinsatzServiceTest {
 
         assertThatThrownBy(() -> service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.FERTIG,
                 daten("2026-10-16", null, null))).hasMessage("Ein Datum darf nicht in der Zukunft liegen.");
-        assertThatThrownBy(() -> service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.ABGESCHICKT,
-                daten("2026-10-09", "2026-10-08", null))).hasMessage("Fertig am darf nicht nach Abgeschickt am liegen.");
-        assertThatThrownBy(() -> service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.ERHALTEN,
-                daten("2026-10-06", "2026-10-10", "2026-10-09")))
-                .hasMessage("Abgeschickt am darf nicht nach Erhalten am liegen.");
-        assertThatThrownBy(() -> service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.FERTIG,
-                daten("2026-10-04", null, null))).hasMessage("Fertig am darf nicht vor dem Einsatz liegen.");
+        // Alles andere wird nie abgelehnt, sondern geklammert (mit HINWEIS): Reihenfolge Fertig ≤ Abgeschickt ≤ Erhalten ...
+        assertThat(service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.ABGESCHICKT, daten("2026-10-09", "2026-10-08", null)))
+                .containsExactly(StatusRegeln.HINWEIS_KLAMMER);
+        assertThat(service.statusDatenAm(id, MO_5)).isEqualTo(daten("2026-10-09", "2026-10-09", null));
+        assertThat(service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.ERHALTEN, daten("2026-10-06", "2026-10-10", "2026-10-09")))
+                .isNotEmpty();
+        assertThat(service.statusDatenAm(id, MO_5)).isEqualTo(daten("2026-10-06", "2026-10-10", "2026-10-10"));
+        // ... und kein Datum liegt vor dem Einsatz (Montag 05.10.)
+        assertThat(service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.FERTIG, daten("2026-10-04", null, null)))
+                .containsExactly(StatusRegeln.HINWEIS_KLAMMER);
+        assertThat(service.statusDatenAm(id, MO_5)).isEqualTo(daten("2026-10-05", null, null));
         // Übersprungene Status: nur zwischen gesetzten Daten wird verglichen.
         service.statusMitDatenSetzen(id, MO_5, ArbeitStatus.ERHALTEN, daten("2026-10-06", null, "2026-10-14"));
         assertThat(service.statusAm(id, MO_5)).isEqualTo(ArbeitStatus.ERHALTEN);
@@ -645,13 +648,17 @@ class EinsatzServiceTest {
 
         assertThat(service.monatsStatus(gehalt, SEPTEMBER)).isEqualTo(ArbeitStatus.ERHALTEN);
         assertThat(service.monatsDaten(gehalt, SEPTEMBER)).isEqualTo(daten(null, null, "2026-10-02"));
+        // Ein Datum vor dem Monatsanfang rückt auf den Monatsanfang (mit HINWEIS, kein Fehler)
+        assertThat(service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.ERHALTEN,
+                daten(null, null, "2026-08-30"))).containsExactly(StatusRegeln.HINWEIS_KLAMMER_MONAT);
+        assertThat(service.monatsDaten(gehalt, SEPTEMBER)).isEqualTo(daten(null, null, "2026-09-01"));
         assertThatThrownBy(() -> service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.ERHALTEN,
-                daten(null, null, "2026-08-30"))).hasMessageContaining("nicht vor dem Monatsanfang");
-        assertThatThrownBy(() -> service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.ERHALTEN,
-                daten(null, null, "2026-10-20"))).hasMessage("Ein Datum darf nicht in der Zukunft liegen.");
-        assertThatThrownBy(() -> service.monatsStatusMitDatenSetzen(gehalt, YearMonth.of(2026, 11),
-                ArbeitStatus.ERHALTEN, daten(null, null, "2026-10-10")))
-                .hasMessage(StatusRegeln.ZUKUNFT_MONAT);
+                daten(null, null, "2026-10-20"))).hasMessageContaining("Ein Datum darf nicht in der Zukunft liegen.");
+        // Erhalten geht jederzeit, auch bei einem Monat, der noch nicht begonnen hat (Datum: Monatsanfang)
+        YearMonth november = YearMonth.of(2026, 11);
+        assertThat(service.monatsStatusMitDatenSetzen(gehalt, november, ArbeitStatus.ERHALTEN,
+                daten(null, null, "2026-10-10"))).containsExactly(StatusRegeln.HINWEIS_KLAMMER_MONAT);
+        assertThat(service.monatsDaten(gehalt, november)).isEqualTo(daten(null, null, "2026-11-01"));
         service.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.GEPLANT, StatusDaten.LEER);
         assertThat(service.monatsStatus(gehalt, SEPTEMBER)).isEqualTo(ArbeitStatus.GEPLANT);
     }

@@ -84,14 +84,14 @@ public record StatusDaten(LocalDate fertigAm, LocalDate abgeschicktAm, LocalDate
     }
 
     /**
-     * Passt die Daten an ein neues Einsatzdatum an: Ein "Fertig am" vor dem Einsatz rückt auf den Einsatztag; danach rücken
-     * spätere Daten nach, wenn sie vor dem vorigen liegen (Reihenfolge Fertig ≤ Abgeschickt ≤ Erhalten). Fehlende Daten
-     * bleiben leer; nichts wird gelöscht.
+     * Klammert die Daten nach unten: Kein Datum liegt vor der Untergrenze (dem Tag des Einsatzes bzw. dem Monatsanfang), und
+     * die Reihenfolge Fertig ≤ Abgeschickt ≤ Erhalten stimmt: Zu frühe Daten rücken auf die Untergrenze bzw. auf das vorige
+     * Datum. Fehlende Daten bleiben leer, nichts wird gelöscht und nie ein Fehler gemeldet.
      */
-    public static StatusDaten anDatumAnpassen(StatusDaten d, LocalDate neuesDatum) {
-        LocalDate fertig = d.fertigAm() != null && d.fertigAm().isBefore(neuesDatum) ? neuesDatum : d.fertigAm();
-        LocalDate abgeschickt = spaeter(d.abgeschicktAm(), fertig);
-        LocalDate erhalten = spaeter(d.erhaltenAm(), abgeschickt != null ? abgeschickt : fertig);
+    public static StatusDaten klammern(StatusDaten d, LocalDate untergrenze) {
+        LocalDate fertig = spaeter(d.fertigAm(), untergrenze);
+        LocalDate abgeschickt = spaeter(spaeter(d.abgeschicktAm(), untergrenze), fertig);
+        LocalDate erhalten = spaeter(spaeter(d.erhaltenAm(), untergrenze), abgeschickt != null ? abgeschickt : fertig);
         return new StatusDaten(fertig, abgeschickt, erhalten);
     }
 

@@ -26,7 +26,7 @@ public final class StatusRegeln {
 
     /** Wo der Status gilt. */
     public enum Ebene {
-        EINSATZ_LOHN, EINSATZ_GEHALT, EINSATZ_OHNE_PROFIL, MONAT_GEHALT;
+        EINSATZ_LOHN, EINSATZ_GEHALT, EINSATZ_OHNE_PROFIL, MONAT_GEHALT, MONAT_LOHN;
 
         /** Die Ebene eines Einsatzes; {@code null} = ohne Job-Profil. */
         public static Ebene einsatz(Verguetung verguetung) {
@@ -45,16 +45,18 @@ public final class StatusRegeln {
 
     public static final String HINWEIS_ZUKUNFT = "Status wurde auf Geplant gesetzt, weil das Datum in der Zukunft liegt.";
     public static final String HINWEIS_VERGUETUNG = "Status wurde auf Geplant gesetzt, weil er zu dieser Vergütung nicht passt.";
-    public static final String HINWEIS_DATEN = "Die Daten des Status wurden an das neue Datum angepasst.";
+    public static final String HINWEIS_DATEN = "Das Datum im Status wurde auf den neuen Einsatztag angehoben.";
+    public static final String HINWEIS_KLAMMER = "Datum wurde auf den Tag des Einsatzes gesetzt.";
+    public static final String HINWEIS_KLAMMER_MONAT = "Datum wurde auf den Monatsanfang gesetzt.";
     public static final String ZUKUNFT_EINSATZ = "Dieser Einsatz liegt noch in der Zukunft. Wähle Geplant oder Ausgefallen; "
             + "alles andere geht ab dem Einsatztag.";
-    public static final String ZUKUNFT_MONAT = "Dieser Monat hat noch nicht begonnen. Wähle Geplant; Erhalten geht ab dem "
-            + "Monatsanfang.";
+    public static final String LOHN_MONAT_GRUND = "Ergibt sich aus den Einsätzen: erst wenn alle Einsätze des Monats "
+            + "Erhalten sind, steht hier Erhalten.";
     public static final String NUR_GEHALT_EINSATZ = "Bei Gehalt gibt es für Einsätze nur Geplant, Fertig, Krank und "
             + "Ausgefallen. Die Zahlung trägst du in der Monatszeile ein.";
     public static final String KRANK_NUR_GEHALT = "Krank gibt es nur bei Gehalt-Job-Profilen. Wähle Fertig oder Ausgefallen.";
-    public static final String NUR_GEHALT_MONAT = "Für das Gehalt gibt es nur Geplant und Erhalten. Wähle Erhalten, sobald "
-            + "es da ist.";
+    public static final String NUR_GEHALT_MONAT = "Für das Gehalt gibt es nur Geplant, Fertig und Erhalten. Wähle einen dieser "
+            + "Werte.";
 
     private StatusRegeln() {
     }
@@ -68,17 +70,27 @@ public final class StatusRegeln {
                     ArbeitStatus.ABGESCHICKT, ArbeitStatus.ERHALTEN, ArbeitStatus.AUSGEFALLEN);
             case EINSATZ_GEHALT -> List.of(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.KRANK,
                     ArbeitStatus.AUSGEFALLEN);
-            case MONAT_GEHALT -> List.of(ArbeitStatus.GEPLANT, ArbeitStatus.ERHALTEN);
+            case MONAT_GEHALT, MONAT_LOHN -> List.of(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.ERHALTEN);
         };
     }
 
-    /** Die Werte, die bei diesem Datum gelten: in der Zukunft nur Geplant und Ausgefallen (beim Monat nur Geplant). */
+    /** Kann der Nutzer den Status dieser Ebene selbst setzen? Die Monatszeile bei Lohn ergibt sich nur aus den Einsätzen. */
+    public static boolean bedienbar(Ebene ebene) {
+        return ebene != Ebene.MONAT_LOHN;
+    }
+
+    /**
+     * Die Werte, die bei diesem Datum gelten: in der Zukunft nur Geplant und Ausgefallen. Die Monatszeile bei Gehalt kennt
+     * keine Zukunftsregel ("Erhalten" geht jederzeit); die bei Lohn ist nicht bedienbar (leer).
+     */
     public static List<ArbeitStatus> erlaubt(Ebene ebene, Zeit zeit) {
-        if (zeit != Zeit.ZUKUNFT) {
+        if (ebene == Ebene.MONAT_LOHN) {
+            return List.of();
+        }
+        if (zeit != Zeit.ZUKUNFT || ebene == Ebene.MONAT_GEHALT) {
             return alle(ebene);
         }
-        return alle(ebene).stream().filter(s -> s == ArbeitStatus.GEPLANT
-                || (s == ArbeitStatus.AUSGEFALLEN && ebene != Ebene.MONAT_GEHALT)).toList();
+        return alle(ebene).stream().filter(s -> s == ArbeitStatus.GEPLANT || s == ArbeitStatus.AUSGEFALLEN).toList();
     }
 
     /** Wie {@link #erlaubt(Ebene, Zeit)} mit dem tatsächlichen Datum (bei der Monatszeile: Monatsanfang). */
@@ -92,6 +104,9 @@ public final class StatusRegeln {
      * @param datum das tatsächliche Datum des Einsatzes bzw. der Monatsanfang
      */
     public static String kannSetzen(Ebene ebene, ArbeitStatus status, LocalDate datum, LocalDate heute) {
+        if (ebene == Ebene.MONAT_LOHN) {
+            return LOHN_MONAT_GRUND;
+        }
         if (!alle(ebene).contains(status)) {
             return switch (ebene) {
                 case EINSATZ_GEHALT -> NUR_GEHALT_EINSATZ;
@@ -100,7 +115,7 @@ public final class StatusRegeln {
             };
         }
         if (!erlaubt(ebene, datum, heute).contains(status)) {
-            return ebene == Ebene.MONAT_GEHALT ? ZUKUNFT_MONAT : ZUKUNFT_EINSATZ;
+            return ZUKUNFT_EINSATZ;
         }
         return null;
     }
@@ -128,8 +143,29 @@ public final class StatusRegeln {
             return new Ergebnis(ArbeitStatus.GEPLANT, StatusDaten.LEER, schonGeplant ? null : HINWEIS_ZUKUNFT);
         }
         StatusDaten bereinigt = StatusDaten.bereinigen(d, status);
-        StatusDaten angepasst = StatusDaten.anDatumAnpassen(bereinigt, neuesDatum);
+        StatusDaten angepasst = StatusDaten.klammern(bereinigt, neuesDatum);
         return new Ergebnis(status, angepasst, angepasst.equals(bereinigt) ? null : HINWEIS_DATEN);
+    }
+
+    /**
+     * Die Daten, die der Nutzer für einen Status eingibt: Kein Datum liegt vor dem Einsatz (bei der Monatszeile vor dem
+     * Monatsanfang) und die Reihenfolge Fertig ≤ Abgeschickt ≤ Erhalten stimmt. Zu frühe Daten rücken nach unten, mit HINWEIS,
+     * nie mit Fehler.
+     *
+     * @param untergrenze der Tag des Einsatzes bzw. der erste Tag des Monats
+     */
+    public static Ergebnis datenKlammern(ArbeitStatus status, StatusDaten daten, LocalDate untergrenze, String hinweis) {
+        StatusDaten bereinigt = StatusDaten.bereinigen(daten == null ? StatusDaten.LEER : daten, status);
+        StatusDaten geklammert = StatusDaten.klammern(bereinigt, untergrenze);
+        return new Ergebnis(status, geklammert, geklammert.equals(bereinigt) ? null : hinweis);
+    }
+
+    /**
+     * Die späteste wählbare Tag für "Erhalten am" der Monatszeile: heute; bei einem Monat, der noch nicht begonnen hat, gibt es keine
+     * Obergrenze ({@code null}), weil "Erhalten" jederzeit geht (das Datum rückt dann auf den Monatsanfang).
+     */
+    public static LocalDate erhaltenObergrenze(LocalDate monatsanfang, LocalDate heute) {
+        return monatsanfang.isAfter(heute) ? null : heute;
     }
 
     // ---------- Offen und Erinnerung ----------
@@ -151,7 +187,7 @@ public final class StatusRegeln {
                 case ERHALTEN, AUSGEFALLEN, KRANK -> false;
             };
             case MONAT_GEHALT -> status != ArbeitStatus.ERHALTEN && datum.withDayOfMonth(1).isBefore(heute.withDayOfMonth(1));
-            case EINSATZ_GEHALT, EINSATZ_OHNE_PROFIL -> false;
+            case EINSATZ_GEHALT, EINSATZ_OHNE_PROFIL, MONAT_LOHN -> false;
         };
     }
 
@@ -177,13 +213,37 @@ public final class StatusRegeln {
         return tage == 1 ? "1 Tag" : tage + " Tagen";
     }
 
-    // ---------- Altwerte ----------
+    // ---------- Status der Monatszeile ----------
 
     /**
-     * Der Monatsstatus, wie ihn die Oberfläche zeigt: Es gibt nur Geplant und Erhalten. Ältere gespeicherte Werte Fertig und
-     * Abgeschickt werden als Geplant gelesen (in der Datenbank bleiben sie unverändert).
+     * Der Status der Monatszeile, immer aus den Einsätzen des Monats abgeleitet (Ausgefallene zählen nicht mit).
+     * <ul>
+     *   <li>Lohn: alle Einsätze Erhalten ergibt Erhalten; alle mindestens Fertig (Fertig, Abgeschickt, Erhalten) ergibt Fertig;
+     *       sonst Geplant. Ohne Einsätze gibt es keine Zeile ({@code null}).</li>
+     *   <li>Gehalt: Hat der Nutzer Erhalten gesetzt, gilt Erhalten. Sonst: alle Einsätze Fertig oder Krank ergibt Fertig, sonst
+     *       Geplant; ein Monat ohne Einsätze ist Geplant.</li>
+     * </ul>
+     *
+     * @param ebene           MONAT_LOHN oder MONAT_GEHALT
+     * @param einsatzStatus   die Status aller Einsätze des Job-Profils im Monat
+     * @param erhaltenGesetzt bei Gehalt: Erhalten wurde vom Nutzer gesetzt (job_monat_status)
      */
-    public static ArbeitStatus monatsAnzeige(ArbeitStatus gespeichert) {
-        return gespeichert == ArbeitStatus.ERHALTEN ? ArbeitStatus.ERHALTEN : ArbeitStatus.GEPLANT;
+    public static ArbeitStatus monatsStatus(Ebene ebene, List<ArbeitStatus> einsatzStatus, boolean erhaltenGesetzt) {
+        List<ArbeitStatus> zaehlen = einsatzStatus.stream().filter(s -> s != ArbeitStatus.AUSGEFALLEN).toList();
+        if (ebene == Ebene.MONAT_LOHN) {
+            if (zaehlen.isEmpty()) {
+                return null;
+            }
+            if (zaehlen.stream().allMatch(s -> s == ArbeitStatus.ERHALTEN)) {
+                return ArbeitStatus.ERHALTEN;
+            }
+            return zaehlen.stream().allMatch(s -> s == ArbeitStatus.FERTIG || s == ArbeitStatus.ABGESCHICKT
+                    || s == ArbeitStatus.ERHALTEN) ? ArbeitStatus.FERTIG : ArbeitStatus.GEPLANT;
+        }
+        if (erhaltenGesetzt) {
+            return ArbeitStatus.ERHALTEN;
+        }
+        return !zaehlen.isEmpty() && zaehlen.stream().allMatch(s -> s == ArbeitStatus.FERTIG || s == ArbeitStatus.KRANK)
+                ? ArbeitStatus.FERTIG : ArbeitStatus.GEPLANT;
     }
 }

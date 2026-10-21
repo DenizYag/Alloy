@@ -23,7 +23,7 @@ import static de.studienplaner.ui.Formularbausteine.abschnittskopf;
  */
 final class StundenkontoBlock {
 
-    static final String HINWEIS = "Das Stundenkonto zeigt nur Plus und Minus; dein Gehalt wird nie durch Minusstunden gekürzt.";
+    static final String HINWEIS = "Minusstunden kürzen dein Gehalt nicht, das Konto dokumentiert nur.";
     static final String EINRICHTEN = "Stundenkonto: Trage die vereinbarten Stunden pro Woche ein.";
 
     private StundenkontoBlock() {
@@ -74,7 +74,6 @@ final class StundenkontoBlock {
         link.setOnAction(event -> zumKonto.run());
         VBox.setMargin(link, new Insets(6, 0, 0, 0));
         box.getChildren().add(link);
-        box.getChildren().add(Formularbausteine.infoZeile(HINWEIS));
         return box;
     }
 
@@ -97,27 +96,29 @@ final class StundenkontoBlock {
      * Saldo, beim laufenden "Voraussichtlich", bei einem künftigen nur das Soll, dazu der Kontostand (abgeschlossene Monate).
      */
     static VBox gruppe(KontoGruppe g) {
-        VBox box = new VBox(2);
+        // Zwei Zeilen: "Stundenkonto · Name" mit dem Kontostand rechts, darunter Soll, Ist und Saldo (klein, grau).
+        VBox box = new VBox(0);
         Label name = new Label("Stundenkonto · " + g.jobName());
         name.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #546E7A;");
-        name.setWrapText(true);
-        VBox.setMargin(name, new Insets(6, 0, 0, 0));
-        box.getChildren().add(name);
-        box.getChildren().add(TrackerRechts.zeile("Soll", Stundenkonto.stundenText(g.sollMinuten())));
-        switch (g.art()) {
-            case ABGESCHLOSSEN -> {
-                box.getChildren().add(TrackerRechts.zeile("Ist", Stundenkonto.stundenText(g.istMinuten())));
-                box.getChildren().add(zeile("Saldo", wert(g.saldoMinuten(), true, "")));
-            }
-            case LAUFEND -> {
-                box.getChildren().add(TrackerRechts.zeile("Ist bisher", Stundenkonto.stundenText(g.istMinuten())));
-                box.getChildren().add(zeile("Voraussichtlich", wert(g.saldoMinuten(), true, "")));
-            }
-            case ZUKUNFT -> {
-                // Ein künftiger Monat hat noch kein Ist und keinen Saldo.
-            }
-        }
-        box.getChildren().add(zeile("Kontostand", fett(wert(g.kontostandMinuten(), true, ""))));
+        name.setMinWidth(0);
+        name.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(name, javafx.scene.layout.Priority.ALWAYS);
+        HBox kopf = new HBox(6, name, fett(wert(g.kontostandMinuten(), true, "")));
+        kopf.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox.setMargin(kopf, new Insets(4, 0, 0, 0));
+        box.getChildren().add(kopf);
+        String soll = "Soll " + Stundenkonto.stundenText(g.sollMinuten());
+        String detail = switch (g.art()) {
+            case ABGESCHLOSSEN -> soll + " · Ist " + Stundenkonto.stundenText(g.istMinuten()) + " · Saldo "
+                    + Stundenkonto.vorzeichenText(g.saldoMinuten());
+            case LAUFEND -> soll + " · Ist bisher " + Stundenkonto.stundenText(g.istMinuten()) + " · ≈ "
+                    + Stundenkonto.vorzeichenText(g.saldoMinuten());
+            case ZUKUNFT -> soll; // ein künftiger Monat hat noch kein Ist und keinen Saldo
+        };
+        Label zeile = TrackerRechts.hinweis(detail);
+        zeile.setTooltip(new javafx.scene.control.Tooltip("Kontostand = Stand nach den abgeschlossenen Monaten. "
+                + (g.art() == KontoGruppe.Art.LAUFEND ? "≈ = voraussichtlicher Saldo zum Monatsende." : "")));
+        box.getChildren().add(zeile);
         return box;
     }
 }

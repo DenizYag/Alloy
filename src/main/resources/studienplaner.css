@@ -215,11 +215,11 @@
 }
 
 /* Monatszeile "Gehalt <Monat Jahr>": keine Einsatz-Zeile, heller Hintergrund, Titel kursiv. */
-.gehalt-zeile {
+.monats-zeile {
     -fx-background-color: #F1F5F9;
 }
 
-.gehalt-zeile .table-cell {
+.monats-zeile .table-cell {
     -fx-font-weight: normal;
 }
 

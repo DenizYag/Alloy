@@ -28,70 +28,20 @@ import java.util.Map;
  *       Gehalt-Job-Profile bringen keinen eigenen Verdienst.</li>
  *   <li>Gesamt = Summe aller vier; Offen = Fertig + Abgeschickt.</li>
  *   <li>Einsätze ohne Job-Profil: Anzahl im Monat (ohne AUSGEFALLEN); ihr Verdienst ist nicht berechenbar.</li>
- *   <li>Offen aus früheren Monaten: Betrag der noch offenen Lohn-Einsätze früherer Monate (siehe VormonatsOffen); er
- *       gehört nicht zu Gesamt und nicht zu Offen des Monats.</li>
  *   <li>Ø Arbeitszeit pro Woche je Job-Profil: Stunden gesamt der Job-Profil im Monat ÷ (Tage des Monats ÷ 7), zwei Stellen,
  *       HALF_UP. Einsätze ohne Job-Profil stehen zusammen als "Ohne Job-Profil" (zuletzt).</li>
  * </ul>
  */
 public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
                               BigDecimal geplant, BigDecimal fertig, BigDecimal abgeschickt, BigDecimal erhalten,
-                              List<WochenStunden> wochenstunden, int einsaetzeOhneTaetigkeit,
-                              BigDecimal offenFrueher, BigDecimal gehaltOffen, Fruehere fruehere) {
+                              List<WochenStunden> wochenstunden, int einsaetzeOhneTaetigkeit, BigDecimal gehaltOffen) {
 
-    /**
-     * Der Block "Aus früheren Monaten" (zählt nicht zu "Gesamt für <Monat>"): was aus Vormonaten noch fehlt, nach Stand
-     * getrennt, und was im gewählten Monat aus Vormonaten eingegangen ist ("Erhalten am" fällt in diesen Monat).
-     *
-     * @param nichtFertig  Lohn-Einsätze, die vorbei sind, aber noch Geplant
-     * @param gehaltOffen  Gehalt vergangener Monate, das noch nicht erhalten ist
-     * @param erhalten     in diesem Monat erhalten (Lohn-Einsätze und Gehalt früherer Monate)
-     */
-    public record Fruehere(int einsaetze, BigDecimal nichtFertig, BigDecimal fertig, BigDecimal abgeschickt,
-                           BigDecimal gehaltOffen, BigDecimal erhalten) {
-        public static final Fruehere LEER = new Fruehere(0, BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2),
-                BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2));
-
-        /** Noch nicht bezahlt: alles außer "erhalten". */
-        public BigDecimal offen() {
-            return nichtFertig.add(fertig).add(abgeschickt).add(gehaltOffen);
-        }
-
-        /** Gibt es etwas anzuzeigen? */
-        public boolean leer() {
-            return einsaetze == 0 && offen().signum() == 0 && erhalten.signum() == 0;
-        }
-    }
-
-    /** Mit Angaben zu früheren Monaten (gedämpfte Zahlen im Block "Aus früheren Monaten"). */
-    public MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
-                           BigDecimal geplant, BigDecimal fertig, BigDecimal abgeschickt, BigDecimal erhalten,
-                           List<WochenStunden> wochenstunden, int einsaetzeOhneTaetigkeit, BigDecimal offenFrueher,
-                           BigDecimal gehaltOffen) {
-        this(monat, einsaetze, minutenGesamt, minutenGeleistet, geplant, fertig, abgeschickt, erhalten, wochenstunden,
-                einsaetzeOhneTaetigkeit, offenFrueher, gehaltOffen, Fruehere.LEER);
-    }
-
-    /** Ohne Gehalt-Monate, die vergangen und noch nicht erhalten sind. */
-    public MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
-                           BigDecimal geplant, BigDecimal fertig, BigDecimal abgeschickt, BigDecimal erhalten,
-                           List<WochenStunden> wochenstunden, int einsaetzeOhneTaetigkeit, BigDecimal offenFrueher) {
-        this(monat, einsaetze, minutenGesamt, minutenGeleistet, geplant, fertig, abgeschickt, erhalten, wochenstunden,
-                einsaetzeOhneTaetigkeit, offenFrueher, BigDecimal.ZERO.setScale(2));
-    }
-
-    /** Ohne Angaben zu Einsätzen ohne Job-Profil und zu früheren Monaten. */
+    /** Ohne Angaben zu Einsätzen ohne Job-Profil und zu offenem Gehalt. */
     public MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt, int minutenGeleistet,
                            BigDecimal geplant, BigDecimal fertig, BigDecimal abgeschickt, BigDecimal erhalten,
                            List<WochenStunden> wochenstunden) {
         this(monat, einsaetze, minutenGesamt, minutenGeleistet, geplant, fertig, abgeschickt, erhalten, wochenstunden,
                 0, BigDecimal.ZERO.setScale(2));
-    }
-
-    /** Dieselbe Statistik mit dem Block "Aus früheren Monaten" (fließt nicht in "Gesamt" ein). */
-    public MonatsStatistik mitFrueheren(Fruehere f) {
-        return new MonatsStatistik(monat, einsaetze, minutenGesamt, minutenGeleistet, geplant, fertig, abgeschickt,
-                erhalten, wochenstunden, einsaetzeOhneTaetigkeit, f.offen(), gehaltOffen, f);
     }
 
     /** Der Name, unter dem Einsätze ohne Job-Profil zusammen aufgeführt werden. */
@@ -170,6 +120,6 @@ public record MonatsStatistik(YearMonth monat, int einsaetze, int minutenGesamt,
                         .divide(BigDecimal.valueOf(60L * tage), 2, RoundingMode.HALF_UP))));
         return new MonatsStatistik(monat, anzahl, gesamt, geleistet, summe[ArbeitStatus.GEPLANT.ordinal()],
                 summe[ArbeitStatus.FERTIG.ordinal()], summe[ArbeitStatus.ABGESCHICKT.ordinal()],
-                summe[ArbeitStatus.ERHALTEN.ordinal()], woche, ohneTaetigkeit, BigDecimal.ZERO.setScale(2), gehaltOffen);
+                summe[ArbeitStatus.ERHALTEN.ordinal()], woche, ohneTaetigkeit, gehaltOffen);
     }
 }

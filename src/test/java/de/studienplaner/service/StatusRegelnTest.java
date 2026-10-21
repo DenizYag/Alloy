@@ -31,17 +31,25 @@ class StatusRegelnTest {
         assertThat(StatusRegeln.alle(Ebene.EINSATZ_OHNE_PROFIL)).isEqualTo(StatusRegeln.alle(Ebene.EINSATZ_LOHN));
         assertThat(StatusRegeln.alle(Ebene.EINSATZ_GEHALT)).containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG,
                 ArbeitStatus.KRANK, ArbeitStatus.AUSGEFALLEN);
-        assertThat(StatusRegeln.alle(Ebene.MONAT_GEHALT)).containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.ERHALTEN);
+        assertThat(StatusRegeln.alle(Ebene.MONAT_GEHALT)).containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG,
+                ArbeitStatus.ERHALTEN);
+        assertThat(StatusRegeln.alle(Ebene.MONAT_LOHN)).isEqualTo(StatusRegeln.alle(Ebene.MONAT_GEHALT));
+        // Die Monatszeile bei Lohn ist nicht bedienbar
+        assertThat(StatusRegeln.bedienbar(Ebene.MONAT_LOHN)).isFalse();
+        assertThat(StatusRegeln.erlaubt(Ebene.MONAT_LOHN, Zeit.VERGANGENHEIT)).isEmpty();
+        assertThat(StatusRegeln.kannSetzen(Ebene.MONAT_LOHN, ArbeitStatus.ERHALTEN, VERGANGEN, HEUTE))
+                .isEqualTo(StatusRegeln.LOHN_MONAT_GRUND);
     }
 
     @Test
-    void inDerZukunftNurGeplantUndAusgefallenBeimMonatNurGeplant() {
+    void inDerZukunftNurGeplantUndAusgefallenBeiGehaltMonatJederzeitAlles() {
         assertThat(StatusRegeln.erlaubt(Ebene.EINSATZ_LOHN, Zeit.ZUKUNFT))
                 .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.AUSGEFALLEN);
         assertThat(StatusRegeln.erlaubt(Ebene.EINSATZ_GEHALT, Zeit.ZUKUNFT))
                 .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.AUSGEFALLEN);
-        assertThat(StatusRegeln.erlaubt(Ebene.MONAT_GEHALT, Zeit.ZUKUNFT)).containsExactly(ArbeitStatus.GEPLANT);
-        for (Ebene ebene : Ebene.values()) {
+        // Die Monatszeile bei Gehalt: "Erhalten" geht jederzeit
+        assertThat(StatusRegeln.erlaubt(Ebene.MONAT_GEHALT, Zeit.ZUKUNFT)).isEqualTo(StatusRegeln.alle(Ebene.MONAT_GEHALT));
+        for (Ebene ebene : List.of(Ebene.EINSATZ_LOHN, Ebene.EINSATZ_GEHALT, Ebene.EINSATZ_OHNE_PROFIL, Ebene.MONAT_GEHALT)) {
             assertThat(StatusRegeln.erlaubt(ebene, Zeit.HEUTE)).isEqualTo(StatusRegeln.alle(ebene));
             assertThat(StatusRegeln.erlaubt(ebene, Zeit.VERGANGENHEIT)).isEqualTo(StatusRegeln.alle(ebene));
         }
@@ -58,7 +66,7 @@ class StatusRegelnTest {
                     String wo = ebene + " " + status + " " + tag;
                     assertThat(grund == null).as(wo).isEqualTo(erlaubt);
                     if (grund != null) {
-                        assertThat(grund).as(wo).matches(".*(Wähle|trägst).*");
+                        assertThat(grund).as(wo).matches(".*(Wähle|trägst|Ergibt sich).*");
                     }
                 }
             }
@@ -156,10 +164,60 @@ class StatusRegelnTest {
     }
 
     @Test
-    void alteMonatsstatusWerdenAlsGeplantGelesen() {
-        assertThat(StatusRegeln.monatsAnzeige(ArbeitStatus.FERTIG)).isEqualTo(ArbeitStatus.GEPLANT);
-        assertThat(StatusRegeln.monatsAnzeige(ArbeitStatus.ABGESCHICKT)).isEqualTo(ArbeitStatus.GEPLANT);
-        assertThat(StatusRegeln.monatsAnzeige(ArbeitStatus.GEPLANT)).isEqualTo(ArbeitStatus.GEPLANT);
-        assertThat(StatusRegeln.monatsAnzeige(ArbeitStatus.ERHALTEN)).isEqualTo(ArbeitStatus.ERHALTEN);
+    void derStatusDerMonatszeileBeiLohnFolgtDenEinsaetzen() {
+        List<ArbeitStatus> alle = List.of(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.ABGESCHICKT,
+                ArbeitStatus.ERHALTEN, ArbeitStatus.KRANK, ArbeitStatus.AUSGEFALLEN);
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_LOHN, List.of(), false)).isNull(); // keine Einsätze: keine Zeile
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_LOHN, List.of(ArbeitStatus.AUSGEFALLEN), false)).isNull();
+        // alle Kombinationen aus drei Einsätzen
+        for (ArbeitStatus a : alle) {
+            for (ArbeitStatus b : alle) {
+                for (ArbeitStatus c : alle) {
+                    List<ArbeitStatus> liste = List.of(a, b, c);
+                    List<ArbeitStatus> zaehlt = liste.stream().filter(s -> s != ArbeitStatus.AUSGEFALLEN).toList();
+                    ArbeitStatus erwartet = zaehlt.isEmpty() ? null
+                            : zaehlt.stream().allMatch(s -> s == ArbeitStatus.ERHALTEN) ? ArbeitStatus.ERHALTEN
+                            : zaehlt.stream().allMatch(s -> s == ArbeitStatus.FERTIG || s == ArbeitStatus.ABGESCHICKT
+                            || s == ArbeitStatus.ERHALTEN) ? ArbeitStatus.FERTIG : ArbeitStatus.GEPLANT;
+                    assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_LOHN, liste, false)).as(liste.toString())
+                            .isEqualTo(erwartet);
+                }
+            }
+        }
+        // Beispiele
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_LOHN, List.of(ArbeitStatus.ERHALTEN, ArbeitStatus.ERHALTEN,
+                ArbeitStatus.AUSGEFALLEN), false)).isEqualTo(ArbeitStatus.ERHALTEN);
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_LOHN, List.of(ArbeitStatus.ERHALTEN, ArbeitStatus.FERTIG), false))
+                .isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_LOHN, List.of(ArbeitStatus.ABGESCHICKT, ArbeitStatus.GEPLANT), false))
+                .isEqualTo(ArbeitStatus.GEPLANT);
+    }
+
+    @Test
+    void derStatusDerMonatszeileBeiGehaltFolgtDenEinsaetzenOderDemGesetztenErhalten() {
+        List<ArbeitStatus> alle = List.of(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.KRANK,
+                ArbeitStatus.AUSGEFALLEN);
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_GEHALT, List.of(), false)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_GEHALT, List.of(ArbeitStatus.AUSGEFALLEN), false))
+                .isEqualTo(ArbeitStatus.GEPLANT);
+        for (ArbeitStatus a : alle) {
+            for (ArbeitStatus b : alle) {
+                for (ArbeitStatus c : alle) {
+                    List<ArbeitStatus> liste = List.of(a, b, c);
+                    List<ArbeitStatus> zaehlt = liste.stream().filter(s -> s != ArbeitStatus.AUSGEFALLEN).toList();
+                    ArbeitStatus erwartet = !zaehlt.isEmpty() && zaehlt.stream().allMatch(s -> s == ArbeitStatus.FERTIG
+                            || s == ArbeitStatus.KRANK) ? ArbeitStatus.FERTIG : ArbeitStatus.GEPLANT;
+                    assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_GEHALT, liste, false)).as(liste.toString())
+                            .isEqualTo(erwartet);
+                    // ein vom Nutzer gesetztes Erhalten gilt immer, egal wie die Einsätze stehen
+                    assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_GEHALT, liste, true)).as(liste + " erhalten")
+                            .isEqualTo(ArbeitStatus.ERHALTEN);
+                }
+            }
+        }
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_GEHALT, List.of(ArbeitStatus.FERTIG, ArbeitStatus.KRANK), false))
+                .isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(StatusRegeln.monatsStatus(Ebene.MONAT_GEHALT, List.of(ArbeitStatus.FERTIG, ArbeitStatus.GEPLANT), false))
+                .isEqualTo(ArbeitStatus.GEPLANT);
     }
 }

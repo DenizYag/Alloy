@@ -70,6 +70,19 @@ class UiRegelnTest {
     }
 
     @Test
+    void dasInfoSymbolStehtNurInDerTippZeileUnterEinerTabelle() throws IOException {
+        // ⓘ nur dort (InfoHinweis.tippZeile) und beim Zitat des Tages; nirgends mitten in einer Seite oder in einer Statistik.
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            if (name.equals("InfoHinweis.java") || name.equals("ProfilMenue.java")) {
+                continue;
+            }
+            assertThat(code(datei)).as(name).doesNotContain("Formularbausteine.infoSymbol(").doesNotContain("Formularbausteine.infoZeile(")
+                    .doesNotContain("InfoHinweis.symbol(").doesNotContain("InfoHinweis.zeile(");
+        }
+    }
+
+    @Test
     void jedeTabelleMitWarnspalteOrdnetIhreSpaltenUeberDenZentralenBaustein() throws IOException {
         // ausrichten (auch aus spaltenBreiten) ruft TabellenAufbau.ordnen: ⚠ steht dann immer links, Aktionen rechts.
         for (Path datei : dateien()) {

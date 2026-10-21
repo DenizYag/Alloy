@@ -19,7 +19,7 @@ import javafx.util.Duration;
 
 /**
  * Das einheitliche Info-Symbol "ⓘ" der App (blauer Kreis mit weißem, schräg gestelltem "i") und die Hinweiszeile mit
- * diesem Symbol. Zugang über Formularbausteine.infoSymbol und Formularbausteine.infoZeile.
+ * diesem Symbol. Das ⓘ steht nur in der Tipp-Zeile unter einer Tabelle ({@link #tippZeile}) und beim Zitat des Tages.
  * <p>
  * Der Text erscheint nach 150 ms als Tooltip (30 s sichtbar, Umbruch bei etwa 320 px). Ein Klick zeigt ihn zusätzlich
  * in einem kleinen Fenster, das sich schließt, sobald die Maus es verlässt.

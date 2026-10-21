@@ -239,6 +239,21 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         KalenderFormular.datumFeldEinrichten(fertigAm);
         KalenderFormular.datumFeldEinrichten(abgeschicktAm);
         KalenderFormular.datumFeldEinrichten(erhaltenAm);
+        // Status-Daten liegen nie vor dem Tag des Einsatzes: frühere Tage sind grau; ein getipptes früheres Datum setzt der
+        // Service beim Speichern auf den Einsatztag (mit HINWEIS).
+        for (DatePicker feld : List.of(fertigAm, abgeschicktAm, erhaltenAm)) {
+            feld.setDayCellFactory(p -> new javafx.scene.control.DateCell() {
+                @Override
+                public void updateItem(LocalDate tag, boolean leerZelle) {
+                    super.updateItem(tag, leerZelle);
+                    LocalDate einsatz = einsatzTag();
+                    boolean aus = !leerZelle && tag != null && einsatz != null && tag.isBefore(einsatz);
+                    setDisable(aus);
+                    setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                    setTooltip(aus ? new javafx.scene.control.Tooltip("Vor dem Tag des Einsatzes") : null);
+                }
+            });
+        }
         fertigBox = feld("Fertig am", fertigAm);
         abgeschicktBox = feld("Abgeschickt am", abgeschicktAm);
         erhaltenBox = feld("Erhalten am", erhaltenAm);
@@ -698,9 +713,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
      */
     private void statusAktualisieren() {
         ArbeitStatus alt = status.getValue();
-        // Bei "Nur diesen Einsatz" zählt das Datum im Feld (verschoben in die Zukunft: nur Geplant und Ausgefallen).
-        LocalDate gewaehlt = nurDieserTag() ? tagOderNull() : null;
-        LocalDate tag = gewaehlt != null ? gewaehlt : bearbeitet != null && serieBearbeiten() ? bearbeitet.datum() : tagOderNull();
+        LocalDate tag = einsatzTag();
         List<ArbeitStatus> erlaubt = tag == null ? werteOhneTag() : service.erlaubteStatus(gewaehlteVerguetung(), tag);
         statusIntern = true;
         status.getItems().setAll(erlaubt);
@@ -716,6 +729,15 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
 
     private void statusSperren() {
         statusDatenAnzeigen();
+    }
+
+    /**
+     * Der Tag des Einsatzes, auf den sich Status und Status-Daten beziehen: bei "Nur diesen Einsatz" das Datum im Feld (verschoben
+     * in die Zukunft: nur Geplant und Ausgefallen), bei einer ganzen Serie der gewählte Tag, sonst das Datum im Feld.
+     */
+    private LocalDate einsatzTag() {
+        LocalDate gewaehlt = nurDieserTag() ? tagOderNull() : null;
+        return gewaehlt != null ? gewaehlt : bearbeitet != null && serieBearbeiten() ? bearbeitet.datum() : tagOderNull();
     }
 
     private LocalDate tagOderNull() {

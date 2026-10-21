@@ -231,7 +231,7 @@ class VorkommenVerschiebenTest {
 
     private TerminZeile zeile(Long id, YearMonth monat, LocalDate ursprung) {
         return jobService.termineImMonat(profilId, monat, JobFilter.ALLE).stream()
-                .filter(z -> !z.gehaltZeile() && id.equals(z.eintragId()) && ursprung.equals(z.ursprung())).findFirst()
+                .filter(z -> !z.monatsZeile() && id.equals(z.eintragId()) && ursprung.equals(z.ursprung())).findFirst()
                 .orElseThrow();
     }
 

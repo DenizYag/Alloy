@@ -5,6 +5,7 @@ import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.JobFilter;
 import de.studienplaner.service.JobService.JobZeile;
 import de.studienplaner.service.JobService.KontoGruppe;
+import de.studienplaner.service.Kuerzung;
 import de.studienplaner.service.JobStatistik;
 import de.studienplaner.service.MonatsStatistik;
 import de.studienplaner.service.Stundenkonto;
@@ -59,7 +60,7 @@ final class TrackerStatistikFelder {
         box.getChildren().add(erster);
         box.getChildren().add(TrackerRechts.zeile("Name", job.name()));
         // Lohn (direkt) oder Gehalt (monatlich): kurz, die lange Beschreibung steht bei "Vergütung" im Tooltip
-        box.getChildren().add(TrackerRechts.zeile("Art", job.verguetung().getAnzeigename()));
+        box.getChildren().add(TrackerRechts.zeile("Auszahlungsart", job.verguetung().getAnzeigename()));
         // Kurzform ("500,00 € / Monat"); die lange Beschreibung steht im Tooltip.
         box.getChildren().add(TrackerRechts.zeile("Vergütung", job.verguetungText(), job.verguetungVoll()));
         // Ohne "Beschäftigt seit" gilt der erste Einsatz als Beginn.
@@ -100,8 +101,12 @@ final class TrackerStatistikFelder {
      *
      * @param filterName Name der gefilterten Job-Profil bzw. "Ohne Job-Profil"; null bei "Alle"
      */
+    /** So viele Zeilen hat die Liste "Ø Arbeitszeit pro Woche" höchstens; der Rest steht als "+ n weitere". */
+    static final int MAX_WOCHENZEILEN = 3;
+
     static VBox monat(MonatsStatistik s, JobFilter filter, String filterName, List<KontoGruppe> konten) {
         VBox box = TrackerRechts.rahmen();
+        box.setSpacing(2); // kompakt: Die Statistik soll bei 1280 x 820 nie scrollen müssen
         Label titel = new Label(ArbeitRechnung.monatText(s.monat()));
         titel.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
         box.getChildren().add(titel);
@@ -111,79 +116,62 @@ final class TrackerStatistikFelder {
         box.getChildren().add(TrackerRechts.zeile("Einsätze", String.valueOf(s.einsaetze())));
         if (!s.wochenstunden().isEmpty()) {
             box.getChildren().add(new Label("Ø Arbeitszeit pro Woche"));
-            for (MonatsStatistik.WochenStunden w : s.wochenstunden()) {
-                Label zeile = new Label(w.name() + ": " + ArbeitRechnung.stundenText(w.stunden()));
-                zeile.setPadding(new Insets(0, 0, 0, 12));
-                zeile.setWrapText(true);
-                box.getChildren().add(zeile);
+            Kuerzung.Ergebnis<MonatsStatistik.WochenStunden> gekuerzt = Kuerzung.kuerzen(s.wochenstunden(), MAX_WOCHENZEILEN);
+            for (MonatsStatistik.WochenStunden w : gekuerzt.sichtbar()) {
+                box.getChildren().add(wochenZeile(w.name() + ": " + ArbeitRechnung.stundenText(w.stunden()), null));
+            }
+            if (gekuerzt.weitere() > 0) {
+                String alle = s.wochenstunden().stream().map(w -> w.name() + ": " + ArbeitRechnung.stundenText(w.stunden()))
+                        .collect(java.util.stream.Collectors.joining("\n"));
+                box.getChildren().add(wochenZeile(gekuerzt.weitereText(), alle));
             }
         }
         box.getChildren().add(abschnittskopf("Stunden"));
         box.getChildren().add(TrackerRechts.zeile("Gesamt", ArbeitRechnung.stundenText(s.minutenGesamt())));
         box.getChildren().add(TrackerRechts.zeile("Geleistet", ArbeitRechnung.stundenText(s.minutenGeleistet())));
-        // Stundenkonto je Job-Profil mit Soll-Stunden (bei einem Filter nur dieses).
+        // Stundenkonto je Job-Profil mit Soll-Stunden (bei einem Filter nur dieses), zwei Zeilen je Konto.
         for (KontoGruppe gruppe : konten) {
             box.getChildren().add(StundenkontoBlock.gruppe(gruppe));
         }
         box.getChildren().add(abschnittskopf("Verdienst"));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.GEPLANT, 14)}, "Geplant",
                 ArbeitRechnung.geld(s.geplant()), "wert-geplant"));
-        box.getChildren().add(abstand(4));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.FERTIG, 14)},
                 "Fertig (nicht abgeschickt)", ArbeitRechnung.geld(s.fertig()), "wert-fertig"));
-        box.getChildren().add(abstand(4));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, "Abgeschickt",
                 ArbeitRechnung.geld(s.abgeschickt()), "wert-abgeschickt"));
-        box.getChildren().add(abstand(4));
-        // Offen = Fertig + Abgeschickt; darunter gedämpft, was aus früheren Monaten noch offen ist (nicht in "Gesamt").
-        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.FERTIG, 14),
+        // Offen = Fertig + Abgeschickt (Symbol, Pluszeichen, Symbol); dazu das Gehalt eines vergangenen, nicht erhaltenen Monats.
+        Label plus = new Label("+");
+        plus.setStyle("-fx-font-weight: bold; -fx-text-fill: #616161;");
+        box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.FERTIG, 14), plus,
                 StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, "Offen", ArbeitRechnung.geld(s.offen()),
                 "wert-offen", StatusText.OFFEN_HINWEIS));
-        box.getChildren().add(abstand(4));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ERHALTEN, 14)}, "Erhalten",
                 ArbeitRechnung.geld(s.erhalten()), "wert-erhalten"));
-        // Aus früheren Monaten (gedämpft; zählt nicht zu "Gesamt"): jeder Statuswechsel ändert hier sofort eine Zahl.
-        if (!s.fruehere().leer()) {
-            box.getChildren().add(abstand(6));
-            box.getChildren().add(abschnittskopf("Aus früheren Monaten"));
-            MonatsStatistik.Fruehere f = s.fruehere();
-            box.getChildren().add(TrackerRechts.zeile("Noch nicht fertig", ArbeitRechnung.geld(f.nichtFertig()),
-                    "Einsätze aus früheren Monaten, die vorbei sind, aber noch nicht als fertig markiert wurden.", null, false));
-            box.getChildren().add(TrackerRechts.zeile("Fertig (nicht abgeschickt)", ArbeitRechnung.geld(f.fertig()), null,
-                    null, false));
-            box.getChildren().add(TrackerRechts.zeile("Abgeschickt", ArbeitRechnung.geld(f.abgeschickt()), null, null, false));
-            if (f.gehaltOffen().signum() > 0) {
-                box.getChildren().add(TrackerRechts.zeile("Gehalt offen", ArbeitRechnung.geld(f.gehaltOffen()),
-                        "Gehalt vergangener Monate, das noch nicht als erhalten eingetragen ist.", null, false));
-            }
-            box.getChildren().add(TrackerRechts.zeile("Offen", ArbeitRechnung.geld(f.offen()), StatusText.OFFEN_HINWEIS,
-                    "wert-offen-frueher", false));
-            box.getChildren().add(TrackerRechts.zeile("Erhalten in diesem Monat", ArbeitRechnung.geld(f.erhalten()),
-                    "Aus früheren Monaten eingegangen: \"Erhalten am\" liegt in diesem Monat.", null, false));
-        }
         // Einsätze ohne Job-Profil (Altbestand): Ihr Verdienst lässt sich nicht berechnen.
         if (s.einsaetzeOhneTaetigkeit() > 0) {
             Label ohne = new Label("Ohne Job-Profil: Verdienst nicht berechenbar");
             ohne.setWrapText(true);
+            ohne.setMinHeight(Region.USE_PREF_SIZE);
             ohne.getStyleClass().add("wert-ohne-taetigkeit");
-            VBox.setMargin(ohne, new Insets(6, 0, 0, 0));
             box.getChildren().add(ohne);
         }
-        box.getChildren().add(abstand(10));
         box.getChildren().add(abschnittskopf("Summe"));
-        HBox gesamt = TrackerRechts.zeile("Gesamt für " + ArbeitRechnung.monatName(s.monat().getMonth()),
-                ArbeitRechnung.geld(s.gesamt()), null, null, true);
-        box.getChildren().add(gesamt);
-        box.getChildren().add(TrackerRechts.hinweis("Doppelklick auf einen Einsatz oder ✎ öffnet ihn zum Bearbeiten."));
+        box.getChildren().add(TrackerRechts.zeile("Gesamt für " + ArbeitRechnung.monatName(s.monat().getMonth()),
+                ArbeitRechnung.geld(s.gesamt()), null, null, true));
         return box;
     }
 
-    private static Region abstand(double hoehe) {
-        Region r = new Region();
-        r.setMinHeight(hoehe);
-        r.setPrefHeight(hoehe);
-        r.setMaxHeight(hoehe);
-        return r;
+    /** Eine Zeile der Liste "Ø Arbeitszeit pro Woche" (eingerückt, bricht nie ab; {@code tooltip} null = keiner). */
+    private static Label wochenZeile(String text, String tooltip) {
+        Label zeile = new Label(text);
+        zeile.setPadding(new Insets(0, 0, 0, 12));
+        zeile.setWrapText(true);
+        zeile.setMinHeight(Region.USE_PREF_SIZE);
+        if (tooltip != null) {
+            zeile.setTooltip(new javafx.scene.control.Tooltip(tooltip));
+        }
+        return zeile;
     }
 
     /** Eine Verdienstzeile: Status-Symbol(e), Text, rechts der Wert in der Farbe des Status. */

@@ -94,7 +94,7 @@ class StundenkontoServiceTest {
 
     private TerminZeile monatsZeile(Long jobId, YearMonth monat) {
         return service.termineImMonat(profilId, monat, JobFilter.ALLE).stream()
-                .filter(z -> z.gehaltZeile() && z.jobId().equals(jobId)).findFirst().orElseThrow();
+                .filter(z -> z.monatsZeile() && z.jobId().equals(jobId)).findFirst().orElseThrow();
     }
 
     @Test

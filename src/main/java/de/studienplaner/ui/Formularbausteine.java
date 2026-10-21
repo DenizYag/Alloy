@@ -529,16 +529,6 @@ final class Formularbausteine {
     /** Heller oranger Hintergrund für Zeilen mit Warnung. */
     static final String WARN_ZEILE = "-fx-background-color: #ffe0b2;";
 
-    /** Das einheitliche Info-Symbol (blauer Kreis mit "i"): Tooltip nach 150 ms, Klick zeigt den Text in einem Fenster. */
-    static Node infoSymbol(String text) {
-        return InfoHinweis.symbol(text);
-    }
-
-    /** Hinweiszeile: Symbol links, Text 12 px grau daneben, bricht um und füllt die Breite. */
-    static HBox infoZeile(String text) {
-        return InfoHinweis.zeile(text);
-    }
-
     /** Tooltip-Text mehrerer Warnungen: eine Zeile je Warnung mit "• " davor. */
     static String warnText(List<String> warnungen) {
         return warnungen.stream().map(w -> "• " + w).collect(java.util.stream.Collectors.joining("\n"));

@@ -79,7 +79,7 @@ final class TerminZellBearbeitung {
                 TableCell zelle = alt.call((TableColumn) s);
                 zelle.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
                     TerminZeile zeile = zeileVon(tabelle, zelle);
-                    if (event.getClickCount() != 2 || zeile == null || zeile.gehaltZeile() || zeile.istKopf()) {
+                    if (event.getClickCount() != 2 || zeile == null || zeile.monatsZeile() || zeile.istKopf()) {
                         return;
                     }
                     event.consume(); // der Doppelklick auf der Zelle öffnet NICHT das Formular
@@ -110,7 +110,7 @@ final class TerminZellBearbeitung {
     /** Hover-Farbe, Textcursor und Tooltip nur bei gefüllten Zeilen, die keine Monatszeile sind (gemeinsamer Baustein). */
     private static void markieren(TableView<TerminZeile> tabelle, TableCell<?, ?> zelle, String spalte) {
         TerminZeile zeile = zeileVon(tabelle, zelle);
-        boolean ja = zeile != null && !zeile.gehaltZeile() && !zeile.istKopf();
+        boolean ja = zeile != null && !zeile.monatsZeile() && !zeile.istKopf();
         // Ein verschobener Einsatz sagt im Tooltip der Datumszelle, wo er ursprünglich stand.
         ZellBearbeitung.bearbeitbarSetzen(zelle, ja, ja && "Datum".equals(spalte) ? zeile.verschobenText() : null);
     }

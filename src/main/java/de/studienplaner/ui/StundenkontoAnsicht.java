@@ -102,7 +102,8 @@ final class StundenkontoAnsicht extends HBox {
 
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        links.getChildren().addAll(leiste, kopfzeile, tabelle);
+        // Der Hinweis steht als Tipp-Zeile mit ⓘ unter der Tabelle (wie bei den anderen Tabellen), nie mitten darüber.
+        links.getChildren().addAll(leiste, kopfzeile, tabelle, InfoHinweis.tippZeile(StundenkontoBlock.HINWEIS));
         HBox.setHgrow(links, Priority.ALWAYS);
 
         Label erklaerung = new Label("Noch kein Stundenkonto. Trage bei einem Job-Profil mit Gehalt die vereinbarten "
@@ -299,7 +300,6 @@ final class StundenkontoAnsicht extends HBox {
         kopfzeile.setSpacing(32);
         kopfzeile.setAlignment(Pos.BOTTOM_LEFT);
         kopfzeile.setPadding(new Insets(4, 0, 4, 2));
-        kopfzeile.getChildren().add(Formularbausteine.infoSymbol(StundenkontoBlock.HINWEIS));
     }
 
     private static Label fett(Label label) {

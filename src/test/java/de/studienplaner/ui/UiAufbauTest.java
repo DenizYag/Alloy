@@ -193,8 +193,10 @@ class UiAufbauTest {
         JobZeile ist = jobService.jobAnlegen(id, gehalt("Ist", Gehaltsart.NACH_STUNDEN, "13.50", null, seit));
         JobZeile soll = jobService.jobAnlegen(id, gehalt("Soll", Gehaltsart.NACH_SOLL_STUNDEN, "20", "16", seit));
         JobZeile ohneStunden = jobService.jobAnlegen(id, gehalt("Fest ohne Stunden", Gehaltsart.FEST, "400", null, seit));
+        // ein drittes Job-Profil mit Stundenkonto: Die Statistik muss auch mit drei Konten ohne Bildlauf passen
+        JobZeile soll2 = jobService.jobAnlegen(id, gehalt("Soll zwei", Gehaltsart.NACH_SOLL_STUNDEN, "18", "10", seit));
 
-        for (JobZeile job : List.of(lohn, fest, ist, soll, ohneStunden)) {
+        for (JobZeile job : List.of(lohn, fest, ist, soll, ohneStunden, soll2)) {
             Long a = einsatz(id, job.id(), LocalDate.of(2026, 10, 5));
             Long b = einsatz(id, job.id(), LocalDate.of(2026, 10, 6));
             Long c = einsatz(id, job.id(), LocalDate.of(2026, 10, 7));
@@ -418,7 +420,10 @@ class UiAufbauTest {
         });
     }
 
-    /** Einsatz mit Status Fertig und Datumsänderung (Zelle und Formular), Gehaltszeile, Statistik mit Vormonaten, Art-Zeile. */
+    /** Höhe, die das rechte Feld bei 1280 x 820 für die Statistik hat (Fenster abzüglich Leisten, Kopf und Ränder). */
+    private static final double HOEHE_STATISTIK = 620;
+
+    /** Einsatz mit Status Fertig und Datumsänderung (Zelle und Formular), Monatszeilen, Statistik ohne Bildlauf, Auszahlungsart. */
     private void statusUndDatum(Studiengang profil, List<JobZeile> jobs) {
         Long id = profil.getId();
         YearMonth oktober = YearMonth.of(2026, 10);
@@ -427,7 +432,7 @@ class UiAufbauTest {
             try {
                 TermineAnsicht termine = new TermineAnsicht(jobService, id, () -> { });
                 TerminZeile zeile = jobService.termineImMonat(id, oktober, JobFilter.ALLE).stream()
-                        .filter(z -> !z.gehaltZeile() && !z.istKopf() && !z.gehaltJob() && z.jobId() != null
+                        .filter(z -> !z.monatsZeile() && !z.istKopf() && !z.gehaltJob() && z.jobId() != null
                                 && z.status() == ArbeitStatus.FERTIG).findFirst().orElseThrow();
                 Method methode = TermineAnsicht.class.getDeclaredMethod("zellAktionen");
                 methode.setAccessible(true);
@@ -443,7 +448,7 @@ class UiAufbauTest {
         pruefe("Formular: Gehalt-Einsatz mit Status Fertig auf ein Zukunftsdatum speichern", () -> {
             try {
                 TerminZeile zeile = jobService.termineImMonat(id, oktober, JobFilter.ALLE).stream()
-                        .filter(z -> !z.gehaltZeile() && !z.istKopf() && z.gehaltJob() && z.status() == ArbeitStatus.FERTIG)
+                        .filter(z -> !z.monatsZeile() && !z.istKopf() && z.gehaltJob() && z.status() == ArbeitStatus.FERTIG)
                         .findFirst().orElseThrow();
                 EinsatzFormular formular = new EinsatzFormular(jobService, id, jobService.jobsListe(id), true, s -> { },
                         () -> { }, () -> { });
@@ -462,27 +467,60 @@ class UiAufbauTest {
                     continue;
                 }
                 TerminZeile zeile = jobService.termineImMonat(id, oktober, JobFilter.ALLE).stream()
-                        .filter(z -> z.gehaltZeile() && z.jobId().equals(job.id())).findFirst().orElseThrow();
+                        .filter(z -> z.monatsZeile() && z.jobId().equals(job.id())).findFirst().orElseThrow();
                 assertThat(zeile.statusWerte(LocalDate.of(2026, 10, 15))).containsExactly(ArbeitStatus.GEPLANT,
-                        ArbeitStatus.ERHALTEN);
+                        ArbeitStatus.FERTIG, ArbeitStatus.ERHALTEN);
                 assertThat(zeile.zeitText()).isEmpty();
                 new MonatsStatusFormular(jobService, job.id(), job.name(), oktober, s -> { }, () -> { });
                 new MonatsStatusFormular(jobService, job.id(), job.name(), YearMonth.of(2026, 9), s -> { }, () -> { });
                 new MonatsStatusFormular(jobService, job.id(), job.name(), YearMonth.of(2026, 11), s -> { }, () -> { });
             }
             var statistik = jobService.monatsStatistik(id, oktober, JobFilter.ALLE);
-            assertThat(statistik.fruehere().leer()).as("Vormonate vorhanden").isFalse();
+            assertThat(statistik.offen()).as("Offen").isNotNull();
             assertThat(TrackerStatistikFelder.monat(statistik, JobFilter.ALLE, null,
                     jobService.kontoGruppen(id, oktober, JobFilter.ALLE)).getChildren()).isNotEmpty();
         });
-        pruefe("Job-Profil mit Art-Zeile", () -> {
+        pruefe("Monatszeilen für jedes Job-Profil (Lohn und Gehalt)", () -> {
+            var zeilen = jobService.termineImMonat(id, oktober, JobFilter.ALLE);
+            var monats = zeilen.stream().filter(TerminZeile::monatsZeile).toList();
+            assertThat(monats).as("Monatszeilen").extracting(TerminZeile::jobName).isSorted();
+            assertThat(zeilen.subList(0, monats.size())).as("Monatszeilen stehen ganz oben").allMatch(TerminZeile::monatsZeile);
+            assertThat(monats).extracting(TerminZeile::gehaltJob).contains(true, false); // Gehalt und Lohn
+            for (TerminZeile z : monats) {
+                // Lohn: nicht bedienbar (kein Menü, kein ✎); Gehalt: Geplant, Fertig, Erhalten
+                assertThat(de.studienplaner.service.StatusRegeln.bedienbar(z.ebene())).isEqualTo(z.gehaltJob());
+            }
+            new TermineAnsicht(jobService, id, () -> { });
+        });
+        pruefe("Statistik ohne Bildlauf (drei Job-Profile mit Stundenkonto)", () -> {
+            var statistik = jobService.monatsStatistik(id, oktober, JobFilter.ALLE);
+            var konten = jobService.kontoGruppen(id, oktober, JobFilter.ALLE);
+            assertThat(konten).as("Konten").hasSize(3);
+            var box = TrackerStatistikFelder.monat(statistik, JobFilter.ALLE, null, konten);
+            // mehr als drei Job-Profile: Die Liste der Ø-Arbeitszeit kürzt auf drei Zeilen plus "+ n weitere"
+            assertThat(statistik.wochenstunden().size()).as("Job-Profile mit Einsätzen").isGreaterThan(3);
+            assertThat(box.getChildren().stream().filter(n -> n instanceof Label l && l.getText() != null
+                    && l.getText().matches("\\+ \\d+ weitere"))).as("+ n weitere").hasSize(1);
+            javafx.scene.Scene szene = new javafx.scene.Scene(box, 318, 2000);
+            szene.getStylesheets().add(UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm());
+            box.applyCss();
+            box.layout();
+            double hoehe = box.prefHeight(318);
+            assertThat(hoehe).as("Höhe der Statistik in Pixeln (erlaubt " + HOEHE_STATISTIK + ")")
+                    .isLessThanOrEqualTo(HOEHE_STATISTIK);
+        });
+        pruefe("Stundenkonto-Tab ohne ⓘ über der Tabelle", () -> {
+            StundenkontoAnsicht konto = new StundenkontoAnsicht(jobService, id, () -> { });
+            konto.getChildren().forEach(n -> { });
+        });
+        pruefe("Job-Profil mit Zeile Auszahlungsart", () -> {
             for (JobZeile job : jobs) {
                 var block = TrackerStatistikFelder.job(job, jobService.jobStatistik(job.id()), null, () -> { });
                 String art = job.verguetung() == Verguetung.GEHALT ? "Gehalt (monatlich)" : "Lohn (direkt)";
                 boolean artZeile = block.getChildren().stream().anyMatch(n -> n instanceof javafx.scene.layout.HBox h
-                        && h.getChildren().size() == 2 && h.getChildren().get(0) instanceof Label l && "Art".equals(l.getText())
+                        && h.getChildren().size() == 2 && h.getChildren().get(0) instanceof Label l && "Auszahlungsart".equals(l.getText())
                         && h.getChildren().get(1) instanceof Label w && art.equals(w.getText()));
-                assertThat(artZeile).as("Zeile Art bei " + job.name()).isTrue();
+                assertThat(artZeile).as("Zeile Auszahlungsart bei " + job.name()).isTrue();
             }
         });
     }
@@ -496,7 +534,7 @@ class UiAufbauTest {
                 formular.neu(job.id(), LocalDate.of(2026, 10, 15));
             }
             for (TerminZeile zeile : jobService.termineImMonat(id, YearMonth.of(2026, 10), JobFilter.ALLE)) {
-                if (!zeile.gehaltZeile() && !zeile.istKopf()) {
+                if (!zeile.monatsZeile() && !zeile.istKopf()) {
                     formular.bearbeiten(jobService.einsatzDetail(zeile.eintragId(), zeile.ursprung()));
                 }
             }

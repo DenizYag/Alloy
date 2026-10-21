@@ -117,7 +117,7 @@ class GehaltStatusTest {
                 ArbeitStatus.FERTIG, ArbeitStatus.ABGESCHICKT, ArbeitStatus.ERHALTEN, ArbeitStatus.AUSGEFALLEN);
         assertThat(service.erlaubteStatus(null, vergangen)).isEqualTo(service.erlaubteStatus(Verguetung.LOHN, vergangen));
         assertThat(StatusRegeln.alle(StatusRegeln.Ebene.MONAT_GEHALT))
-                .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.ERHALTEN);
+                .containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.ERHALTEN);
     }
 
     @Test
@@ -138,7 +138,7 @@ class GehaltStatusTest {
         Long krank = einsatz(job, SEPTEMBER_TAG.plusDays(1), 4);
         service.statusSetzen(krank, SEPTEMBER_TAG.plusDays(1), ArbeitStatus.KRANK);
         var zeile = service.termineImMonat(profilId, SEPTEMBER, JobFilter.ALLE).stream()
-                .filter(z -> z.gehaltZeile()).findFirst().orElseThrow();
+                .filter(z -> z.monatsZeile()).findFirst().orElseThrow();
         assertThat(zeile.verdienst()).isEqualByComparingTo("40.00"); // nur die 4 gearbeiteten Stunden
         assertThat(service.monatsStatistik(profilId, SEPTEMBER, JobFilter.ALLE).minutenGeleistet()).isEqualTo(240);
     }

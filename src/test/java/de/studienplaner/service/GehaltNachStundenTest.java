@@ -87,7 +87,7 @@ class GehaltNachStundenTest {
 
     private TerminZeile monatsZeile(Long jobId, YearMonth monat) {
         return service.termineImMonat(profilId, monat, JobFilter.ALLE).stream()
-                .filter(z -> z.gehaltZeile() && z.jobId().equals(jobId)).findFirst().orElseThrow();
+                .filter(z -> z.monatsZeile() && z.jobId().equals(jobId)).findFirst().orElseThrow();
     }
 
     @Test
@@ -154,7 +154,7 @@ class GehaltNachStundenTest {
         assertThat(erhalten.offen()).isEqualByComparingTo("0.00");
         // Ein Einsatz hat bei Gehalt einen eigenen Status, aber nur Geplant, Fertig, Krank und Ausgefallen.
         Long einsatzId = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream()
-                .filter(z -> !z.gehaltZeile()).findFirst().orElseThrow().eintragId();
+                .filter(z -> !z.monatsZeile()).findFirst().orElseThrow().eintragId();
         assertThatThrownBy(() -> service.statusSetzen(einsatzId, LocalDate.of(2026, 10, 1), ArbeitStatus.ERHALTEN))
                 .isInstanceOf(IllegalArgumentException.class);
         service.statusSetzen(einsatzId, LocalDate.of(2026, 10, 1), ArbeitStatus.FERTIG);
@@ -222,7 +222,7 @@ class GehaltNachStundenTest {
         Long id = service.einsatzAnlegen(profilId, e, new NeueTaetigkeit("Nachhilfe", Verguetung.GEHALT, STUNDENLOHN, null,
                 SEIT, "Praxis", Gehaltsart.NACH_STUNDEN));
         TerminZeile zeile = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream()
-                .filter(TerminZeile::gehaltZeile).findFirst().orElseThrow();
+                .filter(TerminZeile::monatsZeile).findFirst().orElseThrow();
         assertThat(id).isNotNull();
         assertThat(zeile.verdienst()).isEqualByComparingTo("33.75"); // 2 h 30 min × 13,50 €
     }
@@ -233,8 +233,8 @@ class GehaltNachStundenTest {
         einsatz(jobId, LocalDate.of(2026, 9, 10), 8, 0, 120);
         assertThat(service.offeneAusVormonaten(profilId, OKTOBER, JobFilter.ALLE)).isEmpty();
         // Die Einsätze sind nie offen; offen ist das nicht erhaltene Gehalt des Vormonats (2 h × 13,50 €)
-        MonatsStatistik s = service.monatsStatistik(profilId, OKTOBER, JobFilter.ALLE);
-        assertThat(s.fruehere().nichtFertig()).isEqualByComparingTo("0.00");
-        assertThat(s.fruehere().gehaltOffen()).isEqualByComparingTo("27.00");
+        assertThat(service.jobStatistik(jobId).offen()).isEqualByComparingTo("27.00");
+        assertThat(service.monatsStatistik(profilId, YearMonth.of(2026, 9), JobFilter.ALLE).offen())
+                .isEqualByComparingTo("27.00");
     }
 }

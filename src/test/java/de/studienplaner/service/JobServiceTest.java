@@ -99,7 +99,7 @@ class JobServiceTest {
 
     private TerminZeile zeileVon(Long eintragId, YearMonth monat) {
         return service.termineImMonat(profilId, monat, JobFilter.ALLE).stream()
-                .filter(z -> !z.gehaltZeile() && z.eintragId().equals(eintragId)).findFirst().orElseThrow();
+                .filter(z -> !z.monatsZeile() && z.eintragId().equals(eintragId)).findFirst().orElseThrow();
     }
 
     // ---------- Jobs ----------
@@ -257,14 +257,16 @@ class JobServiceTest {
         Long id = service.terminAnlegen(profilId, new TerminEingabe(job.id(), "Schicht", LocalDate.of(2026, 10, 5),
                 LocalTime.of(18, 0), LocalTime.of(22, 0), "Bar", true, Set.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), null));
-        // Montage (5., 12., 19., 26.) und Freitage (2., 9., 16., 23., 30.) = 9 Termine
-        assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE)).hasSize(9);
+        // Montage (5., 12., 19., 26.) und Freitage (2., 9., 16., 23., 30.) = 9 Termine plus die Monatszeile
+        assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE)).hasSize(10).first()
+                .satisfies(z -> assertThat(z.monatsZeile()).isTrue());
 
         // Eine Änderung gilt für die ganze Serie: neuer Titel und neue Zeit überall
         service.terminAendern(id, new TerminEingabe(job.id(), "Spätschicht", LocalDate.of(2026, 10, 5),
                 LocalTime.of(19, 0), LocalTime.of(23, 0), "Bar", true, Set.of(DayOfWeek.MONDAY, DayOfWeek.FRIDAY),
                 LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), null));
-        assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE)).allSatisfy(z -> {
+        assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream().filter(z -> !z.monatsZeile()).toList())
+                .allSatisfy(z -> {
             assertThat(z.titel()).isEqualTo("Spätschicht");
             assertThat(z.zeitText()).isEqualTo("19:00–23:00");
         });
@@ -301,7 +303,8 @@ class JobServiceTest {
         service.statusSetzen(id, LocalDate.of(2026, 10, 5), ArbeitStatus.ERHALTEN);
         service.statusSetzen(id, LocalDate.of(2026, 10, 12), ArbeitStatus.FERTIG);
 
-        List<TerminZeile> zeilen = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE);
+        List<TerminZeile> zeilen = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE).stream()
+                .filter(z -> !z.monatsZeile()).toList();
         assertThat(zeilen).extracting(TerminZeile::status).containsExactly(ArbeitStatus.ERHALTEN, ArbeitStatus.FERTIG,
                 ArbeitStatus.GEPLANT, ArbeitStatus.GEPLANT);
         // dieselbe Information kommt im Kalender an
@@ -411,7 +414,7 @@ class JobServiceTest {
         // zuerst die Monatszeile, dann der Termin
         assertThat(zeilen).hasSize(2);
         TerminZeile gehalt = zeilen.get(0);
-        assertThat(gehalt.gehaltZeile()).isTrue();
+        assertThat(gehalt.monatsZeile()).isTrue();
         assertThat(gehalt.titel()).isEqualTo("Gehalt Oktober 2026");
         assertThat(gehalt.verdienstText()).isEqualTo("520,00 €");
         assertThat(gehalt.status()).isEqualTo(ArbeitStatus.GEPLANT);
@@ -436,15 +439,14 @@ class JobServiceTest {
     }
 
     @Test
-    void erstEinBegonnenerMonatKannAbgerechnetWerden() {
+    void erhaltenGehtBeimGehaltJederzeit() {
         JobZeile job = service.jobAnlegen(profilId, gehaltJob("Werkstudent"));
-        assertThatThrownBy(() -> service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 11), ArbeitStatus.ERHALTEN))
-                .hasMessage(StatusRegeln.ZUKUNFT_MONAT);
-        service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 11), ArbeitStatus.GEPLANT); // erlaubt
+        service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 11), ArbeitStatus.ERHALTEN); // auch vor dem Monatsanfang
+        service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 11), ArbeitStatus.GEPLANT); // nimmt es zurück
         // der laufende Monat hat begonnen
         service.monatsStatusSetzen(job.id(), OKTOBER, ArbeitStatus.ERHALTEN);
-        // Fertig und Abgeschickt gibt es für das Gehalt nicht mehr (Ausweg im Text)
-        assertThatThrownBy(() -> service.monatsStatusSetzen(job.id(), OKTOBER, ArbeitStatus.FERTIG))
+        // Abgeschickt gibt es für die Monatszeile nicht (Ausweg im Text)
+        assertThatThrownBy(() -> service.monatsStatusSetzen(job.id(), OKTOBER, ArbeitStatus.ABGESCHICKT))
                 .hasMessage(StatusRegeln.NUR_GEHALT_MONAT);
     }
 
@@ -465,10 +467,10 @@ class JobServiceTest {
     }
 
     @Test
-    void monatsstatusGibtEsNurBeiGehalt() {
+    void denMonatsstatusSetztManNurBeiGehalt() {
         JobZeile lohn = service.jobAnlegen(profilId, lohnJob("Kellner"));
         assertThatThrownBy(() -> service.monatsStatusSetzen(lohn.id(), OKTOBER, ArbeitStatus.FERTIG))
-                .hasMessage("Nur bei Gehalt-Job-Profilen gibt es einen Monatsstatus.");
+                .hasMessage(StatusRegeln.LOHN_MONAT_GRUND);
     }
 
     // ---------- Warnungen ----------

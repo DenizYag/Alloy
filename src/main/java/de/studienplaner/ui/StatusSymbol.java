@@ -96,6 +96,21 @@ final class StatusSymbol {
         Tooltip.install(knoten, tipp);
     }
 
+    /** Das Symbol ohne Menü (z. B. die Monatszeile bei Lohn): nicht klickbar, der Tooltip nennt den Grund. */
+    static Node anzeige(ArbeitStatus status, double groesse, String hinweis) {
+        StackPane huelle = new StackPane(icon(status, groesse));
+        huelle.setMinSize(groesse, groesse);
+        huelle.setPrefSize(groesse, groesse);
+        huelle.setMaxSize(groesse, groesse);
+        huelle.setAlignment(Pos.CENTER);
+        Tooltip tipp = new Tooltip(status.getAnzeigename() + "\n" + hinweis);
+        tipp.setShowDelay(Duration.millis(300));
+        tipp.setWrapText(true);
+        tipp.setMaxWidth(280);
+        Tooltip.install(huelle, tipp);
+        return huelle;
+    }
+
     /**
      * Das klickbare Symbol für Tabellen, Listen und Kacheln.
      *

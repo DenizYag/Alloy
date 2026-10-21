@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static de.studienplaner.ui.KalenderFormular.feld;
@@ -49,21 +50,19 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
         Label grau = Formularbausteine.grauerText(jobName);
         KalenderFormular.datumFeldEinrichten(erhaltenAm);
         Formularbausteine.optional(erhaltenAm, "Leer = das Gehalt ist noch nicht eingegangen (Geplant).");
-        // Wählbar sind nur Tage ab dem Monatsanfang bis heute; ein Monat, der noch nicht begonnen hat, hat kein Datum.
+        // Wählbar sind nur Tage ab dem Monatsanfang (ein getipptes früheres Datum setzt der Service auf den Monatsanfang).
         LocalDate heute = service.heute();
         erhaltenAm.setDayCellFactory(p -> new DateCell() {
             @Override
             public void updateItem(LocalDate tag, boolean leerZelle) {
                 super.updateItem(tag, leerZelle);
-                boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, monat.atDay(1), heute);
+                boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, monat.atDay(1),
+                        StatusRegeln.erhaltenObergrenze(monat.atDay(1), heute));
                 setDisable(aus);
                 setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
             }
         });
         erhaltenBox = feld("Erhalten am", erhaltenAm);
-        // Ein Monat, der noch nicht begonnen hat, kann noch nicht erhalten sein (Grund mit Ausweg als Tooltip).
-        Formularbausteine.sperrGrund(erhaltenBox, erhaltenAm,
-                StatusRegeln.kannSetzen(StatusRegeln.Ebene.MONAT_GEHALT, ArbeitStatus.ERHALTEN, monat.atDay(1), heute));
 
         getChildren().addAll(Formularbausteine.ueberschrift("Gehalt " + ArbeitRechnung.monatText(monat)), grau, erhaltenBox,
                 Formularbausteine.formularKnoepfe(this::speichern, beiAbbrechen, null, ""), meldung);
@@ -96,9 +95,13 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
         erhaltenAm.getStyleClass().remove("fehlerfeld");
         try {
             LocalDate datum = Datumsformat.datumLesen(erhaltenAm.getEditor().getText());
-            service.monatsStatusMitDatenSetzen(jobId, monat, datum == null ? ArbeitStatus.GEPLANT : ArbeitStatus.ERHALTEN,
-                    new StatusDaten(null, null, datum));
-            nachSpeichern.accept("Gehalt " + ArbeitRechnung.monatText(monat) + " gespeichert.");
+            List<String> hinweise = service.monatsStatusMitDatenSetzen(jobId, monat,
+                    datum == null ? ArbeitStatus.GEPLANT : ArbeitStatus.ERHALTEN, new StatusDaten(null, null, datum));
+            String text = "Gehalt " + ArbeitRechnung.monatText(monat) + " gespeichert.";
+            nachSpeichern.accept(text);
+            if (!hinweise.isEmpty()) {
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, text + " " + String.join(" ", hinweise));
+            }
             return true;
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {

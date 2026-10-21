@@ -13,6 +13,7 @@ import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.StandardDatum;
 import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.VormonatsOffen;
+import de.studienplaner.service.StatusRegeln;
 import de.studienplaner.service.WarnFeld;
 import de.studienplaner.service.Warnung;
 import de.studienplaner.ui.Formularbausteine.TabellenAktion;
@@ -168,9 +169,9 @@ final class TermineAnsicht extends HBox {
         try {
             tabelle.getItems().setAll(zeilen);
             tabelle.getSelectionModel().clearSelection();
-            zeilen.stream().filter(z -> !z.gehaltZeile() && z.schluessel().equals(vorher)).findFirst()
+            zeilen.stream().filter(z -> !z.monatsZeile() && z.schluessel().equals(vorher)).findFirst()
                     .or(() -> eintragId == null ? java.util.Optional.empty() : zeilen.stream()
-                            .filter(z -> !z.gehaltZeile() && eintragId.equals(z.eintragId())).findFirst())
+                            .filter(z -> !z.monatsZeile() && eintragId.equals(z.eintragId())).findFirst())
                     .ifPresent(tabelle.getSelectionModel()::select);
         } finally {
             ignoriere = false;
@@ -305,7 +306,7 @@ final class TermineAnsicht extends HBox {
         tabelle.getColumns().add(warnSpalte());
         tabelle.getColumns().add(statusSpalte());
         TableColumn<TerminZeile, String> datum = spalte("Datum",
-                z -> z.gehaltZeile() ? (z.erhaltenAm() == null ? "–" : Datumsformat.datumMitWochentag(z.erhaltenAm()))
+                z -> z.monatsZeile() ? (z.erhaltenAm() == null ? "–" : Datumsformat.datumMitWochentag(z.erhaltenAm()))
                         : Datumsformat.datumMitWochentag(z.datum()) + (z.verschoben() ? " ↷" : ""));
         fest(datum, 125);
         TableColumn<TerminZeile, TerminZeile> job = spalte("Job-Profil", z -> z);
@@ -344,10 +345,11 @@ final class TermineAnsicht extends HBox {
                         && getTableView().getItems().get(index).istKopf();
                 setText(leer ? null : text);
                 boolean monat = !leer && !kopf && index >= 0 && index < getTableView().getItems().size()
-                        && getTableView().getItems().get(index).gehaltZeile();
+                        && getTableView().getItems().get(index).monatsZeile();
                 setStyle(kopf ? "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #546E7A;"
                         : monat ? "-fx-font-style: italic;" : "");
-                setTooltip(kopf ? new Tooltip(text) : monat ? new Tooltip(GEHALT_ERKLAERUNG) : null);
+                setTooltip(kopf ? new Tooltip(text) : monat ? new Tooltip(erklaerung(getTableView().getItems().get(index)))
+                        : null);
             }
         });
         TableColumn<TerminZeile, String> zeit = spalte("Zeit", TerminZeile::zeitText);
@@ -363,9 +365,9 @@ final class TermineAnsicht extends HBox {
                 int index = getIndex();
                 TerminZeile z = !leer && index >= 0 && index < getTableView().getItems().size()
                         ? getTableView().getItems().get(index) : null;
-                boolean saldo = z != null && z.gehaltZeile() && z.saldoMinuten() != null;
+                boolean saldo = z != null && z.monatsZeile() && z.saldoMinuten() != null;
                 setTooltip(saldo ? new Tooltip(z.saldoText() + " (Ist minus Soll, plus Gutschriften)") : z != null
-                        && z.gehaltZeile() ? new Tooltip("Ist-Stunden dieses Monats bis heute, ohne Krank und Ausgefallen") : null);
+                        && z.monatsZeile() ? new Tooltip("Ist-Stunden dieses Monats bis heute, ohne Krank und Ausgefallen") : null);
             }
         });
         TableColumn<TerminZeile, String> verdienst = spalte("Verdienst", TerminZeile::verdienstText);
@@ -404,9 +406,9 @@ final class TermineAnsicht extends HBox {
         tabelle.getColumns().addAll(List.of(titel, job, datum, zeit, stunden, verdienst, ort));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
                 new TabellenAktion<TerminZeile>("✎", "Einsatz bearbeiten", Formularbausteine.SYMBOL_GRAU,
-                        this::formularOeffnen, z -> !z.istKopf()),
+                        this::formularOeffnen, z -> !z.istKopf() && StatusRegeln.bedienbar(z.ebene())),
                 new TabellenAktion<TerminZeile>("✕", "Einsatz löschen", Formularbausteine.SYMBOL_ROT,
-                        this::terminLoeschen, z -> !z.gehaltZeile() && !z.istKopf()))));
+                        this::terminLoeschen, z -> !z.monatsZeile() && !z.istKopf()))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
         Formularbausteine.warnFelder(tabelle, TerminZeile::warnungen);
@@ -423,13 +425,13 @@ final class TermineAnsicht extends HBox {
                 @Override
                 protected void updateItem(TerminZeile z, boolean leer) {
                     super.updateItem(z, leer);
-                    getStyleClass().remove("gehalt-zeile");
+                    getStyleClass().remove("monats-zeile");
                     getStyleClass().remove("ausgefallen-zeile");
                     getStyleClass().remove("kopf-zeile");
-                    if (!leer && z != null && z.gehaltZeile()) {
-                        getStyleClass().add("gehalt-zeile");
+                    if (!leer && z != null && z.monatsZeile()) {
+                        getStyleClass().add("monats-zeile");
                     }
-                    setTooltip(!leer && z != null && z.gehaltZeile() ? new Tooltip(GEHALT_ERKLAERUNG) : null);
+                    setTooltip(!leer && z != null && z.monatsZeile() ? new Tooltip(erklaerung(z)) : null);
                     if (!leer && z != null && z.istKopf()) {
                         getStyleClass().add("kopf-zeile");
                     }
@@ -444,9 +446,9 @@ final class TermineAnsicht extends HBox {
             zeile.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
                 if (!zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().istKopf()) {
                     event.consume();
-                } else if (!zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().gehaltZeile()
+                } else if (!zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().monatsZeile()
                         && !(event.getTarget() instanceof Node ziel && imStatusSymbol(ziel))) {
-                    // Ein Doppelklick auf die Monatszeile öffnet ihr Formular (Status und Daten der Zahlung).
+                    // Ein Doppelklick auf die Monatszeile öffnet ihr Formular (nur bei Gehalt).
                     if (event.getClickCount() == 2) {
                         formularOeffnen(zeile.getItem());
                     }
@@ -460,7 +462,7 @@ final class TermineAnsicht extends HBox {
                 }
             });
             zeile.setOnMouseClicked(event -> {
-                if (event.getClickCount() == 2 && !zeile.isEmpty() && !zeile.getItem().gehaltZeile()
+                if (event.getClickCount() == 2 && !zeile.isEmpty() && !zeile.getItem().monatsZeile()
                         && !zeile.getItem().istKopf()) {
                     formularOeffnen(zeile.getItem());
                 }
@@ -520,7 +522,11 @@ final class TermineAnsicht extends HBox {
                     return;
                 }
                 setText(null);
-                // Gehalt-Monate kennen AUSGEFALLEN nicht.
+                // Die Monatszeile bei Lohn ergibt sich aus den Einsätzen: Symbol ohne Menü (StatusRegeln.bedienbar).
+                if (!StatusRegeln.bedienbar(z.ebene())) {
+                    setGraphic(StatusSymbol.anzeige(z.status(), 18, StatusRegeln.LOHN_MONAT_GRUND));
+                    return;
+                }
                 // Die Werte des Menüs hängen an der Zeile: Lohn, Gehalt-Einsatz (mit Krank) oder Monatszeile.
                 String erinnerung = z.warnungen().stream().filter(w -> w.feld() == WarnFeld.STATUS).map(Warnung::text)
                         .findFirst().orElse(null);
@@ -533,9 +539,10 @@ final class TermineAnsicht extends HBox {
 
     /** Wahl im Statusmenü: Termin (Lohn, ohne Job) oder Monatszeile (Gehalt); ein Fehler erscheint als FEHLER. */
     private void statusSetzen(TerminZeile zeile, ArbeitStatus neu) {
+        List<String> hinweise = List.of();
         try {
-            if (zeile.gehaltZeile()) {
-                service.monatsStatusSetzen(zeile.jobId(), zeile.monat(), neu);
+            if (zeile.monatsZeile()) {
+                hinweise = service.monatsStatusSetzen(zeile.jobId(), zeile.monat(), neu);
             } else {
                 service.statusSetzen(zeile.eintragId(), zeile.ursprung(), neu);
             }
@@ -545,13 +552,21 @@ final class TermineAnsicht extends HBox {
         // Die Auswahl und ein offenes Formular bleiben, wie sie sind.
         String vorher = gewaehlterSchluessel();
         datenGeaendert(vorher, null);
+        if (!hinweise.isEmpty()) {
+            Statusband.zeigen(MeldungBox.Typ.HINWEIS, String.join(" ", hinweise));
+        }
     }
 
     // ---------- Bearbeiten in der Zelle ----------
 
-    /** Tooltip der Monatszeile: Sie ist keine Einsatz-Zeile, sondern die Zahlung des Gehalts. */
+    /** Tooltip der Monatszeile: Sie ist keine Einsatz-Zeile, sondern die Zusammenfassung des Monats. */
     static final String GEHALT_ERKLAERUNG =
             "Gehalt für diesen Monat. Hier trägst du ein, ob es schon abgerechnet und bezahlt wurde.";
+    static final String LOHN_ERKLAERUNG = "Lohn für diesen Monat. Der Status ergibt sich aus den Einsätzen.";
+
+    private static String erklaerung(TerminZeile z) {
+        return z.gehaltJob() ? GEHALT_ERKLAERUNG : LOHN_ERKLAERUNG;
+    }
 
     private TerminZellBearbeitung.Aktionen zellAktionen() {
         return new TerminZellBearbeitung.Aktionen() {
@@ -619,7 +634,7 @@ final class TermineAnsicht extends HBox {
                 datenGeaendert(zeile.schluessel(), zeile.eintragId());
                 // Eine Warnung (z. B. "Einsatz liegt außerhalb der Beschäftigung.") blockiert nie: Der Wert ist gespeichert,
                 // die Warnung steht in der ⚠-Spalte und als WARNUNG im Statusband.
-                tabelle.getItems().stream().filter(z -> !z.gehaltZeile() && z.schluessel().equals(zeile.schluessel()))
+                tabelle.getItems().stream().filter(z -> !z.monatsZeile() && z.schluessel().equals(zeile.schluessel()))
                         .findFirst().filter(z -> !z.warnungen().isEmpty())
                         .ifPresent(z -> Statusband.zeigen(MeldungBox.Typ.WARNUNG, z.warnungen().get(0).text()));
             }
@@ -646,9 +661,11 @@ final class TermineAnsicht extends HBox {
         if (zeile == null || zeile.istKopf()) {
             return;
         }
-        // Die Monatszeile "Gehalt …": kleines Formular mit Status und Daten (job_monat_status).
-        if (zeile.gehaltZeile()) {
-            monatsFormularOeffnen(zeile);
+        // Die Monatszeile "Gehalt …": kleines Formular mit "Erhalten am" (job_monat_status); bei Lohn gibt es keins.
+        if (zeile.monatsZeile()) {
+            if (StatusRegeln.bedienbar(zeile.ebene())) {
+                monatsFormularOeffnen(zeile);
+            }
             return;
         }
         // Derselbe Termin, der schon bearbeitet wird: nichts wird neu geladen, die Eingaben bleiben.
@@ -714,7 +731,7 @@ final class TermineAnsicht extends HBox {
         try {
             tabelle.getSelectionModel().clearSelection();
             if (schluessel != null) {
-                tabelle.getItems().stream().filter(z -> !z.gehaltZeile() && z.schluessel().equals(schluessel))
+                tabelle.getItems().stream().filter(z -> !z.monatsZeile() && z.schluessel().equals(schluessel))
                         .findFirst().ifPresent(tabelle.getSelectionModel()::select);
             }
         } finally {
