@@ -283,8 +283,8 @@ class StundenkontoTest {
                 .isEqualTo("Du bist im Minus: 165,57 Stunden weniger gearbeitet als vereinbart.");
         assertThat(Stundenkonto.klartext(1230)).isEqualTo("Du bist im Plus: 20,50 Stunden mehr gearbeitet als vereinbart.");
         assertThat(Stundenkonto.klartext(0)).isEqualTo("Dein Konto ist ausgeglichen.");
-        assertThat(Stundenkonto.endeText(OKTOBER, -13184)).isEqualTo("Voraussichtlich Ende Oktober: −219,73 h");
-        assertThat(Stundenkonto.vereinbartText(SOLL, 4157)).isEqualTo("Vereinbart: 16 Std./Woche = 69,28 h pro Monat");
+        assertThat(Stundenkonto.endeBeschriftung(OKTOBER)).isEqualTo("Voraussichtlich Ende Oktober");
+        assertThat(Stundenkonto.vereinbartWert(SOLL, 4157)).isEqualTo("16 Std./Woche · 69,28 h pro Monat");
     }
 
     @Test

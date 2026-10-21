@@ -35,7 +35,36 @@ public final class ZeilenFolge {
                                List<TerminZeile> einsaetze) {
     }
 
+    /** Welche Farbe eine Monatsgruppe hat: früher und noch offen (orange), der laufende Monat (blau) oder ein anderer gewählter. */
+    public enum Gruppenart {
+        FRUEHER("gruppe-frueher"), AKTUELL("gruppe-aktuell"), GEWAEHLT("gruppe-gewaehlt");
+
+        private final String stilklasse;
+
+        Gruppenart(String stilklasse) {
+            this.stilklasse = stilklasse;
+        }
+
+        /** Die CSS-Klasse der Gruppe. */
+        public String stilklasse() {
+            return stilklasse;
+        }
+    }
+
     private ZeilenFolge() {
+    }
+
+    /** Die Art der Gruppe, zu der die Zeile mit dem Index gehört: bestimmt vom nächsten Gruppenkopf davor (oder ihr selbst). */
+    public static Gruppenart gruppenart(List<TerminZeile> zeilen, int index) {
+        for (int i = Math.min(index, zeilen.size() - 1); i >= 0; i--) {
+            TerminZeile z = zeilen.get(i);
+            if (z.istKopf() && !z.istTrenner()) {
+                return z.kopfAktuell() ? Gruppenart.AKTUELL
+                        : z.titel() != null && z.titel().endsWith(VormonatsOffen.NOCH_OFFEN) ? Gruppenart.FRUEHER
+                        : Gruppenart.GEWAEHLT;
+            }
+        }
+        return Gruppenart.GEWAEHLT;
     }
 
     public static List<TerminZeile> bauen(List<MonatsInhalt> monate, YearMonth aktuell) {

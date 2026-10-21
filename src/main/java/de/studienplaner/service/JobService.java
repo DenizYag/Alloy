@@ -691,12 +691,21 @@ public class JobService {
             BigDecimal verdienst = gehalt ? ArbeitRechnung.gehaltImMonat(job, monat, vorkommen)
                     : VormonatsOffen.summe(deshJobs.stream().filter(v -> !v.ausgefallen()).map(ArbeitVorkommen::verdienst)
                     .toList());
-            // Datum = "Erhalten am": bei Gehalt das gesetzte Datum, bei Lohn das späteste "Erhalten am" der Einsätze
-            StatusDaten daten = status != ArbeitStatus.ERHALTEN ? StatusDaten.LEER : gehalt ? monatsDaten(job.getId(), monat)
-                    : new StatusDaten(null, null, termine.stream().filter(t -> job.getId().equals(t.arbeit().jobId())
+            // Datum = "Erhalten am": bei Gehalt das gesetzte Datum, bei Lohn das späteste "Erhalten am" der Einsätze; dazu
+            // "Fertig am" (Gehalt: gespeichert, sonst das späteste der Einsätze; Lohn: das späteste der Einsätze)
+            LocalDate fertigMax = termine.stream().filter(t -> job.getId().equals(t.arbeit().jobId())
+                    && t.arbeit().daten() != null && t.arbeit().status() != ArbeitStatus.AUSGEFALLEN)
+                    .map(t -> t.arbeit().daten().fertigAm()).filter(java.util.Objects::nonNull)
+                    .max(LocalDate::compareTo).orElse(null);
+            StatusDaten gespeichert = gehalt ? monatsDaten(job.getId(), monat) : StatusDaten.LEER;
+            LocalDate fertigAm = status == ArbeitStatus.GEPLANT ? null
+                    : gespeichert.fertigAm() != null ? gespeichert.fertigAm() : fertigMax;
+            LocalDate erhaltenAm = status != ArbeitStatus.ERHALTEN ? null : gehalt ? gespeichert.erhaltenAm()
+                    : termine.stream().filter(t -> job.getId().equals(t.arbeit().jobId())
                     && t.arbeit().status() == ArbeitStatus.ERHALTEN && t.arbeit().daten() != null)
                     .map(t -> t.arbeit().daten().erhaltenAm()).filter(java.util.Objects::nonNull)
-                    .max(LocalDate::compareTo).orElse(null));
+                    .max(LocalDate::compareTo).orElse(null);
+            StatusDaten daten = new StatusDaten(fertigAm, null, erhaltenAm);
             ergebnis.add(new TerminZeile(true, null, monat.atDay(1), job.getId(), job.getName(),
                     (gehalt ? "Gehalt " : "Lohn ") + ArbeitRechnung.monatText(monat), null, null, istMinuten, verdienst,
                     job.getOrt(), status, monat, List.of(), false, gehalt, daten, gehalt ? job.getGehaltsart() : null,
@@ -1520,22 +1529,34 @@ public class JobService {
     private List<String> erhaltenSetzen(Long jobId, YearMonth monat, StatusDaten daten) {
         List<String> hinweise = new ArrayList<>(fertigSammeln(jobId, monat));
         LocalDate am = daten.erhaltenAm() != null ? daten.erhaltenAm() : kalender.heute();
-        StatusRegeln.Ergebnis r = StatusRegeln.datenKlammern(ArbeitStatus.ERHALTEN, new StatusDaten(null, null, am),
-                monat.atDay(1), StatusRegeln.HINWEIS_KLAMMER_MONAT);
-        if (!monat.atDay(1).isAfter(kalender.heute()) && r.daten().erhaltenAm().isAfter(kalender.heute())) {
-            throw new IllegalArgumentException("Ein Datum darf nicht in der Zukunft liegen. Wähle heute oder früher.");
-        }
         var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
+        // Ein schon gespeichertes "Fertig am" bleibt, wenn keines mitgegeben wird
+        LocalDate fertig = daten.fertigAm() != null ? daten.fertigAm() : vorhanden.map(JobMonatStatus::getFertigAm).orElse(null);
+        StatusRegeln.Ergebnis r = StatusRegeln.datenKlammern(ArbeitStatus.ERHALTEN, new StatusDaten(fertig, null, am),
+                monat.atDay(1), StatusRegeln.HINWEIS_KLAMMER_MONAT);
+        monatDatenPruefen(monat, r.daten());
         JobMonatStatus zeile = vorhanden.orElseGet(() -> new JobMonatStatus(jobId, monat, ArbeitStatus.ERHALTEN));
         zeile.setStatus(ArbeitStatus.ERHALTEN);
-        zeile.setDaten(null, null, r.daten().erhaltenAm());
-        if (vorhanden.isEmpty()) {
-            monatStatusRepository.save(zeile);
-        }
-        if (r.hinweis() != null) {
-            hinweise.add(r.hinweis());
+        zeile.setDaten(r.daten().fertigAm(), null, r.daten().erhaltenAm());
+        monatStatusRepository.save(zeile);
+        LocalDate anfang = monat.atDay(1);
+        if (am.isBefore(anfang) || fertig != null && fertig.isBefore(anfang)) {
+            hinweise.add(StatusRegeln.HINWEIS_KLAMMER_MONAT);
+        } else if (r.daten().erhaltenAm().isAfter(am)) {
+            hinweise.add("Erhalten am wurde auf Fertig am gesetzt.");
         }
         return hinweise;
+    }
+
+    /** Kein Datum der Gehaltszahlung liegt in der Zukunft (bei einem Monat, der schon begonnen hat). */
+    private void monatDatenPruefen(YearMonth monat, StatusDaten d) {
+        LocalDate heute = kalender.heute();
+        if (monat.atDay(1).isAfter(heute)) {
+            return;
+        }
+        if (d.fertigAm() != null && d.fertigAm().isAfter(heute) || d.erhaltenAm() != null && d.erhaltenAm().isAfter(heute)) {
+            throw new IllegalArgumentException("Ein Datum darf nicht in der Zukunft liegen. Wähle heute oder früher.");
+        }
     }
 
     private void monatPruefen(Long jobId, YearMonth monat, ArbeitStatus status) {
@@ -1568,11 +1589,80 @@ public class JobService {
         return monatsStatusSetzen(jobId, monat, status);
     }
 
-    /** Die Datumsangaben der Gehaltszahlung eines Monats: nur "Erhalten am", wenn der Nutzer Erhalten gesetzt hat. */
+    /**
+     * Die gespeicherten Datumsangaben der Gehaltszahlung eines Monats: "Fertig am" (wenn eingetragen) und "Erhalten am" (nur,
+     * wenn der Nutzer Erhalten gesetzt hat).
+     */
     @Transactional(readOnly = true)
     public StatusDaten monatsDaten(Long jobId, YearMonth monat) {
-        return erhaltenGespeichert(jobId, monat).map(z -> new StatusDaten(null, null, z.getErhaltenAm()))
+        return monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue())
+                .map(z -> new StatusDaten(z.getFertigAm(), null, z.getStatus() == ArbeitStatus.ERHALTEN ? z.getErhaltenAm() : null))
                 .orElse(StatusDaten.LEER);
+    }
+
+    /** Das späteste "Fertig am" der Einsätze des Monats (Vorbelegung des Formulars); null, wenn keines da ist. */
+    @Transactional(readOnly = true)
+    public LocalDate monatsFertigVorbelegung(Long jobId, YearMonth monat) {
+        Job job = jobLaden(jobId);
+        return termineDesMonats(job.getStudiengang().getId(), monat, JobFilter.job(jobId)).stream()
+                .filter(t -> t.arbeit().daten() != null && t.arbeit().status() != ArbeitStatus.AUSGEFALLEN)
+                .map(t -> t.arbeit().daten().fertigAm()).filter(java.util.Objects::nonNull)
+                .max(LocalDate::compareTo).orElse(null);
+    }
+
+    /**
+     * Die Daten für das Formular der Gehaltszahlung: "Fertig am" = das gespeicherte, sonst das späteste der Einsätze (nur bei
+     * Fertig oder Erhalten), "Erhalten am" = das gespeicherte (nur bei Erhalten).
+     */
+    @Transactional(readOnly = true)
+    public StatusDaten monatsFormularDaten(Long jobId, YearMonth monat) {
+        ArbeitStatus status = monatsStatus(jobId, monat);
+        StatusDaten gespeichert = monatsDaten(jobId, monat);
+        LocalDate fertig = status == ArbeitStatus.GEPLANT || status == null ? null
+                : gespeichert.fertigAm() != null ? gespeichert.fertigAm() : monatsFertigVorbelegung(jobId, monat);
+        return new StatusDaten(fertig, null, status == ArbeitStatus.ERHALTEN ? gespeichert.erhaltenAm() : null);
+    }
+
+    /**
+     * Speichert "Fertig am" und "Erhalten am" der Gehaltszahlung (Formular der Monatszeile). Mit "Erhalten am" gilt Erhalten (die
+     * Einsätze werden vorher wie bei "Fertig" gesetzt, mit Sicherung). Ohne "Erhalten am" wird nur das Erhalten zurückgenommen:
+     * die Einsätze bleiben Fertig. "Fertig am" ist nur bei Fertig oder Erhalten möglich; zu frühe Daten rücken auf den
+     * Monatsanfang und "Erhalten am" nie vor "Fertig am" (jeweils mit HINWEIS), ein Datum in der Zukunft ist ein FEHLER.
+     *
+     * @return die HINWEISE
+     */
+    public List<String> monatsDatenSpeichern(Long jobId, YearMonth monat, LocalDate fertigAm, LocalDate erhaltenAm) {
+        if (erhaltenAm != null) {
+            monatPruefen(jobId, monat, ArbeitStatus.ERHALTEN);
+            return erhaltenSetzen(jobId, monat, new StatusDaten(fertigAm, null, erhaltenAm));
+        }
+        List<String> hinweise = new ArrayList<>();
+        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
+        // Erhalten zurücknehmen: die Zeile fällt weg (die Einsätze bleiben Fertig), "Fertig am" wird neu abgelegt
+        vorhanden.filter(z -> z.getStatus() == ArbeitStatus.ERHALTEN).ifPresent(monatStatusRepository::delete);
+        vorhanden = vorhanden.filter(z -> z.getStatus() != ArbeitStatus.ERHALTEN);
+        ArbeitStatus status = monatsStatus(jobId, monat);
+        if (status != ArbeitStatus.FERTIG || fertigAm == null) {
+            if (status == ArbeitStatus.GEPLANT || fertigAm == null) {
+                vorhanden.ifPresent(monatStatusRepository::delete);
+            }
+            return hinweise;
+        }
+        StatusRegeln.Ergebnis r = StatusRegeln.datenKlammern(ArbeitStatus.FERTIG, new StatusDaten(fertigAm, null, null),
+                monat.atDay(1), StatusRegeln.HINWEIS_KLAMMER_MONAT);
+        monatDatenPruefen(monat, r.daten());
+        if (r.hinweis() != null) {
+            hinweise.add(r.hinweis());
+        }
+        if (r.daten().fertigAm().equals(monatsFertigVorbelegung(jobId, monat))) {
+            vorhanden.ifPresent(monatStatusRepository::delete); // entspricht den Einsätzen: nichts extra speichern
+            return hinweise;
+        }
+        JobMonatStatus zeile = vorhanden.orElseGet(() -> new JobMonatStatus(jobId, monat, ArbeitStatus.FERTIG));
+        zeile.setStatus(ArbeitStatus.FERTIG);
+        zeile.setDaten(r.daten().fertigAm(), null, null);
+        monatStatusRepository.save(zeile);
+        return hinweise;
     }
 
     /** Ein gespeichertes Erhalten (vom Nutzer gesetzt); ältere Werte Fertig und Abgeschickt werden ignoriert. */

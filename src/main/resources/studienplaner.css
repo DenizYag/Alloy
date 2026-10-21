@@ -214,92 +214,221 @@
     -fx-text-background-color: #9E9E9E;
 }
 
-/* ---------- Einsätze-Tabelle: Gruppen, Monatszeilen, Trennungen (nur gedämpfte Töne, gleiche wie die Klausurübersicht) ---------- */
+/* ---------- Farben als Konstanten (nur gedämpfte Töne; Orange = Altes und Offenes, Blau = Aktuelles, Grün = Erledigt/Plus, Rot = Minus/Fehler) ---------- */
 .root {
-    -gruppe-frueher-grund: #ECEFF1;
-    -gruppe-frueher-text: #455A64;
+    -gruppe-frueher-grund: #FFF3E0;
+    -gruppe-frueher-text: #8A5A00;
+    -monat-frueher-grund: #FFF8EC;
     -gruppe-aktuell-grund: #E3F2FD;
     -gruppe-aktuell-text: #1565C0;
-    -monatszeile-grund: #F3F6F9;
+    -monat-aktuell-grund: #F1F7FC;
+    -gruppe-gewaehlt-grund: #ECEFF1;
+    -gruppe-gewaehlt-text: #455A64;
+    -monat-gewaehlt-grund: #F5F7F9;
     -tabelle-linie: #CFD8DC;
+    -zeilen-linie: #ECEFF1;
+    -zeile-hover: #F5F9FF;
+    -zeile-auswahl: #BBDEFB;
     -streifen-erhalten: #2E7D32; /* wie "bestanden" in der Klausurübersicht */
     -streifen-fertig: #1976D2;   /* wie "aktuell" in der Klausurübersicht */
-    -zeile-auswahl: #BBDEFB;
+    -aktion-bearbeiten: #333333;
+    -aktion-loeschen: #C62828;
+    -aktion-hover: #E6E6E6;
+    -konto-plus: #2E7D32;
+    -konto-minus: #B4534B;
+    -karte-rand: #E0E0E0;
+    -karte-plus: #F1F8F2;
+    -karte-minus: #FDF3F1;
+    -karte-null: #F5F5F5;
+    -balken-plus: #7FB285;
+    -balken-minus: #D98F87;
+    -text-grau: #616161;
 }
 
-/* Gruppenkopfzeile eines Monats: volle Breite, nicht wählbar; die Linie darüber ist eine Hintergrundebene (verschiebt nichts). */
-.kopf-zeile {
-    -fx-background-color: -tabelle-linie, -gruppe-frueher-grund;
+/* ✎ und ✕ in allen Tabellen und Listen: eine Farbe je Symbol, in jedem Zustand (Zeile gewählt, Hover, Fokus, ausgefallen). */
+.symbol-knopf {
+    -fx-font-family: 'Segoe UI Symbol';
+    -fx-font-size: 13px;
+    -fx-padding: 1 6;
+    -fx-cursor: hand;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3;
+    -fx-opacity: 1;
+}
+
+.symbol-knopf:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+}
+
+.symbol-knopf:hover,
+.symbol-knopf:armed,
+.symbol-knopf:pressed {
+    -fx-background-color: -aktion-hover;
+    -fx-background-insets: 0;
+}
+
+.symbol-knopf.aktion-bearbeiten,
+.symbol-knopf.aktion-bearbeiten:hover,
+.symbol-knopf.aktion-bearbeiten:armed,
+.symbol-knopf.aktion-bearbeiten:focused {
+    -fx-text-fill: -aktion-bearbeiten;
+}
+
+.symbol-knopf.aktion-loeschen,
+.symbol-knopf.aktion-loeschen:hover,
+.symbol-knopf.aktion-loeschen:armed,
+.symbol-knopf.aktion-loeschen:focused {
+    -fx-text-fill: -aktion-loeschen;
+}
+
+/* Zahlen mit Einheit (Stunden, Beträge) stehen rechtsbündig. */
+.table-cell.spalte-rechts {
+    -fx-alignment: CENTER-RIGHT;
+}
+
+/* ---------- Einsätze-Tabelle: drei Ebenen (Gruppenkopf, Monatszeile, Datenzeile) + Trennzeile ---------- */
+/* Jede Ebene hat genau EINE Schriftgröße, EINEN Schriftschnitt, EINE Zeilenhöhe und EINEN Hintergrund. */
+.einsaetze-tabelle .table-row-cell.gruppe-frueher {
+    -gruppe-grund: -gruppe-frueher-grund;
+    -gruppe-text: -gruppe-frueher-text;
+    -monat-grund: -monat-frueher-grund;
+}
+
+.einsaetze-tabelle .table-row-cell.gruppe-aktuell {
+    -gruppe-grund: -gruppe-aktuell-grund;
+    -gruppe-text: -gruppe-aktuell-text;
+    -monat-grund: -monat-aktuell-grund;
+}
+
+.einsaetze-tabelle .table-row-cell.gruppe-gewaehlt {
+    -gruppe-grund: -gruppe-gewaehlt-grund;
+    -gruppe-text: -gruppe-gewaehlt-text;
+    -monat-grund: -monat-gewaehlt-grund;
+}
+
+/* Ebene 1, Gruppenkopf (26 px, 12 px fett): volle Breite, nicht wählbar; die Linie darüber ist eine Hintergrundebene. */
+.einsaetze-tabelle .table-row-cell.kopf-zeile {
+    -fx-background-color: -tabelle-linie, -gruppe-grund;
     -fx-background-insets: 0, 1 0 0 0;
+    -fx-border-color: transparent;
+    -fx-pref-height: 26;
+    -fx-min-height: 26;
+    -fx-max-height: 26;
 }
 
-.kopf-zeile.kopf-aktuell {
-    -fx-background-color: -tabelle-linie, -streifen-fertig, -gruppe-aktuell-grund;
+.einsaetze-tabelle .table-row-cell.kopf-zeile.gruppe-aktuell {
+    -fx-background-color: -tabelle-linie, -streifen-fertig, -gruppe-grund;
     -fx-background-insets: 0, 1 0 0 0, 1 0 0 3;
 }
 
-.kopf-zeile .table-cell {
+.einsaetze-tabelle .kopf-zeile .table-cell {
     -fx-text-fill: transparent;
     -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-pref-height: 26;
+    -fx-min-height: 26;
+    -fx-max-height: 26;
 }
 
-.kopf-zeile .table-cell.kopf-text {
-    -fx-text-fill: -gruppe-frueher-text;
-    -fx-font-size: 11px;
+.einsaetze-tabelle .kopf-text {
+    -fx-text-fill: -gruppe-text;
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
-.kopf-zeile .table-cell.kopf-text-aktuell {
-    -fx-text-fill: -gruppe-aktuell-text;
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-}
-
-/* Trennzeile zwischen zwei Job-Profil-Blöcken: niedrig, dünne Linie als Hintergrundebene, ohne Inhalt. */
-.trenn-zeile {
+/* Trennzeile zwischen zwei Job-Profil-Blöcken (8 px): dünne Linie als Hintergrundebene, ohne Inhalt. */
+.einsaetze-tabelle .table-row-cell.trenn-zeile {
     -fx-background-color: -tabelle-linie, white;
     -fx-background-insets: 0, 1 0 0 0;
+    -fx-border-color: transparent;
     -fx-pref-height: 8;
     -fx-min-height: 8;
     -fx-max-height: 8;
 }
 
-.trenn-zeile .table-cell {
+.einsaetze-tabelle .trenn-zeile .table-cell {
     -fx-text-fill: transparent;
     -fx-background-color: transparent;
+    -fx-border-color: transparent;
     -fx-padding: 0;
     -fx-pref-height: 8;
     -fx-min-height: 8;
     -fx-max-height: 8;
 }
 
-/* Monatszeile eines Job-Profils: sehr hell, Titel fett; ein dünner Streifen links nach dem Status (nur Erhalten und Fertig). */
-.monats-zeile {
-    -fx-background-color: -monatszeile-grund;
+/* Ebene 2, Monatszeile (28 px, 13 px, nur das Titelfeld fett, getönter Hintergrund); der Streifen links zeigt den Status. */
+.einsaetze-tabelle .table-row-cell.monats-zeile {
+    -fx-background-color: -monat-grund;
+    -fx-border-color: transparent;
+    -fx-pref-height: 28;
+    -fx-min-height: 28;
+    -fx-max-height: 28;
 }
 
-.monats-zeile.monat-erhalten {
-    -fx-background-color: -streifen-erhalten, -monatszeile-grund;
+.einsaetze-tabelle .table-row-cell.monats-zeile.monat-erhalten {
+    -fx-background-color: -streifen-erhalten, -monat-grund;
     -fx-background-insets: 0, 0 0 0 3;
 }
 
-.monats-zeile.monat-fertig {
-    -fx-background-color: -streifen-fertig, -monatszeile-grund;
+.einsaetze-tabelle .table-row-cell.monats-zeile.monat-fertig {
+    -fx-background-color: -streifen-fertig, -monat-grund;
     -fx-background-insets: 0, 0 0 0 3;
 }
 
-.monats-zeile .table-cell.monats-titel {
+.einsaetze-tabelle .monats-zeile .table-cell {
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-pref-height: 28;
+    -fx-min-height: 28;
+    -fx-max-height: 28;
+}
+
+.einsaetze-tabelle .monats-zeile .table-cell.monats-titel {
     -fx-font-weight: bold;
 }
 
-/* Auswahl in der Einsätze-Tabelle: hellblau mit dunkler Schrift (keine weiße Schrift in Tabellenzeilen). */
-.einsaetze-tabelle .table-row-cell:filled:selected {
-    -fx-background-color: -zeile-auswahl;
-    -fx-text-background-color: #212121;
+/* Ebene 3, Datenzeile (28 px, 13 px normal, weiß, KEINE Zebra-Streifen), dünne Trennlinie, Hover und Auswahl. */
+.einsaetze-tabelle .table-row-cell.daten-zeile,
+.einsaetze-tabelle .table-row-cell.daten-zeile:odd,
+.einsaetze-tabelle .table-row-cell.daten-zeile:even {
+    -fx-background-color: -zeilen-linie, white;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-border-color: transparent;
+    -fx-pref-height: 28;
+    -fx-min-height: 28;
+    -fx-max-height: 28;
 }
 
+.einsaetze-tabelle .table-row-cell.daten-zeile:hover {
+    -fx-background-color: -zeilen-linie, -zeile-hover;
+}
+
+.einsaetze-tabelle .table-row-cell.daten-zeile:selected,
+.einsaetze-tabelle .table-row-cell.daten-zeile:selected:hover {
+    -fx-background-color: -zeilen-linie, -zeile-auswahl;
+}
+
+.einsaetze-tabelle .daten-zeile .table-cell {
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-pref-height: 28;
+    -fx-min-height: 28;
+    -fx-max-height: 28;
+}
+
+/* Keine weiße Schrift in Tabellenzeilen: auch in der gewählten Zeile dunkel. */
 .einsaetze-tabelle .table-row-cell:filled:selected .table-cell {
     -fx-text-fill: #212121;
+}
+
+/* Einsätze ohne Job-Profil: kursiv und grau. */
+.table-cell.ohne-job-profil {
+    -fx-font-style: italic;
+    -fx-text-fill: #757575;
 }
 
 /* Titel einer erledigten Aufgabe oder Frist im Kalender: durchgestrichen (der Text steckt im Kind ".text" des Labels). */
@@ -342,15 +471,152 @@
 /* Stundenkonto: Vorzeichen immer auch als Zeichen (+ / −); die Farbe unterstützt es nur. */
 .konto-plus,
 .table-cell.konto-plus {
-    -fx-text-fill: #2E7D32;
+    -fx-text-fill: -konto-plus;
 }
 
 .konto-minus,
 .table-cell.konto-minus {
-    -fx-text-fill: #B4534B;
+    -fx-text-fill: -konto-minus;
 }
 
 .konto-null,
 .table-cell.konto-null {
     -fx-text-fill: #212121;
+}
+
+/* ---------- Stundenkonto: Statuskarte, Mini-Balkendiagramm, Tabelle ---------- */
+.konto-karte {
+    -fx-background-color: -karte-null;
+    -fx-background-radius: 8;
+    -fx-border-color: -karte-rand;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 12 16 12 16;
+    -fx-spacing: 16;
+    -fx-alignment: center-left;
+}
+
+.konto-karte.karte-plus {
+    -fx-background-color: -karte-plus;
+}
+
+.konto-karte.karte-minus {
+    -fx-background-color: -karte-minus;
+}
+
+.konto-karte .karte-symbol {
+    -fx-font-size: 32px;
+}
+
+.konto-karte .karte-beschriftung,
+.konto-karte .karte-fakt-name {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+}
+
+.konto-karte .karte-zahl {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.konto-karte .karte-satz {
+    -fx-font-size: 14px;
+    -fx-text-fill: #212121;
+}
+
+.konto-karte .karte-fakt-wert {
+    -fx-font-size: 13px;
+    -fx-text-fill: #212121;
+}
+
+.konto-karte .karte-fakt-wert.konto-plus {
+    -fx-text-fill: -konto-plus;
+}
+
+.konto-karte .karte-fakt-wert.konto-minus {
+    -fx-text-fill: -konto-minus;
+}
+
+.stundenkonto-diagramm {
+    -fx-pref-height: 90;
+    -fx-min-height: 90;
+    -fx-max-height: 90;
+}
+
+.stundenkonto-diagramm .balken-plus {
+    -fx-fill: -balken-plus;
+}
+
+.stundenkonto-diagramm .balken-minus {
+    -fx-fill: -balken-minus;
+}
+
+/* Der laufende Monat ist eine Prognose: heller und mit gestricheltem Rand. */
+.stundenkonto-diagramm .balken-laeuft {
+    -fx-opacity: 0.55;
+    -fx-stroke: -text-grau;
+    -fx-stroke-width: 1;
+    -fx-stroke-dash-array: 4 3;
+}
+
+.stundenkonto-diagramm .null-linie {
+    -fx-stroke: #9E9E9E;
+    -fx-stroke-width: 1;
+}
+
+.stundenkonto-diagramm .balken-kuerzel {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+}
+
+/* Tabelle der Monate: eine Schriftgröße (13 px), eine Zeilenhöhe (28 px). */
+.stundenkonto-tabelle .table-row-cell {
+    -fx-pref-height: 28;
+    -fx-min-height: 28;
+    -fx-max-height: 28;
+}
+
+.stundenkonto-tabelle .table-cell {
+    -fx-font-size: 13px;
+    -fx-pref-height: 28;
+    -fx-min-height: 28;
+    -fx-max-height: 28;
+}
+
+.stundenkonto-tabelle .table-row-cell:filled:selected {
+    -fx-background-color: -zeile-auswahl;
+}
+
+.stundenkonto-tabelle .table-row-cell:filled:selected .table-cell {
+    -fx-text-fill: #212121;
+}
+
+.stundenkonto-tabelle .table-row-cell:filled:selected .table-cell.konto-plus {
+    -fx-text-fill: -konto-plus;
+}
+
+.stundenkonto-tabelle .table-row-cell:filled:selected .table-cell.konto-minus {
+    -fx-text-fill: -konto-minus;
+}
+
+.table-cell.monat-laeuft {
+    -fx-font-style: italic;
+}
+
+.zusatz {
+    -fx-font-size: 13px;
+    -fx-text-fill: -text-grau;
+}
+
+.auswahl-platzhalter,
+.auswahl-platzhalter:disabled {
+    -fx-text-fill: #757575;
+    -fx-font-style: italic;
+    -fx-opacity: 1;
+}
+
+.leer-hinweis {
+    -fx-font-size: 14px;
+    -fx-text-fill: -text-grau;
+    -fx-text-alignment: center;
 }

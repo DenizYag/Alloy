@@ -289,15 +289,14 @@ public final class Stundenkonto {
         };
     }
 
-    /** "Voraussichtlich Ende Oktober: −219,73 h" (der Stand mit dem laufenden Monat und seinen geplanten Einsätzen). */
-    public static String endeText(YearMonth monat, int standMinuten) {
-        return "Voraussichtlich Ende " + ArbeitRechnung.monatName(monat.getMonth()) + ": " + vorzeichenText(standMinuten);
+    /** "Voraussichtlich Ende Oktober" (Beschriftung des Prognosewerts in der Statuskarte). */
+    public static String endeBeschriftung(YearMonth monat) {
+        return "Voraussichtlich Ende " + ArbeitRechnung.monatName(monat.getMonth());
     }
 
-    /** "Vereinbart: 16 Std./Woche = 69,28 h pro Monat". */
-    public static String vereinbartText(BigDecimal sollProWoche, int sollProMonatMinuten) {
-        return "Vereinbart: " + zahlOhneNullen(sollProWoche) + " Std./Woche = " + stundenText(sollProMonatMinuten)
-                + " pro Monat";
+    /** "16 Std./Woche · 69,28 h pro Monat" (Wert zu "Vereinbart"). */
+    public static String vereinbartWert(BigDecimal sollProWoche, int sollProMonatMinuten) {
+        return zahlOhneNullen(sollProWoche) + " Std./Woche · " + stundenText(sollProMonatMinuten) + " pro Monat";
     }
 
     // ---------- Anzeige ----------

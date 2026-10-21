@@ -33,10 +33,13 @@ public final class VormonatsOffen {
         return verguetung == Verguetung.LOHN && StatusRegeln.offen(StatusRegeln.Ebene.EINSATZ_LOHN, status, datum, heute);
     }
 
+    /** Der Zusatz im Gruppenkopf eines früheren Monats. */
+    public static final String NOCH_OFFEN = "noch offen";
+
     /** Kopfzeile: "September 2026 · noch offen" (früher), "Oktober 2026 · aktuell" bzw. "Oktober 2026". */
     public static String kopfText(YearMonth monat, boolean frueher, boolean aktuell) {
         String name = ArbeitRechnung.monatText(monat);
-        return frueher ? name + " · noch offen" : aktuell ? name + " · aktuell" : name;
+        return frueher ? name + " · " + NOCH_OFFEN : aktuell ? name + " · aktuell" : name;
     }
 
     /** Summe der Beträge (null zählt als 0). */

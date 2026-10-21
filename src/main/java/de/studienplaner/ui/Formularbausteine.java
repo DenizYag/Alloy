@@ -189,9 +189,10 @@ final class Formularbausteine {
         }
     }
 
-    // Farben der Symbole: dunkelgrau für Bearbeiten/Verschieben, rot für alles, was etwas entfernt.
-    static final String SYMBOL_GRAU = "#333333";
-    static final String SYMBOL_ROT = "#c62828";
+    // Stilklassen der Symbole (Farben stehen NUR in der CSS-Datei): dunkelgrau für Bearbeiten/Verschieben, rot für alles, was
+    // etwas entfernt. Der Name "farbe" in TabellenAktion meint diese Klasse.
+    static final String SYMBOL_GRAU = "aktion-bearbeiten";
+    static final String SYMBOL_ROT = "aktion-loeschen";
 
     /**
      * Aktionsspalte ganz rechts in einer Tabelle: ✎ (Bearbeiten) und ✕ (Löschen) pro Zeile.
@@ -357,17 +358,11 @@ final class Formularbausteine {
      * Schrift "Segoe UI Symbol": Die Standardschrift unter Windows enthält ✎ und ✕ nicht
      * sicher; so werden sie nicht als Kästchen angezeigt.
      */
-    static Button symbolKnopf(String zeichen, String hinweis, String farbe) {
+    static Button symbolKnopf(String zeichen, String hinweis, String stilklasse) {
         Button knopf = new Button(zeichen);
         knopf.setTooltip(new Tooltip(hinweis));
-        String grundstil = "-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 13px; -fx-padding: 1 6;"
-                + " -fx-cursor: hand; -fx-text-fill: " + farbe + ";";
-        String normal = grundstil + " -fx-background-color: transparent;";
-        String hover = grundstil + " -fx-background-color: #e6e6e6; -fx-background-radius: 3;";
-        knopf.setStyle(normal);
-        // Maus-Ereignisse statt CSS-":hover", weil wir nur Inline-Styles benutzen.
-        knopf.setOnMouseEntered(event -> knopf.setStyle(hover));
-        knopf.setOnMouseExited(event -> knopf.setStyle(normal));
+        // Schrift, Farbe und Hover stehen in der CSS-Datei (.symbol-knopf + .aktion-*): in jeder Zeile und jedem Zustand gleich.
+        knopf.getStyleClass().addAll("symbol-knopf", stilklasse);
         // Klicks hier "verbrauchen" (consume): Sonst wandern sie weiter zur Tabellenzeile,
         // und ein schneller Doppelklick auf ✎ würde zusätzlich den Doppelklick der Zeile auslösen.
         // Die Aktion des Knopfs läuft trotzdem (sie hängt am Loslassen, nicht am "Klick"-Ereignis).
@@ -766,7 +761,7 @@ final class Formularbausteine {
 
     // Spalten mit freiem Text stehen linksbündig, alle anderen (kurze Werte) mittig.
     private static final Set<String> LINKS_SPALTEN = Set.of("Name", "Titel", "Kommentar", "Änderungsvermerk",
-            "Bereich", "Modul", "Ort", "Art", "Profil", "Job", "Job-Profil", "Arbeitgeber");
+            "Bereich", "Modul", "Ort", "Art", "Profil", "Job", "Job-Profil", "Arbeitgeber", "Monat");
 
     /**
      * Sperrt ein Formularfeld mit Grund: ausgegraut (aber lesbar) und ein Tooltip am umgebenden Wrapper nennt den
@@ -804,6 +799,14 @@ final class Formularbausteine {
         });
     }
 
+    /** Zahlen mit Einheit (Stunden, Beträge) stehen rechtsbündig; die Klasse sitzt an jeder Zelle der Spalte. */
+    static <S, T> void rechts(TableColumn<S, T> spalte) {
+        spalte.getProperties().put("zentriert", true);
+        if (!spalte.getStyleClass().contains("spalte-rechts")) {
+            spalte.getStyleClass().add("spalte-rechts");
+        }
+    }
+
     static <S, T> void zentriert(TableColumn<S, T> spalte) {
         if (Boolean.TRUE.equals(spalte.getProperties().get("zentriert"))) {
             return;
@@ -833,6 +836,10 @@ final class Formularbausteine {
                 titel = kopf.getText();
             }
             if (titel == null || titel.isBlank() || "⚠".equals(titel)) {
+                continue;
+            }
+            if ("rechts".equals(spalte.getProperties().get("ausrichtung"))) {
+                rechts(spalte);
                 continue;
             }
             boolean mitte = "mitte".equals(spalte.getProperties().get("ausrichtung"));

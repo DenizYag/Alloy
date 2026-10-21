@@ -4,7 +4,10 @@ import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.BuchungZeile;
 import de.studienplaner.service.JobService.JobZeile;
+import de.studienplaner.service.KontoBalken;
 import de.studienplaner.service.StandardDatum;
+import de.studienplaner.service.StundenkontoAuswahl;
+import de.studienplaner.service.StundenkontoAuswahl.Eintrag;
 import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.Stundenkonto.Monat;
 import de.studienplaner.service.WarnFeld;
@@ -16,6 +19,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -39,10 +43,10 @@ import static de.studienplaner.ui.Formularbausteine.spalte;
 /**
  * Der Tab "Stundenkonto" der Seite Arbeit (Familie "Formular teilt Platz mit rechter Seite", rechts 320 px):
  * <ul>
- *   <li>Oben die Auswahl des Job-Profils (nur Job-Profile mit vereinbarten Stunden pro Woche) und "Buchung hinzufügen".</li>
- *   <li>Die Zusammenfassung: der Stand der abgeschlossenen Monate groß (Plus gedämpftes Grün mit "+", Minus gedämpftes Rot
- *       mit "−", Null neutral), darunter ein Satz in Klartext ("Du bist im Minus: ..."), klein und grau die Prognose zum
- *       Monatsende und was vereinbart ist.</li>
+ *   <li>Oben die Auswahl des Job-Profils (nur Job-Profile mit vereinbarten Stunden pro Woche; der erste Eintrag ist der
+ *       nicht wählbare Platzhalter "Wähle ein Job-Profil", die Wahl bleibt bis zum Schließen der App) und "Buchung hinzufügen".
+ *       Ohne Wahl steht nur der Hinweis; danach erscheinen Karte, Diagramm und Tabelle.</li>
+ *   <li>Die Statuskarte ({@link StundenkontoKarte}) und darunter das Mini-Balkendiagramm ({@link StundenkontoDiagramm}).</li>
  *   <li>Die Tabelle der Monate in fünf fachlichen Spalten (⚠ zuerst, dann Monat | Vereinbart | Angerechnet | Differenz | Stand),
  *       der laufende Monat oben ("Oktober 2026 (läuft)", Prognose inklusive der geplanten Einsätze), danach die
  *       abgeschlossenen Monate, neueste zuerst. Der laufende Monat ist beim Öffnen vorgewählt; rechts stehen nur die Buchungen
@@ -55,16 +59,16 @@ import static de.studienplaner.ui.Formularbausteine.spalte;
  */
 final class StundenkontoAnsicht extends HBox {
 
-    private record JobWahl(Long id, String name) {
-    }
-
     private final JobService service;
     private final Long studiengangId;
     private final Runnable jobProfilEinrichten;
 
-    private final ComboBox<JobWahl> jobAuswahl = new ComboBox<>();
+    private final ComboBox<Eintrag> jobAuswahl = new ComboBox<>();
     private final Button buchungKnopf = new Button("Buchung hinzufügen");
-    private final HBox kopfzeile = new HBox(10);
+    private final VBox kopfzeile = new VBox(8);
+    private final StundenkontoDiagramm diagramm = new StundenkontoDiagramm();
+    private final VBox kontoBereich = new VBox(10);
+    private final VBox platzhalter = new VBox();
     private final TableView<Monat> tabelle = new TableView<>();
     private final TrackerRechts rechts = new TrackerRechts();
     private final VBox links = new VBox(10);
@@ -86,15 +90,18 @@ final class StundenkontoAnsicht extends HBox {
 
         jobAuswahl.setConverter(new StringConverter<>() {
             @Override
-            public String toString(JobWahl wahl) {
+            public String toString(Eintrag wahl) {
                 return wahl == null ? "" : wahl.name();
             }
 
             @Override
-            public JobWahl fromString(String text) {
+            public Eintrag fromString(String text) {
                 return null;
             }
         });
+        // Der Platzhalter "Wähle ein Job-Profil" steht oben, ist grau und nicht wählbar.
+        jobAuswahl.setCellFactory(liste -> platzhalterZelle());
+        jobAuswahl.setButtonCell(platzhalterZelle());
         jobAuswahl.setPrefWidth(220);
         jobAuswahl.valueProperty().addListener((o, alt, neu) -> jobGeaendert(alt, neu));
         buchungKnopf.setOnAction(event -> buchungHinzufuegen());
@@ -104,24 +111,48 @@ final class StundenkontoAnsicht extends HBox {
         leiste.setAlignment(Pos.CENTER_LEFT);
 
         tabelleEinrichten();
+        tabelle.getStyleClass().add("stundenkonto-tabelle");
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         // Zwei Tipp-Zeilen mit ⓘ unter der Tabelle (wie bei den anderen Tabellen), nie mitten darüber.
         VBox tipps = new VBox(2, InfoHinweis.tippZeile("Stand = Summe aller Differenzen der abgeschlossenen Monate, plus "
                 + "Startsaldo."), InfoHinweis.tippZeile(StundenkontoBlock.HINWEIS));
-        links.getChildren().addAll(leiste, kopfzeile, tabelle, tipps);
+        kontoBereich.getChildren().addAll(kopfzeile, tabelle, tipps);
+        VBox.setVgrow(kontoBereich, Priority.ALWAYS);
+        Label platzhalterText = new Label("Wähle ein Job-Profil, um das Stundenkonto zu sehen.");
+        platzhalterText.getStyleClass().add("leer-hinweis");
+        platzhalter.getChildren().add(platzhalterText);
+        platzhalter.setAlignment(Pos.CENTER);
+        VBox.setVgrow(platzhalter, Priority.ALWAYS);
+        links.getChildren().addAll(leiste, platzhalter);
         HBox.setHgrow(links, Priority.ALWAYS);
 
         Label erklaerung = new Label("Noch kein Stundenkonto. Trage bei einem Job-Profil mit Gehalt die vereinbarten "
                 + "Stunden pro Woche ein.");
         erklaerung.setWrapText(true);
         erklaerung.setMaxWidth(420);
-        erklaerung.setStyle("-fx-text-alignment: center;");
+        erklaerung.getStyleClass().add("leer-hinweis");
         Button einrichten = new Button("Job-Profil einrichten");
         einrichten.setOnAction(event -> jobProfilEinrichten.run());
         leer.setAlignment(Pos.CENTER);
         leer.getChildren().addAll(erklaerung, einrichten);
         HBox.setHgrow(leer, Priority.ALWAYS);
         aktualisieren();
+    }
+
+    /** Zelle der Auswahl: der Platzhalter ist grau, kursiv und nicht wählbar. */
+    private static ListCell<Eintrag> platzhalterZelle() {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(Eintrag eintrag, boolean leerZelle) {
+                super.updateItem(eintrag, leerZelle);
+                getStyleClass().remove("auswahl-platzhalter");
+                setText(leerZelle || eintrag == null ? null : eintrag.name());
+                setDisable(eintrag != null && !eintrag.waehlbar());
+                if (eintrag != null && !eintrag.waehlbar()) {
+                    getStyleClass().add("auswahl-platzhalter");
+                }
+            }
+        };
     }
 
     // ---------- Tabelle der Monate ----------
@@ -167,7 +198,7 @@ final class StundenkontoAnsicht extends HBox {
                 }
             }
         });
-        Formularbausteine.zentriert(spalte);
+        spalte.getProperties().put("ausrichtung", "rechts");
         Formularbausteine.kopfTooltip(spalte, kopfHinweis);
         return spalte;
     }
@@ -189,7 +220,7 @@ final class StundenkontoAnsicht extends HBox {
                 setText(Stundenkonto.stundenText(m.sollMinuten()));
                 if (m.anteil() != null) {
                     Label zusatz = new Label("anteilig");
-                    zusatz.setStyle("-fx-font-size: 10px; -fx-text-fill: #757575;");
+                    zusatz.getStyleClass().add("zusatz");
                     setGraphic(zusatz);
                     setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
                     setGraphicTextGap(4);
@@ -199,7 +230,7 @@ final class StundenkontoAnsicht extends HBox {
                 }
             }
         });
-        Formularbausteine.zentriert(spalte);
+        spalte.getProperties().put("ausrichtung", "rechts");
         Formularbausteine.kopfTooltip(spalte, "Vereinbart = vereinbarte Stunden pro Woche × Wochen pro Monat; im ersten und "
                 + "letzten Monat anteilig nach Tagen");
         return spalte;
@@ -211,7 +242,7 @@ final class StundenkontoAnsicht extends HBox {
      */
     private TableColumn<Monat, Monat> angerechnetSpalte() {
         TableColumn<Monat, Monat> spalte = spalte("Angerechnet", m -> m);
-        fest(spalte, 160);
+        fest(spalte, 210);
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(Monat m, boolean leerZelle) {
@@ -226,7 +257,7 @@ final class StundenkontoAnsicht extends HBox {
                 setTooltip(new Tooltip(m.angerechnetText()));
                 if (m.laufend()) {
                     Label zusatz = new Label("inkl. " + Stundenkonto.stundenText(m.geplantMinuten()) + " geplant");
-                    zusatz.setStyle("-fx-font-size: 10px; -fx-text-fill: #757575;");
+                    zusatz.getStyleClass().add("zusatz");
                     setGraphic(zusatz);
                     setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
                     setGraphicTextGap(4);
@@ -235,7 +266,7 @@ final class StundenkontoAnsicht extends HBox {
                 }
             }
         });
-        Formularbausteine.zentriert(spalte);
+        spalte.getProperties().put("ausrichtung", "rechts");
         Formularbausteine.kopfTooltip(spalte, "Angerechnet = gearbeitete Stunden + Gutschriften (Buchungen und Krank-Einsätze); "
                 + "im laufenden Monat dazu die geplanten Einsätze bis Monatsende");
         return spalte;
@@ -251,13 +282,15 @@ final class StundenkontoAnsicht extends HBox {
             protected void updateItem(Monat m, boolean leerZelle) {
                 super.updateItem(m, leerZelle);
                 setTooltip(null);
+                getStyleClass().remove("monat-laeuft");
                 if (leerZelle || m == null) {
                     setText(null);
-                    setStyle("");
                     return;
                 }
                 setText(ArbeitRechnung.monatText(m.monat()) + (m.laufend() ? " (läuft)" : ""));
-                setStyle(m.laufend() ? "-fx-font-style: italic;" : "");
+                if (m.laufend()) {
+                    getStyleClass().add("monat-laeuft");
+                }
                 if (m.laufend()) {
                     setTooltip(new Tooltip(MONAT_LAEUFT));
                 }
@@ -285,7 +318,7 @@ final class StundenkontoAnsicht extends HBox {
     // ---------- Laden ----------
 
     private Long gewaehlterJob() {
-        JobWahl wahl = jobAuswahl.getValue();
+        Eintrag wahl = jobAuswahl.getValue();
         return wahl == null ? null : wahl.id();
     }
 
@@ -301,9 +334,12 @@ final class StundenkontoAnsicht extends HBox {
         List<JobZeile> jobs = service.jobsListe(studiengangId).stream().filter(JobZeile::hatStundenkonto).toList();
         ignoriere = true;
         try {
-            jobAuswahl.getItems().setAll(jobs.stream().map(j -> new JobWahl(j.id(), j.name())).toList());
-            JobWahl neueWahl = jobAuswahl.getItems().stream().filter(w -> w.id().equals(vorher)).findFirst()
-                    .orElse(jobAuswahl.getItems().isEmpty() ? null : jobAuswahl.getItems().get(0));
+            jobAuswahl.getItems().setAll(StundenkontoAuswahl.eintraege(
+                    jobs.stream().map(j -> new Eintrag(j.id(), j.name())).toList()));
+            // Die bisherige Wahl bleibt; sonst die gemerkte (auch nach einem Wechsel des Tabs), sonst der Platzhalter
+            Eintrag neueWahl = vorher == null ? StundenkontoAuswahl.start(studiengangId, jobAuswahl.getItems())
+                    : jobAuswahl.getItems().stream().filter(w -> vorher.equals(w.id())).findFirst()
+                    .orElse(StundenkontoAuswahl.PLATZHALTER);
             jobAuswahl.setValue(neueWahl);
             kontoLaden(vorherMonat);
         } finally {
@@ -319,7 +355,7 @@ final class StundenkontoAnsicht extends HBox {
     /** Wählt ein Job-Profil ("Zum Stundenkonto ›" im Tab Job-Profile). */
     void jobWaehlen(Long jobId) {
         aktualisieren();
-        jobAuswahl.getItems().stream().filter(w -> w.id().equals(jobId)).findFirst().ifPresent(jobAuswahl::setValue);
+        jobAuswahl.getItems().stream().filter(w -> jobId.equals(w.id())).findFirst().ifPresent(jobAuswahl::setValue);
     }
 
     private void kontoLaden(YearMonth auswahl) {
@@ -338,7 +374,7 @@ final class StundenkontoAnsicht extends HBox {
     }
 
     /** Das Job-Profil wurde gewechselt: Ein offenes Formular fragt vorher bei Änderungen; sonst lädt das Konto. */
-    private void jobGeaendert(JobWahl alt, JobWahl neu) {
+    private void jobGeaendert(Eintrag alt, Eintrag neu) {
         if (ignoriere) {
             return;
         }
@@ -350,6 +386,7 @@ final class StundenkontoAnsicht extends HBox {
         }
         formular = null;
         formularMonat = null;
+        StundenkontoAuswahl.merken(studiengangId, neu);
         ignoriere = true;
         try {
             kontoLaden(null);
@@ -365,42 +402,13 @@ final class StundenkontoAnsicht extends HBox {
     private void kopfAktualisieren() {
         kopfzeile.getChildren().clear();
         buchungKnopf.setDisable(konto == null);
+        // Ohne gewähltes Job-Profil steht nur der ruhige Hinweis; Karte, Diagramm und Tabelle erscheinen erst nach der Wahl.
+        links.getChildren().set(1, konto == null ? platzhalter : kontoBereich);
         if (konto == null) {
             return;
         }
-        // Links: Stand der abgeschlossenen Monate (groß) und ein Satz in Klartext
-        Label beschriftung = new Label("Stand der abgeschlossenen Monate");
-        beschriftung.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
-        Label stand = StundenkontoBlock.wert(konto.kontostandMinuten(), true, "");
-        stand.setStyle("-fx-font-size: 28px; -fx-font-weight: bold;");
-        StatusSymbol.hinweisAn(stand, "Startsaldo" + (konto.startsaldoMinuten() != 0 ? " (" + Stundenkonto.vorzeichenText(
-                konto.startsaldoMinuten()) + ")" : "") + " plus alle Differenzen der abgeschlossenen Monate.");
-        Label satz = new Label(Stundenkonto.klartext(konto.kontostandMinuten()));
-        satz.setStyle("-fx-font-size: 13px;");
-        satz.setWrapText(true);
-        VBox links = new VBox(2, beschriftung, stand, satz);
-        HBox.setHgrow(links, Priority.ALWAYS);
-        // Rechts klein und grau: die Prognose zum Monatsende und was vereinbart ist
-        VBox rechtsBox = new VBox(4);
-        rechtsBox.setAlignment(Pos.CENTER_RIGHT);
-        if (konto.laufend() != null) {
-            Label voraus = new Label(Stundenkonto.endeText(konto.laufend().monat(), konto.kontoVoraussichtlichMinuten()));
-            voraus.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
-            StatusSymbol.hinweisAn(voraus, "Stand der abgeschlossenen Monate plus die Differenz des laufenden Monats (mit den "
-                    + "geplanten Einsätzen bis Monatsende).");
-            rechtsBox.getChildren().add(voraus);
-        }
-        Label vereinbart = new Label(Stundenkonto.vereinbartText(konto.sollProWoche(), konto.sollProMonatMinuten()));
-        vereinbart.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
-        rechtsBox.getChildren().add(vereinbart);
-        kopfzeile.getChildren().addAll(links, rechtsBox);
-        kopfzeile.setAlignment(Pos.CENTER_LEFT);
-        kopfzeile.setPadding(new Insets(4, 0, 4, 2));
-    }
-
-    private static Label fett(Label label) {
-        label.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
-        return label;
+        diagramm.zeigen(KontoBalken.berechnen(konto.monate()));
+        kopfzeile.getChildren().addAll(new StundenkontoKarte(konto), diagramm);
     }
 
     // ---------- Rechtes Feld ----------
@@ -409,8 +417,13 @@ final class StundenkontoAnsicht extends HBox {
     private void rechtsAktualisieren() {
         VBox box = TrackerRechts.rahmen();
         YearMonth monat = gewaehlterMonat();
-        if (monat == null || gewaehlterJob() == null) {
-            // Ohne Monat (noch kein Monat seit dem Beginn) bleibt ein kurzer Hinweis
+        if (gewaehlterJob() == null) {
+            box.getChildren().add(TrackerRechts.hinweis("Wähle zuerst ein Job-Profil."));
+            rechts.zeige(box);
+            return;
+        }
+        if (monat == null) {
+            // Noch kein Monat seit dem Beginn der Beschäftigung
             box.getChildren().add(TrackerRechts.hinweis("Sobald es einen Monat gibt, stehen hier seine Buchungen."));
             rechts.zeige(box);
             return;
@@ -546,7 +559,7 @@ final class StundenkontoAnsicht extends HBox {
 
     private void formularZeigen(BuchungZeile buchung) {
         Long jobId = gewaehlterJob();
-        JobWahl wahl = jobAuswahl.getValue();
+        Eintrag wahl = jobAuswahl.getValue();
         if (jobId == null || wahl == null) {
             return;
         }

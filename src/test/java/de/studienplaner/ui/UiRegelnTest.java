@@ -85,16 +85,58 @@ class UiRegelnTest {
     @Test
     void dieFarbenDerEinsaetzeTabelleStehenAlsKonstantenInDerCssDateiOhneWeisseSchrift() throws IOException {
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
-        // gedämpfte Töne, gleiche wie in der Klausurübersicht
-        assertThat(css).contains("-gruppe-frueher-grund: #ECEFF1").contains("-gruppe-frueher-text: #455A64")
-                .contains("-gruppe-aktuell-grund: #E3F2FD").contains("-gruppe-aktuell-text: #1565C0")
-                .contains("-monatszeile-grund: #F3F6F9").contains("-tabelle-linie: #CFD8DC")
+        // gedämpfte Töne: Orange = früher und offen, Blau = aktuell, Grau = anderer gewählter Monat
+        assertThat(css).contains("-gruppe-frueher-grund: #FFF3E0").contains("-gruppe-frueher-text: #8A5A00")
+                .contains("-monat-frueher-grund: #FFF8EC").contains("-gruppe-aktuell-grund: #E3F2FD")
+                .contains("-gruppe-aktuell-text: #1565C0").contains("-monat-aktuell-grund: #F1F7FC")
+                .contains("-gruppe-gewaehlt-grund: #ECEFF1").contains("-gruppe-gewaehlt-text: #455A64")
+                .contains("-monat-gewaehlt-grund: #F5F7F9").contains("-tabelle-linie: #CFD8DC")
+                .contains("-zeilen-linie: #ECEFF1").contains("-zeile-hover: #F5F9FF").contains("-zeile-auswahl: #BBDEFB")
                 .contains("-streifen-erhalten: #2E7D32").contains("-streifen-fertig: #1976D2");
         int von = css.indexOf("/* ---------- Einsätze-Tabelle");
         String block = css.substring(von, css.indexOf("/* Titel einer erledigten Aufgabe", von));
         assertThat(block).doesNotContain("-fx-text-fill: white").doesNotContain("-fx-text-background-color: white");
         // Gruppenkopf, Trennzeile und Monatszeile sind Hintergrundebenen mit Insets (nichts verschiebt sich)
         assertThat(block).contains("-fx-background-insets");
+    }
+
+    @Test
+    void dieDreiEbenenDerEinsaetzeTabelleHabenEigeneCssKlassenMitFesterHoehe() throws IOException {
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        assertThat(css).contains(".table-row-cell.kopf-zeile {").contains(".table-row-cell.monats-zeile {")
+                .contains(".table-row-cell.daten-zeile,").contains(".table-row-cell.trenn-zeile {");
+        for (String regel : new String[]{"kopf-zeile {", "monats-zeile {", "daten-zeile,", "trenn-zeile {"}) {
+            int start = css.indexOf(".table-row-cell." + regel);
+            String koerper = css.substring(start, css.indexOf('}', start));
+            assertThat(koerper).as(regel).contains("-fx-pref-height").contains("-fx-min-height").contains("-fx-max-height");
+        }
+        // Keine Zebra-Streifen: auch die geraden und ungeraden Datenzeilen sind weiß
+        assertThat(css).contains(".daten-zeile:odd,").contains(".daten-zeile:even");
+    }
+
+    @Test
+    void dieEinsaetzeAnsichtUndIhreZeilenFabrikenSetzenKeineEigenenStileFuerSchriftFarbeOderHoehe() throws IOException {
+        for (String datei : new String[]{"TermineAnsicht.java", "StundenkontoAnsicht.java", "StundenkontoKarte.java",
+                "StundenkontoDiagramm.java"}) {
+            Path pfad = Path.of("src", "main", "java", "de", "studienplaner", "ui", datei);
+            if (!Files.exists(pfad)) {
+                continue;
+            }
+            String quelltext = Files.readString(pfad);
+            assertThat(quelltext).as(datei).doesNotContainPattern("setStyle\\([^;]*(font|background|height|text-fill)");
+        }
+    }
+
+    @Test
+    void symbolKnoepfeBekommenIhreFarbeNurAusDerCssDatei() throws IOException {
+        String bausteine = Files.readString(Path.of("src", "main", "java", "de", "studienplaner", "ui",
+                "Formularbausteine.java"));
+        int start = bausteine.indexOf("static Button symbolKnopf(");
+        String methode = bausteine.substring(start, bausteine.indexOf("return knopf;", start));
+        assertThat(methode).doesNotContain("setStyle").doesNotContain("text-fill").doesNotContain("#");
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        assertThat(css).contains(".symbol-knopf.aktion-loeschen").contains(".symbol-knopf.aktion-bearbeiten")
+                .contains("-aktion-loeschen: #C62828").contains("-aktion-bearbeiten: #333333");
     }
 
     @Test

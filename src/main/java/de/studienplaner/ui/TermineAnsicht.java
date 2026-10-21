@@ -11,9 +11,12 @@ import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobService.Umfang;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.StandardDatum;
+import de.studienplaner.service.TitelZusatz;
+import de.studienplaner.service.ZeilenFolge;
 import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.VormonatsOffen;
 import de.studienplaner.service.StatusRegeln;
+import de.studienplaner.service.StatusText;
 import de.studienplaner.service.WarnFeld;
 import de.studienplaner.service.Warnung;
 import de.studienplaner.ui.Formularbausteine.TabellenAktion;
@@ -303,53 +306,57 @@ final class TermineAnsicht extends HBox {
                         : Datumsformat.datumMitWochentag(z.datum()) + (z.verschoben() ? " ↷" : ""));
         fest(datum, 125);
         TableColumn<TerminZeile, TerminZeile> job = spalte("Job-Profil", z -> z);
-        job.setMinWidth(70);
-        job.setPrefWidth(110);
+        job.setMinWidth(90);
+        job.setPrefWidth(120);
         job.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(TerminZeile z, boolean leer) {
                 super.updateItem(z, leer);
+                getStyleClass().remove("ohne-job-profil");
                 if (leer || z == null || z.istKopf()) {
                     setText(null);
-                    setStyle("");
                     setTooltip(null);
                     return;
                 }
-                // Einträge ohne Job-Profil (aus dem Kalender): kursiv und grau.
+                // Einträge ohne Job-Profil (aus dem Kalender): kursiv und grau (CSS-Klasse).
                 boolean ohne = z.jobName() == null;
                 setText(ohne ? "(aus Kalender)" : z.jobName());
-                setStyle(ohne ? "-fx-font-style: italic; -fx-text-fill: #757575;" : "");
+                if (ohne) {
+                    getStyleClass().add("ohne-job-profil");
+                }
                 setTooltip(ohne ? new Tooltip("Diesem Einsatz ist noch kein Job-Profil zugeordnet.")
                         : new Tooltip(z.jobName()));
             }
         });
         // Titel ist optional: leer ergibt "–" (Kalender und Listen zeigen dann den Namen der Job-Profil).
-        TableColumn<TerminZeile, String> titel = spalte("Titel", z -> z.istKopf() ? z.titel()
-                : Formularbausteine.leerAlsStrich(z.titel()));
-        titel.setMinWidth(90);
-        titel.setPrefWidth(170);
-        // Die Kopfzeile einer Monatsgruppe steht im Titel: klein, fett, gedämpft (die anderen Zellen sind leer).
+        TableColumn<TerminZeile, String> titel = spalte("Titel", z -> z.istKopf() ? "" : z.titel());
+        titel.setMinWidth(130);
+        titel.setPrefWidth(150);
+        // Gruppenköpfe stehen in der Warnspalte (über alle Spalten gespannt). Die Monatszeile zeigt ihren Titel fett; bei einem
+        // Einsatz steht nur der Zusatz zum Job-Profil-Namen (ist der Titel gleich dem Namen, "–"), der Tooltip zeigt alles.
         titel.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 int index = getIndex();
-                boolean kopf = !leer && index >= 0 && index < getTableView().getItems().size()
-                        && getTableView().getItems().get(index).istKopf();
-                setText(leer ? null : text);
-                boolean monat = !leer && !kopf && index >= 0 && index < getTableView().getItems().size()
-                        && getTableView().getItems().get(index).monatsZeile();
                 TerminZeile hier = !leer && index >= 0 && index < getTableView().getItems().size()
                         ? getTableView().getItems().get(index) : null;
-                // Farben und Schrift stehen in der CSS-Datei (kopf-text, kopf-text-aktuell, monats-titel)
-                getStyleClass().removeAll("kopf-text", "kopf-text-aktuell", "monats-titel");
-                if (kopf && hier != null && !hier.istTrenner()) {
-                    getStyleClass().add(hier.kopfAktuell() ? "kopf-text-aktuell" : "kopf-text");
+                getStyleClass().remove("monats-titel");
+                setTooltip(null);
+                if (hier == null || hier.istKopf()) {
+                    setText(null);
+                    return;
                 }
-                if (monat) {
+                if (hier.monatsZeile()) {
+                    setText(text);
                     getStyleClass().add("monats-titel");
+                    setTooltip(new Tooltip(erklaerung(hier)));
+                    return;
                 }
-                setTooltip(kopf ? null : monat ? new Tooltip(erklaerung(hier)) : null);
+                setText(Formularbausteine.leerAlsStrich(TitelZusatz.zusatz(hier.titel(), hier.jobName())));
+                if (hier.titel() != null && !hier.titel().isBlank()) {
+                    setTooltip(new Tooltip(hier.titel() + (hier.jobName() == null ? "" : "\nJob-Profil: " + hier.jobName())));
+                }
             }
         });
         TableColumn<TerminZeile, String> zeit = spalte("Zeit", TerminZeile::zeitText);
@@ -372,6 +379,8 @@ final class TermineAnsicht extends HBox {
         });
         TableColumn<TerminZeile, String> verdienst = spalte("Verdienst", TerminZeile::verdienstText);
         fest(verdienst, 95);
+        verdienst.getProperties().put("ausrichtung", "rechts");
+        stunden.getProperties().put("ausrichtung", "rechts");
         // Bei der Monatszeile erklärt der Tooltip der Zelle, wie sich der Betrag zusammensetzt (nach Soll- bzw. Ist-Stunden).
         verdienst.setCellFactory(s -> new TableCell<>() {
             @Override
@@ -387,7 +396,7 @@ final class TermineAnsicht extends HBox {
         });
         // Bei der Monatszeile eines abgeschlossenen Monats mit Stundenkonto steht hier "Saldo +2,50 h" (mit Vorzeichen und Farbe).
         TableColumn<TerminZeile, String> ort = spalte("Ort", z -> Formularbausteine.leerAlsStrich(z.ort()));
-        fest(ort, 110);
+        fest(ort, 100);
         ort.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
@@ -415,6 +424,25 @@ final class TermineAnsicht extends HBox {
         tabelle.getStyleClass().add("einsaetze-tabelle");
         tabelle.setPlaceholder(new Label("In diesem Monat gibt es keine Einsätze."));
         TerminZellBearbeitung.installieren(tabelle, zellAktionen());
+        // Datum der Monatszeile ("Erhalten am"): der Tooltip vergleicht "Fertig am" und "Erhalten am"
+        var datumFabrik = datum.getCellFactory();
+        datum.setCellFactory(s -> {
+            TableCell<TerminZeile, String> zelle = datumFabrik.call(s);
+            Runnable vergleich = () -> {
+                int index = zelle.getIndex();
+                TerminZeile z = !zelle.isEmpty() && index >= 0 && index < tabelle.getItems().size()
+                        ? tabelle.getItems().get(index) : null;
+                String text = z == null || !z.monatsZeile() || z.daten() == null ? null
+                        : StatusText.vergleich(z.daten().fertigAm(), z.daten().erhaltenAm(), service.heute());
+                if (z != null && z.monatsZeile()) {
+                    zelle.setTooltip(text == null ? null : new Tooltip(text));
+                }
+            };
+            zelle.indexProperty().addListener((o, x, y) -> vergleich.run());
+            zelle.itemProperty().addListener((o, x, y) -> vergleich.run());
+            zelle.emptyProperty().addListener((o, x, y) -> vergleich.run());
+            return zelle;
+        });
         for (TableColumn<TerminZeile, ?> spalte : tabelle.getColumns()) {
             if (spalte.isSortable()) {
                 sortierbar.add(spalte);
@@ -427,7 +455,14 @@ final class TermineAnsicht extends HBox {
                 protected void updateItem(TerminZeile z, boolean leer) {
                     super.updateItem(z, leer);
                     getStyleClass().removeAll("monats-zeile", "monat-erhalten", "monat-fertig", "ausgefallen-zeile",
-                            "kopf-zeile", "kopf-aktuell", "trenn-zeile");
+                            "kopf-zeile", "trenn-zeile", "daten-zeile", "gruppe-frueher", "gruppe-aktuell", "gruppe-gewaehlt");
+                    if (!leer && z != null && !z.istKopf() && !z.monatsZeile()) {
+                        getStyleClass().add("daten-zeile");
+                    }
+                    if (!leer && z != null && (z.monatsZeile() || z.istKopf() && !z.istTrenner())) {
+                        // Farbe der Gruppe (früher offen = orange, aktuell = blau, sonst grau) für Gruppenkopf und Monatszeile
+                        getStyleClass().add(ZeilenFolge.gruppenart(getTableView().getItems(), getIndex()).stilklasse());
+                    }
                     if (!leer && z != null && z.monatsZeile()) {
                         getStyleClass().add("monats-zeile");
                         // dünner Streifen links: Erhalten gedämpft grün, Fertig gedämpft blau, Geplant keiner
@@ -441,7 +476,7 @@ final class TermineAnsicht extends HBox {
                     if (!leer && z != null && z.istTrenner()) {
                         getStyleClass().add("trenn-zeile");
                     } else if (!leer && z != null && z.istKopf()) {
-                        getStyleClass().addAll("kopf-zeile", z.kopfAktuell() ? "kopf-aktuell" : "kopf-frueher");
+                        getStyleClass().add("kopf-zeile");
                     }
                     // Ausgefallen: alle Spalten gedämpft und durchgestrichen (Status und Aktionen bleiben).
                     if (!leer && z != null && z.ausgefallen()) {
@@ -487,8 +522,12 @@ final class TermineAnsicht extends HBox {
         var alt = spalte.getCellFactory();
         spalte.setCellFactory(s -> {
             TableCell<TerminZeile, List<String>> zelle = alt.call(s);
-            zelle.itemProperty().addListener((o, a, neu) -> zelle.setCursor(
-                    neu == null || neu.isEmpty() ? Cursor.DEFAULT : Cursor.HAND));
+            zelle.itemProperty().addListener((o, a, neu) -> {
+                zelle.setCursor(neu == null || neu.isEmpty() ? Cursor.DEFAULT : Cursor.HAND);
+                kopfZeigen(zelle);
+            });
+            zelle.indexProperty().addListener((o, a, neu) -> kopfZeigen(zelle));
+            zelle.emptyProperty().addListener((o, a, neu) -> kopfZeigen(zelle));
             zelle.setOnMouseClicked(event -> {
                 int index = zelle.getIndex();
                 if (event.getClickCount() == 1 && !zelle.isEmpty() && index >= 0 && index < tabelle.getItems().size()) {
@@ -498,6 +537,24 @@ final class TermineAnsicht extends HBox {
             return zelle;
         });
         return spalte;
+    }
+
+    /**
+     * Der Text eines Gruppenkopfs steht als Grafik in der ersten Zelle der Zeile und läuft über die folgenden Spalten
+     * (Zellen der Kopfzeile sind leer und durchsichtig): So wird er nie abgeschnitten.
+     */
+    private void kopfZeigen(TableCell<TerminZeile, List<String>> zelle) {
+        int index = zelle.getIndex();
+        TerminZeile z = !zelle.isEmpty() && index >= 0 && index < tabelle.getItems().size()
+                ? tabelle.getItems().get(index) : null;
+        if (z == null || !z.istKopf() || z.istTrenner()) {
+            zelle.setGraphic(null);
+            return;
+        }
+        Label kopf = new Label(z.titel());
+        kopf.getStyleClass().add("kopf-text");
+        kopf.setMinWidth(Region.USE_PREF_SIZE);
+        zelle.setGraphic(kopf);
     }
 
     // (Tooltip für die Job-Profil-Spalte kommt aus javafx.scene.control)

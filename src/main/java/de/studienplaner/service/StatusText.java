@@ -43,6 +43,25 @@ public final class StatusText {
         return status.getAnzeigename() + " – " + status.getBedeutung();
     }
 
+    /**
+     * Der Vergleich der Gehaltszahlung: "Fertig am 31.10. · erhalten am 12.11. (12 Tage später)". Fehlt eines der beiden Daten,
+     * steht nur das andere ohne Vergleich ("Fertig am 31.10."); fehlen beide, null.
+     */
+    public static String vergleich(LocalDate fertigAm, LocalDate erhaltenAm, LocalDate heute) {
+        if (fertigAm == null && erhaltenAm == null) {
+            return null;
+        }
+        if (fertigAm == null) {
+            return "Erhalten am " + datum(erhaltenAm, heute);
+        }
+        if (erhaltenAm == null) {
+            return "Fertig am " + datum(fertigAm, heute);
+        }
+        long tage = ChronoUnit.DAYS.between(fertigAm, erhaltenAm);
+        String abstand = tage <= 0 ? "am selben Tag" : tage == 1 ? "1 Tag später" : tage + " Tage später";
+        return "Fertig am " + datum(fertigAm, heute) + " · erhalten am " + datum(erhaltenAm, heute) + " (" + abstand + ")";
+    }
+
     /** Datum als "01.01." bzw. "01.01.2025", wenn es nicht im laufenden Jahr liegt. */
     public static String datum(LocalDate datum, LocalDate heute) {
         return (datum.getYear() == heute.getYear() ? TAG_MONAT : MIT_JAHR).format(datum);

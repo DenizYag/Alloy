@@ -5,6 +5,8 @@ import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.EinsatzDatum;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.StatusDaten;
+import de.studienplaner.service.StatusDatenFreigabe;
+import de.studienplaner.service.StatusText;
 import de.studienplaner.service.StatusRegeln;
 import javafx.scene.Node;
 import javafx.scene.control.DateCell;
@@ -20,9 +22,11 @@ import java.util.function.Consumer;
 import static de.studienplaner.ui.KalenderFormular.feld;
 
 /**
- * Das kleine Formular einer Gehaltszahlung ("Gehalt Oktober 2026"; ✎ an der Monatszeile): nur das Datum "Erhalten am".
- * Leer heißt Geplant (noch nicht erhalten), ein Datum heißt Erhalten. Speichern schreibt in job_monat_status. Die Regeln (nicht
- * vor dem Monatsanfang, nicht in der Zukunft, ein Monat ab seinem Beginn) prüfen StatusRegeln und der JobService.
+ * Das kleine Formular einer Gehaltszahlung ("Gehalt Oktober 2026"; ✎ an der Monatszeile): die Daten "Fertig am" und "Erhalten am"
+ * und, nur zur Anzeige, der abgeleitete Status. Die Felder werden nach {@link StatusDatenFreigabe} frei: "Fertig am" bei Fertig und
+ * Erhalten, "Erhalten am" bei Erhalten (den Status setzt man im Menü der Monatszeile). Vorbelegt ist "Fertig am" mit dem spätesten
+ * "Fertig am" der Einsätze. Speichern schreibt in job_monat_status. Die Regeln (nicht vor dem Monatsanfang, "Erhalten am" nie vor
+ * "Fertig am", nicht in der Zukunft) prüfen StatusRegeln und der JobService.
  */
 final class MonatsStatusFormular extends VBox implements TrackerFormular {
 
@@ -32,8 +36,11 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
     private final Consumer<String> nachSpeichern;
     private final Runnable beiAbbrechen;
 
+    private final DatePicker fertigAm = new DatePicker();
     private final DatePicker erhaltenAm = new DatePicker();
+    private final VBox fertigBox;
     private final VBox erhaltenBox;
+    private final Label statusZeile = new Label();
     private final MeldungBox meldung = Formularbausteine.meldung();
 
     private String geladenerZustand = "";
@@ -48,36 +55,45 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
         this.beiAbbrechen = beiAbbrechen;
 
         Label grau = Formularbausteine.grauerText(jobName);
-        KalenderFormular.datumFeldEinrichten(erhaltenAm);
-        Formularbausteine.optional(erhaltenAm, "Leer = das Gehalt ist noch nicht eingegangen (Geplant).");
-        // Wählbar sind nur Tage ab dem Monatsanfang (ein getipptes früheres Datum setzt der Service auf den Monatsanfang).
-        LocalDate heute = service.heute();
-        erhaltenAm.setDayCellFactory(p -> new DateCell() {
-            @Override
-            public void updateItem(LocalDate tag, boolean leerZelle) {
-                super.updateItem(tag, leerZelle);
-                boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, monat.atDay(1),
-                        StatusRegeln.erhaltenObergrenze(monat.atDay(1), heute));
-                setDisable(aus);
-                setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-            }
-        });
+        statusZeile.setWrapText(true);
+        for (DatePicker picker : List.of(fertigAm, erhaltenAm)) {
+            KalenderFormular.datumFeldEinrichten(picker);
+            Formularbausteine.optional(picker, "Leer = noch kein Datum.");
+            // Wählbar sind nur Tage ab dem Monatsanfang bis heute (ein getipptes früheres Datum setzt der Service auf den Monatsanfang).
+            picker.setDayCellFactory(p -> new DateCell() {
+                @Override
+                public void updateItem(LocalDate tag, boolean leerZelle) {
+                    super.updateItem(tag, leerZelle);
+                    boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, monat.atDay(1),
+                            StatusRegeln.erhaltenObergrenze(monat.atDay(1), service.heute()));
+                    setDisable(aus);
+                    setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                }
+            });
+        }
+        fertigBox = feld("Fertig am", fertigAm);
         erhaltenBox = feld("Erhalten am", erhaltenAm);
+        // "Fertig am" ≤ "Erhalten am": ein später gesetztes früheres Datum zieht das andere mit (Abgeschickt gibt es hier nicht)
+        VonBisFelder.statusPaar(fertigAm, new DatePicker(), erhaltenAm);
 
-        getChildren().addAll(Formularbausteine.ueberschrift("Gehalt " + ArbeitRechnung.monatText(monat)), grau, erhaltenBox,
-                Formularbausteine.formularKnoepfe(this::speichern, beiAbbrechen, null, ""), meldung);
+        getChildren().addAll(Formularbausteine.ueberschrift("Gehalt " + ArbeitRechnung.monatText(monat)), grau, statusZeile,
+                fertigBox, erhaltenBox, Formularbausteine.formularKnoepfe(this::speichern, beiAbbrechen, null, ""), meldung);
         laden();
     }
 
     private void laden() {
-        StatusDaten d = service.monatsDaten(jobId, monat);
-        KalenderFormular.datumSetzen(erhaltenAm, service.monatsStatus(jobId, monat) == ArbeitStatus.ERHALTEN
-                ? d.erhaltenAm() : null);
+        ArbeitStatus status = service.monatsStatus(jobId, monat);
+        StatusDaten d = service.monatsFormularDaten(jobId, monat);
+        statusZeile.setText("Status: " + (status == null ? "–" : status.getAnzeigename()) + " (ergibt sich aus den Einsätzen und dem Menü der Monatszeile)");
+        KalenderFormular.datumSetzen(fertigAm, d.fertigAm());
+        KalenderFormular.datumSetzen(erhaltenAm, d.erhaltenAm());
+        Formularbausteine.sperrGrund(fertigBox, fertigAm, StatusDatenFreigabe.grund(status, StatusDatenFreigabe.Feld.FERTIG));
+        Formularbausteine.sperrGrund(erhaltenBox, erhaltenAm, StatusDatenFreigabe.grund(status, StatusDatenFreigabe.Feld.ERHALTEN));
         geladenerZustand = zustand();
     }
 
     private String zustand() {
-        return String.valueOf(erhaltenAm.getEditor().getText());
+        return fertigAm.getEditor().getText() + "|" + erhaltenAm.getEditor().getText();
     }
 
     @Override
@@ -92,11 +108,14 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
 
     @Override
     public boolean speichern() {
+        fertigAm.getStyleClass().remove("fehlerfeld");
         erhaltenAm.getStyleClass().remove("fehlerfeld");
+        DatePicker aktuell = fertigAm;
         try {
-            LocalDate datum = Datumsformat.datumLesen(erhaltenAm.getEditor().getText());
-            List<String> hinweise = service.monatsStatusMitDatenSetzen(jobId, monat,
-                    datum == null ? ArbeitStatus.GEPLANT : ArbeitStatus.ERHALTEN, new StatusDaten(null, null, datum));
+            LocalDate fertig = fertigAm.isDisabled() ? null : Datumsformat.datumLesen(fertigAm.getEditor().getText());
+            aktuell = erhaltenAm;
+            LocalDate erhalten = erhaltenAm.isDisabled() ? null : Datumsformat.datumLesen(erhaltenAm.getEditor().getText());
+            List<String> hinweise = hatAenderungen() ? service.monatsDatenSpeichern(jobId, monat, fertig, erhalten) : List.of();
             String text = "Gehalt " + ArbeitRechnung.monatText(monat) + " gespeichert.";
             nachSpeichern.accept(text);
             if (!hinweise.isEmpty()) {
@@ -105,7 +124,7 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
             return true;
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
-                erhaltenAm.getStyleClass().add("fehlerfeld");
+                aktuell.getStyleClass().add("fehlerfeld");
             }
             meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             return false;

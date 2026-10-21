@@ -509,24 +509,66 @@ class UiAufbauTest {
             assertThat(hoehe).as("Höhe der Statistik in Pixeln (erlaubt " + HOEHE_STATISTIK + ")")
                     .isLessThanOrEqualTo(HOEHE_STATISTIK);
         });
-        pruefe("Stundenkonto-Tab: fünf Spalten, laufender Monat vorgewählt, nur Buchungen rechts", () -> {
+        pruefe("Einsätze-Tabelle: Gruppenkopf, Ebenen, Zahlen rechtsbündig, Aktionen ohne Farbe im Code", () -> {
             try {
+                TermineAnsicht ansicht = new TermineAnsicht(jobService, id, () -> { });
+                TableView<?> tabelle = (TableView<?>) feld(ansicht, "tabelle");
+                assertThat(tabelle.getStyleClass()).contains("einsaetze-tabelle");
+                assertThat(tabelle.getItems()).isNotEmpty();
+                // Die Reihenfolge beginnt mit einem Gruppenkopf; jede Gruppe bekommt ihre Farbklasse aus der Zeilenfolge
+                var zeilen = (java.util.List<de.studienplaner.service.JobService.TerminZeile>) tabelle.getItems();
+                assertThat(zeilen.get(0).istKopf()).isTrue();
+                assertThat(de.studienplaner.service.ZeilenFolge.gruppenart(zeilen, 1).stilklasse()).startsWith("gruppe-");
+                for (var spalte : tabelle.getColumns()) {
+                    String titel = Formularbausteine.spaltenTitel(spalte);
+                    assertThat(spalte.getStyleClass().contains("spalte-rechts"))
+                            .as("rechtsbündig: " + titel).isEqualTo(titel.equals("Stunden") || titel.equals("Verdienst"));
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
+        pruefe("Stundenkonto-Tab: ohne Wahl nur der Hinweis, mit Wahl Karte, Diagramm, fünf Spalten, laufender Monat vorgewählt", () -> {
+            try {
+                de.studienplaner.service.StundenkontoAuswahl.zuruecksetzen();
                 StundenkontoAnsicht konto = new StundenkontoAnsicht(jobService, id, () -> { });
                 TableView<?> tabelle = (TableView<?>) feld(konto, "tabelle");
+                ComboBox<?> auswahl = (ComboBox<?>) feld(konto, "jobAuswahl");
+                javafx.scene.layout.VBox links = (javafx.scene.layout.VBox) feld(konto, "links");
+                // Ohne Wahl: Platzhalter gewählt (nicht wählbar), nur der Hinweis, keine Tabelle, Buchungsknopf gesperrt
+                assertThat(auswahl.getItems().get(0)).isEqualTo(de.studienplaner.service.StundenkontoAuswahl.PLATZHALTER);
+                assertThat(auswahl.getValue()).isEqualTo(de.studienplaner.service.StundenkontoAuswahl.PLATZHALTER);
+                assertThat(tabelle.getItems()).isEmpty();
+                assertThat(links.getChildren()).contains((javafx.scene.Node) feld(konto, "platzhalter"))
+                        .doesNotContain((javafx.scene.Node) feld(konto, "kontoBereich"));
+                assertThat(((javafx.scene.control.Button) feld(konto, "buchungKnopf")).isDisable()).isTrue();
+
+                // Mit Wahl: Karte und Diagramm, fünf Spalten, der laufende Monat ist vorgewählt
+                auswahl.getSelectionModel().select(1);
                 assertThat(tabelle.getColumns().stream().map(Formularbausteine::spaltenTitel).toList())
                         .containsExactly("⚠", "Monat", "Vereinbart", "Angerechnet", "Differenz", "Stand");
-                // Beim Öffnen ist der laufende Monat vorgewählt (das rechte Feld zeigt dessen Buchungen, nie leer)
+                assertThat(links.getChildren()).contains((javafx.scene.Node) feld(konto, "kontoBereich"));
+                assertThat(((javafx.scene.layout.VBox) feld(konto, "kopfzeile")).getChildren())
+                        .hasAtLeastOneElementOfType(StundenkontoKarte.class)
+                        .hasAtLeastOneElementOfType(StundenkontoDiagramm.class);
                 var gewaehlt = (de.studienplaner.service.Stundenkonto.Monat) tabelle.getSelectionModel().getSelectedItem();
                 assertThat(gewaehlt).isNotNull();
                 assertThat(gewaehlt.laufend()).isTrue();
-                ComboBox<?> auswahl = (ComboBox<?>) feld(konto, "jobAuswahl");
-                for (int i = 0; i < auswahl.getItems().size(); i++) {
+                for (int i = 1; i < auswahl.getItems().size(); i++) {
                     auswahl.getSelectionModel().select(i);
                     for (int z = 0; z < tabelle.getItems().size(); z++) {
                         tabelle.getSelectionModel().select(z); // baut das rechte Feld mit den Buchungen
                     }
-                    tabelle.getSelectionModel().clearSelection(); // leerer Zustand: die drei Zeilen zur Erklärung
+                    tabelle.getSelectionModel().clearSelection();
                 }
+                // Zurück auf den Platzhalter: wieder nur der Hinweis
+                auswahl.getSelectionModel().select(0);
+                assertThat(tabelle.getItems()).isEmpty();
+                // Die Wahl bleibt erhalten: eine neue Ansicht (Tabwechsel) startet auf dem gemerkten Job-Profil
+                auswahl.getSelectionModel().select(1);
+                StundenkontoAnsicht neu = new StundenkontoAnsicht(jobService, id, () -> { });
+                assertThat(((ComboBox<?>) feld(neu, "jobAuswahl")).getValue()).isEqualTo(auswahl.getValue());
+                de.studienplaner.service.StundenkontoAuswahl.zuruecksetzen();
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
             }
