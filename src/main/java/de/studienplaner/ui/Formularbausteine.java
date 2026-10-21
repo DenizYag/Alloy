@@ -557,6 +557,7 @@ final class Formularbausteine {
             case SEIT -> "Seit";
             case BIS -> "Bis";
             case TAETIGKEIT -> "Job-Profil";
+            case IST -> "Ist";
         };
     }
 
@@ -796,6 +797,18 @@ final class Formularbausteine {
      * Zentriert die Zellen einer Spalte. Das Zentrieren steckt in der Zelle selbst (nicht nur im Stil der
      * Spalte), damit es auch bei eigenen Zellen mit setStyle() erhalten bleibt. Mehrfaches Aufrufen schadet nicht.
      */
+    /** Text der Zelle; der Tooltip zeigt ihn vollständig (für Texte des Nutzers, die mit "…" gekürzt werden können). */
+    static <S> void textMitTooltip(TableColumn<S, String> spalte) {
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                setText(leer ? null : text);
+                setTooltip(leer || text == null || text.isEmpty() ? null : new Tooltip(text));
+            }
+        });
+    }
+
     static <S, T> void zentriert(TableColumn<S, T> spalte) {
         if (Boolean.TRUE.equals(spalte.getProperties().get("zentriert"))) {
             return;
@@ -970,6 +983,7 @@ final class Formularbausteine {
             case SEIT -> List.of("Seit");
             case BIS -> List.of("Bis");
             case TAETIGKEIT -> List.of("Job-Profil");
+            case IST -> List.of("Ist");
         };
         return kandidaten.stream().filter(vorhandene::contains).findFirst().orElse(null);
     }

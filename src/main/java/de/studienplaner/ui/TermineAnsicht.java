@@ -10,6 +10,7 @@ import de.studienplaner.service.JobService.TerminEingabe;
 import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobService.Umfang;
 import de.studienplaner.service.KalenderNavigation;
+import de.studienplaner.service.StandardDatum;
 import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.VormonatsOffen;
 import de.studienplaner.service.Warnung;
@@ -100,8 +101,8 @@ final class TermineAnsicht extends HBox {
         filterZeile.setAlignment(Pos.CENTER_LEFT);
 
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        HBox tipp = Formularbausteine.infoZeile("Tipp: Doppelklick auf Datum, Zeit oder Ort ändert den Wert direkt in "
-                + "der Tabelle. Doppelklick auf eine andere Spalte öffnet alle Angaben. "
+        HBox tipp = Formularbausteine.infoZeile("Tipp: Doppelklick auf Titel, Datum, Zeit oder Ort ändert den Wert direkt in "
+                + "der Tabelle (bei einer Serie nur für diesen Einsatz). Doppelklick auf eine andere Spalte öffnet alle Angaben. "
                 + "Klicke auf das Status-Symbol, um den Status zu ändern.");
         tipp.setMinHeight(32);
         tipp.setPrefHeight(32);
@@ -310,7 +311,7 @@ final class TermineAnsicht extends HBox {
         tabelle.getColumns().add(warnSpalte());
         tabelle.getColumns().add(statusSpalte());
         TableColumn<TerminZeile, String> datum = spalte("Datum",
-                z -> z.gehaltZeile() ? "–" : Datumsformat.datumMitWochentag(z.datum()));
+                z -> z.gehaltZeile() ? "–" : Datumsformat.datumMitWochentag(z.datum()) + (z.verschoben() ? " ↷" : ""));
         fest(datum, 125);
         TableColumn<TerminZeile, TerminZeile> job = spalte("Job-Profil", z -> z);
         job.setMinWidth(70);
@@ -352,7 +353,19 @@ final class TermineAnsicht extends HBox {
             }
         });
         TableColumn<TerminZeile, String> zeit = spalte("Zeit", TerminZeile::zeitText);
-        fest(zeit, 120); // "nach Soll-Stunden" muss in die Monatszeile passen
+        fest(zeit, 110); // "× Soll-Stunden" passt in die Monatszeile; der volle Name steht im Tooltip
+        zeit.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                setText(leer ? null : text);
+                int index = getIndex();
+                TerminZeile z = !leer && index >= 0 && index < getTableView().getItems().size()
+                        ? getTableView().getItems().get(index) : null;
+                String tipp = z == null ? null : z.berechnungTooltip();
+                setTooltip(tipp == null ? null : new Tooltip(tipp));
+            }
+        });
         TableColumn<TerminZeile, String> stunden = spalte("Stunden", TerminZeile::stundenText);
         fest(stunden, 72);
         TableColumn<TerminZeile, String> verdienst = spalte("Verdienst", TerminZeile::verdienstText);
@@ -512,7 +525,7 @@ final class TermineAnsicht extends HBox {
             if (zeile.gehaltZeile()) {
                 service.monatsStatusSetzen(zeile.jobId(), zeile.monat(), neu);
             } else {
-                service.statusSetzen(zeile.eintragId(), zeile.datum(), neu);
+                service.statusSetzen(zeile.eintragId(), zeile.ursprung(), neu);
             }
         } catch (IllegalArgumentException fehler) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
@@ -531,8 +544,7 @@ final class TermineAnsicht extends HBox {
         return new TerminZellBearbeitung.Aktionen() {
             @Override
             public String sperrGrund(TerminZeile zeile, String spalte) {
-                return "Datum".equals(spalte) && zeile.serie()
-                        ? "Bei einer Serie ändere die Wiederholung im Formular (Alle Einsätze der Serie)." : null;
+                return null; // Alle Einsätze sind bearbeitbar; bei einer Serie gilt die Zelle nur für diesen Einsatz.
             }
 
             @Override
@@ -540,17 +552,19 @@ final class TermineAnsicht extends HBox {
                 return switch (spalte) {
                     case "Zeit" -> "–".equals(zeile.zeitText()) ? "" : zeile.zeitText();
                     case "Ort" -> zeile.ort() == null ? "" : zeile.ort();
+                    case "Titel" -> zeile.titel() == null ? "" : zeile.titel();
                     default -> "";
                 };
             }
 
             @Override
             public void speichern(TerminZeile zeile, String spalte, String eingabe) {
-                EinsatzDetail d = service.einsatzDetail(zeile.eintragId(), zeile.datum());
+                EinsatzDetail d = service.einsatzDetail(zeile.eintragId(), zeile.ursprung());
                 LocalDate tag = d.datum();
                 LocalTime beginn = d.beginn();
                 LocalTime ende = d.ende();
                 String ort = d.ort();
+                String titel = d.titel();
                 switch (spalte) {
                     case "Datum" -> {
                         tag = Datumsformat.datumLesen(eingabe);
@@ -564,16 +578,19 @@ final class TermineAnsicht extends HBox {
                         ende = zeiten[1];
                     }
                     case "Ort" -> ort = ZellBearbeitung.ortLesen(eingabe);
+                    case "Titel" -> titel = eingabe == null ? "" : eingabe.strip();
                     default -> throw new IllegalArgumentException("Diese Spalte lässt sich nicht in der Tabelle bearbeiten.");
                 }
                 boolean gleich = Objects.equals(tag, d.datum()) && Objects.equals(beginn, d.beginn())
-                        && Objects.equals(ende, d.ende()) && Objects.equals(ort, d.ort());
+                        && Objects.equals(ende, d.ende()) && Objects.equals(ort, d.ort())
+                        && Objects.equals(titel == null ? "" : titel, d.titel() == null ? "" : d.titel());
                 if (gleich) {
                     return;
                 }
-                // Eine Zeile ist ein Einsatz: Bei einer Serie ändert die Zelle nur diesen einen Tag (Ausnahme).
-                service.einsatzAendern(zeile.eintragId(), d.datum(), d.serie() ? Umfang.NUR_DIESER : Umfang.SERIE,
-                        new TerminEingabe(d.jobId(), d.titel(), tag, beginn, ende, ort, d.serie(), d.wochentage(),
+                // Eine Zeile ist ein Einsatz: Bei einer Serie ändert die Zelle nur diesen einen Tag (Ausnahme); ein anderes
+                // Datum verschiebt nur diesen Einsatz (das Vorkommen ist durch seinen ursprünglichen Tag bestimmt).
+                service.einsatzAendern(zeile.eintragId(), d.ursprung(), d.serie() ? Umfang.NUR_DIESER : Umfang.SERIE,
+                        new TerminEingabe(d.jobId(), titel, tag, beginn, ende, ort, d.serie(), d.wochentage(),
                                 d.wiederholtVon(), d.wiederholtBis(), d.kommentar()), null);
             }
 
@@ -621,7 +638,7 @@ final class TermineAnsicht extends HBox {
             return;
         }
         try {
-            EinsatzDetail detail = service.einsatzDetail(zeile.eintragId(), zeile.datum());
+            EinsatzDetail detail = service.einsatzDetail(zeile.eintragId(), zeile.ursprung());
             EinsatzFormular neu = neuesFormular();
             neu.bearbeiten(detail);
             formular = neu;
@@ -662,7 +679,7 @@ final class TermineAnsicht extends HBox {
         LocalDate heute = service.heute();
         EinsatzFormular neu = neuesFormular();
         Long vorwahl = jobId != null ? jobId : filter.filter().art() == JobFilter.Art.JOB ? filter.filter().jobId() : null;
-        neu.neu(vorwahl, YearMonth.from(heute).equals(monat) ? heute : monat.atDay(1));
+        neu.neu(vorwahl, StandardDatum.einsatzImMonat(monat, heute));
         neu.setPadding(new Insets(10));
         formular = neu;
         bearbeitetSchluessel = null;
@@ -714,7 +731,7 @@ final class TermineAnsicht extends HBox {
     private void terminLoeschen(TerminZeile zeile) {
         String text;
         try {
-            text = EinsatzLoeschen.fragenUndLoeschen(service, zeile.eintragId(), zeile.datum(), zeile.anzeigeTitel(),
+            text = EinsatzLoeschen.fragenUndLoeschen(service, zeile.eintragId(), zeile.ursprung(), zeile.anzeigeTitel(),
                     zeile.serie(), zeile.gehaltJob());
         } catch (IllegalArgumentException fehler) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());

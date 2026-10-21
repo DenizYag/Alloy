@@ -97,7 +97,7 @@ class GehaltNachStundenTest {
         assertThat(zeile.verdienst()).isEqualByComparingTo("546.75"); // 40 h 30 min × 13,50 €
         assertThat(zeile.verdienstText()).isEqualTo("546,75 €");
         assertThat(zeile.stundenText()).isEqualTo("40,50 h");
-        assertThat(zeile.zeitText()).isEqualTo("nach Stunden");
+        assertThat(zeile.zeitText()).isEqualTo("× Ist-Stunden");
     }
 
     @Test
@@ -178,11 +178,11 @@ class GehaltNachStundenTest {
         JobEingabe fest = new JobEingabe("Werkstudent", "Firma", Verguetung.GEHALT, null, new BigDecimal("520.00"),
                 SEIT, null, Set.of(), null, null, null, null, null, Gehaltsart.FEST);
         JobZeile festZeile = service.jobAendern(jobId, fest);
-        assertThat(festZeile.verguetungText()).isEqualTo("Gehalt (monatlich) · 520,00 €");
+        assertThat(festZeile.verguetungText()).isEqualTo("520,00 € / Monat");
         assertThat(monatsZeile(jobId, OKTOBER).verdienst()).isEqualByComparingTo("520.00");
         assertThat(monatsZeile(jobId, OKTOBER).zeitText()).isEqualTo("–");
         JobZeile stundenZeile = service.jobAendern(jobId, nachStunden("Werkstudent"));
-        assertThat(stundenZeile.verguetungText()).isEqualTo("Gehalt (monatlich) · 13,50 € je Stunde");
+        assertThat(stundenZeile.verguetungText()).isEqualTo("13,50 € / Std.");
         assertThat(stundenZeile.eingabe().gehaltsart()).isEqualTo(Gehaltsart.NACH_STUNDEN);
         assertThat(monatsZeile(jobId, OKTOBER).verdienst()).isEqualByComparingTo("546.75");
     }
@@ -198,7 +198,7 @@ class GehaltNachStundenTest {
         assertThat(zeile.verdienst()).isEqualByComparingTo("520.00");
         assertThat(zeile.stundenText()).isEqualTo("–");
         assertThat(service.jobAnlegen(profilId, festesGehalt("Zweites")).verguetungText())
-                .isEqualTo("Gehalt (monatlich) · 520,00 €");
+                .isEqualTo("520,00 € / Monat");
     }
 
     @Test

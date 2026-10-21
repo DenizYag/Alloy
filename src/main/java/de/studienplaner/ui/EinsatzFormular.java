@@ -1,10 +1,8 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.ArbeitStatus;
-import de.studienplaner.model.Gehaltsart;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
-import de.studienplaner.service.JobProfilPflicht;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.EinsatzDetail;
 import de.studienplaner.service.JobService.JobZeile;
@@ -93,12 +91,11 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     // Felder
     private final ComboBox<Wahl> taetigkeit = new ComboBox<>();
     private final TextField nName = new TextField();
-    private final ComboBox<Verguetung> nVerguetung = new ComboBox<>();
-    private final ComboBox<Gehaltsart> nGehaltsart = new ComboBox<>(); // nur bei Gehalt
-    private final TextField nSoll = new TextField(); // Soll-Stunden pro Woche, nur bei Gehalt (Pflicht bei "× Soll-Stunden")
-    private final TextField nBetrag = new TextField();
-    private final TextField nEinheit = Formularbausteine.optionalesZahlenfeld();
+    // Vergütung und Berechnung des neuen Job-Profils: dieselbe Komponente wie im Job-Profil-Formular (ohne Startsaldo).
+    private final VerguetungFelder nVerguetung = new VerguetungFelder(false, this::freigabeAktualisieren);
     private final DatePicker nSeit = new DatePicker();
+    private boolean nSeitFolgt;
+    private boolean nSeitSynchron;
     private final TextField nArbeitgeber = new TextField();
     private final TextField titel = new TextField();
     private final DatePicker datum = new DatePicker();
@@ -191,39 +188,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 setStyle(ohne ? "-fx-font-style: italic; -fx-text-fill: #757575;" : "");
             }
         });
-        nVerguetung.getItems().setAll(Verguetung.LOHN, Verguetung.GEHALT);
-        nVerguetung.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Verguetung v) {
-                return v == null ? "" : v.getAnzeigename();
-            }
-
-            @Override
-            public Verguetung fromString(String text) {
-                return null;
-            }
-        });
-        nVerguetung.setMaxWidth(Double.MAX_VALUE);
-        nGehaltsart.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Gehaltsart a) {
-                return a == null ? "" : a.getAnzeigename();
-            }
-
-            @Override
-            public Gehaltsart fromString(String text) {
-                return null;
-            }
-        });
-        nGehaltsart.setMaxWidth(Double.MAX_VALUE);
-        nGehaltsart.getItems().setAll(Gehaltsart.values());
         nName.setPromptText("z. B. Nachhilfe");
-        nBetrag.setPromptText("z. B. 25,00");
-        Formularbausteine.optional(nSoll, "Mit Soll-Stunden führt das Job-Profil ein Stundenkonto. Wochen pro Monat und "
-                + "Startsaldo ergänzt du später im Tab \"Job-Profile\".");
-        Formularbausteine.optional(nEinheit); // der Tooltip unten erklärt "leer = 60 Minuten"
-        nEinheit.setTooltip(new javafx.scene.control.Tooltip("Für wie viele Minuten gilt der Betrag? Leer = 60 Minuten "
-                + "(eine Stunde). Beispiel: Honorar 25 € je 45 Minuten."));
         nArbeitgeber.setPromptText("z. B. Praxis Müller"); // Pflicht: kein "optional"
         status.setConverter(new StringConverter<>() {
             @Override
@@ -258,10 +223,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         alleSerie.setToggleGroup(umfangGruppe);
         umfangBox = new VBox(4, nurDieser, alleSerie, umfangHinweis);
         taetigkeitBox = feld("Job-Profil", taetigkeit);
-        HBox betragZeile = new HBox(10, feld("Betrag (€)", nBetrag), feld("je (Minuten)", nEinheit));
         neueBox = new VBox(8, feld("Name", nName), feld("Arbeitgeber", nArbeitgeber),
-                feld("Vergütung", nVerguetung), feld("Berechnung", nGehaltsart), betragZeile,
-                feld("Soll-Stunden pro Woche", nSoll), feld("Beschäftigt seit", nSeit),
+                nVerguetung, feld("Beschäftigt seit", nSeit),
                 Formularbausteine.grauerText("Feste Zeiten und weitere Angaben ergänzt du später im Tab "
                         + "\"Job-Profile\"."));
         neueBox.setPadding(new Insets(6, 0, 6, 8));
@@ -288,12 +251,15 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         // ----- Verhalten -----
         taetigkeit.valueProperty().addListener((o, alt, neu) -> taetigkeitGeaendert(neu));
         status.valueProperty().addListener((o, alt, neu) -> statusGewaehlt(neu));
-        nVerguetung.valueProperty().addListener((o, alt, neu) -> sektionenAktualisieren());
-        nGehaltsart.valueProperty().addListener((o, alt, neu) -> sektionenAktualisieren());
-        nSoll.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         nName.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
         nArbeitgeber.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
-        nBetrag.textProperty().addListener((o, alt, neu) -> freigabeAktualisieren());
+        // "Beschäftigt seit" folgt dem Datum des Einsatzes, solange der Nutzer es nicht selbst ändert.
+        datum.getEditor().textProperty().addListener((o, alt, neu) -> nSeitNachfuehren());
+        nSeit.getEditor().textProperty().addListener((o, alt, neu) -> {
+            if (!nSeitSynchron && !laedt) {
+                nSeitFolgt = false;
+            }
+        });
         Formularbausteine.optional(nSeit, "Leer = Datum des ersten Einsatzes.");
         umfangGruppe.selectedToggleProperty().addListener((o, alt, neu) -> umfangGeaendert(neu));
         woechentlich.selectedProperty().addListener((o, alt, neu) -> wiederholungUmgeschaltet(neu));
@@ -336,13 +302,10 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         Wahl vorwahl = jobId == null ? (taetigkeit.getItems().size() <= 1 ? NEUE_TAETIGKEIT : null) : wahlFuer(jobId);
         taetigkeit.setValue(vorwahl);
         nName.setText("");
-        nVerguetung.setValue(Verguetung.LOHN);
-        nGehaltsart.setValue(Gehaltsart.FEST);
-        nSoll.setText("");
-        nBetrag.setText("");
-        nEinheit.setText("");
+        nVerguetung.leeren();
         nArbeitgeber.setText("");
-        KalenderFormular.datumSetzen(nSeit, null); // freiwillig
+        KalenderFormular.datumSetzen(nSeit, tag); // vorbelegt mit dem Datum des Einsatzes (änderbar und löschbar)
+        nSeitFolgt = true;
         titel.setText(""); // Der Titel ist optional und wird nicht mit dem Namen der Job-Profil vorbelegt.
         KalenderFormular.datumSetzen(datum, tag);
         beginn.setText("");
@@ -373,12 +336,9 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         kopf.setText("Einsatz bearbeiten");
         taetigkeit.setValue(d.jobId() == null ? null : wahlFuer(d.jobId()));
         nName.setText("");
-        nVerguetung.setValue(Verguetung.LOHN);
-        nGehaltsart.setValue(Gehaltsart.FEST);
-        nSoll.setText("");
-        nBetrag.setText("");
-        nEinheit.setText("");
+        nVerguetung.leeren();
         nArbeitgeber.setText("");
+        nSeitFolgt = false;
         KalenderFormular.datumSetzen(nSeit, null);
         KalenderFormular.datumSetzen(datum, d.datum());
         woechentlich.setSelected(d.serie());
@@ -592,14 +552,6 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 ? "Gilt nur für diesen Tag (" + Datumsformat.datum(bearbeitet.datum()) + "). Die Serie bleibt."
                 : "Gilt für alle Einsätze der Serie. Ausnahmen einzelner Tage bleiben erhalten.");
         sichtbar(neueBox, neueTaetigkeitGewaehlt());
-        boolean lohn = nVerguetung.getValue() != Verguetung.GEHALT;
-        sichtbar(nEinheit.getParent(), lohn);
-        sichtbar(nGehaltsart.getParent(), !lohn);
-        sichtbar(nSoll.getParent(), !lohn);
-        Gehaltsart art = nGehaltsart.getValue();
-        ((Label) ((VBox) nBetrag.getParent()).getChildren().get(0)).setText(lohn ? "Betrag (€)"
-                : art != null && art.hatStundenlohn() ? "Stundenlohn (€ pro Stunde)" : "Monatsgehalt (€)");
-        nSoll.setPromptText(art == Gehaltsart.NACH_SOLL_STUNDEN ? "z. B. 16" : "optional");
         sichtbar(statusBox, bearbeitet != null);
         statusDatenAnzeigen();
         // Wiederholung: eingeklappt, bis der Haken gesetzt ist; bei "Nur diesen Einsatz" bleibt sie zu.
@@ -608,8 +560,10 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         // Job-Profil: bei "Nur diesen Einsatz" gesperrt; ein Altbestand ohne Job-Profil darf sie bekommen.
         boolean ohneTaetigkeit = bearbeitet != null && bearbeitet.jobId() == null;
         Formularbausteine.sperrGrund(taetigkeitBox, taetigkeit, nur && !ohneTaetigkeit ? SERIEN_GRUND : null);
-        Formularbausteine.sperrGrund(datumBox, datum,
-                nur ? SERIEN_GRUND : woechentlich.isSelected() ? WIEDERHOLUNG_GRUND : null);
+        // Bei "Nur diesen Einsatz" ist das Datum frei: Ein anderes Datum verschiebt nur diesen Einsatz, die Serie bleibt.
+        Formularbausteine.sperrGrund(datumBox, datum, !nur && woechentlich.isSelected() ? WIEDERHOLUNG_GRUND : null);
+        datum.setTooltip(nur ? new javafx.scene.control.Tooltip(
+                de.studienplaner.service.SerienBegriffe.verschiebenHinweis(de.studienplaner.model.KalenderArt.ARBEIT)) : null);
         freigabeAktualisieren();
     }
 
@@ -687,7 +641,9 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
      */
     private void statusAktualisieren() {
         ArbeitStatus alt = status.getValue();
-        LocalDate tag = bearbeitet != null && serieBearbeiten() ? bearbeitet.datum() : tagOderNull();
+        // Bei "Nur diesen Einsatz" zählt das Datum im Feld (verschoben in die Zukunft: nur Geplant und Ausgefallen).
+        LocalDate gewaehlt = nurDieserTag() ? tagOderNull() : null;
+        LocalDate tag = gewaehlt != null ? gewaehlt : bearbeitet != null && serieBearbeiten() ? bearbeitet.datum() : tagOderNull();
         List<ArbeitStatus> erlaubt = tag == null ? List.of(ArbeitStatus.values()) : service.erlaubteStatus(tag);
         statusIntern = true;
         status.getItems().setAll(erlaubt);
@@ -699,7 +655,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private void statusSperren() {
         Wahl wahl = taetigkeit.getValue();
         boolean gehalt = wahl != null && wahl.job() != null && wahl.job().verguetung() == Verguetung.GEHALT
-                || wahl != null && wahl.neu() && nVerguetung.getValue() == Verguetung.GEHALT;
+                || wahl != null && wahl.neu() && nVerguetung.verguetung() == Verguetung.GEHALT;
         Formularbausteine.sperrGrund(statusBox, status,
                 gehalt ? "Bei Gehalt-Job-Profilen gilt der Status für den ganzen Monat." : null);
         statusDatenAnzeigen();
@@ -761,8 +717,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 .append(fertigAm.getEditor().getText()).append('|').append(abgeschicktAm.getEditor().getText())
                 .append('|').append(erhaltenAm.getEditor().getText());
         if (neueTaetigkeitGewaehlt()) {
-            sb.append('|').append(nName.getText()).append('|').append(nVerguetung.getValue()).append('|')
-                    .append(nGehaltsart.getValue()).append('|').append(nSoll.getText()).append('|').append(nBetrag.getText()).append('|').append(nEinheit.getText()).append('|')
+            sb.append('|').append(nName.getText()).append('|').append(nVerguetung.zustand()).append('|')
                     .append(nSeit.getEditor().getText()).append('|').append(nArbeitgeber.getText());
         }
         return sb.toString();
@@ -786,8 +741,9 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         LocalTime von = Datumsformat.uhrzeitOptional(beginn.getText());
         LocalTime bis = Datumsformat.uhrzeitOptional(ende.getText());
         if (nurDieserTag()) {
-            // Nur diese fünf Felder gelten für den Tag; Datum und Wiederholung bleiben, wie sie sind.
-            return new TerminEingabe(jobId, titel.getText(), bearbeitet.datum(), von, bis, ort.getText(), true,
+            // Nur diese Felder gelten für den Tag; das Datum verschiebt nur diesen Einsatz, die Wiederholung bleibt, wie sie ist.
+            return new TerminEingabe(jobId, titel.getText(), Datumsformat.datumLesen(datum.getEditor().getText()), von, bis,
+                    ort.getText(), true,
                     bearbeitet.wochentage(), bearbeitet.wiederholtVon(), bearbeitet.wiederholtBis(),
                     kommentar.getText());
         }
@@ -801,23 +757,30 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
 
     /** Was zum Anlegen des neuen Job-Profils noch fehlt (Pflichtfelder); null, wenn nichts fehlt. */
     private String neuesProfilGrund() {
-        boolean gehalt = nVerguetung.getValue() == Verguetung.GEHALT;
-        return JobProfilPflicht.grund(nName.getText(), nArbeitgeber.getText(), nVerguetung.getValue() != null,
-                nBetrag.getText(), gehalt && nGehaltsart.getValue() == Gehaltsart.NACH_SOLL_STUNDEN, nSoll.getText());
+        return nVerguetung.pflichtGrund(nName.getText(), nArbeitgeber.getText());
+    }
+
+    /** Das Datum des Einsatzes wird (bis der Nutzer es ändert) auch als "Beschäftigt seit" des neuen Job-Profils vorbelegt. */
+    private void nSeitNachfuehren() {
+        if (nSeitFolgt && !laedt) {
+            nSeitSynchron = true;
+            try {
+                KalenderFormular.datumSetzen(nSeit, VonBisFelder.datum(datum));
+            } finally {
+                nSeitSynchron = false;
+            }
+        }
     }
 
     private NeueTaetigkeit neueTaetigkeitLesen() {
         if (!neueTaetigkeitGewaehlt()) {
             return null;
         }
-        boolean lohn = nVerguetung.getValue() != Verguetung.GEHALT;
-        BigDecimal betrag = ArbeitRechnung.betragLesen(nBetrag.getText());
-        return new NeueTaetigkeit(nName.getText(), nVerguetung.getValue(), betrag,
-                lohn ? Formularbausteine.optionaleZahl(nEinheit) : null,
-                Datumsformat.datumLesen(nSeit.getEditor().getText()), nArbeitgeber.getText(),
-                lohn ? null : nGehaltsart.getValue(),
-                lohn ? null : ArbeitRechnung.zahlLesen(nSoll.getText(), false,
-                "Bitte gib die Soll-Stunden als Zahl ein, zum Beispiel 16."));
+        boolean gehalt = nVerguetung.verguetung() == Verguetung.GEHALT;
+        return new NeueTaetigkeit(nName.getText(), nVerguetung.verguetung(),
+                gehalt ? nVerguetung.gehalt() : nVerguetung.lohn(), nVerguetung.einheitMinuten(),
+                Datumsformat.datumLesen(nSeit.getEditor().getText()), nArbeitgeber.getText(), nVerguetung.gehaltsart(),
+                nVerguetung.vereinbarteStunden());
     }
 
     private void datenMarkieren(boolean setzen) {
@@ -852,10 +815,10 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
             ArbeitStatus gewaehlt = status.getValue();
             boolean statusAenderbar = !status.isDisable();
             // Bei einer Serie bleibt das Vorkommen das gewählte; bei einem einzelnen Einsatz gilt das (neue) Datum.
-            LocalDate vorkommen = woechentlich.isSelected() ? bearbeitet.datum() : eingabe.datum();
-            service.einsatzAendern(bearbeitet.eintragId(), bearbeitet.datum(), umfang(), eingabe, neueTaetigkeit);
+            LocalDate vorkommen = woechentlich.isSelected() ? bearbeitet.ursprung() : eingabe.datum();
+            service.einsatzAendern(bearbeitet.eintragId(), bearbeitet.ursprung(), umfang(), eingabe, neueTaetigkeit);
             // Der Status gilt für genau dieses Vorkommen und wird nur gesetzt, wenn er sich geändert hat.
-            boolean gleicherTag = Objects.equals(vorkommen, bearbeitet.datum());
+            boolean gleicherTag = Objects.equals(vorkommen, bearbeitet.ursprung());
             ArbeitStatus vorher = !gleicherTag ? ArbeitStatus.GEPLANT : bearbeitet.status();
             StatusDaten vorherDaten = !gleicherTag || bearbeitet.statusDaten() == null ? StatusDaten.LEER
                     : bearbeitet.statusDaten();
@@ -899,7 +862,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         }
         String name = !text(bearbeitet.titel()).isBlank() ? bearbeitet.titel() : wahlName(null);
         try {
-            String text = EinsatzLoeschen.fragenUndLoeschen(service, bearbeitet.eintragId(), bearbeitet.datum(), name,
+            String text = EinsatzLoeschen.fragenUndLoeschen(service, bearbeitet.eintragId(), bearbeitet.ursprung(), name,
                     bearbeitet.serie(), bearbeitet.gehaltJob());
             if (text != null) {
                 nachSpeichern.accept(text);

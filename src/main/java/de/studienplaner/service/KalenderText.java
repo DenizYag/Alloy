@@ -124,6 +124,10 @@ public final class KalenderText {
         if (t.abgehakt()) {
             text += "\nErledigt";
         }
+        // Ein verschobenes Vorkommen sagt, wo es ursprünglich stand.
+        if (t.verschoben()) {
+            text += "\n" + t.verschobenText();
+        }
         return zeitplanText == null ? text : text + "\n" + zeitplanText;
     }
 

@@ -11,6 +11,7 @@ import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.ModulAuswahl;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.SemesterDatum;
+import de.studienplaner.service.StandardDatum;
 import de.studienplaner.service.SerienBegriffe;
 import de.studienplaner.service.VorkommenZusammenbau;
 import javafx.scene.Node;
@@ -129,11 +130,16 @@ class KalenderFormular extends VBox {
     private final ComboBox<DayOfWeek> fristTag = tagAuswahl();
     private final TextField fristUhr = new TextField();
 
-    // Zeitraum (fester Termin und Aufgabe): "Von" ist nur eine Information, "Bis" ist wählbar.
-    private final TextField vonFeld = new TextField();
+    // Zeitraum (fester Termin und Aufgabe): "Von" (Standard heute) und "Bis" sind wählbar.
+    private final DatePicker vonDatum = new DatePicker();
+    private VBox vonBox;
     private final ComboBox<BisWahl> bisAuswahl = new ComboBox<>();
     private final DatePicker bisDatum = new DatePicker();
     private LocalDate startdatumWert;
+
+    // Bei "Nur diesen Termin / diese Aufgabe": das Datum dieses einen Vorkommens (ein anderes Datum verschiebt nur dieses).
+    private final DatePicker vorkommenDatumFeld = new DatePicker();
+    private VBox vorkommenDatumBox;
 
     // Einmalige Frist
     private final DatePicker faelligDatum = new DatePicker();
@@ -271,15 +277,22 @@ class KalenderFormular extends VBox {
             Formularbausteine.uhrzeitFeldEinrichten(uhr);
         }
         datumFeldEinrichten(bisDatum);
+        datumFeldEinrichten(vorkommenDatumFeld);
         datumFeldEinrichten(faelligDatum);
         datumFeldEinrichten(verfuegbarDatumFeld);
         verfuegbarTag.setMaxWidth(Double.MAX_VALUE);
         fristTag.setMaxWidth(Double.MAX_VALUE);
 
-        // "Von" ist ausgegraut, bleibt aber lesbar.
-        // Deutlich als deaktiviert erkennbar: graue Schrift auf grauem Hintergrund.
-        vonFeld.setDisable(true);
-        vonFeld.setStyle("-fx-opacity: 1; -fx-text-fill: #757575; -fx-control-inner-background: #EEEEEE;");
+        datumFeldEinrichten(vonDatum);
+        vonDatum.setTooltip(new javafx.scene.control.Tooltip("Ab wann sich der Eintrag wiederholt. Vorbelegt mit heute."));
+        // Das Datum im Feld ist die Wahl des Nutzers; startdatumWert folgt ihm (ungültige Eingaben melden erst Speichern).
+        vonDatum.getEditor().textProperty().addListener((o, alt, neu) -> {
+            try {
+                startdatumWert = Datumsformat.datumLesen(neu);
+            } catch (IllegalArgumentException ungueltig) {
+                // bleibt beim letzten gültigen Datum
+            }
+        });
         bisAuswahlFuellen(semester);
 
         // Gruppen je Typ
@@ -297,7 +310,8 @@ class KalenderFormular extends VBox {
                 feld("Uhrzeit", verfuegbarUhr)), mitFristHuelle, fristFelder);
         bisBox = feld("Bis", bisAuswahl);
         bisDatumBox = new VBox(feld("Datum", bisDatum));
-        zeitraumBox = new VBox(8, ueberschriftKlein("Von wann bis wann wiederholt sich das?"), feld("Von", vonFeld),
+        vonBox = feld("Von", vonDatum);
+        zeitraumBox = new VBox(8, ueberschriftKlein("Von wann bis wann wiederholt sich das?"), vonBox,
                 bisBox, bisDatumBox);
         zeitraumHuelle = new VBox(zeitraumBox);
         woechentlichHuelle = new VBox(woechentlich);
@@ -305,6 +319,8 @@ class KalenderFormular extends VBox {
         alleSerie.setToggleGroup(umfangGruppe);
         umfangGruppe.selectedToggleProperty().addListener((o, alt, neu) -> umfangGeaendert(neu));
         sichtbar(umfangBox, false);
+        vorkommenDatumBox = feld("Datum", vorkommenDatumFeld);
+        sichtbar(vorkommenDatumBox, false);
         // Einmalig (Haken "Wöchentlich" aus): optional "Verfügbar ab" mit Datum und Uhrzeit, dazu die Frist.
         verfuegbarBox = new VBox(8, new HBox(10, feld("Verfügbar ab (Datum)", verfuegbarDatumFeld),
                 feld("Uhrzeit", einmaligVerfuegbarUhr)));
@@ -359,7 +375,7 @@ class KalenderFormular extends VBox {
         artHilfe.setStyle(Formularbausteine.GRAUER_TEXT);
         sichtbar(artHilfe, false);
         artBox = feld("Was möchtest du eintragen?", artAuswahl);
-        getChildren().addAll(kopf, new VBox(3, artBox, artHilfe), umfangBox, einsatz,
+        getChildren().addAll(kopf, new VBox(3, artBox, artHilfe), umfangBox, vorkommenDatumBox, einsatz,
                 woechentlichHuelle, titelBox, modulBox, ortBox, festerBox, aufgabeBox,
                 zeitraumHuelle, fristBox, kommentarBox, knopfBereich, meldung);
         // Von-Bis-Paare (VonBisFelder): Beginn/Ende fester Termine, "Verfügbar ab"/"Frist" einmaliger Aufgaben (Datum plus
@@ -369,6 +385,7 @@ class KalenderFormular extends VBox {
         VonBisFelder.zeitpunktPaar(verfuegbarDatumFeld, einmaligVerfuegbarUhr, faelligDatum, faelligUhr, "Verfügbar ab",
                 "Frist", mitVerfuegbarDatum::isSelected);
         VonBisFelder.beiAenderung(bisDatum, () -> { }, this::bisGegenStartAbgleichen);
+        VonBisFelder.beiAenderung(vonDatum, () -> { }, this::vonGegenBisAbgleichen);
         zuruecksetzen();
     }
 
@@ -544,21 +561,32 @@ class KalenderFormular extends VBox {
     /** Der Nutzer hat ein "Bis" vor dem Start gewählt: Der Start ("Von", nur eine Anzeige) wird auf dieses Datum gesetzt. */
     private void bisGegenStartAbgleichen() {
         LocalDate bis = VonBisFelder.datum(bisDatum);
-        if (bis != null && startdatumWert != null) {
-            LocalDate neuerStart = de.studienplaner.service.VonBisAbgleich.datumNachBis(startdatumWert, bis).von();
-            if (!neuerStart.equals(startdatumWert)) {
-                startdatumWert = neuerStart;
-                vonTextSetzen();
+        LocalDate von = VonBisFelder.datum(vonDatum);
+        if (bis != null && von != null) {
+            LocalDate neuerStart = de.studienplaner.service.VonBisAbgleich.datumNachBis(von, bis).von();
+            if (!neuerStart.equals(von)) {
+                datumSetzen(vonDatum, neuerStart);
                 VonBisFelder.hinweis(java.util.List.of("Von"));
             }
         }
     }
 
+    /** Der Nutzer hat ein "Von" nach dem Ende gewählt: "Bis" wird auf "Datum wählen" mit diesem Datum gesetzt. */
+    private void vonGegenBisAbgleichen() {
+        LocalDate von = VonBisFelder.datum(vonDatum);
+        BisWahl wahl = bisAuswahl.getValue();
+        LocalDate ende = wahl == null || wahl.art() == BisWahl.Art.OHNE ? null
+                : wahl.art() == BisWahl.Art.SEMESTER ? wahl.semester().ende() : VonBisFelder.datum(bisDatum);
+        if (von != null && ende != null && ende.isBefore(von)) {
+            bisAuswahl.setValue(BIS_DATUM);
+            datumSetzen(bisDatum, von);
+            VonBisFelder.hinweis(java.util.List.of("Bis"));
+        }
+    }
+
+    /** Zeigt das Startdatum im Feld "Von". */
     private void vonTextSetzen() {
-        vonFeld.setText(startdatumWert.equals(aktuellesSemester.start())
-                ? "Aktuelles Semester: " + aktuellesSemester.bezeichnung() + " – ab "
-                + Datumsformat.datum(startdatumWert)
-                : "Ab " + Datumsformat.datum(startdatumWert));
+        datumSetzen(vonDatum, startdatumWert);
     }
 
     /** Zeigt nur die Felder, die zur gewählten Art passen. */
@@ -625,9 +653,10 @@ class KalenderFormular extends VBox {
         mitFrist.setSelected(false);
         fristTag.setValue(DayOfWeek.SUNDAY);
         uhrSetzen(fristUhr, null, "23:59");
-        startdatumWert = aktuellesSemester.start();
+        // "Von" ist mit heute vorbelegt (änderbar); "Bis" mit dem Semesterende, solange es nicht vor heute liegt.
+        startdatumWert = StandardDatum.vonEinerSerie(null, service.heute());
         vonTextSetzen();
-        bisWaehlen(aktuellesSemester.ende());
+        bisWaehlen(StandardDatum.bisVorschlag(aktuellesSemester.ende(), service.heute()));
         datumSetzen(bisDatum, null);
         datumSetzen(faelligDatum, service.heute());
         uhrSetzen(faelligUhr, null, "23:59");
@@ -659,7 +688,7 @@ class KalenderFormular extends VBox {
                 .append(faelligDatum.getEditor().getText()).append('|').append(faelligUhr.getText()).append('|')
                 .append(mitVerfuegbarDatum.isSelected()).append('|')
                 .append(verfuegbarDatumFeld.getEditor().getText()).append('|')
-                .append(einmaligVerfuegbarUhr.getText());
+                .append(einmaligVerfuegbarUhr.getText()).append('|').append(vorkommenDatumFeld.getEditor().getText());
         return sb.toString();
     }
 
@@ -747,6 +776,8 @@ class KalenderFormular extends VBox {
             umfangGruppe.selectToggle(nurDieser);
             laedt = false;
             werteSetzen(service.vorkommenWerte(zeile.id(), vorkommen));
+            // Das Datum, an dem dieses Vorkommen heute steht (bei einem verschobenen das neue Datum).
+            datumSetzen(vorkommenDatumFeld, service.vorkommenDatum(zeile.id(), vorkommen));
             felderMerken();
             zustandMerken();
         }
@@ -833,16 +864,22 @@ class KalenderFormular extends VBox {
         Formularbausteine.sperrGrund(fristTagBox, fristTag, grund);
         Formularbausteine.sperrGrund(mitFristHuelle, mitFrist, grund);
         // Nur die Eingabefelder werden gesperrt, nie Beschriftungen oder die Frage darüber ("Von" ist immer eine Anzeige).
+        Formularbausteine.sperrGrund(vonBox, vonDatum, grund);
         Formularbausteine.sperrGrund(bisBox, bisAuswahl, grund);
         Formularbausteine.sperrGrund(bisDatumBox, bisDatum, grund);
         Formularbausteine.sperrGrund(modulBox, modulAuswahl, grund != null ? grund : modulGrundBasis);
+        // Bei "Nur diesen …" ist das Datum frei (verschiebt nur dieses Vorkommen); sonst gibt es das Feld nicht.
+        sichtbar(vorkommenDatumBox, nur && art != null);
         if (art != null && serieModus) {
-            umfangHinweis.setText(SerienBegriffe.hinweis(art, nur, Datumsformat.datum(vorkommen)));
+            vorkommenDatumFeld.setTooltip(new javafx.scene.control.Tooltip(SerienBegriffe.verschiebenHinweis(art)));
+            umfangHinweis.setText(SerienBegriffe.hinweis(art, nur,
+                    Datumsformat.datum(service.vorkommenDatum(bearbeitet.id(), vorkommen))));
         }
     }
 
     /** "Nur diesen …": speichert die Ausnahme dieses einen Tages (die Serie und alle anderen Tage bleiben). */
     private boolean nurDiesenTagSpeichern() {
+        ungueltigeDatenMarkieren(false);
         try {
             KalenderArt art = bearbeitet.art();
             if (titelFeld.getText() == null || titelFeld.getText().isBlank()) {
@@ -854,14 +891,23 @@ class KalenderFormular extends VBox {
                     fester ? uhrLesen(beginnFeld) : uhrLesen(verfuegbarUhr),
                     fester ? uhrLesen(endeFeld) : mitFristZeit ? uhrLesen(fristUhr) : null,
                     art.isOrtErlaubt() ? ortFeld.getText() : null, kommentarFeld.getText());
+            LocalDate neuesDatum = datumLesen(vorkommenDatumFeld);
+            if (neuesDatum == null) {
+                throw new IllegalArgumentException("Gib das Datum ein.");
+            }
             service.abweichungSetzen(bearbeitet.id(), vorkommen, werte);
+            // Ein anderes Datum verschiebt nur dieses Vorkommen; die Serie, sein Status und sein Haken bleiben.
+            service.vorkommenVerschieben(bearbeitet.id(), vorkommen, neuesDatum);
             String titel = titelFeld.getText().strip();
-            String tag = Datumsformat.datum(vorkommen);
+            String tag = Datumsformat.datum(neuesDatum);
             zuruecksetzen();
             zeigeMeldung("'" + titel + "' am " + tag + " geändert.", Color.GREEN);
             geaendert.run();
             return true;
         } catch (IllegalArgumentException fehler) {
+            if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
+                ungueltigeDatenMarkieren(true);
+            }
             zeigeMeldung(fehler.getMessage(), Color.RED);
             return false;
         }
@@ -931,7 +977,7 @@ class KalenderFormular extends VBox {
 
     /** Entfernt den roten Rahmen von den Datumsfeldern und setzt ihn bei jedem Feld, dessen Text kein Datum ist. */
     private void ungueltigeDatenMarkieren(boolean setzen) {
-        for (DatePicker feld : List.of(bisDatum, faelligDatum, verfuegbarDatumFeld)) {
+        for (DatePicker feld : List.of(vonDatum, bisDatum, faelligDatum, verfuegbarDatumFeld, vorkommenDatumFeld)) {
             feld.getStyleClass().remove("fehlerfeld");
             if (setzen && feld.isVisible()) {
                 try {
@@ -1044,11 +1090,11 @@ class KalenderFormular extends VBox {
                 tagesKnoepfe.stream().filter(ToggleButton::isSelected)
                         .forEach(k -> tage.add((DayOfWeek) k.getUserData()));
                 yield new KalenderEingabe(art, titel, modulId, kommentar, ort, tage, uhrLesen(beginnFeld),
-                        uhrLesen(endeFeld), startdatumWert, enddatumLesen(), null, null, null, null, null, null);
+                        uhrLesen(endeFeld), datumLesen(vonDatum), enddatumLesen(), null, null, null, null, null, null);
             }
             case WOECHENTLICHE_AUFGABE -> {
                 boolean frist = art != KalenderArt.FOLIEN && mitFrist.isSelected();
-                yield new KalenderEingabe(art, titel, modulId, kommentar, ort, null, null, null, startdatumWert,
+                yield new KalenderEingabe(art, titel, modulId, kommentar, ort, null, null, null, datumLesen(vonDatum),
                         enddatumLesen(), verfuegbarTag.getValue(), uhrLesen(verfuegbarUhr),
                         frist ? fristTag.getValue() : null, frist ? uhrLesen(fristUhr) : null, null, null);
             }

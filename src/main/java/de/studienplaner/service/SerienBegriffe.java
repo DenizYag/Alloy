@@ -45,6 +45,18 @@ public final class SerienBegriffe {
         return "Das gilt für die ganze Serie. Wähle '" + alle(art) + "'.";
     }
 
+    /** FEHLER, wenn ein Vorkommen auf einen Tag verschoben wird, an dem die Serie schon ein Vorkommen hat. */
+    public static String kollision(KalenderArt art) {
+        return "An diesem Tag gibt es schon " + ("Aufgabe".equals(begriff(art)) ? "eine Aufgabe" : "einen " + begriff(art))
+                + " dieser Serie.";
+    }
+
+    /** Tooltip am Datum bei "Nur diesen …": Ein anderes Datum verschiebt nur dieses eine Vorkommen. */
+    public static String verschiebenHinweis(KalenderArt art) {
+        return "Ein anderes Datum verschiebt nur " + ("Aufgabe".equals(begriff(art)) ? "diese Aufgabe" : "diesen " + begriff(art))
+                + ". Die Serie bleibt.";
+    }
+
     /** Der Satz unter den beiden Wahlmöglichkeiten; {@code tag} ist das Datum des gewählten Vorkommens (TT.MM.JJJJ). */
     public static String hinweis(KalenderArt art, boolean nurDieser, String tag) {
         return nurDieser ? "Gilt nur für diesen Tag (" + tag + "). Die Serie bleibt."

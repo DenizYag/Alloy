@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 13. 918 Tests, alle grün.
+die Korrekturrunden bis 14. 946 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -20,6 +20,7 @@ Vorstellungsgespräch gedacht.
 | Arbeit | Job-Profile (Lohn oder Gehalt), Einsätze mit Status, Monatsstatistik, offene Beträge aus Vormonaten. |
 | Runden 11 und 12 | Online-Test, einheitliche Formulare, ein Dialog für Änderungen, Von-Bis-Abgleich, Gehalt nach Ist-Stunden. |
 | Runde 13 | Überschrift „Weisheit des Tages“; Stundenkonto (Soll, Ist, Saldo, Kontostand, Korrekturen); Gehalt nach Soll-Stunden. |
+| Runde 14 | Kompakte Vergütungsspalte; Auswahlmenü „Berechnung“ mit Sofort-Hinweis; Tab „Stundenkonto“ mit Buchungen (Urlaub, Krank, Feiertag, Sonstiges); einzelne Einsätze und Termine einer Serie auf ein anderes Datum verschieben; Zellbearbeitung für alle Einsätze; Standarddatum heute. |
 
 Noch nicht gebaut: Prognose, Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -57,15 +58,16 @@ Zwei Grundregeln:
 | `Versuch`                      | Ein Prüfungsversuch: Semester, Termin, Ergebnis, Note, Klausurdatum, Uhrzeit, Ort, Notenspiegel. |
 | `Kalendereintrag`, `KalenderArt`, `KalenderTyp` | Ein Eintrag im Kalender, seine Arten (Vorlesung … Online-Test, Arbeit) und Typen. |
 | `AufgabeErledigt`              | Merkt, welches Vorkommen einer Aufgabe erledigt ist.                    |
-| `EinsatzAbweichung`            | Eine Ausnahme: ein einzelner Tag einer Serie weicht ab oder entfällt.   |
+| `EinsatzAbweichung`            | Eine Ausnahme: ein einzelner Tag einer Serie weicht ab, entfällt oder ist auf ein anderes Datum verschoben (`neues_datum`). |
 | `Job`, `Verguetung`, `Gehaltsart` | Ein Job-Profil; Lohn oder Gehalt; Gehalt fest, nach Ist-Stunden oder nach Soll-Stunden; Soll-Stunden, Wochen pro Monat und Startsaldo für das Stundenkonto. |
-| `StundenkontoKorrektur`        | Eine Korrektur (Stunden mit Vorzeichen, Kommentar) für einen Monat des Stundenkontos. |
+| `StundenkontoBuchung`, `BuchungsGrund` | Eine Buchung im Stundenkonto: Datum, Grund (Urlaub, Krank, Feiertag, Sonstiges), Stunden, Kommentar. |
+| `StundenkontoKorrektur`        | Die alte Korrektur aus Runde 13; ihre Zeilen werden beim Start einmal als Buchung übernommen und bleiben liegen. |
 | `ArbeitStatus`, `ArbeitStatusEintrag`, `JobMonatStatus` | Status eines Einsatzes bzw. einer Gehaltszahlung (mit Daten). |
 | `Abschluss`, `ModulStatus`, `Semesterlage`, `Versuchsergebnis` | Enums mit festen Werten.      |
 
 ### `repository`
 Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `KalendereintragRepository`, `JobRepository`,
-`ArbeitStatusRepository`, `JobMonatStatusRepository`, `StundenkontoKorrekturRepository`, `EinsatzAbweichungRepository`,
+`ArbeitStatusRepository`, `JobMonatStatusRepository`, `StundenkontoKorrekturRepository`, `StundenkontoBuchungRepository`, `EinsatzAbweichungRepository`,
 `AufgabeErledigtRepository` u. a.).
 
 ### `service` (Regeln, Berechnungen, Datenzeilen)
@@ -81,7 +83,8 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Arbeit | `JobService`, `JobFilter`, `JobProfilPflicht`, `ArbeitInfo` | Job-Profile, Einsätze, Status, Monatszeilen, Statistik. |
 | Arbeit, Rechnung (ohne Spring) | `ArbeitRechnung`, `ArbeitVorkommen`, `GehaltsMonat`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen`, `StatusDaten`, `StatusDatenFreigabe`, `StatusText`, `AbgeschicktStufe` | Verdienst (Lohn, Gehalt, Gehalt nach Stunden), Monats- und Gesamtstatistik, offene Vormonate, Status-Daten und Texte. |
 | Von-Bis | `VonBisAbgleich` | Reine Regeln für alle Paare „Von … Bis“ (Datum, Uhrzeit, Zeitpunkt, Status-Daten). |
-| Stundenkonto (ohne Spring) | `Stundenkonto` | Reine Rechnung in Minuten: Soll (auch anteilig im ersten und letzten Monat), Ist, Saldo, Kontostand der abgeschlossenen Monate, laufender Monat „voraussichtlich“, Gehalt nach Soll-Stunden, Vorzeichen-Anzeige. `JobService` liefert die Daten (`stundenkonto`, `kontoGruppen`) und speichert Korrekturen. |
+| Stundenkonto (ohne Spring) | `Stundenkonto` | Reine Rechnung in Minuten: Soll (auch anteilig im ersten und letzten Monat), Ist, Saldo, Kontostand der abgeschlossenen Monate, laufender Monat „voraussichtlich“, Gehalt nach Soll-Stunden, Vorzeichen-Anzeige. `JobService` liefert die Daten (`stundenkonto`, `kontoGruppen`) und verwaltet die Buchungen. `StundenkontoUebernahme` übernimmt beim Start die alten Korrekturen einmal als Buchung. |
+| Datum und Verschieben | `StandardDatum`, `KalenderService.vorkommenVerschieben`, `KalenderTermin.ursprung` | Reine Regeln, welches Datum ein neuer Eintrag bekommt (heute); ein Vorkommen steht am neuen Tag, seine Identität ist der ursprüngliche Tag. |
 | Menü und Start | `Zitat`, `ZitatDesTages`, `ZitatReihenfolge`, `EnumSpaltenReparatur` | Zitat ohne Wiederholung; Schema-Reparatur beim Start (ENUM zu VARCHAR, CHECK-Regeln löschen). |
 
 ### `ui` (JavaFX)
@@ -90,8 +93,9 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Rahmen | `StudienplanerFx`, `Navigationsleiste`, `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
 | Seiten | `ModulbereichAnsicht`, `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite`, `KlausurAnsicht`, `KalenderAnsicht`, `JobTrackerAnsicht` | Eine Seite je Kachel; sie rufen nur Services. |
 | Arbeit | `TermineAnsicht`, `JobsAnsicht`, `TrackerFormular`, `TrackerRechts`, `TrackerStatistikFelder`, `StatusSymbol`, `EinsatzLoeschen`, `MonatsStatusFormular` | Einsatz-Tabelle, Job-Profil-Tabelle, rechtes Feld mit Statistik, Statussymbole und -menü. |
-| Formulare | `VersuchFormular`, `KalenderFormular`, `EinsatzFormular`, `JobFormular`, `MonatsStatusFormular`, `KorrekturFormular` | Eingabeformulare; jedes meldet `hatAenderungen()`. |
-| Stundenkonto | `StundenkontoBlock`, `KorrekturFormular` | Der Block STUNDENKONTO (Kontostand, Liste der Monate, ✎) und die Konto-Gruppen in der Monatsstatistik; Vorzeichen immer auch als Zeichen. |
+| Formulare | `VersuchFormular`, `KalenderFormular`, `EinsatzFormular`, `JobFormular`, `MonatsStatusFormular`, `BuchungFormular` | Eingabeformulare; jedes meldet `hatAenderungen()`. |
+| Vergütung | `VerguetungFelder` | EINE Komponente für Vergütung und Berechnung (Auswahlmenü mit Sofort-Hinweis, passende Felder, Live-Gehalt) im Job-Profil-Formular und im Block „Neues Job-Profil“. |
+| Stundenkonto | `StundenkontoAnsicht`, `StundenkontoBlock`, `BuchungFormular` | Der Tab „Stundenkonto“ (Monatstabelle, Buchungen, leerer Zustand), die Zusammenfassung im Tab „Job-Profile“ und die Konto-Gruppen in der Monatsstatistik; Vorzeichen immer auch als Zeichen. |
 | Kalender-Teile | `KalenderKopf`, `KalenderMonatsansicht`, `KalenderZeitansicht`, `KalenderTagesliste`, `AufgabenTeil`, `AufgabenPopup`, `VorkommenAuswahl`, `FristEtikett`, `ErledigtSymbol`, `KalenderSymbole`, `KachelSymbole`, `BearbeitetAbzeichen`, `ListenFarben` | Raster, Listen, Puzzle-Teile, Symbole, Farben. |
 | Bausteine | `Formularbausteine`, `MeldungBox`, `Statusband`, `InfoHinweis`, `RechtesFeld`, `Datumsformat`, `Notenformat`, `VonBisFelder` | Wiederverwendbare Teile: Spalten, Knöpfe mit Grund-Tooltip, Meldungen, ⓘ, Von-Bis-Anbindung der Felder. |
 | Verhalten | `Leerklick`, `ZellBearbeitung`, `TerminZellBearbeitung` | Klick ins Leere, Bearbeiten direkt in der Tabelle. |
@@ -134,11 +138,12 @@ Beispiel: Eine Hilfskraft mit Gehalt (monatlich), 16 Soll-Stunden pro Woche, tr�
    Monatsbetrag: fest, oder bei „Stundenlohn × Ist-Stunden“ die Summe der Minuten aller Einsätze des Monats (ohne Ausgefallene) × Stundenlohn
    (40 h 30 min × 13,50 € = 546,75 €), oder bei „Stundenlohn × Soll-Stunden“ jeden Monat gleich (16 × 4,33 × 20 € = 1.385,60 €).
    `MonatsStatistik` und `JobStatistik` verwenden denselben Betrag. Ändert man einen Einsatz, lädt die Seite neu und der Betrag stimmt sofort.
-6. **Stundenkonto.** `JobService.stundenkonto` sammelt die Einsätze des Job-Profils (mit Serien und Ausnahmen) und die Korrekturen und
+6. **Stundenkonto.** `JobService.stundenkonto` sammelt die Einsätze des Job-Profils (mit Serien, Ausnahmen und Verschiebungen) und die Buchungen und
    übergibt sie an die reine Klasse `Stundenkonto`. Die rechnet pro Monat Soll (16 × 4,33 × 60 = 4.157 min), Ist (Einsätze bis heute,
-   ohne Ausgefallene) und Saldo = Ist − Soll + Korrektur. Der Kontostand ist der Startsaldo plus die Salden aller abgeschlossenen Monate;
+   ohne Ausgefallene) und Saldo = Ist − Soll + Buchungen. Der Kontostand ist der Startsaldo plus die Salden aller abgeschlossenen Monate;
    der laufende Monat steht getrennt als „voraussichtlich“. Der 8-Stunden-Einsatz verändert so das Ist des Monats und damit den Saldo.
-   `StundenkontoBlock` zeigt das mit „+“ oder „−“ und Farbe; die Monatszeile der Statistik nennt den Saldo abgeschlossener Monate.
+   `StundenkontoAnsicht` zeigt das mit „+“ oder „−“ und Farbe; ein Urlaub von 8 Stunden ist eine Buchung und erhöht den Saldo seines Monats.
+   Wird ein Einsatz in einen anderen Monat verschoben (`vorkommenVerschieben`), steht er dort im Ist: Das Konto folgt dem tatsächlichen Datum.
 
 ### Beispiel pro Schicht
 - `model`: `Job.istGehaltNachStunden()` sagt, wie das Gehalt berechnet wird.
@@ -164,7 +169,9 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 | Klausurtermin, Prüfungsphase, Notenspiegel | `KlausurService`, `SemesterDatum`, `Notenspiegel` |
 | Kalendereinträge, Vorkommen, Serien, Ausnahmen | `KalenderService`, `VorkommenZusammenbau`, `FristDringlichkeit` |
 | Job-Profile, Einsätze, Status, Monatszeilen | `JobService` |
-| Stundenkonto, Korrekturen | `Stundenkonto` (Rechnung), `JobService.stundenkonto` und `korrekturSetzen` (Daten, Regeln) |
+| Stundenkonto, Buchungen | `Stundenkonto` (Rechnung), `JobService.stundenkonto` und `buchungAnlegen` (Daten, Regeln) |
+| Verschieben eines Vorkommens | `KalenderService.vorkommenVerschieben`, `EinsatzAbweichung.neues_datum` |
+| Welches Datum ein neues Formular vorbelegt | `StandardDatum` |
 | Verdienst, Statistik, offene Vormonate | `ArbeitRechnung`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen` |
 | Status-Daten (Reihenfolge, Freigabe, Texte) | `StatusDaten`, `StatusDatenFreigabe`, `StatusText` |
 | Von-Bis-Paare (Datum, Uhrzeit, Status-Daten) | `VonBisAbgleich` (Regeln), `VonBisFelder` (Felder) |
@@ -173,12 +180,12 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (918, alle grün)
+## 7. Tests (946, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|
-| ohne Spring (reine Logik) | `ModulTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `VonBisAbgleichTest`, `StundenkontoTest`, `ArbeitRechnungTest`, `TabellenAufbauTest` | Rechnungen, Layout, Zustände, Datumsprüfung, Von-Bis. |
-| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `KlausurServiceTest`, `KalenderServiceTest`, `JobServiceTest`, `GehaltNachStundenTest`, `StundenkontoServiceTest`, `SerienAusnahmenTest`, `EinsatzTransaktionTest` | Services mit echten Entities und fester Uhr. |
+| ohne Spring (reine Logik) | `ModulTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `VonBisAbgleichTest`, `StundenkontoTest`, `StandardDatumTest`, `GehaltsartTest`, `ArbeitRechnungTest`, `TabellenAufbauTest` | Rechnungen, Layout, Zustände, Datumsprüfung, Von-Bis. |
+| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `KlausurServiceTest`, `KalenderServiceTest`, `JobServiceTest`, `GehaltNachStundenTest`, `StundenkontoServiceTest`, `VorkommenVerschiebenTest`, `SerienAusnahmenTest`, `EinsatzTransaktionTest` | Services mit echten Entities und fester Uhr. |
 | Quelltext-Prüfungen | `UiRegelnTest`, `KalenderArtVollstaendigTest` | Regeln, die in der Oberfläche überall gelten müssen (ein Dialog, Spaltenreihenfolge, CSS-Regeln, Farben und Kontrast). |
 
 Der Ordner `data/` wird bei Tests nie angefasst. Die Oberfläche wird nicht automatisch gestartet; sie wird von Hand geprüft.

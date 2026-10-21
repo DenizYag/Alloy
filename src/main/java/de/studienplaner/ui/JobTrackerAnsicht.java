@@ -20,9 +20,11 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
 
     private final TermineAnsicht termine;
     private final JobsAnsicht jobs;
+    private final StundenkontoAnsicht konto;
     private final VBox inhalt = new VBox();
     private final ToggleButton termineKnopf = new ToggleButton("Einsätze");
     private final ToggleButton jobsKnopf = new ToggleButton("Job-Profile");
+    private final ToggleButton kontoKnopf = new ToggleButton("Stundenkonto");
     private final ToggleGroup gruppe = new ToggleGroup();
     // true, solange die Seite selbst den Umschalter setzt (der Listener soll dann nichts tun).
     private boolean ignoriere;
@@ -33,14 +35,20 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
         // Der Link "Zu den Job-Profilen ›" im Einsatz-Formular wechselt in den Tab "Job-Profile".
         termine = new TermineAnsicht(service, studiengang.getId(), () -> wechseln(jobsKnopf));
         // "Termin hinzufügen" in der Statistik eines Jobs: wechselt zu den Terminen, der Job ist vorgewählt.
+        konto = new StundenkontoAnsicht(service, studiengang.getId(), this::jobProfilEinrichten);
         jobs = new JobsAnsicht(service, studiengang.getId(), jobId -> {
             wechseln(termineKnopf);
             termine.neuerTermin(jobId);
+        }, jobId -> {
+            // "Zum Stundenkonto ›": der Tab mit diesem Job-Profil ausgewählt.
+            wechseln(kontoKnopf);
+            konto.jobWaehlen(jobId);
         });
 
         termineKnopf.setToggleGroup(gruppe);
         jobsKnopf.setToggleGroup(gruppe);
-        HBox leiste = new HBox(6, termineKnopf, jobsKnopf);
+        kontoKnopf.setToggleGroup(gruppe);
+        HBox leiste = new HBox(6, termineKnopf, jobsKnopf, kontoKnopf);
         HBox kopf = new HBox(16, Formularbausteine.ueberschrift("Arbeit"), leiste);
         kopf.setAlignment(Pos.CENTER_LEFT);
 
@@ -62,7 +70,7 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
                 ignoriere = false;
                 return;
             }
-            zeigen(neu == termineKnopf ? termine : jobs);
+            zeigen(neu == termineKnopf ? termine : neu == jobsKnopf ? jobs : konto);
         });
         setSpacing(10);
         setPadding(new Insets(15));
@@ -83,7 +91,16 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
     }
 
     private boolean verlassenOk() {
-        return aktuelle == termine ? termine.verlassenOk() : jobs.verlassenOk();
+        return aktuelle == termine ? termine.verlassenOk() : aktuelle == jobs ? jobs.verlassenOk() : konto.verlassenOk();
+    }
+
+    /**
+     * "Job-Profil einrichten" im leeren Stundenkonto: wechselt in den Tab "Job-Profile" und öffnet dort ein vorhandenes
+     * Gehalt-Profil ohne vereinbarte Stunden zum Bearbeiten, sonst das Formular zum Hinzufügen.
+     */
+    private void jobProfilEinrichten() {
+        wechseln(jobsKnopf);
+        jobs.einrichtenOeffnen();
     }
 
     private void zeigen(HBox ansicht) {
@@ -93,8 +110,10 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
         // Jobs können sich geändert haben: Filter, Formular und Tabelle laden neu.
         if (ansicht == termine) {
             termine.aktualisieren();
-        } else {
+        } else if (ansicht == jobs) {
             jobs.aktualisieren();
+        } else {
+            konto.aktualisieren();
         }
     }
 

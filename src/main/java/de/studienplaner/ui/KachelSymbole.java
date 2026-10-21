@@ -63,7 +63,7 @@ final class KachelSymbole {
         if (termin.arbeit() != null && termin.arbeit().hatStatusSymbol()) {
             return StatusSymbol.symbol(termin.arbeit().status(), termin.arbeit().daten(), kalender.heute(), groesse,
                     "white".equalsIgnoreCase(textFarbe), true,
-                    neu -> statusSetzen(termin.eintragId(), termin.start().toLocalDate(), neu));
+                    neu -> statusSetzen(termin.eintragId(), termin.ursprung(), neu));
         }
         return null;
     }
@@ -98,7 +98,7 @@ final class KachelSymbole {
     private void umschalten(KalenderTermin termin) {
         boolean neu = !termin.abgehakt();
         try {
-            kalender.erledigtSetzen(termin.eintragId(), termin.start(), neu);
+            kalender.erledigtSetzen(termin.eintragId(), termin.ursprungStart(), neu);
         } catch (IllegalArgumentException fehler) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             nachAenderung.run();

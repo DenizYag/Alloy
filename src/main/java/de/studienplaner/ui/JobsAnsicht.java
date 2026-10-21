@@ -36,6 +36,7 @@ final class JobsAnsicht extends HBox {
     private final JobService service;
     private final Long studiengangId;
     private final Consumer<Long> terminHinzufuegen;
+    private final Consumer<Long> zumStundenkonto;
 
     private final TableView<JobZeile> tabelle = new TableView<>();
     private final TrackerRechts rechts = new TrackerRechts();
@@ -46,12 +47,17 @@ final class JobsAnsicht extends HBox {
     // true, solange das Programm selbst die Auswahl der Tabelle ändert (der Listener soll dann nichts tun).
     private boolean ignoriere;
 
-    /** @param terminHinzufuegen "Termin hinzufügen" in der Statistik eines Jobs: wechselt zu den Terminen */
-    JobsAnsicht(JobService service, Long studiengangId, Consumer<Long> terminHinzufuegen) {
+    /**
+     * @param terminHinzufuegen "Einsatz hinzufügen" in der Statistik eines Job-Profils: wechselt zu den Einsätzen
+     * @param zumStundenkonto   "Zum Stundenkonto ›": wechselt in den Tab "Stundenkonto" mit diesem Job-Profil
+     */
+    JobsAnsicht(JobService service, Long studiengangId, Consumer<Long> terminHinzufuegen,
+                Consumer<Long> zumStundenkonto) {
         super(10);
         this.service = service;
         this.studiengangId = studiengangId;
         this.terminHinzufuegen = terminHinzufuegen;
+        this.zumStundenkonto = zumStundenkonto;
 
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -76,8 +82,17 @@ final class JobsAnsicht extends HBox {
         TableColumn<JobZeile, String> arbeitgeber = spalte("Arbeitgeber",
                 z -> Formularbausteine.leerAlsStrich(z.arbeitgeber()));
         fest(arbeitgeber, 120);
-        TableColumn<JobZeile, String> verguetung = spalte("Vergütung", JobZeile::verguetungText);
-        fest(verguetung, 165);
+        // Kurz ("23,00 € / 45 Min.", "520,00 € / Monat"); der volle Text steht im Tooltip der Zelle.
+        TableColumn<JobZeile, JobZeile> verguetung = spalte("Vergütung", z -> z);
+        fest(verguetung, 130);
+        verguetung.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
+            @Override
+            protected void updateItem(JobZeile z, boolean leer) {
+                super.updateItem(z, leer);
+                setText(leer || z == null ? null : z.verguetungText());
+                setTooltip(leer || z == null ? null : new javafx.scene.control.Tooltip(z.verguetungVoll()));
+            }
+        });
         TableColumn<JobZeile, String> seit = spalte("Seit", z -> z.seit() == null ? "–" : Datumsformat.datum(z.seit()));
         fest(seit, 90);
         TableColumn<JobZeile, String> bis = spalte("Bis",
@@ -146,8 +161,15 @@ final class JobsAnsicht extends HBox {
             rechts.zeige(TrackerStatistikFelder.keinJobGewaehlt(this::neuerJob));
         } else {
             Stundenkonto.Ergebnis konto = service.stundenkonto(gewaehlt.id());
-            rechts.zeige(TrackerStatistikFelder.job(gewaehlt, service.jobStatistik(gewaehlt.id()), konto,
-                    monat -> korrekturOeffnen(gewaehlt, monat), () -> terminHinzufuegen.accept(gewaehlt.id())));
+            // Mit vereinbarten Stunden: Zusammenfassung und Link ins Stundenkonto. Ein Gehalt mit festem Betrag und ohne
+            // vereinbarte Stunden bekommt den Hinweis "Jetzt einrichten" (öffnet dieses Job-Profil zum Bearbeiten).
+            javafx.scene.Node kontoTeil = konto != null
+                    ? StundenkontoBlock.zusammenfassung(konto, () -> zumStundenkonto.accept(gewaehlt.id()))
+                    : gewaehlt.verguetung() == de.studienplaner.model.Verguetung.GEHALT
+                    && gewaehlt.eingabe().gehaltsart() == de.studienplaner.model.Gehaltsart.FEST
+                    ? StundenkontoBlock.einrichten(() -> formularOeffnen(gewaehlt)) : null;
+            rechts.zeige(TrackerStatistikFelder.job(gewaehlt, service.jobStatistik(gewaehlt.id()), kontoTeil,
+                    () -> terminHinzufuegen.accept(gewaehlt.id())));
         }
     }
 
@@ -245,32 +267,15 @@ final class JobsAnsicht extends HBox {
         rechts.zeige(neu);
     }
 
-    /** ✎ im Stundenkonto: das kleine Korrektur-Formular im rechten Feld (das Job-Profil bleibt gewählt). */
-    private void korrekturOeffnen(JobZeile job, YearMonth monat) {
-        if (formular != null && !aenderungenOk()) {
-            return;
-        }
-        formular = new KorrekturFormular(service, job.id(), job.name(), monat, this::nachKorrektur,
-                this::korrekturAbbrechen);
-        ((KorrekturFormular) formular).setPadding(new Insets(10));
-        bearbeiteteId = job.id();
-        auswahlSetzen(job.id());
-        rechts.zeige(formular.knoten());
-    }
-
-    /** Abbrechen im Korrektur-Formular: zurück zur Statistik, das Job-Profil bleibt gewählt. */
-    private void korrekturAbbrechen() {
-        formular = null;
-        bearbeiteteId = null;
-        rechtsAktualisieren();
-    }
-
-    /** Die Korrektur ist gespeichert: Statistik und Konto laden sofort neu. */
-    private void nachKorrektur(String text) {
-        formular = null;
-        bearbeiteteId = null;
+    /**
+     * "Job-Profil einrichten" (aus dem leeren Stundenkonto): ein vorhandenes Gehalt-Profil mit festem Betrag und ohne vereinbarte
+     * Stunden wird zum Bearbeiten geöffnet, sonst das Formular zum Hinzufügen.
+     */
+    void einrichtenOeffnen() {
         aktualisieren();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, text);
+        tabelle.getItems().stream().filter(z -> z.verguetung() == de.studienplaner.model.Verguetung.GEHALT
+                && z.eingabe().gehaltsart() == de.studienplaner.model.Gehaltsart.FEST && !z.hatStundenkonto())
+                .findFirst().ifPresentOrElse(this::formularOeffnen, this::neuerJob);
     }
 
     private void formularSchliessen() {

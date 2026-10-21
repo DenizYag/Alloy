@@ -49,18 +49,16 @@ final class TrackerStatistikFelder {
      * Mit gewählter Job-Profil: die JobStatistik (TÄTIGKEIT, ZEIT, VERDIENST) und darunter der Knopf "Einsatz
      * hinzufügen" für diese Job-Profil. Hat sie ein Stundenkonto, steht davor der Block STUNDENKONTO.
      *
-     * @param konto    das Stundenkonto; null ohne Konto
-     * @param korrektur ✎ in der Zeile eines Monats des Kontos
+     * @param kontoTeil die Zusammenfassung des Stundenkontos bzw. der Hinweis "Jetzt einrichten"; null ohne beides
      */
-    static VBox job(JobZeile job, JobStatistik s, Stundenkonto.Ergebnis konto, Consumer<YearMonth> korrektur,
-                    Runnable terminHinzufuegen) {
+    static VBox job(JobZeile job, JobStatistik s, Node kontoTeil, Runnable terminHinzufuegen) {
         VBox box = TrackerRechts.rahmen();
         // Kein Titel: Das Feld beginnt direkt mit dem ersten Abschnittskopf (ohne den 14-px-Abstand darüber).
         VBox erster = abschnittskopf("Job-Profil");
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
         box.getChildren().add(TrackerRechts.zeile("Name", job.name()));
-        box.getChildren().add(TrackerRechts.zeile("Vergütung", job.verguetungText()));
+        box.getChildren().add(TrackerRechts.zeile("Vergütung", job.verguetungVoll()));
         // Ohne "Beschäftigt seit" gilt der erste Einsatz als Beginn.
         if (s.seit() == null) {
             box.getChildren().add(TrackerRechts.zeile("Erster Einsatz", "noch keiner"));
@@ -84,8 +82,8 @@ final class TrackerStatistikFelder {
         box.getChildren().add(TrackerRechts.zeile("davon offen", ArbeitRechnung.geld(s.offen())));
         box.getChildren().add(TrackerRechts.hinweis("Bis heute gerechnet; der laufende Monat zählt voll. "
                 + "Ausgefallene Einsätze zählen nicht."));
-        if (konto != null) {
-            box.getChildren().add(StundenkontoBlock.block(konto, korrektur));
+        if (kontoTeil != null) {
+            box.getChildren().add(kontoTeil);
         }
         Button termin = new Button("Einsatz hinzufügen");
         termin.setOnAction(event -> terminHinzufuegen.run());

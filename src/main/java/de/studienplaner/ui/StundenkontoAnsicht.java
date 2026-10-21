@@ -1,0 +1,547 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.service.ArbeitRechnung;
+import de.studienplaner.service.JobService;
+import de.studienplaner.service.JobService.BuchungZeile;
+import de.studienplaner.service.JobService.JobZeile;
+import de.studienplaner.service.StandardDatum;
+import de.studienplaner.service.Stundenkonto;
+import de.studienplaner.service.Stundenkonto.Monat;
+import de.studienplaner.service.WarnFeld;
+import de.studienplaner.service.Warnung;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
+
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+import static de.studienplaner.ui.Formularbausteine.abschnittskopf;
+import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
+import static de.studienplaner.ui.Formularbausteine.spalte;
+
+/**
+ * Der Tab "Stundenkonto" der Seite Arbeit (Familie "Formular teilt Platz mit rechter Seite", rechts 320 px):
+ * <ul>
+ *   <li>Oben die Auswahl des Job-Profils (nur Job-Profile mit vereinbarten Stunden pro Woche) und "Buchung hinzufügen".</li>
+ *   <li>Die Kopfzeile: Kontostand groß (Plus grün mit "+", Minus gedämpftes Rot mit "−", Null neutral), Soll pro Monat und
+ *       der Startsaldo, wenn er gesetzt ist.</li>
+ *   <li>Die Tabelle der Monate (⚠ zuerst, dann Monat | Soll | Ist | Gutschriften | Saldo | Konto), neueste zuerst, der laufende
+ *       Monat oben mit Zusatz "laufend", "Ist bisher" und "voraussichtlich". Die Auswahl einer Zeile zeigt rechts die Buchungen
+ *       dieses Monats (Datum, Grund, Stunden, Kommentar, ✎, ✕) und den Knopf "Buchung hinzufügen".</li>
+ *   <li>Ohne ein Job-Profil mit vereinbarten Stunden steht mittig eine Erklärung mit dem Knopf "Job-Profil einrichten".</li>
+ * </ul>
+ * Das Bearbeiten einer Buchung hängt an der Auswahl des Monats (FormularAuswahl): ein anderer Monat oder aufgehobene Auswahl
+ * beendet es, bei Änderungen erst die Rückfrage "Änderungen speichern?". Alle Zahlen kommen fertig aus dem JobService.
+ */
+final class StundenkontoAnsicht extends HBox {
+
+    private record JobWahl(Long id, String name) {
+    }
+
+    private final JobService service;
+    private final Long studiengangId;
+    private final Runnable jobProfilEinrichten;
+
+    private final ComboBox<JobWahl> jobAuswahl = new ComboBox<>();
+    private final Button buchungKnopf = new Button("Buchung hinzufügen");
+    private final HBox kopfzeile = new HBox(10);
+    private final TableView<Monat> tabelle = new TableView<>();
+    private final TrackerRechts rechts = new TrackerRechts();
+    private final VBox links = new VBox(10);
+    private final VBox leer = new VBox(12);
+
+    private Stundenkonto.Ergebnis konto;
+    // Das offene Formular (neue oder bearbeitete Buchung) und der Monat, an dem es hängt (null = Neu ohne Monat).
+    private TrackerFormular formular;
+    private YearMonth formularMonat;
+    // true, solange das Programm selbst die Auswahl der Tabelle ändert (der Listener soll dann nichts tun).
+    private boolean ignoriere;
+
+    /** @param jobProfilEinrichten "Job-Profil einrichten": wechselt in den Tab "Job-Profile" */
+    StundenkontoAnsicht(JobService service, Long studiengangId, Runnable jobProfilEinrichten) {
+        super(10);
+        this.service = service;
+        this.studiengangId = studiengangId;
+        this.jobProfilEinrichten = jobProfilEinrichten;
+
+        jobAuswahl.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(JobWahl wahl) {
+                return wahl == null ? "" : wahl.name();
+            }
+
+            @Override
+            public JobWahl fromString(String text) {
+                return null;
+            }
+        });
+        jobAuswahl.setPrefWidth(220);
+        jobAuswahl.valueProperty().addListener((o, alt, neu) -> jobGeaendert(alt, neu));
+        buchungKnopf.setOnAction(event -> buchungHinzufuegen());
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox leiste = new HBox(10, new Label("Job-Profil"), jobAuswahl, abstand, buchungKnopf);
+        leiste.setAlignment(Pos.CENTER_LEFT);
+
+        tabelleEinrichten();
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        links.getChildren().addAll(leiste, kopfzeile, tabelle);
+        HBox.setHgrow(links, Priority.ALWAYS);
+
+        Label erklaerung = new Label("Noch kein Stundenkonto. Trage bei einem Job-Profil mit Gehalt die vereinbarten "
+                + "Stunden pro Woche ein.");
+        erklaerung.setWrapText(true);
+        erklaerung.setMaxWidth(420);
+        erklaerung.setStyle("-fx-text-alignment: center;");
+        Button einrichten = new Button("Job-Profil einrichten");
+        einrichten.setOnAction(event -> jobProfilEinrichten.run());
+        leer.setAlignment(Pos.CENTER);
+        leer.getChildren().addAll(erklaerung, einrichten);
+        HBox.setHgrow(leer, Priority.ALWAYS);
+        aktualisieren();
+    }
+
+    // ---------- Tabelle der Monate ----------
+
+    private static void fest(TableColumn<Monat, ?> spalte, double breite) {
+        spalte.setMinWidth(breite);
+        spalte.setPrefWidth(breite);
+        spalte.setMaxWidth(breite);
+    }
+
+    private static List<Warnung> warnungen(Monat m) {
+        String text = Stundenkonto.warnung(m);
+        return text == null ? List.of() : List.of(new Warnung(WarnFeld.IST, text));
+    }
+
+    /** Eine Zelle mit Text; Saldo und Konto bekommen Vorzeichen und Farbe, der laufende Monat "≈" und einen Tooltip. */
+    private TableColumn<Monat, Monat> wertSpalte(String titel, String kopfHinweis, java.util.function.Function<Monat, Integer> wert,
+                                                 boolean mitVorzeichen, boolean laufendVoraus, double breite) {
+        TableColumn<Monat, Monat> spalte = spalte(titel, m -> m);
+        fest(spalte, breite);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(Monat m, boolean leerZelle) {
+                super.updateItem(m, leerZelle);
+                getStyleClass().removeAll("konto-plus", "konto-minus", "konto-null");
+                setTooltip(null);
+                if (leerZelle || m == null) {
+                    setText(null);
+                    return;
+                }
+                int minuten = wert.apply(m);
+                boolean voraus = m.laufend() && laufendVoraus;
+                setText((voraus ? "≈ " : "") + (mitVorzeichen ? Stundenkonto.vorzeichenText(minuten)
+                        : Stundenkonto.stundenText(minuten)));
+                if (mitVorzeichen) {
+                    getStyleClass().add(switch (Stundenkonto.vorzeichen(minuten)) {
+                        case PLUS -> "konto-plus";
+                        case MINUS -> "konto-minus";
+                        case NULL -> "konto-null";
+                    });
+                }
+                if (voraus) {
+                    setTooltip(new Tooltip("Voraussichtlich zum Monatsende: Ist bisher plus geplante Einsätze."));
+                }
+            }
+        });
+        Formularbausteine.zentriert(spalte);
+        Formularbausteine.kopfTooltip(spalte, kopfHinweis);
+        return spalte;
+    }
+
+    private void tabelleEinrichten() {
+        tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(StundenkontoAnsicht::warnungen));
+        TableColumn<Monat, String> monat = spalte("Monat", m -> ArbeitRechnung.monatText(m.monat())
+                + (m.laufend() ? " · laufend" : ""));
+        monat.setMinWidth(150);
+        monat.setPrefWidth(190);
+        tabelle.getColumns().add(monat);
+        tabelle.getColumns().add(wertSpalte("Soll", "Stunden, die du in diesem Monat arbeiten sollst",
+                Monat::sollMinuten, false, false, 90));
+        // Im laufenden Monat steht hier das Ist bisher (kein Ausgleich durch geplante Einsätze).
+        TableColumn<Monat, Monat> ist = wertSpalte("Ist", "Gearbeitete Stunden (ohne Ausgefallen); im laufenden Monat bis heute",
+                Monat::istMinuten, false, false, 95);
+        tabelle.getColumns().add(ist);
+        tabelle.getColumns().add(wertSpalte("Gutschriften", "Summe der Buchungen des Monats (Urlaub, Krank, Feiertag, Sonstiges)",
+                Monat::gutschriftMinuten, true, false, 105));
+        tabelle.getColumns().add(wertSpalte("Saldo", "Ist minus Soll plus Gutschriften; im laufenden Monat voraussichtlich",
+                m -> m.laufend() ? m.voraussichtlichMinuten() : m.saldoMinuten(), true, true, 105));
+        tabelle.getColumns().add(wertSpalte("Konto", "Summe aller Salden bis einschließlich dieses Monats; im laufenden Monat "
+                + "voraussichtlich zum Monatsende", Monat::kontoMinuten, true, true, 105));
+        tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        Formularbausteine.ausrichten(tabelle);
+        Formularbausteine.warnFelder(tabelle, StundenkontoAnsicht::warnungen);
+        tabelle.setPlaceholder(new Label("Noch kein Monat seit dem Beginn der Beschäftigung."));
+        tabelle.setRowFactory(t -> {
+            TableRow<Monat> zeile = new TableRow<>();
+            Formularbausteine.warnZeile(zeile, m -> warnungen(m).stream().map(Warnung::text).toList());
+            return zeile;
+        });
+        tabelle.getSelectionModel().selectedItemProperty().addListener((o, alt, neu) -> auswahlGeaendert(neu));
+    }
+
+    // ---------- Laden ----------
+
+    private Long gewaehlterJob() {
+        JobWahl wahl = jobAuswahl.getValue();
+        return wahl == null ? null : wahl.id();
+    }
+
+    private YearMonth gewaehlterMonat() {
+        Monat m = tabelle.getSelectionModel().getSelectedItem();
+        return m == null ? null : m.monat();
+    }
+
+    /** Lädt Job-Profile und Konto neu; Job-Profil und Monat bleiben gewählt, solange es sie noch gibt. */
+    void aktualisieren() {
+        Long vorher = gewaehlterJob();
+        YearMonth vorherMonat = gewaehlterMonat();
+        List<JobZeile> jobs = service.jobsListe(studiengangId).stream().filter(JobZeile::hatStundenkonto).toList();
+        ignoriere = true;
+        try {
+            jobAuswahl.getItems().setAll(jobs.stream().map(j -> new JobWahl(j.id(), j.name())).toList());
+            JobWahl neueWahl = jobAuswahl.getItems().stream().filter(w -> w.id().equals(vorher)).findFirst()
+                    .orElse(jobAuswahl.getItems().isEmpty() ? null : jobAuswahl.getItems().get(0));
+            jobAuswahl.setValue(neueWahl);
+            kontoLaden(vorherMonat);
+        } finally {
+            ignoriere = false;
+        }
+        getChildren().setAll(jobs.isEmpty() ? List.<Node>of(leer) : List.<Node>of(links, rechts));
+        kopfAktualisieren();
+        if (formular == null) {
+            rechtsAktualisieren();
+        }
+    }
+
+    /** Wählt ein Job-Profil ("Zum Stundenkonto ›" im Tab Job-Profile). */
+    void jobWaehlen(Long jobId) {
+        aktualisieren();
+        jobAuswahl.getItems().stream().filter(w -> w.id().equals(jobId)).findFirst().ifPresent(jobAuswahl::setValue);
+    }
+
+    private void kontoLaden(YearMonth auswahl) {
+        Long jobId = gewaehlterJob();
+        konto = jobId == null ? null : service.stundenkonto(jobId);
+        tabelle.getItems().setAll(konto == null ? List.of() : konto.monate());
+        tabelle.getSelectionModel().clearSelection();
+        if (auswahl != null) {
+            tabelle.getItems().stream().filter(m -> m.monat().equals(auswahl)).findFirst()
+                    .ifPresent(tabelle.getSelectionModel()::select);
+        }
+    }
+
+    /** Das Job-Profil wurde gewechselt: Ein offenes Formular fragt vorher bei Änderungen; sonst lädt das Konto. */
+    private void jobGeaendert(JobWahl alt, JobWahl neu) {
+        if (ignoriere) {
+            return;
+        }
+        if (formular != null && !aenderungenOk()) {
+            ignoriere = true;
+            jobAuswahl.setValue(alt);
+            ignoriere = false;
+            return;
+        }
+        formular = null;
+        formularMonat = null;
+        ignoriere = true;
+        try {
+            kontoLaden(null);
+        } finally {
+            ignoriere = false;
+        }
+        kopfAktualisieren();
+        rechtsAktualisieren();
+    }
+
+    // ---------- Kopfzeile ----------
+
+    private void kopfAktualisieren() {
+        kopfzeile.getChildren().clear();
+        buchungKnopf.setDisable(konto == null);
+        if (konto == null) {
+            return;
+        }
+        Label stand = StundenkontoBlock.wert(konto.kontostandMinuten(), true, "");
+        stand.setStyle("-fx-font-size: 26px; -fx-font-weight: bold;");
+        StatusSymbol.hinweisAn(stand, "Startsaldo plus die Salden aller abgeschlossenen Monate.");
+        VBox kontostand = new VBox(0, new Label("Kontostand"), stand);
+        VBox soll = new VBox(0, new Label("Soll pro Monat"), fett(new Label(Stundenkonto.stundenText(konto.sollProMonatMinuten()))));
+        kopfzeile.getChildren().addAll(kontostand, soll);
+        if (konto.startsaldoMinuten() != 0) {
+            Label start = StundenkontoBlock.wert(konto.startsaldoMinuten(), true, "");
+            start.setStyle("-fx-font-weight: bold;");
+            kopfzeile.getChildren().add(new VBox(0, new Label("Startsaldo"), start));
+        }
+        if (konto.laufend() != null) {
+            Label voraus = StundenkontoBlock.wert(konto.kontoVoraussichtlichMinuten(), true, "≈ ");
+            voraus.setStyle("-fx-font-weight: bold;");
+            kopfzeile.getChildren().add(new VBox(0, new Label("Kontostand voraussichtlich zum Monatsende"), voraus));
+        }
+        kopfzeile.setSpacing(32);
+        kopfzeile.setAlignment(Pos.BOTTOM_LEFT);
+        kopfzeile.setPadding(new Insets(4, 0, 4, 2));
+        kopfzeile.getChildren().add(Formularbausteine.infoSymbol(StundenkontoBlock.HINWEIS));
+    }
+
+    private static Label fett(Label label) {
+        label.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+        return label;
+    }
+
+    // ---------- Rechtes Feld ----------
+
+    /** Ohne Formular: ohne Auswahl der Hinweis, mit Auswahl die Buchungen des Monats. */
+    private void rechtsAktualisieren() {
+        VBox box = TrackerRechts.rahmen();
+        YearMonth monat = gewaehlterMonat();
+        if (monat == null || gewaehlterJob() == null) {
+            box.getChildren().add(TrackerRechts.hinweis("Wähle einen Monat aus, um die Buchungen zu sehen."));
+            rechts.zeige(box);
+            return;
+        }
+        VBox erster = abschnittskopf("Buchungen · " + ArbeitRechnung.monatText(monat));
+        erster.setPadding(new Insets(0, 0, 6, 0));
+        box.getChildren().add(erster);
+        List<BuchungZeile> buchungen = service.buchungen(gewaehlterJob(), monat);
+        if (buchungen.isEmpty()) {
+            box.getChildren().add(TrackerRechts.hinweis("In diesem Monat gibt es keine Buchungen."));
+        } else {
+            box.getChildren().add(buchungsTabelle(buchungen));
+        }
+        Button neu = new Button("Buchung hinzufügen");
+        neu.setOnAction(event -> buchungHinzufuegen());
+        VBox.setMargin(neu, new Insets(10, 0, 0, 0));
+        box.getChildren().add(neu);
+        box.getChildren().add(TrackerRechts.hinweis("Urlaub, Krank und Feiertag sind Gutschriften; Sonstiges darf auch ein Abzug sein."));
+        rechts.zeige(box);
+    }
+
+    private TableView<BuchungZeile> buchungsTabelle(List<BuchungZeile> buchungen) {
+        TableView<BuchungZeile> liste = new TableView<>();
+        TableColumn<BuchungZeile, String> datum = spalte("Datum", b -> String.format("%02d.%02d.", b.datum().getDayOfMonth(),
+                b.datum().getMonthValue()));
+        datum.setMinWidth(52);
+        datum.setPrefWidth(52);
+        datum.setMaxWidth(52);
+        TableColumn<BuchungZeile, String> grund = spalte("Grund", b -> b.grund().getAnzeigename());
+        grund.setMinWidth(64);
+        grund.setPrefWidth(64);
+        grund.setMaxWidth(64);
+        TableColumn<BuchungZeile, BuchungZeile> stunden = spalte("Stunden", b -> b);
+        stunden.setMinWidth(74);
+        stunden.setPrefWidth(74);
+        stunden.setMaxWidth(74);
+        stunden.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(BuchungZeile b, boolean leerZelle) {
+                super.updateItem(b, leerZelle);
+                getStyleClass().removeAll("konto-plus", "konto-minus", "konto-null");
+                setText(leerZelle || b == null ? null : b.stundenText());
+                if (!leerZelle && b != null) {
+                    getStyleClass().add(switch (Stundenkonto.vorzeichen(Stundenkonto.minuten(b.stunden()))) {
+                        case PLUS -> "konto-plus";
+                        case MINUS -> "konto-minus";
+                        case NULL -> "konto-null";
+                    });
+                }
+            }
+        });
+        TableColumn<BuchungZeile, String> kommentar = spalte("Kommentar", b -> Formularbausteine.leerAlsStrich(b.kommentar()));
+        kommentar.setMinWidth(40);
+        kommentar.setPrefWidth(60);
+        Formularbausteine.textMitTooltip(kommentar);
+        liste.getColumns().addAll(List.of(datum, grund, stunden, kommentar));
+        liste.getColumns().add(aktionsSpalte(this::buchungBearbeiten, this::buchungLoeschen));
+        liste.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        Formularbausteine.ausrichten(liste);
+        liste.getItems().setAll(buchungen);
+        liste.setRowFactory(t -> {
+            TableRow<BuchungZeile> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !zeile.isEmpty()) {
+                    buchungBearbeiten(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
+        liste.setPrefHeight(34 + 26 * Math.min(8, buchungen.size()));
+        liste.setMinHeight(liste.getPrefHeight());
+        liste.setMaxHeight(liste.getPrefHeight());
+        return liste;
+    }
+
+    // ---------- Auswahl und Formular ----------
+
+    private boolean aenderungenOk() {
+        if (formular == null || !formular.hatAenderungen()) {
+            return true;
+        }
+        return FormularAuswahl.speichernOderBleiben(formular::speichern);
+    }
+
+    /**
+     * Die Auswahl der Tabelle hat sich geändert. Das Formular hängt am Monat (FormularAuswahl): ein anderer Monat oder eine
+     * aufgehobene Auswahl beendet es, bei ungespeicherten Änderungen erst nach der Frage "Änderungen speichern?". Ein Formular
+     * ohne Monat (Neu ohne Auswahl) bleibt bei einem Leerklick offen.
+     */
+    private void auswahlGeaendert(Monat neu) {
+        if (ignoriere) {
+            return;
+        }
+        YearMonth neuerMonat = neu == null ? null : neu.monat();
+        FormularAuswahl.Folge folge = FormularAuswahl.folge(formular != null, formularMonat, neuerMonat,
+                formular != null && formular.hatAenderungen());
+        switch (folge) {
+            case NICHTS -> {
+                if (formular == null) {
+                    rechtsAktualisieren();
+                }
+            }
+            case ZURUECKSETZEN -> formularSchliessen();
+            case FRAGEN -> {
+                if (FormularAuswahl.speichernOderBleiben(formular::speichern)) {
+                    formularSchliessen();
+                } else {
+                    YearMonth zurueck = formularMonat;
+                    Platform.runLater(() -> auswahlSetzen(zurueck));
+                }
+            }
+        }
+    }
+
+    private void auswahlSetzen(YearMonth monat) {
+        ignoriere = true;
+        try {
+            tabelle.getSelectionModel().clearSelection();
+            if (monat != null) {
+                tabelle.getItems().stream().filter(m -> m.monat().equals(monat)).findFirst()
+                        .ifPresent(tabelle.getSelectionModel()::select);
+            }
+        } finally {
+            ignoriere = false;
+        }
+    }
+
+    private void formularSchliessen() {
+        formular = null;
+        formularMonat = null;
+        rechtsAktualisieren();
+    }
+
+    private void formularZeigen(BuchungZeile buchung) {
+        Long jobId = gewaehlterJob();
+        JobWahl wahl = jobAuswahl.getValue();
+        if (jobId == null || wahl == null) {
+            return;
+        }
+        YearMonth monat = gewaehlterMonat();
+        BuchungFormular neu = new BuchungFormular(service, jobId, wahl.name(), buchung,
+                StandardDatum.buchungImMonat(monat, service.heute()), this::nachSpeichern, this::abbrechen,
+                () -> buchungLoeschen(buchung));
+        neu.setPadding(new Insets(10));
+        formular = neu;
+        formularMonat = monat;
+        rechts.zeige(neu);
+    }
+
+    /** "Buchung hinzufügen": das Formular im rechten Feld (Datum heute, bei gewähltem Monat ein Tag dieses Monats). */
+    private void buchungHinzufuegen() {
+        if (formular != null && !aenderungenOk()) {
+            return;
+        }
+        formularZeigen(null);
+    }
+
+    /** ✎ und Doppelklick auf eine Buchung. */
+    private void buchungBearbeiten(BuchungZeile buchung) {
+        if (formular != null && Objects.equals(formular.bearbeiteteEintragId(), buchung.id())) {
+            return; // dieselbe Buchung, die schon bearbeitet wird: nichts wird neu geladen
+        }
+        if (formular != null && !aenderungenOk()) {
+            return;
+        }
+        formularZeigen(buchung);
+    }
+
+    /** Abbrechen führt immer zurück zur Liste des Monats. */
+    private void abbrechen() {
+        formularSchliessen();
+    }
+
+    /** Die Buchung ist gespeichert: Tabelle und Konto laden sofort neu; der Monat der Buchung ist gewählt. */
+    private void nachSpeichern(String text) {
+        BuchungFormular gespeichert = (BuchungFormular) formular;
+        formular = null;
+        formularMonat = null;
+        YearMonth monat = gespeichert == null ? gewaehlterMonat() : gespeichert.gespeicherterMonat();
+        ignoriere = true;
+        try {
+            kontoLaden(monat != null ? monat : gewaehlterMonat());
+        } finally {
+            ignoriere = false;
+        }
+        kopfAktualisieren();
+        rechtsAktualisieren();
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, text);
+    }
+
+    /** ✕ in der Liste und "Buchung löschen" im Formular: nach Rückfrage (Standard "Abbrechen"). */
+    private void buchungLoeschen(BuchungZeile buchung) {
+        if (buchung == null || !Formularbausteine.bestaetigen("Buchung löschen", "Buchung '" + buchung.grund().getAnzeigename()
+                + " " + buchung.stundenText() + "' vom " + Datumsformat.datum(buchung.datum()) + " wirklich löschen?", "Löschen")) {
+            return;
+        }
+        try {
+            service.buchungLoeschen(buchung.id());
+        } catch (IllegalArgumentException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            return;
+        }
+        formular = null;
+        formularMonat = null;
+        YearMonth monat = gewaehlterMonat();
+        ignoriere = true;
+        try {
+            kontoLaden(monat);
+        } finally {
+            ignoriere = false;
+        }
+        kopfAktualisieren();
+        rechtsAktualisieren();
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Buchung gelöscht.");
+    }
+
+    /** Darf die Ansicht verlassen werden? Bei ungespeicherten Änderungen fragt sie "Änderungen speichern?". */
+    boolean verlassenOk() {
+        if (!aenderungenOk()) {
+            return false;
+        }
+        formular = null;
+        formularMonat = null;
+        return true;
+    }
+
+    /** Das gewählte Job-Profil (für den Wechsel aus anderen Tabs). */
+    Long jobId() {
+        return gewaehlterJob();
+    }
+}

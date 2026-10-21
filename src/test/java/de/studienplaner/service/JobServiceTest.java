@@ -107,13 +107,13 @@ class JobServiceTest {
     @Test
     void jobWirdAngelegtGeaendertUndGeloescht() {
         JobZeile angelegt = service.jobAnlegen(profilId, lohnJob("Kellner"));
-        assertThat(angelegt.verguetungText()).isEqualTo("Lohn (direkt) · 12,50 € je Stunde");
+        assertThat(angelegt.verguetungText()).isEqualTo("12,50 € / Std.");
         assertThat(angelegt.aktiv()).isTrue();
 
         JobZeile geaendert = service.jobAendern(angelegt.id(), new JobEingabe("Barkeeper", "Bar", Verguetung.GEHALT,
                 new BigDecimal("99.00"), new BigDecimal("520"), SEIT, null, Set.of(), null, null, null, null));
         assertThat(geaendert.name()).isEqualTo("Barkeeper");
-        assertThat(geaendert.verguetungText()).isEqualTo("Gehalt (monatlich) · 520,00 €");
+        assertThat(geaendert.verguetungText()).isEqualTo("520,00 € / Monat");
         // Der nicht passende Betrag (Stundenlohn bei GEHALT) wird verworfen.
         assertThat(geaendert.eingabe().stundenlohn()).isNull();
 
@@ -574,7 +574,7 @@ class JobServiceTest {
     void honorarMitEinheitWirdImEinsatzUndInDerAnzeigeGerechnet() {
         JobZeile job = service.jobAnlegen(profilId, new JobEingabe("Nachhilfe", "Firma", Verguetung.LOHN,
                 new BigDecimal("25.00"), null, SEIT, null, Set.of(), null, null, null, null, 45));
-        assertThat(job.verguetungText()).isEqualTo("Lohn (direkt) · 25,00 € je 45 min");
+        assertThat(job.verguetungText()).isEqualTo("25,00 € / 45 Min.");
         Long id = einzelTermin(job.id(), LocalDate.of(2026, 10, 12), LocalTime.of(14, 0), LocalTime.of(15, 30));
         assertThat(zeileVon(id, OKTOBER).verdienst()).isEqualByComparingTo("50.00");
         assertThatThrownBy(() -> service.jobAnlegen(profilId, new JobEingabe("X", "Firma", Verguetung.LOHN,

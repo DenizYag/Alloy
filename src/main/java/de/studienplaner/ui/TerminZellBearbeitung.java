@@ -20,21 +20,22 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Bearbeiten in der Terminliste des Arbeits (Gegenstück zur ZellBearbeitung der Klausurübersicht): Ein
- * Doppelklick auf Datum, Zeit oder Ort bearbeitet genau diese Zelle; alle anderen Doppelklicks und das ✎ öffnen das
+ * Bearbeiten in der Terminliste des Arbeits (Gegenstück zur ZellBearbeitung der Klausurübersicht, mit deren gemeinsamen
+ * Bausteinen für Kennzeichnung, Datumsfeld und Fehlerrahmen): Ein Doppelklick auf Datum, Zeit, Ort oder Titel bearbeitet
+ * genau diese Zelle für ALLE Einsätze (Lohn, Gehalt, Altbestand, einzeln oder Teil einer Serie); alle anderen Doppelklicks und das ✎ öffnen das
  * Formular rechts. Enter oder ein Klick woanders (Fokusverlust) speichert, Esc verwirft. Bei einem Fehler springt der
  * Wert zurück, die Zelle bekommt kurz den roten Rahmen und die Meldung steht als FEHLER im Statusband. Bearbeitbare
  * Zellen: Hover #F0F7FF (CSS-Klasse "bearbeitbar"), Textcursor, Tooltip "Doppelklick zum Ändern". Die Monatszeilen
  * "Gehalt …" sind nicht bearbeitbar.
  * <ul>
- *   <li>Datum: DatePicker; nur bei Einzelterminen (eine Serie ändert man im Formular über die Wiederholung).</li>
+ *   <li>Datum: DatePicker; bei einem Einsatz einer Serie verschiebt es nur diesen Einsatz (die Serie bleibt).</li>
  *   <li>Zeit: Text "14:00–16:00".</li>
- *   <li>Ort: Textfeld, höchstens 100 Zeichen.</li>
+ *   <li>Ort: Textfeld, höchstens 100 Zeichen. Titel: Textfeld, höchstens 80 Zeichen (leer = Name der Job-Profil).</li>
  * </ul>
  */
 final class TerminZellBearbeitung {
 
-    static final List<String> SPALTEN = List.of("Datum", "Zeit", "Ort");
+    static final List<String> SPALTEN = List.of("Datum", "Zeit", "Ort", "Titel");
 
     /** Was die Seite beim Bearbeiten tut. */
     interface Aktionen {
@@ -77,7 +78,7 @@ final class TerminZellBearbeitung {
                     }
                     new Sitzung(tabelle, zelle, name, zeile, aktionen).starten();
                 });
-                Runnable markieren = () -> markieren(tabelle, zelle);
+                Runnable markieren = () -> markieren(tabelle, zelle, name);
                 zelle.indexProperty().addListener((o, x, y) -> markieren.run());
                 zelle.itemProperty().addListener((o, x, y) -> markieren.run());
                 zelle.emptyProperty().addListener((o, x, y) -> markieren.run());
@@ -94,27 +95,12 @@ final class TerminZellBearbeitung {
         return tabelle.getItems().get(index);
     }
 
-    /** Hover-Farbe, Textcursor und Tooltip nur bei gefüllten Zeilen, die keine Monatszeile sind. */
-    private static void markieren(TableView<TerminZeile> tabelle, TableCell<?, ?> zelle) {
+    /** Hover-Farbe, Textcursor und Tooltip nur bei gefüllten Zeilen, die keine Monatszeile sind (gemeinsamer Baustein). */
+    private static void markieren(TableView<TerminZeile> tabelle, TableCell<?, ?> zelle, String spalte) {
         TerminZeile zeile = zeileVon(tabelle, zelle);
         boolean ja = zeile != null && !zeile.gehaltZeile() && !zeile.istKopf();
-        zelle.getStyleClass().remove("bearbeitbar");
-        Object alt = zelle.getProperties().remove("bearbeitTipp");
-        if (alt instanceof Tooltip tipp) {
-            Tooltip.uninstall(zelle, tipp);
-        }
-        if (ja) {
-            zelle.getStyleClass().add("bearbeitbar");
-            Platform.runLater(() -> {
-                if (zelle.getStyleClass().contains("bearbeitbar") && !zelle.getProperties().containsKey("warnTipp")
-                        && !zelle.getProperties().containsKey("bearbeitTipp")) {
-                    Tooltip tipp = new Tooltip("Doppelklick zum Ändern");
-                    tipp.setShowDelay(Duration.millis(400));
-                    Tooltip.install(zelle, tipp);
-                    zelle.getProperties().put("bearbeitTipp", tipp);
-                }
-            });
-        }
+        // Ein verschobener Einsatz sagt im Tooltip der Datumszelle, wo er ursprünglich stand.
+        ZellBearbeitung.bearbeitbarSetzen(zelle, ja, ja && "Datum".equals(spalte) ? zeile.verschobenText() : null);
     }
 
     /** Eine einzelne Bearbeitung (ein Editor in einer Zelle). */
@@ -170,25 +156,7 @@ final class TerminZellBearbeitung {
         }
 
         private Node datumEditor() {
-            datumFeld = new DatePicker(zeile.datum());
-            datumFeld.setEditable(true);
-            datumFeld.setPromptText("TT.MM.JJJJ");
-            datumFeld.setConverter(new StringConverter<>() {
-                @Override
-                public String toString(LocalDate datum) {
-                    return Datumsformat.datum(datum);
-                }
-
-                @Override
-                public LocalDate fromString(String text) {
-                    try {
-                        return Datumsformat.datumLesen(text);
-                    } catch (IllegalArgumentException fehler) {
-                        return null;
-                    }
-                }
-            });
-            datumFeld.getEditor().setText(Datumsformat.datum(zeile.datum()));
+            datumFeld = ZellBearbeitung.datumFeld(zeile.datum());
             datumFeld.getEditor().setOnAction(event -> speichern(datumFeld.getEditor().getText()));
             datumFeld.setOnKeyPressed(event -> {
                 if (event.getCode() == KeyCode.ESCAPE && !datumFeld.isShowing()) {
@@ -237,10 +205,7 @@ final class TerminZellBearbeitung {
             } catch (IllegalArgumentException fehler) {
                 // Der Wert springt zurück, die Zelle zeigt kurz den roten Rahmen, die Meldung steht unten.
                 zuruecksetzen();
-                zelle.getStyleClass().add("fehlerfeld");
-                PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
-                pause.setOnFinished(event -> zelle.getStyleClass().remove("fehlerfeld"));
-                pause.play();
+                ZellBearbeitung.fehlerRahmen(zelle);
                 Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             }
         }

@@ -23,11 +23,11 @@ import java.util.Map;
  *       Minuten. Im ersten Monat (wirksamer Beginn) und im letzten (Beschäftigt bis) anteilig: Tage der Beschäftigung im Monat
  *       ÷ Tage des Monats, HALF_UP.</li>
  *   <li>Ist eines Monats = Minuten aller Einsätze des Monats mit Datum bis einschließlich heute, ohne Ausgefallene.</li>
- *   <li>Saldo eines Monats = Ist − Soll + Korrektur.</li>
+ *   <li>Saldo eines Monats = Ist − Soll + Buchungen (Gutschriften wie Urlaub, Krank, Feiertag; Sonstiges auch als Abzug).</li>
  *   <li>Kontostand = Startsaldo + Summe der Salden aller ABGESCHLOSSENEN Monate (vor dem laufenden Monat, ab dem wirksamen
  *       Beginn bis höchstens zum Beschäftigt-bis-Monat). Monate ohne Einsätze zählen mit Ist 0.</li>
  *   <li>Der laufende Monat zählt nicht zum Kontostand; er zeigt Ist bisher, Soll und "voraussichtlich" (Ist bis heute plus
- *       geplante Einsätze bis Monatsende − Soll + Korrektur) sowie den Kontostand voraussichtlich zum Monatsende.</li>
+ *       geplante Einsätze bis Monatsende − Soll + Buchungen) sowie den Kontostand voraussichtlich zum Monatsende.</li>
  *   <li>Künftige Monate gehören nicht in die Liste.</li>
  * </ul>
  */
@@ -44,21 +44,22 @@ public final class Stundenkonto {
     /**
      * Ein Monat des Kontos.
      *
+     * @param gutschriftMinuten Summe der Buchungen mit Datum in diesem Monat (Urlaub, Krank, Feiertag, Sonstiges)
      * @param restMinuten     nur im laufenden Monat: geplante, nicht ausgefallene Einsätze nach heute bis Monatsende
      * @param kontoMinuten    Konto nach diesem Monat (Startsaldo + alle Salden bis hierher); im laufenden Monat das Konto
      *                        voraussichtlich zum Monatsende
      */
-    public record Monat(YearMonth monat, int sollMinuten, int istMinuten, int restMinuten, int korrekturMinuten,
+    public record Monat(YearMonth monat, int sollMinuten, int istMinuten, int restMinuten, int gutschriftMinuten,
                         boolean laufend, int kontoMinuten) {
 
-        /** Ist − Soll + Korrektur (im laufenden Monat mit dem Ist bis heute). */
+        /** Ist − Soll + Buchungen (im laufenden Monat mit dem Ist bis heute). */
         public int saldoMinuten() {
-            return istMinuten - sollMinuten + korrekturMinuten;
+            return istMinuten - sollMinuten + gutschriftMinuten;
         }
 
-        /** Ist bis heute plus geplante Einsätze bis Monatsende − Soll + Korrektur. */
+        /** Ist bis heute plus geplante Einsätze bis Monatsende − Soll + Buchungen. */
         public int voraussichtlichMinuten() {
-            return istMinuten + restMinuten - sollMinuten + korrekturMinuten;
+            return istMinuten + restMinuten - sollMinuten + gutschriftMinuten;
         }
     }
 
@@ -140,12 +141,12 @@ public final class Stundenkonto {
      * @param bis               Beschäftigt bis; null = laufend
      * @param heute             heute (aus der Clock)
      * @param vorkommen         die Einsätze des Job-Profils (mit Serien und Ausnahmen; Ausgefallene zählen nicht)
-     * @param korrekturen       Korrektur in Minuten je Monat
+     * @param buchungen         Summe der Buchungen in Minuten je Monat (nach dem Datum der Buchung)
      * @return das Ergebnis; null, wenn es kein Konto gibt (keine Soll-Stunden)
      */
     public static Ergebnis berechnen(BigDecimal sollProWoche, BigDecimal wochenProMonat, int startsaldoMinuten,
                                      LocalDate beginn, LocalDate bis, LocalDate heute, List<ArbeitVorkommen> vorkommen,
-                                     Map<YearMonth, Integer> korrekturen) {
+                                     Map<YearMonth, Integer> buchungen) {
         if (!hatKonto(sollProWoche)) {
             return null;
         }
@@ -169,21 +170,32 @@ public final class Stundenkonto {
                         ist += v.minuten();
                     }
                 }
-                int korrektur = korrekturen.getOrDefault(m, 0);
+                int gutschrift = buchungen.getOrDefault(m, 0);
                 boolean istLaufend = m.equals(aktuell);
                 if (istLaufend) {
-                    Monat voraus = new Monat(m, soll, ist, rest, korrektur, true, 0);
-                    laufend = new Monat(m, soll, ist, rest, korrektur, true, konto + voraus.voraussichtlichMinuten());
+                    Monat voraus = new Monat(m, soll, ist, rest, gutschrift, true, 0);
+                    laufend = new Monat(m, soll, ist, rest, gutschrift, true, konto + voraus.voraussichtlichMinuten());
                     chronologisch.add(laufend);
                 } else {
-                    konto += ist - soll + korrektur; // künftige Einsätze eines abgeschlossenen Monats gibt es nicht
-                    chronologisch.add(new Monat(m, soll, ist, 0, korrektur, false, konto));
+                    konto += ist - soll + gutschrift; // künftige Einsätze eines abgeschlossenen Monats gibt es nicht
+                    chronologisch.add(new Monat(m, soll, ist, 0, gutschrift, false, konto));
                 }
             }
         }
         Collections.reverse(chronologisch);
         int sollVoll = sollMinuten(sollProWoche, wochenProMonat);
         return new Ergebnis(sollVoll, startsaldoMinuten, List.copyOf(chronologisch), konto, laufend);
+    }
+
+    /**
+     * Die Warnung zu einem abgeschlossenen Monat ohne jeden Einsatz und ohne Buchung (er zählt voll als Minus), sonst null.
+     * Höchstens zwei kurze Sätze: erst was nicht stimmt, dann was zu tun ist.
+     */
+    public static String warnung(Monat m) {
+        if (m.laufend() || m.sollMinuten() == 0 || m.istMinuten() != 0 || m.gutschriftMinuten() != 0) {
+            return null;
+        }
+        return "Kein Einsatz und keine Buchung in diesem Monat. Trage Einsätze oder z. B. Urlaub als Buchung ein.";
     }
 
     // ---------- Anzeige ----------
@@ -197,6 +209,15 @@ public final class Stundenkonto {
 
     private static DecimalFormat format() {
         return new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.GERMANY));
+    }
+
+    /** Eine Zahl ohne überflüssige Nullen mit Komma: 16 → "16", 12,50 → "12,5". */
+    public static String zahlOhneNullen(BigDecimal wert) {
+        if (wert == null) {
+            return "";
+        }
+        BigDecimal ohne = wert.stripTrailingZeros();
+        return (ohne.scale() < 0 ? ohne.setScale(0) : ohne).toPlainString().replace('.', ',');
     }
 
     /** Stunden ohne Vorzeichen und ohne Einheit: "69,28". */

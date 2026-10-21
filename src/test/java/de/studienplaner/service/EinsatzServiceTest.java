@@ -357,7 +357,7 @@ class EinsatzServiceTest {
 
         JobZeile job = service.jobsListe(profilId).stream().filter(j -> j.name().equals("Nachhilfe")).findFirst()
                 .orElseThrow();
-        assertThat(job.verguetungText()).isEqualTo("Lohn (direkt) · 25,00 € je 45 min");
+        assertThat(job.verguetungText()).isEqualTo("25,00 € / 45 Min.");
         assertThat(job.arbeitgeber()).isEqualTo("Schule");
         TerminZeile z = zeile(id, MO_12);
         assertThat(z.jobId()).isEqualTo(job.id());

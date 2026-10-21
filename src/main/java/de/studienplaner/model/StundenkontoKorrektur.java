@@ -12,9 +12,9 @@ import java.math.BigDecimal;
 import java.time.YearMonth;
 
 /**
- * Eine Korrektur des Stundenkontos für einen Monat (Tabelle "stundenkonto_korrektur"), z. B. Urlaub oder Krankheit:
- * Stunden mit Vorzeichen, die zum Saldo des Monats addiert werden. Pro Job-Profil und Monat gibt es höchstens eine.
- * Wert 0 bedeutet: keine Korrektur (die Zeile wird gelöscht).
+ * Die Korrektur des Stundenkontos aus Runde 13 (Tabelle "stundenkonto_korrektur"). Seit Runde 14 gibt es stattdessen
+ * Buchungen ({@link StundenkontoBuchung}); vorhandene Zeilen werden beim Start einmal als Buchung übernommen
+ * (StundenkontoUebernahme) und bleiben als Altbestand liegen. Neue Korrekturen entstehen nicht mehr.
  */
 @Entity
 @Table(name = "stundenkonto_korrektur", uniqueConstraints = @UniqueConstraint(columnNames = {"job_id", "jahr", "monat"}))
@@ -40,6 +40,11 @@ public class StundenkontoKorrektur {
 
     @Column(length = MAX_KOMMENTAR_LAENGE)
     private String kommentar;
+
+    // Neue nullable Spalte: true, sobald die Zeile als Buchung (Grund "Sonstiges") übernommen wurde. Die Zeile selbst bleibt
+    // bestehen (nichts wird gelöscht); die Markierung verhindert, dass sie ein zweites Mal übernommen wird.
+    @Column(name = "uebernommen")
+    private Boolean uebernommen;
 
     /** Für JPA. */
     protected StundenkontoKorrektur() {

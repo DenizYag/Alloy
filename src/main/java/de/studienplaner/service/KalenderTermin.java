@@ -5,7 +5,9 @@ import de.studienplaner.model.KalenderTyp;
 
 import de.studienplaner.model.Versuchsergebnis;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Ein konkreter Termin im Kalender (Ergebnis von KalenderService.termineImZeitraum).
@@ -34,7 +36,20 @@ public record KalenderTermin(
         String zeitText,
         KlausurInfo klausur,
         boolean aufgabeErledigt,
-        ArbeitInfo arbeit) {
+        ArbeitInfo arbeit,
+        LocalDate ursprung) {
+
+    /**
+     * Ohne Angabe des ursprünglichen Tages: Das Vorkommen ist nicht verschoben, sein Tag ist der Starttag. Der ursprüngliche
+     * Tag ist die Identität des Vorkommens (Status, Erledigt, Ausnahmen, Auswahl); ein verschobenes Vorkommen steht an einem
+     * anderen Tag als sein Ursprung.
+     */
+    public KalenderTermin(Long eintragId, String titel, KalenderArt art, String artName, KalenderTyp typ,
+                          String modulName, String ort, LocalDateTime start, LocalDateTime ende, boolean hatFrist,
+                          Long serieId, String zeitText, KlausurInfo klausur, boolean aufgabeErledigt, ArbeitInfo arbeit) {
+        this(eintragId, titel, art, artName, typ, modulName, ort, start, ende, hatFrist, serieId, zeitText, klausur,
+                aufgabeErledigt, arbeit, start.toLocalDate());
+    }
 
     /** Zusatzangaben einer Klausur für Tooltip, Infofeld und Darstellung. */
     public record KlausurInfo(Long versuchId, String terminText, int versuchNr, int maxVersuche,
@@ -59,7 +74,30 @@ public record KalenderTermin(
     /** Dieselbe Angabe mit gesetztem Erledigt-Haken (für Tests und den Service). */
     public KalenderTermin mitErledigt(boolean erledigt) {
         return new KalenderTermin(eintragId, titel, art, artName, typ, modulName, ort, start, ende, hatFrist, serieId,
-                zeitText, klausur, erledigt, arbeit);
+                zeitText, klausur, erledigt, arbeit, ursprung);
+    }
+
+    /** Dasselbe Vorkommen {@code tage} Tage später (Beginn und Ende); der ursprüngliche Tag bleibt. */
+    public KalenderTermin verschobenUm(long tage) {
+        return new KalenderTermin(eintragId, titel, art, artName, typ, modulName, ort, start.plusDays(tage),
+                ende == null ? null : ende.plusDays(tage), hatFrist, serieId, zeitText, klausur, aufgabeErledigt, arbeit,
+                ursprung);
+    }
+
+    /** Wurde dieses Vorkommen auf einen anderen Tag verschoben? */
+    public boolean verschoben() {
+        return !ursprung.equals(start.toLocalDate());
+    }
+
+    /** Der Beginn, den das Vorkommen ohne Verschiebung hätte (die Erledigt-Markierung hängt daran). */
+    public LocalDateTime ursprungStart() {
+        return start.minusDays(java.time.temporal.ChronoUnit.DAYS.between(ursprung, start.toLocalDate()));
+    }
+
+    /** "Verschoben, ursprünglich Mo 05.10." für den Tooltip; null, wenn das Vorkommen nicht verschoben ist. */
+    public String verschobenText() {
+        return verschoben() ? "Verschoben, ursprünglich " + KalenderText.kurz(ursprung.getDayOfWeek()) + " "
+                + ursprung.format(DateTimeFormatter.ofPattern("dd.MM.")) : null;
     }
 
     /** Schlüssel eines Vorkommens: Eintrag-ID plus Beginn (derselbe wie bei der Auswahl im Kalender). */
@@ -69,7 +107,8 @@ public record KalenderTermin(
 
     /** Der Schlüssel dieses Vorkommens. */
     public String schluessel() {
-        return schluessel(eintragId, start);
+        // Der ursprüngliche Beginn: Auswahl und Kennzeichnung bleiben beim Verschieben am selben Vorkommen.
+        return schluessel(eintragId, ursprungStart());
     }
 
     public boolean istKlausur() {

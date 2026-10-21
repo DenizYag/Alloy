@@ -83,8 +83,20 @@ public class KalenderService {
      * die Ausnahmen einzelner Tage einer Serie (derselbe Schlüssel).
      */
     private record Zusatz(Set<String> erledigt, Map<String, ArbeitStatusEintrag> status,
-                          Map<String, EinsatzAbweichung> abweichungen) {
-        static final Zusatz LEER = new Zusatz(Set.of(), Map.of(), Map.of());
+                          Map<String, EinsatzAbweichung> abweichungen,
+                          Map<Long, List<EinsatzAbweichung>> verschoben) {
+        static final Zusatz LEER = new Zusatz(Set.of(), Map.of(), Map.of(), Map.of());
+
+        /** Die verschobenen Vorkommen je Eintrag aus den Ausnahmen. */
+        static Map<Long, List<EinsatzAbweichung>> verschobeneVon(java.util.Collection<EinsatzAbweichung> alle) {
+            Map<Long, List<EinsatzAbweichung>> karte = new HashMap<>();
+            for (EinsatzAbweichung a : alle) {
+                if (a.istVerschoben()) {
+                    karte.computeIfAbsent(a.getEintragId(), id -> new ArrayList<>()).add(a);
+                }
+            }
+            return karte;
+        }
     }
 
     /** Fehlertext, wenn ein Arbeits-Eintrag ohne Job-Profil angelegt werden soll. */
@@ -270,6 +282,57 @@ public class KalenderService {
         markierungenBereinigen(eintrag);
     }
 
+    /** Das Datum, an dem das Vorkommen heute steht: das neue Datum, wenn es verschoben ist, sonst sein ursprünglicher Tag. */
+    @Transactional(readOnly = true)
+    public LocalDate vorkommenDatum(Long eintragId, LocalDate ursprung) {
+        return abweichungRepository.findByEintragIdAndDatum(eintragId, ursprung)
+                .filter(EinsatzAbweichung::istVerschoben).map(EinsatzAbweichung::getNeuesDatum).orElse(ursprung);
+    }
+
+    /** Gibt es dieses Vorkommen (am ursprünglichen Tag) in der Serie? Auch ein verschobenes. */
+    @Transactional(readOnly = true)
+    public boolean istVorkommen(Long eintragId, LocalDate ursprung) {
+        Kalendereintrag e = laden(eintragId);
+        return vorkommen(e, ursprung, ursprung, false).stream().anyMatch(t -> t.start().toLocalDate().equals(ursprung));
+    }
+
+    /**
+     * Verschiebt ein einzelnes Vorkommen einer Serie auf ein anderes Datum (feste Termine und wöchentliche Aufgaben, auch
+     * Arbeit); die Serie und alle anderen Tage bleiben. Das Vorkommen bleibt dasselbe: Seine Identität ist das ursprüngliche
+     * Datum, daran hängen Status, Erledigt-Markierung und Ausnahmen. Mehrtägige Aufgaben verschieben den ganzen Zeitraum um
+     * dieselbe Zahl von Tagen. Ist das neue Datum gleich dem ursprünglichen, entfällt die Verschiebung. An dem neuen Tag darf
+     * die Serie nicht schon ein Vorkommen haben. Das neue Datum darf auch außerhalb des Zeitraums der Serie liegen.
+     */
+    public void vorkommenVerschieben(Long eintragId, LocalDate ursprung, LocalDate neuesDatum) {
+        Kalendereintrag eintrag = laden(eintragId);
+        if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
+            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen lässt sich ein einzelnes Vorkommen verschieben.");
+        }
+        vorkommenPruefen(eintrag, ursprung);
+        LocalDate ziel = neuesDatum == null ? ursprung : neuesDatum;
+        var vorhanden = abweichungRepository.findByEintragIdAndDatum(eintragId, ursprung);
+        LocalDate aktuell = vorhanden.filter(EinsatzAbweichung::istVerschoben).map(EinsatzAbweichung::getNeuesDatum)
+                .orElse(ursprung);
+        if (ziel.equals(aktuell)) {
+            return;
+        }
+        pruefenDatum(ziel);
+        if (!ziel.equals(ursprung)) {
+            List<KalenderTermin> amZiel = new ArrayList<>();
+            zeitraumTermine(eintrag, ziel, ziel, amZiel, zusatzFuer(List.of(eintrag)), true);
+            if (amZiel.stream().anyMatch(t -> t.start().toLocalDate().equals(ziel) && !t.ursprung().equals(ursprung))) {
+                throw new IllegalArgumentException(SerienBegriffe.kollision(eintrag.getArt()));
+            }
+        }
+        EinsatzAbweichung zeile = vorhanden.orElseGet(() -> new EinsatzAbweichung(eintragId, ursprung));
+        zeile.setNeuesDatum(ziel.equals(ursprung) ? null : ziel);
+        if (zeile.istLeer()) {
+            vorhanden.ifPresent(abweichungRepository::delete);
+        } else if (vorhanden.isEmpty()) {
+            abweichungRepository.save(zeile);
+        }
+    }
+
     /** Entfällt dieses Vorkommen? */
     @Transactional(readOnly = true)
     public boolean entfaellt(Long eintragId, LocalDate datum) {
@@ -396,9 +459,10 @@ public class KalenderService {
             for (EinsatzAbweichung a : abweichungRepository.findByEintragId(eintrag.getId())) {
                 karte.put(a.getEintragId() + "|" + a.getDatum(), a);
             }
-            zusatz = new Zusatz(Set.of(), Map.of(), karte);
+            zusatz = new Zusatz(Set.of(), Map.of(), karte, Map.of());
         }
-        zeitraumTermine(eintrag, von, bis, termine, zusatz);
+        // Immer die Vorkommen an ihrem ursprünglichen Tag (ohne Verschiebung): Das ist ihre Identität.
+        zeitraumTermine(eintrag, von, bis, termine, zusatz, false);
         return termine;
     }
 
@@ -690,15 +754,41 @@ public class KalenderService {
         for (EinsatzAbweichung a : abweichungRepository.findByEintragIdIn(ids)) {
             abweichungen.put(a.getEintragId() + "|" + a.getDatum(), a);
         }
-        return new Zusatz(erledigt, status, abweichungen);
+        return new Zusatz(erledigt, status, abweichungen, Zusatz.verschobeneVon(abweichungen.values()));
     }
 
     private void zeitraumTermine(Kalendereintrag eintrag, LocalDate von, LocalDate bis, List<KalenderTermin> termine,
                                  Zusatz zusatz) {
+        zeitraumTermine(eintrag, von, bis, termine, zusatz, true);
+    }
+
+    /**
+     * Die Vorkommen eines Eintrags im Zeitraum. Mit {@code verschiebungen} stehen verschobene Vorkommen an ihrem neuen Tag (auch
+     * wenn ihr ursprünglicher Tag außerhalb des Zeitraums liegt) und nicht mehr am ursprünglichen; ohne stehen alle an ihrem
+     * ursprünglichen Tag.
+     */
+    private void zeitraumTermine(Kalendereintrag eintrag, LocalDate von, LocalDate bis, List<KalenderTermin> termine,
+                                 Zusatz zusatz, boolean verschiebungen) {
         switch (eintrag.getTyp()) {
-            case FESTER_TERMIN -> festeTermine(eintrag, von, bis, termine, zusatz);
-            case WOECHENTLICHE_AUFGABE -> aufgabenTermine(eintrag, von, bis, termine, zusatz);
+            case FESTER_TERMIN -> festeTermine(eintrag, von, bis, termine, zusatz, verschiebungen);
+            case WOECHENTLICHE_AUFGABE -> aufgabenTermine(eintrag, von, bis, termine, zusatz, verschiebungen);
             case EINMALIGE_FRIST -> fristTermin(eintrag, von, bis, termine, zusatz);
+        }
+        if (verschiebungen && eintrag.getTyp() != KalenderTyp.EINMALIGE_FRIST) {
+            // Verschobene Vorkommen: am neuen Tag, mit demselben Abstand für den ganzen Zeitraum (mehrtägige Aufgaben).
+            for (EinsatzAbweichung a : zusatz.verschoben().getOrDefault(eintrag.getId(), List.of())) {
+                KalenderTermin original = eintrag.getTyp() == KalenderTyp.FESTER_TERMIN
+                        ? festesVorkommen(eintrag, a.getDatum(), zusatz) : aufgabenVorkommen(eintrag, a.getDatum(), zusatz);
+                if (original == null) {
+                    continue; // den ursprünglichen Tag gibt es in der Serie nicht (mehr) oder er entfällt
+                }
+                KalenderTermin verschoben = original.verschobenUm(
+                        java.time.temporal.ChronoUnit.DAYS.between(a.getDatum(), a.getNeuesDatum()));
+                LocalDate letzterTag = (verschoben.ende() == null ? verschoben.start() : verschoben.ende()).toLocalDate();
+                if (!verschoben.start().toLocalDate().isAfter(bis) && !letzterTag.isBefore(von)) {
+                    termine.add(verschoben);
+                }
+            }
         }
     }
 
@@ -734,59 +824,88 @@ public class KalenderService {
     }
 
     private void festeTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
-                              Zusatz zusatz) {
+                              Zusatz zusatz, boolean verschiebungen) {
         LocalDate erster = von.isAfter(e.getStartdatum()) ? von : e.getStartdatum();
         LocalDate letzter = e.getEnddatum() != null && e.getEnddatum().isBefore(bis) ? e.getEnddatum() : bis;
         for (LocalDate tag = erster; !tag.isAfter(letzter); tag = tag.plusDays(1)) {
-            if (e.getWochentage().contains(tag.getDayOfWeek())) {
-                // Die Ausnahme dieses Tages (falls es eine gibt) überschreibt nur ihre gesetzten Felder.
-                EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + tag);
-                if (a != null && a.istEntfallen()) {
-                    continue; // dieses Vorkommen entfällt
-                }
-                VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
-                String zeit = UHRZEIT.format(w.beginn()) + "–" + UHRZEIT.format(w.ende());
-                // Ein ausdrücklich leerer Ort (Ausnahme "") ist kein Ort.
-                String ort = w.ort() == null || w.ort().isBlank() ? null : w.ort();
-                ergebnis.add(termin(e, w.titel(), ort, LocalDateTime.of(tag, w.beginn()),
-                        LocalDateTime.of(tag, w.ende()), false, zeit, zusatz));
+            EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + tag);
+            if (verschiebungen && a != null && a.istVerschoben()) {
+                continue; // steht an seinem neuen Tag
+            }
+            KalenderTermin t = festesVorkommen(e, tag, zusatz);
+            if (t != null) {
+                ergebnis.add(t);
             }
         }
     }
 
+    /** Das Vorkommen eines festen Termins an seinem ursprünglichen Tag; null, wenn es den Tag nicht gibt oder er entfällt. */
+    private KalenderTermin festesVorkommen(Kalendereintrag e, LocalDate tag, Zusatz zusatz) {
+        if (tag.isBefore(e.getStartdatum()) || e.getEnddatum() != null && tag.isAfter(e.getEnddatum())
+                || !e.getWochentage().contains(tag.getDayOfWeek())) {
+            return null;
+        }
+        // Die Ausnahme dieses Tages (falls es eine gibt) überschreibt nur ihre gesetzten Felder.
+        EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + tag);
+        if (a != null && a.istEntfallen()) {
+            return null; // dieses Vorkommen entfällt
+        }
+        VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
+        String zeit = UHRZEIT.format(w.beginn()) + "–" + UHRZEIT.format(w.ende());
+        // Ein ausdrücklich leerer Ort (Ausnahme "") ist kein Ort.
+        String ort = w.ort() == null || w.ort().isBlank() ? null : w.ort();
+        return termin(e, w.titel(), ort, LocalDateTime.of(tag, w.beginn()), LocalDateTime.of(tag, w.ende()), false, zeit,
+                zusatz);
+    }
+
     private void aufgabenTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
-                                 Zusatz zusatz) {
-        boolean mitFrist = e.getFristWochentag() != null;
+                                 Zusatz zusatz, boolean verschiebungen) {
         // Ein Termin dauert höchstens 7 Tage; Wochen ab 8 Tage vor "von" können also noch hineinragen.
         LocalDate montag = von.minusDays(8).with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         for (; !montag.isAfter(bis); montag = montag.plusWeeks(1)) {
             LocalDate verfuegbar = montag.plusDays(e.getVerfuegbarWochentag().getValue() - 1L);
-            if (verfuegbar.isBefore(e.getStartdatum())
-                    || e.getEnddatum() != null && verfuegbar.isAfter(e.getEnddatum())) {
-                continue;
-            }
-            // Die Ausnahme dieses Vorkommens (Schlüssel: Tag von "Verfügbar ab"): andere Uhrzeiten, anderer Titel, oder es entfällt.
             EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + verfuegbar);
-            if (a != null && a.istEntfallen()) {
+            if (verschiebungen && a != null && a.istVerschoben()) {
+                continue; // steht an seinem neuen Tag
+            }
+            KalenderTermin t = aufgabenVorkommen(e, verfuegbar, zusatz);
+            if (t == null) {
                 continue;
             }
-            VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
-            LocalDateTime start = LocalDateTime.of(verfuegbar, w.beginn());
-            LocalDateTime ende = null;
-            if (mitFrist) {
-                long tage = Math.floorMod(e.getFristWochentag().getValue() - e.getVerfuegbarWochentag().getValue(), 7);
-                LocalDateTime frist = LocalDateTime.of(verfuegbar.plusDays(tage), w.ende());
-                // Gleicher Wochentag, aber nicht später: erst die Folgewoche.
-                ende = frist.isAfter(start) ? frist : frist.plusWeeks(1);
+            LocalDate letzterTag = (t.ende() == null ? t.start() : t.ende()).toLocalDate();
+            if (!t.start().toLocalDate().isAfter(bis) && !letzterTag.isBefore(von)) {
+                ergebnis.add(t);
             }
-            LocalDate letzterTag = (ende == null ? start : ende).toLocalDate();
-            if (start.toLocalDate().isAfter(bis) || letzterTag.isBefore(von)) {
-                continue;
-            }
-            String zeit = mitFrist ? "ab " + UHRZEIT.format(start) + ", Frist " + kurz(e.getFristWochentag())
-                    + " " + UHRZEIT.format(w.ende()) : "ab " + UHRZEIT.format(start);
-            ergebnis.add(termin(e, w.titel(), e.getOrt(), start, ende, mitFrist, zeit, zusatz));
         }
+    }
+
+    /**
+     * Das Vorkommen einer wöchentlichen Aufgabe an seinem ursprünglichen Tag ("Verfügbar ab"); null, wenn es den Tag nicht
+     * gibt oder er entfällt. Die Ausnahme dieses Vorkommens (Schlüssel: Tag von "Verfügbar ab") bringt andere Uhrzeiten, einen
+     * anderen Titel oder lässt es entfallen.
+     */
+    private KalenderTermin aufgabenVorkommen(Kalendereintrag e, LocalDate verfuegbar, Zusatz zusatz) {
+        boolean mitFrist = e.getFristWochentag() != null;
+        if (verfuegbar.getDayOfWeek() != e.getVerfuegbarWochentag() || verfuegbar.isBefore(e.getStartdatum())
+                || e.getEnddatum() != null && verfuegbar.isAfter(e.getEnddatum())) {
+            return null;
+        }
+        EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + verfuegbar);
+        if (a != null && a.istEntfallen()) {
+            return null;
+        }
+        VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
+        LocalDateTime start = LocalDateTime.of(verfuegbar, w.beginn());
+        LocalDateTime ende = null;
+        if (mitFrist) {
+            long tage = Math.floorMod(e.getFristWochentag().getValue() - e.getVerfuegbarWochentag().getValue(), 7);
+            LocalDateTime frist = LocalDateTime.of(verfuegbar.plusDays(tage), w.ende());
+            // Gleicher Wochentag, aber nicht später: erst die Folgewoche.
+            ende = frist.isAfter(start) ? frist : frist.plusWeeks(1);
+        }
+        String zeit = mitFrist ? "ab " + UHRZEIT.format(start) + ", Frist " + kurz(e.getFristWochentag())
+                + " " + UHRZEIT.format(w.ende()) : "ab " + UHRZEIT.format(start);
+        return termin(e, w.titel(), e.getOrt(), start, ende, mitFrist, zeit, zusatz);
     }
 
     private void fristTermin(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,

@@ -98,7 +98,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         monat = YearMonth.from(tag);
         anzeigen();
         auswahl.waehlen(VorkommenAuswahl.schluessel(termin));
-        eintragBearbeiten(termin.eintragId(), tag);
+        eintragBearbeiten(termin.eintragId(), termin.ursprung());
     }
 
     /** @param zuTaetigkeiten Link "Zu den Job-Profilen ›" im Einsatz-Formular: wechselt in den Arbeit */
@@ -350,7 +350,10 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         tabelle.getColumns().add(titel);
         tabelle.getColumns().add(modul);
         tabelle.getColumns().add(ort);
-        tabelle.getColumns().add(fest(spalte("Wochentage", EintragZeile::wochentageText), 110));
+        // Mit fünf Tagen ("Mo, Di, Mi, Do, Fr") ist die Spalte zu eng: Der Tooltip zeigt dann den ganzen Text.
+        TableColumn<EintragZeile, String> wochentage = fest(spalte("Wochentage", EintragZeile::wochentageText), 110);
+        textMitTooltip(wochentage);
+        tabelle.getColumns().add(wochentage);
         tabelle.getColumns().add(fest(spalte("Wöchentlich", EintragZeile::woechentlichText), 90));
         tabelle.getColumns().add(fest(spalte("Uhrzeit", EintragZeile::uhrzeitText), 80));
         tabelle.getColumns().add(fest(spalte("Frist", EintragZeile::fristText), 70));
@@ -540,13 +543,13 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         }
         LocalDate von = gewuenscht != null ? gewuenscht : start;
         return kalenderService.termineImZeitraum(studiengang.getId(), von, von.plusDays(7)).stream()
-                .filter(t -> t.eintragId().equals(zeile.id())).map(t -> t.start().toLocalDate()).sorted().findFirst()
+                .filter(t -> t.eintragId().equals(zeile.id())).map(KalenderTermin::ursprung).sorted().findFirst()
                 .orElse(start);
     }
 
     /** Aus der Tagesliste: den ganzen Eintrag (die Serie) bearbeiten, bei Arbeit mit diesem Tag. */
     private void termineBearbeiten(KalenderTermin termin) {
-        eintragBearbeiten(termin.eintragId(), termin.start().toLocalDate());
+        eintragBearbeiten(termin.eintragId(), termin.ursprung());
     }
 
     /** Doppelklick auf Balken, Block oder Marker: lädt den Eintrag im Formular links. */
@@ -629,7 +632,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             return;
         }
         try {
-            kalenderService.entfaelltSetzen(termin.eintragId(), termin.start().toLocalDate(), true);
+            kalenderService.entfaelltSetzen(termin.eintragId(), termin.ursprung(), true);
             if (String.valueOf(termin.eintragId()).equals(zustand.bearbeiteteId())) {
                 beenden();
             }
@@ -649,8 +652,8 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
      */
     private void arbeitLoeschen(KalenderTermin termin) {
         try {
-            EinsatzDetail detail = jobService.einsatzDetail(termin.eintragId(), termin.start().toLocalDate());
-            String text = EinsatzLoeschen.fragenUndLoeschen(jobService, detail.eintragId(), detail.datum(),
+            EinsatzDetail detail = jobService.einsatzDetail(termin.eintragId(), termin.ursprung());
+            String text = EinsatzLoeschen.fragenUndLoeschen(jobService, detail.eintragId(), detail.ursprung(),
                     termin.titel(), detail.serie(), detail.gehaltJob());
             if (text == null) {
                 return;

@@ -37,7 +37,7 @@ class VorkommenAuswahl {
     static String schluessel(KalenderTermin termin) {
         // Klausuren haben einen eigenen Schlüssel aus der Versuch-Id.
         return termin.istKlausur() ? "klausur-" + termin.klausur().versuchId()
-                : termin.eintragId() + "|" + termin.start();
+                : termin.eintragId() + "|" + termin.ursprungStart(); // der ursprüngliche Beginn: bleibt beim Verschieben
     }
 
     /** Vor jedem Neuaufbau einer Ansicht aufrufen: Die alten Darstellungen gibt es nicht mehr. */

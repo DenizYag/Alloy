@@ -2,12 +2,17 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.ArbeitStatus;
+import de.studienplaner.model.BuchungsGrund;
 import de.studienplaner.model.Gehaltsart;
 import de.studienplaner.model.Job;
 import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.StundenkontoKorrektur;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.repository.JobRepository;
+import de.studienplaner.repository.StundenkontoBuchungRepository;
 import de.studienplaner.repository.StundenkontoKorrekturRepository;
+import de.studienplaner.service.JobService.BuchungEingabe;
+import de.studienplaner.service.JobService.BuchungZeile;
 import de.studienplaner.service.JobService.JobEingabe;
 import de.studienplaner.service.JobService.KontoGruppe;
 import de.studienplaner.service.JobService.TerminEingabe;
@@ -52,6 +57,10 @@ class StundenkontoServiceTest {
     private JobRepository jobRepository;
     @Autowired
     private StundenkontoKorrekturRepository korrekturRepository;
+    @Autowired
+    private StundenkontoBuchungRepository buchungRepository;
+    @Autowired
+    private javax.sql.DataSource dataSource;
 
     private Long profilId;
 
@@ -112,47 +121,145 @@ class StundenkontoServiceTest {
         assertThat(monatsZeile(id, OKTOBER).saldoText()).isEqualTo("–");
     }
 
-    @Test
-    void korrekturSpeichernAendernUndLoeschen() {
-        Long id = hilfskraft();
-        int ohne = service.stundenkonto(id).kontostandMinuten();
-        service.korrekturSetzen(id, SEPTEMBER, new BigDecimal("8"), "Urlaub");
-        assertThat(service.korrektur(id, SEPTEMBER).kommentar()).isEqualTo("Urlaub");
-        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne + 480);
-        assertThat(monatsZeile(id, SEPTEMBER).saldoMinuten()).isEqualTo(360 - SOLL + 480);
-        // ändern: pro Monat gibt es nur eine Korrektur
-        service.korrekturSetzen(id, SEPTEMBER, new BigDecimal("-2.5"), null);
-        assertThat(korrekturRepository.findByJobId(id)).hasSize(1);
-        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne - 150);
-        // Wert 0 löscht
-        service.korrekturSetzen(id, SEPTEMBER, BigDecimal.ZERO, "egal");
-        assertThat(service.korrektur(id, SEPTEMBER)).isNull();
-        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne);
-        // eine Korrektur im laufenden Monat fließt nur in "voraussichtlich" ein
-        service.korrekturSetzen(id, OKTOBER, new BigDecimal("4"), null);
-        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne);
-        assertThat(service.stundenkonto(id).laufend().voraussichtlichMinuten()).isEqualTo(720 - SOLL + 240);
+    private BuchungEingabe buchung(int tag, BuchungsGrund grund, String stunden) {
+        return new BuchungEingabe(LocalDate.of(2026, 9, tag), grund, new BigDecimal(stunden), null);
     }
 
     @Test
-    void korrekturPruefungen() {
+    void urlaubErhoehtSaldoUndKonto() {
         Long id = hilfskraft();
-        assertThatThrownBy(() -> service.korrekturSetzen(id, YearMonth.of(2026, 11), BigDecimal.ONE, null))
-                .hasMessage("Für einen künftigen Monat gibt es noch keine Korrektur.");
-        assertThatThrownBy(() -> service.korrekturSetzen(id, YearMonth.of(2026, 7), BigDecimal.ONE, null))
-                .hasMessage("Das Job-Profil ist in diesem Monat nicht beschäftigt.");
-        assertThatThrownBy(() -> service.korrekturSetzen(id, SEPTEMBER, null, null))
-                .hasMessage("Gib die Korrektur in Stunden ein.");
-        assertThatThrownBy(() -> service.korrekturSetzen(id, SEPTEMBER, new BigDecimal("800"), null))
+        int ohne = service.stundenkonto(id).kontostandMinuten();
+        service.buchungAnlegen(id, new BuchungEingabe(LocalDate.of(2026, 9, 10), BuchungsGrund.URLAUB,
+                new BigDecimal("8"), "Brückentag"));
+        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne + 480);
+        assertThat(monatsZeile(id, SEPTEMBER).saldoMinuten()).isEqualTo(360 - SOLL + 480);
+        assertThat(service.stundenkonto(id).monate().stream().filter(m -> m.monat().equals(SEPTEMBER)).findFirst()
+                .orElseThrow().gutschriftMinuten()).isEqualTo(480);
+        assertThat(service.buchungen(id, SEPTEMBER)).singleElement().satisfies(b -> {
+            assertThat(b.grund()).isEqualTo(BuchungsGrund.URLAUB);
+            assertThat(b.kommentar()).isEqualTo("Brückentag");
+            assertThat(b.stundenText()).isEqualTo("+8,00 h");
+        });
+        assertThat(service.buchungen(id, AUGUST)).isEmpty();
+    }
+
+    @Test
+    void sonstigesDarfNegativSeinUndMehrereBuchungenImMonatZaehlenZusammen() {
+        Long id = hilfskraft();
+        int ohne = service.stundenkonto(id).kontostandMinuten();
+        service.buchungAnlegen(id, buchung(1, BuchungsGrund.SONSTIGES, "-2.5"));
+        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne - 150);
+        service.buchungAnlegen(id, buchung(2, BuchungsGrund.URLAUB, "8"));
+        service.buchungAnlegen(id, buchung(3, BuchungsGrund.KRANK, "4"));
+        service.buchungAnlegen(id, buchung(4, BuchungsGrund.FEIERTAG, "8"));
+        // -2,5 + 8 + 4 + 8 = 17,5 Stunden
+        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne + 1050);
+        assertThat(service.buchungen(id, SEPTEMBER)).hasSize(4).extracting(BuchungZeile::datum)
+                .isSorted();
+    }
+
+    @Test
+    void buchungAendernUndLoeschenAktualisiertDasKonto() {
+        Long id = hilfskraft();
+        int ohne = service.stundenkonto(id).kontostandMinuten();
+        Long b = service.buchungAnlegen(id, buchung(10, BuchungsGrund.URLAUB, "8"));
+        // ändern: anderer Grund, Stunden und Monat (August)
+        service.buchungAendern(b, new BuchungEingabe(LocalDate.of(2026, 8, 20), BuchungsGrund.SONSTIGES,
+                new BigDecimal("-1"), "Abzug"));
+        assertThat(service.buchungen(id, SEPTEMBER)).isEmpty();
+        assertThat(service.buchungen(id, AUGUST)).singleElement().extracting(BuchungZeile::stundenText)
+                .isEqualTo("\u22121,00 h");
+        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne - 60);
+        service.buchungLoeschen(b);
+        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne);
+        assertThatThrownBy(() -> service.buchungLoeschen(b)).hasMessage("Die Buchung wurde nicht gefunden.");
+    }
+
+    @Test
+    void buchungImLaufendenMonatFliesstNurInVoraussichtlichEin() {
+        Long id = hilfskraft();
+        int ohne = service.stundenkonto(id).kontostandMinuten();
+        service.buchungAnlegen(id, new BuchungEingabe(LocalDate.of(2026, 10, 14), BuchungsGrund.KRANK,
+                new BigDecimal("4"), null));
+        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne);
+        assertThat(service.stundenkonto(id).laufend().voraussichtlichMinuten()).isEqualTo(720 - SOLL + 240);
+        // ein Tag später im selben Monat ist erlaubt, ein künftiger Monat nicht
+        service.buchungAnlegen(id, new BuchungEingabe(LocalDate.of(2026, 10, 28), BuchungsGrund.URLAUB,
+                new BigDecimal("8"), null));
+        assertThat(service.stundenkonto(id).laufend().gutschriftMinuten()).isEqualTo(240 + 480);
+    }
+
+    @Test
+    void buchungPruefungen() {
+        Long id = hilfskraft();
+        BuchungEingabe ok = buchung(10, BuchungsGrund.URLAUB, "8");
+        assertThatThrownBy(() -> service.buchungAnlegen(id, new BuchungEingabe(LocalDate.of(2026, 11, 2),
+                BuchungsGrund.URLAUB, BigDecimal.ONE, null))).hasMessage("Für einen künftigen Monat gibt es noch keine Buchung.");
+        assertThatThrownBy(() -> service.buchungAnlegen(id, new BuchungEingabe(LocalDate.of(2026, 7, 2),
+                BuchungsGrund.URLAUB, BigDecimal.ONE, null))).hasMessage("Das Job-Profil ist in diesem Monat nicht beschäftigt.");
+        assertThatThrownBy(() -> service.buchungAnlegen(id, new BuchungEingabe(null, BuchungsGrund.URLAUB, BigDecimal.ONE,
+                null))).hasMessage("Gib das Datum ein.");
+        assertThatThrownBy(() -> service.buchungAnlegen(id, new BuchungEingabe(ok.datum(), null, BigDecimal.ONE, null)))
+                .hasMessage("Wähle einen Grund.");
+        assertThatThrownBy(() -> service.buchungAnlegen(id, new BuchungEingabe(ok.datum(), BuchungsGrund.URLAUB, null,
+                null))).hasMessage("Gib die Stunden ein.");
+        // Urlaub, Krank und Feiertag: größer als 0; Sonstiges: ungleich 0
+        for (BuchungsGrund g : new BuchungsGrund[] {BuchungsGrund.URLAUB, BuchungsGrund.KRANK, BuchungsGrund.FEIERTAG}) {
+            assertThatThrownBy(() -> service.buchungAnlegen(id, buchung(10, g, "-1")))
+                    .hasMessage("Bei " + g.getAnzeigename() + " müssen die Stunden größer als 0 sein.");
+            assertThatThrownBy(() -> service.buchungAnlegen(id, buchung(10, g, "0")))
+                    .hasMessage("Bei " + g.getAnzeigename() + " müssen die Stunden größer als 0 sein.");
+        }
+        assertThatThrownBy(() -> service.buchungAnlegen(id, buchung(10, BuchungsGrund.SONSTIGES, "0")))
+                .hasMessage("Bei Sonstiges dürfen die Stunden nicht 0 sein.");
+        assertThatThrownBy(() -> service.buchungAnlegen(id, buchung(10, BuchungsGrund.URLAUB, "800")))
                 .hasMessage("Ein Monat hat höchstens 744 Stunden.");
-        assertThatThrownBy(() -> service.korrekturSetzen(id, SEPTEMBER, new BigDecimal("1.234"), null))
+        assertThatThrownBy(() -> service.buchungAnlegen(id, buchung(10, BuchungsGrund.URLAUB, "1.234")))
                 .hasMessage("Bitte höchstens zwei Nachkommastellen angeben.");
-        assertThatThrownBy(() -> service.korrekturSetzen(id, SEPTEMBER, BigDecimal.ONE, "x".repeat(101)))
-                .hasMessage("Der Kommentar darf höchstens 100 Zeichen haben.");
+        assertThatThrownBy(() -> service.buchungAnlegen(id, new BuchungEingabe(ok.datum(), BuchungsGrund.URLAUB,
+                BigDecimal.ONE, "x".repeat(101)))).hasMessage("Der Kommentar darf höchstens 100 Zeichen haben.");
         Long ohneKonto = service.jobAnlegen(profilId, gehalt("Ohne", Gehaltsart.FEST, new BigDecimal("300"), null)).id();
-        assertThatThrownBy(() -> service.korrekturSetzen(ohneKonto, SEPTEMBER, BigDecimal.ONE, null))
-                .hasMessage("Dieses Job-Profil hat kein Stundenkonto.");
+        assertThatThrownBy(() -> service.buchungAnlegen(ohneKonto, ok)).hasMessage("Dieses Job-Profil hat kein Stundenkonto.");
         assertThat(service.stundenkonto(ohneKonto)).isNull();
+        assertThat(buchungRepository.findByJobId(id)).isEmpty();
+    }
+
+    @Test
+    void nurJobProfileMitVereinbartenStundenHabenEinStundenkonto() {
+        // Leerzustand: ohne Job-Profil mit vereinbarten Stunden zeigt der Tab die Erklärung "Job-Profil einrichten".
+        assertThat(service.jobsListe(profilId).stream().filter(JobService.JobZeile::hatStundenkonto)).isEmpty();
+        service.jobAnlegen(profilId, gehalt("Fest", Gehaltsart.FEST, new BigDecimal("300"), null));
+        service.jobAnlegen(profilId, gehalt("Ist", Gehaltsart.NACH_STUNDEN, new BigDecimal("13"), new BigDecimal("16")));
+        service.jobAnlegen(profilId, new JobEingabe("Lohn", "Firma", Verguetung.LOHN, new BigDecimal("12"), null, SEIT, null,
+                Set.of(), null, null, null, null));
+        assertThat(service.jobsListe(profilId).stream().filter(JobService.JobZeile::hatStundenkonto)).isEmpty();
+        service.jobAnlegen(profilId, gehalt("Mit", Gehaltsart.FEST, new BigDecimal("300"), new BigDecimal("10")));
+        service.jobAnlegen(profilId, gehalt("Soll", Gehaltsart.NACH_SOLL_STUNDEN, new BigDecimal("20"), new BigDecimal("16")));
+        assertThat(service.jobsListe(profilId).stream().filter(JobService.JobZeile::hatStundenkonto))
+                .extracting(JobService.JobZeile::name).containsExactlyInAnyOrder("Mit", "Soll");
+    }
+
+    @Test
+    void fruehereKorrekturenWerdenEinmaligAlsBuchungUebernommen() {
+        Long id = hilfskraft();
+        korrekturRepository.saveAndFlush(new StundenkontoKorrektur(id, SEPTEMBER, new BigDecimal("-3.5"), "alt"));
+        int ohne = service.stundenkonto(id).kontostandMinuten();
+        StundenkontoUebernahme uebernahme = new StundenkontoUebernahme(dataSource);
+        assertThat(uebernahme.uebernehmen()).isEqualTo(1);
+        BuchungZeile b = service.buchungen(id, SEPTEMBER).get(0);
+        assertThat(b.grund()).isEqualTo(BuchungsGrund.SONSTIGES);
+        assertThat(b.datum()).isEqualTo(LocalDate.of(2026, 9, 1)); // erster Tag des Monats
+        assertThat(b.stunden()).isEqualByComparingTo("-3.50");
+        assertThat(b.kommentar()).isEqualTo("alt");
+        assertThat(service.stundenkonto(id).kontostandMinuten()).isEqualTo(ohne - 210);
+        // zweiter Start: nichts doppelt
+        assertThat(uebernahme.uebernehmen()).isZero();
+        assertThat(service.buchungen(id, SEPTEMBER)).hasSize(1);
+        // auch nach dem Löschen der Buchung kommt die alte Korrektur nicht zurück; die alte Zeile bleibt liegen
+        service.buchungLoeschen(b.id());
+        assertThat(uebernahme.uebernehmen()).isZero();
+        assertThat(service.buchungen(id, SEPTEMBER)).isEmpty();
+        assertThat(korrekturRepository.findByJobId(id)).hasSize(1);
     }
 
     @Test
@@ -191,10 +298,12 @@ class StundenkontoServiceTest {
         for (YearMonth monat : new YearMonth[] {AUGUST, SEPTEMBER, OKTOBER}) {
             TerminZeile zeile = monatsZeile(id, monat);
             assertThat(zeile.verdienst()).isEqualByComparingTo("1385.60"); // 16 × 4,33 × 20 €
-            assertThat(zeile.zeitText()).isEqualTo("nach Soll-Stunden");
+            assertThat(zeile.zeitText()).isEqualTo("× Soll-Stunden");
             assertThat(zeile.stundenText()).isEqualTo("–");
         }
-        assertThat(service.jobDetail(id).verguetungText()).isEqualTo("Gehalt (monatlich) · 1.385,60 € nach Soll");
+        assertThat(service.jobDetail(id).verguetungText()).isEqualTo("20,00 € / Std.");
+        assertThat(service.jobDetail(id).verguetungVoll()).contains("Stundenlohn × Soll-Stunden")
+                .contains("1.385,60 € pro Monat").contains("16 Std./Woche vereinbart");
         // Statistik: Status am Monat, Betrag fest
         service.monatsStatusSetzen(id, SEPTEMBER, ArbeitStatus.ERHALTEN);
         service.monatsStatusSetzen(id, AUGUST, ArbeitStatus.ABGESCHICKT);
@@ -217,12 +326,12 @@ class StundenkontoServiceTest {
     void berechnungNachSollStundenBrauchtSollStundenUndStundenlohn() {
         assertThatThrownBy(() -> service.jobAnlegen(profilId,
                 gehalt("X", Gehaltsart.NACH_SOLL_STUNDEN, new BigDecimal("20"), null)))
-                .hasMessage("Gib die Soll-Stunden pro Woche ein.");
+                .hasMessage("Gib die vereinbarten Stunden pro Woche ein.");
         assertThatThrownBy(() -> service.jobAnlegen(profilId,
                 gehalt("Y", Gehaltsart.NACH_SOLL_STUNDEN, null, new BigDecimal("16"))))
                 .hasMessage("Der Stundenlohn muss größer als 0 sein.");
         assertThatThrownBy(() -> service.jobAnlegen(profilId, gehalt("Z", Gehaltsart.FEST, new BigDecimal("300"),
-                new BigDecimal("200")))).hasMessage("Die Soll-Stunden pro Woche müssen zwischen 0 und 168 liegen.");
+                new BigDecimal("200")))).hasMessage("Die vereinbarten Stunden pro Woche müssen zwischen 0 und 168 liegen.");
         assertThatThrownBy(() -> service.jobAnlegen(profilId, new JobEingabe("W", "Uni", Verguetung.GEHALT, null,
                 new BigDecimal("300"), SEIT, null, Set.of(), null, null, null, null, null, Gehaltsart.FEST,
                 new BigDecimal("16"), new BigDecimal("6"), null)))
@@ -237,7 +346,7 @@ class StundenkontoServiceTest {
         assertThat(monatsZeile(fest, OKTOBER).verdienst()).isEqualByComparingTo("520.00");
         assertThat(monatsZeile(fest, OKTOBER).saldoMinuten()).isNull();
         assertThat(monatsZeile(ist, OKTOBER).verdienst()).isEqualByComparingTo("108.00");
-        assertThat(monatsZeile(ist, OKTOBER).zeitText()).isEqualTo("nach Stunden");
+        assertThat(monatsZeile(ist, OKTOBER).zeitText()).isEqualTo("× Ist-Stunden");
         Job job = jobRepository.findById(fest).orElseThrow();
         assertThat(job.hatStundenkonto()).isFalse();
         assertThat(job.getGehaltsart()).isEqualTo(Gehaltsart.FEST);
@@ -245,12 +354,13 @@ class StundenkontoServiceTest {
     }
 
     @Test
-    void loeschenEinesJobProfilsLoeschtSeineKorrekturen() {
+    void loeschenEinesJobProfilsLoeschtSeineBuchungenUndKorrekturen() {
         Long id = service.jobAnlegen(profilId, gehalt("Weg", Gehaltsart.FEST, new BigDecimal("300"),
                 new BigDecimal("10"))).id();
-        service.korrekturSetzen(id, SEPTEMBER, new BigDecimal("2"), null);
-        assertThat(korrekturRepository.findByJobId(id)).hasSize(1);
+        service.buchungAnlegen(id, buchung(2, BuchungsGrund.URLAUB, "2"));
+        korrekturRepository.saveAndFlush(new StundenkontoKorrektur(id, SEPTEMBER, BigDecimal.ONE, null));
         service.jobLoeschen(id);
+        assertThat(buchungRepository.findByJobId(id)).isEmpty();
         assertThat(korrekturRepository.findByJobId(id)).isEmpty();
     }
 
@@ -278,5 +388,35 @@ class StundenkontoServiceTest {
         // Filter auf ein anderes Job-Profil blendet die Gruppe aus
         assertThat(service.kontoGruppen(profilId, SEPTEMBER, JobFilter.job(id + 1000))).isEmpty();
     }
-}
 
+    @Test
+    void beiIstStundenWerdenVereinbarteStundenVerworfenUndNieGespeichert() {
+        // Im Formular können die Werte noch stehen; der Service speichert zur Wahl nicht Passendes nie.
+        JobEingabe e = new JobEingabe("Ist", "Uni", Verguetung.GEHALT, null, new BigDecimal("13.50"), SEIT, null, Set.of(),
+                null, null, null, null, null, Gehaltsart.NACH_STUNDEN, new BigDecimal("16"), new BigDecimal("4.5"),
+                new BigDecimal("3"));
+        JobService.JobZeile zeile = service.jobAnlegen(profilId, e);
+        assertThat(zeile.eingabe().sollStundenProWoche()).isNull();
+        assertThat(zeile.eingabe().wochenProMonat()).isNull();
+        assertThat(zeile.eingabe().startsaldoStunden()).isNull();
+        assertThat(service.stundenkonto(zeile.id())).isNull();
+        // Wechselt man zu "Festes Monatsgehalt" mit Stunden, gibt es das Konto; wechselt man zurück, ist es wieder weg.
+        service.jobAendern(zeile.id(), gehalt("Ist", Gehaltsart.FEST, new BigDecimal("520"), new BigDecimal("16")));
+        assertThat(service.stundenkonto(zeile.id())).isNotNull();
+        service.jobAendern(zeile.id(), e);
+        assertThat(service.stundenkonto(zeile.id())).isNull();
+    }
+
+    @Test
+    void dieTabellenspalteIstKurzUndDerVolleTextNenntDieBerechnung() {
+        Long fest = service.jobAnlegen(profilId, gehalt("Fest", Gehaltsart.FEST, new BigDecimal("520"),
+                new BigDecimal("16"))).id();
+        assertThat(service.jobDetail(fest).verguetungText()).isEqualTo("520,00 € / Monat");
+        assertThat(service.jobDetail(fest).verguetungVoll()).isEqualTo("Gehalt (monatlich), Festes Monatsgehalt: "
+                + "520,00 € pro Monat, 16 Std./Woche vereinbart");
+        Long ist = service.jobAnlegen(profilId, gehalt("Ist", Gehaltsart.NACH_STUNDEN, new BigDecimal("13.5"), null)).id();
+        assertThat(service.jobDetail(ist).verguetungText()).isEqualTo("13,50 € / Std.");
+        assertThat(service.jobDetail(ist).verguetungVoll()).isEqualTo(
+                "Gehalt (monatlich), Stundenlohn × Ist-Stunden: 13,50 € pro Stunde");
+    }
+}

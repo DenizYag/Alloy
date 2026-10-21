@@ -257,4 +257,40 @@ class UiRegelnTest {
         assertThat(text(Path.of("src", "main", "java", "de", "studienplaner", "service", "Stundenkonto.java")))
                 .contains("case MINUS -> \"\u2212\"");
     }
+
+    @Test
+    void dieVerguetungsfelderGibtEsNurEinmalUndBeideFormulareNutzenSie() throws IOException {
+        String felder = code(UI.resolve("VerguetungFelder.java"));
+        // Auswahlmenü "Berechnung" mit Sofort-Hinweis (0 ms) am Listeneintrag und am geschlossenen Menü.
+        assertThat(felder).contains("Duration.ZERO").contains("Gehaltsart.auswahl()").contains("art.getErklaerung()")
+                .contains("berechnung.setTooltip(");
+        for (String datei : List.of("JobFormular.java", "EinsatzFormular.java")) {
+            String quelltext = code(UI.resolve(datei));
+            assertThat(quelltext).as(datei).contains("new VerguetungFelder(")
+                    .doesNotContain("ComboBox<Gehaltsart>").doesNotContain("ComboBox<Verguetung>");
+        }
+    }
+
+    @Test
+    void dieZellbearbeitungAllerTabellenNutztDieGemeinsamenBausteineUndSperrtKeinenEinsatz() throws IOException {
+        String termin = code(UI.resolve("TerminZellBearbeitung.java"));
+        assertThat(termin).contains("ZellBearbeitung.bearbeitbarSetzen(").contains("ZellBearbeitung.datumFeld(")
+                .contains("ZellBearbeitung.fehlerRahmen(").contains("List.of(\"Datum\", \"Zeit\", \"Ort\", \"Titel\")");
+        // keine eigene Kopie der Kennzeichnung "Doppelklick zum Ändern"
+        assertThat(termin).doesNotContain("Doppelklick zum Ändern").doesNotContain("new DatePicker(");
+        // Datum, Zeit, Ort und Titel sind für ALLE Einsätze bearbeitbar (auch bei einer Serie).
+        String ansicht = code(UI.resolve("TermineAnsicht.java"));
+        assertThat(ansicht).doesNotContain("Bei einer Serie ändere die Wiederholung");
+    }
+
+    @Test
+    void neueEintraegeBekommenHeuteAlsStartdatum() throws IOException {
+        assertThat(code(UI.resolve("KalenderFormular.java"))).contains("StandardDatum.vonEinerSerie(")
+                .contains("StandardDatum.bisVorschlag(").doesNotContain("aktuellesSemester.start()");
+        assertThat(code(UI.resolve("JobFormular.java"))).contains("StandardDatum.beschaeftigtSeit(");
+        assertThat(code(UI.resolve("TermineAnsicht.java"))).contains("StandardDatum.einsatzImMonat(");
+        assertThat(code(UI.resolve("StundenkontoAnsicht.java"))).contains("StandardDatum.buchungImMonat(");
+        // Prüfungsversuche haben kein Standarddatum.
+        assertThat(code(UI.resolve("VersuchFormular.java"))).doesNotContain("StandardDatum");
+    }
 }

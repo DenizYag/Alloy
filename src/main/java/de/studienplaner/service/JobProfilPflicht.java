@@ -24,7 +24,7 @@ public final class JobProfilPflicht {
     }
 
     /**
-     * Wie oben; bei "Stundenlohn × Soll-Stunden" ({@code sollPflicht}) gehören auch die Soll-Stunden pro Woche zu den
+     * Wie oben; bei "Stundenlohn × Soll-Stunden" ({@code sollPflicht}) gehören auch die vereinbarten Stunden pro Woche zu den
      * Pflichtfeldern.
      */
     public static String grund(String name, String arbeitgeber, boolean verguetungGewaehlt, String betrag,
@@ -43,7 +43,7 @@ public final class JobProfilPflicht {
             fehlt.add("Betrag");
         }
         if (sollPflicht && leer(sollStunden)) {
-            fehlt.add("Soll-Stunden");
+            fehlt.add("vereinbarte Stunden");
         }
         if (fehlt.isEmpty()) {
             return null;

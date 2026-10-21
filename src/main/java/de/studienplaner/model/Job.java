@@ -155,7 +155,9 @@ public class Job {
     }
     /** Hat das Job-Profil ein Stundenkonto? Nur bei Gehalt (monatlich) mit gesetzten Soll-Stunden pro Woche. */
     public boolean hatStundenkonto() {
-        return verguetung == Verguetung.GEHALT && de.studienplaner.service.Stundenkonto.hatKonto(sollStundenProWoche);
+        // Bei "Stundenlohn × Ist-Stunden" gibt es keine vereinbarten Stunden und damit kein Konto.
+        return verguetung == Verguetung.GEHALT && getGehaltsart() != Gehaltsart.NACH_STUNDEN
+                && de.studienplaner.service.Stundenkonto.hatKonto(sollStundenProWoche);
     }
     public BigDecimal getSollStundenProWoche() { return sollStundenProWoche; }
     public void setSollStundenProWoche(BigDecimal wert) { this.sollStundenProWoche = wert; }

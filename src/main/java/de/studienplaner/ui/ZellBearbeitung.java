@@ -138,6 +138,68 @@ final class ZellBearbeitung {
 
     static final String KEIN_DATUM = "Trage zuerst ein Datum ein.";
 
+    /** Der Tooltip bearbeitbarer Zellen (in jeder Tabelle derselbe). */
+    static final String TIPP = "Doppelklick zum Ändern";
+
+    /**
+     * Die EINE Stelle, die eine Zelle als bearbeitbar kennzeichnet (alle Tabellen mit Zellbearbeitung): CSS-Klasse
+     * "bearbeitbar" (Hover #F0F7FF, Textcursor) und der Tooltip "Doppelklick zum Ändern" (nach 400 ms). Hat die Zelle schon
+     * einen Warn-Tooltip, bleibt dieser (er erklärt das Problem). {@code zusatz} ist ein weiterer Satz im Tooltip
+     * (z. B. "Verschoben, ursprünglich Mo 05.10."); null = keiner.
+     */
+    static void bearbeitbarSetzen(TableCell<?, ?> zelle, boolean ja, String zusatz) {
+        zelle.getStyleClass().remove("bearbeitbar");
+        Object alt = zelle.getProperties().remove("bearbeitTipp");
+        if (alt instanceof Tooltip tipp) {
+            Tooltip.uninstall(zelle, tipp);
+        }
+        if (ja) {
+            zelle.getStyleClass().add("bearbeitbar");
+            // Erst nach dem Markieren der Warnzellen prüfen, ob dort schon ein Tooltip hängt.
+            Platform.runLater(() -> {
+                if (zelle.getStyleClass().contains("bearbeitbar") && !zelle.getProperties().containsKey("warnTipp")
+                        && !zelle.getProperties().containsKey("bearbeitTipp")) {
+                    Tooltip tipp = new Tooltip(zusatz == null ? TIPP : TIPP + "\n" + zusatz);
+                    tipp.setShowDelay(javafx.util.Duration.millis(400));
+                    Tooltip.install(zelle, tipp);
+                    zelle.getProperties().put("bearbeitTipp", tipp);
+                }
+            });
+        }
+    }
+
+    /** Ein Datumsfeld für den Editor in einer Zelle (Format TT.MM.JJJJ, tippbar, strenge Prüfung beim Speichern). */
+    static DatePicker datumFeld(LocalDate wert) {
+        DatePicker feld = new DatePicker(wert);
+        feld.setEditable(true);
+        feld.setPromptText("TT.MM.JJJJ");
+        feld.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(LocalDate datum) {
+                return Datumsformat.datum(datum);
+            }
+
+            @Override
+            public LocalDate fromString(String text) {
+                try {
+                    return Datumsformat.datumLesen(text);
+                } catch (IllegalArgumentException fehler) {
+                    return null;
+                }
+            }
+        });
+        feld.getEditor().setText(wert == null ? "" : Datumsformat.datum(wert));
+        return feld;
+    }
+
+    /** Bei einem Fehler: Die Zelle zeigt 1,5 Sekunden den roten Rahmen. */
+    static void fehlerRahmen(TableCell<?, ?> zelle) {
+        zelle.getStyleClass().add("fehlerfeld");
+        PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
+        pause.setOnFinished(event -> zelle.getStyleClass().remove("fehlerfeld"));
+        pause.play();
+    }
+
     /** Datum ist immer bearbeitbar; Uhrzeit und Ort gibt es nie ohne Datum. */
     static boolean bearbeitbar(String spalte, boolean hatDatum) {
         return "Datum".equals(spalte) || hatDatum;
@@ -170,24 +232,7 @@ final class ZellBearbeitung {
         boolean ja = !zelle.isEmpty() && zelle.getIndex() >= 0 && zelle.getIndex() < tabelle.getItems().size()
                 && quelle.versuchId(tabelle.getItems().get(zelle.getIndex())) != null
                 && bearbeitbar(spalte, quelle.datum(tabelle.getItems().get(zelle.getIndex())) != null);
-        zelle.getStyleClass().remove("bearbeitbar");
-        Object alt = zelle.getProperties().remove("bearbeitTipp");
-        if (alt instanceof Tooltip tipp) {
-            Tooltip.uninstall(zelle, tipp);
-        }
-        if (ja) {
-            zelle.getStyleClass().add("bearbeitbar");
-            // Erst nach dem Markieren der Warnzellen prüfen, ob dort schon ein Tooltip hängt.
-            Platform.runLater(() -> {
-                if (zelle.getStyleClass().contains("bearbeitbar") && !zelle.getProperties().containsKey("warnTipp")
-                        && !zelle.getProperties().containsKey("bearbeitTipp")) {
-                    Tooltip tipp = new Tooltip("Doppelklick zum Ändern");
-                    tipp.setShowDelay(javafx.util.Duration.millis(400));
-                    Tooltip.install(zelle, tipp);
-                    zelle.getProperties().put("bearbeitTipp", tipp);
-                }
-            });
-        }
+        bearbeitbarSetzen(zelle, ja, null);
     }
 
     /** Eine einzelne Bearbeitung (ein Editor in einer Zelle). */
@@ -267,25 +312,7 @@ final class ZellBearbeitung {
             Integer semester = quelle.semester(zeile);
             phase = semester == null ? null
                     : klausurService.pruefungsphase(semester, studiengang.getAktuellesSemester());
-            datumFeld = new DatePicker(quelle.datum(zeile));
-            datumFeld.setEditable(true);
-            datumFeld.setPromptText("TT.MM.JJJJ");
-            datumFeld.setConverter(new StringConverter<>() {
-                @Override
-                public String toString(LocalDate datum) {
-                    return Datumsformat.datum(datum);
-                }
-
-                @Override
-                public LocalDate fromString(String text) {
-                    try {
-                        return Datumsformat.datumLesen(text);
-                    } catch (IllegalArgumentException fehler) {
-                        return null;
-                    }
-                }
-            });
-            datumFeld.getEditor().setText(quelle.datum(zeile) == null ? "" : Datumsformat.datum(quelle.datum(zeile)));
+            datumFeld = ZellBearbeitung.datumFeld(quelle.datum(zeile));
             // Nur die Prüfungsphase ist wählbar.
             datumFeld.setDayCellFactory(p -> {
                 DateCell tag = new DateCell() {
@@ -381,10 +408,7 @@ final class ZellBearbeitung {
             } catch (IllegalArgumentException fehler) {
                 // Der Wert springt zurück, die Zelle zeigt kurz den roten Rahmen, die Meldung steht unten.
                 zuruecksetzen();
-                zelle.getStyleClass().add("fehlerfeld");
-                PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
-                pause.setOnFinished(event -> zelle.getStyleClass().remove("fehlerfeld"));
-                pause.play();
+                fehlerRahmen(zelle);
                 Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             }
         }

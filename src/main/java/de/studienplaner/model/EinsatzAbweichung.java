@@ -48,6 +48,11 @@ public class EinsatzAbweichung {
     @Column(name = "entfaellt")
     private Boolean entfaellt;
 
+    // Neue nullable Spalte: Dieses eine Vorkommen ist auf ein anderes Datum verschoben (die Serie bleibt). Die Identität des
+    // Vorkommens bleibt das ursprüngliche Datum ({@link #getDatum()}): Status, Erledigt-Markierung und Ausnahmen hängen daran.
+    @Column(name = "neues_datum")
+    private LocalDate neuesDatum;
+
     /** Für JPA. */
     protected EinsatzAbweichung() {
     }
@@ -66,10 +71,13 @@ public class EinsatzAbweichung {
     public String getOrt() { return ort; }
     public String getKommentar() { return kommentar; }
     public boolean istEntfallen() { return Boolean.TRUE.equals(entfaellt); }
+    public LocalDate getNeuesDatum() { return neuesDatum; }
+    public boolean istVerschoben() { return neuesDatum != null; }
+    public void setNeuesDatum(LocalDate neuesDatum) { this.neuesDatum = neuesDatum; }
     public void setEntfaellt(boolean entfaellt) { this.entfaellt = entfaellt ? Boolean.TRUE : null; }
-    /** Hat die Zeile keine Felder und kein "entfällt"? Dann ist sie überflüssig. */
+    /** Hat die Zeile keine Felder, kein "entfällt" und keine Verschiebung? Dann ist sie überflüssig. */
     public boolean istLeer() {
-        return !istEntfallen() && titel == null && beginn == null && ende == null && ort == null && kommentar == null;
+        return !istEntfallen() && neuesDatum == null && titel == null && beginn == null && ende == null && ort == null && kommentar == null;
     }
 
     public void setWerte(String titel, LocalTime beginn, LocalTime ende, String ort, String kommentar) {
