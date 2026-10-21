@@ -509,9 +509,46 @@ class UiAufbauTest {
             assertThat(hoehe).as("Höhe der Statistik in Pixeln (erlaubt " + HOEHE_STATISTIK + ")")
                     .isLessThanOrEqualTo(HOEHE_STATISTIK);
         });
-        pruefe("Stundenkonto-Tab ohne ⓘ über der Tabelle", () -> {
-            StundenkontoAnsicht konto = new StundenkontoAnsicht(jobService, id, () -> { });
-            konto.getChildren().forEach(n -> { });
+        pruefe("Stundenkonto-Tab: Spaltenfolge mit Geplant, Zeilen, erklärender leerer Zustand", () -> {
+            try {
+                StundenkontoAnsicht konto = new StundenkontoAnsicht(jobService, id, () -> { });
+                TableView<?> tabelle = (TableView<?>) feld(konto, "tabelle");
+                assertThat(tabelle.getColumns().stream().map(Formularbausteine::spaltenTitel).toList())
+                        .containsExactly("⚠", "Monat", "Soll", "Ist", "Geplant", "Gutschriften", "Saldo", "Konto");
+                ComboBox<?> auswahl = (ComboBox<?>) feld(konto, "jobAuswahl");
+                for (int i = 0; i < auswahl.getItems().size(); i++) {
+                    auswahl.getSelectionModel().select(i);
+                    for (int z = 0; z < tabelle.getItems().size(); z++) {
+                        tabelle.getSelectionModel().select(z); // baut das rechte Feld mit den Buchungen
+                    }
+                    tabelle.getSelectionModel().clearSelection(); // leerer Zustand: die drei Zeilen zur Erklärung
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
+        pruefe("Gehalt-Monatszeile: Fertig, Erhalten und Rückgängig (Sammelaktion mit Sicherung)", () -> {
+            JobZeile gehaltJob = jobs.stream().filter(j -> j.name().equals("Soll")).findFirst().orElseThrow();
+            YearMonth sept = YearMonth.of(2026, 9);
+            // September: vergangene Einsätze (14.9.) sind Geplant; Fertig, Erhalten, Geplant müssen sich ohne Fehler umkehren
+            assertThat(jobService.monatsStatusSetzen(gehaltJob.id(), sept, ArbeitStatus.FERTIG)).isEmpty();
+            new TermineAnsicht(jobService, id, () -> { });
+            jobService.monatsStatusSetzen(gehaltJob.id(), sept, ArbeitStatus.ERHALTEN);
+            jobService.monatsStatusSetzen(gehaltJob.id(), sept, ArbeitStatus.GEPLANT);
+            // Oktober: ein Einsatz liegt in der Zukunft: HINWEIS statt Fehler, die Zeile bleibt Geplant
+            assertThat(jobService.monatsStatusSetzen(gehaltJob.id(), oktober, ArbeitStatus.FERTIG))
+                    .containsExactly("1 Einsatz liegt noch in der Zukunft.");
+            jobService.monatsStatusSetzen(gehaltJob.id(), oktober, ArbeitStatus.GEPLANT);
+        });
+        pruefe("Zellbearbeitung endet bei Klick ins Leere (zentraler Filter)", () -> {
+            Label editor = new Label("Editor");
+            javafx.scene.layout.Pane seite = new javafx.scene.layout.Pane(editor, new Label("leer"));
+            int[] beendet = {0};
+            ZellBearbeitung.editorOffen(editor, () -> beendet[0]++);
+            ZellBearbeitung.klick(editor);
+            ZellBearbeitung.klick(seite); // Klick ins Leere
+            ZellBearbeitung.editorGeschlossen(editor);
+            assertThat(beendet[0]).isEqualTo(1);
         });
         pruefe("Job-Profil mit Zeile Auszahlungsart", () -> {
             for (JobZeile job : jobs) {

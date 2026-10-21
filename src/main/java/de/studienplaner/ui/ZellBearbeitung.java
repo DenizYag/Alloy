@@ -59,6 +59,52 @@ final class ZellBearbeitung {
     private ZellBearbeitung() {
     }
 
+    // ---------- Klick außerhalb beendet die Bearbeitung (für ALLE Tabellen) ----------
+
+    /** Der gerade offene Editor einer Zellbearbeitung (höchstens einer) und was ein Klick außerhalb tut. */
+    private record Offen(Node editor, Runnable beenden) {
+    }
+
+    private static Offen offen;
+
+    /** Meldet einen geöffneten Editor an; {@code beenden} speichert oder verwirft wie bei einem Fokusverlust. */
+    static void editorOffen(Node editor, Runnable beenden) {
+        offen = new Offen(editor, beenden);
+    }
+
+    /** Der Editor ist fertig (gespeichert oder verworfen). */
+    static void editorGeschlossen(Node editor) {
+        if (offen != null && offen.editor() == editor) {
+            offen = null;
+        }
+    }
+
+    /**
+     * Reine Regel: Liegt der Klick außerhalb des Editors? Ein Klick auf den Editor oder einen seiner Teile (Textfeld, Pfeilknopf
+     * des Datumspickers) gehört dazu; der aufgeklappte Kalender des Pickers ist ein eigenes Fenster, seine Klicks erreichen die
+     * Szene nie. Ein Ziel, das kein Knoten ist (die Szene selbst), und {@code null} zählen als außerhalb.
+     */
+    static boolean ausserhalb(Object ziel, Node editor) {
+        for (Node knoten = ziel instanceof Node n ? n : null; knoten != null; knoten = knoten.getParent()) {
+            if (knoten == editor) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Wird vom zentralen Klick-Filter der Szene bei jedem Mausklick gerufen (auch ins Leere, wo es keinen Fokuswechsel gibt): Ein
+     * Klick außerhalb des offenen Editors beendet die Bearbeitung wie ein Fokusverlust.
+     */
+    static void klick(Object ziel) {
+        Offen aktuell = offen;
+        if (aktuell != null && ausserhalb(ziel, aktuell.editor())) {
+            offen = null;
+            aktuell.beenden().run();
+        }
+    }
+
     // ---------- reine Eingabelogik (testbar ohne Oberfläche) ----------
 
     /** Ort aus dem Eingabefeld: leer = kein Ort (null), sonst getrimmt; über 100 Zeichen wird abgelehnt. */
@@ -270,6 +316,8 @@ final class ZellBearbeitung {
             }
             zelle.setText(null);
             zelle.setGraphic(editor);
+            ZellBearbeitung.editorOffen(editor, () -> speichern(datumFeld != null ? datumFeld.getEditor().getText()
+                    : textFeld.getText()));
             Platform.runLater(() -> {
                 if (datumFeld != null) {
                     datumFeld.getEditor().requestFocus();
@@ -375,6 +423,7 @@ final class ZellBearbeitung {
                 return;
             }
             fertig = true;
+            ZellBearbeitung.editorGeschlossen(editor);
             zuruecksetzen();
         }
 
@@ -388,6 +437,7 @@ final class ZellBearbeitung {
                 return;
             }
             fertig = true;
+            ZellBearbeitung.editorGeschlossen(editor);
             Long versuchId = quelle.versuchId(zeile);
             try {
                 Object[] neu = neueWerte(spalte, eingabe, quelle.datum(zeile), quelle.uhrzeit(zeile), quelle.ort(zeile));

@@ -216,4 +216,57 @@ class StundenkontoTest {
         // ohne diese Berechnung sind die Soll-Stunden freiwillig
         assertThat(JobProfilPflicht.grund("A", "B", true, "20,00", false, "")).isNull();
     }
+
+    // ---------- Erklärung: Zeile mit Geplant, Konto, anteiliges Soll ----------
+
+    @Test
+    void dieZeileDesLaufendenMonatsGehtAufIstPlusGeplantPlusGutschriftenMinusSoll() {
+        // Startsaldo +10 h; August und September ohne Einsätze; im Oktober 8 h bis heute, 4 h geplant, 1 h Urlaub
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 600, LocalDate.of(2026, 8, 1), null, HEUTE,
+                List.of(einsatz(LocalDate.of(2026, 10, 5), 480), einsatz(LocalDate.of(2026, 10, 20), 240)),
+                Map.of(OKTOBER, 60));
+        Stundenkonto.Monat okt = monat(e, OKTOBER);
+
+        assertThat(okt.laufend()).isTrue();
+        assertThat(okt.istMinuten()).isEqualTo(480);
+        assertThat(okt.geplantMinuten()).isEqualTo(240);
+        assertThat(okt.gutschriftMinuten()).isEqualTo(60);
+        // die sichtbare Rechnung: Ist + Geplant + Gutschriften − Soll = Saldo (voraussichtlich)
+        assertThat(okt.istMinuten() + okt.geplantMinuten() + okt.gutschriftMinuten() - okt.sollMinuten())
+                .isEqualTo(okt.saldoAnzeigeMinuten());
+        // Konto = Kontostand der abgeschlossenen Monate + Saldo des Monats (kumuliert mit Startsaldo)
+        assertThat(e.kontostandMinuten()).isEqualTo(600 - 4157 - 4157);
+        assertThat(okt.kontoMinuten()).isEqualTo(e.kontostandMinuten() + okt.saldoAnzeigeMinuten());
+        assertThat(e.kontoVoraussichtlichMinuten()).isEqualTo(okt.kontoMinuten());
+        // abgeschlossene Monate haben kein Geplant
+        assertThat(monat(e, SEPTEMBER).geplantMinuten()).isZero();
+        assertThat(monat(e, SEPTEMBER).saldoAnzeigeMinuten()).isEqualTo(monat(e, SEPTEMBER).saldoMinuten());
+        // und ihr Konto ist kumuliert
+        assertThat(monat(e, AUGUST).kontoMinuten()).isEqualTo(600 - 4157);
+        assertThat(monat(e, SEPTEMBER).kontoMinuten()).isEqualTo(600 - 4157 - 4157);
+    }
+
+    @Test
+    void dasSollImErstenMonatIstAnteiligUndDerTextSagtWie() {
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 0, LocalDate.of(2026, 10, 2), null, HEUTE, List.of(),
+                Map.of());
+        Stundenkonto.Monat okt = monat(e, OKTOBER);
+        assertThat(okt.anteil()).isNotNull();
+        assertThat(okt.anteil().tage()).isEqualTo(30);
+        assertThat(okt.anteil().text()).isEqualTo("Anteilig: 30 von 31 Tagen seit 02.10.");
+        assertThat(okt.sollMinuten()).isEqualTo(Math.round(4156.8 * 30 / 31));
+    }
+
+    @Test
+    void dasSollImLetztenMonatIstAnteiligBisZumEnde() {
+        LocalDate bis = LocalDate.of(2026, 9, 15);
+        Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 0, LocalDate.of(2026, 8, 1), bis, HEUTE, List.of(),
+                Map.of());
+        assertThat(monat(e, AUGUST).anteil()).isNull(); // ein ganzer Monat
+        assertThat(monat(e, SEPTEMBER).anteil().text()).isEqualTo("Anteilig: 15 von 30 Tagen bis 15.09.");
+        // Beginn und Ende im selben Monat
+        assertThat(Stundenkonto.anteil(OKTOBER, LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 20)).text())
+                .isEqualTo("Anteilig: 19 von 31 Tagen vom 02.10. bis 20.10.");
+        assertThat(Stundenkonto.anteil(OKTOBER, LocalDate.of(2026, 10, 1), null)).isNull();
+    }
 }

@@ -64,6 +64,8 @@ final class Leerklick {
 
     static void installieren(Scene szene) {
         szene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            // Zuerst: Ein offener Zell-Editor endet bei jedem Klick außerhalb von ihm, auch ins Leere (kein Fokuswechsel).
+            ZellBearbeitung.klick(event.getTarget());
             if (event.getTarget() instanceof Node ziel && !leer(kette(ziel))) {
                 return;
             }

@@ -52,7 +52,23 @@ public final class Stundenkonto {
      *                        voraussichtlich zum Monatsende
      */
     public record Monat(YearMonth monat, int sollMinuten, int istMinuten, int restMinuten, int gutschriftMinuten,
-                        boolean laufend, int kontoMinuten) {
+                        boolean laufend, int kontoMinuten, Anteil anteil) {
+
+        /** Ohne anteiliges Soll (ein ganzer Monat). */
+        public Monat(YearMonth monat, int sollMinuten, int istMinuten, int restMinuten, int gutschriftMinuten,
+                     boolean laufend, int kontoMinuten) {
+            this(monat, sollMinuten, istMinuten, restMinuten, gutschriftMinuten, laufend, kontoMinuten, null);
+        }
+
+        /** Stunden der noch kommenden, nicht ausgefallenen Einsätze bis Monatsende; nur im laufenden Monat, sonst 0. */
+        public int geplantMinuten() {
+            return laufend ? restMinuten : 0;
+        }
+
+        /** Die Rechnung des laufenden Monats geht sichtbar auf: Ist + Geplant + Gutschriften − Soll = Saldo (voraussichtlich). */
+        public int saldoAnzeigeMinuten() {
+            return laufend ? voraussichtlichMinuten() : saldoMinuten();
+        }
 
         /** Ist − Soll + Buchungen (im laufenden Monat mit dem Ist bis heute). */
         public int saldoMinuten() {
@@ -63,6 +79,41 @@ public final class Stundenkonto {
         public int voraussichtlichMinuten() {
             return istMinuten + restMinuten - sollMinuten + gutschriftMinuten;
         }
+    }
+
+    /**
+     * Das Soll eines Monats ist anteilig, wenn die Beschäftigung in dem Monat beginnt oder endet.
+     *
+     * @param tage      Tage der Beschäftigung in dem Monat
+     * @param monatsTage Tage des Monats
+     * @param von       erster Tag der Beschäftigung im Monat
+     * @param bis       letzter Tag der Beschäftigung im Monat
+     */
+    public record Anteil(int tage, int monatsTage, LocalDate von, LocalDate bis) {
+
+        /** "Anteilig: 30 von 31 Tagen seit 02.10." bzw. "... bis 15.10." bzw. "... vom 02.10. bis 15.10.". */
+        public String text() {
+            boolean ab = von.getDayOfMonth() > 1;
+            boolean ende = bis.getDayOfMonth() < monatsTage;
+            String zeitraum = ab && ende ? "vom " + kurz(von) + " bis " + kurz(bis) : ab ? "seit " + kurz(von)
+                    : "bis " + kurz(bis);
+            return "Anteilig: " + tage + " von " + monatsTage + " Tagen " + zeitraum; // das Datum endet schon mit einem Punkt
+        }
+
+        private static String kurz(LocalDate d) {
+            return String.format("%02d.%02d.", d.getDayOfMonth(), d.getMonthValue());
+        }
+    }
+
+    /** Der Anteil des Monats, in dem das Job-Profil beschäftigt ist; null bei einem ganzen Monat (oder ohne Beschäftigung). */
+    public static Anteil anteil(YearMonth monat, LocalDate beginn, LocalDate bis) {
+        if (beginn == null) {
+            return null;
+        }
+        LocalDate von = beginn.isAfter(monat.atDay(1)) ? beginn : monat.atDay(1);
+        LocalDate ende = bis != null && bis.isBefore(monat.atEndOfMonth()) ? bis : monat.atEndOfMonth();
+        long tage = ende.toEpochDay() - von.toEpochDay() + 1;
+        return tage <= 0 || tage == monat.lengthOfMonth() ? null : new Anteil((int) tage, monat.lengthOfMonth(), von, ende);
     }
 
     /**
@@ -180,11 +231,12 @@ public final class Stundenkonto {
                 boolean istLaufend = m.equals(aktuell);
                 if (istLaufend) {
                     Monat voraus = new Monat(m, soll, ist, rest, gutschrift, true, 0);
-                    laufend = new Monat(m, soll, ist, rest, gutschrift, true, konto + voraus.voraussichtlichMinuten());
+                    laufend = new Monat(m, soll, ist, rest, gutschrift, true, konto + voraus.voraussichtlichMinuten(),
+                            anteil(m, beginn, bis));
                     chronologisch.add(laufend);
                 } else {
                     konto += ist - soll + gutschrift; // künftige Einsätze eines abgeschlossenen Monats gibt es nicht
-                    chronologisch.add(new Monat(m, soll, ist, 0, gutschrift, false, konto));
+                    chronologisch.add(new Monat(m, soll, ist, 0, gutschrift, false, konto, anteil(m, beginn, bis)));
                 }
             }
         }

@@ -46,6 +46,8 @@ class GehaltMonatsStatusTest {
     private StudiengangService studiengangService;
     @Autowired
     private JobMonatStatusRepository monatStatusRepository;
+    @Autowired
+    private de.studienplaner.repository.MonatFertigSicherungRepository sicherungRepository;
 
     private Long profilId;
     private Long gehaltId;
@@ -174,11 +176,11 @@ class GehaltMonatsStatusTest {
         assertThat(erhalten.status()).isEqualTo(ArbeitStatus.ERHALTEN);
         assertThat(erhalten.erhaltenAm()).isEqualTo(LocalDate.of(2026, 10, 15)); // Standard heute
 
-        // Geplant nimmt Erhalten zurück: Die Einsätze bleiben, die Zeile zeigt den abgeleiteten Status (hier Fertig)
+        // Geplant nimmt Erhalten zurück; ohne Sicherung (Einsatz von Hand auf Fertig gesetzt) werden die Fertig-Einsätze Geplant
         service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.GEPLANT);
-        assertThat(monatsZeile(gehaltId, OKTOBER).status()).isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(monatsZeile(gehaltId, OKTOBER).status()).isEqualTo(ArbeitStatus.GEPLANT);
         assertThat(monatsZeile(gehaltId, OKTOBER).erhaltenAm()).isNull();
-        assertThat(service.statusAm(id, LocalDate.of(2026, 10, 5))).isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(service.statusAm(id, LocalDate.of(2026, 10, 5))).isEqualTo(ArbeitStatus.GEPLANT);
 
         // auch bei einem Monat, der noch nicht begonnen hat
         service.monatsStatusSetzen(gehaltId, YearMonth.of(2026, 11), ArbeitStatus.ERHALTEN);
@@ -276,5 +278,136 @@ class GehaltMonatsStatusTest {
         assertThat(fertig.fertig()).isEqualByComparingTo("1385.60");
         assertThat(fertig.geplant()).isEqualByComparingTo("0.00");
         assertThat(id).isNotNull();
+    }
+
+    // ---------- Sammelaktion mit Sicherung und Rückgängig ----------
+
+    private static final LocalDate D5 = LocalDate.of(2026, 10, 5);
+    private static final LocalDate D6 = LocalDate.of(2026, 10, 6);
+    private static final LocalDate D7 = LocalDate.of(2026, 10, 7);
+    private static final LocalDate D8 = LocalDate.of(2026, 10, 8);
+    private static final LocalDate ZUKUNFT = LocalDate.of(2026, 10, 20);
+
+    private long sicherungen() {
+        return sicherungRepository.findByJobIdAndJahrAndMonat(gehaltId, 2026, 10).size();
+    }
+
+    /** Mischstatus: zwei Geplante in der Vergangenheit, einer Krank, einer Ausgefallen, einer in der Zukunft. */
+    private Long[] mischmonat() {
+        Long a = einsatz(gehaltId, D5, 4);
+        Long b = einsatz(gehaltId, D6, 4);
+        Long krank = einsatz(gehaltId, D7, 4);
+        Long weg = einsatz(gehaltId, D8, 4);
+        Long zukunft = einsatz(gehaltId, ZUKUNFT, 4);
+        service.statusSetzen(krank, D7, ArbeitStatus.KRANK);
+        service.statusSetzen(weg, D8, ArbeitStatus.AUSGEFALLEN);
+        return new Long[] {a, b, krank, weg, zukunft};
+    }
+
+    @Test
+    void fertigSetztAlleVergangenenEinsaetzeAusserKrankUndAusgefallenUndSichertDenVorzustand() {
+        Long[] e = mischmonat();
+
+        List<String> hinweise = service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.FERTIG);
+
+        assertThat(hinweise).containsExactly("1 Einsatz liegt noch in der Zukunft.");
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(service.statusAm(e[1], D6)).isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(service.statusAm(e[2], D7)).isEqualTo(ArbeitStatus.KRANK);
+        assertThat(service.statusAm(e[3], D8)).isEqualTo(ArbeitStatus.AUSGEFALLEN);
+        assertThat(service.statusAm(e[4], ZUKUNFT)).isEqualTo(ArbeitStatus.GEPLANT); // Zukunftsregel
+        assertThat(monatsZeile(gehaltId, OKTOBER).status()).isEqualTo(ArbeitStatus.GEPLANT); // der Zukunfts-Einsatz fehlt noch
+        assertThat(sicherungen()).isEqualTo(2); // nur für die geänderten Einsätze
+    }
+
+    @Test
+    void geplantStelltDenVorzustandWiederHerUndLoeschtDieSicherung() {
+        Long[] e = mischmonat();
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.FERTIG);
+
+        assertThat(service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.GEPLANT)).isEmpty();
+
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(service.statusAm(e[1], D6)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(service.statusDatenAm(e[0], D5)).isEqualTo(StatusDaten.LEER);
+        assertThat(service.statusAm(e[2], D7)).isEqualTo(ArbeitStatus.KRANK);
+        assertThat(service.statusAm(e[3], D8)).isEqualTo(ArbeitStatus.AUSGEFALLEN);
+        assertThat(sicherungen()).isZero();
+    }
+
+    @Test
+    void einsaetzeDieDerNutzerNachDerSammelaktionSelbstAendertBleibenBeimRueckgaengig() {
+        Long[] e = mischmonat();
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.FERTIG);
+        service.statusSetzen(e[1], D6, ArbeitStatus.KRANK); // nicht mehr Fertig aus der Sammelaktion
+
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.GEPLANT);
+
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.GEPLANT); // zurückgestellt
+        assertThat(service.statusAm(e[1], D6)).isEqualTo(ArbeitStatus.KRANK); // bleibt, wie der Nutzer es setzte
+        assertThat(sicherungen()).isZero();
+    }
+
+    @Test
+    void erhaltenSetztVorherAlleAufFertigUndMerktSichDenVorzustandDannGeplantStelltAllesZurueck() {
+        Long[] e = mischmonat();
+
+        List<String> hinweise = service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.ERHALTEN);
+
+        assertThat(hinweise).containsExactly("1 Einsatz liegt noch in der Zukunft.");
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(service.statusAm(e[1], D6)).isEqualTo(ArbeitStatus.FERTIG); // die Einsätze bleiben Fertig
+        TerminZeile zeile = monatsZeile(gehaltId, OKTOBER);
+        assertThat(zeile.status()).isEqualTo(ArbeitStatus.ERHALTEN);
+        assertThat(zeile.erhaltenAm()).isEqualTo(LocalDate.of(2026, 10, 15));
+        assertThat(sicherungen()).isEqualTo(2);
+
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.GEPLANT);
+
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(service.statusAm(e[1], D6)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(service.statusAm(e[2], D7)).isEqualTo(ArbeitStatus.KRANK);
+        assertThat(monatsZeile(gehaltId, OKTOBER).status()).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(monatsZeile(gehaltId, OKTOBER).erhaltenAm()).isNull();
+        assertThat(sicherungen()).isZero();
+    }
+
+    @Test
+    void erhaltenMitDatumAusDemFormularMachtDasGleiche() {
+        Long[] e = mischmonat();
+        service.monatsStatusMitDatenSetzen(gehaltId, OKTOBER, ArbeitStatus.ERHALTEN,
+                new StatusDaten(null, null, LocalDate.of(2026, 10, 12)));
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.FERTIG);
+        assertThat(monatsZeile(gehaltId, OKTOBER).erhaltenAm()).isEqualTo(LocalDate.of(2026, 10, 12));
+        // leeres Datum (Geplant) im Formular = Rückgängig
+        service.monatsStatusMitDatenSetzen(gehaltId, OKTOBER, ArbeitStatus.GEPLANT, StatusDaten.LEER);
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(monatsZeile(gehaltId, OKTOBER).erhaltenAm()).isNull();
+    }
+
+    @Test
+    void eineZweiteSammelaktionLegtKeineDoppelteSicherungAnUndBehaeltDieAeltere() {
+        Long[] e = mischmonat();
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.FERTIG);
+        assertThat(sicherungen()).isEqualTo(2);
+        // Der Nutzer setzt einen Einsatz selbst zurück, danach läuft die Sammelaktion noch einmal (auch über Erhalten)
+        service.statusSetzen(e[0], D5, ArbeitStatus.GEPLANT);
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.FERTIG);
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.ERHALTEN);
+        assertThat(sicherungen()).isEqualTo(2); // höchstens eine Sicherung je Einsatz
+
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.GEPLANT);
+        assertThat(service.statusAm(e[0], D5)).isEqualTo(ArbeitStatus.GEPLANT);
+        assertThat(service.statusAm(e[1], D6)).isEqualTo(ArbeitStatus.GEPLANT);
+    }
+
+    @Test
+    void einGeloeschterEinsatzNimmtSeineSicherungMit() {
+        Long[] e = mischmonat();
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.FERTIG);
+        service.terminLoeschen(e[0]);
+        assertThat(sicherungen()).isEqualTo(1);
+        service.monatsStatusSetzen(gehaltId, OKTOBER, ArbeitStatus.GEPLANT); // läuft ohne Fehler durch
+        assertThat(service.statusAm(e[1], D6)).isEqualTo(ArbeitStatus.GEPLANT);
     }
 }

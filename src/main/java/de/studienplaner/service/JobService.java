@@ -5,6 +5,7 @@ import de.studienplaner.model.ArbeitStatusEintrag;
 import de.studienplaner.model.Gehaltsart;
 import de.studienplaner.model.Job;
 import de.studienplaner.model.JobMonatStatus;
+import de.studienplaner.model.MonatFertigSicherung;
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.Kalendereintrag;
 import de.studienplaner.model.Studiengang;
@@ -13,6 +14,7 @@ import de.studienplaner.model.StundenkontoBuchung;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.repository.ArbeitStatusRepository;
 import de.studienplaner.repository.JobMonatStatusRepository;
+import de.studienplaner.repository.MonatFertigSicherungRepository;
 import de.studienplaner.repository.JobRepository;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.StudiengangRepository;
@@ -68,12 +70,13 @@ public class JobService {
     private final StundenkontoKorrekturRepository korrekturRepository;
     private final StundenkontoBuchungRepository buchungRepository;
     private final KalenderService kalender;
+    private final MonatFertigSicherungRepository sicherungRepository;
 
     public JobService(JobRepository jobRepository, KalendereintragRepository eintragRepository,
                       StudiengangRepository studiengangRepository, ArbeitStatusRepository statusRepository,
                       JobMonatStatusRepository monatStatusRepository,
                       StundenkontoKorrekturRepository korrekturRepository, StundenkontoBuchungRepository buchungRepository,
-                      KalenderService kalender) {
+                      KalenderService kalender, MonatFertigSicherungRepository sicherungRepository) {
         this.jobRepository = jobRepository;
         this.eintragRepository = eintragRepository;
         this.studiengangRepository = studiengangRepository;
@@ -82,6 +85,7 @@ public class JobService {
         this.korrekturRepository = korrekturRepository;
         this.buchungRepository = buchungRepository;
         this.kalender = kalender;
+        this.sicherungRepository = sicherungRepository;
     }
 
     // ================= Datenzeilen für die UI =================
@@ -392,6 +396,7 @@ public class JobService {
             throw new IllegalArgumentException(JOB_HAT_TERMINE);
         }
         monatStatusRepository.deleteByJobId(jobId);
+        sicherungRepository.deleteByJobId(jobId);
         korrekturRepository.deleteByJobId(jobId);
         buchungRepository.deleteByJobId(jobId);
         jobRepository.delete(job);
@@ -1368,42 +1373,110 @@ public class JobService {
     /**
      * Setzt den Status der Monatszeile eines Gehalt-Jobs (nur Gehalt; bei Lohn ergibt er sich aus den Einsätzen).
      * <ul>
-     *   <li>Erhalten: jederzeit; "Erhalten am" ist heute (im Formular änderbar).</li>
-     *   <li>Geplant: nimmt ein gesetztes Erhalten zurück; die Einsätze bleiben, die Zeile zeigt den abgeleiteten Status.</li>
-     *   <li>Fertig: nimmt ein gesetztes Erhalten zurück und setzt alle vergangenen Einsätze des Monats, die noch Geplant sind
-     *       (nicht ausgefallen, nicht krank), in EINER Transaktion auf Fertig. Liegen noch Einsätze in der Zukunft, bleiben sie
-     *       Geplant, die Zeile bleibt Geplant und ein HINWEIS nennt die Zahl.</li>
+     *   <li>Fertig: setzt alle Einsätze des Monats mit Status Geplant (nicht ausgefallen, nicht krank) auf Fertig, in EINER
+     *       Transaktion; vorher wird je Einsatz sein bisheriger Status samt Daten gesichert. Zukünftige Einsätze bleiben Geplant
+     *       (die Zeile bleibt es dann auch), ein HINWEIS nennt die Zahl.</li>
+     *   <li>Erhalten: setzt vorher alle Einsätze wie bei Fertig (mit Sicherung, gleiche Zukunftsregel), dann den Monat auf Erhalten
+     *       (Datum heute). Die Einsätze bleiben Fertig.</li>
+     *   <li>Geplant (Rückgängig): stellt jeden Einsatz auf den Status vor der Sammelaktion zurück (Sicherung), nimmt Erhalten
+     *       zurück und löscht die Sicherung. Einsätze, die der Nutzer danach selbst geändert hat, bleiben unverändert. Ohne
+     *       Sicherung (Einsätze von Hand auf Fertig gesetzt) werden die Fertig-Einsätze des Monats Geplant.</li>
      * </ul>
      *
      * @return die HINWEISE
      */
     public List<String> monatsStatusSetzen(Long jobId, YearMonth monat, ArbeitStatus status) {
         monatPruefen(jobId, monat, status);
-        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
-        if (status == ArbeitStatus.ERHALTEN) {
-            return monatsStatusMitDatenSetzen(jobId, monat, status, new StatusDaten(null, null, kalender.heute()));
-        }
-        vorhanden.ifPresent(monatStatusRepository::delete); // Geplant und Fertig nehmen ein gesetztes Erhalten zurück
-        if (status != ArbeitStatus.FERTIG) {
-            return List.of();
-        }
+        return switch (status) {
+            case ERHALTEN -> erhaltenSetzen(jobId, monat, new StatusDaten(null, null, kalender.heute()));
+            case FERTIG -> {
+                erhaltenZuruecknehmen(jobId, monat);
+                yield fertigSammeln(jobId, monat);
+            }
+            default -> {
+                rueckgaengig(jobId, monat);
+                yield List.of();
+            }
+        };
+    }
+
+    /** Die Sammelaktion "Fertig": siehe {@link #monatsStatusSetzen}. Gibt den HINWEIS zu Einsätzen in der Zukunft zurück. */
+    private List<String> fertigSammeln(Long jobId, YearMonth monat) {
         Job job = jobLaden(jobId);
         LocalDate heute = kalender.heute();
         int zukunft = 0;
         for (KalenderTermin t : termineDesMonats(job.getStudiengang().getId(), monat, JobFilter.job(jobId))) {
-            LocalDate tag = t.start().toLocalDate();
             if (t.arbeit().status() != ArbeitStatus.GEPLANT) {
                 continue; // Fertig, Krank und Ausgefallene bleiben, wie sie sind
             }
+            LocalDate tag = t.start().toLocalDate();
             if (tag.isAfter(heute)) {
                 zukunft++;
-            } else {
-                statusSchreiben(t.eintragId(), t.ursprung(), ArbeitStatus.FERTIG,
-                        StatusDaten.setzen(StatusDaten.LEER, ArbeitStatus.FERTIG, heute));
+                continue;
             }
+            // Je Einsatz höchstens EINE Sicherung: eine ältere bleibt, die zweite Sammelaktion überschreibt sie nicht.
+            if (sicherungRepository.findByEintragIdAndVorkommenDatum(t.eintragId(), t.ursprung()).isEmpty()) {
+                StatusDaten vorher = statusDatenAm(t.eintragId(), t.ursprung());
+                sicherungRepository.save(new MonatFertigSicherung(jobId, monat, t.eintragId(), t.ursprung(),
+                        t.arbeit().status(), vorher.fertigAm(), vorher.abgeschicktAm(), vorher.erhaltenAm()));
+            }
+            statusSchreiben(t.eintragId(), t.ursprung(), ArbeitStatus.FERTIG,
+                    StatusDaten.setzen(StatusDaten.LEER, ArbeitStatus.FERTIG, heute));
         }
         return zukunft == 0 ? List.of() : List.of(zukunft == 1 ? "1 Einsatz liegt noch in der Zukunft."
                 : zukunft + " Einsätze liegen noch in der Zukunft.");
+    }
+
+    /** "Geplant": stellt die Einsätze aus der Sicherung wieder her, nimmt Erhalten zurück, löscht die Sicherung. */
+    private void rueckgaengig(Long jobId, YearMonth monat) {
+        var sicherungen = sicherungRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
+        if (sicherungen.isEmpty()) {
+            // Ohne Sicherung (Einsätze von Hand auf Fertig gesetzt): Die Fertig-Einsätze des Monats werden Geplant.
+            Job job = jobLaden(jobId);
+            for (KalenderTermin t : termineDesMonats(job.getStudiengang().getId(), monat, JobFilter.job(jobId))) {
+                if (t.arbeit().status() == ArbeitStatus.FERTIG) {
+                    statusSchreiben(t.eintragId(), t.ursprung(), ArbeitStatus.GEPLANT, StatusDaten.LEER);
+                }
+            }
+        } else {
+            for (MonatFertigSicherung s : sicherungen) {
+                // Nur was noch von der Sammelaktion stammt (Fertig) wird zurückgestellt; spätere eigene Änderungen bleiben.
+                if (statusAm(s.getEintragId(), s.getVorkommenDatum()) == ArbeitStatus.FERTIG) {
+                    statusSchreiben(s.getEintragId(), s.getVorkommenDatum(), s.getVorherigerStatus(),
+                            new StatusDaten(s.getVorherFertigAm(), s.getVorherAbgeschicktAm(), s.getVorherErhaltenAm()));
+                }
+            }
+            sicherungRepository.deleteAll(sicherungen);
+        }
+        monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue())
+                .ifPresent(monatStatusRepository::delete);
+    }
+
+    private void erhaltenZuruecknehmen(Long jobId, YearMonth monat) {
+        monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue())
+                .ifPresent(monatStatusRepository::delete);
+    }
+
+    /** "Erhalten": erst alle Einsätze auf Fertig (mit Sicherung), dann der Monat auf Erhalten mit "Erhalten am". */
+    private List<String> erhaltenSetzen(Long jobId, YearMonth monat, StatusDaten daten) {
+        List<String> hinweise = new ArrayList<>(fertigSammeln(jobId, monat));
+        LocalDate am = daten.erhaltenAm() != null ? daten.erhaltenAm() : kalender.heute();
+        StatusRegeln.Ergebnis r = StatusRegeln.datenKlammern(ArbeitStatus.ERHALTEN, new StatusDaten(null, null, am),
+                monat.atDay(1), StatusRegeln.HINWEIS_KLAMMER_MONAT);
+        if (!monat.atDay(1).isAfter(kalender.heute()) && r.daten().erhaltenAm().isAfter(kalender.heute())) {
+            throw new IllegalArgumentException("Ein Datum darf nicht in der Zukunft liegen. Wähle heute oder früher.");
+        }
+        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
+        JobMonatStatus zeile = vorhanden.orElseGet(() -> new JobMonatStatus(jobId, monat, ArbeitStatus.ERHALTEN));
+        zeile.setStatus(ArbeitStatus.ERHALTEN);
+        zeile.setDaten(null, null, r.daten().erhaltenAm());
+        if (vorhanden.isEmpty()) {
+            monatStatusRepository.save(zeile);
+        }
+        if (r.hinweis() != null) {
+            hinweise.add(r.hinweis());
+        }
+        return hinweise;
     }
 
     private void monatPruefen(Long jobId, YearMonth monat, ArbeitStatus status) {
@@ -1421,32 +1494,19 @@ public class JobService {
     }
 
     /**
-     * Speichert "Erhalten am" der Gehaltszahlung (Monatsformular): Mit Datum gilt Erhalten, ohne Datum (Geplant) wird ein gesetztes
-     * Erhalten zurückgenommen. Das Datum liegt nie vor dem Monatsanfang (zu frühe Daten rücken dorthin, mit HINWEIS); ein Datum
-     * in der Zukunft ist nur bei einem Monat möglich, der selbst noch nicht begonnen hat.
+     * Speichert "Erhalten am" der Gehaltszahlung (Monatsformular): Mit Datum gilt Erhalten (vorher werden die Einsätze wie bei
+     * "Fertig" gesetzt, mit Sicherung), ohne Datum (Geplant) wird alles rückgängig gemacht. Das Datum liegt nie vor dem
+     * Monatsanfang (zu frühe Daten rücken dorthin, mit HINWEIS); ein Datum in der Zukunft ist nur bei einem Monat möglich, der selbst
+     * noch nicht begonnen hat.
      *
      * @return die HINWEISE
      */
     public List<String> monatsStatusMitDatenSetzen(Long jobId, YearMonth monat, ArbeitStatus status, StatusDaten daten) {
-        monatPruefen(jobId, monat, status);
-        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
-        if (status != ArbeitStatus.ERHALTEN) {
-            vorhanden.ifPresent(monatStatusRepository::delete);
-            return List.of();
+        if (status == ArbeitStatus.ERHALTEN) {
+            monatPruefen(jobId, monat, status);
+            return erhaltenSetzen(jobId, monat, daten);
         }
-        LocalDate am = daten.erhaltenAm() != null ? daten.erhaltenAm() : kalender.heute();
-        StatusRegeln.Ergebnis r = StatusRegeln.datenKlammern(ArbeitStatus.ERHALTEN, new StatusDaten(null, null, am),
-                monat.atDay(1), StatusRegeln.HINWEIS_KLAMMER_MONAT);
-        if (!monat.atDay(1).isAfter(kalender.heute()) && r.daten().erhaltenAm().isAfter(kalender.heute())) {
-            throw new IllegalArgumentException("Ein Datum darf nicht in der Zukunft liegen. Wähle heute oder früher.");
-        }
-        JobMonatStatus zeile = vorhanden.orElseGet(() -> new JobMonatStatus(jobId, monat, ArbeitStatus.ERHALTEN));
-        zeile.setStatus(ArbeitStatus.ERHALTEN);
-        zeile.setDaten(null, null, r.daten().erhaltenAm());
-        if (vorhanden.isEmpty()) {
-            monatStatusRepository.save(zeile);
-        }
-        return r.hinweis() == null ? List.of() : List.of(r.hinweis());
+        return monatsStatusSetzen(jobId, monat, status);
     }
 
     /** Die Datumsangaben der Gehaltszahlung eines Monats: nur "Erhalten am", wenn der Nutzer Erhalten gesetzt hat. */

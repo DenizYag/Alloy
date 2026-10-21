@@ -60,6 +60,7 @@ public class KalenderService {
     private final ModulRepository modulRepository;
     private final AufgabeErledigtRepository erledigtRepository;
     private final ArbeitStatusRepository arbeitStatusRepository;
+    private final de.studienplaner.repository.MonatFertigSicherungRepository sicherungRepository;
     private final EinsatzAbweichungRepository abweichungRepository;
     // "Heute" kommt aus einer Clock (Tests setzen eine feste); nur für semesterOptionen.
     private final Clock uhr;
@@ -67,13 +68,16 @@ public class KalenderService {
     public KalenderService(KalendereintragRepository repository, StudiengangRepository studiengangRepository,
                            ModulRepository modulRepository, AufgabeErledigtRepository erledigtRepository,
                            ArbeitStatusRepository arbeitStatusRepository,
-                           EinsatzAbweichungRepository abweichungRepository, ObjectProvider<Clock> uhr) {
+                           EinsatzAbweichungRepository abweichungRepository,
+                           de.studienplaner.repository.MonatFertigSicherungRepository sicherungRepository,
+                           ObjectProvider<Clock> uhr) {
         this.repository = repository;
         this.studiengangRepository = studiengangRepository;
         this.modulRepository = modulRepository;
         this.erledigtRepository = erledigtRepository;
         this.arbeitStatusRepository = arbeitStatusRepository;
         this.abweichungRepository = abweichungRepository;
+        this.sicherungRepository = sicherungRepository;
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
     }
 
@@ -166,6 +170,7 @@ public class KalenderService {
         Kalendereintrag eintrag = laden(id);
         erledigtRepository.deleteByEintragId(id);
         arbeitStatusRepository.deleteByEintragId(id);
+        sicherungRepository.deleteByEintragId(id); // Sicherung der Sammelaktion eines Gehalt-Monats
         abweichungRepository.deleteByEintragId(id);
         repository.delete(eintrag);
     }

@@ -123,6 +123,7 @@ final class TerminZellBearbeitung {
         private final TerminZeile zeile;
         private final Aktionen aktionen;
         private boolean fertig;
+        private Node editor;
         private DatePicker datumFeld;
         private TextField textFeld;
 
@@ -136,9 +137,12 @@ final class TerminZellBearbeitung {
         }
 
         void starten() {
-            Node editor = "Datum".equals(spalte) ? datumEditor() : textEditor();
+            editor = "Datum".equals(spalte) ? datumEditor() : textEditor();
             zelle.setText(null);
             zelle.setGraphic(editor);
+            // Ein Klick außerhalb (auch ins Leere) beendet die Bearbeitung wie ein Fokusverlust (zentraler Klick-Filter).
+            ZellBearbeitung.editorOffen(editor, () -> speichern(datumFeld != null ? datumFeld.getEditor().getText()
+                    : textFeld.getText()));
             Platform.runLater(() -> {
                 if (datumFeld != null) {
                     datumFeld.getEditor().requestFocus();
@@ -210,6 +214,7 @@ final class TerminZellBearbeitung {
                 return;
             }
             fertig = true;
+            ZellBearbeitung.editorGeschlossen(editor);
             zuruecksetzen();
         }
 
@@ -223,6 +228,7 @@ final class TerminZellBearbeitung {
                 return;
             }
             fertig = true;
+            ZellBearbeitung.editorGeschlossen(editor);
             try {
                 List<String> hinweise = aktionen.speichern(zeile, spalte, eingabe);
                 zelle.setGraphic(null);
