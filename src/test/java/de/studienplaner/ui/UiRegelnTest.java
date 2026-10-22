@@ -71,15 +71,53 @@ class UiRegelnTest {
 
     @Test
     void dasInfoSymbolStehtNurInDerTippZeileUnterEinerTabelle() throws IOException {
-        // ⓘ nur dort (InfoHinweis.tippZeile), beim Zitat des Tages und an der Notenkarte der Prognose; sonst nirgends mitten in einer Seite.
+        // ⓘ nur dort (InfoHinweis.tippZeile) und beim Zitat des Tages; sonst nirgends mitten in einer Seite, auch nicht an der Prognose-Karte.
         for (Path datei : dateien()) {
             String name = datei.getFileName().toString();
-            if (name.equals("InfoHinweis.java") || name.equals("ProfilMenue.java") || name.equals("PrognoseAnsicht.java")) {
+            if (name.equals("InfoHinweis.java") || name.equals("ProfilMenue.java")) {
                 continue;
             }
             assertThat(code(datei)).as(name).doesNotContain("Formularbausteine.infoSymbol(").doesNotContain("Formularbausteine.infoZeile(")
                     .doesNotContain("InfoHinweis.symbol(").doesNotContain("InfoHinweis.zeile(");
         }
+    }
+
+    @Test
+    void meldungenLaufenNurUeberDieZentraleOverlayKomponente() throws IOException {
+        // Die Animation (Gleiten) und die Zeiten gibt es genau einmal: in Statusband (Logik in service/MeldungsAblauf).
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            if (name.equals("Statusband.java")) {
+                continue;
+            }
+            assertThat(code(datei)).as(name).doesNotContain("TranslateTransition").doesNotContain("setBottom(band")
+                    .doesNotContain("MeldungsAblauf");
+            if (!name.equals("StudienplanerFx.java")) {
+                assertThat(code(datei)).as(name).doesNotContain("Statusband.installieren(");
+            }
+        }
+        String statusband = code(UI.resolve("Statusband.java"));
+        assertThat(statusband).contains("TranslateTransition").contains("FadeTransition").contains("MeldungsAblauf")
+                .doesNotContain("setFocusTraversable(true)").doesNotContain("requestFocus"); // nimmt nie den Fokus
+        assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("Statusband.installieren()").contains("new StackPane(layout");
+        assertThat(code(UI.resolve("MeldungBox.java"))).doesNotContain("PauseTransition");
+    }
+
+    @Test
+    void dropdownsInTabellenzellenGehenUeberDenEinenBausteinUndDieNichtGesetztFaelleSindWeg() throws IOException {
+        // Ein ComboBox als Zellen-Grafik nur über Formularbausteine.zellenAuswahl (eine kompakte Klasse, passende Zeilenhöhe).
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            String code = code(datei);
+            if (!name.equals("Formularbausteine.java") && (code.contains("extends TableCell") || code.contains("new TableCell<>()"))) {
+                assertThat(code).as(name).doesNotContain("setGraphic(box)");
+            }
+            assertThat(code).as(name).doesNotContain("isWertungGesetzt").doesNotContain("wertungGesetzt")
+                    .doesNotContain("Nicht festgelegt").doesNotContain("ohneWertungNamen");
+        }
+        assertThat(code(UI.resolve("PrognoseAnsicht.java"))).contains("Formularbausteine.zellenAuswahl(");
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        assertThat(css).contains(".zellen-auswahl").contains(".auswahl-tabelle .table-row-cell").contains(".table-cell.auswahl-zelle");
     }
 
     @Test

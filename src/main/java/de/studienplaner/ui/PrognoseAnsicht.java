@@ -10,10 +10,12 @@ import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.PrognoseService.WertungsGruppe;
 import de.studienplaner.service.PrognoseText;
 import javafx.application.Platform;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TableCell;
@@ -22,11 +24,12 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.Popup;
+import javafx.stage.PopupWindow;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -73,6 +76,8 @@ final class PrognoseAnsicht extends VBox {
     record WertungsZeile(boolean bereich, Long id, String name, Integer cp, Wertung wertung, Wertung vomBereich) {
     }
 
+    private static final double RECHNEN_BREITE = 360;
+
     static final ZielEintrag PLATZHALTER = new ZielEintrag(null, PrognoseText.ZIEL_PLATZHALTER);
 
     // Der gewählte Reiter bleibt bis zum Schließen der App (auch beim Verlassen der Seite).
@@ -89,7 +94,6 @@ final class PrognoseAnsicht extends VBox {
 
     private final VBox karte = new VBox(2);
     private final VBox inhalt = new VBox();
-    private final List<HBox> wertungsHinweise = new ArrayList<>();
 
     private final ComboBox<ZielEintrag> zielAuswahl = new ComboBox<>();
     private final Label zielAntwort = new Label();
@@ -164,7 +168,6 @@ final class PrognoseAnsicht extends VBox {
     private void aktualisieren() {
         daten = service.datenVon(studiengangId);
         karteBauen();
-        wertungsHinweiseAktualisieren();
         zielAnzeigen();
         wennTabelle.getItems().setAll(daten.offen());
         wennErgebnis();
@@ -176,11 +179,7 @@ final class PrognoseAnsicht extends VBox {
     private void karteBauen() {
         Label beschriftung = new Label("Deine Gesamtnote bisher");
         beschriftung.getStyleClass().add("karte-beschriftung");
-        Region abstand = new Region();
-        HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox kopf = new HBox(6, beschriftung, abstand, InfoHinweis.symbol(PrognoseText.soWirdGerechnet(daten)));
-        kopf.setAlignment(Pos.CENTER_LEFT);
-        karte.getChildren().setAll(kopf);
+        karte.getChildren().setAll(beschriftung);
         Optional<BigDecimal> durchschnitt = service.aktuelleGesamtnote(daten);
         if (durchschnitt.isEmpty()) {
             Label leer = new Label(PrognoseText.KEINE_NOTE);
@@ -199,38 +198,54 @@ final class PrognoseAnsicht extends VBox {
             klein.setWrapText(true);
             karte.getChildren().addAll(zahlZeile, klein);
         }
-        daten.hinweise().stream().filter(h -> h.startsWith("Es fehlen noch")).findFirst().ifPresent(h -> {
-            Label zeile = new Label(h);
-            zeile.getStyleClass().add("karte-beschriftung");
-            HBox fehlend = new HBox(6, zeile, InfoHinweis.symbol(PrognoseText.FEHLENDE_CP_TIPP));
-            fehlend.setAlignment(Pos.CENTER_LEFT);
-            karte.getChildren().add(fehlend);
-        });
-    }
-
-    // ---------- Fehlende Wertungen: ein Satz mit Knopf ----------
-
-    private HBox wertungsHinweis() {
-        HBox zeile = new HBox(10);
-        zeile.setAlignment(Pos.CENTER_LEFT);
-        wertungsHinweise.add(zeile);
-        return zeile;
-    }
-
-    private void wertungsHinweiseAktualisieren() {
-        List<String> namen = daten.ohneWertungNamen();
-        for (HBox zeile : wertungsHinweise) {
-            Formularbausteine.sichtbar(zeile, !namen.isEmpty());
-            if (namen.isEmpty()) {
-                continue;
-            }
-            Label satz = new Label(PrognoseText.ohneWertung(namen.size()));
-            satz.getStyleClass().add("prognose-untertitel");
-            Tooltip.install(satz, new Tooltip(String.join(", ", namen)));
-            Button festlegen = new Button(PrognoseText.WERTUNGEN_FESTLEGEN);
-            festlegen.setOnAction(event -> reiterKnoepfe[2].setSelected(true));
-            zeile.getChildren().setAll(satz, festlegen);
+        // Fußzeile: links (grau, kurz) was noch nicht angelegt ist, rechts der Textlink mit der Rechnung.
+        HBox fuss = new HBox(10);
+        fuss.setAlignment(Pos.BOTTOM_LEFT);
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        if (daten.fehlendeCp() > 0) {
+            Label fehlend = new Label(PrognoseText.fehlendeCp(daten.fehlendeCp()));
+            fehlend.getStyleClass().add("karte-beschriftung");
+            fehlend.setWrapText(true);
+            fuss.getChildren().add(fehlend);
         }
+        fuss.getChildren().add(abstand);
+        if (durchschnitt.isPresent()) {
+            Hyperlink link = new Hyperlink(PrognoseText.RECHNEN_LINK);
+            link.getStyleClass().add("text-link");
+            link.setOnAction(event -> rechnenZeigen(link));
+            fuss.getChildren().add(link);
+        }
+        if (fuss.getChildren().size() > 1) {
+            karte.getChildren().add(fuss);
+        }
+    }
+
+    /** Das kleine Fenster "So wird gerechnet": vier Sätze und eine graue Zeile mit deinen Zahlen; schließt bei Klick daneben und Esc. */
+    private void rechnenZeigen(Hyperlink link) {
+        Popup fenster = new Popup();
+        fenster.setAutoHide(true);
+        fenster.setAnchorLocation(PopupWindow.AnchorLocation.CONTENT_BOTTOM_RIGHT);
+        VBox inhalt = new VBox(6);
+        inhalt.getStyleClass().add("rechnen-popover");
+        inhalt.setPrefWidth(RECHNEN_BREITE);
+        inhalt.setMaxWidth(RECHNEN_BREITE);
+        for (String satz : PrognoseText.RECHNEN_ZEILEN) {
+            inhalt.getChildren().add(umbrechend(satz, "rechnen-zeile"));
+        }
+        inhalt.getChildren().add(umbrechend(PrognoseText.rechnenZahlen(daten), "rechnen-zahlen"));
+        fenster.getContent().add(inhalt);
+        fenster.getScene().getStylesheets().setAll(link.getScene().getStylesheets());
+        Bounds rand = link.localToScreen(link.getBoundsInLocal());
+        fenster.show(link, rand.getMaxX(), rand.getMinY() - 4);
+    }
+
+    private static Label umbrechend(String text, String klasse) {
+        Label label = new Label(text);
+        label.getStyleClass().add(klasse);
+        label.setWrapText(true);
+        label.setMinHeight(Region.USE_PREF_SIZE);
+        return label;
     }
 
     // ---------- Reiter Zielnote ----------
@@ -258,28 +273,34 @@ final class PrognoseAnsicht extends VBox {
         zielAntwort.setWrapText(true);
         zielAntwort.setMinHeight(Region.USE_PREF_SIZE);
         zielBeispiel.getStyleClass().addAll("prognose-detail", "prognose-grau");
-        VBox box = new VBox(10, wertungsHinweis(), frage, zielAuswahl, zielAntwort, zielBeispiel);
+        VBox inhaltBox = new VBox(10, frage, zielAuswahl, zielAntwort, zielBeispiel);
+        VBox.setVgrow(inhaltBox, Priority.ALWAYS);
+        VBox box = new VBox(8, inhaltBox, InfoHinweis.tippZeile(PrognoseText.ZIEL_TIPP));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
     }
 
+    /** Ohne gewählte Zielnote steht unter dem Dropdown nichts (keine zweite Aufforderung). */
     private void zielAnzeigen() {
         ZielEintrag gewaehlt = zielAuswahl.getValue();
+        zielAntwort.getStyleClass().removeAll(PrognoseText.KLASSE_GUT, PrognoseText.KLASSE_SCHLECHT, PrognoseText.KLASSE_NEUTRAL);
         if (gewaehlt == null || !gewaehlt.waehlbar()) {
-            zielAntwort.setText(PrognoseText.ZIEL_OHNE_WAHL);
+            zielAntwort.setText("");
             zielBeispiel.setText("");
         } else {
             Notenrechnung.Ziel ziel = service.ziel(daten, gewaehlt.stufe());
             zielAntwort.setText(PrognoseText.antwort(ziel, gewaehlt.stufe()));
+            zielAntwort.getStyleClass().add(PrognoseText.antwortKlasse(ziel));
             zielBeispiel.setText(PrognoseText.beispiel(ziel));
         }
+        Formularbausteine.sichtbar(zielAntwort, !zielAntwort.getText().isEmpty());
         Formularbausteine.sichtbar(zielBeispiel, !zielBeispiel.getText().isEmpty());
     }
 
     // ---------- Reiter Was wäre wenn ----------
 
     private VBox wennReiter() {
-        Label erklaerung = new Label(PrognoseText.WENN_ERKLAERUNG);
+        Label erklaerung = new Label(PrognoseText.WENN_AUFFORDERUNG);
         erklaerung.getStyleClass().add("prognose-untertitel");
         erklaerung.setWrapText(true);
         erklaerung.setMaxWidth(Double.MAX_VALUE);
@@ -293,8 +314,7 @@ final class PrognoseAnsicht extends VBox {
         oben.setAlignment(Pos.CENTER_LEFT);
         wennKarte.getStyleClass().addAll("konto-karte", "karte-null");
 
-        wennTabelle.getColumns().add(Formularbausteine.warnSpalte((OffenesModul m) -> m.wertungGesetzt() ? List.of()
-                : List.of(PrognoseText.WERTUNG_OHNE_TIPP)));
+        wennTabelle.getStyleClass().add("auswahl-tabelle");
         TableColumn<OffenesModul, String> modul = spalte("Modul", OffenesModul::name);
         TableColumn<OffenesModul, Integer> cp = zahlenSpalte("CP", OffenesModul::cp);
         fest(cp, 60);
@@ -306,7 +326,7 @@ final class PrognoseAnsicht extends VBox {
         Formularbausteine.ausrichten(wennTabelle);
         VBox.setVgrow(wennTabelle, Priority.ALWAYS);
 
-        VBox box = new VBox(8, wertungsHinweis(), oben, wennKarte, wennTabelle);
+        VBox box = new VBox(8, oben, wennKarte, wennTabelle, InfoHinweis.tippZeile(PrognoseText.WENN_TIPP));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
     }
@@ -326,7 +346,6 @@ final class PrognoseAnsicht extends VBox {
 
             {
                 box.getItems().setAll(notenWahl);
-                box.setMaxWidth(Double.MAX_VALUE);
             }
 
             @Override
@@ -350,31 +369,29 @@ final class PrognoseAnsicht extends VBox {
                     }
                     wennErgebnis();
                 });
-                setGraphic(box);
+                Formularbausteine.zellenAuswahl(this, box);
             }
         });
         return spalte;
     }
 
+    /** Die Ergebniskarte gibt es erst, wenn mindestens eine Annahme gesetzt ist; "Zurücksetzen" lässt sie wieder verschwinden. */
     private void wennErgebnis() {
         zuruecksetzen.setGrund(annahmen.isEmpty() ? "Du hast noch keine Annahme eingegeben." : null);
         PrognoseService.WasWaereWenn ergebnis = service.wasWaereWenn(daten, annahmen);
-        if (ergebnis.annahmen() == 0 || ergebnis.neu().isEmpty()) {
-            Label hinweis = new Label(PrognoseText.WENN_OHNE_ANNAHME);
-            hinweis.getStyleClass().add("karte-satz");
-            hinweis.setWrapText(true);
-            wennKarte.getChildren().setAll(hinweis);
+        boolean zeigen = ergebnis.annahmen() > 0 && ergebnis.neu().isPresent();
+        Formularbausteine.sichtbar(wennKarte, zeigen);
+        if (!zeigen) {
+            wennKarte.getChildren().clear();
             return;
         }
         BigDecimal neu = ergebnis.neu().get();
         Label note = new Label(PrognoseText.wennNote(ergebnis.aktuell(), neu));
-        note.getStyleClass().add("karte-satz");
+        // ▲ besser (grün), ▼ schlechter (gedämpftes Rot), gleich neutral; das Zeichen steht immer im Text.
+        note.getStyleClass().addAll("karte-satz", PrognoseText.wennKlasse(ergebnis.aktuell(), neu));
         note.setWrapText(true);
         Label durchschnitt = new Label(PrognoseText.wennDurchschnitt(ergebnis.aktuell(), neu));
-        int richtung = PrognoseText.richtung(ergebnis.aktuell(), neu);
-        // ▲ besser (grün), ▼ schlechter (gedämpftes Rot), sonst grau; das Zeichen steht immer im Text.
-        durchschnitt.getStyleClass().addAll("prognose-detail",
-                richtung < 0 ? "konto-plus" : richtung > 0 ? "konto-minus" : "prognose-grau");
+        durchschnitt.getStyleClass().addAll("prognose-detail", "prognose-grau");
         Label basis = new Label(PrognoseText.basis(ergebnis.annahmen()));
         basis.getStyleClass().addAll("prognose-detail", "prognose-grau");
         wennKarte.getChildren().setAll(note, durchschnitt, basis);
@@ -383,10 +400,6 @@ final class PrognoseAnsicht extends VBox {
     // ---------- Reiter Wertungen (hier wird gespeichert) ----------
 
     private VBox wertungenReiter() {
-        Label erklaerung = new Label(PrognoseText.WERTUNGEN_ERKLAERUNG);
-        erklaerung.getStyleClass().add("prognose-untertitel");
-        erklaerung.setWrapText(true);
-
         TableColumn<WertungsZeile, String> name = spalte("Bereich / Modul", WertungsZeile::name);
         TableColumn<WertungsZeile, Integer> cp = zahlenSpalte("CP", WertungsZeile::cp);
         fest(cp, 60);
@@ -402,17 +415,19 @@ final class PrognoseAnsicht extends VBox {
                     setGraphic(null);
                     return;
                 }
-                ComboBox<Wertung> box = zeile.bereich()
-                        ? WertungAuswahl.erstellen(w -> w == null ? PrognoseText.BEREICH_NICHT_FESTGELEGT : w.getKurzname(),
-                        PrognoseText.BEREICH_NICHT_FESTGELEGT_TIPP, true)
-                        : WertungAuswahl.erstellen(w -> PrognoseText.modulWertung(w, zeile.vomBereich()),
-                        PrognoseText.MODUL_UEBERNIMMT, true);
-                box.setValue(zeile.wertung());
+                // Ein Bereich und ein Modul ohne Bereich haben immer eine Wertung; nur ein Modul in einem Bereich kann
+                // "Wie der Bereich" wählen.
+                boolean wieBereich = !zeile.bereich() && zeile.vomBereich() != null;
+                ComboBox<Wertung> box = wieBereich
+                        ? WertungAuswahl.erstellen(w -> PrognoseText.modulWertung(w, zeile.vomBereich()),
+                        PrognoseText.MODUL_UEBERNIMMT, true)
+                        : WertungAuswahl.erstellen(Wertung::getKurzname, null, false);
+                box.setValue(zeile.wertung() == null && !wieBereich ? Wertung.NORMAL : zeile.wertung());
                 box.setOnAction(event -> wertungGeaendert(zeile, box.getValue()));
-                setGraphic(box);
+                Formularbausteine.zellenAuswahl(this, box);
             }
         });
-        wertungenTabelle.getStyleClass().add("wertungen-tabelle");
+        wertungenTabelle.getStyleClass().addAll("wertungen-tabelle", "auswahl-tabelle");
         wertungenTabelle.getColumns().addAll(List.of(name, cp, wertung));
         wertungenTabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         wertungenTabelle.setPlaceholder(new Label("Noch keine Module angelegt."));
@@ -428,7 +443,7 @@ final class PrognoseAnsicht extends VBox {
         });
         Formularbausteine.ausrichten(wertungenTabelle);
         VBox.setVgrow(wertungenTabelle, Priority.ALWAYS);
-        VBox box = new VBox(8, erklaerung, wertungenTabelle);
+        VBox box = new VBox(8, wertungenTabelle, InfoHinweis.tippZeile(PrognoseText.WERTUNGEN_TIPP));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
     }
@@ -437,8 +452,9 @@ final class PrognoseAnsicht extends VBox {
         List<WertungsZeile> zeilen = new ArrayList<>();
         for (WertungsGruppe gruppe : service.wertungenVon(studiengangId)) {
             zeilen.add(new WertungsZeile(true, gruppe.bereichId(), gruppe.name(), null, gruppe.wertung(), null));
+            // vomBereich null = Modul ohne Bereich (kein "Wie der Bereich")
             gruppe.module().forEach(m -> zeilen.add(new WertungsZeile(false, m.id(), m.name(), m.cp(), m.eigene(),
-                    gruppe.wirksamVomBereich())));
+                    gruppe.bereichId() == null ? null : gruppe.wirksamVomBereich())));
         }
         return zeilen;
     }

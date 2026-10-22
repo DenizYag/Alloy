@@ -116,11 +116,11 @@ class PanelStatistikTest {
 
     @Test
     void wertungTexteGeerbtEigeneUndNichtGesetzt() {
-        assertThat(PanelTexte.wertungBereich(null)).isEqualTo("Nicht gesetzt, zählt normal");
+        assertThat(PanelTexte.wertungBereich(null)).isEqualTo("Zählt normal");
         assertThat(PanelTexte.wertungBereich(Wertung.VIERFACH)).isEqualTo("Zählt vierfach");
         assertThat(PanelTexte.wertungModul(null, Wertung.OHNE, true)).isEqualTo("Zählt nicht (vom Bereich)");
         assertThat(PanelTexte.wertungModul(Wertung.VIERFACH, Wertung.VIERFACH, true)).isEqualTo("Zählt vierfach (eigene)");
-        assertThat(PanelTexte.wertungModul(null, Wertung.NORMAL, false)).isEqualTo("Nicht gesetzt, zählt normal");
+        assertThat(PanelTexte.wertungModul(null, Wertung.NORMAL, false)).isEqualTo("Zählt normal");
     }
 
     @Test

@@ -57,7 +57,7 @@ public class ModulbereichService {
                 erreichteCp, null);
     }
 
-    /** Wie oben, mit der Wertung der Module in der Gesamtnote (null = nicht gesetzt, zählt normal). */
+    /** Wie oben, mit der Wertung der Module in der Gesamtnote (null = NORMAL). */
     @Transactional
     public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,
@@ -73,7 +73,7 @@ public class ModulbereichService {
         modulbereich.setMindestModule(mindestModule);
         modulbereich.setMaximalModule(maximalModule);
         modulbereich.setErreichteCp(erreichteCp);
-        modulbereich.setWertung(wertung);
+        modulbereich.setWertung(wertungOderNormal(wertung));
         // Setzt beide Seiten der Beziehung (Studiengang <-> Modulbereich).
         studiengang.addModulbereich(modulbereich);
 
@@ -106,7 +106,7 @@ public class ModulbereichService {
                 erreichteCp, modulbereichLaden(modulbereichId).getWertung());
     }
 
-    /** Wie oben, mit der Wertung der Module in der Gesamtnote (null = nicht gesetzt, zählt normal). */
+    /** Wie oben, mit der Wertung der Module in der Gesamtnote (null = NORMAL). */
     @Transactional
     public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,
@@ -127,16 +127,21 @@ public class ModulbereichService {
         modulbereich.setMindestModule(mindestModule);
         modulbereich.setMaximalModule(maximalModule);
         modulbereich.setErreichteCp(erreichteCp);
-        modulbereich.setWertung(wertung);
+        modulbereich.setWertung(wertungOderNormal(wertung));
 
         // Das Objekt ist schon in der DB; save() schreibt die Änderungen zurück.
         return modulbereichRepository.save(modulbereich);
     }
 
-    /** Setzt nur die Wertung der Module des Bereichs (null = nicht gesetzt); alles andere bleibt. */
+    /** Setzt nur die Wertung der Module des Bereichs (null = NORMAL); alles andere bleibt. */
     @Transactional
     public void wertungSetzen(Long modulbereichId, Wertung wertung) {
-        modulbereichLaden(modulbereichId).setWertung(wertung);
+        modulbereichLaden(modulbereichId).setWertung(wertungOderNormal(wertung));
+    }
+
+    /** Ein Bereich hat immer eine Wertung: ohne Angabe zählt er normal. */
+    private static Wertung wertungOderNormal(Wertung wertung) {
+        return wertung == null ? Wertung.NORMAL : wertung;
     }
 
     /**

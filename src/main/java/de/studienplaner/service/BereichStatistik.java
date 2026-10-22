@@ -20,7 +20,7 @@ package de.studienplaner.service;
  * @param anzahlModule       Anzahl aller Module im Bereich (egal ob bestanden)
  * @param lpModule           CP aller Module im Bereich, ohne Startwert (offen = lpModule − modulCp)
  * @param notenschnitt       Ø der bestandenen Module des Bereichs (nach CP, über Notenrechnung), null ohne Note
- * @param wertung            Wertung des Bereichs; null = nicht gesetzt (zählt normal)
+ * @param wertung            Wertung des Bereichs; NORMAL, VIERFACH oder OHNE
  */
 public record BereichStatistik(
         String name,

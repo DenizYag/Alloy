@@ -104,11 +104,21 @@ class ModulbereichServiceTest {
     }
 
     @Test
-    void ohneAngabeIstDieWertungNichtGesetzt() {
-        service.modulbereichAnlegen(studiengangId, "Pflicht", 60, null, null, 0);
+    void ohneAngabeZaehltDerBereichNormalBeimAnlegenAendernUndSetzen() {
+        Modulbereich angelegt = service.modulbereichAnlegen(studiengangId, "Pflicht", 60, null, null, 0);
         entityManager.flush();
         entityManager.clear();
-        assertThat(service.modulbereicheVon(studiengangId).get(0).getWertung()).isNull();
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getWertung())
+                .isEqualTo(de.studienplaner.model.Wertung.NORMAL);
+
+        service.modulbereichAendern(angelegt.getId(), "Pflicht", 60, false, null, null, 0, null);
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getWertung())
+                .isEqualTo(de.studienplaner.model.Wertung.NORMAL);
+
+        service.wertungSetzen(angelegt.getId(), de.studienplaner.model.Wertung.OHNE);
+        service.wertungSetzen(angelegt.getId(), null);
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getWertung())
+                .isEqualTo(de.studienplaner.model.Wertung.NORMAL);
     }
 
     @Test

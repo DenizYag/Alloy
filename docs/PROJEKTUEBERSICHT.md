@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1118 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1125 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -32,6 +32,7 @@ Vorstellungsgespräch gedacht.
 | Runde 23 | Klick auf eine Monatsüberschrift der Einsätze-Tabelle wechselt zu diesem Monat (`GruppenKopfKlick`, derselbe Weg wie die Pfeile), Hand-Zeiger und Tooltip; dritter Satz in der Tipp-Zeile. |
 | Runde 24/25 | Prognose Lauf A: `Wertung` (Faktor) pro Bereich und Modul, `Notenrechnung` als einzige Stelle für Gesamtnote, Rundung, Stufen, Prädikat und Zielrechner, `PrognoseService`/`PrognoseText`. Runde 25: einheitliches Rechtspanel für Modulbereiche, Module und Profilauswahl (`RechtspanelSteuerung`, `PanelInhalte`, `PanelTexte`, `ModulUebersicht`): rechts die Statistik, „hinzufügen“ und ✎ ersetzen sie durch das schmale Formular. |
 | Runde 26 | Prognose-Seite: Notenkarte (Note groß, Durchschnitt klein, Technik im Tooltip) und drei Reiter „Zielnote“, „Was wäre wenn“ (nur im Speicher) und „Wertungen“ (speichert sofort über `ModulService.wertungSetzen` und `ModulbereichService.wertungSetzen`). `PrognoseService` liefert Daten, Ziel, Was-wäre-wenn und die Gruppen der Wertungen, `PrognoseText` alle Sätze, `Notenrechnung` rechnet. |
+| Runde 27 | Prognose-Korrekturen: Dropdowns in Tabellenzellen über `Formularbausteine.zellenAuswahl` (Ursache des abgeschnittenen Textes: fette 13-px-Schrift und 30-px-Zeile), ⓘ ohne Ausnahme, „So wird gerechnet ›“ als Popover, keine doppelten Aufforderungen, Farbe + Zeichen bei Zielnote und Was-wäre-wenn. Wertung ist beim Modulbereich Pflicht (`WertungReparatur` füllt Altdaten mit NORMAL), „nicht gesetzt“ entfällt. Meldungen als Overlay (`Statusband` + `MeldungsAblauf`), gleitet ein und aus, ersetzt die laufende. |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -99,7 +100,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Von-Bis | `VonBisAbgleich` | Reine Regeln für alle Paare „Von … Bis“ (Datum, Uhrzeit, Zeitpunkt, Status-Daten). |
 | Stundenkonto (ohne Spring) | `Stundenkonto` (auch `Anteil`, `Monat.angerechnetMinuten/differenzMinuten`) | Reine Rechnung in Minuten: Soll (auch anteilig im ersten und letzten Monat), Ist, Saldo, Kontostand der abgeschlossenen Monate, laufender Monat „voraussichtlich“, Gehalt nach Soll-Stunden, Vorzeichen-Anzeige. `JobService` liefert die Daten (`stundenkonto`, `kontoGruppen`) und verwaltet die Buchungen. `StundenkontoUebernahme` übernimmt beim Start die alten Korrekturen einmal als Buchung. |
 | Datum und Verschieben | `StandardDatum`, `KalenderService.vorkommenVerschieben`, `KalenderTermin.ursprung` | Reine Regeln, welches Datum ein neuer Eintrag bekommt (heute); ein Vorkommen steht am neuen Tag, seine Identität ist der ursprüngliche Tag. |
-| Prognose (ohne Spring) | `Notenrechnung`, `PrognoseService`, `PrognoseDaten`, `PrognoseText`, `Wertung` | `Notenrechnung`: einzige Stelle für Gesamtnote, Abschneiden, Stufen, Prädikat und Zielrechner. `PrognoseService`: Daten der Module, Ziel und Was-wäre-wenn. `PrognoseDaten`: bestandene und offene Module als Zahlen. `PrognoseText`: alle Sätze der Seite. `Wertung`: Faktor 1, 4 oder 0 je Bereich oder Modul. |
+| Prognose (ohne Spring) | `Notenrechnung`, `PrognoseService`, `PrognoseDaten`, `PrognoseText`, `Wertung` | `Notenrechnung`: einzige Stelle für Gesamtnote, Abschneiden, Stufen, Prädikat und Zielrechner. `PrognoseService`: Daten der Module, Ziel und Was-wäre-wenn. `PrognoseDaten`: bestandene und offene Module als Zahlen. `PrognoseText`: alle Sätze der Seite. `Wertung`: Faktor 1, 4 oder 0 je Bereich oder Modul. `WertungReparatur`: füllt beim Start Bereiche ohne Wertung mit NORMAL. `MeldungsAblauf`: Dauer, Ersetzen und Pausieren des Meldungs-Overlays. |
 | Rechtes Feld (Texte, ohne Spring) | `PanelTexte`, `ModulUebersicht` | Sätze und Zahlen der Statistik rechts bei Modulbereichen, Modulen und Profilen. |
 | Menü und Start | `Zitat`, `ZitatDesTages`, `ZitatReihenfolge`, `EnumSpaltenReparatur` | Zitat ohne Wiederholung; Schema-Reparatur beim Start (ENUM zu VARCHAR, CHECK-Regeln löschen). |
 
@@ -115,7 +116,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Vergütung | `VerguetungFelder` | EINE Komponente für Vergütung und Berechnung (Auswahlmenü mit Sofort-Hinweis, passende Felder, Live-Gehalt) im Job-Profil-Formular und im Block „Neues Job-Profil“; der Rückruf läuft erst nach vollständigem Aufbau (Flag `bereit`). |
 | Stundenkonto | `StundenkontoAnsicht`, `StundenkontoKarte`, `StundenkontoDiagramm`, `StundenkontoBlock`, `BuchungFormular` | Der Tab „Stundenkonto“ (Auswahl mit Platzhalter, Statuskarte, Mini-Balkendiagramm, Monatstabelle, Buchungen), die Zusammenfassung im Tab „Job-Profile“ und die Konto-Gruppen in der Monatsstatistik; Vorzeichen immer auch als Zeichen. |
 | Kalender-Teile | `KalenderKopf`, `KalenderMonatsansicht`, `KalenderZeitansicht`, `KalenderTagesliste`, `AufgabenTeil`, `AufgabenPopup`, `VorkommenAuswahl`, `FristEtikett`, `ErledigtSymbol`, `KalenderSymbole`, `KachelSymbole`, `BearbeitetAbzeichen`, `ListenFarben` | Raster, Listen, Puzzle-Teile, Symbole, Farben. |
-| Bausteine | `Formularbausteine`, `MeldungBox`, `Statusband`, `InfoHinweis`, `RechtesFeld`, `Datumsformat`, `Notenformat`, `VonBisFelder` | Wiederverwendbare Teile: Spalten, Knöpfe mit Grund-Tooltip, Meldungen, ⓘ, Von-Bis-Anbindung der Felder. |
+| Bausteine | `Formularbausteine`, `MeldungBox`, `Statusband` (Overlay, Logik in `MeldungsAblauf`), `InfoHinweis`, `RechtesFeld`, `Datumsformat`, `Notenformat`, `VonBisFelder` | Wiederverwendbare Teile: Spalten, Knöpfe mit Grund-Tooltip, Meldungen, ⓘ, Von-Bis-Anbindung der Felder. |
 | Verhalten | `Leerklick`, `ZellBearbeitung`, `TerminZellBearbeitung` | Klick ins Leere, Bearbeiten direkt in der Tabelle. |
 | Reine Zustandslogik (ohne JavaFX, getestet) | `BearbeitenZustand`, `BearbeitetMarkierung`, `FormularAuswahl`, `FormularSchritte`, `Aenderungswaechter`, `FormularZustand`, `Pflichtfelder`, `TabellenAufbau`, `HeuteAuswahl` | Wann endet der Bearbeiten-Modus, wann kommt die Rückfrage, was fehlt zum Speichern, Spaltenreihenfolge, Auswahl in „Heute“. |
 | Rückfrage und Verlassen | `AenderungenDialog`, `Verlassbar` | Der eine Dialog „Änderungen speichern?“ (Speichern, Verwerfen, Abbrechen); Seiten mit Formularen implementieren `Verlassbar`. |
@@ -198,7 +199,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1118, alle grün)
+## 7. Tests (1125, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|

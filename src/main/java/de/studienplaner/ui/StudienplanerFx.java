@@ -20,6 +20,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -93,13 +94,11 @@ public class StudienplanerFx extends Application {
         statusAktualisieren = () -> status.setText(
                 "Gespeicherte Profile: " + studiengangService.alleProfile().size());
         statusAktualisieren.run();
-        // Unten: links das Meldungsband (volle Breite, ERFOLG/HINWEIS blenden aus), rechts der Profilzähler.
-        MeldungBox band = Formularbausteine.meldung();
-        Statusband.installieren(band);
-        HBox.setHgrow(band, javafx.scene.layout.Priority.ALWAYS);
-        HBox statusleiste = new HBox(10, band, status);
-        statusleiste.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        // Unten bleibt der feste Platz für den Profilzähler; die Meldungen liegen als Overlay darüber (Statusband).
+        HBox statusleiste = new HBox(10, status);
+        statusleiste.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
         layout.setBottom(statusleiste);
+        StackPane wurzel = new StackPane(layout, Statusband.installieren());
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
@@ -114,7 +113,7 @@ public class StudienplanerFx extends Application {
         // Feste Größe 1280 x 820: Das Fenster lässt sich weder ziehen noch maximieren,
         // alle Layouts sind für diese Größe gerechnet (820 statt 760, damit das Zeitraster im Kalender
         // mindestens 19 px pro Stunde bekommt).
-        Scene szene = new Scene(layout, 1280, 820);
+        Scene szene = new Scene(wurzel, 1280, 820);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         // Eine zentrale Leerklick-Regel für alle Seiten (Leerklick).
         Leerklick.installieren(szene);

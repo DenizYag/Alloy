@@ -42,34 +42,15 @@ class PrognoseServiceTest {
 
         assertThat(erbt.getWirksameWertung()).isEqualTo(Wertung.OHNE);
         assertThat(eigen.getWirksameWertung()).isEqualTo(Wertung.VIERFACH);
-        assertThat(erbt.isWertungGesetzt()).isTrue();
     }
 
     @Test
-    void nichtGesetztZaehltNormalUndWirdGemeldet() {
+    void einModulOhneBereichUndOhneEigeneWertungZaehltNormal() {
         Studiengang profil = profil();
         profil.addModul(bestanden("Ohne Angabe", 6, 2.0));
 
-        Modul modul = profil.getModule().get(0);
-        assertThat(modul.getWirksameWertung()).isEqualTo(Wertung.NORMAL);
-        assertThat(modul.isWertungGesetzt()).isFalse();
-
-        PrognoseDaten daten = service.berechne(profil);
-        assertThat(daten.bestanden().get(0).faktor()).isEqualTo(1);
-        assertThat(daten.ohneWertungNamen()).containsExactly("Ohne Angabe");
-    }
-
-    @Test
-    void gesetzteWertungWirdNichtGemeldet() {
-        Modulbereich bereich = new Modulbereich("Pflicht", 6);
-        bereich.setWertung(Wertung.NORMAL);
-        Studiengang profil = profil();
-        Modul modul = bestanden("A", 6, 2.0);
-        profil.addModulbereich(bereich);
-        profil.addModul(modul);
-        bereich.addModul(modul);
-
-        assertThat(service.berechne(profil).ohneWertungNamen()).isEmpty();
+        assertThat(profil.getModule().get(0).getWirksameWertung()).isEqualTo(Wertung.NORMAL);
+        assertThat(service.berechne(profil).bestanden().get(0).faktor()).isEqualTo(1);
     }
 
     @Test
@@ -116,7 +97,8 @@ class PrognoseServiceTest {
         profil.addModul(bestanden("A", 6, 2.0));
 
         PrognoseDaten daten = service.berechne(profil);
-        assertThat(daten.hinweise()).contains(PrognoseText.fehlendeCp(144), PrognoseText.startwert(30));
+        assertThat(daten.fehlendeCp()).isEqualTo(144);
+        assertThat(daten.hinweise()).containsExactly(PrognoseText.startwert(30));
     }
 
     @Test
@@ -136,11 +118,11 @@ class PrognoseServiceTest {
     // ---------- Zielrechner und Was-wäre-wenn ----------
 
     private static PrognoseDaten.OffenesModul offen(long id, int cp, int faktor) {
-        return new PrognoseDaten.OffenesModul(id, "M" + id, cp, faktor, 1, true, faktor == 4 ? Wertung.VIERFACH : Wertung.NORMAL);
+        return new PrognoseDaten.OffenesModul(id, "M" + id, cp, faktor, 1, faktor == 4 ? Wertung.VIERFACH : Wertung.NORMAL);
     }
 
     private static PrognoseDaten daten(java.util.List<Notenrechnung.Eintrag> bestanden, PrognoseDaten.OffenesModul... offen) {
-        return new PrognoseDaten(bestanden, java.util.List.of(offen), 0, 0, 0, java.util.List.of(), java.util.List.of());
+        return new PrognoseDaten(bestanden, java.util.List.of(offen), 0, 0, 0, java.util.List.of(), 0);
     }
 
     private static BigDecimal bd(String text) {

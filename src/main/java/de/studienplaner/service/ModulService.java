@@ -1322,7 +1322,6 @@ public class ModulService {
                 nachtragbareFehlversuche(modul),
                 modul.getWertung(),
                 modul.getWirksameWertung(),
-                modul.isWertungGesetzt(),
                 modul.getBestandenerVersuch() == null ? null : modul.getBestandenerVersuch().getSemester());
     }
 

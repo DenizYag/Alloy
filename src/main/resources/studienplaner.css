@@ -241,7 +241,49 @@
     -balken-plus: #7FB285;
     -balken-minus: #D98F87;
     -text-grau: #616161;
+    -meldung-hinweis: #3F6FA8;
+    -meldung-warnung: #B26A00;
 }
+
+/* ---------- Meldung (Overlay, Statusband.java): gedämpfte Töne, Zeichen + Farbe ---------- */
+.meldung-karte {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: -karte-rand;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 8 12 8 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 10, 0.1, 0, 2);
+}
+
+.meldung-karte .meldung-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: #212121;
+}
+
+.meldung-karte .meldung-symbol {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.meldung-karte .meldung-schliessen {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+    -fx-padding: 0 2 0 2;
+}
+
+.meldung-karte .meldung-schliessen:hover {
+    -fx-text-fill: #212121;
+}
+
+.meldung-karte.meldung-erfolg { -fx-background-color: -karte-plus; }
+.meldung-karte.meldung-erfolg .meldung-symbol { -fx-text-fill: -konto-plus; }
+.meldung-karte.meldung-fehler { -fx-background-color: -karte-minus; }
+.meldung-karte.meldung-fehler .meldung-symbol { -fx-text-fill: -konto-minus; }
+.meldung-karte.meldung-hinweis { -fx-background-color: #EEF4FA; }
+.meldung-karte.meldung-hinweis .meldung-symbol { -fx-text-fill: -meldung-hinweis; }
+.meldung-karte.meldung-warnung { -fx-background-color: #FFF6E5; }
+.meldung-karte.meldung-warnung .meldung-symbol { -fx-text-fill: -meldung-warnung; }
 
 /* ✎ und ✕ in allen Tabellen und Listen: eine Farbe je Symbol, in jedem Zustand (Zeile gewählt, Hover, Fokus, ausgefallen). */
 .symbol-knopf {
@@ -633,6 +675,91 @@
     -fx-text-fill: #616161;
 }
 
+/* Fall -> Farbe (PrognoseText.KLASSE_*): gedämpftes Grün mit ✓ bzw. ▲, gedämpftes Rot mit ✕ bzw. ▼, sonst neutral. */
+.prognose-gut,
+.konto-karte .prognose-gut {
+    -fx-text-fill: -konto-plus;
+}
+
+.prognose-schlecht,
+.konto-karte .prognose-schlecht {
+    -fx-text-fill: -konto-minus;
+}
+
+.prognose-neutral {
+    -fx-text-fill: #212121;
+}
+
+/* "So wird gerechnet ›": kleiner Textlink rechts unten in der Karte; das Popover ist höchstens 360 px breit. */
+.text-link {
+    -fx-font-size: 12px;
+    -fx-text-fill: #1976D2;
+    -fx-padding: 0;
+    -fx-underline: false;
+    -fx-border-color: transparent;
+}
+
+.text-link:hover {
+    -fx-underline: true;
+}
+
+.rechnen-popover {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-border-color: #BDBDBD;
+    -fx-border-radius: 6;
+    -fx-padding: 10 12 10 12;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 8, 0.1, 0, 2);
+}
+
+.rechnen-popover .rechnen-zeile {
+    -fx-font-size: 12px;
+    -fx-text-fill: #212121;
+}
+
+.rechnen-popover .rechnen-zahlen {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+}
+
+/*
+ * Dropdown in einer Tabellenzelle (Formularbausteine.zellenAuswahl): gleiche Schrift und Höhe überall, auch in fetten Zeilen
+ * (die Zelle vererbt sonst Größe und Fettdruck an das Dropdown, und es war höher als die Zeile). Zeilenhöhe der Tabellen: 32.
+ */
+.table-cell.auswahl-zelle {
+    -fx-padding: 2 4 2 4;
+    -fx-alignment: center-left;
+}
+
+.zellen-auswahl {
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #212121;
+    -fx-pref-height: 24;
+    -fx-min-height: 24;
+    -fx-max-height: 24;
+    -fx-padding: 0;
+}
+
+.zellen-auswahl > .list-cell {
+    -fx-font-size: 12px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #212121;
+    -fx-padding: 0 0 0 6;
+    -fx-background-color: transparent;
+}
+
+.zellen-auswahl > .arrow-button {
+    -fx-padding: 0 6 0 6;
+}
+
+/* Tabellen mit Dropdowns in den Zellen: Zeilenhöhe 32 */
+.auswahl-tabelle .table-row-cell {
+    -fx-pref-height: 32;
+    -fx-min-height: 32;
+    -fx-max-height: 32;
+}
+
 .wertungen-tabelle .table-row-cell.bereich-zeile,
 .wertungen-tabelle .table-row-cell.bereich-zeile:odd,
 .wertungen-tabelle .table-row-cell.bereich-zeile:even,
@@ -640,9 +767,9 @@
     -fx-background-color: -tabelle-linie, -gruppe-gewaehlt-grund;
     -fx-background-insets: 0, 1 0 0 0;
     -fx-border-color: transparent;
-    -fx-pref-height: 30;
-    -fx-min-height: 30;
-    -fx-max-height: 30;
+    -fx-pref-height: 32;
+    -fx-min-height: 32;
+    -fx-max-height: 32;
 }
 
 .wertungen-tabelle .bereich-zeile .table-cell {
@@ -658,9 +785,9 @@
     -fx-background-color: -zeilen-linie, white;
     -fx-background-insets: 0, 0 0 1 0;
     -fx-border-color: transparent;
-    -fx-pref-height: 30;
-    -fx-min-height: 30;
-    -fx-max-height: 30;
+    -fx-pref-height: 32;
+    -fx-min-height: 32;
+    -fx-max-height: 32;
 }
 
 .wertungen-tabelle .modul-zeile .table-cell {

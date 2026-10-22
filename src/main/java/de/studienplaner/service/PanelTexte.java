@@ -11,23 +11,23 @@ public final class PanelTexte {
     private PanelTexte() {
     }
 
-    /** Wertung eines Bereichs: "Zählt vierfach" oder "Nicht gesetzt, zählt normal". */
+    /** Wertung eines Bereichs: "Zählt vierfach" (ein Bereich hat immer eine, ältere Daten ohne Wert zählen normal). */
     public static String wertungBereich(Wertung wertung) {
-        return wertung == null ? "Nicht gesetzt, zählt normal" : wertung.getKurzname();
+        return (wertung == null ? Wertung.NORMAL : wertung).getKurzname();
     }
 
     /**
-     * Wirksame Wertung eines Moduls: "Zählt nicht (eigene)", "Zählt vierfach (vom Bereich)" oder "Nicht gesetzt, zählt normal".
+     * Wirksame Wertung eines Moduls: "Zählt nicht (eigene)", "Zählt vierfach (vom Bereich)" oder ohne Bereich "Zählt normal".
      *
-     * @param eigene  die Wertung am Modul selbst, null = keine
-     * @param wirksam die Wertung, die gilt (Modul, sonst Bereich, sonst NORMAL)
-     * @param gesetzt true, wenn Modul oder Bereich eine Wertung haben
+     * @param eigene     die Wertung am Modul selbst, null = keine
+     * @param wirksam    die Wertung, die gilt (Modul, sonst Bereich, sonst NORMAL)
+     * @param hatBereich true, wenn das Modul in einem Bereich liegt
      */
-    public static String wertungModul(Wertung eigene, Wertung wirksam, boolean gesetzt) {
-        if (!gesetzt) {
-            return "Nicht gesetzt, zählt normal";
+    public static String wertungModul(Wertung eigene, Wertung wirksam, boolean hatBereich) {
+        if (eigene != null) {
+            return wirksam.getKurzname() + " (eigene)";
         }
-        return wirksam.getKurzname() + (eigene != null ? " (eigene)" : " (vom Bereich)");
+        return wirksam.getKurzname() + (hatBereich ? " (vom Bereich)" : "");
     }
 
     /** "12 CP" */

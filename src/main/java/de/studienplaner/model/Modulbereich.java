@@ -58,7 +58,7 @@ public class Modulbereich {
     private int erreichteCp = 0;
 
     // Wertung der Module dieses Bereichs in der Gesamtnote; ein Modul kann sie überschreiben.
-    // null = nicht gesetzt (zählt normal). Nullable wegen ddl-auto=update.
+    // Pflicht im Service (null wird NORMAL); die Spalte bleibt nullable wegen ddl-auto=update (WertungReparatur füllt Altdaten).
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(length = 50)

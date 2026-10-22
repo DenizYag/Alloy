@@ -11,8 +11,9 @@ import java.util.function.Function;
 
 /**
  * Das Dropdown "Wertung": wie ein Modul in die Gesamtnote eingeht (Modulbereich- und Modul-Formular, Reiter "Wertungen" der
- * Prognose). Mit {@code mitNull} gibt es als ersten Eintrag den Wert null ("Wie der Bereich" beim Modul, "nicht festgelegt"
- * beim Bereich). Jeder Eintrag trägt seine Erklärung als Tooltip, ohne Verzögerung.
+ * Prognose). Mit {@code mitNull} gibt es als ersten Eintrag den Wert null ("Wie der Bereich", nur bei einem Modul in einem
+ * Bereich). Ein Bereich hat immer eine Wertung, sein Dropdown hat keinen leeren Eintrag. Jeder Eintrag trägt seine Erklärung als
+ * Tooltip, ohne Verzögerung.
  */
 final class WertungAuswahl {
 

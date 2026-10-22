@@ -344,6 +344,18 @@ class UiAufbauTest {
                     .map(k -> ((javafx.scene.control.Label) k).getText()).toList())
                     .contains(de.studienplaner.service.PrognoseText.KEINE_NOTE);
         });
+        pruefe("Prognose Leerzustände ohne Zweitsatz", () -> {
+            PrognoseAnsicht ansicht = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, profil.getId());
+            // Platzhalter gewählt: keine zweite Aufforderung unter dem Dropdown; ohne Annahme keine Ergebniskarte.
+            try {
+                org.assertj.core.api.Assertions.assertThat(((javafx.scene.control.Label) feld(ansicht, "zielAntwort")).getText())
+                        .isEmpty();
+                org.assertj.core.api.Assertions.assertThat(((javafx.scene.layout.Region) feld(ansicht, "wennKarte")).isVisible())
+                        .isFalse();
+            } catch (ReflectiveOperationException fehler) {
+                throw new IllegalStateException(fehler);
+            }
+        });
         pruefe("Zielnote Platzhalter", () -> org.assertj.core.api.Assertions
                 .assertThat(PrognoseAnsicht.PLATZHALTER.waehlbar()).isFalse());
     }

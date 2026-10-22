@@ -106,7 +106,7 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("Semester", semesterText(z, studiengang)));
         box.getChildren().add(abschnittskopf("Gesamtnote"));
         box.getChildren().add(TrackerRechts.zeile("Wertung",
-                PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.wertungGesetzt())));
+                PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.bereichId() != null)));
         box.getChildren().add(hinzufuegen("Modul hinzufügen", neu));
         return box;
     }

@@ -55,7 +55,8 @@ public class PrognoseService {
     public List<WertungsGruppe> wertungen(Studiengang studiengang) {
         List<WertungsGruppe> gruppen = new ArrayList<>();
         for (de.studienplaner.model.Modulbereich bereich : studiengang.getModulbereiche()) {
-            gruppen.add(new WertungsGruppe(bereich.getId(), bereich.getName(), bereich.getWertung(),
+            gruppen.add(new WertungsGruppe(bereich.getId(), bereich.getName(),
+                    bereich.getWertung() == null ? Wertung.NORMAL : bereich.getWertung(),
                     wertungsModule(studiengang, bereich)));
         }
         List<WertungsModul> ohne = wertungsModule(studiengang, null);
@@ -117,7 +118,6 @@ public class PrognoseService {
         int lpNormal = 0;
         int lpVierfach = 0;
         int lpOhne = 0;
-        List<String> ohneWertungNamen = new ArrayList<>();
         int angelegteCp = 0;
 
         for (Modul modul : studiengang.getModule()) {
@@ -129,14 +129,11 @@ public class PrognoseService {
                 case VIERFACH -> lpVierfach += cp;
                 case OHNE -> lpOhne += cp;
             }
-            if (!modul.isWertungGesetzt()) {
-                ohneWertungNamen.add(modul.getName());
-            }
             if (modul.getStatus() == ModulStatus.BESTANDEN) {
                 bestanden.add(Notenrechnung.Eintrag.von(modul.getNote(), cp, wertung.getFaktor()));
             } else if (wertung.getFaktor() > 0) {
                 offen.add(new PrognoseDaten.OffenesModul(modul.getId(), modul.getName(), cp, wertung.getFaktor(),
-                        modul.getRegelsemester(), modul.isWertungGesetzt(), wertung));
+                        modul.getRegelsemester(), wertung));
             }
         }
         offen.sort(Comparator.comparing((PrognoseDaten.OffenesModul m) -> m.regelsemester() == null ? 99 : m.regelsemester())
@@ -144,15 +141,12 @@ public class PrognoseService {
 
         List<String> hinweise = new ArrayList<>();
         int fehlend = studiengang.getGesamtCp() - studiengang.getErreichteCp() - angelegteCp;
-        if (fehlend > 0) {
-            hinweise.add(PrognoseText.fehlendeCp(fehlend));
-        }
         if (studiengang.getErreichteCp() > 0) {
             hinweise.add(PrognoseText.startwert(studiengang.getErreichteCp()));
         }
         if (studiengang.getAbschluss() == Abschluss.MASTER) {
             hinweise.add(PrognoseText.MASTER_HINWEIS);
         }
-        return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, ohneWertungNamen);
+        return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, Math.max(fehlend, 0));
     }
 }

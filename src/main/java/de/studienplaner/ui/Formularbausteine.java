@@ -1342,6 +1342,19 @@ final class Formularbausteine {
         // absichtlich leer: siehe Leerklick
     }
 
+    /**
+     * Ein Dropdown in einer Tabellenzelle: EINE kompakte Klasse (Schrift 12 px normal, feste Höhe, Zeilenhöhe der Tabelle passt dazu),
+     * damit nichts abgeschnitten wird und Bereichs- und Modulzeilen gleich aussehen. Alle Dropdowns in Zellen gehen hierüber.
+     */
+    static void zellenAuswahl(TableCell<?, ?> zelle, ComboBox<?> box) {
+        box.getStyleClass().add("zellen-auswahl");
+        box.setMaxWidth(Double.MAX_VALUE);
+        if (!zelle.getStyleClass().contains("auswahl-zelle")) {
+            zelle.getStyleClass().add("auswahl-zelle");
+        }
+        zelle.setGraphic(box);
+    }
+
     /** Lässt in einem Textfeld nur Ziffern zu. Jedes Feld braucht einen eigenen Formatter. */
     private static TextFormatter<String> nurZiffern() {
         return new TextFormatter<>(

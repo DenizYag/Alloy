@@ -185,11 +185,6 @@ public class Modul {
         return Wertung.NORMAL;
     }
 
-    /** Falsch, wenn weder Modul noch Bereich eine Wertung haben (dann gilt NORMAL, die Prognose meldet es). */
-    public boolean isWertungGesetzt() {
-        return wertung != null || (modulbereich != null && modulbereich.getWertung() != null);
-    }
-
     public Wertung getWertung() { return wertung; }
     public void setWertung(Wertung wertung) { this.wertung = wertung; }
 

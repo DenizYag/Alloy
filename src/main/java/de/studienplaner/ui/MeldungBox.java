@@ -11,7 +11,7 @@ import javafx.scene.paint.Color;
  *   <li>FEHLER: Hintergrund #FDECEA, 3 px Streifen #D32F2F, Symbol ✕</li>
  *   <li>WARNUNG: Hintergrund #FFF3E0, Streifen #F57C00, Symbol ⚠</li>
  *   <li>HINWEIS: Hintergrund #E3F2FD, Streifen #1976D2, Symbol ℹ</li>
- *   <li>ERFOLG: Hintergrund #E8F5E9, Streifen #2E7D32, Symbol ✓, fetter Text; erscheint im Band unten (Statusband)</li>
+ *   <li>ERFOLG: Hintergrund #E8F5E9, Streifen #2E7D32, Symbol ✓, fetter Text; erscheint als Overlay (Statusband)</li>
  * </ul>
  * Der Text bricht um und nutzt die volle Breite, nichts wird abgeschnitten. Ohne Text ist die Meldung unsichtbar und
  * belegt keinen Platz (managed = false). Für alten Code gibt es setText/setTextFill wie bei einem Label: Rot ergibt
@@ -52,7 +52,7 @@ class MeldungBox extends VBox {
     private final Label text = new Label();
     private final Label symbol = new Label();
     private Typ typ = Typ.HINWEIS;
-    private int schrift = 12;
+    private static final int SCHRIFT = 12;
 
     MeldungBox() {
         text.setWrapText(true);
@@ -75,8 +75,8 @@ class MeldungBox extends VBox {
 
     /** Zeigt die Meldung in diesem Typ; leerer Text blendet sie aus. */
     void zeigen(Typ neuerTyp, String meldungstext) {
-        // Erfolgsmeldungen der ganzen App stehen im Band unten; hier bleibt nichts zurück.
-        if (neuerTyp == Typ.ERFOLG && Statusband.aktiv() && !Statusband.istBand(this)) {
+        // Erfolgsmeldungen der ganzen App erscheinen als Overlay (Statusband); hier bleibt nichts zurück.
+        if (neuerTyp == Typ.ERFOLG && Statusband.aktiv()) {
             if (meldungstext != null && !meldungstext.isBlank()) {
                 Statusband.zeigen(Typ.ERFOLG, meldungstext);
             }
@@ -123,14 +123,8 @@ class MeldungBox extends VBox {
     void setWrapText(boolean umbruch) {
     }
 
-    /** Schriftgröße in px (Standard 12, im Statusband 13). */
-    void schriftgroesse(int px) {
-        schrift = px;
-        darstellen();
-    }
-
     private void darstellen() {
-        text.setStyle("-fx-font-size: " + schrift + "px; -fx-text-fill: #424242;"
+        text.setStyle("-fx-font-size: " + SCHRIFT + "px; -fx-text-fill: #424242;"
                 + (typ == Typ.ERFOLG ? " -fx-font-weight: bold;" : ""));
         symbol.setText(typ.symbol());
         symbol.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: " + typ.streifen() + ";");
