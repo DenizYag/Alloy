@@ -9,6 +9,7 @@ import de.studienplaner.service.JobService.EinsatzDetail;
 import de.studienplaner.service.JobService.TerminEingabe;
 import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobService.Umfang;
+import de.studienplaner.service.GruppenKopfKlick;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.StandardDatum;
 import de.studienplaner.service.TitelZusatz;
@@ -33,6 +34,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -107,7 +109,7 @@ final class TermineAnsicht extends HBox {
 
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox tipp = InfoHinweis.tippZeile("Tipp: Doppelklick auf Titel, Datum, Zeit oder Ort ändert den Wert direkt. "
-                + "Ein Klick auf das Status-Symbol ändert den Status.");
+                + "Ein Klick auf das Status-Symbol ändert den Status. Klick auf eine Monatsüberschrift wechselt zu diesem Monat.");
         // Zweiter Tipp direkt darunter (gleiche Komponente, kleiner Abstand): wie der Status der Monatszeile entsteht
         HBox tippMonat = InfoHinweis.tippZeile("Monatszeile: Bei Lohn ergibt sich der Status aus den einzelnen Einsätzen. "
                 + "Bei Gehalt setzt du ihn selbst, weil das Geld einmal im Monat kommt.");
@@ -496,7 +498,10 @@ final class TermineAnsicht extends HBox {
                     if (!leer && z != null && z.monatsZeile()) {
                         getStyleClass().add("monats-zeile");
                     }
-                    setTooltip(!leer && z != null && z.monatsZeile() ? new Tooltip(erklaerung(z)) : null);
+                    String wechsel = leer ? null : GruppenKopfKlick.tooltip(z, monat);
+                    setTooltip(!leer && z != null && z.monatsZeile() ? new Tooltip(erklaerung(z))
+                            : wechsel != null ? new Tooltip(wechsel) : null);
+                    setCursor(wechsel != null ? Cursor.HAND : Cursor.DEFAULT);
                     if (!leer && z != null && z.istTrenner()) {
                         getStyleClass().add("trenn-zeile");
                     } else if (!leer && z != null && z.istKopf()) {
@@ -512,6 +517,11 @@ final class TermineAnsicht extends HBox {
             // Die Kopfzeilen der Monatsgruppen sind gar nicht wählbar und haben keine Aktionen.
             zeile.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
                 if (!zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().istKopf()) {
+                    // Die Überschrift ist nicht wählbar; ein einfacher Klick wechselt zu ihrem Monat (derselbe Weg wie die Pfeile ‹ ›)
+                    YearMonth ziel = GruppenKopfKlick.ziel(zeile.getItem(), monat);
+                    if (ziel != null && event.getClickCount() == 1 && event.getButton() == MouseButton.PRIMARY) {
+                        Platform.runLater(() -> springen(ziel.atDay(1)));
+                    }
                     event.consume();
                 } else if (!zeile.isEmpty() && zeile.getItem() != null && zeile.getItem().monatsZeile()
                         && !(event.getTarget() instanceof Node ziel && imStatusSymbol(ziel))) {
