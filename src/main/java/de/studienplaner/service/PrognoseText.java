@@ -83,15 +83,26 @@ public final class PrognoseText {
             "Vom Durchschnitt zählen nur zwei Nachkommastellen, der Rest wird abgeschnitten (1,1599 wird 1,15).",
             "Danach gilt die Notenstufe (bis 1,15 → 1,0; bis 1,50 → 1,3 …).");
 
-    /** Die eine graue Zeile unten im Popover: CP je Wertung, Gewichtssumme und die Hinweise (Startwert, Master). */
-    public static String rechnenZahlen(PrognoseDaten d) {
-        StringBuilder text = new StringBuilder("Deine Module: " + Wertung.NORMAL.getKurzname() + " " + d.lpNormal() + " CP, "
-                + Wertung.VIERFACH.getKurzname() + " " + d.lpVierfach() + " CP, " + Wertung.OHNE.getKurzname() + " "
-                + d.lpOhne() + " CP. Summe aus CP mal Faktor: " + gewichtssumme(d) + ".");
-        d.hinweise().forEach(hinweis -> text.append(" ").append(hinweis));
-        return text.toString();
+    public static final String PROFIL_UEBERSCHRIFT = "Deine Wertungen";
+    public static final String PROFIL_UNTERTITEL = "aus deinem Profil";
+
+    /** Eine Zeile des Profil-Blocks im Popover; {@code leer} (0 CP) wird gedimmt. */
+    public record ProfilZeile(String beschriftung, String wert, boolean leer) {
     }
 
+    /** Der Block "Deine Wertungen": je Wertung die CP, zuletzt das Gesamtgewicht (Σ CP mal Faktor). */
+    public static List<ProfilZeile> rechnenProfil(PrognoseDaten d) {
+        return List.of(
+                new ProfilZeile(Wertung.NORMAL.getKurzname(), cp(d.lpNormal()), d.lpNormal() == 0),
+                new ProfilZeile(Wertung.VIERFACH.getKurzname(), cp(d.lpVierfach()), d.lpVierfach() == 0),
+                new ProfilZeile(Wertung.OHNE.getKurzname(), cp(d.lpOhne()), d.lpOhne() == 0),
+                new ProfilZeile("Gesamtgewicht", String.valueOf(gewichtssumme(d)), false));
+    }
+
+    /** Graue Zeile unter dem Block: Startwert- und Master-Hinweis; leer, wenn es keine gibt. */
+    public static String rechnenHinweise(PrognoseDaten d) {
+        return String.join(" ", d.hinweise());
+    }
     // ---------- Reiter Zielnote ----------
 
     public static final String ZIEL_FRAGE = "Welche Gesamtnote möchtest du am Ende erreichen?";
@@ -139,44 +150,56 @@ public final class PrognoseText {
     public static final String WENN_TIPP = "Hier wird nichts gespeichert, deine Annahmen sind beim Verlassen der Seite weg.";
     public static final String ANNAHME_SPALTE = "Annahme (nur zum Ausprobieren)";
 
-    /** Zeile 1 der Ergebniskarte: die Note und ob sie sich ändert (▲ besser, ▼ schlechter). */
-    public static String wennNote(Optional<BigDecimal> alt, BigDecimal neu) {
-        String wort = praedikat(neu);
-        String satz = "Deine Note wäre dann " + note(neu) + (wort.isEmpty() ? "" : " (" + wort + ")") + ".";
-        if (alt.isEmpty()) {
-            return satz;
-        }
-        BigDecimal vorher = Notenrechnung.stufe(alt.get());
-        BigDecimal nachher = Notenrechnung.stufe(neu);
-        int vergleich = nachher.compareTo(vorher);
-        if (vergleich == 0) {
-            return satz + " Sie bleibt gleich.";
-        }
-        return satz + (vergleich < 0 ? " ▲ Sie wird besser" : " ▼ Sie wird schlechter") + ": von " + stufe(vorher) + " auf "
-                + stufe(nachher) + ".";
+    public static final String WENN_JETZT = "Jetzt";
+    public static final String WENN_MIT_ANNAHMEN = "Mit deinen Annahmen";
+    public static final String WENN_NOCH_KEINE_NOTE = "noch keine Note";
+
+    private static int stufenVergleich(Optional<BigDecimal> alt, BigDecimal neu) {
+        return alt.isEmpty() ? 0 : Notenrechnung.stufe(neu).compareTo(Notenrechnung.stufe(alt.get()));
     }
 
-    /** Farbklasse der Zeile 1: Note besser grün (▲), schlechter gedämpftes Rot (▼), gleich oder ohne Vergleich neutral. */
-    public static String wennKlasse(Optional<BigDecimal> alt, BigDecimal neu) {
+    /** Zeile 1 der Ergebniskarte, einzeilig: die Aussage mit Zeichen (▲ besser, ● gleich, ▼ schlechter). */
+    public static String wennAussage(Optional<BigDecimal> alt, BigDecimal neu) {
         if (alt.isEmpty()) {
-            return KLASSE_NEUTRAL;
+            String wort = praedikat(neu);
+            return "Deine Gesamtnote wäre dann " + note(neu) + (wort.isEmpty() ? "" : " (" + wort + ")") + ".";
         }
-        int vergleich = Notenrechnung.stufe(neu).compareTo(Notenrechnung.stufe(alt.get()));
+        int vergleich = stufenVergleich(alt, neu);
+        return vergleich < 0 ? "▲ Deine Note würde besser." : vergleich > 0 ? "▼ Deine Note würde schlechter."
+                : "● Deine Note bliebe gleich.";
+    }
+
+    /** Farbklasse der Aussage und des rechten Blocks: besser grün, schlechter gedämpftes Rot, gleich oder ohne Vergleich neutral. */
+    public static String wennKlasse(Optional<BigDecimal> alt, BigDecimal neu) {
+        int vergleich = stufenVergleich(alt, neu);
         return vergleich < 0 ? KLASSE_GUT : vergleich > 0 ? KLASSE_SCHLECHT : KLASSE_NEUTRAL;
     }
 
-    /** Zeile 2 (klein, grau): "Durchschnitt 1,76 → 1,52 ▲". */
-    public static String wennDurchschnitt(Optional<BigDecimal> alt, BigDecimal neu) {
-        if (alt.isEmpty()) {
-            return "Durchschnitt " + durchschnitt(neu);
-        }
-        int vergleich = neu.compareTo(alt.get());
-        String zeichen = vergleich < 0 ? " ▲" : vergleich > 0 ? " ▼" : "";
-        return "Durchschnitt " + durchschnitt(alt.get()) + " → " + durchschnitt(neu) + zeichen;
+    /** Linker Block, große Note: "1,7" oder "–" ohne bisherige Note. */
+    public static String wennJetztNote(Optional<BigDecimal> alt) {
+        return alt.isEmpty() ? "–" : note(alt.get());
     }
 
-    public static String basis(int annahmen) {
-        return annahmen == 1 ? "Mit 1 angenommenen Note." : "Mit " + annahmen + " angenommenen Noten.";
+    /** Linker Block, kleines Wort neben der Note: das Prädikat oder "noch keine Note". */
+    public static String wennJetztWort(Optional<BigDecimal> alt) {
+        return alt.isEmpty() ? WENN_NOCH_KEINE_NOTE : praedikat(alt.get());
+    }
+
+    /** Rechter Block: dieselbe Note, die die Aussage nennt, aber nur hier als Zahl. */
+    public static String wennNeuNote(BigDecimal neu) {
+        return note(neu);
+    }
+
+    public static String wennNeuWort(BigDecimal neu) {
+        return praedikat(neu);
+    }
+
+    /** Zeile 3 (klein, grau, eine Zeile, ohne Zeichen): "Durchschnitt 1,76 → 1,37 · berechnet mit 4 angenommenen Noten". */
+    public static String wennDetail(Optional<BigDecimal> alt, BigDecimal neu, int annahmen) {
+        String schnitt = alt.isPresent() && alt.get().compareTo(neu) != 0
+                ? durchschnitt(alt.get()) + " → " + durchschnitt(neu) : durchschnitt(neu);
+        return "Durchschnitt " + schnitt + " · berechnet mit "
+                + (annahmen == 1 ? "1 angenommenen Note" : annahmen + " angenommenen Noten");
     }
 
     // ---------- Reiter Wertungen ----------

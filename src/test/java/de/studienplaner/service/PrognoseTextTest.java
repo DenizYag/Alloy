@@ -57,11 +57,18 @@ class PrognoseTextTest {
         assertThat(PrognoseText.RECHNEN_ZEILEN.get(2)).contains("zwei Nachkommastellen").contains("1,1599 wird 1,15");
         assertThat(PrognoseText.RECHNEN_ZEILEN.get(3)).contains("bis 1,15 → 1,0").contains("bis 1,50 → 1,3");
 
-        PrognoseDaten d = new PrognoseDaten(List.of(), List.of(), 156, 12, 12, List.of(PrognoseText.startwert(5)), 3);
-        String zahlen = PrognoseText.rechnenZahlen(d);
-        assertThat(zahlen).contains("156 CP").contains("12 CP").contains("204").contains("5 CP ohne Modul")
-                .doesNotContain("LP").doesNotContain("Noch nicht angelegt");
-        assertThat(PrognoseText.gewichtssumme(d)).isEqualTo(156 + 4 * 12);
+        PrognoseDaten d = new PrognoseDaten(List.of(), List.of(), 30, 6, 0, List.of(PrognoseText.startwert(5)), 3);
+        assertThat(PrognoseText.PROFIL_UEBERSCHRIFT).isEqualTo("Deine Wertungen");
+        assertThat(PrognoseText.PROFIL_UNTERTITEL).isEqualTo("aus deinem Profil");
+        // Reihenfolge: normal, vierfach, nicht, zuletzt das Gesamtgewicht; 0 CP bleibt sichtbar, aber gedimmt
+        assertThat(PrognoseText.rechnenProfil(d)).containsExactly(
+                new PrognoseText.ProfilZeile("Zählt normal", "30 CP", false),
+                new PrognoseText.ProfilZeile("Zählt vierfach", "6 CP", false),
+                new PrognoseText.ProfilZeile("Zählt nicht", "0 CP", true),
+                new PrognoseText.ProfilZeile("Gesamtgewicht", "54", false));
+        assertThat(PrognoseText.gewichtssumme(d)).isEqualTo(30 + 4 * 6);
+        assertThat(PrognoseText.rechnenHinweise(d)).contains("5 CP ohne Modul").doesNotContain("Deine Module")
+                .doesNotContain("Summe aus CP mal Faktor");
     }
 
     // ---------- Zielnote ----------
@@ -115,16 +122,42 @@ class PrognoseTextTest {
     // ---------- Was wäre wenn ----------
 
     @Test
-    void wennBesserGleichSchlechterMitZeichen() {
+    void wennAussageBesserGleichSchlechterJeMitEinemZeichen() {
         Optional<BigDecimal> alt = Optional.of(bd("1.76"));
-        assertThat(PrognoseText.wennNote(alt, bd("1.52"))).isEqualTo("Deine Note wäre dann 1,7 (gut). Sie bleibt gleich.");
-        assertThat(PrognoseText.wennNote(alt, bd("1.30")))
-                .isEqualTo("Deine Note wäre dann 1,3 (sehr gut). ▲ Sie wird besser: von 1,7 auf 1,3.");
-        assertThat(PrognoseText.wennNote(alt, bd("2.40")))
-                .isEqualTo("Deine Note wäre dann 2,3 (gut). ▼ Sie wird schlechter: von 1,7 auf 2,3.");
-        assertThat(PrognoseText.wennNote(Optional.empty(), bd("1.70"))).isEqualTo("Deine Note wäre dann 1,7 (gut).");
+        assertThat(PrognoseText.wennAussage(alt, bd("1.30"))).isEqualTo("▲ Deine Note würde besser.");
+        assertThat(PrognoseText.wennAussage(alt, bd("1.52"))).isEqualTo("● Deine Note bliebe gleich.");
+        assertThat(PrognoseText.wennAussage(alt, bd("2.40"))).isEqualTo("▼ Deine Note würde schlechter.");
+        // ohne bisherige Note: neutral, die neue Note steht in der Aussage
+        assertThat(PrognoseText.wennAussage(Optional.empty(), bd("1.37"))).isEqualTo("Deine Gesamtnote wäre dann 1,3 (sehr gut).");
+        assertThat(PrognoseText.wennAussage(Optional.empty(), bd("4.50"))).isEqualTo("Deine Gesamtnote wäre dann 5,0.");
     }
 
+    @Test
+    void wennBloeckeNennenJedeNoteEinmal() {
+        Optional<BigDecimal> alt = Optional.of(bd("1.76"));
+        assertThat(PrognoseText.wennJetztNote(alt)).isEqualTo("1,7");
+        assertThat(PrognoseText.wennJetztWort(alt)).isEqualTo("gut");
+        assertThat(PrognoseText.wennNeuNote(bd("1.37"))).isEqualTo("1,3");
+        assertThat(PrognoseText.wennNeuWort(bd("1.37"))).isEqualTo("sehr gut");
+        assertThat(PrognoseText.wennJetztNote(Optional.empty())).isEqualTo("–");
+        assertThat(PrognoseText.wennJetztWort(Optional.empty())).isEqualTo("noch keine Note");
+        assertThat(PrognoseText.WENN_JETZT).isEqualTo("Jetzt");
+        assertThat(PrognoseText.WENN_MIT_ANNAHMEN).isEqualTo("Mit deinen Annahmen");
+    }
+
+    @Test
+    void wennDetailEineZeileOhneZeichenMitSingularUndPlural() {
+        Optional<BigDecimal> alt = Optional.of(bd("1.76"));
+        assertThat(PrognoseText.wennDetail(alt, bd("1.37"), 4))
+                .isEqualTo("Durchschnitt 1,76 → 1,37 · berechnet mit 4 angenommenen Noten");
+        assertThat(PrognoseText.wennDetail(alt, bd("1.37"), 1))
+                .isEqualTo("Durchschnitt 1,76 → 1,37 · berechnet mit 1 angenommenen Note");
+        // gleiche Note, besserer Durchschnitt: nur hier, ohne Zeichen
+        assertThat(PrognoseText.wennDetail(alt, bd("1.52"), 2)).doesNotContain("▲").doesNotContain("▼").contains("1,76 → 1,52");
+        assertThat(PrognoseText.wennDetail(alt, bd("1.76"), 2)).isEqualTo("Durchschnitt 1,76 · berechnet mit 2 angenommenen Noten");
+        assertThat(PrognoseText.wennDetail(Optional.empty(), bd("1.37"), 3))
+                .isEqualTo("Durchschnitt 1,37 · berechnet mit 3 angenommenen Noten");
+    }
     @Test
     void wennFallGehoertZuEinerFarbklasse() {
         Optional<BigDecimal> alt = Optional.of(bd("1.76"));
@@ -134,24 +167,14 @@ class PrognoseTextTest {
         assertThat(PrognoseText.wennKlasse(Optional.empty(), bd("1.70"))).isEqualTo(PrognoseText.KLASSE_NEUTRAL);
     }
 
-    @Test
-    void wennDurchschnittMitPfeilen() {
-        Optional<BigDecimal> alt = Optional.of(bd("1.76"));
-        assertThat(PrognoseText.wennDurchschnitt(alt, bd("1.52"))).isEqualTo("Durchschnitt 1,76 → 1,52 ▲");
-        assertThat(PrognoseText.wennDurchschnitt(alt, bd("2.00"))).isEqualTo("Durchschnitt 1,76 → 2,00 ▼");
-        assertThat(PrognoseText.wennDurchschnitt(alt, bd("1.76"))).isEqualTo("Durchschnitt 1,76 → 1,76");
-        assertThat(PrognoseText.wennDurchschnitt(Optional.empty(), bd("1.70"))).isEqualTo("Durchschnitt 1,70");
-    }
 
     @Test
-    void aufforderungEinmalTippUndBasis() {
+    void aufforderungEinmalUndTipps() {
         assertThat(PrognoseText.WENN_AUFFORDERUNG).isEqualTo("Wähle für offene Module eine Note, die du bekommen könntest.");
         assertThat(PrognoseText.WENN_TIPP)
                 .isEqualTo("Hier wird nichts gespeichert, deine Annahmen sind beim Verlassen der Seite weg.");
         assertThat(PrognoseText.ZIEL_TIPP).isEqualTo("Die Rechnung gilt für die angelegten Module.");
         assertThat(PrognoseText.WERTUNGEN_TIPP).isEqualTo("Änderungen werden sofort gespeichert.");
-        assertThat(PrognoseText.basis(1)).isEqualTo("Mit 1 angenommenen Note.");
-        assertThat(PrognoseText.basis(4)).isEqualTo("Mit 4 angenommenen Noten.");
     }
 
     // ---------- Wertungen ----------

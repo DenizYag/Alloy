@@ -795,3 +795,19 @@
     -fx-font-weight: normal;
     -fx-text-fill: #212121;
 }
+
+/* Popover "So wird gerechnet": der Block "Deine Wertungen" setzt die eigenen Zahlen vom Allgemeinen ab (Akzentblau, fett, gedimmt bei 0 CP). */
+.rechnen-popover .rechnen-profil-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+}
+
+.rechnen-popover .rechnen-profil-wert {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1976D2;
+}
+
+.rechnen-popover .rechnen-gedimmt {
+    -fx-opacity: 0.45;
+}

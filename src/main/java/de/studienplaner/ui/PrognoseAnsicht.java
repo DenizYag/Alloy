@@ -11,6 +11,7 @@ import de.studienplaner.service.PrognoseService.WertungsGruppe;
 import de.studienplaner.service.PrognoseText;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
+import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -24,6 +25,8 @@ import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -233,7 +236,41 @@ final class PrognoseAnsicht extends VBox {
         for (String satz : PrognoseText.RECHNEN_ZEILEN) {
             inhalt.getChildren().add(umbrechend(satz, "rechnen-zeile"));
         }
-        inhalt.getChildren().add(umbrechend(PrognoseText.rechnenZahlen(daten), "rechnen-zahlen"));
+        // Eigener Block: abgesetzt durch eine Linie, Überschrift "Deine Wertungen", Zahlen farbig und rechtsbündig.
+        Region linie = new Region();
+        linie.getStyleClass().add("abschnittskopf-linie");
+        linie.setMinHeight(1);
+        linie.setPrefHeight(1);
+        linie.setMaxHeight(1);
+        Label ueberschrift = new Label(PrognoseText.PROFIL_UEBERSCHRIFT.toUpperCase());
+        ueberschrift.getStyleClass().add("abschnittskopf-text");
+        Label untertitel = new Label(PrognoseText.PROFIL_UNTERTITEL);
+        untertitel.getStyleClass().add("rechnen-zahlen");
+        GridPane raster = new GridPane();
+        raster.setHgap(16);
+        raster.setVgap(2);
+        ColumnConstraints links = new ColumnConstraints();
+        links.setHgrow(Priority.ALWAYS);
+        ColumnConstraints rechts = new ColumnConstraints();
+        rechts.setHalignment(HPos.RIGHT);
+        raster.getColumnConstraints().setAll(links, rechts);
+        int reihe = 0;
+        for (PrognoseText.ProfilZeile zeile : PrognoseText.rechnenProfil(daten)) {
+            Label beschriftung = new Label(zeile.beschriftung());
+            Label wert = new Label(zeile.wert());
+            beschriftung.getStyleClass().add("rechnen-profil-text");
+            wert.getStyleClass().add("rechnen-profil-wert");
+            if (zeile.leer()) { // 0 CP bleibt sichtbar, aber gedimmt
+                beschriftung.getStyleClass().add("rechnen-gedimmt");
+                wert.getStyleClass().add("rechnen-gedimmt");
+            }
+            raster.addRow(reihe++, beschriftung, wert);
+        }
+        inhalt.getChildren().addAll(linie, new VBox(0, ueberschrift, untertitel), raster);
+        String hinweise = PrognoseText.rechnenHinweise(daten);
+        if (!hinweise.isEmpty()) {
+            inhalt.getChildren().add(umbrechend(hinweise, "rechnen-zahlen"));
+        }
         fenster.getContent().add(inhalt);
         fenster.getScene().getStylesheets().setAll(link.getScene().getStylesheets());
         Bounds rand = link.localToScreen(link.getBoundsInLocal());
@@ -386,15 +423,33 @@ final class PrognoseAnsicht extends VBox {
             return;
         }
         BigDecimal neu = ergebnis.neu().get();
-        Label note = new Label(PrognoseText.wennNote(ergebnis.aktuell(), neu));
-        // ▲ besser (grün), ▼ schlechter (gedämpftes Rot), gleich neutral; das Zeichen steht immer im Text.
-        note.getStyleClass().addAll("karte-satz", PrognoseText.wennKlasse(ergebnis.aktuell(), neu));
-        note.setWrapText(true);
-        Label durchschnitt = new Label(PrognoseText.wennDurchschnitt(ergebnis.aktuell(), neu));
-        durchschnitt.getStyleClass().addAll("prognose-detail", "prognose-grau");
-        Label basis = new Label(PrognoseText.basis(ergebnis.annahmen()));
-        basis.getStyleClass().addAll("prognose-detail", "prognose-grau");
-        wennKarte.getChildren().setAll(note, durchschnitt, basis);
+        Optional<BigDecimal> alt = ergebnis.aktuell();
+        String klasse = PrognoseText.wennKlasse(alt, neu);
+        // Zeile 1: die Aussage mit Zeichen in der Farbe des Falls. Zeile 2: zwei Blöcke (jede Zahl genau einmal). Zeile 3: Details.
+        Label aussage = new Label(PrognoseText.wennAussage(alt, neu));
+        aussage.getStyleClass().addAll("karte-satz", klasse);
+        Label pfeil = new Label("→");
+        pfeil.getStyleClass().add("karte-wort");
+        HBox bloecke = new HBox(16, wennBlock(PrognoseText.WENN_JETZT, PrognoseText.wennJetztNote(alt),
+                PrognoseText.wennJetztWort(alt), PrognoseText.KLASSE_NEUTRAL), pfeil,
+                wennBlock(PrognoseText.WENN_MIT_ANNAHMEN, PrognoseText.wennNeuNote(neu), PrognoseText.wennNeuWort(neu), klasse));
+        bloecke.setAlignment(Pos.CENTER_LEFT);
+        Label detail = new Label(PrognoseText.wennDetail(alt, neu, ergebnis.annahmen()));
+        detail.getStyleClass().add("karte-beschriftung");
+        wennKarte.getChildren().setAll(aussage, bloecke, detail);
+    }
+
+    /** Ein Block der Ergebniskarte: kleine graue Beschriftung, darunter die Note groß und das Wort klein (wie die Notenkarte). */
+    private static VBox wennBlock(String beschriftung, String note, String wort, String klasse) {
+        Label kopf = new Label(beschriftung);
+        kopf.getStyleClass().add("karte-beschriftung");
+        Label zahl = new Label(note);
+        zahl.getStyleClass().addAll("karte-zahl", klasse);
+        Label text = new Label(wort);
+        text.getStyleClass().addAll("karte-wort", klasse);
+        HBox zeile = new HBox(10, zahl, text);
+        zeile.setAlignment(Pos.BASELINE_LEFT);
+        return new VBox(2, kopf, zeile);
     }
 
     // ---------- Reiter Wertungen (hier wird gespeichert) ----------
