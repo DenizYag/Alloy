@@ -1,0 +1,135 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.Modul;
+import de.studienplaner.model.Modulbereich;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.model.Wertung;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Reine Unit-Tests ohne Datenbank: die Wertung eines Moduls und die Daten der Prognose. */
+class PrognoseServiceTest {
+
+    private final PrognoseService service = new PrognoseService(null);
+
+    private static Modul bestanden(String name, int cp, Double note) {
+        Modul modul = new Modul(name, cp, 1);
+        Versuch versuch = new Versuch(1);
+        versuch.setErgebnis(Versuchsergebnis.BESTANDEN);
+        versuch.setNote(note);
+        modul.addVersuch(versuch);
+        return modul;
+    }
+
+    private static Studiengang profil() {
+        return new Studiengang("Wirtschaftsinformatik", 180, 6);
+    }
+
+    @Test
+    void modulUeberschreibtDenBereich() {
+        Modulbereich bereich = new Modulbereich("Pflicht", 12);
+        bereich.setWertung(Wertung.OHNE);
+        Modul erbt = new Modul("Erbt", 3, 1);
+        Modul eigen = new Modul("Eigen", 12, 1);
+        eigen.setWertung(Wertung.VIERFACH);
+        bereich.addModul(erbt);
+        bereich.addModul(eigen);
+
+        assertThat(erbt.getWirksameWertung()).isEqualTo(Wertung.OHNE);
+        assertThat(eigen.getWirksameWertung()).isEqualTo(Wertung.VIERFACH);
+        assertThat(erbt.isWertungGesetzt()).isTrue();
+    }
+
+    @Test
+    void nichtGesetztZaehltNormalUndWirdGemeldet() {
+        Studiengang profil = profil();
+        profil.addModul(bestanden("Ohne Angabe", 6, 2.0));
+
+        Modul modul = profil.getModule().get(0);
+        assertThat(modul.getWirksameWertung()).isEqualTo(Wertung.NORMAL);
+        assertThat(modul.isWertungGesetzt()).isFalse();
+
+        PrognoseDaten daten = service.berechne(profil);
+        assertThat(daten.bestanden().get(0).faktor()).isEqualTo(1);
+        assertThat(daten.hinweise()).contains(PrognoseText.ohneWertung(1));
+    }
+
+    @Test
+    void gesetzteWertungWirdNichtGemeldet() {
+        Modulbereich bereich = new Modulbereich("Pflicht", 6);
+        bereich.setWertung(Wertung.NORMAL);
+        Studiengang profil = profil();
+        Modul modul = bestanden("A", 6, 2.0);
+        profil.addModulbereich(bereich);
+        profil.addModul(modul);
+        bereich.addModul(modul);
+
+        assertThat(service.berechne(profil).hinweise()).noneMatch(h -> h.contains("ohne festgelegte Wertung"));
+    }
+
+    @Test
+    void offeneModuleOhneWertungImRestFehlenUndLpWerdenSummiert() {
+        Modulbereich ohne = new Modulbereich("Proseminar", 3);
+        ohne.setWertung(Wertung.OHNE);
+        Studiengang profil = profil();
+        profil.addModulbereich(ohne);
+        Modul proseminar = new Modul("Proseminar", 3, 1);
+        Modul offen = new Modul("Offen", 6, 2);
+        offen.setWertung(Wertung.NORMAL);
+        Modul arbeit = bestanden("Arbeit", 12, 1.3);
+        arbeit.setWertung(Wertung.VIERFACH);
+        profil.addModul(proseminar);
+        profil.addModul(offen);
+        profil.addModul(arbeit);
+        ohne.addModul(proseminar);
+
+        PrognoseDaten daten = service.berechne(profil);
+        assertThat(daten.offen()).extracting(PrognoseDaten.OffenesModul::name).containsExactly("Offen");
+        assertThat(daten.lpOhne()).isEqualTo(3);
+        assertThat(daten.lpNormal()).isEqualTo(6);
+        assertThat(daten.lpVierfach()).isEqualTo(12);
+        assertThat(Notenrechnung.gewichtssumme(daten.bestanden())).isEqualTo(48);
+    }
+
+    @Test
+    void proseminarOhneWirkungAufDieGesamtnote() {
+        Studiengang profil = profil();
+        Modul normal = bestanden("A", 6, 2.0);
+        Modul proseminar = bestanden("Proseminar", 3, 4.0);
+        proseminar.setWertung(Wertung.OHNE);
+        profil.addModul(normal);
+        profil.addModul(proseminar);
+
+        BigDecimal note = Notenrechnung.gesamtnote(service.berechne(profil).bestanden()).orElseThrow();
+        assertThat(note).isEqualTo(new BigDecimal("2.00"));
+    }
+
+    @Test
+    void hinweiseFuerFehlendeCpUndStartwert() {
+        Studiengang profil = profil();
+        profil.setErreichteCp(30);
+        profil.addModul(bestanden("A", 6, 2.0));
+
+        PrognoseDaten daten = service.berechne(profil);
+        assertThat(daten.hinweise()).contains(PrognoseText.fehlendeCp(144), PrognoseText.startwert(30));
+    }
+
+    @Test
+    void statistikUndPrognoseZeigenDieselbeGesamtnote() {
+        Studiengang profil = profil();
+        profil.addModul(bestanden("A", 6, 1.1599999999995));
+        Modul arbeit = bestanden("Arbeit", 12, 4.0);
+        arbeit.setWertung(Wertung.OHNE);
+        profil.addModul(arbeit);
+
+        BigDecimal statistik = new StatistikService(null).berechne(profil).notenschnitt();
+        BigDecimal prognose = Notenrechnung.gesamtnote(service.berechne(profil).bestanden()).orElseThrow();
+        assertThat(statistik).isEqualTo(new BigDecimal("1.15")).isEqualTo(prognose);
+        assertThat(Notenrechnung.stufe(statistik)).isEqualTo(new BigDecimal("1.0"));
+    }
+}

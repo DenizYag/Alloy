@@ -76,6 +76,31 @@ class ModulbereichServiceTest {
     }
 
     @Test
+    void wertungWirdGespeichertUndBleibtBeimAendernOhneAngabe() {
+        Modulbereich angelegt = service.modulbereichAnlegen(studiengangId, "Abschluss", 12, false, null, null, 0,
+                de.studienplaner.model.Wertung.VIERFACH);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getWertung())
+                .isEqualTo(de.studienplaner.model.Wertung.VIERFACH);
+
+        // Die alte Signatur ohne Wertung lässt sie unverändert.
+        service.modulbereichAendern(angelegt.getId(), "Abschluss", 12, null, null, 0);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getWertung())
+                .isEqualTo(de.studienplaner.model.Wertung.VIERFACH);
+    }
+
+    @Test
+    void ohneAngabeIstDieWertungNichtGesetzt() {
+        service.modulbereichAnlegen(studiengangId, "Pflicht", 60, null, null, 0);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getWertung()).isNull();
+    }
+
+    @Test
     void doppelterNameWirdAbgelehnt() {
         service.modulbereichAnlegen(studiengangId, "Pflicht", 60, null, null, 0);
 

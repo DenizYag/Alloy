@@ -4,6 +4,7 @@ import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Wertung;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
@@ -75,6 +76,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final ComboBox<BereichAuswahl> bereich = new ComboBox<>();
     private final CheckBox soSe = new CheckBox("SoSe-Modul");
     private final CheckBox wiSe = new CheckBox("WiSe-Modul");
+    private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(true);
     private final CheckBox nachgetragen = new CheckBox("Bereits bestanden / anerkannt (nachgetragen)");
     private final TextField note = new TextField();
     // Optionaler Kommentar am BESTANDEN-Versuch, nur bei "nachgetragen".
@@ -300,10 +302,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         raster.addRow(1, Formularbausteine.beschriftung("CP"), cp);
         raster.addRow(2, Formularbausteine.beschriftung("Bereich"), bereich);
         raster.addRow(3, Formularbausteine.beschriftung("Angeboten"), angeboten);
-        raster.add(nachgetragen, 1, 4);
+        raster.addRow(4, Formularbausteine.beschriftung("Wertung"), wertung);
+        raster.add(nachgetragen, 1, 5);
         // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
         Label noteLabel = Formularbausteine.beschriftung("Note");
-        raster.addRow(5, noteLabel, note);
+        raster.addRow(6, noteLabel, note);
         Formularbausteine.optional(kommentar, "Zum Beispiel, woher das Modul anerkannt wurde.");
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
@@ -313,7 +316,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         zaehlerAktualisieren();
         Label kommentarLabel = Formularbausteine.beschriftung("Kommentar");
         VBox kommentarBox = new VBox(2, kommentar, zaehler);
-        raster.addRow(6, kommentarLabel, kommentarBox);
+        raster.addRow(7, kommentarLabel, kommentarBox);
 
         // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
         nurSichtbarWenn(nachgetragen.selectedProperty(), noteLabel, note, kommentarLabel, kommentarBox);
@@ -352,7 +355,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private String stand() {
         return String.join("|", name.getText(), cp.getText(), String.valueOf(bereich.getValue()),
                 String.valueOf(soSe.isSelected()), String.valueOf(wiSe.isSelected()),
-                String.valueOf(nachgetragen.isSelected()), note.getText(), kommentar.getText());
+                String.valueOf(nachgetragen.isSelected()), note.getText(), kommentar.getText(), String.valueOf(wertung.getValue()));
     }
 
     /** Hat der Nutzer im offenen Formular etwas geändert? */
@@ -403,6 +406,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Umkehrung von Semesterlage.ausAuswahl: BEIDE = nichts angehakt.
         soSe.setSelected(zeile.semesterTyp() == Semesterlage.SOMMER);
         wiSe.setSelected(zeile.semesterTyp() == Semesterlage.WINTER);
+        wertung.setValue(zeile.wertung());
         setzeModus(zeile);
         zeigeFormular(true);
         zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
@@ -546,7 +550,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                         lage,
                         istNachgetragen,
                         istNachgetragen ? Notenformat.parsen(note.getText()) : null,
-                        istNachgetragen ? kommentar.getText() : null); // Länge prüft der Service
+                        istNachgetragen ? kommentar.getText() : null, // Länge prüft der Service
+                        wertung.getValue());
                 text = "angelegt";
             } else {
                 // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
@@ -557,7 +562,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                         bearbeitet.regelsemester(),
                         gewaehlt.id(),
                         lage,
-                        bearbeitet.nachgetragen());
+                        bearbeitet.nachgetragen(),
+                        wertung.getValue());
                 text = "geändert";
             }
 
@@ -576,6 +582,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         zahlSetzen(cp, 6);
         soSe.setSelected(false);
         wiSe.setSelected(false);
+        wertung.setValue(null); // "Wie der Bereich"
         nachgetragen.setSelected(false); // der Listener leert Note und Kommentar
         kommentar.clear(); // falls der Haken schon aus war, feuert der Listener nicht
 

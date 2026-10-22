@@ -84,6 +84,12 @@ public class Modul {
     @ColumnDefault("false")
     private boolean nachgetragen = false;
 
+    // Wertung in der Gesamtnote. null = wie der Bereich (und ohne Bereich: normal). Nullable wegen ddl-auto=update.
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
+    private Wertung wertung;
+
     // Alle Prüfungsversuche dieses Moduls, ältester zuerst.
     // cascade = ALL: Versuche werden mit dem Modul gespeichert und gelöscht.
     // orphanRemoval: Ein aus der Liste entfernter Versuch wird auch in der DB gelöscht.
@@ -167,6 +173,25 @@ public class Modul {
                 .findFirst()
                 .orElse(null);
     }
+
+    /** Die Wertung, die gilt: die des Moduls, sonst die des Bereichs, sonst NORMAL. */
+    public Wertung getWirksameWertung() {
+        if (wertung != null) {
+            return wertung;
+        }
+        if (modulbereich != null && modulbereich.getWertung() != null) {
+            return modulbereich.getWertung();
+        }
+        return Wertung.NORMAL;
+    }
+
+    /** Falsch, wenn weder Modul noch Bereich eine Wertung haben (dann gilt NORMAL, die Prognose meldet es). */
+    public boolean isWertungGesetzt() {
+        return wertung != null || (modulbereich != null && modulbereich.getWertung() != null);
+    }
+
+    public Wertung getWertung() { return wertung; }
+    public void setWertung(Wertung wertung) { this.wertung = wertung; }
 
     public Long getId() { return id; }
 

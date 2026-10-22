@@ -2,12 +2,14 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Wertung;
 import de.studienplaner.service.BereichStatistik;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.StatistikService;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableColumn;
@@ -75,6 +77,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final TextField name = new TextField();
     private final TextField mindestCp = zahlenFeld(0);
     private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (alle Module müssen angelegt sein)");
+    private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
     // Schaltet das Feld "Bereits erreichte CP" ein und aus (gleiches Muster wie die Modulanzahl).
     private final CheckBox cpVorgabe = new CheckBox("Bereits erreichte CP angeben");
     private final TextField erreichteCp = zahlenFeld(0);
@@ -207,6 +210,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         Label maximalLabel = Formularbausteine.beschriftung("Höchstanzahl Module");
         raster.addRow(7, mindestLabel, mindestModule);
         raster.addRow(8, maximalLabel, maximalModule);
+        raster.addRow(9, Formularbausteine.beschriftung("Wertung"), wertung);
 
         // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
         // Speichern 0 genommen (siehe speichern), so kann kein Listener einen geladenen Wert überschreiben.
@@ -243,7 +247,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private String stand() {
         return String.join("|", name.getText(), mindestCp.getText(), String.valueOf(pflichtbereich.isSelected()),
                 String.valueOf(cpVorgabe.isSelected()), erreichteCp.getText(), String.valueOf(modulVorgabe.isSelected()),
-                mindestModule.getText(), maximalModule.getText());
+                mindestModule.getText(), maximalModule.getText(), String.valueOf(wertung.getValue()));
     }
 
     /** Hat der Nutzer im offenen Formular etwas geändert? */
@@ -277,6 +281,8 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         name.setText(bereich.getName());
         zahlSetzen(mindestCp, bereich.getMindestCp());
         pflichtbereich.setSelected(bereich.isPflichtbereich());
+        // Nicht gesetzt (null) wird im Formular als "Zählt normal" gezeigt und beim Speichern so festgelegt.
+        wertung.setValue(bereich.getWertung() == null ? Wertung.NORMAL : bereich.getWertung());
         // Wert eintragen UND Haken setzen, wenn der gespeicherte Wert größer 0 ist (Feld wird sichtbar).
         zahlSetzen(erreichteCp, bereich.getErreichteCp());
         cpVorgabe.setSelected(bereich.getErreichteCp() > 0);
@@ -328,6 +334,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         name.clear();
         zahlSetzen(mindestCp, 0);
         pflichtbereich.setSelected(false);
+        wertung.setValue(Wertung.NORMAL);
         cpVorgabe.setSelected(false);
         zahlSetzen(erreichteCp, 0);
         // Im Neu-Modus gibt es keine Übersichtszeile.
@@ -366,11 +373,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             String text;
             if (bearbeiteteId == null) {
                 bereich = service.modulbereichAnlegen(studiengang.getId(), eingabeName, eingabeMindestCp,
-                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp);
+                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue());
                 text = "angelegt";
             } else {
                 bereich = service.modulbereichAendern(bearbeiteteId, eingabeName, eingabeMindestCp,
-                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp);
+                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue());
                 text = "geändert";
             }
 

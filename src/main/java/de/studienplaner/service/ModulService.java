@@ -1,6 +1,7 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Modul;
+import de.studienplaner.model.Wertung;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Semesterlage;
@@ -100,6 +101,14 @@ public class ModulService {
     public ModulZeile modulAnlegen(Long studiengangId, String name, int creditPoints, Integer regelsemester,
                                    Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
                                    Double note, String kommentar) {
+        return modulAnlegen(studiengangId, name, creditPoints, regelsemester, modulbereichId, semesterTyp,
+                nachgetragen, note, kommentar, null);
+    }
+
+    /** Wie oben, mit der Wertung in der Gesamtnote (null = wie der Bereich). */
+    public ModulZeile modulAnlegen(Long studiengangId, String name, int creditPoints, Integer regelsemester,
+                                   Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
+                                   Double note, String kommentar, Wertung wertung) {
         Studiengang studiengang = studiengangLaden(studiengangId);
         // null = es gibt noch kein Modul, das bei der Namensprüfung ausgenommen werden müsste.
         String bereinigterName = pruefen(studiengang, null, name, creditPoints, regelsemester, semesterTyp);
@@ -115,6 +124,7 @@ public class ModulService {
                 regelsemester, bereich);
         modul.setSemesterTyp(semesterTyp);
         modul.setNachgetragen(nachgetragen);
+        modul.setWertung(wertung);
         if (nachgetragen) {
             // Bestanden vor der App: ein Versuch ohne Semester. Status BESTANDEN ergibt sich daraus.
             Versuch bestanden = new Versuch(null);
@@ -147,6 +157,14 @@ public class ModulService {
      */
     public ModulZeile modulAendern(Long modulId, String name, int creditPoints, Integer regelsemester,
                                    Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen) {
+        return modulAendern(modulId, name, creditPoints, regelsemester, modulbereichId, semesterTyp, nachgetragen,
+                modulLaden(modulId).getWertung());
+    }
+
+    /** Wie oben, mit der Wertung in der Gesamtnote (null = wie der Bereich). */
+    public ModulZeile modulAendern(Long modulId, String name, int creditPoints, Integer regelsemester,
+                                   Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
+                                   Wertung wertung) {
         Modul modul = modulLaden(modulId);
         // Ein nachgetragenes Modul hat einen BESTANDEN-Versuch ohne Semester. Den Haken
         // umzuschalten würde die Versuche widersprüchlich machen, deshalb ist er fest.
@@ -163,6 +181,7 @@ public class ModulService {
         modul.setCreditPoints(creditPoints);
         modul.setRegelsemester(regelsemester);
         modul.setSemesterTyp(semesterTyp);
+        modul.setWertung(wertung);
         bereichWechseln(modul, neuerBereich);
 
         return zeile(modulRepository.save(modul));
@@ -1295,7 +1314,8 @@ public class ModulService {
                 modul.getVersuche().stream()
                         .anyMatch(v -> v.getKommentar() != null && !v.getKommentar().isBlank()),
                 haertefallHinweis(modul),
-                nachtragbareFehlversuche(modul));
+                nachtragbareFehlversuche(modul),
+                modul.getWertung());
     }
 
     /**

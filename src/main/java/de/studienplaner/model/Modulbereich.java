@@ -2,6 +2,10 @@ package de.studienplaner.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -53,6 +57,13 @@ public class Modulbereich {
     @Min(value = 0, message = "Die erreichten CP dürfen nicht negativ sein")
     private int erreichteCp = 0;
 
+    // Wertung der Module dieses Bereichs in der Gesamtnote; ein Modul kann sie überschreiben.
+    // null = nicht gesetzt (zählt normal). Nullable wegen ddl-auto=update.
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
+    private Wertung wertung;
+
     // Viele Modulbereiche gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "studiengang_id")
@@ -89,6 +100,9 @@ public class Modulbereich {
         module.remove(modul);
         modul.setModulbereich(null);
     }
+
+    public Wertung getWertung() { return wertung; }
+    public void setWertung(Wertung wertung) { this.wertung = wertung; }
 
     public Long getId() { return id; }
 

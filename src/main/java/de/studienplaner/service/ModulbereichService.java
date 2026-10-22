@@ -3,6 +3,7 @@ package de.studienplaner.service;
 import de.studienplaner.model.Modul;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Wertung;
 import de.studienplaner.repository.ModulbereichRepository;
 import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
@@ -52,6 +53,15 @@ public class ModulbereichService {
     public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,
                                             Integer maximalModule, int erreichteCp) {
+        return modulbereichAnlegen(studiengangId, name, mindestCp, pflichtbereich, mindestModule, maximalModule,
+                erreichteCp, null);
+    }
+
+    /** Wie oben, mit der Wertung der Module in der Gesamtnote (null = nicht gesetzt, zählt normal). */
+    @Transactional
+    public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
+                                            boolean pflichtbereich, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp, Wertung wertung) {
         Studiengang studiengang = studiengangLaden(studiengangId);
 
         // null = es gibt noch keinen Bereich, der beim Vergleich ausgenommen werden müsste.
@@ -63,6 +73,7 @@ public class ModulbereichService {
         modulbereich.setMindestModule(mindestModule);
         modulbereich.setMaximalModule(maximalModule);
         modulbereich.setErreichteCp(erreichteCp);
+        modulbereich.setWertung(wertung);
         // Setzt beide Seiten der Beziehung (Studiengang <-> Modulbereich).
         studiengang.addModulbereich(modulbereich);
 
@@ -91,6 +102,15 @@ public class ModulbereichService {
     public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,
                                             Integer maximalModule, int erreichteCp) {
+        return modulbereichAendern(modulbereichId, name, mindestCp, pflichtbereich, mindestModule, maximalModule,
+                erreichteCp, modulbereichLaden(modulbereichId).getWertung());
+    }
+
+    /** Wie oben, mit der Wertung der Module in der Gesamtnote (null = nicht gesetzt, zählt normal). */
+    @Transactional
+    public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp,
+                                            boolean pflichtbereich, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp, Wertung wertung) {
         Modulbereich modulbereich = modulbereichLaden(modulbereichId);
         // Innerhalb der Transaktion dürfen wir den (LAZY geladenen) Studiengang lesen.
         Studiengang studiengang = modulbereich.getStudiengang();
@@ -107,6 +127,7 @@ public class ModulbereichService {
         modulbereich.setMindestModule(mindestModule);
         modulbereich.setMaximalModule(maximalModule);
         modulbereich.setErreichteCp(erreichteCp);
+        modulbereich.setWertung(wertung);
 
         // Das Objekt ist schon in der DB; save() schreibt die Änderungen zurück.
         return modulbereichRepository.save(modulbereich);

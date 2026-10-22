@@ -2,6 +2,7 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Wertung;
 
 import java.util.List;
 
@@ -24,6 +25,7 @@ import java.util.List;
  * @param hatKommentar  true, wenn mindestens ein Versuch einen Kommentar hat
  * @param haertefallHinweis Hinweis auf den Härtefallantrag, wenn alle Versuche aufgebraucht sind, sonst null
  * @param nachtragbareFehlversuche so viele frühere Fehlversuche lassen sich noch nachtragen (0 = keine)
+ * @param wertung       Wertung des Moduls selbst; null = wie der Bereich
  */
 public record ModulZeile(
         Long id,
@@ -44,6 +46,7 @@ public record ModulZeile(
         String versuchText,
         boolean hatKommentar,
         String haertefallHinweis,
-        int nachtragbareFehlversuche
+        int nachtragbareFehlversuche,
+        Wertung wertung
 ) {
 }

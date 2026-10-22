@@ -14,7 +14,7 @@ import java.util.Map;
  * @param erreichteCp         Startwert aus dem Profil plus CP aller bestandenen Module (auch nachgetragene)
  * @param verbleibendeCp      CP, die bis zum Abschluss noch fehlen
  * @param notenschnitt        nach CP gewichteter Schnitt mit genau zwei Nachkommastellen
- *                            (StatistikService.NOTEN_RUNDUNG), null wenn es noch keine Note gibt
+ *                            (abgeschnitten, siehe Notenrechnung), null wenn es noch keine Note gibt
  * @param fortschrittProzent  Anteil erreichter CP am Ziel, 0 bis 100
  * @param gesamtCp            Ziel des Studiengangs (für "x von y CP")
  * @param bereiche            eine Auswertung pro Modulbereich, in der Reihenfolge des Studiengangs
