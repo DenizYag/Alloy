@@ -854,3 +854,20 @@
     -fx-font-weight: bold;
     -fx-text-fill: #212121;
 }
+
+/*
+ * Gleiche Darstellung der Symbole und Zahlen in jeder Zeile: Graustufen-Glättung statt Subpixel (LCD). Bei LCD-Glättung schimmerte
+ * das dunkelrote ✕ auf grauem Zebra-Grund rosa und auf weißem orange; die Farbe selbst (-aktion-*) ist in allen Zuständen gleich.
+ */
+.symbol-knopf,
+.symbol-knopf .text {
+    -fx-font-smoothing-type: gray;
+}
+
+.table-cell {
+    -fx-font-smoothing-type: gray;
+}
+
+.symbol-knopf.aktion-loeschen {
+    -fx-font-weight: bold;
+}

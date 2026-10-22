@@ -103,6 +103,44 @@ class UiRegelnTest {
         assertThat(code(UI.resolve("MeldungBox.java"))).doesNotContain("PauseTransition");
     }
 
+
+    @Test
+    void wertungsHilfeLiegtEinmalZentralUndWirdAnDreiStellenGenutzt() throws IOException {
+        for (String datei : List.of("ModulbereichAnsicht.java", "ModulAnsicht.java", "PrognoseAnsicht.java")) {
+            assertThat(code(UI.resolve(datei))).as(datei).contains("WertungsHilfe.").contains("WertungsHilfe.TOOLTIP");
+        }
+        // keine Kopie des Textes in der Oberfläche
+        for (Path datei : dateien()) {
+            assertThat(code(datei)).as(datei.getFileName().toString()).doesNotContain("Prüfungsordnung")
+                    .doesNotContain("Fahre mit der Maus darüber");
+        }
+    }
+
+    @Test
+    void proSymbolEineFarbklasseOhneFarbregelAnZebraOderAuswahlzustaenden() throws IOException {
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        // genau eine Farbe je Symbol: -aktion-bearbeiten / -aktion-loeschen sind je einmal definiert und je nur in einer Regelgruppe benutzt
+        assertThat(css.split("-aktion-bearbeiten: ", -1).length - 1).isEqualTo(1);
+        assertThat(css.split("-aktion-loeschen: ", -1).length - 1).isEqualTo(1);
+        assertThat(css.split("-fx-text-fill: -aktion-bearbeiten;", -1).length - 1).isEqualTo(1);
+        assertThat(css.split("-fx-text-fill: -aktion-loeschen;", -1).length - 1).isEqualTo(1);
+        // keine Regel für die Symbole hängt an Zebra (odd/even) oder Auswahl (selected)
+        for (String regel : css.split("[}]")) {
+            int klammer = regel.indexOf('{');
+            String auswahl = klammer < 0 ? "" : regel.substring(0, klammer);
+            if (auswahl.contains("symbol-knopf") || auswahl.contains("aktion-")) {
+                assertThat(auswahl).as(auswahl).doesNotContain(":odd").doesNotContain(":even").doesNotContain(":selected")
+                        .doesNotContain(".table-row-cell").doesNotContain(".table-cell");
+            }
+        }
+        // alle ✎/✕-Knöpfe kommen aus Formularbausteine.symbolKnopf (kein eigener Stil an den Knöpfen)
+        for (Path datei : dateien()) {
+            String code = code(datei);
+            if (code.contains("symbolKnopf(") && !datei.getFileName().toString().equals("Formularbausteine.java")) {
+                assertThat(code).as(datei.getFileName().toString()).doesNotContain("-aktion-").doesNotContain("#C62828");
+            }
+        }
+    }
     @Test
     void dropdownsInTabellenzellenGehenUeberDenEinenBausteinUndDieNichtGesetztFaelleSindWeg() throws IOException {
         // Ein ComboBox als Zellen-Grafik nur über Formularbausteine.zellenAuswahl (eine kompakte Klasse, passende Zeilenhöhe).

@@ -606,7 +606,8 @@ final class PrognoseAnsicht extends VBox {
         });
         Formularbausteine.ausrichten(wertungenTabelle);
         VBox.setVgrow(wertungenTabelle, Priority.ALWAYS);
-        VBox box = new VBox(8, wertungenTabelle, InfoHinweis.tippZeile(PrognoseText.WERTUNGEN_TIPP));
+        VBox box = new VBox(8, wertungenTabelle, InfoHinweis.tippZeile(de.studienplaner.service.WertungsHilfe.tippSeite(),
+                de.studienplaner.service.WertungsHilfe.TOOLTIP));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
     }

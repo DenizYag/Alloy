@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1132 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1137 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -35,6 +35,7 @@ Vorstellungsgespräch gedacht.
 | Runde 27 | Prognose-Korrekturen: Dropdowns in Tabellenzellen über `Formularbausteine.zellenAuswahl` (Ursache des abgeschnittenen Textes: fette 13-px-Schrift und 30-px-Zeile), ⓘ ohne Ausnahme, „So wird gerechnet ›“ als Popover, keine doppelten Aufforderungen, Farbe + Zeichen bei Zielnote und Was-wäre-wenn. Wertung ist beim Modulbereich Pflicht (`WertungReparatur` füllt Altdaten mit NORMAL), „nicht gesetzt“ entfällt. Meldungen als Overlay (`Statusband` + `MeldungsAblauf`), gleitet ein und aus, ersetzt die laufende. |
 | Runde 28 | Ergebniskarte „Was wäre wenn“ neu: aus der Aussage (▲/●/▼), zwei Blöcken „Jetzt“ → „Mit deinen Annahmen“ und einer Detailzeile; jede Zahl genau einmal (`PrognoseText.wennAussage/wennDetail`). Das Rechen-Popover setzt den Block „Deine Wertungen“ (aus deinem Profil, Zahlen blau und fett, Gesamtgewicht) vom Allgemeinen ab. |
 | Runde 29 | Prognose: vollständige Sätze („würde sich verbessern“), klare Größenfolge der Ergebniskarte (CSS `wenn-*`), Modulfilter „Anzeigen:“ in „Was wäre wenn“ (Offene Module / Aktuelles Semester aus dem Planer, Logik in `PrognoseService`), alle Notenstufen als Tabelle im Rechen-Popover (aus `Notenrechnung.stufenGrenzen`). |
+| Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -201,7 +202,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1132, alle grün)
+## 7. Tests (1137, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|
