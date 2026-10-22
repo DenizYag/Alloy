@@ -23,7 +23,7 @@ import static de.studienplaner.ui.Formularbausteine.abschnittskopf;
  */
 final class StundenkontoBlock {
 
-    static final String HINWEIS = "Minusstunden kürzen dein Gehalt nicht, das Konto dokumentiert nur.";
+    static final String HINWEIS = "Minusstunden kürzen dein Gehalt nicht, das Konto zeigt es nur an.";
     static final String EINRICHTEN = "Stundenkonto: Trage die vereinbarten Stunden pro Woche ein.";
 
     private StundenkontoBlock() {

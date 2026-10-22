@@ -128,7 +128,7 @@ class JobProfilTest {
 
         assertThat(service.termineImMonat(profilId, YearMonth.of(2026, 8), JobFilter.ALLE)).isEmpty();
         assertThat(service.termineImMonat(profilId, YearMonth.of(2026, 9), JobFilter.ALLE))
-                .anyMatch(z -> z.monatsZeile() && z.titel().equals("Gehalt September 2026"));
+                .anyMatch(z -> z.monatsZeile() && z.titel().equals("Gehalt September"));
         service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 9), ArbeitStatus.ERHALTEN);
         assertThatThrownBy(() -> service.monatsStatusSetzen(job.id(), YearMonth.of(2026, 8), ArbeitStatus.FERTIG))
                 .hasMessage("Das Job-Profil ist in diesem Monat nicht beschäftigt.");

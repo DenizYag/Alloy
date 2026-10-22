@@ -278,16 +278,6 @@ class StundenkontoTest {
     }
 
     @Test
-    void derKlartextSatzFuerPlusMinusUndNull() {
-        assertThat(Stundenkonto.klartext(-9934))
-                .isEqualTo("Du bist im Minus: 165,57 Stunden weniger gearbeitet als vereinbart.");
-        assertThat(Stundenkonto.klartext(1230)).isEqualTo("Du bist im Plus: 20,50 Stunden mehr gearbeitet als vereinbart.");
-        assertThat(Stundenkonto.klartext(0)).isEqualTo("Dein Konto ist ausgeglichen.");
-        assertThat(Stundenkonto.endeBeschriftung(OKTOBER)).isEqualTo("Voraussichtlich Ende Oktober");
-        assertThat(Stundenkonto.vereinbartWert(SOLL, 4157)).isEqualTo("16 Std./Woche · 69,28 h pro Monat");
-    }
-
-    @Test
     void abgeschlosseneMonateHabenKeinGeplantUndDerStandIstKumuliertMitStartsaldo() {
         Stundenkonto.Ergebnis e = Stundenkonto.berechnen(SOLL, WOCHEN, 600, LocalDate.of(2026, 8, 1), null, HEUTE,
                 List.of(einsatz(LocalDate.of(2026, 8, 3), 480)), Map.of(SEPTEMBER, 60));

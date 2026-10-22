@@ -342,6 +342,11 @@ public class JobService {
             return ArbeitRechnung.stundenText(minuten);
         }
 
+        /** Der volle Name der Monatszeile mit Jahr ("Gehalt Oktober 2026") für Tooltips; der Titel selbst hat kein Jahr. */
+        public String monatsName() {
+            return (gehaltJob ? "Gehalt " : "Lohn ") + ArbeitRechnung.monatText(monat);
+        }
+
         /** Das Datum der Monatszeile: "Erhalten am"; null bei Geplant. */
         public LocalDate erhaltenAm() {
             return monatsZeile && daten != null ? daten.erhaltenAm() : null;
@@ -707,7 +712,7 @@ public class JobService {
                     .max(LocalDate::compareTo).orElse(null);
             StatusDaten daten = new StatusDaten(fertigAm, null, erhaltenAm);
             ergebnis.add(new TerminZeile(true, null, monat.atDay(1), job.getId(), job.getName(),
-                    (gehalt ? "Gehalt " : "Lohn ") + ArbeitRechnung.monatText(monat), null, null, istMinuten, verdienst,
+                    (gehalt ? "Gehalt " : "Lohn ") + ArbeitRechnung.monatName(monat.getMonth()), null, null, istMinuten, verdienst,
                     job.getOrt(), status, monat, List.of(), false, gehalt, daten, gehalt ? job.getGehaltsart() : null,
                     gehalt ? abgeschlossenerSaldo(job, monat) : null, null,
                     gehalt ? berechnungText(job, monat, vorkommen) : null));
@@ -1454,18 +1459,7 @@ public class JobService {
      * @return die HINWEISE
      */
     public List<String> monatsStatusSetzen(Long jobId, YearMonth monat, ArbeitStatus status) {
-        monatPruefen(jobId, monat, status);
-        return switch (status) {
-            case ERHALTEN -> erhaltenSetzen(jobId, monat, new StatusDaten(null, null, kalender.heute()));
-            case FERTIG -> {
-                erhaltenZuruecknehmen(jobId, monat);
-                yield fertigSammeln(jobId, monat);
-            }
-            default -> {
-                rueckgaengig(jobId, monat);
-                yield List.of();
-            }
-        };
+        return monatsStatusMitDatenSetzen(jobId, monat, status, StatusDaten.LEER);
     }
 
     /** Die Sammelaktion "Fertig": siehe {@link #monatsStatusSetzen}. Gibt den HINWEIS zu Einsätzen in der Zukunft zurück. */
@@ -1574,19 +1568,54 @@ public class JobService {
     }
 
     /**
-     * Speichert "Erhalten am" der Gehaltszahlung (Monatsformular): Mit Datum gilt Erhalten (vorher werden die Einsätze wie bei
-     * "Fertig" gesetzt, mit Sicherung), ohne Datum (Geplant) wird alles rückgängig gemacht. Das Datum liegt nie vor dem
-     * Monatsanfang (zu frühe Daten rücken dorthin, mit HINWEIS); ein Datum in der Zukunft ist nur bei einem Monat möglich, der selbst
-     * noch nicht begonnen hat.
+     * Der EINE Weg, den Status der Gehaltszahlung zu setzen (Menü der Monatszeile und Monatsformular): wie
+     * {@link #monatsStatusSetzen}, nur mit den Daten "Fertig am" und "Erhalten am" aus dem Formular (leere Daten: Menü, dann
+     * gilt heute bzw. das Datum der Einsätze). Fertig legt ein abweichendes "Fertig am" ab, Erhalten speichert beide Daten; Geplant
+     * macht alles rückgängig. Zu frühe Daten rücken auf den Monatsanfang und "Erhalten am" nie vor "Fertig am" (jeweils mit
+     * HINWEIS), ein Datum in der Zukunft ist bei einem Monat, der schon begonnen hat, ein FEHLER.
      *
      * @return die HINWEISE
      */
     public List<String> monatsStatusMitDatenSetzen(Long jobId, YearMonth monat, ArbeitStatus status, StatusDaten daten) {
-        if (status == ArbeitStatus.ERHALTEN) {
-            monatPruefen(jobId, monat, status);
-            return erhaltenSetzen(jobId, monat, daten);
+        monatPruefen(jobId, monat, status);
+        StatusDaten d = daten == null ? StatusDaten.LEER : daten;
+        return switch (status) {
+            case ERHALTEN -> erhaltenSetzen(jobId, monat, new StatusDaten(d.fertigAm(), null, d.erhaltenAm()));
+            case FERTIG -> {
+                erhaltenZuruecknehmen(jobId, monat);
+                List<String> hinweise = new ArrayList<>(fertigSammeln(jobId, monat));
+                hinweise.addAll(fertigDatumAblegen(jobId, monat, d.fertigAm()));
+                yield hinweise;
+            }
+            default -> {
+                rueckgaengig(jobId, monat);
+                yield List.of();
+            }
+        };
+    }
+
+    /**
+     * Legt ein vom Formular gewähltes "Fertig am" ab (Zeile mit Status Fertig, ohne Erhalten); entspricht es dem spätesten
+     * "Fertig am" der Einsätze oder ist der Monat nicht Fertig, wird nichts gespeichert.
+     */
+    private List<String> fertigDatumAblegen(Long jobId, YearMonth monat, LocalDate fertigAm) {
+        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
+        if (fertigAm == null || monatsStatus(jobId, monat) != ArbeitStatus.FERTIG) {
+            vorhanden.ifPresent(monatStatusRepository::delete);
+            return List.of();
         }
-        return monatsStatusSetzen(jobId, monat, status);
+        StatusRegeln.Ergebnis r = StatusRegeln.datenKlammern(ArbeitStatus.FERTIG, new StatusDaten(fertigAm, null, null),
+                monat.atDay(1), StatusRegeln.HINWEIS_KLAMMER_MONAT);
+        monatDatenPruefen(monat, r.daten());
+        if (r.daten().fertigAm().equals(monatsFertigVorbelegung(jobId, monat))) {
+            vorhanden.ifPresent(monatStatusRepository::delete); // entspricht den Einsätzen: nichts extra speichern
+        } else {
+            JobMonatStatus zeile = vorhanden.orElseGet(() -> new JobMonatStatus(jobId, monat, ArbeitStatus.FERTIG));
+            zeile.setStatus(ArbeitStatus.FERTIG);
+            zeile.setDaten(r.daten().fertigAm(), null, null);
+            monatStatusRepository.save(zeile);
+        }
+        return r.hinweis() == null ? List.of() : List.of(r.hinweis());
     }
 
     /**

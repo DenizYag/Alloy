@@ -4,6 +4,7 @@ import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.model.Verguetung;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 /**
@@ -158,6 +159,26 @@ public final class StatusRegeln {
         StatusDaten bereinigt = StatusDaten.bereinigen(daten == null ? StatusDaten.LEER : daten, status);
         StatusDaten geklammert = StatusDaten.klammern(bereinigt, untergrenze);
         return new Ergebnis(status, geklammert, geklammert.equals(bereinigt) ? null : hinweis);
+    }
+
+    /**
+     * Die Daten im Formular der Gehaltszahlung nach dem Wechsel des Status: Der neue Status bekommt das Standarddatum (heute, nicht vor
+     * dem Monatsanfang), wenn er noch keins hat; bei Erhalten bekommt auch ein leeres "Fertig am" dieses Datum; die Daten späterer
+     * Status werden geleert; "Erhalten am" liegt nie vor "Fertig am" (Anheben mit HINWEIS).
+     */
+    public static Ergebnis monatsDatenNachWechsel(StatusDaten alt, ArbeitStatus neu, YearMonth monat, LocalDate heute) {
+        LocalDate standard = StandardDatum.monatsStatus(monat, heute);
+        StatusDaten gewechselt = StatusDaten.nachWechsel(alt == null ? StatusDaten.LEER : alt, neu, standard);
+        if (neu == ArbeitStatus.ERHALTEN && gewechselt.fertigAm() == null) {
+            gewechselt = new StatusDaten(standard, null, gewechselt.erhaltenAm());
+        }
+        StatusDaten geklammert = StatusDaten.klammern(gewechselt, monat.atDay(1));
+        LocalDate anfang = monat.atDay(1);
+        boolean zuFrueh = gewechselt.fertigAm() != null && gewechselt.fertigAm().isBefore(anfang)
+                || gewechselt.erhaltenAm() != null && gewechselt.erhaltenAm().isBefore(anfang);
+        String hinweis = geklammert.equals(gewechselt) ? null
+                : zuFrueh ? HINWEIS_KLAMMER_MONAT : "Erhalten am wurde auf Fertig am gesetzt.";
+        return new Ergebnis(neu, geklammert, hinweis);
     }
 
     /**

@@ -544,10 +544,10 @@ class EinsatzServiceTest {
 
         // Gruppenkopf, Monatszeile des Job-Profils, seine Einsätze - der Vormonat zuerst, der gewählte Monat zuletzt
         assertThat(zeilen).extracting(EinsatzServiceTest::art).containsExactly("K:September 2026 · noch offen",
-                "M:Lohn September 2026", "E", "K:Oktober 2026 · aktuell", "M:Lohn Oktober 2026", "E");
+                "M:Lohn September", "E", "K:Oktober 2026 · aktuell", "M:Lohn Oktober", "E");
         // Im September selbst gibt es keine früheren offenen Einsätze: nur seine eigene Gruppe.
         assertThat(service.einsatzZeilen(profilId, SEPTEMBER, JobFilter.ALLE)).extracting(EinsatzServiceTest::art)
-                .containsExactly("K:September 2026", "M:Lohn September 2026", "E");
+                .containsExactly("K:September 2026", "M:Lohn September", "E");
     }
 
     @Test

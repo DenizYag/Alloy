@@ -91,13 +91,24 @@ class UiRegelnTest {
                 .contains("-gruppe-aktuell-text: #1565C0").contains("-monat-aktuell-grund: #F1F7FC")
                 .contains("-gruppe-gewaehlt-grund: #ECEFF1").contains("-gruppe-gewaehlt-text: #455A64")
                 .contains("-monat-gewaehlt-grund: #F5F7F9").contains("-tabelle-linie: #CFD8DC")
-                .contains("-zeilen-linie: #ECEFF1").contains("-zeile-hover: #F5F9FF").contains("-zeile-auswahl: #BBDEFB")
-                .contains("-streifen-erhalten: #2E7D32").contains("-streifen-fertig: #1976D2");
+                .contains("-zeilen-linie: #ECEFF1").contains("-zeile-hover: #F5F9FF").contains("-zeile-auswahl: #BBDEFB");
         int von = css.indexOf("/* ---------- Einsätze-Tabelle");
         String block = css.substring(von, css.indexOf("/* Titel einer erledigten Aufgabe", von));
         assertThat(block).doesNotContain("-fx-text-fill: white").doesNotContain("-fx-text-background-color: white");
         // Gruppenkopf, Trennzeile und Monatszeile sind Hintergrundebenen mit Insets (nichts verschiebt sich)
         assertThat(block).contains("-fx-background-insets");
+    }
+
+    @Test
+    void esGibtKeineFarbigenSeitenbalkenAnDenZeilenDerEinsaetzeTabelle() throws IOException {
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        int von = css.indexOf("/* ---------- Einsätze-Tabelle");
+        String block = css.substring(von, css.indexOf("/* Titel einer erledigten Aufgabe", von));
+        // Der Status steht im Status-Symbol; die Gruppenfarben sind flächig. Kein Streifen, keine zusätzliche Hintergrundebene links.
+        assertThat(block).doesNotContain("streifen").doesNotContain("monat-erhalten").doesNotContain("monat-fertig");
+        assertThat(block).doesNotContainPattern("-fx-background-insets:[^;]*\\d+ \\d+ \\d+ [1-9]\\d*;").doesNotContain("0 0 0 3");
+        String ansicht = Files.readString(Path.of("src", "main", "java", "de", "studienplaner", "ui", "TermineAnsicht.java"));
+        assertThat(ansicht).doesNotContain("monat-erhalten").doesNotContain("monat-fertig");
     }
 
     @Test

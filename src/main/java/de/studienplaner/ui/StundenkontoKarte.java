@@ -1,75 +1,84 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.Stundenkonto;
+import de.studienplaner.service.StundenkontoText;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.time.YearMonth;
+
 /**
  * Die Statuskarte oben im Stundenkonto: Die Antwort auf "Bin ich im Plus oder Minus?". Links ein großes Zeichen (▲ Plus, ▼ Minus,
- * ● ausgeglichen), daneben die Beschriftung, die große Zahl und ein Satz in Klartext; rechts die Prognose zum Monatsende und
- * was vereinbart ist. Hintergrund und Farben kommen aus der CSS-Datei (konto-karte, karte-plus/-minus).
+ * ● ausgeglichen), daneben "Dein Stundenkonto", die große Zahl mit Worten ("165,57 h im Minus"), EIN Satz ohne die Zahl zu wiederholen
+ * und, klein und grau, bis wann gezählt wurde; rechts die Prognose zum Monatsende und was vereinbart ist. Die Texte kommen aus
+ * {@link StundenkontoText}, Hintergrund und Farben aus der CSS-Datei (konto-karte, karte-plus/-minus).
  */
 final class StundenkontoKarte extends HBox {
 
-    StundenkontoKarte(Stundenkonto.Ergebnis konto) {
+    StundenkontoKarte(Stundenkonto.Ergebnis konto, YearMonth heute) {
         int stand = konto.kontostandMinuten();
-        getStyleClass().add("konto-karte");
-        Stundenkonto.Vorzeichen vorzeichen = Stundenkonto.vorzeichen(stand);
-        getStyleClass().add(switch (vorzeichen) {
+        StundenkontoText.Art art = StundenkontoText.art(stand);
+        getStyleClass().addAll("konto-karte", switch (art) {
             case PLUS -> "karte-plus";
             case MINUS -> "karte-minus";
-            case NULL -> "karte-null";
+            case AUSGEGLICHEN -> "karte-null";
         });
 
-        Label symbol = new Label(switch (vorzeichen) {
+        Label symbol = new Label(switch (art) {
             case PLUS -> "▲";
             case MINUS -> "▼";
-            case NULL -> "●";
+            case AUSGEGLICHEN -> "●";
         });
-        symbol.getStyleClass().addAll("karte-symbol", klasse(vorzeichen));
+        symbol.getStyleClass().addAll("karte-symbol", klasse(art));
 
-        Label beschriftung = new Label("Stand der abgeschlossenen Monate");
+        Label beschriftung = new Label("Dein Stundenkonto");
         beschriftung.getStyleClass().add("karte-beschriftung");
-        Label zahl = StundenkontoBlock.wert(stand, true, "");
-        zahl.getStyleClass().add("karte-zahl");
-        StatusSymbol.hinweisAn(zahl, "Startsaldo" + (konto.startsaldoMinuten() != 0 ? " (" + Stundenkonto.vorzeichenText(
+        StundenkontoText.Anzeige anzeige = StundenkontoText.anzeige(stand);
+        Label zahl = new Label(anzeige.zahl());
+        zahl.getStyleClass().addAll("karte-zahl", klasse(art));
+        HBox zahlZeile = new HBox(6, zahl);
+        zahlZeile.setAlignment(Pos.BASELINE_LEFT);
+        if (!anzeige.wort().isEmpty()) {
+            Label wort = new Label(anzeige.wort());
+            wort.getStyleClass().addAll("karte-wort", klasse(art));
+            zahlZeile.getChildren().add(wort);
+        }
+        StatusSymbol.hinweisAn(zahlZeile, "Startsaldo" + (konto.startsaldoMinuten() != 0 ? " (" + Stundenkonto.vorzeichenText(
                 konto.startsaldoMinuten()) + ")" : "") + " plus alle Differenzen der abgeschlossenen Monate.");
-        Label satz = new Label(Stundenkonto.klartext(stand));
+        Label satz = new Label(StundenkontoText.satz(stand));
         satz.getStyleClass().add("karte-satz");
         satz.setWrapText(true);
-        VBox mitte = new VBox(2, beschriftung, zahl, satz);
+        // der letzte abgeschlossene Monat steht in der Tabelle (neueste zuerst, der laufende Monat oben)
+        YearMonth letzter = konto.monate().stream().filter(m -> !m.laufend()).map(Stundenkonto.Monat::monat).findFirst().orElse(null);
+        Label gezaehlt = new Label(StundenkontoText.gezaehltBis(letzter, heute));
+        gezaehlt.getStyleClass().add("karte-beschriftung");
+        VBox mitte = new VBox(2, beschriftung, zahlZeile, satz, gezaehlt);
         HBox.setHgrow(mitte, Priority.ALWAYS);
 
         VBox fakten = new VBox(8);
         fakten.setAlignment(Pos.CENTER_LEFT);
         if (konto.laufend() != null) {
             int ende = konto.kontoVoraussichtlichMinuten();
-            Label wert = StundenkontoBlock.wert(ende, true, "");
-            wert.getStyleClass().add("karte-fakt-wert");
-            StatusSymbol.hinweisAn(wert, "Stand der abgeschlossenen Monate plus die Differenz des laufenden Monats (mit den "
+            Label prognose = new Label(StundenkontoText.endeVoraussichtlich(konto.laufend().monat(), ende, heute));
+            prognose.getStyleClass().addAll("karte-fakt", klasse(StundenkontoText.art(ende)));
+            StatusSymbol.hinweisAn(prognose, "Stand der abgeschlossenen Monate plus die Differenz des laufenden Monats (mit den "
                     + "geplanten Einsätzen bis Monatsende).");
-            fakten.getChildren().add(fakt(Stundenkonto.endeBeschriftung(konto.laufend().monat()), wert));
+            fakten.getChildren().add(prognose);
         }
-        Label vereinbart = new Label(Stundenkonto.vereinbartWert(konto.sollProWoche(), konto.sollProMonatMinuten()));
-        vereinbart.getStyleClass().add("karte-fakt-wert");
-        fakten.getChildren().add(fakt("Vereinbart", vereinbart));
+        Label vereinbart = new Label(StundenkontoText.vereinbart(konto.sollProWoche(), konto.sollProMonatMinuten()));
+        vereinbart.getStyleClass().add("karte-fakt");
+        fakten.getChildren().add(vereinbart);
         getChildren().addAll(symbol, mitte, fakten);
     }
 
-    private static String klasse(Stundenkonto.Vorzeichen vorzeichen) {
-        return switch (vorzeichen) {
+    private static String klasse(StundenkontoText.Art art) {
+        return switch (art) {
             case PLUS -> "konto-plus";
             case MINUS -> "konto-minus";
-            case NULL -> "konto-null";
+            case AUSGEGLICHEN -> "konto-null";
         };
-    }
-
-    private static VBox fakt(String name, Label wert) {
-        Label beschriftung = new Label(name);
-        beschriftung.getStyleClass().add("karte-fakt-name");
-        return new VBox(0, beschriftung, wert);
     }
 }

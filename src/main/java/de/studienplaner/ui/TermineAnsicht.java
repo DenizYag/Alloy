@@ -330,8 +330,8 @@ final class TermineAnsicht extends HBox {
         });
         // Titel ist optional: leer ergibt "–" (Kalender und Listen zeigen dann den Namen der Job-Profil).
         TableColumn<TerminZeile, String> titel = spalte("Titel", z -> z.istKopf() ? "" : z.titel());
-        titel.setMinWidth(130);
-        titel.setPrefWidth(150);
+        titel.setMinWidth(150);
+        titel.setPrefWidth(160);
         // Gruppenköpfe stehen in der Warnspalte (über alle Spalten gespannt). Die Monatszeile zeigt ihren Titel fett; bei einem
         // Einsatz steht nur der Zusatz zum Job-Profil-Namen (ist der Titel gleich dem Namen, "–"), der Tooltip zeigt alles.
         titel.setCellFactory(s -> new TableCell<>() {
@@ -396,7 +396,7 @@ final class TermineAnsicht extends HBox {
         });
         // Bei der Monatszeile eines abgeschlossenen Monats mit Stundenkonto steht hier "Saldo +2,50 h" (mit Vorzeichen und Farbe).
         TableColumn<TerminZeile, String> ort = spalte("Ort", z -> Formularbausteine.leerAlsStrich(z.ort()));
-        fest(ort, 100);
+        fest(ort, 90);
         ort.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
@@ -454,7 +454,7 @@ final class TermineAnsicht extends HBox {
                 @Override
                 protected void updateItem(TerminZeile z, boolean leer) {
                     super.updateItem(z, leer);
-                    getStyleClass().removeAll("monats-zeile", "monat-erhalten", "monat-fertig", "ausgefallen-zeile",
+                    getStyleClass().removeAll("monats-zeile", "ausgefallen-zeile",
                             "kopf-zeile", "trenn-zeile", "daten-zeile", "gruppe-frueher", "gruppe-aktuell", "gruppe-gewaehlt");
                     if (!leer && z != null && !z.istKopf() && !z.monatsZeile()) {
                         getStyleClass().add("daten-zeile");
@@ -465,12 +465,6 @@ final class TermineAnsicht extends HBox {
                     }
                     if (!leer && z != null && z.monatsZeile()) {
                         getStyleClass().add("monats-zeile");
-                        // dünner Streifen links: Erhalten gedämpft grün, Fertig gedämpft blau, Geplant keiner
-                        if (z.status() == ArbeitStatus.ERHALTEN) {
-                            getStyleClass().add("monat-erhalten");
-                        } else if (z.status() == ArbeitStatus.FERTIG) {
-                            getStyleClass().add("monat-fertig");
-                        }
                     }
                     setTooltip(!leer && z != null && z.monatsZeile() ? new Tooltip(erklaerung(z)) : null);
                     if (!leer && z != null && z.istTrenner()) {
@@ -630,7 +624,8 @@ final class TermineAnsicht extends HBox {
     static final String LOHN_ERKLAERUNG = "Lohn für diesen Monat. Der Status ergibt sich aus den Einsätzen.";
 
     private static String erklaerung(TerminZeile z) {
-        return z.gehaltJob() ? GEHALT_ERKLAERUNG : LOHN_ERKLAERUNG;
+        // Der Titel der Monatszeile hat kein Jahr (der Gruppenkopf zeigt es): der Tooltip nennt den vollen Namen
+        return z.monatsName() + "\n" + (z.gehaltJob() ? GEHALT_ERKLAERUNG : LOHN_ERKLAERUNG);
     }
 
     private TerminZellBearbeitung.Aktionen zellAktionen() {

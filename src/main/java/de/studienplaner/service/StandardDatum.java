@@ -57,6 +57,14 @@ public final class StandardDatum {
         return gewaehlterMonat == null ? buchung(heute) : einsatzImMonat(gewaehlterMonat, heute);
     }
 
+    /**
+     * Das Datum, das ein neuer Status einer Gehaltszahlung vorbelegt ("Fertig am", "Erhalten am"): heute, bei einem Monat, der noch
+     * nicht begonnen hat, der Monatsanfang.
+     */
+    public static LocalDate monatsStatus(YearMonth monat, LocalDate heute) {
+        return heute.isBefore(monat.atDay(1)) ? monat.atDay(1) : heute;
+    }
+
     /** Enddaten bekommen nie ein Standarddatum ("Bis", "Beschäftigt bis", "Wiederholt bis"). */
     public static LocalDate enddatum() {
         return null;

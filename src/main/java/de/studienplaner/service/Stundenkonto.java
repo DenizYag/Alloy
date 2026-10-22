@@ -275,30 +275,6 @@ public final class Stundenkonto {
         return "Keine Einsätze eingetragen. Das Konto stimmt nur, wenn alle Einsätze eingetragen sind.";
     }
 
-    // ---------- Texte der Zusammenfassung ----------
-
-    /**
-     * Der Klartext-Satz zum Stand der abgeschlossenen Monate: "Du bist im Minus: 165,57 Stunden weniger gearbeitet als
-     * vereinbart.", "Du bist im Plus: … mehr gearbeitet als vereinbart." oder "Dein Konto ist ausgeglichen."
-     */
-    public static String klartext(int standMinuten) {
-        return switch (vorzeichen(standMinuten)) {
-            case MINUS -> "Du bist im Minus: " + zahl(standMinuten) + " Stunden weniger gearbeitet als vereinbart.";
-            case PLUS -> "Du bist im Plus: " + zahl(standMinuten) + " Stunden mehr gearbeitet als vereinbart.";
-            case NULL -> "Dein Konto ist ausgeglichen.";
-        };
-    }
-
-    /** "Voraussichtlich Ende Oktober" (Beschriftung des Prognosewerts in der Statuskarte). */
-    public static String endeBeschriftung(YearMonth monat) {
-        return "Voraussichtlich Ende " + ArbeitRechnung.monatName(monat.getMonth());
-    }
-
-    /** "16 Std./Woche · 69,28 h pro Monat" (Wert zu "Vereinbart"). */
-    public static String vereinbartWert(BigDecimal sollProWoche, int sollProMonatMinuten) {
-        return zahlOhneNullen(sollProWoche) + " Std./Woche · " + stundenText(sollProMonatMinuten) + " pro Monat";
-    }
-
     // ---------- Anzeige ----------
 
     /** Vorzeichen eines Werts, für Farbe UND Zeichen (nie nur Farbe). */

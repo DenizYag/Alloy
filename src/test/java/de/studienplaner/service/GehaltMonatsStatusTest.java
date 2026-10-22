@@ -89,8 +89,8 @@ class GehaltMonatsStatusTest {
         List<TerminZeile> zeilen = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE);
         assertThat(zeilen).extracting(TerminZeile::monatsZeile).startsWith(true, true, false, false);
         assertThat(zeilen.subList(0, 2)).extracting(TerminZeile::jobName).containsExactly("Hilfskraft", "Kellner");
-        assertThat(zeilen.subList(0, 2)).extracting(TerminZeile::titel).containsExactly("Gehalt Oktober 2026",
-                "Lohn Oktober 2026");
+        assertThat(zeilen.subList(0, 2)).extracting(TerminZeile::titel).containsExactly("Gehalt Oktober",
+                "Lohn Oktober");
         // Filter auf ein Job-Profil: nur dessen Zeile
         assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.job(lohnId)).stream()
                 .filter(TerminZeile::monatsZeile)).extracting(TerminZeile::jobName).containsExactly("Kellner");

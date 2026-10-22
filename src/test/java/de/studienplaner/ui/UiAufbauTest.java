@@ -586,6 +586,32 @@ class UiAufbauTest {
                     .containsExactly("1 Einsatz liegt noch in der Zukunft.");
             jobService.monatsStatusSetzen(gehaltJob.id(), oktober, ArbeitStatus.GEPLANT);
         });
+        pruefe("Monatsformular: Status-Dropdown, Felder richten sich live nach dem gewählten Status", () -> {
+            try {
+                JobZeile gehaltJob = jobs.stream().filter(j -> j.name().equals("Soll")).findFirst().orElseThrow();
+                MonatsStatusFormular formular = new MonatsStatusFormular(jobService, gehaltJob.id(), gehaltJob.name(),
+                        YearMonth.of(2026, 9), s -> { }, () -> { });
+                @SuppressWarnings("unchecked")
+                ComboBox<ArbeitStatus> status = (ComboBox<ArbeitStatus>) feld(formular, "status");
+                javafx.scene.control.DatePicker fertig = (javafx.scene.control.DatePicker) feld(formular, "fertigAm");
+                javafx.scene.control.DatePicker erhalten = (javafx.scene.control.DatePicker) feld(formular, "erhaltenAm");
+                assertThat(status.getItems()).containsExactly(ArbeitStatus.GEPLANT, ArbeitStatus.FERTIG, ArbeitStatus.ERHALTEN);
+                status.setValue(ArbeitStatus.GEPLANT);
+                assertThat(fertig.isDisabled()).isTrue();
+                assertThat(erhalten.isDisabled()).isTrue();
+                status.setValue(ArbeitStatus.FERTIG);
+                assertThat(fertig.isDisabled()).isFalse();
+                assertThat(erhalten.isDisabled()).isTrue();
+                assertThat(fertig.getEditor().getText()).isNotBlank(); // Standarddatum
+                status.setValue(ArbeitStatus.ERHALTEN);
+                assertThat(fertig.isDisabled()).isFalse();
+                assertThat(erhalten.isDisabled()).isFalse();
+                assertThat(erhalten.getEditor().getText()).isNotBlank();
+                assertThat(formular.hatAenderungen()).isTrue(); // zählt zum Dialog "Änderungen speichern?"
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+            }
+        });
         pruefe("Zellbearbeitung endet bei Klick ins Leere (zentraler Filter)", () -> {
             Label editor = new Label("Editor");
             javafx.scene.layout.Pane seite = new javafx.scene.layout.Pane(editor, new Label("leer"));

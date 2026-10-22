@@ -229,8 +229,6 @@
     -zeilen-linie: #ECEFF1;
     -zeile-hover: #F5F9FF;
     -zeile-auswahl: #BBDEFB;
-    -streifen-erhalten: #2E7D32; /* wie "bestanden" in der Klausurübersicht */
-    -streifen-fertig: #1976D2;   /* wie "aktuell" in der Klausurübersicht */
     -aktion-bearbeiten: #333333;
     -aktion-loeschen: #C62828;
     -aktion-hover: #E6E6E6;
@@ -318,11 +316,6 @@
     -fx-max-height: 26;
 }
 
-.einsaetze-tabelle .table-row-cell.kopf-zeile.gruppe-aktuell {
-    -fx-background-color: -tabelle-linie, -streifen-fertig, -gruppe-grund;
-    -fx-background-insets: 0, 1 0 0 0, 1 0 0 3;
-}
-
 .einsaetze-tabelle .kopf-zeile .table-cell {
     -fx-text-fill: transparent;
     -fx-background-color: transparent;
@@ -360,23 +353,13 @@
     -fx-max-height: 8;
 }
 
-/* Ebene 2, Monatszeile (28 px, 13 px, nur das Titelfeld fett, getönter Hintergrund); der Streifen links zeigt den Status. */
+/* Ebene 2, Monatszeile (28 px, 13 px, nur das Titelfeld fett, getönter Hintergrund); der Status steht im Status-Symbol, es gibt keinen Seitenbalken. */
 .einsaetze-tabelle .table-row-cell.monats-zeile {
     -fx-background-color: -monat-grund;
     -fx-border-color: transparent;
     -fx-pref-height: 28;
     -fx-min-height: 28;
     -fx-max-height: 28;
-}
-
-.einsaetze-tabelle .table-row-cell.monats-zeile.monat-erhalten {
-    -fx-background-color: -streifen-erhalten, -monat-grund;
-    -fx-background-insets: 0, 0 0 0 3;
-}
-
-.einsaetze-tabelle .table-row-cell.monats-zeile.monat-fertig {
-    -fx-background-color: -streifen-fertig, -monat-grund;
-    -fx-background-insets: 0, 0 0 0 3;
 }
 
 .einsaetze-tabelle .monats-zeile .table-cell {
@@ -508,8 +491,7 @@
     -fx-font-size: 32px;
 }
 
-.konto-karte .karte-beschriftung,
-.konto-karte .karte-fakt-name {
+.konto-karte .karte-beschriftung {
     -fx-font-size: 12px;
     -fx-text-fill: -text-grau;
 }
@@ -519,21 +501,26 @@
     -fx-font-weight: bold;
 }
 
+.konto-karte .karte-wort {
+    -fx-font-size: 16px;
+    -fx-font-weight: normal;
+}
+
 .konto-karte .karte-satz {
     -fx-font-size: 14px;
     -fx-text-fill: #212121;
 }
 
-.konto-karte .karte-fakt-wert {
+.konto-karte .karte-fakt {
     -fx-font-size: 13px;
     -fx-text-fill: #212121;
 }
 
-.konto-karte .karte-fakt-wert.konto-plus {
+.konto-karte .karte-fakt.konto-plus {
     -fx-text-fill: -konto-plus;
 }
 
-.konto-karte .karte-fakt-wert.konto-minus {
+.konto-karte .karte-fakt.konto-minus {
     -fx-text-fill: -konto-minus;
 }
 

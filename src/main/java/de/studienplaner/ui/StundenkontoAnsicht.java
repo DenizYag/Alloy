@@ -114,8 +114,8 @@ final class StundenkontoAnsicht extends HBox {
         tabelle.getStyleClass().add("stundenkonto-tabelle");
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         // Zwei Tipp-Zeilen mit ⓘ unter der Tabelle (wie bei den anderen Tabellen), nie mitten darüber.
-        VBox tipps = new VBox(2, InfoHinweis.tippZeile("Stand = Summe aller Differenzen der abgeschlossenen Monate, plus "
-                + "Startsaldo."), InfoHinweis.tippZeile(StundenkontoBlock.HINWEIS));
+        VBox tipps = new VBox(2, InfoHinweis.tippZeile("Stundenkonto = alle gearbeiteten Stunden minus alle vereinbarten Stunden, "
+                + "seit dem Start des Jobs."), InfoHinweis.tippZeile(StundenkontoBlock.HINWEIS));
         kontoBereich.getChildren().addAll(kopfzeile, tabelle, tipps);
         VBox.setVgrow(kontoBereich, Priority.ALWAYS);
         Label platzhalterText = new Label("Wähle ein Job-Profil, um das Stundenkonto zu sehen.");
@@ -408,7 +408,7 @@ final class StundenkontoAnsicht extends HBox {
             return;
         }
         diagramm.zeigen(KontoBalken.berechnen(konto.monate()));
-        kopfzeile.getChildren().addAll(new StundenkontoKarte(konto), diagramm);
+        kopfzeile.getChildren().addAll(new StundenkontoKarte(konto, YearMonth.from(service.heute())), diagramm);
     }
 
     // ---------- Rechtes Feld ----------
