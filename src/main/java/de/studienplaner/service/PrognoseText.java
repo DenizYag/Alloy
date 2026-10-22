@@ -79,8 +79,8 @@ public final class PrognoseText {
     public static final String RECHNEN_LINK = "So wird gerechnet ›";
     public static final List<String> RECHNEN_ZEILEN = List.of(
             "Jedes Modul zählt mit seinen CP.",
-            "Module mit der Wertung „vierfach“ zählen vierfach, Module mit der Wertung „zählt nicht“ zählen gar nicht "
-                    + "(siehe Reiter Wertungen).",
+            "Module mit der Wertung „vierfach“ zählen vierfach, Module mit der Wertung „zählt nicht“ zählen gar nicht. "
+                    + WertungsHilfe.POPOVER_ZUSATZ,
             "Vom Durchschnitt zählen nur zwei Nachkommastellen, der Rest wird abgeschnitten (1,1599 wird 1,15).",
             "Danach gilt die Notenstufe:");
 
@@ -233,7 +233,6 @@ public final class PrognoseText {
     public static final String WERTUNGEN_TIPP = "Änderungen werden sofort gespeichert.";
     public static final String WERTUNG_GESPEICHERT = "Die Wertung wurde gespeichert.";
     public static final String OHNE_BEREICH = "Ohne Bereich";
-    public static final String MODUL_UEBERNIMMT = "Das Modul übernimmt die Wertung seines Bereichs.";
 
     /** Eintrag des Modul-Dropdowns: "Wie der Bereich (zählt normal)" oder der Name der Wertung. */
     public static String modulWertung(Wertung gewaehlt, Wertung wirksamVomBereich) {

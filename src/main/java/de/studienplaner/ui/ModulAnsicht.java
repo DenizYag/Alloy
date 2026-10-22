@@ -329,8 +329,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("CP", cp),
                 KalenderFormular.feld("Bereich", bereich), KalenderFormular.feld("Angeboten", angeboten),
                 KalenderFormular.feld("Wertung", new VBox(4, wertung,
-                        InfoHinweis.hilfeZeile(de.studienplaner.service.WertungsHilfe.TIPP_MODUL,
-                                de.studienplaner.service.WertungsHilfe.TOOLTIP))), nachgetragen, noteBox, kommentarBox);
+                        InfoHinweis.hilfeZeile(de.studienplaner.service.WertungsHilfe.TIPP_MODUL))), nachgetragen, noteBox, kommentarBox);
 
         // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
         nurSichtbarWenn(nachgetragen.selectedProperty(), noteBox, kommentarBox);

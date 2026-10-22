@@ -583,7 +583,7 @@ final class PrognoseAnsicht extends VBox {
                 boolean wieBereich = !zeile.bereich() && zeile.vomBereich() != null;
                 ComboBox<Wertung> box = wieBereich
                         ? WertungAuswahl.erstellen(w -> PrognoseText.modulWertung(w, zeile.vomBereich()),
-                        PrognoseText.MODUL_UEBERNIMMT, true)
+                        de.studienplaner.service.WertungsHilfe.WIE_BEREICH_TIPP, true)
                         : WertungAuswahl.erstellen(Wertung::getKurzname, null, false);
                 box.setValue(zeile.wertung() == null && !wieBereich ? Wertung.NORMAL : zeile.wertung());
                 box.setOnAction(event -> wertungGeaendert(zeile, box.getValue()));
@@ -606,8 +606,8 @@ final class PrognoseAnsicht extends VBox {
         });
         Formularbausteine.ausrichten(wertungenTabelle);
         VBox.setVgrow(wertungenTabelle, Priority.ALWAYS);
-        VBox box = new VBox(8, wertungenTabelle, InfoHinweis.tippZeile(de.studienplaner.service.WertungsHilfe.tippSeite(),
-                de.studienplaner.service.WertungsHilfe.TOOLTIP));
+        VBox box = new VBox(8, wertungenTabelle, InfoHinweis.tippZeile(PrognoseText.WERTUNGEN_TIPP),
+                InfoHinweis.tippZeile(de.studienplaner.service.WertungsHilfe.TIPP_BEREICH));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
     }

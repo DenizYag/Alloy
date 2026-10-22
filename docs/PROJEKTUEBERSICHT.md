@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1137 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1138 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -36,6 +36,7 @@ Vorstellungsgespräch gedacht.
 | Runde 28 | Ergebniskarte „Was wäre wenn“ neu: aus der Aussage (▲/●/▼), zwei Blöcken „Jetzt“ → „Mit deinen Annahmen“ und einer Detailzeile; jede Zahl genau einmal (`PrognoseText.wennAussage/wennDetail`). Das Rechen-Popover setzt den Block „Deine Wertungen“ (aus deinem Profil, Zahlen blau und fett, Gesamtgewicht) vom Allgemeinen ab. |
 | Runde 29 | Prognose: vollständige Sätze („würde sich verbessern“), klare Größenfolge der Ergebniskarte (CSS `wenn-*`), Modulfilter „Anzeigen:“ in „Was wäre wenn“ (Offene Module / Aktuelles Semester aus dem Planer, Logik in `PrognoseService`), alle Notenstufen als Tabelle im Rechen-Popover (aus `Notenrechnung.stufenGrenzen`). |
 | Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
+| Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -202,7 +203,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1137, alle grün)
+## 7. Tests (1138, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|

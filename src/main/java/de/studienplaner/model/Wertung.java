@@ -5,11 +5,11 @@ package de.studienplaner.model;
  * überschrieben werden. Der Faktor steht NUR hier; gerechnet wird in {@code service/Notenrechnung}.
  */
 public enum Wertung {
-    NORMAL(1, "Zählt normal", "Zählt normal","Das Modul geht mit seinen Leistungspunkten einfach in die Gesamtnote ein."),
+    NORMAL(1, "Zählt normal", "Zählt normal","Die Note geht mit den CP des Moduls in die Gesamtnote ein. Das ist der Normalfall."),
     VIERFACH(4, "Zählt vierfach (z. B. Bachelorarbeit)", "Zählt vierfach",
-            "Das Modul zählt vierfach: Seine Note wiegt viermal so viel wie bei einem normalen Modul."),
+            "Die Note geht mit dem Vierfachen der CP in die Gesamtnote ein, wenn deine Prüfungsordnung das so vorsieht (zum Beispiel bei der Abschlussarbeit)."),
     OHNE(0, "Zählt nicht (z. B. Proseminar, Freier Wahlbereich)", "Zählt nicht",
-            "Das Modul zählt für die Credit Points, aber nicht für die Gesamtnote.");
+            "Die Note geht nicht in die Gesamtnote ein, wenn deine Prüfungsordnung das so vorsieht (zum Beispiel bei einem Proseminar).");
 
     private final int faktor;
     private final String anzeigename;

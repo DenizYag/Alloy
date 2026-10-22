@@ -1,33 +1,30 @@
 package de.studienplaner.service;
 
 /**
- * Die Hilfe zur Wertung, EINMAL zentral: Tipp-Zeilen und Tooltip im Formular des Modulbereichs, im Formular des Moduls und im
- * Reiter "Wertungen" der Prognose. Der Text nennt keinen Studiengang, keine Paragraphen und keine Hochschule, damit er überall
- * stimmt: Welche Wertung gilt, steht in der Prüfungsordnung des jeweiligen Studiengangs.
+ * Die Hilfe zur Wertung, EINMAL zentral: sichtbare Tipp-Zeilen im Formular des Modulbereichs, im Formular des Moduls und im Reiter
+ * "Wertungen" der Prognose. Die App kennt die Regel der Uni nicht; der Text verweist auf die Prüfungsordnung und nennt keinen
+ * Studiengang, keine Paragraphen und keine Hochschule. Die Tooltips der einzelnen Werte stehen in {@code model/Wertung}.
  */
 public final class WertungsHilfe {
 
     private WertungsHilfe() {
     }
 
+    /** Tipp-Zeile beim Modulbereich und im Reiter "Wertungen". */
     public static final String TIPP_BEREICH =
-            "Welche Wertung gilt, hängt von deinem Studiengang ab. Fahre mit der Maus darüber für Details.";
-    public static final String TIPP_MODUL = "Meist gilt „Wie der Bereich“. Fahre mit der Maus darüber für Details.";
-    /** Zusatz hinter dem Satz "Änderungen werden sofort gespeichert." im Reiter "Wertungen". */
-    public static final String TIPP_SEITE_ZUSATZ = "Welche Wertung gilt, hängt von deinem Studiengang ab. Fahre mit der Maus darüber für Details.";
+            "Welche Wertung gilt, legt deine Uni fest, und sie kann je Studiengang anders sein. Du findest sie in der "
+                    + "Prüfungsordnung und den Fachspezifischen Bestimmungen deines Studiengangs, im Abschnitt zur Gesamtnote. "
+                    + "Solange du es nicht nachgeschaut hast, rechnet die App mit „Zählt normal“.";
 
-    public static final String TOOLTIP =
-            "Die Wertung bestimmt, wie stark ein Bereich in die Gesamtnote eingeht.\n"
-                    + "• Zählt normal: Note mal CP (Standard).\n"
-                    + "• Zählt vierfach: zum Beispiel die Bachelorarbeit.\n"
-                    + "• Zählt nicht: zum Beispiel Proseminar oder Freier Wahlbereich.\n"
-                    + "Das ist von Studiengang zu Studiengang verschieden. So findest du es heraus: Öffne die Prüfungsordnung und "
-                    + "die Fachspezifischen Bestimmungen deines Studiengangs (meist als PDF auf der Website deiner Fakultät) und "
-                    + "suche den Abschnitt zur Bildung der Gesamtnote. Dort steht, welche Module mit welchem Gewicht zählen. "
-                    + "Im Zweifel frage das Prüfungsamt schriftlich.";
+    /** Tipp-Zeile im Modul-Formular (dort gilt meist „Wie der Bereich“). */
+    public static final String TIPP_MODUL =
+            "Meist gilt „Wie der Bereich“. Weicht deine Prüfungsordnung davon ab (zum Beispiel bei einer Abschlussarbeit), "
+                    + "wähle hier die Wertung des Moduls. Nachschauen: Prüfungsordnung und Fachspezifische Bestimmungen, Abschnitt "
+                    + "zur Gesamtnote.";
 
-    /** Die Tipp-Zeile im Reiter "Wertungen": der Speicher-Hinweis plus der Zusatz. */
-    public static String tippSeite() {
-        return PrognoseText.WERTUNGEN_TIPP + " " + TIPP_SEITE_ZUSATZ;
-    }
+    /** Tooltip des Eintrags „Wie der Bereich“. */
+    public static final String WIE_BEREICH_TIPP = "Das Modul nutzt die Wertung seines Modulbereichs.";
+
+    /** Ergänzung in Zeile 2 des Popovers „So wird gerechnet“. */
+    public static final String POPOVER_ZUSATZ = "Welche Wertung für deine Module gilt, steht in der Prüfungsordnung deiner Uni.";
 }

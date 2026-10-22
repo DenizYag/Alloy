@@ -223,8 +223,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("Mindest-CP", mindestCp),
                 pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
                 KalenderFormular.feld("Wertung", new VBox(4, wertung,
-                        InfoHinweis.hilfeZeile(de.studienplaner.service.WertungsHilfe.TIPP_BEREICH,
-                                de.studienplaner.service.WertungsHilfe.TOOLTIP))));
+                        InfoHinweis.hilfeZeile(de.studienplaner.service.WertungsHilfe.TIPP_BEREICH))));
 
         // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
         // Speichern 0 genommen (siehe speichern), so kann kein Listener einen geladenen Wert überschreiben.

@@ -18,7 +18,7 @@ import java.util.function.Function;
 final class WertungAuswahl {
 
     static final String WIE_BEREICH = "Wie der Bereich";
-    private static final String WIE_BEREICH_TIPP = "Das Modul übernimmt die Wertung seines Bereichs.";
+    private static final String WIE_BEREICH_TIPP = de.studienplaner.service.WertungsHilfe.WIE_BEREICH_TIPP;
 
     private WertungAuswahl() {
     }

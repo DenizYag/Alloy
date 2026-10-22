@@ -107,12 +107,12 @@ class UiRegelnTest {
     @Test
     void wertungsHilfeLiegtEinmalZentralUndWirdAnDreiStellenGenutzt() throws IOException {
         for (String datei : List.of("ModulbereichAnsicht.java", "ModulAnsicht.java", "PrognoseAnsicht.java")) {
-            assertThat(code(UI.resolve(datei))).as(datei).contains("WertungsHilfe.").contains("WertungsHilfe.TOOLTIP");
+            assertThat(code(UI.resolve(datei))).as(datei).contains("WertungsHilfe.");
         }
         // keine Kopie des Textes in der Oberfläche
         for (Path datei : dateien()) {
             assertThat(code(datei)).as(datei.getFileName().toString()).doesNotContain("Prüfungsordnung")
-                    .doesNotContain("Fahre mit der Maus darüber");
+                    .doesNotContain("Fahre mit der Maus").doesNotContain("Fachspezifischen Bestimmungen");
         }
     }
 

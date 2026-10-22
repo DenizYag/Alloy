@@ -1,30 +1,43 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.Wertung;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Die zentrale Hilfe zur Wertung: alle drei Wertungen, der Weg zur Antwort, nichts Studiengang-Spezifisches. */
+/** Die zentrale Hilfe zur Wertung: sichtbarer Verweis auf die Prüfungsordnung, nichts Studiengang-Spezifisches, keine Mausverweise. */
 class WertungsHilfeTest {
 
     @Test
-    void tooltipNenntAlleDreiWertungenUndDenWegZurPruefungsordnung() {
-        assertThat(WertungsHilfe.TOOLTIP).contains("Zählt normal").contains("Zählt vierfach").contains("Zählt nicht")
-                .contains("Prüfungsordnung").contains("Fachspezifischen Bestimmungen").contains("Prüfungsamt");
+    void tippZeileVerweistAufDieUniUndDiePruefungsordnung() {
+        assertThat(WertungsHilfe.TIPP_BEREICH).contains("Uni").contains("Prüfungsordnung").contains("Fachspezifischen Bestimmungen")
+                .contains("Zählt normal").doesNotContain("Maus");
+        assertThat(WertungsHilfe.TIPP_MODUL).contains("Wie der Bereich").contains("Prüfungsordnung")
+                .contains("Fachspezifische Bestimmungen").doesNotContain("Maus");
     }
 
     @Test
-    void keinStudiengangKeinParagraphKeineHochschule() {
-        String alle = WertungsHilfe.TOOLTIP + WertungsHilfe.TIPP_BEREICH + WertungsHilfe.TIPP_MODUL + WertungsHilfe.tippSeite();
-        assertThat(alle).doesNotContain("§").doesNotContain("Universität").doesNotContain("TU ").doesNotContain("Wirtschaftsinformatik")
-                .doesNotContain("MIN");
+    void keinStudiengangKeinParagraphKeineHochschuleKeinMausverweis() {
+        String alle = WertungsHilfe.TIPP_BEREICH + WertungsHilfe.TIPP_MODUL + WertungsHilfe.WIE_BEREICH_TIPP
+                + WertungsHilfe.POPOVER_ZUSATZ + PrognoseText.RECHNEN_ZEILEN;
+        assertThat(alle).doesNotContain("§").doesNotContain("Universität").doesNotContain("TU ")
+                .doesNotContain("Wirtschaftsinformatik").doesNotContain("Maus").doesNotContain("MIN ");
     }
 
     @Test
-    void tippZeilenSindKurzUndVerweisenAufDenTooltip() {
-        assertThat(WertungsHilfe.TIPP_BEREICH).isEqualTo(
-                "Welche Wertung gilt, hängt von deinem Studiengang ab. Fahre mit der Maus darüber für Details.");
-        assertThat(WertungsHilfe.TIPP_MODUL).isEqualTo("Meist gilt „Wie der Bereich“. Fahre mit der Maus darüber für Details.");
-        assertThat(WertungsHilfe.tippSeite()).startsWith("Änderungen werden sofort gespeichert.").endsWith("für Details.");
+    void dieVierTooltipsDerEintraege() {
+        assertThat(Wertung.NORMAL.getErklaerung())
+                .isEqualTo("Die Note geht mit den CP des Moduls in die Gesamtnote ein. Das ist der Normalfall.");
+        assertThat(Wertung.VIERFACH.getErklaerung()).isEqualTo("Die Note geht mit dem Vierfachen der CP in die Gesamtnote ein, "
+                + "wenn deine Prüfungsordnung das so vorsieht (zum Beispiel bei der Abschlussarbeit).");
+        assertThat(Wertung.OHNE.getErklaerung()).isEqualTo("Die Note geht nicht in die Gesamtnote ein, "
+                + "wenn deine Prüfungsordnung das so vorsieht (zum Beispiel bei einem Proseminar).");
+        assertThat(WertungsHilfe.WIE_BEREICH_TIPP).isEqualTo("Das Modul nutzt die Wertung seines Modulbereichs.");
+    }
+
+    @Test
+    void popoverZeileZweiNenntDiePruefungsordnung() {
+        assertThat(PrognoseText.RECHNEN_ZEILEN.get(1))
+                .endsWith("Welche Wertung für deine Module gilt, steht in der Prüfungsordnung deiner Uni.");
     }
 }

@@ -113,29 +113,9 @@ final class InfoHinweis {
     }
 
 
-    /** Tooltip der Hilfe-Zeilen: nach 200 ms, lange sichtbar, höchstens 380 px breit, bricht um. */
-    private static Tooltip hilfeTooltip(String text) {
-        Tooltip tipp = new Tooltip(text);
-        tipp.setShowDelay(Duration.millis(200));
-        tipp.setShowDuration(Duration.minutes(2));
-        tipp.setHideDelay(Duration.ZERO);
-        tipp.setWrapText(true);
-        tipp.setMaxWidth(380);
-        return tipp;
-    }
-
-    /** Hinweiszeile in einem Formular (Umbruch, Höhe nach Text) mit einem Tooltip auf der ganzen Zeile. */
-    static HBox hilfeZeile(String text, String tooltip) {
-        HBox zeile = zeile(text);
-        Tooltip.install(zeile, hilfeTooltip(tooltip));
-        return zeile;
-    }
-
-    /** Tipp-Zeile unter einer Tabelle (feste Höhe) mit einem Tooltip auf der ganzen Zeile. */
-    static HBox tippZeile(String text, String tooltip) {
-        HBox zeile = tippZeile(text);
-        Tooltip.install(zeile, hilfeTooltip(tooltip));
-        return zeile;
+    /** Hinweiszeile in einem Formular (Umbruch, Höhe nach Text, ⓘ am Anfang). */
+    static HBox hilfeZeile(String text) {
+        return zeile(text);
     }
     private static final double HOEHE_TIPP = 40;
 }
