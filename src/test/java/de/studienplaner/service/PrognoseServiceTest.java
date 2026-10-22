@@ -56,7 +56,7 @@ class PrognoseServiceTest {
 
         PrognoseDaten daten = service.berechne(profil);
         assertThat(daten.bestanden().get(0).faktor()).isEqualTo(1);
-        assertThat(daten.hinweise()).contains(PrognoseText.ohneWertung(1));
+        assertThat(daten.ohneWertungNamen()).containsExactly("Ohne Angabe");
     }
 
     @Test
@@ -69,7 +69,7 @@ class PrognoseServiceTest {
         profil.addModul(modul);
         bereich.addModul(modul);
 
-        assertThat(service.berechne(profil).hinweise()).noneMatch(h -> h.contains("ohne festgelegte Wertung"));
+        assertThat(service.berechne(profil).ohneWertungNamen()).isEmpty();
     }
 
     @Test
@@ -131,5 +131,73 @@ class PrognoseServiceTest {
         BigDecimal prognose = Notenrechnung.gesamtnote(service.berechne(profil).bestanden()).orElseThrow();
         assertThat(statistik).isEqualTo(new BigDecimal("1.15")).isEqualTo(prognose);
         assertThat(Notenrechnung.stufe(statistik)).isEqualTo(new BigDecimal("1.0"));
+    }
+
+    // ---------- Zielrechner und Was-wäre-wenn ----------
+
+    private static PrognoseDaten.OffenesModul offen(long id, int cp, int faktor) {
+        return new PrognoseDaten.OffenesModul(id, "M" + id, cp, faktor, 1, true, faktor == 4 ? Wertung.VIERFACH : Wertung.NORMAL);
+    }
+
+    private static PrognoseDaten daten(java.util.List<Notenrechnung.Eintrag> bestanden, PrognoseDaten.OffenesModul... offen) {
+        return new PrognoseDaten(bestanden, java.util.List.of(offen), 0, 0, 0, java.util.List.of(), java.util.List.of());
+    }
+
+    private static BigDecimal bd(String text) {
+        return new BigDecimal(text);
+    }
+
+    @Test
+    void zielrechnerUeberDenService() {
+        PrognoseDaten d = daten(java.util.List.of(new Notenrechnung.Eintrag(bd("2.0"), 100, 1)), offen(1, 100, 1));
+        Notenrechnung.Ziel ziel = service.ziel(d, bd("2.0"));
+        assertThat(ziel.art()).isEqualTo(Notenrechnung.Art.ERREICHBAR);
+        assertThat(ziel.maxRestSchnitt()).isEqualTo(bd("2.31"));
+    }
+
+    @Test
+    void wasWaereWennOhneAnnahmenIstDieAktuelleNote() {
+        PrognoseDaten d = daten(java.util.List.of(new Notenrechnung.Eintrag(bd("2.0"), 6, 1)), offen(1, 6, 1));
+        PrognoseService.WasWaereWenn e = service.wasWaereWenn(d, java.util.Map.of());
+        assertThat(e.annahmen()).isZero();
+        assertThat(e.neu()).isEqualTo(e.aktuell()).contains(bd("2.00"));
+    }
+
+    @Test
+    void annahmenVeraendernDieNoteUndZuruecksetzenGibtDieAusgangswerte() {
+        PrognoseDaten d = daten(java.util.List.of(new Notenrechnung.Eintrag(bd("2.0"), 6, 1)), offen(1, 6, 1), offen(2, 12, 4));
+        java.util.Map<Long, BigDecimal> annahmen = new java.util.HashMap<>();
+        annahmen.put(1L, bd("1.0"));
+        PrognoseService.WasWaereWenn mit = service.wasWaereWenn(d, annahmen);
+        assertThat(mit.annahmen()).isEqualTo(1);
+        assertThat(mit.neu()).contains(bd("1.50"));   // (2,0 * 6 + 1,0 * 6) / 12
+        annahmen.put(2L, bd("4.0"));
+        assertThat(service.wasWaereWenn(d, annahmen).neu()).contains(bd("3.50")); // (12 + 6 + 4,0 * 48) / 60
+        annahmen.clear();                              // Zurücksetzen
+        assertThat(service.wasWaereWenn(d, annahmen).neu()).isEqualTo(service.wasWaereWenn(d, annahmen).aktuell());
+    }
+
+    @Test
+    void eineAnnahmeErsetztNieEineEchteNote() {
+        PrognoseDaten d = daten(java.util.List.of(new Notenrechnung.Eintrag(bd("2.0"), 6, 1)), offen(1, 6, 1));
+        // Id 99 ist kein offenes Modul (z. B. ein bestandenes): Die Annahme zählt nicht.
+        PrognoseService.WasWaereWenn e = service.wasWaereWenn(d, java.util.Map.of(99L, bd("4.0")));
+        assertThat(e.annahmen()).isZero();
+        assertThat(e.neu()).contains(bd("2.00"));
+    }
+
+    @Test
+    void annahmeAusserhalbVonEinsBisVierWirdAbgelehnt() {
+        PrognoseDaten d = daten(java.util.List.of(), offen(1, 6, 1));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.wasWaereWenn(d, java.util.Map.of(1L, bd("5.0"))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void wasWaereWennOhneBisherigeNote() {
+        PrognoseDaten d = daten(java.util.List.of(), offen(1, 6, 1));
+        PrognoseService.WasWaereWenn e = service.wasWaereWenn(d, java.util.Map.of(1L, bd("1.7")));
+        assertThat(e.aktuell()).isEmpty();
+        assertThat(e.neu()).contains(bd("1.70"));
     }
 }

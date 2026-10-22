@@ -8,6 +8,7 @@ import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.PlanerService;
+import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
 import de.studienplaner.service.Zitat;
@@ -52,6 +53,7 @@ public class StudienplanerFx extends Application {
     private JobService jobService;
     private StatistikService statistikService;
     private PlanerService planerService;
+    private PrognoseService prognoseService;
     // Zitate aus der mitgelieferten Datei zitate.txt (einmal beim Start gelesen).
     private List<Zitat> zitate = List.of();
     private Runnable statusAktualisieren;
@@ -81,6 +83,7 @@ public class StudienplanerFx extends Application {
         jobService = spring.getBean(JobService.class);
         statistikService = spring.getBean(StatistikService.class);
         planerService = spring.getBean(PlanerService.class);
+        prognoseService = spring.getBean(PrognoseService.class);
         zitate = ZitatDesTages.ausDatei();
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
@@ -178,6 +181,7 @@ public class StudienplanerFx extends Application {
                 () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                         planerService, aktuellesProfil, this::profilAktualisieren)),
                 () -> zeigeUnterseite(new JobTrackerAnsicht(jobService, aktuellesProfil)),
+                () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, aktuellesProfil.getId())),
                 zitat,
                 // Info-Box "Heute": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
                 new TagesBox(kalenderService, aktuellesProfil.getId(),

@@ -46,7 +46,7 @@ public class ProfilMenue extends StackPane {
      * @param infoBox     die Info-Box rechts (Heute)
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
-                       Runnable klausuren, Runnable kalender, Runnable planer, Runnable jobTracker, Zitat zitat,
+                       Runnable klausuren, Runnable kalender, Runnable planer, Runnable jobTracker, Runnable prognose, Zitat zitat,
                        Node infoBox) {
         setStyle("-fx-background-color: #F4F6F8;");
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
@@ -91,7 +91,7 @@ public class ProfilMenue extends StackPane {
         kacheln.add(new Kachel("Planer", "Semester planen", ICON_PLANER, planer), 1, 1);
         // Ohne Aktion: "Bald verfügbar", nicht klickbar, ohne Hover-Effekt.
         kacheln.add(new Kachel("Lernplaner", "Lernzeit planen", ICON_LERNEN, null), 2, 1);
-        kacheln.add(new Kachel("Prognose", "Fortschritt und Ausblick", ICON_PROGNOSE, null), 0, 2);
+        kacheln.add(new Kachel("Prognose", "Fortschritt und Ausblick", ICON_PROGNOSE, prognose), 0, 2);
         kacheln.add(new Kachel("Arbeit", "Arbeitszeiten und Honorar", ICON_JOB, jobTracker), 1, 2);
         kacheln.add(new Kachel("Semesterplaner", "Semester im Voraus planen", ICON_SEMESTERPLANER, null), 2, 2);
         HBox.setHgrow(kacheln, Priority.ALWAYS);

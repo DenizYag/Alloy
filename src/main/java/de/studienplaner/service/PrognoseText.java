@@ -1,5 +1,7 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.Wertung;
+
 import java.math.BigDecimal;
 import java.util.Locale;
 
@@ -32,13 +34,12 @@ public final class PrognoseText {
             case SICHER -> "Das hast du schon sicher. Auch mit lauter 4,0 in den restlichen Modulen bleibt es bei einer "
                     + z + ".";
             case ERREICHBAR -> "Dafür brauchst du in den restlichen Modulen einen Schnitt von höchstens "
-                    + gesamtnote(ziel.maxRestSchnitt()) + ". Mit lauter " + stufe(ziel.naechsteStufe())
-                    + " klappt es.";
-            case UNERREICHBAR -> "Das ist nicht mehr erreichbar. Bestenfalls wird deine Gesamtnote "
+                    + gesamtnote(ziel.maxRestSchnitt()) + ", also etwa " + stufe(ziel.naechsteStufe()) + " in jedem Modul.";
+            case UNERREICHBAR -> "Das ist nicht mehr erreichbar. Die beste mögliche Gesamtnote ist "
                     + gesamtnote(ziel.besteGesamtnote()) + ".";
             case KEIN_REST -> ziel.aktuell().isEmpty()
-                    ? "Es sind keine Module mehr offen und es gibt noch keine Note."
-                    : "Es sind keine Module mehr offen. Deine Note steht fest: " + gesamtnote(ziel.aktuell().get())
+                    ? "Keine offenen Module mehr und noch keine Note vorhanden."
+                    : "Keine offenen Module mehr. Deine Note steht fest: " + gesamtnote(ziel.aktuell().get())
                     + (ziel.erreicht() ? " (erreicht)." : " (nicht erreicht).");
         };
     }
@@ -53,10 +54,35 @@ public final class PrognoseText {
         return vergleich < 0 ? "▲ " + gesamtnote(diff) + " besser als heute" : "▼ " + gesamtnote(diff) + " schlechter als heute";
     }
 
+    /** Warnhinweis oben auf der Seite. */
     public static String ohneWertung(int anzahl) {
         return anzahl == 1
-                ? "1 Modul ohne festgelegte Wertung zählt einfach. Lege sie fest unter Module."
-                : anzahl + " Module ohne festgelegte Wertung zählen einfach. Lege sie fest unter Module.";
+                ? "Bei 1 Modul ist die Wertung nicht gesetzt (es zählt normal)."
+                : "Bei " + anzahl + " Modulen ist die Wertung nicht gesetzt (sie zählen normal).";
+    }
+
+    /** Σ(CP mal Faktor) aller angelegten Module; der Faktor kommt aus {@link Wertung}. */
+    public static int gewichtssumme(PrognoseDaten d) {
+        return d.lpNormal() * Wertung.NORMAL.getFaktor() + d.lpVierfach() * Wertung.VIERFACH.getFaktor();
+    }
+
+    /** Wertung eines offenen Moduls in Klartext (nicht gesetzte zählen normal). */
+    public static String wertung(PrognoseDaten.OffenesModul m) {
+        return m.wertungGesetzt() ? m.wertung().getKurzname() : "Nicht gesetzt, zählt normal";
+    }
+
+    /** Welche Module in die Gesamtnote eingehen. */
+    public static String einfluss(int module, int cp) {
+        return module == 1 ? "Eingerechnet ist 1 Modul mit Note (" + cp + " CP)."
+                : "Eingerechnet sind " + module + " Module mit Note (" + cp + " CP).";
+    }
+
+    /** CP je Wertung und die Gewichtssumme, zur Kontrolle (Tooltip der Gesamtnote). Der Faktor kommt aus {@link Wertung}. */
+    public static String lpAufstellung(PrognoseDaten d) {
+        int gewicht = gewichtssumme(d);
+        return Wertung.NORMAL.getKurzname() + ": " + d.lpNormal() + " CP · " + Wertung.VIERFACH.getKurzname() + ": "
+                + d.lpVierfach() + " CP · " + Wertung.OHNE.getKurzname() + ": " + d.lpOhne() + " CP. Gewichtssumme aller Module: "
+                + gewicht + " (CP mal Faktor).";
     }
 
     public static String fehlendeCp(int cp) {
@@ -68,5 +94,5 @@ public final class PrognoseText {
     }
 
     public static final String MASTER_HINWEIS = "Die Regeln gelten für den B.Sc. Wirtschaftsinformatik.";
-    public static final String KEINE_NOTE = "Noch keine Note vorhanden. Trage bei einem bestandenen Modul eine Note ein.";
+    public static final String KEINE_NOTE = "Sobald ein Modul bestanden und benotet ist, erscheint hier deine Gesamtnote.";
 }

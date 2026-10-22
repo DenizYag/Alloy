@@ -27,14 +27,14 @@ class PrognoseTextTest {
         Notenrechnung.Eintrag best = new Notenrechnung.Eintrag(bd("2.0"), 100, 1);
         Notenrechnung.Eintrag rest = new Notenrechnung.Eintrag(null, 100, 1);
         assertThat(PrognoseText.antwort(Notenrechnung.ziel(List.of(best), List.of(rest), bd("2.0")), bd("2.0")))
-                .contains("höchstens 2,31").contains("lauter 2,3");
+                .contains("höchstens 2,31").contains("etwa 2,3");
         assertThat(PrognoseText.antwort(Notenrechnung.ziel(List.of(best), List.of(), bd("2.0")), bd("2.0")))
-                .contains("keine Module mehr offen").contains("2,00").contains("erreicht");
+                .contains("Keine offenen Module mehr").contains("2,00").contains("erreicht");
         Notenrechnung.Eintrag schlecht = new Notenrechnung.Eintrag(bd("4.0"), 100, 1);
         assertThat(PrognoseText.antwort(Notenrechnung.ziel(List.of(schlecht), List.of(rest), bd("1.0")), bd("1.0")))
                 .startsWith("Das ist nicht mehr erreichbar");
         assertThat(PrognoseText.antwort(Notenrechnung.ziel(List.of(), List.of(), bd("2.0")), bd("2.0")))
-                .contains("noch keine Note");
+                .contains("noch keine Note vorhanden");
         Notenrechnung.Ziel sicher = new Notenrechnung.Ziel(Notenrechnung.Art.SICHER, bd("4.00"), null, null,
                 Optional.empty(), true);
         assertThat(PrognoseText.antwort(sicher, bd("2.0"))).startsWith("Das hast du schon sicher");

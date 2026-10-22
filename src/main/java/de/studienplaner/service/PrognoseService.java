@@ -9,9 +9,12 @@ import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /** Holt die Daten für die Seite Prognose. Gerechnet wird in {@link Notenrechnung}. */
 @Service
@@ -30,6 +33,43 @@ public class PrognoseService {
         return berechne(studiengang);
     }
 
+    /** Die Gesamtnote der bestandenen, benoteten Module; leer ohne Note. */
+    public Optional<BigDecimal> aktuelleGesamtnote(PrognoseDaten daten) {
+        return Notenrechnung.gesamtnote(daten.bestanden());
+    }
+
+    /** Zielrechner: welcher Schnitt in den offenen Modulen für die Zielstufe nötig ist. */
+    public Notenrechnung.Ziel ziel(PrognoseDaten daten, BigDecimal zielStufe) {
+        return Notenrechnung.ziel(daten.bestanden(), daten.offeneEintraege(), zielStufe);
+    }
+
+    /** Ergebnis des Was-wäre-wenn: die Gesamtnote heute und mit den Annahmen. */
+    public record WasWaereWenn(Optional<BigDecimal> aktuell, Optional<BigDecimal> neu, int annahmen) {
+    }
+
+    /**
+     * Was-wäre-wenn, nur im Speicher: Die Annahme-Note gilt für ein OFFENES Modul (Schlüssel = Modul-Id). Eine echte Note wird nie
+     * ersetzt (bestandene Module stehen nicht in "offen"); Annahmen für unbekannte Module und leere Werte zählen nicht.
+     *
+     * @throws IllegalArgumentException wenn eine Annahme nicht zwischen 1,0 und 4,0 liegt
+     */
+    public WasWaereWenn wasWaereWenn(PrognoseDaten daten, Map<Long, BigDecimal> annahmen) {
+        List<Notenrechnung.Eintrag> alle = new ArrayList<>(daten.bestanden());
+        int gezaehlt = 0;
+        for (PrognoseDaten.OffenesModul modul : daten.offen()) {
+            BigDecimal note = annahmen.get(modul.id());
+            if (note == null) {
+                continue;
+            }
+            if (note.compareTo(new BigDecimal("1.0")) < 0 || note.compareTo(new BigDecimal("4.0")) > 0) {
+                throw new IllegalArgumentException("Eine Note liegt zwischen 1,0 und 4,0.");
+            }
+            alle.add(new Notenrechnung.Eintrag(note, modul.cp(), modul.faktor()));
+            gezaehlt++;
+        }
+        return new WasWaereWenn(aktuelleGesamtnote(daten), Notenrechnung.gesamtnote(alle), gezaehlt);
+    }
+
     /** Ohne Datenbank, deshalb als Unit-Test prüfbar. */
     public PrognoseDaten berechne(Studiengang studiengang) {
         List<Notenrechnung.Eintrag> bestanden = new ArrayList<>();
@@ -37,7 +77,7 @@ public class PrognoseService {
         int lpNormal = 0;
         int lpVierfach = 0;
         int lpOhne = 0;
-        int ohneWertung = 0;
+        List<String> ohneWertungNamen = new ArrayList<>();
         int angelegteCp = 0;
 
         for (Modul modul : studiengang.getModule()) {
@@ -50,22 +90,19 @@ public class PrognoseService {
                 case OHNE -> lpOhne += cp;
             }
             if (!modul.isWertungGesetzt()) {
-                ohneWertung++;
+                ohneWertungNamen.add(modul.getName());
             }
             if (modul.getStatus() == ModulStatus.BESTANDEN) {
                 bestanden.add(Notenrechnung.Eintrag.von(modul.getNote(), cp, wertung.getFaktor()));
             } else if (wertung.getFaktor() > 0) {
                 offen.add(new PrognoseDaten.OffenesModul(modul.getId(), modul.getName(), cp, wertung.getFaktor(),
-                        modul.getRegelsemester(), modul.isWertungGesetzt()));
+                        modul.getRegelsemester(), modul.isWertungGesetzt(), wertung));
             }
         }
         offen.sort(Comparator.comparing((PrognoseDaten.OffenesModul m) -> m.regelsemester() == null ? 99 : m.regelsemester())
                 .thenComparing(PrognoseDaten.OffenesModul::name));
 
         List<String> hinweise = new ArrayList<>();
-        if (ohneWertung > 0) {
-            hinweise.add(PrognoseText.ohneWertung(ohneWertung));
-        }
         int fehlend = studiengang.getGesamtCp() - studiengang.getErreichteCp() - angelegteCp;
         if (fehlend > 0) {
             hinweise.add(PrognoseText.fehlendeCp(fehlend));
@@ -76,6 +113,6 @@ public class PrognoseService {
         if (studiengang.getAbschluss() == Abschluss.MASTER) {
             hinweise.add(PrognoseText.MASTER_HINWEIS);
         }
-        return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise);
+        return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, ohneWertungNamen);
     }
 }

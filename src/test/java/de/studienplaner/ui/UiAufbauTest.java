@@ -31,6 +31,7 @@ import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.PlanerService;
+import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
 import de.studienplaner.service.Zitat;
@@ -79,7 +80,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 // Die Oberfläche läuft in einem anderen Thread: Die Beispieldaten müssen schon gespeichert sein (keine Test-Transaktion).
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
-        KlausurService.class, PlanerService.class, StatistikService.class, ModulbereichService.class,
+        KlausurService.class, PlanerService.class, PrognoseService.class, StatistikService.class, ModulbereichService.class,
         UiAufbauTest.FesteUhr.class})
 class UiAufbauTest {
 
@@ -122,6 +123,8 @@ class UiAufbauTest {
     private StatistikService statistikService;
     @Autowired
     private PlanerService planerService;
+    @Autowired
+    private PrognoseService prognoseService;
     @Autowired
     private KalendereintragRepository eintragRepository;
     @Autowired
@@ -290,7 +293,7 @@ class UiAufbauTest {
 
         imFxThread(() -> {
             pruefe("ProfilMenue", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
-                    () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
+                    () -> { }, () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
                     new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
             pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                     planerService, profil, p -> { }));
@@ -319,8 +322,24 @@ class UiAufbauTest {
             statusUndDatum(profil, jobs);
             formulare(profil, jobs, module);
             rechtspanel(profil, module);
+            prognoseSeite(profil);
         });
         assertThat(fehler).as("Fehler beim Aufbau der Oberfläche").isEmpty();
+    }
+
+    /** Die Seite Prognose: mit Daten, ohne Noten (Leerzustand) und der nicht wählbare Platzhalter der Zielnote. */
+    private void prognoseSeite(Studiengang profil) {
+        pruefe("PrognoseAnsicht", () -> new PrognoseAnsicht(prognoseService, profil.getId()));
+        pruefe("PrognoseAnsicht ohne Noten", () -> {
+            Studiengang leer = studiengangService.profilAnlegen("Leer", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+                    Semesterlage.WINTER);
+            PrognoseAnsicht ansicht = new PrognoseAnsicht(prognoseService, leer.getId());
+            org.assertj.core.api.Assertions.assertThat(ansicht.lookupAll(".karte-satz").stream()
+                    .map(k -> ((javafx.scene.control.Label) k).getText()).toList())
+                    .contains(de.studienplaner.service.PrognoseText.KEINE_NOTE);
+        });
+        pruefe("Zielnote Platzhalter", () -> org.assertj.core.api.Assertions
+                .assertThat(PrognoseAnsicht.PLATZHALTER.waehlbar()).isFalse());
     }
 
     /** Das Muster Statistik <-> Formular: Inhalte des rechten Feldes und das Wechselspiel mit der Auswahl. */

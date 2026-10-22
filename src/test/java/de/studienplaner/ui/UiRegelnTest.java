@@ -361,6 +361,13 @@ class UiRegelnTest {
     }
 
     @Test
+    void diePrognoseSeiteSetztKeineSchriftOderFarbeImQuelltext() throws IOException {
+        String text = text(UI.resolve("PrognoseAnsicht.java"));
+        assertThat(text).doesNotContain("-fx-font").doesNotContain("-fx-text-fill").doesNotContain("-fx-background");
+        assertThat(text).doesNotContain("Verlassbar");
+    }
+
+    @Test
     void tabellenMitRechtspanelFolgenDemMusterStatistikUndFormular() throws IOException {
         // Modulbereiche, Module und Profile zeigen rechts die Statistik; "hinzufügen" und ✎ ersetzen sie durch das Formular.
         for (String seite : List.of("ModulbereichAnsicht", "ModulAnsicht", "ProfilAuswahl")) {
