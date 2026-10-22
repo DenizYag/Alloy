@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1104 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1118 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -31,7 +31,7 @@ Vorstellungsgespräch gedacht.
 | Runde 22 | Text des Gruppenkopfs gehört der ganzen Zeile (beginnt in der Spalte nach ⚠, nie abgeschnitten); Monatszeile heißt nur „Lohn“/„Gehalt“ (voller Name im Tooltip); Monatszeilen und Gruppenköpfe etwas dunkler, Hierarchie und Kontrast per Test. |
 | Runde 23 | Klick auf eine Monatsüberschrift der Einsätze-Tabelle wechselt zu diesem Monat (`GruppenKopfKlick`, derselbe Weg wie die Pfeile), Hand-Zeiger und Tooltip; dritter Satz in der Tipp-Zeile. |
 | Runde 24/25 | Prognose Lauf A: `Wertung` (Faktor) pro Bereich und Modul, `Notenrechnung` als einzige Stelle für Gesamtnote, Rundung, Stufen, Prädikat und Zielrechner, `PrognoseService`/`PrognoseText`. Runde 25: einheitliches Rechtspanel für Modulbereiche, Module und Profilauswahl (`RechtspanelSteuerung`, `PanelInhalte`, `PanelTexte`, `ModulUebersicht`): rechts die Statistik, „hinzufügen“ und ✎ ersetzen sie durch das schmale Formular. |
-| Runde 26 | Prognose-Seite: `PrognoseAnsicht` (Gesamtnote, Zielrechner, Was-wäre-wenn); `PrognoseService` liefert Daten, Ziel und Was-wäre-wenn, `PrognoseText` die Sätze, `Notenrechnung` rechnet. Nichts wird gespeichert. |
+| Runde 26 | Prognose-Seite: Notenkarte (Note groß, Durchschnitt klein, Technik im Tooltip) und drei Reiter „Zielnote“, „Was wäre wenn“ (nur im Speicher) und „Wertungen“ (speichert sofort über `ModulService.wertungSetzen` und `ModulbereichService.wertungSetzen`). `PrognoseService` liefert Daten, Ziel, Was-wäre-wenn und die Gruppen der Wertungen, `PrognoseText` alle Sätze, `Notenrechnung` rechnet. |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -106,7 +106,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 ### `ui` (JavaFX)
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
-| Prognose | `PrognoseAnsicht` | Seite der Menükarte Prognose: Gesamtnote bisher, Zielrechner, Was-wäre-wenn (nur im Speicher). |
+| Prognose | `PrognoseAnsicht` | Seite der Menükarte Prognose: Notenkarte und drei Reiter (Zielnote, Was wäre wenn, Wertungen). |
 | Rechtspanel | `RechtspanelSteuerung`, `PanelInhalte`, `WertungAuswahl` | Muster Statistik ↔ Formular für Tabellen mit rechtem Feld; Inhalte der Statistik; Dropdown „Wertung“. |
 | Rahmen | `StudienplanerFx`, `Navigationsleiste`, `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
 | Seiten | `ModulbereichAnsicht`, `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite`, `KlausurAnsicht`, `KalenderAnsicht`, `JobTrackerAnsicht` | Eine Seite je Kachel; sie rufen nur Services. |
@@ -198,7 +198,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1104, alle grün)
+## 7. Tests (1118, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|

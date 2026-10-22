@@ -70,6 +70,22 @@ class ModulServiceTest {
         return studiengangService.profilAnlegen(name, Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER).getId();
     }
 
+    @Test
+    void wertungSetzenAendertNurDieWertung() {
+        ModulZeile modul = anlegen(profilId, "Wertung", 1);
+        service.wertungSetzen(modul.id(), de.studienplaner.model.Wertung.VIERFACH);
+        entityManager.flush();
+        entityManager.clear();
+        ModulZeile danach = service.alleModule(profilId).get(0);
+        assertThat(danach.wertung()).isEqualTo(de.studienplaner.model.Wertung.VIERFACH);
+        assertThat(danach.name()).isEqualTo("Wertung");
+        assertThat(danach.creditPoints()).isEqualTo(6);
+        service.wertungSetzen(modul.id(), null); // zurück auf "Wie der Bereich"
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(service.alleModule(profilId).get(0).wertung()).isNull();
+    }
+
     /** Hilfsmethode: Modul ohne Bereich, Semesterlage BEIDE, nicht nachgetragen. */
     private ModulZeile anlegen(Long profil, String name, Integer regelsemester) {
         return service.modulAnlegen(profil, name, 6, regelsemester, null, Semesterlage.BEIDE, false, null);

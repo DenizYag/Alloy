@@ -7,35 +7,46 @@ import javafx.scene.control.Tooltip;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 
+import java.util.function.Function;
+
 /**
- * Das Dropdown "Wertung" (Modulbereich- und Modul-Formular): wie ein Modul in die Gesamtnote eingeht.
- * Beim Modul gibt es zusätzlich "Wie der Bereich" (Wert null). Jeder Eintrag trägt seine Erklärung als Tooltip.
+ * Das Dropdown "Wertung": wie ein Modul in die Gesamtnote eingeht (Modulbereich- und Modul-Formular, Reiter "Wertungen" der
+ * Prognose). Mit {@code mitNull} gibt es als ersten Eintrag den Wert null ("Wie der Bereich" beim Modul, "nicht festgelegt"
+ * beim Bereich). Jeder Eintrag trägt seine Erklärung als Tooltip, ohne Verzögerung.
  */
 final class WertungAuswahl {
 
     static final String WIE_BEREICH = "Wie der Bereich";
-    private static final String WIE_BEREICH_TIPP =
-            "Das Modul übernimmt die Wertung seines Bereichs.";
+    private static final String WIE_BEREICH_TIPP = "Das Modul übernimmt die Wertung seines Bereichs.";
 
     private WertungAuswahl() {
     }
 
-    /** @param mitBereich true beim Modul: erster Eintrag "Wie der Bereich" (null) und Standard */
+    /** Für die Formulare. @param mitBereich true beim Modul: erster Eintrag "Wie der Bereich" (null) und Standard */
     static ComboBox<Wertung> erstellen(boolean mitBereich) {
+        return erstellen(w -> w == null ? WIE_BEREICH : w.getAnzeigename(), WIE_BEREICH_TIPP, mitBereich);
+    }
+
+    /**
+     * @param text     der Text eines Eintrags (null = der Eintrag ohne Wertung)
+     * @param nullTipp Tooltip des Eintrags ohne Wertung
+     * @param mitNull  gibt es den Eintrag ohne Wertung?
+     */
+    static ComboBox<Wertung> erstellen(Function<Wertung, String> text, String nullTipp, boolean mitNull) {
         ComboBox<Wertung> box = new ComboBox<>();
-        if (mitBereich) {
+        if (mitNull) {
             box.getItems().add(null);
         }
         box.getItems().addAll(Wertung.values());
-        box.setValue(mitBereich ? null : Wertung.NORMAL);
+        box.setValue(mitNull ? null : Wertung.NORMAL);
         box.setConverter(new StringConverter<>() {
             @Override
             public String toString(Wertung wertung) {
-                return wertung == null ? WIE_BEREICH : wertung.getAnzeigename();
+                return text.apply(wertung);
             }
 
             @Override
-            public Wertung fromString(String text) {
+            public Wertung fromString(String eingabe) {
                 return null;
             }
         });
@@ -44,29 +55,28 @@ final class WertungAuswahl {
             @Override
             protected void updateItem(Wertung wertung, boolean leer) {
                 super.updateItem(wertung, leer);
-                setText(leer ? null : (wertung == null ? WIE_BEREICH : wertung.getAnzeigename()));
-                setTooltip(leer ? null : tooltip(wertung == null ? WIE_BEREICH_TIPP : wertung.getErklaerung()));
+                setText(leer ? null : text.apply(wertung));
+                setTooltip(leer ? null : tooltip(wertung == null ? nullTipp : wertung.getErklaerung()));
             }
         });
-        // Der Wert null ("Wie der Bereich") gilt für die Zelle als leer: Der Text kommt deshalb aus dem Wert der Box.
+        // Der Wert null gilt für die Zelle als leer: Der Text kommt deshalb aus dem Wert der Box.
         box.setButtonCell(new ListCell<>() {
             @Override
             protected void updateItem(Wertung wertung, boolean leer) {
                 super.updateItem(wertung, leer);
                 Wertung wert = box.getValue();
-                setText(wert == null ? (mitBereich ? WIE_BEREICH : null) : wert.getAnzeigename());
+                setText(wert == null && !mitNull ? null : text.apply(wert));
             }
         });
         // Das geschlossene Menü zeigt denselben Satz für den gewählten Eintrag.
-        Tooltip gewaehlt = tooltip("");
-        box.valueProperty().addListener((o, alt, neu) -> gewaehlt.setText(satz(neu)));
-        gewaehlt.setText(satz(box.getValue()));
+        Tooltip gewaehlt = tooltip(satz(box.getValue(), nullTipp));
+        box.valueProperty().addListener((o, alt, neu) -> gewaehlt.setText(satz(neu, nullTipp)));
         box.setTooltip(gewaehlt);
         return box;
     }
 
-    private static String satz(Wertung wertung) {
-        return wertung == null ? WIE_BEREICH_TIPP : wertung.getErklaerung();
+    private static String satz(Wertung wertung, String nullTipp) {
+        return wertung == null ? nullTipp : wertung.getErklaerung();
     }
 
     private static Tooltip tooltip(String text) {

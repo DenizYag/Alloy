@@ -181,7 +181,7 @@ public class StudienplanerFx extends Application {
                 () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                         planerService, aktuellesProfil, this::profilAktualisieren)),
                 () -> zeigeUnterseite(new JobTrackerAnsicht(jobService, aktuellesProfil)),
-                () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, aktuellesProfil.getId())),
+                () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService, modulbereichService, aktuellesProfil.getId())),
                 zitat,
                 // Info-Box "Heute": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
                 new TagesBox(kalenderService, aktuellesProfil.getId(),

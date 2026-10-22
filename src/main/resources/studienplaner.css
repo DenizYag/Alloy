@@ -607,3 +607,64 @@
     -fx-text-fill: -text-grau;
     -fx-text-alignment: center;
 }
+
+/* ---------- Prognose: Untertitel, Antwort, Reiter, Tabelle der Wertungen ---------- */
+.prognose-untertitel {
+    -fx-font-size: 13px;
+    -fx-text-fill: #616161;
+}
+
+.prognose-frage {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #212121;
+}
+
+.prognose-antwort {
+    -fx-font-size: 18px;
+    -fx-text-fill: #212121;
+}
+
+.prognose-detail {
+    -fx-font-size: 12px;
+}
+
+.prognose-grau {
+    -fx-text-fill: #616161;
+}
+
+.wertungen-tabelle .table-row-cell.bereich-zeile,
+.wertungen-tabelle .table-row-cell.bereich-zeile:odd,
+.wertungen-tabelle .table-row-cell.bereich-zeile:even,
+.wertungen-tabelle .table-row-cell.bereich-zeile:selected {
+    -fx-background-color: -tabelle-linie, -gruppe-gewaehlt-grund;
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-border-color: transparent;
+    -fx-pref-height: 30;
+    -fx-min-height: 30;
+    -fx-max-height: 30;
+}
+
+.wertungen-tabelle .bereich-zeile .table-cell {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gruppe-gewaehlt-text;
+}
+
+.wertungen-tabelle .table-row-cell.modul-zeile,
+.wertungen-tabelle .table-row-cell.modul-zeile:odd,
+.wertungen-tabelle .table-row-cell.modul-zeile:even,
+.wertungen-tabelle .table-row-cell.modul-zeile:selected {
+    -fx-background-color: -zeilen-linie, white;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-border-color: transparent;
+    -fx-pref-height: 30;
+    -fx-min-height: 30;
+    -fx-max-height: 30;
+}
+
+.wertungen-tabelle .modul-zeile .table-cell {
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #212121;
+}

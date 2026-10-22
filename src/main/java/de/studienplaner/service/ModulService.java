@@ -187,6 +187,11 @@ public class ModulService {
         return zeile(modulRepository.save(modul));
     }
 
+    /** Setzt nur die Wertung in der Gesamtnote (null = wie der Bereich); alles andere bleibt. */
+    public void wertungSetzen(Long modulId, Wertung wertung) {
+        modulLaden(modulId).setWertung(wertung);
+    }
+
     /**
      * Löscht ein Modul endgültig.
      *

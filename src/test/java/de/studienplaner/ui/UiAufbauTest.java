@@ -329,11 +329,17 @@ class UiAufbauTest {
 
     /** Die Seite Prognose: mit Daten, ohne Noten (Leerzustand) und der nicht wählbare Platzhalter der Zielnote. */
     private void prognoseSeite(Studiengang profil) {
-        pruefe("PrognoseAnsicht", () -> new PrognoseAnsicht(prognoseService, profil.getId()));
+        pruefe("PrognoseAnsicht", () -> {
+            PrognoseAnsicht ansicht = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, profil.getId());
+            for (int reiter = 0; reiter < 3; reiter++) {
+                ansicht.reiterWaehlen(reiter);
+            }
+            ansicht.reiterWaehlen(0);
+        });
         pruefe("PrognoseAnsicht ohne Noten", () -> {
             Studiengang leer = studiengangService.profilAnlegen("Leer", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
                     Semesterlage.WINTER);
-            PrognoseAnsicht ansicht = new PrognoseAnsicht(prognoseService, leer.getId());
+            PrognoseAnsicht ansicht = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, leer.getId());
             org.assertj.core.api.Assertions.assertThat(ansicht.lookupAll(".karte-satz").stream()
                     .map(k -> ((javafx.scene.control.Label) k).getText()).toList())
                     .contains(de.studienplaner.service.PrognoseText.KEINE_NOTE);

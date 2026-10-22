@@ -93,6 +93,17 @@ class ModulbereichServiceTest {
     }
 
     @Test
+    void wertungSetzenAendertNurDieWertungDesBereichs() {
+        Modulbereich angelegt = service.modulbereichAnlegen(studiengangId, "Pflicht", 60, null, null, 0);
+        service.wertungSetzen(angelegt.getId(), de.studienplaner.model.Wertung.OHNE);
+        entityManager.flush();
+        entityManager.clear();
+        Modulbereich danach = service.modulbereicheVon(studiengangId).get(0);
+        assertThat(danach.getWertung()).isEqualTo(de.studienplaner.model.Wertung.OHNE);
+        assertThat(danach.getMindestCp()).isEqualTo(60);
+    }
+
+    @Test
     void ohneAngabeIstDieWertungNichtGesetzt() {
         service.modulbereichAnlegen(studiengangId, "Pflicht", 60, null, null, 0);
         entityManager.flush();

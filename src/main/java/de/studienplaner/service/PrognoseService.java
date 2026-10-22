@@ -33,6 +33,46 @@ public class PrognoseService {
         return berechne(studiengang);
     }
 
+    /** Ein Modul im Reiter "Wertungen": die eigene Wertung (null = wie der Bereich) und die, die gilt. */
+    public record WertungsModul(Long id, String name, int cp, Wertung eigene, Wertung wirksam) {
+    }
+
+    /** Ein Modulbereich mit seinen Modulen; {@code bereichId} null = "Ohne Bereich" (dort gibt es keine Bereichs-Wertung). */
+    public record WertungsGruppe(Long bereichId, String name, Wertung wertung, List<WertungsModul> module) {
+        /** Was ein Modul mit "Wie der Bereich" bekommt: die Wertung des Bereichs, sonst normal. */
+        public Wertung wirksamVomBereich() {
+            return wertung == null ? Wertung.NORMAL : wertung;
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<WertungsGruppe> wertungenVon(Long studiengangId) {
+        return wertungen(studiengangRepository.findById(studiengangId)
+                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden.")));
+    }
+
+    /** Ohne Datenbank: die Bereiche (nach Name) mit ihren Modulen, zuletzt "Ohne Bereich" (nur wenn es solche Module gibt). */
+    public List<WertungsGruppe> wertungen(Studiengang studiengang) {
+        List<WertungsGruppe> gruppen = new ArrayList<>();
+        for (de.studienplaner.model.Modulbereich bereich : studiengang.getModulbereiche()) {
+            gruppen.add(new WertungsGruppe(bereich.getId(), bereich.getName(), bereich.getWertung(),
+                    wertungsModule(studiengang, bereich)));
+        }
+        List<WertungsModul> ohne = wertungsModule(studiengang, null);
+        if (!ohne.isEmpty()) {
+            gruppen.add(new WertungsGruppe(null, PrognoseText.OHNE_BEREICH, null, ohne));
+        }
+        return gruppen;
+    }
+
+    private static List<WertungsModul> wertungsModule(Studiengang studiengang, de.studienplaner.model.Modulbereich bereich) {
+        return studiengang.getModule().stream()
+                .filter(m -> m.getModulbereich() == bereich)
+                .sorted(Comparator.comparing(Modul::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(m -> new WertungsModul(m.getId(), m.getName(), m.getCreditPoints(), m.getWertung(), m.getWirksameWertung()))
+                .toList();
+    }
+
     /** Die Gesamtnote der bestandenen, benoteten Module; leer ohne Note. */
     public Optional<BigDecimal> aktuelleGesamtnote(PrognoseDaten daten) {
         return Notenrechnung.gesamtnote(daten.bestanden());

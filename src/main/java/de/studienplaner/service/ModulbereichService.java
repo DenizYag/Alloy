@@ -133,6 +133,12 @@ public class ModulbereichService {
         return modulbereichRepository.save(modulbereich);
     }
 
+    /** Setzt nur die Wertung der Module des Bereichs (null = nicht gesetzt); alles andere bleibt. */
+    @Transactional
+    public void wertungSetzen(Long modulbereichId, Wertung wertung) {
+        modulbereichLaden(modulbereichId).setWertung(wertung);
+    }
+
     /**
      * Löscht einen Modulbereich. Seine Module bleiben erhalten, sie verlieren nur
      * die Zuordnung (modulbereich = null). Module gehören dem Studiengang, nicht dem Bereich.

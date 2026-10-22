@@ -200,4 +200,40 @@ class PrognoseServiceTest {
         assertThat(e.aktuell()).isEmpty();
         assertThat(e.neu()).contains(bd("1.70"));
     }
+
+    @Test
+    void wertungenGruppiertNachBereichMitWirksamemWert() {
+        Studiengang profil = profil();
+        Modulbereich bereich = new Modulbereich("Pflicht", 12);
+        bereich.setWertung(Wertung.VIERFACH);
+        profil.addModulbereich(bereich);
+        Modul erbt = new Modul("Erbt", 6, 1);
+        Modul eigen = new Modul("Eigen", 6, 1);
+        eigen.setWertung(Wertung.OHNE);
+        Modul lose = new Modul("Lose", 3, 1);
+        profil.addModul(erbt);
+        profil.addModul(eigen);
+        profil.addModul(lose);
+        bereich.addModul(erbt);
+        bereich.addModul(eigen);
+
+        java.util.List<PrognoseService.WertungsGruppe> gruppen = service.wertungen(profil);
+        assertThat(gruppen).extracting(PrognoseService.WertungsGruppe::name)
+                .containsExactly("Pflicht", PrognoseText.OHNE_BEREICH);
+        PrognoseService.WertungsGruppe pflicht = gruppen.get(0);
+        assertThat(pflicht.wirksamVomBereich()).isEqualTo(Wertung.VIERFACH);
+        assertThat(pflicht.module()).extracting(PrognoseService.WertungsModul::name).containsExactly("Eigen", "Erbt");
+        assertThat(pflicht.module().get(0).eigene()).isEqualTo(Wertung.OHNE);
+        assertThat(pflicht.module().get(1).eigene()).isNull();                      // "Wie der Bereich"
+        assertThat(pflicht.module().get(1).wirksam()).isEqualTo(Wertung.VIERFACH);  // geerbt
+        assertThat(gruppen.get(1).bereichId()).isNull();
+        assertThat(gruppen.get(1).wirksamVomBereich()).isEqualTo(Wertung.NORMAL);
+    }
+
+    @Test
+    void ohneModuleOhneBereichGibtEsKeineGruppeOhneBereich() {
+        Studiengang profil = profil();
+        profil.addModulbereich(new Modulbereich("Leer", 6));
+        assertThat(service.wertungen(profil)).hasSize(1);
+    }
 }

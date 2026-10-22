@@ -71,10 +71,10 @@ class UiRegelnTest {
 
     @Test
     void dasInfoSymbolStehtNurInDerTippZeileUnterEinerTabelle() throws IOException {
-        // ⓘ nur dort (InfoHinweis.tippZeile) und beim Zitat des Tages; nirgends mitten in einer Seite oder in einer Statistik.
+        // ⓘ nur dort (InfoHinweis.tippZeile), beim Zitat des Tages und an der Notenkarte der Prognose; sonst nirgends mitten in einer Seite.
         for (Path datei : dateien()) {
             String name = datei.getFileName().toString();
-            if (name.equals("InfoHinweis.java") || name.equals("ProfilMenue.java")) {
+            if (name.equals("InfoHinweis.java") || name.equals("ProfilMenue.java") || name.equals("PrognoseAnsicht.java")) {
                 continue;
             }
             assertThat(code(datei)).as(name).doesNotContain("Formularbausteine.infoSymbol(").doesNotContain("Formularbausteine.infoZeile(")
@@ -363,7 +363,8 @@ class UiRegelnTest {
     @Test
     void diePrognoseSeiteSetztKeineSchriftOderFarbeImQuelltext() throws IOException {
         String text = text(UI.resolve("PrognoseAnsicht.java"));
-        assertThat(text).doesNotContain("-fx-font").doesNotContain("-fx-text-fill").doesNotContain("-fx-background");
+        assertThat(text).doesNotContain("-fx-font").doesNotContain("-fx-text-fill").doesNotContain("-fx-background")
+                .doesNotContain("-fx-pref-height").doesNotContain("-fx-min-height").doesNotContain("setStyle(");
         assertThat(text).doesNotContain("Verlassbar");
     }
 
