@@ -17,6 +17,10 @@ package de.studienplaner.service;
  * @param pflichtbereich     true = alle Module müssen angelegt sein
  * @param angelegteCp        Summe der CP ALLER Module im Bereich (egal ob bestanden) plus Startwert
  * @param warnung            nur bei Pflichtbereich mit angelegteCp unter den Mindest-CP, sonst null
+ * @param anzahlModule       Anzahl aller Module im Bereich (egal ob bestanden)
+ * @param lpModule           CP aller Module im Bereich, ohne Startwert (offen = lpModule − modulCp)
+ * @param notenschnitt       Ø der bestandenen Module des Bereichs (nach CP, über Notenrechnung), null ohne Note
+ * @param wertung            Wertung des Bereichs; null = nicht gesetzt (zählt normal)
  */
 public record BereichStatistik(
         String name,
@@ -31,6 +35,10 @@ public record BereichStatistik(
         int modulCp,
         boolean pflichtbereich,
         int angelegteCp,
-        String warnung
+        String warnung,
+        int anzahlModule,
+        int lpModule,
+        java.math.BigDecimal notenschnitt,
+        de.studienplaner.model.Wertung wertung
 ) {
 }

@@ -1315,7 +1315,10 @@ public class ModulService {
                         .anyMatch(v -> v.getKommentar() != null && !v.getKommentar().isBlank()),
                 haertefallHinweis(modul),
                 nachtragbareFehlversuche(modul),
-                modul.getWertung());
+                modul.getWertung(),
+                modul.getWirksameWertung(),
+                modul.isWertungGesetzt(),
+                modul.getBestandenerVersuch() == null ? null : modul.getBestandenerVersuch().getSemester());
     }
 
     /**

@@ -9,6 +9,7 @@ import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ModulbereichService;
+import de.studienplaner.service.StatistikService;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -21,7 +22,6 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -37,7 +37,6 @@ import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
-import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
@@ -62,14 +61,33 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final ModulService modulService;
     private final KlausurService klausurService;
     private final ModulbereichService modulbereichService;
+    private final StatistikService statistikService;
     private final Studiengang studiengang;
 
     // --- Tabellenbereich ---
     private final TableView<ModulZeile> tabelle = new TableView<>();
-    private final VBox tabellenBereich;
+    // Tabelle und rechtes Feld nebeneinander; die Versuchsseite ersetzt beide.
+    private HBox inhalt;
+    private final RechtspanelSteuerung<ModulZeile> steuerung;
 
     // --- Formular ---
     private final VBox formular;
+    private final TrackerFormular panelFormular = new TrackerFormular() {
+        @Override
+        public javafx.scene.Node knoten() {
+            return formular;
+        }
+
+        @Override
+        public boolean hatAenderungen() {
+            return ModulAnsicht.this.hatAenderungen();
+        }
+
+        @Override
+        public boolean speichern() {
+            return speichernOk();
+        }
+    };
     private final TextField name = new TextField();
     private final TextField cp = zahlenFeld(6);
     // Das Regelsemester gibt es im Modell weiter, die UI blendet es vorerst aus (immer null).
@@ -99,26 +117,27 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final MeldungBox meldung = Formularbausteine.meldung();
 
     public ModulAnsicht(ModulService modulService, KlausurService klausurService,
-                        ModulbereichService modulbereichService, Studiengang studiengang) {
+                        ModulbereichService modulbereichService, StatistikService statistikService, Studiengang studiengang) {
         this.modulService = modulService;
         this.klausurService = klausurService;
         this.modulbereichService = modulbereichService;
+        this.statistikService = statistikService;
         this.studiengang = studiengang;
 
-        // Tabelle mit Knopf "Neues Modul" darüber.
         tabelleEinrichten();
-        Button neu = new Button("Neues Modul");
-        neu.setOnAction(event -> neuesModul());
-        VBox.setVgrow(tabelle, Priority.ALWAYS);
-        tabellenBereich = new VBox(10, neu, tabelle);
-        VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
-
+        // Rechts: Statistik des gewählten Moduls (ohne Auswahl die Übersicht); "hinzufügen" und ✎ zeigen das Formular.
+        steuerung = new RechtspanelSteuerung<>(tabelle, ModulZeile::id,
+                () -> PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(studiengang.getId()), this::neuesModul),
+                z -> PanelInhalte.modul(z, studiengang, this::neuesModul));
         formular = formularBauen();
-        sichtbar(formular, false);
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        HBox.setHgrow(tabelle, Priority.ALWAYS);
+        inhalt = new HBox(10, tabelle, steuerung.rechts());
+        VBox.setVgrow(inhalt, Priority.ALWAYS);
 
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(ueberschrift("Module"), tabellenBereich, formular, meldung);
+        getChildren().addAll(ueberschrift("Module"), inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
@@ -169,7 +188,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
-        tabelle.setPlaceholder(new Label("Noch keine Module angelegt."));
+        tabelle.setPlaceholder(new Label("Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'."));
 
         // Doppelklick auf eine Zeile öffnet die Versuchsseite dieses Moduls.
         tabelle.setRowFactory(t -> {
@@ -189,11 +208,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // modulAusVersuchenBearbeiten beim Knopf "Modul bearbeiten" auf der Versuchsseite.
         offeneVersuche = new VersuchAnsicht(modulService, klausurService, studiengang, zeile, "Zurück zu den Modulen",
                 this::versucheSchliessen, this::modulAusVersuchenBearbeiten);
-        sichtbar(tabellenBereich, false);
-        sichtbar(formular, false);
+        sichtbar(inhalt, false);
         meldung.setText("");
-        // Vor der Meldungszeile einfügen (die Meldung ist das letzte Element).
-        getChildren().add(getChildren().indexOf(meldung), offeneVersuche);
+        getChildren().add(offeneVersuche);
     }
 
     /**
@@ -203,6 +220,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void modulAusVersuchenBearbeiten(ModulZeile zeile) {
         getChildren().remove(offeneVersuche);
         offeneVersuche = null;
+        sichtbar(inhalt, true);
         zurueckZuVersuchen = true;
         modulBearbeiten(zeile);
     }
@@ -213,11 +231,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         offeneVersuche = null;
         // Neu laden: Status, Versuch und Kommentar-✓ können sich geändert haben.
         tabelleAktualisieren();
-        sichtbar(tabellenBereich, true);
+        sichtbar(inhalt, true);
     }
 
     private void tabelleAktualisieren() {
-        tabelle.getItems().setAll(modulService.alleModule(studiengang.getId()));
+        steuerung.laden(modulService.alleModule(studiengang.getId()));
     }
 
     // Kleine Methoden für den Text der Spalten. "" statt null: Die Zelle bleibt einfach leer.
@@ -297,16 +315,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         hinweis.setStyle("-fx-font-size: 11px; -fx-text-fill: gray;");
         VBox angeboten = new VBox(4, new HBox(15, soSe, wiSe), hinweis);
 
-        GridPane raster = formularRaster();
-        raster.addRow(0, Formularbausteine.beschriftung("Name"), name);
-        raster.addRow(1, Formularbausteine.beschriftung("CP"), cp);
-        raster.addRow(2, Formularbausteine.beschriftung("Bereich"), bereich);
-        raster.addRow(3, Formularbausteine.beschriftung("Angeboten"), angeboten);
-        raster.addRow(4, Formularbausteine.beschriftung("Wertung"), wertung);
-        raster.add(nachgetragen, 1, 5);
-        // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
-        Label noteLabel = Formularbausteine.beschriftung("Note");
-        raster.addRow(6, noteLabel, note);
+        nachgetragen.setWrapText(true);
         Formularbausteine.optional(kommentar, "Zum Beispiel, woher das Modul anerkannt wurde.");
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
@@ -314,12 +323,15 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Zähler "x / 500" wie auf der Versuchsseite: ein Listener setzt den Text (kein bind).
         kommentar.textProperty().addListener((eigenschaft, vorher, jetzt) -> zaehlerAktualisieren());
         zaehlerAktualisieren();
-        Label kommentarLabel = Formularbausteine.beschriftung("Kommentar");
-        VBox kommentarBox = new VBox(2, kommentar, zaehler);
-        raster.addRow(7, kommentarLabel, kommentarBox);
+        VBox kommentarBox = KalenderFormular.feld("Kommentar", new VBox(2, kommentar, zaehler));
+        VBox noteBox = KalenderFormular.feld("Note", note);
+        // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
+        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("CP", cp),
+                KalenderFormular.feld("Bereich", bereich), KalenderFormular.feld("Angeboten", angeboten),
+                KalenderFormular.feld("Wertung", wertung), nachgetragen, noteBox, kommentarBox);
 
         // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
-        nurSichtbarWenn(nachgetragen.selectedProperty(), noteLabel, note, kommentarLabel, kommentarBox);
+        nurSichtbarWenn(nachgetragen.selectedProperty(), noteBox, kommentarBox);
         nachgetragen.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (!jetzt) {
                 note.clear();
@@ -328,7 +340,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         });
 
         // Die Knopfzeile füllt setzeModus() (mit "Modul löschen" nur beim Bearbeiten).
-        return new VBox(10, formularUeberschrift, raster, knopfBereich);
+        return new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
     }
 
     // ---------- Pflichtfelder und Änderungen ----------
@@ -360,17 +372,14 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     /** Hat der Nutzer im offenen Formular etwas geändert? */
     boolean hatAenderungen() {
-        return formular.isVisible() && zustand.geaendert(stand());
+        return steuerung.formularOffen() && zustand.geaendert(stand());
     }
 
     /** Seitenwechsel und Fenster schließen: offenes Formular oder offene Versuchsseite fragen bei Änderungen. */
     @Override
     public boolean verlassenErlaubt() {
-        if (formular.isVisible()) {
-            return FormularAuswahl.pruefen(this::hatAenderungen, this::speichernOk, () -> {
-                zuruecksetzen();
-                zeigeFormular(false);
-            }).weiter();
+        if (steuerung.formularOffen()) {
+            return steuerung.verlassenOk();
         }
         return offeneVersuche == null || offeneVersuche.verlassenErlaubt();
     }
@@ -384,9 +393,12 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     /** "Neues Modul": leeres Formular im Modus "Neu". */
     private void neuesModul() {
+        if (!steuerung.darfOeffnen(null)) {
+            return;
+        }
         zuruecksetzen();
         setzeModus(null);
-        zeigeFormular(true);
+        steuerung.zeigeFormular(panelFormular, null);
         zustand.merken(stand());
     }
 
@@ -395,6 +407,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
      * Nur Werte aus der Zeile, kein Nachladen von Entities (kein LAZY).
      */
     private void modulBearbeiten(ModulZeile zeile) {
+        if (!steuerung.darfOeffnen(zeile.id())) {
+            return;
+        }
         zuruecksetzen(); // lädt auch die Bereiche frisch
         name.setText(zeile.name());
         zahlSetzen(cp, zeile.creditPoints());
@@ -408,7 +423,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         wiSe.setSelected(zeile.semesterTyp() == Semesterlage.WINTER);
         wertung.setValue(zeile.wertung());
         setzeModus(zeile);
-        zeigeFormular(true);
+        steuerung.zeigeFormular(panelFormular, zeile.id());
         zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
     }
 
@@ -431,16 +446,6 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         freigabeAktualisieren();
     }
 
-    /** Schaltet zwischen Tabelle und Formular um. */
-    private void zeigeFormular(boolean formularAnzeigen) {
-        if (!formularAnzeigen) {
-            bearbeitet = null; // Abbrechen oder fertig: zurück in den Modus "Neu"
-        }
-        sichtbar(formular, formularAnzeigen);
-        sichtbar(tabellenBereich, !formularAnzeigen);
-        meldung.setText("");
-    }
-
     /**
      * Formular schließen (nach Speichern oder Abbrechen). Kam man von der Versuchsseite,
      * öffnet sie sich wieder mit der aktuellen Zeile (z. B. geändertem Namen), sonst die Tabelle.
@@ -451,7 +456,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void formularBeenden(ModulZeile aktuell, String gruenerText) {
         boolean zurueck = zurueckZuVersuchen && aktuell != null;
         zurueckZuVersuchen = false;
-        zeigeFormular(false);
+        steuerung.beenden();
+        bearbeitet = null;
         if (zurueck) {
             versucheOeffnen(aktuell);
         } else {
@@ -484,7 +490,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         try {
             if (modulLoeschenMitRueckfrage(zeile)) {
                 zurueckZuVersuchen = false;
-                zeigeFormular(false);
+                steuerung.beenden();
+                bearbeitet = null;
                 tabelleAktualisieren();
                 zeigeMeldung("'" + zeile.name() + "' gelöscht.", Color.GREEN);
             }
@@ -595,9 +602,15 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 "auswählen", "keine Bereiche angelegt");
     }
 
+    /** Fehler bei offenem Formular stehen im Formular, alles andere im Statusband. */
     private void zeigeMeldung(String text, Color farbe) {
-        meldung.setText(text);
-        meldung.setTextFill(farbe);
+        boolean fehler = farbe == Color.RED;
+        if (fehler && steuerung.formularOffen()) {
+            meldung.setText(text);
+            meldung.setTextFill(farbe);
+        } else {
+            Statusband.zeigen(fehler ? MeldungBox.Typ.FEHLER : MeldungBox.Typ.ERFOLG, text);
+        }
     }
 
     /**

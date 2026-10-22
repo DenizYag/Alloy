@@ -361,6 +361,15 @@ class UiRegelnTest {
     }
 
     @Test
+    void tabellenMitRechtspanelFolgenDemMusterStatistikUndFormular() throws IOException {
+        // Modulbereiche, Module und Profile zeigen rechts die Statistik; "hinzufügen" und ✎ ersetzen sie durch das Formular.
+        for (String seite : List.of("ModulbereichAnsicht", "ModulAnsicht", "ProfilAuswahl")) {
+            assertThat(text(UI.resolve(seite + ".java"))).as(seite)
+                    .contains("new RechtspanelSteuerung<>").contains("PanelInhalte.").contains("steuerung.darfOeffnen");
+        }
+    }
+
+    @Test
     void dasHauptfensterFragtVorJedemSeitenwechselUndBeimSchliessen() throws IOException {
         String fenster = text(UI.resolve("StudienplanerFx.java"));
         for (String methode : List.of("private void zeigeProfilauswahl()", "private void zeigeMenue()",

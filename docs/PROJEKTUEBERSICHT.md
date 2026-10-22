@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23. 1054 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose Lauf A (Wertung, Notenrechnung) und Runde 25 (einheitliches Rechtspanel). 1097 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -30,6 +30,7 @@ Vorstellungsgespräch gedacht.
 | Runde 21 | Monatszeilen-Titel ohne Jahr (Tooltip mit Jahr); Monatszeilen-Formular mit Status-Dropdown, Felder live nach dem gewählten Status, derselbe Servicepfad wie das Menü (`monatsStatusMitDatenSetzen`); Seitenbalken an den Einsätze-Zeilen entfernt; Stundenkonto-Karte ohne Doppelung (`StundenkontoText`), neue Tipp-Zeilen. |
 | Runde 22 | Text des Gruppenkopfs gehört der ganzen Zeile (beginnt in der Spalte nach ⚠, nie abgeschnitten); Monatszeile heißt nur „Lohn“/„Gehalt“ (voller Name im Tooltip); Monatszeilen und Gruppenköpfe etwas dunkler, Hierarchie und Kontrast per Test. |
 | Runde 23 | Klick auf eine Monatsüberschrift der Einsätze-Tabelle wechselt zu diesem Monat (`GruppenKopfKlick`, derselbe Weg wie die Pfeile), Hand-Zeiger und Tooltip; dritter Satz in der Tipp-Zeile. |
+| Runde 24/25 | Prognose Lauf A: `Wertung` (Faktor) pro Bereich und Modul, `Notenrechnung` als einzige Stelle für Gesamtnote, Rundung, Stufen, Prädikat und Zielrechner, `PrognoseService`/`PrognoseText`. Runde 25: einheitliches Rechtspanel für Modulbereiche, Module und Profilauswahl (`RechtspanelSteuerung`, `PanelInhalte`, `PanelTexte`, `ModulUebersicht`): rechts die Statistik, „hinzufügen“ und ✎ ersetzen sie durch das schmale Formular. |
 
 Noch nicht gebaut: Prognose, Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -102,6 +103,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 ### `ui` (JavaFX)
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
+| Rechtspanel | `RechtspanelSteuerung`, `PanelInhalte`, `WertungAuswahl` | Muster Statistik ↔ Formular für Tabellen mit rechtem Feld; Inhalte der Statistik; Dropdown „Wertung“. |
 | Rahmen | `StudienplanerFx`, `Navigationsleiste`, `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
 | Seiten | `ModulbereichAnsicht`, `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite`, `KlausurAnsicht`, `KalenderAnsicht`, `JobTrackerAnsicht` | Eine Seite je Kachel; sie rufen nur Services. |
 | Arbeit | `TermineAnsicht`, `JobsAnsicht`, `TrackerFormular`, `TrackerRechts`, `TrackerStatistikFelder`, `StatusSymbol`, `EinsatzLoeschen`, `MonatsStatusFormular` | Einsatz-Tabelle, Job-Profil-Tabelle, rechtes Feld mit Statistik, Statussymbole und -menü. |
@@ -194,7 +196,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1054, alle grün)
+## 7. Tests (1097, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|

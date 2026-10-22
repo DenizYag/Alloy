@@ -11,7 +11,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -20,12 +19,10 @@ import javafx.util.StringConverter;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
-import static de.studienplaner.ui.Formularbausteine.beschriftung;
 import static de.studienplaner.ui.Formularbausteine.cpUebersichtZeigen;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.startwertFeld;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
-import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 import static de.studienplaner.ui.Formularbausteine.zahl;
 import static de.studienplaner.ui.Formularbausteine.zahlOderNull;
@@ -101,17 +98,17 @@ public class ProfilFormular extends VBox implements Verlassbar {
         sommer.setToggleGroup(lageGruppe);
         winter.setSelected(true); // Neu: Wintersemester ist vorausgewählt
 
-        GridPane raster = formularRaster();
-        raster.addRow(0, beschriftung("Dein Name"), nutzerName);
-        raster.addRow(1, beschriftung("Studiengang"), name);
-        raster.addRow(2, beschriftung("Abschluss"), abschluss);
-        raster.addRow(3, beschriftung("1. Fachsemester"), new HBox(15, winter, sommer));
-        raster.addRow(4, beschriftung("Aktuelles Semester"), aktuellesSemester);
-        raster.addRow(5, beschriftung("Gesamt-CP"), gesamtCp);
-        raster.addRow(6, beschriftung("Regelstudienzeit (Semester)"), regelstudienzeit);
-        // Feld mit grauem Hilfetext darunter; die Übersichtszeile füllt bearbeiten().
-        raster.addRow(7, beschriftung("Bereits erreichte CP"), startwertFeld(erreichteCp, cpUebersicht));
-        raster.addRow(8, beschriftung("Erlaubte Prüfungsversuche pro Modul"), erlaubteVersuche);
+        // Schmal (das Formular steht im rechten Feld, 320 px): die Beschriftung steht über dem Feld.
+        abschluss.setMaxWidth(Double.MAX_VALUE);
+        VBox raster = new VBox(8, KalenderFormular.feld("Dein Name", nutzerName),
+                KalenderFormular.feld("Studiengang", name), KalenderFormular.feld("Abschluss", abschluss),
+                KalenderFormular.feld("1. Fachsemester", new HBox(10, winter, sommer)),
+                KalenderFormular.feld("Aktuelles Semester", aktuellesSemester),
+                KalenderFormular.feld("Gesamt-CP", gesamtCp),
+                KalenderFormular.feld("Regelstudienzeit (Semester)", regelstudienzeit),
+                // Feld mit grauem Hilfetext darunter; die Übersichtszeile füllt bearbeiten().
+                KalenderFormular.feld("Bereits erreichte CP", startwertFeld(erreichteCp, cpUebersicht)),
+                KalenderFormular.feld("Erlaubte Prüfungsversuche pro Modul", erlaubteVersuche));
 
         setSpacing(10);
         getChildren().addAll(formularUeberschrift, raster, knopfBereich, meldung);
@@ -218,6 +215,11 @@ public class ProfilFormular extends VBox implements Verlassbar {
             meldung.setText(fehler.getMessage());
             meldung.setTextFill(Color.RED);
         }
+    }
+
+    /** Leeres Formular im Modus "Neu" (für das rechte Feld der Profilauswahl). */
+    public void neu() {
+        zuruecksetzen();
     }
 
     /** Der Speichern-Knopf. */

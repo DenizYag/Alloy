@@ -49,6 +49,29 @@ public class StatistikService {
         return berechne(studiengang);
     }
 
+    /** Gesamtübersicht der Module für das rechte Feld der Modulansicht. */
+    @Transactional(readOnly = true)
+    public ModulUebersicht modulUebersichtVon(Long studiengangId) {
+        Studiengang studiengang = studiengangRepository.findById(studiengangId)
+                .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+        return modulUebersicht(studiengang);
+    }
+
+    /** Ohne Datenbank: Anzahl, CP bestanden/offen und die Gesamtnote bisher. */
+    public ModulUebersicht modulUebersicht(Studiengang studiengang) {
+        int bestanden = 0;
+        int offen = 0;
+        for (Modul modul : studiengang.getModule()) {
+            if (modul.getStatus() == ModulStatus.BESTANDEN) {
+                bestanden += modul.getCreditPoints();
+            } else {
+                offen += modul.getCreditPoints();
+            }
+        }
+        return new ModulUebersicht(studiengang.getModule().size(), bestanden, offen,
+                berechne(studiengang).notenschnitt());
+    }
+
     public Statistik berechne(Studiengang studiengang) {
         int startCp = studiengang.getErreichteCp();
 
@@ -117,16 +140,21 @@ public class StatistikService {
         int modulCp = 0;
         int bestandeneModule = 0;
         int angelegteModulCp = 0;
+        int anzahlModule = 0;
+        List<Notenrechnung.Eintrag> noten = new ArrayList<>();
         for (Modul modul : alleModule) {
             // == vergleicht das Objekt: Innerhalb einer Transaktion gibt es jeden Bereich nur einmal.
             if (modul.getModulbereich() != bereich) {
                 continue;
             }
             angelegteModulCp += modul.getCreditPoints();
+            anzahlModule++;
             if (modul.getStatus() != ModulStatus.BESTANDEN) {
                 continue;
             }
             bestandeneModule++;
+            // Ø im Bereich: jedes Modul mit Faktor 1 (die Wertung gilt für die Gesamtnote, nicht für den Bereichs-Ø).
+            noten.add(Notenrechnung.Eintrag.von(modul.getNote(), modul.getCreditPoints(), 1));
             modulCp += modul.getCreditPoints();
         }
         // Angelegt = alle Module im Bereich (nicht nur bestandene) plus Startwert des Bereichs.
@@ -149,7 +177,8 @@ public class StatistikService {
 
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,
                 bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt, bereich.getId(), modulCp,
-                bereich.isPflichtbereich(), angelegteCp, warnung);
+                bereich.isPflichtbereich(), angelegteCp, warnung, anzahlModule, angelegteModulCp,
+                Notenrechnung.gesamtnote(noten).orElse(null), bereich.getWertung());
     }
 
     private double fortschritt(int erreichteCp, int gesamtCp) {

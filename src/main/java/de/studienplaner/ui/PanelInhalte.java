@@ -1,0 +1,155 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.ModulStatus;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.BereichStatistik;
+import de.studienplaner.service.ModulUebersicht;
+import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.PanelTexte;
+import de.studienplaner.service.Statistik;
+import javafx.geometry.Insets;
+import javafx.scene.control.Button;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+
+import static de.studienplaner.ui.Formularbausteine.abschnittskopf;
+
+/**
+ * Die Inhalte des rechten Feldes (Statistik) für Modulbereiche, Module und Profile. Hier wird nichts berechnet: Alle Zahlen und
+ * Sätze kommen fertig aus den Services (StatistikService, PanelTexte, Notenrechnung). Aufbau wie die Statistik der Arbeit:
+ * Abschnittskopf, darunter Zeilen "Name … Wert", unten der Knopf "… hinzufügen".
+ */
+final class PanelInhalte {
+
+    private PanelInhalte() {
+    }
+
+    private static Button hinzufuegen(String text, Runnable aktion) {
+        Button knopf = new Button(text);
+        knopf.setOnAction(event -> aktion.run());
+        VBox.setMargin(knopf, new Insets(10, 0, 0, 0));
+        return knopf;
+    }
+
+    // ---------- Modulbereiche ----------
+
+    static VBox bereichUebersicht(List<BereichStatistik> bereiche, Runnable neu) {
+        VBox box = TrackerRechts.rahmen();
+        box.getChildren().add(TrackerRechts.hinweis(bereiche.isEmpty()
+                ? "Noch kein Modulbereich angelegt."
+                : "Wähle einen Modulbereich aus, um seine Statistik zu sehen."));
+        if (!bereiche.isEmpty()) {
+            int module = bereiche.stream().mapToInt(BereichStatistik::anzahlModule).sum();
+            int lp = bereiche.stream().mapToInt(BereichStatistik::lpModule).sum();
+            box.getChildren().add(abschnittskopf("Alle Bereiche"));
+            box.getChildren().add(TrackerRechts.zeile("Modulbereiche", String.valueOf(bereiche.size())));
+            box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(module)));
+            box.getChildren().add(TrackerRechts.zeile("CP in Modulen", PanelTexte.cp(lp)));
+        }
+        box.getChildren().add(hinzufuegen("Modulbereich hinzufügen", neu));
+        return box;
+    }
+
+    static VBox bereich(BereichStatistik s, Runnable neu) {
+        VBox box = TrackerRechts.rahmen();
+        VBox erster = abschnittskopf("Modulbereich");
+        erster.setPadding(new Insets(0, 0, 6, 0));
+        box.getChildren().add(erster);
+        box.getChildren().add(TrackerRechts.zeile("Name", s.name()));
+        box.getChildren().add(TrackerRechts.zeile("Wertung", PanelTexte.wertungBereich(s.wertung())));
+        box.getChildren().add(abschnittskopf("Module"));
+        box.getChildren().add(TrackerRechts.zeile("Anzahl", String.valueOf(s.anzahlModule())));
+        box.getChildren().add(TrackerRechts.zeile("CP gesamt", PanelTexte.cp(s.lpModule())));
+        box.getChildren().add(TrackerRechts.zeile("CP bestanden", PanelTexte.cp(s.modulCp())));
+        box.getChildren().add(TrackerRechts.zeile("CP offen", PanelTexte.cp(s.lpModule() - s.modulCp())));
+        box.getChildren().add(TrackerRechts.zeile("Ø-Note", PanelTexte.durchschnitt(s.notenschnitt()),
+                "Nur Module mit Note, nach CP gewichtet."));
+        box.getChildren().add(hinzufuegen("Modulbereich hinzufügen", neu));
+        return box;
+    }
+
+    // ---------- Module ----------
+
+    static VBox modulUebersicht(ModulUebersicht u, Runnable neu) {
+        VBox box = TrackerRechts.rahmen();
+        box.getChildren().add(TrackerRechts.hinweis(u.anzahl() == 0
+                ? "Noch kein Modul angelegt."
+                : "Wähle ein Modul aus, um seine Statistik zu sehen."));
+        if (u.anzahl() > 0) {
+            VBox kopf = abschnittskopf("Alle Module");
+            box.getChildren().add(kopf);
+            box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(u.anzahl())));
+            box.getChildren().add(TrackerRechts.zeile("CP bestanden", PanelTexte.cp(u.lpBestanden())));
+            box.getChildren().add(TrackerRechts.zeile("CP offen", PanelTexte.cp(u.lpOffen())));
+            box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(u.gesamtnote()),
+                    "Nach den Regeln der Gesamtnote (Wertung der Module)."));
+        }
+        box.getChildren().add(hinzufuegen("Modul hinzufügen", neu));
+        return box;
+    }
+
+    static VBox modul(ModulZeile z, Studiengang studiengang, Runnable neu) {
+        VBox box = TrackerRechts.rahmen();
+        VBox erster = abschnittskopf("Modul");
+        erster.setPadding(new Insets(0, 0, 6, 0));
+        box.getChildren().add(erster);
+        box.getChildren().add(TrackerRechts.zeile("Modul", z.name()));
+        box.getChildren().add(TrackerRechts.zeile("Bereich", Formularbausteine.leerAlsStrich(z.bereichName())));
+        box.getChildren().add(TrackerRechts.zeile("CP", PanelTexte.cp(z.creditPoints())));
+        box.getChildren().add(abschnittskopf("Stand"));
+        box.getChildren().add(TrackerRechts.zeile("Status", z.status().getAnzeigename()));
+        box.getChildren().add(TrackerRechts.zeile("Versuche", PanelTexte.versuche(z.fehlversuche(), z.maxVersuche()),
+                "Fehlversuche von den erlaubten Versuchen."));
+        box.getChildren().add(TrackerRechts.zeile("Note",
+                Formularbausteine.leerAlsStrich(Notenformat.anzeige(z.status() == ModulStatus.BESTANDEN, z.note()))));
+        box.getChildren().add(TrackerRechts.zeile("Semester", semesterText(z, studiengang)));
+        box.getChildren().add(abschnittskopf("Gesamtnote"));
+        box.getChildren().add(TrackerRechts.zeile("Wertung",
+                PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.wertungGesetzt())));
+        box.getChildren().add(hinzufuegen("Modul hinzufügen", neu));
+        return box;
+    }
+
+    /** Bestanden: das Semester des bestandenen Versuchs; sonst die eingeplanten Semester; sonst "nicht eingeplant". */
+    private static String semesterText(ModulZeile z, Studiengang studiengang) {
+        if (z.status() == ModulStatus.BESTANDEN) {
+            return z.bestandenSemester() == null ? "nachgetragen" : z.bestandenSemester() + ".";
+        }
+        if (z.geplanteSemester().isEmpty()) {
+            return "nicht eingeplant";
+        }
+        return String.join(", ", z.geplanteSemester().stream().map(n -> n + ".").toList());
+    }
+
+    // ---------- Profile ----------
+
+    static VBox profilUebersicht(int anzahl, Runnable neu) {
+        VBox box = TrackerRechts.rahmen();
+        box.getChildren().add(TrackerRechts.hinweis(anzahl == 0
+                ? "Noch kein Profil angelegt."
+                : "Wähle ein Profil aus, um seine Statistik zu sehen."));
+        if (anzahl > 0) {
+            box.getChildren().add(abschnittskopf("Alle Profile"));
+            box.getChildren().add(TrackerRechts.zeile("Profile", String.valueOf(anzahl)));
+        }
+        box.getChildren().add(hinzufuegen("Profil erstellen", neu));
+        return box;
+    }
+
+    static VBox profil(Studiengang p, Statistik s, Runnable neu) {
+        VBox box = TrackerRechts.rahmen();
+        VBox erster = abschnittskopf("Profil");
+        erster.setPadding(new Insets(0, 0, 6, 0));
+        box.getChildren().add(erster);
+        box.getChildren().add(TrackerRechts.zeile("Studiengang", p.getProfilName()));
+        box.getChildren().add(TrackerRechts.zeile("Semester",
+                p.getAktuellesSemester() + " von " + p.getRegelstudienzeit()));
+        box.getChildren().add(abschnittskopf("Fortschritt"));
+        box.getChildren().add(TrackerRechts.zeile("CP", s.erreichteCp() + " von " + s.gesamtCp()));
+        box.getChildren().add(TrackerRechts.zeile("Fortschritt", Math.round(s.fortschrittProzent()) + " %"));
+        box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(s.notenschnitt())));
+        box.getChildren().add(hinzufuegen("Profil erstellen", neu));
+        return box;
+    }
+}

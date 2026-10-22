@@ -40,16 +40,31 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     private final StatistikService statistikService;
     // Erreichte CP (Startwert + bestandene Module) je Profil-Id, beim Laden der Tabelle vom
     // StatistikService geholt. Die Tabelle liest nur aus dieser Map, sie rechnet nichts.
-    private final Map<Long, Integer> erreichteCpJeProfil = new HashMap<>();
+    private final Map<Long, de.studienplaner.service.Statistik> statistikJeProfil = new HashMap<>();
     // Wird nach jedem Speichern ausgeführt (z. B. Statusleiste aktualisieren).
     private final Runnable nachDemSpeichern;
     // Wird mit dem gewählten Profil aufgerufen, wenn es geöffnet werden soll.
     private final Consumer<Studiengang> profilOeffnen;
 
     private final TableView<Studiengang> tabelle = new TableView<>();
-    private final MeldungBox meldung = Formularbausteine.meldung();
-    private final VBox tabellenBereich;
     private final ProfilFormular formular;
+    private final RechtspanelSteuerung<Studiengang> steuerung;
+    private final TrackerFormular panelFormular = new TrackerFormular() {
+        @Override
+        public javafx.scene.Node knoten() {
+            return formular;
+        }
+
+        @Override
+        public boolean hatAenderungen() {
+            return formular.hatAenderungen();
+        }
+
+        @Override
+        public boolean speichern() {
+            return formular.speichernOk();
+        }
+    };
 
     public ProfilAuswahl(StudiengangService service, StatistikService statistikService,
                          Runnable nachDemSpeichern, Consumer<Studiengang> profilOeffnen) {
@@ -65,9 +80,6 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         // Binding: Der Knopf ist automatisch gesperrt, solange keine Zeile ausgewählt ist.
         oeffnen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
 
-        Button neu = new Button("Neues Profil erstellen");
-        neu.setOnAction(event -> zeigeFormular(true));
-
         // Rot, unten bei den anderen Knöpfen: löscht das gewählte Profil (gleiche Methode wie das ✕).
         Button loeschen = new Button("Profil löschen");
         loeschen.setStyle("-fx-background-color: #c62828; -fx-text-fill: white;");
@@ -77,20 +89,24 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
 
-        // Tabelle, Knöpfe und Meldung bilden einen Bereich, den wir als Ganzes ausblenden.
-        VBox.setVgrow(tabelle, Priority.ALWAYS);
-        tabellenBereich = new VBox(10, tabelle, new HBox(10, oeffnen, neu, abstand, loeschen), meldung);
-        VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
+        // Rechts: Statistik des gewählten Profils (ohne Auswahl die Übersicht); "erstellen" und ✎ zeigen das Formular.
+        steuerung = new RechtspanelSteuerung<>(tabelle, Studiengang::getId,
+                () -> PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil),
+                p -> statistikJeProfil.containsKey(p.getId())
+                        ? PanelInhalte.profil(p, statistikJeProfil.get(p.getId()), this::neuesProfil)
+                        : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil));
+        formular = new ProfilFormular(service, statistikService, this::profilGespeichert, steuerung::beenden,
+                this::profilLoeschenMitRueckfrage, steuerung::beenden);
 
-        // Methodenverweise: Das Formular meldet "gespeichert" bzw. "abgebrochen" an diese Seite zurück.
-        // Nach dem Löschen aus dem Formular: Formular zu, Tabelle (schon neu geladen) wieder sichtbar.
-        formular = new ProfilFormular(service, statistikService, this::profilGespeichert, () -> zeigeFormular(false),
-                this::profilLoeschenMitRueckfrage, () -> zeigeFormular(false));
-        sichtbar(formular, false);
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        VBox links = new VBox(10, tabelle, new HBox(10, oeffnen, abstand, loeschen));
+        HBox.setHgrow(links, Priority.ALWAYS);
+        HBox inhalt = new HBox(10, links, steuerung.rechts());
+        VBox.setVgrow(inhalt, Priority.ALWAYS);
 
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(ueberschrift("Meine Profile"), tabellenBereich, formular);
+        getChildren().addAll(ueberschrift("Meine Profile"), inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
@@ -99,30 +115,21 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     /** Fenster schließen: Das offene Profilformular fragt bei Änderungen. */
     @Override
     public boolean verlassenErlaubt() {
-        return !formular.isVisible() || formular.verlassenErlaubt();
+        return steuerung.verlassenOk();
     }
 
     /** Lädt die Profile neu aus der Datenbank. */
     public void tabelleAktualisieren() {
         List<Studiengang> profile = service.alleProfile();
-        erreichteCpJeProfil.clear();
+        statistikJeProfil.clear();
         for (Studiengang profil : profile) {
-            erreichteCpJeProfil.put(profil.getId(), statistikService.statistikVon(profil.getId()).erreichteCp());
+            statistikJeProfil.put(profil.getId(), statistikService.statistikVon(profil.getId()));
         }
-        tabelle.getItems().setAll(profile);
-    }
-
-    /** Schaltet zwischen Tabelle und Formular um. */
-    private void zeigeFormular(boolean formularAnzeigen) {
-        sichtbar(formular, formularAnzeigen);
-        sichtbar(tabellenBereich, !formularAnzeigen);
-        if (formularAnzeigen) {
-            meldung.setText("");
-        }
+        steuerung.laden(profile);
     }
 
     private void profilGespeichert(Studiengang profil) {
-        zeigeFormular(false);
+        steuerung.beenden();
         tabelleAktualisieren();
         zeigeMeldung("Profil '" + profil.getProfilName() + "' gespeichert.", Color.GREEN);
         nachDemSpeichern.run();
@@ -130,8 +137,20 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
     /** ✎: Das Formular im Bearbeiten-Modus mit den Werten dieses Profils öffnen. */
     private void profilBearbeiten(Studiengang profil) {
+        if (!steuerung.darfOeffnen(profil.getId())) {
+            return;
+        }
         formular.bearbeiten(profil);
-        zeigeFormular(true);
+        steuerung.zeigeFormular(panelFormular, profil.getId());
+    }
+
+    /** "Profil erstellen" im rechten Feld: leeres Formular. */
+    private void neuesProfil() {
+        if (!steuerung.darfOeffnen(null)) {
+            return;
+        }
+        formular.neu();
+        steuerung.zeigeFormular(panelFormular, null);
     }
 
     /** ✕ in der Tabelle: löschen mit Rückfrage; einen Fehler des Services hier rot anzeigen. */
@@ -161,6 +180,9 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
             return false;
         }
         service.profilLoeschen(profil.getId());
+        if (java.util.Objects.equals(steuerung.bearbeiteteId(), profil.getId())) {
+            steuerung.beenden();
+        }
         tabelleAktualisieren();
         // Gleiches Runnable wie nach dem Speichern: aktualisiert die Statusleiste.
         nachDemSpeichern.run();
@@ -168,9 +190,9 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         return true;
     }
 
+    /** Erfolge und Fehler stehen im Statusband. */
     private void zeigeMeldung(String text, Color farbe) {
-        meldung.setText(text);
-        meldung.setTextFill(farbe);
+        Statusband.zeigen(farbe == Color.RED ? MeldungBox.Typ.FEHLER : MeldungBox.Typ.ERFOLG, text);
     }
 
     /** Legt die Spalten der Tabelle und den Doppelklick fest. */
@@ -180,7 +202,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         tabelle.getColumns().add(spalte("Semester", Formularbausteine::semesterMitLage));
         tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
         TableColumn<Studiengang, Integer> cpSpalte =
-                zahlenSpalte("CP erreicht", profil -> erreichteCpJeProfil.get(profil.getId()));
+                zahlenSpalte("CP erreicht", profil -> statistikJeProfil.get(profil.getId()).erreichteCp());
         Formularbausteine.kopfTooltip(cpSpalte, "Startwert plus CP bestandener Module.");
         tabelle.getColumns().add(cpSpalte);
         tabelle.getColumns().add(zahlenSpalte("CP gesamt", Studiengang::getGesamtCp));
@@ -189,7 +211,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         // Die Spalten teilen sich die volle Breite und wachsen mit dem Fenster mit.
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert."));
+        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert. Klicke rechts auf 'Profil erstellen'."));
         Formularbausteine.ausrichten(tabelle);
 
         // RowFactory: Für jede Zeile erzeugen wir das Zeilenobjekt selbst

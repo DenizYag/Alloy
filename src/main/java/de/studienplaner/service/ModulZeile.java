@@ -26,6 +26,9 @@ import java.util.List;
  * @param haertefallHinweis Hinweis auf den Härtefallantrag, wenn alle Versuche aufgebraucht sind, sonst null
  * @param nachtragbareFehlversuche so viele frühere Fehlversuche lassen sich noch nachtragen (0 = keine)
  * @param wertung       Wertung des Moduls selbst; null = wie der Bereich
+ * @param wirksameWertung die Wertung, die gilt (Modul, sonst Bereich, sonst NORMAL)
+ * @param wertungGesetzt  false, wenn weder Modul noch Bereich eine Wertung haben (zählt dann normal)
+ * @param bestandenSemester Semester des bestandenen Versuchs; null = nicht bestanden oder nachgetragen
  */
 public record ModulZeile(
         Long id,
@@ -47,6 +50,9 @@ public record ModulZeile(
         boolean hatKommentar,
         String haertefallHinweis,
         int nachtragbareFehlversuche,
-        Wertung wertung
+        Wertung wertung,
+        Wertung wirksameWertung,
+        boolean wertungGesetzt,
+        Integer bestandenSemester
 ) {
 }

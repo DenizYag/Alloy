@@ -295,7 +295,7 @@ class UiAufbauTest {
             pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                     planerService, profil, p -> { }));
             pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
-            pruefe("ModulAnsicht", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, profil));
+            pruefe("ModulAnsicht", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil));
             pruefe("KlausurAnsicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
             for (ModulZeile modul : module) {
                 pruefe("VersuchAnsicht (" + modul.name() + ")", () -> new VersuchAnsicht(modulService, klausurService,
@@ -318,8 +318,64 @@ class UiAufbauTest {
             arbeitAnsichten(profil, jobs);
             statusUndDatum(profil, jobs);
             formulare(profil, jobs, module);
+            rechtspanel(profil, module);
         });
         assertThat(fehler).as("Fehler beim Aufbau der Oberfläche").isEmpty();
+    }
+
+    /** Das Muster Statistik <-> Formular: Inhalte des rechten Feldes und das Wechselspiel mit der Auswahl. */
+    private void rechtspanel(Studiengang profil, List<ModulZeile> module) {
+        pruefe("ProfilAuswahl", () -> new ProfilAuswahl(studiengangService, statistikService, () -> { }, p -> { }));
+        pruefe("Panel Bereich", () -> {
+            var statistik = statistikService.statistikVon(profil.getId());
+            PanelInhalte.bereichUebersicht(statistik.bereiche(), () -> { });
+            statistik.bereiche().forEach(b -> PanelInhalte.bereich(b, () -> { }));
+        });
+        pruefe("Panel Module", () -> {
+            PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { });
+            module.forEach(z -> PanelInhalte.modul(z, profil, () -> { }));
+        });
+        pruefe("Panel Profil", () -> {
+            PanelInhalte.profilUebersicht(1, () -> { });
+            PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { });
+        });
+        pruefe("Steuerung Statistik und Formular", () -> {
+            javafx.scene.control.TableView<String> tabelle = new javafx.scene.control.TableView<>();
+            RechtspanelSteuerung<String> steuerung = new RechtspanelSteuerung<>(tabelle, s -> (long) s.length(),
+                    () -> new javafx.scene.control.Label("Übersicht"), s -> new javafx.scene.control.Label("Statistik " + s));
+            steuerung.laden(List.of("a", "bb"));
+            org.assertj.core.api.Assertions.assertThat(((javafx.scene.control.Label) steuerung.rechts().getContent()).getText())
+                    .isEqualTo("Übersicht");
+            tabelle.getSelectionModel().select(1);
+            org.assertj.core.api.Assertions.assertThat(((javafx.scene.control.Label) steuerung.rechts().getContent()).getText())
+                    .isEqualTo("Statistik bb");
+            TrackerFormular formular = new TrackerFormular() {
+                public javafx.scene.Node knoten() {
+                    return new javafx.scene.layout.VBox();
+                }
+
+                public boolean hatAenderungen() {
+                    return false;
+                }
+
+                public boolean speichern() {
+                    return true;
+                }
+            };
+            org.assertj.core.api.Assertions.assertThat(steuerung.darfOeffnen(2L)).isTrue();
+            steuerung.zeigeFormular(formular, 2L);
+            org.assertj.core.api.Assertions.assertThat(steuerung.formularOffen()).isTrue();
+            org.assertj.core.api.Assertions.assertThat(steuerung.darfOeffnen(2L)).isFalse(); // dasselbe Formular: nichts neu laden
+            tabelle.getSelectionModel().select(0); // andere Zeile ohne Änderungen: Formular endet, Statistik kommt
+            org.assertj.core.api.Assertions.assertThat(steuerung.formularOffen()).isFalse();
+            org.assertj.core.api.Assertions.assertThat(((javafx.scene.control.Label) steuerung.rechts().getContent()).getText())
+                    .isEqualTo("Statistik a");
+            steuerung.zeigeFormular(formular, null); // Neu-Modus bleibt bei einem Leerklick offen
+            tabelle.getSelectionModel().clearSelection();
+            org.assertj.core.api.Assertions.assertThat(steuerung.formularOffen()).isTrue();
+            steuerung.beenden();
+            org.assertj.core.api.Assertions.assertThat(steuerung.formularOffen()).isFalse();
+        });
     }
 
     private void kalenderAnsichten(Studiengang profil) {

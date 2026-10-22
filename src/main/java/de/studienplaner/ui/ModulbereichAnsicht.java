@@ -16,7 +16,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -30,7 +30,6 @@ import static de.studienplaner.ui.Formularbausteine.kopfTooltip;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
-import static de.studienplaner.ui.Formularbausteine.formularRaster;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.optionaleZahl;
 import static de.studienplaner.ui.Formularbausteine.optionalesZahlenfeld;
@@ -66,13 +65,30 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
     // --- Tabellenbereich ---
     private final TableView<Modulbereich> tabelle = new TableView<>();
-    private final VBox tabellenBereich;
     // Als Feld gespeichert, damit wir die Spalte später ein- und ausblenden können.
     private final TableColumn<Modulbereich, String> modulanzahlSpalte =
             spalte("Modulanzahl", ModulbereichAnsicht::modulText);
 
     // --- Formular ---
     private final VBox formular;
+    private final RechtspanelSteuerung<Modulbereich> steuerung;
+    // Das Formular im rechten Feld, wie es die Steuerung braucht.
+    private final TrackerFormular panelFormular = new TrackerFormular() {
+        @Override
+        public javafx.scene.Node knoten() {
+            return formular;
+        }
+
+        @Override
+        public boolean hatAenderungen() {
+            return ModulbereichAnsicht.this.hatAenderungen();
+        }
+
+        @Override
+        public boolean speichern() {
+            return speichernOk();
+        }
+    };
     private final Label formularUeberschrift = ueberschrift("");
     private final TextField name = new TextField();
     private final TextField mindestCp = zahlenFeld(0);
@@ -99,20 +115,24 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         this.statistikService = statistikService;
         this.studiengang = studiengang;
 
-        // Tabelle mit Knopf "Neuer Modulbereich" darüber.
         tabelleEinrichten();
-        Button neu = new Button("Neuer Modulbereich");
-        neu.setOnAction(event -> neuerBereich());
-        VBox.setVgrow(tabelle, Priority.ALWAYS);
-        tabellenBereich = new VBox(10, neu, tabelle);
-        VBox.setVgrow(tabellenBereich, Priority.ALWAYS);
-
+        // Rechts: Statistik des gewählten Bereichs (ohne Auswahl die Übersicht), "hinzufügen" und ✎ zeigen das Formular.
+        steuerung = new RechtspanelSteuerung<>(tabelle, Modulbereich::getId,
+                () -> PanelInhalte.bereichUebersicht(new java.util.ArrayList<>(statistikJeBereich.values()), this::neuerBereich),
+                b -> {
+                    BereichStatistik s = statistikJeBereich.get(b.getId());
+                    return s == null ? PanelInhalte.bereichUebersicht(new java.util.ArrayList<>(statistikJeBereich.values()),
+                            this::neuerBereich) : PanelInhalte.bereich(s, this::neuerBereich);
+                });
         formular = formularBauen();
-        sichtbar(formular, false);
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        HBox.setHgrow(tabelle, Priority.ALWAYS);
+        HBox inhalt = new HBox(10, tabelle, steuerung.rechts());
+        VBox.setVgrow(inhalt, Priority.ALWAYS);
 
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(ueberschrift("Modulbereiche"), info, tabellenBereich, formular, meldung);
+        getChildren().addAll(ueberschrift("Modulbereiche"), info, inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
@@ -140,7 +160,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
-        tabelle.setPlaceholder(new Label("Noch keine Modulbereiche angelegt."));
+        tabelle.setPlaceholder(new Label("Noch keine Modulbereiche angelegt. Klicke rechts auf 'Modulbereich hinzufügen'."));
 
         // Doppelklick auf eine Zeile: Bereich bearbeiten (wie ✎).
         tabelle.setRowFactory(t -> {
@@ -168,7 +188,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         for (BereichStatistik auswertung : statistikService.statistikVon(studiengang.getId()).bereiche()) {
             statistikJeBereich.put(auswertung.id(), auswertung);
         }
-        tabelle.getItems().setAll(bereiche);
+        steuerung.laden(bereiche);
 
         // Spalte "Modulanzahl" nur zeigen, wenn mindestens ein Bereich eine Vorgabe hat.
         // anyMatch prüft die Bedingung und hört beim ersten Treffer auf.
@@ -193,29 +213,21 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         maximalModule.setTooltip(new Tooltip("Leer = keine Vorgabe."));
 
         // Raster mit begrenzter Feldbreite, damit das Formular kompakt bleibt.
-        GridPane raster = formularRaster();
-        raster.addRow(0, Formularbausteine.beschriftung("Name"), name);
-        raster.addRow(1, Formularbausteine.beschriftung("Mindest-CP"), mindestCp);
-        raster.add(pflichtbereich, 1, 2);
-        // Checkbox in der Feldspalte, darunter das Feld nur mit Haken (wie bei der Modulanzahl).
-        raster.add(cpVorgabe, 1, 3);
-        Label erreichteCpLabel = Formularbausteine.beschriftung("Bereits erreichte CP");
-        raster.addRow(4, erreichteCpLabel, erreichteCp);
+        pflichtbereich.setWrapText(true);
         // Graue Zeile "Aus Modulen: … · Gesamt: …", nur beim Bearbeiten (unabhängig vom Haken).
         cpUebersicht.setStyle(Formularbausteine.GRAUER_TEXT);
         cpUebersicht.setWrapText(true);
-        raster.add(cpUebersicht, 1, 5);
-        raster.add(modulVorgabe, 1, 6);
-        Label mindestLabel = Formularbausteine.beschriftung("Mindestanzahl Module");
-        Label maximalLabel = Formularbausteine.beschriftung("Höchstanzahl Module");
-        raster.addRow(7, mindestLabel, mindestModule);
-        raster.addRow(8, maximalLabel, maximalModule);
-        raster.addRow(9, Formularbausteine.beschriftung("Wertung"), wertung);
+        VBox erreichteBox = KalenderFormular.feld("Bereits erreichte CP", erreichteCp);
+        VBox modulBox = new VBox(8, KalenderFormular.feld("Mindestanzahl Module", mindestModule),
+                KalenderFormular.feld("Höchstanzahl Module", maximalModule));
+        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("Mindest-CP", mindestCp),
+                pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
+                KalenderFormular.feld("Wertung", wertung));
 
         // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
         // Speichern 0 genommen (siehe speichern), so kann kein Listener einen geladenen Wert überschreiben.
-        nurSichtbarWenn(cpVorgabe.selectedProperty(), erreichteCpLabel, erreichteCp);
-        nurSichtbarWenn(modulVorgabe.selectedProperty(), mindestLabel, mindestModule, maximalLabel, maximalModule);
+        nurSichtbarWenn(cpVorgabe.selectedProperty(), erreichteBox);
+        nurSichtbarWenn(modulVorgabe.selectedProperty(), modulBox);
         // Listener: Beim Abhaken die Felder leeren, damit keine unsichtbaren alten Werte übrig bleiben.
         modulVorgabe.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (!jetzt) {
@@ -224,7 +236,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             }
         });
 
-        return new VBox(10, formularUeberschrift, raster, knopfBereich);
+        return new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
     }
 
     // ---------- Pflichtfelder und Änderungen ----------
@@ -252,23 +264,23 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
     /** Hat der Nutzer im offenen Formular etwas geändert? */
     boolean hatAenderungen() {
-        return formular.isVisible() && zustand.geaendert(stand());
+        return steuerung.formularOffen() && zustand.geaendert(stand());
     }
 
     /** Seitenwechsel und Fenster schließen: bei Änderungen im offenen Formular "Änderungen speichern?". */
     @Override
     public boolean verlassenErlaubt() {
-        return !formular.isVisible() || FormularAuswahl.pruefen(this::hatAenderungen, this::speichernOk, () -> {
-            zuruecksetzen();
-            zeigeFormular(false);
-        }).weiter();
+        return steuerung.verlassenOk();
     }
 
     /** "Neuer Modulbereich": leeres Formular im Modus "Neu", an Stelle der Tabelle. */
     private void neuerBereich() {
+        if (!steuerung.darfOeffnen(null)) {
+            return;
+        }
         zuruecksetzen();
         setzeModus(null);
-        zeigeFormular(true);
+        steuerung.zeigeFormular(panelFormular, null);
         zustand.merken(stand());
     }
 
@@ -277,6 +289,10 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
      * Nur einfache Felder, die der Service schon geliefert hat, kein getModule() (LAZY).
      */
     private void bereichBearbeiten(Modulbereich bereich) {
+        // Derselbe Bereich ist schon offen: nichts wird neu geladen. Abbrechen in der Rückfrage: alles bleibt.
+        if (!steuerung.darfOeffnen(bereich.getId())) {
+            return;
+        }
         zuruecksetzen();
         name.setText(bereich.getName());
         zahlSetzen(mindestCp, bereich.getMindestCp());
@@ -303,7 +319,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                     auswertung.mindestCp());
         }
         setzeModus(bereich.getId());
-        zeigeFormular(true);
+        steuerung.zeigeFormular(panelFormular, bereich.getId());
         zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
     }
 
@@ -315,18 +331,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         bearbeiteteId = id;
         boolean bearbeiten = id != null;
         formularUeberschrift.setText(bearbeiten ? "Modulbereich bearbeiten" : "Neuer Modulbereich");
-        javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, () -> zeigeFormular(false),
+        javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, steuerung::beenden,
                 bearbeiten ? this::loeschen : null, "Bereich löschen");
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();
-    }
-
-    /** Schaltet zwischen Tabelle und Formular um. Abbrechen = zurück zur Tabelle, immer. */
-    private void zeigeFormular(boolean formularAnzeigen) {
-        sichtbar(formular, formularAnzeigen);
-        sichtbar(tabellenBereich, !formularAnzeigen);
-        meldung.setText("");
     }
 
     /** Leert alle Felder (die einzige Stelle dafür). Den Modus setzt setzeModus(). */
@@ -340,6 +349,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Im Neu-Modus gibt es keine Übersichtszeile.
         cpUebersicht.setText("");
         sichtbar(cpUebersicht, false);
+        meldung.setText("");
         // Abhaken blendet die Felder aus, der Listener leert sie.
         modulVorgabe.setSelected(false);
     }
@@ -381,8 +391,8 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                 text = "geändert";
             }
 
-            zeigeFormular(false);
-            // Lädt die Tabelle neu: aktualisiert auch Infozeile und Spalte "Modulanzahl".
+            steuerung.beenden();
+            // Lädt die Tabelle neu: aktualisiert auch Infozeile, Spalte "Modulanzahl" und das rechte Feld.
             tabelleAktualisieren();
             zeigeMeldung("Modulbereich '" + bereich.getName() + "' " + text + ".", Color.GREEN);
             return true;
@@ -412,7 +422,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         }
         try {
             service.modulbereichLoeschen(id);
-            zeigeFormular(false);
+            if (java.util.Objects.equals(steuerung.bearbeiteteId(), id)) {
+                steuerung.beenden();
+            }
             tabelleAktualisieren();
             zeigeMeldung("'" + bereichName + "' gelöscht.", Color.GREEN);
         } catch (IllegalArgumentException fehler) {
@@ -420,9 +432,15 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         }
     }
 
+    /** Fehler bei offenem Formular stehen im Formular, alles andere im Statusband. */
     private void zeigeMeldung(String text, Color farbe) {
-        meldung.setText(text);
-        meldung.setTextFill(farbe);
+        boolean fehler = farbe == Color.RED;
+        if (fehler && steuerung.formularOffen()) {
+            meldung.setText(text);
+            meldung.setTextFill(farbe);
+        } else {
+            Statusband.zeigen(fehler ? MeldungBox.Typ.FEHLER : MeldungBox.Typ.ERFOLG, text);
+        }
     }
 
     /** Beschreibt die Modulgrenzen kurz, z. B. "4–6", "ab 4", "bis 6" oder "–". */
