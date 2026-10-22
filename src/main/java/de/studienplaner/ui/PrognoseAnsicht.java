@@ -10,13 +10,13 @@ import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.PrognoseService.WertungsGruppe;
 import de.studienplaner.service.PrognoseText;
 import javafx.application.Platform;
-import javafx.geometry.Bounds;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.Node;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -34,7 +34,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
-import javafx.stage.Popup;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -220,9 +219,7 @@ final class PrognoseAnsicht extends VBox {
         }
         fuss.getChildren().add(abstand);
         if (durchschnitt.isPresent()) {
-            Hyperlink link = new Hyperlink(PrognoseText.RECHNEN_LINK);
-            link.getStyleClass().add("text-link");
-            link.setOnAction(event -> rechnenZeigen(link));
+            Hyperlink link = HilfeLink.erstellen(PrognoseText.RECHNEN_LINK, RECHNEN_BREITE, this::rechnenInhalt);
             fuss.getChildren().add(link);
         }
         if (fuss.getChildren().size() > 1) {
@@ -231,15 +228,10 @@ final class PrognoseAnsicht extends VBox {
     }
 
     /** Das kleine Fenster "So wird gerechnet": vier Sätze und eine graue Zeile mit deinen Zahlen; schließt bei Klick daneben und Esc. */
-    private void rechnenZeigen(Hyperlink link) {
-        Popup fenster = new Popup();
-        fenster.setAutoHide(true);
-        VBox inhalt = new VBox(6);
-        inhalt.getStyleClass().add("rechnen-popover");
-        inhalt.setPrefWidth(RECHNEN_BREITE);
-        inhalt.setMaxWidth(RECHNEN_BREITE);
+    private List<Node> rechnenInhalt() {
+        List<Node> inhalt = new ArrayList<>();
         for (String satz : PrognoseText.RECHNEN_ZEILEN) {
-            inhalt.getChildren().add(umbrechend(satz, "rechnen-zeile"));
+            inhalt.add(HilfeLink.satz(satz, "rechnen-zeile"));
         }
         // Notenstufen-Tabelle: zwei Spalten (links 1,0 bis 2,3, rechts 2,7 bis 4,0 und "darüber"), Werte aus der Rechnung.
         List<PrognoseText.StufenZeile> stufen = PrognoseText.stufenTabelle();
@@ -260,7 +252,7 @@ final class PrognoseAnsicht extends VBox {
         ColumnConstraints luecke = new ColumnConstraints(24);
         tabelle.getColumnConstraints().setAll(new ColumnConstraints(), new ColumnConstraints(), luecke,
                 new ColumnConstraints(), new ColumnConstraints());
-        inhalt.getChildren().add(tabelle);
+        inhalt.add(tabelle);
         // Eigener Block: abgesetzt durch eine Linie, Überschrift "Deine Wertungen", Zahlen farbig und rechtsbündig.
         Region linie = new Region();
         linie.getStyleClass().add("abschnittskopf-linie");
@@ -291,34 +283,12 @@ final class PrognoseAnsicht extends VBox {
             }
             raster.addRow(reihe++, beschriftung, wert);
         }
-        inhalt.getChildren().addAll(linie, new VBox(0, ueberschrift, untertitel), raster);
+        inhalt.addAll(List.of(linie, new VBox(0, ueberschrift, untertitel), raster));
         String hinweise = PrognoseText.rechnenHinweise(daten);
         if (!hinweise.isEmpty()) {
-            inhalt.getChildren().add(umbrechend(hinweise, "rechnen-zahlen"));
+            inhalt.add(HilfeLink.satz(hinweise, "rechnen-zahlen"));
         }
-        fenster.getContent().add(inhalt);
-        fenster.getScene().getStylesheets().setAll(link.getScene().getStylesheets());
-        // Unter dem Link, sonst darüber; nie aus dem Fenster heraus.
-        Bounds rand = link.localToScreen(link.getBoundsInLocal());
-        javafx.stage.Window fensterRahmen = link.getScene().getWindow();
-        double x = Math.max(fensterRahmen.getX() + 8,
-                Math.min(rand.getMaxX() - RECHNEN_BREITE, fensterRahmen.getX() + fensterRahmen.getWidth() - RECHNEN_BREITE - 8));
-        fenster.show(link, x, rand.getMaxY() + 4);
-        double hoehe = fenster.getHeight();
-        double unten = fensterRahmen.getY() + fensterRahmen.getHeight() - 8;
-        double y = rand.getMaxY() + 4;
-        if (y + hoehe > unten) {
-            y = Math.max(fensterRahmen.getY() + 8, rand.getMinY() - 4 - hoehe);
-        }
-        fenster.setY(y);
-    }
-
-    private static Label umbrechend(String text, String klasse) {
-        Label label = new Label(text);
-        label.getStyleClass().add(klasse);
-        label.setWrapText(true);
-        label.setMinHeight(Region.USE_PREF_SIZE);
-        return label;
+        return inhalt;
     }
 
     // ---------- Reiter Zielnote ----------
@@ -607,7 +577,7 @@ final class PrognoseAnsicht extends VBox {
         Formularbausteine.ausrichten(wertungenTabelle);
         VBox.setVgrow(wertungenTabelle, Priority.ALWAYS);
         VBox box = new VBox(8, wertungenTabelle, InfoHinweis.tippZeile(PrognoseText.WERTUNGEN_TIPP),
-                InfoHinweis.tippZeile(de.studienplaner.service.WertungsHilfe.TIPP_BEREICH));
+                WertungsHilfeLink.erstellen(false));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
     }

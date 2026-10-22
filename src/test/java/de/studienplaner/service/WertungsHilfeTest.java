@@ -5,21 +5,30 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Die zentrale Hilfe zur Wertung: sichtbarer Verweis auf die Prüfungsordnung, nichts Studiengang-Spezifisches, keine Mausverweise. */
+/** Die zentrale Hilfe zur Wertung: Verweis auf die Prüfungsordnung, nichts Studiengang-Spezifisches, Modul-Zusatzzeile. */
 class WertungsHilfeTest {
 
     @Test
-    void tippZeileVerweistAufDieUniUndDiePruefungsordnung() {
-        assertThat(WertungsHilfe.TIPP_BEREICH).contains("Uni").contains("Prüfungsordnung").contains("Fachspezifischen Bestimmungen")
+    void popoverTextVerweistAufUniPruefungsordnungUndPruefungsamt() {
+        String text = String.join(" ", WertungsHilfe.zeilen(false));
+        assertThat(text).contains("Uni").contains("Prüfungsordnung").contains("Fachspezifische Bestimmungen").contains("Prüfungsamt")
                 .contains("Zählt normal").doesNotContain("Maus");
-        assertThat(WertungsHilfe.TIPP_MODUL).contains("Wie der Bereich").contains("Prüfungsordnung")
-                .contains("Fachspezifische Bestimmungen").doesNotContain("Maus");
+        assertThat(WertungsHilfe.LINK).isEqualTo("Welche Wertung gilt für meinen Studiengang? ›");
+        assertThat(WertungsHilfe.TITEL).isEqualTo("Welche Wertung gilt?");
+        assertThat(WertungsHilfe.zeilen(false)).hasSize(4);
     }
 
     @Test
-    void keinStudiengangKeinParagraphKeineHochschuleKeinMausverweis() {
-        String alle = WertungsHilfe.TIPP_BEREICH + WertungsHilfe.TIPP_MODUL + WertungsHilfe.WIE_BEREICH_TIPP
-                + WertungsHilfe.POPOVER_ZUSATZ + PrognoseText.RECHNEN_ZEILEN;
+    void nurDieModulVarianteHatDieZusatzzeile() {
+        assertThat(WertungsHilfe.zeilen(false)).doesNotContain(WertungsHilfe.ZEILE_MODUL);
+        assertThat(WertungsHilfe.zeilen(true)).hasSize(5).last().isEqualTo(WertungsHilfe.ZEILE_MODUL);
+        assertThat(WertungsHilfe.ZEILE_MODUL).contains("Wie der Bereich").contains("Modulbereich");
+    }
+
+    @Test
+    void keinStudiengangKeinParagraphKeineHochschule() {
+        String alle = String.join(" ", WertungsHilfe.zeilen(true)) + WertungsHilfe.TITEL + WertungsHilfe.LINK
+                + WertungsHilfe.WIE_BEREICH_TIPP + WertungsHilfe.POPOVER_ZUSATZ + PrognoseText.RECHNEN_ZEILEN;
         assertThat(alle).doesNotContain("§").doesNotContain("Universität").doesNotContain("TU ")
                 .doesNotContain("Wirtschaftsinformatik").doesNotContain("Maus").doesNotContain("MIN ");
     }

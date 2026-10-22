@@ -112,10 +112,5 @@ final class InfoHinweis {
         return zeile;
     }
 
-
-    /** Hinweiszeile in einem Formular (Umbruch, Höhe nach Text, ⓘ am Anfang). */
-    static HBox hilfeZeile(String text) {
-        return zeile(text);
-    }
     private static final double HOEHE_TIPP = 40;
 }

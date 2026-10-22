@@ -328,8 +328,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("CP", cp),
                 KalenderFormular.feld("Bereich", bereich), KalenderFormular.feld("Angeboten", angeboten),
-                KalenderFormular.feld("Wertung", new VBox(4, wertung,
-                        InfoHinweis.hilfeZeile(de.studienplaner.service.WertungsHilfe.TIPP_MODUL))), nachgetragen, noteBox, kommentarBox);
+                KalenderFormular.feld("Wertung", wertung), nachgetragen, noteBox, kommentarBox);
 
         // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
         nurSichtbarWenn(nachgetragen.selectedProperty(), noteBox, kommentarBox);
@@ -341,7 +340,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         });
 
         // Die Knopfzeile füllt setzeModus() (mit "Modul löschen" nur beim Bearbeiten).
-        return new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
+        VBox formular = new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
+        WertungsHilfeLink.untenAnhaengen(formular, true);
+        return formular;
     }
 
     // ---------- Pflichtfelder und Änderungen ----------

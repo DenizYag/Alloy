@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1138 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1139 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -37,6 +37,7 @@ Vorstellungsgespräch gedacht.
 | Runde 29 | Prognose: vollständige Sätze („würde sich verbessern“), klare Größenfolge der Ergebniskarte (CSS `wenn-*`), Modulfilter „Anzeigen:“ in „Was wäre wenn“ (Offene Module / Aktuelles Semester aus dem Planer, Logik in `PrognoseService`), alle Notenstufen als Tabelle im Rechen-Popover (aus `Notenrechnung.stufenGrenzen`). |
 | Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
+| Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -120,7 +121,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Vergütung | `VerguetungFelder` | EINE Komponente für Vergütung und Berechnung (Auswahlmenü mit Sofort-Hinweis, passende Felder, Live-Gehalt) im Job-Profil-Formular und im Block „Neues Job-Profil“; der Rückruf läuft erst nach vollständigem Aufbau (Flag `bereit`). |
 | Stundenkonto | `StundenkontoAnsicht`, `StundenkontoKarte`, `StundenkontoDiagramm`, `StundenkontoBlock`, `BuchungFormular` | Der Tab „Stundenkonto“ (Auswahl mit Platzhalter, Statuskarte, Mini-Balkendiagramm, Monatstabelle, Buchungen), die Zusammenfassung im Tab „Job-Profile“ und die Konto-Gruppen in der Monatsstatistik; Vorzeichen immer auch als Zeichen. |
 | Kalender-Teile | `KalenderKopf`, `KalenderMonatsansicht`, `KalenderZeitansicht`, `KalenderTagesliste`, `AufgabenTeil`, `AufgabenPopup`, `VorkommenAuswahl`, `FristEtikett`, `ErledigtSymbol`, `KalenderSymbole`, `KachelSymbole`, `BearbeitetAbzeichen`, `ListenFarben` | Raster, Listen, Puzzle-Teile, Symbole, Farben. |
-| Bausteine | `Formularbausteine`, `MeldungBox`, `Statusband` (Overlay, Logik in `MeldungsAblauf`), `InfoHinweis`, `RechtesFeld`, `Datumsformat`, `Notenformat`, `VonBisFelder` | Wiederverwendbare Teile: Spalten, Knöpfe mit Grund-Tooltip, Meldungen, ⓘ, Von-Bis-Anbindung der Felder. |
+| Bausteine | `HilfeLink`, `Formularbausteine`, `MeldungBox`, `Statusband` (Overlay, Logik in `MeldungsAblauf`), `InfoHinweis`, `RechtesFeld`, `Datumsformat`, `Notenformat`, `VonBisFelder` | Wiederverwendbare Teile: Spalten, Knöpfe mit Grund-Tooltip, Meldungen, ⓘ, Von-Bis-Anbindung der Felder. |
 | Verhalten | `Leerklick`, `ZellBearbeitung`, `TerminZellBearbeitung` | Klick ins Leere, Bearbeiten direkt in der Tabelle. |
 | Reine Zustandslogik (ohne JavaFX, getestet) | `BearbeitenZustand`, `BearbeitetMarkierung`, `FormularAuswahl`, `FormularSchritte`, `Aenderungswaechter`, `FormularZustand`, `Pflichtfelder`, `TabellenAufbau`, `HeuteAuswahl` | Wann endet der Bearbeiten-Modus, wann kommt die Rückfrage, was fehlt zum Speichern, Spaltenreihenfolge, Auswahl in „Heute“. |
 | Rückfrage und Verlassen | `AenderungenDialog`, `Verlassbar` | Der eine Dialog „Änderungen speichern?“ (Speichern, Verwerfen, Abbrechen); Seiten mit Formularen implementieren `Verlassbar`. |
@@ -203,7 +204,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1138, alle grün)
+## 7. Tests (1139, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|

@@ -105,14 +105,20 @@ class UiRegelnTest {
 
 
     @Test
-    void wertungsHilfeLiegtEinmalZentralUndWirdAnDreiStellenGenutzt() throws IOException {
-        for (String datei : List.of("ModulbereichAnsicht.java", "ModulAnsicht.java", "PrognoseAnsicht.java")) {
-            assertThat(code(UI.resolve(datei))).as(datei).contains("WertungsHilfe.");
+    void wertungsHilfeIstEinLinkAusDemGemeinsamenBausteinUndKeineTippZeileMehr() throws IOException {
+        for (String datei : List.of("ModulbereichAnsicht.java", "ModulAnsicht.java")) {
+            assertThat(code(UI.resolve(datei))).as(datei).contains("WertungsHilfeLink.untenAnhaengen(");
         }
-        // keine Kopie des Textes in der Oberfläche
+        assertThat(code(UI.resolve("PrognoseAnsicht.java"))).contains("WertungsHilfeLink.erstellen(");
+        // der Link und "So wird gerechnet" nutzen dieselbe Komponente HilfeLink
+        assertThat(code(UI.resolve("WertungsHilfeLink.java"))).contains("HilfeLink.erstellen(").contains("WertungsHilfe.");
+        assertThat(code(UI.resolve("PrognoseAnsicht.java"))).contains("HilfeLink.erstellen(PrognoseText.RECHNEN_LINK");
         for (Path datei : dateien()) {
-            assertThat(code(datei)).as(datei.getFileName().toString()).doesNotContain("Prüfungsordnung")
-                    .doesNotContain("Fahre mit der Maus").doesNotContain("Fachspezifischen Bestimmungen");
+            String name = datei.getFileName().toString();
+            String code = code(datei);
+            // keine Tipp-Zeile mehr mit dem Wertungs-Text, kein Text-Duplikat in der Oberfläche
+            assertThat(code).as(name).doesNotContain("TIPP_BEREICH").doesNotContain("TIPP_MODUL").doesNotContain("Prüfungsordnung")
+                    .doesNotContain("Fachspezifischen Bestimmungen").doesNotContain("Fahre mit der Maus");
         }
     }
 

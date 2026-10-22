@@ -361,6 +361,17 @@ class UiAufbauTest {
                 throw new IllegalStateException(fehler);
             }
         });
+        pruefe("Wertungs-Hilfe Link", () -> {
+            javafx.scene.control.Hyperlink bereichLink = WertungsHilfeLink.erstellen(false);
+            org.assertj.core.api.Assertions.assertThat(bereichLink.getText()).isEqualTo(de.studienplaner.service.WertungsHilfe.LINK);
+            org.assertj.core.api.Assertions.assertThat(bereichLink.getStyleClass()).contains("text-link");
+            // Wertungen-Reiter und Notenkarte: beide Links stammen aus dem gemeinsamen Baustein
+            PrognoseAnsicht ansicht = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, profil.getId());
+            ansicht.reiterWaehlen(2);
+            org.assertj.core.api.Assertions.assertThat(ansicht.lookupAll(".text-link").stream()
+                    .map(k -> ((javafx.scene.control.Hyperlink) k).getText()).toList())
+                    .contains(de.studienplaner.service.WertungsHilfe.LINK, de.studienplaner.service.PrognoseText.RECHNEN_LINK);
+        });
         pruefe("Zielnote Platzhalter", () -> org.assertj.core.api.Assertions
                 .assertThat(PrognoseAnsicht.PLATZHALTER.waehlbar()).isFalse());
     }

@@ -222,8 +222,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                 KalenderFormular.feld("Höchstanzahl Module", maximalModule));
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("Mindest-CP", mindestCp),
                 pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
-                KalenderFormular.feld("Wertung", new VBox(4, wertung,
-                        InfoHinweis.hilfeZeile(de.studienplaner.service.WertungsHilfe.TIPP_BEREICH))));
+                KalenderFormular.feld("Wertung", wertung));
 
         // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
         // Speichern 0 genommen (siehe speichern), so kann kein Listener einen geladenen Wert überschreiben.
@@ -237,7 +236,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             }
         });
 
-        return new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
+        VBox formular = new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
+        WertungsHilfeLink.untenAnhaengen(formular, false);
+        return formular;
     }
 
     // ---------- Pflichtfelder und Änderungen ----------

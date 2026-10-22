@@ -871,3 +871,16 @@
 .symbol-knopf.aktion-loeschen {
     -fx-font-weight: bold;
 }
+
+/* Textlink mit Popover (HilfeLink): sichtbarer Fokusrahmen bei Tastaturbedienung; Titel im Popover. */
+.text-link:focused {
+    -fx-border-color: #1976D2;
+    -fx-border-width: 1;
+    -fx-border-radius: 2;
+}
+
+.rechnen-popover .popover-titel {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #212121;
+}
