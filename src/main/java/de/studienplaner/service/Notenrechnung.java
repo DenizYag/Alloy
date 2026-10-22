@@ -32,6 +32,24 @@ public final class Notenrechnung {
         return List.of(STUFEN);
     }
 
+    /** Eine Zeile der Notenstufen-Tabelle: bis zu dieser Gesamtnote (einschließlich) gilt die Stufe. */
+    public record StufenGrenze(BigDecimal bis, BigDecimal stufe) {
+    }
+
+    /** Alle zehn Stufen mit ihren Obergrenzen, aus denselben Werten wie die Rechnung (für das Popover). */
+    public static List<StufenGrenze> stufenGrenzen() {
+        List<StufenGrenze> liste = new java.util.ArrayList<>();
+        for (int i = 0; i < STUFEN.length; i++) {
+            liste.add(new StufenGrenze(OBERGRENZEN[i], STUFEN[i]));
+        }
+        return liste;
+    }
+
+    /** Die Note über der letzten Obergrenze: 5,0. */
+    public static BigDecimal nichtBestanden() {
+        return NICHT_BESTANDEN;
+    }
+
     // ---------- AUSLEGUNG DER RUNDUNG (hier ändern, wenn der Wortlaut anders gelesen wird) ----------
     // Auslegung A: Die Gesamtnote wird auf zwei Nachkommastellen ABGESCHNITTEN (1,1599 wird 1,15), erst
     // danach der Notenstufe zugeordnet. Das Abschneiden geschieht direkt aus dem exakten Quotienten.

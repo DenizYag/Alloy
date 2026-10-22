@@ -118,11 +118,11 @@ class PrognoseServiceTest {
     // ---------- Zielrechner und Was-wäre-wenn ----------
 
     private static PrognoseDaten.OffenesModul offen(long id, int cp, int faktor) {
-        return new PrognoseDaten.OffenesModul(id, "M" + id, cp, faktor, 1, faktor == 4 ? Wertung.VIERFACH : Wertung.NORMAL);
+        return new PrognoseDaten.OffenesModul(id, "M" + id, cp, faktor, 1, faktor == 4 ? Wertung.VIERFACH : Wertung.NORMAL, java.util.List.of(faktor == 4 ? 2 : 1));
     }
 
     private static PrognoseDaten daten(java.util.List<Notenrechnung.Eintrag> bestanden, PrognoseDaten.OffenesModul... offen) {
-        return new PrognoseDaten(bestanden, java.util.List.of(offen), 0, 0, 0, java.util.List.of(), 0);
+        return new PrognoseDaten(bestanden, java.util.List.of(offen), 0, 0, 0, java.util.List.of(), 0, 1, "WiSe 2026/27");
     }
 
     private static BigDecimal bd(String text) {
@@ -217,5 +217,61 @@ class PrognoseServiceTest {
         Studiengang profil = profil();
         profil.addModulbereich(new Modulbereich("Leer", 6));
         assertThat(service.wertungen(profil)).hasSize(1);
+    }
+
+    // ---------- Modulfilter ----------
+
+    private static PrognoseDaten.OffenesModul modul(long id, Integer... semester) {
+        return new PrognoseDaten.OffenesModul(id, "M" + id, 6, 1, 1, Wertung.NORMAL, java.util.List.of(semester));
+    }
+
+    private static PrognoseDaten mit(int aktuell, PrognoseDaten.OffenesModul... offen) {
+        return new PrognoseDaten(java.util.List.of(), java.util.List.of(offen), 0, 0, 0, java.util.List.of(), 0, aktuell,
+                "WiSe 2026/27");
+    }
+
+    @Test
+    void filterOhneModuleImAktuellenSemesterFaelltZurueck() {
+        PrognoseDaten d = mit(3, modul(1, 2), modul(2));
+        assertThat(PrognoseService.semesterFilterMoeglich(d)).isFalse();
+        assertThat(PrognoseService.wirksam(d, PrognoseService.Filter.SEMESTER)).isEqualTo(PrognoseService.Filter.OFFEN);
+        assertThat(PrognoseService.sichtbar(d, PrognoseService.Filter.SEMESTER)).isEmpty();
+        assertThat(PrognoseService.sichtbar(mit(3), PrognoseService.Filter.OFFEN)).isEmpty();   // gar keine offenen Module
+    }
+
+    @Test
+    void filterZeigtBeiGemischtenModulenNurDieDesAktuellenSemesters() {
+        PrognoseDaten d = mit(3, modul(1, 3), modul(2, 2, 3), modul(3, 4), modul(4));
+        assertThat(PrognoseService.semesterFilterMoeglich(d)).isTrue();
+        assertThat(PrognoseService.wirksam(d, PrognoseService.Filter.SEMESTER)).isEqualTo(PrognoseService.Filter.SEMESTER);
+        assertThat(PrognoseService.sichtbar(d, PrognoseService.Filter.SEMESTER)).extracting(PrognoseDaten.OffenesModul::id)
+                .containsExactly(1L, 2L);
+        assertThat(PrognoseService.sichtbar(d, PrognoseService.Filter.OFFEN)).hasSize(4);
+    }
+
+    @Test
+    void annahmenBleibenNachDemUmschaltenUndZaehlenImAnderenFilter() {
+        PrognoseDaten d = mit(3, modul(1, 3), modul(2, 3), modul(3), modul(4));
+        d = new PrognoseDaten(java.util.List.of(new Notenrechnung.Eintrag(bd("2.0"), 6, 1)), d.offen(), 0, 0, 0,
+                java.util.List.of(), 0, 3, "WiSe 2026/27");
+        java.util.Map<Long, BigDecimal> annahmen = new java.util.HashMap<>();
+        annahmen.put(1L, bd("1.0"));
+        annahmen.put(3L, bd("3.0"));
+        annahmen.put(4L, bd("4.0"));
+
+        // Filter "Aktuelles Semester": Modul 3 und 4 sind ausgeblendet, ihre Annahmen zählen trotzdem
+        assertThat(PrognoseService.davonImAnderenFilter(d, PrognoseService.Filter.SEMESTER, annahmen)).isEqualTo(2);
+        assertThat(PrognoseService.davonImAnderenFilter(d, PrognoseService.Filter.OFFEN, annahmen)).isZero();
+        assertThat(service.wasWaereWenn(d, annahmen).annahmen()).isEqualTo(3);
+        // gleiches Ergebnis in beiden Filtern, nichts geht beim Umschalten verloren
+        assertThat(service.wasWaereWenn(d, annahmen).neu()).contains(bd("2.50"));
+        annahmen.clear();                       // Zurücksetzen löscht alle
+        assertThat(PrognoseService.davonImAnderenFilter(d, PrognoseService.Filter.SEMESTER, annahmen)).isZero();
+    }
+
+    @Test
+    void derSemesterNameKommtAusDerPlanerLogik() {
+        assertThat(KlausurGruppen.zeitText(3, 3, java.time.LocalDate.of(2026, 10, 22))).isEqualTo("WiSe 2026/27");
+        assertThat(KlausurGruppen.zeitText(2, 3, java.time.LocalDate.of(2026, 10, 22))).isEqualTo("SoSe 2026");
     }
 }

@@ -811,3 +811,46 @@
 .rechnen-popover .rechnen-gedimmt {
     -fx-opacity: 0.45;
 }
+
+/* ---------- Ergebniskarte "Was wäre wenn": Aussage (16) > Ergebnis (28) > Ausgangswert (22) > Detailzeile (12) ---------- */
+.wenn-aussage {
+    -fx-font-size: 16px;
+    -fx-font-weight: 600;
+}
+
+.wenn-beschriftung,
+.wenn-detail {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+}
+
+.wenn-neu-zahl {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.wenn-neu-wort {
+    -fx-font-size: 14px;
+}
+
+.wenn-jetzt-zahl {
+    -fx-font-size: 22px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #424242;
+}
+
+.wenn-jetzt-wort {
+    -fx-font-size: 13px;
+    -fx-text-fill: #424242;
+}
+
+.wenn-pfeil {
+    -fx-font-size: 18px;
+    -fx-text-fill: -text-grau;
+}
+
+.rechnen-popover .rechnen-stufe-note {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #212121;
+}

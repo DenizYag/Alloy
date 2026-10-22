@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1126 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1132 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -34,6 +34,7 @@ Vorstellungsgespräch gedacht.
 | Runde 26 | Prognose-Seite: Notenkarte (Note groß, Durchschnitt klein, Technik im Tooltip) und drei Reiter „Zielnote“, „Was wäre wenn“ (nur im Speicher) und „Wertungen“ (speichert sofort über `ModulService.wertungSetzen` und `ModulbereichService.wertungSetzen`). `PrognoseService` liefert Daten, Ziel, Was-wäre-wenn und die Gruppen der Wertungen, `PrognoseText` alle Sätze, `Notenrechnung` rechnet. |
 | Runde 27 | Prognose-Korrekturen: Dropdowns in Tabellenzellen über `Formularbausteine.zellenAuswahl` (Ursache des abgeschnittenen Textes: fette 13-px-Schrift und 30-px-Zeile), ⓘ ohne Ausnahme, „So wird gerechnet ›“ als Popover, keine doppelten Aufforderungen, Farbe + Zeichen bei Zielnote und Was-wäre-wenn. Wertung ist beim Modulbereich Pflicht (`WertungReparatur` füllt Altdaten mit NORMAL), „nicht gesetzt“ entfällt. Meldungen als Overlay (`Statusband` + `MeldungsAblauf`), gleitet ein und aus, ersetzt die laufende. |
 | Runde 28 | Ergebniskarte „Was wäre wenn“ neu: aus der Aussage (▲/●/▼), zwei Blöcken „Jetzt“ → „Mit deinen Annahmen“ und einer Detailzeile; jede Zahl genau einmal (`PrognoseText.wennAussage/wennDetail`). Das Rechen-Popover setzt den Block „Deine Wertungen“ (aus deinem Profil, Zahlen blau und fett, Gesamtgewicht) vom Allgemeinen ab. |
+| Runde 29 | Prognose: vollständige Sätze („würde sich verbessern“), klare Größenfolge der Ergebniskarte (CSS `wenn-*`), Modulfilter „Anzeigen:“ in „Was wäre wenn“ (Offene Module / Aktuelles Semester aus dem Planer, Logik in `PrognoseService`), alle Notenstufen als Tabelle im Rechen-Popover (aus `Notenrechnung.stufenGrenzen`). |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -200,7 +201,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1126, alle grün)
+## 7. Tests (1132, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|

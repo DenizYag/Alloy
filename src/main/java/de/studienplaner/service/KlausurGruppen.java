@@ -70,14 +70,18 @@ public final class KlausurGruppen {
         return ergebnis;
     }
 
+    /** "WiSe 2026/27" bzw. "SoSe 2026": das Kalenderhalbjahr eines Fachsemesters (Zuordnung wie im Planer). */
+    public static String zeitText(int semester, int aktuellesSemester, LocalDate heute) {
+        SemesterDatum.Halbjahr h = SemesterDatum.halbjahr(semester, aktuellesSemester, heute);
+        return h.winter() ? "WiSe " + h.jahr() + "/" + String.format("%02d", (h.jahr() + 1) % 100) : "SoSe " + h.jahr();
+    }
+
     /**
      * "Semester 3 · WiSe 2026/27", mit Zusatz " · abgeschlossen" (kleiner als das aktuelle Semester) bzw.
      * " · aktuell" (das aktuelle).
      */
     public static String kopfText(int semester, int aktuellesSemester, LocalDate heute) {
-        SemesterDatum.Halbjahr h = SemesterDatum.halbjahr(semester, aktuellesSemester, heute);
-        String zeit = h.winter() ? "WiSe " + h.jahr() + "/" + String.format("%02d", (h.jahr() + 1) % 100)
-                : "SoSe " + h.jahr();
+        String zeit = zeitText(semester, aktuellesSemester, heute);
         String zusatz = switch (stand(semester, aktuellesSemester)) {
             case ABGESCHLOSSEN -> " · abgeschlossen";
             case AKTUELL -> " · aktuell";

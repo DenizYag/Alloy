@@ -12,6 +12,7 @@ import de.studienplaner.service.PrognoseText;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.HPos;
+import javafx.geometry.VPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -19,6 +20,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
@@ -30,9 +32,9 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
-import javafx.stage.PopupWindow;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -79,12 +81,14 @@ final class PrognoseAnsicht extends VBox {
     record WertungsZeile(boolean bereich, Long id, String name, Integer cp, Wertung wertung, Wertung vomBereich) {
     }
 
-    private static final double RECHNEN_BREITE = 360;
+    private static final double RECHNEN_BREITE = 440;
 
     static final ZielEintrag PLATZHALTER = new ZielEintrag(null, PrognoseText.ZIEL_PLATZHALTER);
 
     // Der gewählte Reiter bleibt bis zum Schließen der App (auch beim Verlassen der Seite).
     private static int gemerkterReiter;
+    // Der gewählte Filter in "Was wäre wenn" bleibt ebenfalls bis zum Schließen der App.
+    private static PrognoseService.Filter gemerkterFilter = PrognoseService.Filter.OFFEN;
 
     private final PrognoseService service;
     private final ModulService modulService;
@@ -103,6 +107,8 @@ final class PrognoseAnsicht extends VBox {
     private final Label zielBeispiel = new Label();
 
     private final TableView<OffenesModul> wennTabelle = new TableView<>();
+    private final ComboBox<FilterEintrag> filterAuswahl = new ComboBox<>();
+    private boolean aktualisiert; // true, solange der Code den Filter selbst einstellt (kein Umschalten durch den Nutzer)
     private final VBox wennKarte = new VBox(2);
     private final Formularbausteine.GrundKnopf zuruecksetzen = new Formularbausteine.GrundKnopf(new Button("Zurücksetzen"));
 
@@ -172,7 +178,7 @@ final class PrognoseAnsicht extends VBox {
         daten = service.datenVon(studiengangId);
         karteBauen();
         zielAnzeigen();
-        wennTabelle.getItems().setAll(daten.offen());
+        filterAktualisieren();
         wennErgebnis();
         wertungenTabelle.getItems().setAll(wertungsZeilen());
     }
@@ -228,7 +234,6 @@ final class PrognoseAnsicht extends VBox {
     private void rechnenZeigen(Hyperlink link) {
         Popup fenster = new Popup();
         fenster.setAutoHide(true);
-        fenster.setAnchorLocation(PopupWindow.AnchorLocation.CONTENT_BOTTOM_RIGHT);
         VBox inhalt = new VBox(6);
         inhalt.getStyleClass().add("rechnen-popover");
         inhalt.setPrefWidth(RECHNEN_BREITE);
@@ -236,6 +241,26 @@ final class PrognoseAnsicht extends VBox {
         for (String satz : PrognoseText.RECHNEN_ZEILEN) {
             inhalt.getChildren().add(umbrechend(satz, "rechnen-zeile"));
         }
+        // Notenstufen-Tabelle: zwei Spalten (links 1,0 bis 2,3, rechts 2,7 bis 4,0 und "darüber"), Werte aus der Rechnung.
+        List<PrognoseText.StufenZeile> stufen = PrognoseText.stufenTabelle();
+        int haelfte = (stufen.size() + 1) / 2;
+        GridPane tabelle = new GridPane();
+        tabelle.setHgap(8);
+        tabelle.setVgap(2);
+        for (int i = 0; i < stufen.size(); i++) {
+            Label bis = new Label(stufen.get(i).bis() + " →");
+            bis.getStyleClass().add("rechnen-profil-text");
+            Label note = new Label(stufen.get(i).note());
+            note.getStyleClass().add("rechnen-stufe-note");
+            GridPane.setHalignment(note, HPos.RIGHT);
+            int spalte = i < haelfte ? 0 : 3;
+            tabelle.add(bis, spalte, i % haelfte);
+            tabelle.add(note, spalte + 1, i % haelfte);
+        }
+        ColumnConstraints luecke = new ColumnConstraints(24);
+        tabelle.getColumnConstraints().setAll(new ColumnConstraints(), new ColumnConstraints(), luecke,
+                new ColumnConstraints(), new ColumnConstraints());
+        inhalt.getChildren().add(tabelle);
         // Eigener Block: abgesetzt durch eine Linie, Überschrift "Deine Wertungen", Zahlen farbig und rechtsbündig.
         Region linie = new Region();
         linie.getStyleClass().add("abschnittskopf-linie");
@@ -273,8 +298,19 @@ final class PrognoseAnsicht extends VBox {
         }
         fenster.getContent().add(inhalt);
         fenster.getScene().getStylesheets().setAll(link.getScene().getStylesheets());
+        // Unter dem Link, sonst darüber; nie aus dem Fenster heraus.
         Bounds rand = link.localToScreen(link.getBoundsInLocal());
-        fenster.show(link, rand.getMaxX(), rand.getMinY() - 4);
+        javafx.stage.Window fensterRahmen = link.getScene().getWindow();
+        double x = Math.max(fensterRahmen.getX() + 8,
+                Math.min(rand.getMaxX() - RECHNEN_BREITE, fensterRahmen.getX() + fensterRahmen.getWidth() - RECHNEN_BREITE - 8));
+        fenster.show(link, x, rand.getMaxY() + 4);
+        double hoehe = fenster.getHeight();
+        double unten = fensterRahmen.getY() + fensterRahmen.getHeight() - 8;
+        double y = rand.getMaxY() + 4;
+        if (y + hoehe > unten) {
+            y = Math.max(fensterRahmen.getY() + 8, rand.getMinY() - 4 - hoehe);
+        }
+        fenster.setY(y);
     }
 
     private static Label umbrechend(String text, String klasse) {
@@ -347,8 +383,27 @@ final class PrognoseAnsicht extends VBox {
             wennTabelle.refresh();
             wennErgebnis();
         });
-        HBox oben = new HBox(10, erklaerung, zuruecksetzen);
-        oben.setAlignment(Pos.CENTER_LEFT);
+        Label anzeigen = new Label(PrognoseText.ANZEIGEN);
+        anzeigen.getStyleClass().add("prognose-untertitel");
+        filterAuswahl.setCellFactory(liste -> new ListCell<>() {
+            @Override
+            protected void updateItem(FilterEintrag eintrag, boolean leer) {
+                super.updateItem(eintrag, leer);
+                setText(leer || eintrag == null ? null : eintrag.text());
+                setDisable(eintrag != null && !eintrag.waehlbar());
+                setTooltip(eintrag != null && !eintrag.waehlbar() ? new Tooltip(PrognoseText.FILTER_SEMESTER_TIPP) : null);
+            }
+        });
+        filterAuswahl.valueProperty().addListener((o, alt, neu) -> {
+            if (neu != null && !aktualisiert) {
+                gemerkterFilter = neu.filter();
+                wennTabelleFuellen();
+                wennErgebnis();
+            }
+        });
+        HBox filterZeile = new HBox(8, anzeigen, filterAuswahl, new Region(), zuruecksetzen);
+        HBox.setHgrow(filterZeile.getChildren().get(2), Priority.ALWAYS);
+        filterZeile.setAlignment(Pos.CENTER_LEFT);
         wennKarte.getStyleClass().addAll("konto-karte", "karte-null");
 
         wennTabelle.getStyleClass().add("auswahl-tabelle");
@@ -359,13 +414,46 @@ final class PrognoseAnsicht extends VBox {
         fest(wertung, 150);
         wennTabelle.getColumns().addAll(List.of(modul, cp, wertung, annahmeSpalte()));
         wennTabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        wennTabelle.setPlaceholder(new Label("Keine offenen Module."));
         Formularbausteine.ausrichten(wennTabelle);
         VBox.setVgrow(wennTabelle, Priority.ALWAYS);
 
-        VBox box = new VBox(8, oben, wennKarte, wennTabelle, InfoHinweis.tippZeile(PrognoseText.WENN_TIPP));
+        VBox box = new VBox(8, erklaerung, wennKarte, filterZeile, wennTabelle, InfoHinweis.tippZeile(PrognoseText.WENN_TIPP));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
+    }
+
+    // ---------- Filter "Anzeigen:" ----------
+
+    /** Ein Eintrag des Filters; "Aktuelles Semester" ist ausgegraut, wenn der Planer dort keine offenen Module hat. */
+    record FilterEintrag(PrognoseService.Filter filter, String text, boolean waehlbar) {
+        @Override
+        public String toString() {
+            return text;
+        }
+    }
+
+    /** Baut die Einträge neu (Semestername und Verfügbarkeit kommen aus dem Planer) und stellt die gemerkte Wahl ein. */
+    private void filterAktualisieren() {
+        aktualisiert = true;
+        boolean semesterMoeglich = PrognoseService.semesterFilterMoeglich(daten);
+        FilterEintrag offen = new FilterEintrag(PrognoseService.Filter.OFFEN, PrognoseText.FILTER_OFFEN, true);
+        FilterEintrag semester = new FilterEintrag(PrognoseService.Filter.SEMESTER,
+                PrognoseText.filterSemester(daten.semesterName()), semesterMoeglich);
+        filterAuswahl.getItems().setAll(offen, semester);
+        filterAuswahl.setValue(PrognoseService.wirksam(daten, gemerkterFilter) == PrognoseService.Filter.SEMESTER ? semester : offen);
+        aktualisiert = false;
+        wennTabelleFuellen();
+    }
+
+    /** Der Filter, der gilt (mit Rückfall auf "Offene Module"). */
+    private PrognoseService.Filter filter() {
+        return PrognoseService.wirksam(daten, gemerkterFilter);
+    }
+
+    private void wennTabelleFuellen() {
+        wennTabelle.getItems().setAll(PrognoseService.sichtbar(daten, filter()));
+        wennTabelle.setPlaceholder(new Label(filter() == PrognoseService.Filter.SEMESTER
+                ? PrognoseText.KEINE_OFFENEN_SEMESTER : PrognoseText.KEINE_OFFENEN));
     }
 
     private static void fest(TableColumn<?, ?> spalte, double breite) {
@@ -425,31 +513,51 @@ final class PrognoseAnsicht extends VBox {
         BigDecimal neu = ergebnis.neu().get();
         Optional<BigDecimal> alt = ergebnis.aktuell();
         String klasse = PrognoseText.wennKlasse(alt, neu);
-        // Zeile 1: die Aussage mit Zeichen in der Farbe des Falls. Zeile 2: zwei Blöcke (jede Zahl genau einmal). Zeile 3: Details.
+        // Rangfolge: Aussage > Ergebnis > Ausgangswert > Detailzeile (Größen in der CSS-Datei, Klassen wenn-*).
         Label aussage = new Label(PrognoseText.wennAussage(alt, neu));
-        aussage.getStyleClass().addAll("karte-satz", klasse);
+        aussage.getStyleClass().addAll("wenn-aussage", klasse);
+
+        // Zwei Blöcke in einem Raster: Beschriftungen oben, die Notenzeile (Grundlinie) mit dem Pfeil in der Mitte.
+        GridPane bloecke = new GridPane();
+        bloecke.setHgap(16);
+        bloecke.setVgap(4);
+        RowConstraints kopfReihe = new RowConstraints();
+        RowConstraints noteReihe = new RowConstraints();
+        noteReihe.setValignment(VPos.BASELINE);
+        bloecke.getRowConstraints().setAll(kopfReihe, noteReihe);
+        bloecke.add(wennBeschriftung(PrognoseText.WENN_JETZT), 0, 0);
+        bloecke.add(wennBeschriftung(PrognoseText.WENN_MIT_ANNAHMEN), 2, 0);
+        bloecke.add(wennNote(PrognoseText.wennJetztNote(alt), PrognoseText.wennJetztWort(alt), "wenn-jetzt"), 0, 1);
         Label pfeil = new Label("→");
-        pfeil.getStyleClass().add("karte-wort");
-        HBox bloecke = new HBox(16, wennBlock(PrognoseText.WENN_JETZT, PrognoseText.wennJetztNote(alt),
-                PrognoseText.wennJetztWort(alt), PrognoseText.KLASSE_NEUTRAL), pfeil,
-                wennBlock(PrognoseText.WENN_MIT_ANNAHMEN, PrognoseText.wennNeuNote(neu), PrognoseText.wennNeuWort(neu), klasse));
-        bloecke.setAlignment(Pos.CENTER_LEFT);
-        Label detail = new Label(PrognoseText.wennDetail(alt, neu, ergebnis.annahmen()));
-        detail.getStyleClass().add("karte-beschriftung");
+        pfeil.getStyleClass().add("wenn-pfeil");
+        bloecke.add(pfeil, 1, 1);
+        bloecke.add(wennNote(PrognoseText.wennNeuNote(neu), PrognoseText.wennNeuWort(neu), "wenn-neu", klasse), 2, 1);
+
+        int imAnderen = PrognoseService.davonImAnderenFilter(daten, filter(), annahmen);
+        Label detail = new Label(PrognoseText.wennDetail(alt, neu, ergebnis.annahmen(), imAnderen));
+        detail.getStyleClass().add("wenn-detail");
         wennKarte.getChildren().setAll(aussage, bloecke, detail);
     }
 
-    /** Ein Block der Ergebniskarte: kleine graue Beschriftung, darunter die Note groß und das Wort klein (wie die Notenkarte). */
-    private static VBox wennBlock(String beschriftung, String note, String wort, String klasse) {
-        Label kopf = new Label(beschriftung);
-        kopf.getStyleClass().add("karte-beschriftung");
+    private static Label wennBeschriftung(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("wenn-beschriftung");
+        return label;
+    }
+
+    /** Notenzeile eines Blocks: die Note groß, das Wort klein daneben, beide an der Grundlinie. */
+    private static HBox wennNote(String note, String wort, String block, String... farbe) {
         Label zahl = new Label(note);
-        zahl.getStyleClass().addAll("karte-zahl", klasse);
+        zahl.getStyleClass().add(block + "-zahl");
         Label text = new Label(wort);
-        text.getStyleClass().addAll("karte-wort", klasse);
-        HBox zeile = new HBox(10, zahl, text);
+        text.getStyleClass().add(block + "-wort");
+        for (String klasse : farbe) {
+            zahl.getStyleClass().add(klasse);
+            text.getStyleClass().add(klasse);
+        }
+        HBox zeile = new HBox(8, zahl, text);
         zeile.setAlignment(Pos.BASELINE_LEFT);
-        return new VBox(2, kopf, zeile);
+        return zeile;
     }
 
     // ---------- Reiter Wertungen (hier wird gespeichert) ----------

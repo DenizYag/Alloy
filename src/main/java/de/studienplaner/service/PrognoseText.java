@@ -75,13 +75,28 @@ public final class PrognoseText {
         return d.lpNormal() * Wertung.NORMAL.getFaktor() + d.lpVierfach() * Wertung.VIERFACH.getFaktor();
     }
 
-    // Das Popover "So wird gerechnet ›": höchstens vier kurze Sätze, die Technik nur hier.
+    // Das Popover "So wird gerechnet ›": vier kurze Sätze (der letzte leitet die Stufen-Tabelle ein), die Technik nur hier.
     public static final String RECHNEN_LINK = "So wird gerechnet ›";
     public static final List<String> RECHNEN_ZEILEN = List.of(
             "Jedes Modul zählt mit seinen CP.",
-            "Module mit Wertung „vierfach“ zählen vierfach, mit „zählt nicht“ gar nicht (siehe Reiter Wertungen).",
+            "Module mit der Wertung „vierfach“ zählen vierfach, Module mit der Wertung „zählt nicht“ zählen gar nicht "
+                    + "(siehe Reiter Wertungen).",
             "Vom Durchschnitt zählen nur zwei Nachkommastellen, der Rest wird abgeschnitten (1,1599 wird 1,15).",
-            "Danach gilt die Notenstufe (bis 1,15 → 1,0; bis 1,50 → 1,3 …).");
+            "Danach gilt die Notenstufe:");
+
+    /** Eine Zeile der Stufen-Tabelle im Popover, z. B. "bis 1,15" und "1,0". */
+    public record StufenZeile(String bis, String note) {
+    }
+
+    /** Alle Stufen für das Popover: aus {@link Notenrechnung} (dieselben Werte wie die Rechnung), zuletzt "darüber → 5,0". */
+    public static List<StufenZeile> stufenTabelle() {
+        List<StufenZeile> zeilen = new java.util.ArrayList<>();
+        for (Notenrechnung.StufenGrenze g : Notenrechnung.stufenGrenzen()) {
+            zeilen.add(new StufenZeile("bis " + durchschnitt(g.bis()), stufe(g.stufe())));
+        }
+        zeilen.add(new StufenZeile("darüber", stufe(Notenrechnung.nichtBestanden())));
+        return zeilen;
+    }
 
     public static final String PROFIL_UEBERSCHRIFT = "Deine Wertungen";
     public static final String PROFIL_UNTERTITEL = "aus deinem Profil";
@@ -149,6 +164,16 @@ public final class PrognoseText {
     public static final String WENN_AUFFORDERUNG = "Wähle für offene Module eine Note, die du bekommen könntest.";
     public static final String WENN_TIPP = "Hier wird nichts gespeichert, deine Annahmen sind beim Verlassen der Seite weg.";
     public static final String ANNAHME_SPALTE = "Annahme (nur zum Ausprobieren)";
+    public static final String ANZEIGEN = "Anzeigen:";
+    public static final String FILTER_OFFEN = "Offene Module";
+    public static final String FILTER_SEMESTER_TIPP = "Im Planer ist kein aktuelles Semester mit offenen Modulen eingetragen.";
+    public static final String KEINE_OFFENEN = "Keine offenen Module.";
+    public static final String KEINE_OFFENEN_SEMESTER = "Keine offenen Module im aktuellen Semester.";
+
+    /** Eintrag des Filters: "Aktuelles Semester (WiSe 2026/27)". */
+    public static String filterSemester(String semesterName) {
+        return "Aktuelles Semester (" + semesterName + ")";
+    }
 
     public static final String WENN_JETZT = "Jetzt";
     public static final String WENN_MIT_ANNAHMEN = "Mit deinen Annahmen";
@@ -165,7 +190,7 @@ public final class PrognoseText {
             return "Deine Gesamtnote wäre dann " + note(neu) + (wort.isEmpty() ? "" : " (" + wort + ")") + ".";
         }
         int vergleich = stufenVergleich(alt, neu);
-        return vergleich < 0 ? "▲ Deine Note würde besser." : vergleich > 0 ? "▼ Deine Note würde schlechter."
+        return vergleich < 0 ? "▲ Deine Note würde sich verbessern." : vergleich > 0 ? "▼ Deine Note würde sich verschlechtern."
                 : "● Deine Note bliebe gleich.";
     }
 
@@ -195,17 +220,18 @@ public final class PrognoseText {
     }
 
     /** Zeile 3 (klein, grau, eine Zeile, ohne Zeichen): "Durchschnitt 1,76 → 1,37 · berechnet mit 4 angenommenen Noten". */
-    public static String wennDetail(Optional<BigDecimal> alt, BigDecimal neu, int annahmen) {
+    public static String wennDetail(Optional<BigDecimal> alt, BigDecimal neu, int annahmen, int imAnderenFilter) {
         String schnitt = alt.isPresent() && alt.get().compareTo(neu) != 0
                 ? durchschnitt(alt.get()) + " → " + durchschnitt(neu) : durchschnitt(neu);
         return "Durchschnitt " + schnitt + " · berechnet mit "
-                + (annahmen == 1 ? "1 angenommenen Note" : annahmen + " angenommenen Noten");
+                + (annahmen == 1 ? "1 angenommenen Note" : annahmen + " angenommenen Noten")
+                + (imAnderenFilter > 0 ? " (davon " + imAnderenFilter + " im anderen Filter)" : "");
     }
 
     // ---------- Reiter Wertungen ----------
 
     public static final String WERTUNGEN_TIPP = "Änderungen werden sofort gespeichert.";
-    public static final String WERTUNG_GESPEICHERT = "Wertung gespeichert";
+    public static final String WERTUNG_GESPEICHERT = "Die Wertung wurde gespeichert.";
     public static final String OHNE_BEREICH = "Ohne Bereich";
     public static final String MODUL_UEBERNIMMT = "Das Modul übernimmt die Wertung seines Bereichs.";
 

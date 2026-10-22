@@ -111,6 +111,36 @@ public class PrognoseService {
         return new WasWaereWenn(aktuelleGesamtnote(daten), Notenrechnung.gesamtnote(alle), gezaehlt);
     }
 
+    // ---------- Modulfilter in "Was wäre wenn" (rein, ohne Datenbank) ----------
+
+    /** Welche offenen Module die Tabelle zeigt. */
+    public enum Filter { OFFEN, SEMESTER }
+
+    /** Die Module, die der Filter zeigt: alle offenen oder die offenen Module des aktuellen Semesters aus dem Planer. */
+    public static List<PrognoseDaten.OffenesModul> sichtbar(PrognoseDaten daten, Filter filter) {
+        if (filter == Filter.OFFEN) {
+            return daten.offen();
+        }
+        return daten.offen().stream().filter(m -> m.semester().contains(daten.aktuellesSemester())).toList();
+    }
+
+    /** "Aktuelles Semester" gibt es nur mit mindestens einem offenen Modul darin. */
+    public static boolean semesterFilterMoeglich(PrognoseDaten daten) {
+        return !sichtbar(daten, Filter.SEMESTER).isEmpty();
+    }
+
+    /** Der Filter, der wirklich gilt: Ohne Module im aktuellen Semester fällt die Anzeige auf "Offene Module" zurück. */
+    public static Filter wirksam(PrognoseDaten daten, Filter gewaehlt) {
+        return gewaehlt == Filter.SEMESTER && semesterFilterMoeglich(daten) ? Filter.SEMESTER : Filter.OFFEN;
+    }
+
+    /** Wie viele Annahmen zu Modulen gehören, die der Filter gerade ausblendet (sie zählen in der Rechnung trotzdem). */
+    public static int davonImAnderenFilter(PrognoseDaten daten, Filter filter, Map<Long, BigDecimal> annahmen) {
+        List<Long> sichtbareIds = sichtbar(daten, filter).stream().map(PrognoseDaten.OffenesModul::id).toList();
+        return (int) daten.offen().stream()
+                .filter(m -> annahmen.get(m.id()) != null && !sichtbareIds.contains(m.id())).count();
+    }
+
     /** Ohne Datenbank, deshalb als Unit-Test prüfbar. */
     public PrognoseDaten berechne(Studiengang studiengang) {
         List<Notenrechnung.Eintrag> bestanden = new ArrayList<>();
@@ -119,6 +149,7 @@ public class PrognoseService {
         int lpVierfach = 0;
         int lpOhne = 0;
         int angelegteCp = 0;
+        int aktuell = Math.max(1, studiengang.getAktuellesSemester());
 
         for (Modul modul : studiengang.getModule()) {
             Wertung wertung = modul.getWirksameWertung();
@@ -133,7 +164,8 @@ public class PrognoseService {
                 bestanden.add(Notenrechnung.Eintrag.von(modul.getNote(), cp, wertung.getFaktor()));
             } else if (wertung.getFaktor() > 0) {
                 offen.add(new PrognoseDaten.OffenesModul(modul.getId(), modul.getName(), cp, wertung.getFaktor(),
-                        modul.getRegelsemester(), wertung));
+                        modul.getRegelsemester(), wertung,
+                        modul.getVersuche().stream().map(v -> v.getSemester()).filter(java.util.Objects::nonNull).distinct().toList()));
             }
         }
         offen.sort(Comparator.comparing((PrognoseDaten.OffenesModul m) -> m.regelsemester() == null ? 99 : m.regelsemester())
@@ -147,6 +179,7 @@ public class PrognoseService {
         if (studiengang.getAbschluss() == Abschluss.MASTER) {
             hinweise.add(PrognoseText.MASTER_HINWEIS);
         }
-        return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, Math.max(fehlend, 0));
+        return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, Math.max(fehlend, 0),
+                aktuell, KlausurGruppen.zeitText(aktuell, aktuell, java.time.LocalDate.now()));
     }
 }

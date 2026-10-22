@@ -352,6 +352,11 @@ class UiAufbauTest {
                         .isEmpty();
                 org.assertj.core.api.Assertions.assertThat(((javafx.scene.layout.Region) feld(ansicht, "wennKarte")).isVisible())
                         .isFalse();
+                // Filter "Anzeigen:": zwei Einträge, "Offene Module" ist der Standard; der Rückfall greift ohne Semester-Module.
+                ComboBox<?> filter = (ComboBox<?>) feld(ansicht, "filterAuswahl");
+                org.assertj.core.api.Assertions.assertThat(filter.getItems()).hasSize(2);
+                org.assertj.core.api.Assertions.assertThat(String.valueOf(filter.getItems().get(1))).startsWith("Aktuelles Semester (");
+                org.assertj.core.api.Assertions.assertThat(String.valueOf(filter.getValue())).isEqualTo("Offene Module");
             } catch (ReflectiveOperationException fehler) {
                 throw new IllegalStateException(fehler);
             }

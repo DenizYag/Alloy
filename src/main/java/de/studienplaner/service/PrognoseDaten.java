@@ -14,6 +14,8 @@ import java.util.List;
  * @param lpOhne       LP der angelegten Module, die nicht zählen
  * @param hinweise     kurze Hinweise (Startwert, Master)
  * @param fehlendeCp   CP, die noch nicht als Module angelegt sind (0 = nichts fehlt)
+ * @param aktuellesSemester das aktuelle Fachsemester aus dem Planer
+ * @param semesterName Kalenderhalbjahr dazu, z. B. "WiSe 2026/27"
  */
 public record PrognoseDaten(
         List<Notenrechnung.Eintrag> bestanden,
@@ -22,10 +24,13 @@ public record PrognoseDaten(
         int lpVierfach,
         int lpOhne,
         List<String> hinweise,
-        int fehlendeCp
+        int fehlendeCp,
+        int aktuellesSemester,
+        String semesterName
 ) {
     /** Ein offenes Modul für die Tabelle "Was wäre wenn". */
-    public record OffenesModul(Long id, String name, int cp, int faktor, Integer regelsemester, Wertung wertung) {
+    public record OffenesModul(Long id, String name, int cp, int faktor, Integer regelsemester, Wertung wertung,
+                         List<Integer> semester) {
     }
 
     /** Anzahl der Module, die in die Gesamtnote eingehen (mit Note und Gewicht). */
