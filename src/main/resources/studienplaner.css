@@ -216,15 +216,15 @@
 
 /* ---------- Farben als Konstanten (nur gedämpfte Töne; Orange = Altes und Offenes, Blau = Aktuelles, Grün = Erledigt/Plus, Rot = Minus/Fehler) ---------- */
 .root {
-    -gruppe-frueher-grund: #FFF3E0;
-    -gruppe-frueher-text: #8A5A00;
-    -monat-frueher-grund: #FFF8EC;
-    -gruppe-aktuell-grund: #E3F2FD;
-    -gruppe-aktuell-text: #1565C0;
-    -monat-aktuell-grund: #F1F7FC;
-    -gruppe-gewaehlt-grund: #ECEFF1;
-    -gruppe-gewaehlt-text: #455A64;
-    -monat-gewaehlt-grund: #F5F7F9;
+    -gruppe-frueher-grund: #FFE3B8;
+    -gruppe-frueher-text: #7A4F00;
+    -monat-frueher-grund: #FFEFD2;
+    -gruppe-aktuell-grund: #D2E6F9;
+    -gruppe-aktuell-text: #0D47A1;
+    -monat-aktuell-grund: #E6F0FA;
+    -gruppe-gewaehlt-grund: #DDE3E8;
+    -gruppe-gewaehlt-text: #37474F;
+    -monat-gewaehlt-grund: #ECEFF2;
     -tabelle-linie: #CFD8DC;
     -zeilen-linie: #ECEFF1;
     -zeile-hover: #F5F9FF;

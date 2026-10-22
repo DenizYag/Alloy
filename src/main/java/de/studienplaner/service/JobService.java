@@ -342,7 +342,7 @@ public class JobService {
             return ArbeitRechnung.stundenText(minuten);
         }
 
-        /** Der volle Name der Monatszeile mit Jahr ("Gehalt Oktober 2026") für Tooltips; der Titel selbst hat kein Jahr. */
+        /** Der volle Name der Monatszeile mit Monat und Jahr ("Gehalt Oktober 2026") für Tooltips; der Titel ist nur "Gehalt" bzw. "Lohn". */
         public String monatsName() {
             return (gehaltJob ? "Gehalt " : "Lohn ") + ArbeitRechnung.monatText(monat);
         }
@@ -712,7 +712,7 @@ public class JobService {
                     .max(LocalDate::compareTo).orElse(null);
             StatusDaten daten = new StatusDaten(fertigAm, null, erhaltenAm);
             ergebnis.add(new TerminZeile(true, null, monat.atDay(1), job.getId(), job.getName(),
-                    (gehalt ? "Gehalt " : "Lohn ") + ArbeitRechnung.monatName(monat.getMonth()), null, null, istMinuten, verdienst,
+                    (gehalt ? "Gehalt" : "Lohn"), null, null, istMinuten, verdienst,
                     job.getOrt(), status, monat, List.of(), false, gehalt, daten, gehalt ? job.getGehaltsart() : null,
                     gehalt ? abgeschlossenerSaldo(job, monat) : null, null,
                     gehalt ? berechnungText(job, monat, vorkommen) : null));

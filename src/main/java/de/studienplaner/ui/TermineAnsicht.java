@@ -330,8 +330,8 @@ final class TermineAnsicht extends HBox {
         });
         // Titel ist optional: leer ergibt "–" (Kalender und Listen zeigen dann den Namen der Job-Profil).
         TableColumn<TerminZeile, String> titel = spalte("Titel", z -> z.istKopf() ? "" : z.titel());
-        titel.setMinWidth(150);
-        titel.setPrefWidth(160);
+        titel.setMinWidth(110);
+        titel.setPrefWidth(150);
         // Gruppenköpfe stehen in der Warnspalte (über alle Spalten gespannt). Die Monatszeile zeigt ihren Titel fett; bei einem
         // Einsatz steht nur der Zusatz zum Job-Profil-Namen (ist der Titel gleich dem Namen, "–"), der Tooltip zeigt alles.
         titel.setCellFactory(s -> new TableCell<>() {
@@ -396,7 +396,7 @@ final class TermineAnsicht extends HBox {
         });
         // Bei der Monatszeile eines abgeschlossenen Monats mit Stundenkonto steht hier "Saldo +2,50 h" (mit Vorzeichen und Farbe).
         TableColumn<TerminZeile, String> ort = spalte("Ort", z -> Formularbausteine.leerAlsStrich(z.ort()));
-        fest(ort, 90);
+        fest(ort, 100);
         ort.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
@@ -451,9 +451,39 @@ final class TermineAnsicht extends HBox {
 
         tabelle.setRowFactory(t -> {
             TableRow<TerminZeile> zeile = new TableRow<>() {
+                // Der Text eines Gruppenkopfs gehört der ganzen Zeile, nicht einer Zelle: Er beginnt in der Spalte nach ⚠ und läuft
+                // über die folgenden Spalten (die Zellen des Gruppenkopfs sind leer und durchsichtig), wird also nie abgeschnitten.
+                private final Label kopfText = new Label();
+
+                {
+                    kopfText.getStyleClass().add("kopf-text");
+                    kopfText.setManaged(false);
+                    kopfText.setMouseTransparent(true);
+                    kopfText.setVisible(false);
+                }
+
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    if (!kopfText.isVisible() || getTableView() == null || getTableView().getColumns().isEmpty()) {
+                        return;
+                    }
+                    if (!getChildren().contains(kopfText)) {
+                        getChildren().add(kopfText);
+                    }
+                    double x = getTableView().getColumns().get(0).getWidth() + KOPF_TEXT_RAND;
+                    kopfText.resizeRelocate(x, 0, kopfText.prefWidth(-1), getHeight());
+                }
+
                 @Override
                 protected void updateItem(TerminZeile z, boolean leer) {
                     super.updateItem(z, leer);
+                    boolean kopf = !leer && z != null && z.istKopf() && !z.istTrenner();
+                    kopfText.setVisible(kopf);
+                    kopfText.setText(kopf ? z.titel() : null);
+                    if (kopf) {
+                        requestLayout();
+                    }
                     getStyleClass().removeAll("monats-zeile", "ausgefallen-zeile",
                             "kopf-zeile", "trenn-zeile", "daten-zeile", "gruppe-frueher", "gruppe-aktuell", "gruppe-gewaehlt");
                     if (!leer && z != null && !z.istKopf() && !z.monatsZeile()) {
@@ -510,18 +540,17 @@ final class TermineAnsicht extends HBox {
         });
     }
 
+    /** Abstand des Gruppenkopf-Textes vom linken Rand der Spalte nach ⚠ (Raster aus 4 und 8 px). */
+    private static final double KOPF_TEXT_RAND = 8;
+
     /** Die Warnspalte; ein Klick auf das ⚠ öffnet das Einsatz-Formular zu diesem Einsatz. */
     private TableColumn<TerminZeile, List<String>> warnSpalte() {
         TableColumn<TerminZeile, List<String>> spalte = Formularbausteine.warnSpalteMitFeld(TerminZeile::warnungen);
         var alt = spalte.getCellFactory();
         spalte.setCellFactory(s -> {
             TableCell<TerminZeile, List<String>> zelle = alt.call(s);
-            zelle.itemProperty().addListener((o, a, neu) -> {
-                zelle.setCursor(neu == null || neu.isEmpty() ? Cursor.DEFAULT : Cursor.HAND);
-                kopfZeigen(zelle);
-            });
-            zelle.indexProperty().addListener((o, a, neu) -> kopfZeigen(zelle));
-            zelle.emptyProperty().addListener((o, a, neu) -> kopfZeigen(zelle));
+            zelle.itemProperty().addListener((o, a, neu) -> zelle.setCursor(
+                    neu == null || neu.isEmpty() ? Cursor.DEFAULT : Cursor.HAND));
             zelle.setOnMouseClicked(event -> {
                 int index = zelle.getIndex();
                 if (event.getClickCount() == 1 && !zelle.isEmpty() && index >= 0 && index < tabelle.getItems().size()) {
@@ -531,24 +560,6 @@ final class TermineAnsicht extends HBox {
             return zelle;
         });
         return spalte;
-    }
-
-    /**
-     * Der Text eines Gruppenkopfs steht als Grafik in der ersten Zelle der Zeile und läuft über die folgenden Spalten
-     * (Zellen der Kopfzeile sind leer und durchsichtig): So wird er nie abgeschnitten.
-     */
-    private void kopfZeigen(TableCell<TerminZeile, List<String>> zelle) {
-        int index = zelle.getIndex();
-        TerminZeile z = !zelle.isEmpty() && index >= 0 && index < tabelle.getItems().size()
-                ? tabelle.getItems().get(index) : null;
-        if (z == null || !z.istKopf() || z.istTrenner()) {
-            zelle.setGraphic(null);
-            return;
-        }
-        Label kopf = new Label(z.titel());
-        kopf.getStyleClass().add("kopf-text");
-        kopf.setMinWidth(Region.USE_PREF_SIZE);
-        zelle.setGraphic(kopf);
     }
 
     // (Tooltip für die Job-Profil-Spalte kommt aus javafx.scene.control)

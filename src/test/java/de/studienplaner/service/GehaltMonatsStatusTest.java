@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Die Monatszeile ("Gehalt Oktober 2026" bzw. "Lohn Oktober 2026") für jedes Job-Profil: abgeleiteter Status, Spalten, Bedienung
+ * Die Monatszeile ("Gehalt" bzw. "Lohn") für jedes Job-Profil: abgeleiteter Status, Spalten, Bedienung
  * bei Gehalt (Erhalten, Fertig als Sammelaktion, Geplant), Altwerte in job_monat_status (Heute: 15.10.2026).
  */
 @DataJpaTest
@@ -89,8 +89,8 @@ class GehaltMonatsStatusTest {
         List<TerminZeile> zeilen = service.termineImMonat(profilId, OKTOBER, JobFilter.ALLE);
         assertThat(zeilen).extracting(TerminZeile::monatsZeile).startsWith(true, true, false, false);
         assertThat(zeilen.subList(0, 2)).extracting(TerminZeile::jobName).containsExactly("Hilfskraft", "Kellner");
-        assertThat(zeilen.subList(0, 2)).extracting(TerminZeile::titel).containsExactly("Gehalt Oktober",
-                "Lohn Oktober");
+        assertThat(zeilen.subList(0, 2)).extracting(TerminZeile::titel).containsExactly("Gehalt",
+                "Lohn");
         // Filter auf ein Job-Profil: nur dessen Zeile
         assertThat(service.termineImMonat(profilId, OKTOBER, JobFilter.job(lohnId)).stream()
                 .filter(TerminZeile::monatsZeile)).extracting(TerminZeile::jobName).containsExactly("Kellner");

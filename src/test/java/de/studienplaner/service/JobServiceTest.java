@@ -415,7 +415,7 @@ class JobServiceTest {
         assertThat(zeilen).hasSize(2);
         TerminZeile gehalt = zeilen.get(0);
         assertThat(gehalt.monatsZeile()).isTrue();
-        assertThat(gehalt.titel()).isEqualTo("Gehalt Oktober");
+        assertThat(gehalt.titel()).isEqualTo("Gehalt");
         assertThat(gehalt.verdienstText()).isEqualTo("520,00 €");
         assertThat(gehalt.status()).isEqualTo(ArbeitStatus.GEPLANT);
         TerminZeile termin = zeilen.get(1);

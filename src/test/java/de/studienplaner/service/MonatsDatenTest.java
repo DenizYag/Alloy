@@ -204,8 +204,8 @@ class MonatsDatenTest {
         assertThat(zeile.erhaltenAm()).isEqualTo(LocalDate.of(2026, 10, 12));
         assertThat(StatusText.vergleich(zeile.daten().fertigAm(), zeile.daten().erhaltenAm(), HEUTE))
                 .isEqualTo("Fertig am 30.09. · erhalten am 12.10. (12 Tage später)");
-        // der Titel hat kein Jahr, der volle Name (Tooltip) schon
-        assertThat(zeile.titel()).isEqualTo("Gehalt September");
+        // der Titel ist nur "Gehalt" (der Monat steht im Gruppenkopf), der volle Name (Tooltip) hat Monat und Jahr
+        assertThat(zeile.titel()).isEqualTo("Gehalt");
         assertThat(zeile.monatsName()).isEqualTo("Gehalt September 2026");
     }
 

@@ -86,17 +86,64 @@ class UiRegelnTest {
     void dieFarbenDerEinsaetzeTabelleStehenAlsKonstantenInDerCssDateiOhneWeisseSchrift() throws IOException {
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
         // gedämpfte Töne: Orange = früher und offen, Blau = aktuell, Grau = anderer gewählter Monat
-        assertThat(css).contains("-gruppe-frueher-grund: #FFF3E0").contains("-gruppe-frueher-text: #8A5A00")
-                .contains("-monat-frueher-grund: #FFF8EC").contains("-gruppe-aktuell-grund: #E3F2FD")
-                .contains("-gruppe-aktuell-text: #1565C0").contains("-monat-aktuell-grund: #F1F7FC")
-                .contains("-gruppe-gewaehlt-grund: #ECEFF1").contains("-gruppe-gewaehlt-text: #455A64")
-                .contains("-monat-gewaehlt-grund: #F5F7F9").contains("-tabelle-linie: #CFD8DC")
+        assertThat(css).contains("-gruppe-frueher-grund: #FFE3B8").contains("-gruppe-frueher-text: #7A4F00")
+                .contains("-monat-frueher-grund: #FFEFD2").contains("-gruppe-aktuell-grund: #D2E6F9")
+                .contains("-gruppe-aktuell-text: #0D47A1").contains("-monat-aktuell-grund: #E6F0FA")
+                .contains("-gruppe-gewaehlt-grund: #DDE3E8").contains("-gruppe-gewaehlt-text: #37474F")
+                .contains("-monat-gewaehlt-grund: #ECEFF2").contains("-tabelle-linie: #CFD8DC")
                 .contains("-zeilen-linie: #ECEFF1").contains("-zeile-hover: #F5F9FF").contains("-zeile-auswahl: #BBDEFB");
         int von = css.indexOf("/* ---------- Einsätze-Tabelle");
         String block = css.substring(von, css.indexOf("/* Titel einer erledigten Aufgabe", von));
         assertThat(block).doesNotContain("-fx-text-fill: white").doesNotContain("-fx-text-background-color: white");
         // Gruppenkopf, Trennzeile und Monatszeile sind Hintergrundebenen mit Insets (nichts verschiebt sich)
         assertThat(block).contains("-fx-background-insets");
+    }
+
+    @Test
+    void dieHierarchieGruppenkopfMonatszeileDatenzeileBleibtErhaltenUndDieTexteHabenKontrast() throws IOException {
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        for (String art : new String[] {"frueher", "aktuell", "gewaehlt"}) {
+            double kopf = leuchtdichte(farbe(css, "-gruppe-" + art + "-grund"));
+            double monat = leuchtdichte(farbe(css, "-monat-" + art + "-grund"));
+            // Gruppenkopf dunkler als Monatszeile, diese dunkler als die weiße Datenzeile
+            assertThat(kopf).as("Kopf dunkler als Monatszeile: " + art).isLessThan(monat);
+            assertThat(monat).as("Monatszeile dunkler als Datenzeile: " + art).isLessThan(1.0);
+            // Kontrast mindestens 4,5 : 1: Kopftext auf dem Kopf, Zelltext (#212121) auf der Monatszeile
+            assertThat(kontrast(leuchtdichte(farbe(css, "-gruppe-" + art + "-text")), kopf)).as("Kopftext " + art)
+                    .isGreaterThanOrEqualTo(4.5);
+            assertThat(kontrast(leuchtdichte(0x212121), monat)).as("Zelltext " + art).isGreaterThanOrEqualTo(4.5);
+        }
+    }
+
+    private static int farbe(String css, String name) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(name) + ": #([0-9A-Fa-f]{6})")
+                .matcher(css);
+        assertThat(m.find()).as(name).isTrue();
+        return Integer.parseInt(m.group(1), 16);
+    }
+
+    private static double leuchtdichte(int rgb) {
+        double[] k = {(rgb >> 16 & 255) / 255.0, (rgb >> 8 & 255) / 255.0, (rgb & 255) / 255.0};
+        for (int i = 0; i < 3; i++) {
+            k[i] = k[i] <= 0.03928 ? k[i] / 12.92 : Math.pow((k[i] + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * k[0] + 0.7152 * k[1] + 0.0722 * k[2];
+    }
+
+    private static double kontrast(double a, double b) {
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+
+    @Test
+    void derGruppenkopfTextGehoertDerZeileUndBeginntInDerSpalteNachDerWarnspalte() throws IOException {
+        String ansicht = Files.readString(Path.of("src", "main", "java", "de", "studienplaner", "ui", "TermineAnsicht.java"));
+        // kein Text mehr in der ⚠-Zelle; der Text wird in der Zeile ab der Breite der ersten Spalte gezeichnet
+        assertThat(ansicht).doesNotContain("kopfZeigen").contains("kopfText.resizeRelocate(x, 0, kopfText.prefWidth(-1)")
+                .contains("getTableView().getColumns().get(0).getWidth()");
+        // die Monatszeile heißt nur Lohn bzw. Gehalt; der volle Name steht im Tooltip
+        String service = Files.readString(Path.of("src", "main", "java", "de", "studienplaner", "service", "JobService.java"));
+        assertThat(service).contains("(gehalt ? \"Gehalt\" : \"Lohn\"), null, null, istMinuten");
+        assertThat(ansicht).contains("z.monatsName() + \"\\n\"");
     }
 
     @Test
