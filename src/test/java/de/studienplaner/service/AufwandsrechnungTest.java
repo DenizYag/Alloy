@@ -85,11 +85,11 @@ class AufwandsrechnungTest {
         assertThat(a.eigenerLernaufwand()).isEqualTo(90);
         a.stufen().forEach(s -> assertThat(s.lernaufwand()).isNull()); // keine gerechneten Werte daneben
         assertThat(a.stufen().get(1).gesamt()).isEqualByComparingTo("150");
-        assertThat(AufwandText.eigenerWert(a)).isEqualTo("90 h (ersetzt die Rechnung)");
+        assertThat(AufwandText.eigenerWert(a)).isEqualTo("90 h");
     }
 
     @Test
-    void derUebungsanteilIstNurInformationUndKeinTeilDesLernaufwands() {
+    void derUebungsanteilIstNurAnzeigeUndKeinTeilDesLernaufwands() {
         Aufwand ohne = Aufwandsrechnung.berechne(6, info(56, null, null, null));
         Aufwand mit = Aufwandsrechnung.berechne(6, info(56, null, "3", null));
 
@@ -100,9 +100,11 @@ class AufwandsrechnungTest {
             assertThat(mit.stufen().get(i).lernaufwand()).isEqualByComparingTo(ohne.stufen().get(i).lernaufwand());
         }
         assertThat(Aufwandsrechnung.uebungsanteil(new BigDecimal("1.5"), Lernstufe.BOSS)).isEqualByComparingTo("37.5");
-        assertThat(AufwandText.uebungenWert(mit)).isEqualTo("75 h (3 CP, nur Info)");
+        assertThat(AufwandText.uebungenWert(mit)).isEqualTo("3 CP");
         assertThat(AufwandText.uebungenWert(Aufwandsrechnung.berechne(6, info(56, null, "1.5", null))))
-                .isEqualTo("37,5 h (1,5 CP, nur Info)");
+                .isEqualTo("1,5 CP");
+        assertThat(AufwandText.stundenGenau(Aufwandsrechnung.berechne(6, info(56, null, "1.5", null)).uebungsStunden()))
+                .isEqualTo("37,5 h");
     }
 
     @Test
@@ -112,10 +114,10 @@ class AufwandsrechnungTest {
         assertThat(Aufwandsrechnung.berechne(6, info(56, null, null, 123)).entsprichtNerd()).isTrue();
         assertThat(Aufwandsrechnung.berechne(6, info(56, null, null, 126)).entsprichtNerd()).isFalse();
         assertThat(Aufwandsrechnung.berechne(6, info(56, null, null, null)).entsprichtNerd()).isFalse();
-        assertThat(AufwandText.handbuchWert(Aufwandsrechnung.berechne(6, info(56, null, null, 124))))
-                .isEqualTo("124 h Selbststudium (entspricht Nerd)");
-        assertThat(AufwandText.handbuchWert(Aufwandsrechnung.berechne(6, info(56, null, null, 140))))
-                .isEqualTo("140 h Selbststudium");
+        assertThat(AufwandText.handbuchName(Aufwandsrechnung.berechne(6, info(56, null, null, 124))))
+                .isEqualTo("Laut Modulhandbuch (entspricht Gründlich)");
+        assertThat(AufwandText.handbuchName(Aufwandsrechnung.berechne(6, info(56, null, null, 140))))
+                .isEqualTo("Laut Modulhandbuch");
         // Das Handbuch verändert keine Rechnung.
         assertThat(Aufwandsrechnung.berechne(6, info(56, null, null, 140)).stufen().get(2).lernaufwand())
                 .isEqualByComparingTo("124");

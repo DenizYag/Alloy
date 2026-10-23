@@ -122,13 +122,18 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("Wertung",
                 PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.bereichId() != null)));
         // Block "Aufwand" vor den weiteren Angaben (nur bei Modulen mit CP; alle Zahlen kommen aus der Aufwandsrechnung).
-        if (detail != null && z.creditPoints() > 0) {
+        boolean mitAufwand = detail != null && z.creditPoints() > 0;
+        if (mitAufwand) {
             box.getChildren().addAll(AufwandBlock.bauen(Aufwandsrechnung.berechne(z.creditPoints(), detail.info())));
         }
         java.util.List<ModulFeldText.Zeile> weitere = detail == null ? java.util.List.of() : ModulFeldText.zeilen(detail);
         if (!weitere.isEmpty()) {
             box.getChildren().add(abschnittskopf(ModulFeldText.BLOCK));
             weitere.forEach(zeile -> box.getChildren().add(detailZeile(zeile)));
+        }
+        if (mitAufwand) {
+            // Am Ende des Inhalts: die Rechnung des Aufwands in drei Sätzen (Popover).
+            box.getChildren().add(AufwandBlock.rechnenLink());
         }
         if (versuche != null) {
             // Die Versuchsseite des gewählten Moduls (der Doppelklick in der Tabelle bearbeitet das Modul).

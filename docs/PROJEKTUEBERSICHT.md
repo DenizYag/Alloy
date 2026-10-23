@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Lauf L1 (Allgemeine Optionen). 1162 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L4 und N4 bis N7. 1320 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -38,13 +38,14 @@ Vorstellungsgespräch gedacht.
 | Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 | Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
-| Lauf L4 | Aufwandsrechnung: `Aufwandsrechnung` (Gesamt, Lernaufwand, Präsenz-Schätzung CP × 28 ÷ 3, Übungen nur Info, Eigener Wert), `Lernstufe`, `AufwandText`; Block „Aufwand“ im Modul-Panel (`AufwandBlock`). |
+| Lauf L4 | Aufwandsrechnung: `Aufwandsrechnung` (Gesamt, Lernaufwand, Präsenz-Schätzung CP × 28 ÷ 3, Übungen nur als Anzeige, Eigener Wert), `Lernstufe`, `AufwandText`; Block „Aufwand“ im Modul-Panel (`AufwandBlock`). |
+| Lauf N7 | Klausurübersicht: „Weiteren Versuch eintragen“ belegt immer das Modul vor (Semester aus dem Datum, `SemesterDatum.nummerZuDatum`) und ist bei bestandenem Modul oder erreichter Höchstzahl gesperrt (`VersuchVorschlag.sperrgrund`, `ModulService.weitererVersuchSperre`, GrundKnopf); Link „Versuch für dieses Modul einplanen ›“; Tabellen: gewählte Zeile hellblau mit dunkler Schrift, Hover auf bearbeitbaren Zellen grau (kein weißer Text auf hellem Grund); Plausibilität im Modul-Formular (`ModulPlausibilitaet`: unmöglich = nicht speichern, Fehler am Feld; ungewöhnlich = Hinweis vorher); Aufwand-Block in Klartext mit Raster aus drei Spalten und Link „So wird gerechnet ›“; Navigationsleiste 40 px mit vollständig sichtbaren Knöpfen. |
 | Lauf N6 | Klausurübersicht: „Versuch eintragen“ fest unten im rechten Feld, „Weiteren Versuch eintragen“ mit Vorbelegung (`VersuchVorschlag`); Navigationsmarke als blauer Balken; Tab im Kreis durch die Leiste, Esc in Stufen (`NavigationsTastatur.tab/esc`). |
 | Lauf N5 | Weiche Gestaltung: Design-Tokens im `.root` von `studienplaner.css` (Farben, Radien 6/8/10/12/16/18), Karten 12 px, Reiter als Pillen (`reiter-knopf`), weiche Knöpfe (Hauptaktion `hauptknopf`), Eingabefelder und Dropdowns mit runden Ecken, Tooltips und Popover 8 px. |
 | Lauf N3 | Schnellnavigation: Hover (`HoverIntent`: 120/250 ms), kurze Animation, Tastatur (`NavigationsTastatur`), weiche Optik der Leiste und Liste (Pillen, Radius 12, Tokens `-token-*`). |
 | Lauf N4b | Panel-Knöpfe „… hinzufügen“ fest unten (`PanelFuss`, eingebaut in `TrackerRechts.zeige`); die Profilauswahl öffnet wieder per Doppelklick (kein Link „Profil öffnen ›“). |
 | Lauf N1+N2 | Schnellnavigation: Leiste mit Gruppen Studium, Planung, Arbeit und Liste als Overlay (`Navigationsleiste`), EIN Wechselweg `NavigationsSteuerung.geheZu` über den Schutz, reine Logik `Navigationsziel`, `NavigationsGruppe`, `NavigationsModell`, `NavigationText`. |
-| Lauf N4 | Doppelklick auf Modul und Profil bearbeitet im Rechtspanel; Links „Versuche dieses Moduls ›“ und „Profil öffnen ›“ (`HilfeLink.aktion`, Texte in `PanelTexte`). |
+| Lauf N4 | Doppelklick auf Modul und Profil bearbeitet im Rechtspanel; Links „Versuch für dieses Modul einplanen ›“ und „Profil öffnen ›“ (`HilfeLink.aktion`, Texte in `PanelTexte`). |
 | Lauf L3b (Teil A) | Modul: Prüfungsdauer als ein Wert in Minuten (alte Spalte „bis“ bleibt ungenutzt). |
 | Lauf L3 (Teil A) | Modul: weitere Angaben (Kürzel eindeutig pro Profil, Semesterlage als Dropdown mit „Unbekannt“, Prüfungsform, -dauer, Präsenz in SWS, Übungs-CP u. a.), Herkunft je Feld (`modul_herkunft`), Record `ModulEingabe`, `ModulService.detail`, Formularbereich „Weitere Angaben“, Marke `HerkunftMarke`. |
 | Lauf L2c (Teil A) | Serien-Ausnahmen: Formular-Schlüssel Eintrag + Vorkommen (`BearbeitenZustand`), „Verfügbar ab“ und „Abgabe bis“ je Termin mit eigenem Datum (`einsatz_abweichung.frist_datum`, `neues_datum`, `AufgabenTerminRegeln`, `KalenderService.aufgabeTerminSetzen/fristDatum`), Dropdown-Texte der Bearbeitungszeit. |

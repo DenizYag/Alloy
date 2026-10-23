@@ -48,11 +48,23 @@ public record SemesterDatum(int nummer, String name, boolean winter, LocalDate s
      * Dieselbe Zuordnung gilt für die Bezeichnungen im Planer.
      */
     public static Halbjahr halbjahr(int semester, int aktuellesSemester, LocalDate heute) {
-        // SoSe des Jahres y hat den Index 2y, WiSe ab Oktober y den Index 2y+1.
-        int heuteIndex = heute.getMonthValue() >= 10 ? heute.getYear() * 2 + 1
-                : heute.getMonthValue() <= 3 ? (heute.getYear() - 1) * 2 + 1 : heute.getYear() * 2;
-        int index = heuteIndex + (semester - Math.max(1, aktuellesSemester));
+        int index = halbjahrIndex(heute) +(semester - Math.max(1, aktuellesSemester));
         return new Halbjahr(Math.floorDiv(index, 2), Math.floorMod(index, 2) == 1);
+    }
+
+    /**
+     * Umkehrung von {@link #halbjahr}: das Fachsemester, in dem dieses Datum liegt (Okt bis März = WiSe, April bis September = SoSe);
+     * null, wenn es vor dem ersten Fachsemester liegt.
+     */
+    public static Integer nummerZuDatum(LocalDate datum, int aktuellesSemester, LocalDate heute) {
+        int nummer = Math.max(1, aktuellesSemester) + halbjahrIndex(datum) - halbjahrIndex(heute);
+        return nummer < 1 ? null : nummer;
+    }
+
+    /** SoSe des Jahres y hat den Index 2y, WiSe ab Oktober y den Index 2y+1 (Januar bis März gehören zum WiSe des Vorjahres). */
+    private static int halbjahrIndex(LocalDate tag) {
+        return tag.getMonthValue() >= 10 ? tag.getYear() * 2 + 1
+                : tag.getMonthValue() <= 3 ? (tag.getYear() - 1) * 2 + 1 : tag.getYear() * 2;
     }
 
     /** Die Prüfungsphase des Fachsemesters (siehe halbjahr für die Zuordnung). */

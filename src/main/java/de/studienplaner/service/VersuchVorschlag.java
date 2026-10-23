@@ -33,9 +33,40 @@ public final class VersuchVorschlag {
         return zeileGewaehlt ? KNOPF_WEITERER : KNOPF_NEU;
     }
 
-    /** Der Vorschlag zur gewählten Zeile; ohne Zeile leer. */
+    public static final String GRUND_BESTANDEN = "Dieses Modul ist bereits bestanden.";
+
+    /** Grund der Sperre bei erreichter Höchstzahl, z. B. "Für dieses Modul sind schon alle 4 Versuche eingetragen." */
+    public static String grundHoechstzahl(int maxVersuche) {
+        return "Für dieses Modul sind schon alle " + maxVersuche + " Versuche eingetragen.";
+    }
+
+    /**
+     * Reine Sperrregel für "Weiteren Versuch eintragen": bestanden → gesperrt; Höchstzahl erreicht (nicht bestandene plus
+     * eingeplante Versuche) → gesperrt; sonst (offen, geplant, nicht bestanden mit Versuchen übrig) frei.
+     *
+     * @return der Grund (Tooltip) oder {@code null} = der Knopf ist frei
+     */
+    public static String sperrgrund(boolean bestanden, int fehlversuche, int geplanteVersuche, int maxVersuche) {
+        if (bestanden) {
+            return GRUND_BESTANDEN;
+        }
+        return fehlversuche + geplanteVersuche >= maxVersuche ? grundHoechstzahl(maxVersuche) : null;
+    }
+
+    /** Der Vorschlag zur gewählten Zeile; ohne Zeile leer. Ohne Semester der Zeile bleibt nur das Modul vorbelegt. */
     public static Vorschlag fuer(KlausurZeile zeile) {
-        return zeile == null ? LEER : fuer(zeile.modulId(), zeile.semester(), zeile.terminNr());
+        return fuer(zeile, null);
+    }
+
+    /**
+     * Wie oben; fehlt das Semester der Zeile, wird es aus dem Datum abgeleitet ({@code semesterAusDatum}, null = kein Datum
+     * oder nicht ableitbar).
+     */
+    public static Vorschlag fuer(KlausurZeile zeile, Integer semesterAusDatum) {
+        if (zeile == null) {
+            return LEER;
+        }
+        return fuer(zeile.modulId(), zeile.semester() != null ? zeile.semester() : semesterAusDatum, zeile.terminNr());
     }
 
     /**

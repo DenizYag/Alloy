@@ -499,6 +499,69 @@ class UiRegelnTest {
         assertThat(javafx.css.CssParser.errorsProperty()).as("CSS-Fehler").isEmpty();
     }
 
+    /** Relative Helligkeit einer Farbe #RRGGBB (0 = schwarz, 1 = weiß), nach WCAG. */
+    private static double helligkeit(String hex) {
+        int rgb = Integer.parseInt(hex.substring(1), 16);
+        double[] c = {(rgb >> 16 & 255) / 255.0, (rgb >> 8 & 255) / 255.0, (rgb & 255) / 255.0};
+        for (int i = 0; i < 3; i++) {
+            c[i] = c[i] <= 0.03928 ? c[i] / 12.92 : Math.pow((c[i] + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+
+    @Test
+    void weisseSchriftStehtInKeinerTabelleAufHellemGrund() throws IOException {
+        String css = text(Path.of("src/main/resources/studienplaner.css"));
+        var regel = java.util.regex.Pattern.compile("([^{}]+)\\{([^}]*)\\}").matcher(css);
+        var weiss = java.util.regex.Pattern.compile("-fx-text-(fill|background-color)\\s*:\\s*(white|#fff(fff)?)\\s*[;}]",
+                java.util.regex.Pattern.CASE_INSENSITIVE);
+        var farbe = java.util.regex.Pattern.compile("#[0-9A-Fa-f]{6}");
+        while (regel.find()) {
+            String koerper = regel.group(2);
+            if (!weiss.matcher(koerper).find()) {
+                continue;
+            }
+            // Jede Regel mit weißer Schrift hat einen dunklen Hintergrund (alle Ebenen dunkel genug für 4,5 : 1 mit Weiß).
+            var grund = java.util.regex.Pattern.compile("-fx-background-color\\s*:\\s*([^;]+)").matcher(koerper);
+            assertThat(grund.find()).as(regel.group(1).trim() + ": weiße Schrift ohne eigenen Hintergrund").isTrue();
+            var farben = farbe.matcher(grund.group(1));
+            int anzahl = 0;
+            while (farben.find()) {
+                anzahl++;
+                assertThat(helligkeit(farben.group())).as(regel.group(1).trim() + " " + farben.group()).isLessThan(0.18);
+            }
+            assertThat(anzahl).as(regel.group(1).trim()).isGreaterThan(0);
+        }
+        // Zeilen und Zellen der Tabellen setzen im Code nie weiße Schrift.
+        for (Path datei : dateien()) {
+            String quelle = code(datei);
+            String name = datei.getFileName().toString();
+            if (name.endsWith("Ansicht.java") && (quelle.contains("TableRow") || quelle.contains("TableCell"))) {
+                assertThat(java.util.regex.Pattern.compile("(?i)text-(fill|background-color):\\s*(white|#fff)").matcher(quelle)
+                        .find()).as(name + ": weiße Schrift im Zeilenstil").isFalse();
+            }
+        }
+    }
+
+    @Test
+    void dieAuswahlEinerTabellenzeileIstHellblauMitDunklerSchrift() throws IOException {
+        String css = text(Path.of("src/main/resources/studienplaner.css")).replace("\r\n", "\n");
+        assertThat(css).contains("-fx-selection-bar: -zeile-auswahl;");
+        assertThat(css).contains(".table-row-cell:filled:selected .table-cell {\n    -fx-text-fill: -token-text;");
+        assertThat(css).contains(".table-row-cell:filled:selected .table-cell.bearbeitbar:hover");
+        assertThat(helligkeit("#BBDEFB")).isGreaterThan(0.6);
+        assertThat(text(UI.resolve("KlausurAnsicht.java"))).doesNotContain("#0096C9");
+    }
+
+    @Test
+    void derTextNurInfoKommtInKeinerQuelldateiVor() throws IOException {
+        try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
+            for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile).toList()) {
+                assertThat(text(datei)).as(datei.toString()).doesNotContain("nur Info");
+            }
+        }
+    }
+
     @Test
     void derAufwandsblockHatKeineEigenenStileKeineRechnungUndZentraleTexte() throws IOException {
         String block = text(UI.resolve("AufwandBlock.java"));
@@ -541,7 +604,7 @@ class UiRegelnTest {
         // Die Links nutzen den gemeinsamen Linkbaustein und die zentralen Texte.
         String panel = text(UI.resolve("PanelInhalte.java"));
         assertThat(panel).contains("HilfeLink.aktion(PanelTexte.LINK_VERSUCHE").doesNotContain("Profil öffnen ›");
-        assertThat(PanelTexte.LINK_VERSUCHE).isEqualTo("Versuche dieses Moduls ›").doesNotContain("…");
+        assertThat(PanelTexte.LINK_VERSUCHE).isEqualTo("Versuch für dieses Modul einplanen ›").doesNotContain("…");
     }
 
     @Test
@@ -585,8 +648,9 @@ class UiRegelnTest {
         assertThat(leiste).contains("NavigationsTastatur.tab(").contains("NavigationsTastatur.esc(");
         // "Versuch eintragen" steht fest unten im rechten Feld, die Beschriftung kommt aus VersuchVorschlag.
         String klausur = text(UI.resolve("KlausurAnsicht.java"));
-        assertThat(klausur).contains("rechts.fussSetzen(PanelFuss.fuss(eintragenKnopf))").contains("VersuchVorschlag.knopfText(")
-                .contains("VersuchVorschlag.fuer(gewaehlteZeile())").doesNotContain("new Button(\"Versuch eintragen\")");
+        assertThat(klausur).contains("rechts.fussSetzen(PanelFuss.fuss(eintragenGrund))").contains("VersuchVorschlag.knopfText(")
+                .contains("modulService.versuchVorschlag(gewaehlt)").contains("weitererVersuchSperre(")
+                .doesNotContain("new Button(\"Versuch eintragen\")");
         // Die aktive Gruppe wird nicht mehr unterstrichen.
         String aktiv = css.substring(css.indexOf(".nav-gruppe-aktiv,"), css.indexOf('}', css.indexOf(".nav-gruppe-aktiv,")));
         assertThat(aktiv).doesNotContain("-fx-border");

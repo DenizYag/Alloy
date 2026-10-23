@@ -240,9 +240,12 @@ class ModulAngabenServiceTest {
         assertThatThrownBy(() -> anlegen(profilId, "X", falscheDauer)).isInstanceOf(IllegalArgumentException.class);
         ModulInfo negativ = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("-1"), null, null, null);
         assertThatThrownBy(() -> anlegen(profilId, "X", negativ)).isInstanceOf(IllegalArgumentException.class);
-        // Übungs-CP größer als die CP: nur eine Warnung der Oberfläche, nie eine Sperre.
+        // Übungs-CP größer als die CP (hier 6 CP): unmöglich, wird nicht gespeichert; gleich viele sind erlaubt.
         ModulInfo zuViel = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("9"), null, null, null);
-        assertThat(anlegen(profilId, "Y", zuViel).id()).isNotNull();
+        assertThatThrownBy(() -> anlegen(profilId, "Y", zuViel)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nicht mehr CP haben als das ganze Modul");
+        ModulInfo gleich = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("6"), null, null, null);
+        assertThat(anlegen(profilId, "Y", gleich).id()).isNotNull();
     }
 
     @Test

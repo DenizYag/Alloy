@@ -8,7 +8,7 @@ import javafx.scene.layout.VBox;
 
 /**
  * Die Fußzeile eines Rechtspanels: Knöpfe wie "Modul hinzufügen" stehen FEST ganz unten im Panel, der Inhalt darüber scrollt
- * (bzw. füllt den Platz). Reihenfolge im Panel: Inhalt, dann ein Link (z. B. "Versuche dieses Moduls ›"), ganz unten die
+ * (bzw. füllt den Platz). Reihenfolge im Panel: Inhalt, dann ein Link (z. B. "Versuch für dieses Modul einplanen ›"), ganz unten die
  * Knopfzeile. Ein Panel meldet seine Fußzeile mit {@link #setzen}; {@link TrackerRechts#zeige} baut sie beim Anzeigen ein.
  * Optik in studienplaner.css (panel-fuss, panel-scroll).
  */

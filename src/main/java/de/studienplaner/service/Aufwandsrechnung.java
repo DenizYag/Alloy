@@ -12,7 +12,7 @@ import java.util.List;
  *   <li>Präsenz = der gespeicherte Wert des Moduls (auch 0); ohne Wert geschätzt als CP × 28 ÷ 3, EXAKT gerechnet (nie vorher
  *       gerundet; nur die Anzeige rundet auf ganze Stunden, HALF_UP) und als "geschätzt" gekennzeichnet.</li>
  *   <li>Lernaufwand = Gesamtaufwand − Präsenz, nie unter 0. Ein "Eigener Lernaufwand" ersetzt die Rechnung.</li>
- *   <li>Übungsanteil = Übungs-CP × Stunden pro CP: nur Information, nie zum Lernaufwand addiert (Übungen und Selbststudium
+ *   <li>Übungsanteil = Übungs-CP × Stunden pro CP: reine Anzeige, nie zum Lernaufwand addiert (Übungen und Selbststudium
  *       überschneiden sich).</li>
  *   <li>"Selbststudium laut Handbuch" ist nur Anzeige und Kontrolle: Gleicht der Nerd-Lernaufwand ihm (Toleranz 1 h), gilt
  *       "entspricht Nerd".</li>
@@ -36,7 +36,7 @@ public final class Aufwandsrechnung {
      * @param praesenz              Stunden (exakt; die Anzeige rundet)
      * @param eigenerLernaufwand    der eigene Wert in Stunden; null = die Rechnung gilt
      * @param uebungsCp             null = keine Angabe
-     * @param uebungsStunden        Übungs-CP × Stunden der Standard-Stufe (nur Information); null ohne Übungs-CP
+     * @param uebungsStunden        Übungs-CP × Stunden der Standard-Stufe (reine Anzeige); null ohne Übungs-CP
      * @param handbuchStunden       Selbststudium laut Handbuch; null = keine Angabe
      * @param entsprichtNerd        der Handbuchwert passt zum Nerd-Lernaufwand (Toleranz 1 h)
      */
@@ -68,7 +68,7 @@ public final class Aufwandsrechnung {
         return rest.signum() < 0 ? BigDecimal.ZERO : rest;
     }
 
-    /** Übungsanteil in Stunden (nur Information, nie Teil des Lernaufwands). */
+    /** Übungsanteil in Stunden (reine Anzeige, nie Teil des Lernaufwands). */
     public static BigDecimal uebungsanteil(BigDecimal uebungsCp, Lernstufe stufe) {
         return uebungsCp.multiply(BigDecimal.valueOf(stufe.getStundenProCp()));
     }

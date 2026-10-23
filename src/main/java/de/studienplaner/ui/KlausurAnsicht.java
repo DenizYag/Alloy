@@ -7,6 +7,7 @@ import de.studienplaner.service.KlausurGruppen.Eintrag;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.KlausurZeile;
 import de.studienplaner.service.ModulService;
+import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.VersuchVorschlag;
 import de.studienplaner.ui.Formularbausteine.TabellenAktion;
 import javafx.geometry.Insets;
@@ -57,6 +58,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private final CheckBox mitErgebnis = new CheckBox("Vergangene abgeschlossene Termine anzeigen");
     private final TableView<Eintrag> tabelle = new TableView<>();
     private final Button eintragenKnopf = new Button(VersuchVorschlag.KNOPF_NEU);
+    // Sperrt den Knopf mit Grund-Tooltip (GrundKnopf-Regel), z. B. bei einem bestandenen Modul.
+    private final Formularbausteine.GrundKnopf eintragenGrund = new Formularbausteine.GrundKnopf(eintragenKnopf);
     // Das gemeinsame rechte Feld (320 px), auch auf der Versuchsseite des Moduls benutzt.
     private final RechtesFeld rechts;
     private final MeldungBox meldung = Formularbausteine.meldung();
@@ -89,7 +92,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         // Immer aktiv: das Formular im Erstellen-Modus erscheint im rechten Feld. Der Knopf steht fest unten im Panel
         // (PanelFuss); mit gewählter Zeile heißt er "Weiteren Versuch eintragen" und belegt das Formular vor.
         eintragenKnopf.setOnAction(event -> formularNeuOeffnen());
-        rechts.fussSetzen(PanelFuss.fuss(eintragenKnopf));
+        rechts.fussSetzen(PanelFuss.fuss(eintragenGrund));
 
         // Rechts ein festes Feld (320 px) in allen Zuständen.
         VBox tabellenSeite = new VBox(10, naechste, tabelle, ZellBearbeitung.tippZeile(tabelle));
@@ -307,6 +310,29 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         return false;
     }
 
+    /** Wählt die Datenzeile dieses Moduls (wie ein Klick); false, wenn es sie nicht gibt. */
+    boolean zeileWaehlenFuerTest(String modulName) {
+        for (Eintrag e : tabelle.getItems()) {
+            if (!e.istKopf() && e.zeile().modulName().equals(modulName)) {
+                tabelle.getSelectionModel().select(e);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    TableView<?> tabelleFuerTest() {
+        return tabelle;
+    }
+
+    boolean eintragenKnopfAktivFuerTest() {
+        return !eintragenKnopf.isDisabled();
+    }
+
+    String eintragenKnopfTooltipFuerTest() {
+        return eintragenGrund.grund();
+    }
+
     KlausurZeile gewaehlteZeileFuerTest() {
         return gewaehlteZeile();
     }
@@ -340,7 +366,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private void zustandAktuelle() {
         formular = null;
         bearbeiteteZeile = null;
-        eintragenKnopf.setText(VersuchVorschlag.knopfText(false));
+        knopfBewerten(null);
         rechts.zeigeNichts();
     }
 
@@ -409,9 +435,15 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         return zeile;
     }
 
+    /** Beschriftung und Sperre des Knopfs nach der gewählten Zeile (ohne Zeile immer aktiv); bei jedem Auswahlwechsel neu bewertet. */
+    private void knopfBewerten(KlausurZeile zeile) {
+        eintragenKnopf.setText(VersuchVorschlag.knopfText(zeile != null));
+        eintragenGrund.setGrund(zeile == null ? null : modulService.weitererVersuchSperre(zeile.modulId()));
+    }
+
     /** Zustand 2: die Statistik zum gewählten Versuch. */
     private void zustandStatistik(KlausurZeile z) {
-        eintragenKnopf.setText(VersuchVorschlag.knopfText(true));
+        knopfBewerten(z);
         rechts.zeigeStatistik(z.versuchId());
     }
 
@@ -451,7 +483,14 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 VersuchFormular.Layout.SEITENPANEL, text -> nachAktion(text, Color.GREEN),
                 () -> nachAktion(null, Color.GREEN), null);
         // Mit gewählter Zeile: Modul, Termin und Semester des nächsten Versuchs sind vorbelegt (VersuchVorschlag).
-        neu.neuMitAuswahl(modulService.einplanbareModule(studiengang.getId()), VersuchVorschlag.fuer(gewaehlteZeile()));
+        KlausurZeile gewaehlt = gewaehlteZeile();
+        List<ModulZeile> module = new java.util.ArrayList<>(modulService.einplanbareModule(studiengang.getId()));
+        // Das Modul der gewählten Zeile ist IMMER vorbelegt, auch wenn es sich gerade nirgends einplanen lässt.
+        if (gewaehlt != null && module.stream().noneMatch(m -> m.id().equals(gewaehlt.modulId()))) {
+            modulService.alleModule(studiengang.getId()).stream().filter(m -> m.id().equals(gewaehlt.modulId()))
+                    .findFirst().ifPresent(module::add);
+        }
+        neu.neuMitAuswahl(module, modulService.versuchVorschlag(gewaehlt));
         formular = neu;
         bearbeiteteZeile = null;
         auswahlSetzen(null);
@@ -538,7 +577,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
             farben.append(streifen).append(", ");
             insets.append("0, ");
         }
-        farben.append(gewaehlt ? "#0096C9" : grund);
+        farben.append(gewaehlt ? "#BBDEFB" : grund);
         insets.append(links);
         if (gestreift) {
             farben.append(", ").append(STREIFEN);
@@ -546,7 +585,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         }
         String stil = "-fx-background-color: " + farben + "; -fx-background-insets: " + insets + ";";
         if (gewaehlt) {
-            stil += " -fx-text-fill: white; -fx-text-background-color: white;";
+            stil += " -fx-text-background-color: #212121;"; // gewählte Zeile hellblau: dunkle Schrift
         } else if (z.ergebnis() != Versuchsergebnis.GEPLANT) {
             stil += " -fx-text-background-color: #424242;";
         }

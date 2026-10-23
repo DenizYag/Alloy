@@ -44,13 +44,14 @@ class ModulInfoRegelnTest {
     }
 
     @Test
-    void uebungsCpGroesserAlsCpIstNurEineWarnung() {
+    void uebungsCpGroesserAlsCpWirdAbgelehnt() {
         ModulInfo zuViel = uebung("7");
-        ModulInfoRegeln.pruefen(zuViel); // kein Fehler, nie eine Sperre
-        assertThat(ModulInfoRegeln.warnungen(zuViel, 6)).hasSize(1);
-        assertThat(ModulInfoRegeln.warnungen(zuViel, 6).get(0)).contains("größer als die CP").doesNotContain("…");
-        assertThat(ModulInfoRegeln.warnungen(uebung("6"), 6)).isEmpty();
-        assertThat(ModulInfoRegeln.warnungen(ModulInfo.LEER, 6)).isEmpty();
+        ModulInfoRegeln.pruefen(zuViel); // ohne die CP des Moduls lässt sich das nicht beurteilen
+        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(zuViel, 6)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Die Übungen können nicht mehr CP haben als das ganze Modul (6 CP).");
+        ModulInfoRegeln.pruefen(uebung("6"), 6); // gleich viele CP ist erlaubt
+        ModulInfoRegeln.pruefen(uebung("0"), 6);
+        ModulInfoRegeln.pruefen(ModulInfo.LEER, 6);
     }
 
     @Test

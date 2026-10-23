@@ -9,7 +9,7 @@ import java.util.Locale;
 public final class PanelTexte {
 
     /** Link im Modul-Panel zur Versuchsseite (der Doppelklick in der Tabelle bearbeitet das Modul). */
-    public static final String LINK_VERSUCHE = "Versuche dieses Moduls ›";
+    public static final String LINK_VERSUCHE = "Versuch für dieses Modul einplanen ›";
 
     private PanelTexte() {
     }

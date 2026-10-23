@@ -306,6 +306,39 @@ class UiAufbauTest {
                     planerService, profil, p -> { }));
             pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
             pruefe("ModulAnsicht", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil));
+            pruefe("ModulAnsicht (Plausibilität: unmöglich bleibt im Formular, ungewöhnlich nur ein Hinweis)", () -> {
+                ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
+                        profil);
+                ansicht.neuesModul();
+                ansicht.pflichtfelderFuellenFuerTest("Plausibel UiTest"); // 6 CP (Vorgabe)
+                var uebungen = de.studienplaner.service.ModulPlausibilitaet.Feld.UEBUNGS_CP;
+                var lern = de.studienplaner.service.ModulPlausibilitaet.Feld.EIGENER_LERNAUFWAND;
+                org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
+                // Übungs-CP größer als die CP: Feld markiert, Grund darunter, "Speichern" gesperrt, nichts gespeichert, Formular offen.
+                ansicht.uebungsCpSetzenFuerTest("9");
+                org.assertj.core.api.Assertions.assertThat(ansicht.plausibilitaetTextFuerTest(uebungen))
+                        .isEqualTo("Die Übungen können nicht mehr CP haben als das ganze Modul (6 CP).");
+                org.assertj.core.api.Assertions.assertThat(ansicht.feldMarkiertFuerTest(uebungen)).isTrue();
+                org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).contains("nicht mehr CP");
+                org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isFalse();
+                org.assertj.core.api.Assertions.assertThat(ansicht.formularOffenFuerTest()).isTrue();
+                org.assertj.core.api.Assertions.assertThat(modulService.alleModule(profil.getId()))
+                        .noneMatch(m -> m.name().equals("Plausibel UiTest"));
+                // Gleich viele CP ist erlaubt.
+                ansicht.uebungsCpSetzenFuerTest("6");
+                org.assertj.core.api.Assertions.assertThat(ansicht.plausibilitaetTextFuerTest(uebungen)).isEmpty();
+                org.assertj.core.api.Assertions.assertThat(ansicht.feldMarkiertFuerTest(uebungen)).isFalse();
+                org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
+                // Ungewöhnlich (500 h bei 6 CP): Hinweis unter dem Feld, Speichern bleibt möglich.
+                ansicht.lernaufwandSetzenFuerTest("500");
+                org.assertj.core.api.Assertions.assertThat(ansicht.plausibilitaetTextFuerTest(lern)).contains("Prüfe den Wert");
+                org.assertj.core.api.Assertions.assertThat(ansicht.feldMarkiertFuerTest(lern)).isFalse();
+                org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
+                org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
+                var gespeichert = modulService.alleModule(profil.getId()).stream()
+                        .filter(m -> m.name().equals("Plausibel UiTest")).findFirst().orElseThrow();
+                modulService.modulLoeschen(gespeichert.id());
+            });
             pruefe("ModulAnsicht (Weitere Angaben)", () -> {
                 ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
                         profil);
@@ -339,6 +372,41 @@ class UiAufbauTest {
                 } finally {
                     modulService.modulLoeschen(leer.id());
                     modulService.modulLoeschen(voll.id());
+                }
+            });
+            pruefe("Navigationsleiste: Knöpfe samt Rand und Fokusring liegen mit 4 px Abstand in der Leiste", () -> {
+                Navigationsleiste leiste = new Navigationsleiste(k -> { }, () -> { }, () -> { }, () -> { });
+                javafx.scene.layout.BorderPane wurzel = new javafx.scene.layout.BorderPane();
+                wurzel.setTop(leiste);
+                javafx.scene.Scene szene = new javafx.scene.Scene(wurzel, 1280, 400);
+                szene.getStylesheets().add(UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm());
+                leiste.anzeigen(profil, Navigationsziel.MODULE);
+                wurzel.applyCss();
+                wurzel.layout();
+                double unten = leiste.getHeight() - 1; // 1 px Trennlinie unter der Leiste
+                java.util.List<javafx.scene.Node> knoepfe = new ArrayList<>();
+                leiste.lookupAll(".nav-knopf").forEach(knoepfe::add);
+                org.assertj.core.api.Assertions.assertThat(knoepfe).as("Menü, drei Gruppen, Profil").hasSize(5);
+                for (javafx.scene.Node knopf : knoepfe) {
+                    var b = leiste.sceneToLocal(knopf.localToScene(knopf.getLayoutBounds()));
+                    String name = knopf instanceof javafx.scene.control.Labeled l ? l.getText() : "?";
+                    org.assertj.core.api.Assertions.assertThat(b.getMinY()).as("oben " + name).isGreaterThanOrEqualTo(4);
+                    org.assertj.core.api.Assertions.assertThat(unten - b.getMaxY()).as("unten " + name).isGreaterThanOrEqualTo(4);
+                    org.assertj.core.api.Assertions.assertThat(leiste.getWidth() - b.getMaxX()).as("rechts " + name)
+                            .isGreaterThanOrEqualTo(4);
+                    // Die Textfläche (volle Zeilenhöhe samt Unterlängen) liegt ganz im Knopf, mit 6 px Luft oben und unten.
+                    javafx.scene.Node text = knopf.lookup(".text");
+                    org.assertj.core.api.Assertions.assertThat(text).as("Text " + name).isNotNull();
+                    var t = knopf.sceneToLocal(text.localToScene(text.getBoundsInLocal()));
+                    var kb = knopf.getLayoutBounds();
+                    org.assertj.core.api.Assertions.assertThat(t.getMinY() - kb.getMinY()).as("Luft oben " + name)
+                            .isGreaterThanOrEqualTo(6);
+                    org.assertj.core.api.Assertions.assertThat(kb.getMaxY() - t.getMaxY()).as("Luft unten " + name)
+                            .isGreaterThanOrEqualTo(6);
+                    org.assertj.core.api.Assertions.assertThat(t.getMinX()).as("Text links " + name)
+                            .isGreaterThanOrEqualTo(kb.getMinX() + 2);
+                    org.assertj.core.api.Assertions.assertThat(t.getMaxX()).as("Text rechts " + name)
+                            .isLessThanOrEqualTo(kb.getMaxX() - 2);
                 }
             });
             pruefe("Navigationsleiste (jede Seite, Listen öffnen und schließen)", () -> {
@@ -464,6 +532,37 @@ class UiAufbauTest {
                 }
             });
             pruefe("KlausurAnsicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
+            pruefe("Tabelle: Zeile gewählt und Zelle gehovert, nie weiße Schrift auf hellem Grund", () -> {
+                KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, profil);
+                javafx.scene.Scene szene = new javafx.scene.Scene(ansicht, 1200, 700);
+                szene.getStylesheets().add(UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm());
+                ansicht.applyCss();
+                ansicht.layout();
+                org.assertj.core.api.Assertions.assertThat(ansicht.ersteZeileWaehlenFuerTest()).isTrue();
+                ansicht.applyCss();
+                ansicht.layout();
+                var hover = javafx.css.PseudoClass.getPseudoClass("hover");
+                int geprueft = 0;
+                for (javafx.scene.Node n : ansicht.tabelleFuerTest().lookupAll(".table-row-cell")) {
+                    if (!(n instanceof javafx.scene.control.TableRow<?> zeile) || !zeile.isSelected()) {
+                        continue;
+                    }
+                    for (javafx.scene.Node z : zeile.lookupAll(".table-cell")) {
+                        z.pseudoClassStateChanged(hover, true);
+                        z.applyCss();
+                        for (javafx.scene.Node t : z.lookupAll(".text")) {
+                            if (t instanceof javafx.scene.text.Text text && !text.getText().isBlank()
+                                    && text.getFill() instanceof javafx.scene.paint.Color c) {
+                                geprueft++;
+                                // nicht weiß (auch nicht fast weiß); das orange ⚠ ist eine bewusste Farbe
+                                org.assertj.core.api.Assertions.assertThat(Math.min(c.getRed(), Math.min(c.getGreen(), c.getBlue())))
+                                        .as("Schrift " + text.getText()).isLessThan(0.7);
+                            }
+                        }
+                    }
+                }
+                org.assertj.core.api.Assertions.assertThat(geprueft).as("geprüfte Zellen").isGreaterThan(0);
+            });
             for (ModulZeile modul : module) {
                 pruefe("VersuchAnsicht (" + modul.name() + ")", () -> new VersuchAnsicht(modulService, klausurService,
                         profil, modul, "Zurück", () -> { }, m -> { }));
@@ -595,16 +694,65 @@ class UiAufbauTest {
                     new BigDecimal("3"), 56, 124, null);
             var mitEigenem = new de.studienplaner.service.ModulInfo(null, null, null, null, null, null, null, null, 56, null, 90);
             String t1 = block.apply(mitPraesenz);
-            org.assertj.core.api.Assertions.assertThat(t1).contains("AUFWAND").contains("Boss · Standard").contains("94 h")
-                    .contains("124 h").contains("75 h (3 CP, nur Info)").contains("entspricht Nerd")
-                    .doesNotContain("geschätzt");
+            org.assertj.core.api.Assertions.assertThat(t1).contains("AUFWAND")
+                    .contains("So viele Stunden solltest du für dieses Modul einplanen.")
+                    .contains("Lerntempo").contains("Gesamt").contains("Davon allein lernen")
+                    .contains("Entspannt (Rookie) · 20 h pro CP").contains("Normal (Boss) · 25 h pro CP · Standard")
+                    .contains("Gründlich (Nerd) · 30 h pro CP").contains("94 h")
+                    .contains("Zeit vor Ort (Vorlesung, Übung)").contains("Laut Modulhandbuch (entspricht Gründlich)")
+                    .contains("124 h Selbststudium").contains("Übungen").contains("3 CP")
+                    .doesNotContain("geschätzt").doesNotContain("75 h").doesNotContain("Dein eigener Wert")
+                    .doesNotContain("nur Info");
             String t2 = block.apply(de.studienplaner.service.ModulInfo.LEER);
             org.assertj.core.api.Assertions.assertThat(t2).contains("geschätzt").contains("56 h")
-                    .doesNotContain("davon Übungen").doesNotContain("Handbuch");
+                    .doesNotContain("Übungen").doesNotContain("Laut Modulhandbuch");
             String t3 = block.apply(mitEigenem);
-            org.assertj.core.api.Assertions.assertThat(t3).contains("Eigener Wert").contains("90 h (ersetzt die Rechnung)")
-                    .doesNotContain("Lernaufwand");
-            // Im Panel: Block "Aufwand" vor "Weitere Angaben", nur bei Modulen mit CP größer 0.
+            org.assertj.core.api.Assertions.assertThat(t3).contains("Dein eigener Wert ersetzt die Rechnung.")
+                    .contains("Dein eigener Wert").contains("90 h").contains("–");
+            // EIN Raster mit drei Spalten: alle Werte stehen rechtsbündig in den Zahlenspalten und enden am selben rechten Rand.
+            for (var info : java.util.List.of(mitPraesenz, mitEigenem, de.studienplaner.service.ModulInfo.LEER)) {
+                var knoten = AufwandBlock.bauen(de.studienplaner.service.Aufwandsrechnung.berechne(6, info));
+                var raster = knoten.stream().filter(k -> k instanceof javafx.scene.layout.GridPane)
+                        .map(k -> (javafx.scene.layout.GridPane) k).findFirst().orElseThrow();
+                org.assertj.core.api.Assertions.assertThat(raster.getColumnConstraints()).hasSize(3);
+                javafx.scene.Scene s = new javafx.scene.Scene(new javafx.scene.layout.StackPane(raster), 300, 500);
+                s.getStylesheets().add(UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm());
+                raster.applyCss();
+                raster.layout();
+                var werte = raster.getChildren().stream().filter(k -> k.getStyleClass().contains("aufwand-wert")).toList();
+                org.assertj.core.api.Assertions.assertThat(werte).hasSizeGreaterThanOrEqualTo(7);
+                // Rechter Rand der Spalte "Gesamt" bzw. der letzten Wertespalte (dort enden auch die Zeilen unter den Stufen).
+                double randGesamt = Double.NaN;
+                double randLetzte = Double.NaN;
+                for (var w : werte) {
+                    double rechts = raster.sceneToLocal(w.localToScene(w.getBoundsInLocal())).getMaxX();
+                    int spalte = javafx.scene.layout.GridPane.getColumnIndex(w);
+                    int breite = javafx.scene.layout.GridPane.getColumnSpan(w) == null ? 1 : javafx.scene.layout.GridPane.getColumnSpan(w);
+                    org.assertj.core.api.Assertions.assertThat(spalte).isBetween(1, 2);
+                    boolean letzte = spalte == 2 || breite == 2;
+                    double bisher = letzte ? randLetzte : randGesamt;
+                    if (Double.isNaN(bisher)) {
+                        if (letzte) {
+                            randLetzte = rechts;
+                        } else {
+                            randGesamt = rechts;
+                        }
+                    } else {
+                        org.assertj.core.api.Assertions.assertThat(rechts).as("rechter Rand eines Werts")
+                                .isCloseTo(bisher, org.assertj.core.data.Offset.offset(0.5));
+                    }
+                }
+                // Alle drei Spalten kommen vor (Lerntempo, Gesamt, Davon allein lernen).
+                org.assertj.core.api.Assertions.assertThat(raster.getChildren().stream()
+                        .map(javafx.scene.layout.GridPane::getColumnIndex).distinct()).containsExactlyInAnyOrder(0, 1, 2);
+            }
+            // Der Link "So wird gerechnet ›" steht am Ende des Panel-Inhalts, nur bei Modulen mit CP.
+            for (ModulZeile z : module) {
+                var panel = PanelInhalte.modul(z, modulService.detail(z.id()), profil, () -> { }, null);
+                boolean link = panel.getChildren().stream().anyMatch(k -> k instanceof javafx.scene.control.Hyperlink h
+                        && h.getText().equals("So wird gerechnet ›"));
+                org.assertj.core.api.Assertions.assertThat(link).as(z.name()).isEqualTo(z.creditPoints() > 0);
+            }            // Im Panel: Block "Aufwand" vor "Weitere Angaben", nur bei Modulen mit CP größer 0.
             module.forEach(z -> {
                 var detail = modulService.detail(z.id());
                 var panel = PanelInhalte.modul(z, detail, profil, () -> { }, null);
@@ -617,14 +765,14 @@ class UiAufbauTest {
                             .isLessThan(alles.indexOf("WEITERE ANGABEN"));
                 }
             });
-            // Mit Auswahl steht der Link "Versuche dieses Moduls ›", ohne Aktion keiner.
+            // Mit Auswahl steht der Link "Versuch für dieses Modul einplanen ›", ohne Aktion keiner.
             module.forEach(z -> {
                 int[] klicks = {0};
                 javafx.scene.layout.VBox mit = PanelInhalte.modul(z, null, profil, () -> { }, () -> klicks[0]++);
                 javafx.scene.control.Hyperlink link = mit.getChildren().stream()
                         .filter(k -> k instanceof javafx.scene.control.Hyperlink).map(k -> (javafx.scene.control.Hyperlink) k)
                         .findFirst().orElseThrow();
-                org.assertj.core.api.Assertions.assertThat(link.getText()).isEqualTo("Versuche dieses Moduls ›");
+                org.assertj.core.api.Assertions.assertThat(link.getText()).isEqualTo("Versuch für dieses Modul einplanen ›");
                 link.fire();
                 org.assertj.core.api.Assertions.assertThat(klicks[0]).isEqualTo(1);
                 org.assertj.core.api.Assertions.assertThat(PanelInhalte.modul(z, profil, () -> { }).getChildren().stream()

@@ -37,7 +37,7 @@ final class HilfeLink {
 
     /**
      * Derselbe Textlink ohne Popover: Ein Klick (oder Enter bzw. Leertaste bei Fokus) führt die Aktion aus, zum Beispiel
-     * "Versuche dieses Moduls ›". Gleiche Optik (text-link, Fokusrahmen) wie die Links mit Popover.
+     * "Versuch für dieses Modul einplanen ›". Gleiche Optik (text-link, Fokusrahmen) wie die Links mit Popover.
      */
     static Hyperlink aktion(String text, Runnable aktion) {
         Hyperlink link = new Hyperlink(text);

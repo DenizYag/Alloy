@@ -13,12 +13,13 @@ import de.studienplaner.service.ModulDetail;
 import de.studienplaner.service.ModulEingabe;
 import de.studienplaner.service.ModulFeldText;
 import de.studienplaner.service.ModulInfo;
-import de.studienplaner.service.ModulInfoRegeln;
+import de.studienplaner.service.ModulPlausibilitaet;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.StatistikService;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.TextFormatter;
@@ -39,6 +40,8 @@ import javafx.scene.paint.Color;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -335,7 +338,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         name.setPromptText("z. B. Mathematik 1");
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
-        cp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        cp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren()); // auch für Übungs-CP gegen CP
         bereich.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         // Hinweis "leer = unbenotet bestanden", Tooltip und genug Breite (gemeinsamer Baustein).
         notenfeldEinrichten(note);
@@ -404,14 +407,67 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         if (bereich.getItems().isEmpty()) {
             return "Lege zuerst einen Modulbereich an.";
         }
-        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
+        String fehlt = Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
                 Pflichtfelder.Pflichtfeld.eingabe("CP", cp.getText()),
                 Pflichtfelder.Pflichtfeld.auswahl("einen Bereich", bereich.getValue() != null));
+        // Unmögliche Werte werden nicht gespeichert: "Speichern" ist gesperrt, der Grund steht auch unter dem Feld.
+        return fehlt != null ? fehlt : unmoeglichGrund;
     }
 
     private void freigabeAktualisieren() {
+        plausibilitaetZeigen();
         if (speichernKnopf != null) {
             speichernKnopf.setGrund(pflichtGrund());
+        }
+    }
+
+    // ---------- Plausibilität (ModulPlausibilitaet: unmöglich = Fehler am Feld, ungewöhnlich = Hinweis) ----------
+
+    private final Map<ModulPlausibilitaet.Feld, Label> plausiTexte = new EnumMap<>(ModulPlausibilitaet.Feld.class);
+    private final Map<ModulPlausibilitaet.Feld, TextField> plausiFelder = new EnumMap<>(ModulPlausibilitaet.Feld.class);
+    // Der Grund des ersten unmöglichen Werts (null = alles möglich); gesetzt von plausibilitaetZeigen.
+    private String unmoeglichGrund;
+
+    /** Das Feld mit einer Zeile darunter, in der der Grund oder der Hinweis steht (leer = unsichtbar). */
+    private Node mitPlausibilitaet(ModulPlausibilitaet.Feld feld, TextField eingabe, Node anzeige) {
+        Label text = new Label();
+        text.setWrapText(true);
+        text.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        sichtbar(text, false);
+        plausiTexte.put(feld, text);
+        plausiFelder.put(feld, eingabe);
+        eingabe.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        return new VBox(4, anzeige, text);
+    }
+
+    /** Liest die Felder (unfertige Eingaben ergeben keinen Befund) und zeigt Fehler und Hinweise unter den Feldern. */
+    private void plausibilitaetZeigen() {
+        List<ModulPlausibilitaet.Befund> befunde;
+        try {
+            befunde = ModulPlausibilitaet.pruefe(infoLesen(), cp.getText() == null || cp.getText().isBlank() ? null : zahl(cp));
+        } catch (RuntimeException unfertig) {
+            befunde = List.of();
+        }
+        unmoeglichGrund = null;
+        for (var eintrag : plausiTexte.entrySet()) {
+            ModulPlausibilitaet.Feld feld = eintrag.getKey();
+            ModulPlausibilitaet.Befund befund = befunde.stream().filter(b -> b.feld() == feld).findFirst().orElse(null);
+            Label label = eintrag.getValue();
+            boolean fehler = befund != null && befund.schwere() == ModulPlausibilitaet.Schwere.UNMOEGLICH;
+            label.setText(befund == null ? "" : befund.text());
+            sichtbar(label, befund != null);
+            label.getStyleClass().removeAll("plausi-fehler", "plausi-hinweis");
+            if (befund != null) {
+                label.getStyleClass().add(fehler ? "plausi-fehler" : "plausi-hinweis");
+            }
+            TextField eingabe = plausiFelder.get(feld);
+            eingabe.getStyleClass().remove("fehlerfeld");
+            if (fehler) {
+                eingabe.getStyleClass().add("fehlerfeld");
+                if (unmoeglichGrund == null) {
+                    unmoeglichGrund = befund.text();
+                }
+            }
         }
     }
 
@@ -616,12 +672,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 text = "geändert";
             }
 
+            // Unmögliche Werte kommen nie bis hierher (Formular und Service); Ungewöhnliches stand schon vorher unter dem Feld.
             formularBeenden(gespeichert, "Modul '" + gespeichert.name() + "' " + text + ".");
-            // Warnungen sperren nie: Sie erscheinen erst nach dem Speichern.
-            List<String> warnungen = ModulInfoRegeln.warnungen(info, gespeichert.creditPoints());
-            if (!warnungen.isEmpty()) {
-                Statusband.zeigen(MeldungBox.Typ.WARNUNG, String.join(" ", warnungen));
-            }
             return true;
         } catch (IllegalArgumentException fehler) {
             // Formular bleibt, wie es ist: Man kann direkt korrigieren.
@@ -662,6 +714,44 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     // ---------- Weitere Angaben ----------
+
+    /** Der Text unter dem Feld (Fehler oder Hinweis), leer ohne Befund (für den Aufbau-Test). */
+    String plausibilitaetTextFuerTest(ModulPlausibilitaet.Feld feld) {
+        return plausiTexte.get(feld).isVisible() ? plausiTexte.get(feld).getText() : "";
+    }
+
+    boolean feldMarkiertFuerTest(ModulPlausibilitaet.Feld feld) {
+        return plausiFelder.get(feld).getStyleClass().contains("fehlerfeld");
+    }
+
+    /** Der Grund, warum "Speichern" gesperrt ist; null = möglich (für den Aufbau-Test). */
+    String speichernGrundFuerTest() {
+        return pflichtGrund();
+    }
+
+    /** Füllt Name und ersten Bereich, damit nur noch die Plausibilität über "Speichern" entscheidet (für den Aufbau-Test). */
+    void pflichtfelderFuellenFuerTest(String modulName) {
+        name.setText(modulName);
+        bereich.getSelectionModel().selectFirst();
+    }
+
+    void uebungsCpSetzenFuerTest(String wert) {
+        uebungsCp.setText(wert);
+    }
+
+    void lernaufwandSetzenFuerTest(String wert) {
+        lernaufwand.setText(wert);
+    }
+
+    /** Speichert wie der Knopf (für den Aufbau-Test); true = gespeichert, das Formular ist zu. */
+    boolean speichernFuerTest() {
+        return speichernOk();
+    }
+
+    /** Ist ein Formular offen? (für den Aufbau-Test) */
+    boolean formularOffenFuerTest() {
+        return steuerung.formularOffen();
+    }
 
     /** Ist der Bereich "Weitere Angaben" aufgeklappt? (für den Aufbau-Test) */
     boolean weitereAufgeklappt() {
@@ -757,13 +847,13 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
         VBox inhalt = new VBox(8, KalenderFormular.feld(ModulFeldText.STUDIENLEISTUNG, studienleistung),
                 KalenderFormular.feld(ModulFeldText.PRUEFUNGSFORM, pruefungsform), pruefungsformTextBox,
-                KalenderFormular.feld(ModulFeldText.DAUER, pruefungsdauer),
+                KalenderFormular.feld(ModulFeldText.DAUER, mitPlausibilitaet(ModulPlausibilitaet.Feld.PRUEFUNGSDAUER, pruefungsdauer, pruefungsdauer)),
                 KalenderFormular.feld(ModulFeldText.MUENDLICH, muendlich),
                 KalenderFormular.feld(ModulFeldText.BENOTUNG, benotung),
-                KalenderFormular.feld(ModulFeldText.UEBUNGS_CP, uebungsCp),
-                KalenderFormular.feld(ModulFeldText.PRAESENZ, praesenzZeile),
-                KalenderFormular.feld(ModulFeldText.SELBSTSTUDIUM, selbststudium),
-                KalenderFormular.feld(ModulFeldText.EIGENER_LERNAUFWAND, lernaufwand));
+                KalenderFormular.feld(ModulFeldText.UEBUNGS_CP, mitPlausibilitaet(ModulPlausibilitaet.Feld.UEBUNGS_CP, uebungsCp, uebungsCp)),
+                KalenderFormular.feld(ModulFeldText.PRAESENZ, mitPlausibilitaet(ModulPlausibilitaet.Feld.PRAESENZ, praesenz, praesenzZeile)),
+                KalenderFormular.feld(ModulFeldText.SELBSTSTUDIUM, mitPlausibilitaet(ModulPlausibilitaet.Feld.SELBSTSTUDIUM, selbststudium, selbststudium)),
+                KalenderFormular.feld(ModulFeldText.EIGENER_LERNAUFWAND, mitPlausibilitaet(ModulPlausibilitaet.Feld.EIGENER_LERNAUFWAND, lernaufwand, lernaufwand)));
         weitere.setText(ModulFeldText.BLOCK);
         weitere.setContent(inhalt);
         weitere.setExpanded(false);

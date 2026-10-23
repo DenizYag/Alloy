@@ -131,7 +131,7 @@ public class ModulService {
         Studiengang studiengang = studiengangLaden(studiengangId);
         // null = es gibt noch kein Modul, das bei der Namensprüfung ausgenommen werden müsste.
         String bereinigterName = pruefen(studiengang, null, name, creditPoints, regelsemester, semesterTyp);
-        ModulInfo info = infoPruefen(studiengang, null, eingabe.info() == null ? ModulInfo.LEER : eingabe.info());
+        ModulInfo info = infoPruefen(studiengang, null, creditPoints, eingabe.info() == null ? ModulInfo.LEER : eingabe.info());
         Modulbereich bereich = bereichLaden(eingabe.modulbereichId(), studiengang);
         pruefeNoteZumNachtragen(nachgetragen, note);
         String text = bereinigterKommentar(eingabe.kommentar());
@@ -213,7 +213,7 @@ public class ModulService {
         String bereinigterName = pruefen(studiengang, modul, name, creditPoints, regelsemester, semesterTyp);
         Modulbereich neuerBereich = bereichLaden(eingabe.modulbereichId(), studiengang);
         ModulInfo alteInfo = ModulInfo.von(modul);
-        ModulInfo neueInfo = infoPruefen(studiengang, modul, eingabe.info() == null ? alteInfo : eingabe.info());
+        ModulInfo neueInfo = infoPruefen(studiengang, modul, creditPoints, eingabe.info() == null ? alteInfo : eingabe.info());
         Semesterlage alteLage = modul.getSemesterTyp();
 
         modul.setName(bereinigterName);
@@ -243,9 +243,9 @@ public class ModulService {
     }
 
     /** Bereinigt und prüft die weiteren Angaben, auch die Eindeutigkeit des Kürzels im Profil. */
-    private ModulInfo infoPruefen(Studiengang studiengang, Modul ausgenommen, ModulInfo roh) {
+    private ModulInfo infoPruefen(Studiengang studiengang, Modul ausgenommen, int creditPoints, ModulInfo roh) {
         ModulInfo info = ModulInfoRegeln.bereinigt(roh);
-        ModulInfoRegeln.pruefen(info);
+        ModulInfoRegeln.pruefen(info, creditPoints); // unmögliche Zahlen werden nicht gespeichert (ModulPlausibilitaet)
         if (info.kuerzel() != null) {
             for (Modul vorhanden : studiengang.getModule()) {
                 if (ausgenommen != null && Objects.equals(vorhanden.getId(), ausgenommen.getId())) {
@@ -1553,6 +1553,34 @@ public class ModulService {
                 .filter(m -> semesterZurAuswahl(m).stream().anyMatch(n -> einplanbar(m, n)))
                 .map(this::zeile)
                 .toList();
+    }
+
+    /**
+     * Klausurübersicht, "Weiteren Versuch eintragen": Grund, warum für dieses Modul kein weiterer Versuch möglich ist
+     * (bestanden, Höchstzahl erreicht; Regel in {@link VersuchVorschlag#sperrgrund}), sonst null.
+     */
+    @Transactional(readOnly = true)
+    public String weitererVersuchSperre(Long modulId) {
+        Modul modul = modulLaden(modulId);
+        return VersuchVorschlag.sperrgrund(modul.getStatus() == ModulStatus.BESTANDEN, modul.getFehlversuche(),
+                modul.getGeplanteVersuche().size(), modul.getMaxVersuche());
+    }
+
+    /**
+     * Klausurübersicht: was "Weiteren Versuch eintragen" vorbelegt. Hat die Zeile kein Semester, aber ein Datum, wird das
+     * Semester aus dem Datum abgeleitet (gleiche Zuordnung wie im Planer).
+     */
+    @Transactional(readOnly = true)
+    public VersuchVorschlag.Vorschlag versuchVorschlag(KlausurZeile zeile) {
+        if (zeile == null) {
+            return VersuchVorschlag.LEER;
+        }
+        Integer ausDatum = null;
+        if (zeile.semester() == null && zeile.datum() != null) {
+            ausDatum = SemesterDatum.nummerZuDatum(zeile.datum(),
+                    modulLaden(zeile.modulId()).getStudiengang().getAktuellesSemester(), heute());
+        }
+        return VersuchVorschlag.fuer(zeile, ausDatum);
     }
 
     /**

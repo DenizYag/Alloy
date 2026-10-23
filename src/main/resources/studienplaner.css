@@ -23,6 +23,18 @@
     -fx-border-width: 0 1 0 0;
 }
 
+/* Plausibilität im Modul-Formular (ModulPlausibilitaet): Grund eines unmöglichen Werts unter dem Feld (rot, mit rotem Feldrand
+   `fehlerfeld`) bzw. Hinweis zu einem ungewöhnlichen Wert (braun, das Speichern bleibt möglich). */
+.plausi-fehler {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-fehler;
+}
+
+.plausi-hinweis {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-hinweis;
+}
+
 /* Eingabefeld mit einem FEHLER: roter Rahmen, verschwindet bei der nächsten Eingabe. */
 .fehlerfeld {
     -fx-border-color: #D32F2F;
@@ -234,7 +246,11 @@
     -token-knopf-gedrueckt: #E9EEF5;
     -token-text: #212121;
     -token-text-grau: #757575;
+    -token-hinweis: #7A4F00;
+    -token-fehler: #C62828;
     -fx-text-box-border: -token-feld-rand;
+    /* Auswahl überall hellblau; die Schrift darauf ergibt sich dunkel (nie weiße Schrift auf hellem Grund). */
+    -fx-selection-bar: -zeile-auswahl;
     -fx-focus-color: -token-fokus;
     -fx-faint-focus-color: rgba(144, 202, 249, 0.25);
     -gruppe-frueher-grund: #FFE3B8;
@@ -587,8 +603,16 @@
 }
 
 /* Zellen, die per Doppelklick direkt in der Tabelle bearbeitet werden (Datum, Uhrzeit, Ort). */
-.table-cell.bearbeitbar:hover {
-    -fx-background-color: #F0F7FF;
+/* In ALLEN Tabellen: gewählte Zeile hellblau mit dunkler Schrift; Hover auf einer bearbeitbaren Zelle leicht grau, Schrift dunkel,
+   auch in der gewählten Zeile. */
+.table-row-cell:filled:selected .table-cell {
+    -fx-text-fill: -token-text;
+}
+
+.table-cell.bearbeitbar:hover,
+.table-row-cell:filled:selected .table-cell.bearbeitbar:hover {
+    -fx-background-color: -token-hover;
+    -fx-text-fill: -token-text;
     -fx-cursor: text;
 }
 
@@ -839,12 +863,12 @@
     -fx-border-width: 1 0 0 0;
 }
 
-/* Schnellnavigation: weiche Leiste (36 px), Pillen für "Menü" und die Gruppen, Liste als Overlay. Blau = aktuell. */
+/* Schnellnavigation: weiche Leiste (40 px: Knopf 31 px plus je 4 px Luft plus Linie), Pillen für "Menü" und die Gruppen, Liste als Overlay. Blau = aktuell. */
 .nav-leiste {
-    -fx-min-height: 36px;
-    -fx-pref-height: 36px;
-    -fx-max-height: 36px;
-    -fx-padding: 0 15 0 15;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-max-height: 40px;
+    -fx-padding: 4 15 4 15;
     -fx-spacing: 6;
     -fx-background-color: -token-flaeche;
     -fx-border-color: -token-linie;
@@ -858,12 +882,20 @@
     -fx-font-weight: 500;
     -fx-text-fill: -token-text;
     -fx-padding: 4 12 4 12;
+    -fx-min-height: 31px;
+    -fx-pref-height: 31px;
+    -fx-max-height: 31px;
     -fx-border-color: transparent;
     -fx-border-width: 2;
     -fx-border-radius: 18;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
     -fx-cursor: hand;
+}
+
+/* Das Profilmenü ist ein MenuButton: Der Standard-Innenabstand seines Pfeils machte ihn höher als die Leiste. */
+.menu-button.nav-knopf > .arrow-button {
+    -fx-padding: 0 0 0 4;
 }
 
 .nav-knopf:hover,
@@ -972,16 +1004,20 @@
     -fx-font-size: 11px;
 }
 
-/* Block "Aufwand" im Modul-Panel: kleine Tabelle mit den drei Stufen (Boss als Standard fett). */
+/* Block "Aufwand" im Modul-Panel: EIN Raster mit drei Spalten (Lerntempo, Gesamt, Davon allein lernen); alle Zahlen rechtsbündig
+   untereinander, gleiche Schrift; nur die Standard-Zeile ist fett. */
 .aufwand-tabelle {
-    -fx-hgap: 8;
-    -fx-vgap: 4;
-    -fx-padding: 0 0 4 0;
+    -fx-hgap: 12;
+    -fx-vgap: 6;
+    -fx-padding: 4 0 4 0;
 }
 
 .aufwand-kopf {
     -fx-font-size: 11px;
     -fx-text-fill: -token-text-grau;
+    -fx-max-width: 84px;
+    -fx-wrap-text: true;
+    -fx-text-alignment: right;
 }
 
 .aufwand-stufe {
@@ -993,10 +1029,10 @@
 }
 
 .aufwand-wert {
-    -fx-font-weight: bold;
+    -fx-min-width: 40px;
+    -fx-alignment: center-right;
     -fx-text-fill: -token-text;
 }
-
 /* Marke hinter einem Wert, der nicht vom Nutzer stammt ("Vorschlag", "geschätzt"): Text im abgerundeten Rahmen. */
 .herkunft-marke {
     -fx-font-size: 10px;

@@ -47,41 +47,19 @@ public final class ModulInfoRegeln {
         laenge(e.studienleistung(), MAX_STUDIENLEISTUNG, "Die Studienleistung");
         laenge(e.benotung(), MAX_BENOTUNG, "Die Benotung");
         laenge(e.pruefungsformText(), MAX_PRUEFUNGSFORM_TEXT, "Die Beschreibung der Prüfungsform");
-        Integer dauer = e.pruefungMinuten();
-        if (dauer != null && (dauer < 1 || dauer > MAX_PRUEFUNG_MINUTEN)) {
-            throw new IllegalArgumentException("Die Prüfungsdauer muss zwischen 1 und " + MAX_PRUEFUNG_MINUTEN
-                    + " Minuten liegen.");
-        }
-        BigDecimal uebung = e.uebungsCp();
-        if (uebung != null && uebung.signum() < 0) {
-            throw new IllegalArgumentException("Die Übungs-CP dürfen nicht negativ sein.");
-        }
-        if (uebung != null && uebung.scale() > 2) {
-            throw new IllegalArgumentException("Die Übungs-CP dürfen höchstens zwei Nachkommastellen haben.");
-        }
-        stunden(e.praesenzStunden(), "Die Präsenz");
-        stunden(e.selbststudiumStunden(), "Das Selbststudium");
-        stunden(e.eigenerLernaufwandStunden(), "Der eigene Lernaufwand");
+        // Alle Zahlen (Prüfungsdauer, Übungs-CP, Stunden): die Regeln stehen in ModulPlausibilitaet.
+        ModulPlausibilitaet.pruefeOderWirf(e, null);
     }
 
-    /** Hinweise, die nie das Speichern sperren: Die Übungs-CP sind größer als die CP des Moduls. */
-    public static List<String> warnungen(ModulInfo e, int creditPoints) {
-        List<String> liste = new ArrayList<>();
-        if (e.uebungsCp() != null && e.uebungsCp().compareTo(BigDecimal.valueOf(creditPoints)) > 0) {
-            liste.add("Die Übungs-CP sind größer als die CP des Moduls. Prüfe den Wert.");
-        }
-        return liste;
+    /** Wie oben, zusätzlich mit den CP des Moduls (Übungs-CP dürfen sie nicht übersteigen). */
+    public static void pruefen(ModulInfo e, int creditPoints) {
+        pruefen(e);
+        ModulPlausibilitaet.pruefeOderWirf(e, creditPoints);
     }
 
     private static void laenge(String text, int max, String name) {
         if (text != null && text.length() > max) {
             throw new IllegalArgumentException(name + " darf höchstens " + max + " Zeichen haben.");
-        }
-    }
-
-    private static void stunden(Integer wert, String name) {
-        if (wert != null && (wert < 0 || wert > MAX_STUNDEN)) {
-            throw new IllegalArgumentException(name + " muss zwischen 0 und " + MAX_STUNDEN + " Stunden liegen.");
         }
     }
 }

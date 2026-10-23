@@ -722,6 +722,11 @@ final class Formularbausteine {
             }
         }
 
+        /** Der Grund der Sperre; null = Knopf aktiv. */
+        String grund() {
+            return gesperrt ? grundHinweis.getText() : null;
+        }
+
         /** null = Knopf aktiv; sonst gesperrt, der Text erscheint als Tooltip. */
         void setGrund(String grund) {
             gesperrt = grund != null;

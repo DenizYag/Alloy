@@ -128,6 +128,7 @@ public class Navigationsleiste extends HBox {
 
         getStyleClass().addAll("nav-leiste", Leerklick.INHALTSFELD);
         setAlignment(Pos.CENTER_LEFT);
+        setFillHeight(false); // sonst werden die Knöpfe auf die ganze Leistenhöhe gezogen und Rand und Fokusring oben abgeschnitten
         getChildren().addAll(zumMenue, gruppen, abstand, profilName);
 
         liste.getStyleClass().addAll("nav-liste", Leerklick.INHALTSFELD);
