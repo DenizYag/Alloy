@@ -38,6 +38,7 @@ Vorstellungsgespräch gedacht.
 | Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 | Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
+| Lauf L4 | Aufwandsrechnung: `Aufwandsrechnung` (Gesamt, Lernaufwand, Präsenz-Schätzung CP × 28 ÷ 3, Übungen nur Info, Eigener Wert), `Lernstufe`, `AufwandText`; Block „Aufwand“ im Modul-Panel (`AufwandBlock`). |
 | Lauf N6 | Klausurübersicht: „Versuch eintragen“ fest unten im rechten Feld, „Weiteren Versuch eintragen“ mit Vorbelegung (`VersuchVorschlag`); Navigationsmarke als blauer Balken; Tab im Kreis durch die Leiste, Esc in Stufen (`NavigationsTastatur.tab/esc`). |
 | Lauf N5 | Weiche Gestaltung: Design-Tokens im `.root` von `studienplaner.css` (Farben, Radien 6/8/10/12/16/18), Karten 12 px, Reiter als Pillen (`reiter-knopf`), weiche Knöpfe (Hauptaktion `hauptknopf`), Eingabefelder und Dropdowns mit runden Ecken, Tooltips und Popover 8 px. |
 | Lauf N3 | Schnellnavigation: Hover (`HoverIntent`: 120/250 ms), kurze Animation, Tastatur (`NavigationsTastatur`), weiche Optik der Leiste und Liste (Pillen, Radius 12, Tokens `-token-*`). |
@@ -107,6 +108,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Profil und Bereiche | `StudiengangService`, `ModulbereichService` | Anlegen, Ändern, Löschen mit allen Eingaberegeln. |
 | Allgemeine Optionen | `Option` (rein), `EinstellungService`, `OptionenText` (rein) | `Option`: die einzige Liste der Optionen mit Standardwert und erlaubten Werten. `EinstellungService`: liest und schreibt sie je Profil (unbrauchbarer Wert = Standard). `OptionenText`: alle Texte der Seite. |
 | Module und Versuche | `ModulService`, `FehlversuchService`, `ModulZeile`, `VersuchZeile`, `PlanerZeile`, `ErgebnisFolgen` | Einplanen, Verschieben, Ergebnisse, Auswahllisten, Sperrgründe, Warnungen. |
+| Aufwand (ohne Spring) | `Aufwandsrechnung`, `Lernstufe`, `AufwandText` | Einzige Stelle für Gesamt- und Lernaufwand je Stufe; Texte des Blocks „Aufwand“. |
 | Weitere Modulangaben (ohne Spring) | `ModulEingabe`, `ModulInfo`, `ModulDetail`, `ModulInfoRegeln`, `ModulHerkunft`, `ModulFeldText`, `Kuerzel` | `ModulEingabe` bündelt alle Eingaben, `ModulInfo` die weiteren Angaben, `ModulDetail` liest sie samt Herkunft. `ModulInfoRegeln`: bereinigen, prüfen, warnen. `ModulHerkunft`: Herkunft je Feld. `ModulFeldText`: Texte, SWS ↔ Stunden, Zeilen der Detailansicht. `Kuerzel`: Eindeutigkeit. |
 | Warnungen | `Warnung`, `WarnFeld` | Eine Warnung mit der Spalte, die sie betrifft. |
 | Planer und Statistik | `PlanerService`, `PlanerKnoten`, `StatistikService`, `Statistik` | Semesterbaum, CP, Notenschnitt. |

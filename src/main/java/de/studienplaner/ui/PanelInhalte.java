@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.Aufwandsrechnung;
 import de.studienplaner.service.BereichStatistik;
 import de.studienplaner.service.ModulDetail;
 import de.studienplaner.service.ModulFeldText;
@@ -120,6 +121,10 @@ final class PanelInhalte {
         box.getChildren().add(abschnittskopf("Gesamtnote"));
         box.getChildren().add(TrackerRechts.zeile("Wertung",
                 PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.bereichId() != null)));
+        // Block "Aufwand" vor den weiteren Angaben (nur bei Modulen mit CP; alle Zahlen kommen aus der Aufwandsrechnung).
+        if (detail != null && z.creditPoints() > 0) {
+            box.getChildren().addAll(AufwandBlock.bauen(Aufwandsrechnung.berechne(z.creditPoints(), detail.info())));
+        }
         java.util.List<ModulFeldText.Zeile> weitere = detail == null ? java.util.List.of() : ModulFeldText.zeilen(detail);
         if (!weitere.isEmpty()) {
             box.getChildren().add(abschnittskopf(ModulFeldText.BLOCK));

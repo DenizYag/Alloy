@@ -584,6 +584,39 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(((javafx.scene.layout.BorderPane) eingebaut).getBottom())
                         .isSameAs(PanelFuss.fussVon(panel));
             }
+            // Block "Aufwand": mit Praesenz, ohne Praesenz (geschaetzt, Marke), mit Eigenem Lernaufwand, ohne Uebungs-CP.
+            java.util.function.Function<de.studienplaner.service.ModulInfo, String> block = info -> {
+                StringBuilder sb = new StringBuilder();
+                AufwandBlock.bauen(de.studienplaner.service.Aufwandsrechnung.berechne(6, info))
+                        .forEach(k -> sammle(k, sb));
+                return sb.toString();
+            };
+            var mitPraesenz = new de.studienplaner.service.ModulInfo(null, null, null, null, null, null, null,
+                    new BigDecimal("3"), 56, 124, null);
+            var mitEigenem = new de.studienplaner.service.ModulInfo(null, null, null, null, null, null, null, null, 56, null, 90);
+            String t1 = block.apply(mitPraesenz);
+            org.assertj.core.api.Assertions.assertThat(t1).contains("AUFWAND").contains("Boss · Standard").contains("94 h")
+                    .contains("124 h").contains("75 h (3 CP, nur Info)").contains("entspricht Nerd")
+                    .doesNotContain("geschätzt");
+            String t2 = block.apply(de.studienplaner.service.ModulInfo.LEER);
+            org.assertj.core.api.Assertions.assertThat(t2).contains("geschätzt").contains("56 h")
+                    .doesNotContain("davon Übungen").doesNotContain("Handbuch");
+            String t3 = block.apply(mitEigenem);
+            org.assertj.core.api.Assertions.assertThat(t3).contains("Eigener Wert").contains("90 h (ersetzt die Rechnung)")
+                    .doesNotContain("Lernaufwand");
+            // Im Panel: Block "Aufwand" vor "Weitere Angaben", nur bei Modulen mit CP größer 0.
+            module.forEach(z -> {
+                var detail = modulService.detail(z.id());
+                var panel = PanelInhalte.modul(z, detail, profil, () -> { }, null);
+                StringBuilder sb = new StringBuilder();
+                sammle(panel, sb);
+                String alles = sb.toString();
+                org.assertj.core.api.Assertions.assertThat(alles.contains("AUFWAND")).isEqualTo(z.creditPoints() > 0);
+                if (alles.contains("WEITERE ANGABEN")) {
+                    org.assertj.core.api.Assertions.assertThat(alles.indexOf("AUFWAND"))
+                            .isLessThan(alles.indexOf("WEITERE ANGABEN"));
+                }
+            });
             // Mit Auswahl steht der Link "Versuche dieses Moduls ›", ohne Aktion keiner.
             module.forEach(z -> {
                 int[] klicks = {0};
@@ -1037,5 +1070,15 @@ class UiAufbauTest {
             }
         });
         pruefe("Label-Probe", () -> new Label("ok"));
+    }
+
+    /** Sammelt die Texte aller Labels unter einem Knoten (zur Pruefung der Panels). */
+    private static void sammle(javafx.scene.Node knoten, StringBuilder sb) {
+        if (knoten instanceof javafx.scene.control.Labeled l && l.getText() != null) {
+            sb.append(l.getText()).append('|');
+        }
+        if (knoten instanceof javafx.scene.Parent p) {
+            p.getChildrenUnmodifiable().forEach(k -> sammle(k, sb));
+        }
     }
 }

@@ -53,7 +53,15 @@ final class TrackerRechts extends ScrollPane {
      * Greife nie über Kinder-Indizes auf die Labels zu, sondern übergib solche Wünsche hier.
      */
     static HBox zeile(String name, String wert, String tooltip, String wertKlasse, boolean nameFett) {
+        return zeile(name, wert, tooltip, wertKlasse, nameFett, null);
+    }
+
+    /** Wie oben; {@code nameTooltip} erklärt die Beschriftung links (null = keiner). */
+    static HBox zeile(String name, String wert, String tooltip, String wertKlasse, boolean nameFett, String nameTooltip) {
         Label links = new Label(name);
+        if (nameTooltip != null) {
+            links.setTooltip(new javafx.scene.control.Tooltip(nameTooltip));
+        }
         links.setMinWidth(Region.USE_PREF_SIZE);
         if (nameFett) {
             links.setStyle("-fx-font-weight: bold;");

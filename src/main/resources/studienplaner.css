@@ -972,6 +972,31 @@
     -fx-font-size: 11px;
 }
 
+/* Block "Aufwand" im Modul-Panel: kleine Tabelle mit den drei Stufen (Boss als Standard fett). */
+.aufwand-tabelle {
+    -fx-hgap: 8;
+    -fx-vgap: 4;
+    -fx-padding: 0 0 4 0;
+}
+
+.aufwand-kopf {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.aufwand-stufe {
+    -fx-text-fill: -token-text;
+}
+
+.aufwand-standard {
+    -fx-font-weight: bold;
+}
+
+.aufwand-wert {
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
 /* Marke hinter einem Wert, der nicht vom Nutzer stammt ("Vorschlag", "geschätzt"): Text im abgerundeten Rahmen. */
 .herkunft-marke {
     -fx-font-size: 10px;

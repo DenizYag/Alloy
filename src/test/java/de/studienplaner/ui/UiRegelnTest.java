@@ -500,6 +500,21 @@ class UiRegelnTest {
     }
 
     @Test
+    void derAufwandsblockHatKeineEigenenStileKeineRechnungUndZentraleTexte() throws IOException {
+        String block = text(UI.resolve("AufwandBlock.java"));
+        assertThat(block).doesNotContain("setStyle(").doesNotContain("-fx-").doesNotContain("BigDecimal")
+                .doesNotContain("Stunden pro CP").doesNotContain("Boss");
+        assertThat(block).contains("Aufwandsrechnung.Aufwand").contains("AufwandText.").contains("HerkunftMarke.geschaetzt(");
+        // Gerechnet wird nur in der Aufwandsrechnung: Keine Datei der Oberflaeche kennt die Stufenfaktoren oder 28 durch 3.
+        for (Path datei : dateien()) {
+            assertThat(code(datei)).as(datei.getFileName().toString()).doesNotContain("getStundenProCp").doesNotContain("* 28");
+        }
+        String css = text(Path.of("src/main/resources/studienplaner.css"));
+        assertThat(css).contains(".aufwand-tabelle").contains(".aufwand-kopf").contains(".aufwand-standard")
+                .contains(".aufwand-wert");
+    }
+
+    @Test
     void hinzufuegenKnoepfeImPanelStehenInDerFussZeile() throws IOException {
         for (String datei : List.of("PanelInhalte.java", "TrackerStatistikFelder.java")) {
             String text = text(UI.resolve(datei));
