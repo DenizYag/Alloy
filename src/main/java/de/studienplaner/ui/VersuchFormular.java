@@ -6,6 +6,7 @@ import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.service.DatumsAnzeige;
 import de.studienplaner.service.ErgebnisFolgen;
 import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.VersuchVorschlag;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.Notenspiegel;
@@ -143,6 +144,8 @@ class VersuchFormular extends VBox {
     private ModulZeile modul;
     private int nummer;
     private Integer vorSemester;
+    // Vorgeschlagener Termin (nur zusammen mit vorSemester, siehe VersuchVorschlag); null = keine Vorgabe.
+    private Integer vorTermin;
     private List<Integer> semesterKandidaten = List.of();
     // Prüfungsphase des gewählten Semesters (null = kein Semester gewählt) und dessen Nummer.
     private SemesterDatum.Pruefungsphase phase;
@@ -696,6 +699,19 @@ class VersuchFormular extends VBox {
         zustandMerken();
     }
 
+    /** Das gewählte Modul (nur im Modus "Neu mit Auswahl"); für den Aufbau-Test. */
+    ModulZeile gewaehltesModulFuerTest() {
+        return modulAuswahl.getValue();
+    }
+
+    Integer semesterFuerTest() {
+        return semesterAuswahl.getValue();
+    }
+
+    Integer terminFuerTest() {
+        return terminAuswahl.getValue();
+    }
+
     /** Neuer Versuch für ein festes Modul (Versuchsseite des Moduls). */
     void neu(ModulZeile neuesModul) {
         neuVorbereiten(Modus.NEU_FEST, "Versuch einplanen");
@@ -735,11 +751,27 @@ class VersuchFormular extends VBox {
         zustandMerken();
     }
 
+    /**
+     * Wie oben, vorbelegt mit dem Vorschlag zur gewählten Zeile (Modul, Semester, Termin; {@link VersuchVorschlag}). Ist der
+     * Vorschlag nicht möglich (Modul nicht in der Liste, Semester passt nicht zur Lage, Termin belegt), gilt die normale
+     * Vorbelegung. Alles bleibt änderbar; die Vorbelegung zählt nicht als Änderung.
+     */
+    void neuMitAuswahl(List<ModulZeile> module, VersuchVorschlag.Vorschlag vorschlag) {
+        neuMitAuswahl(module, vorschlag.semester());
+        vorTermin = vorschlag.terminNr();
+        if (!vorschlag.leer()) {
+            module.stream().filter(m -> m.id().equals(vorschlag.modulId())).findFirst().ifPresent(modulAuswahl::setValue);
+        }
+        vorTermin = null;
+        zustandMerken();
+    }
+
     /** Gemeinsame Vorbereitung beider Modi für einen neuen Versuch. */
     private void neuVorbereiten(Modus neuerModus, String titelText) {
         modus = neuerModus;
         bearbeitet = null;
         vorSemester = null;
+        vorTermin = null;
         wirdGefuellt = true;
         titel.setText(titelText);
         zeigen(false, ergebnisLabel, ergebnisBox, noteLabel, note, vermerkLabel, vermerk, notenspiegelPane);
@@ -773,7 +805,9 @@ class VersuchFormular extends VBox {
             semesterAuswahlFuellen(semesterKandidaten, false, wunsch);
         }
         wirdGefuellt = false;
-        terminAuswahlAktualisieren(null);
+        // Der vorgeschlagene Termin gilt nur, wenn auch das vorgeschlagene Semester gewählt wurde.
+        boolean wieVorgeschlagen = vorSemester != null && vorSemester.equals(gewaehltesSemester());
+        terminAuswahlAktualisieren(wieVorgeschlagen ? vorTermin : null);
         phaseAktualisieren(true);
     }
 

@@ -28,9 +28,14 @@ final class PanelFuss {
 
     /** Legt fest, dass diese Knöpfe fest am unteren Rand des Panels stehen. */
     static void setzen(VBox inhalt, Node... knoepfe) {
+        inhalt.getProperties().put(SCHLUESSEL, fuss(knoepfe));
+    }
+
+    /** Die Fußzeile mit Trenner darüber (gleiche Optik in jedem Panel). */
+    static VBox fuss(Node... knoepfe) {
         VBox fuss = new VBox(8, knoepfe);
         fuss.getStyleClass().addAll("panel-fuss", Leerklick.INHALTSFELD);
-        inhalt.getProperties().put(SCHLUESSEL, fuss);
+        return fuss;
     }
 
     /** Die Fußzeile eines Panels; null, wenn es keine hat. */
@@ -40,7 +45,11 @@ final class PanelFuss {
 
     /** Baut aus einem Panel mit Fußzeile die feste Anordnung: Inhalt scrollt in der Mitte, die Fußzeile steht unten. */
     static Node einbauen(Node inhalt) {
-        Node fuss = fussVon(inhalt);
+        return einbauen(inhalt, fussVon(inhalt));
+    }
+
+    /** Wie oben mit einer ausdrücklich übergebenen Fußzeile (null = keine). */
+    static Node einbauen(Node inhalt, Node fuss) {
         if (fuss == null) {
             return inhalt;
         }

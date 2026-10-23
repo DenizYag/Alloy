@@ -903,7 +903,7 @@
     -fx-min-height: 34px;
     -fx-pref-height: 34px;
     -fx-max-height: 34px;
-    -fx-padding: 0 12 0 8;
+    -fx-padding: 0 12 0 4;
     -fx-border-color: transparent;
     -fx-border-width: 2;
     -fx-border-radius: 8;
@@ -938,22 +938,22 @@
     -fx-font-weight: 600;
 }
 
-.nav-punkt,
-.nav-punkt-leer {
-    -fx-min-width: 6px;
-    -fx-pref-width: 6px;
-    -fx-max-width: 6px;
-    -fx-min-height: 6px;
-    -fx-pref-height: 6px;
-    -fx-max-height: 6px;
-    -fx-background-radius: 3;
+.nav-marke,
+.nav-marke-leer {
+    -fx-min-width: 3px;
+    -fx-pref-width: 3px;
+    -fx-max-width: 3px;
+    -fx-min-height: 16px;
+    -fx-pref-height: 16px;
+    -fx-max-height: 16px;
+    -fx-background-radius: 2;
 }
 
-.nav-punkt {
+.nav-marke {
     -fx-background-color: -token-aktiv-text;
 }
 
-.nav-punkt-leer {
+.nav-marke-leer {
     -fx-background-color: transparent;
 }
 

@@ -361,6 +361,34 @@ class UiAufbauTest {
                         org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
                     }
                 }
+                // Marke der aktuellen Seite: genau ein Eintrag trägt den blauen Balken (nav-marke), kein Punkt mehr.
+                leiste.anzeigen(profil, Navigationsziel.MODULE);
+                leiste.umschalten(de.studienplaner.service.NavigationsGruppe.STUDIUM);
+                long marken = leiste.eintraege().stream().filter(e -> e instanceof javafx.scene.control.Button b
+                        && b.getGraphic() instanceof javafx.scene.layout.HBox h
+                        && h.getChildren().get(0).getStyleClass().contains("nav-marke")).count();
+                org.assertj.core.api.Assertions.assertThat(marken).isEqualTo(1);
+                leiste.schliessen();
+                // Tab läuft im Kreis durch die Leiste: Menü, Studium, Planung, Arbeit, Profil, wieder Menü; Shift+Tab zurück.
+                new javafx.scene.Scene(new javafx.scene.layout.StackPane(leiste));
+                var ring = de.studienplaner.service.NavigationsTastatur.ring(true);
+                leiste.fokusFuerTest(ring.get(0));
+                org.assertj.core.api.Assertions.assertThat(leiste.fokusFuerTest()).isEqualTo(ring.get(0));
+                for (int i = 1; i <= ring.size(); i++) {
+                    leiste.tabFuerTest(false);
+                    org.assertj.core.api.Assertions.assertThat(leiste.fokusFuerTest()).isEqualTo(ring.get(i % ring.size()));
+                }
+                leiste.tabFuerTest(true);
+                org.assertj.core.api.Assertions.assertThat(leiste.fokusFuerTest()).isEqualTo(ring.get(ring.size() - 1));
+                // Esc: erst die Liste schließen, dann verlässt ein weiteres Esc die Leiste (Fokus an den Seiteninhalt).
+                boolean[] verlassen = {false};
+                leiste.fokusZumInhalt(() -> verlassen[0] = true);
+                leiste.umschalten(de.studienplaner.service.NavigationsGruppe.PLANUNG);
+                org.assertj.core.api.Assertions.assertThat(leiste.escInLeiste()).isFalse(); // die Liste schließt zuerst
+                org.assertj.core.api.Assertions.assertThat(verlassen[0]).isFalse();
+                leiste.schliessen();
+                org.assertj.core.api.Assertions.assertThat(leiste.escInLeiste()).isTrue();
+                org.assertj.core.api.Assertions.assertThat(verlassen[0]).isTrue();
                 // Klick auf einen Eintrag: schließt und wechselt; die aktuelle und ungebaute Seiten wechseln nichts.
                 leiste.anzeigen(profil, Navigationsziel.MODULE);
                 leiste.umschalten(de.studienplaner.service.NavigationsGruppe.STUDIUM);
@@ -405,6 +433,35 @@ class UiAufbauTest {
                 leiste.anzeigen(profil, Navigationsziel.ARBEIT_JOBPROFILE);
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
                 org.assertj.core.api.Assertions.assertThat(leiste.overlay().getChildren()).hasSize(1);
+            });
+            pruefe("KlausurAnsicht (Versuch eintragen unten, Weiteren Versuch eintragen mit Vorbelegung)", () -> {
+                KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, profil);
+                org.assertj.core.api.Assertions.assertThat(ansicht.knopfImPanelFuss()).isTrue();
+                org.assertj.core.api.Assertions.assertThat(ansicht.knopfTextFuerTest()).isEqualTo("Versuch eintragen");
+                ansicht.eintragenKnopfDruecken();
+                org.assertj.core.api.Assertions.assertThat(ansicht.formularFuerTest().gewaehltesModulFuerTest()).isNull();
+                ansicht.verlassenErlaubt(); // nichts geändert: das Formular schließt ohne Rückfrage
+                if (ansicht.ersteZeileWaehlenFuerTest()) {
+                    de.studienplaner.service.KlausurZeile zeile = ansicht.gewaehlteZeileFuerTest();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.knopfTextFuerTest())
+                            .isEqualTo("Weiteren Versuch eintragen");
+                    org.assertj.core.api.Assertions.assertThat(ansicht.knopfImPanelFuss()).isTrue();
+                    ansicht.eintragenKnopfDruecken();
+                    var gewaehlt = ansicht.formularFuerTest().gewaehltesModulFuerTest();
+                    // Vorbelegt mit dem Modul der Zeile (ist es nicht mehr einplanbar, bleibt das Feld leer).
+                    org.assertj.core.api.Assertions.assertThat(gewaehlt == null || gewaehlt.id().equals(zeile.modulId()))
+                            .isTrue();
+                    if (gewaehlt != null && ansicht.formularFuerTest().semesterFuerTest() != null
+                            && zeile.semester() != null) {
+                        var v = de.studienplaner.service.VersuchVorschlag.fuer(zeile);
+                        if (v.semester().equals(ansicht.formularFuerTest().semesterFuerTest())
+                                && ansicht.formularFuerTest().terminFuerTest() != null) {
+                            org.assertj.core.api.Assertions.assertThat(ansicht.formularFuerTest().terminFuerTest())
+                                    .isIn(v.terminNr(), 1, 2);
+                        }
+                    }
+                    org.assertj.core.api.Assertions.assertThat(ansicht.formularFuerTest().hatAenderungen()).isFalse();
+                }
             });
             pruefe("KlausurAnsicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
             for (ModulZeile modul : module) {

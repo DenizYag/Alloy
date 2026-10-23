@@ -35,10 +35,19 @@ class RechtesFeld extends ScrollPane {
         this.statistik = new KlausurStatistikFeld(notenspiegelOeffnen);
         getStyleClass().add(Leerklick.INHALTSFELD);
         setFitToWidth(true);
+        setFitToHeight(true); // damit eine Fußzeile (PanelFuss) unten steht
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setMinWidth(BREITE);
         setPrefWidth(BREITE);
         setMaxWidth(BREITE);
+    }
+
+    // Fußzeile mit dem Knopf unten (PanelFuss), nur in den Zuständen "nichts ausgewählt" und Statistik; null = keine.
+    private Node fuss;
+
+    /** Legt die Fußzeile fest, die in den Zuständen "nichts ausgewählt" und Statistik fest unten steht. */
+    void fussSetzen(Node fuss) {
+        this.fuss = fuss;
     }
 
     /** Legt fest, was im Zustand "nichts ausgewählt" steht. */
@@ -50,7 +59,7 @@ class RechtesFeld extends ScrollPane {
     void zeigeNichts() {
         formular = null;
         formularVersuchId = null;
-        setContent(nichts.get());
+        setContent(PanelFuss.einbauen(nichts.get(), fuss));
     }
 
     /** Zustand Statistik. */
@@ -62,7 +71,7 @@ class RechtesFeld extends ScrollPane {
         } catch (IllegalArgumentException fehler) {
             statistik.leer();
         }
-        setContent(statistik);
+        setContent(PanelFuss.einbauen(statistik, fuss));
     }
 
     /** Zustand Formular; {@code versuchId} ist null beim Eintragen eines neuen Versuchs. */

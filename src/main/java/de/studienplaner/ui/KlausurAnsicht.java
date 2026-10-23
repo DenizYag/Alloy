@@ -7,6 +7,7 @@ import de.studienplaner.service.KlausurGruppen.Eintrag;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.KlausurZeile;
 import de.studienplaner.service.ModulService;
+import de.studienplaner.service.VersuchVorschlag;
 import de.studienplaner.ui.Formularbausteine.TabellenAktion;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -55,7 +56,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private final Label naechste = new Label();
     private final CheckBox mitErgebnis = new CheckBox("Vergangene abgeschlossene Termine anzeigen");
     private final TableView<Eintrag> tabelle = new TableView<>();
-    private final Button eintragenKnopf = new Button("Versuch eintragen");
+    private final Button eintragenKnopf = new Button(VersuchVorschlag.KNOPF_NEU);
     // Das gemeinsame rechte Feld (320 px), auch auf der Versuchsseite des Moduls benutzt.
     private final RechtesFeld rechts;
     private final MeldungBox meldung = Formularbausteine.meldung();
@@ -85,12 +86,13 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
 
-        // Immer aktiv: das Formular im Erstellen-Modus erscheint im rechten Feld.
+        // Immer aktiv: das Formular im Erstellen-Modus erscheint im rechten Feld. Der Knopf steht fest unten im Panel
+        // (PanelFuss); mit gewählter Zeile heißt er "Weiteren Versuch eintragen" und belegt das Formular vor.
         eintragenKnopf.setOnAction(event -> formularNeuOeffnen());
-        HBox knoepfe = new HBox(10, eintragenKnopf);
+        rechts.fussSetzen(PanelFuss.fuss(eintragenKnopf));
 
         // Rechts ein festes Feld (320 px) in allen Zuständen.
-        VBox tabellenSeite = new VBox(10, naechste, tabelle, ZellBearbeitung.tippZeile(tabelle), knoepfe);
+        VBox tabellenSeite = new VBox(10, naechste, tabelle, ZellBearbeitung.tippZeile(tabelle));
         HBox.setHgrow(tabellenSeite, Priority.ALWAYS);
         HBox mitte = new HBox(10, tabellenSeite, rechts);
         VBox.setVgrow(mitte, Priority.ALWAYS);
@@ -278,6 +280,45 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         return FormularAuswahl.speichernOderBleiben(formular::speichern);
     }
 
+    // ---------- Hilfen für den Aufbau-Test ----------
+
+    String knopfTextFuerTest() {
+        return eintragenKnopf.getText();
+    }
+
+    /** Steht der Knopf in der Fußzeile (PanelFuss), also fest unten im rechten Feld? */
+    boolean knopfImPanelFuss() {
+        for (Node n = eintragenKnopf.getParent(); n != null; n = n.getParent()) {
+            if (n.getStyleClass().contains("panel-fuss")) {
+                return n.getParent() instanceof javafx.scene.layout.BorderPane seite && seite.getBottom() == n;
+            }
+        }
+        return false;
+    }
+
+    /** Wählt die erste Datenzeile der Tabelle (wie ein Klick); false, wenn es keine gibt. */
+    boolean ersteZeileWaehlenFuerTest() {
+        for (Eintrag e : tabelle.getItems()) {
+            if (!e.istKopf()) {
+                tabelle.getSelectionModel().select(e);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    KlausurZeile gewaehlteZeileFuerTest() {
+        return gewaehlteZeile();
+    }
+
+    void eintragenKnopfDruecken() {
+        eintragenKnopf.fire();
+    }
+
+    VersuchFormular formularFuerTest() {
+        return formular;
+    }
+
     /** Setzt die Auswahl der Tabelle selbst (null = nichts), ohne den Listener auszulösen. */
     private void auswahlSetzen(KlausurZeile zeile) {
         ignoriereAuswahl = true;
@@ -299,6 +340,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private void zustandAktuelle() {
         formular = null;
         bearbeiteteZeile = null;
+        eintragenKnopf.setText(VersuchVorschlag.knopfText(false));
         rechts.zeigeNichts();
     }
 
@@ -369,6 +411,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
     /** Zustand 2: die Statistik zum gewählten Versuch. */
     private void zustandStatistik(KlausurZeile z) {
+        eintragenKnopf.setText(VersuchVorschlag.knopfText(true));
         rechts.zeigeStatistik(z.versuchId());
     }
 
@@ -407,7 +450,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         VersuchFormular neu = new VersuchFormular(modulService, klausurService, studiengang,
                 VersuchFormular.Layout.SEITENPANEL, text -> nachAktion(text, Color.GREEN),
                 () -> nachAktion(null, Color.GREEN), null);
-        neu.neuMitAuswahl(modulService.einplanbareModule(studiengang.getId()), null);
+        // Mit gewählter Zeile: Modul, Termin und Semester des nächsten Versuchs sind vorbelegt (VersuchVorschlag).
+        neu.neuMitAuswahl(modulService.einplanbareModule(studiengang.getId()), VersuchVorschlag.fuer(gewaehlteZeile()));
         formular = neu;
         bearbeiteteZeile = null;
         auswahlSetzen(null);

@@ -104,12 +104,56 @@ class NavigationsTastaturTest {
     }
 
     @Test
-    void tabVerlaesstDieLeisteSchliesstUndWirdNichtVerbraucht() {
+    void tabIstNichtSacheDerPfeilregelnUndBleibtUnveraendert() {
         Ergebnis e = taste(Taste.TAB, liste(0, 2));
 
         assertThat(e.verarbeitet()).isFalse();
-        assertThat(e.zustand().offen()).isFalse();
-        assertThat(taste(Taste.TAB, leiste(1, false)).verarbeitet()).isFalse();
+        assertThat(e.zustand()).isEqualTo(liste(0, 2));
+    }
+
+    private static NavigationsTastatur.LeistenFokus menue() {
+        return new NavigationsTastatur.LeistenFokus(NavigationsTastatur.Element.MENUE, 0);
+    }
+
+    private static NavigationsTastatur.LeistenFokus gruppe(int i) {
+        return new NavigationsTastatur.LeistenFokus(NavigationsTastatur.Element.GRUPPE, i);
+    }
+
+    private static NavigationsTastatur.LeistenFokus profil() {
+        return new NavigationsTastatur.LeistenFokus(NavigationsTastatur.Element.PROFIL, 0);
+    }
+
+    @Test
+    void tabWandertImKreisMenueStudiumPlanungArbeitProfilUndZurueck() {
+        assertThat(NavigationsTastatur.ring(true)).containsExactly(menue(), gruppe(0), gruppe(1), gruppe(2), profil());
+        assertThat(NavigationsTastatur.tab(menue(), false, true)).isEqualTo(gruppe(0));
+        assertThat(NavigationsTastatur.tab(gruppe(0), false, true)).isEqualTo(gruppe(1));
+        assertThat(NavigationsTastatur.tab(gruppe(1), false, true)).isEqualTo(gruppe(2));
+        assertThat(NavigationsTastatur.tab(gruppe(2), false, true)).isEqualTo(profil());
+        assertThat(NavigationsTastatur.tab(profil(), false, true)).isEqualTo(menue()); // Umlauf: Profil ist das letzte Element
+    }
+
+    @Test
+    void shiftTabLaeuftRueckwaertsMitUmlauf() {
+        assertThat(NavigationsTastatur.tab(profil(), true, true)).isEqualTo(gruppe(2));
+        assertThat(NavigationsTastatur.tab(gruppe(0), true, true)).isEqualTo(menue());
+        assertThat(NavigationsTastatur.tab(menue(), true, true)).isEqualTo(profil());
+    }
+
+    @Test
+    void aufDemMenuGibtEsNurDasProfilmenue() {
+        assertThat(NavigationsTastatur.ring(false)).containsExactly(profil());
+        assertThat(NavigationsTastatur.tab(profil(), false, false)).isEqualTo(profil());
+        assertThat(NavigationsTastatur.tab(profil(), true, false)).isEqualTo(profil());
+        assertThat(NavigationsTastatur.tab(menue(), false, false)).isEqualTo(profil()); // unbekannter Fokus: erstes Element
+    }
+
+    @Test
+    void escSchliesstInStufenErstListeDannProfilmenueDannVerlaesstEsDieLeiste() {
+        assertThat(NavigationsTastatur.esc(true, false)).isEqualTo(NavigationsTastatur.EscFolge.LISTE_SCHLIESSEN);
+        assertThat(NavigationsTastatur.esc(true, true)).isEqualTo(NavigationsTastatur.EscFolge.LISTE_SCHLIESSEN);
+        assertThat(NavigationsTastatur.esc(false, true)).isEqualTo(NavigationsTastatur.EscFolge.PROFILMENUE_SCHLIESSEN);
+        assertThat(NavigationsTastatur.esc(false, false)).isEqualTo(NavigationsTastatur.EscFolge.LEISTE_VERLASSEN);
     }
 
     @Test

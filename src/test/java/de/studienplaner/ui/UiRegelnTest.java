@@ -547,7 +547,7 @@ class UiRegelnTest {
                 .doesNotContain("120").doesNotContain("250)");
         String css = text(Path.of("src/main/resources/studienplaner.css"));
         for (String klasse : List.of(".nav-leiste", ".nav-knopf", ".nav-gruppe-aktiv", ".nav-liste", ".nav-eintrag",
-                ".nav-eintrag-aktuell", ".nav-eintrag-gesperrt", ".nav-punkt", ".nav-bald")) {
+                ".nav-eintrag-aktuell", ".nav-eintrag-gesperrt", ".nav-marke", ".nav-bald")) {
             assertThat(css).contains(klasse);
         }
         // Weiche Optik: Pille 18 px, Liste 12 px, Einträge 34 px hoch und 8 px rund, weicher Fokusring und Schatten.
@@ -559,6 +559,19 @@ class UiRegelnTest {
         assertThat(eintrag).contains("-fx-pref-height: 34px").contains("-fx-background-radius: 8");
         assertThat(css).contains("-token-fokus: #90CAF9").contains("-token-aktiv-grund: #E3EEF9")
                 .contains("-token-aktiv-text: #1565C0");
+        // Marke der aktuellen Seite: blauer Balken 3 x 16 px, Radius 2, links im Eintrag (kein Punkt mehr).
+        String marke = css.substring(css.indexOf(".nav-marke,"), css.indexOf("}", css.indexOf(".nav-marke,")));
+        assertThat(marke).contains("-fx-pref-width: 3px").contains("-fx-pref-height: 16px").contains("-fx-background-radius: 2");
+        assertThat(css).doesNotContain(".nav-punkt").contains(".nav-marke {");
+        assertThat(css.substring(css.indexOf(".nav-marke {"), css.indexOf("}", css.indexOf(".nav-marke {"))))
+                .contains("-token-aktiv-text");
+        assertThat(leiste).contains("\"nav-marke\"").doesNotContain("nav-punkt");
+        // Tab im Kreis und Esc in Stufen kommen aus der reinen Klasse.
+        assertThat(leiste).contains("NavigationsTastatur.tab(").contains("NavigationsTastatur.esc(");
+        // "Versuch eintragen" steht fest unten im rechten Feld, die Beschriftung kommt aus VersuchVorschlag.
+        String klausur = text(UI.resolve("KlausurAnsicht.java"));
+        assertThat(klausur).contains("rechts.fussSetzen(PanelFuss.fuss(eintragenKnopf))").contains("VersuchVorschlag.knopfText(")
+                .contains("VersuchVorschlag.fuer(gewaehlteZeile())").doesNotContain("new Button(\"Versuch eintragen\")");
         // Die aktive Gruppe wird nicht mehr unterstrichen.
         String aktiv = css.substring(css.indexOf(".nav-gruppe-aktiv,"), css.indexOf('}', css.indexOf(".nav-gruppe-aktiv,")));
         assertThat(aktiv).doesNotContain("-fx-border");

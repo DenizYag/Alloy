@@ -7,7 +7,10 @@ import de.studienplaner.service.NavigationsGruppe;
 import de.studienplaner.service.NavigationsModell;
 import de.studienplaner.service.NavigationsModell.Eintragszustand;
 import de.studienplaner.service.NavigationsTastatur;
+import de.studienplaner.service.NavigationsTastatur.Element;
+import de.studienplaner.service.NavigationsTastatur.EscFolge;
 import de.studienplaner.service.NavigationsTastatur.Ergebnis;
+import de.studienplaner.service.NavigationsTastatur.LeistenFokus;
 import de.studienplaner.service.NavigationsTastatur.Ort;
 import de.studienplaner.service.NavigationsTastatur.Taste;
 import de.studienplaner.service.NavigationsTastatur.Zustand;
@@ -71,6 +74,8 @@ public class Navigationsleiste extends HBox {
     private Navigationsziel aktuell;
     private NavigationsGruppe offen;
     private Scene filterSzene;
+    // Gibt den Fokus an den Seiteninhalt zurück (zweites Esc); das Fenster legt fest, wie.
+    private Runnable fokusZumInhalt = () -> { };
 
     /**
      * @param geheZu           der zentrale Wechselweg (alle Klicks auf "Menü" und auf Einträge der Listen)
@@ -148,6 +153,11 @@ public class Navigationsleiste extends HBox {
 
     private static long jetzt() {
         return System.nanoTime() / 1_000_000;
+    }
+
+    /** Legt fest, wie der Fokus nach dem Verlassen der Leiste (Esc) an den Seiteninhalt geht. */
+    public void fokusZumInhalt(Runnable aktion) {
+        this.fokusZumInhalt = aktion;
     }
 
     /** Die Ebene für die Liste; das Fenster legt sie über den Inhalt (im StackPane, unter dem Statusband). */
@@ -321,17 +331,14 @@ public class Navigationsleiste extends HBox {
 
     private Node eintrag(Navigationsziel ziel) {
         Eintragszustand zustand = NavigationsModell.zustand(ziel, aktuell);
-        Region punkt = new Region();
-        punkt.getStyleClass().add(zustand == Eintragszustand.AKTUELL ? "nav-punkt" : "nav-punkt-leer");
-        HBox platz = new HBox(punkt);
-        platz.setAlignment(Pos.CENTER_LEFT);
-        platz.setMinWidth(14);
-        platz.setPrefWidth(14);
+        // Die aktuelle Seite trägt einen kleinen blauen Balken am linken Rand (die anderen einen unsichtbaren Platzhalter).
+        Region marke = new Region();
+        marke.getStyleClass().add(zustand == Eintragszustand.AKTUELL ? "nav-marke" : "nav-marke-leer");
         Label name = new Label(ziel.getTitel());
         name.getStyleClass().add("nav-eintrag-text");
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox zeile = new HBox(6, platz, name, abstand);
+        HBox zeile = new HBox(10, marke, name, abstand);
         zeile.setAlignment(Pos.CENTER_LEFT);
         if (zustand == Eintragszustand.GESPERRT) {
             Label bald = new Label(NavigationText.BALD_KURZ);
@@ -343,7 +350,7 @@ public class Navigationsleiste extends HBox {
         eintrag.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         eintrag.setAccessibleText(ziel.getTitel());
         // Die Zeile füllt den Knopf, damit "Bald" rechts steht (eigener Knoten, keine Eigenschaft von JavaFX).
-        zeile.prefWidthProperty().bind(eintrag.widthProperty().subtract(24));
+        zeile.prefWidthProperty().bind(eintrag.widthProperty().subtract(16));
         eintrag.getStyleClass().add("nav-eintrag");
         eintrag.setMaxWidth(Double.MAX_VALUE);
         eintrag.setAlignment(Pos.CENTER_LEFT);
@@ -388,18 +395,113 @@ public class Navigationsleiste extends HBox {
                 schliessen();
             }
         });
-        szene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            Taste taste = abbilden(event.getCode());
-            Zustand zustand = taste == null ? null : zustandAusFokus(szene.getFocusOwner(), taste);
-            if (zustand == null) {
-                return; // die Taste gehört nicht zur Leiste (z. B. Pfeile im Kalender oder in einer Tabelle)
-            }
-            Ergebnis ergebnis = NavigationsTastatur.taste(taste, zustand, aktuell);
-            if (ergebnis.verarbeitet()) {
+        szene.addEventFilter(KeyEvent.KEY_PRESSED, event -> tasteInLeiste(event, szene.getFocusOwner()));
+    }
+
+    /** Tasten, solange der Fokus in der Leiste oder ihrer Liste steht; außerhalb gehört nur Esc bei offener Liste hierher. */
+    private void tasteInLeiste(KeyEvent event, Node fokus) {
+        boolean inLeiste = fokus != null && (liegtIn(fokus, this) || liegtIn(fokus, liste));
+        KeyCode code = event.getCode();
+        if (!inLeiste) {
+            if (offen != null && code == KeyCode.ESCAPE) {
+                schliessen();
                 event.consume();
             }
-            anwenden(taste, ergebnis);
-        });
+            return; // Pfeile im Kalender oder in einer Tabelle gehören nicht zur Leiste
+        }
+        if (code == KeyCode.TAB) {
+            tabulator(fokus, event.isShiftDown());
+            event.consume();
+            return;
+        }
+        if (code == KeyCode.ESCAPE && offen == null) {
+            if (escInLeiste()) {
+                event.consume();
+            }
+            return;
+        }
+        if (code == KeyCode.DOWN && liegtIn(fokus, profilName)) {
+            profilName.show(); // das Profilmenü öffnet auch mit Pfeil nach unten (Enter und Leertaste kann der Knopf selbst)
+            event.consume();
+            return;
+        }
+        Taste taste = abbilden(code);
+        Zustand zustand = taste == null ? null : zustandAusFokus(fokus, taste);
+        if (zustand == null) {
+            return;
+        }
+        Ergebnis ergebnis = NavigationsTastatur.taste(taste, zustand, aktuell);
+        if (ergebnis.verarbeitet()) {
+            event.consume();
+        }
+        anwenden(taste, ergebnis);
+    }
+
+    /** Tab (oder Shift+Tab) im Kreis durch die Leiste; eine offene Liste schließt dabei. */
+    private void tabulator(Node fokus, boolean rueckwaerts) {
+        LeistenFokus neu = NavigationsTastatur.tab(leistenFokus(fokus), rueckwaerts, NavigationsModell.zeigtGruppen(aktuell));
+        schliessen();
+        fokusSetzen(neu);
+    }
+
+    /**
+     * Esc bei geschlossener Liste: Ein offenes Profilmenü schließt das Menü selbst (eigenes Fenster); sonst verlässt Esc die
+     * Leiste und gibt den Fokus an den Seiteninhalt. true = verbraucht.
+     */
+    boolean escInLeiste() {
+        if (NavigationsTastatur.esc(offen != null, profilName.isShowing()) == EscFolge.LEISTE_VERLASSEN) {
+            fokusZumInhalt.run();
+            return true;
+        }
+        return false;
+    }
+
+    private LeistenFokus leistenFokus(Node fokus) {
+        if (fokus == null) {
+            return null;
+        }
+        if (liegtIn(fokus, zumMenue)) {
+            return new LeistenFokus(Element.MENUE, 0);
+        }
+        if (liegtIn(fokus, profilName)) {
+            return new LeistenFokus(Element.PROFIL, 0);
+        }
+        List<NavigationsGruppe> gruppen = NavigationsModell.gruppen();
+        if (offen != null && liegtIn(fokus, liste)) {
+            return new LeistenFokus(Element.GRUPPE, gruppen.indexOf(offen));
+        }
+        for (NavigationsGruppe gruppe : gruppen) {
+            if (liegtIn(fokus, gruppenKnoepfe.get(gruppe))) {
+                return new LeistenFokus(Element.GRUPPE, gruppen.indexOf(gruppe));
+            }
+        }
+        return null;
+    }
+
+    private void fokusSetzen(LeistenFokus ziel) {
+        Node knoten = switch (ziel.element()) {
+            case MENUE -> zumMenue;
+            case PROFIL -> profilName;
+            case GRUPPE -> gruppenKnoepfe.get(NavigationsModell.gruppen().get(ziel.gruppe()));
+        };
+        knoten.requestFocus();
+    }
+
+    // ---------- Hilfen für den Aufbau-Test ----------
+
+    /** Setzt den Fokus auf ein Element der Leiste. */
+    void fokusFuerTest(LeistenFokus ziel) {
+        fokusSetzen(ziel);
+    }
+
+    /** Wo der Fokus gerade in der Leiste steht; null außerhalb. */
+    LeistenFokus fokusFuerTest() {
+        return getScene() == null ? null : leistenFokus(getScene().getFocusOwner());
+    }
+
+    /** Tab bzw. Shift+Tab wie die Tastatur. */
+    void tabFuerTest(boolean rueckwaerts) {
+        tabulator(getScene().getFocusOwner(), rueckwaerts);
     }
 
     private static Taste abbilden(KeyCode code) {
@@ -411,7 +513,6 @@ public class Navigationsleiste extends HBox {
             case ENTER -> Taste.ENTER;
             case SPACE -> Taste.LEERTASTE;
             case ESCAPE -> Taste.ESC;
-            case TAB -> Taste.TAB;
             default -> null;
         };
     }
@@ -431,7 +532,7 @@ public class Navigationsleiste extends HBox {
                 return new Zustand(Ort.LEISTE, gruppen.indexOf(gruppe), 0, offen != null);
             }
         }
-        if (offen != null && (taste == Taste.ESC || taste == Taste.TAB)) {
+        if (offen != null && taste == Taste.ESC) {
             return new Zustand(Ort.LEISTE, gruppen.indexOf(offen), 0, true);
         }
         return null;
@@ -447,15 +548,13 @@ public class Navigationsleiste extends HBox {
             zurueck.requestFocus(); // wählt man die aktuelle Seite, bleibt der Fokus in der Leiste
             return;
         }
-        if (!ergebnis.verarbeitet() && taste != Taste.TAB) {
+        if (!ergebnis.verarbeitet()) {
             return;
         }
         NavigationsGruppe gruppe = gruppen.get(neu.gruppe());
         if (!neu.offen()) {
             schliessen();
-            if (taste != Taste.TAB) {
-                gruppenKnoepfe.get(gruppe).requestFocus(); // Esc: der Fokus geht an die Gruppe zurück
-            }
+            gruppenKnoepfe.get(gruppe).requestFocus(); // Esc: der Fokus geht an die Gruppe zurück
             return;
         }
         hover.oeffnen(gruppe);

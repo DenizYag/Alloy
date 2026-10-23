@@ -12,15 +12,26 @@ import java.util.List;
  *   <li>Pfeil runter, Enter und Leertaste auf einer Gruppe öffnen die Liste und gehen in sie hinein (erster klickbarer Eintrag).</li>
  *   <li>In der Liste bewegen Pfeil hoch/runter zum vorherigen/nächsten klickbaren Eintrag (gesperrte werden übersprungen,
  *       am Ende von vorn); Enter und Leertaste wählen den Eintrag.</li>
- *   <li>Esc schließt und gibt den Fokus an die Gruppe zurück. Tab verlässt die Leiste: Die Liste schließt, die Taste
- *       wird nicht verbraucht (der Fokus wandert normal weiter).</li>
+ *   <li>Esc schließt zuerst die offene Liste (Fokus zurück an die Gruppe).</li>
  * </ul>
+ * Tab und das Verlassen der Leiste sind eigene Regeln ({@link #tab}, {@link #esc}): Tab wandert im Kreis durch die Leiste
+ * (Menü, Studium, Planung, Arbeit, Profil, dann wieder Menü; Shift+Tab rückwärts) und verlässt sie nie. Esc schließt in Stufen:
+ * erst eine offene Liste, dann ein offenes Profilmenü, und ein weiteres Esc verlässt die Leiste (Fokus an den Seiteninhalt).
  */
 public final class NavigationsTastatur {
 
     public enum Taste { LINKS, RECHTS, RUNTER, HOCH, ENTER, LEERTASTE, ESC, TAB }
 
     public enum Ort { LEISTE, LISTE }
+
+    /** Die Elemente der Leiste in Tab-Reihenfolge; {@code GRUPPE} mit Index der Gruppe. */
+    public enum Element { MENUE, GRUPPE, PROFIL }
+
+    /** Wo der Fokus in der Leiste steht ({@code gruppe} nur bei GRUPPE). */
+    public record LeistenFokus(Element element, int gruppe) { }
+
+    /** Was ein Esc tut: erst die Liste, dann das Profilmenü, dann die Leiste verlassen. */
+    public enum EscFolge { LISTE_SCHLIESSEN, PROFILMENUE_SCHLIESSEN, LEISTE_VERLASSEN }
 
     /** Wo der Fokus steht: {@code gruppe} = Index der Gruppe, {@code eintrag} = Index in der Liste (nur bei LISTE). */
     public record Zustand(Ort ort, int gruppe, int eintrag, boolean offen) { }
@@ -40,7 +51,7 @@ public final class NavigationsTastatur {
         List<NavigationsGruppe> gruppen = NavigationsModell.gruppen();
         int n = gruppen.size();
         if (taste == Taste.TAB) {
-            return new Ergebnis(false, new Zustand(Ort.LEISTE, z.gruppe(), 0, false), null);
+            return new Ergebnis(false, z, null); // Tab regelt tab(), nicht diese Methode
         }
         if (taste == Taste.ESC) {
             // Nur wenn etwas offen ist, wird Esc verbraucht; der Fokus geht an die Gruppe zurück.
@@ -75,6 +86,43 @@ public final class NavigationsTastatur {
             }
         }
         return new Ergebnis(true, z, null); // nichts ist klickbar: der Fokus bleibt
+    }
+
+    /**
+     * Das nächste Element bei Tab (oder das vorherige bei Shift+Tab), im Kreis. Auf dem Menü selbst gibt es nur das Profilmenü
+     * (kein "Menü", keine Gruppen); dort bleibt der Fokus darauf.
+     *
+     * @param gruppenZeigen false auf dem Menü
+     */
+    public static LeistenFokus tab(LeistenFokus aktuell, boolean rueckwaerts, boolean gruppenZeigen) {
+        List<LeistenFokus> ring = ring(gruppenZeigen);
+        int index = ring.indexOf(aktuell);
+        if (index < 0) {
+            return rueckwaerts ? ring.get(ring.size() - 1) : ring.get(0);
+        }
+        return ring.get(Math.floorMod(index + (rueckwaerts ? -1 : 1), ring.size()));
+    }
+
+    /** Die Tab-Reihenfolge: Menü, die Gruppen, Profil (auf dem Menü nur Profil). */
+    public static List<LeistenFokus> ring(boolean gruppenZeigen) {
+        if (!gruppenZeigen) {
+            return List.of(new LeistenFokus(Element.PROFIL, 0));
+        }
+        List<LeistenFokus> ring = new java.util.ArrayList<>();
+        ring.add(new LeistenFokus(Element.MENUE, 0));
+        for (int i = 0; i < NavigationsModell.gruppen().size(); i++) {
+            ring.add(new LeistenFokus(Element.GRUPPE, i));
+        }
+        ring.add(new LeistenFokus(Element.PROFIL, 0));
+        return ring;
+    }
+
+    /** Die Stufen von Esc: eine offene Liste zuerst, dann das offene Profilmenü, sonst verlässt Esc die Leiste. */
+    public static EscFolge esc(boolean listeOffen, boolean profilmenueOffen) {
+        if (listeOffen) {
+            return EscFolge.LISTE_SCHLIESSEN;
+        }
+        return profilmenueOffen ? EscFolge.PROFILMENUE_SCHLIESSEN : EscFolge.LEISTE_VERLASSEN;
     }
 
     private static int ersterKlickbarer(NavigationsGruppe gruppe, Navigationsziel aktuell) {

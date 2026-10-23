@@ -107,6 +107,7 @@ public class StudienplanerFx extends Application {
         // Die Leiste und ihre Liste (Overlay, kein Popup) entstehen vor dem Fenster: Die Liste liegt über dem Inhalt, unter dem Statusband.
         navigationsleiste = new Navigationsleiste(nav::geheZu, () -> nav.geheZu(Navigationsziel.PROFIL_BEARBEITEN),
                 () -> nav.geheZu(Navigationsziel.OPTIONEN), this::zeigeProfilauswahl);
+        navigationsleiste.fokusZumInhalt(this::seiteFokussieren);
         navigationen();
         StackPane wurzel = new StackPane(layout, navigationsleiste.overlay(), Statusband.installieren());
 
@@ -241,6 +242,16 @@ public class StudienplanerFx extends Application {
         })) {
             tracker.reiterOeffnen(ziel);
         }
+    }
+
+    /** Esc verlässt die Leiste: Der Fokus geht an das erste bedienbare Element der Seite (sonst an die Seite selbst). */
+    private void seiteFokussieren() {
+        Node mitte = layout.getCenter();
+        if (mitte == null) {
+            return;
+        }
+        mitte.lookupAll("*").stream().filter(n -> n.isFocusTraversable() && n.isVisible() && !n.isDisabled())
+                .findFirst().ifPresentOrElse(Node::requestFocus, mitte::requestFocus);
     }
 
     /** Liegt man schon auf Arbeit, wechselt nur der Reiter (Schutz und Rückfrage macht die Seite). */
