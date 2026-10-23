@@ -15,6 +15,7 @@ import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -25,33 +26,35 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Baustein im Modul-Formular: der einklappbare Abschnitt "Verbindliche Voraussetzungen". Je Gruppe ein Block mit den gewählten
- * Modulen als Chips mit ✕ (dazwischen "oder") und einem Dropdown "Modul hinzufügen" (nur Module des Profils, ohne das Modul selbst
- * und ohne schon gewählte); zwischen den Blöcken steht "und"; darunter "Mindestens bestandene CP". Regeln und Texte stehen im
- * Service ({@link Voraussetzungen}, {@link VoraussetzungText}); hier wird nur angezeigt. Der Rückruf läuft erst nach dem vollständigen
- * Aufbau ({@code bereit}) und nie beim Laden.
+ * Baustein im Modul-Formular: der einklappbare Abschnitt "Verbindliche Voraussetzungen". Ein Modul ist ein Satz von Zeilen: Die
+ * Zeilen sind durch "und" verbunden (alle müssen erfüllt sein), die Module innerhalb einer Zeile durch "oder" (eines davon genügt).
+ * Das Dropdown "Voraussetzung hinzufügen" legt IMMER eine neue Zeile an (= "und"); in jeder Zeile fügt das Dropdown
+ * "+ oder anderes Modul" eine Alternative hinzu; ✕ entfernt eine Zeile bzw. ein Modul (Chip). Darunter steht "Mindestens bestandene
+ * LP". Regeln und Texte stehen im Service ({@link Voraussetzungen}, {@link VoraussetzungText}); hier wird nur angezeigt. Der Rückruf
+ * läuft erst nach dem vollständigen Aufbau ({@code bereit}) und nie beim Laden.
  */
 final class VoraussetzungenFelder {
 
     private final TitledPane abschnitt = new TitledPane();
-    private final VBox gruppenBox = new VBox(6);
+    private final VBox zeilenBox = new VBox(4);
+    private final VBox neueZeileBox = new VBox();
     private final Label leer = new Label(VoraussetzungText.KEINE);
-    private final Button gruppeNeu = new Button(VoraussetzungText.GRUPPE_HINZUFUEGEN);
-    private final TextField mindestCp = Formularbausteine.optionalesZahlenfeld();
+    private final TextField mindestLp = Formularbausteine.optionalesZahlenfeld();
     private final Label fehlerText = new Label();
     private final Label kreisText = new Label(VoraussetzungText.KREIS);
     private final Runnable geaendert;
     private final Function<List<List<Long>>, Boolean> bildetKreis;
 
-    private final List<List<Ziel>> gruppen = new ArrayList<>();
+    // Die Zeilen: je Zeile die Alternativen (ODER); zwischen den Zeilen gilt UND.
+    private final List<List<Ziel>> zeilen = new ArrayList<>();
     private List<Ziel> kandidaten = List.of();
     private Long eigenesModul;
     private boolean laedt;
     private boolean bereit;
 
     /**
-     * @param geaendert  Rückruf nach einer Änderung (Freigabe von "Speichern" neu bewerten)
-     * @param bildetKreis fragt den Service, ob die gewählten Gruppen einen Kreis bilden (nur ein Hinweis)
+     * @param geaendert   Rückruf nach einer Änderung (Freigabe von "Speichern" neu bewerten)
+     * @param bildetKreis fragt den Service, ob die gewählten Zeilen einen Kreis bilden (nur ein Hinweis)
      */
     VoraussetzungenFelder(Runnable geaendert, Function<List<List<Long>>, Boolean> bildetKreis) {
         this.geaendert = geaendert;
@@ -60,17 +63,13 @@ final class VoraussetzungenFelder {
         abschnitt.setAnimated(false);
         abschnitt.setExpanded(false);
 
-        Label ueberschrift = Formularbausteine.beschriftung(VoraussetzungText.SETZT_VORAUS);
-        ueberschrift.setTooltip(new Tooltip(VoraussetzungText.TIPP_SETZT_VORAUS));
+        Label erklaerung = new Label(VoraussetzungText.ERKLAERUNG);
+        erklaerung.setWrapText(true);
+        erklaerung.setMinHeight(Region.USE_PREF_SIZE);
+        erklaerung.getStyleClass().add("voraussetzung-erklaerung");
         leer.getStyleClass().add("voraussetzung-leer");
-        gruppeNeu.setTooltip(new Tooltip(VoraussetzungText.TIPP_GRUPPEN));
-        gruppeNeu.setOnAction(event -> {
-            gruppen.add(new ArrayList<>());
-            neuBauen();
-            melden();
-        });
-        Formularbausteine.optional(mindestCp, VoraussetzungText.TIPP_MINDEST_CP);
-        mindestCp.textProperty().addListener((eigenschaft, vorher, jetzt) -> {
+        Formularbausteine.optional(mindestLp, VoraussetzungText.TIPP_MINDEST_CP);
+        mindestLp.textProperty().addListener((eigenschaft, vorher, jetzt) -> {
             hinweiseAktualisieren();
             melden();
         });
@@ -81,8 +80,8 @@ final class VoraussetzungenFelder {
         fehlerText.getStyleClass().add("plausi-fehler");
         kreisText.getStyleClass().add("plausi-hinweis");
 
-        VBox inhalt = new VBox(8, ueberschrift, leer, gruppenBox, gruppeNeu,
-                KalenderFormular.feld(VoraussetzungText.MINDEST_CP, mindestCp), fehlerText, kreisText);
+        VBox inhalt = new VBox(8, erklaerung, leer, zeilenBox, neueZeileBox,
+                KalenderFormular.feld(VoraussetzungText.MINDEST_CP, mindestLp), fehlerText, kreisText);
         abschnitt.setContent(inhalt);
         neuBauen();
         bereit = true;
@@ -99,9 +98,9 @@ final class VoraussetzungenFelder {
         try {
             this.eigenesModul = eigenesModulId;
             this.kandidaten = alleModule;
-            gruppen.clear();
-            detail.gruppen().forEach(g -> gruppen.add(new ArrayList<>(g)));
-            mindestCp.setText(detail.mindestCp() == null ? "" : String.valueOf(detail.mindestCp()));
+            zeilen.clear();
+            detail.gruppen().forEach(g -> zeilen.add(new ArrayList<>(g)));
+            mindestLp.setText(detail.mindestCp() == null ? "" : String.valueOf(detail.mindestCp()));
             abschnitt.setExpanded(!detail.istLeer());
             neuBauen();
         } finally {
@@ -113,15 +112,15 @@ final class VoraussetzungenFelder {
         laden(null, alleModule, VoraussetzungenDetail.LEER);
     }
 
-    /** Die Eingabe für den Service (Ids der Gruppen, Schwelle oder null). */
+    /** Die Eingabe für den Service (Ids je Zeile, Schwelle oder null). */
     VoraussetzungenEingabe eingabe() {
         return new VoraussetzungenEingabe(idListen(), schwelle());
     }
 
-    /** Alle Eingaben als Text für den Vergleich "geändert?"; die Reihenfolge der Gruppen und Module ist egal. */
+    /** Alle Eingaben als Text für den Vergleich "geändert?"; die Reihenfolge der Zeilen und Module ist egal. */
     String stand() {
         return idListen().stream().map(g -> g.stream().sorted().map(String::valueOf).collect(Collectors.joining(",")))
-                .sorted().collect(Collectors.joining("|")) + ";" + (mindestCp.getText() == null ? "" : mindestCp.getText().strip());
+                .sorted().collect(Collectors.joining("|")) + ";" + (mindestLp.getText() == null ? "" : mindestLp.getText().strip());
     }
 
     /** Der Grund, warum die Eingaben unmöglich sind (z. B. Schwelle 0); null = möglich. */
@@ -132,37 +131,28 @@ final class VoraussetzungenFelder {
 
     // ---------- für den Aufbau-Test ----------
 
-    /** Wählt ein Modul in der letzten Gruppe (legt sie an, wenn es keine gibt), wie das Dropdown. */
+    /** Wählt im Dropdown "Voraussetzung hinzufügen": legt IMMER eine neue Zeile an. */
     void modulWaehlenFuerTest(Ziel ziel) {
-        if (gruppen.isEmpty()) {
-            gruppen.add(new ArrayList<>());
-        }
-        hinzufuegen(gruppen.get(gruppen.size() - 1), ziel);
+        neueZeile(ziel);
     }
 
-    void gruppeHinzufuegenFuerTest() {
-        gruppeNeu.fire();
+    /** Wählt in einer Zeile "+ oder anderes Modul": fügt dort eine Alternative hinzu. */
+    void alternativeWaehlenFuerTest(int zeile, Ziel ziel) {
+        alternative(zeilen.get(zeile), ziel);
+    }
+
+    /** Die Module, die das Dropdown "Voraussetzung hinzufügen" anbietet. */
+    List<Ziel> angeboteneModuleFuerTest() {
+        return angebote();
     }
 
     void schwelleSetzenFuerTest(String text) {
-        mindestCp.setText(text);
+        mindestLp.setText(text);
     }
 
-    /** Die Auswahlen aller Dropdowns (je Gruppe die angebotenen Module). */
-    List<List<Ziel>> angeboteneModuleFuerTest() {
-        List<List<Ziel>> liste = new ArrayList<>();
-        for (Node block : gruppenBox.getChildren()) {
-            if (block instanceof VBox gruppe) {
-                gruppe.lookupAll(".combo-box").stream().filter(n -> n instanceof ComboBox<?>)
-                        .forEach(n -> liste.add(new ArrayList<>(zielItems((ComboBox<?>) n))));
-            }
-        }
-        return liste;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<Ziel> zielItems(ComboBox<?> box) {
-        return (List<Ziel>) box.getItems();
+    /** Die Zeilen als Ids (UND zwischen den Zeilen, ODER innerhalb). */
+    List<List<Long>> zeilenFuerTest() {
+        return idListen();
     }
 
     String fehlerTextFuerTest() {
@@ -177,8 +167,16 @@ final class VoraussetzungenFelder {
         return leer.isVisible() ? leer.getText() : "";
     }
 
-    int gruppenAnzahlFuerTest() {
-        return gruppen.size();
+    /** Die Wörter zwischen den Zeilen und Modulen in der Reihenfolge der Anzeige ("und" bzw. "oder"). */
+    List<String> verbindungswoerterFuerTest() {
+        List<String> woerter = new ArrayList<>();
+        for (Node n : zeilenBox.lookupAll(".voraussetzung-und")) {
+            woerter.add(((Label) n).getText());
+        }
+        for (Node n : zeilenBox.lookupAll(".voraussetzung-oder")) {
+            woerter.add(((Label) n).getText());
+        }
+        return woerter;
     }
 
     // ---------- Aufbau ----------
@@ -190,7 +188,7 @@ final class VoraussetzungenFelder {
     }
 
     private Integer schwelle() {
-        String text = mindestCp.getText() == null ? "" : mindestCp.getText().strip();
+        String text = mindestLp.getText() == null ? "" : mindestLp.getText().strip();
         if (text.isEmpty()) {
             return null;
         }
@@ -202,51 +200,72 @@ final class VoraussetzungenFelder {
     }
 
     private List<List<Long>> idListen() {
-        return gruppen.stream().map(g -> g.stream().map(Ziel::id).toList()).filter(g -> !g.isEmpty()).toList();
+        return zeilen.stream().map(g -> g.stream().map(Ziel::id).toList()).filter(g -> !g.isEmpty()).toList();
     }
 
-    private void hinzufuegen(List<Ziel> gruppe, Ziel ziel) {
-        if (ziel != null && !gruppe.contains(ziel)) {
-            gruppe.add(ziel);
+    private boolean gewaehlt(Ziel ziel) {
+        return zeilen.stream().anyMatch(g -> g.contains(ziel));
+    }
+
+    /** Alle Module des Profils, die noch nicht gewählt sind (das Modul selbst nie), nach Name. */
+    private List<Ziel> angebote() {
+        return kandidaten.stream().filter(z -> !z.id().equals(eigenesModul) && !gewaehlt(z))
+                .sorted(Comparator.comparing(Ziel::name)).toList();
+    }
+
+    private void neueZeile(Ziel ziel) {
+        if (ziel != null && !gewaehlt(ziel)) {
+            List<Ziel> zeile = new ArrayList<>();
+            zeile.add(ziel);
+            zeilen.add(zeile);
             neuBauen();
             melden();
         }
     }
 
-    private boolean gewaehlt(Ziel ziel) {
-        return gruppen.stream().anyMatch(g -> g.contains(ziel));
+    private void alternative(List<Ziel> zeile, Ziel ziel) {
+        if (ziel != null && !gewaehlt(ziel)) {
+            zeile.add(ziel);
+            neuBauen();
+            melden();
+        }
     }
 
-    /** Baut die Blöcke neu auf (nach jeder Änderung); die Eingabefelder bleiben stehen. */
+    /** Baut die Zeilen neu auf (nach jeder Änderung); die Eingabefelder bleiben stehen. */
     private void neuBauen() {
-        gruppenBox.getChildren().clear();
-        for (int i = 0; i < gruppen.size(); i++) {
+        zeilenBox.getChildren().clear();
+        for (int i = 0; i < zeilen.size(); i++) {
             if (i > 0) {
                 Label und = new Label(VoraussetzungText.UND);
                 und.getStyleClass().add("voraussetzung-und");
-                gruppenBox.getChildren().add(und);
+                zeilenBox.getChildren().add(und);
             }
-            gruppenBox.getChildren().add(gruppenBlock(gruppen.get(i)));
+            zeilenBox.getChildren().add(zeilenBlock(zeilen.get(i)));
         }
-        Formularbausteine.sichtbar(leer, gruppen.isEmpty());
+        neueZeileBox.getChildren().setAll(auswahl(VoraussetzungText.VORAUSSETZUNG_HINZUFUEGEN, null, this::neueZeile));
+        Formularbausteine.sichtbar(leer, zeilen.isEmpty());
         hinweiseAktualisieren();
     }
 
-    private Node gruppenBlock(List<Ziel> gruppe) {
+    /** Eine Zeile: die Alternativen als Chips mit "oder" dazwischen, das Dropdown "+ oder anderes Modul" und ✕ für die ganze Zeile. */
+    private Node zeilenBlock(List<Ziel> zeile) {
         FlowPane chips = new FlowPane(6, 4);
-        for (int i = 0; i < gruppe.size(); i++) {
+        for (int i = 0; i < zeile.size(); i++) {
             if (i > 0) {
                 Label oder = new Label(VoraussetzungText.ODER);
                 oder.getStyleClass().add("voraussetzung-oder");
                 chips.getChildren().add(oder);
             }
-            Ziel ziel = gruppe.get(i);
+            Ziel ziel = zeile.get(i);
             Label name = new Label(ziel.name());
             Button weg = new Button("✕");
             weg.getStyleClass().add("voraussetzung-chip-x");
             weg.setTooltip(new Tooltip(VoraussetzungText.MODUL_ENTFERNEN));
             weg.setOnAction(event -> {
-                gruppe.remove(ziel);
+                zeile.remove(ziel);
+                if (zeile.isEmpty()) {
+                    zeilen.remove(zeile);
+                }
                 neuBauen();
                 melden();
             });
@@ -255,15 +274,37 @@ final class VoraussetzungenFelder {
             chip.getStyleClass().add("voraussetzung-chip");
             chips.getChildren().add(chip);
         }
+        ComboBox<Ziel> alternative = auswahl(VoraussetzungText.ALTERNATIVE_HINZUFUEGEN, VoraussetzungText.TIPP_ALTERNATIVE,
+                ziel -> alternative(zeile, ziel));
 
-        ComboBox<Ziel> hinzu = new ComboBox<>();
-        hinzu.getItems().setAll(kandidaten.stream()
-                .filter(z -> !z.id().equals(eigenesModul) && !gewaehlt(z))
-                .sorted(Comparator.comparing(Ziel::name)).toList());
-        hinzu.setPromptText(hinzu.getItems().isEmpty() ? VoraussetzungText.KEINE_MODULE : VoraussetzungText.MODUL_HINZUFUEGEN);
-        hinzu.setDisable(hinzu.getItems().isEmpty());
-        hinzu.setMaxWidth(Double.MAX_VALUE);
-        hinzu.setConverter(new javafx.util.StringConverter<>() {
+        Button zeileWeg = new Button("✕");
+        zeileWeg.getStyleClass().add("voraussetzung-chip-x");
+        zeileWeg.setTooltip(new Tooltip(VoraussetzungText.ZEILE_ENTFERNEN));
+        zeileWeg.setOnAction(event -> {
+            zeilen.remove(zeile);
+            neuBauen();
+            melden();
+        });
+        HBox unten = new HBox(6, alternative, zeileWeg);
+        unten.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(alternative, Priority.ALWAYS);
+
+        VBox block = new VBox(6, chips, unten);
+        block.getStyleClass().add("voraussetzung-gruppe");
+        return block;
+    }
+
+    /** Ein Dropdown mit den noch wählbaren Modulen; die Wahl ruft {@code aktion} (danach wird alles neu gebaut). */
+    private ComboBox<Ziel> auswahl(String platzhalter, String tooltip, java.util.function.Consumer<Ziel> aktion) {
+        ComboBox<Ziel> box = new ComboBox<>();
+        box.getItems().setAll(angebote());
+        box.setPromptText(box.getItems().isEmpty() ? VoraussetzungText.KEINE_MODULE : platzhalter);
+        box.setDisable(box.getItems().isEmpty());
+        box.setMaxWidth(Double.MAX_VALUE);
+        if (tooltip != null) {
+            box.setTooltip(new Tooltip(tooltip));
+        }
+        box.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(Ziel ziel) {
                 return ziel == null ? "" : ziel.auswahlText();
@@ -274,23 +315,8 @@ final class VoraussetzungenFelder {
                 return null;
             }
         });
-        hinzu.setOnAction(event -> hinzufuegen(gruppe, hinzu.getValue()));
-
-        Button gruppeWeg = new Button("✕");
-        gruppeWeg.getStyleClass().add("voraussetzung-chip-x");
-        gruppeWeg.setTooltip(new Tooltip(VoraussetzungText.GRUPPE_ENTFERNEN));
-        gruppeWeg.setOnAction(event -> {
-            gruppen.remove(gruppe);
-            neuBauen();
-            melden();
-        });
-        HBox zeile = new HBox(6, hinzu, gruppeWeg);
-        zeile.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(hinzu, javafx.scene.layout.Priority.ALWAYS);
-
-        VBox block = new VBox(6, chips, zeile);
-        block.getStyleClass().add("voraussetzung-gruppe");
-        return block;
+        box.setOnAction(event -> aktion.accept(box.getValue()));
+        return box;
     }
 
     /** Fehler (unmögliche Schwelle) und Hinweis (Kreis) unter den Feldern. */
@@ -298,11 +324,11 @@ final class VoraussetzungenFelder {
         String fehler = fehler();
         fehlerText.setText(fehler == null ? "" : fehler);
         Formularbausteine.sichtbar(fehlerText, fehler != null);
-        mindestCp.getStyleClass().remove("fehlerfeld");
+        mindestLp.getStyleClass().remove("fehlerfeld");
         if (fehler != null) {
-            mindestCp.getStyleClass().add("fehlerfeld");
+            mindestLp.getStyleClass().add("fehlerfeld");
         }
-        boolean kreis = false;
+        boolean kreis;
         try {
             kreis = Boolean.TRUE.equals(bildetKreis.apply(idListen()));
         } catch (RuntimeException unbekannt) {

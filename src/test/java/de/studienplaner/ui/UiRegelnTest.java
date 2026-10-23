@@ -593,7 +593,7 @@ class UiRegelnTest {
             assertThat(code(datei)).as(datei.getFileName().toString()).doesNotContain("getStundenProCp").doesNotContain("* 28");
         }
         String css = text(Path.of("src/main/resources/studienplaner.css"));
-        assertThat(css).contains(".aufwand-tabelle").contains(".aufwand-kopf").contains(".aufwand-standard")
+        assertThat(css).contains(".aufwand-tabelle").doesNotContain(".aufwand-kopf").contains(".aufwand-standard")
                 .contains(".aufwand-wert");
     }
 
@@ -641,7 +641,7 @@ class UiRegelnTest {
         String steuerung = text(UI.resolve("NavigationsSteuerung.java"));
         assertThat(steuerung).contains("darfVerlassen.getAsBoolean()");
         // Hover, Zeiten und Tastatur kommen aus den reinen Klassen, nicht aus eigenen Zahlen in der Oberfläche.
-        assertThat(leiste).contains("new HoverIntent()").contains("NavigationsTastatur.taste(").contains("FadeTransition")
+        assertThat(leiste).contains("new HoverIntent<>()").contains("NavigationsTastatur.taste(").contains("NavigationsTastatur.profilTaste(").contains("FadeTransition")
                 .doesNotContain("120").doesNotContain("250)");
         String css = text(Path.of("src/main/resources/studienplaner.css"));
         for (String klasse : List.of(".nav-leiste", ".nav-knopf", ".nav-gruppe-aktiv", ".nav-liste", ".nav-eintrag",
@@ -712,14 +712,12 @@ class UiRegelnTest {
 
     @Test
     void derMenuepunktAllgemeineOptionenStehtZwischenProfilBearbeitenUndProfilWechseln() throws IOException {
+        // Das Profil ist eine Pille wie die Gruppen (kein MenuButton); seine Liste kommt aus ProfilAktion in dieser Reihenfolge.
         String text = text(UI.resolve("Navigationsleiste.java"));
-        int bearbeiten = text.indexOf("new MenuItem(\"Profil bearbeiten\")");
-        int optionen = text.indexOf("new MenuItem(\"Allgemeine Optionen\")");
-        int wechseln = text.indexOf("new MenuItem(\"Profil wechseln\")");
-        assertThat(bearbeiten).isPositive();
-        assertThat(optionen).isGreaterThan(bearbeiten);
-        assertThat(wechseln).isGreaterThan(optionen);
-        assertThat(text).contains("getItems().addAll(bearbeiten, optionenEintrag, wechseln)");
+        assertThat(code(UI.resolve("Navigationsleiste.java"))).doesNotContain("MenuButton").doesNotContain("MenuItem");
+        assertThat(text).contains("listenKnopf(LeistenListe.PROFIL").contains("ProfilAktion.values()");
+        assertThat(de.studienplaner.service.ProfilAktion.values()).extracting(de.studienplaner.service.ProfilAktion::getTitel)
+                .containsExactly("Profil bearbeiten", "Allgemeine Optionen", "Profil wechseln");
     }
 
     @Test

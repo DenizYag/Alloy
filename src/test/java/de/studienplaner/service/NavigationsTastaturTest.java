@@ -6,6 +6,8 @@ import de.studienplaner.service.NavigationsTastatur.Taste;
 import de.studienplaner.service.NavigationsTastatur.Zustand;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class NavigationsTastaturTest {
@@ -149,15 +151,48 @@ class NavigationsTastaturTest {
     }
 
     @Test
-    void escSchliesstInStufenErstListeDannProfilmenueDannVerlaesstEsDieLeiste() {
-        assertThat(NavigationsTastatur.esc(true, false)).isEqualTo(NavigationsTastatur.EscFolge.LISTE_SCHLIESSEN);
-        assertThat(NavigationsTastatur.esc(true, true)).isEqualTo(NavigationsTastatur.EscFolge.LISTE_SCHLIESSEN);
-        assertThat(NavigationsTastatur.esc(false, true)).isEqualTo(NavigationsTastatur.EscFolge.PROFILMENUE_SCHLIESSEN);
-        assertThat(NavigationsTastatur.esc(false, false)).isEqualTo(NavigationsTastatur.EscFolge.LEISTE_VERLASSEN);
+    void escSchliesstErstDieListeDannVerlaesstEsDieLeiste() {
+        assertThat(NavigationsTastatur.esc(true)).isEqualTo(NavigationsTastatur.EscFolge.LISTE_SCHLIESSEN);
+        assertThat(NavigationsTastatur.esc(false)).isEqualTo(NavigationsTastatur.EscFolge.LEISTE_VERLASSEN);
     }
 
     @Test
     void esGibtNurDieDreiGruppenDerLeiste() {
         assertThat(NavigationsModell.gruppen()).hasSize(3);
+    }
+
+    @Test
+    void dasProfilFolgtDenTastenregelnDerGruppen() {
+        var pille = new NavigationsTastatur.ProfilZustand(NavigationsTastatur.Ort.LEISTE, 0, false);
+        // Pfeil runter, Enter und Leertaste öffnen die Liste und gehen auf den ersten Eintrag
+        for (Taste t : List.of(Taste.RUNTER, Taste.ENTER, Taste.LEERTASTE)) {
+            var e = NavigationsTastatur.profilTaste(t, pille);
+            assertThat(e.verarbeitet()).isTrue();
+            assertThat(e.zustand()).isEqualTo(new NavigationsTastatur.ProfilZustand(NavigationsTastatur.Ort.LISTE, 0, true));
+            assertThat(e.waehlen()).isNull();
+        }
+        // links, rechts und hoch auf der Pille laufen weiter
+        assertThat(NavigationsTastatur.profilTaste(Taste.LINKS, pille).verarbeitet()).isFalse();
+        assertThat(NavigationsTastatur.profilTaste(Taste.HOCH, pille).verarbeitet()).isFalse();
+        // in der Liste: runter und hoch im Kreis über die drei Einträge
+        var ersterEintrag = new NavigationsTastatur.ProfilZustand(NavigationsTastatur.Ort.LISTE, 0, true);
+        assertThat(NavigationsTastatur.profilTaste(Taste.HOCH, ersterEintrag).zustand().eintrag()).isEqualTo(2);
+        var letzter = new NavigationsTastatur.ProfilZustand(NavigationsTastatur.Ort.LISTE, 2, true);
+        assertThat(NavigationsTastatur.profilTaste(Taste.RUNTER, letzter).zustand().eintrag()).isEqualTo(0);
+        // Enter wählt den Eintrag, die Liste schließt, der Fokus geht an die Pille
+        var gewaehlt = NavigationsTastatur.profilTaste(Taste.ENTER, new NavigationsTastatur.ProfilZustand(
+                NavigationsTastatur.Ort.LISTE, 1, true));
+        assertThat(gewaehlt.waehlen()).isEqualTo(ProfilAktion.OPTIONEN);
+        assertThat(gewaehlt.zustand().offen()).isFalse();
+        // Esc schließt die offene Liste und wird nur dann verbraucht
+        assertThat(NavigationsTastatur.profilTaste(Taste.ESC, ersterEintrag).verarbeitet()).isTrue();
+        assertThat(NavigationsTastatur.profilTaste(Taste.ESC, ersterEintrag).zustand().ort())
+                .isEqualTo(NavigationsTastatur.Ort.LEISTE);
+        assertThat(NavigationsTastatur.profilTaste(Taste.ESC, pille).verarbeitet()).isFalse();
+        // Reihenfolge und Titel der Einträge
+        assertThat(ProfilAktion.values()).extracting(ProfilAktion::getTitel)
+                .containsExactly("Profil bearbeiten", "Allgemeine Optionen", "Profil wechseln");
+        assertThat(LeistenListe.von(NavigationsGruppe.ARBEIT)).isEqualTo(LeistenListe.ARBEIT);
+        assertThat(LeistenListe.PROFIL.gruppe()).isNull();
     }
 }

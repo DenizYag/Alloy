@@ -39,10 +39,11 @@ public final class Aufwandsrechnung {
      * @param uebungsStunden        Übungs-CP × Stunden der Standard-Stufe (reine Anzeige); null ohne Übungs-CP
      * @param handbuchStunden       Selbststudium laut Handbuch; null = keine Angabe
      * @param entsprichtNerd        der Handbuchwert passt zum Nerd-Lernaufwand (Toleranz 1 h)
+     * @param creditPoints          die CP des Moduls (für die Rechenerklärung im Popover)
      */
     public record Aufwand(List<Stufenzeile> stufen, BigDecimal praesenz, boolean praesenzGeschaetzt,
                           Integer eigenerLernaufwand, BigDecimal uebungsCp, BigDecimal uebungsStunden,
-                          Integer handbuchStunden, boolean entsprichtNerd) { }
+                          Integer handbuchStunden, boolean entsprichtNerd, int creditPoints) { }
 
     /** Gesamtaufwand in Stunden: CP × Stunden pro CP. */
     public static BigDecimal gesamt(int creditPoints, Lernstufe stufe) {
@@ -92,6 +93,6 @@ public final class Aufwandsrechnung {
         boolean nerd = handbuch != null && lernaufwand(creditPoints, info.praesenzStunden(), Lernstufe.NERD)
                 .subtract(BigDecimal.valueOf(handbuch)).abs().compareTo(TOLERANZ_STUNDEN) <= 0;
         return new Aufwand(stufen, praesenz(creditPoints, info.praesenzStunden()), istGeschaetzt(info.praesenzStunden()),
-                eigener, uebung, uebungsStunden, handbuch, nerd);
+                eigener, uebung, uebungsStunden, handbuch, nerd, creditPoints);
     }
 }

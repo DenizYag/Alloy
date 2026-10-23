@@ -85,24 +85,44 @@ class VoraussetzungenTest {
     }
 
     @Test
-    void texteHabenKeineAuslassungspunkteUndDieAnzeigeFolgtDerStruktur() {
-        for (String text : List.of(VoraussetzungText.SETZT_VORAUS, VoraussetzungText.TIPP_SETZT_VORAUS, VoraussetzungText.KEINE,
-                VoraussetzungText.MINDEST_CP, VoraussetzungText.TIPP_GRUPPEN, VoraussetzungText.KREIS,
-                VoraussetzungText.SCHWELLE_BEREICH, VoraussetzungText.SELBSTVERWEIS, VoraussetzungText.DOPPELT)) {
+    void zeilenSindUndModuleEinerZeileSindOderUndDerAusdruckIstLesbar() {
+        assertThat(VoraussetzungText.anzeige(List.of(List.of("A")), null)).isEqualTo("A");
+        assertThat(VoraussetzungText.anzeige(List.of(List.of("A"), List.of("B")), null)).isEqualTo("A und B");
+        assertThat(VoraussetzungText.anzeige(List.of(List.of("A", "B")), null)).isEqualTo("A oder B");
+        assertThat(VoraussetzungText.anzeige(List.of(List.of("A"), List.of("B", "C")), null)).isEqualTo("A und (B oder C)");
+        assertThat(VoraussetzungText.anzeige(List.of(List.of("A"), List.of("B", "C"), List.of("D")), null))
+                .isEqualTo("A und (B oder C) und D");
+        // mit Schwelle
+        assertThat(VoraussetzungText.anzeige(List.of(List.of("A")), 60)).isEqualTo("A und mind. 60 LP");
+        assertThat(VoraussetzungText.anzeige(List.of(List.of("A", "B")), 60)).isEqualTo("(A oder B) und mind. 60 LP");
+        assertThat(VoraussetzungText.anzeige(List.of(), 60)).isEqualTo("mind. 60 LP");
+        // keine Voraussetzungen: die Zeile im Panel entfällt
+        assertThat(VoraussetzungText.anzeige(List.of(), null)).isNull();
+        assertThat(VoraussetzungText.anzeige(List.of(List.of()), null)).isNull();
+    }
+
+    @Test
+    void texteHabenKeineAuslassungspunkteUndDieErklaerungIstEinfach() {
+        for (String text : List.of(VoraussetzungText.ABSCHNITT, VoraussetzungText.ERKLAERUNG, VoraussetzungText.KEINE,
+                VoraussetzungText.VORAUSSETZUNG_HINZUFUEGEN, VoraussetzungText.ALTERNATIVE_HINZUFUEGEN,
+                VoraussetzungText.TIPP_ALTERNATIVE, VoraussetzungText.MINDEST_CP, VoraussetzungText.KREIS,
+                VoraussetzungText.SCHWELLE_BEREICH, VoraussetzungText.SELBSTVERWEIS, VoraussetzungText.DOPPELT,
+                VoraussetzungText.PANEL_ZEILE, VoraussetzungText.TIPP_PANEL)) {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }
-        assertThat(VoraussetzungText.TIPP_SETZT_VORAUS).isEqualTo("Diese Module musst du vorher bestehen.");
-        assertThat(VoraussetzungText.SETZT_VORAUS).isEqualTo("Setzt voraus:");
-        assertThat(VoraussetzungText.anzeige(List.of(List.of("InfB-SE1"), List.of("InfB-IKON")), null))
-                .isEqualTo("InfB-SE1 und InfB-IKON");
-        assertThat(VoraussetzungText.anzeige(List.of(List.of("Seminar", "WI 5")), 120))
-                .isEqualTo("Seminar oder WI 5 und mindestens 120 CP bestanden");
-        assertThat(VoraussetzungText.anzeige(List.of(), null)).isNull();
+        assertThat(VoraussetzungText.ABSCHNITT).isEqualTo("Verbindliche Voraussetzungen");
+        assertThat(VoraussetzungText.ERKLAERUNG).isEqualTo("Diese Module musst du vorher bestehen. Zeilen gelten zusammen (und), "
+                + "Module in einer Zeile sind Alternativen (oder).");
+        assertThat(VoraussetzungText.VORAUSSETZUNG_HINZUFUEGEN).isEqualTo("Voraussetzung hinzufügen");
+        assertThat(VoraussetzungText.ALTERNATIVE_HINZUFUEGEN).isEqualTo("+ oder anderes Modul");
+        assertThat(VoraussetzungText.PANEL_ZEILE).isEqualTo("Setzt voraus:");
         assertThat(VoraussetzungText.loeschenHinweis(List.of("Mathe II", "Info 3")))
                 .isEqualTo("Dieses Modul ist Voraussetzung für Mathe II, Info 3. Die Voraussetzung wird entfernt.");
         assertThat(VoraussetzungText.loeschenHinweis(List.of())).isNull();
         assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", "InfB-SE1").bezeichnung()).isEqualTo("InfB-SE1");
         assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", null).bezeichnung())
                 .isEqualTo("Softwareentwicklung 1");
+        assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", "InfB-SE1").auswahlText())
+                .isEqualTo("Softwareentwicklung 1 (InfB-SE1)");
     }
 }

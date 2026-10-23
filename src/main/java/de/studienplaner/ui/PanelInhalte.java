@@ -112,6 +112,11 @@ final class PanelInhalte {
         }
         box.getChildren().add(TrackerRechts.zeile("Bereich", Formularbausteine.leerAlsStrich(z.bereichName())));
         box.getChildren().add(TrackerRechts.zeile("CP", PanelTexte.cp(z.creditPoints())));
+        // Verbindliche Voraussetzungen als lesbarer Ausdruck ("A und (B oder C)"); ohne Voraussetzungen entfällt die Zeile.
+        if (detail != null && !detail.voraussetzungen().istLeer()) {
+            box.getChildren().add(TrackerRechts.zeile(VoraussetzungText.PANEL_ZEILE, detail.voraussetzungen().anzeige(),
+                    VoraussetzungText.TIPP_PANEL));
+        }
         box.getChildren().add(abschnittskopf("Stand"));
         box.getChildren().add(TrackerRechts.zeile("Status", z.status().getAnzeigename()));
         box.getChildren().add(TrackerRechts.zeile("Versuche", PanelTexte.versuche(z.fehlversuche(), z.maxVersuche()),
@@ -122,25 +127,15 @@ final class PanelInhalte {
         box.getChildren().add(abschnittskopf("Gesamtnote"));
         box.getChildren().add(TrackerRechts.zeile("Wertung",
                 PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.bereichId() != null)));
-        // Block "Aufwand" vor den weiteren Angaben (nur bei Modulen mit CP; alle Zahlen kommen aus der Aufwandsrechnung).
+        // Block "Aufwand" mit dem Link zur Rechenerklärung direkt darunter, vor den weiteren Angaben (nur bei Modulen mit CP).
         boolean mitAufwand = detail != null && z.creditPoints() > 0;
         if (mitAufwand) {
             box.getChildren().addAll(AufwandBlock.bauen(Aufwandsrechnung.berechne(z.creditPoints(), detail.info())));
-        }
-        // Verbindliche Voraussetzungen als Info-Zeile (nur, wenn es welche gibt).
-        if (detail != null && !detail.voraussetzungen().istLeer()) {
-            box.getChildren().add(abschnittskopf(VoraussetzungText.PANEL_ABSCHNITT));
-            box.getChildren().add(TrackerRechts.zeile(VoraussetzungText.PANEL_ZEILE, detail.voraussetzungen().anzeige(),
-                    VoraussetzungText.TIPP_SETZT_VORAUS));
         }
         java.util.List<ModulFeldText.Zeile> weitere = detail == null ? java.util.List.of() : ModulFeldText.zeilen(detail);
         if (!weitere.isEmpty()) {
             box.getChildren().add(abschnittskopf(ModulFeldText.BLOCK));
             weitere.forEach(zeile -> box.getChildren().add(detailZeile(zeile)));
-        }
-        if (mitAufwand) {
-            // Am Ende des Inhalts: die Rechnung des Aufwands in drei Sätzen (Popover).
-            box.getChildren().add(AufwandBlock.rechnenLink());
         }
         if (versuche != null) {
             // Die Versuchsseite des gewählten Moduls (der Doppelklick in der Tabelle bearbeitet das Modul).

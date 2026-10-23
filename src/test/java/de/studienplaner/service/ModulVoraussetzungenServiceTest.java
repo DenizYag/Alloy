@@ -85,7 +85,7 @@ class ModulVoraussetzungenServiceTest {
         assertThat(d.gruppen()).hasSize(1);
         assertThat(d.gruppen().get(0)).extracting(VoraussetzungenDetail.Ziel::id).containsExactlyInAnyOrder(sem, wi5);
         assertThat(d.mindestCp()).isEqualTo(120);
-        assertThat(d.anzeige()).contains(" oder ").endsWith("und mindestens 120 CP bestanden");
+        assertThat(d.anzeige()).contains(" oder ").endsWith("und mind. 120 LP").startsWith("(");
     }
 
     @Test

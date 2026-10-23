@@ -3,52 +3,60 @@ package de.studienplaner.service;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Alle Texte der verbindlichen Voraussetzungen (Formular, Fehler, Anzeige im Modul-Panel) an einer Stelle. */
+/**
+ * Alle Texte der verbindlichen Voraussetzungen (Formular, Fehler, Anzeige im Modul-Panel) an einer Stelle. Ein Modul hat einen Satz
+ * von Zeilen: Die Zeilen gelten zusammen ("und"), die Module einer Zeile sind Alternativen ("oder").
+ */
 public final class VoraussetzungText {
 
     public static final String ABSCHNITT = "Verbindliche Voraussetzungen";
-    public static final String SETZT_VORAUS = "Setzt voraus:";
-    public static final String TIPP_SETZT_VORAUS = "Diese Module musst du vorher bestehen.";
-    public static final String TIPP_GRUPPEN = "Innerhalb einer Gruppe genügt ein Modul (oder). Alle Gruppen zusammen müssen erfüllt sein (und).";
+    public static final String ERKLAERUNG = "Diese Module musst du vorher bestehen. Zeilen gelten zusammen (und), "
+            + "Module in einer Zeile sind Alternativen (oder).";
     public static final String KEINE = "Keine Voraussetzungen.";
-    public static final String MODUL_HINZUFUEGEN = "Modul hinzufügen";
+    public static final String VORAUSSETZUNG_HINZUFUEGEN = "Voraussetzung hinzufügen";
     public static final String KEINE_MODULE = "keine weiteren Module";
-    public static final String GRUPPE_HINZUFUEGEN = "Gruppe hinzufügen";
-    public static final String GRUPPE_ENTFERNEN = "Gruppe entfernen";
+    public static final String ALTERNATIVE_HINZUFUEGEN = "+ oder anderes Modul";
+    public static final String TIPP_ALTERNATIVE = "Ein weiteres Modul in dieser Zeile: Eines von beiden genügt.";
+    public static final String ZEILE_ENTFERNEN = "Zeile entfernen";
     public static final String MODUL_ENTFERNEN = "Modul entfernen";
     public static final String UND = "und";
     public static final String ODER = "oder";
-    public static final String MINDEST_CP = "Mindestens bestandene CP";
-    public static final String TIPP_MINDEST_CP = "Zum Beispiel 120: Du brauchst mindestens so viele erreichte CP.";
-    public static final String PANEL_ABSCHNITT = "Voraussetzungen";
-    public static final String PANEL_ZEILE = "Setzt voraus";
+    public static final String MINDEST_CP = "Mindestens bestandene LP";
+    public static final String TIPP_MINDEST_CP = "Zum Beispiel 120: Du brauchst mindestens so viele erreichte LP.";
+    public static final String PANEL_ZEILE = "Setzt voraus:";
+    public static final String TIPP_PANEL = "Diese Module musst du vorher bestehen.";
 
     public static final String SELBSTVERWEIS = "Ein Modul kann nicht sich selbst voraussetzen.";
     public static final String DOPPELT = "Ein Modul steht nur einmal in den Voraussetzungen.";
     public static final String FREMDES_PROFIL = "Voraussetzungen können nur Module dieses Profils sein.";
-    public static final String SCHWELLE_BEREICH = "Die Mindest-CP müssen zwischen 1 und " + Voraussetzungen.MAX_CP + " liegen.";
+    public static final String SCHWELLE_BEREICH = "Die Mindest-LP müssen zwischen 1 und " + Voraussetzungen.MAX_CP + " liegen.";
     public static final String KREIS = "Diese Module setzen sich gegenseitig voraus. Prüfe die Auswahl.";
 
     private VoraussetzungText() {
     }
 
-    /** Eine Gruppe als Text: "InfB-SE1 oder InfB-Sem". */
-    public static String gruppe(List<String> namen) {
+    /** Die Module einer Zeile als Alternativen: "A oder B". */
+    public static String zeile(List<String> namen) {
         return String.join(" " + ODER + " ", namen);
     }
 
-    /** Alle Gruppen und die Schwelle als ein Satzteil: "Seminar oder WI 5 und mindestens 120 CP bestanden"; ohne Angaben null. */
-    public static String anzeige(List<List<String>> gruppen, Integer mindestCp) {
-        List<String> teile = new ArrayList<>();
-        for (List<String> namen : gruppen) {
-            if (!namen.isEmpty()) {
-                teile.add(gruppe(namen));
-            }
+    /**
+     * Der lesbare Ausdruck: Zeilen mit "und" verbunden, Alternativen einer Zeile mit "oder", bei mehreren Teilen in Klammern, am
+     * Ende die Schwelle ("mind. 60 LP"). Beispiele: "A", "A und B", "A oder B", "A und (B oder C)", "A und mind. 60 LP". Ohne
+     * Angaben null (die Zeile im Panel entfällt).
+     */
+    public static String anzeige(List<List<String>> zeilen, Integer mindestLp) {
+        List<List<String>> belegt = zeilen.stream().filter(z -> !z.isEmpty()).toList();
+        int teile = belegt.size() + (mindestLp != null ? 1 : 0);
+        List<String> ausdruecke = new ArrayList<>();
+        for (List<String> namen : belegt) {
+            String text = zeile(namen);
+            ausdruecke.add(namen.size() > 1 && teile > 1 ? "(" + text + ")" : text);
         }
-        if (mindestCp != null) {
-            teile.add("mindestens " + mindestCp + " CP bestanden");
+        if (mindestLp != null) {
+            ausdruecke.add("mind. " + mindestLp + " LP");
         }
-        return teile.isEmpty() ? null : String.join(" " + UND + " ", teile);
+        return ausdruecke.isEmpty() ? null : String.join(" " + UND + " ", ausdruecke);
     }
 
     /** Rückfrage-Zusatz beim Löschen eines Moduls, das Voraussetzung anderer Module ist; ohne solche Module null. */

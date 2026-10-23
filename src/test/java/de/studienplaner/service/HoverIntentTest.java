@@ -2,14 +2,15 @@ package de.studienplaner.service;
 
 import org.junit.jupiter.api.Test;
 
-import static de.studienplaner.service.NavigationsGruppe.ARBEIT;
-import static de.studienplaner.service.NavigationsGruppe.PLANUNG;
-import static de.studienplaner.service.NavigationsGruppe.STUDIUM;
+import static de.studienplaner.service.LeistenListe.ARBEIT;
+import static de.studienplaner.service.LeistenListe.PLANUNG;
+import static de.studienplaner.service.LeistenListe.PROFIL;
+import static de.studienplaner.service.LeistenListe.STUDIUM;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class HoverIntentTest {
 
-    private final HoverIntent hover = new HoverIntent();
+    private final HoverIntent<LeistenListe> hover = new HoverIntent<>();
 
     @Test
     void dieListeOeffnetErstNachEinhundertzwanzigMillisekunden() {
@@ -127,5 +128,24 @@ class HoverIntentTest {
         assertThat(hover.offen()).isNull();
         assertThat(hover.wartezeit(0)).isNull();
         assertThat(hover.tick(0)).isNull();
+    }
+
+    @Test
+    void dieProfilListeFolgtDenselbenZeitregelnWieDieGruppen() {
+        // öffnet nach 120 ms, wechselt von einer Gruppe sofort auf das Profil und zurück, schließt erst 250 ms nach dem Verlassen
+        hover.betritt(PROFIL, 0);
+        assertThat(hover.tick(119)).isNull();
+        assertThat(hover.tick(120)).isEqualTo(PROFIL);
+        hover.betritt(STUDIUM, 130);
+        assertThat(hover.offen()).isEqualTo(STUDIUM);
+        hover.betritt(PROFIL, 140);
+        assertThat(hover.offen()).isEqualTo(PROFIL);
+        hover.verlaesst(1000);
+        assertThat(hover.tick(1249)).isEqualTo(PROFIL);
+        assertThat(hover.tick(1250)).isNull();
+        hover.klick(PROFIL);
+        assertThat(hover.offen()).isEqualTo(PROFIL);
+        hover.klick(PROFIL);
+        assertThat(hover.offen()).isNull();
     }
 }

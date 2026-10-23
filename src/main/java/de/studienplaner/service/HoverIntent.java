@@ -2,29 +2,29 @@ package de.studienplaner.service;
 
 /**
  * Reine Zeitregeln für das Aufklappen der Schnellnavigation beim Darüberfahren (ohne JavaFX, die Zeit kommt als Parameter in
- * Millisekunden): Die Liste öffnet, wenn die Maus 120 ms auf einem Gruppenknopf verweilt, und schließt, wenn die Maus 250 ms
+ * Millisekunden): Die Liste (Gruppe oder Profil; der Schlüssel {@code T} ist beliebig) öffnet, wenn die Maus 120 ms auf einem Knopf verweilt, und schließt, wenn die Maus 250 ms
  * weder auf einem Gruppenknopf noch in der Liste ist. Gruppenknopf und Liste zählen als EIN Bereich: Der Weg vom Knopf in die Liste
  * schließt nicht. Ist schon eine Liste offen, wechselt das Darüberfahren auf eine andere Gruppe SOFORT. Ein Klick öffnet sofort und
  * schließt beim zweiten Klick. Die Oberfläche meldet Ereignisse und fragt mit {@link #wartezeit} nach dem nächsten Zeitpunkt; ein
  * einziger Zeitgeber genügt, es bleiben keine hängenden Timer.
  */
-public final class HoverIntent {
+public final class HoverIntent<T> {
 
     public static final long OEFFNEN_MS = 120;
     public static final long SCHLIESSEN_MS = 250;
 
-    private NavigationsGruppe offen;
-    private NavigationsGruppe kandidat;
+    private T offen;
+    private T kandidat;
     private long kandidatSeit;
     private Long ausserhalbSeit;
 
     /** Die Gruppe, deren Liste offen sein soll; null = keine. */
-    public NavigationsGruppe offen() {
+    public T offen() {
         return offen;
     }
 
     /** Die Maus ist auf dem Knopf einer Gruppe. */
-    public void betritt(NavigationsGruppe gruppe, long jetzt) {
+    public void betritt(T gruppe, long jetzt) {
         ausserhalbSeit = null;
         if (offen != null) {
             offen = gruppe; // eine andere Gruppe wechselt sofort, dieselbe bleibt
@@ -50,14 +50,14 @@ public final class HoverIntent {
     }
 
     /** Klick auf einen Gruppenknopf: öffnet sofort, ein Klick auf die offene Gruppe schließt. */
-    public void klick(NavigationsGruppe gruppe) {
+    public void klick(T gruppe) {
         kandidat = null;
         ausserhalbSeit = null;
         offen = offen == gruppe ? null : gruppe;
     }
 
     /** Öffnet eine Gruppe sofort (Tastatur). */
-    public void oeffnen(NavigationsGruppe gruppe) {
+    public void oeffnen(T gruppe) {
         kandidat = null;
         ausserhalbSeit = null;
         offen = gruppe;
@@ -71,7 +71,7 @@ public final class HoverIntent {
     }
 
     /** Lässt die Zeit laufen: Öffnen und Schließen, deren Frist abgelaufen ist, werden wirksam. Gibt die offene Gruppe zurück. */
-    public NavigationsGruppe tick(long jetzt) {
+    public T tick(long jetzt) {
         if (kandidat != null && jetzt - kandidatSeit >= OEFFNEN_MS) {
             offen = kandidat;
             kandidat = null;
