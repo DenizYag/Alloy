@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.EinstellungService;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KlausurService;
@@ -55,6 +56,7 @@ public class StudienplanerFx extends Application {
     private StatistikService statistikService;
     private PlanerService planerService;
     private PrognoseService prognoseService;
+    private EinstellungService einstellungService;
     // Zitate aus der mitgelieferten Datei zitate.txt (einmal beim Start gelesen).
     private List<Zitat> zitate = List.of();
     private Runnable statusAktualisieren;
@@ -85,6 +87,7 @@ public class StudienplanerFx extends Application {
         statistikService = spring.getBean(StatistikService.class);
         planerService = spring.getBean(PlanerService.class);
         prognoseService = spring.getBean(PrognoseService.class);
+        einstellungService = spring.getBean(EinstellungService.class);
         zitate = ZitatDesTages.ausDatei();
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
@@ -105,7 +108,7 @@ public class StudienplanerFx extends Application {
         profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren,
                 this::zeigeProfilmenue);
         navigationsleiste = new Navigationsleiste(this::zeigeMenue, this::zeigeProfilBearbeiten,
-                this::zeigeProfilauswahl);
+                this::zeigeOptionen, this::zeigeProfilauswahl);
 
         zeigeProfilauswahl();
 
@@ -176,7 +179,7 @@ public class StudienplanerFx extends Application {
                         aktuellesProfil)),
                 this::zeigeKlausurAnsicht,
                 () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService, klausurService,
-                        aktuellesProfil, this::zeigeTaetigkeiten)),
+                        einstellungService, aktuellesProfil, this::zeigeTaetigkeiten)),
                 () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                         planerService, aktuellesProfil, this::profilAktualisieren)),
                 () -> zeigeUnterseite(new JobTrackerAnsicht(jobService, aktuellesProfil)),
@@ -185,9 +188,9 @@ public class StudienplanerFx extends Application {
                 // Info-Box "Heute": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
                 new TagesBox(kalenderService, aktuellesProfil.getId(),
                         tag -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, aktuellesProfil, this::zeigeTaetigkeiten, tag)),
+                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, tag)),
                         termin -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, aktuellesProfil, this::zeigeTaetigkeiten, termin)),
+                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, termin)),
                         new KachelSymbole(kalenderService, jobService))));
     }
 
@@ -204,6 +207,11 @@ public class StudienplanerFx extends Application {
     /** Unterseite: die Klausurübersicht (Kachel im Menü und Knopf im Kalender). */
     private void zeigeKlausurAnsicht() {
         zeigeUnterseite(new KlausurAnsicht(klausurService, modulService, aktuellesProfil));
+    }
+
+    /** Unterseite: die Allgemeinen Optionen des aktuellen Profils (Eintrag im Dropdown des Profilnamens). */
+    private void zeigeOptionen() {
+        zeigeUnterseite(new OptionenAnsicht(einstellungService, aktuellesProfil.getId()));
     }
 
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */

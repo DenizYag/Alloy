@@ -650,6 +650,16 @@
     -fx-text-alignment: center;
 }
 
+/* ---------- Allgemeine Optionen: Erklärungen in Grau, Auswahl in fester Breite ---------- */
+.optionen-erklaerung {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+}
+
+.optionen-auswahl {
+    -fx-pref-width: 200px;
+}
+
 /* ---------- Prognose: Untertitel, Antwort, Reiter, Tabelle der Wertungen ---------- */
 .prognose-untertitel {
     -fx-font-size: 13px;

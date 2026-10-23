@@ -11,6 +11,7 @@ import de.studienplaner.model.Kalendereintrag;
 import de.studienplaner.repository.ArbeitStatusRepository;
 import de.studienplaner.repository.AufgabeErledigtRepository;
 import de.studienplaner.repository.EinsatzAbweichungRepository;
+import de.studienplaner.repository.EinstellungRepository;
 import de.studienplaner.repository.JobMonatStatusRepository;
 import de.studienplaner.repository.JobRepository;
 import de.studienplaner.repository.KalendereintragRepository;
@@ -39,6 +40,7 @@ public class StudiengangService {
     private final ArbeitStatusRepository arbeitStatusRepository;
     private final AufgabeErledigtRepository erledigtRepository;
     private final EinsatzAbweichungRepository abweichungRepository;
+    private final EinstellungRepository einstellungRepository;
 
     // Konstruktor-Injektion: Spring sieht die Parameter und übergibt die passenden Repositories.
     // "final" stellt sicher, dass sie danach nicht mehr ausgetauscht werden.
@@ -48,7 +50,8 @@ public class StudiengangService {
                               JobMonatStatusRepository monatStatusRepository,
                               ArbeitStatusRepository arbeitStatusRepository,
                               AufgabeErledigtRepository erledigtRepository,
-                              EinsatzAbweichungRepository abweichungRepository) {
+                              EinsatzAbweichungRepository abweichungRepository,
+                              EinstellungRepository einstellungRepository) {
         this.repository = repository;
         this.modulbereichRepository = modulbereichRepository;
         this.kalenderRepository = kalenderRepository;
@@ -57,6 +60,7 @@ public class StudiengangService {
         this.arbeitStatusRepository = arbeitStatusRepository;
         this.erledigtRepository = erledigtRepository;
         this.abweichungRepository = abweichungRepository;
+        this.einstellungRepository = einstellungRepository;
     }
 
     /**
@@ -183,6 +187,8 @@ public class StudiengangService {
             jobRepository.delete(job);
         }
         jobRepository.flush();
+        // Die Optionen des Profils gehen mit (sie verweisen nur über die Profil-ID).
+        einstellungRepository.deleteByStudiengangId(studiengangId);
         repository.delete(studiengang);
     }
 

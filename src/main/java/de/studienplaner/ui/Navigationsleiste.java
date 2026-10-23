@@ -12,7 +12,7 @@ import javafx.scene.layout.Region;
 
 /**
  * Leiste oben im Fenster, sobald ein Profil geöffnet ist: links "Zurück zum Menü", rechts der Profilname als
- * Dropdown mit "Profil bearbeiten" und "Profil wechseln". Das ist die einzige Stelle für diese Profil-Aktionen
+ * Dropdown mit "Profil bearbeiten", "Allgemeine Optionen" und "Profil wechseln". Das ist die einzige Stelle für diese Profil-Aktionen
  * (im Profilmenü gibt es dafür keine Kacheln und kein zweites Dropdown).
  */
 public class Navigationsleiste extends HBox {
@@ -26,9 +26,11 @@ public class Navigationsleiste extends HBox {
     /**
      * @param zumMenueAktion  "Zurück zum Menü"
      * @param profilBearbeiten Eintrag "Profil bearbeiten" (nach dem Speichern landet man im Menü)
+     * @param optionen         Eintrag "Allgemeine Optionen" (Seite mit den Optionen dieses Profils)
      * @param profilWechseln   Eintrag "Profil wechseln" (Profilauswahl, danach das Menü des gewählten Profils)
      */
-    public Navigationsleiste(Runnable zumMenueAktion, Runnable profilBearbeiten, Runnable profilWechseln) {
+    public Navigationsleiste(Runnable zumMenueAktion, Runnable profilBearbeiten, Runnable optionen,
+                             Runnable profilWechseln) {
         zumMenue.setOnAction(event -> zumMenueAktion.run());
 
         // Der Name selbst ist das Dropdown; beim Überfahren hellt er sich leicht auf, ein Klick öffnet das Menü.
@@ -37,9 +39,11 @@ public class Navigationsleiste extends HBox {
         profilName.setOnMouseExited(event -> profilName.setStyle(NORMAL));
         MenuItem bearbeiten = new MenuItem("Profil bearbeiten");
         bearbeiten.setOnAction(event -> profilBearbeiten.run());
+        MenuItem optionenEintrag = new MenuItem("Allgemeine Optionen");
+        optionenEintrag.setOnAction(event -> optionen.run());
         MenuItem wechseln = new MenuItem("Profil wechseln");
         wechseln.setOnAction(event -> profilWechseln.run());
-        profilName.getItems().addAll(bearbeiten, wechseln);
+        profilName.getItems().addAll(bearbeiten, optionenEintrag, wechseln);
 
         // Ein leeres Element, das allen freien Platz einnimmt: Es schiebt den Profilnamen nach rechts.
         Region abstand = new Region();

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.OptionenText;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -448,6 +449,35 @@ class UiRegelnTest {
         assertThat(text).doesNotContain("-fx-font").doesNotContain("-fx-text-fill").doesNotContain("-fx-background")
                 .doesNotContain("-fx-pref-height").doesNotContain("-fx-min-height").doesNotContain("setStyle(");
         assertThat(text).doesNotContain("Verlassbar");
+    }
+
+    @Test
+    void dieOptionenSeiteSpeichertSofortUndHatKeineEigenenStileOderDialoge() throws IOException {
+        String text = text(UI.resolve("OptionenAnsicht.java"));
+        assertThat(text).doesNotContain("-fx-").doesNotContain("setStyle(").doesNotContain("new Alert(")
+                .doesNotContain("TranslateTransition").doesNotContain("Verlassbar");
+        // Meldung über das zentrale Statusband, Rückfrage über den zentralen Bestätigungsdialog.
+        assertThat(text).contains("Statusband.zeigen(").contains("Formularbausteine.bestaetigen(");
+        // Alle Texte kommen aus OptionenText, nicht als Kopie in der Oberfläche.
+        for (String satz : List.of(OptionenText.ZURUECKSETZEN, OptionenText.GESPEICHERT, OptionenText.STINE_KNOPF,
+                OptionenText.STINE_GESPERRT, OptionenText.TIPP)) {
+            for (Path datei : dateien()) {
+                assertThat(code(datei)).as(datei.getFileName() + " enthält eine Kopie von: " + satz)
+                        .doesNotContain("\"" + satz + "\"");
+            }
+        }
+    }
+
+    @Test
+    void derMenuepunktAllgemeineOptionenStehtZwischenProfilBearbeitenUndProfilWechseln() throws IOException {
+        String text = text(UI.resolve("Navigationsleiste.java"));
+        int bearbeiten = text.indexOf("new MenuItem(\"Profil bearbeiten\")");
+        int optionen = text.indexOf("new MenuItem(\"Allgemeine Optionen\")");
+        int wechseln = text.indexOf("new MenuItem(\"Profil wechseln\")");
+        assertThat(bearbeiten).isPositive();
+        assertThat(optionen).isGreaterThan(bearbeiten);
+        assertThat(wechseln).isGreaterThan(optionen);
+        assertThat(text).contains("getItems().addAll(bearbeiten, optionenEintrag, wechseln)");
     }
 
     @Test

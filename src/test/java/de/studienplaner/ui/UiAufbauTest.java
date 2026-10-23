@@ -15,6 +15,7 @@ import de.studienplaner.model.JobMonatStatus;
 import de.studienplaner.repository.JobMonatStatusRepository;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.StudiengangRepository;
+import de.studienplaner.service.EinstellungService;
 import de.studienplaner.service.FehlversuchService;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.BuchungEingabe;
@@ -30,6 +31,7 @@ import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ModulbereichService;
+import de.studienplaner.service.Option;
 import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.StatistikService;
@@ -81,7 +83,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
         KlausurService.class, PlanerService.class, PrognoseService.class, StatistikService.class, ModulbereichService.class,
-        UiAufbauTest.FesteUhr.class})
+        EinstellungService.class, UiAufbauTest.FesteUhr.class})
 class UiAufbauTest {
 
     private static final boolean TOOLKIT = toolkitStarten();
@@ -125,6 +127,8 @@ class UiAufbauTest {
     private PlanerService planerService;
     @Autowired
     private PrognoseService prognoseService;
+    @Autowired
+    private EinstellungService einstellungService;
     @Autowired
     private KalendereintragRepository eintragRepository;
     @Autowired
@@ -323,8 +327,23 @@ class UiAufbauTest {
             formulare(profil, jobs, module);
             rechtspanel(profil, module);
             prognoseSeite(profil);
+            optionenSeite(profil);
         });
         assertThat(fehler).as("Fehler beim Aufbau der Oberfläche").isEmpty();
+    }
+
+    /** Die Seite Allgemeine Optionen: Aufbau, Ändern einer Option und Zurücksetzen (ohne Dialog über den Service). */
+    private void optionenSeite(Studiengang profil) {
+        pruefe("OptionenAnsicht", () -> {
+            OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).hasSize(Option.values().length);
+            @SuppressWarnings("unchecked")
+            ComboBox<Integer> dauer = (ComboBox<Integer>) ansicht.lookupAll(".optionen-auswahl").iterator().next();
+            dauer.setValue(90);
+            assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(90);
+            einstellungService.zuruecksetzen(profil.getId());
+            assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(60);
+        });
     }
 
     /** Die Seite Prognose: mit Daten, ohne Noten (Leerzustand) und der nicht wählbare Platzhalter der Zielnote. */
@@ -433,7 +452,8 @@ class UiAufbauTest {
 
     private void kalenderAnsichten(Studiengang profil) {
         pruefe("KalenderAnsicht", () -> {
-            KalenderAnsicht ansicht = new KalenderAnsicht(kalender, jobService, modulService, klausurService, profil, () -> { });
+            KalenderAnsicht ansicht = new KalenderAnsicht(kalender, jobService, modulService, klausurService,
+                    einstellungService, profil, () -> { });
             for (String name : List.of("Tag", "Woche", "Monat", "Einträge")) {
                 pruefe("KalenderAnsicht (" + name + ")", () -> {
                     try {
@@ -445,14 +465,14 @@ class UiAufbauTest {
             }
         });
         pruefe("KalenderAnsicht (Tag öffnen)", () -> new KalenderAnsicht(kalender, jobService, modulService, klausurService,
-                profil, () -> { }, LocalDate.of(2026, 10, 15)));
+                einstellungService, profil, () -> { }, LocalDate.of(2026, 10, 15)));
         // Je Art ein Eintrag im Bearbeiten-Modus (Klausur: Versuch-Formular, Arbeit: Einsatz-Formular)
         Set<KalenderArt> gesehen = new HashSet<>();
         for (KalenderTermin termin : kalender.termineImZeitraum(profil.getId(), LocalDate.of(2026, 10, 1),
                 LocalDate.of(2027, 2, 28))) {
             if (gesehen.add(termin.art())) {
                 pruefe("KalenderAnsicht bearbeiten (" + termin.art() + ")", () -> new KalenderAnsicht(kalender, jobService,
-                        modulService, klausurService, profil, () -> { }, termin));
+                        modulService, klausurService, einstellungService, profil, () -> { }, termin));
             }
         }
     }

@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite. 1139 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Lauf L1 (Allgemeine Optionen). 1162 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -38,6 +38,7 @@ Vorstellungsgespräch gedacht.
 | Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 | Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
+| Lauf L1 (Teil A) | Allgemeine Optionen pro Profil: Menüpunkt im Dropdown des Profilnamens, Seite `OptionenAnsicht` (sofort gespeichert, „Auf Standard zurücksetzen“ mit Rückfrage), Entity `Einstellung` mit `EinstellungService` und der Liste `Option`; Optionen: Einheitsdauer und die beiden Werte der Liste „Anstehend“ im Kalender. |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
 
@@ -75,6 +76,7 @@ Zwei Grundregeln:
 | `Versuch`                      | Ein Prüfungsversuch: Semester, Termin, Ergebnis, Note, Klausurdatum, Uhrzeit, Ort, Notenspiegel. |
 | `Kalendereintrag`, `KalenderArt`, `KalenderTyp` | Ein Eintrag im Kalender, seine Arten (Vorlesung … Online-Test, Arbeit) und Typen. |
 | `AufgabeErledigt`              | Merkt, welches Vorkommen einer Aufgabe erledigt ist.                    |
+| `Einstellung`                  | Eine Option eines Profils (Schlüssel, Wert als Text); keine Zeile = Standardwert. |
 | `EinsatzAbweichung`            | Eine Ausnahme: ein einzelner Tag einer Serie weicht ab, entfällt oder ist auf ein anderes Datum verschoben (`neues_datum`). |
 | `Job`, `Verguetung`, `Gehaltsart` | Ein Job-Profil; Lohn oder Gehalt; Gehalt fest, nach Ist-Stunden oder nach Soll-Stunden; Soll-Stunden, Wochen pro Monat und Startsaldo für das Stundenkonto. |
 | `StundenkontoBuchung`, `BuchungsGrund` | Eine Buchung im Stundenkonto: Datum, Grund (Urlaub, Krank, Feiertag, Sonstiges), Stunden, Kommentar. |
@@ -86,12 +88,13 @@ Zwei Grundregeln:
 ### `repository`
 Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `KalendereintragRepository`, `JobRepository`,
 `ArbeitStatusRepository`, `JobMonatStatusRepository`, `MonatFertigSicherungRepository`, `StundenkontoKorrekturRepository`, `StundenkontoBuchungRepository`, `EinsatzAbweichungRepository`,
-`AufgabeErledigtRepository` u. a.).
+`AufgabeErledigtRepository`, `EinstellungRepository` u. a.).
 
 ### `service` (Regeln, Berechnungen, Datenzeilen)
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
 | Profil und Bereiche | `StudiengangService`, `ModulbereichService` | Anlegen, Ändern, Löschen mit allen Eingaberegeln. |
+| Allgemeine Optionen | `Option` (rein), `EinstellungService`, `OptionenText` (rein) | `Option`: die einzige Liste der Optionen mit Standardwert und erlaubten Werten. `EinstellungService`: liest und schreibt sie je Profil (unbrauchbarer Wert = Standard). `OptionenText`: alle Texte der Seite. |
 | Module und Versuche | `ModulService`, `FehlversuchService`, `ModulZeile`, `VersuchZeile`, `PlanerZeile`, `ErgebnisFolgen` | Einplanen, Verschieben, Ergebnisse, Auswahllisten, Sperrgründe, Warnungen. |
 | Warnungen | `Warnung`, `WarnFeld` | Eine Warnung mit der Spalte, die sie betrifft. |
 | Planer und Statistik | `PlanerService`, `PlanerKnoten`, `StatistikService`, `Statistik` | Semesterbaum, CP, Notenschnitt. |
@@ -113,8 +116,9 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
 | Prognose | `PrognoseAnsicht` | Seite der Menükarte Prognose: Notenkarte und drei Reiter (Zielnote, Was wäre wenn, Wertungen). |
+| Optionen | `OptionenAnsicht` | Seite „Allgemeine Optionen“ (Dropdown des Profilnamens): Auswahlfelder, die sofort speichern, „Auf Standard zurücksetzen“, gesperrter Stine-Knopf. |
 | Rechtspanel | `RechtspanelSteuerung`, `PanelInhalte`, `WertungAuswahl` | Muster Statistik ↔ Formular für Tabellen mit rechtem Feld; Inhalte der Statistik; Dropdown „Wertung“. |
-| Rahmen | `StudienplanerFx`, `Navigationsleiste`, `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
+| Rahmen | `StudienplanerFx`, `Navigationsleiste` (Dropdown: Profil bearbeiten, Allgemeine Optionen, Profil wechseln), `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
 | Seiten | `ModulbereichAnsicht`, `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite`, `KlausurAnsicht`, `KalenderAnsicht`, `JobTrackerAnsicht` | Eine Seite je Kachel; sie rufen nur Services. |
 | Arbeit | `TermineAnsicht`, `JobsAnsicht`, `TrackerFormular`, `TrackerRechts`, `TrackerStatistikFelder`, `StatusSymbol`, `EinsatzLoeschen`, `MonatsStatusFormular` | Einsatz-Tabelle, Job-Profil-Tabelle, rechtes Feld mit Statistik, Statussymbole und -menü. |
 | Formulare | `VersuchFormular`, `KalenderFormular`, `EinsatzFormular`, `JobFormular`, `MonatsStatusFormular`, `BuchungFormular` | Eingabeformulare; jedes meldet `hatAenderungen()`. |
@@ -201,15 +205,16 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 | Von-Bis-Paare (Datum, Uhrzeit, Status-Daten) | `VonBisAbgleich` (Regeln), `VonBisFelder` (Felder) |
 | Freigabe der Felder, Bearbeiten-Modus, Rückfrage | `FormularSchritte`, `BearbeitenZustand`, `FormularAuswahl`, `Pflichtfelder`, `AenderungenDialog` |
 | Streng geprüftes Datum, Uhrzeit-Maske | `Datumsformat` |
+| Allgemeine Optionen (Standardwerte, erlaubte Werte, Lesen und Speichern je Profil) | `Option`, `EinstellungService` |
 
 ---
 
-## 7. Tests (1139, alle grün)
+## 7. Tests (1162, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|
-| ohne Spring (reine Logik) | `ModulTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `VonBisAbgleichTest`, `StundenkontoTest`, `StatusRegelnTest` (Matrix: Werte, Datumsänderung, Klammern, Status der Monatszeile), `KuerzungTest`, `StandardDatumTest`, `EinsatzDatumTest`, `GehaltsartTest`, `ArbeitRechnungTest`, `TabellenAufbauTest` | Rechnungen, Layout, Zustände, Datumsprüfung, Von-Bis. |
-| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `KlausurServiceTest`, `KalenderServiceTest`, `JobServiceTest`, `GehaltNachStundenTest`, `StundenkontoServiceTest`, `StundenkontoIstTest` (Ist gegen die Tabelle), `GehaltStatusTest`, `DatumStatusTest`, `GehaltMonatsStatusTest` (Monatszeilen, Sammelaktion, Altdaten), `VormonatsErinnerungTest`, `VorkommenVerschiebenTest`, `SerienAusnahmenTest`, `EinsatzTransaktionTest` | Services mit echten Entities und fester Uhr. |
+| ohne Spring (reine Logik) | `ModulTest`, `OptionTest`, `OptionenTextTest`, `NotenspiegelTest`, `KalenderLayoutTest`, `FristDringlichkeitTest`, `BearbeitenZustandTest`, `FormularSchritteTest`, `VonBisAbgleichTest`, `StundenkontoTest`, `StatusRegelnTest` (Matrix: Werte, Datumsänderung, Klammern, Status der Monatszeile), `KuerzungTest`, `StandardDatumTest`, `EinsatzDatumTest`, `GehaltsartTest`, `ArbeitRechnungTest`, `TabellenAufbauTest` | Rechnungen, Layout, Zustände, Datumsprüfung, Von-Bis. |
+| mit Datenbank (`@DataJpaTest`, Speicher-DB) | `ModulServiceTest`, `EinstellungServiceTest`, `AnstehendEinstellungTest`, `KlausurServiceTest`, `KalenderServiceTest`, `JobServiceTest`, `GehaltNachStundenTest`, `StundenkontoServiceTest`, `StundenkontoIstTest` (Ist gegen die Tabelle), `GehaltStatusTest`, `DatumStatusTest`, `GehaltMonatsStatusTest` (Monatszeilen, Sammelaktion, Altdaten), `VormonatsErinnerungTest`, `VorkommenVerschiebenTest`, `SerienAusnahmenTest`, `EinsatzTransaktionTest` | Services mit echten Entities und fester Uhr. |
 | Quelltext-Prüfungen und Smoke-Test | `UiRegelnTest`, `ZellBearbeitungKlickTest` (Klick außerhalb), `ZeilenFolgeTest` (Reihenfolge der Zeilen), `KontoBalkenTest`, `StundenkontoAuswahlTest`, `StundenkontoTextTest`, `GruppenKopfKlickTest`, `TitelZusatzTest`, `MonatsDatenTest` (Fertig am und Erhalten am der Monatszeile, Vergleichstext), `KalenderArtVollstaendigTest`, `UiAufbauTest` (baut alle Ansichten und Formulare mit Beispieldaten im JavaFX-Toolkit auf, ohne Fenster, misst die Höhe der Statistik; ohne Toolkit übersprungen) | Regeln, die in der Oberfläche überall gelten müssen (ein Dialog, Spaltenreihenfolge, CSS-Regeln, Farben und Kontrast). |
 
 Der Ordner `data/` wird bei Tests nie angefasst. Die Oberfläche wird nicht automatisch gestartet; sie wird von Hand geprüft.

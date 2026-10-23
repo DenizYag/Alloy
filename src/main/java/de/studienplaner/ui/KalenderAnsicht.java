@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.KalenderArt;
+import de.studienplaner.service.EinstellungService;
 import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.EinsatzDetail;
@@ -10,6 +11,7 @@ import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
+import de.studienplaner.service.Option;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -57,6 +59,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     private final ScrollPane links;
     private final ModulService modulService;
     private final KlausurService klausurService;
+    private final EinstellungService einstellungService;
     private final TableView<EintragZeile> tabelle = new TableView<>();
     private final KalenderKopf kopf;
     private final KalenderMonatsansicht monatsansicht;
@@ -80,9 +83,9 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     /** Öffnet den Kalender in der Tagesansicht auf diesem Tag (Info-Box "Heute"). */
     public KalenderAnsicht(KalenderService kalenderService, JobService jobService, ModulService modulService,
-                           KlausurService klausurService, Studiengang studiengang, Runnable zuTaetigkeiten,
-                           LocalDate startTag) {
-        this(kalenderService, jobService, modulService, klausurService, studiengang, zuTaetigkeiten);
+                           KlausurService klausurService, EinstellungService einstellungService, Studiengang studiengang,
+                           Runnable zuTaetigkeiten, LocalDate startTag) {
+        this(kalenderService, jobService, modulService, klausurService, einstellungService, studiengang, zuTaetigkeiten);
         tagesansichtOeffnen(startTag);
     }
 
@@ -91,9 +94,9 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
      * Bearbeiten-Modus (Doppelklick in der Info-Box "Heute"); bei einer Klausur öffnet sich das Versuch-Formular.
      */
     public KalenderAnsicht(KalenderService kalenderService, JobService jobService, ModulService modulService,
-                           KlausurService klausurService, Studiengang studiengang, Runnable zuTaetigkeiten,
-                           KalenderTermin termin) {
-        this(kalenderService, jobService, modulService, klausurService, studiengang, zuTaetigkeiten);
+                           KlausurService klausurService, EinstellungService einstellungService, Studiengang studiengang,
+                           Runnable zuTaetigkeiten, KalenderTermin termin) {
+        this(kalenderService, jobService, modulService, klausurService, einstellungService, studiengang, zuTaetigkeiten);
         tag = termin.start().toLocalDate();
         monat = YearMonth.from(tag);
         anzeigen();
@@ -103,8 +106,10 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     /** @param zuTaetigkeiten Link "Zu den Job-Profilen ›" im Einsatz-Formular: wechselt in den Arbeit */
     public KalenderAnsicht(KalenderService kalenderService, JobService jobService, ModulService modulService,
-                           KlausurService klausurService, Studiengang studiengang, Runnable zuTaetigkeiten) {
+                           KlausurService klausurService, EinstellungService einstellungService, Studiengang studiengang,
+                           Runnable zuTaetigkeiten) {
         this.kalenderService = kalenderService;
+        this.einstellungService = einstellungService;
         this.jobService = jobService;
         this.zuTaetigkeiten = zuTaetigkeiten;
         this.modulService = modulService;
@@ -240,7 +245,9 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
                 monatsansicht.zeigen(monat, tag);
                 tagesliste.zeigen(tag, kalenderService.termineAmTagSortiert(studiengang.getId(), tag), auswahl.gewaehlt());
-                tagesliste.anstehendZeigen(kalenderService.anstehend(studiengang.getId(), kalenderService.jetzt(), 30, 20),
+                tagesliste.anstehendZeigen(kalenderService.anstehend(studiengang.getId(), kalenderService.jetzt(),
+                                einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_TAGE),
+                                einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_ANZAHL)),
                         kalenderService.heute());
             }
             default -> laden();

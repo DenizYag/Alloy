@@ -1,0 +1,77 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.Einstellung;
+import de.studienplaner.repository.EinstellungRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Allgemeine Optionen pro Profil. Die EINZIGE Stelle, die Optionen liest oder schreibt; die Standardwerte stehen in
+ * {@link Option}. Die Oberfläche ruft nur diesen Service auf.
+ */
+@Service
+@Transactional
+public class EinstellungService {
+
+    /** Eine Option mit dem Wert, der für das Profil gilt. */
+    public record OptionsZeile(Option option, int wert, boolean istStandard) { }
+
+    private final EinstellungRepository repository;
+
+    public EinstellungService(EinstellungRepository repository) {
+        this.repository = repository;
+    }
+
+    /** Der Wert, der für das Profil gilt (Standard, wenn nichts oder Unbrauchbares gespeichert ist). */
+    @Transactional(readOnly = true)
+    public int wert(Long studiengangId, Option option) {
+        if (studiengangId == null) {
+            return option.getStandard();
+        }
+        return repository.findByStudiengangIdAndSchluessel(studiengangId, option.getSchluessel())
+                .map(Einstellung::getWert)
+                .map(option::lesen)
+                .orElse(option.getStandard());
+    }
+
+    /**
+     * Speichert einen Wert.
+     *
+     * @throws IllegalArgumentException wenn das Profil fehlt oder der Wert für die Option nicht erlaubt ist
+     */
+    public void setzen(Long studiengangId, Option option, int wert) {
+        if (studiengangId == null) {
+            throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
+        }
+        if (!option.istErlaubt(wert)) {
+            throw new IllegalArgumentException("Dieser Wert ist für die Option nicht erlaubt.");
+        }
+        Optional<Einstellung> vorhanden = repository.findByStudiengangIdAndSchluessel(studiengangId, option.getSchluessel());
+        if (vorhanden.isPresent()) {
+            vorhanden.get().setWert(String.valueOf(wert));
+        } else {
+            repository.save(new Einstellung(studiengangId, option.getSchluessel(), String.valueOf(wert)));
+        }
+    }
+
+    /** Alle Optionen in der Reihenfolge der Liste, mit dem geltenden Wert. */
+    @Transactional(readOnly = true)
+    public List<OptionsZeile> alle(Long studiengangId) {
+        return List.of(Option.values()).stream()
+                .map(option -> {
+                    int wert = wert(studiengangId, option);
+                    return new OptionsZeile(option, wert, wert == option.getStandard());
+                })
+                .toList();
+    }
+
+    /** Setzt alle Optionen des Profils auf den Standard (löscht seine gespeicherten Zeilen). */
+    public void zuruecksetzen(Long studiengangId) {
+        if (studiengangId != null) {
+            repository.deleteByStudiengangId(studiengangId);
+        }
+    }
+}
