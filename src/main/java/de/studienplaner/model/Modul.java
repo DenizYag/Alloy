@@ -116,11 +116,10 @@ public class Modul {
     @Column(name = "pruefungsform_text", length = 200)
     private String pruefungsformText;
 
-    // Prüfungsdauer in Minuten: nur "von" = genau diese Dauer, "von" und "bis" = von bis bis.
+    // Prüfungsdauer: EIN Wert in Minuten. Die Spalte heißt aus früherer Zeit "pruefung_von_min" und gilt als dieser Wert;
+    // die alte Spalte "pruefung_bis_min" bleibt ungenutzt in der Datenbank (nichts wird gelöscht, nichts umgerechnet).
     @Column(name = "pruefung_von_min")
-    private Integer pruefungVonMin;
-    @Column(name = "pruefung_bis_min")
-    private Integer pruefungBisMin;
+    private Integer pruefungMinuten;
 
     // Boolean statt boolean: null = unbekannt.
     @Column(name = "muendlich_moeglich")
@@ -273,10 +272,8 @@ public class Modul {
     public void setPruefungsform(Pruefungsform pruefungsform) { this.pruefungsform = pruefungsform; }
     public String getPruefungsformText() { return pruefungsformText; }
     public void setPruefungsformText(String pruefungsformText) { this.pruefungsformText = pruefungsformText; }
-    public Integer getPruefungVonMin() { return pruefungVonMin; }
-    public void setPruefungVonMin(Integer pruefungVonMin) { this.pruefungVonMin = pruefungVonMin; }
-    public Integer getPruefungBisMin() { return pruefungBisMin; }
-    public void setPruefungBisMin(Integer pruefungBisMin) { this.pruefungBisMin = pruefungBisMin; }
+    public Integer getPruefungMinuten() { return pruefungMinuten; }
+    public void setPruefungMinuten(Integer pruefungMinuten) { this.pruefungMinuten = pruefungMinuten; }
     public Boolean getMuendlichMoeglich() { return muendlichMoeglich; }
     public void setMuendlichMoeglich(Boolean muendlichMoeglich) { this.muendlichMoeglich = muendlichMoeglich; }
     public String getBenotung() { return benotung; }

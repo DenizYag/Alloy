@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ModulHerkunftTest {
 
     private static ModulInfo mitKuerzelUndBenotung(String kuerzel, String benotung) {
-        return new ModulInfo(kuerzel, null, null, null, null, null, null, benotung, null, null, null, null);
+        return new ModulInfo(kuerzel, null, null, null, null, null, benotung, null, null, null, null);
     }
 
     @Test
@@ -65,8 +65,8 @@ class ModulHerkunftTest {
 
     @Test
     void dezimalwerteMitGleichemWertAberAndererSchreibweiseSindUnveraendert() {
-        ModulInfo a = new ModulInfo(null, null, null, null, null, null, null, null, new BigDecimal("1.5"), null, null, null);
-        ModulInfo b = new ModulInfo(null, null, null, null, null, null, null, null, new BigDecimal("1.50"), null, null, null);
+        ModulInfo a = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("1.5"), null, null, null);
+        ModulInfo b = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("1.50"), null, null, null);
 
         Map<ModulFeld, Herkunft> h = ModulHerkunft.aktualisieren(a.werte(Semesterlage.UNBEKANNT),
                 b.werte(Semesterlage.UNBEKANNT), Map.of(ModulFeld.UEBUNGS_CP, Herkunft.PDF), null);

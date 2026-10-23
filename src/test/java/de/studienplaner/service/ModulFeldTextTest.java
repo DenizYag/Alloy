@@ -48,10 +48,8 @@ class ModulFeldTextTest {
 
     @Test
     void dauerUndPruefungsformAlsText() {
-        assertThat(ModulFeldText.dauerText(90, null)).isEqualTo("90 Minuten");
-        assertThat(ModulFeldText.dauerText(90, 90)).isEqualTo("90 Minuten");
-        assertThat(ModulFeldText.dauerText(60, 90)).isEqualTo("60 bis 90 Minuten");
-        assertThat(ModulFeldText.dauerText(null, null)).isNull();
+        assertThat(ModulFeldText.dauerText(90)).isEqualTo("90 min");
+        assertThat(ModulFeldText.dauerText(null)).isNull();
         assertThat(ModulFeldText.pruefungsformText(Pruefungsform.KLAUSUR, null)).isEqualTo("Klausur");
         assertThat(ModulFeldText.pruefungsformText(Pruefungsform.SONSTIGE, "Portfolio")).isEqualTo("Sonstige: Portfolio");
         assertThat(ModulFeldText.pruefungsformText(null, null)).isNull();
@@ -62,7 +60,7 @@ class ModulFeldTextTest {
         assertThat(ModulFeldText.zeilen(detail(ModulInfo.LEER, Semesterlage.UNBEKANNT, Map.of()))).isEmpty();
         assertThat(ModulFeldText.kuerzelZeile(detail(ModulInfo.LEER, Semesterlage.UNBEKANNT, Map.of()))).isNull();
 
-        ModulInfo info = new ModulInfo("InfB-GDB", null, Pruefungsform.KLAUSUR, null, 90, null, Boolean.FALSE, null,
+        ModulInfo info = new ModulInfo("InfB-GDB", null, Pruefungsform.KLAUSUR, null, 90, Boolean.FALSE, null,
                 new BigDecimal("1.5"), 56, null, 0);
         ModulDetail d = detail(info, Semesterlage.WINTER, Map.of(ModulFeld.SEMESTERLAGE, Herkunft.VORSCHLAG));
         List<ModulFeldText.Zeile> zeilen = ModulFeldText.zeilen(d);
@@ -70,7 +68,7 @@ class ModulFeldTextTest {
         assertThat(zeilen.stream().map(ModulFeldText.Zeile::name)).containsExactly("Angeboten", "Prüfungsform",
                 "Prüfungsdauer", "Mündlich möglich", "Übungs-CP", "Präsenz", "Eigener Lernaufwand");
         assertThat(zeilen.stream().map(ModulFeldText.Zeile::wert)).containsExactly("Wintersemester", "Klausur",
-                "90 Minuten", "Nein", "1,5 CP", "56 h (4 SWS)", "0 h");
+                "90 min", "Nein", "1,5 CP", "56 h (4 SWS)", "0 h");
         assertThat(zeilen.get(0).mitMarke()).isTrue(); // Herkunft Vorschlag
         assertThat(zeilen.stream().skip(1).noneMatch(ModulFeldText.Zeile::mitMarke)).isTrue();
         assertThat(ModulFeldText.kuerzelZeile(d).wert()).isEqualTo("InfB-GDB");
@@ -78,7 +76,7 @@ class ModulFeldTextTest {
 
     @Test
     void markeNurBeiVorschlagMitQuelleImTooltip() {
-        ModulDetail d = detail(new ModulInfo("A", "Studienleistung", null, null, null, null, null, null, null, null, null, null),
+        ModulDetail d = detail(new ModulInfo("A", "Studienleistung", null, null, null, null, null, null, null, null, null),
                 Semesterlage.UNBEKANNT, Map.of(ModulFeld.KUERZEL, Herkunft.PDF, ModulFeld.STUDIENLEISTUNG, Herkunft.VORSCHLAG));
         assertThat(ModulFeldText.kuerzelZeile(d).mitMarke()).isFalse();
         assertThat(ModulFeldText.zeilen(d).get(0).mitMarke()).isTrue();
@@ -100,9 +98,9 @@ class ModulFeldTextTest {
     void weitereAngabenKlappenAufWennDortEtwasSteht() {
         assertThat(detail(ModulInfo.LEER, Semesterlage.UNBEKANNT, Map.of()).hatWeitereAngaben()).isFalse();
         // Kürzel und Angeboten stehen bei den Hauptfeldern: sie klappen den Bereich nicht auf.
-        assertThat(detail(new ModulInfo("A", null, null, null, null, null, null, null, null, null, null, null),
+        assertThat(detail(new ModulInfo("A", null, null, null, null, null, null, null, null, null, null),
                 Semesterlage.WINTER, Map.of()).hatWeitereAngaben()).isFalse();
-        assertThat(detail(new ModulInfo(null, null, null, null, null, null, null, null, null, 0, null, null),
+        assertThat(detail(new ModulInfo(null, null, null, null, null, null, null, null, 0, null, null),
                 Semesterlage.UNBEKANNT, Map.of()).hatWeitereAngaben()).isTrue();
     }
 }

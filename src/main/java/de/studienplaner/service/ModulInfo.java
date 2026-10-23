@@ -13,7 +13,7 @@ import java.util.Map;
  * Die weiteren Angaben eines Moduls (alle optional, null = nicht angegeben). Der Service prüft sie; die Herkunft je Feld
  * ({@link ModulHerkunft}) hängt an den Werten.
  *
- * @param pruefungVonMin Minuten; nur "von" bedeutet genau diese Dauer
+ * @param pruefungMinuten die Prüfungsdauer: ein Wert in Minuten
  * @param praesenzStunden in Stunden (das Formular rechnet SWS × 14; 0 ist ein echter Wert)
  */
 public record ModulInfo(
@@ -21,8 +21,7 @@ public record ModulInfo(
         String studienleistung,
         Pruefungsform pruefungsform,
         String pruefungsformText,
-        Integer pruefungVonMin,
-        Integer pruefungBisMin,
+        Integer pruefungMinuten,
         Boolean muendlichMoeglich,
         String benotung,
         BigDecimal uebungsCp,
@@ -31,18 +30,18 @@ public record ModulInfo(
         Integer eigenerLernaufwandStunden) {
 
     /** Nichts angegeben. */
-    public static final ModulInfo LEER = new ModulInfo(null, null, null, null, null, null, null, null, null, null, null, null);
+    public static final ModulInfo LEER = new ModulInfo(null, null, null, null, null, null, null, null, null, null, null);
 
     /** Die Angaben des Moduls (innerhalb der Transaktion lesen). */
     public static ModulInfo von(Modul m) {
         return new ModulInfo(m.getKuerzel(), m.getStudienleistung(), m.getPruefungsform(), m.getPruefungsformText(),
-                m.getPruefungVonMin(), m.getPruefungBisMin(), m.getMuendlichMoeglich(), m.getBenotung(), m.getUebungsCp(),
+                m.getPruefungMinuten(), m.getMuendlichMoeglich(), m.getBenotung(), m.getUebungsCp(),
                 m.getPraesenzStunden(), m.getSelbststudiumStunden(), m.getEigenerLernaufwandStunden());
     }
 
     /**
      * Die gesetzten Werte je Feld (leere Felder fehlen) für die Herkunft: Zwei Werte, die nur zusammen ein Feld ergeben
-     * (Prüfungsform und Freitext, von und bis), stehen als ein Text.
+     * (Prüfungsform und Freitext), stehen als ein Text.
      */
     public Map<ModulFeld, Object> werte(Semesterlage lage) {
         Map<ModulFeld, Object> werte = new EnumMap<>(ModulFeld.class);
@@ -54,9 +53,7 @@ public record ModulInfo(
         if (pruefungsform != null) {
             werte.put(ModulFeld.PRUEFUNGSFORM, pruefungsform + "|" + (pruefungsformText == null ? "" : pruefungsformText));
         }
-        if (pruefungVonMin != null || pruefungBisMin != null) {
-            werte.put(ModulFeld.PRUEFUNGSDAUER, pruefungVonMin + "-" + pruefungBisMin);
-        }
+        setzen(werte, ModulFeld.PRUEFUNGSDAUER, pruefungMinuten);
         setzen(werte, ModulFeld.MUENDLICH_MOEGLICH, muendlichMoeglich);
         setzen(werte, ModulFeld.BENOTUNG, benotung);
         setzen(werte, ModulFeld.UEBUNGS_CP, uebungsCp);

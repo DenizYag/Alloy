@@ -20,7 +20,7 @@ public record ModulDetail(Long id, Semesterlage semesterTyp, ModulInfo info, Map
     /** Steht in den weiteren Angaben (ohne Kürzel und Angeboten) schon etwas? Dann klappt das Formular sie auf. */
     public boolean hatWeitereAngaben() {
         return !ModulInfo.LEER.equals(new ModulInfo(null, info.studienleistung(), info.pruefungsform(),
-                info.pruefungsformText(), info.pruefungVonMin(), info.pruefungBisMin(), info.muendlichMoeglich(),
+                info.pruefungsformText(), info.pruefungMinuten(), info.muendlichMoeglich(),
                 info.benotung(), info.uebungsCp(), info.praesenzStunden(), info.selbststudiumStunden(),
                 info.eigenerLernaufwandStunden()));
     }

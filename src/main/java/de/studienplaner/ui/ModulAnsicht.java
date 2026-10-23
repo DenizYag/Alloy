@@ -115,8 +115,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final ComboBox<Wahl<Pruefungsform>> pruefungsform = new ComboBox<>();
     private final TextField pruefungsformText = new TextField();
     private VBox pruefungsformTextBox;
-    private final TextField dauerVon = optionalesZahlenfeld();
-    private final TextField dauerBis = optionalesZahlenfeld();
+    private final TextField pruefungsdauer = optionalesZahlenfeld();
     private final ComboBox<Wahl<Boolean>> muendlich = new ComboBox<>();
     private final TextField benotung = new TextField();
     private final TextField uebungsCp = dezimalFeld();
@@ -419,7 +418,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private String stand() {
         return String.join("|", name.getText(), cp.getText(), String.valueOf(bereich.getValue()),
                 kuerzel.getText(), String.valueOf(angeboten.getValue()), studienleistung.getText(),
-                String.valueOf(pruefungsform.getValue()), pruefungsformText.getText(), dauerVon.getText(), dauerBis.getText(),
+                String.valueOf(pruefungsform.getValue()), pruefungsformText.getText(), pruefungsdauer.getText(),
                 String.valueOf(muendlich.getValue()), benotung.getText(), uebungsCp.getText(), praesenz.getText(),
                 selbststudium.getText(), lernaufwand.getText(),
                 String.valueOf(nachgetragen.isSelected()), note.getText(), kommentar.getText(), String.valueOf(wertung.getValue()));
@@ -640,8 +639,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         studienleistung.clear();
         pruefungsform.setValue(pruefungsform.getItems().get(0));
         pruefungsformText.clear();
-        dauerVon.clear();
-        dauerBis.clear();
+        pruefungsdauer.clear();
         muendlich.setValue(muendlich.getItems().get(0));
         benotung.clear();
         uebungsCp.clear();
@@ -741,8 +739,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 pruefungsformText.clear();
             }
         });
-        dauerVon.setTooltip(new Tooltip(ModulFeldText.TIPP_PRUEFUNGSDAUER));
-        dauerBis.setTooltip(new Tooltip(ModulFeldText.TIPP_PRUEFUNGSDAUER));
+        pruefungsdauer.setTooltip(new Tooltip(ModulFeldText.TIPP_PRUEFUNGSDAUER));
         muendlich.getItems().addAll(new Wahl<>(null, ModulFeldText.UNBEKANNT), new Wahl<>(Boolean.TRUE, ModulFeldText.JA),
                 new Wahl<>(Boolean.FALSE, ModulFeldText.NEIN));
         muendlich.setValue(muendlich.getItems().get(0));
@@ -759,7 +756,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
         VBox inhalt = new VBox(8, KalenderFormular.feld(ModulFeldText.STUDIENLEISTUNG, studienleistung),
                 KalenderFormular.feld(ModulFeldText.PRUEFUNGSFORM, pruefungsform), pruefungsformTextBox,
-                KalenderFormular.feld(ModulFeldText.DAUER_VON, dauerVon), KalenderFormular.feld(ModulFeldText.DAUER_BIS, dauerBis),
+                KalenderFormular.feld(ModulFeldText.DAUER, pruefungsdauer),
                 KalenderFormular.feld(ModulFeldText.MUENDLICH, muendlich),
                 KalenderFormular.feld(ModulFeldText.BENOTUNG, benotung),
                 KalenderFormular.feld(ModulFeldText.UEBUNGS_CP, uebungsCp),
@@ -787,7 +784,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         BigDecimal sws = dezimal(praesenz);
         Pruefungsform form = pruefungsform.getValue() == null ? null : pruefungsform.getValue().wert();
         return new ModulInfo(kuerzel.getText(), studienleistung.getText(), form, pruefungsformText.getText(),
-                ganz(dauerVon), ganz(dauerBis), muendlich.getValue() == null ? null : muendlich.getValue().wert(),
+                ganz(pruefungsdauer), muendlich.getValue() == null ? null : muendlich.getValue().wert(),
                 benotung.getText(), dezimal(uebungsCp), sws == null ? null : ModulFeldText.swsInStunden(sws),
                 ganz(selbststudium), ganz(lernaufwand));
     }
@@ -801,8 +798,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         studienleistung.setText(i.studienleistung() == null ? "" : i.studienleistung());
         waehlen(pruefungsform, i.pruefungsform());
         pruefungsformText.setText(i.pruefungsformText() == null ? "" : i.pruefungsformText());
-        dauerVon.setText(i.pruefungVonMin() == null ? "" : String.valueOf(i.pruefungVonMin()));
-        dauerBis.setText(i.pruefungBisMin() == null ? "" : String.valueOf(i.pruefungBisMin()));
+        pruefungsdauer.setText(i.pruefungMinuten() == null ? "" : String.valueOf(i.pruefungMinuten()));
         waehlen(muendlich, i.muendlichMoeglich());
         benotung.setText(i.benotung() == null ? "" : i.benotung());
         uebungsCp.setText(i.uebungsCp() == null ? "" : ModulFeldText.zahl(i.uebungsCp()));

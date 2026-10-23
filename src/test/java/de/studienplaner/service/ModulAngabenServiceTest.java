@@ -32,6 +32,8 @@ class ModulAngabenServiceTest {
     private ModulRepository modulRepository;
     @Autowired
     private TestEntityManager entityManager;
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private Long profilId;
 
@@ -45,7 +47,7 @@ class ModulAngabenServiceTest {
     }
 
     private static ModulInfo kuerzel(String kuerzel) {
-        return new ModulInfo(kuerzel, null, null, null, null, null, null, null, null, null, null, null);
+        return new ModulInfo(kuerzel, null, null, null, null, null, null, null, null, null, null);
     }
 
     private ModulEingabe eingabe(String name, Semesterlage lage, ModulInfo info) {
@@ -94,7 +96,7 @@ class ModulAngabenServiceTest {
 
     @Test
     void alleAngabenWerdenGespeichertUndGelesen() {
-        ModulInfo info = new ModulInfo("InfB-GDB", "Übungen bestehen", Pruefungsform.SONSTIGE, " Portfolio ", 60, 90,
+        ModulInfo info = new ModulInfo("InfB-GDB", "Übungen bestehen", Pruefungsform.SONSTIGE, " Portfolio ", 60,
                 Boolean.TRUE, "Note aus Klausur", new BigDecimal("1.5"), 56, 124, 90);
         ModulZeile modul = service.modulAnlegen(profilId, eingabe("Grundlagen", Semesterlage.WINTER, info));
         neuLaden();
@@ -106,8 +108,7 @@ class ModulAngabenServiceTest {
         assertThat(d.info().studienleistung()).isEqualTo("Übungen bestehen");
         assertThat(d.info().pruefungsform()).isEqualTo(Pruefungsform.SONSTIGE);
         assertThat(d.info().pruefungsformText()).isEqualTo("Portfolio");
-        assertThat(d.info().pruefungVonMin()).isEqualTo(60);
-        assertThat(d.info().pruefungBisMin()).isEqualTo(90);
+        assertThat(d.info().pruefungMinuten()).isEqualTo(60);
         assertThat(d.info().muendlichMoeglich()).isTrue();
         assertThat(d.info().benotung()).isEqualTo("Note aus Klausur");
         assertThat(d.info().uebungsCp()).isEqualByComparingTo("1.5");
@@ -118,8 +119,39 @@ class ModulAngabenServiceTest {
     }
 
     @Test
+    void einVorhandenerVonWertGiltAlsDieDauerUndDieBisSpalteBleibtUnberuehrt() {
+        ModulZeile modul = anlegen(profilId, "Alt", ModulInfo.LEER);
+        try {
+            entityManager.flush();
+            // Zustand aus L3: "von" 90 und "bis" 120 gespeichert (die alte Spalte "bis" gibt es nur in alten Datenbanken).
+            jdbc.execute("ALTER TABLE modul ADD COLUMN pruefung_bis_min INT");
+            jdbc.update("UPDATE modul SET pruefung_von_min = 90, pruefung_bis_min = 120 WHERE id = ?", modul.id());
+            neuLaden();
+            assertThat(service.detail(modul.id()).info().pruefungMinuten()).isEqualTo(90);
+
+            // Ein Speichern ändert die alte Spalte nicht (keine Umrechnung, nichts gelöscht).
+            service.modulAendern(modul.id(), eingabe("Alt 2", Semesterlage.UNBEKANNT, null));
+            entityManager.flush();
+            assertThat(jdbc.queryForObject("SELECT pruefung_von_min FROM modul WHERE id = ?", Integer.class, modul.id()))
+                    .isEqualTo(90);
+            assertThat(jdbc.queryForObject("SELECT pruefung_bis_min FROM modul WHERE id = ?", Integer.class, modul.id()))
+                    .isEqualTo(120);
+            // Eine neue Dauer ersetzt nur den einen Wert.
+            service.modulAendern(modul.id(), eingabe("Alt 2", Semesterlage.UNBEKANNT,
+                    new ModulInfo(null, null, null, null, 75, null, null, null, null, null, null)));
+            neuLaden();
+            assertThat(service.detail(modul.id()).info().pruefungMinuten()).isEqualTo(75);
+        } finally {
+            // DDL schließt die Test-Transaktion ab: aufräumen, damit andere Tests nichts davon sehen.
+            service.modulLoeschen(modul.id());
+            entityManager.flush();
+            jdbc.execute("ALTER TABLE modul DROP COLUMN pruefung_bis_min");
+        }
+    }
+
+    @Test
     void praesenzNullIstEinEchterWert() {
-        ModulZeile modul = anlegen(profilId, "Abschluss", new ModulInfo(null, null, null, null, null, null, null, null,
+        ModulZeile modul = anlegen(profilId, "Abschluss", new ModulInfo(null, null, null, null, null, null, null,
                 null, 0, null, null));
         neuLaden();
 
@@ -129,7 +161,7 @@ class ModulAngabenServiceTest {
 
     @Test
     void aendertManNurEinFeldWirdNurDessenHerkunftManuell() {
-        ModulInfo info = new ModulInfo("SE1", "Studienleistung", null, null, null, null, null, null, null, 56, null, null);
+        ModulInfo info = new ModulInfo("SE1", "Studienleistung", null, null, null, null, null, null, 56, null, null);
         Map<ModulFeld, Herkunft> import_ = Map.of(ModulFeld.KUERZEL, Herkunft.PDF, ModulFeld.STUDIENLEISTUNG, Herkunft.PDF,
                 ModulFeld.PRAESENZ, Herkunft.PDF);
         ModulZeile modul = service.modulAnlegen(profilId, new ModulEingabe("Modul", 6, null, null,
@@ -137,7 +169,7 @@ class ModulAngabenServiceTest {
         neuLaden();
         assertThat(service.detail(modul.id()).herkunftVon(ModulFeld.PRAESENZ)).isEqualTo(Herkunft.PDF);
 
-        ModulInfo geaendert = new ModulInfo("SE1", "Studienleistung", null, null, null, null, null, null, null, 42, null, null);
+        ModulInfo geaendert = new ModulInfo("SE1", "Studienleistung", null, null, null, null, null, null, 42, null, null);
         service.modulAendern(modul.id(), new ModulEingabe("Modul", 6, null, null, Semesterlage.UNBEKANNT, false, null, null,
                 null, geaendert, null));
         neuLaden();
@@ -174,7 +206,7 @@ class ModulAngabenServiceTest {
 
     @Test
     void dieAlteSignaturLaesstDieWeiterenAngabenUnveraendert() {
-        ModulZeile modul = anlegen(profilId, "Modul", new ModulInfo("SE1", "Info", null, null, null, null, null, null, null,
+        ModulZeile modul = anlegen(profilId, "Modul", new ModulInfo("SE1", "Info", null, null, null, null, null, null,
                 56, null, null));
 
         service.modulAendern(modul.id(), "Neuer Name", 6, null, null, Semesterlage.BEIDE, false);
@@ -204,12 +236,12 @@ class ModulAngabenServiceTest {
 
     @Test
     void zahlenWerdenImServiceGeprueftNichtNurImFormular() {
-        ModulInfo falscheDauer = new ModulInfo(null, null, null, null, 90, 60, null, null, null, null, null, null);
+        ModulInfo falscheDauer = new ModulInfo(null, null, null, null, 0, null, null, null, null, null, null);
         assertThatThrownBy(() -> anlegen(profilId, "X", falscheDauer)).isInstanceOf(IllegalArgumentException.class);
-        ModulInfo negativ = new ModulInfo(null, null, null, null, null, null, null, null, new BigDecimal("-1"), null, null, null);
+        ModulInfo negativ = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("-1"), null, null, null);
         assertThatThrownBy(() -> anlegen(profilId, "X", negativ)).isInstanceOf(IllegalArgumentException.class);
         // Übungs-CP größer als die CP: nur eine Warnung der Oberfläche, nie eine Sperre.
-        ModulInfo zuViel = new ModulInfo(null, null, null, null, null, null, null, null, new BigDecimal("9"), null, null, null);
+        ModulInfo zuViel = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("9"), null, null, null);
         assertThat(anlegen(profilId, "Y", zuViel).id()).isNotNull();
     }
 
@@ -235,10 +267,10 @@ class ModulAngabenServiceTest {
 
     @Test
     void modulUndProfilLoeschenScheiternNichtAnDenNeuenDaten() {
-        ModulInfo info = new ModulInfo("SE1", "Info", Pruefungsform.KLAUSUR, null, 60, 90, Boolean.FALSE, "N",
+        ModulInfo info = new ModulInfo("SE1", "Info", Pruefungsform.KLAUSUR, null, 60, Boolean.FALSE, "N",
                 new BigDecimal("1.5"), 56, 124, 90);
         ModulZeile eins = anlegen(profilId, "Eins", info);
-        anlegen(profilId, "Zwei", new ModulInfo("SE2", null, null, null, null, null, null, null, null, 0, null, null));
+        anlegen(profilId, "Zwei", new ModulInfo("SE2", null, null, null, null, null, null, null, 0, null, null));
         neuLaden();
 
         service.modulLoeschen(eins.id());

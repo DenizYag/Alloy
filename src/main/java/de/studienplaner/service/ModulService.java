@@ -281,8 +281,7 @@ public class ModulService {
         modul.setStudienleistung(neu.studienleistung());
         modul.setPruefungsform(neu.pruefungsform());
         modul.setPruefungsformText(neu.pruefungsformText());
-        modul.setPruefungVonMin(neu.pruefungVonMin());
-        modul.setPruefungBisMin(neu.pruefungBisMin());
+        modul.setPruefungMinuten(neu.pruefungMinuten());
         modul.setMuendlichMoeglich(neu.muendlichMoeglich());
         modul.setBenotung(neu.benotung());
         modul.setUebungsCp(neu.uebungsCp());

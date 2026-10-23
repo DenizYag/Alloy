@@ -25,8 +25,7 @@ public final class ModulFeldText {
     public static final String STUDIENLEISTUNG = "Studienleistung";
     public static final String PRUEFUNGSFORM = "Prüfungsform";
     public static final String PRUEFUNGSFORM_TEXT = "Beschreibung der Prüfungsform";
-    public static final String DAUER_VON = "Prüfungsdauer von (Minuten)";
-    public static final String DAUER_BIS = "bis (Minuten)";
+    public static final String DAUER = "Prüfungsdauer (Minuten)";
     public static final String MUENDLICH = "Mündlich möglich";
     public static final String BENOTUNG = "Benotung";
     public static final String UEBUNGS_CP = "Übungs-CP";
@@ -45,7 +44,7 @@ public final class ModulFeldText {
     public static final String TIPP_KUERZEL = "Das Kürzel ist pro Profil eindeutig, zum Beispiel InfB-GDB.";
     public static final String TIPP_ANGEBOTEN =
             "Wann das Modul angeboten wird. Bei \"Unbekannt\" lässt es sich in jedes Semester einplanen.";
-    public static final String TIPP_PRUEFUNGSDAUER = "Nur \"von\" ausgefüllt: genau diese Dauer. Mit \"bis\": von bis bis.";
+    public static final String TIPP_PRUEFUNGSDAUER = "Die Dauer der Prüfung in Minuten. Nennt das Handbuch eine Spanne, nimm den oberen Wert.";
     public static final String TIPP_PRAESENZ = "1 SWS entspricht 14 Stunden. Gespeichert werden Stunden, zum Beispiel 4 SWS = 56 h.";
     public static final String TIPP_SELBSTSTUDIUM = "Die Stunden laut Modulhandbuch. Sie dienen nur zum Vergleich.";
     public static final String TIPP_EIGENER_LERNAUFWAND = "Dein eigener Wert in Stunden. Er ersetzt später die Rechnung der App.";
@@ -95,12 +94,9 @@ public final class ModulFeldText {
         }
     }
 
-    /** "Prüfungsdauer": "90 Minuten" bzw. "60 bis 90 Minuten". */
-    public static String dauerText(Integer von, Integer bis) {
-        if (von == null) {
-            return null;
-        }
-        return bis == null || bis.equals(von) ? von + " Minuten" : von + " bis " + bis + " Minuten";
+    /** "Prüfungsdauer": "90 min"; null ohne Wert. */
+    public static String dauerText(Integer minuten) {
+        return minuten == null ? null : minuten + " min";
     }
 
     /** "Klausur" bzw. "Sonstige: Portfolio". */
@@ -125,7 +121,7 @@ public final class ModulFeldText {
         zeileWennGesetzt(liste, d, ModulFeld.STUDIENLEISTUNG, STUDIENLEISTUNG, i.studienleistung());
         zeileWennGesetzt(liste, d, ModulFeld.PRUEFUNGSFORM, PRUEFUNGSFORM,
                 pruefungsformText(i.pruefungsform(), i.pruefungsformText()));
-        zeileWennGesetzt(liste, d, ModulFeld.PRUEFUNGSDAUER, "Prüfungsdauer", dauerText(i.pruefungVonMin(), i.pruefungBisMin()));
+        zeileWennGesetzt(liste, d, ModulFeld.PRUEFUNGSDAUER, "Prüfungsdauer", dauerText(i.pruefungMinuten()));
         zeileWennGesetzt(liste, d, ModulFeld.MUENDLICH_MOEGLICH, MUENDLICH,
                 i.muendlichMoeglich() == null ? null : i.muendlichMoeglich() ? JA : NEIN);
         zeileWennGesetzt(liste, d, ModulFeld.BENOTUNG, BENOTUNG, i.benotung());

@@ -313,7 +313,7 @@ class UiAufbauTest {
                 ModulZeile voll = modulService.modulAnlegen(profil.getId(), new de.studienplaner.service.ModulEingabe(
                         "Mit Angaben UiTest", 3, null, null, Semesterlage.WINTER, false, null, null, null,
                         new de.studienplaner.service.ModulInfo("UITEST1", null,
-                                de.studienplaner.model.Pruefungsform.KLAUSUR, null, 60, 90, Boolean.TRUE, null,
+                                de.studienplaner.model.Pruefungsform.KLAUSUR, null, 90, Boolean.TRUE, null,
                                 new BigDecimal("1.5"), 56, null, null),
                         java.util.Map.of(de.studienplaner.model.ModulFeld.SEMESTERLAGE,
                                 de.studienplaner.model.Herkunft.VORSCHLAG)));

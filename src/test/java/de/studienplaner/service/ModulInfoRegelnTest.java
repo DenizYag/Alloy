@@ -10,31 +10,28 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ModulInfoRegelnTest {
 
-    private static ModulInfo dauer(Integer von, Integer bis) {
-        return new ModulInfo(null, null, null, null, von, bis, null, null, null, null, null, null);
+    private static ModulInfo dauer(Integer minuten) {
+        return new ModulInfo(null, null, null, null, minuten, null, null, null, null, null, null);
     }
 
     private static ModulInfo uebung(String cp) {
-        return new ModulInfo(null, null, null, null, null, null, null, null, new BigDecimal(cp), null, null, null);
+        return new ModulInfo(null, null, null, null, null, null, null, new BigDecimal(cp), null, null, null);
     }
 
     private static ModulInfo stunden(Integer praesenz, Integer selbst, Integer lern) {
-        return new ModulInfo(null, null, null, null, null, null, null, null, null, praesenz, selbst, lern);
+        return new ModulInfo(null, null, null, null, null, null, null, null, praesenz, selbst, lern);
     }
 
     @Test
-    void pruefungsdauerVonHoechstensBisBeidePositiv() {
-        ModulInfoRegeln.pruefen(dauer(90, null)); // genau diese Dauer
-        ModulInfoRegeln.pruefen(dauer(60, 90));
-        ModulInfoRegeln.pruefen(dauer(90, 90));
-        ModulInfoRegeln.pruefen(dauer(1, 600));
-        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(dauer(90, 60)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("nicht größer sein als 'bis'")
-                .hasMessageContaining("lass 'bis' leer");
-        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(dauer(0, 60))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(dauer(60, 601))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(dauer(null, 60)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("bei 'von'");
+    void pruefungsdauerIstEinPositiverWertHoechstensSechshundert() {
+        ModulInfoRegeln.pruefen(dauer(null)); // keine Angabe
+        ModulInfoRegeln.pruefen(dauer(90));
+        ModulInfoRegeln.pruefen(dauer(1));
+        ModulInfoRegeln.pruefen(dauer(600));
+        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(dauer(0)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("zwischen 1 und 600 Minuten");
+        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(dauer(-30))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(dauer(601))).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -68,17 +65,17 @@ class ModulInfoRegelnTest {
     @Test
     void textlaengen() {
         String lang = "x".repeat(501);
-        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(new ModulInfo(null, lang, null, null, null, null, null, null,
+        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(new ModulInfo(null, lang, null, null, null, null, null,
                 null, null, null, null))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(new ModulInfo("K".repeat(31), null, null, null, null, null, null,
+        assertThatThrownBy(() -> ModulInfoRegeln.pruefen(new ModulInfo("K".repeat(31), null, null, null, null, null,
                 null, null, null, null, null))).hasMessageContaining("30 Zeichen");
-        ModulInfoRegeln.pruefen(new ModulInfo("K".repeat(30), "x".repeat(500), null, null, null, null, null, "y".repeat(300),
+        ModulInfoRegeln.pruefen(new ModulInfo("K".repeat(30), "x".repeat(500), null, null, null, null, "y".repeat(300),
                 null, null, null, null));
     }
 
     @Test
     void bereinigenLeertTexteUndDenFreitextAusserBeiSonstige() {
-        ModulInfo roh = new ModulInfo("  SE1 ", "  ", Pruefungsform.KLAUSUR, "Portfolio", null, null, null, " ", null, 0, null, null);
+        ModulInfo roh = new ModulInfo("  SE1 ", "  ", Pruefungsform.KLAUSUR, "Portfolio", null, null, " ", null, 0, null, null);
         ModulInfo sauber = ModulInfoRegeln.bereinigt(roh);
 
         assertThat(sauber.kuerzel()).isEqualTo("SE1");
@@ -86,7 +83,7 @@ class ModulInfoRegelnTest {
         assertThat(sauber.benotung()).isNull();
         assertThat(sauber.pruefungsformText()).isNull(); // nur bei "Sonstige"
         assertThat(sauber.praesenzStunden()).isZero(); // 0 bleibt ein Wert
-        assertThat(ModulInfoRegeln.bereinigt(new ModulInfo(null, null, Pruefungsform.SONSTIGE, " Portfolio ", null, null,
+        assertThat(ModulInfoRegeln.bereinigt(new ModulInfo(null, null, Pruefungsform.SONSTIGE, " Portfolio ", null,
                 null, null, null, null, null, null)).pruefungsformText()).isEqualTo("Portfolio");
     }
 }

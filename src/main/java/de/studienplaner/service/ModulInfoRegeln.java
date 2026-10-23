@@ -27,7 +27,7 @@ public final class ModulInfoRegeln {
         Pruefungsform form = e.pruefungsform();
         String text = form == Pruefungsform.SONSTIGE ? leerAlsNull(e.pruefungsformText()) : null;
         return new ModulInfo(Kuerzel.bereinigt(e.kuerzel()), leerAlsNull(e.studienleistung()), form, text,
-                e.pruefungVonMin(), e.pruefungBisMin(), e.muendlichMoeglich(), leerAlsNull(e.benotung()),
+                e.pruefungMinuten(), e.muendlichMoeglich(), leerAlsNull(e.benotung()),
                 e.uebungsCp(), e.praesenzStunden(), e.selbststudiumStunden(), e.eigenerLernaufwandStunden());
     }
 
@@ -47,18 +47,10 @@ public final class ModulInfoRegeln {
         laenge(e.studienleistung(), MAX_STUDIENLEISTUNG, "Die Studienleistung");
         laenge(e.benotung(), MAX_BENOTUNG, "Die Benotung");
         laenge(e.pruefungsformText(), MAX_PRUEFUNGSFORM_TEXT, "Die Beschreibung der Prüfungsform");
-        Integer von = e.pruefungVonMin();
-        Integer bis = e.pruefungBisMin();
-        if (von == null && bis != null) {
-            throw new IllegalArgumentException("Trage die Prüfungsdauer bei 'von' ein. 'bis' ist nur zusätzlich möglich.");
-        }
-        if (von != null && (von < 1 || von > MAX_PRUEFUNG_MINUTEN) || bis != null && (bis < 1 || bis > MAX_PRUEFUNG_MINUTEN)) {
+        Integer dauer = e.pruefungMinuten();
+        if (dauer != null && (dauer < 1 || dauer > MAX_PRUEFUNG_MINUTEN)) {
             throw new IllegalArgumentException("Die Prüfungsdauer muss zwischen 1 und " + MAX_PRUEFUNG_MINUTEN
                     + " Minuten liegen.");
-        }
-        if (von != null && bis != null && von > bis) {
-            throw new IllegalArgumentException("Die Prüfungsdauer 'von' darf nicht größer sein als 'bis'. "
-                    + "Tausche die Werte oder lass 'bis' leer.");
         }
         BigDecimal uebung = e.uebungsCp();
         if (uebung != null && uebung.signum() < 0) {
