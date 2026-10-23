@@ -700,6 +700,95 @@
     -fx-text-fill: #212121;
 }
 
+/* Schnellnavigation: Leiste oben (36 px), Gruppenknöpfe, Liste als Overlay. Farben aus den Gestaltungsregeln (Blau = Aktuelles). */
+.nav-leiste {
+    -fx-min-height: 36px;
+    -fx-pref-height: 36px;
+    -fx-max-height: 36px;
+    -fx-padding: 0 15 0 15;
+    -fx-spacing: 6;
+    -fx-border-color: lightgray;
+    -fx-border-width: 0 0 1 0;
+}
+
+.nav-knopf {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #212121;
+    -fx-padding: 0 12 0 12;
+    -fx-pref-height: 36px;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: hand;
+}
+
+.nav-knopf:hover,
+.nav-gruppe-offen {
+    -fx-background-color: #E8F0FE;
+}
+
+.nav-knopf:focused {
+    -fx-border-color: #1976D2;
+    -fx-border-width: 2;
+}
+
+.nav-gruppe-aktiv {
+    -fx-border-color: transparent transparent #1976D2 transparent;
+    -fx-border-width: 0 0 2 0;
+}
+
+.nav-gruppe-aktiv:focused {
+    -fx-border-color: #1976D2;
+    -fx-border-width: 2;
+}
+
+.nav-liste {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-border-color: #CFD8DC;
+    -fx-border-radius: 6;
+    -fx-padding: 4;
+    -fx-min-width: 200px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 8, 0, 0, 2);
+}
+
+.nav-eintrag {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-font-size: 13px;
+    -fx-font-weight: normal;
+    -fx-text-fill: #212121;
+    -fx-padding: 6 12 6 8;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-radius: 4;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.nav-eintrag:hover {
+    -fx-background-color: #E8F0FE;
+}
+
+.nav-eintrag:focused {
+    -fx-border-color: #1976D2;
+}
+
+.nav-eintrag-aktuell {
+    -fx-font-weight: bold;
+}
+
+.nav-eintrag-gesperrt,
+.nav-eintrag-gesperrt:hover {
+    -fx-background-color: transparent;
+    -fx-text-fill: #757575;
+    -fx-cursor: default;
+}
+
 /* Marke hinter einem Wert, der nicht vom Nutzer stammt ("Vorschlag", "geschätzt"): Text im abgerundeten Rahmen. */
 .herkunft-marke {
     -fx-font-size: 10px;

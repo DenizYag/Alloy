@@ -1,0 +1,83 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.service.NavigationsModell;
+import de.studienplaner.service.Navigationsziel;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
+/**
+ * Der EINE Wechselweg der App (ohne Spring, testbar): Alles, was die Seite wechselt (Kacheln des Menüs, Schnellnavigation, Links
+ * und das Profilmenü), ruft {@link #geheZu}. Die Steuerung weiß, wo der Nutzer ist, und fragt vor jedem Wechsel den Schutz
+ * ({@code darfVerlassen}: "Änderungen speichern?" der aktuellen Seite). Ein Klick auf die aktuelle Seite tut nichts; bei Arbeit
+ * springt er nur auf den Reiter (die Seite schützt den Reiterwechsel selbst).
+ */
+final class NavigationsSteuerung {
+
+    private final BooleanSupplier darfVerlassen;
+    private final Consumer<Navigationsziel> reiterWechseln;
+    private final Map<Navigationsziel, Runnable> seiten = new EnumMap<>(Navigationsziel.class);
+    private Navigationsziel aktuell;
+
+    /**
+     * @param darfVerlassen  fragt die aktuelle Seite (Speichern, Verwerfen, Abbrechen); false = der Nutzer bleibt
+     * @param reiterWechseln lässt die aktuelle Seite Arbeit den Reiter wechseln
+     */
+    NavigationsSteuerung(BooleanSupplier darfVerlassen, Consumer<Navigationsziel> reiterWechseln) {
+        this.darfVerlassen = darfVerlassen;
+        this.reiterWechseln = reiterWechseln;
+    }
+
+    /** Legt fest, wie die Seite des Ziels gebaut und gezeigt wird (die Aktion ruft {@link #seiteZeigen}). */
+    void registrieren(Navigationsziel ziel, Runnable zeigen) {
+        seiten.put(ziel, zeigen);
+    }
+
+    /** Wo der Nutzer gerade ist; null auf der Profilauswahl. */
+    Navigationsziel aktuell() {
+        return aktuell;
+    }
+
+    /** Merkt den Ort ohne Wechsel (Profilauswahl: null; Reiter einer Seite). */
+    void setzeAktuell(Navigationsziel ziel) {
+        aktuell = ziel;
+    }
+
+    /**
+     * Der Wechsel zu einem Ziel.
+     *
+     * @return true, wenn eine Aktion angestoßen wurde (der Schutz kann sie noch verhindern, dann bleibt {@link #aktuell()})
+     */
+    boolean geheZu(Navigationsziel ziel) {
+        if (!NavigationsModell.wechselt(aktuell, ziel)) {
+            return false;
+        }
+        if (NavigationsModell.nurReiterWechsel(aktuell, ziel)) {
+            reiterWechseln.accept(ziel);
+            return true;
+        }
+        Runnable zeigen = seiten.get(ziel);
+        if (zeigen == null) {
+            return false;
+        }
+        zeigen.run();
+        return true;
+    }
+
+    /**
+     * Zeigt eine Seite, wenn die aktuelle verlassen werden darf, und merkt sich das Ziel. Fragt der Schutz und der Nutzer bricht
+     * ab, passiert nichts.
+     *
+     * @return true, wenn gewechselt wurde
+     */
+    boolean seiteZeigen(Navigationsziel ziel, Runnable anzeigen) {
+        if (!darfVerlassen.getAsBoolean()) {
+            return false;
+        }
+        anzeigen.run();
+        aktuell = ziel;
+        return true;
+    }
+}

@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.JobService;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -79,9 +80,21 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
         gruppe.selectToggle(termineKnopf);
     }
 
-    /** Wechselt in den Tab "Job-Profile". */
-    void taetigkeitenOeffnen() {
-        wechseln(jobsKnopf);
+    // Meldet jeden Wechsel des Reiters an die Schnellnavigation (null = niemand hört zu).
+    private java.util.function.Consumer<Navigationsziel> reiterListener;
+
+    /** Die Navigationsleiste hört auf den Reiter: Sie markiert den passenden Eintrag der Liste Arbeit. */
+    void beiReiterwechsel(java.util.function.Consumer<Navigationsziel> listener) {
+        this.reiterListener = listener;
+    }
+
+    /** Springt auf den Reiter (Einsätze, Job-Profile, Stundenkonto); ungespeicherte Änderungen fragt der normale Wechsel ab. */
+    void reiterOeffnen(Navigationsziel ziel) {
+        wechseln(switch (ziel) {
+            case ARBEIT_JOBPROFILE -> jobsKnopf;
+            case ARBEIT_STUNDENKONTO -> kontoKnopf;
+            default -> termineKnopf;
+        });
     }
 
     /** Seitenwechsel und Fenster schließen: Die sichtbare Ansicht (Einsätze oder Job-Profile) fragt bei Änderungen. */
@@ -105,6 +118,10 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
 
     private void zeigen(HBox ansicht) {
         aktuelle = ansicht;
+        if (reiterListener != null) {
+            reiterListener.accept(ansicht == termine ? Navigationsziel.ARBEIT_EINSAETZE
+                    : ansicht == jobs ? Navigationsziel.ARBEIT_JOBPROFILE : Navigationsziel.ARBEIT_STUNDENKONTO);
+        }
         inhalt.getChildren().setAll(ansicht);
         VBox.setVgrow(ansicht, Priority.ALWAYS);
         // Jobs können sich geändert haben: Filter, Formular und Tabelle laden neu.

@@ -6,6 +6,7 @@ import de.studienplaner.service.EinstellungService;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.PlanerService;
@@ -62,6 +63,8 @@ public class StudienplanerFx extends Application {
     private Runnable statusAktualisieren;
     private ProfilAuswahl profilAuswahl;
     private Navigationsleiste navigationsleiste;
+    // Der EINE Wechselweg (geheZu): Kacheln, Leiste, Links und Profilmenü rufen ihn; er fragt den Schutz vor jedem Wechsel.
+    private final NavigationsSteuerung nav = new NavigationsSteuerung(this::darfVerlassen, this::arbeitReiterWechseln);
     // Das gerade geöffnete Profil (null auf der Startseite).
     private Studiengang aktuellesProfil;
 
@@ -101,14 +104,16 @@ public class StudienplanerFx extends Application {
         HBox statusleiste = new HBox(10, status);
         statusleiste.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
         layout.setBottom(statusleiste);
-        StackPane wurzel = new StackPane(layout, Statusband.installieren());
+        // Die Leiste und ihre Liste (Overlay, kein Popup) entstehen vor dem Fenster: Die Liste liegt über dem Inhalt, unter dem Statusband.
+        navigationsleiste = new Navigationsleiste(nav::geheZu, () -> nav.geheZu(Navigationsziel.PROFIL_BEARBEITEN),
+                () -> nav.geheZu(Navigationsziel.OPTIONEN), this::zeigeProfilauswahl);
+        navigationen();
+        StackPane wurzel = new StackPane(layout, navigationsleiste.overlay(), Statusband.installieren());
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
         profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren,
                 this::zeigeProfilmenue);
-        navigationsleiste = new Navigationsleiste(this::zeigeMenue, this::zeigeProfilBearbeiten,
-                this::zeigeOptionen, this::zeigeProfilauswahl);
 
         zeigeProfilauswahl();
 
@@ -148,6 +153,7 @@ public class StudienplanerFx extends Application {
             return;
         }
         aktuellesProfil = null;
+        nav.setzeAktuell(null);
         layout.setTop(null);
         profilAuswahl.tabelleAktualisieren();
         layout.setCenter(profilAuswahl);
@@ -164,7 +170,8 @@ public class StudienplanerFx extends Application {
         if (!darfVerlassen()) {
             return;
         }
-        navigationsleiste.anzeigen(aktuellesProfil, true);
+        nav.setzeAktuell(Navigationsziel.MENUE);
+        navigationsleiste.anzeigen(aktuellesProfil, Navigationsziel.MENUE);
         layout.setTop(navigationsleiste);
         // Jede Kachel bekommt ein Lambda, das die passende Unterseite erst beim Klick erzeugt.
         // Das Lambda liest aktuellesProfil in diesem Moment, also immer den neuesten Stand.
@@ -173,45 +180,79 @@ public class StudienplanerFx extends Application {
         // Zitat des Tages: aus zitate.txt, deterministisch nach dem heutigen Datum (kein Internet).
         Zitat zitat = ZitatDesTages.fuer(zitate, kalenderService.heute()).orElse(null);
         layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp,
-                () -> zeigeUnterseite(new ModulbereichAnsicht(modulbereichService, statistikService,
-                        aktuellesProfil)),
-                () -> zeigeUnterseite(new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
-                        aktuellesProfil)),
-                this::zeigeKlausurAnsicht,
-                () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService, klausurService,
-                        einstellungService, aktuellesProfil, this::zeigeTaetigkeiten)),
-                () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
-                        planerService, aktuellesProfil, this::profilAktualisieren)),
-                () -> zeigeUnterseite(new JobTrackerAnsicht(jobService, aktuellesProfil)),
-                () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService, modulbereichService, aktuellesProfil.getId())),
+                () -> nav.geheZu(Navigationsziel.MODULBEREICHE),
+                () -> nav.geheZu(Navigationsziel.MODULE),
+                () -> nav.geheZu(Navigationsziel.KLAUSUREN),
+                () -> nav.geheZu(Navigationsziel.KALENDER),
+                () -> nav.geheZu(Navigationsziel.PLANER),
+                () -> nav.geheZu(Navigationsziel.ARBEIT_EINSAETZE),
+                () -> nav.geheZu(Navigationsziel.PROGNOSE),
                 zitat,
                 // Info-Box "Heute": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
                 new TagesBox(kalenderService, aktuellesProfil.getId(),
                         tag -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, tag)),
+                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, tag),
+                                Navigationsziel.KALENDER),
                         termin -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, termin)),
+                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, termin),
+                                Navigationsziel.KALENDER),
                         new KachelSymbole(kalenderService, jobService))));
     }
 
-    /** Unterseite: der Arbeit im Tab "Job-Profile" (Link im Einsatz-Formular des Kalenders). */
-    private void zeigeTaetigkeiten() {
-        if (!darfVerlassen()) {
-            return;
+    /**
+     * Legt fest, wie jedes Ziel der Navigation gebaut wird. Die Seiten entstehen erst beim Wechsel (mit dem Profil von
+     * diesem Moment); alle laufen über {@link #zeigeUnterseite}, also über den Schutz.
+     */
+    private void navigationen() {
+        nav.registrieren(Navigationsziel.MENUE, this::zeigeMenue);
+        nav.registrieren(Navigationsziel.MODULBEREICHE, () -> zeigeUnterseite(
+                new ModulbereichAnsicht(modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULBEREICHE));
+        nav.registrieren(Navigationsziel.MODULE, () -> zeigeUnterseite(new ModulAnsicht(modulService, klausurService,
+                modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULE));
+        nav.registrieren(Navigationsziel.KLAUSUREN, () -> zeigeUnterseite(
+                new KlausurAnsicht(klausurService, modulService, aktuellesProfil), Navigationsziel.KLAUSUREN));
+        nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,
+                modulbereichService, aktuellesProfil.getId()), Navigationsziel.PROGNOSE));
+        nav.registrieren(Navigationsziel.PLANER, () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService,
+                statistikService, studiengangService, planerService, aktuellesProfil, this::profilAktualisieren),
+                Navigationsziel.PLANER));
+        nav.registrieren(Navigationsziel.KALENDER, () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService,
+                modulService, klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten),
+                Navigationsziel.KALENDER));
+        for (Navigationsziel reiter : new Navigationsziel[] {Navigationsziel.ARBEIT_EINSAETZE,
+                Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO}) {
+            nav.registrieren(reiter, () -> zeigeArbeit(reiter));
         }
+        nav.registrieren(Navigationsziel.OPTIONEN, () -> zeigeUnterseite(
+                new OptionenAnsicht(einstellungService, aktuellesProfil.getId()), Navigationsziel.OPTIONEN));
+        nav.registrieren(Navigationsziel.PROFIL_BEARBEITEN, this::zeigeProfilBearbeiten);
+    }
+
+    /** Die Seite Arbeit auf dem gewählten Reiter; die Leiste folgt jedem Reiterwechsel der Seite. */
+    private void zeigeArbeit(Navigationsziel ziel) {
         JobTrackerAnsicht tracker = new JobTrackerAnsicht(jobService, aktuellesProfil);
-        zeigeUnterseite(tracker);
-        tracker.taetigkeitenOeffnen();
+        tracker.beiReiterwechsel(reiter -> {
+            nav.setzeAktuell(reiter);
+            navigationsleiste.anzeigen(aktuellesProfil, reiter);
+        });
+        if (nav.seiteZeigen(ziel, () -> {
+            navigationsleiste.anzeigen(aktuellesProfil, ziel);
+            layout.setCenter(tracker);
+        })) {
+            tracker.reiterOeffnen(ziel);
+        }
     }
 
-    /** Unterseite: die Klausurübersicht (Kachel im Menü und Knopf im Kalender). */
-    private void zeigeKlausurAnsicht() {
-        zeigeUnterseite(new KlausurAnsicht(klausurService, modulService, aktuellesProfil));
+    /** Liegt man schon auf Arbeit, wechselt nur der Reiter (Schutz und Rückfrage macht die Seite). */
+    private void arbeitReiterWechseln(Navigationsziel ziel) {
+        if (layout.getCenter() instanceof JobTrackerAnsicht tracker) {
+            tracker.reiterOeffnen(ziel);
+        }
     }
 
-    /** Unterseite: die Allgemeinen Optionen des aktuellen Profils (Eintrag im Dropdown des Profilnamens). */
-    private void zeigeOptionen() {
-        zeigeUnterseite(new OptionenAnsicht(einstellungService, aktuellesProfil.getId()));
+    /** Link "Zu den Job-Profilen ›" im Einsatz-Formular des Kalenders: die Arbeit im Reiter "Job-Profile". */
+    private void zeigeTaetigkeiten() {
+        nav.geheZu(Navigationsziel.ARBEIT_JOBPROFILE);
     }
 
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */
@@ -223,7 +264,7 @@ public class StudienplanerFx extends Application {
                 profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl);
         formular.bearbeiten(aktuellesProfil);
         formular.setPadding(new Insets(15));
-        zeigeUnterseite(formular);
+        zeigeUnterseite(formular, Navigationsziel.PROFIL_BEARBEITEN);
     }
 
     /**
@@ -236,7 +277,7 @@ public class StudienplanerFx extends Application {
      */
     private void profilAktualisieren(Studiengang geaendert) {
         aktuellesProfil = geaendert;
-        navigationsleiste.anzeigen(aktuellesProfil, false);
+        navigationsleiste.anzeigen(aktuellesProfil, nav.aktuell());
     }
 
     private void profilGeaendert(Studiengang geaendert) {
@@ -245,13 +286,12 @@ public class StudienplanerFx extends Application {
         zeigeMenue();
     }
 
-    /** Ebene 3: eine Unterseite; "Zurück zum Menü" ist hier aktiv. */
-    private void zeigeUnterseite(Node seite) {
-        if (!darfVerlassen()) {
-            return;
-        }
-        navigationsleiste.anzeigen(aktuellesProfil, false);
-        layout.setCenter(seite);
+    /** Ebene 3: eine Unterseite; "Menü" und die Gruppen der Leiste sind hier aktiv. Fragt zuerst den Schutz. */
+    private void zeigeUnterseite(Node seite, Navigationsziel ziel) {
+        nav.seiteZeigen(ziel, () -> {
+            navigationsleiste.anzeigen(aktuellesProfil, ziel);
+            layout.setCenter(seite);
+        });
     }
 
     /** Läuft beim Schließen des Fensters: Spring und Datenbank sauber beenden. */

@@ -25,6 +25,7 @@ import de.studienplaner.service.JobService.TerminEingabe;
 import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobFilter;
 import de.studienplaner.service.Bearbeitungszeit;
+import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.KalenderEingabe;
 import de.studienplaner.service.KalenderService;
@@ -339,6 +340,42 @@ class UiAufbauTest {
                     modulService.modulLoeschen(leer.id());
                     modulService.modulLoeschen(voll.id());
                 }
+            });
+            pruefe("Navigationsleiste (jede Seite, Listen öffnen und schließen)", () -> {
+                List<Navigationsziel> gewechselt = new ArrayList<>();
+                Navigationsleiste leiste = new Navigationsleiste(gewechselt::add, () -> { }, () -> { }, () -> { });
+                for (Navigationsziel ort : Navigationsziel.values()) {
+                    leiste.anzeigen(profil, ort);
+                    boolean gruppenSichtbar = ort != Navigationsziel.MENUE;
+                    // Auf dem Menü bleibt nur das Profilmenü; sonst "Menü" und drei Gruppen.
+                    long sichtbar = leiste.getChildren().stream().filter(k -> k.isVisible() && k.isManaged()).count();
+                    org.assertj.core.api.Assertions.assertThat(sichtbar).as(ort.name()).isGreaterThan(0);
+                    for (de.studienplaner.service.NavigationsGruppe gruppe : de.studienplaner.service.NavigationsGruppe.values()) {
+                        if (!gruppenSichtbar) {
+                            continue;
+                        }
+                        leiste.umschalten(gruppe);
+                        org.assertj.core.api.Assertions.assertThat(leiste.offeneGruppe()).isEqualTo(gruppe);
+                        org.assertj.core.api.Assertions.assertThat(leiste.eintraege()).hasSize(gruppe.eintraege().size());
+                        leiste.umschalten(gruppe);
+                        org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
+                    }
+                }
+                // Klick auf einen Eintrag: schließt und wechselt; die aktuelle und ungebaute Seiten wechseln nichts.
+                leiste.anzeigen(profil, Navigationsziel.MODULE);
+                leiste.umschalten(de.studienplaner.service.NavigationsGruppe.STUDIUM);
+                leiste.eintragWaehlen(Navigationsziel.MODULE);
+                org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
+                org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
+                leiste.eintragWaehlen(Navigationsziel.LERNPLANER);
+                org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
+                leiste.eintragWaehlen(Navigationsziel.KALENDER);
+                org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.KALENDER);
+                // "anzeigen" schließt eine offene Liste (jeder Seitenwechsel).
+                leiste.umschalten(de.studienplaner.service.NavigationsGruppe.ARBEIT);
+                leiste.anzeigen(profil, Navigationsziel.ARBEIT_JOBPROFILE);
+                org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
+                org.assertj.core.api.Assertions.assertThat(leiste.overlay().getChildren()).hasSize(1);
             });
             pruefe("KlausurAnsicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
             for (ModulZeile modul : module) {

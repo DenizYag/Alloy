@@ -452,6 +452,26 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieSchnellnavigationHatEinenWechselwegUndKeineEigenenStile() throws IOException {
+        String leiste = text(UI.resolve("Navigationsleiste.java"));
+        assertThat(leiste).doesNotContain("setStyle(").doesNotContain("-fx-").doesNotContain("Popup")
+                .doesNotContain("Zurück zum Menü");
+        assertThat(leiste).contains("getStyleClass().addAll(\"nav-leiste\"").contains("nav-liste");
+        String fenster = text(UI.resolve("StudienplanerFx.java"));
+        // Ein Weg: Die Leiste ruft nav::geheZu, jede Seite läuft über zeigeUnterseite bzw. seiteZeigen (mit Schutz).
+        assertThat(fenster).contains("new Navigationsleiste(nav::geheZu").contains("navigationsleiste.overlay()")
+                .contains("nav.seiteZeigen(");
+        assertThat(fenster).doesNotContain("navigationsleiste.anzeigen(aktuellesProfil, true)").doesNotContain("zeigeUnterseite(new JobTrackerAnsicht");
+        String steuerung = text(UI.resolve("NavigationsSteuerung.java"));
+        assertThat(steuerung).contains("darfVerlassen.getAsBoolean()");
+        String css = text(Path.of("src/main/resources/studienplaner.css"));
+        for (String klasse : List.of(".nav-leiste", ".nav-knopf", ".nav-gruppe-aktiv", ".nav-liste", ".nav-eintrag",
+                ".nav-eintrag-aktuell", ".nav-eintrag-gesperrt")) {
+            assertThat(css).contains(klasse);
+        }
+    }
+
+    @Test
     void jedeSeiteMitFormularKannVerlassenWerdenOhneDatenverlust() throws IOException {
         for (String seite : List.of("KalenderAnsicht", "JobTrackerAnsicht", "KlausurAnsicht", "ModulAnsicht",
                 "ModulbereichAnsicht", "PlanerSeite", "VersuchAnsicht", "ProfilAuswahl", "ProfilFormular")) {
@@ -509,11 +529,18 @@ class UiRegelnTest {
     @Test
     void dasHauptfensterFragtVorJedemSeitenwechselUndBeimSchliessen() throws IOException {
         String fenster = text(UI.resolve("StudienplanerFx.java"));
-        for (String methode : List.of("private void zeigeProfilauswahl()", "private void zeigeMenue()",
-                "private void zeigeTaetigkeiten()", "private void zeigeUnterseite(Node seite)")) {
+        for (String methode : List.of("private void zeigeProfilauswahl()", "private void zeigeMenue()")) {
             int start = fenster.indexOf(methode);
             assertThat(start).as(methode).isPositive();
             assertThat(fenster.substring(start, start + 160)).as(methode + " fragt die Seite").contains("darfVerlassen()");
+        }
+        // Alle anderen Seiten (auch Arbeit) laufen über die Steuerung, die vor dem Wechsel den Schutz fragt.
+        assertThat(fenster).contains("new NavigationsSteuerung(this::darfVerlassen");
+        for (String methode : List.of("private void zeigeUnterseite(Node seite, Navigationsziel ziel)",
+                "private void zeigeArbeit(Navigationsziel ziel)")) {
+            int start = fenster.indexOf(methode);
+            assertThat(start).as(methode).isPositive();
+            assertThat(fenster.substring(start, Math.min(fenster.length(), start + 500))).as(methode + " fragt die Seite").contains("nav.seiteZeigen(");
         }
         assertThat(fenster).contains("setOnCloseRequest").contains("instanceof Verlassbar");
     }
