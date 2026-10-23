@@ -371,6 +371,35 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
                 leiste.eintragWaehlen(Navigationsziel.KALENDER);
                 org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.KALENDER);
+                // Tastatur: Pfeil runter öffnet die Liste (Planung: Planer, Kalender; Lernplaner und Semesterplaner sind gesperrt),
+                // Pfeil rechts wechselt die Gruppe, Esc schließt; nicht belegte Tasten werden nicht verbraucht.
+                leiste.anzeigen(profil, Navigationsziel.MODULE);
+                var tastatur = de.studienplaner.service.NavigationsTastatur.Ort.LEISTE;
+                org.assertj.core.api.Assertions.assertThat(leiste.tasteDruecken(
+                        de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 1, 0, false))).isTrue();
+                org.assertj.core.api.Assertions.assertThat(leiste.offeneGruppe())
+                        .isEqualTo(de.studienplaner.service.NavigationsGruppe.PLANUNG);
+                leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RECHTS,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 1, 0, true));
+                org.assertj.core.api.Assertions.assertThat(leiste.offeneGruppe())
+                        .isEqualTo(de.studienplaner.service.NavigationsGruppe.ARBEIT);
+                org.assertj.core.api.Assertions.assertThat(leiste.tasteDruecken(
+                        de.studienplaner.service.NavigationsTastatur.Taste.ESC,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 2, 0, true))).isTrue();
+                org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
+                org.assertj.core.api.Assertions.assertThat(leiste.tasteDruecken(
+                        de.studienplaner.service.NavigationsTastatur.Taste.ESC,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 2, 0, false))).isFalse();
+                // Enter in der Liste wählt den Eintrag: Kalender ist der zweite Eintrag der Planung.
+                leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 1, 0, false));
+                gewechselt.clear();
+                leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.ENTER,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(
+                                de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 1, true));
+                org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.KALENDER);
+                org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
                 // "anzeigen" schließt eine offene Liste (jeder Seitenwechsel).
                 leiste.umschalten(de.studienplaner.service.NavigationsGruppe.ARBEIT);
                 leiste.anzeigen(profil, Navigationsziel.ARBEIT_JOBPROFILE);

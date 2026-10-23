@@ -117,7 +117,7 @@ class NavigationsModellTest {
         assertThat(NavigationText.tooltip(Navigationsziel.MODULE, Navigationsziel.MODULE)).isEqualTo(NavigationText.AKTUELL);
         assertThat(NavigationText.tooltip(Navigationsziel.PLANER, Navigationsziel.MODULE)).isNull();
         for (String text : new String[] {NavigationText.MENUE, NavigationText.MENUE_TOOLTIP, NavigationText.BALD_VERFUEGBAR,
-                NavigationText.AKTUELL, NavigationText.AKTUELL_ZEICHEN}) {
+                NavigationText.AKTUELL, NavigationText.BALD_KURZ}) {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }
         for (Navigationsziel ziel : Navigationsziel.values()) {

@@ -92,6 +92,11 @@ class UiRegelnTest {
             if (name.equals("Statusband.java")) {
                 continue;
             }
+            // Die Schnellnavigation hat ihre eigene kurze Animation der Liste (140/100 ms); Meldungen gibt es nur im Statusband.
+            if (name.equals("Navigationsleiste.java")) {
+                assertThat(code(datei)).as(name).doesNotContain("MeldungsAblauf").doesNotContain("Statusband");
+                continue;
+            }
             assertThat(code(datei)).as(name).doesNotContain("TranslateTransition").doesNotContain("setBottom(band")
                     .doesNotContain("MeldungsAblauf");
             if (!name.equals("StudienplanerFx.java")) {
@@ -478,11 +483,26 @@ class UiRegelnTest {
         assertThat(fenster).doesNotContain("navigationsleiste.anzeigen(aktuellesProfil, true)").doesNotContain("zeigeUnterseite(new JobTrackerAnsicht");
         String steuerung = text(UI.resolve("NavigationsSteuerung.java"));
         assertThat(steuerung).contains("darfVerlassen.getAsBoolean()");
+        // Hover, Zeiten und Tastatur kommen aus den reinen Klassen, nicht aus eigenen Zahlen in der Oberfläche.
+        assertThat(leiste).contains("new HoverIntent()").contains("NavigationsTastatur.taste(").contains("FadeTransition")
+                .doesNotContain("120").doesNotContain("250)");
         String css = text(Path.of("src/main/resources/studienplaner.css"));
         for (String klasse : List.of(".nav-leiste", ".nav-knopf", ".nav-gruppe-aktiv", ".nav-liste", ".nav-eintrag",
-                ".nav-eintrag-aktuell", ".nav-eintrag-gesperrt")) {
+                ".nav-eintrag-aktuell", ".nav-eintrag-gesperrt", ".nav-punkt", ".nav-bald")) {
             assertThat(css).contains(klasse);
         }
+        // Weiche Optik: Pille 18 px, Liste 12 px, Einträge 34 px hoch und 8 px rund, weicher Fokusring und Schatten.
+        String knopf = css.substring(css.indexOf(".nav-knopf {"), css.indexOf('}', css.indexOf(".nav-knopf {")));
+        assertThat(knopf).contains("-fx-background-radius: 18").contains("-fx-border-radius: 18").contains("-fx-font-size: 13px");
+        String liste = css.substring(css.indexOf(".nav-liste {"), css.indexOf('}', css.indexOf(".nav-liste {")));
+        assertThat(liste).contains("-fx-background-radius: 12").contains("-fx-effect: dropshadow");
+        String eintrag = css.substring(css.indexOf(".nav-eintrag {"), css.indexOf('}', css.indexOf(".nav-eintrag {")));
+        assertThat(eintrag).contains("-fx-pref-height: 34px").contains("-fx-background-radius: 8");
+        assertThat(css).contains("-token-fokus: #90CAF9").contains("-token-aktiv-grund: #E3EEF9")
+                .contains("-token-aktiv-text: #1565C0");
+        // Die aktive Gruppe wird nicht mehr unterstrichen.
+        String aktiv = css.substring(css.indexOf(".nav-gruppe-aktiv,"), css.indexOf('}', css.indexOf(".nav-gruppe-aktiv,")));
+        assertThat(aktiv).doesNotContain("-fx-border");
     }
 
     @Test

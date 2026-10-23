@@ -8,15 +8,10 @@ public final class NavigationText {
     public static final String BALD_VERFUEGBAR = "Bald verfügbar";
     /** Tooltip des gewählten Eintrags der Liste. */
     public static final String AKTUELL = "Hier bist du gerade.";
-    /** Zeichen vor dem Namen der aktuellen Seite (nie nur Farbe oder Fettdruck). */
-    public static final String AKTUELL_ZEICHEN = "✓";
+    /** Kleines Etikett rechts bei einer noch nicht gebauten Seite (der Tooltip sagt "Bald verfügbar"). */
+    public static final String BALD_KURZ = "Bald";
 
     private NavigationText() {
-    }
-
-    /** Der Text eines Eintrags der Liste: bei einer noch nicht gebauten Seite mit dem Zusatz "Bald verfügbar". */
-    public static String eintragText(Navigationsziel ziel) {
-        return ziel.istGebaut() ? ziel.getTitel() : ziel.getTitel() + " · " + BALD_VERFUEGBAR;
     }
 
     /** Der Tooltip eines Eintrags der Liste; null, wenn er keinen braucht. */

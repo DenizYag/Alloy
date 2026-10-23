@@ -1,16 +1,28 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.HoverIntent;
 import de.studienplaner.service.NavigationText;
 import de.studienplaner.service.NavigationsGruppe;
 import de.studienplaner.service.NavigationsModell;
 import de.studienplaner.service.NavigationsModell.Eintragszustand;
+import de.studienplaner.service.NavigationsTastatur;
+import de.studienplaner.service.NavigationsTastatur.Ergebnis;
+import de.studienplaner.service.NavigationsTastatur.Ort;
+import de.studienplaner.service.NavigationsTastatur.Taste;
+import de.studienplaner.service.NavigationsTastatur.Zustand;
 import de.studienplaner.service.Navigationsziel;
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.animation.ParallelTransition;
+import javafx.animation.PauseTransition;
+import javafx.animation.TranslateTransition;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -23,20 +35,26 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 /**
  * Leiste oben im Fenster, sobald ein Profil geöffnet ist: links "Menü" und die Gruppen der Schnellnavigation (Studium, Planung,
  * Arbeit), rechts der Profilname als Dropdown mit "Profil bearbeiten", "Allgemeine Optionen" und "Profil wechseln". Auf dem Menü
- * selbst bleibt nur das Profilmenü. Ein Klick auf eine Gruppe öffnet ihre Liste als Overlay (eine Ebene im StackPane des Fensters,
- * kein eigenes Fenster, kein Layoutsprung); ein Klick auf einen Eintrag ruft {@code geheZu}, das ist der einzige Wechselweg der App
- * ({@link NavigationsSteuerung}). Die Liste schließt bei Klick daneben und mit Esc. Alle Texte stehen in {@link NavigationText},
- * alle Maße und Farben in studienplaner.css (nav-*).
+ * selbst bleibt nur das Profilmenü. Die Liste einer Gruppe öffnet beim Darüberfahren (Zeiten in {@link HoverIntent}) oder per Klick
+ * als Overlay (eine Ebene im StackPane des Fensters, kein eigenes Fenster, kein Layoutsprung) mit kurzer Animation (Einblenden
+ * mit leichtem Gleiten, 140 ms; Schließen 100 ms, ohne Klicks zu blockieren). Die Tastaturregeln stehen in
+ * {@link NavigationsTastatur}. Ein Klick auf einen Eintrag ruft {@code geheZu}, den einzigen Wechselweg der App
+ * ({@link NavigationsSteuerung}). Die Liste schließt bei Klick daneben, mit Esc und bei jedem Seitenwechsel. Alle Texte stehen in
+ * {@link NavigationText}, alle Maße und Farben in studienplaner.css (nav-*).
  */
 public class Navigationsleiste extends HBox {
+
+    private static final double OEFFNEN_GLEITEN_PX = -6;
 
     private final Consumer<Navigationsziel> geheZu;
     private final Button zumMenue = new Button(NavigationText.MENUE);
@@ -45,6 +63,10 @@ public class Navigationsleiste extends HBox {
     // Die Ebene für die Liste: nur ihre Kinder fangen Klicks ab, sonst geht alles durch.
     private final Pane overlay = new Pane();
     private final VBox liste = new VBox();
+    // Hover-Zeiten (rein) und EIN Zeitgeber, der immer nur auf die nächste Entscheidung wartet (kein hängender Timer).
+    private final HoverIntent hover = new HoverIntent();
+    private final PauseTransition zeitgeber = new PauseTransition();
+    private Animation animation;
 
     private Navigationsziel aktuell;
     private NavigationsGruppe offen;
@@ -72,11 +94,20 @@ public class Navigationsleiste extends HBox {
             Button knopf = new Button(gruppe.getTitel());
             knopf.getStyleClass().add("nav-knopf");
             knopf.setOnAction(event -> umschalten(gruppe));
+            knopf.setOnMouseEntered(event -> {
+                hover.betritt(gruppe, jetzt());
+                synchronisieren();
+                planen();
+            });
+            knopf.setOnMouseExited(event -> {
+                hover.verlaesst(jetzt());
+                planen();
+            });
             gruppenKnoepfe.put(gruppe, knopf);
             gruppen.getChildren().add(knopf);
         }
 
-        // Der Name selbst ist das Dropdown; Optik (fett, Hover) über die CSS-Klasse nav-knopf.
+        // Der Name selbst ist das Dropdown; Optik über die CSS-Klasse nav-knopf.
         profilName.getStyleClass().add("nav-knopf");
         MenuItem bearbeiten = new MenuItem("Profil bearbeiten");
         bearbeiten.setOnAction(event -> profilBearbeiten.run());
@@ -96,9 +127,27 @@ public class Navigationsleiste extends HBox {
 
         liste.getStyleClass().addAll("nav-liste", Leerklick.INHALTSFELD);
         liste.setVisible(false);
+        // Gruppenknopf und Liste sind für das Verlassen EIN Bereich (HoverIntent).
+        liste.setOnMouseEntered(event -> {
+            hover.betrittListe(jetzt());
+            planen();
+        });
+        liste.setOnMouseExited(event -> {
+            hover.verlaesst(jetzt());
+            planen();
+        });
+        zeitgeber.setOnFinished(event -> {
+            hover.tick(jetzt());
+            synchronisieren();
+            planen();
+        });
         overlay.setPickOnBounds(false);
         overlay.getChildren().add(liste);
         sceneProperty().addListener((eigenschaft, alt, neu) -> filterInstallieren(neu));
+    }
+
+    private static long jetzt() {
+        return System.nanoTime() / 1_000_000;
     }
 
     /** Die Ebene für die Liste; das Fenster legt sie über den Inhalt (im StackPane, unter dem Statusband). */
@@ -107,12 +156,14 @@ public class Navigationsleiste extends HBox {
     }
 
     /**
-     * Passt die Leiste an die aktuelle Seite an: Profilname, unterstrichene Gruppe, Liste zu. Auf dem Menü selbst sind "Menü" und
+     * Passt die Leiste an die aktuelle Seite an: Profilname, aktive Gruppe, Liste sofort zu. Auf dem Menü selbst sind "Menü" und
      * die Gruppen ausgeblendet (nicht ausgegraut), das Profilmenü bleibt.
      */
     public void anzeigen(Studiengang profil, Navigationsziel ziel) {
         aktuell = ziel;
-        schliessen();
+        hover.schliessen();
+        zeitgeber.stop();
+        sofortSchliessen();
         profilName.setText(profil.getProfilName());
         boolean gruppenZeigen = NavigationsModell.zeigtGruppen(ziel);
         Formularbausteine.sichtbar(zumMenue, gruppenZeigen);
@@ -138,21 +189,16 @@ public class Navigationsleiste extends HBox {
 
     /** Öffnet die Liste der Gruppe oder schließt sie, wenn sie schon offen ist (Klick auf den Gruppenknopf). */
     void umschalten(NavigationsGruppe gruppe) {
-        if (offen == gruppe) {
-            schliessen();
-        } else {
-            oeffnen(gruppe);
-        }
+        hover.klick(gruppe);
+        synchronisieren();
+        planen();
     }
 
-    /** Schließt die Liste (Klick daneben, Esc, Wechsel). */
+    /** Schließt die Liste (Klick daneben, Esc, Wechsel) mit der kurzen Ausblend-Animation. */
     void schliessen() {
-        if (offen != null) {
-            gruppenKnoepfe.get(offen).getStyleClass().remove("nav-gruppe-offen");
-        }
-        offen = null;
-        liste.setVisible(false);
-        liste.getChildren().clear();
+        hover.schliessen();
+        synchronisieren();
+        planen();
     }
 
     /** Ein Klick auf einen Eintrag der offenen Liste (auch für die Tests): schließt und wechselt, wenn es nötig ist. */
@@ -164,27 +210,140 @@ public class Navigationsleiste extends HBox {
     }
 
     /** Die Einträge der offenen Liste (für die Tests). */
-    java.util.List<Node> eintraege() {
-        return java.util.List.copyOf(liste.getChildren());
+    List<Node> eintraege() {
+        return List.copyOf(liste.getChildren());
+    }
+
+    /** Verarbeitet eine Taste wie die Tastatur der Leiste (für die Tests); false = nicht verbraucht. */
+    boolean tasteDruecken(Taste taste, Zustand zustand) {
+        Ergebnis ergebnis = NavigationsTastatur.taste(taste, zustand, aktuell);
+        anwenden(taste, ergebnis);
+        return ergebnis.verarbeitet();
+    }
+
+    // ---------- Öffnen und Schließen ----------
+
+    /** Gleicht die sichtbare Liste an den Stand des HoverIntent an. */
+    private void synchronisieren() {
+        NavigationsGruppe soll = hover.offen();
+        if (soll == offen) {
+            return;
+        }
+        if (soll == null) {
+            schliesseAnimiert();
+        } else {
+            oeffnen(soll);
+        }
     }
 
     private void oeffnen(NavigationsGruppe gruppe) {
-        schliessen();
+        boolean sichtbarVorher = offen != null;
+        if (animation != null) {
+            animation.stop();
+            animation = null;
+        }
+        if (offen != null) {
+            gruppenKnoepfe.get(offen).getStyleClass().remove("nav-gruppe-offen");
+        }
         offen = gruppe;
         Button knopf = gruppenKnoepfe.get(gruppe);
         knopf.getStyleClass().add("nav-gruppe-offen");
+        liste.getChildren().clear();
         for (Navigationsziel ziel : gruppe.eintraege()) {
             liste.getChildren().add(eintrag(ziel));
         }
+        liste.setMouseTransparent(false);
         liste.setVisible(true);
         positionieren(knopf);
+        liste.setOpacity(1);
+        liste.setTranslateY(0);
+        if (!sichtbarVorher) {
+            // Einblenden mit leichtem Gleiten nach unten (kein Layoutsprung: nur Transparenz und Verschiebung).
+            liste.setOpacity(0);
+            liste.setTranslateY(OEFFNEN_GLEITEN_PX);
+            FadeTransition ein = new FadeTransition(Duration.millis(140), liste);
+            ein.setToValue(1);
+            TranslateTransition gleiten = new TranslateTransition(Duration.millis(140), liste);
+            gleiten.setToY(0);
+            animation = new ParallelTransition(ein, gleiten);
+            animation.play();
+        }
+    }
+
+    private void schliesseAnimiert() {
+        if (offen == null) {
+            return;
+        }
+        gruppenKnoepfe.get(offen).getStyleClass().remove("nav-gruppe-offen");
+        offen = null;
+        if (animation != null) {
+            animation.stop();
+        }
+        // Während des Ausblendens fängt die Liste keine Klicks ab.
+        liste.setMouseTransparent(true);
+        FadeTransition aus = new FadeTransition(Duration.millis(100), liste);
+        aus.setToValue(0);
+        aus.setOnFinished(event -> {
+            if (offen == null) {
+                sofortSchliessen();
+            }
+        });
+        animation = aus;
+        aus.play();
+    }
+
+    private void sofortSchliessen() {
+        if (animation != null) {
+            animation.stop();
+            animation = null;
+        }
+        if (offen != null) {
+            gruppenKnoepfe.get(offen).getStyleClass().remove("nav-gruppe-offen");
+        }
+        offen = null;
+        gruppenKnoepfe.values().forEach(knopf -> knopf.getStyleClass().remove("nav-gruppe-offen"));
+        liste.setVisible(false);
+        liste.setMouseTransparent(false);
+        liste.setOpacity(1);
+        liste.setTranslateY(0);
+        liste.getChildren().clear();
+    }
+
+    /** Stellt den einen Zeitgeber auf die nächste Entscheidung des HoverIntent (oder stoppt ihn). */
+    private void planen() {
+        zeitgeber.stop();
+        Long wartezeit = hover.wartezeit(jetzt());
+        if (wartezeit != null) {
+            zeitgeber.setDuration(Duration.millis(Math.max(1, wartezeit)));
+            zeitgeber.playFromStart();
+        }
     }
 
     private Node eintrag(Navigationsziel ziel) {
         Eintragszustand zustand = NavigationsModell.zustand(ziel, aktuell);
-        Label haken = new Label(zustand == Eintragszustand.AKTUELL ? NavigationText.AKTUELL_ZEICHEN : "");
-        haken.setMinWidth(16);
-        Button eintrag = new Button(NavigationText.eintragText(ziel), haken);
+        Region punkt = new Region();
+        punkt.getStyleClass().add(zustand == Eintragszustand.AKTUELL ? "nav-punkt" : "nav-punkt-leer");
+        HBox platz = new HBox(punkt);
+        platz.setAlignment(Pos.CENTER_LEFT);
+        platz.setMinWidth(14);
+        platz.setPrefWidth(14);
+        Label name = new Label(ziel.getTitel());
+        name.getStyleClass().add("nav-eintrag-text");
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox zeile = new HBox(6, platz, name, abstand);
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        if (zustand == Eintragszustand.GESPERRT) {
+            Label bald = new Label(NavigationText.BALD_KURZ);
+            bald.getStyleClass().add("nav-bald");
+            zeile.getChildren().add(bald);
+        }
+        Button eintrag = new Button();
+        eintrag.setGraphic(zeile);
+        eintrag.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        eintrag.setAccessibleText(ziel.getTitel());
+        // Die Zeile füllt den Knopf, damit "Bald" rechts steht (eigener Knoten, keine Eigenschaft von JavaFX).
+        zeile.prefWidthProperty().bind(eintrag.widthProperty().subtract(24));
         eintrag.getStyleClass().add("nav-eintrag");
         eintrag.setMaxWidth(Double.MAX_VALUE);
         eintrag.setAlignment(Pos.CENTER_LEFT);
@@ -216,7 +375,9 @@ public class Navigationsleiste extends HBox {
         liste.setLayoutY(punkt.getY());
     }
 
-    /** Klick daneben und Esc schließen die Liste; beide Filter hängen einmal an der Szene (sie ändern nichts am Ereignis). */
+    // ---------- Klick daneben und Tastatur ----------
+
+    /** Klick daneben und Tasten schließen bzw. bedienen die Liste; die Filter hängen einmal an der Szene. */
     private void filterInstallieren(Scene szene) {
         if (szene == null || szene == filterSzene) {
             return;
@@ -228,13 +389,83 @@ public class Navigationsleiste extends HBox {
             }
         });
         szene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
-            if (offen != null && event.getCode() == KeyCode.ESCAPE) {
-                Button zurueck = gruppenKnoepfe.get(offen);
-                schliessen();
-                zurueck.requestFocus();
+            Taste taste = abbilden(event.getCode());
+            Zustand zustand = taste == null ? null : zustandAusFokus(szene.getFocusOwner(), taste);
+            if (zustand == null) {
+                return; // die Taste gehört nicht zur Leiste (z. B. Pfeile im Kalender oder in einer Tabelle)
+            }
+            Ergebnis ergebnis = NavigationsTastatur.taste(taste, zustand, aktuell);
+            if (ergebnis.verarbeitet()) {
                 event.consume();
             }
+            anwenden(taste, ergebnis);
         });
+    }
+
+    private static Taste abbilden(KeyCode code) {
+        return switch (code) {
+            case LEFT -> Taste.LINKS;
+            case RIGHT -> Taste.RECHTS;
+            case DOWN -> Taste.RUNTER;
+            case UP -> Taste.HOCH;
+            case ENTER -> Taste.ENTER;
+            case SPACE -> Taste.LEERTASTE;
+            case ESCAPE -> Taste.ESC;
+            case TAB -> Taste.TAB;
+            default -> null;
+        };
+    }
+
+    /** Wo der Fokus in der Leiste steht; null, wenn er außerhalb liegt (Esc zählt bei offener Liste immer). */
+    private Zustand zustandAusFokus(Node fokus, Taste taste) {
+        List<NavigationsGruppe> gruppen = NavigationsModell.gruppen();
+        if (fokus != null && offen != null && liegtIn(fokus, liste)) {
+            for (int i = 0; i < liste.getChildren().size(); i++) {
+                if (liegtIn(fokus, liste.getChildren().get(i))) {
+                    return new Zustand(Ort.LISTE, gruppen.indexOf(offen), i, true);
+                }
+            }
+        }
+        for (NavigationsGruppe gruppe : gruppen) {
+            if (fokus != null && liegtIn(fokus, gruppenKnoepfe.get(gruppe))) {
+                return new Zustand(Ort.LEISTE, gruppen.indexOf(gruppe), 0, offen != null);
+            }
+        }
+        if (offen != null && (taste == Taste.ESC || taste == Taste.TAB)) {
+            return new Zustand(Ort.LEISTE, gruppen.indexOf(offen), 0, true);
+        }
+        return null;
+    }
+
+    /** Setzt das Ergebnis der Tastaturregeln um: Liste öffnen, schließen, Fokus setzen, Eintrag wählen. */
+    private void anwenden(Taste taste, Ergebnis ergebnis) {
+        Zustand neu = ergebnis.zustand();
+        List<NavigationsGruppe> gruppen = NavigationsModell.gruppen();
+        if (ergebnis.waehlen() != null) {
+            Button zurueck = gruppenKnoepfe.get(gruppen.get(neu.gruppe()));
+            eintragWaehlen(ergebnis.waehlen());
+            zurueck.requestFocus(); // wählt man die aktuelle Seite, bleibt der Fokus in der Leiste
+            return;
+        }
+        if (!ergebnis.verarbeitet() && taste != Taste.TAB) {
+            return;
+        }
+        NavigationsGruppe gruppe = gruppen.get(neu.gruppe());
+        if (!neu.offen()) {
+            schliessen();
+            if (taste != Taste.TAB) {
+                gruppenKnoepfe.get(gruppe).requestFocus(); // Esc: der Fokus geht an die Gruppe zurück
+            }
+            return;
+        }
+        hover.oeffnen(gruppe);
+        synchronisieren();
+        planen();
+        if (neu.ort() == Ort.LISTE) {
+            liste.getChildren().get(neu.eintrag()).requestFocus();
+        } else {
+            gruppenKnoepfe.get(gruppe).requestFocus();
+        }
     }
 
     private boolean istGruppenknopf(Node ziel) {

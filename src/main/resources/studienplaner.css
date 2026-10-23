@@ -215,7 +215,25 @@
 }
 
 /* ---------- Farben als Konstanten (nur gedämpfte Töne; Orange = Altes und Offenes, Blau = Aktuelles, Grün = Erledigt/Plus, Rot = Minus/Fehler) ---------- */
+/* ---------- Design-Tokens (weiche Gestaltung): EINE Quelle für Oberflächenfarben und Radien ----------
+   Radien (JavaFX-CSS kennt nur Farben als Variablen, die Radien stehen deshalb als feste Werte in dieser Reihenfolge):
+   klein 6 px, mittel 8 px, mittel-groß 10 px, groß 12 px (Karten, Listen), sehr groß 16 px, Pille 18 px.
+   Andere Radien kommen in dieser Datei nicht vor (UiRegelnTest). */
 .root {
+    -token-flaeche: #FFFFFF;
+    -token-rand: #E3E7EC;
+    -token-linie: #E6E9ED;
+    -token-hover: #EEF2F7;
+    -token-hover-liste: #F0F5FB;
+    -token-aktiv-grund: #E3EEF9;
+    -token-aktiv-eintrag: #E8F1FB;
+    -token-aktiv-text: #1565C0;
+    -token-fokus: #90CAF9;
+    -token-feld-rand: #D5DAE0;
+    -token-knopf-hover: #F3F6FA;
+    -token-knopf-gedrueckt: #E9EEF5;
+    -token-text: #212121;
+    -token-text-grau: #757575;
     -gruppe-frueher-grund: #FFE3B8;
     -gruppe-frueher-text: #7A4F00;
     -monat-frueher-grund: #FFEFD2;
@@ -714,27 +732,28 @@
     -fx-border-width: 1 0 0 0;
 }
 
-/* Schnellnavigation: Leiste oben (36 px), Gruppenknöpfe, Liste als Overlay. Farben aus den Gestaltungsregeln (Blau = Aktuelles). */
+/* Schnellnavigation: weiche Leiste (36 px), Pillen für "Menü" und die Gruppen, Liste als Overlay. Blau = aktuell. */
 .nav-leiste {
     -fx-min-height: 36px;
     -fx-pref-height: 36px;
     -fx-max-height: 36px;
     -fx-padding: 0 15 0 15;
     -fx-spacing: 6;
-    -fx-border-color: lightgray;
+    -fx-background-color: -token-flaeche;
+    -fx-border-color: -token-linie;
     -fx-border-width: 0 0 1 0;
 }
 
 .nav-knopf {
     -fx-background-color: transparent;
-    -fx-background-radius: 0;
+    -fx-background-radius: 18;
     -fx-font-size: 13px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #212121;
-    -fx-padding: 0 12 0 12;
-    -fx-pref-height: 36px;
+    -fx-font-weight: 500;
+    -fx-text-fill: -token-text;
+    -fx-padding: 4 12 4 12;
     -fx-border-color: transparent;
-    -fx-border-width: 0 0 2 0;
+    -fx-border-width: 2;
+    -fx-border-radius: 18;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
     -fx-cursor: hand;
@@ -742,65 +761,100 @@
 
 .nav-knopf:hover,
 .nav-gruppe-offen {
-    -fx-background-color: #E8F0FE;
+    -fx-background-color: -token-hover;
+}
+
+.nav-gruppe-aktiv,
+.nav-gruppe-aktiv:hover,
+.nav-gruppe-aktiv.nav-gruppe-offen {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 .nav-knopf:focused {
-    -fx-border-color: #1976D2;
-    -fx-border-width: 2;
-}
-
-.nav-gruppe-aktiv {
-    -fx-border-color: transparent transparent #1976D2 transparent;
-    -fx-border-width: 0 0 2 0;
-}
-
-.nav-gruppe-aktiv:focused {
-    -fx-border-color: #1976D2;
-    -fx-border-width: 2;
+    -fx-border-color: -token-fokus;
 }
 
 .nav-liste {
-    -fx-background-color: white;
-    -fx-background-radius: 6;
-    -fx-border-color: #CFD8DC;
-    -fx-border-radius: 6;
-    -fx-padding: 4;
-    -fx-min-width: 200px;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 8, 0, 0, 2);
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 12;
+    -fx-padding: 6;
+    -fx-spacing: 2;
+    -fx-min-width: 210px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 24, 0, 0, 8);
 }
 
 .nav-eintrag {
     -fx-background-color: transparent;
-    -fx-background-radius: 4;
-    -fx-font-size: 13px;
-    -fx-font-weight: normal;
-    -fx-text-fill: #212121;
-    -fx-padding: 6 12 6 8;
+    -fx-background-radius: 8;
+    -fx-min-height: 34px;
+    -fx-pref-height: 34px;
+    -fx-max-height: 34px;
+    -fx-padding: 0 12 0 8;
     -fx-border-color: transparent;
     -fx-border-width: 2;
-    -fx-border-radius: 4;
+    -fx-border-radius: 8;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
 }
 
 .nav-eintrag:hover {
-    -fx-background-color: #E8F0FE;
+    -fx-background-color: -token-hover-liste;
 }
 
 .nav-eintrag:focused {
-    -fx-border-color: #1976D2;
+    -fx-border-color: -token-fokus;
 }
 
-.nav-eintrag-aktuell {
-    -fx-font-weight: bold;
+.nav-eintrag-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: -token-text;
+}
+
+.nav-eintrag-aktuell,
+.nav-eintrag-aktuell:hover {
+    -fx-background-color: -token-aktiv-eintrag;
+}
+
+.nav-eintrag-aktuell .nav-eintrag-text {
+    -fx-text-fill: -token-aktiv-text;
+    -fx-font-weight: 600;
+}
+
+.nav-punkt,
+.nav-punkt-leer {
+    -fx-min-width: 6px;
+    -fx-pref-width: 6px;
+    -fx-max-width: 6px;
+    -fx-min-height: 6px;
+    -fx-pref-height: 6px;
+    -fx-max-height: 6px;
+    -fx-background-radius: 3;
+}
+
+.nav-punkt {
+    -fx-background-color: -token-aktiv-text;
+}
+
+.nav-punkt-leer {
+    -fx-background-color: transparent;
 }
 
 .nav-eintrag-gesperrt,
 .nav-eintrag-gesperrt:hover {
     -fx-background-color: transparent;
-    -fx-text-fill: #757575;
     -fx-cursor: default;
+}
+
+.nav-eintrag-gesperrt .nav-eintrag-text,
+.nav-bald {
+    -fx-text-fill: -token-text-grau;
+}
+
+.nav-bald {
+    -fx-font-size: 11px;
 }
 
 /* Marke hinter einem Wert, der nicht vom Nutzer stammt ("Vorschlag", "geschätzt"): Text im abgerundeten Rahmen. */
