@@ -443,10 +443,26 @@ class UiAufbauTest {
         pruefe("Panel Module", () -> {
             PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { });
             module.forEach(z -> PanelInhalte.modul(z, profil, () -> { }));
+            // Mit Auswahl steht der Link "Versuche dieses Moduls ›", ohne Aktion keiner.
+            module.forEach(z -> {
+                int[] klicks = {0};
+                javafx.scene.layout.VBox mit = PanelInhalte.modul(z, null, profil, () -> { }, () -> klicks[0]++);
+                javafx.scene.control.Hyperlink link = mit.getChildren().stream()
+                        .filter(k -> k instanceof javafx.scene.control.Hyperlink).map(k -> (javafx.scene.control.Hyperlink) k)
+                        .findFirst().orElseThrow();
+                org.assertj.core.api.Assertions.assertThat(link.getText()).isEqualTo("Versuche dieses Moduls ›");
+                link.fire();
+                org.assertj.core.api.Assertions.assertThat(klicks[0]).isEqualTo(1);
+                org.assertj.core.api.Assertions.assertThat(PanelInhalte.modul(z, profil, () -> { }).getChildren().stream()
+                        .noneMatch(k -> k instanceof javafx.scene.control.Hyperlink)).isTrue();
+            });
         });
         pruefe("Panel Profil", () -> {
             PanelInhalte.profilUebersicht(1, () -> { });
             PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { });
+            org.assertj.core.api.Assertions.assertThat(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()),
+                    () -> { }, () -> { }).getChildren().stream()
+                    .anyMatch(k -> k instanceof javafx.scene.control.Hyperlink l && l.getText().equals("Profil öffnen ›"))).isTrue();
         });
         pruefe("Steuerung Statistik und Formular", () -> {
             javafx.scene.control.TableView<String> tabelle = new javafx.scene.control.TableView<>();

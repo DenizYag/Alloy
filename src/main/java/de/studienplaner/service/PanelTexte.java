@@ -8,6 +8,10 @@ import java.util.Locale;
 /** Texte der rechten Felder (Modulbereiche, Module, Profile) in Klartext; rein und getestet. */
 public final class PanelTexte {
 
+    /** Links im Rechtspanel zur tieferen Ebene (der Doppelklick in der Tabelle bearbeitet). */
+    public static final String LINK_VERSUCHE = "Versuche dieses Moduls ›";
+    public static final String LINK_PROFIL_OEFFNEN = "Profil öffnen ›";
+
     private PanelTexte() {
     }
 

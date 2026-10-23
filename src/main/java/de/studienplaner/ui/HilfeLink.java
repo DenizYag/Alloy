@@ -35,6 +35,17 @@ final class HilfeLink {
         return link;
     }
 
+    /**
+     * Derselbe Textlink ohne Popover: Ein Klick (oder Enter bzw. Leertaste bei Fokus) führt die Aktion aus, zum Beispiel
+     * "Versuche dieses Moduls ›". Gleiche Optik (text-link, Fokusrahmen) wie die Links mit Popover.
+     */
+    static Hyperlink aktion(String text, Runnable aktion) {
+        Hyperlink link = new Hyperlink(text);
+        link.getStyleClass().add("text-link");
+        link.setOnAction(event -> aktion.run());
+        return link;
+    }
+
     /** Ein umbrechender Satz für das Popover (Klasse {@code klasse}); nichts wird abgeschnitten. */
     static Label satz(String text, String klasse) {
         Label label = new Label(text);

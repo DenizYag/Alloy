@@ -157,7 +157,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Rechts: Statistik des gewählten Moduls (ohne Auswahl die Übersicht); "hinzufügen" und ✎ zeigen das Formular.
         steuerung = new RechtspanelSteuerung<>(tabelle, ModulZeile::id,
                 () -> PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(studiengang.getId()), this::neuesModul),
-                z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul));
+                z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul,
+                        () -> versucheOeffnen(z)));
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);
@@ -219,12 +220,12 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         Formularbausteine.spaltenBreiten(tabelle);
         tabelle.setPlaceholder(new Label("Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'."));
 
-        // Doppelklick auf eine Zeile öffnet die Versuchsseite dieses Moduls.
+        // Doppelklick auf eine Zeile bearbeitet das Modul im rechten Feld (wie ✎); die Versuchsseite öffnet der Link im Panel.
         tabelle.setRowFactory(t -> {
             TableRow<ModulZeile> zeile = new TableRow<>();
             zeile.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !zeile.isEmpty()) {
-                    versucheOeffnen(zeile.getItem());
+                    modulBearbeiten(zeile.getItem());
                 }
             });
             return zeile;

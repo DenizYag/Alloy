@@ -92,11 +92,15 @@ final class PanelInhalte {
     }
 
     static VBox modul(ModulZeile z, Studiengang studiengang, Runnable neu) {
-        return modul(z, null, studiengang, neu);
+        return modul(z, null, studiengang, neu, null);
+    }
+
+    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu) {
+        return modul(z, detail, studiengang, neu, null);
     }
 
     /** Wie oben; mit {@code detail} stehen das Kürzel und der Block "Weitere Angaben" dabei (nur gesetzte Felder). */
-    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu) {
+    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Modul");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -122,6 +126,10 @@ final class PanelInhalte {
         if (!weitere.isEmpty()) {
             box.getChildren().add(abschnittskopf(ModulFeldText.BLOCK));
             weitere.forEach(zeile -> box.getChildren().add(detailZeile(zeile)));
+        }
+        if (versuche != null) {
+            // Die Versuchsseite des gewählten Moduls (der Doppelklick in der Tabelle bearbeitet das Modul).
+            box.getChildren().add(HilfeLink.aktion(PanelTexte.LINK_VERSUCHE, versuche));
         }
         box.getChildren().add(hinzufuegen("Modul hinzufügen", neu));
         return box;
@@ -160,6 +168,11 @@ final class PanelInhalte {
     }
 
     static VBox profil(Studiengang p, Statistik s, Runnable neu) {
+        return profil(p, s, neu, null);
+    }
+
+    /** Wie oben; mit {@code oeffnen} steht der Link "Profil öffnen ›" dabei (der Doppelklick bearbeitet das Profil). */
+    static VBox profil(Studiengang p, Statistik s, Runnable neu, Runnable oeffnen) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Profil");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -171,6 +184,9 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("CP", s.erreichteCp() + " von " + s.gesamtCp()));
         box.getChildren().add(TrackerRechts.zeile("Fortschritt", Math.round(s.fortschrittProzent()) + " %"));
         box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(s.notenschnitt())));
+        if (oeffnen != null) {
+            box.getChildren().add(HilfeLink.aktion(PanelTexte.LINK_PROFIL_OEFFNEN, oeffnen));
+        }
         box.getChildren().add(hinzufuegen("Profil erstellen", neu));
         return box;
     }

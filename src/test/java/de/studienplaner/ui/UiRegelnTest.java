@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.OptionenText;
+import de.studienplaner.service.PanelTexte;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -432,6 +433,22 @@ class UiRegelnTest {
                 assertThat(text(datei)).as(name + " braucht hatAenderungen()").contains("hatAenderungen()");
             }
         }
+    }
+
+    @Test
+    void derDoppelklickBearbeitetModuleUndProfileDieTiefereEbeneIstEinLink() throws IOException {
+        String module = text(UI.resolve("ModulAnsicht.java"));
+        String zeile = module.substring(module.indexOf("tabelle.setRowFactory"), module.indexOf("/** Ersetzt Tabelle und Formular"));
+        assertThat(zeile).contains("modulBearbeiten(zeile.getItem())").doesNotContain("versucheOeffnen");
+        assertThat(module).contains("() -> versucheOeffnen(z)");
+        String profile = text(UI.resolve("ProfilAuswahl.java"));
+        String profilZeile = profile.substring(profile.indexOf("tabelle.setRowFactory"), profile.indexOf("private void ausgewaehltesProfilOeffnen"));
+        assertThat(profilZeile).contains("profilBearbeiten(zeile.getItem())").doesNotContain("profilOeffnen.accept");
+        // Die Links nutzen den gemeinsamen Linkbaustein und die zentralen Texte.
+        String panel = text(UI.resolve("PanelInhalte.java"));
+        assertThat(panel).contains("HilfeLink.aktion(PanelTexte.LINK_VERSUCHE").contains("HilfeLink.aktion(PanelTexte.LINK_PROFIL_OEFFNEN");
+        assertThat(PanelTexte.LINK_VERSUCHE).isEqualTo("Versuche dieses Moduls ›").doesNotContain("…");
+        assertThat(PanelTexte.LINK_PROFIL_OEFFNEN).isEqualTo("Profil öffnen ›");
     }
 
     @Test
