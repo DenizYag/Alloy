@@ -44,7 +44,7 @@ public final class OptionenText {
 
     public static String erklaerung(Option option) {
         return switch (option) {
-            case EINHEITSDAUER -> "Standarddauer für neue Übungsblätter und Lerneinheiten.";
+            case EINHEITSDAUER -> "Standard für die geplante Bearbeitungszeit neuer Übungsblätter.";
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
             case ANSTEHEND_ANZAHL -> "So viele Einträge zeigt die Liste „Anstehend“ höchstens.";
         };

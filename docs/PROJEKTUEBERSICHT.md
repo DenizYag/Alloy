@@ -38,6 +38,7 @@ Vorstellungsgespräch gedacht.
 | Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 | Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
+| Lauf L2 (Teil A) | Übungsblatt: geplante Bearbeitungszeit (Dropdown im Kalender-Formular, Spalte `dauer_minuten`, reine Klasse `Bearbeitungszeit`, vorbelegt mit der Einheitsdauer, Altbestand „Nicht festgelegt“, gilt für die Serie). |
 | Lauf L1 (Teil A) | Allgemeine Optionen pro Profil: Menüpunkt im Dropdown des Profilnamens, Seite `OptionenAnsicht` (sofort gespeichert, „Auf Standard zurücksetzen“ mit Rückfrage), Entity `Einstellung` mit `EinstellungService` und der Liste `Option`; Optionen: Einheitsdauer und die beiden Werte der Liste „Anstehend“ im Kalender. |
 
 Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
@@ -99,7 +100,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Warnungen | `Warnung`, `WarnFeld` | Eine Warnung mit der Spalte, die sie betrifft. |
 | Planer und Statistik | `PlanerService`, `PlanerKnoten`, `StatistikService`, `Statistik` | Semesterbaum, CP, Notenschnitt. |
 | Klausuren | `KlausurService`, `KlausurGruppen`, `KlausurStatistik`, `SemesterDatum`, `Notenspiegel` | Termine, Prüfungsphase, Übersicht, Prozentrang. |
-| Kalender | `KalenderService`, `KalenderEingabe`, `KalenderTermin`, `EintragZeile`, `VorkommenZusammenbau`, `ModulAuswahl`, `SerienBegriffe`, `AufgabenBegriffe` | Einträge, Vorkommen im Zeitraum (mit Ausnahmen und Klausuren), Wörter je Art. |
+| Kalender | `KalenderService`, `KalenderEingabe`, `KalenderTermin`, `EintragZeile`, `VorkommenZusammenbau`, `ModulAuswahl`, `SerienBegriffe`, `AufgabenBegriffe`, `Bearbeitungszeit` | Einträge, Vorkommen im Zeitraum (mit Ausnahmen und Klausuren), Wörter je Art, geplante Bearbeitungszeit der Übungsblätter. |
 | Kalender-Logik (ohne Spring) | `KalenderLayout`, `TagesLayout`, `AufgabenTeile`, `FristDringlichkeit`, `TagesZeilen` | Wo etwas im Raster steht, Puzzle-Teile, Dringlichkeit, Listen „Heute“ und „Anstehend“. |
 | Arbeit | `JobService`, `JobFilter`, `JobProfilPflicht`, `ArbeitInfo`, `EinsatzDatum` | Job-Profile, Einsätze, Status (`ArbeitStatus.fuerLohn/fuerGehaltEinsatz/fuerGehaltMonat`, Krank nur bei Gehalt), Monatszeilen mit Tooltip der Berechnung, Statistik. `EinsatzDatum` (rein): Datum erst nach dem Job-Profil, Grenzen „Beschäftigt seit/bis“ im Datumspicker. |
 | Arbeit, Rechnung (ohne Spring) | `StatusRegeln`, `ArbeitRechnung`, `ArbeitVorkommen`, `GehaltsMonat`, `MonatsStatistik`, `JobStatistik`, `VormonatsOffen`, `StatusDaten`, `StatusDatenFreigabe`, `StatusText`, `AbgeschicktStufe` | Verdienst (Lohn, Gehalt, Gehalt nach Stunden), Monats- und Gesamtstatistik, offene Vormonate, Status-Daten und Texte. |

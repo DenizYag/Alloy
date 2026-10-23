@@ -518,6 +518,13 @@ public class KalenderService {
                 throw new IllegalArgumentException("Der Ort darf höchstens 100 Zeichen haben.");
             }
         }
+        // Die geplante Bearbeitungszeit gibt es nur beim Übungsblatt (30 bis 480 Minuten oder leer).
+        if (e.dauerMinuten() != null && e.art() != KalenderArt.UEBUNGSBLATT) {
+            throw new IllegalArgumentException("Die Angaben passen nicht zur Art '" + e.art().getAnzeigename() + "'.");
+        }
+        if (!Bearbeitungszeit.gueltig(e.dauerMinuten())) {
+            throw new IllegalArgumentException(Bearbeitungszeit.FEHLER);
+        }
         // Mischfelder: Felder anderer Typen müssen leer sein.
         KalenderTyp typ = e.typ();
         boolean fremd = switch (typ) {
@@ -645,6 +652,7 @@ public class KalenderService {
         eintrag.setFaelligDatum(e.faelligDatum());
         eintrag.setFaelligUhrzeit(e.faelligUhrzeit());
         eintrag.setVerfuegbarDatum(e.verfuegbarDatum());
+        eintrag.setDauerMinuten(e.dauerMinuten());
     }
 
     // ---------- Termine im Zeitraum ----------
@@ -973,7 +981,7 @@ public class KalenderService {
                 e.getModul() == null ? null : e.getModul().getId(), e.getKommentar(), e.getOrt(), tage,
                 e.getBeginn(), e.getEnde(), e.getStartdatum(), e.getEnddatum(), e.getVerfuegbarWochentag(),
                 e.getVerfuegbarUhrzeit(), e.getFristWochentag(), e.getFristUhrzeit(), e.getFaelligDatum(),
-                e.getFaelligUhrzeit(), e.getVerfuegbarDatum());
+                e.getFaelligUhrzeit(), e.getVerfuegbarDatum(), e.getDauerMinuten());
         return new EintragZeile(e.getId(), anzeigeTitel(e), e.getArt(), e.getArt().getAnzeigename(),
                 e.getTyp().getAnzeigename(), eingabe.modulId(), e.getModul() == null ? null : e.getModul().getName(),
                 zeitplanText(e), e.getOrt(), wochentageText(e),

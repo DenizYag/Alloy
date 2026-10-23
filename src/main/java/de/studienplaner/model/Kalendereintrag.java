@@ -94,6 +94,10 @@ public class Kalendereintrag {
     // Einmalige Aufgabe: optional "Verfügbar ab" (Datum; die Uhrzeit steht in verfuegbarUhrzeit).
     private LocalDate verfuegbarDatum;
 
+    // Nur Übungsblatt: geplante Bearbeitungszeit in Minuten (null = nicht festgelegt, Altbestand). Neue Spalte, nullable.
+    @Column(name = "dauer_minuten")
+    private Integer dauerMinuten;
+
     // Nur bei der Art ARBEIT: zu welchem Job gehört der Termin (null = "Ohne Job"). Neue Spalte, nullable.
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "job_id")
@@ -160,6 +164,8 @@ public class Kalendereintrag {
     public void setFaelligDatum(LocalDate d) { this.faelligDatum = d; }
     public LocalTime getFaelligUhrzeit() { return faelligUhrzeit; }
     public void setFaelligUhrzeit(LocalTime u) { this.faelligUhrzeit = u; }
+    public Integer getDauerMinuten() { return dauerMinuten; }
+    public void setDauerMinuten(Integer dauerMinuten) { this.dauerMinuten = dauerMinuten; }
     public Job getJob() { return job; }
     public void setJob(Job job) { this.job = job; }
 }

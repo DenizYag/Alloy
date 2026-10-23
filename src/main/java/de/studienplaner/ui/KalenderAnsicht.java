@@ -120,7 +120,8 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
         formular = new KalenderFormular(kalenderService, jobService, studiengang.getId(),
                 modulService.alleModule(studiengang.getId()), kalenderService.semesterOptionen(studiengang.getId()),
-                this::formularFertig, this::zuTaetigkeitenGehen);
+                this::formularFertig, this::zuTaetigkeitenGehen,
+                () -> einstellungService.wert(studiengang.getId(), Option.EINHEITSDAUER));
         formular.beiAbbrechen(this::beenden);
         formular.setPadding(new Insets(0, 10, 0, 0));
         // Das Formular kann höher sein als das Fenster: Es liegt in einem Bildlauf, nur senkrecht.

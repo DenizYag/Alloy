@@ -24,6 +24,7 @@ import de.studienplaner.service.JobService.JobZeile;
 import de.studienplaner.service.JobService.TerminEingabe;
 import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobFilter;
+import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.KalenderEingabe;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
@@ -784,9 +785,37 @@ class UiAufbauTest {
         });
         pruefe("KalenderFormular (alle Arten bearbeiten)", () -> {
             KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,
-                    kalender.semesterOptionen(id), () -> { }, () -> { });
+                    kalender.semesterOptionen(id), () -> { }, () -> { }, () -> 90);
             kalender.alleEintraege(id).forEach(formular::bearbeiten);
             formular.zuruecksetzen();
+        });
+        pruefe("KalenderFormular (Bearbeitungszeit)", () -> {
+            KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,
+                    kalender.semesterOptionen(id), () -> { }, () -> { }, () -> 90);
+            // Neu: Einheitsdauer 90 ist vorausgewählt; Übungsblatt-Altbestand (ohne Dauer) bleibt "Nicht festgelegt".
+            formular.zuruecksetzen();
+            assertThat(formular.dauerWert()).isEqualTo(90);
+            java.util.function.Function<Integer, KalenderEingabe> blatt = dauer -> new KalenderEingabe(
+                    KalenderArt.UEBUNGSBLATT, "Blatt", null, null, null, null, null, null, LocalDate.of(2026, 10, 19),
+                    null, DayOfWeek.MONDAY, LocalTime.of(8, 0), DayOfWeek.SUNDAY, LocalTime.of(23, 59), null, null, null,
+                    dauer);
+            EintragZeile alt = kalender.eintragAnlegen(id, blatt.apply(null));
+            EintragZeile neu = kalender.eintragAnlegen(id, blatt.apply(120));
+            try {
+                formular.bearbeiten(alt);
+                assertThat(formular.dauerWert()).isNull();
+                assertThat(formular.hatAenderungen()).isFalse();
+                formular.bearbeiten(neu);
+                assertThat(formular.dauerWert()).isEqualTo(120);
+                assertThat(formular.hatAenderungen()).isFalse();
+                // Serien-Ausnahme ("Nur diesen Termin"): die Bearbeitungszeit ist gesperrt.
+                formular.bearbeiten(neu, LocalDate.of(2026, 10, 19));
+                assertThat(formular.istSerieModus()).isTrue();
+                assertThat(formular.dauerGesperrt()).isTrue();
+            } finally {
+                kalender.eintragLoeschen(alt.id());
+                kalender.eintragLoeschen(neu.id());
+            }
         });
         pruefe("Label-Probe", () -> new Label("ok"));
     }

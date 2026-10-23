@@ -29,7 +29,19 @@ public record KalenderEingabe(
         LocalTime fristUhrzeit,
         LocalDate faelligDatum,
         LocalTime faelligUhrzeit,
-        LocalDate verfuegbarDatum) {
+        LocalDate verfuegbarDatum,
+        Integer dauerMinuten) {
+
+    /** Ohne geplante Bearbeitungszeit (alle Arten außer Übungsblatt, Altbestand). */
+    public KalenderEingabe(KalenderArt art, String titel, Long modulId, String kommentar, String ort,
+                           Set<DayOfWeek> wochentage, LocalTime beginn, LocalTime ende, LocalDate startdatum,
+                           LocalDate enddatum, DayOfWeek verfuegbarWochentag, LocalTime verfuegbarUhrzeit,
+                           DayOfWeek fristWochentag, LocalTime fristUhrzeit, LocalDate faelligDatum,
+                           LocalTime faelligUhrzeit, LocalDate verfuegbarDatum) {
+        this(art, titel, modulId, kommentar, ort, wochentage, beginn, ende, startdatum, enddatum,
+                verfuegbarWochentag, verfuegbarUhrzeit, fristWochentag, fristUhrzeit, faelligDatum, faelligUhrzeit,
+                verfuegbarDatum, null);
+    }
 
     /** Ohne "Verfügbar ab"-Datum (wöchentliche Aufgaben, feste Termine, Fristen ohne Start). */
     public KalenderEingabe(KalenderArt art, String titel, Long modulId, String kommentar, String ort,
@@ -39,7 +51,14 @@ public record KalenderEingabe(
                            LocalTime faelligUhrzeit) {
         this(art, titel, modulId, kommentar, ort, wochentage, beginn, ende, startdatum, enddatum,
                 verfuegbarWochentag, verfuegbarUhrzeit, fristWochentag, fristUhrzeit, faelligDatum, faelligUhrzeit,
-                null);
+                null, null);
+    }
+
+    /** Dieselbe Eingabe mit anderer Bearbeitungszeit. */
+    public KalenderEingabe mitDauer(Integer minuten) {
+        return new KalenderEingabe(art, titel, modulId, kommentar, ort, wochentage, beginn, ende, startdatum, enddatum,
+                verfuegbarWochentag, verfuegbarUhrzeit, fristWochentag, fristUhrzeit, faelligDatum, faelligUhrzeit,
+                verfuegbarDatum, minuten);
     }
 
     /**
