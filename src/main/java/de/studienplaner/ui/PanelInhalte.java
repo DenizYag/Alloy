@@ -3,6 +3,8 @@ package de.studienplaner.ui;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.BereichStatistik;
+import de.studienplaner.service.ModulDetail;
+import de.studienplaner.service.ModulFeldText;
 import de.studienplaner.service.ModulUebersicht;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.PanelTexte;
@@ -90,11 +92,20 @@ final class PanelInhalte {
     }
 
     static VBox modul(ModulZeile z, Studiengang studiengang, Runnable neu) {
+        return modul(z, null, studiengang, neu);
+    }
+
+    /** Wie oben; mit {@code detail} stehen das Kürzel und der Block "Weitere Angaben" dabei (nur gesetzte Felder). */
+    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Modul");
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
         box.getChildren().add(TrackerRechts.zeile("Modul", z.name()));
+        ModulFeldText.Zeile kuerzel = detail == null ? null : ModulFeldText.kuerzelZeile(detail);
+        if (kuerzel != null) {
+            box.getChildren().add(detailZeile(kuerzel));
+        }
         box.getChildren().add(TrackerRechts.zeile("Bereich", Formularbausteine.leerAlsStrich(z.bereichName())));
         box.getChildren().add(TrackerRechts.zeile("CP", PanelTexte.cp(z.creditPoints())));
         box.getChildren().add(abschnittskopf("Stand"));
@@ -107,8 +118,19 @@ final class PanelInhalte {
         box.getChildren().add(abschnittskopf("Gesamtnote"));
         box.getChildren().add(TrackerRechts.zeile("Wertung",
                 PanelTexte.wertungModul(z.wertung(), z.wirksameWertung(), z.bereichId() != null)));
+        java.util.List<ModulFeldText.Zeile> weitere = detail == null ? java.util.List.of() : ModulFeldText.zeilen(detail);
+        if (!weitere.isEmpty()) {
+            box.getChildren().add(abschnittskopf(ModulFeldText.BLOCK));
+            weitere.forEach(zeile -> box.getChildren().add(detailZeile(zeile)));
+        }
         box.getChildren().add(hinzufuegen("Modul hinzufügen", neu));
         return box;
+    }
+
+    /** Eine Zeile der weiteren Angaben; bei der Herkunft "Vorschlag" steht die kleine Marke dahinter. */
+    private static javafx.scene.layout.HBox detailZeile(ModulFeldText.Zeile zeile) {
+        return TrackerRechts.zeileMitMarke(zeile.name(), zeile.wert(),
+                zeile.mitMarke() ? HerkunftMarke.vorschlag(zeile.herkunft()) : null);
     }
 
     /** Bestanden: das Semester des bestandenen Versuchs; sonst die eingeplanten Semester; sonst "nicht eingeplant". */

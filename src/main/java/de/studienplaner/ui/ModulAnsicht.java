@@ -1,11 +1,19 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.model.Herkunft;
+import de.studienplaner.model.ModulFeld;
 import de.studienplaner.model.ModulStatus;
+import de.studienplaner.model.Pruefungsform;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Wertung;
 import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.ModulDetail;
+import de.studienplaner.service.ModulEingabe;
+import de.studienplaner.service.ModulFeldText;
+import de.studienplaner.service.ModulInfo;
+import de.studienplaner.service.ModulInfoRegeln;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ModulbereichService;
@@ -13,6 +21,8 @@ import de.studienplaner.service.StatistikService;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -27,6 +37,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -46,6 +57,7 @@ import static de.studienplaner.ui.Formularbausteine.zahl;
 import static de.studienplaner.ui.Formularbausteine.zahlenSpalte;
 import static de.studienplaner.ui.Formularbausteine.zahlSetzen;
 import static de.studienplaner.ui.Formularbausteine.zahlenFeld;
+import static de.studienplaner.ui.Formularbausteine.optionalesZahlenfeld;
 
 /**
  * Module eines Profils: Tabelle aller Module (mit ✎ Bearbeiten und ✕ Löschen) und ein
@@ -92,8 +104,26 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final TextField cp = zahlenFeld(6);
     // Das Regelsemester gibt es im Modell weiter, die UI blendet es vorerst aus (immer null).
     private final ComboBox<BereichAuswahl> bereich = new ComboBox<>();
-    private final CheckBox soSe = new CheckBox("SoSe-Modul");
-    private final CheckBox wiSe = new CheckBox("WiSe-Modul");
+    private final TextField kuerzel = new TextField();
+    // Wintersemester, Sommersemester, Jedes Semester, Unbekannt (Standard): nie leer.
+    private final ComboBox<Semesterlage> angeboten = new ComboBox<>();
+    // Die Marke "Vorschlag" steht neben dem Dropdown, solange die Herkunft VORSCHLAG ist und der Nutzer nichts ändert.
+    private final Label angebotenMarke = HerkunftMarke.vorschlag(Herkunft.VORSCHLAG);
+    // Einklappbarer Bereich mit allen weiteren Angaben (standardmäßig zu).
+    private final TitledPane weitere = new TitledPane();
+    private final TextArea studienleistung = new TextArea();
+    private final ComboBox<Wahl<Pruefungsform>> pruefungsform = new ComboBox<>();
+    private final TextField pruefungsformText = new TextField();
+    private VBox pruefungsformTextBox;
+    private final TextField dauerVon = optionalesZahlenfeld();
+    private final TextField dauerBis = optionalesZahlenfeld();
+    private final ComboBox<Wahl<Boolean>> muendlich = new ComboBox<>();
+    private final TextField benotung = new TextField();
+    private final TextField uebungsCp = dezimalFeld();
+    private final TextField praesenz = dezimalFeld();
+    private final Label praesenzStunden = new Label();
+    private final TextField selbststudium = optionalesZahlenfeld();
+    private final TextField lernaufwand = optionalesZahlenfeld();
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(true);
     private final CheckBox nachgetragen = new CheckBox("Bereits bestanden / anerkannt (nachgetragen)");
     private final TextField note = new TextField();
@@ -128,7 +158,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Rechts: Statistik des gewählten Moduls (ohne Auswahl die Übersicht); "hinzufügen" und ✎ zeigen das Formular.
         steuerung = new RechtspanelSteuerung<>(tabelle, ModulZeile::id,
                 () -> PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(studiengang.getId()), this::neuesModul),
-                z -> PanelInhalte.modul(z, studiengang, this::neuesModul));
+                z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul));
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);
@@ -310,10 +340,28 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Hinweis "leer = unbenotet bestanden", Tooltip und genug Breite (gemeinsamer Baustein).
         notenfeldEinrichten(note);
 
-        // Hinweis unter den Ankreuzfeldern, etwas kleiner und grau.
-        Label hinweis = new Label("nichts oder beides = in jedem Semester");
-        hinweis.setStyle("-fx-font-size: 11px; -fx-text-fill: gray;");
-        VBox angeboten = new VBox(4, new HBox(15, soSe, wiSe), hinweis);
+        Formularbausteine.optional(kuerzel, ModulFeldText.TIPP_KUERZEL);
+        angeboten.getItems().setAll(Semesterlage.values());
+        angeboten.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Semesterlage lage) {
+                return lage == null ? "" : lage.getAuswahlname();
+            }
+
+            @Override
+            public Semesterlage fromString(String text) {
+                return null;
+            }
+        });
+        angeboten.setTooltip(new Tooltip(ModulFeldText.TIPP_ANGEBOTEN));
+        angeboten.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(angeboten, Priority.ALWAYS);
+        sichtbar(angebotenMarke, false);
+        // Ändert der Nutzer das Dropdown, ist es sein Wert: Die Marke "Vorschlag" verschwindet.
+        angeboten.valueProperty().addListener((eigenschaft, vorher, jetzt) -> sichtbar(angebotenMarke, false));
+        HBox angebotenZeile = new HBox(8, angeboten, angebotenMarke);
+        angebotenZeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        weitereAngabenBauen();
 
         nachgetragen.setWrapText(true);
         Formularbausteine.optional(kommentar, "Zum Beispiel, woher das Modul anerkannt wurde.");
@@ -326,9 +374,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         VBox kommentarBox = KalenderFormular.feld("Kommentar", new VBox(2, kommentar, zaehler));
         VBox noteBox = KalenderFormular.feld("Note", note);
         // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
-        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("CP", cp),
-                KalenderFormular.feld("Bereich", bereich), KalenderFormular.feld("Angeboten", angeboten),
-                KalenderFormular.feld("Wertung", wertung), nachgetragen, noteBox, kommentarBox);
+        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(ModulFeldText.KUERZEL, kuerzel),
+                KalenderFormular.feld("CP", cp),
+                KalenderFormular.feld("Bereich", bereich),
+                KalenderFormular.feld(ModulFeldText.ANGEBOTEN, angebotenZeile),
+                KalenderFormular.feld("Wertung", wertung), weitere, nachgetragen, noteBox, kommentarBox);
 
         // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
         nurSichtbarWenn(nachgetragen.selectedProperty(), noteBox, kommentarBox);
@@ -368,7 +418,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     /** Alle Eingaben als ein Text (Ausgangszustand nach dem Laden, siehe FormularZustand). */
     private String stand() {
         return String.join("|", name.getText(), cp.getText(), String.valueOf(bereich.getValue()),
-                String.valueOf(soSe.isSelected()), String.valueOf(wiSe.isSelected()),
+                kuerzel.getText(), String.valueOf(angeboten.getValue()), studienleistung.getText(),
+                String.valueOf(pruefungsform.getValue()), pruefungsformText.getText(), dauerVon.getText(), dauerBis.getText(),
+                String.valueOf(muendlich.getValue()), benotung.getText(), uebungsCp.getText(), praesenz.getText(),
+                selbststudium.getText(), lernaufwand.getText(),
                 String.valueOf(nachgetragen.isSelected()), note.getText(), kommentar.getText(), String.valueOf(wertung.getValue()));
     }
 
@@ -394,7 +447,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     /** "Neues Modul": leeres Formular im Modus "Neu". */
-    private void neuesModul() {
+    void neuesModul() {
         if (!steuerung.darfOeffnen(null)) {
             return;
         }
@@ -408,7 +461,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
      * ✎: Formular im Modus "Bearbeiten", vorbelegt aus der ModulZeile.
      * Nur Werte aus der Zeile, kein Nachladen von Entities (kein LAZY).
      */
-    private void modulBearbeiten(ModulZeile zeile) {
+    void modulBearbeiten(ModulZeile zeile) {
         if (!steuerung.darfOeffnen(zeile.id())) {
             return;
         }
@@ -420,10 +473,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 .filter(auswahl -> auswahl.id().equals(zeile.bereichId()))
                 .findFirst()
                 .ifPresent(bereich::setValue);
-        // Umkehrung von Semesterlage.ausAuswahl: BEIDE = nichts angehakt.
-        soSe.setSelected(zeile.semesterTyp() == Semesterlage.SOMMER);
-        wiSe.setSelected(zeile.semesterTyp() == Semesterlage.WINTER);
         wertung.setValue(zeile.wertung());
+        detailLaden(zeile);
         setzeModus(zeile);
         steuerung.zeigeFormular(panelFormular, zeile.id());
         zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
@@ -543,40 +594,34 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         }
         BereichAuswahl gewaehlt = bereich.getValue();
         try {
-            // Die Umrechnung der Ankreuzfelder steht im Enum, nicht in der UI.
-            Semesterlage lage = Semesterlage.ausAuswahl(soSe.isSelected(), wiSe.isSelected());
+            Semesterlage lage = angeboten.getValue();
+            ModulInfo info = infoLesen();
 
             ModulZeile gespeichert;
             String text;
             if (bearbeitet == null) {
                 boolean istNachgetragen = nachgetragen.isSelected();
-                gespeichert = modulService.modulAnlegen(
-                        studiengang.getId(),
-                        name.getText(),
-                        zahl(cp),
+                gespeichert = modulService.modulAnlegen(studiengang.getId(), new ModulEingabe(name.getText(), zahl(cp),
                         null, // Regelsemester: in der UI ausgeblendet
-                        gewaehlt.id(),
-                        lage,
-                        istNachgetragen,
+                        gewaehlt.id(), lage, istNachgetragen,
                         istNachgetragen ? Notenformat.parsen(note.getText()) : null,
                         istNachgetragen ? kommentar.getText() : null, // Länge prüft der Service
-                        wertung.getValue());
+                        wertung.getValue(), info, null));
                 text = "angelegt";
             } else {
                 // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
-                gespeichert = modulService.modulAendern(
-                        bearbeitet.id(),
-                        name.getText(),
-                        zahl(cp),
-                        bearbeitet.regelsemester(),
-                        gewaehlt.id(),
-                        lage,
-                        bearbeitet.nachgetragen(),
-                        wertung.getValue());
+                gespeichert = modulService.modulAendern(bearbeitet.id(), new ModulEingabe(name.getText(), zahl(cp),
+                        bearbeitet.regelsemester(), gewaehlt.id(), lage, bearbeitet.nachgetragen(), null, null,
+                        wertung.getValue(), info, null));
                 text = "geändert";
             }
 
             formularBeenden(gespeichert, "Modul '" + gespeichert.name() + "' " + text + ".");
+            // Warnungen sperren nie: Sie erscheinen erst nach dem Speichern.
+            List<String> warnungen = ModulInfoRegeln.warnungen(info, gespeichert.creditPoints());
+            if (!warnungen.isEmpty()) {
+                Statusband.zeigen(MeldungBox.Typ.WARNUNG, String.join(" ", warnungen));
+            }
             return true;
         } catch (IllegalArgumentException fehler) {
             // Formular bleibt, wie es ist: Man kann direkt korrigieren.
@@ -589,8 +634,21 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void zuruecksetzen() {
         name.clear();
         zahlSetzen(cp, 6);
-        soSe.setSelected(false);
-        wiSe.setSelected(false);
+        kuerzel.clear();
+        angeboten.setValue(Semesterlage.UNBEKANNT);
+        weitere.setExpanded(false);
+        studienleistung.clear();
+        pruefungsform.setValue(pruefungsform.getItems().get(0));
+        pruefungsformText.clear();
+        dauerVon.clear();
+        dauerBis.clear();
+        muendlich.setValue(muendlich.getItems().get(0));
+        benotung.clear();
+        uebungsCp.clear();
+        praesenz.clear();
+        selbststudium.clear();
+        lernaufwand.clear();
+        sichtbar(angebotenMarke, false);
         wertung.setValue(null); // "Wie der Bereich"
         nachgetragen.setSelected(false); // der Listener leert Note und Kommentar
         kommentar.clear(); // falls der Haken schon aus war, feuert der Listener nicht
@@ -602,6 +660,158 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                         .map(b -> new BereichAuswahl(b.getId(), b.getName()))
                         .toList(),
                 "auswählen", "keine Bereiche angelegt");
+    }
+
+    // ---------- Weitere Angaben ----------
+
+    /** Ist der Bereich "Weitere Angaben" aufgeklappt? (für den Aufbau-Test) */
+    boolean weitereAufgeklappt() {
+        return weitere.isExpanded();
+    }
+
+    /** Die gewählte Semesterlage im Formular (für den Aufbau-Test). */
+    Semesterlage angebotenWert() {
+        return angeboten.getValue();
+    }
+
+    /** Steht die Marke "Vorschlag" neben dem Dropdown "Angeboten"? (für den Aufbau-Test) */
+    boolean angebotenMarkeSichtbar() {
+        return angebotenMarke.isVisible();
+    }
+
+    /** Ein Eintrag einer Auswahl mit einem Wert (null = "nicht angegeben") und seinem Text. */
+    private record Wahl<T>(T wert, String text) {
+        @Override
+        public String toString() {
+            return text;
+        }
+    }
+
+    /** Dezimalfeld (Komma oder Punkt, höchstens zwei Nachkommastellen) mit dem Platzhalter "optional". */
+    private static TextField dezimalFeld() {
+        TextField feld = new TextField();
+        feld.setPromptText(Formularbausteine.OPTIONAL);
+        feld.setTextFormatter(new TextFormatter<>(
+                aenderung -> aenderung.getControlNewText().matches("\\d{0,3}([.,]\\d{0,2})?") ? aenderung : null));
+        return feld;
+    }
+
+    /** Liest ein Dezimalfeld; leer ergibt null. */
+    private static BigDecimal dezimal(TextField feld) {
+        String text = feld.getText() == null ? "" : feld.getText().strip().replace(',', '.');
+        if (text.endsWith(".")) {
+            text = text.substring(0, text.length() - 1);
+        }
+        return text.isEmpty() ? null : new BigDecimal(text);
+    }
+
+    /** Liest ein optionales Ganzzahlfeld; eine zu große Zahl ist ein Fehler mit Ausweg (nicht ein Programmfehler). */
+    private static Integer ganz(TextField feld) {
+        try {
+            return Formularbausteine.optionaleZahl(feld);
+        } catch (NumberFormatException zuGross) {
+            throw new IllegalArgumentException("Eine Zahl in den weiteren Angaben ist zu groß. Gib einen kleineren Wert ein.");
+        }
+    }
+
+    private static <T> void waehlen(ComboBox<Wahl<T>> auswahl, T wert) {
+        auswahl.getItems().stream().filter(w -> java.util.Objects.equals(w.wert(), wert)).findFirst()
+                .ifPresent(auswahl::setValue);
+    }
+
+    /** Baut den einklappbaren Bereich "Weitere Angaben" (zu, bis dort etwas steht). */
+    private void weitereAngabenBauen() {
+        Formularbausteine.optional(studienleistung, "Zum Beispiel: Übungsaufgaben bestehen. Höchstens 500 Zeichen.");
+        studienleistung.setPrefRowCount(2);
+        studienleistung.setWrapText(true);
+        pruefungsform.getItems().add(new Wahl<>(null, ModulFeldText.PLATZHALTER_FORM));
+        for (Pruefungsform form : Pruefungsform.values()) {
+            pruefungsform.getItems().add(new Wahl<>(form, form.getAnzeigename()));
+        }
+        pruefungsform.setValue(pruefungsform.getItems().get(0));
+        pruefungsform.setMaxWidth(Double.MAX_VALUE);
+        Formularbausteine.optional(pruefungsformText, "Höchstens 200 Zeichen.");
+        pruefungsformTextBox = KalenderFormular.feld(ModulFeldText.PRUEFUNGSFORM_TEXT, pruefungsformText);
+        sichtbar(pruefungsformTextBox, false);
+        // Den Freitext gibt es nur bei "Sonstige".
+        pruefungsform.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            boolean sonstige = jetzt != null && jetzt.wert() == Pruefungsform.SONSTIGE;
+            sichtbar(pruefungsformTextBox, sonstige);
+            if (!sonstige) {
+                pruefungsformText.clear();
+            }
+        });
+        dauerVon.setTooltip(new Tooltip(ModulFeldText.TIPP_PRUEFUNGSDAUER));
+        dauerBis.setTooltip(new Tooltip(ModulFeldText.TIPP_PRUEFUNGSDAUER));
+        muendlich.getItems().addAll(new Wahl<>(null, ModulFeldText.UNBEKANNT), new Wahl<>(Boolean.TRUE, ModulFeldText.JA),
+                new Wahl<>(Boolean.FALSE, ModulFeldText.NEIN));
+        muendlich.setValue(muendlich.getItems().get(0));
+        muendlich.setMaxWidth(Double.MAX_VALUE);
+        Formularbausteine.optional(benotung, "Höchstens 300 Zeichen.");
+        uebungsCp.setTooltip(new Tooltip(ModulFeldText.TIPP_UEBUNGS_CP));
+        praesenz.setTooltip(new Tooltip(ModulFeldText.TIPP_PRAESENZ));
+        // Live-Anzeige der Stunden hinter dem Feld: "= 56 h" (Setzen über einen Listener, kein bind).
+        praesenz.textProperty().addListener((eigenschaft, vorher, jetzt) -> praesenzStundenAnzeigen());
+        HBox praesenzZeile = new HBox(8, praesenz, praesenzStunden);
+        praesenzZeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        selbststudium.setTooltip(new Tooltip(ModulFeldText.TIPP_SELBSTSTUDIUM));
+        lernaufwand.setTooltip(new Tooltip(ModulFeldText.TIPP_EIGENER_LERNAUFWAND));
+
+        VBox inhalt = new VBox(8, KalenderFormular.feld(ModulFeldText.STUDIENLEISTUNG, studienleistung),
+                KalenderFormular.feld(ModulFeldText.PRUEFUNGSFORM, pruefungsform), pruefungsformTextBox,
+                KalenderFormular.feld(ModulFeldText.DAUER_VON, dauerVon), KalenderFormular.feld(ModulFeldText.DAUER_BIS, dauerBis),
+                KalenderFormular.feld(ModulFeldText.MUENDLICH, muendlich),
+                KalenderFormular.feld(ModulFeldText.BENOTUNG, benotung),
+                KalenderFormular.feld(ModulFeldText.UEBUNGS_CP, uebungsCp),
+                KalenderFormular.feld(ModulFeldText.PRAESENZ, praesenzZeile),
+                KalenderFormular.feld(ModulFeldText.SELBSTSTUDIUM, selbststudium),
+                KalenderFormular.feld(ModulFeldText.EIGENER_LERNAUFWAND, lernaufwand));
+        weitere.setText(ModulFeldText.BLOCK);
+        weitere.setContent(inhalt);
+        weitere.setExpanded(false);
+        weitere.setAnimated(false);
+    }
+
+    private void praesenzStundenAnzeigen() {
+        BigDecimal sws;
+        try {
+            sws = dezimal(praesenz);
+        } catch (NumberFormatException unvollstaendig) {
+            sws = null;
+        }
+        praesenzStunden.setText(sws == null ? "" : "= " + ModulFeldText.swsInStunden(sws) + " h");
+    }
+
+    /** Liest alle weiteren Angaben aus den Feldern (Präsenz: SWS × 14 = Stunden). */
+    private ModulInfo infoLesen() {
+        BigDecimal sws = dezimal(praesenz);
+        Pruefungsform form = pruefungsform.getValue() == null ? null : pruefungsform.getValue().wert();
+        return new ModulInfo(kuerzel.getText(), studienleistung.getText(), form, pruefungsformText.getText(),
+                ganz(dauerVon), ganz(dauerBis), muendlich.getValue() == null ? null : muendlich.getValue().wert(),
+                benotung.getText(), dezimal(uebungsCp), sws == null ? null : ModulFeldText.swsInStunden(sws),
+                ganz(selbststudium), ganz(lernaufwand));
+    }
+
+    /** Füllt die Felder der weiteren Angaben aus dem Service; der Bereich klappt auf, wenn dort schon etwas steht. */
+    private void detailLaden(ModulZeile zeile) {
+        ModulDetail d = modulService.detail(zeile.id());
+        ModulInfo i = d.info();
+        kuerzel.setText(i.kuerzel() == null ? "" : i.kuerzel());
+        angeboten.setValue(zeile.semesterTyp());
+        studienleistung.setText(i.studienleistung() == null ? "" : i.studienleistung());
+        waehlen(pruefungsform, i.pruefungsform());
+        pruefungsformText.setText(i.pruefungsformText() == null ? "" : i.pruefungsformText());
+        dauerVon.setText(i.pruefungVonMin() == null ? "" : String.valueOf(i.pruefungVonMin()));
+        dauerBis.setText(i.pruefungBisMin() == null ? "" : String.valueOf(i.pruefungBisMin()));
+        waehlen(muendlich, i.muendlichMoeglich());
+        benotung.setText(i.benotung() == null ? "" : i.benotung());
+        uebungsCp.setText(i.uebungsCp() == null ? "" : ModulFeldText.zahl(i.uebungsCp()));
+        praesenz.setText(i.praesenzStunden() == null ? "" : ModulFeldText.stundenInSws(i.praesenzStunden()));
+        selbststudium.setText(i.selbststudiumStunden() == null ? "" : String.valueOf(i.selbststudiumStunden()));
+        lernaufwand.setText(i.eigenerLernaufwandStunden() == null ? "" : String.valueOf(i.eigenerLernaufwandStunden()));
+        weitere.setExpanded(d.hatWeitereAngaben());
+        // Die Marke "Vorschlag" gehört zum Wert, solange er nicht vom Nutzer geändert wird.
+        sichtbar(angebotenMarke, d.herkunftVon(ModulFeld.SEMESTERLAGE) == Herkunft.VORSCHLAG);
     }
 
     /** Fehler bei offenem Formular stehen im Formular, alles andere im Statusband. */

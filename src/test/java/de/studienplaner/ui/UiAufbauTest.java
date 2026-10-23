@@ -305,6 +305,41 @@ class UiAufbauTest {
                     planerService, profil, p -> { }));
             pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
             pruefe("ModulAnsicht", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil));
+            pruefe("ModulAnsicht (Weitere Angaben)", () -> {
+                ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
+                        profil);
+                ModulZeile leer = modulService.modulAnlegen(profil.getId(), "Ohne Angaben UiTest", 3, null, null,
+                        Semesterlage.BEIDE, false, null);
+                ModulZeile voll = modulService.modulAnlegen(profil.getId(), new de.studienplaner.service.ModulEingabe(
+                        "Mit Angaben UiTest", 3, null, null, Semesterlage.WINTER, false, null, null, null,
+                        new de.studienplaner.service.ModulInfo("UITEST1", null,
+                                de.studienplaner.model.Pruefungsform.KLAUSUR, null, 60, 90, Boolean.TRUE, null,
+                                new BigDecimal("1.5"), 56, null, null),
+                        java.util.Map.of(de.studienplaner.model.ModulFeld.SEMESTERLAGE,
+                                de.studienplaner.model.Herkunft.VORSCHLAG)));
+                try {
+                    // Neu: eingeklappt, "Angeboten" steht auf "Unbekannt" (nie leer).
+                    ansicht.neuesModul();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.weitereAufgeklappt()).isFalse();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.angebotenWert()).isEqualTo(Semesterlage.UNBEKANNT);
+                    org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
+                    // Bearbeiten ohne Angaben: bleibt eingeklappt; mit Angaben: klappt von selbst auf.
+                    ansicht.modulBearbeiten(leer);
+                    org.assertj.core.api.Assertions.assertThat(ansicht.weitereAufgeklappt()).isFalse();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.angebotenWert()).isEqualTo(Semesterlage.BEIDE);
+                    ansicht.modulBearbeiten(voll);
+                    org.assertj.core.api.Assertions.assertThat(ansicht.weitereAufgeklappt()).isTrue();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.angebotenWert()).isEqualTo(Semesterlage.WINTER);
+                    org.assertj.core.api.Assertions.assertThat(ansicht.angebotenMarkeSichtbar()).isTrue();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
+                    // Detailansicht: Kürzel und nur gesetzte Felder.
+                    PanelInhalte.modul(voll, modulService.detail(voll.id()), profil, () -> { });
+                    PanelInhalte.modul(leer, modulService.detail(leer.id()), profil, () -> { });
+                } finally {
+                    modulService.modulLoeschen(leer.id());
+                    modulService.modulLoeschen(voll.id());
+                }
+            });
             pruefe("KlausurAnsicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
             for (ModulZeile modul : module) {
                 pruefe("VersuchAnsicht (" + modul.name() + ")", () -> new VersuchAnsicht(modulService, klausurService,

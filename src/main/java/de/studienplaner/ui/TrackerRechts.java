@@ -76,6 +76,15 @@ final class TrackerRechts extends ScrollPane {
         return zeile;
     }
 
+    /** Wie {@link #zeile(String, String)} mit einer kleinen Marke hinter dem Wert (null = keine). */
+    static HBox zeileMitMarke(String name, String wert, Label marke) {
+        HBox zeile = zeile(name, wert);
+        if (marke != null) {
+            zeile.getChildren().add(marke);
+        }
+        return zeile;
+    }
+
     /** Ein grauer, umbrechender Hinweistext. */
     static Label hinweis(String text) {
         Label label = new Label(text);

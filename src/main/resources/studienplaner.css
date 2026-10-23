@@ -700,6 +700,15 @@
     -fx-text-fill: #212121;
 }
 
+/* Marke hinter einem Wert, der nicht vom Nutzer stammt ("Vorschlag", "geschätzt"): Text im abgerundeten Rahmen. */
+.herkunft-marke {
+    -fx-font-size: 10px;
+    -fx-text-fill: #5D4037;
+    -fx-background-color: #EFEBE9;
+    -fx-background-radius: 8;
+    -fx-padding: 1 6 1 6;
+}
+
 /* "So wird gerechnet ›": kleiner Textlink rechts unten in der Karte; das Popover ist höchstens 360 px breit. */
 .text-link {
     -fx-font-size: 12px;

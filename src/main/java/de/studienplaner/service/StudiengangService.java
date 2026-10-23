@@ -231,7 +231,7 @@ public class StudiengangService {
             throw new IllegalArgumentException("Es muss mindestens 1 Prüfungsversuch erlaubt sein.");
         }
         // Ein Semester ist entweder Winter oder Sommer, BEIDE ergibt hier keinen Sinn.
-        if (ersteSemesterLage == null || ersteSemesterLage == Semesterlage.BEIDE) {
+        if (ersteSemesterLage == null || ersteSemesterLage.istUneingeschraenkt()) {
             throw new IllegalArgumentException(
                     "Bitte angeben, ob das 1. Fachsemester ein Winter- oder Sommersemester ist.");
         }
@@ -272,7 +272,7 @@ public class StudiengangService {
     private static void pruefeLagenwechsel(Studiengang studiengang, Semesterlage neueLage) {
         for (Modul modul : studiengang.getModule()) {
             Semesterlage modulLage = modul.getSemesterTyp();
-            if (modulLage == Semesterlage.BEIDE) {
+            if (modulLage.istUneingeschraenkt()) {
                 continue; // passt in jedes Semester
             }
             for (Versuch versuch : modul.getVersuche()) {

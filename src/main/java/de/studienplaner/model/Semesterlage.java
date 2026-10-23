@@ -5,19 +5,23 @@ package de.studienplaner.model;
  * Winter- oder Sommersemester ist.
  */
 public enum Semesterlage {
-    // Anzeigename für Tabellenspalten, Langname für Meldungen, Kürzel z. B. für "Semester 3 (WiSe)".
-    WINTER("Nur WiSe", "Wintersemester", "WiSe"),
-    SOMMER("Nur SoSe", "Sommersemester", "SoSe"),
-    BEIDE("Beide Semester", "Winter- und Sommersemester", "WiSe/SoSe");
+    // Anzeigename für Tabellenspalten, Langname für Meldungen, Kürzel z. B. für "Semester 3 (WiSe)", Auswahlname im Dropdown.
+    WINTER("Nur WiSe", "Wintersemester", "WiSe", "Wintersemester"),
+    SOMMER("Nur SoSe", "Sommersemester", "SoSe", "Sommersemester"),
+    BEIDE("Beide Semester", "Winter- und Sommersemester", "WiSe/SoSe", "Jedes Semester"),
+    // Das Handbuch sagt nichts dazu: Im Planer gilt das wie "keine Einschränkung" (wie BEIDE).
+    UNBEKANNT("Unbekannt", "unbekannt", "?", "Unbekannt");
 
     private final String anzeigename;
     private final String langname;
     private final String kuerzel;
+    private final String auswahlname;
 
-    Semesterlage(String anzeigename, String langname, String kuerzel) {
+    Semesterlage(String anzeigename, String langname, String kuerzel, String auswahlname) {
         this.anzeigename = anzeigename;
         this.langname = langname;
         this.kuerzel = kuerzel;
+        this.auswahlname = auswahlname;
     }
 
     /** Kurzform, z. B. "WiSe". */
@@ -34,27 +38,22 @@ public enum Semesterlage {
         return langname;
     }
 
-    /** Die jeweils andere Lage: WINTER ↔ SOMMER. BEIDE bleibt BEIDE. */
+    /** Der Eintrag im Dropdown "Angeboten": Wintersemester, Sommersemester, Jedes Semester, Unbekannt. */
+    public String getAuswahlname() {
+        return auswahlname;
+    }
+
+    /** Schränkt das Modul das Semester nicht ein (BEIDE und UNBEKANNT)? Dann ist es in jedem Semester planbar. */
+    public boolean istUneingeschraenkt() {
+        return this == BEIDE || this == UNBEKANNT;
+    }
+
+    /** Die jeweils andere Lage: WINTER ↔ SOMMER. BEIDE und UNBEKANNT bleiben, wie sie sind. */
     public Semesterlage andere() {
         return switch (this) {
             case WINTER -> SOMMER;
             case SOMMER -> WINTER;
-            case BEIDE -> BEIDE;
+            case BEIDE, UNBEKANNT -> this;
         };
-    }
-
-    /**
-     * Übersetzt die zwei Ankreuzfelder der Oberfläche in eine Semesterlage.
-     * Nichts oder beides angekreuzt heißt: semesterunabhängig (BEIDE).
-     * "static": gehört zum Enum selbst, man braucht keinen Wert, um sie aufzurufen.
-     */
-    public static Semesterlage ausAuswahl(boolean sommer, boolean winter) {
-        if (sommer && !winter) {
-            return SOMMER;
-        }
-        if (winter && !sommer) {
-            return WINTER;
-        }
-        return BEIDE;
     }
 }

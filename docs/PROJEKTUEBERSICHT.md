@@ -38,6 +38,7 @@ Vorstellungsgespräch gedacht.
 | Runde 30 | Wertungs-Hilfe (Tipp-Zeile mit Tooltip, zentraler Text `WertungsHilfe`) in Modulbereich, Modul und Reiter „Wertungen“; Aktions-Symbole in allen Tabellen gleichfarbig (Graustufen-Glättung). |
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 | Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
+| Lauf L3 (Teil A) | Modul: weitere Angaben (Kürzel eindeutig pro Profil, Semesterlage als Dropdown mit „Unbekannt“, Prüfungsform, -dauer, Präsenz in SWS, Übungs-CP u. a.), Herkunft je Feld (`modul_herkunft`), Record `ModulEingabe`, `ModulService.detail`, Formularbereich „Weitere Angaben“, Marke `HerkunftMarke`. |
 | Lauf L2c (Teil A) | Serien-Ausnahmen: Formular-Schlüssel Eintrag + Vorkommen (`BearbeitenZustand`), „Verfügbar ab“ und „Abgabe bis“ je Termin mit eigenem Datum (`einsatz_abweichung.frist_datum`, `neues_datum`, `AufgabenTerminRegeln`, `KalenderService.aufgabeTerminSetzen/fristDatum`), Dropdown-Texte der Bearbeitungszeit. |
 | Lauf L2b (Teil A) | Kalender: Standarddatum vom gewählten Tag (`StandardDatum`, `KalenderFormular.tagWaehlen`), Bearbeitungszeit je Termin als Ausnahme (`einsatz_abweichung.dauer_minuten`, `KalenderService.dauerAusnahmeSetzen/wirksameDauer`), Hilfetext als Tooltip, einheitliche Sperr-Regel für Serien-Ausnahmen. |
 | Lauf L2 (Teil A) | Übungsblatt: geplante Bearbeitungszeit (Dropdown im Kalender-Formular, Spalte `dauer_minuten`, reine Klasse `Bearbeitungszeit`, vorbelegt mit der Einheitsdauer, Altbestand „Nicht festgelegt“, gilt für die Serie). |
@@ -86,7 +87,7 @@ Zwei Grundregeln:
 | `StundenkontoKorrektur`        | Die alte Korrektur aus Runde 13; ihre Zeilen werden beim Start einmal als Buchung übernommen und bleiben liegen. |
 | `ArbeitStatus`, `ArbeitStatusEintrag`, `JobMonatStatus` | Status eines Einsatzes bzw. einer Gehaltszahlung (mit Daten). |
 | `MonatFertigSicherung` | Sicherung der Sammelaktion einer Gehalt-Monatszeile: Status und Daten der Einsätze von vorher (für „Geplant“ = Rückgängig). |
-| `Abschluss`, `ModulStatus`, `Semesterlage`, `Versuchsergebnis` | Enums mit festen Werten.      |
+| `Abschluss`, `ModulStatus`, `Semesterlage`, `Versuchsergebnis`, `Pruefungsform`, `Herkunft`, `ModulFeld` | Enums mit festen Werten (`Semesterlage` mit „Unbekannt“). |
 
 ### `repository`
 Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `KalendereintragRepository`, `JobRepository`,
@@ -99,6 +100,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Profil und Bereiche | `StudiengangService`, `ModulbereichService` | Anlegen, Ändern, Löschen mit allen Eingaberegeln. |
 | Allgemeine Optionen | `Option` (rein), `EinstellungService`, `OptionenText` (rein) | `Option`: die einzige Liste der Optionen mit Standardwert und erlaubten Werten. `EinstellungService`: liest und schreibt sie je Profil (unbrauchbarer Wert = Standard). `OptionenText`: alle Texte der Seite. |
 | Module und Versuche | `ModulService`, `FehlversuchService`, `ModulZeile`, `VersuchZeile`, `PlanerZeile`, `ErgebnisFolgen` | Einplanen, Verschieben, Ergebnisse, Auswahllisten, Sperrgründe, Warnungen. |
+| Weitere Modulangaben (ohne Spring) | `ModulEingabe`, `ModulInfo`, `ModulDetail`, `ModulInfoRegeln`, `ModulHerkunft`, `ModulFeldText`, `Kuerzel` | `ModulEingabe` bündelt alle Eingaben, `ModulInfo` die weiteren Angaben, `ModulDetail` liest sie samt Herkunft. `ModulInfoRegeln`: bereinigen, prüfen, warnen. `ModulHerkunft`: Herkunft je Feld. `ModulFeldText`: Texte, SWS ↔ Stunden, Zeilen der Detailansicht. `Kuerzel`: Eindeutigkeit. |
 | Warnungen | `Warnung`, `WarnFeld` | Eine Warnung mit der Spalte, die sie betrifft. |
 | Planer und Statistik | `PlanerService`, `PlanerKnoten`, `StatistikService`, `Statistik` | Semesterbaum, CP, Notenschnitt. |
 | Klausuren | `KlausurService`, `KlausurGruppen`, `KlausurStatistik`, `SemesterDatum`, `Notenspiegel` | Termine, Prüfungsphase, Übersicht, Prozentrang. |

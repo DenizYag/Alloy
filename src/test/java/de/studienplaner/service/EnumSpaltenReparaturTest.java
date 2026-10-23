@@ -96,6 +96,24 @@ class EnumSpaltenReparaturTest {
     }
 
     @Test
+    void semesterlageUnbekanntPasstNachDerReparaturInDieAlteCheckRegel() {
+        JdbcTemplate jdbc = datenbank("check3");
+        // Die Regel, die Hibernate für die Semesterlage der Module damals angelegt hat (nur drei Werte).
+        jdbc.execute("CREATE TABLE modul (id INT PRIMARY KEY, semester_typ VARCHAR(50) NOT NULL DEFAULT 'BEIDE', "
+                + "CHECK (semester_typ IN ('WINTER', 'SOMMER', 'BEIDE')))");
+        jdbc.update("INSERT INTO modul VALUES (1, 'WINTER')");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO modul VALUES (2, 'UNBEKANNT')"))
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(new EnumSpaltenReparatur(jdbc.getDataSource()).reparieren()).isEqualTo(1);
+
+        jdbc.update("INSERT INTO modul VALUES (2, 'UNBEKANNT')");
+        assertThat(jdbc.queryForList("SELECT semester_typ FROM modul ORDER BY id", String.class))
+                .containsExactly("WINTER", "UNBEKANNT"); // der alte Wert bleibt unverändert
+        assertThat(new EnumSpaltenReparatur(jdbc.getDataSource()).reparieren()).isZero();
+    }
+
+    @Test
     void beschaeftigtSeitWirdNullable() {
         JdbcTemplate jdbc = datenbank("enum3");
         jdbc.execute("CREATE TABLE job (id INT PRIMARY KEY, beschaeftigt_seit DATE NOT NULL)");

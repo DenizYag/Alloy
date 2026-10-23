@@ -1,6 +1,9 @@
 package de.studienplaner.model;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
@@ -21,9 +24,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.ColumnDefault;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Ein Modul innerhalb eines Studiengangs mit seinen Prüfungsversuchen.
@@ -35,6 +41,8 @@ import java.util.List;
  */
 @Entity
 public class Modul {
+
+    public static final int MAX_KUERZEL_LAENGE = 30;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -89,6 +97,58 @@ public class Modul {
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(length = 50)
     private Wertung wertung;
+
+    // ---------- Weitere Angaben (alle optional, alle nullable; null = nicht angegeben) ----------
+
+    // Kürzel (z. B. aus dem Modulhandbuch), pro Profil eindeutig, wenn gesetzt (prüft der Service).
+    @Column(length = MAX_KUERZEL_LAENGE)
+    private String kuerzel;
+
+    @Column(length = 500)
+    private String studienleistung;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
+    private Pruefungsform pruefungsform;
+
+    // Freitext, nur bei der Prüfungsform "Sonstige".
+    @Column(name = "pruefungsform_text", length = 200)
+    private String pruefungsformText;
+
+    // Prüfungsdauer in Minuten: nur "von" = genau diese Dauer, "von" und "bis" = von bis bis.
+    @Column(name = "pruefung_von_min")
+    private Integer pruefungVonMin;
+    @Column(name = "pruefung_bis_min")
+    private Integer pruefungBisMin;
+
+    // Boolean statt boolean: null = unbekannt.
+    @Column(name = "muendlich_moeglich")
+    private Boolean muendlichMoeglich;
+
+    @Column(length = 300)
+    private String benotung;
+
+    @Column(name = "uebungs_cp", precision = 5, scale = 2)
+    private BigDecimal uebungsCp;
+
+    // Präsenz in Stunden (0 ist ein echter Wert, z. B. beim Abschlussmodul); das Formular rechnet SWS × 14.
+    @Column(name = "praesenz_stunden")
+    private Integer praesenzStunden;
+
+    @Column(name = "selbststudium_stunden")
+    private Integer selbststudiumStunden;
+
+    @Column(name = "eigener_lernaufwand_stunden")
+    private Integer eigenerLernaufwandStunden;
+
+    // Herkunft je Feld (Schlüssel = Name von ModulFeld, Wert = Name von Herkunft), Tabelle modul_herkunft. LAZY: nur in der
+    // Transaktion des Service lesen.
+    @ElementCollection
+    @CollectionTable(name = "modul_herkunft", joinColumns = @JoinColumn(name = "modul_id"))
+    @MapKeyColumn(name = "feld", length = 50)
+    @Column(name = "quelle", length = 50)
+    private Map<String, String> herkunft = new HashMap<>();
 
     // Alle Prüfungsversuche dieses Moduls, ältester zuerst.
     // cascade = ALL: Versuche werden mit dem Modul gespeichert und gelöscht.
@@ -204,6 +264,35 @@ public class Modul {
 
     public Studiengang getStudiengang() { return studiengang; }
     void setStudiengang(Studiengang studiengang) { this.studiengang = studiengang; }
+
+    public String getKuerzel() { return kuerzel; }
+    public void setKuerzel(String kuerzel) { this.kuerzel = kuerzel; }
+    public String getStudienleistung() { return studienleistung; }
+    public void setStudienleistung(String studienleistung) { this.studienleistung = studienleistung; }
+    public Pruefungsform getPruefungsform() { return pruefungsform; }
+    public void setPruefungsform(Pruefungsform pruefungsform) { this.pruefungsform = pruefungsform; }
+    public String getPruefungsformText() { return pruefungsformText; }
+    public void setPruefungsformText(String pruefungsformText) { this.pruefungsformText = pruefungsformText; }
+    public Integer getPruefungVonMin() { return pruefungVonMin; }
+    public void setPruefungVonMin(Integer pruefungVonMin) { this.pruefungVonMin = pruefungVonMin; }
+    public Integer getPruefungBisMin() { return pruefungBisMin; }
+    public void setPruefungBisMin(Integer pruefungBisMin) { this.pruefungBisMin = pruefungBisMin; }
+    public Boolean getMuendlichMoeglich() { return muendlichMoeglich; }
+    public void setMuendlichMoeglich(Boolean muendlichMoeglich) { this.muendlichMoeglich = muendlichMoeglich; }
+    public String getBenotung() { return benotung; }
+    public void setBenotung(String benotung) { this.benotung = benotung; }
+    public BigDecimal getUebungsCp() { return uebungsCp; }
+    public void setUebungsCp(BigDecimal uebungsCp) { this.uebungsCp = uebungsCp; }
+    public Integer getPraesenzStunden() { return praesenzStunden; }
+    public void setPraesenzStunden(Integer praesenzStunden) { this.praesenzStunden = praesenzStunden; }
+    public Integer getSelbststudiumStunden() { return selbststudiumStunden; }
+    public void setSelbststudiumStunden(Integer selbststudiumStunden) { this.selbststudiumStunden = selbststudiumStunden; }
+    public Integer getEigenerLernaufwandStunden() { return eigenerLernaufwandStunden; }
+    public void setEigenerLernaufwandStunden(Integer eigenerLernaufwandStunden) {
+        this.eigenerLernaufwandStunden = eigenerLernaufwandStunden;
+    }
+    /** Die Herkunft je Feld (Name von ModulFeld → Name von Herkunft); verändern nur über den ModulService. */
+    public Map<String, String> getHerkunft() { return herkunft; }
 
     public Semesterlage getSemesterTyp() { return semesterTyp; }
     public void setSemesterTyp(Semesterlage semesterTyp) { this.semesterTyp = semesterTyp; }

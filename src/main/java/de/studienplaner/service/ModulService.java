@@ -1,6 +1,8 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.Herkunft;
 import de.studienplaner.model.Modul;
+import de.studienplaner.model.ModulFeld;
 import de.studienplaner.model.Wertung;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Modulbereich;
@@ -21,8 +23,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -109,12 +113,28 @@ public class ModulService {
     public ModulZeile modulAnlegen(Long studiengangId, String name, int creditPoints, Integer regelsemester,
                                    Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
                                    Double note, String kommentar, Wertung wertung) {
+        return modulAnlegen(studiengangId, new ModulEingabe(name, creditPoints, regelsemester, modulbereichId,
+                semesterTyp, nachgetragen, note, kommentar, wertung, null, null));
+    }
+
+    /**
+     * Wie oben mit allen Eingaben in einem Record (auch den weiteren Angaben samt Herkunft). Alle anderen
+     * {@code modulAnlegen}-Methoden rufen diese.
+     */
+    public ModulZeile modulAnlegen(Long studiengangId, ModulEingabe eingabe) {
+        String name = eingabe.name();
+        int creditPoints = eingabe.creditPoints();
+        Integer regelsemester = eingabe.regelsemester();
+        Semesterlage semesterTyp = eingabe.semesterTyp();
+        boolean nachgetragen = eingabe.nachgetragen();
+        Double note = eingabe.note();
         Studiengang studiengang = studiengangLaden(studiengangId);
         // null = es gibt noch kein Modul, das bei der Namensprüfung ausgenommen werden müsste.
         String bereinigterName = pruefen(studiengang, null, name, creditPoints, regelsemester, semesterTyp);
-        Modulbereich bereich = bereichLaden(modulbereichId, studiengang);
+        ModulInfo info = infoPruefen(studiengang, null, eingabe.info() == null ? ModulInfo.LEER : eingabe.info());
+        Modulbereich bereich = bereichLaden(eingabe.modulbereichId(), studiengang);
         pruefeNoteZumNachtragen(nachgetragen, note);
-        String text = bereinigterKommentar(kommentar);
+        String text = bereinigterKommentar(eingabe.kommentar());
         if (text != null && !nachgetragen) {
             throw new IllegalArgumentException("Einen Kommentar beim Anlegen gibt es nur bei nachgetragenen Modulen.");
         }
@@ -124,7 +144,8 @@ public class ModulService {
                 regelsemester, bereich);
         modul.setSemesterTyp(semesterTyp);
         modul.setNachgetragen(nachgetragen);
-        modul.setWertung(wertung);
+        modul.setWertung(eingabe.wertung());
+        infoUebernehmen(modul, info, eingabe.herkunft());
         if (nachgetragen) {
             // Bestanden vor der App: ein Versuch ohne Semester. Status BESTANDEN ergibt sich daraus.
             Versuch bestanden = new Versuch(null);
@@ -165,6 +186,21 @@ public class ModulService {
     public ModulZeile modulAendern(Long modulId, String name, int creditPoints, Integer regelsemester,
                                    Long modulbereichId, Semesterlage semesterTyp, boolean nachgetragen,
                                    Wertung wertung) {
+        // Ohne Angaben (info null): Die weiteren Angaben bleiben unverändert.
+        return modulAendern(modulId, new ModulEingabe(name, creditPoints, regelsemester, modulbereichId, semesterTyp,
+                nachgetragen, null, null, wertung, null, null));
+    }
+
+    /**
+     * Wie oben mit allen Eingaben in einem Record; {@code eingabe.info()} null lässt die weiteren Angaben unverändert.
+     * Note und Kommentar der Eingabe gelten nur beim Anlegen.
+     */
+    public ModulZeile modulAendern(Long modulId, ModulEingabe eingabe) {
+        String name = eingabe.name();
+        int creditPoints = eingabe.creditPoints();
+        Integer regelsemester = eingabe.regelsemester();
+        Semesterlage semesterTyp = eingabe.semesterTyp();
+        boolean nachgetragen = eingabe.nachgetragen();
         Modul modul = modulLaden(modulId);
         // Ein nachgetragenes Modul hat einen BESTANDEN-Versuch ohne Semester. Den Haken
         // umzuschalten würde die Versuche widersprüchlich machen, deshalb ist er fest.
@@ -175,16 +211,86 @@ public class ModulService {
         Studiengang studiengang = modul.getStudiengang();
         // Das Modul selbst ausnehmen, sonst wäre sein eigener Name "schon vergeben".
         String bereinigterName = pruefen(studiengang, modul, name, creditPoints, regelsemester, semesterTyp);
-        Modulbereich neuerBereich = bereichLaden(modulbereichId, studiengang);
+        Modulbereich neuerBereich = bereichLaden(eingabe.modulbereichId(), studiengang);
+        ModulInfo alteInfo = ModulInfo.von(modul);
+        ModulInfo neueInfo = infoPruefen(studiengang, modul, eingabe.info() == null ? alteInfo : eingabe.info());
+        Semesterlage alteLage = modul.getSemesterTyp();
 
         modul.setName(bereinigterName);
         modul.setCreditPoints(creditPoints);
         modul.setRegelsemester(regelsemester);
         modul.setSemesterTyp(semesterTyp);
-        modul.setWertung(wertung);
+        modul.setWertung(eingabe.wertung());
         bereichWechseln(modul, neuerBereich);
+        infoUebernehmen(modul, neueInfo, alteInfo, alteLage, eingabe.herkunft());
 
         return zeile(modulRepository.save(modul));
+    }
+
+    /** Alle weiteren Angaben eines Moduls samt Herkunft je Feld (im Service gelesen, kein LAZY in der Oberfläche). */
+    @Transactional(readOnly = true)
+    public ModulDetail detail(Long modulId) {
+        Modul modul = modulLaden(modulId);
+        Map<ModulFeld, Herkunft> herkunft = new EnumMap<>(ModulFeld.class);
+        modul.getHerkunft().forEach((feld, quelle) -> {
+            try {
+                herkunft.put(ModulFeld.valueOf(feld), Herkunft.valueOf(quelle));
+            } catch (IllegalArgumentException unbekannt) {
+                // ein unbekannter Eintrag (z. B. aus einer neueren Version) wird ignoriert
+            }
+        });
+        return new ModulDetail(modul.getId(), modul.getSemesterTyp(), ModulInfo.von(modul), herkunft);
+    }
+
+    /** Bereinigt und prüft die weiteren Angaben, auch die Eindeutigkeit des Kürzels im Profil. */
+    private ModulInfo infoPruefen(Studiengang studiengang, Modul ausgenommen, ModulInfo roh) {
+        ModulInfo info = ModulInfoRegeln.bereinigt(roh);
+        ModulInfoRegeln.pruefen(info);
+        if (info.kuerzel() != null) {
+            for (Modul vorhanden : studiengang.getModule()) {
+                if (ausgenommen != null && Objects.equals(vorhanden.getId(), ausgenommen.getId())) {
+                    continue;
+                }
+                if (Kuerzel.gleich(vorhanden.getKuerzel(), info.kuerzel())) {
+                    throw new IllegalArgumentException(Kuerzel.doppeltMeldung(info.kuerzel()));
+                }
+            }
+        }
+        return info;
+    }
+
+    /** Beim Anlegen: Alle gesetzten Felder bekommen ihre Herkunft (MANUELL oder die vorgeschlagene). */
+    private void infoUebernehmen(Modul modul, ModulInfo info, Map<ModulFeld, Herkunft> vorschlaege) {
+        infoUebernehmen(modul, info, ModulInfo.LEER, Semesterlage.UNBEKANNT, vorschlaege);
+    }
+
+    /** Schreibt die Angaben ins Modul und führt die Herkunft nach (nur geänderte Felder werden MANUELL). */
+    private void infoUebernehmen(Modul modul, ModulInfo neu, ModulInfo alt, Semesterlage alteLage,
+                                 Map<ModulFeld, Herkunft> vorschlaege) {
+        Map<ModulFeld, Herkunft> alteHerkunft = new EnumMap<>(ModulFeld.class);
+        modul.getHerkunft().forEach((feld, quelle) -> {
+            try {
+                alteHerkunft.put(ModulFeld.valueOf(feld), Herkunft.valueOf(quelle));
+            } catch (IllegalArgumentException unbekannt) {
+                // ignorieren
+            }
+        });
+        Map<ModulFeld, Herkunft> neueHerkunft = ModulHerkunft.aktualisieren(alt.werte(alteLage),
+                neu.werte(modul.getSemesterTyp()), alteHerkunft, vorschlaege);
+        modul.setKuerzel(neu.kuerzel());
+        modul.setStudienleistung(neu.studienleistung());
+        modul.setPruefungsform(neu.pruefungsform());
+        modul.setPruefungsformText(neu.pruefungsformText());
+        modul.setPruefungVonMin(neu.pruefungVonMin());
+        modul.setPruefungBisMin(neu.pruefungBisMin());
+        modul.setMuendlichMoeglich(neu.muendlichMoeglich());
+        modul.setBenotung(neu.benotung());
+        modul.setUebungsCp(neu.uebungsCp());
+        modul.setPraesenzStunden(neu.praesenzStunden());
+        modul.setSelbststudiumStunden(neu.selbststudiumStunden());
+        modul.setEigenerLernaufwandStunden(neu.eigenerLernaufwandStunden());
+        modul.getHerkunft().clear();
+        neueHerkunft.forEach((feld, quelle) -> modul.getHerkunft().put(feld.name(), quelle.name()));
     }
 
     /** Setzt nur die Wertung in der Gesamtnote (null = wie der Bereich); alles andere bleibt. */
@@ -1202,8 +1308,8 @@ public class ModulService {
      */
     private static void pruefeSemesterlage(Modul modul, int semester) {
         Semesterlage modulLage = modul.getSemesterTyp();
-        if (modulLage == Semesterlage.BEIDE) {
-            return; // in jedem Semester erlaubt
+        if (modulLage.istUneingeschraenkt()) {
+            return; // in jedem Semester erlaubt (auch "Unbekannt")
         }
         // Innerhalb der Transaktion dürfen wir den (LAZY geladenen) Studiengang lesen.
         Semesterlage zielLage = modul.getStudiengang().semesterlage(semester);
