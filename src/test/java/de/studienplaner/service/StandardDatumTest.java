@@ -25,6 +25,31 @@ class StandardDatumTest {
     }
 
     @Test
+    void gewaehlterTagBestimmtDatumUndWochentagNeuerEintraege() {
+        LocalDate mittwoch = LocalDate.of(2026, 10, 21);
+        LocalDate vergangen = LocalDate.of(2026, 9, 7); // ein Montag vor heute
+        // Kein Tag gewählt: heute (15.10.2026 ist ein Donnerstag).
+        assertThat(StandardDatum.eintrag(null, HEUTE)).isEqualTo(HEUTE);
+        assertThat(StandardDatum.wochentag(null, HEUTE)).isEqualTo(java.time.DayOfWeek.THURSDAY);
+        assertThat(StandardDatum.aufgabe(null, HEUTE)).isEqualTo(HEUTE);
+        // Gewählter Tag: Datum (einmalig) und Wochentag (wöchentlich) folgen ihm.
+        assertThat(StandardDatum.aufgabe(mittwoch, HEUTE)).isEqualTo(mittwoch);
+        assertThat(StandardDatum.vonEinerSerie(mittwoch, HEUTE)).isEqualTo(mittwoch);
+        assertThat(StandardDatum.wochentag(mittwoch, HEUTE)).isEqualTo(java.time.DayOfWeek.WEDNESDAY);
+        // Ein Tag in der Vergangenheit gilt wie jeder andere.
+        assertThat(StandardDatum.eintrag(vergangen, HEUTE)).isEqualTo(vergangen);
+        assertThat(StandardDatum.wochentag(vergangen, HEUTE)).isEqualTo(java.time.DayOfWeek.MONDAY);
+    }
+
+    @Test
+    void dasVorgeschlageneBisLiegtNieVorDemStart() {
+        LocalDate ende = LocalDate.of(2027, 3, 31);
+        assertThat(StandardDatum.bisVorschlag(ende, LocalDate.of(2026, 9, 7))).isEqualTo(ende); // Start in der Vergangenheit
+        assertThat(StandardDatum.bisVorschlag(ende, LocalDate.of(2027, 4, 5))).isNull(); // Start nach dem Semesterende
+        assertThat(StandardDatum.bisVorschlag(ende, ende)).isEqualTo(ende);
+    }
+
+    @Test
     void aufDerSeiteArbeitGiltHeuteImLaufendenMonatSonstDerErsteDesGewaehltenMonats() {
         assertThat(StandardDatum.einsatzImMonat(YearMonth.of(2026, 10), HEUTE)).isEqualTo(HEUTE);
         assertThat(StandardDatum.einsatzImMonat(YearMonth.of(2026, 9), HEUTE)).isEqualTo(LocalDate.of(2026, 9, 1));

@@ -42,7 +42,7 @@ public final class SerienBegriffe {
 
     /** Tooltip an gesperrten Feldern bei "Nur dieser …". */
     public static String gesperrtGrund(KalenderArt art) {
-        return "Das gilt für die ganze Serie. Wähle '" + alle(art) + "'.";
+        return "Das gilt für die ganze Serie. Wähle oben '" + alle(art) + "'.";
     }
 
     /** FEHLER, wenn ein Vorkommen auf einen Tag verschoben wird, an dem die Serie schon ein Vorkommen hat. */

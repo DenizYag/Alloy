@@ -1,5 +1,6 @@
 package de.studienplaner.service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
@@ -32,6 +33,22 @@ public final class StandardDatum {
      */
     public static LocalDate einsatzImMonat(YearMonth angezeigterMonat, LocalDate heute) {
         return YearMonth.from(heute).equals(angezeigterMonat) ? heute : angezeigterMonat.atDay(1);
+    }
+
+    /**
+     * Der vorausgewählte Wochentag eines neuen wöchentlichen Eintrags (Wochentag der Termine, "Verfügbar ab"): der Wochentag
+     * des gewählten Tags, sonst der von heute.
+     */
+    public static DayOfWeek wochentag(LocalDate gewaehlterTag, LocalDate heute) {
+        return eintrag(gewaehlterTag, heute).getDayOfWeek();
+    }
+
+    /**
+     * Das Datum von "Verfügbar ab" und der Frist einer neuen einmaligen Aufgabe: der gewählte Tag, sonst heute. Beide
+     * bekommen denselben Tag; die Frist liegt damit nie vor "Verfügbar ab" (die Uhrzeiten 08:00 und 23:59 sichern das).
+     */
+    public static LocalDate aufgabe(LocalDate gewaehlterTag, LocalDate heute) {
+        return eintrag(gewaehlterTag, heute);
     }
 
     /** "Von" einer neuen Serie (Termin oder Aufgabe) und "Wiederholt von": heute (oder der gewählte Tag). */
@@ -70,9 +87,12 @@ public final class StandardDatum {
         return null;
     }
 
-    /** Ein vorgeschlagenes "Bis" (z. B. das Semesterende) gilt nur, wenn es nicht vor heute liegt; sonst bleibt es leer. */
-    public static LocalDate bisVorschlag(LocalDate vorschlag, LocalDate heute) {
-        return vorschlag == null || vorschlag.isBefore(heute) ? null : vorschlag;
+    /**
+     * Ein vorgeschlagenes "Bis" (z. B. das Semesterende) gilt nur, wenn es nicht vor dem Start ("Von", ohne Auswahl heute)
+     * liegt; sonst bleibt es leer.
+     */
+    public static LocalDate bisVorschlag(LocalDate vorschlag, LocalDate start) {
+        return vorschlag == null || vorschlag.isBefore(start) ? null : vorschlag;
     }
 
     /** Prüfungsversuche haben kein Standarddatum (es gibt "Kein Termin"). */

@@ -33,9 +33,9 @@ class SerienBegriffeTest {
     @Test
     void sperrgrundUndHinweisNennenDieWahlDerArt() {
         assertThat(SerienBegriffe.gesperrtGrund(KalenderArt.VORLESUNG))
-                .isEqualTo("Das gilt für die ganze Serie. Wähle 'Alle Termine der Serie'.");
+                .isEqualTo("Das gilt für die ganze Serie. Wähle oben 'Alle Termine der Serie'.");
         assertThat(SerienBegriffe.gesperrtGrund(KalenderArt.ARBEIT))
-                .isEqualTo("Das gilt für die ganze Serie. Wähle 'Alle Einsätze der Serie'.");
+                .isEqualTo("Das gilt für die ganze Serie. Wähle oben 'Alle Einsätze der Serie'.");
         assertThat(SerienBegriffe.hinweis(KalenderArt.UEBUNGSBLATT, true, "12.10.2026"))
                 .isEqualTo("Gilt nur für diesen Tag (12.10.2026). Die Serie bleibt.");
         assertThat(SerienBegriffe.hinweis(KalenderArt.UEBUNGSBLATT, false, "12.10.2026"))

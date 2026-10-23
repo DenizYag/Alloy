@@ -169,8 +169,12 @@ class KalenderFormular extends VBox {
     // null = Modus "Neu", sonst der bearbeitete Eintrag.
     private EintragZeile bearbeitet;
 
-    // Geplante Bearbeitungszeit (nur Übungsblatt): Auswahl in Minuten, leer = "Nicht festgelegt" (Altbestand).
+    // Geplante Bearbeitungszeit (nur Übungsblatt): Auswahl in Minuten, leer = "Nicht festgelegt" (Altbestand). Bei "Nur diesen
+    // Termin" ist der erste Eintrag "Wie die Serie (…)" (WIE_SERIE). Die Wahl je Modus steht in dauerSerie bzw. dauerAusnahme.
     private final ComboBox<Integer> dauerAuswahl = new ComboBox<>();
+    private Integer dauerSerie;
+    private Integer dauerAusnahme;
+    private boolean dauerFuellt;
     private final VBox dauerBox;
     private final java.util.function.IntSupplier einheitsdauer;
 
@@ -345,7 +349,8 @@ class KalenderFormular extends VBox {
         dauerAuswahl.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(Integer minuten) {
-                return minuten == null ? "" : Bearbeitungszeit.text(minuten);
+                return minuten == null ? "" : minuten == Bearbeitungszeit.WIE_SERIE
+                        ? Bearbeitungszeit.wieDieSerie(dauerSerie) : Bearbeitungszeit.text(minuten);
             }
 
             @Override
@@ -354,8 +359,17 @@ class KalenderFormular extends VBox {
             }
         });
         dauerAuswahl.setMaxWidth(Double.MAX_VALUE);
-        dauerBox = feld(Bearbeitungszeit.BESCHRIFTUNG,
-                new VBox(2, dauerAuswahl, Formularbausteine.grauerText(Bearbeitungszeit.HILFE)));
+        dauerBox = feld(Bearbeitungszeit.BESCHRIFTUNG, dauerAuswahl);
+        // Die Hilfe steht als Tooltip am Dropdown und an der Beschriftung, nicht als Dauerzeile.
+        for (javafx.scene.Node knoten : dauerBox.getChildren()) {
+            javafx.scene.control.Tooltip hilfe = new javafx.scene.control.Tooltip(Bearbeitungszeit.HILFE);
+            hilfe.setShowDelay(javafx.util.Duration.millis(150));
+            if (knoten instanceof Label beschriftung) {
+                beschriftung.setTooltip(hilfe);
+            } else {
+                dauerAuswahl.setTooltip(hilfe);
+            }
+        }
 
         bisAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> bisDatumAnpassen());
         titelFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
@@ -389,7 +403,7 @@ class KalenderFormular extends VBox {
             felderAnpassen();
             // Wer "Arbeit" wählt, bekommt das leere Einsatz-Formular (Job-Profil, Datum, Zeiten …).
             if (!laedt && jetzt == KalenderArt.ARBEIT && vorher != KalenderArt.ARBEIT) {
-                einsatz.neu(null, service.heute());
+                einsatz.neu(null, neuesDatum());
             }
         });
 
@@ -402,7 +416,16 @@ class KalenderFormular extends VBox {
         getChildren().addAll(kopf, new VBox(3, artBox, artHilfe), umfangBox, vorkommenDatumBox, einsatz,
                 woechentlichHuelle, titelBox, modulBox, ortBox, festerBox, aufgabeBox, dauerBox,
                 zeitraumHuelle, fristBox, kommentarBox, knopfBereich, meldung);
-        dauerAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        dauerAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!dauerFuellt && jetzt != null) {
+                if (nurDiesenTag()) {
+                    dauerAusnahme = jetzt == Bearbeitungszeit.WIE_SERIE ? null : jetzt;
+                } else {
+                    dauerSerie = jetzt;
+                }
+            }
+            freigabeAktualisieren();
+        });
         // Von-Bis-Paare (VonBisFelder): Beginn/Ende fester Termine, "Verfügbar ab"/"Frist" einmaliger Aufgaben (Datum plus
         // Uhrzeit) und "Bis" des Zeitraums gegen den Start. Wöchentliche Aufgaben (Wochentag plus Uhrzeit) wiederholen sich im
         // Kreis, dort gibt es kein früher oder später.
@@ -655,6 +678,45 @@ class KalenderFormular extends VBox {
 
     // ---------- Modi ----------
 
+    // Der im Kalender gewählte Tag (null = keiner gewählt, dann gilt heute): Vorgabe für das Datum neuer Einträge.
+    private LocalDate gewaehlterTag;
+
+    private LocalDate neuesDatum() {
+        return StandardDatum.eintrag(gewaehlterTag, service.heute());
+    }
+
+    /**
+     * Der Kalender meldet den gewählten Tag. Im Modus "Neu" nehmen die Datumsfelder diesen Tag: Ist noch nichts eingegeben,
+     * baut sich das Formular neu auf; sonst folgen nur die Felder, die noch den alten Vorschlag zeigen.
+     */
+    void tagWaehlen(LocalDate neu) {
+        LocalDate alt = neuesDatum();
+        gewaehlterTag = neu;
+        LocalDate jetzt = neuesDatum();
+        if (bearbeitet != null || alt.equals(jetzt)) {
+            return;
+        }
+        if (!hatAenderungen()) {
+            zuruecksetzen();
+            return;
+        }
+        if (gewaehlteArt() == KalenderArt.ARBEIT) {
+            return; // das Einsatz-Formular hat seine eigenen Felder
+        }
+        if (alt.equals(startdatumWert)) {
+            startdatumWert = jetzt;
+            vonTextSetzen();
+        }
+        for (DatePicker feld : List.of(faelligDatum, verfuegbarDatumFeld)) {
+            if (alt.equals(VonBisFelder.datum(feld))) {
+                datumSetzen(feld, StandardDatum.aufgabe(gewaehlterTag, service.heute()));
+            }
+        }
+        if (verfuegbarTag.getValue() == alt.getDayOfWeek()) {
+            verfuegbarTag.setValue(jetzt.getDayOfWeek());
+        }
+    }
+
     /** Einzige Stelle, die die Felder leert: Modus "Neu" mit den Vorgaben. */
     void zuruecksetzen() {
         bearbeitet = null;
@@ -667,7 +729,7 @@ class KalenderFormular extends VBox {
             serienSperren();
         }
         modulAuswahlFuellen(null);
-        einsatz.neu(null, service.heute());
+        einsatz.neu(null, neuesDatum());
         kopf.setText("Eintrag hinzufügen");
         artSetzen(null);
         woechentlich.setSelected(false);
@@ -675,27 +737,32 @@ class KalenderFormular extends VBox {
         modulAuswahl.setValue(KEIN_MODUL);
         ortFeld.setText("");
         kommentarFeld.setText("");
-        tagesKnoepfe.forEach(k -> k.setSelected(false));
+        // Mit gewähltem Tag ist dessen Wochentag vorausgewählt.
+        tagesKnoepfe.forEach(k -> k.setSelected(gewaehlterTag != null
+                && k.getUserData() == StandardDatum.wochentag(gewaehlterTag, service.heute())));
         uhrSetzen(beginnFeld, null, "09:00");
         uhrSetzen(endeFeld, null, "10:00");
-        verfuegbarTag.setValue(DayOfWeek.MONDAY);
+        verfuegbarTag.setValue(gewaehlterTag == null ? DayOfWeek.MONDAY
+                : StandardDatum.wochentag(gewaehlterTag, service.heute()));
         uhrSetzen(verfuegbarUhr, null, "08:00");
         mitFrist.setSelected(false);
         fristTag.setValue(DayOfWeek.SUNDAY);
         uhrSetzen(fristUhr, null, "23:59");
         // "Von" ist mit heute vorbelegt (änderbar); "Bis" mit dem Semesterende, solange es nicht vor heute liegt.
-        startdatumWert = StandardDatum.vonEinerSerie(null, service.heute());
+        startdatumWert = StandardDatum.vonEinerSerie(gewaehlterTag, service.heute());
         vonTextSetzen();
-        bisWaehlen(StandardDatum.bisVorschlag(aktuellesSemester.ende(), service.heute()));
+        bisWaehlen(StandardDatum.bisVorschlag(aktuellesSemester.ende(), startdatumWert));
         datumSetzen(bisDatum, null);
-        datumSetzen(faelligDatum, service.heute());
+        datumSetzen(faelligDatum, StandardDatum.aufgabe(gewaehlterTag, service.heute()));
         uhrSetzen(faelligUhr, null, "23:59");
         // Bei neuen einmaligen Aufgaben ist "Verfügbar ab" vorbelegt (abwählbar: dann nur die Frist).
         mitVerfuegbarDatum.setSelected(true);
-        datumSetzen(verfuegbarDatumFeld, service.heute());
+        datumSetzen(verfuegbarDatumFeld, StandardDatum.aufgabe(gewaehlterTag, service.heute()));
         uhrSetzen(einmaligVerfuegbarUhr, null, "08:00");
         // Neu: die Einheitsdauer aus den Allgemeinen Optionen (der nächste Listeneintrag, falls sie nicht darin steht).
-        dauerAuswahl.setValue(Bearbeitungszeit.naechsterEintrag(einheitsdauer.getAsInt()));
+        dauerSerie = Bearbeitungszeit.naechsterEintrag(einheitsdauer.getAsInt());
+        dauerAusnahme = null;
+        dauerFuellen();
         meldung.setText("");
         knoepfeSetzen();
         felderAnpassen();
@@ -721,7 +788,7 @@ class KalenderFormular extends VBox {
                 .append(mitVerfuegbarDatum.isSelected()).append('|')
                 .append(verfuegbarDatumFeld.getEditor().getText()).append('|')
                 .append(einmaligVerfuegbarUhr.getText()).append('|').append(vorkommenDatumFeld.getEditor().getText())
-                .append('|').append(dauerAuswahl.getValue());
+                .append('|').append(dauerSerie).append('|').append(dauerAusnahme);
         return sb.toString();
     }
 
@@ -793,7 +860,9 @@ class KalenderFormular extends VBox {
             uhrSetzen(einmaligVerfuegbarUhr, e.verfuegbarUhrzeit(), "08:00");
         }
         // Altbestand ohne Bearbeitungszeit zeigt "Nicht festgelegt" und bleibt so, bis der Nutzer wählt.
-        dauerAuswahl.setValue(e.dauerMinuten());
+        dauerSerie = e.dauerMinuten();
+        dauerAusnahme = null;
+        dauerFuellen();
         meldung.setText("");
         knoepfeSetzen();
         felderAnpassen();
@@ -811,6 +880,7 @@ class KalenderFormular extends VBox {
             umfangGruppe.selectToggle(nurDieser);
             laedt = false;
             werteSetzen(service.vorkommenWerte(zeile.id(), vorkommen));
+            dauerAusnahme = e.art() == KalenderArt.UEBUNGSBLATT ? service.dauerAusnahme(zeile.id(), vorkommen) : null;
             // Das Datum, an dem dieses Vorkommen heute steht (bei einem verschobenen das neue Datum).
             datumSetzen(vorkommenDatumFeld, service.vorkommenDatum(zeile.id(), vorkommen));
             felderMerken();
@@ -898,8 +968,6 @@ class KalenderFormular extends VBox {
         Formularbausteine.sperrGrund(verfuegbarTagBox, verfuegbarTag, grund);
         Formularbausteine.sperrGrund(fristTagBox, fristTag, grund);
         Formularbausteine.sperrGrund(mitFristHuelle, mitFrist, grund);
-        // Die Bearbeitungszeit gehört zur ganzen Serie.
-        Formularbausteine.sperrGrund(dauerBox, dauerAuswahl, nur ? Bearbeitungszeit.SERIE_GRUND : null);
         // Nur die Eingabefelder werden gesperrt, nie Beschriftungen oder die Frage darüber ("Von" ist immer eine Anzeige).
         Formularbausteine.sperrGrund(vonBox, vonDatum, grund);
         Formularbausteine.sperrGrund(bisBox, bisAuswahl, grund);
@@ -911,6 +979,32 @@ class KalenderFormular extends VBox {
             vorkommenDatumFeld.setTooltip(new javafx.scene.control.Tooltip(SerienBegriffe.verschiebenHinweis(art)));
             umfangHinweis.setText(SerienBegriffe.hinweis(art, nur,
                     Datumsformat.datum(service.vorkommenDatum(bearbeitet.id(), vorkommen))));
+        }
+        dauerFuellen();
+    }
+
+    /**
+     * Füllt das Dropdown der Bearbeitungszeit passend zum Modus (nie leer: ein Wert oder der graue Platzhalter): "Alle … der
+     * Serie" und einmalige Einträge zeigen die Zeit der Serie, "Nur diesen Termin" bietet zuerst "Wie die Serie (…)" an.
+     */
+    private void dauerFuellen() {
+        boolean nur = nurDiesenTag();
+        dauerFuellt = true;
+        try {
+            List<Integer> liste = new java.util.ArrayList<>();
+            if (nur) {
+                liste.add(Bearbeitungszeit.WIE_SERIE);
+            }
+            liste.addAll(Bearbeitungszeit.auswahl());
+            dauerAuswahl.getItems().setAll(liste);
+            // Integer, nicht int: null (Platzhalter) darf nicht ausgepackt werden.
+            Integer wert = dauerSerie;
+            if (nur) {
+                wert = dauerAusnahme == null ? Integer.valueOf(Bearbeitungszeit.WIE_SERIE) : dauerAusnahme;
+            }
+            dauerAuswahl.setValue(wert);
+        } finally {
+            dauerFuellt = false;
         }
     }
 
@@ -933,6 +1027,9 @@ class KalenderFormular extends VBox {
                 throw new IllegalArgumentException("Gib das Datum ein.");
             }
             service.abweichungSetzen(bearbeitet.id(), vorkommen, werte);
+            if (art == KalenderArt.UEBUNGSBLATT) {
+                service.dauerAusnahmeSetzen(bearbeitet.id(), vorkommen, dauerAusnahme);
+            }
             // Ein anderes Datum verschiebt nur dieses Vorkommen; die Serie, sein Status und sein Haken bleiben.
             service.vorkommenVerschieben(bearbeitet.id(), vorkommen, neuesDatum);
             String titel = titelFeld.getText().strip();
@@ -1012,8 +1109,19 @@ class KalenderFormular extends VBox {
         return dauerAuswahl.getValue();
     }
 
-    boolean dauerGesperrt() {
-        return dauerAuswahl.isDisabled();
+    /** Die Einträge des Dropdowns (für den Aufbau-Test). */
+    List<Integer> dauerListe() {
+        return List.copyOf(dauerAuswahl.getItems());
+    }
+
+    /** Der Tooltip des Dropdowns (für den Aufbau-Test). */
+    String dauerHilfe() {
+        return dauerAuswahl.getTooltip() == null ? null : dauerAuswahl.getTooltip().getText();
+    }
+
+    /** Wählt "Alle … der Serie" oder "Nur diesen …" (für den Aufbau-Test). */
+    void umfangWaehlen(boolean alle) {
+        umfangGruppe.selectToggle(alle ? alleSerie : nurDieser);
     }
 
     boolean istSerieModus() {
@@ -1155,7 +1263,7 @@ class KalenderFormular extends VBox {
                         uhrLesen(faelligUhr), mitStart ? datumLesen(verfuegbarDatumFeld) : null);
             }
         };
-        return eingabe.mitDauer(art == KalenderArt.UEBUNGSBLATT ? dauerAuswahl.getValue() : null);
+        return eingabe.mitDauer(art == KalenderArt.UEBUNGSBLATT ? dauerSerie : null);
     }
 
     private void zeigeMeldung(String text, Color farbe) {

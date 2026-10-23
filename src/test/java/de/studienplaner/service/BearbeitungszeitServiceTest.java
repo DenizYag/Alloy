@@ -30,6 +30,8 @@ class BearbeitungszeitServiceTest {
     private StudiengangService studiengangService;
     @Autowired
     private KalendereintragRepository repository;
+    @Autowired
+    private de.studienplaner.repository.EinsatzAbweichungRepository abweichungen;
 
     private Long profilId;
 
@@ -109,6 +111,88 @@ class BearbeitungszeitServiceTest {
                 LocalTime.of(20, 0), null, null));
 
         assertThat(repository.findById(zeile.id()).orElseThrow().getDauerMinuten()).isEqualTo(150);
+    }
+
+    private static final LocalDate DI = MO.plusWeeks(1);
+
+    @Test
+    void ausnahmeGiltNurFuerDiesenTagUndLaesstSichLoeschen() {
+        EintragZeile zeile = service.eintragAnlegen(profilId, blatt(KalenderArt.UEBUNGSBLATT, 60));
+
+        service.dauerAusnahmeSetzen(zeile.id(), DI, 180);
+
+        assertThat(service.wirksameDauer(zeile.id(), DI)).isEqualTo(180);
+        assertThat(service.wirksameDauer(zeile.id(), MO)).isEqualTo(60);
+        assertThat(service.dauerAusnahme(zeile.id(), DI)).isEqualTo(180);
+        assertThat(service.dauerAusnahme(zeile.id(), MO)).isNull();
+        service.dauerAusnahmeSetzen(zeile.id(), DI, null);
+        assertThat(service.wirksameDauer(zeile.id(), DI)).isEqualTo(60);
+        assertThat(abweichungen.findByEintragId(zeile.id())).isEmpty(); // die leere Ausnahme ist weg
+    }
+
+    @Test
+    void ausnahmeHatGrenzenUndGiltNurBeimUebungsblatt() {
+        EintragZeile zeile = service.eintragAnlegen(profilId, blatt(KalenderArt.UEBUNGSBLATT, null));
+        assertThatThrownBy(() -> service.dauerAusnahmeSetzen(zeile.id(), DI, 29))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage(Bearbeitungszeit.FEHLER);
+        assertThatThrownBy(() -> service.dauerAusnahmeSetzen(zeile.id(), DI, 481))
+                .isInstanceOf(IllegalArgumentException.class);
+        service.dauerAusnahmeSetzen(zeile.id(), DI, 30);
+        service.dauerAusnahmeSetzen(zeile.id(), DI, 480);
+        // Ohne Wert der Serie zählt die Ausnahme allein.
+        assertThat(service.wirksameDauer(zeile.id(), DI)).isEqualTo(480);
+        assertThat(service.wirksameDauer(zeile.id(), MO)).isNull();
+
+        EintragZeile test = service.eintragAnlegen(profilId, blatt(KalenderArt.ONLINE_TEST, null));
+        assertThatThrownBy(() -> service.dauerAusnahmeSetzen(test.id(), DI, 60))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.dauerAusnahmeSetzen(zeile.id(), MO.plusDays(1), 60)) // Dienstag: kein Vorkommen
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void serieAendernLaesstAusnahmeStehenSerieLoeschenEntferntSie() {
+        EintragZeile zeile = service.eintragAnlegen(profilId, blatt(KalenderArt.UEBUNGSBLATT, 60));
+        service.dauerAusnahmeSetzen(zeile.id(), DI, 180);
+
+        service.eintragAendern(zeile.id(), zeile.eingabe().mitDauer(90));
+
+        assertThat(service.wirksameDauer(zeile.id(), DI)).isEqualTo(180);
+        assertThat(service.wirksameDauer(zeile.id(), MO)).isEqualTo(90);
+
+        service.eintragLoeschen(zeile.id());
+        assertThat(abweichungen.findByEintragId(zeile.id())).isEmpty();
+    }
+
+    @Test
+    void artWechselEntferntDieAusnahmeDauer() {
+        EintragZeile zeile = service.eintragAnlegen(profilId, blatt(KalenderArt.UEBUNGSBLATT, 60));
+        service.dauerAusnahmeSetzen(zeile.id(), DI, 180);
+
+        service.eintragAendern(zeile.id(), blatt(KalenderArt.ONLINE_TEST, null));
+
+        assertThat(abweichungen.findByEintragId(zeile.id())).isEmpty();
+    }
+
+    @Test
+    void ausnahmeDauerUeberlebtDasVerschieben() {
+        EintragZeile zeile = service.eintragAnlegen(profilId, blatt(KalenderArt.UEBUNGSBLATT, 60));
+        service.dauerAusnahmeSetzen(zeile.id(), DI, 120);
+
+        service.vorkommenVerschieben(zeile.id(), DI, DI.plusDays(1));
+        assertThat(service.dauerAusnahme(zeile.id(), DI)).isEqualTo(120);
+        service.vorkommenVerschieben(zeile.id(), DI, DI);
+        assertThat(service.dauerAusnahme(zeile.id(), DI)).isEqualTo(120);
+    }
+
+    @Test
+    void einmaligesBlattHatKeineAusnahme() {
+        KalenderEingabe einmalig = new KalenderEingabe(KalenderArt.UEBUNGSBLATT, "Blatt", null, null, null, null,
+                null, null, null, null, null, LocalTime.of(8, 0), null, null, MO, LocalTime.of(23, 59), MO, 60);
+        EintragZeile zeile = service.eintragAnlegen(profilId, einmalig);
+
+        assertThatThrownBy(() -> service.dauerAusnahmeSetzen(zeile.id(), MO, 90))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

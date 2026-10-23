@@ -69,7 +69,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
 
     private static final Wahl NEUE_TAETIGKEIT = new Wahl(null, "＋ Neues Job-Profil anlegen", null, true);
     private static final List<DayOfWeek> WOCHE = List.of(DayOfWeek.values());
-    private static final String SERIEN_GRUND = "Das gilt für die ganze Serie. Wähle 'Alle Einsätze der Serie'.";
+    private static final String SERIEN_GRUND = de.studienplaner.service.SerienBegriffe.gesperrtGrund(de.studienplaner.model.KalenderArt.ARBEIT);
     private static final String WIEDERHOLUNG_GRUND =
             "Bei einer Wiederholung bestimmen die Wochentage und der Zeitraum die Einsätze.";
 

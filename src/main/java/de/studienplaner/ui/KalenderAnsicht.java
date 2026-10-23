@@ -233,6 +233,8 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     /** Baut die aktuelle Ansicht mit dem gemeinsamen Zustand neu auf (Monat, Woche oder Tag bleiben). */
     private void anzeigen() {
+        // Ein neuer Eintrag nimmt das Datum des gewählten Tages (Standarddatum).
+        formular.tagWaehlen(tag);
         switch (ansicht) {
             case ANSICHT_TAG -> {
                 kopf.setzen(KalenderNavigation.Ansicht.TAG, tag);
@@ -305,6 +307,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     /** Klick auf eine Kachel oder einen Tageskopf: Der Tag ist gewählt, die Ansicht bleibt. */
     private void tagGewaehlt(LocalDate neu) {
         tag = neu;
+        formular.tagWaehlen(tag);
         if (ANSICHT_MONAT.equals(ansicht)) {
             tagesliste.zeigen(tag, kalenderService.termineAmTagSortiert(studiengang.getId(), tag), auswahl.gewaehlt());
         } else {

@@ -14,8 +14,10 @@ public final class Bearbeitungszeit {
     public static final String FEHLER = "Die Bearbeitungszeit muss zwischen 30 Minuten und 8 Stunden liegen.";
     public static final String NICHT_FESTGELEGT = "Nicht festgelegt";
     public static final String BESCHRIFTUNG = "Geplante Bearbeitungszeit";
+    /** Tooltip am Dropdown und seiner Beschriftung (keine Dauerzeile im Formular). */
     public static final String HILFE = "Wie lange arbeitest du ungefähr an diesem Blatt?";
-    public static final String SERIE_GRUND = "Die Bearbeitungszeit gilt für die ganze Serie.";
+    /** Wert der Liste "Nur diesen Termin": keine eigene Zeit, es gilt die der Serie (löscht die Ausnahme). */
+    public static final int WIE_SERIE = -1;
 
     private static final List<Integer> AUSWAHL = List.of(30, 60, 90, 120, 150, 180, 240);
 
@@ -41,6 +43,16 @@ public final class Bearbeitungszeit {
             }
         }
         return bester;
+    }
+
+    /** Erster Eintrag der Liste bei "Nur diesen Termin": "Wie die Serie (1 h)" bzw. "Wie die Serie (nicht festgelegt)". */
+    public static String wieDieSerie(Integer serieMinuten) {
+        return "Wie die Serie (" + (serieMinuten == null ? "nicht festgelegt" : text(serieMinuten)) + ")";
+    }
+
+    /** Die wirksame Zeit eines Termins: die Ausnahme, sonst die Serie, sonst null (nicht festgelegt). */
+    public static Integer wirksam(Integer ausnahme, Integer serie) {
+        return ausnahme != null ? ausnahme : serie;
     }
 
     /** Was das Dropdown für einen Wert zeigt: "0:30 h", "1 h", "1,5 h", "2 h" ... */

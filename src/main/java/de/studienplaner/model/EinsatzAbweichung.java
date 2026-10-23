@@ -12,8 +12,8 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Ausnahme für einen einzelnen Tag einer Serie (Tabelle "einsatz_abweichung"): Titel, Beginn, Ende, Ort und Kommentar
- * dieses einen Vorkommens. Ein Feld mit null bedeutet: Es gilt der Wert der Serie; bei Texten bedeutet der leere Text
+ * Ausnahme für einen einzelnen Tag einer Serie (Tabelle "einsatz_abweichung"): Titel, Beginn, Ende, Ort, Kommentar
+ * und geplante Bearbeitungszeit dieses einen Vorkommens. Ein Feld mit null bedeutet: Es gilt der Wert der Serie; bei Texten bedeutet der leere Text
  * "ausdrücklich leer". Die Technik ist allgemein gehalten, bedient wird sie zunächst nur für die Art Arbeit. Der
  * KalenderService löscht die Zeilen mit dem Eintrag.
  */
@@ -53,6 +53,10 @@ public class EinsatzAbweichung {
     @Column(name = "neues_datum")
     private LocalDate neuesDatum;
 
+    // Neue nullable Spalte: geplante Bearbeitungszeit nur dieses Vorkommens (Übungsblatt); null = Wert der Serie.
+    @Column(name = "dauer_minuten")
+    private Integer dauerMinuten;
+
     /** Für JPA. */
     protected EinsatzAbweichung() {
     }
@@ -71,13 +75,15 @@ public class EinsatzAbweichung {
     public String getOrt() { return ort; }
     public String getKommentar() { return kommentar; }
     public boolean istEntfallen() { return Boolean.TRUE.equals(entfaellt); }
+    public Integer getDauerMinuten() { return dauerMinuten; }
+    public void setDauerMinuten(Integer dauerMinuten) { this.dauerMinuten = dauerMinuten; }
     public LocalDate getNeuesDatum() { return neuesDatum; }
     public boolean istVerschoben() { return neuesDatum != null; }
     public void setNeuesDatum(LocalDate neuesDatum) { this.neuesDatum = neuesDatum; }
     public void setEntfaellt(boolean entfaellt) { this.entfaellt = entfaellt ? Boolean.TRUE : null; }
     /** Hat die Zeile keine Felder, kein "entfällt" und keine Verschiebung? Dann ist sie überflüssig. */
     public boolean istLeer() {
-        return !istEntfallen() && neuesDatum == null && titel == null && beginn == null && ende == null && ort == null && kommentar == null;
+        return !istEntfallen() && neuesDatum == null && dauerMinuten == null && titel == null && beginn == null && ende == null && ort == null && kommentar == null;
     }
 
     public void setWerte(String titel, LocalTime beginn, LocalTime ende, String ort, String kommentar) {

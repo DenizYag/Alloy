@@ -161,6 +161,17 @@ public class KalenderService {
         if (eingabe.art() != KalenderArt.ARBEIT) {
             eintrag.setJob(null);
         }
+        // Ohne Übungsblatt gibt es keine Bearbeitungszeit mehr, auch nicht als Ausnahme einzelner Tage.
+        if (eingabe.art() != KalenderArt.UEBUNGSBLATT) {
+            for (EinsatzAbweichung a : abweichungRepository.findByEintragId(id)) {
+                if (a.getDauerMinuten() != null) {
+                    a.setDauerMinuten(null);
+                    if (a.istLeer()) {
+                        abweichungRepository.delete(a);
+                    }
+                }
+            }
+        }
         markierungenBereinigen(eintrag);
         return zeile(eintrag);
     }
@@ -336,6 +347,45 @@ public class KalenderService {
         } else if (vorhanden.isEmpty()) {
             abweichungRepository.save(zeile);
         }
+    }
+
+    /**
+     * Setzt die geplante Bearbeitungszeit nur für dieses eine Vorkommen eines Übungsblatts (null löscht die Ausnahme, dann gilt
+     * die Zeit der Serie). Die Serie und die anderen Tage bleiben; eine spätere Änderung der Serie lässt die Ausnahme stehen.
+     */
+    public void dauerAusnahmeSetzen(Long eintragId, LocalDate datum, Integer minuten) {
+        Kalendereintrag eintrag = laden(eintragId);
+        if (eintrag.getArt() != KalenderArt.UEBUNGSBLATT) {
+            throw new IllegalArgumentException("Die Bearbeitungszeit gibt es nur beim Übungsblatt.");
+        }
+        if (eintrag.getTyp() == KalenderTyp.EINMALIGE_FRIST) {
+            throw new IllegalArgumentException("Nur bei wiederholenden Einträgen lässt sich ein einzelner Tag ändern.");
+        }
+        if (!Bearbeitungszeit.gueltig(minuten)) {
+            throw new IllegalArgumentException(Bearbeitungszeit.FEHLER);
+        }
+        vorkommenPruefen(eintrag, datum);
+        var vorhanden = abweichungRepository.findByEintragIdAndDatum(eintragId, datum);
+        EinsatzAbweichung zeile = vorhanden.orElseGet(() -> new EinsatzAbweichung(eintragId, datum));
+        zeile.setDauerMinuten(minuten);
+        if (zeile.istLeer()) {
+            vorhanden.ifPresent(abweichungRepository::delete);
+        } else if (vorhanden.isEmpty()) {
+            abweichungRepository.save(zeile);
+        }
+    }
+
+    /** Die Ausnahme-Bearbeitungszeit dieses Vorkommens; null, wenn es keine gibt (dann gilt die der Serie). */
+    @Transactional(readOnly = true)
+    public Integer dauerAusnahme(Long eintragId, LocalDate datum) {
+        return abweichungRepository.findByEintragIdAndDatum(eintragId, datum)
+                .map(EinsatzAbweichung::getDauerMinuten).orElse(null);
+    }
+
+    /** Die wirksame Bearbeitungszeit des Vorkommens: Ausnahme, sonst Serie, sonst null (nicht festgelegt). */
+    @Transactional(readOnly = true)
+    public Integer wirksameDauer(Long eintragId, LocalDate datum) {
+        return Bearbeitungszeit.wirksam(dauerAusnahme(eintragId, datum), laden(eintragId).getDauerMinuten());
     }
 
     /** Entfällt dieses Vorkommen? */

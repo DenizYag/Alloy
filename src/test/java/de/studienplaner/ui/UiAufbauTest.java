@@ -24,6 +24,7 @@ import de.studienplaner.service.JobService.JobZeile;
 import de.studienplaner.service.JobService.TerminEingabe;
 import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobFilter;
+import de.studienplaner.service.Bearbeitungszeit;
 import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.KalenderEingabe;
 import de.studienplaner.service.KalenderService;
@@ -795,6 +796,9 @@ class UiAufbauTest {
             // Neu: Einheitsdauer 90 ist vorausgewählt; Übungsblatt-Altbestand (ohne Dauer) bleibt "Nicht festgelegt".
             formular.zuruecksetzen();
             assertThat(formular.dauerWert()).isEqualTo(90);
+            // Ein gewählter Tag baut das unberührte Neu-Formular mit diesem Datum neu auf.
+            formular.tagWaehlen(LocalDate.of(2026, 11, 4));
+            assertThat(formular.hatAenderungen()).isFalse();
             java.util.function.Function<Integer, KalenderEingabe> blatt = dauer -> new KalenderEingabe(
                     KalenderArt.UEBUNGSBLATT, "Blatt", null, null, null, null, null, null, LocalDate.of(2026, 10, 19),
                     null, DayOfWeek.MONDAY, LocalTime.of(8, 0), DayOfWeek.SUNDAY, LocalTime.of(23, 59), null, null, null,
@@ -808,10 +812,28 @@ class UiAufbauTest {
                 formular.bearbeiten(neu);
                 assertThat(formular.dauerWert()).isEqualTo(120);
                 assertThat(formular.hatAenderungen()).isFalse();
-                // Serien-Ausnahme ("Nur diesen Termin"): die Bearbeitungszeit ist gesperrt.
+                // Dropdown nie leer, Tooltip statt Dauerzeile; Altbestand: grauer Platzhalter (kein Eintrag, nicht wählbar).
+                assertThat(formular.dauerHilfe()).isEqualTo(Bearbeitungszeit.HILFE);
+                assertThat(formular.dauerListe()).doesNotContain(Bearbeitungszeit.WIE_SERIE);
+                // Serie, "Nur diesen Termin": erster Eintrag "Wie die Serie (…)", gewählt, solange keine Ausnahme gilt.
                 formular.bearbeiten(neu, LocalDate.of(2026, 10, 19));
                 assertThat(formular.istSerieModus()).isTrue();
-                assertThat(formular.dauerGesperrt()).isTrue();
+                assertThat(formular.dauerListe().get(0)).isEqualTo(Bearbeitungszeit.WIE_SERIE);
+                assertThat(formular.dauerWert()).isEqualTo(Bearbeitungszeit.WIE_SERIE);
+                assertThat(formular.hatAenderungen()).isFalse();
+                // "Alle der Serie": der Wert der Serie.
+                formular.umfangWaehlen(true);
+                assertThat(formular.dauerListe()).doesNotContain(Bearbeitungszeit.WIE_SERIE);
+                assertThat(formular.dauerWert()).isEqualTo(120);
+                // Altbestand in der Serie: "Alle" zeigt den Platzhalter (leer), "Nur diesen" "Wie die Serie".
+                formular.bearbeiten(alt, LocalDate.of(2026, 10, 19));
+                assertThat(formular.dauerWert()).isEqualTo(Bearbeitungszeit.WIE_SERIE);
+                formular.umfangWaehlen(true);
+                assertThat(formular.dauerWert()).isNull();
+                // Eine Ausnahme ist als gewählter Wert sichtbar.
+                kalender.dauerAusnahmeSetzen(neu.id(), LocalDate.of(2026, 10, 26), 180);
+                formular.bearbeiten(neu, LocalDate.of(2026, 10, 26));
+                assertThat(formular.dauerWert()).isEqualTo(180);
             } finally {
                 kalender.eintragLoeschen(alt.id());
                 kalender.eintragLoeschen(neu.id());

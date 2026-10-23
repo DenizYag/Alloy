@@ -35,9 +35,25 @@ class BearbeitungszeitTest {
     }
 
     @Test
+    void wieDieSerieNenntDieZeitDerSerie() {
+        assertThat(Bearbeitungszeit.wieDieSerie(60)).isEqualTo("Wie die Serie (1 h)");
+        assertThat(Bearbeitungszeit.wieDieSerie(90)).isEqualTo("Wie die Serie (1,5 h)");
+        assertThat(Bearbeitungszeit.wieDieSerie(null)).isEqualTo("Wie die Serie (nicht festgelegt)");
+    }
+
+    @Test
+    void wirksamIstAusnahmeDannSerieDannNichtFestgelegt() {
+        assertThat(Bearbeitungszeit.wirksam(120, 60)).isEqualTo(120);
+        assertThat(Bearbeitungszeit.wirksam(null, 60)).isEqualTo(60);
+        assertThat(Bearbeitungszeit.wirksam(120, null)).isEqualTo(120);
+        assertThat(Bearbeitungszeit.wirksam(null, null)).isNull();
+    }
+
+    @Test
     void textenFehlenAuslassungspunkte() {
         for (String text : new String[] {Bearbeitungszeit.BESCHRIFTUNG, Bearbeitungszeit.HILFE,
-                Bearbeitungszeit.NICHT_FESTGELEGT, Bearbeitungszeit.SERIE_GRUND, Bearbeitungszeit.FEHLER}) {
+                Bearbeitungszeit.NICHT_FESTGELEGT, Bearbeitungszeit.FEHLER, Bearbeitungszeit.wieDieSerie(60),
+                Bearbeitungszeit.wieDieSerie(null)}) {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }
         assertThat(OptionenText.erklaerung(Option.EINHEITSDAUER))
