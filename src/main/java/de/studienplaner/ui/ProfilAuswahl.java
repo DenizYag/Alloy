@@ -93,8 +93,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         steuerung = new RechtspanelSteuerung<>(tabelle, Studiengang::getId,
                 () -> PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil),
                 p -> statistikJeProfil.containsKey(p.getId())
-                        ? PanelInhalte.profil(p, statistikJeProfil.get(p.getId()), this::neuesProfil,
-                                () -> profilOeffnen.accept(p))
+                        ? PanelInhalte.profil(p, statistikJeProfil.get(p.getId()), this::neuesProfil)
                         : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil));
         formular = new ProfilFormular(service, statistikService, this::profilGespeichert, steuerung::beenden,
                 this::profilLoeschenMitRueckfrage, steuerung::beenden);
@@ -216,12 +215,12 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         Formularbausteine.ausrichten(tabelle);
 
         // RowFactory: Für jede Zeile erzeugen wir das Zeilenobjekt selbst
-        // und hängen einen Maus-Handler daran. Zwei Klicks = Profil bearbeiten (wie ✎); öffnen: Knopf "Öffnen" oder Link im Panel.
+        // und hängen einen Maus-Handler daran. Zwei Klicks = Profil öffnen (wie der Knopf "Öffnen"); bearbeiten: ✎.
         tabelle.setRowFactory(t -> {
             TableRow<Studiengang> zeile = new TableRow<>();
             zeile.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !zeile.isEmpty()) {
-                    profilBearbeiten(zeile.getItem());
+                    profilOeffnen.accept(zeile.getItem());
                 }
             });
             return zeile;

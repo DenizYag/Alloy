@@ -480,6 +480,24 @@ class UiAufbauTest {
         pruefe("Panel Module", () -> {
             PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { });
             module.forEach(z -> PanelInhalte.modul(z, profil, () -> { }));
+            // Die Knöpfe "… hinzufügen" stehen in der Fußzeile (fest unten), nie im scrollenden Inhalt.
+            java.util.List<javafx.scene.layout.VBox> panels = new java.util.ArrayList<>();
+            var stat = statistikService.statistikVon(profil.getId());
+            panels.add(PanelInhalte.bereichUebersicht(stat.bereiche(), () -> { }));
+            stat.bereiche().forEach(b -> panels.add(PanelInhalte.bereich(b, () -> { })));
+            panels.add(PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { }));
+            module.forEach(z -> panels.add(PanelInhalte.modul(z, profil, () -> { })));
+            panels.add(PanelInhalte.profilUebersicht(1, () -> { }));
+            panels.add(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { }));
+            for (javafx.scene.layout.VBox panel : panels) {
+                org.assertj.core.api.Assertions.assertThat(PanelFuss.fussVon(panel)).isNotNull();
+                org.assertj.core.api.Assertions.assertThat(panel.getChildren().stream()
+                        .noneMatch(k -> k instanceof javafx.scene.control.Button)).isTrue();
+                javafx.scene.Node eingebaut = PanelFuss.einbauen(panel);
+                org.assertj.core.api.Assertions.assertThat(eingebaut).isInstanceOf(javafx.scene.layout.BorderPane.class);
+                org.assertj.core.api.Assertions.assertThat(((javafx.scene.layout.BorderPane) eingebaut).getBottom())
+                        .isSameAs(PanelFuss.fussVon(panel));
+            }
             // Mit Auswahl steht der Link "Versuche dieses Moduls ›", ohne Aktion keiner.
             module.forEach(z -> {
                 int[] klicks = {0};
@@ -497,9 +515,9 @@ class UiAufbauTest {
         pruefe("Panel Profil", () -> {
             PanelInhalte.profilUebersicht(1, () -> { });
             PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { });
+            // Das Profil-Panel hat keinen Link "Profil öffnen" (Doppelklick und Knopf "Öffnen" genügen).
             org.assertj.core.api.Assertions.assertThat(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()),
-                    () -> { }, () -> { }).getChildren().stream()
-                    .anyMatch(k -> k instanceof javafx.scene.control.Hyperlink l && l.getText().equals("Profil öffnen ›"))).isTrue();
+                    () -> { }).getChildren().stream().noneMatch(k -> k instanceof javafx.scene.control.Hyperlink)).isTrue();
         });
         pruefe("Steuerung Statistik und Formular", () -> {
             javafx.scene.control.TableView<String> tabelle = new javafx.scene.control.TableView<>();

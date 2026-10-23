@@ -437,11 +437,8 @@ final class StundenkontoAnsicht extends HBox {
         } else {
             box.getChildren().add(buchungsTabelle(buchungen));
         }
-        Button neu = new Button("Buchung hinzufügen");
-        neu.setOnAction(event -> buchungHinzufuegen());
-        VBox.setMargin(neu, new Insets(10, 0, 0, 0));
-        box.getChildren().add(neu);
         box.getChildren().add(TrackerRechts.hinweis("Urlaub, Krank und Feiertag sind Gutschriften; Sonstiges darf auch ein Abzug sein."));
+        PanelFuss.setzen(box, PanelFuss.knopf("Buchung hinzufügen", this::buchungHinzufuegen));
         rechts.zeige(box);
     }
 

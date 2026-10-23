@@ -27,11 +27,9 @@ final class PanelInhalte {
     private PanelInhalte() {
     }
 
-    private static Button hinzufuegen(String text, Runnable aktion) {
-        Button knopf = new Button(text);
-        knopf.setOnAction(event -> aktion.run());
-        VBox.setMargin(knopf, new Insets(10, 0, 0, 0));
-        return knopf;
+    /** Der Knopf "… hinzufügen" steht fest am unteren Rand des Panels (PanelFuss). */
+    private static void hinzufuegen(VBox box, String text, Runnable aktion) {
+        PanelFuss.setzen(box, PanelFuss.knopf(text, aktion));
     }
 
     // ---------- Modulbereiche ----------
@@ -49,7 +47,7 @@ final class PanelInhalte {
             box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(module)));
             box.getChildren().add(TrackerRechts.zeile("CP in Modulen", PanelTexte.cp(lp)));
         }
-        box.getChildren().add(hinzufuegen("Modulbereich hinzufügen", neu));
+        hinzufuegen(box, "Modulbereich hinzufügen", neu);
         return box;
     }
 
@@ -67,7 +65,7 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("CP offen", PanelTexte.cp(s.lpModule() - s.modulCp())));
         box.getChildren().add(TrackerRechts.zeile("Ø-Note", PanelTexte.durchschnitt(s.notenschnitt()),
                 "Nur Module mit Note, nach CP gewichtet."));
-        box.getChildren().add(hinzufuegen("Modulbereich hinzufügen", neu));
+        hinzufuegen(box, "Modulbereich hinzufügen", neu);
         return box;
     }
 
@@ -87,7 +85,7 @@ final class PanelInhalte {
             box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(u.gesamtnote()),
                     "Nach den Regeln der Gesamtnote (Wertung der Module)."));
         }
-        box.getChildren().add(hinzufuegen("Modul hinzufügen", neu));
+        hinzufuegen(box, "Modul hinzufügen", neu);
         return box;
     }
 
@@ -131,7 +129,7 @@ final class PanelInhalte {
             // Die Versuchsseite des gewählten Moduls (der Doppelklick in der Tabelle bearbeitet das Modul).
             box.getChildren().add(HilfeLink.aktion(PanelTexte.LINK_VERSUCHE, versuche));
         }
-        box.getChildren().add(hinzufuegen("Modul hinzufügen", neu));
+        hinzufuegen(box, "Modul hinzufügen", neu);
         return box;
     }
 
@@ -163,16 +161,11 @@ final class PanelInhalte {
             box.getChildren().add(abschnittskopf("Alle Profile"));
             box.getChildren().add(TrackerRechts.zeile("Profile", String.valueOf(anzahl)));
         }
-        box.getChildren().add(hinzufuegen("Profil erstellen", neu));
+        hinzufuegen(box, "Profil erstellen", neu);
         return box;
     }
 
     static VBox profil(Studiengang p, Statistik s, Runnable neu) {
-        return profil(p, s, neu, null);
-    }
-
-    /** Wie oben; mit {@code oeffnen} steht der Link "Profil öffnen ›" dabei (der Doppelklick bearbeitet das Profil). */
-    static VBox profil(Studiengang p, Statistik s, Runnable neu, Runnable oeffnen) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Profil");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -184,10 +177,7 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("CP", s.erreichteCp() + " von " + s.gesamtCp()));
         box.getChildren().add(TrackerRechts.zeile("Fortschritt", Math.round(s.fortschrittProzent()) + " %"));
         box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(s.notenschnitt())));
-        if (oeffnen != null) {
-            box.getChildren().add(HilfeLink.aktion(PanelTexte.LINK_PROFIL_OEFFNEN, oeffnen));
-        }
-        box.getChildren().add(hinzufuegen("Profil erstellen", neu));
+        hinzufuegen(box, "Profil erstellen", neu);
         return box;
     }
 }

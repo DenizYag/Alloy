@@ -700,6 +700,20 @@
     -fx-text-fill: #212121;
 }
 
+/* Rechtspanel: Fußzeile mit den Knöpfen "… hinzufügen" fest unten, der Inhalt darüber scrollt. */
+.panel-scroll,
+.panel-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.panel-fuss {
+    -fx-padding: 8 10 10 10;
+    -fx-border-color: #E6E9ED;
+    -fx-border-width: 1 0 0 0;
+}
+
 /* Schnellnavigation: Leiste oben (36 px), Gruppenknöpfe, Liste als Overlay. Farben aus den Gestaltungsregeln (Blau = Aktuelles). */
 .nav-leiste {
     -fx-min-height: 36px;

@@ -40,9 +40,7 @@ final class TrackerStatistikFelder {
     static VBox keinJobGewaehlt(Runnable jobHinzufuegen) {
         VBox box = TrackerRechts.rahmen();
         box.getChildren().add(TrackerRechts.hinweis("Wähle ein Job-Profil aus, um die Statistik zu sehen."));
-        Button neu = new Button("Job-Profil hinzufügen");
-        neu.setOnAction(event -> jobHinzufuegen.run());
-        box.getChildren().add(neu);
+        PanelFuss.setzen(box, PanelFuss.knopf("Job-Profil hinzufügen", jobHinzufuegen));
         return box;
     }
 
@@ -87,10 +85,7 @@ final class TrackerStatistikFelder {
         if (kontoTeil != null) {
             box.getChildren().add(kontoTeil);
         }
-        Button termin = new Button("Einsatz hinzufügen");
-        termin.setOnAction(event -> terminHinzufuegen.run());
-        VBox.setMargin(termin, new Insets(10, 0, 0, 0));
-        box.getChildren().add(termin);
+        PanelFuss.setzen(box, PanelFuss.knopf("Einsatz hinzufügen", terminHinzufuegen));
         return box;
     }
 

@@ -436,19 +436,33 @@ class UiRegelnTest {
     }
 
     @Test
-    void derDoppelklickBearbeitetModuleUndProfileDieTiefereEbeneIstEinLink() throws IOException {
+    void hinzufuegenKnoepfeImPanelStehenInDerFussZeile() throws IOException {
+        for (String datei : List.of("PanelInhalte.java", "TrackerStatistikFelder.java")) {
+            String text = text(UI.resolve(datei));
+            assertThat(text).as(datei).doesNotContain("new Button(\"");
+        }
+        assertThat(text(UI.resolve("PanelInhalte.java"))).contains("PanelFuss.setzen(");
+        assertThat(text(UI.resolve("TrackerStatistikFelder.java"))).contains("PanelFuss.setzen(");
+        assertThat(text(UI.resolve("StundenkontoAnsicht.java"))).contains("PanelFuss.setzen(box,");
+        assertThat(text(UI.resolve("TrackerRechts.java"))).contains("PanelFuss.einbauen(inhalt)");
+        String css = text(Path.of("src/main/resources/studienplaner.css"));
+        assertThat(css).contains(".panel-fuss").contains(".panel-scroll");
+    }
+
+    @Test
+    void derDoppelklickBearbeitetModuleDasProfilOeffnetUndDieVersuchsseiteIstEinLink() throws IOException {
         String module = text(UI.resolve("ModulAnsicht.java"));
         String zeile = module.substring(module.indexOf("tabelle.setRowFactory"), module.indexOf("/** Ersetzt Tabelle und Formular"));
         assertThat(zeile).contains("modulBearbeiten(zeile.getItem())").doesNotContain("versucheOeffnen");
         assertThat(module).contains("() -> versucheOeffnen(z)");
         String profile = text(UI.resolve("ProfilAuswahl.java"));
         String profilZeile = profile.substring(profile.indexOf("tabelle.setRowFactory"), profile.indexOf("private void ausgewaehltesProfilOeffnen"));
-        assertThat(profilZeile).contains("profilBearbeiten(zeile.getItem())").doesNotContain("profilOeffnen.accept");
+        // Die Profilauswahl bleibt anders: Doppelklick öffnet das Profil, bearbeitet wird über ✎.
+        assertThat(profilZeile).contains("profilOeffnen.accept(zeile.getItem())").doesNotContain("profilBearbeiten(");
         // Die Links nutzen den gemeinsamen Linkbaustein und die zentralen Texte.
         String panel = text(UI.resolve("PanelInhalte.java"));
-        assertThat(panel).contains("HilfeLink.aktion(PanelTexte.LINK_VERSUCHE").contains("HilfeLink.aktion(PanelTexte.LINK_PROFIL_OEFFNEN");
+        assertThat(panel).contains("HilfeLink.aktion(PanelTexte.LINK_VERSUCHE").doesNotContain("Profil öffnen ›");
         assertThat(PanelTexte.LINK_VERSUCHE).isEqualTo("Versuche dieses Moduls ›").doesNotContain("…");
-        assertThat(PanelTexte.LINK_PROFIL_OEFFNEN).isEqualTo("Profil öffnen ›");
     }
 
     @Test

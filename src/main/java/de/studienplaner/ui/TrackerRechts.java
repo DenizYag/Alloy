@@ -31,7 +31,8 @@ final class TrackerRechts extends ScrollPane {
 
     /** Zeigt den Inhalt (Statistik oder Formular). */
     void zeige(Node inhalt) {
-        setContent(inhalt);
+        // Hat das Panel eine Fußzeile (PanelFuss), steht sie fest unten und nur der Inhalt darüber scrollt.
+        setContent(PanelFuss.einbauen(inhalt));
     }
 
     /** Eine Zeile "Name … Wert" der Statistik: der Name links, der Wert rechts. */
