@@ -4,6 +4,7 @@ import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.KalenderTyp;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.service.AufgabenBegriffe;
+import de.studienplaner.service.AufgabenTerminRegeln;
 import de.studienplaner.service.Bearbeitungszeit;
 import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.JobService;
@@ -172,6 +173,14 @@ class KalenderFormular extends VBox {
     // Geplante Bearbeitungszeit (nur Übungsblatt): Auswahl in Minuten, leer = "Nicht festgelegt" (Altbestand). Bei "Nur diesen
     // Termin" ist der erste Eintrag "Wie die Serie (…)" (WIE_SERIE). Die Wahl je Modus steht in dauerSerie bzw. dauerAusnahme.
     private final ComboBox<Integer> dauerAuswahl = new ComboBox<>();
+    // "Nur diesen Termin" einer wöchentlichen Aufgabe: Datum von "Verfügbar ab" und "Abgabe bis" (ersetzt Wochentag und "Datum").
+    private final DatePicker ausnahmeVerfuegbarDatum = new DatePicker();
+    private final DatePicker ausnahmeFristDatum = new DatePicker();
+    private VBox ausnahmeVerfuegbarBox;
+    private VBox ausnahmeFristBox;
+    // Das Datum von "Abgabe bis" ist eigens gesetzt (es wandert dann nicht mit "Verfügbar ab"); alterVerfuegbar = Stand vor der Änderung.
+    private boolean fristEigens;
+    private LocalDate alterVerfuegbar;
     private Integer dauerSerie;
     private Integer dauerAusnahme;
     private boolean dauerFuellt;
@@ -290,6 +299,8 @@ class KalenderFormular extends VBox {
         }
         datumFeldEinrichten(bisDatum);
         datumFeldEinrichten(vorkommenDatumFeld);
+        datumFeldEinrichten(ausnahmeVerfuegbarDatum);
+        datumFeldEinrichten(ausnahmeFristDatum);
         datumFeldEinrichten(faelligDatum);
         datumFeldEinrichten(verfuegbarDatumFeld);
         verfuegbarTag.setMaxWidth(Double.MAX_VALUE);
@@ -316,9 +327,13 @@ class KalenderFormular extends VBox {
                 new HBox(10, feld("Beginn", beginnFeld), feld("Ende", endeFeld)));
         fristTagBox = feld("Abgabe bis (Wochentag)", fristTag);
         verfuegbarTagBox = feld("Verfügbar ab (Wochentag)", verfuegbarTag);
-        fristFelder = new VBox(8, new HBox(10, fristTagBox, feld("Uhrzeit", fristUhr)));
+        ausnahmeVerfuegbarBox = feld("Verfügbar ab (Datum)", ausnahmeVerfuegbarDatum);
+        ausnahmeFristBox = feld("Abgabe bis (Datum)", ausnahmeFristDatum);
+        sichtbar(ausnahmeVerfuegbarBox, false);
+        sichtbar(ausnahmeFristBox, false);
+        fristFelder = new VBox(8, new HBox(10, fristTagBox, ausnahmeFristBox, feld("Uhrzeit", fristUhr)));
         mitFristHuelle = new VBox(mitFrist);
-        aufgabeBox = new VBox(8, new HBox(10, verfuegbarTagBox,
+        aufgabeBox = new VBox(8, new HBox(10, verfuegbarTagBox, ausnahmeVerfuegbarBox,
                 feld("Uhrzeit", verfuegbarUhr)), mitFristHuelle, fristFelder);
         bisBox = feld("Bis", bisAuswahl);
         bisDatumBox = new VBox(feld("Datum", bisDatum));
@@ -432,6 +447,16 @@ class KalenderFormular extends VBox {
         VonBisFelder.zeitPaar(beginnFeld, endeFeld, "Beginn", "Ende", () -> true);
         VonBisFelder.zeitpunktPaar(verfuegbarDatumFeld, einmaligVerfuegbarUhr, faelligDatum, faelligUhr, "Verfügbar ab",
                 "Frist", mitVerfuegbarDatum::isSelected);
+        // "Nur diesen Termin": Verschiebt der Nutzer "Verfügbar ab", wandert eine nicht eigens gesetzte Frist mit; eine Frist vor
+        // "Verfügbar ab" wird angehoben (HINWEIS). Eine Änderung der Frist macht sie zur eigenen.
+        VonBisFelder.beiAenderung(ausnahmeVerfuegbarDatum, () -> alterVerfuegbar = VonBisFelder.datum(ausnahmeVerfuegbarDatum),
+                this::ausnahmeVerfuegbarGeaendert);
+        VonBisFelder.beiAenderung(ausnahmeFristDatum, () -> { }, () -> {
+            fristEigens = true;
+            ausnahmeFristAnheben();
+        });
+        VonBisFelder.beiAenderung(verfuegbarUhr, () -> { }, this::ausnahmeFristAnheben);
+        VonBisFelder.beiAenderung(fristUhr, () -> { }, this::ausnahmeFristAnheben);
         VonBisFelder.beiAenderung(bisDatum, () -> { }, this::bisGegenStartAbgleichen);
         VonBisFelder.beiAenderung(vonDatum, () -> { }, this::vonGegenBisAbgleichen);
         zuruecksetzen();
@@ -651,6 +676,7 @@ class KalenderFormular extends VBox {
             // Die Wörter hängen an der Art (AufgabenBegriffe): "Abgabe bis" beim Übungsblatt, "Frist bis" beim Online-Test.
             ((Label) fristTagBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Wochentag)");
             ((Label) faelligDatumBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Datum)");
+            ((Label) ausnahmeFristBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Datum)");
             mitFrist.setText(AufgabenBegriffe.mitFristName(art));
         }
         sichtbar(einsatz, arbeit);
@@ -788,7 +814,9 @@ class KalenderFormular extends VBox {
                 .append(mitVerfuegbarDatum.isSelected()).append('|')
                 .append(verfuegbarDatumFeld.getEditor().getText()).append('|')
                 .append(einmaligVerfuegbarUhr.getText()).append('|').append(vorkommenDatumFeld.getEditor().getText())
-                .append('|').append(dauerSerie).append('|').append(dauerAusnahme);
+                .append('|').append(dauerSerie).append('|').append(dauerAusnahme).append('|')
+                .append(ausnahmeVerfuegbarDatum.getEditor().getText()).append('|')
+                .append(ausnahmeFristDatum.getEditor().getText());
         return sb.toString();
     }
 
@@ -883,6 +911,12 @@ class KalenderFormular extends VBox {
             dauerAusnahme = e.art() == KalenderArt.UEBUNGSBLATT ? service.dauerAusnahme(zeile.id(), vorkommen) : null;
             // Das Datum, an dem dieses Vorkommen heute steht (bei einem verschobenen das neue Datum).
             datumSetzen(vorkommenDatumFeld, service.vorkommenDatum(zeile.id(), vorkommen));
+            if (e.art().getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE) {
+                // Wirksame Werte dieses Termins: Ausnahme, sonst aus der Serie berechnet.
+                datumSetzen(ausnahmeVerfuegbarDatum, service.vorkommenDatum(zeile.id(), vorkommen));
+                datumSetzen(ausnahmeFristDatum, service.fristDatum(zeile.id(), vorkommen));
+                fristEigens = service.fristEigens(zeile.id(), vorkommen);
+            }
             felderMerken();
             zustandMerken();
         }
@@ -974,7 +1008,13 @@ class KalenderFormular extends VBox {
         Formularbausteine.sperrGrund(bisDatumBox, bisDatum, grund);
         Formularbausteine.sperrGrund(modulBox, modulAuswahl, grund != null ? grund : modulGrundBasis);
         // Bei "Nur diesen …" ist das Datum frei (verschiebt nur dieses Vorkommen); sonst gibt es das Feld nicht.
-        sichtbar(vorkommenDatumBox, nur && art != null);
+        // Bei einer wöchentlichen Aufgabe ersetzen die Datumsfelder von "Verfügbar ab" und "Abgabe bis" Wochentag und "Datum".
+        boolean datumsModus = ausnahmeDatumsModus();
+        sichtbar(verfuegbarTagBox, !datumsModus);
+        sichtbar(ausnahmeVerfuegbarBox, datumsModus);
+        sichtbar(fristTagBox, !datumsModus);
+        sichtbar(ausnahmeFristBox, datumsModus);
+        sichtbar(vorkommenDatumBox, nur && art != null && !datumsModus);
         if (art != null && serieModus) {
             vorkommenDatumFeld.setTooltip(new javafx.scene.control.Tooltip(SerienBegriffe.verschiebenHinweis(art)));
             umfangHinweis.setText(SerienBegriffe.hinweis(art, nur,
@@ -983,12 +1023,59 @@ class KalenderFormular extends VBox {
         dauerFuellen();
     }
 
+    /** Gilt gerade das Ausnahme-Formular einer wöchentlichen Aufgabe (Datumsfelder statt Wochentag und "Datum")? */
+    private boolean ausnahmeDatumsModus() {
+        return nurDiesenTag() && bearbeitet != null && bearbeitet.art().getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE;
+    }
+
+    private boolean ausnahmeMitFrist() {
+        return ausnahmeDatumsModus() && bearbeitet.eingabe().fristWochentag() != null;
+    }
+
+    private void ausnahmeVerfuegbarGeaendert() {
+        if (!ausnahmeDatumsModus()) {
+            return;
+        }
+        LocalDate neu = VonBisFelder.datum(ausnahmeVerfuegbarDatum);
+        LocalDate frist = VonBisFelder.datum(ausnahmeFristDatum);
+        LocalDate gewandert = AufgabenTerminRegeln.fristNachVerfuegbar(alterVerfuegbar, neu, frist, fristEigens);
+        if (ausnahmeMitFrist() && gewandert != null && !gewandert.equals(frist)) {
+            datumSetzen(ausnahmeFristDatum, gewandert);
+            VonBisFelder.hinweis(List.of(AufgabenBegriffe.fristName(bearbeitet.art())));
+        }
+        ausnahmeFristAnheben();
+    }
+
+    /** Eine Frist vor "Verfügbar ab" wird angehoben (nie ein Fehler, HINWEIS im Statusband). */
+    private void ausnahmeFristAnheben() {
+        if (!ausnahmeMitFrist()) {
+            return;
+        }
+        LocalDate von = VonBisFelder.datum(ausnahmeVerfuegbarDatum);
+        LocalDate frist = VonBisFelder.datum(ausnahmeFristDatum);
+        LocalTime vonUhr = VonBisFelder.zeit(verfuegbarUhr);
+        LocalTime fristUhrzeit = VonBisFelder.zeit(fristUhr);
+        if (von == null || vonUhr == null) {
+            return;
+        }
+        LocalDate neu = AufgabenTerminRegeln.fristAngehoben(von.atTime(vonUhr), frist, fristUhrzeit);
+        if (neu != null && !neu.equals(frist)) {
+            datumSetzen(ausnahmeFristDatum, neu);
+            VonBisFelder.hinweis(List.of(AufgabenBegriffe.fristName(bearbeitet.art())));
+        }
+    }
+
     /**
      * Füllt das Dropdown der Bearbeitungszeit passend zum Modus (nie leer: ein Wert oder der graue Platzhalter): "Alle … der
      * Serie" und einmalige Einträge zeigen die Zeit der Serie, "Nur diesen Termin" bietet zuerst "Wie die Serie (…)" an.
      */
     private void dauerFuellen() {
         boolean nur = nurDiesenTag();
+        // Der Tooltip nennt die aktuelle Einheitsdauer (live aus den Allgemeinen Optionen).
+        javafx.scene.control.Tooltip hilfe = dauerAuswahl.getTooltip();
+        if (hilfe != null) {
+            hilfe.setText(Bearbeitungszeit.tooltip(einheitsdauer.getAsInt()));
+        }
         dauerFuellt = true;
         try {
             List<Integer> liste = new java.util.ArrayList<>();
@@ -1022,20 +1109,31 @@ class KalenderFormular extends VBox {
                     fester ? uhrLesen(beginnFeld) : uhrLesen(verfuegbarUhr),
                     fester ? uhrLesen(endeFeld) : mitFristZeit ? uhrLesen(fristUhr) : null,
                     art.isOrtErlaubt() ? ortFeld.getText() : null, kommentarFeld.getText());
-            LocalDate neuesDatum = datumLesen(vorkommenDatumFeld);
+            boolean datumsModus = ausnahmeDatumsModus();
+            LocalDate neuesDatum = datumLesen(datumsModus ? ausnahmeVerfuegbarDatum : vorkommenDatumFeld);
             if (neuesDatum == null) {
                 throw new IllegalArgumentException("Gib das Datum ein.");
+            }
+            LocalDate fristDatum = ausnahmeMitFrist() ? datumLesen(ausnahmeFristDatum) : null;
+            if (ausnahmeMitFrist() && fristDatum == null) {
+                throw new IllegalArgumentException("Gib das Datum für die Frist ein.");
             }
             service.abweichungSetzen(bearbeitet.id(), vorkommen, werte);
             if (art == KalenderArt.UEBUNGSBLATT) {
                 service.dauerAusnahmeSetzen(bearbeitet.id(), vorkommen, dauerAusnahme);
             }
-            // Ein anderes Datum verschiebt nur dieses Vorkommen; die Serie, sein Status und sein Haken bleiben.
-            service.vorkommenVerschieben(bearbeitet.id(), vorkommen, neuesDatum);
+            // Ein anderes Datum verschiebt nur dieses Vorkommen; die Serie, sein Status und sein Haken bleiben. Bei einer
+            // wöchentlichen Aufgabe haben "Verfügbar ab" und "Abgabe bis" je ein eigenes Datum.
+            List<String> angepasst = datumsModus
+                    ? service.aufgabeTerminSetzen(bearbeitet.id(), vorkommen, neuesDatum, fristDatum) : List.of();
+            if (!datumsModus) {
+                service.vorkommenVerschieben(bearbeitet.id(), vorkommen, neuesDatum);
+            }
             String titel = titelFeld.getText().strip();
             String tag = Datumsformat.datum(neuesDatum);
             zuruecksetzen();
             zeigeMeldung("'" + titel + "' am " + tag + " geändert.", Color.GREEN);
+            VonBisFelder.hinweis(angepasst);
             geaendert.run();
             return true;
         } catch (IllegalArgumentException fehler) {
@@ -1107,6 +1205,19 @@ class KalenderFormular extends VBox {
     /** Die gewählte Bearbeitungszeit in Minuten (null = "Nicht festgelegt"); für den Aufbau-Test. */
     Integer dauerWert() {
         return dauerAuswahl.getValue();
+    }
+
+    /** Datumsfelder von "Verfügbar ab" und "Abgabe bis" im Ausnahme-Modus (für den Aufbau-Test). */
+    boolean ausnahmeDatenSichtbar() {
+        return ausnahmeVerfuegbarBox.isVisible() && !verfuegbarTagBox.isVisible() && !vorkommenDatumBox.isVisible();
+    }
+
+    String ausnahmeVerfuegbarText() {
+        return ausnahmeVerfuegbarDatum.getEditor().getText();
+    }
+
+    String ausnahmeFristText() {
+        return ausnahmeFristDatum.getEditor().getText();
     }
 
     /** Die Einträge des Dropdowns (für den Aufbau-Test). */

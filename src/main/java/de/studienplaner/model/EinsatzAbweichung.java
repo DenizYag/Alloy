@@ -53,6 +53,11 @@ public class EinsatzAbweichung {
     @Column(name = "neues_datum")
     private LocalDate neuesDatum;
 
+    // Neue nullable Spalte: Abgabe bis (Datum) nur dieses Vorkommens einer wöchentlichen Aufgabe, absolut und eigens gesetzt;
+    // null = die Frist folgt der Serie (und wandert mit, wenn "Verfügbar ab" verschoben wird). Die Uhrzeit steht in "ende".
+    @Column(name = "frist_datum")
+    private LocalDate fristDatum;
+
     // Neue nullable Spalte: geplante Bearbeitungszeit nur dieses Vorkommens (Übungsblatt); null = Wert der Serie.
     @Column(name = "dauer_minuten")
     private Integer dauerMinuten;
@@ -75,6 +80,8 @@ public class EinsatzAbweichung {
     public String getOrt() { return ort; }
     public String getKommentar() { return kommentar; }
     public boolean istEntfallen() { return Boolean.TRUE.equals(entfaellt); }
+    public LocalDate getFristDatum() { return fristDatum; }
+    public void setFristDatum(LocalDate fristDatum) { this.fristDatum = fristDatum; }
     public Integer getDauerMinuten() { return dauerMinuten; }
     public void setDauerMinuten(Integer dauerMinuten) { this.dauerMinuten = dauerMinuten; }
     public LocalDate getNeuesDatum() { return neuesDatum; }
@@ -83,7 +90,7 @@ public class EinsatzAbweichung {
     public void setEntfaellt(boolean entfaellt) { this.entfaellt = entfaellt ? Boolean.TRUE : null; }
     /** Hat die Zeile keine Felder, kein "entfällt" und keine Verschiebung? Dann ist sie überflüssig. */
     public boolean istLeer() {
-        return !istEntfallen() && neuesDatum == null && dauerMinuten == null && titel == null && beginn == null && ende == null && ort == null && kommentar == null;
+        return !istEntfallen() && neuesDatum == null && fristDatum == null && dauerMinuten == null && titel == null && beginn == null && ende == null && ort == null && kommentar == null;
     }
 
     public void setWerte(String titel, LocalTime beginn, LocalTime ende, String ort, String kommentar) {

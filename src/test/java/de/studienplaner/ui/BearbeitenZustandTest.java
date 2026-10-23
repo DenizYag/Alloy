@@ -116,4 +116,30 @@ class BearbeitenZustandTest {
         // ein anderer Eintrag lädt oder fragt wie bisher
         assertThat(z.doppelklick("8", true)).isEqualTo(Folge.FRAGEN_UND_LADEN);
     }
+
+    @Test
+    void anderesVorkommenDerselbenSerieLaedtNeuNurDerselbeTagNicht() {
+        BearbeitenZustand<String> zustand = new BearbeitenZustand<>();
+        java.time.LocalDate montag = java.time.LocalDate.of(2026, 10, 19);
+        zustand.geladen("7", montag);
+
+        // Derselbe Eintrag, derselbe Tag: nichts neu laden. Anderer Tag derselben Serie: neu laden.
+        org.assertj.core.api.Assertions.assertThat(zustand.doppelklick("7", montag, false))
+                .isEqualTo(BearbeitenZustand.Folge.NICHTS);
+        org.assertj.core.api.Assertions.assertThat(zustand.doppelklick("7", montag.plusWeeks(1), false))
+                .isEqualTo(BearbeitenZustand.Folge.LADEN);
+        // Mit ungespeicherten Änderungen erst die Rückfrage.
+        org.assertj.core.api.Assertions.assertThat(zustand.doppelklick("7", montag.plusWeeks(1), true))
+                .isEqualTo(BearbeitenZustand.Folge.FRAGEN_UND_LADEN);
+        // Anderer Eintrag: wie bisher.
+        org.assertj.core.api.Assertions.assertThat(zustand.doppelklick("8", montag, false))
+                .isEqualTo(BearbeitenZustand.Folge.LADEN);
+        // Nach dem Beenden zählt das Vorkommen nicht mehr.
+        zustand.beendet();
+        org.assertj.core.api.Assertions.assertThat(zustand.doppelklick("7", montag, false))
+                .isEqualTo(BearbeitenZustand.Folge.LADEN);
+        // Einträge ohne Vorkommen (null) verhalten sich wie vorher.
+        zustand.geladen("9");
+        org.assertj.core.api.Assertions.assertThat(zustand.doppelklick("9", false)).isEqualTo(BearbeitenZustand.Folge.NICHTS);
+    }
 }

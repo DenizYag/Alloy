@@ -91,11 +91,11 @@ public class KalenderService {
                           Map<Long, List<EinsatzAbweichung>> verschoben) {
         static final Zusatz LEER = new Zusatz(Set.of(), Map.of(), Map.of(), Map.of());
 
-        /** Die verschobenen Vorkommen je Eintrag aus den Ausnahmen. */
+        /** Die verschobenen Vorkommen und die mit eigener Abgabe-Frist je Eintrag aus den Ausnahmen. */
         static Map<Long, List<EinsatzAbweichung>> verschobeneVon(java.util.Collection<EinsatzAbweichung> alle) {
             Map<Long, List<EinsatzAbweichung>> karte = new HashMap<>();
             for (EinsatzAbweichung a : alle) {
-                if (a.istVerschoben()) {
+                if (a.istVerschoben() || a.getFristDatum() != null) {
                     karte.computeIfAbsent(a.getEintragId(), id -> new ArrayList<>()).add(a);
                 }
             }
@@ -386,6 +386,82 @@ public class KalenderService {
     @Transactional(readOnly = true)
     public Integer wirksameDauer(Long eintragId, LocalDate datum) {
         return Bearbeitungszeit.wirksam(dauerAusnahme(eintragId, datum), laden(eintragId).getDauerMinuten());
+    }
+
+    /**
+     * "Nur diesen Termin" einer wöchentlichen Aufgabe: setzt das Datum von "Verfügbar ab" und von "Abgabe bis" dieses einen
+     * Vorkommens (die Uhrzeiten setzt {@link #abweichungSetzen}). Die Frist wandert mit "Verfügbar ab" mit, solange sie nicht eigens
+     * gesetzt ist (Datum gleich dem der Serie, verschoben um dieselben Tage); eine eigene Frist bleibt stehen und wird nur
+     * angehoben, wenn sie sonst vor "Verfügbar ab" läge. Die Namen der angepassten Felder stehen im Ergebnis (für den HINWEIS).
+     *
+     * @param fristDatum das gewünschte Datum von "Abgabe bis"; null = der Wert der Serie (bei einer Aufgabe ohne Frist immer null)
+     */
+    public List<String> aufgabeTerminSetzen(Long eintragId, LocalDate ursprung, LocalDate verfuegbarDatum,
+                                            LocalDate fristDatum) {
+        Kalendereintrag e = laden(eintragId);
+        if (e.getTyp() != KalenderTyp.WOECHENTLICHE_AUFGABE) {
+            throw new IllegalArgumentException("Nur bei wiederholenden Aufgaben lässt sich ein einzelner Termin ändern.");
+        }
+        if (verfuegbarDatum == null) {
+            throw new IllegalArgumentException("Gib das Datum für 'Verfügbar ab' an.");
+        }
+        boolean mitFrist = e.getFristWochentag() != null;
+        if (!mitFrist && fristDatum != null) {
+            throw new IllegalArgumentException("Diese Aufgabe hat keine Frist.");
+        }
+        pruefenDatum(verfuegbarDatum);
+        if (fristDatum != null) {
+            pruefenDatum(fristDatum);
+        }
+        vorkommenPruefen(e, ursprung);
+        vorkommenVerschieben(eintragId, ursprung, verfuegbarDatum);
+        List<String> hinweise = new ArrayList<>();
+        var vorhanden = abweichungRepository.findByEintragIdAndDatum(eintragId, ursprung);
+        EinsatzAbweichung zeile = vorhanden.orElseGet(() -> new EinsatzAbweichung(eintragId, ursprung));
+        if (mitFrist) {
+            VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e),
+                    abweichungVon(vorhanden.orElse(null)));
+            LocalDate serienFrist = AufgabenTerminRegeln.serienFrist(e.getVerfuegbarWochentag(), e.getFristWochentag(),
+                    ursprung, w.beginn(), w.ende()).toLocalDate()
+                    .plusDays(java.time.temporal.ChronoUnit.DAYS.between(ursprung, verfuegbarDatum));
+            LocalDate wunsch = fristDatum != null ? fristDatum : serienFrist;
+            LocalDate gueltig = AufgabenTerminRegeln.fristAngehoben(verfuegbarDatum.atTime(w.beginn()), wunsch, w.ende());
+            if (!gueltig.equals(wunsch)) {
+                hinweise.add(AufgabenBegriffe.fristName(e.getArt()));
+            }
+            zeile.setFristDatum(gueltig.equals(serienFrist) ? null : gueltig);
+        }
+        if (zeile.istLeer()) {
+            vorhanden.ifPresent(abweichungRepository::delete);
+        } else if (vorhanden.isEmpty()) {
+            abweichungRepository.save(zeile);
+        }
+        return hinweise;
+    }
+
+    /** Das Datum von "Abgabe bis" dieses Vorkommens (Ausnahme, sonst Serie, mit Verschiebung); null ohne Frist. */
+    @Transactional(readOnly = true)
+    public LocalDate fristDatum(Long eintragId, LocalDate ursprung) {
+        Kalendereintrag e = laden(eintragId);
+        if (e.getTyp() != KalenderTyp.WOECHENTLICHE_AUFGABE || e.getFristWochentag() == null) {
+            return null;
+        }
+        EinsatzAbweichung a = abweichungRepository.findByEintragIdAndDatum(eintragId, ursprung).orElse(null);
+        if (a != null && a.getFristDatum() != null) {
+            return a.getFristDatum();
+        }
+        VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
+        long verschiebung = a != null && a.istVerschoben()
+                ? java.time.temporal.ChronoUnit.DAYS.between(ursprung, a.getNeuesDatum()) : 0;
+        return AufgabenTerminRegeln.serienFrist(e.getVerfuegbarWochentag(), e.getFristWochentag(), ursprung, w.beginn(),
+                w.ende()).toLocalDate().plusDays(verschiebung);
+    }
+
+    /** Hat dieses Vorkommen ein eigens gesetztes Datum von "Abgabe bis" (es wandert dann nicht mit "Verfügbar ab")? */
+    @Transactional(readOnly = true)
+    public boolean fristEigens(Long eintragId, LocalDate ursprung) {
+        return abweichungRepository.findByEintragIdAndDatum(eintragId, ursprung)
+                .map(a -> a.getFristDatum() != null).orElse(false);
     }
 
     /** Entfällt dieses Vorkommen? */
@@ -845,8 +921,14 @@ public class KalenderService {
                 if (original == null) {
                     continue; // den ursprünglichen Tag gibt es in der Serie nicht (mehr) oder er entfällt
                 }
-                KalenderTermin verschoben = original.verschobenUm(
-                        java.time.temporal.ChronoUnit.DAYS.between(a.getDatum(), a.getNeuesDatum()));
+                KalenderTermin verschoben = a.istVerschoben() ? original.verschobenUm(
+                        java.time.temporal.ChronoUnit.DAYS.between(a.getDatum(), a.getNeuesDatum())) : original;
+                if (eintrag.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE && verschoben.ende() != null) {
+                    // Die Frist wandert mit "Verfügbar ab" mit, außer sie ist eigens gesetzt (absolutes Datum).
+                    LocalDateTime ende = a.getFristDatum() == null ? verschoben.ende()
+                            : LocalDateTime.of(a.getFristDatum(), verschoben.ende().toLocalTime());
+                    verschoben = verschoben.mitEnde(ende, aufgabenZeitText(verschoben.start(), ende));
+                }
                 LocalDate letzterTag = (verschoben.ende() == null ? verschoben.start() : verschoben.ende()).toLocalDate();
                 if (!verschoben.start().toLocalDate().isAfter(bis) && !letzterTag.isBefore(von)) {
                     termine.add(verschoben);
@@ -928,8 +1010,8 @@ public class KalenderService {
         for (; !montag.isAfter(bis); montag = montag.plusWeeks(1)) {
             LocalDate verfuegbar = montag.plusDays(e.getVerfuegbarWochentag().getValue() - 1L);
             EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + verfuegbar);
-            if (verschiebungen && a != null && a.istVerschoben()) {
-                continue; // steht an seinem neuen Tag
+            if (verschiebungen && a != null && (a.istVerschoben() || a.getFristDatum() != null)) {
+                continue; // steht an seinem neuen Tag bzw. mit eigener Frist (siehe zeitraumTermine)
             }
             KalenderTermin t = aufgabenVorkommen(e, verfuegbar, zusatz);
             if (t == null) {
@@ -961,14 +1043,16 @@ public class KalenderService {
         LocalDateTime start = LocalDateTime.of(verfuegbar, w.beginn());
         LocalDateTime ende = null;
         if (mitFrist) {
-            long tage = Math.floorMod(e.getFristWochentag().getValue() - e.getVerfuegbarWochentag().getValue(), 7);
-            LocalDateTime frist = LocalDateTime.of(verfuegbar.plusDays(tage), w.ende());
-            // Gleicher Wochentag, aber nicht später: erst die Folgewoche.
-            ende = frist.isAfter(start) ? frist : frist.plusWeeks(1);
+            ende = AufgabenTerminRegeln.serienFrist(e.getVerfuegbarWochentag(), e.getFristWochentag(), verfuegbar,
+                    w.beginn(), w.ende());
         }
-        String zeit = mitFrist ? "ab " + UHRZEIT.format(start) + ", Frist " + kurz(e.getFristWochentag())
-                + " " + UHRZEIT.format(w.ende()) : "ab " + UHRZEIT.format(start);
-        return termin(e, w.titel(), e.getOrt(), start, ende, mitFrist, zeit, zusatz);
+        return termin(e, w.titel(), e.getOrt(), start, ende, mitFrist, aufgabenZeitText(start, ende), zusatz);
+    }
+
+    /** "ab 08:00" bzw. "ab 08:00, Frist So 23:59" (der Wochentag der Frist folgt dem tatsächlichen Datum). */
+    private static String aufgabenZeitText(LocalDateTime start, LocalDateTime ende) {
+        return "ab " + UHRZEIT.format(start)
+                + (ende == null ? "" : ", Frist " + kurz(ende.getDayOfWeek()) + " " + UHRZEIT.format(ende));
     }
 
     private void fristTermin(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,

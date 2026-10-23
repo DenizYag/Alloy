@@ -38,7 +38,11 @@ class BearbeitungszeitTest {
     void wieDieSerieNenntDieZeitDerSerie() {
         assertThat(Bearbeitungszeit.wieDieSerie(60)).isEqualTo("Wie die Serie (1 h)");
         assertThat(Bearbeitungszeit.wieDieSerie(90)).isEqualTo("Wie die Serie (1,5 h)");
-        assertThat(Bearbeitungszeit.wieDieSerie(null)).isEqualTo("Wie die Serie (nicht festgelegt)");
+        assertThat(Bearbeitungszeit.wieDieSerie(null)).isEqualTo("Nicht festgelegt"); // wählbar, löscht die Ausnahme
+        assertThat(Bearbeitungszeit.nichtFestgelegtHinweis(60)).isEqualTo(
+                "Nicht festgelegt: Es gilt die Einheitsdauer aus den Allgemeinen Optionen (aktuell 1 h).");
+        assertThat(Bearbeitungszeit.nichtFestgelegtHinweis(90)).contains("(aktuell 1,5 h)");
+        assertThat(Bearbeitungszeit.tooltip(60)).startsWith(Bearbeitungszeit.HILFE).contains("Einheitsdauer");
     }
 
     @Test

@@ -45,9 +45,20 @@ public final class Bearbeitungszeit {
         return bester;
     }
 
-    /** Erster Eintrag der Liste bei "Nur diesen Termin": "Wie die Serie (1 h)" bzw. "Wie die Serie (nicht festgelegt)". */
+    /** Erster Eintrag der Liste bei "Nur diesen Termin": "Wie die Serie (1 h)"; hat die Serie keine Zeit, "Nicht festgelegt". */
     public static String wieDieSerie(Integer serieMinuten) {
-        return "Wie die Serie (" + (serieMinuten == null ? "nicht festgelegt" : text(serieMinuten)) + ")";
+        return serieMinuten == null ? NICHT_FESTGELEGT : "Wie die Serie (" + text(serieMinuten) + ")";
+    }
+
+    /** Was "Nicht festgelegt" bedeutet; die Einheitsdauer kommt live aus den Allgemeinen Optionen. */
+    public static String nichtFestgelegtHinweis(int einheitsdauerMinuten) {
+        return NICHT_FESTGELEGT + ": Es gilt die Einheitsdauer aus den Allgemeinen Optionen (aktuell "
+                + text(einheitsdauerMinuten) + ").";
+    }
+
+    /** Der ganze Tooltip des Dropdowns: Hilfe und die Bedeutung von "Nicht festgelegt". */
+    public static String tooltip(int einheitsdauerMinuten) {
+        return HILFE + "\n" + nichtFestgelegtHinweis(einheitsdauerMinuten);
     }
 
     /** Die wirksame Zeit eines Termins: die Ausnahme, sonst die Serie, sonst null (nicht festgelegt). */

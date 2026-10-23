@@ -813,7 +813,7 @@ class UiAufbauTest {
                 assertThat(formular.dauerWert()).isEqualTo(120);
                 assertThat(formular.hatAenderungen()).isFalse();
                 // Dropdown nie leer, Tooltip statt Dauerzeile; Altbestand: grauer Platzhalter (kein Eintrag, nicht wählbar).
-                assertThat(formular.dauerHilfe()).isEqualTo(Bearbeitungszeit.HILFE);
+                assertThat(formular.dauerHilfe()).isEqualTo(Bearbeitungszeit.tooltip(90)); // live: Einheitsdauer 90
                 assertThat(formular.dauerListe()).doesNotContain(Bearbeitungszeit.WIE_SERIE);
                 // Serie, "Nur diesen Termin": erster Eintrag "Wie die Serie (…)", gewählt, solange keine Ausnahme gilt.
                 formular.bearbeiten(neu, LocalDate.of(2026, 10, 19));
@@ -821,8 +821,13 @@ class UiAufbauTest {
                 assertThat(formular.dauerListe().get(0)).isEqualTo(Bearbeitungszeit.WIE_SERIE);
                 assertThat(formular.dauerWert()).isEqualTo(Bearbeitungszeit.WIE_SERIE);
                 assertThat(formular.hatAenderungen()).isFalse();
+                // Wöchentliche Aufgabe: Datumsfelder von "Verfügbar ab" und "Abgabe bis" statt Wochentag und "Datum".
+                assertThat(formular.ausnahmeDatenSichtbar()).isTrue();
+                assertThat(formular.ausnahmeVerfuegbarText()).isEqualTo("19.10.2026");
+                assertThat(formular.ausnahmeFristText()).isEqualTo("25.10.2026");
                 // "Alle der Serie": der Wert der Serie.
                 formular.umfangWaehlen(true);
+                assertThat(formular.ausnahmeDatenSichtbar()).isFalse();
                 assertThat(formular.dauerListe()).doesNotContain(Bearbeitungszeit.WIE_SERIE);
                 assertThat(formular.dauerWert()).isEqualTo(120);
                 // Altbestand in der Serie: "Alle" zeigt den Platzhalter (leer), "Nur diesen" "Wie die Serie".

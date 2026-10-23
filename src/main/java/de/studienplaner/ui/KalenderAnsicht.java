@@ -515,7 +515,12 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
      * die Eingaben bleiben. Ein anderer Eintrag mit ungespeicherten Änderungen: erst "Änderungen speichern?".
      */
     private void laden(String schluessel, java.util.function.BooleanSupplier ladeAktion) {
-        BearbeitenZustand.Folge folge = zustand.doppelklick(schluessel, formularHatAenderungen());
+        laden(schluessel, null, ladeAktion);
+    }
+
+    /** Der Schlüssel ist Eintrag UND Vorkommen: Ein anderer Tag derselben Serie lädt das Formular neu. */
+    private void laden(String schluessel, LocalDate vorkommen, java.util.function.BooleanSupplier ladeAktion) {
+        BearbeitenZustand.Folge folge = zustand.doppelklick(schluessel, vorkommen, formularHatAenderungen());
         if (folge == BearbeitenZustand.Folge.NICHTS) {
             return;
         }
@@ -524,7 +529,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             return;
         }
         if (ladeAktion.getAsBoolean()) {
-            zustand.geladen(schluessel);
+            zustand.geladen(schluessel, vorkommen);
             markierungAktualisieren();
         }
     }
@@ -536,12 +541,13 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     /** Wie oben mit dem gewählten Tag (bei Arbeit: der Einsatz, für den "Nur diesen Einsatz" gilt). */
     private void bearbeiten(EintragZeile zeile, LocalDate vorkommen) {
-        laden(String.valueOf(zeile.id()), () -> {
+        // Bei einer Serie (jede wiederholende Art) gilt der gewählte Tag für "Nur diesen …".
+        LocalDate tag = kalenderService.istSerie(zeile.id()) ? ersterEinsatz(zeile, vorkommen) : null;
+        laden(String.valueOf(zeile.id()), tag, () -> {
             meldung.setText("");
             klausurFormular = null;
             links.setContent(formular);
-            // Bei einer Serie (jede wiederholende Art) gilt der gewählte Tag für "Nur diesen …".
-            formular.bearbeiten(zeile, kalenderService.istSerie(zeile.id()) ? ersterEinsatz(zeile, vorkommen) : null);
+            formular.bearbeiten(zeile, tag);
             return true;
         });
     }

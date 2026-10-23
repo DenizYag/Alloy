@@ -30,6 +30,8 @@ final class BearbeitenZustand<K> {
     }
 
     private K bearbeitet;
+    // Das Vorkommen (z. B. der Tag einer Serie), das im Formular steht; null bei Einträgen ohne Serie.
+    private Object vorkommen;
     private boolean aenderungen;
 
     /** Schlüssel des bearbeiteten Eintrags; null = Ausgangszustand (Erstellen). */
@@ -55,10 +57,18 @@ final class BearbeitenZustand<K> {
         return doppelklick(schluessel, aenderungen);
     }
 
-    /** Wie oben, mit ausdrücklichem Stand der Änderungen. */
+    /** Wie oben, mit ausdrücklichem Stand der Änderungen (ohne Vorkommen). */
     Folge doppelklick(K schluessel, boolean ungespeichert) {
-        if (bearbeitet != null && bearbeitet.equals(schluessel)) {
-            return Folge.NICHTS; // derselbe Eintrag: das Formular zeigt ihn schon, nichts wird neu geladen
+        return doppelklick(schluessel, null, ungespeichert);
+    }
+
+    /**
+     * Wie oben für Einträge mit Vorkommen: Der Schlüssel ist Eintrag UND Vorkommen. Ein anderer Tag derselben Serie ist ein
+     * anderes Ziel und lädt neu (bei ungespeicherten Änderungen erst die Rückfrage); nur derselbe Tag lädt nichts neu.
+     */
+    Folge doppelklick(K schluessel, Object vorkommenNeu, boolean ungespeichert) {
+        if (bearbeitet != null && bearbeitet.equals(schluessel) && Objects.equals(vorkommen, vorkommenNeu)) {
+            return Folge.NICHTS; // derselbe Eintrag am selben Tag: das Formular zeigt ihn schon, nichts wird neu geladen
         }
         // Auch im Neu-Modus (nichts bearbeitet) gehen Eingaben nie ohne Rückfrage verloren.
         return ungespeichert ? Folge.FRAGEN_UND_LADEN : Folge.LADEN;
@@ -83,7 +93,13 @@ final class BearbeitenZustand<K> {
 
     /** Der Eintrag wurde ins Formular geladen. */
     void geladen(K schluessel) {
+        geladen(schluessel, null);
+    }
+
+    /** Wie oben mit dem Vorkommen, das im Formular steht. */
+    void geladen(K schluessel, Object vorkommenGeladen) {
         bearbeitet = schluessel;
+        vorkommen = vorkommenGeladen;
         aenderungen = false;
     }
 
@@ -100,6 +116,7 @@ final class BearbeitenZustand<K> {
     /** Der Bearbeiten-Modus ist zu Ende. */
     void beendet() {
         bearbeitet = null;
+        vorkommen = null;
         aenderungen = false;
     }
 }

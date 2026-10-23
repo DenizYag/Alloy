@@ -84,6 +84,12 @@ public record KalenderTermin(
                 ursprung);
     }
 
+    /** Dasselbe Vorkommen mit anderem Ende und Zeittext (eigene Abgabe-Frist eines Termins). */
+    public KalenderTermin mitEnde(LocalDateTime neuesEnde, String neuerZeitText) {
+        return new KalenderTermin(eintragId, titel, art, artName, typ, modulName, ort, start, neuesEnde, hatFrist, serieId,
+                neuerZeitText, klausur, aufgabeErledigt, arbeit, ursprung);
+    }
+
     /** Wurde dieses Vorkommen auf einen anderen Tag verschoben? */
     public boolean verschoben() {
         return !ursprung.equals(start.toLocalDate());
