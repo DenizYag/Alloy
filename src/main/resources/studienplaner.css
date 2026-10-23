@@ -40,9 +40,9 @@
 /* Gemeinsame Kartenoptik (Menü-Dashboard, Info-Box, später weitere Seiten). */
 .karte {
     -fx-background-color: white;
-    -fx-background-radius: 10;
+    -fx-background-radius: 12;
     -fx-border-color: #E0E0E0;
-    -fx-border-radius: 10;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.10), 8, 0.0, 0, 2);
 }
@@ -234,6 +234,9 @@
     -token-knopf-gedrueckt: #E9EEF5;
     -token-text: #212121;
     -token-text-grau: #757575;
+    -fx-text-box-border: -token-feld-rand;
+    -fx-focus-color: -token-fokus;
+    -fx-faint-focus-color: rgba(144, 202, 249, 0.25);
     -gruppe-frueher-grund: #FFE3B8;
     -gruppe-frueher-text: #7A4F00;
     -monat-frueher-grund: #FFEFD2;
@@ -263,12 +266,116 @@
     -meldung-warnung: #B26A00;
 }
 
+/* ---------- Weiche Gestaltung: Knöpfe, Reiter, Eingabefelder (Tokens oben; Größen und Abstände bleiben wie vorher) ---------- */
+.button {
+    -fx-background-color: -token-feld-rand, -token-flaeche;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-text-fill: -token-text;
+}
+
+.button:hover {
+    -fx-background-color: -token-feld-rand, -token-knopf-hover;
+}
+
+.button:armed {
+    -fx-background-color: -token-feld-rand, -token-knopf-gedrueckt;
+}
+
+.button:focused {
+    -fx-background-color: -token-fokus, -token-flaeche;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+
+.button:disabled {
+    -fx-opacity: 0.55;
+}
+
+/* Hauptaktion (Speichern): dezent hellblau, in allen Formularen gleich. */
+.button.hauptknopf {
+    -fx-background-color: -token-feld-rand, -token-aktiv-grund;
+    -fx-text-fill: -token-aktiv-text;
+}
+
+.button.hauptknopf:hover,
+.button.hauptknopf:armed {
+    -fx-background-color: -token-fokus, -token-aktiv-grund;
+}
+
+.button.hauptknopf:focused {
+    -fx-background-color: -token-fokus, -token-aktiv-grund;
+}
+
+/* Reiter (Arbeit, Prognose, Kalender-Ansichten): Pillen wie die Schnellnavigation; gleiche Größe wie vorher. */
+.reiter-knopf {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 18;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-border-radius: 18;
+    -fx-padding: 2 6 2 6;
+    -fx-font-size: 13px;
+    -fx-font-weight: 500;
+    -fx-text-fill: -token-text;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: hand;
+}
+
+.reiter-knopf:hover,
+.reiter-knopf:armed {
+    -fx-background-color: -token-hover;
+}
+
+.reiter-knopf:selected,
+.reiter-knopf:selected:hover {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-text-fill: -token-aktiv-text;
+}
+
+.reiter-knopf:focused {
+    -fx-border-color: -token-fokus;
+}
+
+/* Eingabefelder und Dropdowns: nur die Ecken sind rund (Modena-Schichten bleiben), der Fokus ist ein weicher blauer Ring. */
+.text-input {
+    -fx-background-radius: 8, 7;
+}
+
+.text-input:focused {
+    -fx-background-radius: 8, 7, 10, 0;
+}
+
+.text-area .content {
+    -fx-background-radius: 6;
+}
+
+/* Das Eingabefeld im Datumsfeld und im editierbaren Dropdown sitzt innen links in der runden Hülle. */
+.combo-box-base > .text-field {
+    -fx-background-radius: 7 0 0 7, 6 0 0 6;
+}
+
+.combo-box-base {
+    -fx-background-radius: 8, 8, 7, 6;
+}
+
+.combo-box-base > .arrow-button {
+    -fx-background-radius: 0 7 7 0, 0 7 7 0, 0 6 6 0, 0 5 5 0;
+}
+
+/* Tooltips: Radius 8. */
+.tooltip {
+    -fx-background-radius: 8;
+}
+
 /* ---------- Meldung (Overlay, Statusband.java): gedämpfte Töne, Zeichen + Farbe ---------- */
 .meldung-karte {
     -fx-background-color: white;
-    -fx-background-radius: 8;
+    -fx-background-radius: 12;
     -fx-border-color: -karte-rand;
-    -fx-border-radius: 8;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-padding: 8 12 8 12;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 10, 0.1, 0, 2);
@@ -530,9 +637,9 @@
 /* ---------- Stundenkonto: Statuskarte, Mini-Balkendiagramm, Tabelle ---------- */
 .konto-karte {
     -fx-background-color: -karte-null;
-    -fx-background-radius: 8;
+    -fx-background-radius: 12;
     -fx-border-color: -karte-rand;
-    -fx-border-radius: 8;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-padding: 12 16 12 16;
     -fx-spacing: 16;
@@ -764,6 +871,10 @@
     -fx-background-color: -token-hover;
 }
 
+.nav-knopf:armed {
+    -fx-background-color: -token-hover;
+}
+
 .nav-gruppe-aktiv,
 .nav-gruppe-aktiv:hover,
 .nav-gruppe-aktiv.nav-gruppe-offen {
@@ -806,6 +917,10 @@
 
 .nav-eintrag:focused {
     -fx-border-color: -token-fokus;
+}
+
+.nav-eintrag:armed {
+    -fx-background-color: -token-hover-liste;
 }
 
 .nav-eintrag-text {
@@ -881,9 +996,9 @@
 
 .rechnen-popover {
     -fx-background-color: white;
-    -fx-background-radius: 6;
+    -fx-background-radius: 8;
     -fx-border-color: #BDBDBD;
-    -fx-border-radius: 6;
+    -fx-border-radius: 8;
     -fx-padding: 10 12 10 12;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.2), 8, 0.1, 0, 2);
 }

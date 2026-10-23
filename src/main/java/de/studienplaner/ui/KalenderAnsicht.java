@@ -163,6 +163,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         HBox leiste = new HBox(6);
         for (String name : List.of(ANSICHT_TAG, ANSICHT_WOCHE, ANSICHT_MONAT, ANSICHT_EINTRAEGE)) {
             ToggleButton knopf = new ToggleButton(name);
+            knopf.getStyleClass().add("reiter-knopf"); // Pille wie die Schnellnavigation (CSS)
             knopf.setToggleGroup(gruppe);
             knopf.setUserData(name);
             knoepfe.put(name, knopf);

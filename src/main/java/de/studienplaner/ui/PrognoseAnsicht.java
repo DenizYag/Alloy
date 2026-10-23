@@ -140,6 +140,7 @@ final class PrognoseAnsicht extends VBox {
         ToggleGroup gruppe = new ToggleGroup();
         HBox leiste = new HBox(6);
         for (ToggleButton knopf : reiterKnoepfe) {
+            knopf.getStyleClass().add("reiter-knopf"); // Pille wie die Schnellnavigation (CSS)
             knopf.setToggleGroup(gruppe);
             leiste.getChildren().add(knopf);
         }

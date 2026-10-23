@@ -46,6 +46,9 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
             konto.jobWaehlen(jobId);
         });
 
+        for (ToggleButton reiter : new ToggleButton[] {termineKnopf, jobsKnopf, kontoKnopf}) {
+            reiter.getStyleClass().add("reiter-knopf"); // Pille wie die Schnellnavigation (CSS)
+        }
         termineKnopf.setToggleGroup(gruppe);
         jobsKnopf.setToggleGroup(gruppe);
         kontoKnopf.setToggleGroup(gruppe);

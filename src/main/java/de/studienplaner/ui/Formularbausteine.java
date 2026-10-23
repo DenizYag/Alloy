@@ -395,6 +395,7 @@ final class Formularbausteine {
     static HBox formularKnoepfe(String speichernText, Runnable speichern, Runnable abbrechen,
                                 Runnable loeschenOderNull, String loeschenText, String loeschenGrund) {
         Button speichernKnopf = new Button(speichernText);
+        speichernKnopf.getStyleClass().add("hauptknopf"); // die Hauptaktion ist in allen Formularen dezent hellblau
         speichernKnopf.setOnAction(event -> speichern.run());
         Button abbrechenKnopf = new Button("Abbrechen");
         abbrechenKnopf.setOnAction(event -> abbrechen.run());

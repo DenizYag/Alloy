@@ -904,6 +904,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         });
 
         Button verschieben = new Button("Verschieben");
+        verschieben.getStyleClass().add("hauptknopf");
         verschieben.setOnAction(event -> verschieben(modul, vonSemester, ziel.getValue(),
                 termin.getValue() == null ? 1 : termin.getValue()));
         // Gesperrt mit Tooltip, bis ein Zielsemester gewählt ist (Pflichtfelder).

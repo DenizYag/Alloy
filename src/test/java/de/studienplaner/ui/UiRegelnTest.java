@@ -441,6 +441,65 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieWeicheGestaltungNutztTokensUndDieKlassenFuerReiterKnoepfeUndEingabefelderExistieren() throws IOException {
+        String css = text(Path.of("src/main/resources/studienplaner.css"));
+        // Tokens: Oberflächenfarben stehen EINMAL im .root.
+        for (String token : List.of("-token-flaeche: #FFFFFF", "-token-rand: #E3E7EC", "-token-linie: #E6E9ED",
+                "-token-hover: #EEF2F7", "-token-aktiv-grund: #E3EEF9", "-token-aktiv-text: #1565C0",
+                "-token-fokus: #90CAF9", "-token-feld-rand: #D5DAE0", "-token-knopf-hover: #F3F6FA",
+                "-token-knopf-gedrueckt: #E9EEF5")) {
+            assertThat(css).contains(token);
+            assertThat(css.indexOf(token)).isEqualTo(css.lastIndexOf(token));
+        }
+        // Radien: nur die Werte der Tokens (klein 6, mittel 8, 10, groß 12, 16, Pille 18) und ihre inneren Schichten.
+        java.util.Set<String> erlaubt = java.util.Set.of("0", "1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "12", "16",
+                "18", "20");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("-fx-(?:background|border)-radius:\s*([^;]+);").matcher(css);
+        while (m.find()) {
+            for (String zahl : m.group(1).trim().split("[ ,]+")) {
+                assertThat(erlaubt).as("Radius in: " + m.group(0)).contains(zahl);
+            }
+        }
+        // Karten 12, Popover und Tooltips 8, Pillen 18.
+        for (String regel : List.of(".karte {", ".konto-karte {", ".meldung-karte {")) {
+            String block = css.substring(css.indexOf(regel), css.indexOf('}', css.indexOf(regel)));
+            assertThat(block).as(regel).contains("-fx-background-radius: 12");
+        }
+        assertThat(css.substring(css.indexOf(".rechnen-popover {"), css.indexOf('}', css.indexOf(".rechnen-popover {"))))
+                .contains("-fx-background-radius: 8");
+        assertThat(css.substring(css.indexOf(".tooltip {"), css.indexOf('}', css.indexOf(".tooltip {"))))
+                .contains("-fx-background-radius: 8");
+        // Reiter, Knöpfe und Eingabefelder.
+        String reiter = css.substring(css.indexOf(".reiter-knopf {"), css.indexOf('}', css.indexOf(".reiter-knopf {")));
+        assertThat(reiter).contains("-fx-background-radius: 18").contains("-fx-padding: 2 6 2 6");
+        assertThat(css).contains(".reiter-knopf:selected").contains(".button:hover").contains(".button:armed")
+                .contains(".button:disabled").contains(".button.hauptknopf").contains(".text-input {")
+                .contains(".combo-box-base {");
+        String knopf = css.substring(css.indexOf(".button {"), css.indexOf('}', css.indexOf(".button {")));
+        assertThat(knopf).contains("-fx-background-radius: 8, 7").contains("-token-feld-rand");
+        // Keine Größen: Knöpfe, Felder und Dropdowns behalten Höhe und Abstände (Zellen-Dropdowns bleiben vollständig sichtbar).
+        for (String regel : List.of(".button {", ".text-input {", ".combo-box-base {", ".combo-box-base > .arrow-button {")) {
+            String block = css.substring(css.indexOf(regel), css.indexOf('}', css.indexOf(regel)));
+            assertThat(block).as(regel).doesNotContain("-fx-padding").doesNotContain("-fx-pref-height")
+                    .doesNotContain("-fx-min-height").doesNotContain("-fx-font-size");
+        }
+        // Die Klassen werden benutzt.
+        for (String datei : List.of("JobTrackerAnsicht.java", "PrognoseAnsicht.java", "KalenderAnsicht.java")) {
+            assertThat(text(UI.resolve(datei))).as(datei).contains("\"reiter-knopf\"");
+        }
+        assertThat(text(UI.resolve("Formularbausteine.java"))).contains("\"hauptknopf\"");
+    }
+
+    @Test
+    void dasStylesheetLaesstSichOhneFehlerLesen() throws Exception {
+        // Der JavaFX-Parser meldet unbekannte Werte und Tippfehler (z. B. in den neuen Tokens und Klassen) als Fehler.
+        javafx.css.CssParser parser = new javafx.css.CssParser();
+        javafx.css.Stylesheet blatt = parser.parse(Path.of("src/main/resources/studienplaner.css").toUri().toURL());
+        assertThat(blatt.getRules()).isNotEmpty();
+        assertThat(javafx.css.CssParser.errorsProperty()).as("CSS-Fehler").isEmpty();
+    }
+
+    @Test
     void hinzufuegenKnoepfeImPanelStehenInDerFussZeile() throws IOException {
         for (String datei : List.of("PanelInhalte.java", "TrackerStatistikFelder.java")) {
             String text = text(UI.resolve(datei));

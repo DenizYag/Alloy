@@ -618,6 +618,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         zaehlerAktualisieren.run();
         MeldungBox fehler = Formularbausteine.meldung();
         Button eintragen = new Button("Eintragen");
+        eintragen.getStyleClass().add("hauptknopf");
         eintragen.setOnAction(event -> {
             try {
                 modulService.fehlversuchNachtragen(modul.id(), null, 1, kommentar.getText());
