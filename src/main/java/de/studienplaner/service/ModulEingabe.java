@@ -18,6 +18,7 @@ import java.util.Map;
  * @param info           die weiteren Angaben; null = beim Anlegen nichts, beim Ändern unverändert
  * @param herkunft       Herkunft für Felder, die ein Import oder die App vorschlägt (null = alles, was sich ändert, ist
  *                       MANUELL); Felder, die sich nicht ändern, behalten ihre Herkunft
+ * @param voraussetzungen die verbindlichen Voraussetzungen; null = beim Anlegen keine, beim Ändern unverändert
  */
 public record ModulEingabe(
         String name,
@@ -30,5 +31,14 @@ public record ModulEingabe(
         String kommentar,
         Wertung wertung,
         ModulInfo info,
-        Map<ModulFeld, Herkunft> herkunft) {
+        Map<ModulFeld, Herkunft> herkunft,
+        VoraussetzungenEingabe voraussetzungen) {
+
+    /** Ohne Voraussetzungen (beim Anlegen keine, beim Ändern unverändert). */
+    public ModulEingabe(String name, int creditPoints, Integer regelsemester, Long modulbereichId, Semesterlage semesterTyp,
+                        boolean nachgetragen, Double note, String kommentar, Wertung wertung, ModulInfo info,
+                        Map<ModulFeld, Herkunft> herkunft) {
+        this(name, creditPoints, regelsemester, modulbereichId, semesterTyp, nachgetragen, note, kommentar, wertung, info,
+                herkunft, null);
+    }
 }

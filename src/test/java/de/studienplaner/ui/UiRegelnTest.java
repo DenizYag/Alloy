@@ -554,6 +554,26 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieVoraussetzungenHabenKeineEigenenStileUndKeineEigeneLogikUndZentraleTexte() throws IOException {
+        String felder = code(UI.resolve("VoraussetzungenFelder.java"));
+        assertThat(felder).doesNotContain("setStyle(").doesNotContain("-fx-").doesNotContain("Color.web");
+        // Die Regeln (Selbstverweis, Doppelte, Schwelle) stehen im Service; die Oberfläche zeigt nur und fragt ihn.
+        assertThat(felder).contains("Voraussetzungen.MAX_CP").contains("VoraussetzungText.").doesNotContain("\"Gruppe hinzufügen\"")
+                .doesNotContain("\"Setzt voraus:\"").doesNotContain("\"Modul hinzufügen\"");
+        String ansicht = code(UI.resolve("ModulAnsicht.java"));
+        assertThat(ansicht).contains("new VoraussetzungenFelder(").contains("voraussetzungen.eingabe()")
+                .contains("voraussetzungen.stand()").contains("VoraussetzungText.loeschenHinweis(");
+        String css = text(Path.of("src/main/resources/studienplaner.css"));
+        assertThat(css).contains(".voraussetzung-gruppe").contains(".voraussetzung-chip").contains(".voraussetzung-chip-x")
+                .contains(".voraussetzung-und").contains(".voraussetzung-oder");
+        // Die reine Regelklasse kennt weder JavaFX noch die Datenbank.
+        String regeln = text(Path.of("src/main/java/de/studienplaner/service/Voraussetzungen.java"));
+        assertThat(regeln).doesNotContain("javafx").doesNotContain("Repository").doesNotContain("jakarta");
+        // Das Panel zeigt die Voraussetzungen über den zentralen Text.
+        assertThat(code(UI.resolve("PanelInhalte.java"))).contains("VoraussetzungText.PANEL_ZEILE");
+    }
+
+    @Test
     void derTextNurInfoKommtInKeinerQuelldateiVor() throws IOException {
         try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
             for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile).toList()) {

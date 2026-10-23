@@ -18,6 +18,7 @@ import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.StatistikService;
+import de.studienplaner.service.VoraussetzungText;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -127,6 +128,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final TextField selbststudium = optionalesZahlenfeld();
     private final TextField lernaufwand = optionalesZahlenfeld();
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(true);
+    // Verbindliche Voraussetzungen (eigener einklappbarer Abschnitt); den Kreis-Hinweis fragt der Service.
+    private final VoraussetzungenFelder voraussetzungen = new VoraussetzungenFelder(this::freigabeAktualisieren,
+            gruppen -> ModulAnsicht.this.modulService.voraussetzungsKreis(ModulAnsicht.this.studiengang.getId(),
+                    ModulAnsicht.this.bearbeitet == null ? null : ModulAnsicht.this.bearbeitet.id(), gruppen));
     private final CheckBox nachgetragen = new CheckBox("Bereits bestanden / anerkannt (nachgetragen)");
     private final TextField note = new TextField();
     // Optionaler Kommentar am BESTANDEN-Versuch, nur bei "nachgetragen".
@@ -381,7 +386,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 KalenderFormular.feld("CP", cp),
                 KalenderFormular.feld("Bereich", bereich),
                 KalenderFormular.feld(ModulFeldText.ANGEBOTEN, angebotenZeile),
-                KalenderFormular.feld("Wertung", wertung), weitere, nachgetragen, noteBox, kommentarBox);
+                KalenderFormular.feld("Wertung", wertung), weitere, voraussetzungen.abschnitt(), nachgetragen, noteBox, kommentarBox);
 
         // Note und Kommentar nur bei "nachgetragen" sichtbar; beim Abhaken beide leeren.
         nurSichtbarWenn(nachgetragen.selectedProperty(), noteBox, kommentarBox);
@@ -411,7 +416,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 Pflichtfelder.Pflichtfeld.eingabe("CP", cp.getText()),
                 Pflichtfelder.Pflichtfeld.auswahl("einen Bereich", bereich.getValue() != null));
         // Unmögliche Werte werden nicht gespeichert: "Speichern" ist gesperrt, der Grund steht auch unter dem Feld.
-        return fehlt != null ? fehlt : unmoeglichGrund;
+        if (fehlt != null) {
+            return fehlt;
+        }
+        return unmoeglichGrund != null ? unmoeglichGrund : voraussetzungen.fehler();
     }
 
     private void freigabeAktualisieren() {
@@ -478,7 +486,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 String.valueOf(pruefungsform.getValue()), pruefungsformText.getText(), pruefungsdauer.getText(),
                 String.valueOf(muendlich.getValue()), benotung.getText(), uebungsCp.getText(), praesenz.getText(),
                 selbststudium.getText(), lernaufwand.getText(),
-                String.valueOf(nachgetragen.isSelected()), note.getText(), kommentar.getText(), String.valueOf(wertung.getValue()));
+                String.valueOf(nachgetragen.isSelected()), note.getText(), kommentar.getText(), String.valueOf(wertung.getValue()),
+                voraussetzungen.stand());
     }
 
     /** Hat der Nutzer im offenen Formular etwas geändert? */
@@ -627,6 +636,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
             text += " Das Modul ist im " + semesterAufzaehlung(geplant) + " Semester eingeplant. "
                     + "Die eingeplanten Versuche werden ebenfalls gelöscht.";
         }
+        String abhaengig = VoraussetzungText.loeschenHinweis(modulService.voraussetzungFuer(zeile.id()));
+        if (abhaengig != null) {
+            text += " " + abhaengig;
+        }
         boolean bestaetigt = bestaetigen("Modul löschen", text, "Löschen");
         if (!bestaetigt) {
             return false;
@@ -662,13 +675,13 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                         gewaehlt.id(), lage, istNachgetragen,
                         istNachgetragen ? Notenformat.parsen(note.getText()) : null,
                         istNachgetragen ? kommentar.getText() : null, // Länge prüft der Service
-                        wertung.getValue(), info, null));
+                        wertung.getValue(), info, null, voraussetzungen.eingabe()));
                 text = "angelegt";
             } else {
                 // Regelsemester und "nachgetragen" zeigt das Formular nicht: unverändert übernehmen.
                 gespeichert = modulService.modulAendern(bearbeitet.id(), new ModulEingabe(name.getText(), zahl(cp),
                         bearbeitet.regelsemester(), gewaehlt.id(), lage, bearbeitet.nachgetragen(), null, null,
-                        wertung.getValue(), info, null));
+                        wertung.getValue(), info, null, voraussetzungen.eingabe()));
                 text = "geändert";
             }
 
@@ -699,6 +712,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         praesenz.clear();
         selbststudium.clear();
         lernaufwand.clear();
+        voraussetzungen.leeren(modulService.voraussetzungsKandidaten(studiengang.getId()));
         sichtbar(angebotenMarke, false);
         wertung.setValue(null); // "Wie der Bereich"
         nachgetragen.setSelected(false); // der Listener leert Note und Kommentar
@@ -733,6 +747,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     void pflichtfelderFuellenFuerTest(String modulName) {
         name.setText(modulName);
         bereich.getSelectionModel().selectFirst();
+    }
+
+    /** Der Baustein der Voraussetzungen (für den Aufbau-Test). */
+    VoraussetzungenFelder voraussetzungenFuerTest() {
+        return voraussetzungen;
     }
 
     void uebungsCpSetzenFuerTest(String wert) {
@@ -897,6 +916,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         selbststudium.setText(i.selbststudiumStunden() == null ? "" : String.valueOf(i.selbststudiumStunden()));
         lernaufwand.setText(i.eigenerLernaufwandStunden() == null ? "" : String.valueOf(i.eigenerLernaufwandStunden()));
         weitere.setExpanded(d.hatWeitereAngaben());
+        voraussetzungen.laden(zeile.id(), modulService.voraussetzungsKandidaten(studiengang.getId()), d.voraussetzungen());
         // Die Marke "Vorschlag" gehört zum Wert, solange er nicht vom Nutzer geändert wird.
         sichtbar(angebotenMarke, d.herkunftVon(ModulFeld.SEMESTERLAGE) == Herkunft.VORSCHLAG);
     }

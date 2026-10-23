@@ -157,6 +157,15 @@ public class Modul {
     @OrderBy("semester ASC NULLS FIRST, terminNr ASC NULLS FIRST, id ASC")
     private List<Versuch> versuche = new ArrayList<>();
 
+    // Verbindliche Voraussetzungen: Gruppen (ODER innerhalb, UND zwischen den Gruppen) und optional "mindestens X CP bestanden".
+    // Neue Tabellen bzw. eine nullable Spalte; LAZY, nur im ModulService lesen.
+    @OneToMany(mappedBy = "modul", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("nummer ASC, id ASC")
+    private List<Voraussetzungsgruppe> voraussetzungen = new ArrayList<>();
+
+    @Column(name = "voraussetzung_mindest_cp")
+    private Integer voraussetzungMindestCp;
+
     protected Modul() {
         // von JPA benötigt
     }
@@ -314,4 +323,9 @@ public class Modul {
     }
 
     public List<Versuch> getVersuche() { return versuche; }
+
+    public List<Voraussetzungsgruppe> getVoraussetzungen() { return voraussetzungen; }
+
+    public Integer getVoraussetzungMindestCp() { return voraussetzungMindestCp; }
+    public void setVoraussetzungMindestCp(Integer voraussetzungMindestCp) { this.voraussetzungMindestCp = voraussetzungMindestCp; }
 }

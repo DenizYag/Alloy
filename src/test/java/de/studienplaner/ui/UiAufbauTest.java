@@ -339,6 +339,77 @@ class UiAufbauTest {
                         .filter(m -> m.name().equals("Plausibel UiTest")).findFirst().orElseThrow();
                 modulService.modulLoeschen(gespeichert.id());
             });
+            pruefe("ModulAnsicht (Verbindliche Voraussetzungen: Formular, Speichern, Anzeige im Panel)", () -> {
+                ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
+                        profil);
+                Long bereichVt = modulbereichService.modulbereicheVon(profil.getId()).get(0).getId();
+                var info = new de.studienplaner.service.ModulInfo("VT-SE1", null, null, null, null, null, null, null, null, null,
+                        null);
+                ModulZeile se1 = modulService.modulAnlegen(profil.getId(), new de.studienplaner.service.ModulEingabe(
+                        "Voraussetzung SE1", 6, null, bereichVt, Semesterlage.BEIDE, false, null, null, null, info, null));
+                ModulZeile ikon = modulService.modulAnlegen(profil.getId(), "Voraussetzung IKON", 6, null, bereichVt,
+                        Semesterlage.BEIDE, false, null);
+                ModulZeile igmo = modulService.modulAnlegen(profil.getId(), "Voraussetzung IGMO", 6, null, bereichVt,
+                        Semesterlage.BEIDE, false, null);
+                try {
+                    var ziele = modulService.voraussetzungsKandidaten(profil.getId());
+                    var zielSe1 = ziele.stream().filter(z -> z.id().equals(se1.id())).findFirst().orElseThrow();
+                    var zielIkon = ziele.stream().filter(z -> z.id().equals(ikon.id())).findFirst().orElseThrow();
+                    // Neu: leer ("Keine Voraussetzungen."), kein Änderungszustand.
+                    ansicht.neuesModul();
+                    var felder = ansicht.voraussetzungenFuerTest();
+                    org.assertj.core.api.Assertions.assertThat(felder.leerTextFuerTest()).isEqualTo("Keine Voraussetzungen.");
+                    org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
+                    // Bearbeiten: IGMO bekommt zwei Gruppen (SE1; IKON). Das Dropdown bietet das Modul selbst nie an.
+                    ansicht.modulBearbeiten(igmo);
+                    org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
+                    felder.gruppeHinzufuegenFuerTest();
+                    org.assertj.core.api.Assertions.assertThat(felder.angeboteneModuleFuerTest()).hasSize(1);
+                    org.assertj.core.api.Assertions.assertThat(felder.angeboteneModuleFuerTest().get(0))
+                            .extracting(z -> z.id()).doesNotContain(igmo.id()).contains(se1.id(), ikon.id());
+                    felder.modulWaehlenFuerTest(zielSe1);
+                    org.assertj.core.api.Assertions.assertThat(felder.angeboteneModuleFuerTest().get(0))
+                            .extracting(z -> z.id()).doesNotContain(se1.id()); // schon gewählt: nicht noch einmal anbieten
+                    org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isTrue();
+                    felder.gruppeHinzufuegenFuerTest();
+                    felder.modulWaehlenFuerTest(zielIkon);
+                    org.assertj.core.api.Assertions.assertThat(felder.gruppenAnzahlFuerTest()).isEqualTo(2);
+                    // Unmöglich: Schwelle 0 → Fehler am Feld, Speichern gesperrt, Formular bleibt offen.
+                    felder.schwelleSetzenFuerTest("0");
+                    org.assertj.core.api.Assertions.assertThat(felder.fehlerTextFuerTest()).contains("zwischen 1 und");
+                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).contains("zwischen 1 und");
+                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isFalse();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.formularOffenFuerTest()).isTrue();
+                    felder.schwelleSetzenFuerTest("120");
+                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
+                    var d = modulService.detail(igmo.id()).voraussetzungen();
+                    org.assertj.core.api.Assertions.assertThat(d.gruppen()).hasSize(2);
+                    org.assertj.core.api.Assertions.assertThat(d.mindestCp()).isEqualTo(120);
+                    // Anzeige im Modul-Panel: eigene Zeile "Setzt voraus" (nur, wenn es welche gibt).
+                    var mitDetail = PanelInhalte.modul(igmo, modulService.detail(igmo.id()), profil, () -> { }, null);
+                    StringBuilder sb = new StringBuilder();
+                    sammle(mitDetail, sb);
+                    org.assertj.core.api.Assertions.assertThat(sb.toString()).contains("VORAUSSETZUNGEN").contains("Setzt voraus")
+                            .contains("VT-SE1 und Voraussetzung IKON und mindestens 120 CP bestanden");
+                    var ohne = PanelInhalte.modul(se1, modulService.detail(se1.id()), profil, () -> { }, null);
+                    StringBuilder sb2 = new StringBuilder();
+                    sammle(ohne, sb2);
+                    org.assertj.core.api.Assertions.assertThat(sb2.toString()).doesNotContain("Setzt voraus");
+                    // Ein Kreis (SE1 braucht IGMO, IGMO braucht SE1) wird nur gemeldet, das Speichern bleibt möglich.
+                    ansicht.modulBearbeiten(se1);
+                    var felderSe1 = ansicht.voraussetzungenFuerTest();
+                    felderSe1.modulWaehlenFuerTest(modulService.voraussetzungsKandidaten(profil.getId()).stream()
+                            .filter(z -> z.id().equals(igmo.id())).findFirst().orElseThrow());
+                    org.assertj.core.api.Assertions.assertThat(felderSe1.kreisHinweisFuerTest()).isTrue();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
+                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
+                } finally {
+                    modulService.modulLoeschen(igmo.id());
+                    modulService.modulLoeschen(ikon.id());
+                    modulService.modulLoeschen(se1.id());
+                }
+            });
             pruefe("ModulAnsicht (Weitere Angaben)", () -> {
                 ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
                         profil);

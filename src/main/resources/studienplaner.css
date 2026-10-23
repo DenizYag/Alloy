@@ -23,6 +23,42 @@
     -fx-border-width: 0 1 0 0;
 }
 
+/* Verbindliche Voraussetzungen im Modul-Formular: Gruppen als Blöcke, Module als Chips (ODER), "und" zwischen den Gruppen. */
+.voraussetzung-gruppe {
+    -fx-background-color: -token-hover-liste;
+    -fx-background-radius: 8;
+    -fx-padding: 8;
+}
+
+.voraussetzung-chip {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-background-radius: 12;
+    -fx-padding: 2 4 2 10;
+    -fx-font-size: 12px;
+}
+
+.voraussetzung-chip .label {
+    -fx-text-fill: -token-text;
+}
+
+.voraussetzung-chip-x {
+    -fx-background-color: transparent;
+    -fx-text-fill: -token-text-grau;
+    -fx-padding: 0 4 0 4;
+    -fx-font-size: 11px;
+    -fx-cursor: hand;
+}
+
+.voraussetzung-chip-x:hover {
+    -fx-text-fill: -token-text;
+}
+
+.voraussetzung-und,
+.voraussetzung-oder,
+.voraussetzung-leer {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
 /* Plausibilität im Modul-Formular (ModulPlausibilitaet): Grund eines unmöglichen Werts unter dem Feld (rot, mit rotem Feldrand
    `fehlerfeld`) bzw. Hinweis zu einem ungewöhnlichen Wert (braun, das Speichern bleibt möglich). */
 .plausi-fehler {

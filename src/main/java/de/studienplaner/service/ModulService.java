@@ -9,6 +9,7 @@ import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Voraussetzungsgruppe;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.ModulRepository;
@@ -146,6 +147,7 @@ public class ModulService {
         modul.setNachgetragen(nachgetragen);
         modul.setWertung(eingabe.wertung());
         infoUebernehmen(modul, info, eingabe.herkunft());
+        voraussetzungenUebernehmen(studiengang, modul, eingabe.voraussetzungen());
         if (nachgetragen) {
             // Bestanden vor der App: ein Versuch ohne Semester. Status BESTANDEN ergibt sich daraus.
             Versuch bestanden = new Versuch(null);
@@ -223,6 +225,7 @@ public class ModulService {
         modul.setWertung(eingabe.wertung());
         bereichWechseln(modul, neuerBereich);
         infoUebernehmen(modul, neueInfo, alteInfo, alteLage, eingabe.herkunft());
+        voraussetzungenUebernehmen(studiengang, modul, eingabe.voraussetzungen());
 
         return zeile(modulRepository.save(modul));
     }
@@ -239,7 +242,75 @@ public class ModulService {
                 // ein unbekannter Eintrag (z. B. aus einer neueren Version) wird ignoriert
             }
         });
-        return new ModulDetail(modul.getId(), modul.getSemesterTyp(), ModulInfo.von(modul), herkunft);
+        return new ModulDetail(modul.getId(), modul.getSemesterTyp(), ModulInfo.von(modul), herkunft,
+                voraussetzungenDetail(modul));
+    }
+
+    // ---------- Verbindliche Voraussetzungen ----------
+
+    /** Ersetzt die Voraussetzungen des Moduls (null = unverändert). Die Regeln stehen in {@link Voraussetzungen}. */
+    private void voraussetzungenUebernehmen(Studiengang studiengang, Modul modul, VoraussetzungenEingabe eingabe) {
+        if (eingabe == null) {
+            return;
+        }
+        List<List<Long>> gruppen = Voraussetzungen.bereinigt(eingabe.gruppen());
+        Map<Long, Modul> profilModule = new java.util.HashMap<>();
+        for (Modul m : studiengang.getModule()) {
+            if (m.getId() != null) {
+                profilModule.put(m.getId(), m);
+            }
+        }
+        Voraussetzungen.pruefen(modul.getId(), gruppen, eingabe.mindestCp(), profilModule.keySet());
+        modul.getVoraussetzungen().clear();
+        int nummer = 1;
+        for (List<Long> ids : gruppen) {
+            modul.getVoraussetzungen().add(new Voraussetzungsgruppe(modul, nummer++,
+                    ids.stream().map(profilModule::get).toList()));
+        }
+        modul.setVoraussetzungMindestCp(eingabe.mindestCp());
+    }
+
+    private static VoraussetzungenDetail voraussetzungenDetail(Modul modul) {
+        List<List<VoraussetzungenDetail.Ziel>> gruppen = modul.getVoraussetzungen().stream()
+                .map(g -> g.getZiele().stream()
+                        .map(z -> new VoraussetzungenDetail.Ziel(z.getId(), z.getName(), z.getKuerzel())).toList())
+                .filter(liste -> !liste.isEmpty()).toList();
+        return new VoraussetzungenDetail(gruppen, modul.getVoraussetzungMindestCp());
+    }
+
+    /** Alle Module des Profils als mögliche Voraussetzung (Auswahl im Formular; das Modul selbst filtert die Oberfläche). */
+    @Transactional(readOnly = true)
+    public List<VoraussetzungenDetail.Ziel> voraussetzungsKandidaten(Long studiengangId) {
+        return modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
+                .map(m -> new VoraussetzungenDetail.Ziel(m.getId(), m.getName(), m.getKuerzel())).toList();
+    }
+
+    /** Die Namen der Module, die dieses Modul als Voraussetzung haben (für die Rückfrage beim Löschen). */
+    @Transactional(readOnly = true)
+    public List<String> voraussetzungFuer(Long modulId) {
+        Modul modul = modulLaden(modulId);
+        return modul.getStudiengang().getModule().stream()
+                .filter(m -> m != modul && m.getVoraussetzungen().stream()
+                        .anyMatch(g -> g.getZiele().stream().anyMatch(z -> modulId.equals(z.getId()))))
+                .map(Modul::getName).sorted().toList();
+    }
+
+    /**
+     * Würden diese Voraussetzungen einen Kreis bilden (A braucht B, B braucht A)? Nur zur Meldung im Formular; Kreise
+     * werden nie abgelehnt.
+     *
+     * @param modulId das bearbeitete Modul; null = ein neues (kann keinen Kreis bilden)
+     */
+    @Transactional(readOnly = true)
+    public boolean voraussetzungsKreis(Long studiengangId, Long modulId, List<List<Long>> gruppen) {
+        Map<Long, java.util.Set<Long>> graph = new java.util.HashMap<>();
+        for (Modul m : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
+            java.util.Set<Long> ziele = new java.util.HashSet<>();
+            m.getVoraussetzungen().forEach(g -> g.getZiele().forEach(z -> ziele.add(z.getId())));
+            graph.put(m.getId(), ziele);
+        }
+        return Voraussetzungen.bildetKreis(modulId, Voraussetzungen.bereinigt(gruppen).stream().flatMap(List::stream).toList(),
+                graph);
     }
 
     /** Bereinigt und prüft die weiteren Angaben, auch die Eindeutigkeit des Kürzels im Profil. */
@@ -306,6 +377,13 @@ public class ModulService {
         Modul modul = modulLaden(modulId);
         // Kalendereinträge bleiben bestehen, verlieren aber den Modulbezug.
         kalenderRepository.findByModulId(modulId).forEach(eintrag -> eintrag.setModul(null));
+        // Ist das Modul Voraussetzung anderer Module, verschwindet es aus deren Gruppen (leere Gruppen fallen weg).
+        for (Modul anderes : modul.getStudiengang().getModule()) {
+            if (anderes != modul) {
+                anderes.getVoraussetzungen().forEach(g -> g.getZiele().removeIf(z -> modulId.equals(z.getId())));
+                anderes.getVoraussetzungen().removeIf(g -> g.getZiele().isEmpty());
+            }
+        }
         // Erst aus dem Bereich lösen, dann aus dem Studiengang entfernen:
         // orphanRemoval im Studiengang löscht das Modul danach in der DB.
         bereichWechseln(modul, null);

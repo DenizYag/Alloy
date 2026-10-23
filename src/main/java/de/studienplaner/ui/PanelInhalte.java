@@ -10,6 +10,7 @@ import de.studienplaner.service.ModulUebersicht;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.PanelTexte;
 import de.studienplaner.service.Statistik;
+import de.studienplaner.service.VoraussetzungText;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
@@ -125,6 +126,12 @@ final class PanelInhalte {
         boolean mitAufwand = detail != null && z.creditPoints() > 0;
         if (mitAufwand) {
             box.getChildren().addAll(AufwandBlock.bauen(Aufwandsrechnung.berechne(z.creditPoints(), detail.info())));
+        }
+        // Verbindliche Voraussetzungen als Info-Zeile (nur, wenn es welche gibt).
+        if (detail != null && !detail.voraussetzungen().istLeer()) {
+            box.getChildren().add(abschnittskopf(VoraussetzungText.PANEL_ABSCHNITT));
+            box.getChildren().add(TrackerRechts.zeile(VoraussetzungText.PANEL_ZEILE, detail.voraussetzungen().anzeige(),
+                    VoraussetzungText.TIPP_SETZT_VORAUS));
         }
         java.util.List<ModulFeldText.Zeile> weitere = detail == null ? java.util.List.of() : ModulFeldText.zeilen(detail);
         if (!weitere.isEmpty()) {

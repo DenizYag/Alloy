@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L4 und N4 bis N7. 1320 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L5 und N4 bis N7. 1337 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -39,6 +39,7 @@ Vorstellungsgespräch gedacht.
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 | Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
 | Lauf L4 | Aufwandsrechnung: `Aufwandsrechnung` (Gesamt, Lernaufwand, Präsenz-Schätzung CP × 28 ÷ 3, Übungen nur als Anzeige, Eigener Wert), `Lernstufe`, `AufwandText`; Block „Aufwand“ im Modul-Panel (`AufwandBlock`). |
+| Lauf L5 | Verbindliche Voraussetzungen im Modul-Formular: Entity `Voraussetzungsgruppe` (Join-Tabelle `voraussetzung_ziel`) und `modul.voraussetzung_mindest_cp`; reine Regeln in `Voraussetzungen` (ODER innerhalb, UND zwischen den Gruppen, Selbstverweis und Doppelte abgelehnt, Kreise nur gemeldet), Texte in `VoraussetzungText`; Formularbaustein `VoraussetzungenFelder` (Chips, Dropdown, „Gruppe hinzufügen“, „Mindestens bestandene CP“); Anzeige im Modul-Panel; Rückfrage beim Löschen eines Ziels. Die Warnung im Planer folgt in L6. |
 | Lauf N7 | Klausurübersicht: „Weiteren Versuch eintragen“ belegt immer das Modul vor (Semester aus dem Datum, `SemesterDatum.nummerZuDatum`) und ist bei bestandenem Modul oder erreichter Höchstzahl gesperrt (`VersuchVorschlag.sperrgrund`, `ModulService.weitererVersuchSperre`, GrundKnopf); Link „Versuch für dieses Modul einplanen ›“; Tabellen: gewählte Zeile hellblau mit dunkler Schrift, Hover auf bearbeitbaren Zellen grau (kein weißer Text auf hellem Grund); Plausibilität im Modul-Formular (`ModulPlausibilitaet`: unmöglich = nicht speichern, Fehler am Feld; ungewöhnlich = Hinweis vorher); Aufwand-Block in Klartext mit Raster aus drei Spalten und Link „So wird gerechnet ›“; Navigationsleiste 40 px mit vollständig sichtbaren Knöpfen. |
 | Lauf N6 | Klausurübersicht: „Versuch eintragen“ fest unten im rechten Feld, „Weiteren Versuch eintragen“ mit Vorbelegung (`VersuchVorschlag`); Navigationsmarke als blauer Balken; Tab im Kreis durch die Leiste, Esc in Stufen (`NavigationsTastatur.tab/esc`). |
 | Lauf N5 | Weiche Gestaltung: Design-Tokens im `.root` von `studienplaner.css` (Farben, Radien 6/8/10/12/16/18), Karten 12 px, Reiter als Pillen (`reiter-knopf`), weiche Knöpfe (Hauptaktion `hauptknopf`), Eingabefelder und Dropdowns mit runden Ecken, Tooltips und Popover 8 px. |
