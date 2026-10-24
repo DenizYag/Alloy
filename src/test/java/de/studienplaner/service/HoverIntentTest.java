@@ -33,7 +33,7 @@ class HoverIntentTest {
 
     @Test
     void verlassenSchliesstErstNachZweihundertfuenfzigMillisekunden() {
-        hover.klick(STUDIUM);
+        hover.oeffnen(STUDIUM);
         hover.verlaesst(1000);
 
         assertThat(hover.tick(1249)).isEqualTo(STUDIUM);
@@ -43,7 +43,7 @@ class HoverIntentTest {
 
     @Test
     void derWegVomKnopfInDieListeSchliesstNicht() {
-        hover.klick(STUDIUM);
+        hover.oeffnen(STUDIUM);
         hover.verlaesst(1000); // Maus verlässt den Knopf
         hover.betrittListe(1030); // und ist kurz danach in der Liste
 
@@ -57,7 +57,7 @@ class HoverIntentTest {
 
     @Test
     void zurueckkehrenInnerhalbDerFristHaeltDieListeOffen() {
-        hover.klick(PLANUNG);
+        hover.oeffnen(PLANUNG);
         hover.verlaesst(0);
         hover.betritt(PLANUNG, 200); // wieder auf demselben Knopf
 
@@ -66,7 +66,7 @@ class HoverIntentTest {
 
     @Test
     void beiOffenerListeWechseltDasUeberfahrenEinerAnderenGruppeSofort() {
-        hover.klick(STUDIUM);
+        hover.oeffnen(STUDIUM);
         hover.verlaesst(1000);
         hover.betritt(ARBEIT, 1010); // schneller Gruppenwechsel, keine Verzögerung
 
@@ -151,7 +151,7 @@ class HoverIntentTest {
 
     @Test
     void offeneListeWechseltSofortUndVerwirftDenTimerDesAltenKnopfs() {
-        hover.klick(STUDIUM);
+        hover.oeffnen(STUDIUM);
         hover.verlaesst(1000); // Close-Timer von Studium läuft
         hover.betritt(PLANUNG, 1010);
 
@@ -162,7 +162,7 @@ class HoverIntentTest {
 
     @Test
     void dieLueckeZwischenDenKnoepfenZaehltZurLeiste() {
-        hover.klick(STUDIUM);
+        hover.oeffnen(STUDIUM);
         hover.verlaesst(1000); // Maus verlässt den Knopf
         hover.imBereich(); // und ist in der Lücke der Leiste
 
@@ -172,7 +172,7 @@ class HoverIntentTest {
 
     @Test
     void dieLeisteVerlassenSchliesstNachZweihundertfuenfzigMillisekunden() {
-        hover.klick(ARBEIT);
+        hover.oeffnen(ARBEIT);
         hover.imBereich();
         hover.verlaesst(2000);
 
@@ -182,7 +182,7 @@ class HoverIntentTest {
 
     @Test
     void schnellesHinUndHerflackertNicht() {
-        hover.klick(STUDIUM);
+        hover.oeffnen(STUDIUM);
         hover.verlaesst(100);
         hover.betritt(PLANUNG, 110);
         hover.verlaesst(120);
@@ -193,5 +193,96 @@ class HoverIntentTest {
         assertThat(hover.offen()).isEqualTo(ARBEIT);
         assertThat(hover.tick(1000)).isEqualTo(ARBEIT);
         assertThat(hover.wartezeit(1000)).isNull();
+    }
+
+    @Test
+    void einKlickPinntDieDurchHoverGeoeffneteListe() {
+        hover.betritt(STUDIUM, 0);
+        hover.tick(120);
+
+        hover.klick(STUDIUM);
+
+        assertThat(hover.offen()).isEqualTo(STUDIUM);
+        assertThat(hover.gepinnt()).isTrue();
+        hover.verlaesst(300);
+        assertThat(hover.tick(5_000)).as("gepinnt: bleibt trotz Verlassen offen").isEqualTo(STUDIUM);
+        assertThat(hover.wartezeit(5_000)).isNull();
+    }
+
+    @Test
+    void einKlickBeiGeschlossenerListeOeffnetUndPinnt() {
+        hover.klick(PLANUNG);
+
+        assertThat(hover.offen()).isEqualTo(PLANUNG);
+        assertThat(hover.gepinnt()).isTrue();
+    }
+
+    @Test
+    void einZweiterKlickAufDieGepinnteListeSchliesst() {
+        hover.klick(STUDIUM);
+
+        hover.klick(STUDIUM);
+
+        assertThat(hover.offen()).isNull();
+        assertThat(hover.gepinnt()).isFalse();
+    }
+
+    @Test
+    void einKlickAufEineAndereGruppeWechseltUndPinntDieNeue() {
+        hover.klick(STUDIUM);
+
+        hover.klick(ARBEIT);
+
+        assertThat(hover.offen()).isEqualTo(ARBEIT);
+        assertThat(hover.gepinnt()).isTrue();
+        hover.verlaesst(0);
+        assertThat(hover.tick(10_000)).isEqualTo(ARBEIT);
+    }
+
+    @Test
+    void daruebersfahrenWechseltAuchBeiGepinnterListeAberPinntDieNeueNicht() {
+        hover.klick(STUDIUM);
+
+        hover.betritt(ARBEIT, 1_000);
+
+        assertThat(hover.offen()).isEqualTo(ARBEIT);
+        assertThat(hover.gepinnt()).isFalse();
+        hover.verlaesst(1_100);
+        assertThat(hover.tick(1_349)).isEqualTo(ARBEIT);
+        assertThat(hover.tick(1_350)).isNull();
+    }
+
+    @Test
+    void daruebersfahrenAufDieGepinnteGruppeBleibtGepinnt() {
+        hover.klick(STUDIUM);
+
+        hover.betritt(STUDIUM, 10);
+
+        assertThat(hover.gepinnt()).isTrue();
+    }
+
+    @Test
+    void escKlickDanebenUndAuswahlSchliessenAuchEineGepinnteListe() {
+        hover.klick(STUDIUM);
+
+        hover.schliessen();
+
+        assertThat(hover.offen()).isNull();
+        assertThat(hover.gepinnt()).isFalse();
+        // danach gilt wieder die Hover-Regel
+        hover.betritt(STUDIUM, 0);
+        hover.tick(120);
+        hover.verlaesst(200);
+        assertThat(hover.tick(450)).isNull();
+    }
+
+    @Test
+    void dieTastaturOeffnetOhneZuPinnen() {
+        hover.oeffnen(PROFIL);
+
+        assertThat(hover.offen()).isEqualTo(PROFIL);
+        assertThat(hover.gepinnt()).isFalse();
+        hover.verlaesst(0);
+        assertThat(hover.tick(250)).isNull();
     }
 }

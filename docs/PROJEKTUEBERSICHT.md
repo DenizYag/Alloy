@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1514 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1527 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -62,6 +62,7 @@ Vorstellungsgespräch gedacht.
 | Lauf B7 (1) | `LeistungskontoParser` liest die ganze Seite (Zellen, Tabellenkopf, Vor- und Nachspann ignoriert). Tests: 1500. |
 | Lauf B7 (2) | Stine-Import: Handbuch als Grundlage, Konto als Stand (`ImportVorschau` mit Kapitel-Zuordnung, „Nicht zugeordnet“, „Fehlt“-Angaben, `ImportAuswahl.modulBereichSetzen`), Hinweise in einfachen Worten. Tests: 1508. |
 | Lauf B7 (3) | Stine-Import: Reihenfolge Handbuch → Leistungskonto, Optionen-Zeile, Zurücksetzen mit Undo, `StineHilfe` (Hilfe mit optionalem GIF), Bereichs-Dropdown und „Fehlt“-Zeile in der Vorschau. Tests: 1514. |
+| Lauf N12 | Menü-Listen: Ein Klick pinnt die Liste (`HoverIntent.klick/gepinnt`), `NavigationsKlickTest`. Tests: 1527. |
 | Lauf L8 | Bereichsfarbe im Planer: Chips in allen Planer-Tabellen und in `PlanerStatistik`, `ui/BereichsLegende` unter der Planer-Mitte (nur Bereiche des Profils). Teil A ist damit fertig. Tests: 1394. |
 | Lauf N3 | Schnellnavigation: Hover (`HoverIntent`: 120/250 ms), kurze Animation, Tastatur (`NavigationsTastatur`), weiche Optik der Leiste und Liste (Pillen, Radius 12, Tokens `-token-*`). |
 | Lauf N4b | Panel-Knöpfe „… hinzufügen“ fest unten (`PanelFuss`, eingebaut in `TrackerRechts.zeige`); die Profilauswahl öffnet wieder per Doppelklick (kein Link „Profil öffnen ›“). |
