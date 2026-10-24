@@ -1014,4 +1014,20 @@ class UiRegelnTest {
                 .contains("ModulInfoText.erklaerung(");
         assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".hilfe-symbol");
     }
+
+    @Test
+    void dieLerneinheitHatIhreTexteZentralUndDenAbhakKreisAnEinerStelle() throws IOException {
+        for (Path datei : dateien()) {
+            String quelle = code(datei);
+            assertThat(quelle).as(datei.getFileName().toString()).doesNotContain("\"Lerneinheiten / ").doesNotContain("\"Lerneinheit ");
+        }
+        String box = code(UI.resolve("TagesBox.java"));
+        assertThat(box).contains("LernplanText.GRUPPE_LERNEN").contains("LernplanText.GRUPPE_TERMINE").contains("TagesZeilen.gruppen(");
+        assertThat(code(UI.resolve("KalenderFormular.java"))).contains("LernplanText.DATUM").contains("isEinzeltermin()");
+        // der Abhak-Kreis kommt für alle Arten aus EINER Stelle: KalenderArt.hatErledigtHaken
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/KalenderTermin.java"))).contains("art.hatErledigtHaken()");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/KalenderService.java"))).contains("getArt().hatErledigtHaken()");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/model/KalenderArt.java"))).contains("LERNEINHEIT(\"Lerneinheit\"");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".heute-gruppe");
+    }
 }

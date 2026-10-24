@@ -88,6 +88,11 @@ class BearbeitetMarkierungTest {
     void alleEintragsfarbenSindVerschieden() {
         java.util.Set<String> farben = new java.util.HashSet<>();
         for (KalenderArt art : KalenderArt.values()) {
+            if (art == KalenderArt.LERNEINHEIT) {
+                // Die Lerneinheit hat bewusst dieselbe Farbe wie das Übungsblatt (Entscheidung e), aber ein eigenes Symbol.
+                assertThat(KalenderMonatsansicht.farbe(art)).isEqualToIgnoringCase(KalenderMonatsansicht.farbe(KalenderArt.UEBUNGSBLATT));
+                continue;
+            }
             assertThat(farben.add(KalenderMonatsansicht.farbe(art).toUpperCase())).as(art.name()).isTrue();
         }
     }

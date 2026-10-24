@@ -121,9 +121,9 @@ public record KalenderTermin(
         return klausur != null;
     }
 
-    /** Aufgaben und Fristen (nicht Klausuren, nicht feste Termine) haben den Erledigt-Haken. */
+    /** Aufgaben, Fristen und Lerneinheiten (nicht Klausuren, nicht die übrigen festen Termine) haben den Erledigt-Haken. */
     public boolean hatErledigtHaken() {
-        return klausur == null && typ != KalenderTyp.FESTER_TERMIN;
+        return klausur == null && art != null && art.hatErledigtHaken();
     }
 
     /** Aufgabe oder Frist, die abgehakt ist. */

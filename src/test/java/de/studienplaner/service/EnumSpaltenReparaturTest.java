@@ -125,4 +125,22 @@ class EnumSpaltenReparaturTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM job", Integer.class)).isEqualTo(2);
         assertThat(new EnumSpaltenReparatur(jdbc.getDataSource()).reparieren()).isZero();
     }
+
+    @Test
+    void dieNeueArtLerneinheitPasstNachDerReparaturInEineAlteCheckRegel() {
+        JdbcTemplate jdbc = datenbank("check_lerneinheit");
+        // Zustand einer Datenbank, die Hibernate vor der Art LERNEINHEIT angelegt hat (Regel mit fester Liste).
+        jdbc.execute("CREATE TABLE kalendereintrag (id INT PRIMARY KEY, art VARCHAR(50) NOT NULL, "
+                + "CHECK (art IN ('VORLESUNG', 'UEBUNG', 'ARBEIT', 'SONSTIGES_TERMIN', 'UEBUNGSBLATT', 'ONLINE_TEST', 'FOLIEN', "
+                + "'HAUSARBEIT', 'PRAESENTATION', 'SONSTIGE_FRIST')))");
+        jdbc.update("INSERT INTO kalendereintrag VALUES (1, 'UEBUNGSBLATT')");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO kalendereintrag VALUES (2, 'LERNEINHEIT')"))
+                .isInstanceOf(RuntimeException.class);
+
+        assertThat(new EnumSpaltenReparatur(jdbc.getDataSource()).reparieren()).isEqualTo(1);
+
+        jdbc.update("INSERT INTO kalendereintrag VALUES (2, '" + de.studienplaner.model.KalenderArt.LERNEINHEIT.name() + "')");
+        assertThat(jdbc.queryForList("SELECT art FROM kalendereintrag ORDER BY id", String.class))
+                .containsExactly("UEBUNGSBLATT", "LERNEINHEIT");
+    }
 }

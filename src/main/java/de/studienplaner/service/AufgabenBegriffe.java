@@ -33,6 +33,7 @@ public final class AufgabenBegriffe {
             case VORLESUNG, UEBUNG -> "Ein fester Termin mit Uhrzeit, meist jede Woche.";
             case ARBEIT -> "Deine Arbeitszeiten, zum Beispiel Dienstag 09:00–15:00.";
             case SONSTIGES_TERMIN -> "Ein Termin, der zu keiner anderen Art passt.";
+            case LERNEINHEIT -> LernplanText.HILFE_LERNEINHEIT;
             case UEBUNGSBLATT -> "Ein Aufgabenblatt mit Start und Abgabefrist, einmalig oder jede Woche.";
             case ONLINE_TEST -> "Ein Test im Netz mit Zeitfenster und Frist, einmalig oder jede Woche.";
             case FOLIEN -> "Vorlesungsfolien, die du bis zu einer Frist durcharbeiten willst, einmalig oder jede Woche.";

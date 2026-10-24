@@ -4,6 +4,8 @@ import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.KalenderText;
+import de.studienplaner.service.LernplanText;
+import de.studienplaner.service.TagesZeilen;
 import de.studienplaner.service.TagesZeilen.TagesZeile;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -57,6 +59,7 @@ class TagesBox extends VBox {
     private String gewaehlt;
     // Die gezeigten Zeilen (in der Reihenfolge der Knoten in "eintraege"), damit einzelne neu gezeichnet werden können.
     private final List<TagesZeile> angezeigt = new ArrayList<>();
+    private final List<Node> zeilenKnoten = new ArrayList<>();
 
     /**
      * @param imKalenderOeffnen öffnet den Kalender in der Tagesansicht auf dem angezeigten Tag
@@ -153,6 +156,7 @@ class TagesBox extends VBox {
         List<TagesZeile> zeilen = service.tagesZeilen(studiengangId, tag);
         eintraege.getChildren().clear();
         angezeigt.clear();
+        zeilenKnoten.clear();
         if (zeilen.isEmpty()) {
             Label leer = new Label("Für diesen Tag ist nichts geplant.");
             leer.setStyle(Formularbausteine.GRAUER_TEXT);
@@ -160,10 +164,31 @@ class TagesBox extends VBox {
             eintraege.getChildren().add(leer);
             return;
         }
-        angezeigt.addAll(zeilen);
-        for (TagesZeile z : zeilen) {
-            eintraege.getChildren().add(zeile(z, jetzt));
+        zeilenKnoten.clear();
+        // Zwei Überschriften: oben "Lerneinheiten / Übungsblätter", darunter "Termine"; jeder Eintrag steht genau einmal.
+        TagesZeilen.Gruppen gruppen = TagesZeilen.gruppen(zeilen);
+        gruppeZeigen(LernplanText.GRUPPE_LERNEN, gruppen.lernen(), jetzt);
+        gruppeZeigen(LernplanText.GRUPPE_TERMINE, gruppen.termine(), jetzt);
+    }
+
+    private void gruppeZeigen(String ueberschrift, List<TagesZeile> zeilen, LocalDateTime jetzt) {
+        if (zeilen.isEmpty()) {
+            return;
         }
+        Label kopfZeile = new Label(ueberschrift);
+        kopfZeile.getStyleClass().add("heute-gruppe");
+        eintraege.getChildren().add(kopfZeile);
+        for (TagesZeile z : zeilen) {
+            Node knoten = zeile(z, jetzt);
+            angezeigt.add(z);
+            zeilenKnoten.add(knoten);
+            eintraege.getChildren().add(knoten);
+        }
+    }
+
+    /** Die Knoten der Liste (Überschriften und Zeilen) in der Reihenfolge der Anzeige, für Tests. */
+    VBox eintraegeFuerTest() {
+        return eintraege;
     }
 
     private static final String ZEILE = "heuteZeile";
@@ -213,7 +238,9 @@ class TagesBox extends VBox {
             if (alt.termin().schluessel().equals(neu.schluessel())) {
                 TagesZeile ersetzt = alt.mitErledigt(neu.abgehakt());
                 angezeigt.set(i, ersetzt);
-                eintraege.getChildren().set(i, zeile(ersetzt, jetzt));
+                Node knoten = zeile(ersetzt, jetzt);
+                eintraege.getChildren().set(eintraege.getChildren().indexOf(zeilenKnoten.get(i)), knoten);
+                zeilenKnoten.set(i, knoten);
             }
         }
     }

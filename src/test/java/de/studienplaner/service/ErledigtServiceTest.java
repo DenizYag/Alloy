@@ -95,7 +95,7 @@ class ErledigtServiceTest {
                 Set.of(DayOfWeek.TUESDAY), LocalTime.of(15, 0), LocalTime.of(17, 0), MO, null, null, null, null, null,
                 null, null)).id();
         assertThatThrownBy(() -> service.erledigtSetzen(fest, MO.plusDays(1).atTime(15, 0), true))
-                .hasMessage("Nur Aufgaben und Fristen lassen sich abhaken.");
+                .hasMessage("Nur Aufgaben, Fristen und Lerneinheiten lassen sich abhaken.");
 
         Long frist = service.eintragAnlegen(profilId, hausarbeit(LocalDate.of(2026, 11, 2))).id();
         assertThatThrownBy(() -> service.erledigtSetzen(frist, LocalDate.of(2026, 11, 3).atTime(23, 59), true))

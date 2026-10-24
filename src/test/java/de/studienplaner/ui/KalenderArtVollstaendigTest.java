@@ -46,6 +46,14 @@ class KalenderArtVollstaendigTest {
         Set<String> farben = new HashSet<>();
         for (KalenderArt art : KalenderArt.values()) {
             String farbe = KalenderMonatsansicht.farbe(art).toUpperCase();
+            if (art == KalenderArt.LERNEINHEIT) {
+                // gleiche Farbe wie das Übungsblatt (Entscheidung e), aber ein eigenes Symbol (geschlossenes Buch)
+                assertThat(farbe).isEqualToIgnoringCase(KalenderMonatsansicht.farbe(KalenderArt.UEBUNGSBLATT));
+                assertThat(KalenderSymbole.pfad(art)).isNotEqualTo(KalenderSymbole.pfad(KalenderArt.UEBUNGSBLATT))
+                        .isNotEqualTo(KalenderSymbole.pfad(KalenderArt.VORLESUNG));
+                assertThat(farbe).isNotEqualToIgnoringCase(BearbeitetMarkierung.RAND_FARBE);
+                continue;
+            }
             assertThat(farben.add(farbe)).as(art.name()).isTrue();
             assertThat(farbe).isNotEqualToIgnoringCase(BearbeitetMarkierung.RAND_FARBE);
         }

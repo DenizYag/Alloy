@@ -54,6 +54,13 @@ public record KalenderEingabe(
                 null, null);
     }
 
+    /** Dieselbe Eingabe mit anderem Titel. */
+    public KalenderEingabe mitTitel(String neuerTitel) {
+        return new KalenderEingabe(art, neuerTitel, modulId, kommentar, ort, wochentage, beginn, ende, startdatum, enddatum,
+                verfuegbarWochentag, verfuegbarUhrzeit, fristWochentag, fristUhrzeit, faelligDatum, faelligUhrzeit,
+                verfuegbarDatum, dauerMinuten);
+    }
+
     /** Dieselbe Eingabe mit anderer Bearbeitungszeit. */
     public KalenderEingabe mitDauer(Integer minuten) {
         return new KalenderEingabe(art, titel, modulId, kommentar, ort, wochentage, beginn, ende, startdatum, enddatum,

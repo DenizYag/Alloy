@@ -1079,6 +1079,14 @@
 }
 /* Marke hinter einem Wert, der nicht vom Nutzer stammt ("Vorschlag", "geschätzt"): Text im abgerundeten Rahmen. */
 /* Das kleine "?" hinter dem Namen einer Zeile: dezente Kreisfläche, Erklärung als Tooltip. */
+/* Heute-Box: Überschriften der beiden Gruppen (Lerneinheiten / Übungsblätter, Termine). */
+.heute-gruppe {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text-grau;
+    -fx-padding: 10 0 2 0;
+}
+
 .hilfe-symbol {
     -fx-font-size: 10px;
     -fx-font-weight: bold;

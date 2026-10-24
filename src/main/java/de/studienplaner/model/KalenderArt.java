@@ -9,6 +9,8 @@ public enum KalenderArt {
     UEBUNG("Übung", KalenderTyp.FESTER_TERMIN, true, true),
     ARBEIT("Arbeit", KalenderTyp.FESTER_TERMIN, false, true),
     SONSTIGES_TERMIN("Sonstiger Termin", KalenderTyp.FESTER_TERMIN, false, true),
+    // Eine Lerneinheit ist ein einzelner fester Termin zu einem Modul (Lernplaner, Entscheidung y); sie hat den Erledigt-Haken.
+    LERNEINHEIT("Lerneinheit", KalenderTyp.FESTER_TERMIN, true, false),
     UEBUNGSBLATT("Übungsblatt", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
     ONLINE_TEST("Online-Test", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
     FOLIEN("Folien", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
@@ -45,6 +47,16 @@ public enum KalenderArt {
     /** Nur echte Arten sind im Formular wählbar; KLAUSUR gehört der Klausurübersicht. */
     public boolean isWaehlbar() {
         return this != KLAUSUR;
+    }
+
+    /** Eine Lerneinheit ist ein Einzeltermin: genau ein Tag, kein Wochentag und kein Zeitraum im Formular. */
+    public boolean isEinzeltermin() {
+        return this == LERNEINHEIT;
+    }
+
+    /** Hat der Eintrag den Abhak-Kreis? Aufgaben, Fristen und Lerneinheiten (nicht Klausuren, nicht die übrigen festen Termine). */
+    public boolean hatErledigtHaken() {
+        return this != KLAUSUR && (typ != KalenderTyp.FESTER_TERMIN || this == LERNEINHEIT);
     }
 
     /** Aufgaben-Arten haben den Haken "Wöchentlich". */

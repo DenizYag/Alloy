@@ -180,9 +180,10 @@ class UiAufbauTest {
             KalenderEingabe e;
             Long modul = art.isModulErlaubt() ? modulId : null;
             if (art.getTyp() == KalenderTyp.FESTER_TERMIN) {
-                e = new KalenderEingabe(art, art.getAnzeigename(), modul, null, art.isOrtErlaubt() ? "H1" : null, Set.of(DayOfWeek.MONDAY),
-                        LocalTime.of(9, 0), LocalTime.of(10, 30), OKT, LocalDate.of(2027, 1, 31), null, null, null, null,
-                        null, null);
+                boolean einzel = art.isEinzeltermin(); // eine Lerneinheit liegt an genau einem Tag
+                e = new KalenderEingabe(art, art.getAnzeigename(), modul, null, art.isOrtErlaubt() ? "H1" : null,
+                        Set.of(einzel ? OKT.getDayOfWeek() : DayOfWeek.MONDAY), LocalTime.of(9, 0), LocalTime.of(10, 30), OKT,
+                        einzel ? OKT : LocalDate.of(2027, 1, 31), null, null, null, null, null, null);
             } else if (art.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE) {
                 e = new KalenderEingabe(art, art.getAnzeigename(), modul, null, null, null, null, null, OKT,
                         LocalDate.of(2027, 1, 31), DayOfWeek.MONDAY, LocalTime.of(8, 0),
@@ -1538,6 +1539,96 @@ class UiAufbauTest {
                     kalender.semesterOptionen(id), () -> { }, () -> { }, () -> 90);
             kalender.alleEintraege(id).forEach(formular::bearbeiten);
             formular.zuruecksetzen();
+        });
+        pruefe("KalenderFormular (Lerneinheit: Einzeltermin mit Modul, Standardname, Einheitsdauer)", () -> {
+            ModulZeile offen = module.stream().filter(m -> m.status() != de.studienplaner.model.ModulStatus.BESTANDEN).findFirst()
+                    .orElseThrow();
+            String kuerzel = modulService.detail(offen.id()).info().kuerzel();
+            KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,
+                    kalender.semesterOptionen(id), () -> { }, () -> { }, () -> 90);
+            formular.zuruecksetzen();
+            formular.artWaehlenFuerTest(KalenderArt.LERNEINHEIT);
+            // ein Datum statt Wochentagen und Zeitraum; das Ende ergibt sich aus der Einheitsdauer (90 Minuten)
+            assertThat(formular.wochentageSichtbarFuerTest()).isFalse();
+            assertThat(formular.bisSichtbarFuerTest()).isFalse();
+            assertThat(formular.datumBeschriftungFuerTest()).isEqualTo("Datum");
+            assertThat(formular.beginnEndeFuerTest()).isEqualTo("09:00-10:30");
+            assertThat(formular.titelPlatzhalterFuerTest()).isEqualTo("Lerneinheit");
+            // ohne Modul bleibt Speichern gesperrt (ohne Titel: er entsteht aus dem Modul)
+            assertThat(formular.pflichtGrundFuerTest()).contains("ein Modul").doesNotContain("Titel").doesNotContain("Wochentag");
+            formular.modulWaehlenFuerTest(offen.id());
+            assertThat(formular.pflichtGrundFuerTest()).isNull();
+            assertThat(formular.speichern()).isTrue();
+            EintragZeile angelegt = kalender.alleEintraege(id).stream()
+                    .filter(e -> e.art() == KalenderArt.LERNEINHEIT && e.titel().startsWith("Lerneinheit ")
+                            && e.titel().endsWith(kuerzel == null ? offen.name() : kuerzel))
+                    .findFirst().orElseThrow();
+            assertThat(angelegt.titel()).isEqualTo("Lerneinheit " + (kuerzel == null ? offen.name() : kuerzel));
+            // Bearbeiten zeigt wieder ein Datum, keine Wochentage
+            formular.bearbeiten(angelegt);
+            assertThat(formular.wochentageSichtbarFuerTest()).isFalse();
+            assertThat(formular.datumBeschriftungFuerTest()).isEqualTo("Datum");
+            assertThat(formular.hatAenderungen()).isFalse();
+            // eine andere Art bringt Wochentage und "Von" zurück
+            formular.artWaehlenFuerTest(KalenderArt.VORLESUNG);
+            assertThat(formular.wochentageSichtbarFuerTest()).isTrue();
+            assertThat(formular.bisSichtbarFuerTest()).isTrue();
+            assertThat(formular.datumBeschriftungFuerTest()).isEqualTo("Von");
+            assertThat(formular.titelPlatzhalterFuerTest()).isEqualTo("z. B. Übungsblatt 3");
+        });
+        pruefe("Heute-Box (zwei Überschriften, nichts doppelt, Abhak-Kreis an Lerneinheit und Übungsblatt)", () -> {
+            LocalDate heute = kalender.heute();
+            ModulZeile offen = module.stream().filter(m -> m.status() != de.studienplaner.model.ModulStatus.BESTANDEN).findFirst()
+                    .orElseThrow();
+            Long lerneinheit = kalender.eintragAnlegen(id, new KalenderEingabe(KalenderArt.LERNEINHEIT, "Heute lernen", offen.id(),
+                    null, null, Set.of(heute.getDayOfWeek()), LocalTime.of(9, 0), LocalTime.of(10, 30), heute, heute, null, null,
+                    null, null, null, null)).id();
+            kalender.eintragAnlegen(id, new KalenderEingabe(KalenderArt.UEBUNGSBLATT, "Heute Blatt", offen.id(), null, null, null,
+                    null, null, null, null, null, null, null, null, heute, LocalTime.of(23, 30)));
+            kalender.eintragAnlegen(id, new KalenderEingabe(KalenderArt.VORLESUNG, "Heute Vorlesung", offen.id(), null, "H1",
+                    Set.of(heute.getDayOfWeek()), LocalTime.of(12, 0), LocalTime.of(13, 30), heute, heute, null, null, null,
+                    null, null, null));
+            TagesBox box = new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService));
+            javafx.scene.Scene szene = new javafx.scene.Scene(box, 400, 600);
+            szene.getStylesheets().add(UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm());
+            box.applyCss();
+            box.layout();
+            List<String> reihenfolge = new java.util.ArrayList<>();
+            for (javafx.scene.Node knoten : box.eintraegeFuerTest().getChildren()) {
+                if (knoten instanceof Label l && l.getStyleClass().contains("heute-gruppe")) {
+                    reihenfolge.add("#" + l.getText());
+                } else {
+                    StringBuilder sb = new StringBuilder();
+                    sammle(knoten, sb);
+                    reihenfolge.add(sb.toString());
+                }
+            }
+            int lernKopf = reihenfolge.indexOf("#Lerneinheiten / Übungsblätter");
+            int terminKopf = reihenfolge.indexOf("#Termine");
+            assertThat(lernKopf).isZero();
+            assertThat(terminKopf).isGreaterThan(lernKopf);
+            // Lerneinheit und Übungsblatt stehen oben, die Vorlesung unten, jeder Eintrag genau einmal
+            assertThat(String.join("|", reihenfolge.subList(lernKopf + 1, terminKopf))).contains("Heute lernen").contains("Heute Blatt")
+                    .doesNotContain("Heute Vorlesung");
+            assertThat(String.join("|", reihenfolge.subList(terminKopf + 1, reihenfolge.size()))).contains("Heute Vorlesung")
+                    .doesNotContain("Heute lernen").doesNotContain("Heute Blatt");
+            assertThat(String.join("|", reihenfolge)).containsOnlyOnce("Heute lernen").containsOnlyOnce("Heute Blatt")
+                    .containsOnlyOnce("Heute Vorlesung");
+            // Abhak-Kreis: an der Lerneinheit und am Übungsblatt, nicht an der Vorlesung; Klick hakt ab, nochmal öffnet wieder
+            for (javafx.scene.Node knoten : box.eintraegeFuerTest().getChildren()) {
+                StringBuilder sb = new StringBuilder();
+                sammle(knoten, sb);
+                long kreise = knoten.lookupAll("*").stream().filter(n -> n instanceof ErledigtSymbol).count();
+                if (sb.toString().contains("Heute lernen") || sb.toString().contains("Heute Blatt")) {
+                    assertThat(kreise).as(sb.toString()).isEqualTo(1);
+                } else if (sb.toString().contains("Heute Vorlesung")) {
+                    assertThat(kreise).as(sb.toString()).isZero();
+                }
+            }
+            kalender.erledigtSetzen(lerneinheit, heute.atTime(9, 0), true);
+            assertThat(kalender.erledigteVorkommen(lerneinheit)).containsExactly(heute.atTime(9, 0));
+            kalender.erledigtSetzen(lerneinheit, heute.atTime(9, 0), false);
+            assertThat(kalender.erledigteVorkommen(lerneinheit)).isEmpty();
         });
         pruefe("KalenderFormular (Bearbeitungszeit)", () -> {
             KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,

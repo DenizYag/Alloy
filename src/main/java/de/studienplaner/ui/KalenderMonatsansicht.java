@@ -360,7 +360,8 @@ class KalenderMonatsansicht extends VBox {
             case UEBUNG -> "#00796B";
             case ARBEIT -> ARBEIT_FARBE;
             case SONSTIGES_TERMIN -> "#7E57C2";
-            case UEBUNGSBLATT -> "#43A047";
+            // Die Lerneinheit hat dieselbe Farbe wie das Übungsblatt (Entscheidung e), aber ein eigenes Symbol.
+            case UEBUNGSBLATT, LERNEINHEIT -> "#43A047";
             // Magenta; #AD1457 hob sich nur mit 1,77 : 1 vom Indigo-Rand des bearbeiteten Eintrags ab (Test verlangt 1,8)
             case ONLINE_TEST -> "#C2185B";
             case FOLIEN -> "#7CB342";
@@ -390,7 +391,7 @@ class KalenderMonatsansicht extends VBox {
      */
     static String textFarbe(KalenderArt art) {
         return switch (art) {
-            case UEBUNGSBLATT, FOLIEN, HAUSARBEIT, PRAESENTATION, SONSTIGE_FRIST -> "#212121";
+            case UEBUNGSBLATT, LERNEINHEIT, FOLIEN, HAUSARBEIT, PRAESENTATION, SONSTIGE_FRIST -> "#212121";
             default -> "white";
         };
     }

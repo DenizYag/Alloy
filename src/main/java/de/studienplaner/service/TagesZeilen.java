@@ -165,6 +165,22 @@ public final class TagesZeilen {
         return liste;
     }
 
+    /**
+     * Die Heute-Ansicht in zwei Gruppen: oben die Lerneinheiten und Übungsblätter, darunter alle übrigen Zeilen (Termine, Fristen,
+     * Klausuren, Arbeit). Jede Zeile steht in genau einer Gruppe, die Reihenfolge innerhalb bleibt wie übergeben.
+     */
+    public record Gruppen(List<TagesZeile> lernen, List<TagesZeile> termine) {
+    }
+
+    public static Gruppen gruppen(List<TagesZeile> zeilen) {
+        List<TagesZeile> lernen = new ArrayList<>();
+        List<TagesZeile> termine = new ArrayList<>();
+        for (TagesZeile z : zeilen) {
+            (z.art() == KalenderArt.LERNEINHEIT || z.art() == KalenderArt.UEBUNGSBLATT ? lernen : termine).add(z);
+        }
+        return new Gruppen(lernen, termine);
+    }
+
     /** So viele Tage zurück sucht "Anstehend" nach überfälligen, noch offenen Aufgaben und Fristen. */
     public static final int UEBERFAELLIG_RUECKBLICK_TAGE = 30;
 

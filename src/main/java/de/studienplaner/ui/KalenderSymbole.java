@@ -41,6 +41,8 @@ final class KalenderSymbole {
             case VORLESUNG -> "M12 6.5C9.5 5 6 4.7 3 5.5v12c3-.8 6.5-.5 9 1 2.5-1.5 6-1.8 9-1v-12c-3-.8-6.5-.5-9 1z M12 6.5v12";
             case UEBUNG -> "M3 4h18v11H3z M12 15v6 M8 21h8";
             case SONSTIGES_TERMIN -> "M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z M12 7.5a2.5 2.5 0 1 0 0.01 0z";
+            // Lerneinheit: geschlossenes Buch mit Rücken und Zeile (Buch statt Klemmbrett; Vorlesung ist das aufgeschlagene Buch)
+            case LERNEINHEIT -> "M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9 3v18 M12 8h4";
             // Übungsblatt: Klemmbrett mit drei Zeilen (eigene Silhouette, nicht mit Klausur, Vorlesung oder Aufgabe zu verwechseln)
             case UEBUNGSBLATT -> "M6 5h12v16H6z M9 3h6v4H9z M9 11h6 M9 14.5h6 M9 18h4";
             // Online-Test: Globus (Kreis mit Äquator und zwei Meridianen), das einzige runde Art-Symbol; kein Rechteck wie Tafel,

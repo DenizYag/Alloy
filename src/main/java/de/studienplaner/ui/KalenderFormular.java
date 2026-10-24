@@ -13,6 +13,7 @@ import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.ModulAuswahl;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.SemesterDatum;
+import de.studienplaner.service.LernplanText;
 import de.studienplaner.service.StandardDatum;
 import de.studienplaner.service.SerienBegriffe;
 import de.studienplaner.service.VorkommenZusammenbau;
@@ -112,6 +113,8 @@ class KalenderFormular extends VBox {
     private String felderBasis = "";
     // Grund, warum das Modul gesperrt ist (bestanden); null = frei. Die Serien-Sperre kommt dazu.
     private String modulGrundBasis;
+    private static final String TITEL_PLATZHALTER = "z. B. Übungsblatt 3";
+    private static final String TITEL_TIPP = "Höchstens 80 Zeichen.";
     private final TextField titelFeld = new TextField();
     private final ComboBox<ModulWahl> modulAuswahl = new ComboBox<>();
     private final Label modulHinweis = Formularbausteine.grauerText(ModulAuswahl.KEINE_OFFENEN);
@@ -161,6 +164,7 @@ class KalenderFormular extends VBox {
     private final VBox fristBox;
     private final VBox verfuegbarBox;
     private final VBox zeitraumBox;
+    private Label zeitraumKopf;
     private final VBox bisDatumBox;
     private final VBox bisBox;
     private final VBox fristFelder;
@@ -272,8 +276,8 @@ class KalenderFormular extends VBox {
         });
         artAuswahl.setMaxWidth(Double.MAX_VALUE);
 
-        titelFeld.setPromptText("z. B. Übungsblatt 3"); // Pflicht: kein "optional"
-        titelFeld.setTooltip(TooltipFabrik.neu("Höchstens 80 Zeichen."));
+        titelFeld.setPromptText(TITEL_PLATZHALTER); // Pflicht: kein "optional"
+        titelFeld.setTooltip(TooltipFabrik.neu(TITEL_TIPP));
         this.alleModule = module;
         modulAuswahl.setConverter(new StringConverter<>() {
             @Override
@@ -338,8 +342,8 @@ class KalenderFormular extends VBox {
         bisBox = feld("Bis", bisAuswahl);
         bisDatumBox = new VBox(feld("Datum", bisDatum));
         vonBox = feld("Von", vonDatum);
-        zeitraumBox = new VBox(8, ueberschriftKlein("Von wann bis wann wiederholt sich das?"), vonBox,
-                bisBox, bisDatumBox);
+        zeitraumKopf = ueberschriftKlein("Von wann bis wann wiederholt sich das?");
+        zeitraumBox = new VBox(8, zeitraumKopf, vonBox, bisBox, bisDatumBox);
         zeitraumHuelle = new VBox(zeitraumBox);
         woechentlichHuelle = new VBox(woechentlich);
         nurDieser.setToggleGroup(umfangGruppe);
@@ -387,6 +391,7 @@ class KalenderFormular extends VBox {
 
         bisAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> bisDatumAnpassen());
         titelFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        modulAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         tagesKnoepfe.forEach(k -> k.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren()));
         mitFrist.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> sichtbar(fristFelder, jetzt));
         mitVerfuegbarDatum.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> felderAnpassen());
@@ -415,6 +420,14 @@ class KalenderFormular extends VBox {
                 woechentlich.setSelected(jetzt.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE);
             }
             felderAnpassen();
+            // Neue Lerneinheit: Das Ende ergibt sich aus dem Beginn und der Einheitsdauer (Allgemeine Optionen).
+            if (!laedt && jetzt == KalenderArt.LERNEINHEIT && vorher != KalenderArt.LERNEINHEIT) {
+                try {
+                    uhrSetzen(endeFeld, uhrLesen(beginnFeld).plusMinutes(einheitsdauer.getAsInt()), "10:00");
+                } catch (IllegalArgumentException ungueltig) {
+                    // der Beginn ist (noch) unlesbar: das Ende bleibt, wie es ist
+                }
+            }
             // Wer "Arbeit" wählt, bekommt das leere Einsatz-Formular (Job-Profil, Datum, Zeiten …).
             if (!laedt && jetzt == KalenderArt.ARBEIT && vorher != KalenderArt.ARBEIT) {
                 einsatz.neu(null, neuesDatum());
@@ -685,9 +698,16 @@ class KalenderFormular extends VBox {
         sichtbar(modulBox, gewaehlt && art.isModulErlaubt());
         sichtbar(ortBox, gewaehlt && art.isOrtErlaubt() && !arbeit);
         sichtbar(woechentlich, aufgabenArt);
+        // Eine Lerneinheit ist ein Einzeltermin: ein Datum statt Wochentagen und Zeitraum.
+        boolean einzel = gewaehlt && art.isEinzeltermin();
         sichtbar(festerBox, fest);
+        sichtbar(wochentageBox, !einzel);
         sichtbar(aufgabeBox, woech);
         sichtbar(zeitraumBox, fest || woech);
+        sichtbar(zeitraumKopf, !einzel);
+        ((Label) vonBox.getChildren().get(0)).setText(einzel ? LernplanText.DATUM : "Von");
+        titelFeld.setPromptText(einzel ? LernplanText.standardName(null, "") : TITEL_PLATZHALTER);
+        titelFeld.setTooltip(TooltipFabrik.neu(einzel ? LernplanText.TITEL_TIPP : TITEL_TIPP));
         sichtbar(fristBox, aufgabenArt && !woech);
         sichtbar(verfuegbarBox, aufgabenArt && !woech && mitVerfuegbarDatum.isSelected());
         // Bei der wöchentlichen Aufgabe kann (außer bei Folien) eine Frist angegeben werden.
@@ -698,6 +718,12 @@ class KalenderFormular extends VBox {
         getChildren().remove(dauerBox);
         getChildren().add(getChildren().indexOf(woech ? zeitraumHuelle : kommentarBox), dauerBox);
         bisDatumAnpassen();
+        if (einzel) {
+            sichtbar(bisBox, false);
+            sichtbar(bisDatumBox, false);
+        } else {
+            sichtbar(bisBox, true);
+        }
         freigabeAktualisieren();
     }
 
@@ -1175,10 +1201,14 @@ class KalenderFormular extends VBox {
             return null;
         }
         boolean fest = art != null && !art.hatWoechentlichHaken();
+        boolean einzel = art != null && art.isEinzeltermin();
         boolean hatTag = tagesKnoepfe.stream().anyMatch(ToggleButton::isSelected);
+        // Eine Lerneinheit braucht ein Modul, aber keinen Titel (er entsteht aus dem Modul) und keinen Wochentag (sie hat ein Datum).
+        ModulWahl modul = modulAuswahl.getValue();
         return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.auswahl("eine Art", art != null),
-                Pflichtfelder.Pflichtfeld.eingabe("Titel", titelFeld.getText()),
-                Pflichtfelder.Pflichtfeld.auswahl("mindestens einen Wochentag", !fest || nurDiesenTag() || hatTag));
+                einzel ? Pflichtfelder.Pflichtfeld.auswahl("ein Modul", modul != null && modul.id() != null)
+                        : Pflichtfelder.Pflichtfeld.eingabe("Titel", titelFeld.getText()),
+                Pflichtfelder.Pflichtfeld.auswahl("mindestens einen Wochentag", !fest || einzel || nurDiesenTag() || hatTag));
     }
 
     private void knoepfeSetzen() {
@@ -1202,6 +1232,41 @@ class KalenderFormular extends VBox {
     private Runnable beiAbbrechen;
 
     /** Die gewählte Bearbeitungszeit in Minuten (null = "Nicht festgelegt"); für den Aufbau-Test. */
+    // ---- für Tests (Lerneinheit) ----
+
+    void artWaehlenFuerTest(KalenderArt art) {
+        artSetzen(art);
+    }
+
+    boolean wochentageSichtbarFuerTest() {
+        return wochentageBox.isVisible() && wochentageBox.isManaged();
+    }
+
+    boolean bisSichtbarFuerTest() {
+        return bisBox.isVisible() && bisBox.isManaged();
+    }
+
+    String datumBeschriftungFuerTest() {
+        return ((Label) vonBox.getChildren().get(0)).getText();
+    }
+
+    String beginnEndeFuerTest() {
+        return beginnFeld.getText() + "-" + endeFeld.getText();
+    }
+
+    String pflichtGrundFuerTest() {
+        return pflichtGrund();
+    }
+
+    String titelPlatzhalterFuerTest() {
+        return titelFeld.getPromptText();
+    }
+
+    void modulWaehlenFuerTest(Long modulId) {
+        modulAuswahl.getItems().stream().filter(m -> java.util.Objects.equals(m.id(), modulId)).findFirst()
+                .ifPresent(modulAuswahl::setValue);
+    }
+
     Integer dauerWert() {
         return dauerAuswahl.getValue();
     }
@@ -1357,8 +1422,15 @@ class KalenderFormular extends VBox {
                 Set<DayOfWeek> tage = EnumSet.noneOf(DayOfWeek.class);
                 tagesKnoepfe.stream().filter(ToggleButton::isSelected)
                         .forEach(k -> tage.add((DayOfWeek) k.getUserData()));
+                LocalDate beginnTag = datumLesen(vonDatum);
+                if (art.isEinzeltermin()) {
+                    // Eine Lerneinheit liegt an genau einem Tag: Wochentag, Von und Bis sind dieses Datum.
+                    tage.clear();
+                    tage.add(beginnTag.getDayOfWeek());
+                }
                 yield new KalenderEingabe(art, titel, modulId, kommentar, ort, tage, uhrLesen(beginnFeld),
-                        uhrLesen(endeFeld), datumLesen(vonDatum), enddatumLesen(), null, null, null, null, null, null);
+                        uhrLesen(endeFeld), beginnTag, art.isEinzeltermin() ? beginnTag : enddatumLesen(), null, null, null, null, null,
+                        null);
             }
             case WOECHENTLICHE_AUFGABE -> {
                 boolean frist = art != KalenderArt.FOLIEN && mitFrist.isSelected();

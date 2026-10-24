@@ -128,6 +128,7 @@ public class KalenderService {
     public EintragZeile eintragAnlegen(Long studiengangId, KalenderEingabe eingabe, boolean titelOptional, Job job) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
+        eingabe = mitStandardTitel(eingabe);
         pruefen(studiengangId, eingabe, titelOptional, null);
         if (eingabe.art() == KalenderArt.ARBEIT && job == null) {
             throw new IllegalArgumentException(TAETIGKEIT_FEHLT);
@@ -147,6 +148,7 @@ public class KalenderService {
     /** Wie oben; mit {@code titelOptional} darf der Titel leer sein (nur Arbeitseinsätze). */
     public EintragZeile eintragAendern(Long id, KalenderEingabe eingabe, boolean titelOptional) {
         Kalendereintrag eintrag = laden(id);
+        eingabe = mitStandardTitel(eingabe);
         pruefen(eintrag.getStudiengang().getId(), eingabe, titelOptional,
                 eintrag.getModul() == null ? null : eintrag.getModul().getId());
         // Wer zur Art Arbeit wechselt, braucht eine Job-Profil; bestehende Arbeits-Einträge ohne Job-Profil bleiben änderbar.
@@ -174,6 +176,18 @@ public class KalenderService {
         }
         markierungenBereinigen(eintrag);
         return zeile(eintrag);
+    }
+
+    /**
+     * Eine Lerneinheit ohne Titel heißt „Lerneinheit <Kürzel>“, ohne Kürzel „Lerneinheit <Modulname>“ ({@link LernplanText}).
+     * Ohne Modul bleibt der Titel leer (die Prüfung lehnt die Eingabe dann ab).
+     */
+    private KalenderEingabe mitStandardTitel(KalenderEingabe e) {
+        if (e.art() != KalenderArt.LERNEINHEIT || e.modulId() == null || (e.titel() != null && !e.titel().isBlank())) {
+            return e;
+        }
+        return modulRepository.findById(e.modulId())
+                .map(m -> e.mitTitel(LernplanText.standardName(m.getKuerzel(), m.getName()))).orElse(e);
     }
 
     /** Löscht den Eintrag mit allen Wiederholungen, seinen Erledigt-Markierungen, seinem Arbeitsstatus und seinen Ausnahmen. */
@@ -498,8 +512,8 @@ public class KalenderService {
      */
     public void erledigtSetzen(Long eintragId, LocalDateTime beginn, boolean erledigt) {
         Kalendereintrag eintrag = laden(eintragId);
-        if (eintrag.getTyp() == KalenderTyp.FESTER_TERMIN) {
-            throw new IllegalArgumentException("Nur Aufgaben und Fristen lassen sich abhaken.");
+        if (!eintrag.getArt().hatErledigtHaken()) {
+            throw new IllegalArgumentException("Nur Aufgaben, Fristen und Lerneinheiten lassen sich abhaken.");
         }
         if (vorkommen(eintrag, beginn.toLocalDate(), beginn.toLocalDate(), true).stream()
                 .noneMatch(t -> t.start().equals(beginn))) {
@@ -529,7 +543,7 @@ public class KalenderService {
     private void markierungenBereinigen(Kalendereintrag eintrag) {
         List<AufgabeErledigt> erledigte = erledigtRepository.findByEintragId(eintrag.getId());
         if (!erledigte.isEmpty()) {
-            if (eintrag.getTyp() == KalenderTyp.FESTER_TERMIN) {
+            if (!eintrag.getArt().hatErledigtHaken()) {
                 erledigtRepository.deleteAll(erledigte);
             } else {
                 LocalDate erster = erledigte.stream().map(r -> r.getVorkommenBeginn().toLocalDate())
@@ -623,6 +637,9 @@ public class KalenderService {
         if (e.art() == null) {
             throw new IllegalArgumentException("Wähle eine Art.");
         }
+        if (e.art() == KalenderArt.LERNEINHEIT && e.modulId() == null) {
+            throw new IllegalArgumentException(LernplanText.MODUL_FEHLT);
+        }
         boolean titelLeer = e.titel() == null || e.titel().isBlank();
         if (titelLeer && !(titelOptional && e.art() == KalenderArt.ARBEIT)) {
             throw new IllegalArgumentException("Gib einen Titel ein.");
@@ -669,7 +686,12 @@ public class KalenderService {
                     + e.art().getAnzeigename() + "'.");
         }
         switch (typ) {
-            case FESTER_TERMIN -> pruefenFesterTermin(e);
+            case FESTER_TERMIN -> {
+                pruefenFesterTermin(e);
+                if (e.art().isEinzeltermin()) {
+                    pruefenEinzeltermin(e);
+                }
+            }
             case WOECHENTLICHE_AUFGABE -> pruefenAufgabe(e);
             case EINMALIGE_FRIST -> pruefenFrist(e);
         }
@@ -701,6 +723,14 @@ public class KalenderService {
             throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
         }
         pruefenZeitraum(e);
+    }
+
+    /** Eine Lerneinheit liegt an genau einem Tag: ein Wochentag, Start- und Enddatum sind derselbe Tag. */
+    private static void pruefenEinzeltermin(KalenderEingabe e) {
+        if (e.wochentage().size() != 1 || !e.startdatum().equals(e.enddatum())
+                || !e.wochentage().contains(e.startdatum().getDayOfWeek())) {
+            throw new IllegalArgumentException(LernplanText.EIN_TAG);
+        }
     }
 
     private void pruefenAufgabe(KalenderEingabe e) {
@@ -1088,7 +1118,7 @@ public class KalenderService {
     private KalenderTermin termin(Kalendereintrag e, String titel, String ort, LocalDateTime start,
                                   LocalDateTime ende, boolean hatFrist, String zeitText, Zusatz zusatz) {
         // Erledigt gilt nur für Aufgaben und Fristen, und nur für genau dieses Vorkommen (Eintrag plus Beginn).
-        boolean erledigt = e.getTyp() != KalenderTyp.FESTER_TERMIN
+        boolean erledigt = e.getArt().hatErledigtHaken()
                 && zusatz.erledigt().contains(KalenderTermin.schluessel(e.getId(), start));
         ArbeitInfo arbeit = null;
         if (e.getArt() == KalenderArt.ARBEIT) {
