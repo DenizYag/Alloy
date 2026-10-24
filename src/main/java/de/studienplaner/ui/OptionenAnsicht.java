@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.EinstellungService;
 import de.studienplaner.service.EinstellungService.OptionsZeile;
 import de.studienplaner.service.Option;
@@ -137,6 +138,8 @@ final class OptionenAnsicht extends VBox {
                 speichern(option, jetzt);
             }
         });
+        // Die Erklärung der Option steht auch als Tooltip am Dropdown.
+        box.setTooltip(new javafx.scene.control.Tooltip(OptionenText.erklaerung(option)));
         auswahlen.put(option, box);
         return box;
     }
@@ -144,6 +147,7 @@ final class OptionenAnsicht extends VBox {
     private void speichern(Option option, int wert) {
         try {
             service.setzen(profilId, option, wert);
+            einheitUebernehmen();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, OptionenText.GESPEICHERT);
         } catch (IllegalArgumentException e) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, e.getMessage());
@@ -155,9 +159,15 @@ final class OptionenAnsicht extends VBox {
         if (Formularbausteine.bestaetigen(OptionenText.RUECKFRAGE_TITEL, OptionenText.RUECKFRAGE_TEXT,
                 OptionenText.RUECKFRAGE_JA)) {
             service.zuruecksetzen(profilId);
+            einheitUebernehmen();
             werteLaden();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, OptionenText.ZURUECKGESETZT);
         }
+    }
+
+    /** Die gewählte Bezeichnung der Punkte gilt sofort für alle danach geöffneten Ansichten (Leistungseinheit). */
+    private void einheitUebernehmen() {
+        Leistungseinheit.setzen(service.einheit(profilId));
     }
 
     /** Zeigt die geltenden Werte; der Knopf "Auf Standard zurücksetzen" ist gesperrt, solange alles auf dem Standard steht. */

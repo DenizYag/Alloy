@@ -35,7 +35,7 @@ public class Modulbereich {
     private String name;
 
     // So viele CP muss man in diesem Bereich mindestens sammeln.
-    @Min(value = 0, message = "Die Mindest-CP dürfen nicht negativ sein")
+    @Min(value = 0, message = "Die Mindestpunkte dürfen nicht negativ sein")
     private int mindestCp;
 
     // true = Pflichtbereich: Alle Module, die die Mindest-CP füllen, müssen als Module ANGELEGT sein
@@ -54,7 +54,7 @@ public class Modulbereich {
     private Integer maximalModule;
 
     // CP, die in diesem Bereich beim Einrichten schon erreicht waren.
-    @Min(value = 0, message = "Die erreichten CP dürfen nicht negativ sein")
+    @Min(value = 0, message = "Die erreichten Punkte dürfen nicht negativ sein")
     private int erreichteCp = 0;
 
     // Wertung der Module dieses Bereichs in der Gesamtnote; ein Modul kann sie überschreiben.

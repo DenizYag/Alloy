@@ -35,7 +35,7 @@ public final class PanelTexte {
 
     /** "12 CP" */
     public static String cp(int cp) {
-        return cp + " CP";
+        return cp + " " + Leistungseinheit.name();
     }
 
     /** "Ø 2,35" bzw. "–" ohne Note. */

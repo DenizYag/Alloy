@@ -117,4 +117,23 @@ class EinstellungServiceTest {
         assertThat(repository.findByStudiengangId(profilA)).isEmpty();
         assertThat(service.wert(profilB, Option.ANSTEHEND_TAGE)).isEqualTo(60);
     }
+
+    @Test
+    void dieBezeichnungDerPunkteIstImStandardLpUndGiltJeProfil() {
+        assertThat(service.einheit(profilA)).isEqualTo(Leistungseinheit.Bezeichnung.LP);
+        assertThat(service.einheit(null)).isEqualTo(Leistungseinheit.Bezeichnung.LP);
+
+        service.setzen(profilA, Option.EINHEIT_BEZEICHNUNG, Leistungseinheit.Bezeichnung.CP.wert());
+        assertThat(service.einheit(profilA)).isEqualTo(Leistungseinheit.Bezeichnung.CP);
+        // Profilwechsel: Das andere Profil hat seine eigene Einstellung
+        assertThat(service.einheit(profilB)).isEqualTo(Leistungseinheit.Bezeichnung.LP);
+        service.setzen(profilB, Option.EINHEIT_BEZEICHNUNG, Leistungseinheit.Bezeichnung.ECTS.wert());
+        assertThat(service.einheit(profilB)).isEqualTo(Leistungseinheit.Bezeichnung.ECTS);
+        assertThat(service.einheit(profilA)).isEqualTo(Leistungseinheit.Bezeichnung.CP);
+        // nur die vier Werte sind erlaubt; Zurücksetzen bringt LP zurück
+        assertThatThrownBy(() -> service.setzen(profilA, Option.EINHEIT_BEZEICHNUNG, 7))
+                .isInstanceOf(IllegalArgumentException.class);
+        service.zuruecksetzen(profilA);
+        assertThat(service.einheit(profilA)).isEqualTo(Leistungseinheit.Bezeichnung.LP);
+    }
 }

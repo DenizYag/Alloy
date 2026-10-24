@@ -37,7 +37,7 @@ public class Studiengang {
     @NotBlank(message = "Bitte einen Namen angeben")
     private String name;
 
-    @Min(value = 1, message = "Das CP-Ziel muss mindestens 1 sein")
+    @Min(value = 1, message = "Das Punkteziel muss mindestens 1 sein")
     private int gesamtCp;
 
     @Min(value = 1, message = "Die Regelstudienzeit muss mindestens 1 Semester betragen")
@@ -59,7 +59,7 @@ public class Studiengang {
     private int aktuellesSemester = 1;
 
     // CP, die beim Einrichten der App schon vorhanden waren (z. B. aus früheren Semestern).
-    @Min(value = 0, message = "Die erreichten CP dürfen nicht negativ sein")
+    @Min(value = 0, message = "Die erreichten Punkte dürfen nicht negativ sein")
     @ColumnDefault("0")
     private int erreichteCp = 0;
 

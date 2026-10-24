@@ -52,7 +52,7 @@ final class AufwandBlock {
             }
         }
         zeile(raster, zeile, AufwandText.PRAESENZ, null,
-                a.praesenzGeschaetzt() ? HerkunftMarke.geschaetzt(AufwandText.TIPP_GESCHAETZT) : null,
+                a.praesenzGeschaetzt() ? HerkunftMarke.geschaetzt(AufwandText.tippGeschaetzt()) : null,
                 AufwandText.stunden(a.praesenz()), false);
 
         List<Node> knoten = new ArrayList<>();

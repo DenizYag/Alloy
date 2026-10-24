@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
@@ -262,7 +263,7 @@ class VersuchFormular extends VBox {
         modulAuswahl.setConverter(new StringConverter<>() {
             @Override
             public String toString(ModulZeile m) {
-                return m == null ? "" : m.name() + " (" + m.creditPoints() + " CP)";
+                return m == null ? "" : m.name() + " (" + m.creditPoints() + " " + Leistungseinheit.name() + ")";
             }
 
             @Override

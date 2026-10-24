@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Jedes Warnfeld hat eine Spalte, in der die Zelle markiert wird (reine Logik). */
 class WarnSpaltenTest {
 
-    private static final List<String> ALLE = List.of("Modul", "CP", "Bereich", "Ergebnis", "Termin", "Versuch",
+    private static final List<String> ALLE = List.of("Modul", "LP", "Bereich", "Ergebnis", "Termin", "Versuch",
             "Datum", "Uhrzeit", "Semester", "Seit", "Bis", "Job-Profil", "Ist", "Status");
 
     @Test

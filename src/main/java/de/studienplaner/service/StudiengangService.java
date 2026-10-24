@@ -123,9 +123,9 @@ public class StudiengangService {
                 .mapToInt(Modulbereich::getMindestCp)
                 .sum();
         if (gesamtCp < geplanteMindestCp) {
-            throw new IllegalArgumentException("Gesamt-CP (" + gesamtCp
-                    + ") darf nicht kleiner sein als die geplanten Mindest-CP (" + geplanteMindestCp + "). "
-                    + "Senke zuerst die Mindest-CP der Modulbereiche.");
+            throw new IllegalArgumentException(Leistungseinheit.text("Gesamt-{LP} (" + gesamtCp
+                    + ") darf nicht kleiner sein als die geplanten Mindest-{LP} (" + geplanteMindestCp + "). "
+                    + "Senke zuerst die Mindest-{LP} der Modulbereiche."));
         }
         // Nur wenn sich die Lage des 1. Fachsemesters wirklich ändert, die Versuche prüfen.
         if (ersteSemesterLage != studiengang.getErsteSemesterLage()) {
@@ -213,19 +213,19 @@ public class StudiengangService {
             throw new IllegalArgumentException("Bitte einen Abschluss wählen.");
         }
         if (gesamtCp < 1) {
-            throw new IllegalArgumentException("Die Gesamt-CP müssen mindestens 1 sein.");
+            throw new IllegalArgumentException(Leistungseinheit.text("Die Gesamt-{LP} müssen mindestens 1 sein."));
         }
         if (regelstudienzeit < 1) {
             throw new IllegalArgumentException("Die Regelstudienzeit muss mindestens 1 Semester sein.");
         }
         pruefeAktuellesSemester(aktuellesSemester);
         if (erreichteCp < 0) {
-            throw new IllegalArgumentException("Die erreichten CP dürfen nicht negativ sein.");
+            throw new IllegalArgumentException(Leistungseinheit.text("Die erreichten {LP} dürfen nicht negativ sein."));
         }
         if (erreichteCp > gesamtCp) {
-            throw new IllegalArgumentException(
-                    "Die erreichten CP (" + erreichteCp + ") dürfen nicht größer sein als die Gesamt-CP ("
-                            + gesamtCp + ").");
+            throw new IllegalArgumentException(Leistungseinheit.text(
+                    "Die erreichten {LP} (" + erreichteCp + ") dürfen nicht größer sein als die Gesamt-{LP} ("
+                            + gesamtCp + ")."));
         }
         if (erlaubteVersuche < 1) {
             throw new IllegalArgumentException("Es muss mindestens 1 Prüfungsversuch erlaubt sein.");

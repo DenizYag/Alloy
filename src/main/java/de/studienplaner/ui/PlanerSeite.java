@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.KlausurService;
@@ -332,9 +333,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             }
         });
 
-        TreeTableColumn<PlanerKnoten, PlanerKnoten> eingeplant = cpSpalte("Gepl.", "Eingeplant (CP)", "#1565c0", "#0D47A1",
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> eingeplant = cpSpalte("Gepl.", "Eingeplant (" + Leistungseinheit.name() + ")", "#1565c0", "#0D47A1",
                 PlanerKnoten::eingeplanteCp);
-        TreeTableColumn<PlanerKnoten, PlanerKnoten> bestanden = cpSpalte("Best.", "Bestanden (CP)", "#2e7d32", "#1B5E20",
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> bestanden = cpSpalte("Best.", "Bestanden (" + Leistungseinheit.name() + ")", "#2e7d32", "#1B5E20",
                 PlanerKnoten::bestandeneCp);
 
         baum.getColumns().add(warn);
@@ -561,7 +562,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private void anerkanntAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
         tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
-        tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
+        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
         tabelle.getColumns().add(spalte("Note",
                 m -> Formularbausteine.leerAlsStrich(
@@ -578,7 +579,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private void nichtEingeplantAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
         tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
-        tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
+        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
         tabelle.getColumns().add(spalte("Angeboten", PlanerSeite::angebotenText));
         tabelle.getColumns().add(zahlenSpalte("Fehlversuche", ModulZeile::fehlversuche));
@@ -603,7 +604,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Nur "Modul" wächst; alle anderen sind fest und schmal (Summe ohne Modul ca. 535 px, damit die
         // Aktionsspalte in der Mitte nie abgeschnitten wird).
         tabelle.getColumns().add(spalte("Modul", PlanerZeile::name));
-        tabelle.getColumns().add(zahlenSpalte("CP", PlanerZeile::creditPoints));
+        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), PlanerZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", z -> Formularbausteine.leerAlsStrich(z.bereichName())));
         tabelle.getColumns().add(Formularbausteine.ergebnisSpalte(PlanerZeile::ergebnis, PlanerZeile::note));
         tabelle.getColumns().add(spalte("Termin", z -> Formularbausteine.terminText(z.terminNr())));
@@ -669,8 +670,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         Formularbausteine.spaltenBreiten(tabelle);
         // Endgültige feste Breiten (px): CP 40, Bereich 70, Ergebnis 75, Termin 70, Versuch 60, Datum 80.
         for (TableColumn<PlanerZeile, ?> spalte : tabelle.getColumns()) {
-            double breite = switch (String.valueOf(spalte.getText())) {
-                case "CP" -> 40;
+            double breite = Leistungseinheit.name().equals(spalte.getText()) ? 40 : switch (String.valueOf(spalte.getText())) {
                 case "Bereich" -> 70;
                 case "Termin" -> 70;
                 case "Versuch" -> 60;

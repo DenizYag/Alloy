@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Wertung;
@@ -95,7 +96,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (alle Module müssen angelegt sein)");
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
     // Schaltet das Feld "Bereits erreichte CP" ein und aus (gleiches Muster wie die Modulanzahl).
-    private final CheckBox cpVorgabe = new CheckBox("Bereits erreichte CP angeben");
+    private final CheckBox cpVorgabe = new CheckBox(Leistungseinheit.text("Bereits erreichte {LP} angeben"));
     private final TextField erreichteCp = zahlenFeld(0);
     // Schaltet die beiden Felder zur Modulanzahl ein und aus.
     private final CheckBox modulVorgabe = new CheckBox("Vorgabe zur Modulanzahl?");
@@ -145,14 +146,14 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(Formularbausteine.warnSpalte(this::warnungenVon));
         // Nur einfache Felder lesen, niemals getModule() (LAZY, würde hier einen Fehler auslösen).
         tabelle.getColumns().add(spalte("Name", Modulbereich::getName));
-        tabelle.getColumns().add(zahlenSpalte("Mindest-CP", Modulbereich::getMindestCp));
+        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.text("Mindest-{LP}"), Modulbereich::getMindestCp));
         tabelle.getColumns().add(modulanzahlSpalte);
         // Gesamtwert aus dem StatistikService (Startwert + bestandene Module), nicht nur der Startwert.
-        TableColumn<Modulbereich, Integer> cpSpalte = zahlenSpalte("CP erreicht", b -> {
+        TableColumn<Modulbereich, Integer> cpSpalte = zahlenSpalte(Leistungseinheit.text("{LP} erreicht"), b -> {
             BereichStatistik auswertung = statistikJeBereich.get(b.getId());
             return auswertung == null ? null : auswertung.erreichteCp();
         });
-        kopfTooltip(cpSpalte, "Startwert plus CP bestandener Module.");
+        kopfTooltip(cpSpalte, Leistungseinheit.text("Startwert plus {LP} bestandener Module."));
         tabelle.getColumns().add(cpSpalte);
         // ✎ macht dasselbe wie ein Doppelklick, ✕ löscht nach Rückfrage.
         tabelle.getColumns().add(aktionsSpalte(this::bereichBearbeiten,
@@ -198,7 +199,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Nur eine Summe für die Anzeige; die eigentliche Regel prüft der Service beim Speichern.
         int verplant = bereiche.stream().mapToInt(Modulbereich::getMindestCp).sum();
         int gesamt = studiengang.getGesamtCp();
-        info.setText("Gesamt-CP: " + gesamt + " | Mindest-CP verplant: " + verplant
+        info.setText(Leistungseinheit.text("Gesamt-{LP}: ") + gesamt + Leistungseinheit.text(" | Mindest-{LP} verplant: ") + verplant
                 + " | noch frei: " + (gesamt - verplant));
     }
 
@@ -217,10 +218,10 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Graue Zeile "Aus Modulen: … · Gesamt: …", nur beim Bearbeiten (unabhängig vom Haken).
         cpUebersicht.setStyle(Formularbausteine.GRAUER_TEXT);
         cpUebersicht.setWrapText(true);
-        VBox erreichteBox = KalenderFormular.feld("Bereits erreichte CP", erreichteCp);
+        VBox erreichteBox = KalenderFormular.feld(Leistungseinheit.text("Bereits erreichte {LP}"), erreichteCp);
         VBox modulBox = new VBox(8, KalenderFormular.feld("Mindestanzahl Module", mindestModule),
                 KalenderFormular.feld("Höchstanzahl Module", maximalModule));
-        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld("Mindest-CP", mindestCp),
+        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(Leistungseinheit.text("Mindest-{LP}"), mindestCp),
                 pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
                 KalenderFormular.feld("Wertung", wertung));
 
@@ -248,7 +249,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
     private String pflichtGrund() {
         return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe("Mindest-CP", mindestCp.getText()));
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Mindest-{LP}"), mindestCp.getText()));
     }
 
     private void freigabeAktualisieren() {

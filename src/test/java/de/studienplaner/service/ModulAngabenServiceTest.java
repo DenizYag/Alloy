@@ -243,7 +243,7 @@ class ModulAngabenServiceTest {
         // Übungs-CP größer als die CP (hier 6 CP): unmöglich, wird nicht gespeichert; gleich viele sind erlaubt.
         ModulInfo zuViel = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("9"), null, null, null);
         assertThatThrownBy(() -> anlegen(profilId, "Y", zuViel)).isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("nicht mehr CP haben als das ganze Modul");
+                .hasMessageContaining("nicht mehr LP haben als das ganze Modul");
         ModulInfo gleich = new ModulInfo(null, null, null, null, null, null, null, new BigDecimal("6"), null, null, null);
         assertThat(anlegen(profilId, "Y", gleich).id()).isNotNull();
     }

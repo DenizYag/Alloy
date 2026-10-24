@@ -172,7 +172,7 @@ public class StatistikService {
         String warnung = null;
         if (bereich.isPflichtbereich() && angelegteCp < bereich.getMindestCp()) {
             warnung = "Im Pflichtbereich '" + bereich.getName() + "' fehlen noch "
-                    + (bereich.getMindestCp() - angelegteCp) + " CP als Module. Lege die fehlenden Module an.";
+                    + (bereich.getMindestCp() - angelegteCp) + " " + Leistungseinheit.name() + " als Module. Lege die fehlenden Module an.";
         }
 
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,

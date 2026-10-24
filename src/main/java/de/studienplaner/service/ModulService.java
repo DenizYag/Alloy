@@ -1424,7 +1424,7 @@ public class ModulService {
         }
         String bereinigterName = name.strip();
         if (creditPoints <= 0) {
-            throw new IllegalArgumentException("Ein Modul muss mindestens 1 CP haben.");
+            throw new IllegalArgumentException(Leistungseinheit.text("Ein Modul muss mindestens 1 {LP} haben."));
         }
         // Das Regelsemester ist optional: nur prüfen, wenn ein Wert angegeben ist.
         if (regelsemester != null) {

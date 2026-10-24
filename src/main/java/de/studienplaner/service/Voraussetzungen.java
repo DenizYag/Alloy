@@ -71,7 +71,7 @@ public final class Voraussetzungen {
             }
         }
         if (mindestCp != null && (mindestCp < 1 || mindestCp > MAX_CP)) {
-            throw new IllegalArgumentException(VoraussetzungText.SCHWELLE_BEREICH);
+            throw new IllegalArgumentException(VoraussetzungText.schwelleBereich());
         }
     }
 

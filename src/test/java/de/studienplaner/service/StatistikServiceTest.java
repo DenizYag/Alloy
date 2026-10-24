@@ -239,7 +239,7 @@ class StatistikServiceTest {
         Statistik statistik = service.berechne(studiengang);
 
         assertThat(statistik.erreichteCp()).isEqualTo(32); // 20 + 6 + 6
-        assertThat(statistik.modulCp()).isEqualTo(12);     // "Aus Modulen: 12 CP"
+        assertThat(statistik.modulCp()).isEqualTo(12);     // "Aus Modulen: 12 LP"
         assertThat(statistik.gesamtCp()).isEqualTo(180);
         assertThat(statistik.verbleibendeCp()).isEqualTo(148);
     }
@@ -384,7 +384,7 @@ class StatistikServiceTest {
 
         assertThat(bereich.angelegteCp()).isEqualTo(23);
         assertThat(bereich.pflichtbereich()).isTrue();
-        assertThat(bereich.warnung()).isEqualTo("Im Pflichtbereich 'Grundlagen' fehlen noch 7 CP als Module. "
+        assertThat(bereich.warnung()).isEqualTo("Im Pflichtbereich 'Grundlagen' fehlen noch 7 LP als Module. "
                 + "Lege die fehlenden Module an.");
     }
 

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Versuchsergebnis;
 
 import java.math.BigDecimal;
@@ -32,8 +33,9 @@ final class Notenformat {
     /** Grauer Hinweis im leeren Notenfeld: Leer lassen heißt "B" (bestanden ohne Note). */
 
     /** Tooltip am Notenfeld. */
-    static final String NOTE_TOOLTIP =
-            "Leer lassen = bestanden ohne Note (B). Zählt zu den CP, nicht zum Notendurchschnitt.";
+    static String noteTooltip() {
+        return "Leer lassen = bestanden ohne Note (B). Zählt zu den " + Leistungseinheit.name() + ", nicht zum Notendurchschnitt.";
+    }
 
     /**
      * Die zentrale Notenanzeige für Tabellen, Kopfzeilen und Meldungen:

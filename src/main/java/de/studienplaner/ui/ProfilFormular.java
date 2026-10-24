@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
@@ -104,10 +105,10 @@ public class ProfilFormular extends VBox implements Verlassbar {
                 KalenderFormular.feld("Studiengang", name), KalenderFormular.feld("Abschluss", abschluss),
                 KalenderFormular.feld("1. Fachsemester", new HBox(10, winter, sommer)),
                 KalenderFormular.feld("Aktuelles Semester", aktuellesSemester),
-                KalenderFormular.feld("Gesamt-CP", gesamtCp),
+                KalenderFormular.feld(Leistungseinheit.text("Gesamt-{LP}"), gesamtCp),
                 KalenderFormular.feld("Regelstudienzeit (Semester)", regelstudienzeit),
                 // Feld mit grauem Hilfetext darunter; die Übersichtszeile füllt bearbeiten().
-                KalenderFormular.feld("Bereits erreichte CP", startwertFeld(erreichteCp, cpUebersicht)),
+                KalenderFormular.feld(Leistungseinheit.text("Bereits erreichte {LP}"), startwertFeld(erreichteCp, cpUebersicht)),
                 KalenderFormular.feld("Erlaubte Prüfungsversuche pro Modul", erlaubteVersuche));
 
         setSpacing(10);
@@ -130,7 +131,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private String pflichtGrund() {
         return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Studiengang", name.getText()),
                 Pflichtfelder.Pflichtfeld.eingabe("Aktuelles Semester", aktuellesSemester.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe("Gesamt-CP", gesamtCp.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Gesamt-{LP}"), gesamtCp.getText()),
                 Pflichtfelder.Pflichtfeld.eingabe("Regelstudienzeit", regelstudienzeit.getText()),
                 Pflichtfelder.Pflichtfeld.eingabe("Erlaubte Versuche", erlaubteVersuche.getText()),
                 Pflichtfelder.Pflichtfeld.auswahl("einen Abschluss", abschluss.getValue() != null));

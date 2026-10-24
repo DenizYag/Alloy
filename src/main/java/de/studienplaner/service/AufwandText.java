@@ -20,16 +20,24 @@ public final class AufwandText {
     public static final String PRAESENZ = "Dazu: Vorlesung und Übung";
     public static final String EIGENER_WERT = "Dein Wert";
 
-    public static final String TIPP_GESCHAETZT =
-            "Geschätzt: Im Modul fehlt die Zeit in Vorlesung und Übung. Die App nimmt LP × 28 ÷ 3 Stunden.";
     public static final String TIPP_EIGENER_WERT = "Dein eigener Lernaufwand. Er ersetzt die Rechnung der App.";
 
     public static final String LINK_RECHNEN = "Wie wird das gerechnet ›";
     public static final String RECHNEN_EIGENER = "Du hast einen eigenen Wert eingetragen. Er ersetzt die Rechnung.";
-    public static final String RECHNEN_GESCHAETZT =
-            "Die Zeit in Vorlesung und Übung ist geschätzt (LP × 28 ÷ 3 Stunden), weil sie im Modul fehlt.";
 
     private AufwandText() {
+    }
+
+    /** Der Tooltip an der Marke "geschätzt". */
+    public static String tippGeschaetzt() {
+        return "Geschätzt: Im Modul fehlt die Zeit in Vorlesung und Übung. Die App nimmt " + Leistungseinheit.name()
+                + " × 28 ÷ 3 Stunden.";
+    }
+
+    /** Der Satz im Popover, wenn die Zeit in Vorlesung und Übung geschätzt ist. */
+    public static String rechnenGeschaetzt() {
+        return "Die Zeit in Vorlesung und Übung ist geschätzt (" + Leistungseinheit.name()
+                + " × 28 ÷ 3 Stunden), weil sie im Modul fehlt.";
     }
 
     /** "Rookie", "Boss · Standard", "Nerd". */
@@ -40,9 +48,9 @@ public final class AufwandText {
     /** Der Tooltip der Stufe: "Rookie: entspannt, 20 Stunden pro LP." usw. */
     public static String stufeTooltip(Lernstufe stufe) {
         String beschreibung = switch (stufe) {
-            case ROOKIE -> "entspannt, " + stufe.getStundenProCp() + " Stunden pro LP.";
-            case BOSS -> "normal, " + stufe.getStundenProCp() + " Stunden pro LP. Das ist der Standard.";
-            case NERD -> "gründlich, " + stufe.getStundenProCp() + " Stunden pro LP.";
+            case ROOKIE -> "entspannt, " + stufe.getStundenProCp() + " Stunden pro " + Leistungseinheit.name() + ".";
+            case BOSS -> "normal, " + stufe.getStundenProCp() + " Stunden pro " + Leistungseinheit.name() + ". Das ist der Standard.";
+            case NERD -> "gründlich, " + stufe.getStundenProCp() + " Stunden pro " + Leistungseinheit.name() + ".";
         };
         return stufe.getAnzeigename() + ": " + beschreibung;
     }
@@ -72,15 +80,15 @@ public final class AufwandText {
         }
         Stufenzeile standard = a.stufen().stream().filter(s -> s.stufe() == Lernstufe.STANDARD).findFirst().orElseThrow();
         List<String> saetze = new java.util.ArrayList<>();
-        saetze.add("Pro LP planst du " + Lernstufe.ROOKIE.getStundenProCp() + " Stunden (" + Lernstufe.ROOKIE.getAnzeigename()
+        saetze.add("Pro " + Leistungseinheit.name() + " planst du " + Lernstufe.ROOKIE.getStundenProCp() + " Stunden (" + Lernstufe.ROOKIE.getAnzeigename()
                 + "), " + Lernstufe.BOSS.getStundenProCp() + " Stunden (" + Lernstufe.BOSS.getAnzeigename() + ") oder "
                 + Lernstufe.NERD.getStundenProCp() + " Stunden (" + Lernstufe.NERD.getAnzeigename() + ") ein. "
                 + "Davon geht die Zeit in Vorlesung und Übung ab, den Rest lernst du allein.");
-        saetze.add("Bei diesem Modul: " + a.creditPoints() + " LP × " + Lernstufe.STANDARD.getStundenProCp() + " h = "
+        saetze.add("Bei diesem Modul: " + a.creditPoints() + " " + Leistungseinheit.name() + " × " + Lernstufe.STANDARD.getStundenProCp() + " h = "
                 + stunden(standard.gesamt()) + ", minus " + stunden(a.praesenz()) + " Vorlesung und Übung = "
                 + stunden(standard.lernaufwand()) + ".");
         if (a.praesenzGeschaetzt()) {
-            saetze.add(RECHNEN_GESCHAETZT);
+            saetze.add(rechnenGeschaetzt());
         }
         return saetze;
     }

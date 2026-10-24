@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Herkunft;
 import de.studienplaner.model.ModulFeld;
 import de.studienplaner.model.ModulStatus;
@@ -209,7 +210,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void tabelleEinrichten() {
         // Nur Werte aus ModulZeile: Der Service hat alles schon in seiner Transaktion gelesen.
         tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
-        tabelle.getColumns().add(zahlenSpalte("CP", ModulZeile::creditPoints));
+        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
         tabelle.getColumns().add(spalte("Bereich", ModulAnsicht::bereichText));
         tabelle.getColumns().add(spalte("Angeboten", ModulAnsicht::angebotenText));
         tabelle.getColumns().add(spalte("Status", ModulAnsicht::statusText));
@@ -383,7 +384,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         VBox noteBox = KalenderFormular.feld("Note", note);
         // Note und Kommentar stehen ganz unten: Ausgeblendet hinterlassen sie so keine Lücke.
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(ModulFeldText.KUERZEL, kuerzel),
-                KalenderFormular.feld("CP", cp),
+                KalenderFormular.feld(Leistungseinheit.name(), cp),
                 KalenderFormular.feld("Bereich", bereich),
                 KalenderFormular.feld(ModulFeldText.ANGEBOTEN, angebotenZeile),
                 KalenderFormular.feld("Wertung", wertung), weitere, voraussetzungen.abschnitt(), nachgetragen, noteBox, kommentarBox);
@@ -413,7 +414,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
             return "Lege zuerst einen Modulbereich an.";
         }
         String fehlt = Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe("CP", cp.getText()),
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.name(), cp.getText()),
                 Pflichtfelder.Pflichtfeld.auswahl("einen Bereich", bereich.getValue() != null));
         // Unmögliche Werte werden nicht gespeichert: "Speichern" ist gesperrt, der Grund steht auch unter dem Feld.
         if (fehlt != null) {
@@ -749,6 +750,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         bereich.getSelectionModel().selectFirst();
     }
 
+    /** Das Formular als Knoten (für den Aufbau-Test). */
+    javafx.scene.Node formularFuerTest() {
+        return formular;
+    }
+
     /** Der Baustein der Voraussetzungen (für den Aufbau-Test). */
     VoraussetzungenFelder voraussetzungenFuerTest() {
         return voraussetzungen;
@@ -855,7 +861,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         muendlich.setValue(muendlich.getItems().get(0));
         muendlich.setMaxWidth(Double.MAX_VALUE);
         Formularbausteine.optional(benotung, "Höchstens 300 Zeichen.");
-        uebungsCp.setTooltip(new Tooltip(ModulFeldText.TIPP_UEBUNGS_CP));
+        uebungsCp.setTooltip(new Tooltip(ModulFeldText.tippUebungsCp()));
         praesenz.setTooltip(new Tooltip(ModulFeldText.TIPP_PRAESENZ));
         // Live-Anzeige der Stunden hinter dem Feld: "= 56 h" (Setzen über einen Listener, kein bind).
         praesenz.textProperty().addListener((eigenschaft, vorher, jetzt) -> praesenzStundenAnzeigen());
@@ -869,7 +875,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 KalenderFormular.feld(ModulFeldText.DAUER, mitPlausibilitaet(ModulPlausibilitaet.Feld.PRUEFUNGSDAUER, pruefungsdauer, pruefungsdauer)),
                 KalenderFormular.feld(ModulFeldText.MUENDLICH, muendlich),
                 KalenderFormular.feld(ModulFeldText.BENOTUNG, benotung),
-                KalenderFormular.feld(ModulFeldText.UEBUNGS_CP, mitPlausibilitaet(ModulPlausibilitaet.Feld.UEBUNGS_CP, uebungsCp, uebungsCp)),
+                KalenderFormular.feld(ModulFeldText.uebungsCp(), mitPlausibilitaet(ModulPlausibilitaet.Feld.UEBUNGS_CP, uebungsCp, uebungsCp)),
                 KalenderFormular.feld(ModulFeldText.PRAESENZ, mitPlausibilitaet(ModulPlausibilitaet.Feld.PRAESENZ, praesenz, praesenzZeile)),
                 KalenderFormular.feld(ModulFeldText.SELBSTSTUDIUM, mitPlausibilitaet(ModulPlausibilitaet.Feld.SELBSTSTUDIUM, selbststudium, selbststudium)),
                 KalenderFormular.feld(ModulFeldText.EIGENER_LERNAUFWAND, mitPlausibilitaet(ModulPlausibilitaet.Feld.EIGENER_LERNAUFWAND, lernaufwand, lernaufwand)));

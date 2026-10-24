@@ -68,7 +68,7 @@ final class VoraussetzungenFelder {
         erklaerung.setMinHeight(Region.USE_PREF_SIZE);
         erklaerung.getStyleClass().add("voraussetzung-erklaerung");
         leer.getStyleClass().add("voraussetzung-leer");
-        Formularbausteine.optional(mindestLp, VoraussetzungText.TIPP_MINDEST_CP);
+        Formularbausteine.optional(mindestLp, VoraussetzungText.tippMindestCp());
         mindestLp.textProperty().addListener((eigenschaft, vorher, jetzt) -> {
             hinweiseAktualisieren();
             melden();
@@ -81,7 +81,7 @@ final class VoraussetzungenFelder {
         kreisText.getStyleClass().add("plausi-hinweis");
 
         VBox inhalt = new VBox(8, erklaerung, leer, zeilenBox, neueZeileBox,
-                KalenderFormular.feld(VoraussetzungText.MINDEST_CP, mindestLp), fehlerText, kreisText);
+                KalenderFormular.feld(VoraussetzungText.mindestCp(), mindestLp), fehlerText, kreisText);
         abschnitt.setContent(inhalt);
         neuBauen();
         bereit = true;
@@ -126,7 +126,7 @@ final class VoraussetzungenFelder {
     /** Der Grund, warum die Eingaben unmöglich sind (z. B. Schwelle 0); null = möglich. */
     String fehler() {
         Integer schwelle = schwelle();
-        return schwelle != null && (schwelle < 1 || schwelle > Voraussetzungen.MAX_CP) ? VoraussetzungText.SCHWELLE_BEREICH : null;
+        return schwelle != null && (schwelle < 1 || schwelle > Voraussetzungen.MAX_CP) ? VoraussetzungText.schwelleBereich() : null;
     }
 
     // ---------- für den Aufbau-Test ----------

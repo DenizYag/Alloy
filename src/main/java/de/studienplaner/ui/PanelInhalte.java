@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.Aufwandsrechnung;
@@ -47,7 +48,7 @@ final class PanelInhalte {
             box.getChildren().add(abschnittskopf("Alle Bereiche"));
             box.getChildren().add(TrackerRechts.zeile("Modulbereiche", String.valueOf(bereiche.size())));
             box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(module)));
-            box.getChildren().add(TrackerRechts.zeile("CP in Modulen", PanelTexte.cp(lp)));
+            box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} in Modulen"), PanelTexte.cp(lp)));
         }
         hinzufuegen(box, "Modulbereich hinzufügen", neu);
         return box;
@@ -62,11 +63,11 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("Wertung", PanelTexte.wertungBereich(s.wertung())));
         box.getChildren().add(abschnittskopf("Module"));
         box.getChildren().add(TrackerRechts.zeile("Anzahl", String.valueOf(s.anzahlModule())));
-        box.getChildren().add(TrackerRechts.zeile("CP gesamt", PanelTexte.cp(s.lpModule())));
-        box.getChildren().add(TrackerRechts.zeile("CP bestanden", PanelTexte.cp(s.modulCp())));
-        box.getChildren().add(TrackerRechts.zeile("CP offen", PanelTexte.cp(s.lpModule() - s.modulCp())));
+        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} gesamt"), PanelTexte.cp(s.lpModule())));
+        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} bestanden"), PanelTexte.cp(s.modulCp())));
+        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} offen"), PanelTexte.cp(s.lpModule() - s.modulCp())));
         box.getChildren().add(TrackerRechts.zeile("Ø-Note", PanelTexte.durchschnitt(s.notenschnitt()),
-                "Nur Module mit Note, nach CP gewichtet."));
+                Leistungseinheit.text("Nur Module mit Note, nach {LP} gewichtet.")));
         hinzufuegen(box, "Modulbereich hinzufügen", neu);
         return box;
     }
@@ -82,8 +83,8 @@ final class PanelInhalte {
             VBox kopf = abschnittskopf("Alle Module");
             box.getChildren().add(kopf);
             box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(u.anzahl())));
-            box.getChildren().add(TrackerRechts.zeile("CP bestanden", PanelTexte.cp(u.lpBestanden())));
-            box.getChildren().add(TrackerRechts.zeile("CP offen", PanelTexte.cp(u.lpOffen())));
+            box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} bestanden"), PanelTexte.cp(u.lpBestanden())));
+            box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} offen"), PanelTexte.cp(u.lpOffen())));
             box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(u.gesamtnote()),
                     "Nach den Regeln der Gesamtnote (Wertung der Module)."));
         }
@@ -111,7 +112,7 @@ final class PanelInhalte {
             box.getChildren().add(detailZeile(kuerzel));
         }
         box.getChildren().add(TrackerRechts.zeile("Bereich", Formularbausteine.leerAlsStrich(z.bereichName())));
-        box.getChildren().add(TrackerRechts.zeile("CP", PanelTexte.cp(z.creditPoints())));
+        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.name(), PanelTexte.cp(z.creditPoints())));
         // Verbindliche Voraussetzungen als lesbarer Ausdruck ("A und (B oder C)"); ohne Voraussetzungen entfällt die Zeile.
         if (detail != null && !detail.voraussetzungen().istLeer()) {
             box.getChildren().add(TrackerRechts.zeile(VoraussetzungText.PANEL_ZEILE, detail.voraussetzungen().anzeige(),
@@ -186,7 +187,7 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("Semester",
                 p.getAktuellesSemester() + " von " + p.getRegelstudienzeit()));
         box.getChildren().add(abschnittskopf("Fortschritt"));
-        box.getChildren().add(TrackerRechts.zeile("CP", s.erreichteCp() + " von " + s.gesamtCp()));
+        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.name(), s.erreichteCp() + " von " + s.gesamtCp()));
         box.getChildren().add(TrackerRechts.zeile("Fortschritt", Math.round(s.fortschrittProzent()) + " %"));
         box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(s.notenschnitt())));
         hinzufuegen(box, "Profil erstellen", neu);

@@ -66,9 +66,9 @@ class ModulFeldTextTest {
         List<ModulFeldText.Zeile> zeilen = ModulFeldText.zeilen(d);
 
         assertThat(zeilen.stream().map(ModulFeldText.Zeile::name)).containsExactly("Angeboten", "Prüfungsform",
-                "Prüfungsdauer", "Mündlich möglich", "Übungs-CP", "Präsenz", "Eigener Lernaufwand");
+                "Prüfungsdauer", "Mündlich möglich", "Übungs-LP", "Präsenz", "Eigener Lernaufwand");
         assertThat(zeilen.stream().map(ModulFeldText.Zeile::wert)).containsExactly("Wintersemester", "Klausur",
-                "90 min", "Nein", "1,5 CP", "56 h (4 SWS)", "0 h");
+                "90 min", "Nein", "1,5 LP", "56 h (4 SWS)", "0 h");
         assertThat(zeilen.get(0).mitMarke()).isTrue(); // Herkunft Vorschlag
         assertThat(zeilen.stream().skip(1).noneMatch(ModulFeldText.Zeile::mitMarke)).isTrue();
         assertThat(ModulFeldText.kuerzelZeile(d).wert()).isEqualTo("InfB-GDB");

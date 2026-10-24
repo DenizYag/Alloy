@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.model.BuchungsGrund;
@@ -302,6 +303,50 @@ class UiAufbauTest {
             pruefe("ProfilMenue", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
                     () -> { }, () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
                     new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
+            pruefe("Punkte heißen LP (Standard) und lassen sich in den Optionen umstellen: Dashboard, Tabellen, Formular", () -> {
+                java.util.function.Supplier<String> dashboard = () -> {
+                    var menue = new ProfilMenue(profil, 12, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
+                            () -> { }, () -> { }, null,
+                            new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService)));
+                    StringBuilder sb = new StringBuilder();
+                    sammle(menue, sb);
+                    return sb.toString();
+                };
+                try {
+                    org.assertj.core.api.Assertions.assertThat(Leistungseinheit.name()).isEqualTo("LP");
+                    org.assertj.core.api.Assertions.assertThat(dashboard.get()).contains("LP 12 von 180").doesNotContain("CP");
+                    // Die Optionsseite: Dropdown "Punkte heißen:" mit den vier Werten; die Wahl speichert und gilt sofort.
+                    OptionenAnsicht optionen = new OptionenAnsicht(einstellungService, profil.getId());
+                    @SuppressWarnings("unchecked")
+                    ComboBox<Integer> punkte = optionen.lookupAll(".optionen-auswahl").stream()
+                            .map(n -> (ComboBox<Integer>) n)
+                            .filter(c -> c.getItems().equals(Option.EINHEIT_BEZEICHNUNG.getErlaubt())).findFirst().orElseThrow();
+                    org.assertj.core.api.Assertions.assertThat(punkte.getValue()).isEqualTo(0);
+                    org.assertj.core.api.Assertions.assertThat(punkte.getConverter().toString(1)).isEqualTo("CP (Credit Points)");
+                    org.assertj.core.api.Assertions.assertThat(punkte.getTooltip().getText())
+                            .isEqualTo("So nennt die App die Punkte für Module. Wähle, was bei dir an der Uni üblich ist.");
+                    punkte.setValue(1);
+                    org.assertj.core.api.Assertions.assertThat(Leistungseinheit.name()).isEqualTo("CP");
+                    org.assertj.core.api.Assertions.assertThat(dashboard.get()).contains("CP 12 von 180");
+                    // Auch Formular und Tabelle der Module nutzen die Bezeichnung.
+                    ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
+                            profil);
+                    ansicht.neuesModul();
+                    StringBuilder form = new StringBuilder();
+                    sammle(ansicht.formularFuerTest(), form);
+                    org.assertj.core.api.Assertions.assertThat(form.toString()).contains("|CP|").doesNotContain("|LP|"); // das Feld der Modul-Punkte
+                    StringBuilder panel = new StringBuilder();
+                    sammle(PanelInhalte.modul(module.get(0), profil, () -> { }), panel);
+                    org.assertj.core.api.Assertions.assertThat(panel.toString()).contains("CP|").contains(" CP|").doesNotContain("LP");
+                    // Credits: wieder ein anderes Wort
+                    punkte.setValue(3);
+                    org.assertj.core.api.Assertions.assertThat(dashboard.get()).contains("Credits 12 von 180");
+                } finally {
+                    einstellungService.zuruecksetzen(profil.getId());
+                    Leistungseinheit.zuruecksetzen();
+                }
+                org.assertj.core.api.Assertions.assertThat(dashboard.get()).contains("LP 12 von 180");
+            });
             pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                     planerService, profil, p -> { }));
             pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
@@ -317,9 +362,9 @@ class UiAufbauTest {
                 // Übungs-CP größer als die CP: Feld markiert, Grund darunter, "Speichern" gesperrt, nichts gespeichert, Formular offen.
                 ansicht.uebungsCpSetzenFuerTest("9");
                 org.assertj.core.api.Assertions.assertThat(ansicht.plausibilitaetTextFuerTest(uebungen))
-                        .isEqualTo("Die Übungen können nicht mehr CP haben als das ganze Modul (6 CP).");
+                        .isEqualTo("Die Übungen können nicht mehr LP haben als das ganze Modul (6 LP).");
                 org.assertj.core.api.Assertions.assertThat(ansicht.feldMarkiertFuerTest(uebungen)).isTrue();
-                org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).contains("nicht mehr CP");
+                org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).contains("nicht mehr LP");
                 org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isFalse();
                 org.assertj.core.api.Assertions.assertThat(ansicht.formularOffenFuerTest()).isTrue();
                 org.assertj.core.api.Assertions.assertThat(modulService.alleModule(profil.getId()))

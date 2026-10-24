@@ -45,7 +45,7 @@ public final class PrognoseText {
     }
 
     public static String cp(int cp) {
-        return cp + " CP";
+        return cp + " " + Leistungseinheit.name();
     }
 
     // ---------- Notenkarte ----------
@@ -53,7 +53,7 @@ public final class PrognoseText {
     /** Kleine graue Zeile unter der Note: "Durchschnitt 1,76 · aus 2 benoteten Modulen (12 CP)". */
     public static String kartenzeile(BigDecimal durchschnitt, int module, int cp) {
         String aus = module == 1 ? "aus 1 benotetem Modul" : "aus " + module + " benoteten Modulen";
-        return "Durchschnitt " + durchschnitt(durchschnitt) + " · " + aus + " (" + cp + " CP)";
+        return "Durchschnitt " + durchschnitt(durchschnitt) + " · " + aus + " (" + cp + " " + Leistungseinheit.name() + ")";
     }
 
     /** Leerzustand der Notenkarte. */
@@ -61,11 +61,11 @@ public final class PrognoseText {
 
     /** Kleine graue Zeile in der Karte (ohne ⓘ), wenn Module fehlen. */
     public static String fehlendeCp(int cp) {
-        return "Noch nicht angelegt: " + cp + " CP. Sie sind in der Rechnung nicht enthalten.";
+        return "Noch nicht angelegt: " + cp + " " + Leistungseinheit.name() + ". Sie sind in der Rechnung nicht enthalten.";
     }
 
     public static String startwert(int cp) {
-        return cp + " CP ohne Modul in der App haben keine Note und zählen hier nicht.";
+        return cp + " " + Leistungseinheit.name() + " ohne Modul in der App haben keine Note und zählen hier nicht.";
     }
 
     public static final String MASTER_HINWEIS = "Die Regeln gelten für den B.Sc. Wirtschaftsinformatik.";
@@ -77,12 +77,14 @@ public final class PrognoseText {
 
     // Das Popover "So wird gerechnet ›": vier kurze Sätze (der letzte leitet die Stufen-Tabelle ein), die Technik nur hier.
     public static final String RECHNEN_LINK = "So wird gerechnet ›";
-    public static final List<String> RECHNEN_ZEILEN = List.of(
-            "Jedes Modul zählt mit seinen CP.",
-            "Module mit der Wertung „vierfach“ zählen vierfach, Module mit der Wertung „zählt nicht“ zählen gar nicht. "
-                    + WertungsHilfe.POPOVER_ZUSATZ,
-            "Vom Durchschnitt zählen nur zwei Nachkommastellen, der Rest wird abgeschnitten (1,1599 wird 1,15).",
-            "Danach gilt die Notenstufe:");
+    public static List<String> rechnenZeilen() {
+        return List.of(
+                "Jedes Modul zählt mit seinen " + Leistungseinheit.name() + ".",
+                "Module mit der Wertung „vierfach“ zählen vierfach, Module mit der Wertung „zählt nicht“ zählen gar nicht. "
+                        + WertungsHilfe.POPOVER_ZUSATZ,
+                "Vom Durchschnitt zählen nur zwei Nachkommastellen, der Rest wird abgeschnitten (1,1599 wird 1,15).",
+                "Danach gilt die Notenstufe:");
+    }
 
     /** Eine Zeile der Stufen-Tabelle im Popover, z. B. "bis 1,15" und "1,0". */
     public record StufenZeile(String bis, String note) {

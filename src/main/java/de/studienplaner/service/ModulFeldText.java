@@ -28,7 +28,6 @@ public final class ModulFeldText {
     public static final String DAUER = "Prüfungsdauer (Minuten)";
     public static final String MUENDLICH = "Mündlich möglich";
     public static final String BENOTUNG = "Benotung";
-    public static final String UEBUNGS_CP = "Übungs-CP";
     public static final String PRAESENZ = "Präsenz (SWS)";
     public static final String SELBSTSTUDIUM = "Selbststudium laut Handbuch (Stunden)";
     public static final String EIGENER_LERNAUFWAND = "Eigener Lernaufwand (Stunden)";
@@ -48,9 +47,18 @@ public final class ModulFeldText {
     public static final String TIPP_PRAESENZ = "1 SWS entspricht 14 Stunden. Gespeichert werden Stunden, zum Beispiel 4 SWS = 56 h.";
     public static final String TIPP_SELBSTSTUDIUM = "Die Stunden laut Modulhandbuch. Sie dienen nur zum Vergleich.";
     public static final String TIPP_EIGENER_LERNAUFWAND = "Dein eigener Wert in Stunden. Er ersetzt später die Rechnung der App.";
-    public static final String TIPP_UEBUNGS_CP = "Wie viele CP auf die Übungen entfallen, zum Beispiel 1,5.";
 
     private ModulFeldText() {
+    }
+
+    /** Die Beschriftung "Übungs-LP" (mit der Bezeichnung des Profils). */
+    public static String uebungsCp() {
+        return "Übungs-" + Leistungseinheit.name();
+    }
+
+    /** Der Tooltip zu den Übungs-LP. */
+    public static String tippUebungsCp() {
+        return "Wie viele " + Leistungseinheit.name() + " auf die Übungen entfallen, zum Beispiel 1,5.";
     }
 
     /** Der Tooltip einer Marke: "Quelle: Modulhandbuch". */
@@ -125,8 +133,8 @@ public final class ModulFeldText {
         zeileWennGesetzt(liste, d, ModulFeld.MUENDLICH_MOEGLICH, MUENDLICH,
                 i.muendlichMoeglich() == null ? null : i.muendlichMoeglich() ? JA : NEIN);
         zeileWennGesetzt(liste, d, ModulFeld.BENOTUNG, BENOTUNG, i.benotung());
-        zeileWennGesetzt(liste, d, ModulFeld.UEBUNGS_CP, UEBUNGS_CP,
-                i.uebungsCp() == null ? null : zahl(i.uebungsCp()) + " CP");
+        zeileWennGesetzt(liste, d, ModulFeld.UEBUNGS_CP, uebungsCp(),
+                i.uebungsCp() == null ? null : zahl(i.uebungsCp()) + " " + Leistungseinheit.name());
         zeileWennGesetzt(liste, d, ModulFeld.PRAESENZ, "Präsenz",
                 i.praesenzStunden() == null ? null : praesenzText(i.praesenzStunden()));
         zeileWennGesetzt(liste, d, ModulFeld.SELBSTSTUDIUM, "Selbststudium laut Handbuch",

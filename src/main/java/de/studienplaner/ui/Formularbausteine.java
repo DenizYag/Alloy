@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.ModulZeile;
@@ -504,7 +505,7 @@ final class Formularbausteine {
      */
     static void notenfeldEinrichten(TextField feld) {
         feld.setPromptText(OPTIONAL); // der Tooltip erklärt: leer = bestanden ohne Note
-        feld.setTooltip(new Tooltip(Notenformat.NOTE_TOOLTIP));
+        feld.setTooltip(new Tooltip(Notenformat.noteTooltip()));
         feld.setMinWidth(NOTENFELD_BREITE);
         feld.setPrefWidth(NOTENFELD_BREITE);
     }
@@ -543,7 +544,7 @@ final class Formularbausteine {
             case VERSUCH -> "Versuch";
             case DATUM -> "Datum";
             case UHRZEIT -> "Uhrzeit";
-            case CP -> "CP";
+            case CP -> Leistungseinheit.name();
             case SEIT -> "Seit";
             case BIS -> "Bis";
             case TAETIGKEIT -> "Job-Profil";
@@ -760,8 +761,8 @@ final class Formularbausteine {
      * Alle Zahlen kommen aus dem StatistikService; hier wird nur Text gebaut.
      */
     static void cpUebersichtZeigen(Label uebersicht, int ausModulen, int gesamt, int ziel) {
-        uebersicht.setText("Aus Modulen: " + ausModulen + " CP (automatisch) · Gesamt: "
-                + gesamt + " von " + ziel + " CP");
+        uebersicht.setText("Aus Modulen: " + ausModulen + " " + Leistungseinheit.name() + " (automatisch) · Gesamt: "
+                + gesamt + " von " + ziel + " " + Leistungseinheit.name());
         sichtbar(uebersicht, true);
     }
 
@@ -987,7 +988,7 @@ final class Formularbausteine {
             case VERSUCH -> List.of("Versuch");
             case DATUM -> List.of("Datum");
             case UHRZEIT -> List.of("Uhrzeit", "Zeit");
-            case CP -> List.of("CP");
+            case CP -> List.of(Leistungseinheit.name());
             case SEIT -> List.of("Seit");
             case BIS -> List.of("Bis");
             case TAETIGKEIT -> List.of("Job-Profil");
@@ -1297,8 +1298,7 @@ final class Formularbausteine {
                 spalte.setMinWidth(80);
                 continue;
             }
-            double fest = switch (titel) {
-                case "CP" -> 46;
+            double fest = Leistungseinheit.name().equals(titel) ? 46 : switch (titel) {
                 case "Bereich" -> 90;
                 case "Ergebnis" -> 105;
                 case "Versuch" -> 130;

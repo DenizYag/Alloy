@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.Zitat;
 import javafx.geometry.Insets;
@@ -59,7 +60,7 @@ public class ProfilMenue extends StackPane {
         Label begruessung = new Label(nutzerName == null ? "Willkommen im Studienplaner" : "Hallo " + nutzerName + "!");
         begruessung.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #212121;");
         Label info = new Label(studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
-                + semesterMitLage(studiengang) + " · CP " + erreichteCp + " von " + studiengang.getGesamtCp());
+                + semesterMitLage(studiengang) + " · " + Leistungseinheit.name() + " " + erreichteCp + " von " + studiengang.getGesamtCp());
         info.setStyle("-fx-font-size: 13px; -fx-text-fill: #757575;");
         VBox kopfLinks = new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()));
         HBox kopf = new HBox(24, kopfLinks);
@@ -84,7 +85,7 @@ public class ProfilMenue extends StackPane {
             zeile.setFillHeight(true);
             kacheln.getRowConstraints().add(zeile);
         }
-        kacheln.add(new Kachel("Modulbereiche", "Bereiche und Pflicht-CP", ICON_BEREICHE, modulbereiche), 0, 0);
+        kacheln.add(new Kachel("Modulbereiche", Leistungseinheit.text("Bereiche und Pflicht-{LP}"), ICON_BEREICHE, modulbereiche), 0, 0);
         kacheln.add(new Kachel("Module", "Alle Module und ihre Versuche", ICON_MODULE, module), 1, 0);
         kacheln.add(new Kachel("Klausurübersicht", "Termine, Ergebnisse, Statistik", ICON_KLAUSUR, klausuren), 2, 0);
         kacheln.add(new Kachel("Kalender", "Termine, Aufgaben, Fristen", ICON_KALENDER, kalender), 0, 1);

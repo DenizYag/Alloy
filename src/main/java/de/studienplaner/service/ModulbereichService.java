@@ -191,10 +191,10 @@ public class ModulbereichService {
         }
         String bereinigterName = name.strip();
         if (mindestCp < 0) {
-            throw new IllegalArgumentException("Die Mindest-CP dürfen nicht negativ sein.");
+            throw new IllegalArgumentException(Leistungseinheit.text("Die Mindest-{LP} dürfen nicht negativ sein."));
         }
         if (erreichteCp < 0) {
-            throw new IllegalArgumentException("Die erreichten CP dürfen nicht negativ sein.");
+            throw new IllegalArgumentException(Leistungseinheit.text("Die erreichten {LP} dürfen nicht negativ sein."));
         }
         if (mindestModule != null && mindestModule < 0) {
             throw new IllegalArgumentException("Die Mindestanzahl Module darf nicht negativ sein.");
@@ -223,9 +223,9 @@ public class ModulbereichService {
             summeMindestCp += vorhanden.getMindestCp();
         }
         if (summeMindestCp > studiengang.getGesamtCp()) {
-            throw new IllegalArgumentException("Die Mindest-CP aller Modulbereiche (" + summeMindestCp
-                    + ") wären größer als die Gesamt-CP des Studiengangs (" + studiengang.getGesamtCp() + "). "
-                    + "Senke die Mindest-CP oder erhöhe die Gesamt-CP des Profils.");
+            throw new IllegalArgumentException(Leistungseinheit.text("Die Mindest-{LP} aller Modulbereiche (" + summeMindestCp
+                    + ") wären größer als die Gesamt-{LP} des Studiengangs (" + studiengang.getGesamtCp() + "). "
+                    + "Senke die Mindest-{LP} oder erhöhe die Gesamt-{LP} des Profils."));
         }
         return bereinigterName;
     }

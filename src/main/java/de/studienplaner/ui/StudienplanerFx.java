@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.EinstellungService;
@@ -154,6 +155,7 @@ public class StudienplanerFx extends Application {
             return;
         }
         aktuellesProfil = null;
+        Leistungseinheit.zuruecksetzen(); // ohne geöffnetes Profil gilt der Standard LP
         nav.setzeAktuell(null);
         layout.setTop(null);
         profilAuswahl.tabelleAktualisieren();
@@ -163,6 +165,8 @@ public class StudienplanerFx extends Application {
     /** Merkt sich das gewählte Profil und zeigt dessen Menü. */
     private void zeigeProfilmenue(Studiengang profil) {
         aktuellesProfil = profil;
+        // Die Bezeichnung der Punkte (LP, CP, ECTS, Credits) gilt je Profil: Alle danach gebauten Seiten nutzen sie.
+        Leistungseinheit.setzen(einstellungService.einheit(profil.getId()));
         zeigeMenue();
     }
 

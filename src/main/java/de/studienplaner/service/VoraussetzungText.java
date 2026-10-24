@@ -21,18 +21,28 @@ public final class VoraussetzungText {
     public static final String MODUL_ENTFERNEN = "Modul entfernen";
     public static final String UND = "und";
     public static final String ODER = "oder";
-    public static final String MINDEST_CP = "Mindestens bestandene LP";
-    public static final String TIPP_MINDEST_CP = "Zum Beispiel 120: Du brauchst mindestens so viele erreichte LP.";
     public static final String PANEL_ZEILE = "Setzt voraus:";
     public static final String TIPP_PANEL = "Diese Module musst du vorher bestehen.";
 
     public static final String SELBSTVERWEIS = "Ein Modul kann nicht sich selbst voraussetzen.";
     public static final String DOPPELT = "Ein Modul steht nur einmal in den Voraussetzungen.";
     public static final String FREMDES_PROFIL = "Voraussetzungen können nur Module dieses Profils sein.";
-    public static final String SCHWELLE_BEREICH = "Die Mindest-LP müssen zwischen 1 und " + Voraussetzungen.MAX_CP + " liegen.";
     public static final String KREIS = "Diese Module setzen sich gegenseitig voraus. Prüfe die Auswahl.";
 
     private VoraussetzungText() {
+    }
+
+    /** "Mindestens bestandene LP" (mit der Bezeichnung des Profils). */
+    public static String mindestCp() {
+        return "Mindestens bestandene " + Leistungseinheit.name();
+    }
+
+    public static String tippMindestCp() {
+        return "Zum Beispiel 120: Du brauchst mindestens so viele erreichte " + Leistungseinheit.name() + ".";
+    }
+
+    public static String schwelleBereich() {
+        return "Die Mindest-" + Leistungseinheit.name() + " müssen zwischen 1 und " + Voraussetzungen.MAX_CP + " liegen.";
     }
 
     /** Die Module einer Zeile als Alternativen: "A oder B". */
@@ -54,7 +64,7 @@ public final class VoraussetzungText {
             ausdruecke.add(namen.size() > 1 && teile > 1 ? "(" + text + ")" : text);
         }
         if (mindestLp != null) {
-            ausdruecke.add("mind. " + mindestLp + " LP");
+            ausdruecke.add("mind. " + mindestLp + " " + Leistungseinheit.name());
         }
         return ausdruecke.isEmpty() ? null : String.join(" " + UND + " ", ausdruecke);
     }

@@ -37,6 +37,12 @@ public class EinstellungService {
                 .orElse(option.getStandard());
     }
 
+    /** Wie das Profil seine Punkte nennt (LP, wenn nichts gespeichert ist). */
+    @Transactional(readOnly = true)
+    public Leistungseinheit.Bezeichnung einheit(Long studiengangId) {
+        return Leistungseinheit.Bezeichnung.von(wert(studiengangId, Option.EINHEIT_BEZEICHNUNG));
+    }
+
     /**
      * Speichert einen Wert.
      *

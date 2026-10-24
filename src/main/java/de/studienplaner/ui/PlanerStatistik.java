@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.BereichStatistik;
 import de.studienplaner.service.Statistik;
 import javafx.geometry.Insets;
@@ -64,7 +65,7 @@ class PlanerStatistik extends ScrollPane {
         // 1. Gesamtfortschritt
         inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Gesamtfortschritt"),
                 balken(statistik.fortschrittProzent()),
-                umbruch(statistik.erreichteCp() + " von " + statistik.gesamtCp() + " CP"));
+                umbruch(statistik.erreichteCp() + " von " + statistik.gesamtCp() + " " + Leistungseinheit.name()));
 
         // 2. Notendurchschnitt; null heißt: noch keine Note
         // Zwei Stellen wie in der PO; der Service hat schon gekürzt, hier wird nur formatiert.
@@ -93,7 +94,8 @@ class PlanerStatistik extends ScrollPane {
         if (zeigen) {
             Formularbausteine.abschnittskopfText(eingeplantKopf, semesterName);
             // Beide Summen rechnet der StatistikService; hier nur Text.
-            eingeplant.setText("Eingeplant: " + geplanteCp + " CP · Bestanden: " + bestandeneCp + " CP");
+            eingeplant.setText("Eingeplant: " + geplanteCp + " " + Leistungseinheit.name() + " · Bestanden: " + bestandeneCp + " "
+                    + Leistungseinheit.name());
         }
     }
 
@@ -110,7 +112,7 @@ class PlanerStatistik extends ScrollPane {
             name.setTooltip(Formularbausteine.warnTooltip(bereich.warnung()));
         }
         VBox zeile = new VBox(3, name, balken(bereich.fortschrittProzent()),
-                umbruch(bereich.erreichteCp() + " von " + bereich.mindestCp() + " CP"));
+                umbruch(bereich.erreichteCp() + " von " + bereich.mindestCp() + " " + Leistungseinheit.name()));
         String module = modulText(bereich);
         if (module != null) {
             zeile.getChildren().add(umbruch(module));

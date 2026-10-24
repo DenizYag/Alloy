@@ -9,7 +9,7 @@ public enum ModulFeld {
     PRUEFUNGSDAUER("Prüfungsdauer"),
     MUENDLICH_MOEGLICH("Mündlich möglich"),
     BENOTUNG("Benotung"),
-    UEBUNGS_CP("Übungs-CP"),
+    UEBUNGS_CP("Übungs-{LP}"),
     PRAESENZ("Präsenz"),
     SELBSTSTUDIUM("Selbststudium laut Handbuch"),
     EIGENER_LERNAUFWAND("Eigener Lernaufwand");
@@ -20,6 +20,7 @@ public enum ModulFeld {
         this.bezeichnung = bezeichnung;
     }
 
+    /** Die Bezeichnung als Vorlage; der Platzhalter {LP} wird mit der Leistungseinheit des Profils ersetzt (Leistungseinheit.text). */
     public String getBezeichnung() {
         return bezeichnung;
     }

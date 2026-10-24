@@ -12,6 +12,7 @@ class OptionTest {
         assertThat(Option.EINHEITSDAUER.getStandard()).isEqualTo(60);
         assertThat(Option.ANSTEHEND_TAGE.getStandard()).isEqualTo(30);
         assertThat(Option.ANSTEHEND_ANZAHL.getStandard()).isEqualTo(20);
+        assertThat(Option.EINHEIT_BEZEICHNUNG.getStandard()).isEqualTo(0); // LP
     }
 
     @Test

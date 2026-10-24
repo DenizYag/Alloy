@@ -37,6 +37,7 @@ public final class OptionenText {
     public static String bezeichnung(Option option) {
         return switch (option) {
             case EINHEITSDAUER -> "Dauer einer Einheit";
+            case EINHEIT_BEZEICHNUNG -> "Punkte heißen:";
             case ANSTEHEND_TAGE -> "Anstehend: Zeitraum";
             case ANSTEHEND_ANZAHL -> "Anstehend: Anzahl";
         };
@@ -45,6 +46,7 @@ public final class OptionenText {
     public static String erklaerung(Option option) {
         return switch (option) {
             case EINHEITSDAUER -> "Standard für die geplante Bearbeitungszeit neuer Übungsblätter.";
+            case EINHEIT_BEZEICHNUNG -> "So nennt die App die Punkte für Module. Wähle, was bei dir an der Uni üblich ist.";
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
             case ANSTEHEND_ANZAHL -> "So viele Einträge zeigt die Liste „Anstehend“ höchstens.";
         };
@@ -54,6 +56,7 @@ public final class OptionenText {
     public static String wert(Option option, int wert) {
         return switch (option) {
             case EINHEITSDAUER -> wert == 60 ? "1 Stunde" : wert == 90 ? "1,5 Stunden" : wert + " Minuten";
+            case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
         };

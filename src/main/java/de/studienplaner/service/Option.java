@@ -12,6 +12,8 @@ public enum Option {
 
     /** Dauer einer Einheit in Minuten (1 h oder 1,5 h). Wirkt in Lauf L2 auf neue Übungsblätter. */
     EINHEITSDAUER("einheitsdauer_minuten", Gruppe.KALENDER, 60, List.of(60, 90)),
+    /** Wie die App die Punkte für Module nennt: 0 = LP (Standard), 1 = CP, 2 = ECTS, 3 = Credits ({@link Leistungseinheit}). */
+    EINHEIT_BEZEICHNUNG("einheit_bezeichnung", Gruppe.ANZEIGE, 0, List.of(0, 1, 2, 3)),
     /** Wie viele Tage die Liste "Anstehend" im Kalender vorausschaut. */
     ANSTEHEND_TAGE("anstehend_tage", Gruppe.ANZEIGE, 30, List.of(14, 30, 60, 90)),
     /** Wie viele Einträge die Liste "Anstehend" höchstens zeigt. */

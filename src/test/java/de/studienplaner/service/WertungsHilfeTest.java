@@ -28,16 +28,16 @@ class WertungsHilfeTest {
     @Test
     void keinStudiengangKeinParagraphKeineHochschule() {
         String alle = String.join(" ", WertungsHilfe.zeilen(true)) + WertungsHilfe.TITEL + WertungsHilfe.LINK
-                + WertungsHilfe.WIE_BEREICH_TIPP + WertungsHilfe.POPOVER_ZUSATZ + PrognoseText.RECHNEN_ZEILEN;
+                + WertungsHilfe.WIE_BEREICH_TIPP + WertungsHilfe.POPOVER_ZUSATZ + PrognoseText.rechnenZeilen();
         assertThat(alle).doesNotContain("§").doesNotContain("Universität").doesNotContain("TU ")
                 .doesNotContain("Wirtschaftsinformatik").doesNotContain("Maus").doesNotContain("MIN ");
     }
 
     @Test
     void dieVierTooltipsDerEintraege() {
-        assertThat(Wertung.NORMAL.getErklaerung())
-                .isEqualTo("Die Note geht mit den CP des Moduls in die Gesamtnote ein. Das ist der Normalfall.");
-        assertThat(Wertung.VIERFACH.getErklaerung()).isEqualTo("Die Note geht mit dem Vierfachen der CP in die Gesamtnote ein, "
+        assertThat(Leistungseinheit.text(Wertung.NORMAL.getErklaerung()))
+                .isEqualTo("Die Note geht mit den LP des Moduls in die Gesamtnote ein. Das ist der Normalfall.");
+        assertThat(Leistungseinheit.text(Wertung.VIERFACH.getErklaerung())).isEqualTo("Die Note geht mit dem Vierfachen der LP in die Gesamtnote ein, "
                 + "wenn deine Prüfungsordnung das so vorsieht (zum Beispiel bei der Abschlussarbeit).");
         assertThat(Wertung.OHNE.getErklaerung()).isEqualTo("Die Note geht nicht in die Gesamtnote ein, "
                 + "wenn deine Prüfungsordnung das so vorsieht (zum Beispiel bei einem Proseminar).");
@@ -46,7 +46,7 @@ class WertungsHilfeTest {
 
     @Test
     void popoverZeileZweiNenntDiePruefungsordnung() {
-        assertThat(PrognoseText.RECHNEN_ZEILEN.get(1))
+        assertThat(PrognoseText.rechnenZeilen().get(1))
                 .endsWith("Welche Wertung für deine Module gilt, steht in der Prüfungsordnung deiner Uni.");
     }
 }

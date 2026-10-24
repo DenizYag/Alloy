@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Wertung;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListCell;
@@ -57,7 +58,7 @@ final class WertungAuswahl {
             protected void updateItem(Wertung wertung, boolean leer) {
                 super.updateItem(wertung, leer);
                 setText(leer ? null : text.apply(wertung));
-                setTooltip(leer ? null : tooltip(wertung == null ? nullTipp : wertung.getErklaerung()));
+                setTooltip(leer ? null : tooltip(Leistungseinheit.text(wertung == null ? nullTipp : wertung.getErklaerung())));
             }
         });
         // Der Wert null gilt für die Zelle als leer: Der Text kommt deshalb aus dem Wert der Box.
@@ -77,7 +78,7 @@ final class WertungAuswahl {
     }
 
     private static String satz(Wertung wertung, String nullTipp) {
-        return wertung == null ? nullTipp : wertung.getErklaerung();
+        return Leistungseinheit.text(wertung == null ? nullTipp : wertung.getErklaerung());
     }
 
     private static Tooltip tooltip(String text) {

@@ -76,7 +76,7 @@ class StudiengangServiceTest {
         assertThatThrownBy(() -> service.profilAnlegen(
                 "Informatik", Abschluss.BACHELOR, 3, 180, 6, 200, 4, Semesterlage.WINTER))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("nicht größer sein als die Gesamt-CP");
+                .hasMessageContaining("nicht größer sein als die Gesamt-LP");
 
         // Nichts darf gespeichert worden sein.
         assertThat(service.alleProfile()).isEmpty();
@@ -139,8 +139,8 @@ class StudiengangServiceTest {
         // 120 < 100 + 50 = 150
         assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 120, 6, 0, 4, Semesterlage.WINTER, null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Gesamt-CP (120)")
-                .hasMessageContaining("Mindest-CP (150)");
+                .hasMessageContaining("Gesamt-LP (120)")
+                .hasMessageContaining("Mindest-LP (150)");
     }
 
     @Test
@@ -160,7 +160,7 @@ class StudiengangServiceTest {
 
         assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 90, 6, 100, 4, Semesterlage.WINTER, null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("nicht größer sein als die Gesamt-CP");
+                .hasMessageContaining("nicht größer sein als die Gesamt-LP");
     }
 
     @Test

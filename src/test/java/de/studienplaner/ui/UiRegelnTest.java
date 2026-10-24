@@ -574,6 +574,26 @@ class UiRegelnTest {
     }
 
     @Test
+    void keinTextliteralNenntDiePunkteMitCpLpEctsOderCreditsAusserInDerLeistungseinheit() throws IOException {
+        // Die Bezeichnung der Punkte (LP, CP, ECTS, Credits) steht nur in Leistungseinheit; sonst Vorlagen mit {LP} oder
+        // Leistungseinheit.name(). Bezeichner, Kommentare und Datenbankspalten bleiben unberührt (nur Textliterale zählen).
+        var wort = java.util.regex.Pattern.compile("\\b(CP|ECTS|Credits?)\\b|(?<!\\{)\\bLP\\b(?!\\})");
+        var literal = java.util.regex.Pattern.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"");
+        try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
+            for (Path datei : dateien.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String name = datei.getFileName().toString();
+                if (name.equals("Leistungseinheit.java")) {
+                    continue;
+                }
+                var treffer = literal.matcher(code(datei));
+                while (treffer.find()) {
+                    assertThat(wort.matcher(treffer.group()).find()).as(name + ": " + treffer.group()).isFalse();
+                }
+            }
+        }
+    }
+
+    @Test
     void derTextNurInfoKommtInKeinerQuelldateiVor() throws IOException {
         try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
             for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile).toList()) {

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
@@ -202,10 +203,10 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         tabelle.getColumns().add(spalte("Semester", Formularbausteine::semesterMitLage));
         tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
         TableColumn<Studiengang, Integer> cpSpalte =
-                zahlenSpalte("CP erreicht", profil -> statistikJeProfil.get(profil.getId()).erreichteCp());
-        Formularbausteine.kopfTooltip(cpSpalte, "Startwert plus CP bestandener Module.");
+                zahlenSpalte(Leistungseinheit.text("{LP} erreicht"), profil -> statistikJeProfil.get(profil.getId()).erreichteCp());
+        Formularbausteine.kopfTooltip(cpSpalte, Leistungseinheit.text("Startwert plus {LP} bestandener Module."));
         tabelle.getColumns().add(cpSpalte);
-        tabelle.getColumns().add(zahlenSpalte("CP gesamt", Studiengang::getGesamtCp));
+        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.text("{LP} gesamt"), Studiengang::getGesamtCp));
         // Ganz rechts: ✎ und ✕ für jede Zeile. Methodenverweise geben an, was beim Klick passiert.
         tabelle.getColumns().add(aktionsSpalte(this::profilBearbeiten, this::profilLoeschen));
 

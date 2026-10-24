@@ -27,7 +27,7 @@ class ModulPlausibilitaetTest {
         assertThat(unmoegliche(info("7", null, null, null, null), 6)).singleElement()
                 .satisfies(b -> {
                     assertThat(b.feld()).isEqualTo(Feld.UEBUNGS_CP);
-                    assertThat(b.text()).isEqualTo("Die Übungen können nicht mehr CP haben als das ganze Modul (6 CP).");
+                    assertThat(b.text()).isEqualTo("Die Übungen können nicht mehr LP haben als das ganze Modul (6 LP).");
                 });
         assertThat(unmoegliche(info("6", null, null, null, null), 6)).isEmpty();
         assertThat(unmoegliche(info("0", null, null, null, null), 6)).isEmpty();
@@ -38,7 +38,7 @@ class ModulPlausibilitaetTest {
     @Test
     void negativeZahlenSindUnmoeglich() {
         assertThat(unmoegliche(info("-1", null, null, null, null), 6)).extracting(Befund::text)
-                .containsExactly("Die Übungs-CP dürfen nicht negativ sein.");
+                .containsExactly("Die Übungs-LP dürfen nicht negativ sein.");
         assertThat(unmoegliche(info(null, -5, null, null, null), 6)).extracting(Befund::feld).containsExactly(Feld.PRUEFUNGSDAUER);
         assertThat(unmoegliche(info(null, null, -1, null, null), 6)).extracting(Befund::feld).containsExactly(Feld.PRAESENZ);
         assertThat(unmoegliche(info(null, null, null, -1, null), 6)).extracting(Befund::feld).containsExactly(Feld.SELBSTSTUDIUM);
@@ -71,18 +71,18 @@ class ModulPlausibilitaetTest {
     @Test
     void derServiceMeldetDenGrundDesErstenUnmoeglichenWerts() {
         assertThatThrownBy(() -> ModulPlausibilitaet.pruefeOderWirf(info("9", 0, null, null, null), 6))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("nicht mehr CP haben als das ganze Modul");
-        assertThat(ModulPlausibilitaet.ersterFehler(info("9", null, null, null, null), 6)).contains("(6 CP)");
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("nicht mehr LP haben als das ganze Modul");
+        assertThat(ModulPlausibilitaet.ersterFehler(info("9", null, null, null, null), 6)).contains("(6 LP)");
     }
 
     @Test
     void festeTexteHabenKeineAuslassungspunkte() {
-        for (String text : List.of(ModulPlausibilitaet.UEBUNGEN_NEGATIV, ModulPlausibilitaet.UEBUNGEN_NACHKOMMA,
+        for (String text : List.of(ModulPlausibilitaet.uebungenNegativ(), ModulPlausibilitaet.uebungenNachkomma(),
                 ModulPlausibilitaet.DAUER_BEREICH, ModulPlausibilitaet.DAUER_LANG, ModulPlausibilitaet.PRAESENZ_HOCH,
                 ModulPlausibilitaet.uebungenZuGross(6), ModulPlausibilitaet.lernaufwandHoch(6),
                 ModulPlausibilitaet.stundenBereich("Die Präsenz"))) {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }
-        assertThat(ModulPlausibilitaet.lernaufwandHoch(6)).isEqualTo("Das sind mehr als 40 Stunden pro CP (240 h bei 6 CP). Prüfe den Wert.");
+        assertThat(ModulPlausibilitaet.lernaufwandHoch(6)).isEqualTo("Das sind mehr als 40 Stunden pro LP (240 h bei 6 LP). Prüfe den Wert.");
     }
 }

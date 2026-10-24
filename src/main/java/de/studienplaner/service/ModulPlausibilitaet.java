@@ -37,12 +37,17 @@ public final class ModulPlausibilitaet {
     }
 
     public static String uebungenZuGross(int creditPoints) {
-        return "Die Übungen können nicht mehr CP haben als das ganze Modul (" + ModulFeldText.zahl(BigDecimal.valueOf(creditPoints))
-                + " CP).";
+        return "Die Übungen können nicht mehr " + Leistungseinheit.name() + " haben als das ganze Modul ("
+                + ModulFeldText.zahl(BigDecimal.valueOf(creditPoints)) + " " + Leistungseinheit.name() + ").";
     }
 
-    public static final String UEBUNGEN_NEGATIV = "Die Übungs-CP dürfen nicht negativ sein.";
-    public static final String UEBUNGEN_NACHKOMMA = "Die Übungs-CP dürfen höchstens zwei Nachkommastellen haben.";
+    public static String uebungenNegativ() {
+        return "Die " + ModulFeldText.uebungsCp() + " dürfen nicht negativ sein.";
+    }
+
+    public static String uebungenNachkomma() {
+        return "Die " + ModulFeldText.uebungsCp() + " dürfen höchstens zwei Nachkommastellen haben.";
+    }
     public static final String DAUER_BEREICH = "Die Prüfungsdauer muss zwischen 1 und " + MAX_PRUEFUNG_MINUTEN + " Minuten liegen.";
     public static final String DAUER_LANG = "Eine Prüfung von mehr als 4 Stunden ist sehr lang. Prüfe den Wert.";
 
@@ -51,9 +56,9 @@ public final class ModulPlausibilitaet {
     }
 
     public static String lernaufwandHoch(int creditPoints) {
-        return "Das sind mehr als " + UNGEWOEHNLICH_LERNAUFWAND_JE_CP + " Stunden pro CP (" + ModulFeldText.zahl(
-                BigDecimal.valueOf((long) creditPoints * UNGEWOEHNLICH_LERNAUFWAND_JE_CP)) + " h bei " + creditPoints
-                + " CP). Prüfe den Wert.";
+        return "Das sind mehr als " + UNGEWOEHNLICH_LERNAUFWAND_JE_CP + " Stunden pro " + Leistungseinheit.name() + " ("
+                + ModulFeldText.zahl(BigDecimal.valueOf((long) creditPoints * UNGEWOEHNLICH_LERNAUFWAND_JE_CP)) + " h bei "
+                + creditPoints + " " + Leistungseinheit.name() + "). Prüfe den Wert.";
     }
 
     public static final String PRAESENZ_HOCH = "Die Präsenz ist größer als der ganze Aufwand des Moduls. Prüfe den Wert.";
@@ -68,9 +73,9 @@ public final class ModulPlausibilitaet {
         BigDecimal uebung = e.uebungsCp();
         if (uebung != null) {
             if (uebung.signum() < 0) {
-                liste.add(new Befund(Feld.UEBUNGS_CP, Schwere.UNMOEGLICH, UEBUNGEN_NEGATIV));
+                liste.add(new Befund(Feld.UEBUNGS_CP, Schwere.UNMOEGLICH, uebungenNegativ()));
             } else if (uebung.scale() > 2 && uebung.stripTrailingZeros().scale() > 2) {
-                liste.add(new Befund(Feld.UEBUNGS_CP, Schwere.UNMOEGLICH, UEBUNGEN_NACHKOMMA));
+                liste.add(new Befund(Feld.UEBUNGS_CP, Schwere.UNMOEGLICH, uebungenNachkomma()));
             } else if (creditPoints != null && uebung.compareTo(BigDecimal.valueOf(creditPoints)) > 0) {
                 liste.add(new Befund(Feld.UEBUNGS_CP, Schwere.UNMOEGLICH, uebungenZuGross(creditPoints)));
             }

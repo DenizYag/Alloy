@@ -49,4 +49,16 @@ class OptionenTextTest {
             assertThat(namen.add(OptionenText.bezeichnung(option))).as(option.name()).isTrue();
         }
     }
+
+    @Test
+    void dieOptionPunkteHeissenHatDieVorgegebenenTexte() {
+        assertThat(OptionenText.bezeichnung(Option.EINHEIT_BEZEICHNUNG)).isEqualTo("Punkte heißen:");
+        assertThat(OptionenText.erklaerung(Option.EINHEIT_BEZEICHNUNG))
+                .isEqualTo("So nennt die App die Punkte für Module. Wähle, was bei dir an der Uni üblich ist.");
+        assertThat(OptionenText.wert(Option.EINHEIT_BEZEICHNUNG, 0)).isEqualTo("LP (Leistungspunkte)");
+        assertThat(OptionenText.wert(Option.EINHEIT_BEZEICHNUNG, 1)).isEqualTo("CP (Credit Points)");
+        assertThat(OptionenText.wert(Option.EINHEIT_BEZEICHNUNG, 2)).isEqualTo("ECTS");
+        assertThat(OptionenText.wert(Option.EINHEIT_BEZEICHNUNG, 3)).isEqualTo("Credits");
+        assertThat(OptionenText.standard(Option.EINHEIT_BEZEICHNUNG)).isEqualTo("Standard: LP (Leistungspunkte)");
+    }
 }

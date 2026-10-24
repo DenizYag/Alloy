@@ -51,7 +51,7 @@ public class Modul {
     @NotBlank(message = "Bitte einen Modulnamen angeben")
     private String name;
 
-    @Min(value = 1, message = "Ein Modul hat mindestens 1 CP")
+    @Min(value = 1, message = "Ein Modul hat mindestens 1 Punkt")
     private int creditPoints;
 
     // Semester laut Studienplan (Empfehlung), optional. Das echte Semester steht im Versuch.

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
@@ -188,7 +189,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         modul = neu;
         titel.setText(modul.name());
         String bereich = modul.bereichName() == null ? "kein Bereich" : modul.bereichName();
-        String text = modul.creditPoints() + " CP   |   Bereich: " + bereich
+        String text = modul.creditPoints() + " " + Leistungseinheit.name() + "   |   Bereich: " + bereich
                 + "   |   Status: " + modul.status().getAnzeigename();
         if (modul.status() == ModulStatus.BESTANDEN) {
             text += "   |   Note: " + Notenformat.anzeige(true, modul.note());
@@ -303,7 +304,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         box.setStyle("-fx-font-size: 12px;");
         VBox ersterKopf = abschnittskopf("Modul");
         ersterKopf.setPadding(new Insets(0, 0, 6, 0));
-        box.getChildren().addAll(ersterKopf, zeile("CP: " + modul.creditPoints()),
+        box.getChildren().addAll(ersterKopf, zeile(Leistungseinheit.name() + ": " + modul.creditPoints()),
                 zeile("Bereich: " + (modul.bereichName() == null ? "–" : modul.bereichName())),
                 zeile("Status: " + modul.status().getAnzeigename()));
         box.getChildren().add(abschnittskopf("Versuche"));

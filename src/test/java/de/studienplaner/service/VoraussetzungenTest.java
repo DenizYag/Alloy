@@ -105,8 +105,8 @@ class VoraussetzungenTest {
     void texteHabenKeineAuslassungspunkteUndDieErklaerungIstEinfach() {
         for (String text : List.of(VoraussetzungText.ABSCHNITT, VoraussetzungText.ERKLAERUNG, VoraussetzungText.KEINE,
                 VoraussetzungText.VORAUSSETZUNG_HINZUFUEGEN, VoraussetzungText.ALTERNATIVE_HINZUFUEGEN,
-                VoraussetzungText.TIPP_ALTERNATIVE, VoraussetzungText.MINDEST_CP, VoraussetzungText.KREIS,
-                VoraussetzungText.SCHWELLE_BEREICH, VoraussetzungText.SELBSTVERWEIS, VoraussetzungText.DOPPELT,
+                VoraussetzungText.TIPP_ALTERNATIVE, VoraussetzungText.mindestCp(), VoraussetzungText.KREIS,
+                VoraussetzungText.schwelleBereich(), VoraussetzungText.SELBSTVERWEIS, VoraussetzungText.DOPPELT,
                 VoraussetzungText.PANEL_ZEILE, VoraussetzungText.TIPP_PANEL)) {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }

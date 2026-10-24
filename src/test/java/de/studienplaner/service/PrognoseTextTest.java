@@ -36,39 +36,39 @@ class PrognoseTextTest {
 
     @Test
     void kartenzeileMitSingularUndPlural() {
-        assertThat(PrognoseText.kartenzeile(bd("1.76"), 2, 12)).isEqualTo("Durchschnitt 1,76 · aus 2 benoteten Modulen (12 CP)");
-        assertThat(PrognoseText.kartenzeile(bd("1.30"), 1, 6)).isEqualTo("Durchschnitt 1,30 · aus 1 benotetem Modul (6 CP)");
+        assertThat(PrognoseText.kartenzeile(bd("1.76"), 2, 12)).isEqualTo("Durchschnitt 1,76 · aus 2 benoteten Modulen (12 LP)");
+        assertThat(PrognoseText.kartenzeile(bd("1.30"), 1, 6)).isEqualTo("Durchschnitt 1,30 · aus 1 benotetem Modul (6 LP)");
     }
 
     @Test
     void kartenTexteOhneNoteUndMitNochNichtAngelegtenCp() {
         assertThat(PrognoseText.KEINE_NOTE).startsWith("Sobald ein Modul bestanden und benotet ist");
-        assertThat(PrognoseText.fehlendeCp(144)).isEqualTo("Noch nicht angelegt: 144 CP. Sie sind in der Rechnung nicht enthalten.");
+        assertThat(PrognoseText.fehlendeCp(144)).isEqualTo("Noch nicht angelegt: 144 LP. Sie sind in der Rechnung nicht enthalten.");
     }
 
     @Test
     void rechnenPopoverHatVierKurzeSaetzeUndEineGraueZahlenzeile() {
         assertThat(PrognoseText.RECHNEN_LINK).isEqualTo("So wird gerechnet ›");
-        assertThat(PrognoseText.RECHNEN_ZEILEN).hasSize(4);
-        assertThat(PrognoseText.RECHNEN_ZEILEN.get(0)).isEqualTo("Jedes Modul zählt mit seinen CP.");
+        assertThat(PrognoseText.rechnenZeilen()).hasSize(4);
+        assertThat(PrognoseText.rechnenZeilen().get(0)).isEqualTo("Jedes Modul zählt mit seinen LP.");
         // Wertungen allgemein, nicht an Modulnamen gebunden
-        assertThat(PrognoseText.RECHNEN_ZEILEN.get(1)).contains("„vierfach“").contains("„zählt nicht“")
+        assertThat(PrognoseText.rechnenZeilen().get(1)).contains("„vierfach“").contains("„zählt nicht“")
                 .doesNotContain("Bachelorarbeit").doesNotContain("Proseminar");
-        assertThat(PrognoseText.RECHNEN_ZEILEN.get(2)).contains("zwei Nachkommastellen").contains("1,1599 wird 1,15");
-        assertThat(PrognoseText.RECHNEN_ZEILEN.get(3)).isEqualTo("Danach gilt die Notenstufe:");
+        assertThat(PrognoseText.rechnenZeilen().get(2)).contains("zwei Nachkommastellen").contains("1,1599 wird 1,15");
+        assertThat(PrognoseText.rechnenZeilen().get(3)).isEqualTo("Danach gilt die Notenstufe:");
 
         PrognoseDaten d = new PrognoseDaten(List.of(), List.of(), 30, 6, 0, List.of(PrognoseText.startwert(5)), 3, 1, "WiSe 2026/27");
         assertThat(PrognoseText.PROFIL_UEBERSCHRIFT).isEqualTo("Deine Wertungen");
         assertThat(PrognoseText.PROFIL_UNTERTITEL).isEqualTo("aus deinem Profil");
         // Reihenfolge: normal, vierfach, nicht, zuletzt das Gesamtgewicht; 0 CP bleibt sichtbar, aber gedimmt
         assertThat(PrognoseText.rechnenProfil(d)).containsExactly(
-                new PrognoseText.ProfilZeile("Zählt normal", "30 CP", false),
-                new PrognoseText.ProfilZeile("Zählt vierfach", "6 CP", false),
-                new PrognoseText.ProfilZeile("Zählt nicht", "0 CP", true),
+                new PrognoseText.ProfilZeile("Zählt normal", "30 LP", false),
+                new PrognoseText.ProfilZeile("Zählt vierfach", "6 LP", false),
+                new PrognoseText.ProfilZeile("Zählt nicht", "0 LP", true),
                 new PrognoseText.ProfilZeile("Gesamtgewicht", "54", false));
         assertThat(PrognoseText.gewichtssumme(d)).isEqualTo(30 + 4 * 6);
-        assertThat(PrognoseText.rechnenHinweise(d)).contains("5 CP ohne Modul").doesNotContain("Deine Module")
-                .doesNotContain("Summe aus CP mal Faktor");
+        assertThat(PrognoseText.rechnenHinweise(d)).contains("5 LP ohne Modul").doesNotContain("Deine Module")
+                .doesNotContain("Summe aus LP mal Faktor");
     }
 
     // ---------- Zielnote ----------
@@ -188,10 +188,23 @@ class PrognoseTextTest {
     }
 
     @Test
-    void alleTexteSagenCpNieLp() {
-        String alle = PrognoseText.kartenzeile(bd("1.0"), 2, 12) + PrognoseText.fehlendeCp(3) + String.join("", PrognoseText.RECHNEN_ZEILEN)
-                + PrognoseText.WENN_AUFFORDERUNG + PrognoseText.cp(6);
-        assertThat(alle).contains("CP").doesNotContain("LP");
+    void alleTexteNennenDiePunkteSoWieDasProfil() {
+        // Alle Texte nennen die Punkte so, wie das Profil sie nennt (Standard LP), nie mit einer anderen Bezeichnung.
+        try {
+            for (Leistungseinheit.Bezeichnung b : Leistungseinheit.Bezeichnung.values()) {
+                Leistungseinheit.setzen(b);
+                String alle = PrognoseText.kartenzeile(bd("1.0"), 2, 12) + PrognoseText.fehlendeCp(3)
+                        + String.join("", PrognoseText.rechnenZeilen()) + PrognoseText.WENN_AUFFORDERUNG + PrognoseText.cp(6);
+                assertThat(alle).as(b.name()).contains(b.kurz());
+                for (Leistungseinheit.Bezeichnung andere : Leistungseinheit.Bezeichnung.values()) {
+                    if (andere != b && !b.kurz().contains(andere.kurz())) {
+                        assertThat(alle).as(b + " ohne " + andere).doesNotContain(andere.kurz());
+                    }
+                }
+            }
+        } finally {
+            Leistungseinheit.zuruecksetzen();
+        }
     }
 
     @Test
@@ -208,7 +221,7 @@ class PrognoseTextTest {
         }
         assertThat(Notenrechnung.stufenGrenzen()).extracting(Notenrechnung.StufenGrenze::stufe)
                 .containsExactlyElementsOf(Notenrechnung.stufen());
-        assertThat(String.join(" ", PrognoseText.RECHNEN_ZEILEN)).doesNotContain("…").doesNotContain("...");
+        assertThat(String.join(" ", PrognoseText.rechnenZeilen())).doesNotContain("…").doesNotContain("...");
     }
 
     @Test

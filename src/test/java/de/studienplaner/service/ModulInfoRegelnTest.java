@@ -48,7 +48,7 @@ class ModulInfoRegelnTest {
         ModulInfo zuViel = uebung("7");
         ModulInfoRegeln.pruefen(zuViel); // ohne die CP des Moduls lässt sich das nicht beurteilen
         assertThatThrownBy(() -> ModulInfoRegeln.pruefen(zuViel, 6)).isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Die Übungen können nicht mehr CP haben als das ganze Modul (6 CP).");
+                .hasMessage("Die Übungen können nicht mehr LP haben als das ganze Modul (6 LP).");
         ModulInfoRegeln.pruefen(uebung("6"), 6); // gleich viele CP ist erlaubt
         ModulInfoRegeln.pruefen(uebung("0"), 6);
         ModulInfoRegeln.pruefen(ModulInfo.LEER, 6);

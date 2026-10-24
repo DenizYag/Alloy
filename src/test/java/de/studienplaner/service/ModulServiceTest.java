@@ -151,7 +151,7 @@ class ModulServiceTest {
     void ungueltigeCpUndSemesterWerdenAbgelehnt() {
         assertThatThrownBy(() -> service.modulAnlegen(profilId, "A", 0, 1, null, Semesterlage.BEIDE, false, null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("mindestens 1 CP");
+                .hasMessageContaining("mindestens 1 LP");
         assertThatThrownBy(() -> anlegen(profilId, "B", 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("zwischen 1 und 20");
@@ -2129,7 +2129,7 @@ class ModulServiceTest {
 
         BereichStatistik bereich = statistikService.statistikVon(profilId).bereiche().get(0);
         assertThat(bereich.id()).isEqualTo(bereichId);
-        assertThat(bereich.warnung()).isEqualTo("Im Pflichtbereich 'Grundlagen' fehlen noch 24 CP als Module. "
+        assertThat(bereich.warnung()).isEqualTo("Im Pflichtbereich 'Grundlagen' fehlen noch 24 LP als Module. "
                 + "Lege die fehlenden Module an.");
 
         // Ohne Pflichtbereich (Wahlpflicht): keine Warnung.

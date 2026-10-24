@@ -125,7 +125,7 @@ class PanelStatistikTest {
 
     @Test
     void zahlenTexte() {
-        assertThat(PanelTexte.cp(6)).isEqualTo("6 CP");
+        assertThat(PanelTexte.cp(6)).isEqualTo("6 LP");
         assertThat(PanelTexte.durchschnitt(new BigDecimal("2.1"))).isEqualTo("Ø 2,10");
         assertThat(PanelTexte.durchschnitt(null)).isEqualTo("–");
         assertThat(PanelTexte.versuche(1, 4)).isEqualTo("1 von 4");

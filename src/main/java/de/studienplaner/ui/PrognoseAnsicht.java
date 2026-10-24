@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Wertung;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
@@ -231,7 +232,7 @@ final class PrognoseAnsicht extends VBox {
     /** Das kleine Fenster "So wird gerechnet": vier Sätze und eine graue Zeile mit deinen Zahlen; schließt bei Klick daneben und Esc. */
     private List<Node> rechnenInhalt() {
         List<Node> inhalt = new ArrayList<>();
-        for (String satz : PrognoseText.RECHNEN_ZEILEN) {
+        for (String satz : PrognoseText.rechnenZeilen()) {
             inhalt.add(HilfeLink.satz(satz, "rechnen-zeile"));
         }
         // Notenstufen-Tabelle: zwei Spalten (links 1,0 bis 2,3, rechts 2,7 bis 4,0 und "darüber"), Werte aus der Rechnung.
@@ -379,7 +380,7 @@ final class PrognoseAnsicht extends VBox {
 
         wennTabelle.getStyleClass().add("auswahl-tabelle");
         TableColumn<OffenesModul, String> modul = spalte("Modul", OffenesModul::name);
-        TableColumn<OffenesModul, Integer> cp = zahlenSpalte("CP", OffenesModul::cp);
+        TableColumn<OffenesModul, Integer> cp = zahlenSpalte(Leistungseinheit.name(), OffenesModul::cp);
         fest(cp, 60);
         TableColumn<OffenesModul, String> wertung = spalte("Wertung", PrognoseText::wertung);
         fest(wertung, 150);
@@ -535,7 +536,7 @@ final class PrognoseAnsicht extends VBox {
 
     private VBox wertungenReiter() {
         TableColumn<WertungsZeile, String> name = spalte("Bereich / Modul", WertungsZeile::name);
-        TableColumn<WertungsZeile, Integer> cp = zahlenSpalte("CP", WertungsZeile::cp);
+        TableColumn<WertungsZeile, Integer> cp = zahlenSpalte(Leistungseinheit.name(), WertungsZeile::cp);
         fest(cp, 60);
         TableColumn<WertungsZeile, WertungsZeile> wertung = spalte("Wertung", z -> z);
         wertung.setSortable(false);
