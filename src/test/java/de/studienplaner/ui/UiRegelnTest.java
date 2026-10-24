@@ -600,7 +600,7 @@ class UiRegelnTest {
         String seite = code(UI.resolve("ImportVorschauAnsicht.java"));
         assertThat(seite).doesNotContain("setStyle(").doesNotContain("Repository").doesNotContain("ImportService")
                 .doesNotContain("ModulService").doesNotContain("new Tooltip(").doesNotContain("javafx.concurrent");
-        assertThat(seite).contains("ImportAuswahl").contains("vorschau.paket(auswahl)").contains("Verlassbar").contains("PanelFuss");
+        assertThat(seite).contains("ImportAuswahl").contains("vorschau.paket(auswahl)").contains("Verlassbar").contains("ImportFuss");
         // Alle sichtbaren Texte der Seite kommen aus ImportText: kein eigenes Satz-Literal in der Seite
         var literal = java.util.regex.Pattern.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"").matcher(seite);
         while (literal.find()) {
@@ -639,7 +639,7 @@ class UiRegelnTest {
     @Test
     void derImportLegtDasProfilMitBestaetigtenAngabenAnUndMeineProfileHatZweiEinstiege() throws IOException {
         String ablauf = code(UI.resolve("ImportAblauf.java"));
-        assertThat(ablauf).contains("new ProfilFormular(").contains("paket.profilVorschlag()").doesNotContain("Stine-Import");
+        assertThat(ablauf).contains("new ProfilFormular(").contains("profilVorschlag()").doesNotContain("Stine-Import");
         // das Profilformular wird wiederverwendet: kein zweites Formular im Import
         assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportService.java"))).contains("ProfilEingabe")
                 .doesNotContain("PROFIL_NAME").doesNotContain("freierProfilName");
@@ -959,5 +959,20 @@ class UiRegelnTest {
                         .doesNotContain("setShowDelay(").doesNotContain("setShowDuration(");
             }
         }
+    }
+
+    @Test
+    void derImportHaeltAllesInDerSitzungDieSchritteSindKlickbarUndJederFussIstGleich() throws IOException {
+        String ablauf = code(UI.resolve("ImportAblauf.java"));
+        assertThat(ablauf).contains("new ImportSitzung()").contains("sitzung.erreichbar(").contains("sitzung.sperrGrund(")
+                .contains("ImportFuss.bauen(").contains("Verlassbar").doesNotContain("setStyle(").doesNotContain("new Tooltip(");
+        // die Reihenfolge der Schritte und ihre Gründe stehen nur in der reinen Klasse, nicht in der Oberfläche
+        String sitzung = code(Path.of("src/main/java/de/studienplaner/service/ImportSitzung.java"));
+        assertThat(sitzung).doesNotContain("javafx").contains("uebertragen(").contains("enum Schritt");
+        // jeder Schritt hat denselben Fuß: Zurück links, Weiter rechts
+        String fuss = code(UI.resolve("ImportFuss.java"));
+        assertThat(fuss).contains("ImportText.ZURUECK").contains("PanelFuss.fuss(").doesNotContain("setStyle(");
+        assertThat(code(UI.resolve("ImportVorschauAnsicht.java"))).contains("ImportFuss.bauen(").doesNotContain("PanelFuss.fuss(");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".button.import-schritt-gesperrt");
     }
 }

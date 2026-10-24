@@ -89,6 +89,70 @@ public final class ImportAuswahl {
         return kuerzel.containsKey(modul);
     }
 
+    /** Gibt es überhaupt eine Änderung des Nutzers? */
+    public boolean istGeaendert() {
+        return !abgewaehlteBereiche.isEmpty() || !abgewaehlteModule.isEmpty() || !farben.isEmpty() || !wertungen.isEmpty()
+                || !kuerzel.isEmpty() || !bereichJeModul.isEmpty() || !ergebnisseUebernehmen;
+    }
+
+    private static String bereichsSchluessel(String name) {
+        return name == null ? "" : name.replaceAll("\s+", "").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Überträgt die Änderungen auf eine neu berechnete Vorschau (nach einer Änderung in einem früheren Schritt). Ein Bereich wird an
+     * seinem Namen erkannt (ohne Leerzeichen, Groß-/Kleinschreibung egal), ein Modul an seinem normalisierten Kürzel; gibt es den
+     * Schlüssel nicht mehr, verfällt der Eintrag still.
+     */
+    public ImportAuswahl uebertragen(ImportVorschau alt, ImportVorschau neu) {
+        ImportAuswahl ergebnis = new ImportAuswahl();
+        ergebnis.ergebnisseUebernehmen = ergebnisseUebernehmen;
+        Map<String, Integer> neueBereiche = new HashMap<>();
+        neu.bereiche().forEach(b -> neueBereiche.putIfAbsent(bereichsSchluessel(b.name()), b.index()));
+        Map<String, Integer> neueModule = new HashMap<>();
+        for (ImportVorschau.Modul m : neu.module()) {
+            String schluessel = ImportAbgleich.schluessel(m.kuerzel());
+            if (schluessel != null) {
+                neueModule.putIfAbsent(schluessel, m.id());
+            }
+        }
+        Map<Integer, Integer> bereichAltNeu = new HashMap<>();
+        for (ImportVorschau.Bereich b : alt.bereiche()) {
+            Integer ziel = neueBereiche.get(bereichsSchluessel(b.name()));
+            if (ziel == null) {
+                continue;
+            }
+            bereichAltNeu.put(b.index(), ziel);
+            if (abgewaehlteBereiche.contains(b.index())) {
+                ergebnis.abgewaehlteBereiche.add(ziel);
+            }
+            if (farben.containsKey(b.index())) {
+                ergebnis.farben.put(ziel, farben.get(b.index()));
+            }
+            if (wertungen.containsKey(b.index())) {
+                ergebnis.wertungen.put(ziel, wertungen.get(b.index()));
+            }
+        }
+        for (ImportVorschau.Modul m : alt.module()) {
+            String schluessel = ImportAbgleich.schluessel(m.kuerzel());
+            Integer ziel = schluessel == null ? null : neueModule.get(schluessel);
+            if (ziel == null) {
+                continue;
+            }
+            if (abgewaehlteModule.contains(m.id())) {
+                ergebnis.abgewaehlteModule.add(ziel);
+            }
+            if (kuerzel.containsKey(m.id())) {
+                ergebnis.kuerzel.put(ziel, kuerzel.get(m.id()));
+            }
+            Integer bereich = bereichJeModul.get(m.id()) == null ? null : bereichAltNeu.get(bereichJeModul.get(m.id()));
+            if (bereich != null) {
+                ergebnis.bereichJeModul.put(ziel, bereich);
+            }
+        }
+        return ergebnis;
+    }
+
     private static void schalten(Set<Integer> menge, int wert, boolean gewaehlt) {
         if (gewaehlt) {
             menge.remove(wert);

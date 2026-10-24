@@ -1389,21 +1389,39 @@
 }
 
 /* Import aus Stine: Schrittanzeige oben (Pillen wie die Leiste) und Fehlerzeile im Schritt. */
-.import-schritt {
+/* Schrittanzeige des Imports: klickbare Pillen; nicht erreichbare grau (der Klick tut nichts, der Tooltip nennt den Grund). */
+.button.import-schritt {
     -fx-font-size: 12px;
     -fx-text-fill: -token-text-grau;
     -fx-padding: 4 12 4 12;
+    -fx-background-color: transparent;
     -fx-background-radius: 18;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
 }
 
-.import-schritt-fertig {
+.button.import-schritt:hover {
+    -fx-background-color: -token-hover;
+}
+
+.button.import-schritt-fertig {
     -fx-text-fill: -token-text;
 }
 
-.import-schritt-aktiv {
+.button.import-schritt-aktiv,
+.button.import-schritt-aktiv:hover {
     -fx-background-color: -token-aktiv-grund;
     -fx-text-fill: -token-aktiv-text;
     -fx-font-weight: bold;
+    -fx-cursor: default;
+}
+
+.button.import-schritt-gesperrt,
+.button.import-schritt-gesperrt:hover {
+    -fx-background-color: transparent;
+    -fx-text-fill: -token-text-grau;
+    -fx-opacity: 0.55;
+    -fx-cursor: default;
 }
 
 .import-fehler {

@@ -21,8 +21,16 @@ public final class EinleseZustand {
     private long start;
     private int lauf;
 
+    private final long wachhundMs;
+
     public EinleseZustand(LongSupplier uhr) {
+        this(uhr, WACHHUND_MS);
+    }
+
+    /** Mit eigener Wachhund-Zeit (Tests mit einer Uhr, die bei jedem Lesen springt). */
+    public EinleseZustand(LongSupplier uhr, long wachhundMs) {
         this.uhr = uhr;
+        this.wachhundMs = wachhundMs;
     }
 
     /** Beginnt einen neuen Lauf; die Nummer gehört zum Ergebnis, das dieser Lauf meldet. */
@@ -68,7 +76,7 @@ public final class EinleseZustand {
 
     /** Das Lesen hat den Wachhund überschritten (dann gibt es "Erneut versuchen"). */
     public boolean zuLang() {
-        return eingang == Art.LAEDT && uhr.getAsLong() - start >= WACHHUND_MS;
+        return eingang == Art.LAEDT && uhr.getAsLong() - start >= wachhundMs;
     }
 
     /** Wie lange das Laden noch angezeigt wird, obwohl ein Ergebnis da ist (0 = nichts mehr zu warten). */
@@ -82,7 +90,7 @@ public final class EinleseZustand {
     /** Wann sich die angezeigte Art ohne neues Ereignis ändert: Ende der Mindestdauer oder des Wachhunds (0 = nie). */
     public long naechsterWechselMs() {
         if (eingang == Art.LAEDT) {
-            return Math.max(0, WACHHUND_MS - (uhr.getAsLong() - start));
+            return Math.max(0, wachhundMs - (uhr.getAsLong() - start));
         }
         return restMs();
     }

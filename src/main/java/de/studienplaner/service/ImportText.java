@@ -246,11 +246,14 @@ public final class ImportText {
     public static final String ZURUECKSETZEN = "Zurücksetzen";
     public static final String KONTO_OPTIONAL = "Das Leistungskonto ist freiwillig. Ohne Leistungskonto werden alle Module als offen angelegt.";
     public static final String HANDBUCH_WEITER_GRUND = "Wähle zuerst das PDF mit dem Modulhandbuch.";
-    public static final List<String> SCHRITTE = List.of("Modulhandbuch", "Leistungskonto", "Vorschau", "Profil");
+    public static final List<String> SCHRITTE = List.of("Modulhandbuch", "Leistungskonto", "Ziel", "Vorschau");
     public static final String KONTO_TITEL = "Leistungskonto einfügen";
     public static final String KONTO_ANLEITUNG = "So findest du dein Leistungskonto: " + String.join(" ", HILFE_KONTO_SCHRITTE);
     public static final String ZWISCHENABLAGE = "Aus Zwischenablage einfügen";
     public static final String ZWISCHENABLAGE_LEER = "Die Zwischenablage ist leer. Kopiere zuerst den Text in Stine.";
+    public static final String SPERRE_HANDBUCH = "Zuerst das Modulhandbuch einlesen.";
+    public static final String SPERRE_ZIEL = "Zuerst das Ziel wählen und auf „Weiter“ klicken.";
+    public static final String ZURUECK_GRUND = "Das ist der erste Schritt.";
     public static final String WEITER = "Weiter";
     public static final String ZURUECK = "Zurück";
     public static final String DATENSCHUTZ =

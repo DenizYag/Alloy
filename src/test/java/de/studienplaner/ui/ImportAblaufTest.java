@@ -107,7 +107,7 @@ class ImportAblaufTest {
             ablauf = new ImportAblauf((paket, profil) -> {
                 profile.add(profil);
                 return importieren.apply(paket);
-            }, geoeffnet::add, () -> zurueck.set(true), executor, dialoge, pruefer, () -> schnell ? (zeit += 1000) : zeit, 0);
+            }, geoeffnet::add, () -> zurueck.set(true), executor, dialoge, pruefer, () -> schnell ? (zeit += 1000) : zeit, 0, Long.MAX_VALUE / 4);
             Scene szene = new Scene(ablauf, 1200, 700);
             szene.getStylesheets().add(ImportAblaufTest.class.getResource("/studienplaner.css").toExternalForm());
             ablauf.applyCss();
@@ -152,6 +152,10 @@ class ImportAblaufTest {
         imFx(() -> u.ablauf.handbuchWeiterFuerTest().knopf().fire());
         if (schritt >= 2) {
             imFx(() -> u.ablauf.kontoWeiterFuerTest().knopf().fire());
+            warten();
+        }
+        if (schritt >= 3) {
+            imFx(() -> u.ablauf.fussFuerTest().weiter().knopf().fire());
             warten();
         }
     }
@@ -219,9 +223,9 @@ class ImportAblaufTest {
             ImportAblauf ablauf = new Umgebung().bauen(DIREKT);
 
             assertThat(ablauf.schrittFuerTest()).isZero();
-            assertThat(ablauf.schrittLabelsFuerTest()).extracting(Labeled::getText)
-                    .containsExactly("1 Modulhandbuch", "2 Leistungskonto", "3 Vorschau", "4 Profil");
-            assertThat(ablauf.schrittLabelsFuerTest().get(0).getStyleClass()).contains("import-schritt-aktiv");
+            assertThat(ablauf.schrittKnoepfeFuerTest()).extracting(Labeled::getText)
+                    .containsExactly("1 Modulhandbuch", "2 Leistungskonto", "3 Ziel", "4 Vorschau");
+            assertThat(ablauf.schrittKnoepfeFuerTest().get(0).getStyleClass()).contains("import-schritt-aktiv");
             assertThat(ablauf.handbuchWeiterFuerTest().grund()).isEqualTo(ImportText.HANDBUCH_WEITER_GRUND);
             assertThat(ablauf.handbuchWeiterFuerTest().knopf().isDisabled()).isTrue();
             for (Labeled l : texte(ablauf)) {
@@ -312,8 +316,8 @@ class ImportAblaufTest {
         imFx(() -> {
             ImportAblauf ablauf = u.ablauf;
             assertThat(ablauf.schrittFuerTest()).isEqualTo(1);
-            assertThat(ablauf.schrittLabelsFuerTest().get(0).getText()).isEqualTo("✓ Modulhandbuch");
-            assertThat(ablauf.schrittLabelsFuerTest().get(1).getStyleClass()).contains("import-schritt-aktiv");
+            assertThat(ablauf.schrittKnoepfeFuerTest().get(0).getText()).isEqualTo("✓ Modulhandbuch");
+            assertThat(ablauf.schrittKnoepfeFuerTest().get(1).getStyleClass()).contains("import-schritt-aktiv");
             assertThat(ablauf.kontoWeiterFuerTest().knopf().isDisabled()).isFalse(); // freiwillig: es geht auch ohne Text
             assertThat(ablauf.kontoWeiterFuerTest().knopf().getText()).isEqualTo(ImportText.UEBERSPRINGEN);
             for (Labeled l : texte(ablauf)) {
@@ -406,10 +410,10 @@ class ImportAblaufTest {
     @Test
     void ohneKontoGehtEsZurVorschauMitAllenModulenOffen() throws Exception {
         Umgebung u = start(DIREKT);
-        bis(u, 2);
+        bis(u, 3);
         imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
-            assertThat(u.ablauf.schrittLabelsFuerTest().get(2).getStyleClass()).contains("import-schritt-aktiv");
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
+            assertThat(u.ablauf.schrittKnoepfeFuerTest().get(3).getStyleClass()).contains("import-schritt-aktiv");
             assertThat(u.ablauf.vorschauFuerTest().zusammenfassungFuerTest().getText())
                     .isEqualTo("1 Bereich · 1 Modul · keine bestandenen Module");
         });
@@ -425,8 +429,10 @@ class ImportAblaufTest {
         bisArt(u.ablauf.kontoKarteFuerTest(), de.studienplaner.service.EinleseZustand.Art.FERTIG);
         imFx(() -> u.ablauf.kontoWeiterFuerTest().knopf().fire());
         warten();
+        imFx(() -> u.ablauf.fussFuerTest().weiter().knopf().fire());
+        warten();
         imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
             assertThat(u.ablauf.vorschauFuerTest().zusammenfassungFuerTest().getText())
                     .isEqualTo("1 Bereich · 2 Module · 2 bestandene werden eingetragen");
             // XA-ONE steht im Handbuch: Die Quelle heißt "aus Handbuch"
@@ -493,39 +499,39 @@ class ImportAblaufTest {
                 .filter(n -> n instanceof javafx.scene.control.Button b && text.equals(b.getText())).findFirst().orElseThrow();
     }
 
-    /** Vorschau: Weiter; Profil-Schritt: Name eintragen (falls angegeben) und Importieren. */
+    /** Im Schritt Ziel: Name eintragen (falls angegeben), Weiter zur Vorschau und dort Importieren. */
     private static void profilBestaetigen(Umgebung u, String name) {
-        u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
         if (name != null) {
             profilName(u).setText(name);
         }
-        knopf(u.ablauf.profilSeiteFuerTest(), ImportText.IMPORTIEREN).fire();
+        u.ablauf.fussFuerTest().weiter().knopf().fire();
+        if (u.ablauf.schrittFuerTest() == 3) {
+            u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
+        }
     }
 
     @Test
-    void nachDerVorschauKommtDerProfilSchrittMitDemFormularDerProfileUndVorbelegung() throws Exception {
+    void nachDemKontoKommtDerZielSchrittMitDemFormularDerProfileUndVorbelegung() throws Exception {
         Umgebung u = start(DIREKT);
         bis(u, 2);
         imFx(() -> {
-            assertThat(u.ablauf.schrittLabelsFuerTest()).extracting(Labeled::getText)
-                    .containsExactly("✓ Modulhandbuch", "✓ Leistungskonto", "3 Vorschau", "4 Profil");
-            assertThat(u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().getText()).isEqualTo(ImportText.WEITER);
-            u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
-            assertThat(u.ablauf.schrittLabelsFuerTest().get(3).getStyleClass()).contains("import-schritt-aktiv");
-            assertThat(u.dialoge.bestaetigt).isEmpty(); // erst "Importieren" im Profil-Schritt bestätigt
+            assertThat(u.ablauf.schrittKnoepfeFuerTest()).extracting(Labeled::getText)
+                    .containsExactly("✓ Modulhandbuch", "2 Leistungskonto", "3 Ziel", "4 Vorschau");
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+            assertThat(u.ablauf.schrittKnoepfeFuerTest().get(2).getStyleClass()).contains("import-schritt-aktiv");
+            assertThat(u.dialoge.bestaetigt).isEmpty(); // erst "Importieren" in der Vorschau bestätigt
             javafx.scene.Parent seite = u.ablauf.profilSeiteFuerTest();
             List<String> alle = texte(seite).stream().map(Labeled::getText).toList();
             // dasselbe Formular wie beim manuellen Anlegen: gleiche Felder
             assertThat(alle).contains(ImportText.PROFIL_TITEL, "Neues Profil", "Studiengang", "Abschluss", "1. Fachsemester",
                     "Aktuelles Semester", "Gesamt-LP", "Regelstudienzeit (Semester)", "Bereits erreichte LP",
-                    "Erlaubte Prüfungsversuche pro Modul", ImportText.IMPORTIEREN, ImportText.ZURUECK_ZUR_VORSCHAU);
+                    "Erlaubte Prüfungsversuche pro Modul", ImportText.WEITER, ImportText.ZURUECK, ImportText.ABBRECHEN);
             assertThat(alle).allSatisfy(t -> assertThat(t).doesNotContain("…").doesNotContain("..."));
             assertThat(profilName(u).getText()).isNotBlank().isNotEqualTo("Stine-Import");
             // Gesamt-LP und Regelstudienzeit sind aus dem Import vorbelegt
             List<String> felder = seite.lookupAll(".text-field").stream().map(n -> ((javafx.scene.control.TextField) n).getText())
                     .toList();
-            assertThat(felder).contains(String.valueOf(u.ablauf.vorschauFuerTest().paketFuerTest().gesamtCp()));
+            assertThat(felder).contains(String.valueOf(u.ablauf.sitzungFuerTest().vorschau().paket(u.ablauf.sitzungFuerTest().auswahl()).gesamtCp()));
         });
     }
 
@@ -536,11 +542,11 @@ class ImportAblaufTest {
         imFx(() -> profilBestaetigen(u, ""));
         warten();
         imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
             assertThat(u.importiert).isEmpty();
             assertThat(u.dialoge.bestaetigt).isEmpty();
-            // Speichern ist gesperrt, bis der Name da ist (Pflichtfeld); der Grund steht als Tooltip am Knopf
-            javafx.scene.control.Button importieren = knopf(u.ablauf.profilSeiteFuerTest(), ImportText.IMPORTIEREN);
+            // Weiter ist gesperrt, bis der Name da ist (Pflichtfeld); der Grund steht als Tooltip am Knopf
+            javafx.scene.control.Button importieren = u.ablauf.fussFuerTest().weiter().knopf();
             assertThat(importieren.isDisabled()).isTrue();
             profilName(u).setText("Mein Studium");
             assertThat(importieren.isDisabled()).isFalse();
@@ -548,13 +554,12 @@ class ImportAblaufTest {
     }
 
     @Test
-    void zurueckImProfilSchrittFuehrtZurVorschau() throws Exception {
+    void zurueckImZielSchrittFuehrtZumKonto() throws Exception {
         Umgebung u = start(DIREKT);
         bis(u, 2);
         imFx(() -> {
-            u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
-            knopf(u.ablauf.profilSeiteFuerTest(), ImportText.ZURUECK_ZUR_VORSCHAU).fire();
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+            u.ablauf.fussFuerTest().zurueck().knopf().fire();
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
             assertThat(u.zurueck.get()).isFalse();
         });
     }
@@ -730,6 +735,132 @@ class ImportAblaufTest {
             // "Abbrechen" im ersten Schritt ruft den übergebenen Rücksprung (Meine Profile oder Optionen)
             knopf(u.ablauf, ImportText.ABBRECHEN).fire();
             assertThat(u.zurueck.get()).isTrue();
+        });
+    }
+
+    // ---------- Schritte klickbar, Zurück und Weiter, Zwischenspeicher ----------
+
+    private static String tooltipText(javafx.scene.control.Button knopf) {
+        return knopf.getTooltip() == null ? null : knopf.getTooltip().getText();
+    }
+
+    @Test
+    void nichtErreichteSchritteSindGrauMitGrundUndTunBeimKlickNichts() throws Exception {
+        Umgebung u = start(DIREKT);
+        imFx(() -> {
+            List<javafx.scene.control.Button> schritte = u.ablauf.schrittKnoepfeFuerTest();
+            for (int i = 1; i < 4; i++) {
+                assertThat(schritte.get(i).getStyleClass()).contains("import-schritt-gesperrt");
+                assertThat(tooltipText(schritte.get(i))).isEqualTo("Zuerst das Modulhandbuch einlesen.");
+                schritte.get(i).fire();
+                assertThat(u.ablauf.schrittFuerTest()).isZero();
+            }
+            assertThat(tooltipText(schritte.get(0))).isNull();
+        });
+    }
+
+    @Test
+    void erreichteSchritteLassenSichAnklickenUndDieHaekchenBleibenSichtbar() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 3);
+        imFx(() -> {
+            List<javafx.scene.control.Button> schritte = u.ablauf.schrittKnoepfeFuerTest();
+            assertThat(schritte).extracting(Labeled::getText).containsExactly("✓ Modulhandbuch", "2 Leistungskonto", "✓ Ziel", "4 Vorschau");
+            for (int i = 0; i < 3; i++) {
+                assertThat(schritte.get(i).getStyleClass()).doesNotContain("import-schritt-gesperrt");
+            }
+            schritte.get(0).fire();
+            assertThat(u.ablauf.schrittFuerTest()).isZero();
+            schritte.get(3).fire();
+        });
+        warten();
+        imFx(() -> {
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
+            // vom Ziel springt man auch über das freiwillige Konto direkt zur Vorschau und zurück
+            u.ablauf.schrittKnoepfeFuerTest().get(1).fire();
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
+            u.ablauf.schrittKnoepfeFuerTest().get(2).fire();
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void imFussStehtZurueckLinksUndWeiterRechtsImErstenSchrittIstZurueckGesperrtMitGrund() throws Exception {
+        Umgebung u = start(DIREKT);
+        imFx(() -> {
+            ImportFuss.Knoepfe fuss = u.ablauf.fussFuerTest();
+            assertThat(fuss.zurueck().knopf().getText()).isEqualTo("Zurück");
+            assertThat(fuss.zurueck().knopf().isDisabled()).isTrue();
+            assertThat(fuss.zurueck().grund()).isEqualTo(ImportText.ZURUECK_GRUND);
+            javafx.scene.layout.HBox zeile = (javafx.scene.layout.HBox) fuss.fuss().getChildren().get(0);
+            assertThat(zeile.getChildren().get(0)).isSameAs(fuss.zurueck());
+            assertThat(zeile.getChildren().get(zeile.getChildren().size() - 1)).isSameAs(fuss.weiter());
+            assertThat(zeile.getChildren().get(zeile.getChildren().size() - 2)).isSameAs(fuss.abbrechen());
+        });
+        bis(u, 1);
+        imFx(() -> {
+            assertThat(u.ablauf.fussFuerTest().zurueck().knopf().isDisabled()).isFalse();
+            u.ablauf.fussFuerTest().zurueck().knopf().fire();
+            assertThat(u.ablauf.schrittFuerTest()).isZero();
+            // Zurück ändert nichts: Das Handbuch ist noch gelesen, Weiter ist sofort wieder frei
+            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isNull();
+            assertThat(u.ablauf.sitzungFuerTest().handbuch()).isNotNull();
+        });
+    }
+
+    @Test
+    void dasKontoNachtraeglichAendernBerechnetDieVorschauNeuUndBehaeltAbwahlUndFarbe() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 1);
+        imFx(() -> u.ablauf.kontoTextFuerTest().setText(KONTO));
+        bisArt(u.ablauf.kontoKarteFuerTest(), de.studienplaner.service.EinleseZustand.Art.FERTIG);
+        imFx(() -> u.ablauf.kontoWeiterFuerTest().knopf().fire());
+        warten();
+        imFx(() -> u.ablauf.fussFuerTest().weiter().knopf().fire());
+        warten();
+        int[] abgewaehlt = new int[1];
+        de.studienplaner.service.ImportVorschau[] erste = new de.studienplaner.service.ImportVorschau[1];
+        imFx(() -> {
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
+            erste[0] = u.ablauf.sitzungFuerTest().vorschau();
+            abgewaehlt[0] = erste[0].module().get(0).id();
+            u.ablauf.vorschauFuerTest().auswahlFuerTest().modulWaehlen(abgewaehlt[0], false);
+            u.ablauf.vorschauFuerTest().auswahlFuerTest().farbeSetzen(0, de.studienplaner.service.BereichsFarbe.ROSA);
+            // zurück zum Konto und den Text ändern (hier: ein Leerzeichen am Ende, das Ergebnis ist ein neues Objekt)
+            u.ablauf.schrittKnoepfeFuerTest().get(1).fire();
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
+            assertThat(u.ablauf.sitzungFuerTest().vorschau()).as("noch gültig, solange nichts geändert ist").isNotNull();
+            u.ablauf.kontoTextFuerTest().appendText(" ");
+            assertThat(u.ablauf.sitzungFuerTest().vorschau()).as("Konto geändert: Vorschau ungültig").isNull();
+            assertThat(u.ablauf.schrittKnoepfeFuerTest().get(3).getStyleClass()).contains("import-schritt-gesperrt");
+        });
+        bisArt(u.ablauf.kontoKarteFuerTest(), de.studienplaner.service.EinleseZustand.Art.FERTIG);
+        imFx(() -> u.ablauf.schrittKnoepfeFuerTest().get(3).fire());
+        warten();
+        imFx(() -> {
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
+            assertThat(u.ablauf.sitzungFuerTest().vorschau()).isNotSameAs(erste[0]);
+            var auswahl = u.ablauf.vorschauFuerTest().auswahlFuerTest();
+            var neu = u.ablauf.sitzungFuerTest().vorschau();
+            String kuerzel = erste[0].module().get(0).kuerzel();
+            int neueId = neu.module().stream().filter(m -> kuerzel.equals(m.kuerzel())).findFirst().orElseThrow().id();
+            assertThat(auswahl.modulGewaehlt(neueId)).as("die Abwahl bleibt").isFalse();
+            assertThat(auswahl.farbe(0, de.studienplaner.service.BereichsFarbe.BLAU)).isEqualTo(de.studienplaner.service.BereichsFarbe.ROSA);
+            // die Ansicht zeigt den Stand: das Häkchen des Moduls ist aus
+            assertThat(u.ablauf.vorschauFuerTest().hatAenderungen()).isTrue();
+        });
+    }
+
+    @Test
+    void ohneErreichbarkeitGeaendertWirdNichtGespeichertSolangeNichtImportiertWurde() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 3);
+        imFx(() -> {
+            // bis hierher wurde nichts importiert und nichts bestätigt
+            assertThat(u.importiert).isEmpty();
+            assertThat(u.profile).isEmpty();
+            assertThat(u.dialoge.bestaetigt).isEmpty();
+            assertThat(u.ablauf.sitzungFuerTest().hatEingaben()).isTrue();
         });
     }
 }

@@ -1,0 +1,174 @@
+package de.studienplaner.service;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/**
+ * Alles, was der Stine-Import während des Ablaufs im Speicher hält (rein, ohne JavaFX): Handbuch (Datei, Leseergebnis), Konto (Text,
+ * Leseergebnis), das Ziel mit den bestätigten Profilangaben, die Auswahl des Nutzers in der Vorschau und der aktuelle Schritt.
+ * Ein Schritt ist erreichbar, wenn alle davor liegenden Pflichtschritte fertig sind (Handbuch Pflicht, Konto freiwillig, Ziel gültig).
+ * Ändert sich ein früherer Schritt, wird die Vorschau ungültig und neu berechnet; die Auswahl des Nutzers bleibt, soweit ihr
+ * Schlüssel (Bereichsname, Modulkürzel) noch vorkommt. Nichts davon wird gespeichert, solange der Import nicht läuft.
+ */
+public final class ImportSitzung {
+
+    public enum Schritt { HANDBUCH, KONTO, ZIEL, VORSCHAU }
+
+    /** Wie weit das Lesen eines Schritts ist (OFFEN = nichts eingegeben). */
+    public enum Stand { OFFEN, LAEDT, FERTIG, FEHLER }
+
+    private Stand handbuchStand = Stand.OFFEN;
+    private HandbuchErgebnis handbuch;
+    private boolean handbuchDatei;
+    private Stand kontoStand = Stand.OFFEN;
+    private LeistungskontoErgebnis konto;
+    private boolean kontoText;
+    private ProfilEingabe profil;
+    private ImportVorschau vorschau;
+    private ImportAuswahl auswahl = new ImportAuswahl();
+    private Schritt aktuell = Schritt.HANDBUCH;
+    private final Set<Schritt> besucht = EnumSet.of(Schritt.HANDBUCH);
+
+    // ---------------------------------------------------------------- Eingaben der Schritte
+
+    /** Das Handbuch hat einen neuen Stand: Eine Änderung macht die Vorschau ungültig. */
+    public void handbuch(boolean dateiGewaehlt, Stand stand, HandbuchErgebnis ergebnis) {
+        if (stand != handbuchStand || ergebnis != handbuch) {
+            vorschau = null;
+        }
+        handbuchDatei = dateiGewaehlt;
+        handbuchStand = stand;
+        handbuch = stand == Stand.FERTIG ? ergebnis : null;
+    }
+
+    /** Das Konto hat einen neuen Stand (OFFEN = kein Text). */
+    public void konto(boolean textVorhanden, Stand stand, LeistungskontoErgebnis ergebnis) {
+        if (stand != kontoStand || ergebnis != konto) {
+            vorschau = null;
+        }
+        kontoText = textVorhanden;
+        kontoStand = stand;
+        konto = stand == Stand.FERTIG ? ergebnis : null;
+    }
+
+    /** Die bestätigten Profilangaben des Ziels (null = noch nicht bestätigt). */
+    public void profil(ProfilEingabe profil) {
+        this.profil = profil;
+    }
+
+    /** Die neu berechnete Vorschau: Die Auswahl des Nutzers wird auf sie übertragen. */
+    public void vorschau(ImportVorschau neu) {
+        if (letzteVorschau != null && letzteVorschau != neu) {
+            auswahl = auswahl.uebertragen(letzteVorschau, neu);
+        }
+        vorschau = neu;
+        letzteVorschau = neu;
+    }
+
+    // Die zuletzt berechnete Vorschau bleibt als Bezug für die Übertragung der Auswahl, auch wenn sie ungültig wurde.
+    private ImportVorschau letzteVorschau;
+
+    // ---------------------------------------------------------------- Lesen
+
+    public Stand handbuchStand() { return handbuchStand; }
+    public HandbuchErgebnis handbuch() { return handbuch; }
+    public Stand kontoStand() { return kontoStand; }
+    public LeistungskontoErgebnis konto() { return konto; }
+    public ProfilEingabe profil() { return profil; }
+    public ImportAuswahl auswahl() { return auswahl; }
+    public Schritt aktuell() { return aktuell; }
+
+    /** Die gültige Vorschau; null, wenn sie neu berechnet werden muss. */
+    public ImportVorschau vorschau() { return vorschau; }
+
+    // ---------------------------------------------------------------- Schritte
+
+    /** Warum ein Schritt nicht erreichbar ist (einfache Worte); null, wenn er erreichbar ist. */
+    public String sperrGrund(Schritt schritt) {
+        if (schritt == Schritt.HANDBUCH) {
+            return null;
+        }
+        String grund = handbuchGrund();
+        if (grund != null) {
+            return grund;
+        }
+        if (schritt == Schritt.KONTO) {
+            return null;
+        }
+        grund = kontoGrund();
+        if (grund != null) {
+            return grund;
+        }
+        if (schritt == Schritt.ZIEL) {
+            return null;
+        }
+        return profil == null ? ImportText.SPERRE_ZIEL : null;
+    }
+
+    private String handbuchGrund() {
+        return switch (handbuchStand) {
+            case FERTIG -> null;
+            case LAEDT -> ImportText.HANDBUCH_LIEST_GRUND;
+            case FEHLER -> ImportText.HANDBUCH_FEHLER_GRUND;
+            case OFFEN -> ImportText.SPERRE_HANDBUCH;
+        };
+    }
+
+    private String kontoGrund() {
+        return switch (kontoStand) {
+            case OFFEN, FERTIG -> null;
+            case LAEDT -> ImportText.KONTO_LIEST_GRUND;
+            case FEHLER -> ImportText.KONTO_FEHLER_GRUND;
+        };
+    }
+
+    public boolean erreichbar(Schritt schritt) {
+        return sperrGrund(schritt) == null;
+    }
+
+    /** Hat der Schritt sein Ergebnis (Haken in der Anzeige)? Das freiwillige Konto zählt erst mit gelesenem Text. */
+    public boolean fertig(Schritt schritt) {
+        return switch (schritt) {
+            case HANDBUCH -> handbuchStand == Stand.FERTIG;
+            case KONTO -> kontoStand == Stand.FERTIG;
+            case ZIEL -> profil != null;
+            case VORSCHAU -> false;
+        };
+    }
+
+    /** Wechselt den Schritt, wenn er erreichbar ist; ändert nie Daten. */
+    public boolean wechseln(Schritt schritt) {
+        if (!erreichbar(schritt)) {
+            return false;
+        }
+        aktuell = schritt;
+        besucht.add(schritt);
+        return true;
+    }
+
+    public boolean besucht(Schritt schritt) {
+        return besucht.contains(schritt);
+    }
+
+    /** Gibt es etwas, das beim Verlassen verloren ginge? */
+    public boolean hatEingaben() {
+        return handbuchDatei || kontoText || profil != null || auswahl.istGeaendert();
+    }
+
+    /** Beginnt leer (Abbrechen, Verlassen, erneuter Start). */
+    public void zuruecksetzen() {
+        handbuchStand = Stand.OFFEN;
+        handbuch = null;
+        handbuchDatei = false;
+        kontoStand = Stand.OFFEN;
+        konto = null;
+        kontoText = false;
+        profil = null;
+        vorschau = null;
+        letzteVorschau = null;
+        auswahl = new ImportAuswahl();
+        aktuell = Schritt.HANDBUCH;
+        besucht.clear();
+        besucht.add(Schritt.HANDBUCH);
+    }
+}

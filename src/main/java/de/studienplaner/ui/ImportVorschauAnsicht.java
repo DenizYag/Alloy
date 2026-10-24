@@ -41,11 +41,12 @@ import java.util.function.Consumer;
 final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
 
     private final ImportVorschau vorschau;
-    private final ImportAuswahl auswahl = new ImportAuswahl();
+    private final ImportAuswahl auswahl;
     private final Consumer<ImportPaket> beiImport;
     private final Label zusammenfassung = new Label();
     private final TitledPane hinweise = new TitledPane();
     private final Formularbausteine.GrundKnopf importieren;
+    private final ImportFuss.Knoepfe fuss;
     private final Map<Integer, Label> bereichPunkte = new LinkedHashMap<>();
     private final Map<Integer, Label> modulStatus = new LinkedHashMap<>();
     private final List<TitledPane> bereichZeilen = new ArrayList<>();
@@ -55,8 +56,19 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     private boolean geaendert;
 
     ImportVorschauAnsicht(ImportVorschau vorschau, Consumer<ImportPaket> beiImport, Runnable beiAbbrechen) {
+        this(vorschau, new ImportAuswahl(), beiImport, null, beiAbbrechen);
+    }
+
+    /**
+     * @param auswahl die Änderungen des Nutzers (aus der Sitzung, bleiben beim Hin- und Herwechseln der Schritte erhalten)
+     * @param beiZurueck läuft bei "Zurück" (null = gesperrt)
+     */
+    ImportVorschauAnsicht(ImportVorschau vorschau, ImportAuswahl auswahl, Consumer<ImportPaket> beiImport, Runnable beiZurueck,
+                          Runnable beiAbbrechen) {
         this.vorschau = vorschau;
+        this.auswahl = auswahl;
         this.beiImport = beiImport;
+        this.geaendert = auswahl.istGeaendert();
         getStyleClass().add("import-seite");
 
         Label satz = new Label(ImportText.SEITE_SATZ);
@@ -64,7 +76,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         satz.setWrapText(true);
         zusammenfassung.getStyleClass().add("import-zusammenfassung");
         CheckBox ergebnisse = new CheckBox(ImportText.ERGEBNISSE_UEBERNEHMEN);
-        ergebnisse.setSelected(true);
+        ergebnisse.setSelected(auswahl.ergebnisseUebernehmen());
         ergebnisse.setTooltip(TooltipFabrik.neu(ImportText.ERGEBNISSE_TIPP));
         ergebnisse.selectedProperty().addListener((o, alt, neu) -> {
             auswahl.ergebnisseUebernehmen(neu);
@@ -90,15 +102,9 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         scroll.getStyleClass().addAll("panel-scroll", Leerklick.INHALTSFELD);
         setCenter(scroll);
 
-        Button importKnopf = new Button(ImportText.WEITER);
-        importKnopf.getStyleClass().add("hauptknopf");
-        importKnopf.setOnAction(event -> importStarten());
-        importieren = new Formularbausteine.GrundKnopf(importKnopf);
-        Button abbrechen = new Button(ImportText.ABBRECHEN);
-        abbrechen.setOnAction(event -> beiAbbrechen.run());
-        HBox knoepfe = new HBox(8, importieren, abbrechen);
-        knoepfe.setAlignment(Pos.CENTER_LEFT);
-        setBottom(PanelFuss.fuss(knoepfe));
+        fuss = ImportFuss.bauen(ImportText.IMPORTIEREN, beiZurueck, this::importStarten, beiAbbrechen);
+        importieren = fuss.weiter();
+        setBottom(fuss.fuss());
 
         aktualisieren();
     }
@@ -107,16 +113,16 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
 
     private TitledPane bereichZeile(ImportVorschau.Bereich bereich) {
         CheckBox dabei = new CheckBox();
-        dabei.setSelected(true);
+        dabei.setSelected(auswahl.bereichGewaehlt(bereich.index()));
         dabei.setTooltip(TooltipFabrik.neu(ImportText.BEREICH_AUS));
 
-        Label chip = BereichsChip.neu(bereich.name(), bereich.farbe().name());
+        Label chip = BereichsChip.neu(bereich.name(), auswahl.farbe(bereich.index(), bereich.farbe()).name());
         chip.getStyleClass().add("import-chip");
         chip.setTooltip(TooltipFabrik.neu(ImportText.FARBE_TIPP));
         farbwahlAn(chip, bereich);
 
         ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
-        wertung.setValue(bereich.wertung());
+        wertung.setValue(auswahl.wertung(bereich.index(), bereich.wertung()));
         wertung.setPrefWidth(230);
         wertung.valueProperty().addListener((o, alt, neu) -> {
             if (neu != null) {
@@ -149,6 +155,10 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         zeile.setExpanded(bereich.fehlt());
         zeile.getStyleClass().add("import-bereich");
         kopf.prefWidthProperty().bind(zeile.widthProperty().subtract(45));
+        if (!dabei.isSelected()) {
+            module.setDisable(true);
+            kopf.getChildren().stream().filter(k -> k == chip || k == wertung || k == punkte).forEach(k -> k.setDisable(true));
+        }
         dabei.selectedProperty().addListener((o, alt, neu) -> {
             auswahl.bereichWaehlen(bereich.index(), neu);
             module.setDisable(!neu);
@@ -163,7 +173,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     private void farbwahlAn(Label chip, ImportVorschau.Bereich bereich) {
         BereichsFarbWahl wahl = new BereichsFarbWahl();
         wahl.setPrefWrapLength(320);
-        wahl.setzen(bereich.farbe().name());
+        wahl.setzen(auswahl.farbe(bereich.index(), bereich.farbe()).name());
         farbWahlen.put(bereich.index(), wahl);
         ContextMenu menue = new ContextMenu(new CustomMenuItem(wahl, false));
         wahl.beiWahl(schluessel -> {
@@ -304,7 +314,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
             modulStatus.get(modul.id()).setText(statusText(modul));
         }
         hinweiseZeigen(paket.warnungen());
-        importieren.setGrund(paket.anzahlModule() == 0 ? ImportText.NICHTS_GEWAEHLT : null);
+        ImportFuss.weiterSetzen(importieren, paket.anzahlModule() == 0 ? ImportText.NICHTS_GEWAEHLT : null);
     }
 
     private String statusText(ImportVorschau.Modul modul) {

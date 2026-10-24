@@ -7,6 +7,9 @@ import de.studienplaner.service.HandbuchTextQuelle;
 import de.studienplaner.service.ImportErgebnis;
 import de.studienplaner.service.ImportFehler;
 import de.studienplaner.service.ImportPaket;
+import de.studienplaner.service.ImportSitzung;
+import de.studienplaner.service.ImportSitzung.Schritt;
+import de.studienplaner.service.ImportSitzung.Stand;
 import de.studienplaner.service.ImportText;
 import de.studienplaner.service.ImportVorschau;
 import de.studienplaner.service.Leistungseinheit;
@@ -33,16 +36,17 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.util.function.LongSupplier;
-import java.util.function.Consumer;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 /**
- * Der Ablauf "Aus Stine importieren" (eigene Seite unter den Allgemeinen Optionen): 1 Leistungskonto einfügen, 2 Modulhandbuch
- * wählen (optional), 3 Vorschau ({@link ImportVorschauAnsicht}), 4 Importieren. Text und PDF werden im Hintergrund gelesen
- * ({@link HintergrundArbeit}), Fehler stehen in einfachen Worten im Schritt und im Meldungs-Overlay. Der Import legt immer ein
- * NEUES Profil an. Die Seite hält ihren Zustand nur im Speicher; ein erneuter Aufruf beginnt leer. Mit eingefügtem Text oder
- * gewählter Datei fragt das Verlassen über den {@link AenderungenDialog}.
+ * Der Ablauf "Aus Stine importieren" (eigene Seite unter den Allgemeinen Optionen): 1 Modulhandbuch (Pflicht), 2 Leistungskonto
+ * (freiwillig), 3 Ziel, 4 Vorschau ({@link ImportVorschauAnsicht}) mit der Aktion "Importieren". Alles, was der Nutzer eingibt und
+ * was gelesen wurde, hält die {@link ImportSitzung} im Speicher; die Schritte oben sind klickbar, sobald sie erreichbar sind, und
+ * jeder Fuß hat "Zurück" links und "Weiter" rechts. Text und PDF werden im Hintergrund gelesen ({@link HintergrundArbeit}), Fehler
+ * stehen in einfachen Worten im Schritt und im Meldungs-Overlay. Die Seite hält ihren Zustand nur im Speicher; ein erneuter Aufruf
+ * beginnt leer. Mit Eingaben fragt das Verlassen über den {@link AenderungenDialog}.
  */
 final class ImportAblauf extends BorderPane implements Verlassbar {
 
@@ -92,9 +96,11 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private final Runnable zurueck;
     private final Executor executor;
     private final Dialoge dialoge;
+    private final ImportSitzung sitzung = new ImportSitzung();
 
     private final HBox schrittAnzeige = new HBox(6);
-    private final List<Label> schrittLabels = new ArrayList<>();
+    private final List<Button> schrittKnoepfe = new ArrayList<>();
+    private final Label arbeitZeile = new Label(ImportText.WIRD_GELESEN);
     private final TextArea kontoText = new TextArea();
     private final Label kontoStatus = new Label();
     private final Label dateiName = new Label(ImportText.KEINE_DATEI);
@@ -109,8 +115,6 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private Button einfuegen;
     private Button zuruecksetzen;
     private Button pdfWaehlen;
-    private HBox kontoKnoepfe;
-    private HBox handbuchKnoepfe;
     private File pdf;
     private int kontoLauf;
     private javafx.concurrent.Task<?> kontoTask;
@@ -118,7 +122,9 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private HandbuchErgebnis handbuch;
     private ImportVorschauAnsicht vorschauSeite;
     private BorderPane profilSeite;
-    private int schritt;
+    private ProfilFormular profilFormular;
+    private ProfilEingabe profilEntwurf;
+    private ImportFuss.Knoepfe aktuellerFuss;
     private boolean laeuft;
     private boolean beendet;
 
@@ -126,7 +132,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
      * @param importieren         legt das Profil mit den bestätigten Angaben an (ImportService, läuft im Hintergrund)
      * @param profilOeffnen       wechselt zum neuen Profil (Profilmenü)
      * @param zurueck             dorthin, woher der Ablauf gestartet wurde (Meine Profile oder die Allgemeinen Optionen)
-     * @param profilPruefen        prüft die Angaben im Profil-Schritt mit den Regeln des Profilservices (wirft mit Klartext)
+     * @param profilPruefen        prüft die Angaben im Schritt "Ziel" mit den Regeln des Profilservices (wirft mit Klartext)
      */
     ImportAblauf(BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren, Consumer<Long> profilOeffnen,
                  Runnable zurueck, Executor executor, Dialoge dialoge, Consumer<ProfilEingabe> profilPruefen) {
@@ -137,24 +143,33 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     ImportAblauf(BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren, Consumer<Long> profilOeffnen,
                  Runnable zurueck, Executor executor, Dialoge dialoge, Consumer<ProfilEingabe> profilPruefen, LongSupplier uhr,
                  long entprellMs) {
+        this(importieren, profilOeffnen, zurueck, executor, dialoge, profilPruefen, uhr, entprellMs, EinleseZustand.WACHHUND_MS);
+    }
+
+    /** Wie oben mit eigener Wachhund-Zeit. */
+    ImportAblauf(BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren, Consumer<Long> profilOeffnen,
+                 Runnable zurueck, Executor executor, Dialoge dialoge, Consumer<ProfilEingabe> profilPruefen, LongSupplier uhr,
+                 long entprellMs, long wachhundMs) {
         this.importieren = importieren;
         this.profilPruefen = profilPruefen;
         this.profilOeffnen = profilOeffnen;
         this.zurueck = zurueck;
         this.executor = executor;
         this.dialoge = dialoge;
-        this.handbuchZustand = new EinleseZustand(uhr);
-        this.kontoZustand = new EinleseZustand(uhr);
+        this.handbuchZustand = new EinleseZustand(uhr, wachhundMs);
+        this.kontoZustand = new EinleseZustand(uhr, wachhundMs);
         this.handbuchKarte = new StatusKarte(handbuchZustand, ImportText.HANDBUCH_FEHLER_TIPP);
         this.kontoKarte = new StatusKarte(kontoZustand, ImportText.KONTO_FEHLER_TIPP);
         this.entprellen = new PauseTransition(Duration.millis(entprellMs));
         handbuchKarte.beiAenderung(() -> {
             handbuchWeiterAktualisieren();
             abbrechenWennZuLang(handbuchZustand, handbuchTask);
+            sitzungAbgleichen();
         });
         kontoKarte.beiAenderung(() -> {
             kontoWeiterAktualisieren();
             abbrechenWennZuLang(kontoZustand, kontoTask);
+            sitzungAbgleichen();
         });
         handbuchKarte.erneutBei(() -> {
             if (pdf != null) {
@@ -176,33 +191,88 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         });
 
         schrittAnzeige.setPadding(new Insets(12, 15, 0, 15));
-        for (String name : ImportText.SCHRITTE) {
-            Label label = new Label(name);
-            label.getStyleClass().add("import-schritt");
-            schrittLabels.add(label);
-            schrittAnzeige.getChildren().add(label);
+        for (Schritt schritt : Schritt.values()) {
+            Button knopf = new Button();
+            knopf.getStyleClass().add("import-schritt");
+            knopf.setOnAction(event -> gehe(schritt));
+            schrittKnoepfe.add(knopf);
+            schrittAnzeige.getChildren().add(knopf);
         }
-        setTop(schrittAnzeige);
+        arbeitZeile.getStyleClass().add("optionen-erklaerung");
+        arbeitZeile.setVisible(false);
+        arbeitZeile.setManaged(false);
+        arbeitZeile.setPadding(new Insets(4, 15, 0, 15));
+        setTop(new VBox(schrittAnzeige, arbeitZeile));
         kontoText.setWrapText(true);
         kontoStatus.getStyleClass().add("import-fehler");
-        zeigen(0, schrittHandbuch());
+        anzeigen(Schritt.HANDBUCH, schrittHandbuch());
     }
 
     // ---------------------------------------------------------------- Schritte
 
-    private void zeigen(int neuerSchritt, Node inhalt) {
-        schritt = neuerSchritt;
-        for (int i = 0; i < schrittLabels.size(); i++) {
-            Label label = schrittLabels.get(i);
-            label.setText(ImportText.schrittText(i, i < neuerSchritt));
-            label.getStyleClass().removeAll("import-schritt-aktiv", "import-schritt-fertig");
-            if (i == neuerSchritt) {
-                label.getStyleClass().add("import-schritt-aktiv");
-            } else if (i < neuerSchritt) {
-                label.getStyleClass().add("import-schritt-fertig");
+    /** Zeigt den Inhalt eines Schritts und passt die Schrittanzeige an. */
+    private void anzeigen(Schritt schritt, Node inhalt) {
+        sitzung.wechseln(schritt);
+        setCenter(inhalt);
+        inhalt.setDisable(laeuft);
+        schrittAnzeigeAktualisieren();
+    }
+
+    /** Haken für fertige Schritte, der aktuelle hervorgehoben, nicht erreichbare grau mit dem Grund als Tooltip. */
+    private void schrittAnzeigeAktualisieren() {
+        Schritt aktuell = sitzung.aktuell();
+        for (Schritt schritt : Schritt.values()) {
+            Button knopf = schrittKnoepfe.get(schritt.ordinal());
+            boolean istAktuell = schritt == aktuell;
+            String grund = istAktuell ? null : sitzung.sperrGrund(schritt);
+            knopf.setText(ImportText.schrittText(schritt.ordinal(), !istAktuell && sitzung.fertig(schritt)));
+            knopf.getStyleClass().removeAll("import-schritt-aktiv", "import-schritt-fertig", "import-schritt-gesperrt");
+            if (istAktuell) {
+                knopf.getStyleClass().add("import-schritt-aktiv");
+            } else if (grund != null) {
+                knopf.getStyleClass().add("import-schritt-gesperrt");
+            } else if (sitzung.fertig(schritt)) {
+                knopf.getStyleClass().add("import-schritt-fertig");
+            }
+            // Ein gesperrter Schritt bleibt anklickbar (damit der Tooltip erscheint), der Klick tut aber nichts.
+            knopf.setTooltip(grund == null ? null : TooltipFabrik.neu(grund));
+        }
+    }
+
+    /** Ein Klick auf einen Schritt (oder "Weiter"/"Zurück"): wechselt nur, wenn er erreichbar ist; ändert nie Daten. */
+    private void gehe(Schritt ziel) {
+        if (laeuft || ziel == sitzung.aktuell() || !sitzung.erreichbar(ziel)) {
+            return;
+        }
+        if (sitzung.aktuell() == Schritt.ZIEL && profilFormular != null) {
+            ProfilEingabe entwurf = profilFormular.entwurf();
+            if (entwurf != null) {
+                profilEntwurf = entwurf;
             }
         }
-        setCenter(inhalt);
+        // Ziel und Vorschau brauchen die berechnete Vorschau (die Profilangaben schlägt sie vor); sie ist schnell fertig.
+        if ((ziel == Schritt.ZIEL || ziel == Schritt.VORSCHAU) && sitzung.vorschau() == null) {
+            vorschauBauen(() -> seiteZeigen(ziel));
+        } else {
+            seiteZeigen(ziel);
+        }
+    }
+
+    private void seiteZeigen(Schritt ziel) {
+        switch (ziel) {
+            case HANDBUCH -> anzeigen(ziel, schrittHandbuch());
+            case KONTO -> anzeigen(ziel, schrittKonto());
+            case ZIEL -> anzeigen(ziel, schrittZiel());
+            case VORSCHAU -> {
+                vorschauSeite = new ImportVorschauAnsicht(sitzung.vorschau(), sitzung.auswahl(), this::vorschauImport,
+                        () -> gehe(Schritt.ZIEL), this::abbrechen);
+                anzeigen(ziel, vorschauSeite);
+            }
+        }
+    }
+
+    private void abbrechen() {
+        zurueck.run();
     }
 
     private static Label text(String text, String stil) {
@@ -211,6 +281,14 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         label.setWrapText(true);
         label.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         return label;
+    }
+
+    private BorderPane seite(VBox inhalt, ImportFuss.Knoepfe fuss) {
+        aktuellerFuss = fuss;
+        inhalt.setPadding(new Insets(15));
+        BorderPane seite = new BorderPane(inhalt);
+        seite.setBottom(fuss.fuss());
+        return seite;
     }
 
     private Node schrittHandbuch() {
@@ -224,22 +302,14 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         HBox wahl = new HBox(10, pdfWaehlen, dateiName);
         wahl.setAlignment(Pos.CENTER_LEFT);
 
-        Button weiter = new Button(ImportText.WEITER);
-        weiter.setOnAction(event -> zeigen(1, schrittKonto()));
-        handbuchWeiter = new Formularbausteine.GrundKnopf(weiter);
+        ImportFuss.Knoepfe fuss = ImportFuss.bauen(ImportText.WEITER, null, () -> gehe(Schritt.KONTO), this::abbrechen);
+        handbuchWeiter = fuss.weiter();
         handbuchWeiterAktualisieren();
-        Button abbrechen = new Button(ImportText.ABBRECHEN);
-        abbrechen.setOnAction(event -> zurueck.run());
-        handbuchKnoepfe = new HBox(8, handbuchWeiter, abbrechen);
-        handbuchKnoepfe.setAlignment(Pos.CENTER_LEFT);
 
         VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.HANDBUCH_TITEL), text(ImportText.HANDBUCH_ANLEITUNG,
                 "optionen-erklaerung"), wahl, StineHilfe.link(StineHilfe.HANDBUCH_GIF, ImportText.HILFE_HANDBUCH_SCHRITTE),
                 handbuchKarte, text(ImportText.DATENSCHUTZ, "optionen-erklaerung"));
-        inhalt.setPadding(new Insets(15));
-        BorderPane seite = new BorderPane(inhalt);
-        seite.setBottom(PanelFuss.fuss(handbuchKnoepfe));
-        return seite;
+        return seite(inhalt, fuss);
     }
 
     private Node schrittKonto() {
@@ -265,36 +335,41 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         });
         HBox textKnoepfe = new HBox(8, einfuegen, zuruecksetzen);
 
-        Button weiter = new Button(ImportText.WEITER);
-        weiter.setOnAction(event -> vorschauBauen());
-        kontoWeiter = new Formularbausteine.GrundKnopf(weiter);
-        kontoWeiterAktualisieren();
-        Button zurueckKnopf = new Button(ImportText.ZURUECK);
-        zurueckKnopf.setOnAction(event -> {
+        ImportFuss.Knoepfe fuss = ImportFuss.bauen(ImportText.WEITER, () -> {
             kontoStatus.setText("");
-            zeigen(0, schrittHandbuch());
-        });
-        Button abbrechen = new Button(ImportText.ABBRECHEN);
-        abbrechen.setOnAction(event -> zurueck.run());
-        kontoKnoepfe = new HBox(8, zurueckKnopf, kontoWeiter, abbrechen);
-        kontoKnoepfe.setAlignment(Pos.CENTER_LEFT);
+            gehe(Schritt.HANDBUCH);
+        }, () -> gehe(Schritt.ZIEL), this::abbrechen);
+        kontoWeiter = fuss.weiter();
+        kontoWeiterAktualisieren();
 
         VBox.setVgrow(kontoText, Priority.ALWAYS);
         VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.KONTO_TITEL), text(ImportText.KONTO_OPTIONAL,
                 "optionen-erklaerung"), text(ImportText.KONTO_ANLEITUNG, "optionen-erklaerung"),
                 StineHilfe.link(StineHilfe.KONTO_GIF, ImportText.HILFE_KONTO_SCHRITTE), kontoText, textKnoepfe, kontoKarte, kontoStatus);
-        inhalt.setPadding(new Insets(15));
-        BorderPane seite = new BorderPane(inhalt);
-        seite.setBottom(PanelFuss.fuss(kontoKnoepfe));
-        return seite;
+        return seite(inhalt, fuss);
     }
 
-    /** Der Weiter-Knopf ist die Hauptaktion, sobald er nutzbar ist; gesperrt bleibt er grau und nennt den Grund. */
-    private static void weiterSetzen(Formularbausteine.GrundKnopf knopf, String grund) {
-        knopf.setGrund(grund);
-        knopf.knopf().getStyleClass().remove("hauptknopf");
-        if (grund == null) {
-            knopf.knopf().getStyleClass().add("hauptknopf");
+    /** Schritt 3: das Profil, das der Import anlegt (dasselbe Formular wie beim manuellen Anlegen, vorbelegt). */
+    private Node schrittZiel() {
+        ProfilEingabe vorbelegung = profilEntwurf != null ? profilEntwurf : sitzung.profil() != null ? sitzung.profil()
+                : sitzung.vorschau().paket(sitzung.auswahl()).profilVorschlag();
+        profilFormular = new ProfilFormular(profilPruefen, vorbelegung, sitzung::profil, () -> { });
+        ImportFuss.Knoepfe fuss = ImportFuss.bauen(ImportText.WEITER, () -> gehe(Schritt.KONTO), this::zielWeiter, this::abbrechen);
+        ProfilFormular formular = profilFormular;
+        formular.beiFreigabe(() -> ImportFuss.weiterSetzen(fuss.weiter(), formular.importGrund()));
+        ImportFuss.weiterSetzen(fuss.weiter(), formular.importGrund());
+        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.PROFIL_TITEL),
+                text(ImportText.PROFIL_ANLEITUNG, "optionen-erklaerung"), formular);
+        inhalt.setMaxWidth(420);
+        profilSeite = seite(inhalt, fuss);
+        return profilSeite;
+    }
+
+    /** "Weiter" im Schritt Ziel: prüft die Angaben (Regeln des Profilservices), bei Erfolg geht es zur Vorschau. */
+    private void zielWeiter() {
+        if (profilFormular.importWeitergeben()) {
+            profilEntwurf = null;
+            gehe(Schritt.VORSCHAU);
         }
     }
 
@@ -310,7 +385,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         } else if (handbuchZustand.art() == EinleseZustand.Art.FEHLER) {
             grund = ImportText.HANDBUCH_FEHLER_GRUND;
         }
-        weiterSetzen(handbuchWeiter, grund);
+        ImportFuss.weiterSetzen(handbuchWeiter, grund);
     }
 
     /** Ohne Text heißt der Knopf "Überspringen" (das Leistungskonto ist freiwillig); beim Lesen und bei einem Fehler ist er gesperrt. */
@@ -322,7 +397,23 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         String grund = art == EinleseZustand.Art.LAEDT ? ImportText.KONTO_LIEST_GRUND
                 : art == EinleseZustand.Art.FEHLER ? ImportText.KONTO_FEHLER_GRUND : null;
         kontoWeiter.knopf().setText(art == EinleseZustand.Art.LEER ? ImportText.UEBERSPRINGEN : ImportText.WEITER);
-        weiterSetzen(kontoWeiter, grund);
+        ImportFuss.weiterSetzen(kontoWeiter, grund);
+    }
+
+    private static Stand stand(EinleseZustand.Art art) {
+        return switch (art) {
+            case LEER -> Stand.OFFEN;
+            case LAEDT -> Stand.LAEDT;
+            case FERTIG -> Stand.FERTIG;
+            case FEHLER -> Stand.FEHLER;
+        };
+    }
+
+    /** Gleicht die Sitzung mit dem ab, was die Karten gerade zeigen (Ergebnisse, Laden, Fehler). */
+    private void sitzungAbgleichen() {
+        sitzung.handbuch(pdf != null, stand(handbuchZustand.art()), handbuch);
+        sitzung.konto(kontoText.getText() != null && !kontoText.getText().isBlank(), stand(kontoZustand.art()), konto);
+        schrittAnzeigeAktualisieren();
     }
 
     /** Die Datei ist gewählt: Das Lesen beginnt sofort im Hintergrund. */
@@ -337,21 +428,18 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         }
         handbuchKarte.aktualisieren();
         handbuchWeiterAktualisieren();
+        sitzungAbgleichen();
     }
 
     // ---------------------------------------------------------------- Lesen im Hintergrund
 
-    private void beschaeftigt(Label status, HBox knoepfe, boolean an) {
+    private void beschaeftigt(boolean an) {
         laeuft = an;
-        knoepfe.setDisable(an);
-        status.getStyleClass().remove("import-fehler");
-        if (an) {
-            status.setText(ImportText.WIRD_GELESEN);
-            status.getStyleClass().add("optionen-erklaerung");
-        } else {
-            status.getStyleClass().remove("optionen-erklaerung");
-            status.getStyleClass().add("import-fehler");
-            status.setText("");
+        arbeitZeile.setVisible(an);
+        arbeitZeile.setManaged(an);
+        schrittAnzeige.setDisable(an);
+        if (getCenter() != null) {
+            getCenter().setDisable(an);
         }
     }
 
@@ -374,10 +462,12 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             }
             handbuchKarte.aktualisieren();
             handbuchWeiterAktualisieren();
+            sitzungAbgleichen();
         }, grund -> {
             handbuchZustand.fehler(lauf, ImportText.dateiFehler(grund));
             handbuchKarte.aktualisieren();
             handbuchWeiterAktualisieren();
+            sitzungAbgleichen();
         });
     }
 
@@ -395,6 +485,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         }
         kontoKarte.aktualisieren();
         kontoWeiterAktualisieren();
+        sitzungAbgleichen();
     }
 
     private void kontoLesen() {
@@ -407,43 +498,38 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             }
             kontoKarte.aktualisieren();
             kontoWeiterAktualisieren();
+            sitzungAbgleichen();
         }, grund -> {
             kontoZustand.fehler(lauf, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_NICHT_GELESEN);
             kontoKarte.aktualisieren();
             kontoWeiterAktualisieren();
+            sitzungAbgleichen();
         });
     }
 
-    /** Das Ergebnis des Lesens im Hintergrund: Leistungskonto (kann fehlen) und die fertige Vorschau. */
+    /** Das Ergebnis des Lesens im Hintergrund: die fertige Vorschau aus Handbuch und (optionalem) Leistungskonto. */
     private record Gelesen(ImportVorschau vorschau) {
     }
 
-    private void vorschauBauen() {
-        LeistungskontoErgebnis gelesenesKonto = konto;
-        HandbuchErgebnis gelesenesHandbuch = handbuch;
-        beschaeftigt(kontoStatus, kontoKnoepfe, true);
+    /** Berechnet die Vorschau im Hintergrund; danach läuft {@code danach}. Bei einem Fehler bleibt man im Schritt. */
+    private void vorschauBauen(Runnable danach) {
+        LeistungskontoErgebnis gelesenesKonto = sitzung.konto();
+        HandbuchErgebnis gelesenesHandbuch = sitzung.handbuch();
+        beschaeftigt(true);
         HintergrundArbeit.starten(executor, () -> new Gelesen(ImportVorschau.erstellen(gelesenesKonto, gelesenesHandbuch)), gelesen -> {
-            beschaeftigt(kontoStatus, kontoKnoepfe, false);
-            vorschauSeite = new ImportVorschauAnsicht(gelesen.vorschau(), this::profilSchritt, zurueck);
-            zeigen(2, vorschauSeite);
+            beschaeftigt(false);
+            sitzung.vorschau(gelesen.vorschau());
+            danach.run();
         }, grund -> {
-            beschaeftigt(kontoStatus, kontoKnoepfe, false);
+            beschaeftigt(false);
             fehler(kontoStatus, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_NICHT_GELESEN);
         });
     }
 
     // ---------------------------------------------------------------- Import
 
-    /** Schritt 4: dasselbe Formular wie beim manuellen Anlegen eines Profils, vorbelegt; "Importieren" legt das Profil an. */
-    private void profilSchritt(ImportPaket paket) {
-        ProfilFormular formular = new ProfilFormular(profilPruefen, paket.profilVorschlag(),
-                eingabe -> importBestaetigen(paket, eingabe), () -> zeigen(2, vorschauSeite));
-        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.PROFIL_TITEL),
-                text(ImportText.PROFIL_ANLEITUNG, "optionen-erklaerung"), formular);
-        inhalt.setPadding(new Insets(15));
-        inhalt.setMaxWidth(420);
-        profilSeite = new BorderPane(inhalt);
-        zeigen(3, profilSeite);
+    private void vorschauImport(ImportPaket paket) {
+        importBestaetigen(paket, sitzung.profil());
     }
 
     private void importBestaetigen(ImportPaket paket, ProfilEingabe eingabe) {
@@ -453,7 +539,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         laeuft = true;
         VBox warten = new VBox(text(ImportText.PROFIL_WIRD_ANGELEGT, "import-zusammenfassung"));
         warten.setPadding(new Insets(15));
-        zeigen(3, warten);
+        setCenter(warten);
         HintergrundArbeit.starten(executor, () -> importieren.apply(paket, eingabe), ergebnis -> {
             laeuft = false;
             beendet = true;
@@ -466,14 +552,14 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         }, grund -> {
             laeuft = false;
             Statusband.zeigen(MeldungBox.Typ.FEHLER, ImportText.importFehler(grund));
-            zeigen(3, profilSeite);
+            setCenter(vorschauSeite);
         });
     }
 
     // ---------------------------------------------------------------- Verlassen
 
     private boolean hatEingaben() {
-        return kontoText.getText() != null && !kontoText.getText().isBlank() || pdf != null;
+        return sitzung.hatEingaben() || kontoText.getText() != null && !kontoText.getText().isBlank() || pdf != null;
     }
 
     /** Während des Imports nie; mit Eingaben fragt der Dialog ("Speichern" gibt es hier nicht: die Seite bleibt). */
@@ -485,16 +571,23 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         if (beendet || !hatEingaben()) {
             return true;
         }
-        return FormularAuswahl.pruefen(() -> true, () -> false, () -> { }).weiter();
+        boolean weiter = FormularAuswahl.pruefen(() -> true, () -> false, () -> { }).weiter();
+        if (weiter) {
+            sitzung.zuruecksetzen();
+        }
+        return weiter;
     }
 
     // ---------------------------------------------------------------- für Tests
 
-    int schrittFuerTest() { return schritt; }
-    void kontoSchrittFuerTest() { zeigen(1, schrittKonto()); }
+    int schrittFuerTest() { return sitzung.aktuell().ordinal(); }
+    ImportSitzung sitzungFuerTest() { return sitzung; }
+    void schrittFuerTest(Schritt schritt) { gehe(schritt); }
+    void kontoSchrittFuerTest() { anzeigen(Schritt.KONTO, schrittKonto()); }
     TextArea kontoTextFuerTest() { return kontoText; }
     Formularbausteine.GrundKnopf handbuchWeiterFuerTest() { return handbuchWeiter; }
     Formularbausteine.GrundKnopf kontoWeiterFuerTest() { return kontoWeiter; }
+    ImportFuss.Knoepfe fussFuerTest() { return aktuellerFuss; }
     Button einfuegenFuerTest() { return einfuegen; }
     Button zuruecksetzenFuerTest() { return zuruecksetzen; }
     Label kontoStatusFuerTest() { return kontoStatus; }
@@ -502,7 +595,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     StatusKarte kontoKarteFuerTest() { return kontoKarte; }
     Button pdfWaehlenFuerTest() { return pdfWaehlen; }
     Label dateiNameFuerTest() { return dateiName; }
-    List<Label> schrittLabelsFuerTest() { return schrittLabels; }
+    List<Button> schrittKnoepfeFuerTest() { return schrittKnoepfe; }
     ImportVorschauAnsicht vorschauFuerTest() { return vorschauSeite; }
     BorderPane profilSeiteFuerTest() { return profilSeite; }
+    ProfilFormular profilFormularFuerTest() { return profilFormular; }
 }

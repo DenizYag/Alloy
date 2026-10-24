@@ -180,9 +180,37 @@ public class ProfilFormular extends VBox implements Verlassbar {
                 Pflichtfelder.Pflichtfeld.auswahl("einen Abschluss", abschluss.getValue() != null));
     }
 
+    private Runnable beiFreigabe = () -> { };
+
     private void freigabeAktualisieren() {
         if (speichernKnopf != null) {
             speichernKnopf.setGrund(pflichtGrund());
+        }
+        beiFreigabe.run();
+    }
+
+    /** Import: Der Fuß des Ablaufs fragt hier, warum "Weiter" noch gesperrt ist (null = frei). */
+    String importGrund() {
+        return pflichtGrund();
+    }
+
+    /** Import: wird gerufen, wenn sich ändert, ob die Pflichtfelder da sind. */
+    void beiFreigabe(Runnable aktion) {
+        this.beiFreigabe = aktion;
+    }
+
+    /** Import: prüft die Angaben und gibt sie weiter ("Weiter" im Fuß); false, wenn das Formular offen bleibt. */
+    boolean importWeitergeben() {
+        return speichernOk();
+    }
+
+    /** Import: die Angaben, wie sie jetzt im Formular stehen (auch ungeprüft); null, wenn sie sich nicht lesen lassen. */
+    ProfilEingabe entwurf() {
+        try {
+            return new ProfilEingabe(name.getText(), abschluss.getValue(), zahl(aktuellesSemester), zahl(gesamtCp),
+                    zahl(regelstudienzeit), zahlOderNull(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
+        } catch (RuntimeException unlesbar) {
+            return null;
         }
     }
 
@@ -235,10 +263,14 @@ public class ProfilFormular extends VBox implements Verlassbar {
         bearbeitetesProfil = profil;
         boolean bearbeiten = profil != null;
         formularUeberschrift.setText(bearbeiten ? "Profil bearbeiten" : "Neues Profil");
-        javafx.scene.layout.HBox knoepfe = importBestaetigt != null
-                ? formularKnoepfe(ImportText.IMPORTIEREN, ImportText.ZURUECK_ZUR_VORSCHAU, this::speichern, this::abbrechen, null,
-                        null, null)
-                : formularKnoepfe(this::speichern, this::abbrechen, bearbeiten ? this::loeschenGeklickt : null, "Profil löschen");
+        if (importBestaetigt != null) {
+            // Im Import steht die Knopfzeile (Zurück, Weiter, Abbrechen) im Fuß des Ablaufs, nicht im Formular.
+            knopfBereich.getChildren().clear();
+            freigabeAktualisieren();
+            return;
+        }
+        javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, this::abbrechen,
+                bearbeiten ? this::loeschenGeklickt : null, "Profil löschen");
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();
