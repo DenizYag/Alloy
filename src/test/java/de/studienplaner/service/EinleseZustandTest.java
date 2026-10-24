@@ -65,4 +65,34 @@ class EinleseZustandTest {
         assertThat(zustand.fertig(lauf, "Zu spät.")).isFalse();
         assertThat(zustand.art()).isEqualTo(Art.LEER);
     }
+
+    @Test
+    void einLadenBleibtNieDauerhaftNachZehnSekundenIstEsEinFehlerMitErneutVersuchen() {
+        int lauf = zustand.starten();
+        jetzt = EinleseZustand.WACHHUND_MS - 1;
+        assertThat(zustand.art()).isEqualTo(Art.LAEDT);
+        assertThat(zustand.zuLang()).isFalse();
+        assertThat(zustand.naechsterWechselMs()).isEqualTo(1);
+        jetzt = EinleseZustand.WACHHUND_MS;
+        assertThat(zustand.art()).isEqualTo(Art.FEHLER);
+        assertThat(zustand.zuLang()).isTrue();
+        assertThat(zustand.text()).isEqualTo(ImportText.ZU_LANGE);
+        // ein spätes Ergebnis desselben Laufs ändert daran nichts
+        assertThat(zustand.fertig(lauf, "Zu spät.")).isFalse();
+        assertThat(zustand.art()).isEqualTo(Art.FEHLER);
+        // ein neuer Versuch beginnt wieder mit dem Laden
+        zustand.starten();
+        assertThat(zustand.art()).isEqualTo(Art.LAEDT);
+        assertThat(zustand.zuLang()).isFalse();
+    }
+
+    @Test
+    void dieWartezeitBisZumNaechstenWechselDeckeMindestdauerUndWachhundAb() {
+        assertThat(zustand.naechsterWechselMs()).isZero();
+        int lauf = zustand.starten();
+        assertThat(zustand.naechsterWechselMs()).isEqualTo(EinleseZustand.WACHHUND_MS);
+        jetzt = 100;
+        zustand.fertig(lauf, "Fertig.");
+        assertThat(zustand.naechsterWechselMs()).isEqualTo(500);
+    }
 }

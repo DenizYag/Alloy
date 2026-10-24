@@ -263,6 +263,11 @@ public final class ImportText {
     public static final String WIRD_GELESEN = "Wird gelesen";
     public static final String ERFOLG = "Super, das hat geklappt.";
     public static final String WEITER_HINWEIS = "Du kannst jetzt auf „Weiter“ klicken.";
+    public static final String ZU_LANGE = "Das dauert ungewöhnlich lange.";
+    public static final String ERNEUT_VERSUCHEN = "Erneut versuchen";
+    /** Wenn beim Lesen etwas Unerwartetes passiert: kein Fachwort, ein klarer nächster Schritt. */
+    public static final String KONTO_NICHT_GELESEN =
+            "Das Leistungskonto konnte nicht gelesen werden. Kopiere den ganzen Text aus Stine noch einmal und füge ihn ein.";
     public static final String UEBERSPRINGEN = "Überspringen";
     public static final String HANDBUCH_FEHLER_TIPP = "Wähle die Datei noch einmal oder eine andere Datei.";
     public static final String KONTO_FEHLER_TIPP = "Füge den Text noch einmal ein, oder leere das Feld und mache ohne Leistungskonto weiter.";

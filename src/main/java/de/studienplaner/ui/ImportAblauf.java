@@ -113,6 +113,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private HBox handbuchKnoepfe;
     private File pdf;
     private int kontoLauf;
+    private javafx.concurrent.Task<?> kontoTask;
+    private javafx.concurrent.Task<?> handbuchTask;
     private HandbuchErgebnis handbuch;
     private ImportVorschauAnsicht vorschauSeite;
     private BorderPane profilSeite;
@@ -146,8 +148,20 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         this.handbuchKarte = new StatusKarte(handbuchZustand, ImportText.HANDBUCH_FEHLER_TIPP);
         this.kontoKarte = new StatusKarte(kontoZustand, ImportText.KONTO_FEHLER_TIPP);
         this.entprellen = new PauseTransition(Duration.millis(entprellMs));
-        handbuchKarte.beiAenderung(this::handbuchWeiterAktualisieren);
-        kontoKarte.beiAenderung(this::kontoWeiterAktualisieren);
+        handbuchKarte.beiAenderung(() -> {
+            handbuchWeiterAktualisieren();
+            abbrechenWennZuLang(handbuchZustand, handbuchTask);
+        });
+        kontoKarte.beiAenderung(() -> {
+            kontoWeiterAktualisieren();
+            abbrechenWennZuLang(kontoZustand, kontoTask);
+        });
+        handbuchKarte.erneutBei(() -> {
+            if (pdf != null) {
+                pdfSetzen(pdf);
+            }
+        });
+        kontoKarte.erneutBei(this::kontoTextGeaendert);
         entprellen.setOnFinished(e -> kontoLesen());
         kontoText.textProperty().addListener((o, alt, neu) -> kontoTextGeaendert());
         getStyleClass().add("import-seite");
@@ -346,8 +360,15 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         Statusband.zeigen(MeldungBox.Typ.FEHLER, text);
     }
 
+    /** Der Wachhund hat angeschlagen: Die Arbeit im Hintergrund wird abgebrochen (ihr Ergebnis zählt nicht mehr). */
+    private static void abbrechenWennZuLang(EinleseZustand zustand, javafx.concurrent.Task<?> task) {
+        if (zustand.zuLang() && task != null) {
+            task.cancel(true);
+        }
+    }
+
     private void handbuchLesen(File datei, int lauf) {
-        HintergrundArbeit.starten(executor, () -> HandbuchParser.lesen(HandbuchTextQuelle.seiten(datei.toPath())), gelesen -> {
+        handbuchTask = HintergrundArbeit.starten(executor, () -> HandbuchParser.lesen(HandbuchTextQuelle.seiten(datei.toPath())), gelesen -> {
             if (handbuchZustand.fertig(lauf, ImportText.handbuchGelesen(gelesen.module().size()))) {
                 handbuch = gelesen;
             }
@@ -379,7 +400,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private void kontoLesen() {
         int lauf = kontoLauf;
         String eingabe = kontoText.getText();
-        HintergrundArbeit.starten(executor, () -> LeistungskontoParser.lesen(eingabe), gelesen -> {
+        kontoTask = HintergrundArbeit.starten(executor, () -> LeistungskontoParser.lesen(eingabe), gelesen -> {
             List<LeistungskontoErgebnis.Modul> alle = gelesen.bereiche().stream().flatMap(b -> b.module().stream()).toList();
             if (kontoZustand.fertig(lauf, ImportText.kontoGelesen(alle.size(), alle.stream().filter(m -> m.istBestanden()).count()))) {
                 konto = gelesen;
@@ -387,7 +408,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             kontoKarte.aktualisieren();
             kontoWeiterAktualisieren();
         }, grund -> {
-            kontoZustand.fehler(lauf, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_UNLESBAR);
+            kontoZustand.fehler(lauf, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_NICHT_GELESEN);
             kontoKarte.aktualisieren();
             kontoWeiterAktualisieren();
         });
@@ -407,7 +428,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             zeigen(2, vorschauSeite);
         }, grund -> {
             beschaeftigt(kontoStatus, kontoKnoepfe, false);
-            fehler(kontoStatus, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_UNLESBAR);
+            fehler(kontoStatus, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_NICHT_GELESEN);
         });
     }
 
@@ -470,6 +491,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     // ---------------------------------------------------------------- für Tests
 
     int schrittFuerTest() { return schritt; }
+    void kontoSchrittFuerTest() { zeigen(1, schrittKonto()); }
     TextArea kontoTextFuerTest() { return kontoText; }
     Formularbausteine.GrundKnopf handbuchWeiterFuerTest() { return handbuchWeiter; }
     Formularbausteine.GrundKnopf kontoWeiterFuerTest() { return kontoWeiter; }

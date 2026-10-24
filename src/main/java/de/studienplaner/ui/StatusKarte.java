@@ -5,6 +5,7 @@ import de.studienplaner.service.ImportText;
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.HBox;
@@ -27,6 +28,7 @@ final class StatusKarte extends StackPane {
     private EinleseZustand.Art angezeigt;
     private String angezeigterText = "";
     private Runnable geaendert = () -> { };
+    private Runnable erneut;
 
     /** @param fehlerTipp der Satz, was der Nutzer bei einem Fehler tun kann */
     StatusKarte(EinleseZustand zustand, String fehlerTipp) {
@@ -38,6 +40,11 @@ final class StatusKarte extends StackPane {
         aktualisieren();
     }
 
+    /** Bei einem zu langen Lesen zeigt die Karte "Erneut versuchen" und ruft das hier. */
+    void erneutBei(Runnable aktion) {
+        this.erneut = aktion;
+    }
+
     /** Wird gerufen, wenn sich die angezeigte Art ändert (auch durch das Ende der Mindestdauer des Ladens). */
     void beiAenderung(Runnable aktion) {
         this.geaendert = aktion;
@@ -45,6 +52,15 @@ final class StatusKarte extends StackPane {
 
     /** Zeigt den aktuellen Zustand; ist ein Ergebnis noch zurückgehalten, kommt es nach der Restzeit von selbst. */
     void aktualisieren() {
+        // Der Zeitgeber wird VOR dem frühen Ausstieg gesetzt: Kommt ein Ergebnis während der Mindestdauer, ändert sich die Anzeige
+        // noch nicht, muss aber später von selbst wechseln (Ursache des hängenden "Wird gelesen" beim schnellen Leistungskonto).
+        long wechselIn = zustand.naechsterWechselMs();
+        if (wechselIn > 0) {
+            nachladen.setDuration(Duration.millis(wechselIn));
+            nachladen.playFromStart();
+        } else {
+            nachladen.stop();
+        }
         EinleseZustand.Art art = zustand.art();
         String text = zustand.text();
         if (art == angezeigt && text.equals(angezeigterText)) {
@@ -76,11 +92,6 @@ final class StatusKarte extends StackPane {
             blende.setToValue(1.0);
             blende.play();
         }
-        long rest = zustand.restMs();
-        if (rest > 0) {
-            nachladen.setDuration(Duration.millis(rest));
-            nachladen.playFromStart();
-        }
     }
 
     private static HBox laden() {
@@ -98,7 +109,13 @@ final class StatusKarte extends StackPane {
     }
 
     private HBox fehler(String meldung) {
-        return zeile("✕", "status-fehler", meldung, "status-text", fehlerTipp, null);
+        HBox zeile = zeile("✕", "status-fehler", meldung, "status-text", fehlerTipp, null);
+        if (zustand.zuLang() && erneut != null) {
+            Button knopf = new Button(ImportText.ERNEUT_VERSUCHEN);
+            knopf.setOnAction(e -> erneut.run());
+            zeile.getChildren().add(knopf);
+        }
+        return zeile;
     }
 
     private static HBox zeile(String zeichen, String art, String kopf, String kopfStil, String zweite, String dritte) {

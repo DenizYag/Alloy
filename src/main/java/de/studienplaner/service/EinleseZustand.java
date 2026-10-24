@@ -12,6 +12,8 @@ public final class EinleseZustand {
     public enum Art { LEER, LAEDT, FERTIG, FEHLER }
 
     public static final long MINDESTDAUER_MS = 600;
+    /** Wachhund: Dauert das Lesen länger, zeigt der Zustand FEHLER (er bleibt nie dauerhaft im Laden). */
+    public static final long WACHHUND_MS = 10_000;
 
     private final LongSupplier uhr;
     private Art eingang = Art.LEER;
@@ -47,15 +49,26 @@ public final class EinleseZustand {
         lauf++;
     }
 
-    /** Die Art, die jetzt angezeigt wird: Ein Ergebnis bleibt bis zur Mindestdauer ein Laden. */
+    /** Die Art, die jetzt angezeigt wird: Ein Ergebnis bleibt bis zur Mindestdauer ein Laden, ein zu langes Laden wird FEHLER. */
     public Art art() {
+        if (zuLang()) {
+            return Art.FEHLER;
+        }
         return restMs() > 0 ? Art.LAEDT : eingang;
     }
 
     /** Der Text zu FERTIG oder FEHLER, sonst leer. */
     public String text() {
         Art art = art();
+        if (zuLang()) {
+            return ImportText.ZU_LANGE;
+        }
         return art == Art.FERTIG || art == Art.FEHLER ? text : "";
+    }
+
+    /** Das Lesen hat den Wachhund überschritten (dann gibt es "Erneut versuchen"). */
+    public boolean zuLang() {
+        return eingang == Art.LAEDT && uhr.getAsLong() - start >= WACHHUND_MS;
     }
 
     /** Wie lange das Laden noch angezeigt wird, obwohl ein Ergebnis da ist (0 = nichts mehr zu warten). */
@@ -66,8 +79,16 @@ public final class EinleseZustand {
         return Math.max(0, MINDESTDAUER_MS - (uhr.getAsLong() - start));
     }
 
+    /** Wann sich die angezeigte Art ohne neues Ereignis ändert: Ende der Mindestdauer oder des Wachhunds (0 = nie). */
+    public long naechsterWechselMs() {
+        if (eingang == Art.LAEDT) {
+            return Math.max(0, WACHHUND_MS - (uhr.getAsLong() - start));
+        }
+        return restMs();
+    }
+
     private boolean melden(int nummer, Art art, String ergebnis) {
-        if (nummer != lauf) {
+        if (nummer != lauf || zuLang()) {
             return false;
         }
         eingang = art;

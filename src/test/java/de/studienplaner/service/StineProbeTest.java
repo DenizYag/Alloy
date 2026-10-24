@@ -37,7 +37,9 @@ class StineProbeTest {
                 System.out.println("PROBE Konto " + datei.hashCode() + ": Datei nicht vorhanden");
                 continue;
             }
+            long beginn = System.nanoTime();
             var k = LeistungskontoParser.lesen(Files.readString(konto));
+            System.out.println("PROBE Konto Lesezeit: " + (System.nanoTime() - beginn) / 1_000_000 + " ms");
             var alle = k.bereiche().stream().flatMap(b -> b.module().stream()).toList();
             var summe = alle.stream().filter(m -> m.istBestanden() && m.cp() != null).map(m -> m.cp())
                     .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
