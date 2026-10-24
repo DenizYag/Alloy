@@ -79,9 +79,10 @@ public class Navigationsleiste extends HBox {
     private final HoverIntent<LeistenListe> hover = new HoverIntent<>();
     private final PauseTransition zeitgeber = new PauseTransition();
     private Animation animation;
-    // Der kurze Tipp in der freien Fläche: Auswahl (rein), Anzeige und der Takt für den Wechsel nach einer Minute.
+    // Der kurze Tipp in der freien Fläche (Diashow): Auswahl (rein), Anzeige und der Takt für den Wechsel alle 6 Sekunden.
     private final TippAnzeige tippAnzeige = new TippAnzeige();
-    private final PauseTransition tippTakt = new PauseTransition(Duration.millis(TippAuswahl.WECHSEL_MS));
+    private final PauseTransition tippTakt = new PauseTransition(Duration.millis(TippAuswahl.ANZEIGE_MS));
+    private boolean tippPause;
     private TippAuswahl tipps = new TippAuswahl(TippText.ALLE, new Random(), System::currentTimeMillis);
     private BooleanSupplier tippsAn = () -> true;
 
@@ -121,13 +122,32 @@ public class Navigationsleiste extends HBox {
 
         // Die freie Fläche nimmt allen übrigen Platz ein (schiebt das Profil nach rechts) und zeigt den Tipp.
         HBox.setHgrow(tippAnzeige, Priority.ALWAYS);
-        tippAnzeige.beiKlick(ziel -> {
-            schliessen();
-            this.geheZu.accept(ziel);
+        tippAnzeige.beiLink(teil -> {
+            if (teil.profilmenue()) {
+                // wie ein Klick auf das Profil: öffnet die Liste und hält sie offen
+                if (offen != LeistenListe.PROFIL) {
+                    umschalten(LeistenListe.PROFIL);
+                }
+            } else {
+                schliessen();
+                this.geheZu.accept(teil.ziel());
+            }
         });
+        // Solange die Maus über dem Tipp steht, pausiert die Diashow; danach läuft sie mit voller Anzeigedauer weiter.
+        tippAnzeige.beiMaus(ueber -> {
+            tippPause = ueber;
+            tipps.pausieren(ueber);
+            if (ueber) {
+                tippTakt.stop();
+            } else if (tipps.aktuell() != null) {
+                tippTakt.playFromStart();
+            }
+        });
+        tippAnzeige.beiBreite(this::tippBreiteGeaendert);
         tippTakt.setOnFinished(event -> {
-            tippZeigen(false);
-            tippTakt.playFromStart();
+            if (!tippPause) {
+                tippAnzeigen(tipps.weiter(this::tippPasst));
+            }
         });
 
         getStyleClass().addAll("nav-leiste", Leerklick.INHALTSFELD);
@@ -256,21 +276,44 @@ public class Navigationsleiste extends HBox {
         tippZeigen(false);
     }
 
-    /** Zeigt den Tipp zur aktuellen Seite: {@code neu} bei einem Seitenwechsel, sonst bleibt er, bis eine Minute um ist. */
+    /** Zeigt den Tipp zur aktuellen Seite: {@code neu} bei einem Seitenwechsel (zuerst Tipps zu dieser Seite), sonst läuft die Diashow weiter. */
     private void tippZeigen(boolean neu) {
         tipps.setAktiv(tippsAn.getAsBoolean());
-        TippText.Tipp tipp = neu ? tipps.wechseln(aktuell) : tipps.aktualisieren(aktuell);
-        tippAnzeige.zeigen(tipp == null ? null : TippText.anzeige(tipp), tipp == null ? null : tipp.ziel());
+        tippAnzeigen(neu ? tipps.seitenwechsel(aktuell, this::tippPasst) : tipps.aktualisieren(this::tippPasst));
+    }
+
+    private boolean tippPasst(TippText.Tipp tipp) {
+        return tippAnzeige.passt(TippText.anzeigeTeile(tipp));
+    }
+
+    private void tippAnzeigen(TippText.Tipp tipp) {
+        tippAnzeige.zeigen(tipp == null ? null : TippText.anzeigeTeile(tipp), tipp == null ? null : TippText.anzeige(tipp));
         if (tipp == null) {
             tippTakt.stop();
-        } else if (neu || tippTakt.getStatus() != Animation.Status.RUNNING) {
+        } else if (!tippPause) {
             tippTakt.playFromStart();
+        }
+    }
+
+    /** Die freie Breite hat sich geändert: Passt der Tipp nicht mehr (oder war keiner da), kommt einer, der passt. */
+    private void tippBreiteGeaendert() {
+        if (!tipps.istAktiv()) {
+            return;
+        }
+        TippText.Tipp gezeigt = tipps.aktuell();
+        if (gezeigt == null || !tippPasst(gezeigt)) {
+            tippAnzeigen(tipps.weiter(this::tippPasst));
         }
     }
 
     /** Für Tests: eigene Auswahl (Zufall, Uhr). */
     void tippAuswahlSetzen(TippAuswahl auswahl) {
         this.tipps = auswahl;
+    }
+
+    /** Lässt den Takt der Diashow ablaufen (6 Sekunden sind um). */
+    void taktFuerTest() {
+        tippTakt.getOnFinished().handle(new javafx.event.ActionEvent());
     }
 
     TippAnzeige tippFuerTest() {

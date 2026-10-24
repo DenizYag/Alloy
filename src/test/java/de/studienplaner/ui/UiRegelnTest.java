@@ -654,14 +654,18 @@ class UiRegelnTest {
     @Test
     void dieTippsKommenAusDerTippAuswahlGehenUeberDenWechselwegUndHabenKeinenStil() throws IOException {
         String leiste = code(UI.resolve("Navigationsleiste.java"));
-        assertThat(leiste).contains("TippAuswahl").contains("tippAnzeige.beiKlick(").contains("this.geheZu.accept(ziel)")
-                .contains("tipps.wechseln(aktuell)").doesNotContain("setStyle(");
+        assertThat(leiste).contains("TippAuswahl").contains("tippAnzeige.beiLink(").contains("this.geheZu.accept(teil.ziel())")
+                .contains("tipps.seitenwechsel(aktuell").contains("umschalten(LeistenListe.PROFIL)").contains("tipps.pausieren(")
+                .doesNotContain("setStyle(");
         String anzeige = code(UI.resolve("TippAnzeige.java"));
         assertThat(anzeige).doesNotContain("setStyle(").doesNotContain("new Tooltip(").contains("TooltipFabrik.neu(")
-                .contains("setFocusTraversable(false)").doesNotContain("setEllipsisString");
+                .contains("setFocusTraversable(false)").doesNotContain("setEllipsisString").contains("TextFlow").contains("nav-tipp-link");
         // die Option steht an einer Stelle (Option, OptionenText) und der Fx liest sie über den EinstellungService
         assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("einstellungService.tippsAn(").contains("navigationsleiste::tippsAktualisieren");
-        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".nav-tipp {").contains(".nav-tipp.nav-tipp-link:hover");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".nav-tipp-text {").contains(".nav-tipp-text.nav-tipp-link:hover");
+        // Die Diashow wechselt alle 6 Sekunden, fest (keine Option dafür)
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/TippAuswahl.java"))).contains("ANZEIGE_MS = 6_000");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/Option.java"))).doesNotContain("TIPP_DAUER");
     }
 
     @Test

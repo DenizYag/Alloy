@@ -4,18 +4,21 @@ import de.studienplaner.service.TippText.Tipp;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TippAuswahlTest {
 
-    private static final Tipp ALLGEMEIN_A = new Tipp("Allgemein A.", null, null);
-    private static final Tipp ALLGEMEIN_B = new Tipp("Allgemein B.", null, Navigationsziel.OPTIONEN);
-    private static final Tipp MODUL_1 = new Tipp("Modul eins.", Navigationsziel.MODULE, null);
-    private static final Tipp MODUL_2 = new Tipp("Modul zwei.", Navigationsziel.MODULE, null);
-    private static final Tipp PLANER = new Tipp("Planer.", Navigationsziel.PLANER, null);
+    private static final Tipp A = Tipp.aus("Allgemein A.", null);
+    private static final Tipp B = Tipp.aus("Allgemein B.", null);
+    private static final Tipp C = Tipp.aus("Allgemein C.", null);
+    private static final Tipp MODUL_1 = Tipp.aus("Modul eins.", Navigationsziel.MODULE);
+    private static final Tipp MODUL_2 = Tipp.aus("Modul zwei.", Navigationsziel.MODULE);
+    private static final Tipp PLANER = Tipp.aus("Planer.", Navigationsziel.PLANER);
 
     private long jetzt;
 
@@ -24,83 +27,109 @@ class TippAuswahlTest {
     }
 
     @Test
-    void nieDerselbeTippZweimalHintereinander() {
-        TippAuswahl a = auswahl(ALLGEMEIN_A, ALLGEMEIN_B, MODUL_1);
-        Tipp davor = a.wechseln(null);
-        for (int i = 0; i < 200; i++) {
-            Tipp jetztTipp = a.wechseln(null);
+    void imDurchgangKommtJederTippGenauEinmalUndDannWirdNeuGemischt() {
+        TippAuswahl a = auswahl(A, B, C, MODUL_1, PLANER);
+        for (int runde = 0; runde < 20; runde++) {
+            Set<Tipp> gesehen = new HashSet<>();
+            for (int i = 0; i < 5; i++) {
+                assertThat(gesehen.add(a.weiter(null))).as("Runde %d, Tipp %d", runde, i).isTrue();
+            }
+        }
+    }
+
+    @Test
+    void derErsteTippDesNeuenDurchgangsIstNieDerLetzteDesAlten() {
+        TippAuswahl a = auswahl(A, B, MODUL_1);
+        Tipp davor = a.weiter(null);
+        for (int i = 0; i < 500; i++) {
+            Tipp jetztTipp = a.weiter(null);
             assertThat(jetztTipp).isNotSameAs(davor);
             davor = jetztTipp;
         }
     }
 
     @Test
-    void einTippZurSeiteHatVorrangSonstKommtEinAllgemeiner() {
-        TippAuswahl a = auswahl(ALLGEMEIN_A, ALLGEMEIN_B, MODUL_1, MODUL_2, PLANER);
-        List<Tipp> gezeigt = new ArrayList<>();
-        for (int i = 0; i < 50; i++) {
-            gezeigt.add(a.wechseln(Navigationsziel.MODULE));
+    void nachEinemSeitenwechselKommenZuerstDieTippsDerSeiteDanachDieUebrigen() {
+        TippAuswahl a = auswahl(A, B, C, MODUL_1, MODUL_2, PLANER);
+        List<Tipp> folge = new ArrayList<>();
+        folge.add(a.seitenwechsel(Navigationsziel.MODULE, null));
+        for (int i = 0; i < 5; i++) {
+            folge.add(a.weiter(null));
         }
-        // Auf der Modul-Seite kommen nur Modul-Tipps, solange mindestens einer anderer als der letzte da ist
-        assertThat(gezeigt).containsOnly(MODUL_1, MODUL_2);
+        assertThat(folge.subList(0, 2)).containsExactlyInAnyOrder(MODUL_1, MODUL_2);
+        assertThat(folge.subList(2, 6)).containsExactlyInAnyOrder(A, B, C, PLANER);
+    }
 
-        TippAuswahl ohne = auswahl(ALLGEMEIN_A, ALLGEMEIN_B, MODUL_1, PLANER);
-        for (int i = 0; i < 50; i++) {
-            assertThat(ohne.wechseln(Navigationsziel.KALENDER).seite()).as("keine Kalender-Tipps: ein allgemeiner").isNull();
+    @Test
+    void gibtEsKeinenTippZurSeiteKommenAlleAnderenDran() {
+        TippAuswahl a = auswahl(A, B, MODUL_1);
+        Set<Tipp> gesehen = new HashSet<>();
+        gesehen.add(a.seitenwechsel(Navigationsziel.KALENDER, null));
+        gesehen.add(a.weiter(null));
+        gesehen.add(a.weiter(null));
+        assertThat(gesehen).containsExactlyInAnyOrder(A, B, MODUL_1);
+    }
+
+    @Test
+    void einTippDerNichtInDieBreitePasstWirdUebersprungenPasstKeinerGibtEsKeinen() {
+        TippAuswahl a = auswahl(Tipp.aus("Kurz.", null), Tipp.aus("Ein sehr langer Tipp, der nicht passt.", null),
+                Tipp.aus("Auch kurz.", null));
+        for (int i = 0; i < 30; i++) {
+            assertThat(a.weiter(t -> t.text().length() <= 12).text()).hasSizeLessThanOrEqualTo(12);
         }
+        assertThat(a.weiter(t -> false)).isNull();
+        assertThat(a.aktuell()).isNull();
+        // wird es wieder breiter, kommt ein Tipp zurück
+        assertThat(a.aktualisieren(t -> true)).isNotNull();
     }
 
     @Test
-    void gibtEsNurEinenPassendenKommtDazwischenEinAllgemeiner() {
-        TippAuswahl a = auswahl(ALLGEMEIN_A, MODUL_1, PLANER);
-        Tipp erster = a.wechseln(Navigationsziel.MODULE);
-        assertThat(erster).isEqualTo(MODUL_1);
-        Tipp zweiter = a.wechseln(Navigationsziel.MODULE);
-        assertThat(zweiter).isNotEqualTo(MODUL_1).isEqualTo(ALLGEMEIN_A);
-    }
-
-    @Test
-    void jederSeitenwechselGibtEinenNeuenTippUndDieSeiteOhneWechselBehaeltIhn() {
-        TippAuswahl a = auswahl(ALLGEMEIN_A, ALLGEMEIN_B, MODUL_1, PLANER);
-        Tipp erster = a.wechseln(Navigationsziel.MODULE);
-        jetzt = 59_999;
-        assertThat(a.aktualisieren(Navigationsziel.MODULE)).isSameAs(erster);
-        Tipp neu = a.wechseln(Navigationsziel.PLANER);
-        assertThat(neu).isEqualTo(PLANER);
-        assertThat(neu).isNotSameAs(erster);
-    }
-
-    @Test
-    void zurSeiteOffenNachEinerMinuteWechseltDerTipp() {
-        TippAuswahl a = auswahl(ALLGEMEIN_A, ALLGEMEIN_B, MODUL_1, MODUL_2);
-        Tipp erster = a.aktualisieren(Navigationsziel.MODULE);
-        assertThat(erster).isNotNull();
-        jetzt = TippAuswahl.WECHSEL_MS - 1;
-        assertThat(a.aktualisieren(Navigationsziel.MODULE)).isSameAs(erster);
-        jetzt = TippAuswahl.WECHSEL_MS;
-        Tipp zweiter = a.aktualisieren(Navigationsziel.MODULE);
+    void dieDiashowWechseltNachSechsSekunden() {
+        TippAuswahl a = auswahl(A, B, C);
+        Tipp erster = a.aktualisieren(null);
+        jetzt = TippAuswahl.ANZEIGE_MS - 1;
+        assertThat(a.aktualisieren(null)).isSameAs(erster);
+        assertThat(a.restMs()).isEqualTo(1);
+        jetzt = TippAuswahl.ANZEIGE_MS;
+        Tipp zweiter = a.aktualisieren(null);
         assertThat(zweiter).isNotSameAs(erster);
-        // und die neue Minute beginnt von da an
-        jetzt = TippAuswahl.WECHSEL_MS + 30_000;
-        assertThat(a.aktualisieren(Navigationsziel.MODULE)).isSameAs(zweiter);
+        jetzt = TippAuswahl.ANZEIGE_MS + 5_999;
+        assertThat(a.aktualisieren(null)).isSameAs(zweiter);
+        assertThat(TippAuswahl.ANZEIGE_MS).isEqualTo(6_000);
+    }
+
+    @Test
+    void solangePausiertWirdLaeuftDieZeitNichtDanachGiltDieVolleAnzeigedauer() {
+        TippAuswahl a = auswahl(A, B, C);
+        Tipp erster = a.aktualisieren(null);
+        jetzt = 5_000;
+        a.pausieren(true);
+        jetzt = 100_000;
+        assertThat(a.aktualisieren(null)).isSameAs(erster);
+        a.pausieren(false);
+        jetzt = 100_000 + TippAuswahl.ANZEIGE_MS - 1;
+        assertThat(a.aktualisieren(null)).isSameAs(erster);
+        jetzt = 100_000 + TippAuswahl.ANZEIGE_MS;
+        assertThat(a.aktualisieren(null)).isNotSameAs(erster);
     }
 
     @Test
     void ausgeschaltetGibtEsKeineTippsUndEinschaltenBringtSieZurueck() {
-        TippAuswahl a = auswahl(ALLGEMEIN_A, ALLGEMEIN_B);
-        assertThat(a.wechseln(null)).isNotNull();
+        TippAuswahl a = auswahl(A, B);
+        assertThat(a.weiter(null)).isNotNull();
         a.setAktiv(false);
-        assertThat(a.wechseln(null)).isNull();
+        assertThat(a.weiter(null)).isNull();
         assertThat(a.aktualisieren(null)).isNull();
+        assertThat(a.seitenwechsel(null, null)).isNull();
         a.setAktiv(true);
         assertThat(a.aktualisieren(null)).isNotNull();
     }
 
     @Test
     void einzigerTippDarfWiederkommenUndOhneTippsGibtEsNull() {
-        TippAuswahl eins = auswahl(ALLGEMEIN_A);
-        assertThat(eins.wechseln(null)).isSameAs(ALLGEMEIN_A);
-        assertThat(eins.wechseln(null)).isSameAs(ALLGEMEIN_A);
-        assertThat(new TippAuswahl(List.of(), new Random(1), () -> 0).wechseln(null)).isNull();
+        TippAuswahl eins = auswahl(A);
+        assertThat(eins.weiter(null)).isSameAs(A);
+        assertThat(eins.weiter(null)).isSameAs(A);
+        assertThat(new TippAuswahl(List.of(), new Random(1), () -> 0).weiter(null)).isNull();
     }
 }

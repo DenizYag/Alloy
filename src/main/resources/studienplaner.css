@@ -1479,15 +1479,17 @@
 }
 
 /* Leiste: kurzer Tipp in der freien Fläche, klein und gedämpft; mit Ziel wie ein Text-Link. */
-.nav-tipp {
+.nav-tipp-text {
     -fx-font-size: 12px;
-    -fx-text-fill: -token-text-grau;
+    -fx-fill: -token-text-grau;
 }
 
-.nav-tipp.nav-tipp-link {
+/* Link-Wörter im Tipp: wie die anderen Text-Links, beim Darüberfahren unterstrichen. */
+.nav-tipp-text.nav-tipp-link {
+    -fx-fill: -token-aktiv-text;
     -fx-cursor: hand;
 }
 
-.nav-tipp.nav-tipp-link:hover {
+.nav-tipp-text.nav-tipp-link:hover {
     -fx-underline: true;
 }

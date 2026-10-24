@@ -1,5 +1,6 @@
 package de.studienplaner.service;
 
+import de.studienplaner.service.TippText.Teil;
 import de.studienplaner.service.TippText.Tipp;
 import org.junit.jupiter.api.Test;
 
@@ -13,11 +14,13 @@ class TippTextTest {
 
     private static final List<String> VERBOTEN = List.of("Overlay", "Hover", "Faktor", "Transaktion", "Tooltip", "Dropdown",
             "Entität", "Service", "Repository");
+    /** Funktionen, die es noch nicht gibt ("Bald verfügbar"): Zu ihnen gibt es keine Tipps. */
+    private static final List<String> SPERRLISTE = List.of("Lernplaner", "Semesterplaner", "Lernstatistik", "Lernbilanz", "Honorar");
     private static final Pattern PUNKTWOERTER = Pattern.compile("\\b(CP|LP|ECTS)\\b|Credit");
 
     @Test
-    void esGibtGenugTippsUndKeinenDoppelt() {
-        assertThat(TippText.ALLE.size()).isGreaterThanOrEqualTo(15);
+    void esGibtMindestensSechzigTippsUndKeinenDoppelt() {
+        assertThat(TippText.ALLE.size()).isGreaterThanOrEqualTo(60);
         assertThat(new HashSet<>(TippText.ALLE.stream().map(Tipp::text).toList())).hasSameSizeAs(TippText.ALLE);
     }
 
@@ -25,7 +28,7 @@ class TippTextTest {
     void jederTippIstKurzOhneAuslassungspunkteUndOhneFachwoerter() {
         for (Tipp tipp : TippText.ALLE) {
             assertThat(tipp.text()).as(tipp.text()).hasSizeLessThanOrEqualTo(TippText.MAX_ZEICHEN).doesNotContain("…")
-                    .doesNotContain("...").isNotBlank();
+                    .doesNotContain("...").doesNotContain("[").doesNotContain("|").isNotBlank();
             for (String wort : VERBOTEN) {
                 assertThat(tipp.text()).as(tipp.text()).doesNotContainIgnoringCase(wort);
             }
@@ -35,30 +38,67 @@ class TippTextTest {
     }
 
     @Test
-    void jedesZielUndJedeSeiteExistiertUndIstGebaut() {
+    void keinTippGehoertZuEinerFunktionDieEsNochNichtGibt() {
         for (Tipp tipp : TippText.ALLE) {
-            if (tipp.ziel() != null) {
-                assertThat(tipp.ziel().istGebaut()).as(tipp.text()).isTrue();
-                assertThat(tipp.ziel()).as("ein Link auf die eigene Seite wäre sinnlos").isNotEqualTo(tipp.seite());
-                assertThat(tipp.ziel()).isNotEqualTo(Navigationsziel.MENUE);
+            for (String wort : SPERRLISTE) {
+                assertThat(tipp.text()).as(tipp.text()).doesNotContainIgnoringCase(wort);
             }
-            if (tipp.seite() != null) {
-                assertThat(tipp.seite().istGebaut()).as(tipp.text()).isTrue();
+            assertThat(tipp.seite() == null || tipp.seite().istGebaut()).as(tipp.text()).isTrue();
+            tipp.teile().stream().filter(t -> t.ziel() != null).forEach(t -> assertThat(t.ziel().istGebaut()).as(tipp.text()).isTrue());
+        }
+    }
+
+    @Test
+    void jedesLinkZielExistiertUndDieAbschnittePassenZumText() {
+        for (Tipp tipp : TippText.ALLE) {
+            assertThat(String.join("", tipp.teile().stream().map(Teil::text).toList())).isEqualTo(tipp.text());
+            for (Teil teil : tipp.teile()) {
+                if (teil.istLink()) {
+                    assertThat(teil.text()).as(tipp.text()).isNotBlank();
+                    if (teil.ziel() != null) {
+                        assertThat(teil.ziel()).as("ein Link auf die eigene Seite wäre sinnlos: " + tipp.text()).isNotEqualTo(tipp.seite());
+                        assertThat(teil.ziel()).isNotEqualTo(Navigationsziel.MENUE);
+                    }
+                }
             }
         }
     }
 
     @Test
-    void esGibtAllgemeineTippsUndTippsZuSeiten() {
-        assertThat(TippText.ALLE.stream().filter(t -> t.seite() == null).count()).isGreaterThanOrEqualTo(3);
-        assertThat(TippText.ALLE.stream().filter(t -> t.ziel() != null).count()).isGreaterThanOrEqualTo(3);
-        assertThat(TippText.ALLE.stream().filter(t -> t.seite() != null).count()).isGreaterThanOrEqualTo(5);
+    void jedeGebauteSeiteHatMindestensDreiTipps() {
+        for (Navigationsziel seite : Navigationsziel.values()) {
+            if (seite.istGebaut()) {
+                assertThat(TippText.ALLE.stream().filter(t -> t.seite() == seite).count()).as(seite.name()).isGreaterThanOrEqualTo(3);
+            }
+        }
+        assertThat(TippText.ALLE.stream().filter(t -> t.seite() == null).count()).isGreaterThanOrEqualTo(5);
+    }
+
+    @Test
+    void esGibtLinksZuDenWichtigenSeitenUndZumProfilmenue() {
+        List<Teil> links = TippText.ALLE.stream().flatMap(t -> t.teile().stream()).filter(Teil::istLink).toList();
+        assertThat(links.stream().map(Teil::ziel)).contains(Navigationsziel.KALENDER, Navigationsziel.PLANER, Navigationsziel.KLAUSUREN,
+                Navigationsziel.MODULE, Navigationsziel.ARBEIT_STUNDENKONTO, Navigationsziel.OPTIONEN);
+        assertThat(links.stream().anyMatch(Teil::profilmenue)).isTrue();
+    }
+
+    @Test
+    void dieMarkupSchreibweiseWirdInTextUndAbschnitteZerlegt() {
+        Tipp tipp = Tipp.aus("Im [Profilmenü|PROFILMENUE] oder im [Kalender|KALENDER] nachsehen.", null);
+        assertThat(tipp.text()).isEqualTo("Im Profilmenü oder im Kalender nachsehen.");
+        assertThat(tipp.teile()).extracting(Teil::text).containsExactly("Im ", "Profilmenü", " oder im ", "Kalender", " nachsehen.");
+        assertThat(tipp.teile()).extracting(Teil::istLink).containsExactly(false, true, false, true, false);
+        assertThat(tipp.teile().get(1).profilmenue()).isTrue();
+        assertThat(tipp.teile().get(3).ziel()).isEqualTo(Navigationsziel.KALENDER);
+        assertThat(Tipp.aus("Ohne Link.", null).hatLink()).isFalse();
     }
 
     @Test
     void dieAnzeigeBeginntMitTipp() {
         for (Tipp tipp : TippText.ALLE) {
             assertThat(TippText.anzeige(tipp)).startsWith("Tipp: ").endsWith(tipp.text());
+            assertThat(TippText.anzeigeTeile(tipp).get(0).text()).isEqualTo("Tipp: ");
+            assertThat(TippText.anzeigeTeile(tipp).get(0).istLink()).isFalse();
         }
     }
 }

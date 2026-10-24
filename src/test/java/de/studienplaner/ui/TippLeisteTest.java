@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.LeistenListe;
 import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.TippAuswahl;
 import de.studienplaner.service.TippText;
@@ -10,10 +11,11 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Tooltip;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.StackPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -22,12 +24,13 @@ import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Der Tipp in der Leiste, gerendert mit echtem CSS: sichtbar, nie abgeschnitten, ausschaltbar, klickbar und nicht im Tab-Weg. */
+/** Die Diashow der Tipps in der Leiste, gerendert mit echtem CSS: sichtbar, nie abgeschnitten, Link-Wörter, Pause, ausschaltbar. */
 class TippLeisteTest {
 
     private static final boolean TOOLKIT = toolkitStarten();
@@ -63,11 +66,13 @@ class TippLeisteTest {
         }
     }
 
-    private static final Tipp MIT_ZIEL = new Tipp("Ein kurzer Tipp mit Ziel.", null, Navigationsziel.PROGNOSE);
-    private static final Tipp OHNE_ZIEL = new Tipp("Ein Tipp ohne Link.", null, null);
+    private static final Tipp MIT_LINK = Tipp.aus("Siehe die [Prognose|PROGNOSE] und das [Profilmenü|PROFILMENUE] jetzt.", null);
+    private static final Tipp OHNE_LINK = Tipp.aus("Ein Tipp ohne Link.", null);
+    private static final Tipp KURZ = Tipp.aus("Kurz.", null);
+    private static final Tipp RIESIG = Tipp.aus("Sehr lang ".repeat(40) + "Ende.", null);
 
-    private static TippAuswahl nur(Tipp tipp) {
-        return new TippAuswahl(List.of(tipp), new Random(1), () -> 0);
+    private static TippAuswahl nur(Tipp... tipps) {
+        return new TippAuswahl(List.of(tipps), new Random(1), () -> 0);
     }
 
     private static Scene aufbauen(Navigationsleiste leiste, double breite) {
@@ -85,81 +90,186 @@ class TippLeisteTest {
         }
     }
 
-    private static Navigationsleiste leiste(List<Navigationsziel> gewaehlt, Tipp tipp, BooleanSupplier an) {
+    private static Navigationsleiste leiste(List<Navigationsziel> gewaehlt, TippAuswahl auswahl, BooleanSupplier an) {
         Navigationsleiste leiste = new Navigationsleiste(gewaehlt::add, () -> { }, () -> { }, () -> { });
-        leiste.tippAuswahlSetzen(nur(tipp));
+        leiste.tippAuswahlSetzen(auswahl);
         leiste.tippsAnSetzen(an);
         return leiste;
+    }
+
+    private static Navigationsleiste fertig(Scene[] szene, TippAuswahl auswahl, double breite, Navigationsziel ziel, List<Navigationsziel> gewaehlt) {
+        Navigationsleiste leiste = leiste(gewaehlt, auswahl, () -> true);
+        szene[0] = aufbauen(leiste, breite);
+        leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), ziel);
+        layout(szene[0]);
+        return leiste;
+    }
+
+    private static void klick(Node knoten) {
+        javafx.event.Event.fireEvent(knoten, new MouseEvent(MouseEvent.MOUSE_CLICKED, 1, 1, 1, 1, MouseButton.PRIMARY, 1, false,
+                false, false, false, true, false, false, true, false, false, null));
+    }
+
+    private static void maus(Node knoten, javafx.event.EventType<MouseEvent> art) {
+        javafx.event.Event.fireEvent(knoten, new MouseEvent(art, 1, 1, 1, 1, MouseButton.NONE, 0, false, false, false, false, false,
+                false, false, false, false, false, null));
+    }
+
+    private static String tooltipVon(Node knoten) {
+        Object eigenschaften = knoten.getProperties().get("javafx.scene.control.Tooltip");
+        return eigenschaften instanceof Tooltip t ? t.getText() : null;
     }
 
     @Test
     void derTippStehtInDerFreienFlaecheMitVorsatzUndTooltipUndWirdNieAbgeschnitten() throws Exception {
         imFx(() -> {
-            Navigationsleiste leiste = leiste(new ArrayList<>(), MIT_ZIEL, () -> true);
-            Scene szene = aufbauen(leiste, 1280);
-            leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MODULE);
-            layout(szene);
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(MIT_LINK), 1280, Navigationsziel.MODULE, new ArrayList<>());
 
-            javafx.scene.control.Label text = leiste.tippFuerTest().textFuerTest();
-            assertThat(text.getText()).isEqualTo("Tipp: Ein kurzer Tipp mit Ziel.");
-            assertThat(text.isVisible()).isTrue();
-            assertThat(text.getStyleClass()).contains("nav-tipp", "nav-tipp-link");
-            // der angezeigte Text ist ganz da: die Fläche ist breit genug, der Tipp liegt rechts von den Gruppen und links vom Profil
-            String angezeigt = text.lookupAll(".text").stream().map(n -> ((javafx.scene.text.Text) n).getText()).findFirst().orElseThrow();
-            assertThat(angezeigt).isEqualTo(text.getText()).doesNotContain("…");
-            assertThat(text.getWidth()).isGreaterThanOrEqualTo(text.prefWidth(-1) - 1);
-            double rechtsVonGruppen = leiste.knopf(de.studienplaner.service.LeistenListe.ARBEIT).localToScene(
-                    leiste.knopf(de.studienplaner.service.LeistenListe.ARBEIT).getBoundsInLocal()).getMaxX();
-            double linksVomProfil = leiste.knopf(de.studienplaner.service.LeistenListe.PROFIL).localToScene(
-                    leiste.knopf(de.studienplaner.service.LeistenListe.PROFIL).getBoundsInLocal()).getMinX();
-            double x = text.localToScene(text.getBoundsInLocal()).getMinX();
-            double maxX = text.localToScene(text.getBoundsInLocal()).getMaxX();
-            assertThat(x).isGreaterThanOrEqualTo(rechtsVonGruppen);
-            assertThat(maxX).isLessThanOrEqualTo(linksVomProfil);
-            // der volle Text steht auch im Tooltip (über die Tooltip-Fabrik)
-            assertThat(tooltipVon(text)).isEqualTo(text.getText());
+            var fluss = leiste.tippFuerTest().flussFuerTest();
+            assertThat(leiste.tippFuerTest().textFuerTest()).isEqualTo("Tipp: Siehe die Prognose und das Profilmenü jetzt.");
+            assertThat(fluss.isVisible()).isTrue();
+            assertThat(fluss.getStyleClass()).contains("nav-tipp");
+            assertThat(fluss.getWidth()).isGreaterThanOrEqualTo(fluss.prefWidth(-1) - 1);
+            double rechtsVonGruppen = leiste.knopf(LeistenListe.ARBEIT).localToScene(leiste.knopf(LeistenListe.ARBEIT).getBoundsInLocal()).getMaxX();
+            double linksVomProfil = leiste.knopf(LeistenListe.PROFIL).localToScene(leiste.knopf(LeistenListe.PROFIL).getBoundsInLocal()).getMinX();
+            var grenzen = fluss.localToScene(fluss.getBoundsInLocal());
+            assertThat(grenzen.getMinX()).isGreaterThanOrEqualTo(rechtsVonGruppen);
+            assertThat(grenzen.getMaxX()).isLessThanOrEqualTo(linksVomProfil);
+            assertThat(tooltipVon(fluss)).isEqualTo(leiste.tippFuerTest().textFuerTest());
         });
     }
 
-    private static String tooltipVon(Node knoten) {
-        Tooltip tipp = null;
-        Object eigenschaften = knoten.getProperties().get("javafx.scene.control.Tooltip");
-        if (eigenschaften instanceof Tooltip t) {
-            tipp = t;
-        }
-        return tipp == null ? null : tipp.getText();
+    @Test
+    void nurDieLinkWoerterSindLinksDerRestIstNormalerText() throws Exception {
+        imFx(() -> {
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(MIT_LINK), 1280, Navigationsziel.MODULE, new ArrayList<>());
+            TippAnzeige anzeige = leiste.tippFuerTest();
+
+            assertThat(anzeige.wortFuerTest("Prognose").getStyleClass()).contains("nav-tipp-text", "nav-tipp-link");
+            assertThat(anzeige.wortFuerTest("Profilmenü").getStyleClass()).contains("nav-tipp-link");
+            assertThat(anzeige.wortFuerTest("Tipp: ").getStyleClass()).contains("nav-tipp-text").doesNotContain("nav-tipp-link");
+            assertThat(anzeige.wortFuerTest(" und das ").getStyleClass()).doesNotContain("nav-tipp-link");
+            // der Text-Knoten nimmt Farbe und Größe aus dem CSS (Link blau, Rest grau), nichts davon per setStyle
+            Text link = anzeige.wortFuerTest("Prognose");
+            Text rest = anzeige.wortFuerTest(" und das ");
+            assertThat(link.getFill()).isNotEqualTo(rest.getFill());
+            assertThat(link.getFont().getSize()).isEqualTo(12);
+            assertThat(link.getStyle()).isEmpty();
+        });
+    }
+
+    @Test
+    void einKlickAufEinLinkWortGehtUeberDenWechselwegDerRestIstNichtKlickbar() throws Exception {
+        imFx(() -> {
+            List<Navigationsziel> gewaehlt = new ArrayList<>();
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(MIT_LINK), 1280, Navigationsziel.MODULE, gewaehlt);
+
+            klick(leiste.tippFuerTest().wortFuerTest(" und das "));
+            klick(leiste.tippFuerTest().wortFuerTest("Tipp: "));
+            assertThat(gewaehlt).isEmpty();
+            klick(leiste.tippFuerTest().wortFuerTest("Prognose"));
+            assertThat(gewaehlt).containsExactly(Navigationsziel.PROGNOSE);
+        });
+    }
+
+    @Test
+    void dasWortProfilmenueOeffnetDieProfilListeUndHaeltSieOffen() throws Exception {
+        imFx(() -> {
+            Scene[] szene = new Scene[1];
+            List<Navigationsziel> gewaehlt = new ArrayList<>();
+            Navigationsleiste leiste = fertig(szene, nur(MIT_LINK), 1280, Navigationsziel.MODULE, gewaehlt);
+
+            assertThat(leiste.offeneListe()).isNull();
+            klick(leiste.tippFuerTest().wortFuerTest("Profilmenü"));
+            assertThat(leiste.offeneListe()).isEqualTo(LeistenListe.PROFIL);
+            assertThat(gewaehlt).isEmpty();
+            // ein zweiter Klick auf das Wort schließt sie nicht (sie ist schon offen)
+            klick(leiste.tippFuerTest().wortFuerTest("Profilmenü"));
+            assertThat(leiste.offeneListe()).isEqualTo(LeistenListe.PROFIL);
+        });
     }
 
     @Test
     void reichtDerPlatzNichtWirdDerTippAusgeblendetStattGekuerzt() throws Exception {
         imFx(() -> {
-            Navigationsleiste leiste = leiste(new ArrayList<>(), MIT_ZIEL, () -> true);
-            Scene szene = aufbauen(leiste, 420);
-            leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MODULE);
-            layout(szene);
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(MIT_LINK), 420, Navigationsziel.MODULE, new ArrayList<>());
 
-            javafx.scene.control.Label text = leiste.tippFuerTest().textFuerTest();
-            assertThat(text.getText()).isEqualTo("Tipp: Ein kurzer Tipp mit Ziel.");
-            assertThat(text.isVisible()).as("zu schmal: ausgeblendet, nie mit Auslassungspunkten").isFalse();
+            assertThat(leiste.tippFuerTest().flussFuerTest().isVisible()).as("zu schmal: ausgeblendet, nie mit Auslassungspunkten").isFalse();
+            assertThat(leiste.tippFuerTest().textFuerTest()).doesNotContain("…");
         });
+    }
+
+    @Test
+    void einZuBreiterTippWirdUebersprungenDerNaechsteDerPasstKommt() throws Exception {
+        imFx(() -> {
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(RIESIG, KURZ), 1280, Navigationsziel.MODULE, new ArrayList<>());
+
+            for (int i = 0; i < 6; i++) {
+                assertThat(leiste.tippFuerTest().textFuerTest()).isEqualTo("Tipp: Kurz.");
+                assertThat(leiste.tippFuerTest().flussFuerTest().isVisible()).isTrue();
+                leiste.taktFuerTest();
+                layout(szene[0]);
+            }
+        });
+    }
+
+    @Test
+    void passtKeinerBleibtDieFlaecheLeer() throws Exception {
+        imFx(() -> {
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(RIESIG), 1280, Navigationsziel.MODULE, new ArrayList<>());
+
+            assertThat(leiste.tippFuerTest().textFuerTest()).isEmpty();
+            assertThat(leiste.tippFuerTest().flussFuerTest().isVisible()).isFalse();
+        });
+    }
+
+    @Test
+    void dieDiashowWechseltMitDemTaktUndPausiertSolangeDieMausDarueberSteht() throws Exception {
+        imFx(() -> {
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(OHNE_LINK, KURZ), 1280, Navigationsziel.MODULE, new ArrayList<>());
+            String erster = leiste.tippFuerTest().textFuerTest();
+
+            leiste.taktFuerTest();
+            String zweiter = leiste.tippFuerTest().textFuerTest();
+            assertThat(zweiter).isNotEqualTo(erster).startsWith("Tipp: ");
+
+            // Maus darüber: der Takt wechselt nichts mehr
+            maus(leiste.tippFuerTest().flussFuerTest(), MouseEvent.MOUSE_ENTERED);
+            leiste.taktFuerTest();
+            leiste.taktFuerTest();
+            assertThat(leiste.tippFuerTest().textFuerTest()).isEqualTo(zweiter);
+
+            // Maus weg: es geht weiter
+            maus(leiste.tippFuerTest().flussFuerTest(), MouseEvent.MOUSE_EXITED);
+            leiste.taktFuerTest();
+            assertThat(leiste.tippFuerTest().textFuerTest()).isNotEqualTo(zweiter);
+        });
+    }
+
+    @Test
+    void dieAnzeigedauerIstSechsSekundenUndDasUeberblendenZweihundertMillisekunden() throws Exception {
+        assertThat(TippAuswahl.ANZEIGE_MS).isEqualTo(6_000);
+        String quelle = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/de/studienplaner/ui/TippAnzeige.java"));
+        assertThat(quelle).contains("Duration.millis(200)").doesNotContain("setStyle");
     }
 
     @Test
     void aufDemMenueStehtNurDasProfilUndDerTippLinksDaneben() throws Exception {
         imFx(() -> {
-            Navigationsleiste leiste = leiste(new ArrayList<>(), OHNE_ZIEL, () -> true);
-            Scene szene = aufbauen(leiste, 1280);
-            leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MENUE);
-            layout(szene);
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(OHNE_LINK), 1280, Navigationsziel.MENUE, new ArrayList<>());
 
-            javafx.scene.control.Label text = leiste.tippFuerTest().textFuerTest();
-            assertThat(text.isVisible()).isTrue();
-            double linksVomProfil = leiste.knopf(de.studienplaner.service.LeistenListe.PROFIL).localToScene(
-                    leiste.knopf(de.studienplaner.service.LeistenListe.PROFIL).getBoundsInLocal()).getMinX();
-            assertThat(text.localToScene(text.getBoundsInLocal()).getMaxX()).isLessThanOrEqualTo(linksVomProfil);
-            // ohne Ziel ist der Tipp reine Anzeige: kein Link, fängt keine Mausereignisse ab
-            assertThat(text.getStyleClass()).doesNotContain("nav-tipp-link");
-            assertThat(text.isMouseTransparent()).isTrue();
+            var fluss = leiste.tippFuerTest().flussFuerTest();
+            assertThat(fluss.isVisible()).isTrue();
+            double linksVomProfil = leiste.knopf(LeistenListe.PROFIL).localToScene(leiste.knopf(LeistenListe.PROFIL).getBoundsInLocal()).getMinX();
+            assertThat(fluss.localToScene(fluss.getBoundsInLocal()).getMaxX()).isLessThanOrEqualTo(linksVomProfil);
         });
     }
 
@@ -167,60 +277,42 @@ class TippLeisteTest {
     void ausgeschaltetGibtEsKeinenTippUndEinschaltenBringtIhnZurueck() throws Exception {
         imFx(() -> {
             AtomicBoolean an = new AtomicBoolean(false);
-            Navigationsleiste leiste = leiste(new ArrayList<>(), MIT_ZIEL, an::get);
+            Navigationsleiste leiste = leiste(new ArrayList<>(), nur(MIT_LINK), an::get);
             Scene szene = aufbauen(leiste, 1280);
             leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MODULE);
             layout(szene);
-            assertThat(leiste.tippFuerTest().textFuerTest().getText()).isEmpty();
-            assertThat(leiste.tippFuerTest().textFuerTest().isVisible()).isFalse();
+            assertThat(leiste.tippFuerTest().textFuerTest()).isEmpty();
+            assertThat(leiste.tippFuerTest().flussFuerTest().isVisible()).isFalse();
 
             an.set(true);
             leiste.tippsAktualisieren();
             layout(szene);
-            assertThat(leiste.tippFuerTest().textFuerTest().getText()).startsWith("Tipp: ");
-            assertThat(leiste.tippFuerTest().textFuerTest().isVisible()).isTrue();
+            assertThat(leiste.tippFuerTest().textFuerTest()).startsWith("Tipp: ");
+            assertThat(leiste.tippFuerTest().flussFuerTest().isVisible()).isTrue();
 
             an.set(false);
             leiste.tippsAktualisieren();
             layout(szene);
-            assertThat(leiste.tippFuerTest().textFuerTest().isVisible()).isFalse();
-        });
-    }
-
-    @Test
-    void einKlickAufDenTippGehtUeberDenWechselwegZumZiel() throws Exception {
-        imFx(() -> {
-            List<Navigationsziel> gewaehlt = new ArrayList<>();
-            Navigationsleiste leiste = leiste(gewaehlt, MIT_ZIEL, () -> true);
-            Scene szene = aufbauen(leiste, 1280);
-            leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MODULE);
-            layout(szene);
-
-            javafx.scene.control.Label text = leiste.tippFuerTest().textFuerTest();
-            javafx.event.Event.fireEvent(text, new MouseEvent(MouseEvent.MOUSE_CLICKED, 1, 1, 1, 1, MouseButton.PRIMARY, 1, false,
-                    false, false, false, true, false, false, true, false, false, null));
-            assertThat(gewaehlt).containsExactly(Navigationsziel.PROGNOSE);
+            assertThat(leiste.tippFuerTest().flussFuerTest().isVisible()).isFalse();
         });
     }
 
     @Test
     void derTippIstNichtInDerTabReihenfolgeUndDieLeistenknoepfeBleiben() throws Exception {
         imFx(() -> {
-            Navigationsleiste leiste = leiste(new ArrayList<>(), MIT_ZIEL, () -> true);
-            Scene szene = aufbauen(leiste, 1280);
-            leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MODULE);
-            layout(szene);
+            Scene[] szene = new Scene[1];
+            Navigationsleiste leiste = fertig(szene, nur(MIT_LINK), 1280, Navigationsziel.MODULE, new ArrayList<>());
 
-            assertThat(leiste.tippFuerTest().textFuerTest().isFocusTraversable()).isFalse();
+            assertThat(leiste.tippFuerTest().flussFuerTest().isFocusTraversable()).isFalse();
+            leiste.tippFuerTest().flussFuerTest().getChildren().forEach(k -> assertThat(k.isFocusTraversable()).isFalse());
             List<String> fokussierbar = leiste.lookupAll(".button").stream().filter(Node::isFocusTraversable)
                     .map(n -> ((Button) n).getText()).toList();
             assertThat(fokussierbar).containsExactly("Menü", "Studium", "Planung", "Arbeit", fokussierbar.get(fokussierbar.size() - 1));
-            assertThat(leiste.lookupAll(".nav-tipp").stream().filter(Node::isFocusTraversable)).isEmpty();
         });
     }
 
     @Test
-    void dieEchtenTippsPassenZuDerLeiste() throws Exception {
+    void dieEchtenTippsPassenAufJederSeiteZurLeiste() throws Exception {
         imFx(() -> {
             Navigationsleiste leiste = new Navigationsleiste(k -> { }, () -> { }, () -> { }, () -> { });
             leiste.tippAuswahlSetzen(new TippAuswahl(TippText.ALLE, new Random(7), () -> 0));
@@ -229,7 +321,37 @@ class TippLeisteTest {
                 if (ziel.istGebaut()) {
                     leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), ziel);
                     layout(szene);
-                    assertThat(leiste.tippFuerTest().textFuerTest().getText()).startsWith("Tipp: ").doesNotContain("…");
+                    assertThat(leiste.tippFuerTest().textFuerTest()).startsWith("Tipp: ").doesNotContain("…");
+                    // zuerst ein Tipp zu dieser Seite
+                    String text = leiste.tippFuerTest().textFuerTest().substring("Tipp: ".length());
+                    assertThat(TippText.ALLE.stream().filter(t -> t.text().equals(text)).findFirst().orElseThrow().seite()).isEqualTo(ziel);
+                    // und die Diashow läuft durch alle ohne Fehler
+                    for (int i = 0; i < 10; i++) {
+                        leiste.taktFuerTest();
+                        layout(szene);
+                        assertThat(leiste.tippFuerTest().flussFuerTest().isVisible()).isTrue();
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
+    void auchBeiVerschmaelertemFensterBleibtKeinZuBreiterTippStehen() throws Exception {
+        imFx(() -> {
+            Navigationsleiste leiste = new Navigationsleiste(k -> { }, () -> { }, () -> { }, () -> { });
+            leiste.tippAuswahlSetzen(new TippAuswahl(TippText.ALLE, new Random(3), new AtomicLong()::get));
+            Scene szene = aufbauen(leiste, 700);
+            leiste.anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MODULE);
+            layout(szene);
+            for (int i = 0; i < 20; i++) {
+                leiste.taktFuerTest();
+                layout(szene);
+                var fluss = leiste.tippFuerTest().flussFuerTest();
+                if (!leiste.tippFuerTest().textFuerTest().isEmpty()) {
+                    assertThat(fluss.isVisible()).isTrue();
+                    assertThat(fluss.localToScene(fluss.getBoundsInLocal()).getMaxX()).isLessThanOrEqualTo(
+                            leiste.knopf(LeistenListe.PROFIL).localToScene(leiste.knopf(LeistenListe.PROFIL).getBoundsInLocal()).getMinX());
                 }
             }
         });
