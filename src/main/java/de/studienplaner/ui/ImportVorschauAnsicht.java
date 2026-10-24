@@ -4,6 +4,7 @@ import de.studienplaner.model.Herkunft;
 import de.studienplaner.model.Wertung;
 import de.studienplaner.service.BereichsFarbe;
 import de.studienplaner.service.ImportAuswahl;
+import de.studienplaner.service.ImportErgaenzen;
 import de.studienplaner.service.ImportPaket;
 import de.studienplaner.service.ImportText;
 import de.studienplaner.service.ImportVorschau;
@@ -31,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Die Vorschau des Stine-Imports: zeigt, was in ein neues Profil käme, und ändert NUR die Auswahl ({@link ImportAuswahl}):
@@ -42,6 +44,9 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
 
     private final ImportVorschau vorschau;
     private final ImportAuswahl auswahl;
+    private final Function<ImportPaket, ImportErgaenzen.Plan> plan;
+    private final Map<Integer, Label> modulPlanStatus = new LinkedHashMap<>();
+    private final Map<Integer, Label> bereichPlanStatus = new LinkedHashMap<>();
     private final Consumer<ImportPaket> beiImport;
     private final Label zusammenfassung = new Label();
     private final TitledPane hinweise = new TitledPane();
@@ -56,15 +61,17 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     private boolean geaendert;
 
     ImportVorschauAnsicht(ImportVorschau vorschau, Consumer<ImportPaket> beiImport, Runnable beiAbbrechen) {
-        this(vorschau, new ImportAuswahl(), beiImport, null, beiAbbrechen);
+        this(vorschau, new ImportAuswahl(), beiImport, null, beiAbbrechen, null);
     }
 
     /**
      * @param auswahl die Änderungen des Nutzers (aus der Sitzung, bleiben beim Hin- und Herwechseln der Schritte erhalten)
      * @param beiZurueck läuft bei "Zurück" (null = gesperrt)
+     * @param plan       beim Ergänzen: sagt zum Paket, was neu ist, ergänzt wird und schon da ist (null = alles ist neu)
      */
     ImportVorschauAnsicht(ImportVorschau vorschau, ImportAuswahl auswahl, Consumer<ImportPaket> beiImport, Runnable beiZurueck,
-                          Runnable beiAbbrechen) {
+                          Runnable beiAbbrechen, Function<ImportPaket, ImportErgaenzen.Plan> plan) {
+        this.plan = plan;
         this.vorschau = vorschau;
         this.auswahl = auswahl;
         this.beiImport = beiImport;
@@ -140,6 +147,13 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
         HBox kopf = new HBox(10, dabei, chip, abstand, wertung, punkte);
+        if (plan != null) {
+            Label planLabel = new Label();
+            planLabel.getStyleClass().add("import-plan");
+            planLabel.setMinWidth(110);
+            bereichPlanStatus.put(bereich.index(), planLabel);
+            kopf.getChildren().add(2, planLabel);
+        }
         kopf.setAlignment(Pos.CENTER_LEFT);
 
         VBox module = new VBox(2);
@@ -254,6 +268,15 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         zeile.setAlignment(Pos.CENTER_LEFT);
         zeile.getStyleClass().add("import-zeile");
         VBox block = new VBox(0, zeile);
+        if (plan != null) {
+            Label planZeile = new Label();
+            planZeile.getStyleClass().add("import-plan");
+            planZeile.setWrapText(true);
+            planZeile.setMinHeight(Region.USE_PREF_SIZE);
+            planZeile.setPadding(new Insets(0, 0, 0, 34));
+            modulPlanStatus.put(modul.id(), planZeile);
+            block.getChildren().add(planZeile);
+        }
         if (!modul.fehlt().isEmpty()) {
             Label fehlt = new Label(ImportText.fehlt(modul.fehlt()));
             fehlt.getStyleClass().add("import-fehlt");
@@ -303,7 +326,14 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     /** Zeigt die Zahlen, Status und Hinweise des Pakets neu; rechnet selbst nichts. */
     private void aktualisieren() {
         ImportPaket paket = vorschau.paket(auswahl);
-        zusammenfassung.setText(ImportText.zusammenfassung(paket.bereiche().size(), paket.anzahlModule(), paket.anzahlBestanden()));
+        ImportErgaenzen.Plan ergaenzen = plan == null ? null : plan.apply(paket);
+        zusammenfassung.setText(ergaenzen == null
+                ? ImportText.zusammenfassung(paket.bereiche().size(), paket.anzahlModule(), paket.anzahlBestanden())
+                : ImportText.zusammenfassungErgaenzen(ergaenzen.anzahl(ImportErgaenzen.Status.NEU),
+                        ergaenzen.anzahl(ImportErgaenzen.Status.ERGAENZT), ergaenzen.anzahl(ImportErgaenzen.Status.VORHANDEN)));
+        if (ergaenzen != null) {
+            planAnzeigen(paket, ergaenzen);
+        }
         for (ImportVorschau.Bereich bereich : vorschau.bereiche()) {
             Label punkte = bereichPunkte.get(bereich.index());
             int summe = vorschau.punkteVon(bereich.index(), auswahl);
@@ -313,8 +343,36 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         for (ImportVorschau.Modul modul : vorschau.module()) {
             modulStatus.get(modul.id()).setText(statusText(modul));
         }
-        hinweiseZeigen(paket.warnungen());
+        List<ImportWarnung> alleHinweise = new ArrayList<>(paket.warnungen());
+        if (ergaenzen != null) {
+            alleHinweise.addAll(ergaenzen.hinweise());
+        }
+        hinweiseZeigen(alleHinweise);
         ImportFuss.weiterSetzen(importieren, paket.anzahlModule() == 0 ? ImportText.NICHTS_GEWAEHLT : null);
+    }
+
+    /** Beim Ergänzen: je Bereich und Modul "neu", "wird ergänzt: …" oder "schon vorhanden" (der Plan kommt aus dem Service). */
+    private void planAnzeigen(ImportPaket paket, ImportErgaenzen.Plan ergaenzen) {
+        Map<String, ImportErgaenzen.BereichPlan> nachName = new java.util.HashMap<>();
+        ergaenzen.bereiche().forEach(b -> nachName.put(b.name(), b));
+        for (ImportVorschau.Bereich bereich : vorschau.bereiche()) {
+            ImportErgaenzen.BereichPlan b = nachName.get(bereich.name());
+            Label label = bereichPlanStatus.get(bereich.index());
+            if (label != null) {
+                label.setText(b == null ? "" : b.status() == ImportErgaenzen.Status.NEU ? ImportText.BEREICH_NEU : ImportText.BEREICH_VORHANDEN);
+            }
+        }
+        for (ImportVorschau.Modul modul : vorschau.module()) {
+            ImportErgaenzen.ModulPlan m = ergaenzen.modul(modul.id());
+            Label label = modulPlanStatus.get(modul.id());
+            if (label != null) {
+                label.setText(m == null ? "" : switch (m.status()) {
+                    case NEU -> ImportText.STATUS_NEU;
+                    case VORHANDEN -> ImportText.STATUS_VORHANDEN;
+                    case ERGAENZT -> ImportText.statusErgaenzt(m.anzeigeFelder());
+                });
+            }
+        }
     }
 
     private String statusText(ImportVorschau.Modul modul) {

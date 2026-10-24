@@ -264,8 +264,11 @@ public class ProfilFormular extends VBox implements Verlassbar {
         boolean bearbeiten = profil != null;
         formularUeberschrift.setText(bearbeiten ? "Profil bearbeiten" : "Neues Profil");
         if (importBestaetigt != null) {
-            // Im Import steht die Knopfzeile (Zurück, Weiter, Abbrechen) im Fuß des Ablaufs, nicht im Formular.
+            // Im Import steht die Knopfzeile (Zurück, Weiter, Abbrechen) im Fuß des Ablaufs, nicht im Formular; die Karte
+            // "Neues Profil anlegen" trägt schon die Überschrift.
             knopfBereich.getChildren().clear();
+            formularUeberschrift.setVisible(false);
+            formularUeberschrift.setManaged(false);
             freigabeAktualisieren();
             return;
         }

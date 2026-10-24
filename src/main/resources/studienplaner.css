@@ -1431,6 +1431,20 @@
 }
 
 /* Import: dezente Zeile "Fehlt: ..." unter einem Modul und die Markierung "Bereich fehlt". */
+/* Schritt Ziel: zwei Karten, die gewählte trägt den Fokusrand; beim Ergänzen steht je Bereich und Modul ein dezenter Status. */
+.import-ziel-karte {
+    -fx-padding: 12;
+}
+
+.import-ziel-karte.import-ziel-aktiv {
+    -fx-border-color: -token-fokus;
+}
+
+.import-plan {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
 .import-fehlt {
     -fx-font-size: 11px;
     -fx-text-fill: -token-text-grau;

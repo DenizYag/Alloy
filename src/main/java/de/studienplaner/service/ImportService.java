@@ -11,9 +11,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Legt aus einem {@link ImportPaket} und den bestätigten {@link ProfilEingabe}-Angaben ein NEUES Profil an (eine Transaktion: alles oder nichts). Ein vorhandenes Profil wird nie
- * verändert; ein erneuter Import erzeugt ein weiteres Profil. Der Service nutzt nur die vorhandenen Services und ihre Regeln
- * (Bereiche, Module, Plausibilität, Voraussetzungen); es gibt keine zweite Logik. Der Importtext und das PDF werden nicht gespeichert.
+ * Schreibt ein {@link ImportPaket} an sein {@link ImportZiel} (eine Transaktion: alles oder nichts, bei einem Fehler bleibt der alte
+ * Stand): in ein NEUES Profil (ein vorhandenes wird dabei nie verändert, ein erneuter Import erzeugt ein weiteres), in ein bestehendes
+ * Profil ERGÄNZEND (Plan: {@link ImportErgaenzen}, überschreibt nie Gefülltes) oder ERSETZEND (löscht zuerst die Studiumsdaten nach den
+ * bestehenden Löschregeln von {@link ModulService} und {@link ModulbereichService}, legt dann alles neu an; Arbeit, Job-Profile,
+ * Einstellungen und Profildaten bleiben). Der Service nutzt nur die vorhandenen Services und ihre Regeln (Bereiche, Module,
+ * Plausibilität, Voraussetzungen); es gibt keine zweite Logik. Der Importtext und das PDF werden nicht gespeichert.
  */
 @Service
 @Transactional
@@ -29,27 +32,117 @@ public class ImportService {
         this.modulService = modulService;
     }
 
-    /**
-     * Legt das Profil mit den bestätigten Angaben, dazu Bereiche, Module, Ergebnisse und Voraussetzungen an; bei einem Fehler
-     * bleibt nichts zurück.
-     */
+    /** Was das Profil schon hat (für den Plan zum Ergänzen und für die Vorschau). */
+    @Transactional(readOnly = true)
+    public ImportErgaenzen.Bestand bestand(Long profilId) {
+        List<ImportErgaenzen.BereichBestand> bereiche = modulbereichService.modulbereicheVon(profilId).stream()
+                .map(b -> new ImportErgaenzen.BereichBestand(b.getId(), b.getName(), b.getMindestCp())).toList();
+        int gesamtCp = studiengangService.alleProfile().stream().filter(p -> p.getId().equals(profilId)).findFirst()
+                .map(Studiengang::getGesamtCp).orElse(0);
+        return new ImportErgaenzen.Bestand(gesamtCp, bereiche, modulService.bestandVon(profilId));
+    }
+
+    /** Was "Mit den Daten ergänzen" mit diesem Paket in diesem Profil tun würde (ändert nichts). */
+    @Transactional(readOnly = true)
+    public ImportErgaenzen.Plan ergaenzenPlan(ImportPaket paket, Long profilId) {
+        return ImportErgaenzen.planen(paket, bestand(profilId));
+    }
+
+    /** Was "Bisherige Studiumsdaten ersetzen" in diesem Profil löscht oder löst (ändert nichts). */
+    @Transactional(readOnly = true)
+    public ErsetzenFolgen ersetzenFolgen(Long profilId) {
+        return ErsetzenFolgen.aus(modulbereichService.modulbereicheVon(profilId).size(), modulService.bestandVon(profilId),
+                modulService.kalenderMitModulbezug(profilId));
+    }
+
+    /** Die Profile, in die man importieren kann (Id und Name). */
+    @Transactional(readOnly = true)
+    public List<ProfilKurz> profile() {
+        return studiengangService.alleProfile().stream().map(p -> new ProfilKurz(p.getId(), p.getName())).toList();
+    }
+
+    /** Legt ein neues Profil mit den bestätigten Angaben an (wie bisher). */
     public ImportErgebnis importieren(ImportPaket paket, ProfilEingabe profilEingabe) {
+        return importieren(paket, ImportZiel.neuesProfil(profilEingabe));
+    }
+
+    /** Schreibt das Paket an das Ziel; bei einem Fehler bleibt nichts zurück (Rollback der ganzen Transaktion). */
+    public ImportErgebnis importieren(ImportPaket paket, ImportZiel ziel) {
         List<ImportWarnung> warnungen = new ArrayList<>(paket.warnungen());
-        Studiengang profil = studiengangService.profilAnlegen(profilEingabe);
+        Studiengang profil;
+        ImportErgaenzen.Plan plan = null;
+        if (ziel.istNeu()) {
+            profil = studiengangService.profilAnlegen(ziel.neuesProfil());
+        } else {
+            profil = studiengangService.alleProfile().stream().filter(p -> p.getId().equals(ziel.profilId())).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException(ImportText.PROFIL_NICHT_GEFUNDEN));
+            if (ziel.ersetzt()) {
+                ersetzen(profil.getId());
+            } else {
+                plan = ImportErgaenzen.planen(paket, bestand(profil.getId()));
+                warnungen.addAll(plan.hinweise());
+            }
+        }
         String name = profil.getName();
+        Map<Long, ModulBestand> bestandNachId = new HashMap<>();
+        if (plan != null) {
+            modulService.bestandVon(profil.getId()).forEach(b -> bestandNachId.put(b.id(), b));
+        }
 
         Map<Integer, Long> modulIds = new HashMap<>();
         Map<Integer, ImportPaket.Modul> nachNr = new HashMap<>();
         Map<Integer, Long> bereichIds = new HashMap<>();
         int bestandenMitNote = 0;
         int bestandenOhneNote = 0;
+        int neu = 0;
+        int ergaenzt = 0;
+        int vorhanden = 0;
+        int bereichNr = 0;
         for (ImportPaket.Bereich b : paket.bereiche()) {
-            Modulbereich bereich = modulbereichService.modulbereichAnlegen(profil.getId(), b.name(), b.mindestCp(), b.pflichtbereich(),
-                    null, null, 0, b.wertung(), b.farbe());
+            ImportErgaenzen.BereichPlan bereichPlan = plan == null ? null : plan.bereiche().get(bereichNr);
+            bereichNr++;
+            Long bereichId;
+            if (bereichPlan != null && bereichPlan.bereichId() != null) {
+                bereichId = bereichPlan.bereichId();
+            } else {
+                int mindestCp = bereichPlan == null ? b.mindestCp() : bereichPlan.mindestCp();
+                boolean pflicht = bereichPlan == null ? b.pflichtbereich() : bereichPlan.pflichtbereich();
+                Modulbereich bereich = modulbereichService.modulbereichAnlegen(profil.getId(), b.name(), mindestCp,
+                        pflicht, null, null, 0, b.wertung(), b.farbe());
+                bereichId = bereich.getId();
+            }
             for (ImportPaket.Modul m : b.module()) {
+                ImportErgaenzen.ModulPlan modulPlan = plan == null ? null : plan.modul(m.nr());
+                nachNr.put(m.nr(), m);
+                bereichIds.put(m.nr(), bereichId);
+                if (modulPlan != null && modulPlan.status() != ImportErgaenzen.Status.NEU) {
+                    // Ein vorhandenes Modul: nur Leeres wird ergänzt, der Stand aus dem Konto nur nachgetragen, wenn es noch keinen Versuch hat.
+                    modulIds.put(m.nr(), modulPlan.modulId());
+                    ModulBestand b0 = bestandNachId.get(modulPlan.modulId());
+                    bereichIds.put(m.nr(), b0.bereichId());
+                    if (modulPlan.status() == ImportErgaenzen.Status.ERGAENZT) {
+                        ergaenzt++;
+                        if (!modulPlan.felder().isEmpty()) {
+                            modulService.modulAendern(modulPlan.modulId(), new ModulEingabe(b0.name(), b0.cp(), modulPlan.regelsemester(),
+                                    b0.bereichId(), modulPlan.lage(), b0.nachgetragen(), null, null, b0.wertung(), modulPlan.neueInfo(),
+                                    modulPlan.herkunft()));
+                        }
+                        if (modulPlan.versuch() == ImportErgaenzen.Versuch.NACHTRAGEN) {
+                            Double note = pruefeNote(m, warnungen);
+                            modulService.versuchNachtragen(modulPlan.modulId(), note);
+                            if (note != null) {
+                                bestandenMitNote++;
+                            } else {
+                                bestandenOhneNote++;
+                            }
+                        }
+                    } else {
+                        vorhanden++;
+                    }
+                    continue;
+                }
+                neu++;
                 ModulInfo info = m.info();
-                boolean bestanden = m.bestanden();
-                Double note = m.note();
                 // Unmögliche Werte werden nicht gespeichert (Plausibilität); hier vorab prüfen, damit der Import nicht an einer
                 // einzelnen Angabe scheitert. Die Prüfung ist rein und markiert keine Transaktion als fehlgeschlagen.
                 try {
@@ -58,20 +151,12 @@ public class ImportService {
                     warnungen.add(ImportWarnung.nichtUebernommen(0, ImportText.angabenVerworfen(m.name(), unmoeglich.getMessage())));
                     info = new ModulInfo(info.kuerzel(), null, null, null, null, null, null, null, null, null, null);
                 }
-                if (note != null) {
-                    try {
-                        FehlversuchService.pruefeOptionaleNote(note);
-                    } catch (IllegalArgumentException ungueltig) {
-                        warnungen.add(new ImportWarnung(0, ImportText.noteVerworfen(m.name())));
-                        note = null;
-                    }
-                }
-                Long id = modulService.modulAnlegen(profil.getId(), new ModulEingabe(m.name(), m.cp(), regelsemester(m), bereich.getId(),
-                        m.semesterlage(), bestanden, note, null, null, info, m.herkunft())).id();
+                Double note = pruefeNote(m, warnungen);
+                String modulName = modulPlan == null ? m.name() : modulPlan.name();
+                Long id = modulService.modulAnlegen(profil.getId(), new ModulEingabe(modulName, m.cp(), regelsemester(m), bereichId,
+                        m.semesterlage(), m.bestanden(), note, null, null, info, m.herkunft())).id();
                 modulIds.put(m.nr(), id);
-                nachNr.put(m.nr(), m);
-                bereichIds.put(m.nr(), bereich.getId());
-                if (bestanden) {
+                if (m.bestanden()) {
                     if (note != null) {
                         bestandenMitNote++;
                     } else {
@@ -87,17 +172,54 @@ public class ImportService {
             if (m.voraussetzungen().isEmpty() && m.voraussetzungMindestCp() == null) {
                 continue;
             }
-            List<List<Long>> gruppen = new ArrayList<>();
-            for (int ziel : m.voraussetzungen()) {
-                gruppen.add(List.of(modulIds.get(ziel)));
+            ImportErgaenzen.ModulPlan modulPlan = plan == null ? null : plan.modul(m.nr());
+            boolean vorhandenes = modulPlan != null && modulPlan.status() != ImportErgaenzen.Status.NEU;
+            if (vorhandenes && !modulPlan.voraussetzungenSetzen()) {
+                continue; // das vorhandene Modul hat schon Voraussetzungen: sie bleiben
             }
-            modulService.modulAendern(modulIds.get(m.nr()), new ModulEingabe(m.name(), m.cp(), regelsemester(m), bereichIds.get(m.nr()),
-                    m.semesterlage(), m.bestanden(), null, null, null, null, null,
-                    new VoraussetzungenEingabe(gruppen, m.voraussetzungMindestCp())));
+            List<List<Long>> gruppen = new ArrayList<>();
+            for (int ziel2 : m.voraussetzungen()) {
+                gruppen.add(List.of(modulIds.get(ziel2)));
+            }
+            VoraussetzungenEingabe eingabe = new VoraussetzungenEingabe(gruppen, m.voraussetzungMindestCp());
+            if (vorhandenes) {
+                ModulBestand b0 = bestandNachId.get(modulPlan.modulId());
+                boolean nachgetragen = b0.nachgetragen() || modulPlan.versuch() == ImportErgaenzen.Versuch.NACHTRAGEN;
+                modulService.modulAendern(modulPlan.modulId(), new ModulEingabe(b0.name(), b0.cp(), modulPlan.regelsemester(),
+                        b0.bereichId(), modulPlan.lage(), nachgetragen, null, null, b0.wertung(), null, null, eingabe));
+            } else {
+                modulService.modulAendern(modulIds.get(m.nr()), new ModulEingabe(
+                        modulPlan == null ? m.name() : modulPlan.name(), m.cp(), regelsemester(m), bereichIds.get(m.nr()),
+                        m.semesterlage(), m.bestanden(), null, null, null, null, null, eingabe));
+            }
             voraussetzungen += gruppen.size() + (m.voraussetzungMindestCp() == null ? 0 : 1);
         }
-        return new ImportErgebnis(profil.getId(), name, paket.bereiche().size(), modulIds.size(), bestandenMitNote,
-                bestandenOhneNote, voraussetzungen, warnungen);
+        return new ImportErgebnis(profil.getId(), name, paket.bereiche().size(), neu, bestandenMitNote, bestandenOhneNote,
+                voraussetzungen, warnungen, ergaenzt, vorhanden);
+    }
+
+    /** Löscht alle Studiumsdaten des Profils nach den bestehenden Löschregeln (Module mit ihren Versuchen, dann die Bereiche). */
+    private void ersetzen(Long profilId) {
+        for (ModulBestand modul : modulService.bestandVon(profilId)) {
+            modulService.modulLoeschen(modul.id());
+        }
+        for (Modulbereich bereich : new ArrayList<>(modulbereichService.modulbereicheVon(profilId))) {
+            modulbereichService.modulbereichLoeschen(bereich.getId());
+        }
+    }
+
+    /** Eine unmögliche Note wird weggelassen (Hinweis, kein Abbruch). */
+    private static Double pruefeNote(ImportPaket.Modul m, List<ImportWarnung> warnungen) {
+        Double note = m.note();
+        if (note != null) {
+            try {
+                FehlversuchService.pruefeOptionaleNote(note);
+            } catch (IllegalArgumentException ungueltig) {
+                warnungen.add(new ImportWarnung(0, ImportText.noteVerworfen(m.name())));
+                return null;
+            }
+        }
+        return note;
     }
 
     /** Das empfohlene Semester nur, wenn es im erlaubten Bereich liegt (sonst bliebe es leer, nie ein Abbruch). */

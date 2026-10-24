@@ -230,6 +230,50 @@ public class ModulService {
         return zeile(modulRepository.save(modul));
     }
 
+    /** Alle Module eines Profils, wie der Import sie braucht (Felder, Versuche, Voraussetzungen), im Service gelesen. */
+    @Transactional(readOnly = true)
+    public List<ModulBestand> bestandVon(Long studiengangId) {
+        List<ModulBestand> liste = new java.util.ArrayList<>();
+        for (Modul modul : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
+            Map<ModulFeld, Herkunft> herkunft = new EnumMap<>(ModulFeld.class);
+            modul.getHerkunft().forEach((feld, quelle) -> {
+                try {
+                    herkunft.put(ModulFeld.valueOf(feld), Herkunft.valueOf(quelle));
+                } catch (IllegalArgumentException unbekannt) {
+                    // ignorieren
+                }
+            });
+            int bestandene = (int) modul.getVersuche().stream().filter(v -> v.getErgebnis() == Versuchsergebnis.BESTANDEN).count();
+            int geplant = (int) modul.getVersuche().stream().filter(v -> v.getSemester() != null).count();
+            liste.add(new ModulBestand(modul.getId(), modul.getKuerzel(), modul.getName(), modul.getCreditPoints(),
+                    modul.getRegelsemester(), modul.getModulbereich() == null ? null : modul.getModulbereich().getId(),
+                    modul.getSemesterTyp(), modul.isNachgetragen(), modul.getVersuche().size(), bestandene, geplant,
+                    !modul.getVoraussetzungen().isEmpty() || modul.getVoraussetzungMindestCp() != null, ModulInfo.von(modul), herkunft,
+                    modul.getWertung()));
+        }
+        return liste;
+    }
+
+    /** Wie viele Kalendereinträge des Profils einen Modulbezug haben (sie verlieren ihn, wenn das Modul gelöscht wird). */
+    @Transactional(readOnly = true)
+    public int kalenderMitModulbezug(Long studiengangId) {
+        return (int) kalenderRepository.findByStudiengangId(studiengangId).stream().filter(e -> e.getModul() != null).count();
+    }
+
+    /** Trägt ein Modul ohne Versuch als bestanden nach (Versuch ohne Semester, Note null = "B"), wie beim Anlegen eines nachgetragenen Moduls. */
+    public void versuchNachtragen(Long modulId, Double note) {
+        Modul modul = modulLaden(modulId);
+        if (!modul.getVersuche().isEmpty()) {
+            throw new IllegalArgumentException("Das Modul hat schon Versuche.");
+        }
+        pruefeNoteZumNachtragen(true, note);
+        Versuch bestanden = new Versuch(null);
+        bestanden.setErgebnis(Versuchsergebnis.BESTANDEN);
+        bestanden.setNote(note);
+        modul.addVersuch(bestanden);
+        modul.setNachgetragen(true);
+    }
+
     /** Alle weiteren Angaben eines Moduls samt Herkunft je Feld (im Service gelesen, kein LAZY in der Oberfläche). */
     @Transactional(readOnly = true)
     public ModulDetail detail(Long modulId) {

@@ -645,8 +645,8 @@ class UiRegelnTest {
                 .doesNotContain("PROFIL_NAME").doesNotContain("freierProfilName");
         assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportText.java"))).doesNotContain("Stine-Import\"");
         String fx = code(UI.resolve("StudienplanerFx.java"));
-        assertThat(fx).contains("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::zeigeProfilauswahl)")
-                .contains("neuerImportAblauf(this::zeigeOptionen)");
+        assertThat(fx).contains("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::zeigeProfilauswahl, false)")
+                .contains("neuerImportAblauf(this::zeigeOptionen, true)");
         String panel = code(UI.resolve("PanelInhalte.java"));
         assertThat(panel).contains("PanelTexte.PROFIL_MANUELL").contains("PanelTexte.PROFIL_STINE");
     }
@@ -974,5 +974,25 @@ class UiRegelnTest {
         assertThat(fuss).contains("ImportText.ZURUECK").contains("PanelFuss.fuss(").doesNotContain("setStyle(");
         assertThat(code(UI.resolve("ImportVorschauAnsicht.java"))).contains("ImportFuss.bauen(").doesNotContain("PanelFuss.fuss(");
         assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".button.import-schritt-gesperrt");
+    }
+
+    @Test
+    void derImportZielBestaetigtStrengBeimErsetzenNutztNurDieBestehendenLoeschregelnUndRechnetNichtInDerOberflaeche() throws IOException {
+        String ablauf = code(UI.resolve("ImportAblauf.java"));
+        assertThat(ablauf).contains("ziel.ersetzt()").contains("ImportText.ERSETZEN_TITEL").contains("ziele.folgen(").contains("ImportText.ERSETZEN")
+                .contains("sitzung.ziel()").doesNotContain("Repository").doesNotContain("setStyle(");
+        // die Standardwahl der Rückfrage ist "Abbrechen" (Enter bricht ab), auch beim Ersetzen
+        String bausteine = code(UI.resolve("Formularbausteine.java"));
+        assertThat(bausteine).contains("abbrechenKnopf.setDefaultButton(true)").contains("jaKnopf.setDefaultButton(false)");
+        // Ersetzen löscht nur über ModulService und ModulbereichService (keine zweite Löschlogik, kein Repository)
+        String service = code(Path.of("src/main/java/de/studienplaner/service/ImportService.java"));
+        assertThat(service).contains("modulService.modulLoeschen(").contains("modulbereichService.modulbereichLoeschen(")
+                .doesNotContain("Repository").contains("@Transactional");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportErgaenzen.java"))).doesNotContain("javafx")
+                .doesNotContain("Repository");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".import-ziel-karte").contains(".import-plan");
+        // der Schritt Ziel hat zwei Karten, das Profilformular steht nur in der Karte "Neues Profil"
+        assertThat(ablauf).contains("ImportText.ZIEL_NEU").contains("ImportText.ZIEL_BESTEHEND").contains("ImportText.ZIEL_ERSETZEN")
+                .contains("ImportText.ZIEL_ERGAENZEN");
     }
 }

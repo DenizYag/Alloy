@@ -290,7 +290,7 @@ public final class ImportText {
     public static final String PROFIL_ANLEITUNG = "Gib dem neuen Profil einen Namen und prüfe die Angaben. Sie sind aus deinen Dateien vorbelegt und du kannst sie ändern.";
     public static final String ZURUECK_ZUR_VORSCHAU = "Zurück";
     public static final String PROFIL_WIRD_ANGELEGT = "Das Profil wird angelegt.";
-    public static final String BESTAETIGEN_TITEL = "Neues Profil anlegen?";
+    public static final String DATEN_WERDEN_IMPORTIERT = "Die Daten werden importiert.";
     public static final String OEFFNEN_TITEL = "Import fertig";
     public static final String OEFFNEN_FRAGE = "Neues Profil jetzt öffnen?";
     public static final String OEFFNEN = "Öffnen";
@@ -300,10 +300,6 @@ public final class ImportText {
     /** Beschriftung eines Schritts in der Anzeige: "2 Modulhandbuch", erledigt "✓ Leistungskonto". */
     public static String schrittText(int index, boolean erledigt) {
         return (erledigt ? "✓" : String.valueOf(index + 1)) + " " + SCHRITTE.get(index);
-    }
-
-    public static String bestaetigenText() {
-        return "Der Import legt ein neues Profil an. Dein bisheriges Profil bleibt unverändert.";
     }
 
     public static String erfolg(int module, String profilName) {
@@ -332,5 +328,82 @@ public final class ImportText {
     private static String kurz(String text) {
         String t = text == null ? "" : text.strip();
         return t.length() > 40 ? t.substring(0, 40) : t;
+    }
+
+    // ---------------------------------------------------------------- Ziel: neues oder bestehendes Profil
+
+    public static final String ZIEL_TITEL = "Wohin soll importiert werden?";
+    public static final String ZIEL_NEU = "Neues Profil anlegen";
+    public static final String ZIEL_BESTEHEND = "In ein bestehendes Profil importieren";
+    public static final String ZIEL_PROFIL = "Profil";
+    public static final String ZIEL_ERSETZEN = "Bisherige Studiumsdaten ersetzen";
+    public static final String ZIEL_ERSETZEN_SATZ = "Löscht Bereiche, Module und Versuche dieses Profils und legt sie neu an.";
+    public static final String ZIEL_ERGAENZEN = "Mit den Daten ergänzen";
+    public static final String ZIEL_ERGAENZEN_SATZ = "Behält alles, was schon da ist, und fügt nur Neues hinzu.";
+    public static final String ZIEL_KEIN_PROFIL = "Es gibt noch kein Profil. Lege ein neues Profil an.";
+    public static final String PROFIL_NICHT_GEFUNDEN = "Dieses Profil gibt es nicht mehr.";
+    public static final String FELD_EMPFOHLENES_SEMESTER = "Empfohlenes Semester";
+
+    // Vorschau beim Ergänzen
+    public static final String STATUS_NEU = "neu";
+    public static final String STATUS_VORHANDEN = "schon vorhanden";
+    public static final String BEREICH_NEU = "neu";
+    public static final String BEREICH_VORHANDEN = "schon vorhanden";
+
+    public static final String STATUS_VERSUCH = "Stand aus dem Leistungskonto";
+    public static final String FELD_VORAUSSETZUNGEN = "Voraussetzungen";
+
+    public static String statusErgaenzt(List<String> felder) {
+        return "wird ergänzt: " + String.join(", ", felder);
+    }
+
+    public static String zusammenfassungErgaenzen(long neu, long ergaenzt, long vorhanden) {
+        return neu + (neu == 1 ? " neues Modul, " : " neue Module, ") + ergaenzt + (ergaenzt == 1 ? " wird ergänzt, " : " werden ergänzt, ")
+                + vorhanden + " schon vorhanden";
+    }
+
+    public static String bereichPunkteAbweichung(String bereich, int vorhanden, int importiert) {
+        return Leistungseinheit.text("Im Bereich „" + bereich + "“ sind im Profil " + vorhanden + " {LP} nötig, im Import " + importiert
+                + " {LP}. Es bleibt bei " + vorhanden + " {LP}.");
+    }
+
+    public static String bereichPunkteGekuerzt(String bereich, int angelegt, int importiert) {
+        return Leistungseinheit.text("Im Profil sind nicht genug {LP} frei. Der neue Bereich „" + bereich + "“ braucht darum nur "
+                + angelegt + " statt " + importiert + " {LP}.");
+    }
+
+    public static String nameDoppeltImProfil(String name, String neu) {
+        return "Ein Modul „" + name + "“ gibt es im Profil schon, mit anderem Kürzel. Das neue Modul heißt „" + neu + "“.";
+    }
+
+    public static String versuchPruefen(String kuerzel, String name) {
+        return (kuerzel == null ? "" : kuerzel + " ") + name + ": Im Leistungskonto ist das Modul bestanden, im Profil hat es aber schon"
+                + " andere Versuche. Es wurde nichts geändert.";
+    }
+
+    // Bestätigung vor dem Import
+    public static final String BESTAETIGEN_IMPORTIEREN = "Importieren?";
+    public static final String BESTAETIGEN_NEU = "Es wird ein neues Profil angelegt. Dein bisheriges Profil bleibt unverändert.";
+    public static final String ERSETZEN_TITEL = "Bisherige Studiumsdaten ersetzen?";
+    public static final String ERSETZEN = "Ersetzen";
+
+    public static String bestaetigenErgaenzen(String profil) {
+        return "Die Daten werden deinem Profil " + profil + " hinzugefügt. Vorhandenes bleibt unverändert.";
+    }
+
+    public static String bestaetigenErsetzen(ErsetzenFolgen f) {
+        String loeschen = "In diesem Profil werden gelöscht: " + f.bereiche() + (f.bereiche() == 1 ? " Bereich, " : " Bereiche, ")
+                + f.module() + (f.module() == 1 ? " Modul, " : " Module, ") + f.versuche() + (f.versuche() == 1 ? " Versuch" : " Versuche")
+                + (f.semesterplanEintraege() > 0 ? " (davon " + f.semesterplanEintraege() + " im Semesterplan)." : ".");
+        String kalender = f.kalenderOhneModulbezug() == 0 ? "" : " " + f.kalenderOhneModulbezug()
+                + (f.kalenderOhneModulbezug() == 1 ? " Kalendereintrag bleibt, verliert" : " Kalendereinträge bleiben, verlieren")
+                + " aber den Modulbezug.";
+        return loeschen + kalender + " Das lässt sich nicht rückgängig machen. Wenn du nichts verlieren willst, wähle „Ergänzen“.";
+    }
+
+    public static final String OEFFNEN_FRAGE_BESTEHEND = "Dieses Profil jetzt öffnen?";
+
+    public static String erfolgErgaenzt(int neu, int ergaenzt, String profil) {
+        return "Import fertig: " + neu + (neu == 1 ? " neues Modul, " : " neue Module, ") + ergaenzt + " ergänzt in Profil " + profil;
     }
 }

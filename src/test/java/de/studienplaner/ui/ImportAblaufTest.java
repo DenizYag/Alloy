@@ -36,9 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Der Ablauf "Aus Stine importieren" mit erfundenen Daten: Schritte, Fehler in Klartext, Hintergrund-Task, Import und Profil öffnen. */
 class ImportAblaufTest {
 
-    private static final Executor DIREKT = Runnable::run;
+    static final Executor DIREKT = Runnable::run;
 
-    private static final String KONTO = String.join("\n",
+    static final String KONTO = String.join("\n",
             "Beispielwissenschaft\t\t\t",
             "Grundlagen Pflicht\t\t\t",
             "XA-ONE", "Alpha Einführung", "6,0", "2,3", "Bestanden",
@@ -50,7 +50,7 @@ class ImportAblaufTest {
             "Gleitende Gesamtnote\t2,30") + "\n";
 
     /** Dialoge, die nichts öffnen und ihre Aufrufe merken. */
-    private static final class Fake implements ImportAblauf.Dialoge {
+    static final class Fake implements ImportAblauf.Dialoge {
         boolean bestaetigenAntwort = true;
         boolean oeffnenAntwort = true;
         String zwischenablage = KONTO;
@@ -81,7 +81,7 @@ class ImportAblaufTest {
         }
     }
 
-    private static final class Umgebung {
+    static final class Umgebung {
         final Fake dialoge = new Fake();
         final List<ImportPaket> importiert = new ArrayList<>();
         final List<Long> geoeffnet = new ArrayList<>();
@@ -116,12 +116,12 @@ class ImportAblaufTest {
         }
     }
 
-    private static void imFx(Runnable aktion) throws Exception {
+    static void imFx(Runnable aktion) throws Exception {
         ImportAnsichtTest.imFxThread(aktion);
     }
 
     /** Der Task meldet sein Ergebnis über runLater: Ein paar leere Läufe im FX-Thread lassen alles Ausstehende fertig werden. */
-    private static void warten() throws Exception {
+    static void warten() throws Exception {
         for (int i = 0; i < 3; i++) {
             imFx(() -> { });
         }
@@ -136,14 +136,14 @@ class ImportAblaufTest {
         assertThat(karte.angezeigtFuerTest()).isEqualTo(art);
     }
 
-    private static Umgebung start(Executor executor) throws Exception {
+    static Umgebung start(Executor executor) throws Exception {
         Umgebung u = new Umgebung();
         imFx(() -> u.bauen(executor));
         return u;
     }
 
     /** Schritt 1: PDF wählen und "Weiter"; bei {@code schritt >= 2} auch "Weiter" im Konto-Schritt (ohne Leistungskonto). */
-    private static void bis(Umgebung u, int schritt) throws Exception {
+    static void bis(Umgebung u, int schritt) throws Exception {
         imFx(() -> {
             u.dialoge.pdf = u.pdf;
             u.ablauf.pdfWaehlenFuerTest().fire();
@@ -160,7 +160,7 @@ class ImportAblaufTest {
         }
     }
 
-    private static List<Labeled> texte(Node wurzel) {
+    static List<Labeled> texte(Node wurzel) {
         List<Labeled> liste = new ArrayList<>();
         sammeln(wurzel, liste);
         return liste;
@@ -489,6 +489,8 @@ class ImportAblaufTest {
     // ---------- Profil-Schritt und Import ----------
 
     private static javafx.scene.control.TextField profilName(Umgebung u) {
+        u.ablauf.applyCss();
+        u.ablauf.layout();
         return (javafx.scene.control.TextField) u.ablauf.profilSeiteFuerTest().lookupAll(".text-field").stream()
                 .filter(n -> "z. B. Wirtschaftsinformatik".equals(((javafx.scene.control.TextField) n).getPromptText()))
                 .findFirst().orElseThrow();
@@ -520,10 +522,12 @@ class ImportAblaufTest {
             assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
             assertThat(u.ablauf.schrittKnoepfeFuerTest().get(2).getStyleClass()).contains("import-schritt-aktiv");
             assertThat(u.dialoge.bestaetigt).isEmpty(); // erst "Importieren" in der Vorschau bestätigt
+            u.ablauf.applyCss();
+            u.ablauf.layout();
             javafx.scene.Parent seite = u.ablauf.profilSeiteFuerTest();
             List<String> alle = texte(seite).stream().map(Labeled::getText).toList();
             // dasselbe Formular wie beim manuellen Anlegen: gleiche Felder
-            assertThat(alle).contains(ImportText.PROFIL_TITEL, "Neues Profil", "Studiengang", "Abschluss", "1. Fachsemester",
+            assertThat(alle).contains(ImportText.ZIEL_TITEL, ImportText.ZIEL_NEU, "Studiengang", "Abschluss", "1. Fachsemester",
                     "Aktuelles Semester", "Gesamt-LP", "Regelstudienzeit (Semester)", "Bereits erreichte LP",
                     "Erlaubte Prüfungsversuche pro Modul", ImportText.WEITER, ImportText.ZURUECK, ImportText.ABBRECHEN);
             assertThat(alle).allSatisfy(t -> assertThat(t).doesNotContain("…").doesNotContain("..."));
@@ -590,8 +594,8 @@ class ImportAblaufTest {
         warten();
         imFx(() -> {
             assertThat(u.dialoge.bestaetigt).hasSize(1);
-            assertThat(u.dialoge.bestaetigt.get(0)).contains(ImportText.BESTAETIGEN_TITEL).contains("neues Profil")
-                    .contains("unverändert").endsWith("|" + ImportText.IMPORTIEREN);
+            assertThat(u.dialoge.bestaetigt.get(0)).startsWith("Importieren?|Es wird ein neues Profil angelegt. Dein bisheriges Profil bleibt unverändert.")
+                    .doesNotContain("ersetzen").doesNotContain("ergänz").endsWith("|" + ImportText.IMPORTIEREN);
             assertThat(u.importiert).hasSize(1);
             assertThat(u.dialoge.geoeffnet).hasSize(1);
             assertThat(u.dialoge.geoeffnet.get(0)).contains("Neues Profil jetzt öffnen?");

@@ -24,6 +24,10 @@ public final class ImportSitzung {
     private LeistungskontoErgebnis konto;
     private boolean kontoText;
     private ProfilEingabe profil;
+    private ImportZiel.Art zielArt = ImportZiel.Art.NEUES_PROFIL;
+    private Long zielProfilId;
+    private ImportZiel.Modus modus = ImportZiel.Modus.ERGAENZEN;
+    private boolean bestehendBestaetigt;
     private ImportVorschau vorschau;
     private ImportAuswahl auswahl = new ImportAuswahl();
     private Schritt aktuell = Schritt.HANDBUCH;
@@ -54,6 +58,30 @@ public final class ImportSitzung {
     /** Die bestätigten Profilangaben des Ziels (null = noch nicht bestätigt). */
     public void profil(ProfilEingabe profil) {
         this.profil = profil;
+    }
+
+    /** Die Wahl im Schritt Ziel (sie bleibt, auch wenn man den Schritt verlässt). */
+    public void zielWahl(ImportZiel.Art art, Long profilId, ImportZiel.Modus modus) {
+        this.zielArt = art;
+        this.zielProfilId = profilId;
+        this.modus = modus;
+    }
+
+    /** "Weiter" im Schritt Ziel mit einem bestehenden Profil: Das Ziel ist bestätigt. */
+    public void bestehendBestaetigen() {
+        bestehendBestaetigt = true;
+    }
+
+    public ImportZiel.Art zielArt() { return zielArt; }
+    public Long zielProfilId() { return zielProfilId; }
+    public ImportZiel.Modus modus() { return modus; }
+
+    /** Das bestätigte Ziel; null, solange der Schritt Ziel nicht bestätigt ist (neues Profil: Angaben fehlen noch). */
+    public ImportZiel ziel() {
+        if (zielArt == ImportZiel.Art.NEUES_PROFIL) {
+            return profil == null ? null : ImportZiel.neuesProfil(profil);
+        }
+        return bestehendBestaetigt && zielProfilId != null ? ImportZiel.bestehend(zielProfilId, modus) : null;
     }
 
     /** Die neu berechnete Vorschau: Die Auswahl des Nutzers wird auf sie übertragen. */
@@ -102,7 +130,7 @@ public final class ImportSitzung {
         if (schritt == Schritt.ZIEL) {
             return null;
         }
-        return profil == null ? ImportText.SPERRE_ZIEL : null;
+        return ziel() == null ? ImportText.SPERRE_ZIEL : null;
     }
 
     private String handbuchGrund() {
@@ -131,7 +159,7 @@ public final class ImportSitzung {
         return switch (schritt) {
             case HANDBUCH -> handbuchStand == Stand.FERTIG;
             case KONTO -> kontoStand == Stand.FERTIG;
-            case ZIEL -> profil != null;
+            case ZIEL -> ziel() != null;
             case VORSCHAU -> false;
         };
     }
@@ -152,7 +180,7 @@ public final class ImportSitzung {
 
     /** Gibt es etwas, das beim Verlassen verloren ginge? */
     public boolean hatEingaben() {
-        return handbuchDatei || kontoText || profil != null || auswahl.istGeaendert();
+        return handbuchDatei || kontoText || profil != null || bestehendBestaetigt || auswahl.istGeaendert();
     }
 
     /** Beginnt leer (Abbrechen, Verlassen, erneuter Start). */
@@ -164,6 +192,10 @@ public final class ImportSitzung {
         konto = null;
         kontoText = false;
         profil = null;
+        zielArt = ImportZiel.Art.NEUES_PROFIL;
+        zielProfilId = null;
+        modus = ImportZiel.Modus.ERGAENZEN;
+        bestehendBestaetigt = false;
         vorschau = null;
         letzteVorschau = null;
         auswahl = new ImportAuswahl();

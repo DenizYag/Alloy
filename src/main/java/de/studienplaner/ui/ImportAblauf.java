@@ -4,6 +4,8 @@ import de.studienplaner.service.EinleseZustand;
 import de.studienplaner.service.HandbuchErgebnis;
 import de.studienplaner.service.HandbuchParser;
 import de.studienplaner.service.HandbuchTextQuelle;
+import de.studienplaner.service.ErsetzenFolgen;
+import de.studienplaner.service.ImportErgaenzen;
 import de.studienplaner.service.ImportErgebnis;
 import de.studienplaner.service.ImportFehler;
 import de.studienplaner.service.ImportPaket;
@@ -11,16 +13,21 @@ import de.studienplaner.service.ImportSitzung;
 import de.studienplaner.service.ImportSitzung.Schritt;
 import de.studienplaner.service.ImportSitzung.Stand;
 import de.studienplaner.service.ImportText;
+import de.studienplaner.service.ImportZiel;
 import de.studienplaner.service.ImportVorschau;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.LeistungskontoErgebnis;
 import de.studienplaner.service.LeistungskontoParser;
 import de.studienplaner.service.ProfilEingabe;
+import de.studienplaner.service.ProfilKurz;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.input.Clipboard;
@@ -64,6 +71,20 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         String zwischenablage();
     }
 
+    /** Was der Schritt Ziel und der Import von den Services brauchen (in Tests ersetzbar). */
+    interface Ziele {
+        /** Die Profile, in die man importieren kann. */
+        List<ProfilKurz> profile();
+
+        ImportErgebnis importieren(ImportPaket paket, ImportZiel ziel);
+
+        /** Beim Ergänzen: was neu ist, ergänzt wird und schon da ist. */
+        ImportErgaenzen.Plan plan(ImportPaket paket, Long profilId);
+
+        /** Beim Ersetzen: was gelöscht wird. */
+        ErsetzenFolgen folgen(Long profilId);
+    }
+
     static Dialoge echteDialoge() {
         return new Dialoge() {
             @Override
@@ -97,6 +118,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private final Executor executor;
     private final Dialoge dialoge;
     private final ImportSitzung sitzung = new ImportSitzung();
+    private Ziele ziele;
+    private Long aktuellesProfilId;
 
     private final HBox schrittAnzeige = new HBox(6);
     private final List<Button> schrittKnoepfe = new ArrayList<>();
@@ -151,6 +174,28 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
                  Runnable zurueck, Executor executor, Dialoge dialoge, Consumer<ProfilEingabe> profilPruefen, LongSupplier uhr,
                  long entprellMs, long wachhundMs) {
         this.importieren = importieren;
+        // Ohne Dienste (Tests, einfacher Aufruf) gibt es nur das neue Profil.
+        this.ziele = new Ziele() {
+            @Override
+            public List<ProfilKurz> profile() {
+                return List.of();
+            }
+
+            @Override
+            public ImportErgebnis importieren(ImportPaket paket, ImportZiel ziel) {
+                return importieren.apply(paket, ziel.neuesProfil());
+            }
+
+            @Override
+            public ImportErgaenzen.Plan plan(ImportPaket paket, Long profilId) {
+                throw new IllegalStateException();
+            }
+
+            @Override
+            public ErsetzenFolgen folgen(Long profilId) {
+                throw new IllegalStateException();
+            }
+        };
         this.profilPruefen = profilPruefen;
         this.profilOeffnen = profilOeffnen;
         this.zurueck = zurueck;
@@ -206,6 +251,19 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         kontoText.setWrapText(true);
         kontoStatus.getStyleClass().add("import-fehler");
         anzeigen(Schritt.HANDBUCH, schrittHandbuch());
+    }
+
+    /**
+     * Setzt die Dienste für das Ziel und die Standardwahl je Einstieg: Aus den Allgemeinen Optionen gilt "In ein bestehendes Profil
+     * importieren" mit dem aktuellen Profil, aus "Meine Profile" gilt "Neues Profil anlegen".
+     */
+    void zielSetzen(Ziele ziele, Long aktuellesProfilId, boolean ausOptionen) {
+        this.ziele = ziele;
+        this.aktuellesProfilId = aktuellesProfilId;
+        List<ProfilKurz> profile = ziele.profile();
+        Long start = aktuellesProfilId != null ? aktuellesProfilId : profile.isEmpty() ? null : profile.get(0).id();
+        boolean bestehend = ausOptionen && aktuellesProfilId != null;
+        sitzung.zielWahl(bestehend ? ImportZiel.Art.BESTEHENDES_PROFIL : ImportZiel.Art.NEUES_PROFIL, start, ImportZiel.Modus.ERGAENZEN);
     }
 
     // ---------------------------------------------------------------- Schritte
@@ -264,8 +322,10 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             case KONTO -> anzeigen(ziel, schrittKonto());
             case ZIEL -> anzeigen(ziel, schrittZiel());
             case VORSCHAU -> {
+                ImportZiel gewaehlt = sitzung.ziel();
                 vorschauSeite = new ImportVorschauAnsicht(sitzung.vorschau(), sitzung.auswahl(), this::vorschauImport,
-                        () -> gehe(Schritt.ZIEL), this::abbrechen);
+                        () -> gehe(Schritt.ZIEL), this::abbrechen,
+                        gewaehlt != null && gewaehlt.ergaenzt() ? paket -> ziele.plan(paket, gewaehlt.profilId()) : null);
                 anzeigen(ziel, vorschauSeite);
             }
         }
@@ -349,28 +409,122 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         return seite(inhalt, fuss);
     }
 
-    /** Schritt 3: das Profil, das der Import anlegt (dasselbe Formular wie beim manuellen Anlegen, vorbelegt). */
+    private ImportFuss.Knoepfe zielFuss;
+    private RadioButton zielNeuWahl;
+    private RadioButton zielBestehendWahl;
+    private ComboBox<ProfilKurz> zielProfilWahl;
+    private RadioButton zielErsetzenWahl;
+    private RadioButton zielErgaenzenWahl;
+
+    /**
+     * Schritt 3: Wohin geht der Import? Zwei Karten: ein NEUES Profil (dasselbe Formular wie beim manuellen Anlegen, vorbelegt) oder ein
+     * BESTEHENDES Profil, dort mit "Bisherige Studiumsdaten ersetzen" oder "Mit den Daten ergänzen" (Standard).
+     */
     private Node schrittZiel() {
+        List<ProfilKurz> profile = ziele.profile();
         ProfilEingabe vorbelegung = profilEntwurf != null ? profilEntwurf : sitzung.profil() != null ? sitzung.profil()
                 : sitzung.vorschau().paket(sitzung.auswahl()).profilVorschlag();
         profilFormular = new ProfilFormular(profilPruefen, vorbelegung, sitzung::profil, () -> { });
         ImportFuss.Knoepfe fuss = ImportFuss.bauen(ImportText.WEITER, () -> gehe(Schritt.KONTO), this::zielWeiter, this::abbrechen);
-        ProfilFormular formular = profilFormular;
-        formular.beiFreigabe(() -> ImportFuss.weiterSetzen(fuss.weiter(), formular.importGrund()));
-        ImportFuss.weiterSetzen(fuss.weiter(), formular.importGrund());
-        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.PROFIL_TITEL),
-                text(ImportText.PROFIL_ANLEITUNG, "optionen-erklaerung"), formular);
-        inhalt.setMaxWidth(420);
-        profilSeite = seite(inhalt, fuss);
-        return profilSeite;
+        zielFuss = fuss;
+
+        ToggleGroup art = new ToggleGroup();
+        zielNeuWahl = new RadioButton(ImportText.ZIEL_NEU);
+        zielNeuWahl.setToggleGroup(art);
+        zielBestehendWahl = new RadioButton(ImportText.ZIEL_BESTEHEND);
+        zielBestehendWahl.setToggleGroup(art);
+        if (profile.isEmpty()) {
+            zielBestehendWahl.setDisable(true);
+            zielBestehendWahl.setTooltip(TooltipFabrik.neu(ImportText.ZIEL_KEIN_PROFIL));
+        }
+
+        VBox neuInhalt = new VBox(10, text(ImportText.PROFIL_ANLEITUNG, "optionen-erklaerung"), profilFormular);
+        neuInhalt.setMaxWidth(420);
+        VBox karteNeu = new VBox(10, zielNeuWahl, neuInhalt);
+        karteNeu.getStyleClass().addAll("karte", "import-ziel-karte");
+
+        zielProfilWahl = new ComboBox<>();
+        zielProfilWahl.getItems().addAll(profile);
+        profile.stream().filter(p -> p.id().equals(sitzung.zielProfilId())).findFirst().ifPresent(zielProfilWahl::setValue);
+        zielProfilWahl.setPrefWidth(280);
+        ToggleGroup modus = new ToggleGroup();
+        zielErgaenzenWahl = new RadioButton(ImportText.ZIEL_ERGAENZEN);
+        zielErgaenzenWahl.setToggleGroup(modus);
+        zielErsetzenWahl = new RadioButton(ImportText.ZIEL_ERSETZEN);
+        zielErsetzenWahl.setToggleGroup(modus);
+        VBox ersetzenBox = new VBox(2, zielErsetzenWahl, satzUnter(ImportText.ZIEL_ERSETZEN_SATZ));
+        VBox ergaenzenBox = new VBox(2, zielErgaenzenWahl, satzUnter(ImportText.ZIEL_ERGAENZEN_SATZ));
+        VBox bestehendInhalt = new VBox(10, KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl), ergaenzenBox, ersetzenBox);
+        VBox karteBestehend = new VBox(10, zielBestehendWahl, bestehendInhalt);
+        karteBestehend.getStyleClass().addAll("karte", "import-ziel-karte");
+
+        boolean bestehend = sitzung.zielArt() == ImportZiel.Art.BESTEHENDES_PROFIL && !profile.isEmpty();
+        zielNeuWahl.setSelected(!bestehend);
+        zielBestehendWahl.setSelected(bestehend);
+        (sitzung.modus() == ImportZiel.Modus.ERSETZEN ? zielErsetzenWahl : zielErgaenzenWahl).setSelected(true);
+
+        Runnable abgleichen = () -> {
+            boolean b = zielBestehendWahl.isSelected();
+            neuInhalt.setVisible(!b);
+            neuInhalt.setManaged(!b);
+            bestehendInhalt.setVisible(b);
+            bestehendInhalt.setManaged(b);
+            karteNeu.getStyleClass().remove("import-ziel-aktiv");
+            karteBestehend.getStyleClass().remove("import-ziel-aktiv");
+            (b ? karteBestehend : karteNeu).getStyleClass().add("import-ziel-aktiv");
+            ProfilKurz gewaehlt = zielProfilWahl.getValue();
+            sitzung.zielWahl(b ? ImportZiel.Art.BESTEHENDES_PROFIL : ImportZiel.Art.NEUES_PROFIL,
+                    gewaehlt == null ? sitzung.zielProfilId() : gewaehlt.id(),
+                    zielErsetzenWahl.isSelected() ? ImportZiel.Modus.ERSETZEN : ImportZiel.Modus.ERGAENZEN);
+            zielWeiterAktualisieren();
+        };
+        art.selectedToggleProperty().addListener((o, alt, neuWahl) -> abgleichen.run());
+        modus.selectedToggleProperty().addListener((o, alt, neuWahl) -> abgleichen.run());
+        zielProfilWahl.valueProperty().addListener((o, alt, neuWert) -> abgleichen.run());
+        profilFormular.beiFreigabe(this::zielWeiterAktualisieren);
+        abgleichen.run();
+
+        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift(ImportText.ZIEL_TITEL), karteNeu, karteBestehend);
+        inhalt.setMaxWidth(520);
+        inhalt.setPadding(new Insets(15));
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(inhalt);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.getStyleClass().addAll("panel-scroll", Leerklick.INHALTSFELD);
+        BorderPane seite = new BorderPane(scroll);
+        seite.setBottom(fuss.fuss());
+        profilSeite = seite;
+        aktuellerFuss = fuss;
+        return seite;
     }
 
-    /** "Weiter" im Schritt Ziel: prüft die Angaben (Regeln des Profilservices), bei Erfolg geht es zur Vorschau. */
-    private void zielWeiter() {
-        if (profilFormular.importWeitergeben()) {
-            profilEntwurf = null;
-            gehe(Schritt.VORSCHAU);
+    private static Label satzUnter(String satz) {
+        Label label = text(satz, "optionen-erklaerung");
+        label.setPadding(new Insets(0, 0, 0, 24));
+        return label;
+    }
+
+    /** "Weiter" im Ziel: beim neuen Profil gelten die Pflichtfelder des Formulars, beim bestehenden muss ein Profil gewählt sein. */
+    private void zielWeiterAktualisieren() {
+        if (zielFuss == null || zielBestehendWahl == null) {
+            return;
         }
+        String grund = zielBestehendWahl.isSelected() ? (zielProfilWahl.getValue() == null ? ImportText.ZIEL_KEIN_PROFIL : null)
+                : profilFormular.importGrund();
+        ImportFuss.weiterSetzen(zielFuss.weiter(), grund);
+    }
+
+    /** "Weiter" im Schritt Ziel: bestätigt die Wahl (neues Profil: nach der Prüfung durch den Profilservice), dann die Vorschau. */
+    private void zielWeiter() {
+        if (sitzung.zielArt() == ImportZiel.Art.NEUES_PROFIL) {
+            if (!profilFormular.importWeitergeben()) {
+                return;
+            }
+            profilEntwurf = null;
+        } else {
+            sitzung.bestehendBestaetigen();
+        }
+        gehe(Schritt.VORSCHAU);
     }
 
     private void handbuchWeiterAktualisieren() {
@@ -529,22 +683,43 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     // ---------------------------------------------------------------- Import
 
     private void vorschauImport(ImportPaket paket) {
-        importBestaetigen(paket, sitzung.profil());
+        importBestaetigen(paket, sitzung.ziel());
     }
 
-    private void importBestaetigen(ImportPaket paket, ProfilEingabe eingabe) {
-        if (laeuft || !dialoge.bestaetigen(ImportText.BESTAETIGEN_TITEL, ImportText.bestaetigenText(), ImportText.IMPORTIEREN)) {
+    private String profilName(Long id) {
+        return ziele.profile().stream().filter(p -> p.id().equals(id)).map(ProfilKurz::name).findFirst().orElse("");
+    }
+
+    /** Die Rückfrage vor dem Import: kurz beim neuen Profil und beim Ergänzen, streng (mit Zahlen) beim Ersetzen. */
+    private boolean bestaetigt(ImportZiel ziel) {
+        if (ziel.ersetzt()) {
+            return dialoge.bestaetigen(ImportText.ERSETZEN_TITEL, ImportText.bestaetigenErsetzen(ziele.folgen(ziel.profilId())),
+                    ImportText.ERSETZEN);
+        }
+        String text = ziel.istNeu() ? ImportText.BESTAETIGEN_NEU : ImportText.bestaetigenErgaenzen(profilName(ziel.profilId()));
+        return dialoge.bestaetigen(ImportText.BESTAETIGEN_IMPORTIEREN, text, ImportText.IMPORTIEREN);
+    }
+
+    private void importBestaetigen(ImportPaket paket, ImportZiel ziel) {
+        if (laeuft || ziel == null || !bestaetigt(ziel)) {
             return;
         }
         laeuft = true;
-        VBox warten = new VBox(text(ImportText.PROFIL_WIRD_ANGELEGT, "import-zusammenfassung"));
+        VBox warten = new VBox(text(ziel.istNeu() ? ImportText.PROFIL_WIRD_ANGELEGT : ImportText.DATEN_WERDEN_IMPORTIERT,
+                "import-zusammenfassung"));
         warten.setPadding(new Insets(15));
         setCenter(warten);
-        HintergrundArbeit.starten(executor, () -> importieren.apply(paket, eingabe), ergebnis -> {
+        HintergrundArbeit.starten(executor, () -> ziele.importieren(paket, ziel), ergebnis -> {
             laeuft = false;
             beendet = true;
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, ImportText.erfolg(ergebnis.module(), ergebnis.profilName()));
-            if (dialoge.oeffnen(ImportText.OEFFNEN_TITEL, ImportText.OEFFNEN_FRAGE)) {
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, ziel.ergaenzt()
+                    ? ImportText.erfolgErgaenzt(ergebnis.module(), ergebnis.ergaenzteModule(), ergebnis.profilName())
+                    : ImportText.erfolg(ergebnis.module(), ergebnis.profilName()));
+            boolean imAktuellenProfil = !ziel.istNeu() && ziel.profilId().equals(aktuellesProfilId);
+            if (imAktuellenProfil) {
+                zurueck.run(); // man bleibt im Profil; die Seiten laden ihre Daten beim Öffnen neu
+            } else if (dialoge.oeffnen(ImportText.OEFFNEN_TITEL,
+                    ziel.istNeu() ? ImportText.OEFFNEN_FRAGE : ImportText.OEFFNEN_FRAGE_BESTEHEND)) {
                 profilOeffnen.accept(ergebnis.profilId());
             } else {
                 zurueck.run();
@@ -598,5 +773,10 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     List<Button> schrittKnoepfeFuerTest() { return schrittKnoepfe; }
     ImportVorschauAnsicht vorschauFuerTest() { return vorschauSeite; }
     BorderPane profilSeiteFuerTest() { return profilSeite; }
+    RadioButton zielNeuFuerTest() { return zielNeuWahl; }
+    RadioButton zielBestehendFuerTest() { return zielBestehendWahl; }
+    ComboBox<ProfilKurz> zielProfilFuerTest() { return zielProfilWahl; }
+    RadioButton zielErsetzenFuerTest() { return zielErsetzenWahl; }
+    RadioButton zielErgaenzenFuerTest() { return zielErgaenzenWahl; }
     ProfilFormular profilFormularFuerTest() { return profilFormular; }
 }

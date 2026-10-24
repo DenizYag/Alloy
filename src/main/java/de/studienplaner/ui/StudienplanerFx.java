@@ -244,7 +244,7 @@ public class StudienplanerFx extends Application {
     }
 
     private void zeigeImportAblauf() {
-        zeigeUnterseite(neuerImportAblauf(this::zeigeOptionen), Navigationsziel.OPTIONEN);
+        zeigeUnterseite(neuerImportAblauf(this::zeigeOptionen, true), Navigationsziel.OPTIONEN);
     }
 
     /** Der Import aus "Meine Profile" (ohne geöffnetes Profil, ohne Leiste); "Abbrechen" führt dorthin zurück. */
@@ -253,12 +253,36 @@ public class StudienplanerFx extends Application {
             return;
         }
         layout.setTop(null);
-        layout.setCenter(neuerImportAblauf(this::zeigeProfilauswahl));
+        layout.setCenter(neuerImportAblauf(this::zeigeProfilauswahl, false));
     }
 
-    private ImportAblauf neuerImportAblauf(Runnable zurueck) {
-        return new ImportAblauf(importService::importieren, this::importiertesProfilOeffnen, zurueck, HintergrundArbeit.THREAD,
-                ImportAblauf.echteDialoge(), studiengangService::profilPruefen);
+    /** @param ausOptionen true: gestartet in den Allgemeinen Optionen (Standardziel: das aktuelle Profil), sonst aus "Meine Profile" */
+    private ImportAblauf neuerImportAblauf(Runnable zurueck, boolean ausOptionen) {
+        ImportAblauf ablauf = new ImportAblauf(importService::importieren, this::importiertesProfilOeffnen, zurueck,
+                HintergrundArbeit.THREAD, ImportAblauf.echteDialoge(), studiengangService::profilPruefen);
+        ablauf.zielSetzen(new ImportAblauf.Ziele() {
+            @Override
+            public java.util.List<de.studienplaner.service.ProfilKurz> profile() {
+                return importService.profile();
+            }
+
+            @Override
+            public de.studienplaner.service.ImportErgebnis importieren(de.studienplaner.service.ImportPaket paket,
+                                                                       de.studienplaner.service.ImportZiel ziel) {
+                return importService.importieren(paket, ziel);
+            }
+
+            @Override
+            public de.studienplaner.service.ImportErgaenzen.Plan plan(de.studienplaner.service.ImportPaket paket, Long profilId) {
+                return importService.ergaenzenPlan(paket, profilId);
+            }
+
+            @Override
+            public de.studienplaner.service.ErsetzenFolgen folgen(Long profilId) {
+                return importService.ersetzenFolgen(profilId);
+            }
+        }, ausOptionen && aktuellesProfil != null ? aktuellesProfil.getId() : null, ausOptionen);
+        return ablauf;
     }
 
     /** Nach dem Import: das neue Profil öffnen (derselbe Weg wie der Profilwechsel). */
