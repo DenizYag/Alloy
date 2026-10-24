@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1426 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1434 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -54,6 +54,7 @@ Vorstellungsgespräch gedacht.
 | Lauf Palette | `BereichsFarbe` hat zehn Farben (Blau, Lila, Grün, Orange, Rot, Gelb, Türkis, Rosa, Grau, Sand) in Zuweisungsreihenfolge; alte Schlüssel werden zugeordnet; Farbfelder umbrechen in `FlowPane`. Tests: 1398. |
 | Lauf B1 | Stine-Import: `service/LeistungskontoParser` (Zeilenautomat) mit `LeistungskontoErgebnis`, `ImportWarnung`, `ImportFehler`, `ImportText`. Tests: 1408. |
 | Lauf B2 | Stine-Import: `service/HandbuchTextQuelle` (PDFBox 3, einzige Stelle), `HandbuchParser` mit `HandbuchModul` und `HandbuchErgebnis`; `StineProbeTest` (nur lokal mit `-Dstine.probe=true`). Tests: 1426. |
+| Lauf B3 | Stine-Import: `service/ImportAbgleich` (Konto gegen Handbuch über das normalisierte Kürzel, Arten, Warnungen), `BereichsSchluesselwort`. Echte Beispiele in älteren Tests durch erfundene ersetzt. Tests: 1434. |
 | Lauf L8 | Bereichsfarbe im Planer: Chips in allen Planer-Tabellen und in `PlanerStatistik`, `ui/BereichsLegende` unter der Planer-Mitte (nur Bereiche des Profils). Teil A ist damit fertig. Tests: 1394. |
 | Lauf N3 | Schnellnavigation: Hover (`HoverIntent`: 120/250 ms), kurze Animation, Tastatur (`NavigationsTastatur`), weiche Optik der Leiste und Liste (Pillen, Radius 12, Tokens `-token-*`). |
 | Lauf N4b | Panel-Knöpfe „… hinzufügen“ fest unten (`PanelFuss`, eingebaut in `TrackerRechts.zeige`); die Profilauswahl öffnet wieder per Doppelklick (kein Link „Profil öffnen ›“). |

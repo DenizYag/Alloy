@@ -67,6 +67,44 @@ public final class ImportText {
         return "Das Kürzel " + kuerzel + " steht mehrfach im Handbuch. Das erste Modul gilt.";
     }
 
+    // Abgleich
+    public static String andererStudiengang(String konto, String handbuch) {
+        return "Das Modulhandbuch gehört vermutlich zu einem anderen Studiengang (Leistungskonto: \"" + kurz(konto)
+                + "\", Handbuch: \"" + kurz(handbuch) + "\"). Prüfe, ob du das richtige PDF gewählt hast.";
+    }
+
+    public static String nichtImHandbuch(String kuerzel, String titel) {
+        return "Das Modul " + kuerzel + " (" + kurz(titel)
+                + ") steht nicht im Handbuch. Es wird nur mit den Angaben aus dem Leistungskonto angelegt.";
+    }
+
+    public static String ohneKuerzel(String titel) {
+        return "Das Modul \"" + kurz(titel)
+                + "\" hat im Leistungskonto kein Kürzel. Es wird nur mit den Angaben aus dem Leistungskonto angelegt.";
+    }
+
+    public static String doppeltImKonto(String kuerzel) {
+        return "Das Kürzel " + kuerzel + " steht im Leistungskonto mehrfach.";
+    }
+
+    public static String titelWeichtAb(String kuerzel, String konto, String handbuch) {
+        return "Beim Modul " + kuerzel + " heißt der Titel im Leistungskonto \"" + kurz(konto) + "\", im Handbuch \""
+                + kurz(handbuch) + "\". Der Titel aus dem Handbuch gilt.";
+    }
+
+    public static String punkteWeichenAb(String kuerzel, String konto, String handbuch) {
+        return Leistungseinheit.text("Beim Modul " + kuerzel + " stehen " + konto + " {LP} im Leistungskonto, aber "
+                + handbuch + " {LP} im Handbuch.");
+    }
+
+    public static String kuerzelWeichtAb(String kuerzel, String handbuch) {
+        return "Das Modul " + kuerzel + " wurde über den Titel gefunden. Im Handbuch heißt das Kürzel " + handbuch + ".";
+    }
+
+    public static String pflichtFehlt(String kuerzel, String titel) {
+        return "Das Pflichtmodul " + kuerzel + " (" + kurz(titel) + ") steht im Handbuch, aber nicht im Leistungskonto.";
+    }
+
     private static String kurz(String text) {
         String t = text == null ? "" : text.strip();
         return t.length() > 40 ? t.substring(0, 40) : t;

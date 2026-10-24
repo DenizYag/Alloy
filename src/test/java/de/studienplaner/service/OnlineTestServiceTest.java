@@ -96,11 +96,11 @@ class OnlineTestServiceTest {
 
     @Test
     void onlineTestKannEinemOffenenModulZugeordnetWerdenAberNichtEinemBestandenen() {
-        Long offen = modulService.modulAnlegen(profilId, "SE1", 6, null, null, Semesterlage.BEIDE, false, null).id();
+        Long offen = modulService.modulAnlegen(profilId, "ZME", 6, null, null, Semesterlage.BEIDE, false, null).id();
         Long bestanden = modulService.modulAnlegen(profilId, "Mathe", 6, null, null, Semesterlage.BEIDE, true, 2.0).id();
 
         EintragZeile zeile = service.eintragAnlegen(profilId, woechentlich(KalenderArt.ONLINE_TEST, offen, null));
-        assertThat(zeile.modulName()).isEqualTo("SE1");
+        assertThat(zeile.modulName()).isEqualTo("ZME");
         assertThatThrownBy(() -> service.eintragAnlegen(profilId,
                 woechentlich(KalenderArt.ONLINE_TEST, bestanden, null))).hasMessage("Dieses Modul ist bereits bestanden.");
     }

@@ -470,13 +470,13 @@ class UiAufbauTest {
                 ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
                         profil);
                 Long bereichVt = modulbereichService.modulbereicheVon(profil.getId()).get(0).getId();
-                var info = new de.studienplaner.service.ModulInfo("VT-SE1", null, null, null, null, null, null, null, null, null,
+                var info = new de.studienplaner.service.ModulInfo("VT-ZME", null, null, null, null, null, null, null, null, null,
                         null);
                 ModulZeile se1 = modulService.modulAnlegen(profil.getId(), new de.studienplaner.service.ModulEingabe(
-                        "Voraussetzung SE1", 6, null, bereichVt, Semesterlage.BEIDE, false, null, null, null, info, null));
-                ModulZeile ikon = modulService.modulAnlegen(profil.getId(), "Voraussetzung IKON", 6, null, bereichVt,
+                        "Voraussetzung ZME", 6, null, bereichVt, Semesterlage.BEIDE, false, null, null, null, info, null));
+                ModulZeile ikon = modulService.modulAnlegen(profil.getId(), "Voraussetzung ZMC", 6, null, bereichVt,
                         Semesterlage.BEIDE, false, null);
-                ModulZeile igmo = modulService.modulAnlegen(profil.getId(), "Voraussetzung IGMO", 6, null, bereichVt,
+                ModulZeile zma = modulService.modulAnlegen(profil.getId(), "Voraussetzung ZMA", 6, null, bereichVt,
                         Semesterlage.BEIDE, false, null);
                 ModulZeile sem = modulService.modulAnlegen(profil.getId(), "Voraussetzung Seminar", 6, null, bereichVt,
                         Semesterlage.BEIDE, false, null);
@@ -492,10 +492,10 @@ class UiAufbauTest {
                     org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
                     // Bearbeiten: Das Dropdown "Modul hinzufügen" bietet das Modul selbst nie an; jedes gewählte Modul ist eine eigene
                     // Voraussetzung (ein Chip mit ✕), im Formular steht kein "und" und kein "oder".
-                    ansicht.modulBearbeiten(igmo);
+                    ansicht.modulBearbeiten(zma);
                     org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
                     org.assertj.core.api.Assertions.assertThat(felder.angeboteneModuleFuerTest()).extracting(z -> z.id())
-                            .doesNotContain(igmo.id()).contains(se1.id(), ikon.id(), sem.id());
+                            .doesNotContain(zma.id()).contains(se1.id(), ikon.id(), sem.id());
                     felder.modulWaehlenFuerTest(zielSe1);
                     org.assertj.core.api.Assertions.assertThat(felder.angeboteneModuleFuerTest()).extracting(z -> z.id())
                             .doesNotContain(se1.id()); // schon gewählt: nicht noch einmal anbieten
@@ -504,7 +504,7 @@ class UiAufbauTest {
                     org.assertj.core.api.Assertions.assertThat(felder.zeilenFuerTest())
                             .containsExactly(List.of(se1.id()), List.of(ikon.id()));
                     org.assertj.core.api.Assertions.assertThat(felder.chipsFuerTest())
-                            .containsExactly("Voraussetzung SE1", "Voraussetzung IKON");
+                            .containsExactly("Voraussetzung ZME", "Voraussetzung ZMC");
                     org.assertj.core.api.Assertions.assertThat(felder.alleTexteFuerTest()).contains("Diese Module musst du vorher bestehen.")
                             .doesNotContainPattern("\\b(und|oder)\\b");
                     // Unmöglich: Schwelle 0 → Fehler am Feld, Speichern gesperrt, Formular bleibt offen.
@@ -516,14 +516,14 @@ class UiAufbauTest {
                     felder.schwelleSetzenFuerTest("120");
                     org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
                     org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
-                    var d = modulService.detail(igmo.id()).voraussetzungen();
+                    var d = modulService.detail(zma.id()).voraussetzungen();
                     org.assertj.core.api.Assertions.assertThat(d.gruppen()).hasSize(2).allMatch(g -> g.size() == 1);
                     org.assertj.core.api.Assertions.assertThat(d.mindestCp()).isEqualTo(120);
                     // Panel: "Setzt voraus: A und B" (die zentrale Textregel: Kürzel, sonst Name, mit "und" verbunden).
                     StringBuilder sb = new StringBuilder();
-                    sammle(PanelInhalte.modul(igmo, modulService.detail(igmo.id()), profil, () -> { }, null), sb);
+                    sammle(PanelInhalte.modul(zma, modulService.detail(zma.id()), profil, () -> { }, null), sb);
                     org.assertj.core.api.Assertions.assertThat(sb.toString()).contains("Setzt voraus:")
-                            .contains("VT-SE1 und Voraussetzung IKON und mind. 120 LP");
+                            .contains("VT-ZME und Voraussetzung ZMC und mind. 120 LP");
                     StringBuilder sb2 = new StringBuilder();
                     sammle(PanelInhalte.modul(se1, modulService.detail(se1.id()), profil, () -> { }, null), sb2);
                     org.assertj.core.api.Assertions.assertThat(sb2.toString()).doesNotContain("Setzt voraus");
@@ -535,25 +535,25 @@ class UiAufbauTest {
                     ansicht.modulBearbeiten(sem);
                     var felderSem = ansicht.voraussetzungenFuerTest();
                     org.assertj.core.api.Assertions.assertThat(felderSem.chipsFuerTest()).hasSize(1);
-                    org.assertj.core.api.Assertions.assertThat(felderSem.chipsFuerTest().get(0)).contains("Voraussetzung SE1")
-                            .contains(" oder ").contains("Voraussetzung IKON");
+                    org.assertj.core.api.Assertions.assertThat(felderSem.chipsFuerTest().get(0)).contains("Voraussetzung ZME")
+                            .contains(" oder ").contains("Voraussetzung ZMC");
                     org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
                     StringBuilder sb3 = new StringBuilder();
                     sammle(PanelInhalte.modul(sem, modulService.detail(sem.id()), profil, () -> { }, null), sb3);
                     org.assertj.core.api.Assertions.assertThat(sb3.toString()).contains(" oder ").doesNotContain(" und (");
                     felderSem.chipEntfernenFuerTest(0);
                     org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
-                    org.assertj.core.api.Assertions.assertThat(modulService.detail(sem.id()).voraussetzungen().istLeer()).isTrue();                    // Ein Kreis (SE1 braucht IGMO, IGMO braucht SE1) wird nur gemeldet, das Speichern bleibt möglich.
+                    org.assertj.core.api.Assertions.assertThat(modulService.detail(sem.id()).voraussetzungen().istLeer()).isTrue();                    // Ein Kreis (ZME braucht ZMA, ZMA braucht ZME) wird nur gemeldet, das Speichern bleibt möglich.
                     ansicht.modulBearbeiten(se1);
                     var felderSe1 = ansicht.voraussetzungenFuerTest();
                     felderSe1.modulWaehlenFuerTest(modulService.voraussetzungsKandidaten(profil.getId()).stream()
-                            .filter(z -> z.id().equals(igmo.id())).findFirst().orElseThrow());
+                            .filter(z -> z.id().equals(zma.id())).findFirst().orElseThrow());
                     org.assertj.core.api.Assertions.assertThat(felderSe1.kreisHinweisFuerTest()).isTrue();
                     org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
                     org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
                 } finally {
                     modulService.modulLoeschen(sem.id());
-                    modulService.modulLoeschen(igmo.id());
+                    modulService.modulLoeschen(zma.id());
                     modulService.modulLoeschen(ikon.id());
                     modulService.modulLoeschen(se1.id());
                 }

@@ -39,7 +39,7 @@ public final class ModulFeldText {
 
     public static final String MARKE_VORSCHLAG = "Vorschlag";
 
-    public static final String TIPP_KUERZEL = "Das Kürzel ist pro Profil eindeutig, zum Beispiel InfB-GDB.";
+    public static final String TIPP_KUERZEL = "Das Kürzel ist pro Profil eindeutig, zum Beispiel ZZ-ABC.";
     public static final String TIPP_ANGEBOTEN =
             "Wann das Modul angeboten wird. Bei \"Unbekannt\" lässt es sich in jedes Semester einplanen.";
     public static final String TIPP_PRUEFUNGSDAUER = "Die Dauer der Prüfung in Minuten. Nennt das Handbuch eine Spanne, nimm den oberen Wert.";

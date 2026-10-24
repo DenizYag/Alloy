@@ -21,7 +21,7 @@ class AufwandsrechnungTest {
 
     @Test
     void kontrollwerteJeStufeOhnePraesenzabzug() {
-        // EBWL 3 LP, GDB 6 LP, IGMO 9 LP, WI-BA 12 LP: Rookie / Boss / Nerd = LP × 20 / 25 / 30
+        // ZMB 3 LP, ZMD 6 LP, ZMA 9 LP, ZM-ABS 12 LP: Rookie / Boss / Nerd = LP × 20 / 25 / 30
         assertThat(werte(3, ModulInfo.LEER)).containsExactly(60, 75, 90);
         assertThat(werte(6, ModulInfo.LEER)).containsExactly(120, 150, 180);
         assertThat(werte(9, ModulInfo.LEER)).containsExactly(180, 225, 270);

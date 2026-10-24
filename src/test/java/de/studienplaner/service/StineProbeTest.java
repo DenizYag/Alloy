@@ -67,13 +67,10 @@ class StineProbeTest {
                 + ", Warnungen=" + h.warnungen().size() + ", Titelseite: Studiengang=" + (h.studiengang() != null)
                 + ", Stand=" + (h.stand() != null));
 
-        var kuerzelHandbuch = m.stream().map(x -> vergleich(x.kuerzel())).collect(java.util.stream.Collectors.toSet());
-        System.out.println("PROBE Treffer: Konto-Module mit Kuerzel im Handbuch="
-                + alle.stream().filter(x -> kuerzelHandbuch.contains(vergleich(x.kuerzel()))).count() + " von " + alle.size());
-    }
-
-    // Einfache Normalisierung nur für diese Probe (die echte folgt in B3): groß, ohne Leerzeichen, ohne "(..)" und "/Zahl".
-    private static String vergleich(String kuerzel) {
-        return kuerzel.toUpperCase().replaceAll("\\s+", "").replaceAll("\\(.*\\)$", "").replaceAll("/\\d+$", "");
+        var abgleich = ImportAbgleich.abgleichen(k, h);
+        var arten = new java.util.EnumMap<ImportAbgleich.Art, Long>(ImportAbgleich.Art.class);
+        abgleich.eintraege().forEach(x -> arten.merge(x.art(), 1L, Long::sum));
+        System.out.println("PROBE Abgleich: Arten=" + arten + ", nur im Handbuch=" + abgleich.nurImHandbuch().size()
+                + ", Warnungen=" + abgleich.warnungen().size());
     }
 }

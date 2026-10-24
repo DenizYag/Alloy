@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.util.Locale;
 
 /**
- * Reine Regeln für das Kürzel eines Moduls (z. B. "InfB-GDB"). Zwei Kürzel sind gleich, wenn sie sich nur in Groß- und
+ * Reine Regeln für das Kürzel eines Moduls (z. B. "ZZ-ABC"). Zwei Kürzel sind gleich, wenn sie sich nur in Groß- und
  * Kleinschreibung oder in Leerzeichen unterscheiden ("SE 1" und "se1"); das Kürzel gilt pro Profil nur einmal.
  */
 public final class Kuerzel {

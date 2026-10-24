@@ -87,9 +87,9 @@ class KalenderTextTest {
     void infoZeileLaesstFehlendeTeileWeg() {
         assertThat(KalenderText.infoZeile(KalenderArt.VORLESUNG, null, "Hörsaal 3"))
                 .isEqualTo("Vorlesung · Hörsaal 3");
-        assertThat(KalenderText.infoZeile(KalenderArt.VORLESUNG, "SE1", null)).isEqualTo("Vorlesung · SE1");
-        assertThat(KalenderText.infoZeile(KalenderArt.VORLESUNG, "SE1", "Raum 1"))
-                .isEqualTo("Vorlesung · SE1 · Raum 1");
+        assertThat(KalenderText.infoZeile(KalenderArt.VORLESUNG, "ZME", null)).isEqualTo("Vorlesung · ZME");
+        assertThat(KalenderText.infoZeile(KalenderArt.VORLESUNG, "ZME", "Raum 1"))
+                .isEqualTo("Vorlesung · ZME · Raum 1");
         assertThat(KalenderText.infoZeile(KalenderArt.ARBEIT, null, null)).isEqualTo("Arbeit");
     }
 

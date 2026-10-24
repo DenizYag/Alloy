@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * Reine Regeln (ohne JavaFX und Datenbank) für verbindliche Voraussetzungen: Innerhalb einer Gruppe gilt ODER, zwischen den
- * Gruppen UND, zusätzlich optional "mindestens X CP bestanden". Beispiele: IGMO = [SE1] UND [IKON]; WI-BA = [Seminar ODER WI 5]
+ * Gruppen UND, zusätzlich optional "mindestens X CP bestanden". Beispiele: ZMA = [ZME] UND [ZMC]; ZM-ABS = [Seminar ODER WI 5]
  * UND mindestens 120 CP. Selbstverweis, doppelte Ziele, fremde Module und eine unmögliche CP-Schwelle werden abgelehnt;
  * Kreise (A braucht B, B braucht A) sind erlaubt und werden nur gemeldet ({@link #bildetKreis}).
  */

@@ -19,7 +19,7 @@ class ModulHerkunftTest {
     @Test
     void beimAnlegenSindAlleGesetztenFelderManuell() {
         Map<ModulFeld, Herkunft> h = ModulHerkunft.aktualisieren(ModulInfo.LEER.werte(Semesterlage.UNBEKANNT),
-                mitKuerzelUndBenotung("SE1", "Note").werte(Semesterlage.WINTER), Map.of(), null);
+                mitKuerzelUndBenotung("ZME", "Note").werte(Semesterlage.WINTER), Map.of(), null);
 
         assertThat(h).containsOnlyKeys(ModulFeld.KUERZEL, ModulFeld.BENOTUNG, ModulFeld.SEMESTERLAGE)
                 .containsValue(Herkunft.MANUELL).doesNotContainValue(Herkunft.PDF);
@@ -27,11 +27,11 @@ class ModulHerkunftTest {
 
     @Test
     void nurGeaenderteFelderWerdenManuellUnveraenderteBehaltenIhreHerkunft() {
-        ModulInfo alt = mitKuerzelUndBenotung("SE1", "Note");
+        ModulInfo alt = mitKuerzelUndBenotung("ZME", "Note");
         Map<ModulFeld, Herkunft> vorher = Map.of(ModulFeld.KUERZEL, Herkunft.PDF, ModulFeld.BENOTUNG, Herkunft.VORSCHLAG);
 
         Map<ModulFeld, Herkunft> h = ModulHerkunft.aktualisieren(alt.werte(Semesterlage.UNBEKANNT),
-                mitKuerzelUndBenotung("SE1", "Andere Note").werte(Semesterlage.UNBEKANNT), vorher, null);
+                mitKuerzelUndBenotung("ZME", "Andere Note").werte(Semesterlage.UNBEKANNT), vorher, null);
 
         assertThat(h.get(ModulFeld.KUERZEL)).isEqualTo(Herkunft.PDF);
         assertThat(h.get(ModulFeld.BENOTUNG)).isEqualTo(Herkunft.MANUELL);
@@ -40,7 +40,7 @@ class ModulHerkunftTest {
     @Test
     void geleertesFeldHatKeineHerkunftMehr() {
         Map<ModulFeld, Herkunft> h = ModulHerkunft.aktualisieren(
-                mitKuerzelUndBenotung("SE1", "Note").werte(Semesterlage.UNBEKANNT),
+                mitKuerzelUndBenotung("ZME", "Note").werte(Semesterlage.UNBEKANNT),
                 mitKuerzelUndBenotung(null, "Note").werte(Semesterlage.UNBEKANNT),
                 Map.of(ModulFeld.KUERZEL, Herkunft.PDF, ModulFeld.BENOTUNG, Herkunft.PDF), null);
 
@@ -50,7 +50,7 @@ class ModulHerkunftTest {
     @Test
     void vorgeschlageneHerkunftGiltNurFuerGeaenderteFelder() {
         Map<ModulFeld, Herkunft> h = ModulHerkunft.aktualisieren(ModulInfo.LEER.werte(Semesterlage.UNBEKANNT),
-                mitKuerzelUndBenotung("SE1", "Note").werte(Semesterlage.SOMMER), Map.of(),
+                mitKuerzelUndBenotung("ZME", "Note").werte(Semesterlage.SOMMER), Map.of(),
                 Map.of(ModulFeld.SEMESTERLAGE, Herkunft.VORSCHLAG));
 
         assertThat(h.get(ModulFeld.SEMESTERLAGE)).isEqualTo(Herkunft.VORSCHLAG);

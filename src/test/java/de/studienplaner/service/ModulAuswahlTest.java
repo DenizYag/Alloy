@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Auswahl der Module im Kalender-Formular: bestandene sind nicht wählbar (reine Logik). */
 class ModulAuswahlTest {
 
-    private static final Modul OFFEN = new Modul(1L, "SE1", false);
+    private static final Modul OFFEN = new Modul(1L, "ZME", false);
     private static final Modul NEU = new Modul(2L, "Analysis", false);
     private static final Modul BESTANDEN = new Modul(3L, "Mathe", true);
 

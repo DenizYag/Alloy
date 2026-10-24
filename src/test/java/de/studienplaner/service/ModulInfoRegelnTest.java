@@ -76,10 +76,10 @@ class ModulInfoRegelnTest {
 
     @Test
     void bereinigenLeertTexteUndDenFreitextAusserBeiSonstige() {
-        ModulInfo roh = new ModulInfo("  SE1 ", "  ", Pruefungsform.KLAUSUR, "Portfolio", null, null, " ", null, 0, null, null);
+        ModulInfo roh = new ModulInfo("  ZME ", "  ", Pruefungsform.KLAUSUR, "Portfolio", null, null, " ", null, 0, null, null);
         ModulInfo sauber = ModulInfoRegeln.bereinigt(roh);
 
-        assertThat(sauber.kuerzel()).isEqualTo("SE1");
+        assertThat(sauber.kuerzel()).isEqualTo("ZME");
         assertThat(sauber.studienleistung()).isNull();
         assertThat(sauber.benotung()).isNull();
         assertThat(sauber.pruefungsformText()).isNull(); // nur bei "Sonstige"

@@ -28,7 +28,7 @@ class AufgabenTeil extends Pane {
         KEINE,
         /** Nur die Zeit, z. B. "ab 08:00" (Marker im Zeitraster). */
         ZEIT,
-        /** Modulname und Zeit, z. B. "SE1 · ab 08:00" (Aufgabenbereich und Karten). */
+        /** Modulname und Zeit, z. B. "ZME · ab 08:00" (Aufgabenbereich und Karten). */
         MODUL_ZEIT
     }
 

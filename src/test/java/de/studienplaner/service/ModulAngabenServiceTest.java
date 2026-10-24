@@ -65,38 +65,38 @@ class ModulAngabenServiceTest {
 
     @Test
     void kuerzelIstProProfilEindeutigOhneGrossKleinUndRandLeerzeichen() {
-        anlegen(profilId, "Grundlagen", kuerzel("InfB-GDB"));
+        anlegen(profilId, "Grundlagen", kuerzel("ZZ-ABC"));
 
-        assertThatThrownBy(() -> anlegen(profilId, "Andere", kuerzel("infb-gdb")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("InfB-GDB".toLowerCase());
-        assertThatThrownBy(() -> anlegen(profilId, "Andere", kuerzel("  InfB-GDB ")))
-                .isInstanceOf(IllegalArgumentException.class).hasMessage(Kuerzel.doppeltMeldung("InfB-GDB"));
-        assertThatThrownBy(() -> anlegen(profilId, "Andere", kuerzel("InfB-GDB")))
+        assertThatThrownBy(() -> anlegen(profilId, "Andere", kuerzel("zz-abc")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("ZZ-ABC".toLowerCase());
+        assertThatThrownBy(() -> anlegen(profilId, "Andere", kuerzel("  ZZ-ABC ")))
+                .isInstanceOf(IllegalArgumentException.class).hasMessage(Kuerzel.doppeltMeldung("ZZ-ABC"));
+        assertThatThrownBy(() -> anlegen(profilId, "Andere", kuerzel("ZZ-ABC")))
                 .isInstanceOf(IllegalArgumentException.class);
         // Kein Kürzel mehrfach ist erlaubt; ein anderes Profil darf dasselbe Kürzel haben.
         anlegen(profilId, "Ohne 1", ModulInfo.LEER);
         anlegen(profilId, "Ohne 2", kuerzel("  "));
         Long anderes = neuesProfil("Wirtschaft");
-        assertThat(anlegen(anderes, "Grundlagen", kuerzel("InfB-GDB")).id()).isNotNull();
+        assertThat(anlegen(anderes, "Grundlagen", kuerzel("ZZ-ABC")).id()).isNotNull();
     }
 
     @Test
     void daseigeneKuerzelBleibtBeimAendernErlaubtUndEinFremdesWirdAbgelehnt() {
-        ModulZeile a = anlegen(profilId, "A", kuerzel("SE1"));
-        anlegen(profilId, "B", kuerzel("SE2"));
+        ModulZeile a = anlegen(profilId, "A", kuerzel("ZME"));
+        anlegen(profilId, "B", kuerzel("ZMF"));
 
         service.modulAendern(a.id(), eingabe("A neu", Semesterlage.UNBEKANNT, kuerzel("se 1")));
         assertThat(service.detail(a.id()).info().kuerzel()).isEqualTo("se 1");
-        assertThatThrownBy(() -> service.modulAendern(a.id(), eingabe("A", Semesterlage.UNBEKANNT, kuerzel("SE2"))))
+        assertThatThrownBy(() -> service.modulAendern(a.id(), eingabe("A", Semesterlage.UNBEKANNT, kuerzel("ZMF"))))
                 .isInstanceOf(IllegalArgumentException.class);
         // Löschen des Kürzels: danach darf es ein anderes Modul haben.
         service.modulAendern(a.id(), eingabe("A", Semesterlage.UNBEKANNT, ModulInfo.LEER));
-        assertThat(anlegen(profilId, "C", kuerzel("SE1")).id()).isNotNull();
+        assertThat(anlegen(profilId, "C", kuerzel("ZME")).id()).isNotNull();
     }
 
     @Test
     void alleAngabenWerdenGespeichertUndGelesen() {
-        ModulInfo info = new ModulInfo("InfB-GDB", "Übungen bestehen", Pruefungsform.SONSTIGE, " Portfolio ", 60,
+        ModulInfo info = new ModulInfo("ZZ-ABC", "Übungen bestehen", Pruefungsform.SONSTIGE, " Portfolio ", 60,
                 Boolean.TRUE, "Note aus Klausur", new BigDecimal("1.5"), 56, 124, 90);
         ModulZeile modul = service.modulAnlegen(profilId, eingabe("Grundlagen", Semesterlage.WINTER, info));
         neuLaden();
@@ -104,7 +104,7 @@ class ModulAngabenServiceTest {
         ModulDetail d = service.detail(modul.id());
 
         assertThat(d.semesterTyp()).isEqualTo(Semesterlage.WINTER);
-        assertThat(d.info().kuerzel()).isEqualTo("InfB-GDB");
+        assertThat(d.info().kuerzel()).isEqualTo("ZZ-ABC");
         assertThat(d.info().studienleistung()).isEqualTo("Übungen bestehen");
         assertThat(d.info().pruefungsform()).isEqualTo(Pruefungsform.SONSTIGE);
         assertThat(d.info().pruefungsformText()).isEqualTo("Portfolio");
@@ -161,7 +161,7 @@ class ModulAngabenServiceTest {
 
     @Test
     void aendertManNurEinFeldWirdNurDessenHerkunftManuell() {
-        ModulInfo info = new ModulInfo("SE1", "Studienleistung", null, null, null, null, null, null, 56, null, null);
+        ModulInfo info = new ModulInfo("ZME", "Studienleistung", null, null, null, null, null, null, 56, null, null);
         Map<ModulFeld, Herkunft> import_ = Map.of(ModulFeld.KUERZEL, Herkunft.PDF, ModulFeld.STUDIENLEISTUNG, Herkunft.PDF,
                 ModulFeld.PRAESENZ, Herkunft.PDF);
         ModulZeile modul = service.modulAnlegen(profilId, new ModulEingabe("Modul", 6, null, null,
@@ -169,7 +169,7 @@ class ModulAngabenServiceTest {
         neuLaden();
         assertThat(service.detail(modul.id()).herkunftVon(ModulFeld.PRAESENZ)).isEqualTo(Herkunft.PDF);
 
-        ModulInfo geaendert = new ModulInfo("SE1", "Studienleistung", null, null, null, null, null, null, 42, null, null);
+        ModulInfo geaendert = new ModulInfo("ZME", "Studienleistung", null, null, null, null, null, null, 42, null, null);
         service.modulAendern(modul.id(), new ModulEingabe("Modul", 6, null, null, Semesterlage.UNBEKANNT, false, null, null,
                 null, geaendert, null));
         neuLaden();
@@ -206,14 +206,14 @@ class ModulAngabenServiceTest {
 
     @Test
     void dieAlteSignaturLaesstDieWeiterenAngabenUnveraendert() {
-        ModulZeile modul = anlegen(profilId, "Modul", new ModulInfo("SE1", "Info", null, null, null, null, null, null,
+        ModulZeile modul = anlegen(profilId, "Modul", new ModulInfo("ZME", "Info", null, null, null, null, null, null,
                 56, null, null));
 
         service.modulAendern(modul.id(), "Neuer Name", 6, null, null, Semesterlage.BEIDE, false);
         neuLaden();
 
         ModulDetail d = service.detail(modul.id());
-        assertThat(d.info().kuerzel()).isEqualTo("SE1");
+        assertThat(d.info().kuerzel()).isEqualTo("ZME");
         assertThat(d.info().praesenzStunden()).isEqualTo(56);
         assertThat(d.herkunft()).containsKeys(ModulFeld.KUERZEL, ModulFeld.PRAESENZ);
     }
@@ -270,10 +270,10 @@ class ModulAngabenServiceTest {
 
     @Test
     void modulUndProfilLoeschenScheiternNichtAnDenNeuenDaten() {
-        ModulInfo info = new ModulInfo("SE1", "Info", Pruefungsform.KLAUSUR, null, 60, Boolean.FALSE, "N",
+        ModulInfo info = new ModulInfo("ZME", "Info", Pruefungsform.KLAUSUR, null, 60, Boolean.FALSE, "N",
                 new BigDecimal("1.5"), 56, 124, 90);
         ModulZeile eins = anlegen(profilId, "Eins", info);
-        anlegen(profilId, "Zwei", new ModulInfo("SE2", null, null, null, null, null, null, null, 0, null, null));
+        anlegen(profilId, "Zwei", new ModulInfo("ZMF", null, null, null, null, null, null, null, 0, null, null));
         neuLaden();
 
         service.modulLoeschen(eins.id());

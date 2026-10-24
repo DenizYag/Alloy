@@ -60,7 +60,7 @@ class ModulFeldTextTest {
         assertThat(ModulFeldText.zeilen(detail(ModulInfo.LEER, Semesterlage.UNBEKANNT, Map.of()))).isEmpty();
         assertThat(ModulFeldText.kuerzelZeile(detail(ModulInfo.LEER, Semesterlage.UNBEKANNT, Map.of()))).isNull();
 
-        ModulInfo info = new ModulInfo("InfB-GDB", null, Pruefungsform.KLAUSUR, null, 90, Boolean.FALSE, null,
+        ModulInfo info = new ModulInfo("ZZ-ABC", null, Pruefungsform.KLAUSUR, null, 90, Boolean.FALSE, null,
                 new BigDecimal("1.5"), 56, null, 0);
         ModulDetail d = detail(info, Semesterlage.WINTER, Map.of(ModulFeld.SEMESTERLAGE, Herkunft.VORSCHLAG));
         List<ModulFeldText.Zeile> zeilen = ModulFeldText.zeilen(d);
@@ -71,7 +71,7 @@ class ModulFeldTextTest {
                 "90 min", "Nein", "1,5 LP", "56 h (4 SWS)", "0 h");
         assertThat(zeilen.get(0).mitMarke()).isTrue(); // Herkunft Vorschlag
         assertThat(zeilen.stream().skip(1).noneMatch(ModulFeldText.Zeile::mitMarke)).isTrue();
-        assertThat(ModulFeldText.kuerzelZeile(d).wert()).isEqualTo("InfB-GDB");
+        assertThat(ModulFeldText.kuerzelZeile(d).wert()).isEqualTo("ZZ-ABC");
     }
 
     @Test

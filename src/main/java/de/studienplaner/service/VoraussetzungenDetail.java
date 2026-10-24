@@ -16,7 +16,7 @@ public record VoraussetzungenDetail(List<List<Ziel>> gruppen, Integer mindestCp)
             return kuerzel == null || kuerzel.isBlank() ? name : kuerzel;
         }
 
-        /** Text in der Auswahl: "Softwareentwicklung 1 (InfB-SE1)" bzw. nur der Name. */
+        /** Text in der Auswahl: "Grundlagen 1 (ZZ-ONE)" bzw. nur der Name. */
         public String auswahlText() {
             return kuerzel == null || kuerzel.isBlank() ? name : name + " (" + kuerzel + ")";
         }
@@ -33,7 +33,7 @@ public record VoraussetzungenDetail(List<List<Ziel>> gruppen, Integer mindestCp)
         return new VoraussetzungenEingabe(gruppen.stream().map(g -> g.stream().map(Ziel::id).toList()).toList(), mindestCp);
     }
 
-    /** Der Satzteil für die Anzeige im Modul-Panel ("InfB-SE1 und InfB-IKON"); ohne Angaben null. */
+    /** Der Satzteil für die Anzeige im Modul-Panel ("ZZ-ONE und ZZ-TWO"); ohne Angaben null. */
     public String anzeige() {
         return VoraussetzungText.anzeige(gruppen.stream().map(g -> g.stream().map(Ziel::bezeichnung).toList()).toList(), mindestCp);
     }

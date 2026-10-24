@@ -66,7 +66,7 @@ class VorkommenVerschiebenTest {
 
     /** Übung Di und Mi, 15 bis 17 Uhr, vom 20.10. bis 11.11. */
     private Long uebung() {
-        return service.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.UEBUNG, "Übung SE1", null, null, "Raum 1",
+        return service.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.UEBUNG, "Übung ZME", null, null, "Raum 1",
                 Set.of(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY), LocalTime.of(15, 0), LocalTime.of(17, 0), DI,
                 LocalDate.of(2026, 11, 11), null, null, null, null, null, null)).id();
     }
@@ -210,7 +210,7 @@ class VorkommenVerschiebenTest {
         Long id = uebung();
         service.vorkommenVerschieben(id, MI_2, DO);
         // Die Serie endet jetzt vor dem 28.10.: das Vorkommen gibt es nicht mehr, seine Verschiebung wird verworfen.
-        service.eintragAendern(id, new KalenderEingabe(KalenderArt.UEBUNG, "Übung SE1", null, null, "Raum 1",
+        service.eintragAendern(id, new KalenderEingabe(KalenderArt.UEBUNG, "Übung ZME", null, null, "Raum 1",
                 Set.of(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY), LocalTime.of(15, 0), LocalTime.of(17, 0), DI,
                 LocalDate.of(2026, 10, 25), null, null, null, null, null, null));
         assertThat(abweichungRepository.findByEintragId(id)).isEmpty();

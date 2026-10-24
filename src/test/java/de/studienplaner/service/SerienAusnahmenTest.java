@@ -76,9 +76,9 @@ class SerienAusnahmenTest {
 
     @Test
     void ausnahmeFuerEinenTerminAendertNurDiesenTag() {
-        Long id = service.eintragAnlegen(profilId, uebung("Übung SE1")).id();
+        Long id = service.eintragAnlegen(profilId, uebung("Übung ZME")).id();
 
-        service.abweichungSetzen(id, DI, new VorkommenZusammenbau.Werte("Übung SE1", LocalTime.of(10, 0),
+        service.abweichungSetzen(id, DI, new VorkommenZusammenbau.Werte("Übung ZME", LocalTime.of(10, 0),
                 LocalTime.of(12, 0), "Raum 2", "Kommentar"));
 
         KalenderTermin geaendert = einziger(id, DI);
@@ -96,21 +96,21 @@ class SerienAusnahmenTest {
 
     @Test
     void serieAendernLaesstAusnahmenBestehen() {
-        Long id = service.eintragAnlegen(profilId, uebung("Übung SE1")).id();
-        service.abweichungSetzen(id, DI, new VorkommenZusammenbau.Werte("Übung SE1", LocalTime.of(10, 0),
+        Long id = service.eintragAnlegen(profilId, uebung("Übung ZME")).id();
+        service.abweichungSetzen(id, DI, new VorkommenZusammenbau.Werte("Übung ZME", LocalTime.of(10, 0),
                 LocalTime.of(12, 0), "Raum 1", "Kommentar"));
         service.entfaelltSetzen(id, MI, true);
 
         // neue Serie: anderer Titel und andere Zeiten für alle
-        service.eintragAendern(id, new KalenderEingabe(KalenderArt.UEBUNG, "Übung SE2", null, "Kommentar", "Raum 1",
+        service.eintragAendern(id, new KalenderEingabe(KalenderArt.UEBUNG, "Übung ZMF", null, "Kommentar", "Raum 1",
                 Set.of(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY), LocalTime.of(16, 0), LocalTime.of(18, 0), DI,
                 LocalDate.of(2026, 11, 11), null, null, null, null, null, null));
 
-        assertThat(einziger(id, DI_2).titel()).isEqualTo("Übung SE2");
+        assertThat(einziger(id, DI_2).titel()).isEqualTo("Übung ZMF");
         assertThat(einziger(id, DI_2).start().toLocalTime()).isEqualTo(LocalTime.of(16, 0));
         // die Ausnahme bleibt: Beginn 10:00 gilt weiter, das Ende folgt der neuen Serie (der Wert 12:00 stand in der Ausnahme)
         assertThat(einziger(id, DI).start().toLocalTime()).isEqualTo(LocalTime.of(10, 0));
-        assertThat(einziger(id, DI).titel()).isEqualTo("Übung SE2");
+        assertThat(einziger(id, DI).titel()).isEqualTo("Übung ZMF");
         // und der entfallene Tag bleibt entfallen
         assertThat(service.entfaellt(id, MI)).isTrue();
         assertThat(service.termineAmTag(profilId, MI)).noneMatch(t -> t.eintragId().equals(id));
@@ -118,7 +118,7 @@ class SerienAusnahmenTest {
 
     @Test
     void entfaelltBlendetNurEinVorkommenAus() {
-        Long id = service.eintragAnlegen(profilId, uebung("Übung SE1")).id();
+        Long id = service.eintragAnlegen(profilId, uebung("Übung ZME")).id();
 
         service.entfaelltSetzen(id, DI, true);
 
@@ -136,7 +136,7 @@ class SerienAusnahmenTest {
 
     @Test
     void entfaelltUndAusnahmeAmSelbenTagVertragenSich() {
-        Long id = service.eintragAnlegen(profilId, uebung("Übung SE1")).id();
+        Long id = service.eintragAnlegen(profilId, uebung("Übung ZME")).id();
         service.abweichungSetzen(id, DI, new VorkommenZusammenbau.Werte("Sonderübung", LocalTime.of(15, 0),
                 LocalTime.of(17, 0), "Raum 1", "Kommentar"));
         service.entfaelltSetzen(id, DI, true);
@@ -148,7 +148,7 @@ class SerienAusnahmenTest {
 
     @Test
     void loeschenDerSerieRaeumtAlleAusnahmenAuf() {
-        Long id = service.eintragAnlegen(profilId, uebung("Übung SE1")).id();
+        Long id = service.eintragAnlegen(profilId, uebung("Übung ZME")).id();
         service.abweichungSetzen(id, DI, new VorkommenZusammenbau.Werte("X", LocalTime.of(15, 0), LocalTime.of(17, 0),
                 "Raum 1", "Kommentar"));
         service.entfaelltSetzen(id, MI, true);

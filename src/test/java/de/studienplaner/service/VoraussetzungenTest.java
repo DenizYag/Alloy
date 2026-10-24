@@ -13,16 +13,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class VoraussetzungenTest {
 
-    // Ids: 1 = SE1, 2 = IKON, 3 = Seminar, 4 = WI 5
+    // Ids: 1 = ZME, 2 = ZMC, 3 = Seminar, 4 = WI 5
     private static final Set<Long> PROFIL = Set.of(1L, 2L, 3L, 4L, 10L);
 
     @Test
-    void igmoBrauchtSe1UndIkon() {
-        List<Gruppe> igmo = List.of(new Gruppe(List.of(1L)), new Gruppe(List.of(2L)));
+    void zmaBrauchtSe1UndIkon() {
+        List<Gruppe> zma = List.of(new Gruppe(List.of(1L)), new Gruppe(List.of(2L)));
 
-        assertThat(Voraussetzungen.fehlend(igmo, null, Set.of(), 0)).hasSize(2);
-        assertThat(Voraussetzungen.fehlend(igmo, null, Set.of(1L), 0)).containsExactly(new Teil(List.of(2L), null, null));
-        assertThat(Voraussetzungen.fehlend(igmo, null, Set.of(1L, 2L), 0)).isEmpty();
+        assertThat(Voraussetzungen.fehlend(zma, null, Set.of(), 0)).hasSize(2);
+        assertThat(Voraussetzungen.fehlend(zma, null, Set.of(1L), 0)).containsExactly(new Teil(List.of(2L), null, null));
+        assertThat(Voraussetzungen.fehlend(zma, null, Set.of(1L, 2L), 0)).isEmpty();
     }
 
     @Test
@@ -117,11 +117,11 @@ class VoraussetzungenTest {
         assertThat(VoraussetzungText.loeschenHinweis(List.of("Mathe II", "Info 3")))
                 .isEqualTo("Dieses Modul ist Voraussetzung für Mathe II, Info 3. Die Voraussetzung wird entfernt.");
         assertThat(VoraussetzungText.loeschenHinweis(List.of())).isNull();
-        assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", "InfB-SE1").bezeichnung()).isEqualTo("InfB-SE1");
+        assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", "ZZ-ONE").bezeichnung()).isEqualTo("ZZ-ONE");
         assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", null).bezeichnung())
                 .isEqualTo("Softwareentwicklung 1");
-        assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", "InfB-SE1").auswahlText())
-                .isEqualTo("Softwareentwicklung 1 (InfB-SE1)");
+        assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", "ZZ-ONE").auswahlText())
+                .isEqualTo("Softwareentwicklung 1 (ZZ-ONE)");
     }
 
     // ---------- Die Sperre im Planer: Prüfung gegen den Planerstand ----------
@@ -147,11 +147,11 @@ class VoraussetzungenTest {
 
     @Test
     void zweiZeilenMitUndBrauchenBeide() {
-        List<Gruppe> igmo = List.of(new Gruppe(List.of(1L)), new Gruppe(List.of(2L)));
+        List<Gruppe> zma = List.of(new Gruppe(List.of(1L)), new Gruppe(List.of(2L)));
 
-        assertThat(fehlt(igmo, null, stand(Set.of(1L), Map.of(), 0), 3)).containsExactly(new Teil(List.of(2L), null, null));
-        assertThat(fehlt(igmo, null, stand(Set.of(1L), Map.of(2L, 2), 0), 3)).isEmpty(); // bestanden und früh eingeplant
-        assertThat(fehlt(igmo, null, stand(Set.of(1L, 2L), Map.of(), 0), 1)).isEmpty(); // beide bestanden: jedes Semester
+        assertThat(fehlt(zma, null, stand(Set.of(1L), Map.of(), 0), 3)).containsExactly(new Teil(List.of(2L), null, null));
+        assertThat(fehlt(zma, null, stand(Set.of(1L), Map.of(2L, 2), 0), 3)).isEmpty(); // bestanden und früh eingeplant
+        assertThat(fehlt(zma, null, stand(Set.of(1L, 2L), Map.of(), 0), 1)).isEmpty(); // beide bestanden: jedes Semester
     }
 
     @Test

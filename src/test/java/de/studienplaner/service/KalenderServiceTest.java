@@ -120,7 +120,7 @@ class KalenderServiceTest {
     }
 
     private KalenderEingabe diMi() {
-        return fester("Übung SE1", Set.of(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY), LocalTime.of(15, 0),
+        return fester("Übung ZME", Set.of(DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY), LocalTime.of(15, 0),
                 LocalTime.of(17, 0), LocalDate.of(2026, 10, 20), LocalDate.of(2027, 1, 29));
     }
 
@@ -530,7 +530,7 @@ class KalenderServiceTest {
     }
 
     private Long modulId() {
-        return modulService.modulAnlegen(profilId, "SE1", 6, null, null, Semesterlage.BEIDE, false, null).id();
+        return modulService.modulAnlegen(profilId, "ZME", 6, null, null, Semesterlage.BEIDE, false, null).id();
     }
 
     @Test
@@ -547,7 +547,7 @@ class KalenderServiceTest {
     void modulBeiVorlesungIstErlaubt() {
         EintragZeile zeile = service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.VORLESUNG, modulId(), null));
 
-        assertThat(zeile.modulName()).isEqualTo("SE1");
+        assertThat(zeile.modulName()).isEqualTo("ZME");
     }
 
     @Test
@@ -701,7 +701,7 @@ class KalenderServiceTest {
         Long id = service.eintragAnlegen(profilId, diMi()).id();
 
         EintragZeile zeile = service.eintragAendern(id,
-                frist("Übung SE1", LocalDate.of(2027, 2, 15), LocalTime.of(23, 59)));
+                frist("Übung ZME", LocalDate.of(2027, 2, 15), LocalTime.of(23, 59)));
 
         assertThat(zeile.abText()).isEqualTo("–");
         assertThat(zeile.eingabe().startdatum()).isNull();
@@ -731,12 +731,12 @@ class KalenderServiceTest {
     @Test
     void eintragAendernUebernimmtDieFelder() {
         Long id = service.eintragAnlegen(profilId, diMi()).id();
-        KalenderEingabe neu = fester("Übung SE2", Set.of(DayOfWeek.FRIDAY), LocalTime.of(8, 0),
+        KalenderEingabe neu = fester("Übung ZMF", Set.of(DayOfWeek.FRIDAY), LocalTime.of(8, 0),
                 LocalTime.of(9, 30), MO, null);
 
         EintragZeile geaendert = service.eintragAendern(id, neu);
 
-        assertThat(geaendert.titel()).isEqualTo("Übung SE2");
+        assertThat(geaendert.titel()).isEqualTo("Übung ZMF");
         assertThat(geaendert.zeitplanText()).isEqualTo("Fr 08:00–09:30, wöchentlich ab 19.10.2026 ohne Ende");
         assertThat(service.alleEintraege(profilId)).hasSize(1);
     }
@@ -752,7 +752,7 @@ class KalenderServiceTest {
 
     @Test
     void moduleLoeschenLoestNurDenBezug() {
-        Long modulId = modulService.modulAnlegen(profilId, "SE1", 6, null, null, Semesterlage.BEIDE, false, null)
+        Long modulId = modulService.modulAnlegen(profilId, "ZME", 6, null, null, Semesterlage.BEIDE, false, null)
                 .id();
         service.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.HAUSARBEIT, "A", modulId, null, null, null,
                 null, null, null, null, null, null, null, null, LocalDate.of(2027, 2, 15), LocalTime.of(23, 59)));
@@ -838,7 +838,7 @@ class KalenderServiceTest {
                 .hasMessage("Dieses Modul ist bereits bestanden.");
         // ein offenes Modul ist weiter erlaubt
         assertThat(service.eintragAnlegen(profilId, mitModulUndOrt(KalenderArt.VORLESUNG, modulId(), null)).modulName())
-                .isEqualTo("SE1");
+                .isEqualTo("ZME");
     }
 
     @Test

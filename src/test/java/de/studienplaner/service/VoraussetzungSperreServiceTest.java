@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         ModulbereichService.class})
 class VoraussetzungSperreServiceTest {
 
-    private static final String SPERRE_IGMO = "Zuerst musst du InfB-SE1 und InfB-IKON bestehen.";
-    private static final String TOOLTIP_IGMO = "Voraussetzung nicht erfüllt: InfB-SE1 und InfB-IKON.";
+    private static final String SPERRE_ZMA = "Zuerst musst du ZZ-ONE und ZZ-TWO bestehen.";
+    private static final String TOOLTIP_ZMA = "Voraussetzung nicht erfüllt: ZZ-ONE und ZZ-TWO.";
 
     @Autowired
     private ModulService service;
@@ -34,15 +34,15 @@ class VoraussetzungSperreServiceTest {
     private Long profilId;
     private Long se1;
     private Long ikon;
-    private Long igmo;
+    private Long zma;
 
     @BeforeEach
     void vorbereiten() {
         profilId = studiengangService.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER).getId();
-        se1 = modul("Softwareentwicklung 1", "InfB-SE1", null);
-        ikon = modul("Konzepte", "InfB-IKON", null);
-        // IGMO setzt SE1 UND IKON voraus (zwei Zeilen)
-        igmo = modul("Modellierung", "InfB-IGMO", new VoraussetzungenEingabe(List.of(List.of(se1), List.of(ikon)), null));
+        se1 = modul("Softwareentwicklung 1", "ZZ-ONE", null);
+        ikon = modul("Konzepte", "ZZ-TWO", null);
+        // ZMA setzt ZME UND ZMC voraus (zwei Zeilen)
+        zma = modul("Modellierung", "ZZ-XYZ", new VoraussetzungenEingabe(List.of(List.of(se1), List.of(ikon)), null));
     }
 
     private Long modul(String name, String kuerzel, VoraussetzungenEingabe voraussetzungen) {
@@ -64,9 +64,9 @@ class VoraussetzungSperreServiceTest {
 
     @Test
     void ohneErfuellteVoraussetzungLaesstSichDasModulNichtEinplanen() {
-        assertThatThrownBy(() -> service.einplanen(igmo, 3)).isInstanceOf(IllegalArgumentException.class)
-                .hasMessage(SPERRE_IGMO);
-        assertThat(service.versuche(igmo)).isEmpty();
+        assertThatThrownBy(() -> service.einplanen(zma, 3)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(SPERRE_ZMA);
+        assertThat(service.versuche(zma)).isEmpty();
     }
 
     @Test
@@ -78,11 +78,11 @@ class VoraussetzungSperreServiceTest {
     @Test
     void bestandeneModuleErfuellenDieZeilenInJedemSemester() {
         bestehen(se1, 1);
-        // die zweite Zeile fehlt noch: der Grund nennt nur noch IKON
-        assertThatThrownBy(() -> service.einplanen(igmo, 2)).hasMessage("Zuerst musst du InfB-IKON bestehen.");
+        // die zweite Zeile fehlt noch: der Grund nennt nur noch ZMC
+        assertThatThrownBy(() -> service.einplanen(zma, 2)).hasMessage("Zuerst musst du ZZ-TWO bestehen.");
         bestehen(ikon, 1);
-        service.einplanen(igmo, 1);
-        assertThat(service.versuche(igmo)).hasSize(1);
+        service.einplanen(zma, 1);
+        assertThat(service.versuche(zma)).hasSize(1);
     }
 
     @Test
@@ -90,25 +90,25 @@ class VoraussetzungSperreServiceTest {
         service.einplanen(se1, 2);
         service.einplanen(ikon, 1);
 
-        assertThatThrownBy(() -> service.einplanen(igmo, 2)).hasMessage("Zuerst musst du InfB-SE1 bestehen."); // gleiches Semester
-        assertThatThrownBy(() -> service.einplanen(igmo, 1)).hasMessage(SPERRE_IGMO);
-        service.einplanen(igmo, 3); // SE1 in 2 und IKON in 1 liegen davor
-        assertThat(service.versuche(igmo)).hasSize(1);
+        assertThatThrownBy(() -> service.einplanen(zma, 2)).hasMessage("Zuerst musst du ZZ-ONE bestehen."); // gleiches Semester
+        assertThatThrownBy(() -> service.einplanen(zma, 1)).hasMessage(SPERRE_ZMA);
+        service.einplanen(zma, 3); // ZME in 2 und ZMC in 1 liegen davor
+        assertThat(service.versuche(zma)).hasSize(1);
     }
 
     @Test
     void einePlanungInEinemSpaeterenSemesterErfuelltNicht() {
         service.einplanen(se1, 4);
         service.einplanen(ikon, 1);
-        assertThatThrownBy(() -> service.einplanen(igmo, 3)).hasMessage("Zuerst musst du InfB-SE1 bestehen.");
+        assertThatThrownBy(() -> service.einplanen(zma, 3)).hasMessage("Zuerst musst du ZZ-ONE bestehen.");
     }
 
     @Test
     void eineZeileMitOderBrauchtNurEinsDerModule() {
         Long sem = modul("Seminar", null, null);
-        Long wi5 = modul("WI 5", "BWL-BA-WI 5", null);
-        Long wiBa = modul("WI-BA", "WI-BA", new VoraussetzungenEingabe(List.of(List.of(sem, wi5)), null));
-        assertThatThrownBy(() -> service.einplanen(wiBa, 3)).hasMessage("Zuerst musst du Seminar oder BWL-BA-WI 5 bestehen.");
+        Long wi5 = modul("WI 5", "ZZ-W 5", null);
+        Long wiBa = modul("ZM-ABS", "ZM-ABS", new VoraussetzungenEingabe(List.of(List.of(sem, wi5)), null));
+        assertThatThrownBy(() -> service.einplanen(wiBa, 3)).hasMessage("Zuerst musst du Seminar oder ZZ-W 5 bestehen.");
         bestehen(wi5, 1);
         service.einplanen(wiBa, 2);
         assertThat(service.versuche(wiBa)).hasSize(1);
@@ -132,42 +132,42 @@ class VoraussetzungSperreServiceTest {
     @Test
     void dieAuswahlZeigtGesperrteModuleMitGrundUndDieAlteListeLaesstSieWeg() {
         List<EinplanKandidat> kandidaten = service.einplanKandidaten(profilId, 3);
-        assertThat(kandidaten).extracting(k -> k.modul().id()).contains(se1, ikon, igmo);
-        EinplanKandidat gesperrt = kandidaten.stream().filter(k -> k.modul().id().equals(igmo)).findFirst().orElseThrow();
+        assertThat(kandidaten).extracting(k -> k.modul().id()).contains(se1, ikon, zma);
+        EinplanKandidat gesperrt = kandidaten.stream().filter(k -> k.modul().id().equals(zma)).findFirst().orElseThrow();
         assertThat(gesperrt.gesperrt()).isTrue();
-        assertThat(gesperrt.sperrgrund()).isEqualTo(TOOLTIP_IGMO);
+        assertThat(gesperrt.sperrgrund()).isEqualTo(TOOLTIP_ZMA);
         assertThat(kandidaten.stream().filter(k -> k.modul().id().equals(se1)).findFirst().orElseThrow().gesperrt()).isFalse();
-        assertThat(service.einplanbareModule(profilId, 3)).extracting(ModulZeile::id).doesNotContain(igmo);
-        assertThat(service.einplanbareSemester(igmo)).isEmpty();
-        assertThat(service.einplanenSperre(igmo)).isEqualTo(TOOLTIP_IGMO);
+        assertThat(service.einplanbareModule(profilId, 3)).extracting(ModulZeile::id).doesNotContain(zma);
+        assertThat(service.einplanbareSemester(zma)).isEmpty();
+        assertThat(service.einplanenSperre(zma)).isEqualTo(TOOLTIP_ZMA);
 
-        // Sind die Voraussetzungen früher eingeplant, ist IGMO ab Semester 3 frei (nicht mehr gesperrt).
+        // Sind die Voraussetzungen früher eingeplant, ist ZMA ab Semester 3 frei (nicht mehr gesperrt).
         service.einplanen(se1, 1);
         service.einplanen(ikon, 1);
-        assertThat(service.einplanKandidaten(profilId, 3).stream().filter(k -> k.modul().id().equals(igmo)).findFirst()
+        assertThat(service.einplanKandidaten(profilId, 3).stream().filter(k -> k.modul().id().equals(zma)).findFirst()
                 .orElseThrow().gesperrt()).isFalse();
-        assertThat(service.einplanbareSemester(igmo)).contains(2, 3).doesNotContain(1);
-        assertThat(service.einplanenSperre(igmo)).isNull();
+        assertThat(service.einplanbareSemester(zma)).contains(2, 3).doesNotContain(1);
+        assertThat(service.einplanenSperre(zma)).isNull();
         // Klausurübersicht (irgendein Semester): nur ein Grund, wenn gar kein Semester frei ist
-        assertThat(service.einplanKandidaten(profilId).stream().filter(k -> k.modul().id().equals(igmo)).findFirst()
+        assertThat(service.einplanKandidaten(profilId).stream().filter(k -> k.modul().id().equals(zma)).findFirst()
                 .orElseThrow().gesperrt()).isFalse();
     }
 
     @Test
     void ohneFreiesSemesterNenntDieKlausuruebersichtDenGrund() {
         EinplanKandidat gesperrt = service.einplanKandidaten(profilId).stream()
-                .filter(k -> k.modul().id().equals(igmo)).findFirst().orElseThrow();
-        assertThat(gesperrt.sperrgrund()).isEqualTo(TOOLTIP_IGMO);
+                .filter(k -> k.modul().id().equals(zma)).findFirst().orElseThrow();
+        assertThat(gesperrt.sperrgrund()).isEqualTo(TOOLTIP_ZMA);
     }
 
     @Test
     void verschiebenIstGesperrtWennImZielsemesterEineVoraussetzungFehlt() {
         service.einplanen(se1, 1);
         service.einplanen(ikon, 1);
-        service.einplanen(igmo, 3);
-        assertThatThrownBy(() -> service.planungVerschieben(igmo, 3, 1)).hasMessage(SPERRE_IGMO);
-        service.planungVerschieben(igmo, 3, 2);
-        assertThat(service.versuche(igmo).get(0).semester()).isEqualTo(2);
+        service.einplanen(zma, 3);
+        assertThatThrownBy(() -> service.planungVerschieben(zma, 3, 1)).hasMessage(SPERRE_ZMA);
+        service.planungVerschieben(zma, 3, 2);
+        assertThat(service.versuche(zma).get(0).semester()).isEqualTo(2);
     }
 
     @Test
@@ -184,8 +184,8 @@ class VoraussetzungSperreServiceTest {
                 .orElseThrow();
         assertThat(zeile.markierungen()).extracting(Warnung::feld).contains(WarnFeld.MODUL);
         assertThat(zeile.markierungen()).extracting(Warnung::text)
-                .contains("Voraussetzung fehlt: InfB-SE1. Plane das Modul erst nach dem Bestehen.");
-        // Ist SE1 früher eingeplant, verschwindet der Hinweis.
+                .contains("Voraussetzung fehlt: ZZ-ONE. Plane das Modul erst nach dem Bestehen.");
+        // Ist ZME früher eingeplant, verschwindet der Hinweis.
         service.einplanen(se1, 1);
         neuLaden();
         assertThat(service.versucheImSemester(profilId, 3).stream().filter(z -> z.name().equals("Spaet")).findFirst().orElseThrow()
