@@ -1,7 +1,6 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Modulbereich;
-import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Legt aus einem {@link ImportPaket} ein NEUES Profil an (eine Transaktion: alles oder nichts). Ein vorhandenes Profil wird nie
+ * Legt aus einem {@link ImportPaket} und den bestätigten {@link ProfilEingabe}-Angaben ein NEUES Profil an (eine Transaktion: alles oder nichts). Ein vorhandenes Profil wird nie
  * verändert; ein erneuter Import erzeugt ein weiteres Profil. Der Service nutzt nur die vorhandenen Services und ihre Regeln
  * (Bereiche, Module, Plausibilität, Voraussetzungen); es gibt keine zweite Logik. Der Importtext und das PDF werden nicht gespeichert.
  */
@@ -30,35 +29,14 @@ public class ImportService {
         this.modulService = modulService;
     }
 
-    /** Der Name, den ein neues Importprofil bekäme: "Stine-Import", bei Kollision "Stine-Import 2" usw. */
-    @Transactional(readOnly = true)
-    public String freierProfilName() {
-        List<String> vorhanden = studiengangService.alleProfile().stream().map(Studiengang::getName).toList();
-        String name = ImportText.PROFIL_NAME;
-        for (int n = 2; enthaelt(vorhanden, name); n++) {
-            name = ImportText.PROFIL_NAME + " " + n;
-        }
-        return name;
-    }
-
-    /** Gibt es schon ein Profil aus einem früheren Import? Dann liefert die Anzeige den Hinweis vor dem Import. */
-    @Transactional(readOnly = true)
-    public String dublettenHinweis() {
-        for (Studiengang profil : studiengangService.alleProfile()) {
-            if (profil.getName().equals(ImportText.PROFIL_NAME) || profil.getName().matches(ImportText.PROFIL_NAME + " \\d+")) {
-                return ImportText.bereitsImportiert(profil.getName());
-            }
-        }
-        return null;
-    }
-
-    /** Legt Profil, Bereiche, Module, Ergebnisse und Voraussetzungen an; bei einem Fehler bleibt nichts zurück. */
-    public ImportErgebnis importieren(ImportPaket paket) {
-        String hinweis = dublettenHinweis();
+    /**
+     * Legt das Profil mit den bestätigten Angaben, dazu Bereiche, Module, Ergebnisse und Voraussetzungen an; bei einem Fehler
+     * bleibt nichts zurück.
+     */
+    public ImportErgebnis importieren(ImportPaket paket, ProfilEingabe profilEingabe) {
         List<ImportWarnung> warnungen = new ArrayList<>(paket.warnungen());
-        String name = freierProfilName();
-        Studiengang profil = studiengangService.profilAnlegen(name, paket.abschluss(), 1, paket.gesamtCp(),
-                paket.regelstudienzeit(), 0, 4, Semesterlage.WINTER);
+        Studiengang profil = studiengangService.profilAnlegen(profilEingabe);
+        String name = profil.getName();
 
         Map<Integer, Long> modulIds = new HashMap<>();
         Map<Integer, ImportPaket.Modul> nachNr = new HashMap<>();
@@ -119,16 +97,12 @@ public class ImportService {
             voraussetzungen += gruppen.size() + (m.voraussetzungMindestCp() == null ? 0 : 1);
         }
         return new ImportErgebnis(profil.getId(), name, paket.bereiche().size(), modulIds.size(), bestandenMitNote,
-                bestandenOhneNote, voraussetzungen, hinweis, warnungen);
+                bestandenOhneNote, voraussetzungen, warnungen);
     }
 
     /** Das empfohlene Semester nur, wenn es im erlaubten Bereich liegt (sonst bliebe es leer, nie ein Abbruch). */
     private static Integer regelsemester(ImportPaket.Modul m) {
         Integer s = m.regelsemester();
         return s != null && s >= 1 && s <= 20 ? s : null;
-    }
-
-    private static boolean enthaelt(List<String> namen, String name) {
-        return namen.stream().anyMatch(n -> n.equalsIgnoreCase(name));
     }
 }

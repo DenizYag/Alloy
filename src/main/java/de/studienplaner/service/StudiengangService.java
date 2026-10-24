@@ -89,6 +89,22 @@ public class StudiengangService {
         return repository.save(studiengang);
     }
 
+    /** Legt ein Profil aus den Angaben des Formulars an (gleiche Prüfung wie oben). */
+    public Studiengang profilAnlegen(ProfilEingabe e) {
+        return profilAnlegen(e.name(), e.abschluss(), e.aktuellesSemester(), e.gesamtCp(), e.regelstudienzeit(), e.erreichteCp(),
+                e.erlaubteVersuche(), e.ersteSemesterLage(), e.nutzerName());
+    }
+
+    /**
+     * Prüft Angaben für ein neues Profil, ohne etwas zu speichern (der Import-Ablauf bestätigt sie vor dem Import).
+     *
+     * @throws IllegalArgumentException mit deutscher Meldung, wenn eine Angabe ungültig ist
+     */
+    public void profilPruefen(ProfilEingabe e) {
+        pruefen(e.name(), e.abschluss(), e.aktuellesSemester(), e.gesamtCp(), e.regelstudienzeit(), e.erreichteCp(),
+                e.erlaubteVersuche(), e.ersteSemesterLage());
+    }
+
     /** Wie oben, ohne Nutzernamen (für Aufrufe, die keinen brauchen). */
     public Studiengang profilAnlegen(String name, Abschluss abschluss, int aktuellesSemester,
                                      int gesamtCp, int regelstudienzeit, int erreichteCp,

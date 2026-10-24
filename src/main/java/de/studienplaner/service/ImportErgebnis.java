@@ -7,10 +7,9 @@ import java.util.List;
  *
  * @param bestandenMitNote  bestandene Module mit Note
  * @param bestandenOhneNote bestandene Module ohne Note ("B")
- * @param dublettenHinweis  Hinweis auf ein früheres Importprofil (null, wenn es keines gab)
  */
 public record ImportErgebnis(Long profilId, String profilName, int bereiche, int module, int bestandenMitNote,
-                             int bestandenOhneNote, int voraussetzungen, String dublettenHinweis,
+                             int bestandenOhneNote, int voraussetzungen,
                              List<ImportWarnung> warnungen) {
 
     public ImportErgebnis {

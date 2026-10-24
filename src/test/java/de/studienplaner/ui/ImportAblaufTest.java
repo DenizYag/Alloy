@@ -3,6 +3,7 @@ package de.studienplaner.ui;
 import de.studienplaner.service.ImportErgebnis;
 import de.studienplaner.service.ImportPaket;
 import de.studienplaner.service.ImportText;
+import de.studienplaner.service.ProfilEingabe;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -85,11 +86,17 @@ class ImportAblaufTest {
         final List<ImportPaket> importiert = new ArrayList<>();
         final List<Long> geoeffnet = new ArrayList<>();
         final AtomicBoolean zurueck = new AtomicBoolean();
+        final List<ProfilEingabe> profile = new ArrayList<>();
         Function<ImportPaket, ImportErgebnis> importieren = paket -> {
             importiert.add(paket);
-            return new ImportErgebnis(7L, "Stine-Import", paket.bereiche().size(), paket.anzahlModule(), 1, 1, 0, null, List.of());
+            return new ImportErgebnis(7L, "Mein Studium", paket.bereiche().size(), paket.anzahlModule(), 1, 1, 0, List.of());
         };
-        String hinweis;
+        /** Prüft die Angaben wie der Profilservice: ein leerer Name ist ein Fehler. */
+        final java.util.function.Consumer<ProfilEingabe> pruefer = e -> {
+            if (e.name() == null || e.name().isBlank()) {
+                throw new IllegalArgumentException("Bitte einen Namen für den Studiengang angeben.");
+            }
+        };
         /** Die Uhr des Ablaufs: Standard springt bei jedem Lesen um 1 s (die Mindestdauer ist sofort um), sonst manuell. */
         long zeit;
         boolean schnell = true;
@@ -97,8 +104,10 @@ class ImportAblaufTest {
         final File pdf = pdfDateiOhneFehler();
 
         ImportAblauf bauen(Executor executor) {
-            ablauf = new ImportAblauf(paket -> importieren.apply(paket), () -> hinweis, geoeffnet::add, () -> zurueck.set(true), executor,
-                    dialoge, () -> schnell ? (zeit += 1000) : zeit, 0);
+            ablauf = new ImportAblauf((paket, profil) -> {
+                profile.add(profil);
+                return importieren.apply(paket);
+            }, geoeffnet::add, () -> zurueck.set(true), executor, dialoge, pruefer, () -> schnell ? (zeit += 1000) : zeit, 0);
             Scene szene = new Scene(ablauf, 1200, 700);
             szene.getStylesheets().add(ImportAblaufTest.class.getResource("/studienplaner.css").toExternalForm());
             ablauf.applyCss();
@@ -211,7 +220,7 @@ class ImportAblaufTest {
 
             assertThat(ablauf.schrittFuerTest()).isZero();
             assertThat(ablauf.schrittLabelsFuerTest()).extracting(Labeled::getText)
-                    .containsExactly("1 Modulhandbuch", "2 Leistungskonto", "3 Vorschau", "4 Importieren");
+                    .containsExactly("1 Modulhandbuch", "2 Leistungskonto", "3 Vorschau", "4 Profil");
             assertThat(ablauf.schrittLabelsFuerTest().get(0).getStyleClass()).contains("import-schritt-aktiv");
             assertThat(ablauf.handbuchWeiterFuerTest().grund()).isEqualTo(ImportText.HANDBUCH_WEITER_GRUND);
             assertThat(ablauf.handbuchWeiterFuerTest().knopf().isDisabled()).isTrue();
@@ -471,19 +480,113 @@ class ImportAblaufTest {
         assertThat(ergebnis.get()).isEqualTo("fertig");
     }
 
+    // ---------- Profil-Schritt und Import ----------
+
+    private static javafx.scene.control.TextField profilName(Umgebung u) {
+        return (javafx.scene.control.TextField) u.ablauf.profilSeiteFuerTest().lookupAll(".text-field").stream()
+                .filter(n -> "z. B. Wirtschaftsinformatik".equals(((javafx.scene.control.TextField) n).getPromptText()))
+                .findFirst().orElseThrow();
+    }
+
+    private static javafx.scene.control.Button knopf(Node wurzel, String text) {
+        return (javafx.scene.control.Button) wurzel.lookupAll(".button").stream()
+                .filter(n -> n instanceof javafx.scene.control.Button b && text.equals(b.getText())).findFirst().orElseThrow();
+    }
+
+    /** Vorschau: Weiter; Profil-Schritt: Name eintragen (falls angegeben) und Importieren. */
+    private static void profilBestaetigen(Umgebung u, String name) {
+        u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
+        if (name != null) {
+            profilName(u).setText(name);
+        }
+        knopf(u.ablauf.profilSeiteFuerTest(), ImportText.IMPORTIEREN).fire();
+    }
+
+    @Test
+    void nachDerVorschauKommtDerProfilSchrittMitDemFormularDerProfileUndVorbelegung() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 2);
+        imFx(() -> {
+            assertThat(u.ablauf.schrittLabelsFuerTest()).extracting(Labeled::getText)
+                    .containsExactly("✓ Modulhandbuch", "✓ Leistungskonto", "3 Vorschau", "4 Profil");
+            assertThat(u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().getText()).isEqualTo(ImportText.WEITER);
+            u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
+            assertThat(u.ablauf.schrittLabelsFuerTest().get(3).getStyleClass()).contains("import-schritt-aktiv");
+            assertThat(u.dialoge.bestaetigt).isEmpty(); // erst "Importieren" im Profil-Schritt bestätigt
+            javafx.scene.Parent seite = u.ablauf.profilSeiteFuerTest();
+            List<String> alle = texte(seite).stream().map(Labeled::getText).toList();
+            // dasselbe Formular wie beim manuellen Anlegen: gleiche Felder
+            assertThat(alle).contains(ImportText.PROFIL_TITEL, "Neues Profil", "Studiengang", "Abschluss", "1. Fachsemester",
+                    "Aktuelles Semester", "Gesamt-LP", "Regelstudienzeit (Semester)", "Bereits erreichte LP",
+                    "Erlaubte Prüfungsversuche pro Modul", ImportText.IMPORTIEREN, ImportText.ZURUECK_ZUR_VORSCHAU);
+            assertThat(alle).allSatisfy(t -> assertThat(t).doesNotContain("…").doesNotContain("..."));
+            assertThat(profilName(u).getText()).isNotBlank().isNotEqualTo("Stine-Import");
+            // Gesamt-LP und Regelstudienzeit sind aus dem Import vorbelegt
+            List<String> felder = seite.lookupAll(".text-field").stream().map(n -> ((javafx.scene.control.TextField) n).getText())
+                    .toList();
+            assertThat(felder).contains(String.valueOf(u.ablauf.vorschauFuerTest().paketFuerTest().gesamtCp()));
+        });
+    }
+
+    @Test
+    void einLeererProfilnameZeigtEinenFehlerAmFormularUndImportiertNichts() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 2);
+        imFx(() -> profilBestaetigen(u, ""));
+        warten();
+        imFx(() -> {
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
+            assertThat(u.importiert).isEmpty();
+            assertThat(u.dialoge.bestaetigt).isEmpty();
+            // Speichern ist gesperrt, bis der Name da ist (Pflichtfeld); der Grund steht als Tooltip am Knopf
+            javafx.scene.control.Button importieren = knopf(u.ablauf.profilSeiteFuerTest(), ImportText.IMPORTIEREN);
+            assertThat(importieren.isDisabled()).isTrue();
+            profilName(u).setText("Mein Studium");
+            assertThat(importieren.isDisabled()).isFalse();
+        });
+    }
+
+    @Test
+    void zurueckImProfilSchrittFuehrtZurVorschau() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 2);
+        imFx(() -> {
+            u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
+            knopf(u.ablauf.profilSeiteFuerTest(), ImportText.ZURUECK_ZUR_VORSCHAU).fire();
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+            assertThat(u.zurueck.get()).isFalse();
+        });
+    }
+
+    @Test
+    void dasProfilWirdMitDenBestaetigtenAngabenAngelegt() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 2);
+        imFx(() -> profilBestaetigen(u, "Mein Studium"));
+        warten();
+        imFx(() -> {
+            assertThat(u.profile).hasSize(1);
+            assertThat(u.profile.get(0).name()).isEqualTo("Mein Studium");
+            assertThat(u.profile.get(0).gesamtCp()).isEqualTo(u.importiert.get(0).gesamtCp());
+            assertThat(u.profile.get(0).aktuellesSemester()).isEqualTo(1);
+            assertThat(u.profile.get(0).erreichteCp()).isZero();
+            assertThat(u.profile.get(0).erlaubteVersuche()).isEqualTo(4);
+        });
+    }
+
     // ---------- Import ----------
 
     @Test
     void importBestaetigtLegtDasPaketAnUndDasNeueProfilWirdGeoeffnet() throws Exception {
         Umgebung u = start(DIREKT);
-        u.hinweis = "Es gibt schon ein Profil.";
         bis(u, 2);
-        imFx(() -> u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire());
+        imFx(() -> profilBestaetigen(u, "Mein Studium"));
         warten();
         imFx(() -> {
             assertThat(u.dialoge.bestaetigt).hasSize(1);
             assertThat(u.dialoge.bestaetigt.get(0)).contains(ImportText.BESTAETIGEN_TITEL).contains("neues Profil")
-                    .contains("unverändert").contains("Es gibt schon ein Profil.").endsWith("|" + ImportText.IMPORTIEREN);
+                    .contains("unverändert").endsWith("|" + ImportText.IMPORTIEREN);
             assertThat(u.importiert).hasSize(1);
             assertThat(u.dialoge.geoeffnet).hasSize(1);
             assertThat(u.dialoge.geoeffnet.get(0)).contains("Neues Profil jetzt öffnen?");
@@ -497,7 +600,7 @@ class ImportAblaufTest {
         Umgebung u = start(DIREKT);
         u.dialoge.oeffnenAntwort = false;
         bis(u, 2);
-        imFx(() -> u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire());
+        imFx(() -> profilBestaetigen(u, "Mein Studium"));
         warten();
         imFx(() -> {
             assertThat(u.importiert).hasSize(1);
@@ -511,25 +614,25 @@ class ImportAblaufTest {
         Umgebung u = start(DIREKT);
         u.dialoge.bestaetigenAntwort = false;
         bis(u, 2);
-        imFx(() -> u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire());
+        imFx(() -> profilBestaetigen(u, "Mein Studium"));
         warten();
         imFx(() -> {
             assertThat(u.importiert).isEmpty();
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
         });
     }
 
     @Test
-    void scheitertDerImportBleibtManInDerVorschauOhneStacktrace() throws Exception {
+    void scheitertDerImportBleibtManImProfilSchrittOhneStacktrace() throws Exception {
         Umgebung u = start(DIREKT);
         u.importieren = paket -> {
             throw new IllegalStateException("interner Fehler mit Technik");
         };
         bis(u, 2);
-        imFx(() -> u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire());
+        imFx(() -> profilBestaetigen(u, "Mein Studium"));
         warten();
         imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(3);
             assertThat(u.geoeffnet).isEmpty();
             assertThat(u.dialoge.geoeffnet).isEmpty();
             assertThat(ImportText.importFehler(new IllegalStateException("interner Fehler mit Technik")))
@@ -586,6 +689,47 @@ class ImportAblaufTest {
 
             assertThat(u.zurueck.get()).isTrue();
             assertThat(u.importiert).isEmpty();
+        });
+    }
+
+    // ---------- Einstieg aus "Meine Profile" ----------
+
+    @Test
+    void meineProfileHatZweiKnoepfeImFussMitVollstaendigemText() throws Exception {
+        imFx(() -> {
+            int[] aufrufe = {0, 0};
+            javafx.scene.layout.VBox panel = PanelInhalte.profilUebersicht(2, () -> aufrufe[0]++, () -> aufrufe[1]++);
+            Node fuss = PanelFuss.fussVon(panel);
+            Scene szene = new Scene(new javafx.scene.layout.StackPane(fuss), 320, 200);
+            szene.getStylesheets().add(ImportAblaufTest.class.getResource("/studienplaner.css").toExternalForm());
+            szene.getRoot().applyCss();
+            ((javafx.scene.Parent) szene.getRoot()).layout();
+            List<javafx.scene.control.Button> knoepfe = fuss.lookupAll(".button").stream()
+                    .map(n -> (javafx.scene.control.Button) n).toList();
+            assertThat(knoepfe).extracting(javafx.scene.control.Button::getText)
+                    .containsExactly(de.studienplaner.service.PanelTexte.PROFIL_MANUELL, de.studienplaner.service.PanelTexte.PROFIL_STINE);
+            assertThat(knoepfe).extracting(javafx.scene.control.Button::getText).containsExactly("Manuelles Profil anlegen",
+                    "Stine-Daten importieren");
+            for (javafx.scene.control.Button k : knoepfe) {
+                // der angezeigte Text ist ganz da (kein "…") und der Knopf ist breit genug dafür
+                String angezeigt = k.lookupAll(".text").stream().map(n -> ((javafx.scene.text.Text) n).getText()).findFirst().orElseThrow();
+                assertThat(angezeigt).isEqualTo(k.getText()).doesNotContain("…");
+                assertThat(k.getWidth()).isGreaterThanOrEqualTo(k.prefWidth(-1) - 1);
+                assertThat(k.getWidth()).isLessThanOrEqualTo(320);
+            }
+            knoepfe.get(0).fire();
+            knoepfe.get(1).fire();
+            assertThat(aufrufe).containsExactly(1, 1);
+        });
+    }
+
+    @Test
+    void abbrechenFuehrtZurueckDorthinWoDerAblaufGestartetWurde() throws Exception {
+        Umgebung u = start(DIREKT);
+        imFx(() -> {
+            // "Abbrechen" im ersten Schritt ruft den übergebenen Rücksprung (Meine Profile oder Optionen)
+            knopf(u.ablauf, ImportText.ABBRECHEN).fire();
+            assertThat(u.zurueck.get()).isTrue();
         });
     }
 }

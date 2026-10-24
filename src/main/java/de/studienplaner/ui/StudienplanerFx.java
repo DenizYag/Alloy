@@ -118,7 +118,7 @@ public class StudienplanerFx extends Application {
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
         profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren,
-                this::zeigeProfilmenue);
+                this::zeigeProfilmenue, this::zeigeImportAblaufVonProfilen);
 
         zeigeProfilauswahl();
 
@@ -242,8 +242,21 @@ public class StudienplanerFx extends Application {
     }
 
     private void zeigeImportAblauf() {
-        zeigeUnterseite(new ImportAblauf(importService::importieren, importService::dublettenHinweis, this::importiertesProfilOeffnen,
-                this::zeigeOptionen, HintergrundArbeit.THREAD, ImportAblauf.echteDialoge()), Navigationsziel.OPTIONEN);
+        zeigeUnterseite(neuerImportAblauf(this::zeigeOptionen), Navigationsziel.OPTIONEN);
+    }
+
+    /** Der Import aus "Meine Profile" (ohne geöffnetes Profil, ohne Leiste); "Abbrechen" führt dorthin zurück. */
+    private void zeigeImportAblaufVonProfilen() {
+        if (!darfVerlassen()) {
+            return;
+        }
+        layout.setTop(null);
+        layout.setCenter(neuerImportAblauf(this::zeigeProfilauswahl));
+    }
+
+    private ImportAblauf neuerImportAblauf(Runnable zurueck) {
+        return new ImportAblauf(importService::importieren, this::importiertesProfilOeffnen, zurueck, HintergrundArbeit.THREAD,
+                ImportAblauf.echteDialoge(), studiengangService::profilPruefen);
     }
 
     /** Nach dem Import: das neue Profil öffnen (derselbe Weg wie der Profilwechsel). */

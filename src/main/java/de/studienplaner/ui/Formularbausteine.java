@@ -400,10 +400,16 @@ final class Formularbausteine {
     /** Wie oben mit eigener Beschriftung des ersten Knopfs (z. B. "Einplanen" oder "Aktualisieren"). */
     static HBox formularKnoepfe(String speichernText, Runnable speichern, Runnable abbrechen,
                                 Runnable loeschenOderNull, String loeschenText, String loeschenGrund) {
+        return formularKnoepfe(speichernText, "Abbrechen", speichern, abbrechen, loeschenOderNull, loeschenText, loeschenGrund);
+    }
+
+    /** Wie oben mit eigener Beschriftung auch des zweiten Knopfs (z. B. "Zurück"). */
+    static HBox formularKnoepfe(String speichernText, String abbrechenText, Runnable speichern, Runnable abbrechen,
+                                Runnable loeschenOderNull, String loeschenText, String loeschenGrund) {
         Button speichernKnopf = new Button(speichernText);
         speichernKnopf.getStyleClass().add("hauptknopf"); // die Hauptaktion ist in allen Formularen dezent hellblau
         speichernKnopf.setOnAction(event -> speichern.run());
-        Button abbrechenKnopf = new Button("Abbrechen");
+        Button abbrechenKnopf = new Button(abbrechenText);
         abbrechenKnopf.setOnAction(event -> abbrechen.run());
 
         // Speichern ist ein GrundKnopf: Formulare können ihn mit Tooltip sperren (z. B. Versuch-Formular).

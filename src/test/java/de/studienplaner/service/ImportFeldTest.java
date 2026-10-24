@@ -52,7 +52,7 @@ class ImportFeldTest {
     void jedesGelieferteFeldKommtAnUndFehlendeBleibenLeer() {
         HandbuchErgebnis handbuch = new HandbuchErgebnis("Bachelor Beispiel", null, false,
                 List.of(modul("QQ-V", "Voll", true), modul("QQ-L", "Leer", false)), List.of());
-        ImportErgebnis e = importService.importieren(ImportVorschau.erstellen(null, handbuch).paket(new ImportAuswahl()));
+        ImportErgebnis e = ImportServiceTest.importPaket(importService, ImportVorschau.erstellen(null, handbuch).paket(new ImportAuswahl()));
 
         Long vollId = modulService.alleModule(e.profilId()).stream().filter(m -> m.name().equals("Voll")).findFirst().orElseThrow().id();
         ModulDetail voll = modulService.detail(vollId);

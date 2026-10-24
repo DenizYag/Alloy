@@ -246,7 +246,7 @@ public final class ImportText {
     public static final String ZURUECKSETZEN = "Zurücksetzen";
     public static final String KONTO_OPTIONAL = "Das Leistungskonto ist freiwillig. Ohne Leistungskonto werden alle Module als offen angelegt.";
     public static final String HANDBUCH_WEITER_GRUND = "Wähle zuerst das PDF mit dem Modulhandbuch.";
-    public static final List<String> SCHRITTE = List.of("Modulhandbuch", "Leistungskonto", "Vorschau", "Importieren");
+    public static final List<String> SCHRITTE = List.of("Modulhandbuch", "Leistungskonto", "Vorschau", "Profil");
     public static final String KONTO_TITEL = "Leistungskonto einfügen";
     public static final String KONTO_ANLEITUNG = "So findest du dein Leistungskonto: " + String.join(" ", HILFE_KONTO_SCHRITTE);
     public static final String ZWISCHENABLAGE = "Aus Zwischenablage einfügen";
@@ -278,6 +278,9 @@ public final class ImportText {
     public static String kontoGelesen(int module, long bestanden) {
         return "Leistungskonto gelesen: " + module + (module == 1 ? " Modul, " : " Module, ") + bestanden + " bestanden.";
     }
+    public static final String PROFIL_TITEL = "Profil für den Import";
+    public static final String PROFIL_ANLEITUNG = "Gib dem neuen Profil einen Namen und prüfe die Angaben. Sie sind aus deinen Dateien vorbelegt und du kannst sie ändern.";
+    public static final String ZURUECK_ZUR_VORSCHAU = "Zurück";
     public static final String PROFIL_WIRD_ANGELEGT = "Das Profil wird angelegt.";
     public static final String BESTAETIGEN_TITEL = "Neues Profil anlegen?";
     public static final String OEFFNEN_TITEL = "Import fertig";
@@ -291,9 +294,8 @@ public final class ImportText {
         return (erledigt ? "✓" : String.valueOf(index + 1)) + " " + SCHRITTE.get(index);
     }
 
-    public static String bestaetigenText(String dublettenHinweis) {
-        String text = "Der Import legt ein neues Profil an. Dein bisheriges Profil bleibt unverändert.";
-        return dublettenHinweis == null ? text : text + " " + dublettenHinweis;
+    public static String bestaetigenText() {
+        return "Der Import legt ein neues Profil an. Dein bisheriges Profil bleibt unverändert.";
     }
 
     public static String erfolg(int module, String profilName) {
@@ -310,13 +312,6 @@ public final class ImportText {
     }
 
     // Import
-    public static final String PROFIL_NAME = "Stine-Import";
-
-    public static String bereitsImportiert(String profilName) {
-        return "Es gibt schon ein Profil \"" + kurz(profilName) + "\" aus einem früheren Import. Es bleibt unverändert. "
-                + "Der neue Import legt ein weiteres Profil an.";
-    }
-
     public static String angabenVerworfen(String modul, String grund) {
         return "Beim Modul \"" + kurz(modul) + "\" sind Angaben aus dem Handbuch nicht möglich und wurden nicht übernommen: " + grund
                 + " Du kannst sie nach dem Import im Modul selbst eintragen.";

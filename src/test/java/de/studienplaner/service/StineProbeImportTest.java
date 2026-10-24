@@ -57,7 +57,7 @@ class StineProbeImportTest {
                 + ", in Nicht zugeordnet=" + aus.stream().filter(m -> vorschau.bereiche().get(m.bereichIndex()).fehlt()).count()
                 + ", mit Fehlt-Angaben=" + aus.stream().filter(m -> !m.fehlt().isEmpty()).count()
                 + ", Hinweise=" + vorschau.warnungen().size());
-        ImportErgebnis e = importService.importieren(vorschau.paket(new ImportAuswahl()));
+        ImportErgebnis e = ImportServiceTest.importPaket(importService, vorschau.paket(new ImportAuswahl()));
         var module = modulService.alleModule(e.profilId());
         var statistik = statistikService.statistikVon(e.profilId());
         var daten = prognoseService.datenVon(e.profilId());

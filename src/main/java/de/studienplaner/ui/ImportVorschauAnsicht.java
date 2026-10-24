@@ -90,7 +90,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         scroll.getStyleClass().addAll("panel-scroll", Leerklick.INHALTSFELD);
         setCenter(scroll);
 
-        Button importKnopf = new Button(ImportText.IMPORTIEREN);
+        Button importKnopf = new Button(ImportText.WEITER);
         importKnopf.getStyleClass().add("hauptknopf");
         importKnopf.setOnAction(event -> importStarten());
         importieren = new Formularbausteine.GrundKnopf(importKnopf);

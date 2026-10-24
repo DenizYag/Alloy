@@ -13,7 +13,7 @@ import java.util.Map;
  * Das endgültige Importpaket (unveränderlich): genau das, was der {@code ImportService} anlegt, nachdem die Auswahl der Vorschau
  * angewendet wurde. Voraussetzungen verweisen über {@link Modul#nr()} auf andere Module des Pakets.
  *
- * @param studiengangText der Studiengang laut Leistungskonto (nur zur Anzeige)
+ * @param studiengangText der Studiengang laut Leistungskonto oder Handbuch (Vorschlag für den Profilnamen)
  * @param gesamtCp        Gesamtpunkte des neuen Profils
  */
 public record ImportPaket(String studiengangText, Abschluss abschluss, int gesamtCp, int regelstudienzeit,
@@ -43,6 +43,15 @@ public record ImportPaket(String studiengangText, Abschluss abschluss, int gesam
             voraussetzungen = List.copyOf(voraussetzungen);
             herkunft = Map.copyOf(herkunft);
         }
+    }
+
+    /**
+     * Der Vorschlag für das Profilformular: Name aus dem Studiengang (leer, wenn keiner gelesen wurde), Gesamtpunkte und
+     * Regelstudienzeit aus dem Paket, alles Übrige wie beim manuellen Anlegen.
+     */
+    public ProfilEingabe profilVorschlag() {
+        return new ProfilEingabe(studiengangText == null ? "" : studiengangText.strip(), abschluss, 1, gesamtCp, regelstudienzeit, 0, 4,
+                Semesterlage.WINTER, null);
     }
 
     public int anzahlModule() {

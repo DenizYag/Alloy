@@ -1,6 +1,8 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.ImportText;
 import de.studienplaner.service.Leistungseinheit;
+import de.studienplaner.service.ProfilEingabe;
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
@@ -51,6 +53,9 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private final Predicate<Studiengang> loeschen;
     // Wird nach erfolgreichem Löschen ausgeführt (z. B. zurück zur Profilauswahl).
     private final Runnable geloescht;
+    // Nur im Import-Modus: bekommt die geprüften Angaben statt eines gespeicherten Profils (sonst null).
+    private final Consumer<ProfilEingabe> importBestaetigt;
+    private Consumer<ProfilEingabe> importPruefen;
 
     private final TextField name = new TextField();
     // Optional, nur für die Begrüßung im Menü ("Hallo …!").
@@ -83,6 +88,29 @@ public class ProfilFormular extends VBox implements Verlassbar {
     public ProfilFormular(StudiengangService service, StatistikService statistikService,
                           Consumer<Studiengang> gespeichert, Runnable abgebrochen,
                           Predicate<Studiengang> loeschen, Runnable geloescht) {
+        this(service, statistikService, gespeichert, abgebrochen, loeschen, geloescht, null, null);
+    }
+
+    /**
+     * Dasselbe Formular für den Import (Schritt "Profil"): Es legt nichts an, sondern gibt die geprüften Angaben weiter; die
+     * Felder sind vorbelegt, der Knopf heißt "Importieren", der zweite "Zurück".
+     *
+     * @param pruefen     prüft die Angaben (Regeln des StudiengangService); wirft IllegalArgumentException mit Klartext
+     * @param vorbelegung die Angaben aus dem Import (Name darf leer sein)
+     * @param bestaetigt  bekommt die geprüften Angaben
+     * @param zurueck     läuft bei "Zurück"
+     */
+    public ProfilFormular(Consumer<ProfilEingabe> pruefen, ProfilEingabe vorbelegung, Consumer<ProfilEingabe> bestaetigt,
+                          Runnable zurueck) {
+        this(null, null, p -> { }, zurueck, p -> false, () -> { }, vorbelegung, bestaetigt);
+        this.importPruefen = pruefen;
+    }
+
+    private ProfilFormular(StudiengangService service, StatistikService statistikService,
+                           Consumer<Studiengang> gespeichert, Runnable abgebrochen,
+                           Predicate<Studiengang> loeschen, Runnable geloescht,
+                           ProfilEingabe vorbelegung, Consumer<ProfilEingabe> bestaetigt) {
+        this.importBestaetigt = bestaetigt;
         this.service = service;
         this.statistikService = statistikService;
         this.gespeichert = gespeichert;
@@ -120,7 +148,22 @@ public class ProfilFormular extends VBox implements Verlassbar {
             zahlenFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         }
         setzeModus(null);
+        if (vorbelegung != null) {
+            vorbelegen(vorbelegung);
+        }
         zustand.merken(stand());
+    }
+
+    /** Füllt die Felder aus den Angaben eines Imports (Neu-Modus bleibt). */
+    private void vorbelegen(ProfilEingabe e) {
+        name.setText(e.name() == null ? "" : e.name());
+        abschluss.setValue(e.abschluss());
+        zahlSetzen(aktuellesSemester, e.aktuellesSemester());
+        zahlSetzen(gesamtCp, e.gesamtCp());
+        zahlSetzen(regelstudienzeit, e.regelstudienzeit());
+        zahlSetzen(erreichteCp, e.erreichteCp());
+        zahlSetzen(erlaubteVersuche, e.erlaubteVersuche());
+        (e.ersteSemesterLage() == Semesterlage.SOMMER ? sommer : winter).setSelected(true);
     }
 
     // ---------- Pflichtfelder und Änderungen ----------
@@ -192,15 +235,19 @@ public class ProfilFormular extends VBox implements Verlassbar {
         bearbeitetesProfil = profil;
         boolean bearbeiten = profil != null;
         formularUeberschrift.setText(bearbeiten ? "Profil bearbeiten" : "Neues Profil");
-        javafx.scene.layout.HBox knoepfe = formularKnoepfe(this::speichern, this::abbrechen,
-                bearbeiten ? this::loeschenGeklickt : null, "Profil löschen");
+        javafx.scene.layout.HBox knoepfe = importBestaetigt != null
+                ? formularKnoepfe(ImportText.IMPORTIEREN, ImportText.ZURUECK_ZUR_VORSCHAU, this::speichern, this::abbrechen, null,
+                        null, null)
+                : formularKnoepfe(this::speichern, this::abbrechen, bearbeiten ? this::loeschenGeklickt : null, "Profil löschen");
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         freigabeAktualisieren();
     }
 
     private void abbrechen() {
-        zuruecksetzen();
+        if (importBestaetigt == null) {
+            zuruecksetzen();
+        }
         abgebrochen.run();
     }
 
@@ -239,6 +286,9 @@ public class ProfilFormular extends VBox implements Verlassbar {
             meldung.setTextFill(Color.RED);
             return false;
         }
+        if (importBestaetigt != null) {
+            return importAngabenWeitergeben();
+        }
         try {
             Studiengang profil;
             if (bearbeitetesProfil == null) {
@@ -261,6 +311,22 @@ public class ProfilFormular extends VBox implements Verlassbar {
             meldung.setTextFill(Color.RED);
             return false;
         }
+    }
+
+    /** Import-Modus: prüft die Angaben im Service und gibt sie weiter; bei einem Fehler bleibt das Formular offen. */
+    private boolean importAngabenWeitergeben() {
+        ProfilEingabe eingabe = new ProfilEingabe(name.getText(), abschluss.getValue(), zahl(aktuellesSemester), zahl(gesamtCp),
+                zahl(regelstudienzeit), zahlOderNull(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
+        try {
+            importPruefen.accept(eingabe);
+        } catch (IllegalArgumentException fehler) {
+            meldung.setText(fehler.getMessage());
+            meldung.setTextFill(Color.RED);
+            return false;
+        }
+        meldung.setText("");
+        importBestaetigt.accept(eingabe);
+        return true;
     }
 
     /** Liest die Auswahl der beiden Knöpfe als Semesterlage. */

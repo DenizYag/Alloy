@@ -57,4 +57,8 @@ public final class PanelTexte {
     public static String module(int anzahl) {
         return anzahl == 1 ? "1 Modul" : anzahl + " Module";
     }
+
+    /** Die beiden Knöpfe im Fuß von "Meine Profile". */
+    public static final String PROFIL_MANUELL = "Manuelles Profil anlegen";
+    public static final String PROFIL_STINE = "Stine-Daten importieren";
 }

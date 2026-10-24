@@ -1035,7 +1035,7 @@ class UiAufbauTest {
 
     /** Das Muster Statistik <-> Formular: Inhalte des rechten Feldes und das Wechselspiel mit der Auswahl. */
     private void rechtspanel(Studiengang profil, List<ModulZeile> module) {
-        pruefe("ProfilAuswahl", () -> new ProfilAuswahl(studiengangService, statistikService, () -> { }, p -> { }));
+        pruefe("ProfilAuswahl", () -> new ProfilAuswahl(studiengangService, statistikService, () -> { }, p -> { }, () -> { }));
         pruefe("Panel Bereich", () -> {
             var statistik = statistikService.statistikVon(profil.getId());
             PanelInhalte.bereichUebersicht(statistik.bereiche(), () -> { });
@@ -1051,8 +1051,8 @@ class UiAufbauTest {
             stat.bereiche().forEach(b -> panels.add(PanelInhalte.bereich(b, () -> { })));
             panels.add(PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { }));
             module.forEach(z -> panels.add(PanelInhalte.modul(z, profil, () -> { })));
-            panels.add(PanelInhalte.profilUebersicht(1, () -> { }));
-            panels.add(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { }));
+            panels.add(PanelInhalte.profilUebersicht(1, () -> { }, () -> { }));
+            panels.add(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { }, () -> { }));
             for (javafx.scene.layout.VBox panel : panels) {
                 org.assertj.core.api.Assertions.assertThat(PanelFuss.fussVon(panel)).isNotNull();
                 org.assertj.core.api.Assertions.assertThat(panel.getChildren().stream()
@@ -1152,11 +1152,11 @@ class UiAufbauTest {
             });
         });
         pruefe("Panel Profil", () -> {
-            PanelInhalte.profilUebersicht(1, () -> { });
-            PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { });
+            PanelInhalte.profilUebersicht(1, () -> { }, () -> { });
+            PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { }, () -> { });
             // Das Profil-Panel hat keinen Link "Profil öffnen" (Doppelklick und Knopf "Öffnen" genügen).
             org.assertj.core.api.Assertions.assertThat(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()),
-                    () -> { }).getChildren().stream().noneMatch(k -> k instanceof javafx.scene.control.Hyperlink)).isTrue();
+                    () -> { }, () -> { }).getChildren().stream().noneMatch(k -> k instanceof javafx.scene.control.Hyperlink)).isTrue();
         });
         pruefe("Steuerung Statistik und Formular", () -> {
             javafx.scene.control.TableView<String> tabelle = new javafx.scene.control.TableView<>();

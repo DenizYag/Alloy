@@ -41,10 +41,10 @@ class ImportServiceRollbackTest {
                 new ImportPaket.Bereich("Grundlagen", 12, false, "BLAU", Wertung.NORMAL, List.of(modul(0, "RB-1", "Eins"))),
                 new ImportPaket.Bereich("grundlagen", 12, false, "LILA", Wertung.NORMAL, List.of(modul(1, "RB-2", "Zwei")))), List.of());
 
-        assertThatThrownBy(() -> importService.importieren(paket)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ImportServiceTest.importPaket(importService, paket)).isInstanceOf(IllegalArgumentException.class);
 
         assertThat(studiengangService.alleProfile()).hasSize(vorher);
-        assertThat(studiengangService.alleProfile()).extracting(p -> p.getName()).doesNotContain("Stine-Import");
+        assertThat(studiengangService.alleProfile()).extracting(p -> p.getName()).doesNotContain("Import-Profil");
     }
 
     @Test
@@ -55,7 +55,7 @@ class ImportServiceRollbackTest {
                 new ImportPaket.Bereich("Grundlagen", 12, false, "BLAU", Wertung.NORMAL,
                         List.of(modul(0, "RB-1", "Gleich"), modul(1, "RB-2", "Gleich")))), List.of());
 
-        assertThatThrownBy(() -> importService.importieren(paket)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ImportServiceTest.importPaket(importService, paket)).isInstanceOf(IllegalArgumentException.class);
 
         assertThat(studiengangService.alleProfile()).hasSize(vorher);
     }

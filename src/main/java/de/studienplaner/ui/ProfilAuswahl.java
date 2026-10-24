@@ -68,7 +68,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     };
 
     public ProfilAuswahl(StudiengangService service, StatistikService statistikService,
-                         Runnable nachDemSpeichern, Consumer<Studiengang> profilOeffnen) {
+                         Runnable nachDemSpeichern, Consumer<Studiengang> profilOeffnen, Runnable stineImport) {
         this.service = service;
         this.statistikService = statistikService;
         this.nachDemSpeichern = nachDemSpeichern;
@@ -92,10 +92,10 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         // Rechts: Statistik des gewählten Profils (ohne Auswahl die Übersicht); "erstellen" und ✎ zeigen das Formular.
         steuerung = new RechtspanelSteuerung<>(tabelle, Studiengang::getId,
-                () -> PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil),
+                () -> PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil, stineImport),
                 p -> statistikJeProfil.containsKey(p.getId())
-                        ? PanelInhalte.profil(p, statistikJeProfil.get(p.getId()), this::neuesProfil)
-                        : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil));
+                        ? PanelInhalte.profil(p, statistikJeProfil.get(p.getId()), this::neuesProfil, stineImport)
+                        : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil, stineImport));
         formular = new ProfilFormular(service, statistikService, this::profilGespeichert, steuerung::beenden,
                 this::profilLoeschenMitRueckfrage, steuerung::beenden);
 
@@ -212,7 +212,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         // Die Spalten teilen sich die volle Breite und wachsen mit dem Fenster mit.
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert. Klicke rechts auf 'Profil erstellen'."));
+        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert. Lege rechts ein Profil an oder importiere deine Stine-Daten."));
         Formularbausteine.ausrichten(tabelle);
 
         // RowFactory: Für jede Zeile erzeugen wir das Zeilenobjekt selbst

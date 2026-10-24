@@ -12,6 +12,7 @@ import de.studienplaner.service.ImportVorschau;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.LeistungskontoErgebnis;
 import de.studienplaner.service.LeistungskontoParser;
+import de.studienplaner.service.ProfilEingabe;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -34,8 +35,7 @@ import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.function.LongSupplier;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Supplier;
+import java.util.function.BiFunction;
 
 /**
  * Der Ablauf "Aus Stine importieren" (eigene Seite unter den Allgemeinen Optionen): 1 Leistungskonto einfügen, 2 Modulhandbuch
@@ -86,8 +86,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         };
     }
 
-    private final Function<ImportPaket, ImportErgebnis> importieren;
-    private final Supplier<String> dublettenHinweis;
+    private final BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren;
+    private final Consumer<ProfilEingabe> profilPruefen;
     private final Consumer<Long> profilOeffnen;
     private final Runnable zurueck;
     private final Executor executor;
@@ -115,26 +115,28 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private int kontoLauf;
     private HandbuchErgebnis handbuch;
     private ImportVorschauAnsicht vorschauSeite;
+    private BorderPane profilSeite;
     private int schritt;
     private boolean laeuft;
     private boolean beendet;
 
     /**
-     * @param importieren      legt das Profil an (ImportService, läuft im Hintergrund)
-     * @param dublettenHinweis Hinweis auf ein früheres Importprofil oder null
-     * @param profilOeffnen    wechselt zum neuen Profil (Profilmenü)
-     * @param zurueck          zurück zu den Allgemeinen Optionen
+     * @param importieren         legt das Profil mit den bestätigten Angaben an (ImportService, läuft im Hintergrund)
+     * @param profilOeffnen       wechselt zum neuen Profil (Profilmenü)
+     * @param zurueck             dorthin, woher der Ablauf gestartet wurde (Meine Profile oder die Allgemeinen Optionen)
+     * @param profilPruefen        prüft die Angaben im Profil-Schritt mit den Regeln des Profilservices (wirft mit Klartext)
      */
-    ImportAblauf(Function<ImportPaket, ImportErgebnis> importieren, Supplier<String> dublettenHinweis, Consumer<Long> profilOeffnen,
-                 Runnable zurueck, Executor executor, Dialoge dialoge) {
-        this(importieren, dublettenHinweis, profilOeffnen, zurueck, executor, dialoge, System::currentTimeMillis, ENTPRELLEN_MS);
+    ImportAblauf(BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren, Consumer<Long> profilOeffnen,
+                 Runnable zurueck, Executor executor, Dialoge dialoge, Consumer<ProfilEingabe> profilPruefen) {
+        this(importieren, profilOeffnen, zurueck, executor, dialoge, profilPruefen, System::currentTimeMillis, ENTPRELLEN_MS);
     }
 
     /** Mit eigener Uhr und Wartezeit nach dem Tippen (Tests). */
-    ImportAblauf(Function<ImportPaket, ImportErgebnis> importieren, Supplier<String> dublettenHinweis, Consumer<Long> profilOeffnen,
-                 Runnable zurueck, Executor executor, Dialoge dialoge, LongSupplier uhr, long entprellMs) {
+    ImportAblauf(BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren, Consumer<Long> profilOeffnen,
+                 Runnable zurueck, Executor executor, Dialoge dialoge, Consumer<ProfilEingabe> profilPruefen, LongSupplier uhr,
+                 long entprellMs) {
         this.importieren = importieren;
-        this.dublettenHinweis = dublettenHinweis;
+        this.profilPruefen = profilPruefen;
         this.profilOeffnen = profilOeffnen;
         this.zurueck = zurueck;
         this.executor = executor;
@@ -401,7 +403,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         beschaeftigt(kontoStatus, kontoKnoepfe, true);
         HintergrundArbeit.starten(executor, () -> new Gelesen(ImportVorschau.erstellen(gelesenesKonto, gelesenesHandbuch)), gelesen -> {
             beschaeftigt(kontoStatus, kontoKnoepfe, false);
-            vorschauSeite = new ImportVorschauAnsicht(gelesen.vorschau(), this::importBestaetigen, zurueck);
+            vorschauSeite = new ImportVorschauAnsicht(gelesen.vorschau(), this::profilSchritt, zurueck);
             zeigen(2, vorschauSeite);
         }, grund -> {
             beschaeftigt(kontoStatus, kontoKnoepfe, false);
@@ -411,16 +413,27 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
 
     // ---------------------------------------------------------------- Import
 
-    private void importBestaetigen(ImportPaket paket) {
-        if (laeuft || !dialoge.bestaetigen(ImportText.BESTAETIGEN_TITEL, ImportText.bestaetigenText(dublettenHinweis.get()),
-                ImportText.IMPORTIEREN)) {
+    /** Schritt 4: dasselbe Formular wie beim manuellen Anlegen eines Profils, vorbelegt; "Importieren" legt das Profil an. */
+    private void profilSchritt(ImportPaket paket) {
+        ProfilFormular formular = new ProfilFormular(profilPruefen, paket.profilVorschlag(),
+                eingabe -> importBestaetigen(paket, eingabe), () -> zeigen(2, vorschauSeite));
+        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.PROFIL_TITEL),
+                text(ImportText.PROFIL_ANLEITUNG, "optionen-erklaerung"), formular);
+        inhalt.setPadding(new Insets(15));
+        inhalt.setMaxWidth(420);
+        profilSeite = new BorderPane(inhalt);
+        zeigen(3, profilSeite);
+    }
+
+    private void importBestaetigen(ImportPaket paket, ProfilEingabe eingabe) {
+        if (laeuft || !dialoge.bestaetigen(ImportText.BESTAETIGEN_TITEL, ImportText.bestaetigenText(), ImportText.IMPORTIEREN)) {
             return;
         }
         laeuft = true;
         VBox warten = new VBox(text(ImportText.PROFIL_WIRD_ANGELEGT, "import-zusammenfassung"));
         warten.setPadding(new Insets(15));
         zeigen(3, warten);
-        HintergrundArbeit.starten(executor, () -> importieren.apply(paket), ergebnis -> {
+        HintergrundArbeit.starten(executor, () -> importieren.apply(paket, eingabe), ergebnis -> {
             laeuft = false;
             beendet = true;
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, ImportText.erfolg(ergebnis.module(), ergebnis.profilName()));
@@ -432,7 +445,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         }, grund -> {
             laeuft = false;
             Statusband.zeigen(MeldungBox.Typ.FEHLER, ImportText.importFehler(grund));
-            zeigen(2, vorschauSeite);
+            zeigen(3, profilSeite);
         });
     }
 
@@ -469,4 +482,5 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     Label dateiNameFuerTest() { return dateiName; }
     List<Label> schrittLabelsFuerTest() { return schrittLabels; }
     ImportVorschauAnsicht vorschauFuerTest() { return vorschauSeite; }
+    BorderPane profilSeiteFuerTest() { return profilSeite; }
 }

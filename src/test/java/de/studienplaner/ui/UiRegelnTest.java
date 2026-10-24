@@ -637,6 +637,21 @@ class UiRegelnTest {
     }
 
     @Test
+    void derImportLegtDasProfilMitBestaetigtenAngabenAnUndMeineProfileHatZweiEinstiege() throws IOException {
+        String ablauf = code(UI.resolve("ImportAblauf.java"));
+        assertThat(ablauf).contains("new ProfilFormular(").contains("paket.profilVorschlag()").doesNotContain("Stine-Import");
+        // das Profilformular wird wiederverwendet: kein zweites Formular im Import
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportService.java"))).contains("ProfilEingabe")
+                .doesNotContain("PROFIL_NAME").doesNotContain("freierProfilName");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportText.java"))).doesNotContain("Stine-Import\"");
+        String fx = code(UI.resolve("StudienplanerFx.java"));
+        assertThat(fx).contains("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::zeigeProfilauswahl)")
+                .contains("neuerImportAblauf(this::zeigeOptionen)");
+        String panel = code(UI.resolve("PanelInhalte.java"));
+        assertThat(panel).contains("PanelTexte.PROFIL_MANUELL").contains("PanelTexte.PROFIL_STINE");
+    }
+
+    @Test
     void dieSperreImPlanerKommtAusDemServiceUndDieOberflaecheRechnetNichts() throws IOException {
         // Die Prüfung steht im ModulService (über die reine Klasse Voraussetzungen) und gilt beim Einplanen UND beim Verschieben.
         String service = text(Path.of("src/main/java/de/studienplaner/service/ModulService.java"));

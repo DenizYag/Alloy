@@ -49,8 +49,19 @@ class ImportServiceTest {
         vorschau = ImportVorschau.erstellen(ImportVorschauTest.konto(), ImportVorschauTest.handbuch());
     }
 
+    /** Die bestätigten Profilangaben für ein Paket (der Vorschlag mit einem eingegebenen Namen). */
+    static ProfilEingabe eingabe(ImportPaket paket, String name) {
+        ProfilEingabe v = paket.profilVorschlag();
+        return new ProfilEingabe(name, v.abschluss(), v.aktuellesSemester(), v.gesamtCp(), v.regelstudienzeit(), v.erreichteCp(),
+                v.erlaubteVersuche(), v.ersteSemesterLage(), v.nutzerName());
+    }
+
+    static ImportErgebnis importPaket(ImportService service, ImportPaket paket) {
+        return service.importieren(paket, eingabe(paket, "Import-Profil"));
+    }
+
     private ImportErgebnis importieren() {
-        return importService.importieren(vorschau.paket(new ImportAuswahl()));
+        return importPaket(importService, vorschau.paket(new ImportAuswahl()));
     }
 
     private ModulZeile zeile(Long profilId, String kuerzelOderName) {
@@ -61,13 +72,12 @@ class ImportServiceTest {
     void vollstaendigerImportLegtEinNeuesProfilAn() {
         ImportErgebnis e = importieren();
 
-        assertThat(e.profilName()).isEqualTo("Stine-Import");
+        assertThat(e.profilName()).isEqualTo("Import-Profil");
         assertThat(e.bereiche()).isEqualTo(5);
         assertThat(e.module()).isEqualTo(8);
         assertThat(e.bestandenMitNote()).isEqualTo(1);
         assertThat(e.bestandenOhneNote()).isEqualTo(1);
         assertThat(e.voraussetzungen()).isEqualTo(2);
-        assertThat(e.dublettenHinweis()).isNull();
         assertThat(e.warnungen()).isNotEmpty();
 
         var profil = studiengangService.alleProfile().stream().filter(p -> p.getId().equals(e.profilId())).findFirst().orElseThrow();
@@ -166,18 +176,50 @@ class ImportServiceTest {
     }
 
     @Test
-    void einZweiterImportLegtEinWeiteresProfilAnUndWarntVorDubletten() {
-        ImportErgebnis erster = importieren();
-        ImportErgebnis zweiter = importieren();
-        ImportErgebnis dritter = importieren();
+    void jederImportLegtEinWeiteresProfilMitDemEingegebenenNamenAn() {
+        ImportPaket paket = vorschau.paket(new ImportAuswahl());
+        ImportErgebnis erster = importService.importieren(paket, eingabe(paket, "Erstes Studium"));
+        ImportErgebnis zweiter = importService.importieren(paket, eingabe(paket, "Zweites Studium"));
 
-        assertThat(zweiter.profilName()).isEqualTo("Stine-Import 2");
-        assertThat(dritter.profilName()).isEqualTo("Stine-Import 3");
-        assertThat(erster.dublettenHinweis()).isNull();
-        assertThat(zweiter.dublettenHinweis()).contains("Stine-Import").contains("unverändert");
+        assertThat(erster.profilName()).isEqualTo("Erstes Studium");
+        assertThat(zweiter.profilName()).isEqualTo("Zweites Studium");
         assertThat(modulService.alleModule(erster.profilId())).hasSize(8);
         assertThat(modulService.alleModule(zweiter.profilId())).hasSize(8);
         assertThat(zeile(zweiter.profilId(), "Alpha").id()).isNotEqualTo(zeile(erster.profilId(), "Alpha").id());
+    }
+
+    @Test
+    void dasProfilTraegtDieBestaetigtenAngabenUndDieGesamtPunkteAusDemKonto() {
+        ImportPaket paket = vorschau.paket(new ImportAuswahl());
+        ProfilEingabe vorschlag = paket.profilVorschlag();
+        assertThat(vorschlag.name()).isEqualTo("Beispielkunde");
+        assertThat(vorschlag.gesamtCp()).isEqualTo(27);
+        ProfilEingabe eingabe = new ProfilEingabe("Mein Weg", Abschluss.BACHELOR, 3, vorschlag.gesamtCp(), 8, 0, 3,
+                Semesterlage.SOMMER, "Test");
+
+        Long id = importService.importieren(paket, eingabe).profilId();
+        var profil = studiengangService.alleProfile().stream().filter(p -> p.getId().equals(id)).findFirst().orElseThrow();
+
+        assertThat(profil.getName()).isEqualTo("Mein Weg");
+        assertThat(profil.getAktuellesSemester()).isEqualTo(3);
+        assertThat(profil.getGesamtCp()).isEqualTo(27);
+        assertThat(profil.getRegelstudienzeit()).isEqualTo(8);
+        assertThat(profil.getErlaubteVersuche()).isEqualTo(3);
+        assertThat(profil.getErsteSemesterLage()).isEqualTo(Semesterlage.SOMMER);
+        assertThat(profil.getNutzerName()).isEqualTo("Test");
+    }
+
+    @Test
+    void ungueltigeProfilangabenWerdenAbgelehntOhneEtwasZuSpeichern() {
+        ImportPaket paket = vorschau.paket(new ImportAuswahl());
+        int vorher = studiengangService.alleProfile().size();
+        ProfilEingabe leer = eingabe(paket, " ");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> studiengangService.profilPruefen(leer))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Namen");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> importService.importieren(paket, leer))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(studiengangService.alleProfile()).hasSize(vorher);
     }
 
     @Test
@@ -189,7 +231,7 @@ class ImportServiceTest {
         ImportErgebnis e = importieren();
 
         assertThat(e.profilId()).isNotEqualTo(vorhanden);
-        assertThat(studiengangService.alleProfile()).extracting(p -> p.getName()).contains("Mein Profil", "Stine-Import");
+        assertThat(studiengangService.alleProfile()).extracting(p -> p.getName()).contains("Mein Profil", "Import-Profil");
         var profil = studiengangService.alleProfile().stream().filter(p -> p.getId().equals(vorhanden)).findFirst().orElseThrow();
         assertThat(profil.getGesamtCp()).isEqualTo(120);
         assertThat(profil.getErreichteCp()).isEqualTo(10);
@@ -206,7 +248,7 @@ class ImportServiceTest {
         auswahl.modulWaehlen(vorschau.module().stream().filter(m -> "QQ-W2".equals(m.kuerzel())).findFirst().orElseThrow().id(), false);
         auswahl.bereichWaehlen(3, false);
 
-        ImportErgebnis e = importService.importieren(vorschau.paket(auswahl));
+        ImportErgebnis e = importPaket(importService, vorschau.paket(auswahl));
 
         assertThat(e.bereiche()).isEqualTo(4);
         assertThat(e.module()).isEqualTo(6);
@@ -220,7 +262,7 @@ class ImportServiceTest {
         ImportAuswahl auswahl = new ImportAuswahl();
         auswahl.ergebnisseUebernehmen(false);
 
-        ImportErgebnis e = importService.importieren(vorschau.paket(auswahl));
+        ImportErgebnis e = importPaket(importService, vorschau.paket(auswahl));
 
         assertThat(e.bestandenMitNote() + e.bestandenOhneNote()).isZero();
         assertThat(modulService.alleModule(e.profilId())).noneMatch(ModulZeile::nachgetragen);
@@ -237,7 +279,7 @@ class ImportServiceTest {
                 "Offen", 5)), 2)), null, new BigDecimal("3"), null, List.of());
         var v = ImportVorschau.erstellen(konto, new HandbuchErgebnis("Beispielkunde", null, false, List.of(h), List.of()));
 
-        ImportErgebnis e = importService.importieren(v.paket(new ImportAuswahl()));
+        ImportErgebnis e = importPaket(importService, v.paket(new ImportAuswahl()));
 
         assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("nicht übernommen"));
         assertThat(modulService.detail(zeile(e.profilId(), "Seltsam").id()).info().uebungsCp()).isNull();
@@ -255,7 +297,7 @@ class ImportServiceTest {
                 new BigDecimal("1.33"), List.of());
         var handbuch = new HandbuchErgebnis("Bachelor Beispielkunde", null, false, List.of(), List.of());
 
-        ImportErgebnis e = importService.importieren(ImportVorschau.erstellen(konto, handbuch).paket(new ImportAuswahl()));
+        ImportErgebnis e = importPaket(importService, ImportVorschau.erstellen(konto, handbuch).paket(new ImportAuswahl()));
 
         // (6 x 1,0 + 3 x 2,0) / 9 = 1,33; das Modul mit "b" zählt zu den Punkten, nicht zur Note
         assertThat(prognoseService.aktuelleGesamtnote(prognoseService.datenVon(e.profilId()))).contains(konto.gesamtnote());
