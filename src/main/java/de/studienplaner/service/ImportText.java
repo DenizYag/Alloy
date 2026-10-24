@@ -105,6 +105,55 @@ public final class ImportText {
         return "Das Pflichtmodul " + kuerzel + " (" + kurz(titel) + ") steht im Handbuch, aber nicht im Leistungskonto.";
     }
 
+    // Vorschau
+    /** Festes Präfix der Kürzel, die der Import für Module des freien Wahlbereichs ohne eigenes Kürzel vergibt. */
+    public static final String FREIWAHL_PRAEFIX = "FW-";
+
+    public static String keinWahlpflichtbereich(int anzahl) {
+        return anzahl + " Wahlpflichtmodule aus dem Handbuch wurden nicht übernommen, weil das Leistungskonto keinen Wahlpflichtbereich hat.";
+    }
+
+    public static String punkteFehlen() {
+        return Leistungseinheit.text("Die {LP} dieses Moduls sind unbekannt. Trage sie später ein.");
+    }
+
+    public static String punkteGerundet() {
+        return Leistungseinheit.text("Die {LP} dieses Moduls sind keine ganze Zahl und wurden gerundet.");
+    }
+
+    public static String anerkanntAlsBestanden() {
+        return "Anerkannt: Das Modul wird als bestanden ohne Note übernommen.";
+    }
+
+    public static String voraussetzungOder(String text) {
+        return "Die Voraussetzung \"" + kurz(text) + "\" enthält ein Oder und wird nicht übernommen. Trage sie bei Bedarf selbst ein.";
+    }
+
+    public static String voraussetzungOhneModul(String kuerzel) {
+        return "Die Voraussetzung " + kuerzel + " wird nicht übernommen, weil es dieses Modul im Import nicht gibt.";
+    }
+
+    public static String voraussetzungUnklar(String text) {
+        return "Die Voraussetzung \"" + kurz(text) + "\" wurde nicht verstanden und wird nicht übernommen.";
+    }
+
+    public static String beiModul(String kuerzel, String titel, String hinweis) {
+        return (kuerzel != null ? kuerzel : kurz(titel)) + ": " + hinweis;
+    }
+
+    public static String kuerzelDoppelt(String wunsch, String vergeben) {
+        return "Das Kürzel " + wunsch + " ist schon vergeben. Dieses Modul bekommt " + vergeben + ".";
+    }
+
+    public static String voraussetzungEntfaellt(String modul, String ziel) {
+        return "Die Voraussetzung \"" + kurz(ziel) + "\" bei \"" + kurz(modul) + "\" entfällt, weil dieses Modul nicht importiert wird.";
+    }
+
+    public static String gesamtAngehoben(int erforderlich, int summe) {
+        return Leistungseinheit.text("Die Bereiche verlangen zusammen " + summe + " {LP}, mehr als die erforderlichen " + erforderlich
+                + " {LP}. Die Gesamt-{LP} des Profils werden auf " + summe + " gesetzt.");
+    }
+
     private static String kurz(String text) {
         String t = text == null ? "" : text.strip();
         return t.length() > 40 ? t.substring(0, 40) : t;
