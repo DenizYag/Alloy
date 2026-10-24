@@ -956,7 +956,8 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(((javafx.scene.layout.BorderPane) eingebaut).getBottom())
                         .isSameAs(PanelFuss.fussVon(panel));
             }
-            // Block "Aufwand": beantwortet nur "Wie viele Stunden muss ich allein lernen?" (mit/ohne eigenen Wert, mit/ohne geschätzte Zeit).
+            // Block "Aufwand": Lernzeit = LP × Stufe ohne Abzug (6 LP: 120 / 150 / 180), mit/ohne eigenen Wert; Präsenz, Übungen und
+            // Handbuch kommen im Block nicht vor.
             java.util.function.Function<de.studienplaner.service.ModulInfo, String> block = info -> {
                 StringBuilder sb = new StringBuilder();
                 AufwandBlock.bauen(de.studienplaner.service.Aufwandsrechnung.berechne(6, info))
@@ -967,18 +968,16 @@ class UiAufbauTest {
                     new BigDecimal("3"), 56, 124, null);
             var mitEigenem = new de.studienplaner.service.ModulInfo(null, null, null, null, null, null, null, null, 56, null, 15);
             String t1 = block.apply(mitPraesenz);
-            org.assertj.core.api.Assertions.assertThat(t1).contains("AUFWAND").contains("Zeit zum Lernen, je nach Tempo")
-                    .contains("Rookie").contains("64 h").contains("Boss · Standard").contains("94 h").contains("Nerd")
-                    .contains("124 h").contains("Dazu: Vorlesung und Übung").contains("56 h").contains("Wie wird das gerechnet ›")
-                    .doesNotContain("geschätzt").doesNotContain("Gesamt").doesNotContain("Laut Modulhandbuch")
-                    .doesNotContain("Übungen").doesNotContain("Selbststudium").doesNotContain("Dein Wert")
+            org.assertj.core.api.Assertions.assertThat(t1).contains("AUFWAND").contains("Empfohlene Zeitspannen zum Lernen")
+                    .contains("Rookie").contains("120 h").contains("Boss · Standard").contains("150 h").contains("Nerd")
+                    .contains("180 h").contains("Wie wird das gerechnet ›")
+                    .doesNotContain("Dazu").doesNotContain("geschätzt").doesNotContain("Gesamt").doesNotContain("Laut Modulhandbuch")
+                    .doesNotContain("Übungen").doesNotContain("Selbststudium").doesNotContain("Dein Wert").doesNotContain("56 h")
                     .doesNotContain("nur Info");
-            String t2 = block.apply(de.studienplaner.service.ModulInfo.LEER); // Zeit vor Ort fehlt: geschätzt (Marke)
-            org.assertj.core.api.Assertions.assertThat(t2).contains("geschätzt").contains("Dazu: Vorlesung und Übung").contains("56 h");
-            String t3 = block.apply(mitEigenem); // eigener Wert: EINE Zeile statt der drei Tempos, die Zeit vor Ort bleibt
-            org.assertj.core.api.Assertions.assertThat(t3).contains("Dein Wert").contains("15 h").contains("Dazu: Vorlesung und Übung")
-                    .doesNotContain("Rookie").doesNotContain("Boss").doesNotContain("Nerd");
-            // EIN Raster mit zwei Spalten: Beschriftung links, alle Werte rechtsbündig mit demselben rechten Rand.
+            org.assertj.core.api.Assertions.assertThat(block.apply(de.studienplaner.service.ModulInfo.LEER)).isEqualTo(t1); // ohne Präsenz dasselbe
+            String t3 = block.apply(mitEigenem); // eigener Wert: EINE Zeile statt der drei Tempos
+            org.assertj.core.api.Assertions.assertThat(t3).contains("Dein Wert").contains("15 h").doesNotContain("Dazu")
+                    .doesNotContain("Rookie").doesNotContain("Boss").doesNotContain("Nerd").doesNotContain("geschätzt");            // EIN Raster mit zwei Spalten: Beschriftung links, alle Werte rechtsbündig mit demselben rechten Rand.
             for (var info : java.util.List.of(mitPraesenz, mitEigenem, de.studienplaner.service.ModulInfo.LEER)) {
                 var knoten = AufwandBlock.bauen(de.studienplaner.service.Aufwandsrechnung.berechne(6, info));
                 var raster = knoten.stream().filter(k -> k instanceof javafx.scene.layout.GridPane)
@@ -989,7 +988,7 @@ class UiAufbauTest {
                 raster.applyCss();
                 raster.layout();
                 var werte = raster.getChildren().stream().filter(k -> k.getStyleClass().contains("aufwand-wert")).toList();
-                org.assertj.core.api.Assertions.assertThat(werte).hasSize(info.eigenerLernaufwandStunden() != null ? 2 : 4);
+                org.assertj.core.api.Assertions.assertThat(werte).hasSize(info.eigenerLernaufwandStunden() != null ? 1 : 3);
                 double rand = raster.sceneToLocal(werte.get(0).localToScene(werte.get(0).getBoundsInLocal())).getMaxX();
                 for (var w : werte) {
                     org.assertj.core.api.Assertions.assertThat(javafx.scene.layout.GridPane.getColumnIndex(w)).isEqualTo(1);

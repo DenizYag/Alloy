@@ -38,7 +38,6 @@ public final class ModulFeldText {
     public static final String PLATZHALTER_FORM = "Nicht angegeben";
 
     public static final String MARKE_VORSCHLAG = "Vorschlag";
-    public static final String MARKE_GESCHAETZT = "geschätzt";
 
     public static final String TIPP_KUERZEL = "Das Kürzel ist pro Profil eindeutig, zum Beispiel InfB-GDB.";
     public static final String TIPP_ANGEBOTEN =

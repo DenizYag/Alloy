@@ -71,11 +71,9 @@ class LeistungseinheitTest {
             assertThat(VoraussetzungText.schwelleBereich()).isEqualTo("Die Mindest-" + w + " müssen zwischen 1 und 1000 liegen.");
             assertThat(VoraussetzungText.anzeige(List.of(List.of("A")), 60)).isEqualTo("A und mind. 60 " + w);
             assertThat(AufwandText.stufeTooltip(Lernstufe.ROOKIE)).isEqualTo("Rookie: entspannt, 20 Stunden pro " + w + ".");
-            assertThat(AufwandText.tippGeschaetzt()).contains(w + " × 28 ÷ 3");
-            assertThat(AufwandText.rechnenGeschaetzt()).contains("(" + w + " × 28 ÷ 3 Stunden)");
             var aufwand = Aufwandsrechnung.berechne(6, ModulInfo.LEER);
             assertThat(AufwandText.rechnenSaetze(aufwand).get(0)).startsWith("Pro " + w + " planst du 20 Stunden");
-            assertThat(AufwandText.rechnenSaetze(aufwand).get(1)).startsWith("Bei diesem Modul: 6 " + w + " × 25 h = 150 h");
+            assertThat(AufwandText.rechnenSaetze(aufwand).get(2)).isEqualTo("Bei diesem Modul: 6 " + w + " × 25 h = 150 h.");
             // Vorlagen der Modelle: Wertung und Modulfeld tragen den Platzhalter, die Anzeige ersetzt ihn
             assertThat(Wertung.NORMAL.getErklaerung()).contains(Leistungseinheit.PLATZHALTER);
             assertThat(Leistungseinheit.text(Wertung.NORMAL.getErklaerung())).contains("den " + w + " des Moduls");
@@ -89,7 +87,7 @@ class LeistungseinheitTest {
     void feststehendeTexteHabenKeinFestesCpWort() {
         // Die Standardtexte (LP) enthalten das Wort CP nirgends; nur die Auswahl der Optionen nennt es.
         String alle = PanelTexte.cp(5) + PrognoseText.kartenzeile(BigDecimal.ONE, 2, 12) + ModulFeldText.uebungsCp()
-                + VoraussetzungText.mindestCp() + AufwandText.rechnenGeschaetzt() + ModulPlausibilitaet.lernaufwandHoch(6);
+                + VoraussetzungText.mindestCp() + AufwandText.rechnenSaetze(Aufwandsrechnung.berechne(6, ModulInfo.LEER)) + ModulPlausibilitaet.lernaufwandHoch(6);
         assertThat(alle).doesNotContain("CP").contains("LP");
     }
 }

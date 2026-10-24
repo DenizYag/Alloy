@@ -8,8 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class AufwandTextTest {
 
-    private static Aufwandsrechnung.Aufwand aufwand(int cp, Integer praesenz, Integer eigener) {
-        return Aufwandsrechnung.berechne(cp, new ModulInfo(null, null, null, null, null, null, null, null, praesenz, null, eigener));
+    private static Aufwandsrechnung.Aufwand aufwand(int cp, Integer eigener) {
+        return Aufwandsrechnung.berechne(cp, new ModulInfo(null, null, null, null, null, null, null, null, null, null, eigener));
     }
 
     @Test
@@ -23,54 +23,45 @@ class AufwandTextTest {
     }
 
     @Test
-    void zahlenMitKommaUndStundenAlsH() {
+    void stundenWerdenAlsGanzeStundenMitHGezeigt() {
+        assertThat(AufwandText.stunden(new BigDecimal("75"))).isEqualTo("75 h");
         assertThat(AufwandText.stunden(new BigDecimal("93.5"))).isEqualTo("94 h"); // HALF_UP
-        assertThat(AufwandText.stunden(new BigDecimal("62.666666"))).isEqualTo("63 h");
-        assertThat(AufwandText.stundenGenau(new BigDecimal("37.5"))).isEqualTo("37,5 h");
-        assertThat(AufwandText.stundenGenau(new BigDecimal("75"))).isEqualTo("75 h");
     }
 
     @Test
-    void derBlockBeantwortetNurEineFrageUndHatKeineDoppelungen() {
+    void derBlockBeantwortetNurEineFrage() {
         assertThat(AufwandText.BLOCK).isEqualTo("Aufwand");
-        assertThat(AufwandText.UNTERZEILE).isEqualTo("Zeit zum Lernen, je nach Tempo");
-        assertThat(AufwandText.PRAESENZ).isEqualTo("Dazu: Vorlesung und Übung");
+        assertThat(AufwandText.UNTERZEILE).isEqualTo("Empfohlene Zeitspannen zum Lernen");
         assertThat(AufwandText.EIGENER_WERT).isEqualTo("Dein Wert");
-        assertThat(AufwandText.eigenerWert(aufwand(6, 56, 15))).isEqualTo("15 h");
         assertThat(AufwandText.LINK_RECHNEN).isEqualTo("Wie wird das gerechnet ›");
     }
 
     @Test
-    void dieRechenerklaerungNenntDieZahlenDesModuls() {
-        // 6 LP, 56 h Vorlesung und Übung: 6 × 25 = 150, minus 56 = 94
-        assertThat(AufwandText.rechnenSaetze(aufwand(6, 56, null))).containsExactly(
-                "Pro LP planst du 20 Stunden (Rookie), 25 Stunden (Boss) oder 30 Stunden (Nerd) ein. "
-                        + "Davon geht die Zeit in Vorlesung und Übung ab, den Rest lernst du allein.",
-                "Bei diesem Modul: 6 LP × 25 h = 150 h, minus 56 h Vorlesung und Übung = 94 h.");
-    }
-
-    @Test
-    void ohneGesetzteZeitVorOrtSteheZusaetzlichDieSchaetzung() {
-        var saetze = AufwandText.rechnenSaetze(aufwand(6, null, null)); // geschätzt: 6 × 28 ÷ 3 = 56 h
-        assertThat(saetze).hasSize(3);
-        assertThat(saetze.get(1)).isEqualTo("Bei diesem Modul: 6 LP × 25 h = 150 h, minus 56 h Vorlesung und Übung = 94 h.");
-        assertThat(saetze.get(2))
-                .isEqualTo("Die Zeit in Vorlesung und Übung ist geschätzt (LP × 28 ÷ 3 Stunden), weil sie im Modul fehlt.");
+    void dieRechenerklaerungNenntDieZahlenDesModulsUndDassAllesEnthaltenIst() {
+        assertThat(AufwandText.rechnenSaetze(aufwand(6, null))).containsExactly(
+                "Pro LP planst du 20 Stunden (Rookie), 25 Stunden (Boss) oder 30 Stunden (Nerd) ein.",
+                "In dieser Zeit ist alles enthalten: Vorlesungen, Übungen, Nacharbeit und Prüfungsvorbereitung. Wie du die "
+                        + "Vorlesungen bearbeitest, entscheidest du selbst. Ob vor Ort, nebenbei oder zu Hause mit den Folien: "
+                        + "Die Zeit zählt immer mit.",
+                "Bei diesem Modul: 6 LP × 25 h = 150 h.");
+        assertThat(AufwandText.rechnenSaetze(aufwand(3, null)).get(2)).isEqualTo("Bei diesem Modul: 3 LP × 25 h = 75 h.");
     }
 
     @Test
     void miteigenemWertErsetztEinSatzDieRechnung() {
-        assertThat(AufwandText.rechnenSaetze(aufwand(6, 56, 15)))
+        assertThat(AufwandText.rechnenSaetze(aufwand(6, 15)))
                 .containsExactly("Du hast einen eigenen Wert eingetragen. Er ersetzt die Rechnung.");
     }
 
     @Test
-    void festeTexteHabenKeineAuslassungspunkteUndNichtNurInfo() throws IllegalAccessException {
+    void esGibtKeinePraesenzTexteMehrUndKeineAuslassungspunkte() throws IllegalAccessException {
         for (java.lang.reflect.Field feld : AufwandText.class.getFields()) {
             if (feld.getType() == String.class) {
                 assertThat((String) feld.get(null)).as(feld.getName()).doesNotContain("…").doesNotContain("...")
-                        .doesNotContain("nur Info");
+                        .doesNotContain("nur Info").doesNotContain("Vorlesung und Übung ab").doesNotContain("geschätzt");
             }
         }
+        assertThat(String.join(" ", AufwandText.rechnenSaetze(aufwand(6, null)))).doesNotContain("geschätzt").doesNotContain("28 ÷ 3")
+                .doesNotContain("minus");
     }
 }

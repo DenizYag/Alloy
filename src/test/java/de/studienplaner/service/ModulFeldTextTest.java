@@ -82,7 +82,6 @@ class ModulFeldTextTest {
         assertThat(ModulFeldText.zeilen(d).get(0).mitMarke()).isTrue();
         assertThat(ModulFeldText.markeTooltip(Herkunft.PDF)).isEqualTo("Quelle: Modulhandbuch");
         assertThat(ModulFeldText.MARKE_VORSCHLAG).isEqualTo("Vorschlag");
-        assertThat(ModulFeldText.MARKE_GESCHAETZT).isEqualTo("geschätzt");
     }
 
     @Test

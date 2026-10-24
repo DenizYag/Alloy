@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. 1373 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. 1367 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -39,6 +39,7 @@ Vorstellungsgespräch gedacht.
 | Runde 31 | Wertungs-Hinweise: sichtbare Tipp-Zeile mit Verweis auf Prüfungsordnung und Fachspezifische Bestimmungen statt Tooltip-Versteck (`WertungsHilfe`), neue Tooltips der Wertungen (`Wertung`), Zusatz im Rechen-Popover. |
 | Runde 32 | Wertungs-Hilfe als Link mit Popover statt langer Tipp-Zeile; neuer gemeinsamer Baustein `HilfeLink` (auch für „So wird gerechnet ›“), `WertungsHilfeLink` für Formulare und Reiter „Wertungen“. |
 | Lauf L4 | Aufwandsrechnung: `Aufwandsrechnung` (Gesamt, Lernaufwand, Präsenz-Schätzung CP × 28 ÷ 3, Übungen nur als Anzeige, Eigener Wert), `Lernstufe`, `AufwandText`; Block „Aufwand“ im Modul-Panel (`AufwandBlock`). |
+| Lauf N9b | Aufwand: Lernzeit = LP × Stufe (Rookie 20, Boss 25, Nerd 30) OHNE Präsenzabzug; Vorlesungen und Übungen sind darin enthalten, egal wie sie bearbeitet werden; Präsenzschätzung, Übungsanteil und „entspricht Nerd“ entfallen; der Block zeigt nur die drei Tempos (oder „Dein Wert“) und den Link „Wie wird das gerechnet ›“. |
 | Lauf N9 | Listen und Popups bleiben im Fenster (`ListenPosition`: 8 px Rand, Profil-Liste rechtsbündig); Profil-Knopf schlicht wie die Gruppen (Ursache des Doppelrands: `.button:focused`; Fokusrand nur bei Tastatur, Klasse `nav-fokus`); Voraussetzungen im Formular als eine Liste ohne „und/oder“ (Alt-Gruppen bleiben lesbar); Tooltip „Voraussetzung nicht erfüllt: A und B.“ an gesperrten Modulen (`VoraussetzungText.tooltip`). |
 | Lauf L6 | Sperre im Planer: Ein Modul mit unerfüllten verbindlichen Voraussetzungen lässt sich nicht einplanen und nicht in ein Semester verschieben, in dem eine Zeile fehlt (`ModulService.pruefeEinplanen/pruefeVerschieben`, reine Prüfung `Voraussetzungen.fehlend` gegen den `Planerstand`: bestanden oder streng früher eingeplant, Schwelle mit früh eingeplanten LP); gesperrte Module stehen in der Auswahl ausgegraut mit Grund (`EinplanKandidat`, `gesperrt-eintrag`), bestehende Pläne werden nicht gelöscht, sondern mit „Voraussetzung fehlt: …“ markiert (`WarnFeld.MODUL`). |
 | Lauf LP | Die Punkte heißen in der UI standardmäßig „LP“ und sind pro Profil einstellbar (LP, CP, ECTS, Credits): neue Option `EINHEIT_BEZEICHNUNG`, reine Klasse `Leistungseinheit` als einzige Stelle für das Wort (Platzhalter {LP} in Vorlagen), alle sichtbaren Texte der Services und Ansichten nutzen sie; Quelltext-Regel gegen ein festes „CP“ in Textliteralen. |

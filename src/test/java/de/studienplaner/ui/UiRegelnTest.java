@@ -628,7 +628,7 @@ class UiRegelnTest {
         String block = text(UI.resolve("AufwandBlock.java"));
         assertThat(block).doesNotContain("setStyle(").doesNotContain("-fx-").doesNotContain("BigDecimal")
                 .doesNotContain("Stunden pro CP").doesNotContain("Boss");
-        assertThat(block).contains("Aufwandsrechnung.Aufwand").contains("AufwandText.").contains("HerkunftMarke.geschaetzt(");
+        assertThat(block).contains("Aufwandsrechnung.Aufwand").contains("AufwandText.").doesNotContain("Marke").doesNotContain("praesenz");
         // Gerechnet wird nur in der Aufwandsrechnung: Keine Datei der Oberflaeche kennt die Stufenfaktoren oder 28 durch 3.
         for (Path datei : dateien()) {
             assertThat(code(datei)).as(datei.getFileName().toString()).doesNotContain("getStundenProCp").doesNotContain("* 28");
