@@ -16,8 +16,8 @@ public final class ImportText {
             "Der Text endet früher als erwartet. Kopiere den Text aus Stine noch einmal vollständig.";
     public static final String KONTO_SCHLUSS_FEHLT = "Die Schlusszeilen mit den Gesamtangaben fehlen.";
 
-    public static String unbekannteZeile(String zeile) {
-        return "Diese Zeile wurde nicht verstanden und übersprungen: \"" + kurz(zeile) + "\".";
+    public static String unbekannteZeile(int zeile) {
+        return "Zeile " + zeile + " konnte nicht gelesen werden und wurde übersprungen.";
     }
 
     public static String unbekannterStatus(String status) {

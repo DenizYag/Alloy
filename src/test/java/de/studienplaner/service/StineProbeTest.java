@@ -27,6 +27,40 @@ class StineProbeTest {
         Files.writeString(Path.of("docs/intern/handbuch-rohtext.txt"), text.toString());
     }
 
+    /** Beide Fassungen des Kontos (alt: nur die Tabelle, neu: ganze Seite) müssen dieselben Zahlen ergeben. */
+    @Test
+    void kontoZahlenAusgeben() throws IOException {
+        Assumptions.assumeTrue(Boolean.getBoolean("stine.probe"));
+        for (String datei : new String[] {"leistungskonto-original.txt", "leistungskonto-ganze-seite.txt"}) {
+            Path konto = Path.of("docs/intern", datei);
+            if (!Files.exists(konto)) {
+                System.out.println("PROBE Konto " + datei.hashCode() + ": Datei nicht vorhanden");
+                continue;
+            }
+            var k = LeistungskontoParser.lesen(Files.readString(konto));
+            var alle = k.bereiche().stream().flatMap(b -> b.module().stream()).toList();
+            var summe = alle.stream().filter(m -> m.istBestanden() && m.cp() != null).map(m -> m.cp())
+                    .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+            System.out.println("PROBE Konto " + datei.hashCode() + ": Bereiche=" + k.bereiche().size() + ", Module=" + alle.size()
+                    + ", bestanden=" + alle.stream().filter(m -> m.istBestanden()).count()
+                    + ", mit Note=" + alle.stream().filter(m -> m.istBestanden() && m.note() != null).count()
+                    + ", nur b=" + alle.stream().filter(m -> m.ohneNote()).count()
+                    + ", offen=" + alle.stream().filter(m -> m.istOffen()).count()
+                    + ", Summe bestandener Punkte=" + summe + ", Gesamtnote=" + k.gesamtnote()
+                    + ", Pflicht-Punkte je Bereich=" + k.bereiche().stream().map(b -> b.mindestCp().toPlainString()).toList()
+                    + ", Warnungen=" + k.warnungen().size());
+            org.assertj.core.api.Assertions.assertThat(k.bereiche()).hasSize(8);
+            org.assertj.core.api.Assertions.assertThat(alle).hasSize(27);
+            org.assertj.core.api.Assertions.assertThat(alle.stream().filter(m -> m.istBestanden()).count()).isEqualTo(11);
+            org.assertj.core.api.Assertions.assertThat(alle.stream().filter(m -> m.istBestanden() && m.note() != null).count()).isEqualTo(8);
+            org.assertj.core.api.Assertions.assertThat(alle.stream().filter(m -> m.ohneNote()).count()).isEqualTo(3);
+            org.assertj.core.api.Assertions.assertThat(alle.stream().filter(m -> m.istOffen()).count()).isEqualTo(16);
+            org.assertj.core.api.Assertions.assertThat(summe).isEqualByComparingTo("63.0");
+            org.assertj.core.api.Assertions.assertThat(k.gesamtnote()).isEqualByComparingTo("3.38");
+            org.assertj.core.api.Assertions.assertThat(k.warnungen()).isEmpty();
+        }
+    }
+
     @Test
     void zahlenDerEchtenDateienAusgeben() throws IOException {
         Path pdf = Path.of("docs/intern/Modulhandbuch.pdf");
