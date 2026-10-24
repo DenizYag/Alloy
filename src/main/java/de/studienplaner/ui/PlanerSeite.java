@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.EinplanKandidat;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
@@ -534,11 +535,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     }
 
     /**
-     * Kandidaten zum Einplanen in DIESES Semester: Der Service liefert nur Module, die er beim
-     * Einplanen auch annehmen würde (u. a. passende Semesterlage, Semester frei, Versuche übrig).
+     * Kandidaten zum Einplanen in DIESES Semester: Der Service liefert nur Module, die er beim Einplanen auch annehmen würde
+     * (u. a. passende Semesterlage, Semester frei, Versuche übrig). Fehlt eine verbindliche Voraussetzung, steht das Modul
+     * ausgegraut in der Auswahl, der Tooltip nennt den Grund.
      */
-    private List<ModulZeile> einplanbarIn(int semester) {
-        return modulService.einplanbareModule(studiengang.getId(), semester);
+    private List<EinplanKandidat> einplanbarIn(int semester) {
+        return modulService.einplanKandidaten(studiengang.getId(), semester);
     }
 
     // ---------- Mitte ----------
@@ -651,7 +653,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Zurück zu "Versuch einplanen": nichts mehr als bearbeitet gekennzeichnet.
         Runnable erstellenModus = () -> {
             zustand.beendet();
-            formular[0].neuMitAuswahl(einplanbarIn(semester), semester);
+            formular[0].neuMitKandidaten(einplanbarIn(semester), semester);
             tabelle.refresh();
         };
         // ✎ öffnet die Versuchsseite (wie Doppelklick), ↔ verschiebt (nur eingeplante Zeilen),
@@ -760,7 +762,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 },
                 v -> tabelle.getItems().stream().filter(z -> z.versuchId().equals(v.id())).findFirst()
                         .ifPresent(z -> entfernen(z, semester)));
-        formular[0].neuMitAuswahl(einplanbarIn(semester), semester);
+        formular[0].neuMitKandidaten(einplanbarIn(semester), semester);
         aktuellesFormular = formular[0];
         formularZuruecksetzen = erstellenModus;
         // Leerklick beendet den Bearbeiten-Modus (bei ungespeicherten Änderungen erst "Änderungen speichern?").

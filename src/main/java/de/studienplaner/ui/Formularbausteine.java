@@ -550,6 +550,7 @@ final class Formularbausteine {
             case TAETIGKEIT -> "Job-Profil";
             case IST -> "Ist";
             case STATUS -> "Status";
+            case MODUL -> "Modul";
         };
     }
 
@@ -994,6 +995,7 @@ final class Formularbausteine {
             case TAETIGKEIT -> List.of("Job-Profil");
             case IST -> List.of("Ist", "Angerechnet");
             case STATUS -> List.of("Status");
+            case MODUL -> List.of("Modul");
         };
         return kandidaten.stream().filter(vorhandene::contains).findFirst().orElse(null);
     }

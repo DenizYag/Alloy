@@ -766,6 +766,44 @@ class UiAufbauTest {
                     modulService.versuche(modul.id()).forEach(v -> f.bearbeiten(v.id()));
                 });
             }
+            pruefe("Planer: Ein Modul mit unerfüllter Voraussetzung steht ausgegraut in der Auswahl, mit Grund im Tooltip", () -> {
+                Long bereichId = modulbereichService.modulbereicheVon(profil.getId()).get(0).getId();
+                ModulZeile grundlage = modulService.modulAnlegen(profil.getId(), "Sperre Grundlage", 6, null, bereichId,
+                        Semesterlage.BEIDE, false, null);
+                ModulZeile aufbau = modulService.modulAnlegen(profil.getId(), new de.studienplaner.service.ModulEingabe(
+                        "Sperre Aufbau", 6, null, bereichId, Semesterlage.BEIDE, false, null, null, null, null, null,
+                        new de.studienplaner.service.VoraussetzungenEingabe(java.util.List.of(java.util.List.of(grundlage.id())),
+                                null)));
+                try {
+                    var kandidaten = modulService.einplanKandidaten(profil.getId(), 3);
+                    VersuchFormular eingebettet = new VersuchFormular(modulService, klausurService, profil,
+                            VersuchFormular.Layout.EINGEBETTET, s -> { }, () -> { }, v -> { });
+                    eingebettet.neuMitKandidaten(kandidaten, 3);
+                    String grund = "Zuerst musst du Sperre Grundlage bestehen.";
+                    org.assertj.core.api.Assertions.assertThat(eingebettet.sperrgrundFuerTest(aufbau.id())).isEqualTo(grund);
+                    org.assertj.core.api.Assertions.assertThat(eingebettet.sperrgrundFuerTest(grundlage.id())).isNull();
+                    // Die Zelle der gesperrten Zeile: grau und mit dem Grund als Tooltip; die der freien Zeile ohne beides.
+                    var liste = new javafx.scene.control.ListView<ModulZeile>(javafx.collections.FXCollections.observableArrayList(
+                            grundlage, aufbau));
+                    var zellen = eingebettet.modulZellenFabrikFuerTest();
+                    var frei = zellen.call(liste);
+                    frei.updateListView(liste);
+                    frei.updateIndex(0);
+                    var gesperrt = zellen.call(liste);
+                    gesperrt.updateListView(liste);
+                    gesperrt.updateIndex(1);
+                    org.assertj.core.api.Assertions.assertThat(gesperrt.getStyleClass()).contains("gesperrt-eintrag");
+                    org.assertj.core.api.Assertions.assertThat(gesperrt.getTooltip().getText()).isEqualTo(grund);
+                    org.assertj.core.api.Assertions.assertThat(frei.getStyleClass()).doesNotContain("gesperrt-eintrag");
+                    org.assertj.core.api.Assertions.assertThat(frei.getTooltip()).isNull();
+                    // Ohne Kandidaten mit Grund (anderes Semester der Liste) gibt es keine Sperre mehr.
+                    eingebettet.neuMitAuswahl(java.util.List.of(grundlage, aufbau), 3);
+                    org.assertj.core.api.Assertions.assertThat(eingebettet.sperrgrundFuerTest(aufbau.id())).isNull();
+                } finally {
+                    modulService.modulLoeschen(aufbau.id());
+                    modulService.modulLoeschen(grundlage.id());
+                }
+            });
             pruefe("VersuchFormular neu", () -> {
                 VersuchFormular eingebettet = new VersuchFormular(modulService, klausurService, profil,
                         VersuchFormular.Layout.EINGEBETTET, s -> { }, () -> { }, v -> { });

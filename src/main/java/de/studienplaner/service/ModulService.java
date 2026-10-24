@@ -427,6 +427,13 @@ public class ModulService {
      * von den Auswahllisten (einplanbareModule, einplanbareSemester), die nur passende Einträge zeigen.
      */
     private void pruefeEinplanen(Modul modul, int semester, int terminNr) {
+        pruefeEinplanenOhneVoraussetzung(modul, semester, terminNr);
+        // Verbindliche Voraussetzungen: Eine unerfüllte Zeile sperrt das Einplanen (L6).
+        pruefeVoraussetzungen(modul, semester);
+    }
+
+    /** Alle Regeln von pruefeEinplanen außer den verbindlichen Voraussetzungen (die Auswahl zeigt solche Module ausgegraut). */
+    private void pruefeEinplanenOhneVoraussetzung(Modul modul, int semester, int terminNr) {
         // Gleiche Regel wie beim Eintragen eines Fehlversuchs, deshalb aus dem FehlversuchService.
         fehlversuchService.pruefeWeitererVersuchMoeglich(modul);
         // R1: Termin im Semester frei? (1. und 2. Termin, siehe freieTermine)
@@ -463,6 +470,99 @@ public class ModulService {
     private boolean einplanbar(Modul modul, int semester) {
         return erlaubt(() -> pruefeEinplanen(modul, semester, 1))
                 || erlaubt(() -> pruefeEinplanen(modul, semester, 2));
+    }
+
+    /** Wie einplanbar, aber ohne die verbindlichen Voraussetzungen. */
+    private boolean einplanbarOhneVoraussetzung(Modul modul, int semester) {
+        return erlaubt(() -> pruefeEinplanenOhneVoraussetzung(modul, semester, 1))
+                || erlaubt(() -> pruefeEinplanenOhneVoraussetzung(modul, semester, 2));
+    }
+
+    // ---------- Verbindliche Voraussetzungen im Planer (L6): unerfüllt = Sperre ----------
+
+    /**
+     * Die unerfüllten Teile der Voraussetzungen, wenn das Modul in {@code semester} eingeplant wird (leer = erfüllt). Der Stand
+     * des Planers: bestanden zählt immer, eingeplant nur in einem STRENG früheren Semester ({@link Voraussetzungen}).
+     */
+    static List<Voraussetzungen.Teil> fehlendeVoraussetzungen(Modul modul, int semester) {
+        if (modul.getVoraussetzungen().isEmpty() && modul.getVoraussetzungMindestCp() == null) {
+            return List.of(); // schneller Weg: die meisten Module haben keine
+        }
+        List<Voraussetzungen.Gruppe> gruppen = modul.getVoraussetzungen().stream()
+                .map(g -> new Voraussetzungen.Gruppe(g.getZiele().stream().map(Modul::getId).toList())).toList();
+        return Voraussetzungen.fehlend(gruppen, modul.getVoraussetzungMindestCp(), planerstand(modul.getStudiengang()),
+                semester);
+    }
+
+    /** Der Stand des Planers für die Voraussetzungen (bestanden, früheste Einplanung, CP, erreichte CP wie in der Statistik). */
+    static Voraussetzungen.Planerstand planerstand(Studiengang studiengang) {
+        java.util.Set<Long> bestanden = new java.util.HashSet<>();
+        Map<Long, Integer> frueh = new java.util.HashMap<>();
+        Map<Long, Integer> cp = new java.util.HashMap<>();
+        int erreicht = studiengang.getErreichteCp();
+        for (Modul m : studiengang.getModule()) {
+            cp.put(m.getId(), m.getCreditPoints());
+            if (m.getStatus() == ModulStatus.BESTANDEN) {
+                bestanden.add(m.getId());
+                erreicht += m.getCreditPoints();
+            } else {
+                m.getGeplanteVersuche().stream().map(Versuch::getSemester).min(Integer::compare)
+                        .ifPresent(s -> frueh.put(m.getId(), s));
+            }
+        }
+        return new Voraussetzungen.Planerstand(bestanden, frueh, cp, erreicht);
+    }
+
+    /** Die Namen für die Texte: Kürzel, sonst Name. */
+    private static java.util.function.Function<Long, String> voraussetzungsNamen(Studiengang studiengang) {
+        Map<Long, String> namen = new java.util.HashMap<>();
+        for (Modul m : studiengang.getModule()) {
+            namen.put(m.getId(), m.getKuerzel() == null || m.getKuerzel().isBlank() ? m.getName() : m.getKuerzel());
+        }
+        return id -> namen.getOrDefault(id, "?");
+    }
+
+    /** Wirft die Sperre ("Zuerst musst du A und (B oder C) bestehen."), wenn eine Voraussetzung in diesem Semester fehlt. */
+    private static void pruefeVoraussetzungen(Modul modul, int semester) {
+        String grund = voraussetzungsSperre(modul, semester);
+        if (grund != null) {
+            throw new IllegalArgumentException(grund);
+        }
+    }
+
+    /** Der Grund der Sperre in einfachen Worten oder null. */
+    private static String voraussetzungsSperre(Modul modul, int semester) {
+        List<Voraussetzungen.Teil> fehlt = fehlendeVoraussetzungen(modul, semester);
+        return fehlt.isEmpty() ? null : VoraussetzungText.sperrGrund(fehlt, voraussetzungsNamen(modul.getStudiengang()));
+    }
+
+    /**
+     * Planer, "Versuch einplanen" in diesem Semester: alle Module, die sich bis auf die verbindlichen Voraussetzungen einplanen
+     * lassen. Fehlt eine Voraussetzung, trägt der Eintrag den Grund (die Oberfläche zeigt ihn ausgegraut mit Tooltip).
+     */
+    @Transactional(readOnly = true)
+    public List<EinplanKandidat> einplanKandidaten(Long studiengangId, int semester) {
+        return modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
+                .filter(m -> einplanbarOhneVoraussetzung(m, semester))
+                .map(m -> new EinplanKandidat(zeile(m), voraussetzungsSperre(m, semester)))
+                .toList();
+    }
+
+    /**
+     * Klausurübersicht, "Versuch eintragen": die Module, die sich in irgendeinem Semester (bis auf die Voraussetzungen)
+     * einplanen lassen. Ist keines dieser Semester erlaubt, trägt der Eintrag den Grund für das früheste.
+     */
+    @Transactional(readOnly = true)
+    public List<EinplanKandidat> einplanKandidaten(Long studiengangId) {
+        List<EinplanKandidat> liste = new ArrayList<>();
+        for (Modul m : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
+            List<Integer> moegliche = semesterZurAuswahl(m).stream().filter(n -> einplanbarOhneVoraussetzung(m, n)).toList();
+            if (!moegliche.isEmpty()) {
+                boolean frei = moegliche.stream().anyMatch(n -> voraussetzungsSperre(m, n) == null);
+                liste.add(new EinplanKandidat(zeile(m), frei ? null : voraussetzungsSperre(m, moegliche.get(0))));
+            }
+        }
+        return liste;
     }
 
     /**
@@ -589,6 +689,8 @@ public class ModulService {
         }
         pruefeTermin(modul, geplant, nachSemester, terminNr, "Das Modul ist in diesem Semester schon eingeplant.", true);
         pruefeSemester(modul, nachSemester, terminNr);
+        // Auch das Verschieben eines eingeplanten Versuchs achtet auf die verbindlichen Voraussetzungen im Zielsemester.
+        pruefeVoraussetzungen(modul, nachSemester);
     }
 
     /** true, wenn ein ANDERER Versuch des Moduls schon in diesem Semester liegt. */
@@ -1090,6 +1192,12 @@ public class ModulService {
         Modul modul = modulLaden(modulId);
         String grund = keinVersuchFreiGrund(modul);
         if (grund == null && einplanbareSemester(modulId).isEmpty()) {
+            // Gibt es Semester, die nur an den verbindlichen Voraussetzungen scheitern, nennt der Tooltip sie.
+            List<Integer> nurVoraussetzung = semesterZurAuswahl(modul).stream()
+                    .filter(n -> einplanbarOhneVoraussetzung(modul, n)).toList();
+            if (!nurVoraussetzung.isEmpty()) {
+                return voraussetzungsSperre(modul, nurVoraussetzung.get(0));
+            }
             return "Alle passenden Semester sind belegt.";
         }
         return grund;
@@ -1572,6 +1680,14 @@ public class ModulService {
         if (!geplant && semester != null && semester > aktuell) {
             liste.add(new Warnung(WarnFeld.SEMESTER, "Für Semester " + semester + " gibt es schon ein Ergebnis, "
                     + "aber das Semester hat noch nicht begonnen. Prüfe das Semester."));
+        }
+        if (geplant && semester != null) {
+            // Verbindliche Voraussetzung nicht erfüllt: Der Versuch bleibt eingeplant (nichts geht verloren), das Modul ist markiert.
+            List<Voraussetzungen.Teil> fehlt = fehlendeVoraussetzungen(modul, semester);
+            if (!fehlt.isEmpty()) {
+                liste.add(new Warnung(WarnFeld.MODUL, VoraussetzungText.warnung(fehlt,
+                        voraussetzungsNamen(modul.getStudiengang()))));
+            }
         }
         if (geplant && semester != null) {
             // Das früheste spätere Ergebnis nennen.

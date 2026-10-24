@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.service.EinplanKandidat;
 import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.KlausurGruppen.Eintrag;
 import de.studienplaner.service.KlausurService;
@@ -484,13 +485,13 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 () -> nachAktion(null, Color.GREEN), null);
         // Mit gewählter Zeile: Modul, Termin und Semester des nächsten Versuchs sind vorbelegt (VersuchVorschlag).
         KlausurZeile gewaehlt = gewaehlteZeile();
-        List<ModulZeile> module = new java.util.ArrayList<>(modulService.einplanbareModule(studiengang.getId()));
+        List<EinplanKandidat> module = new java.util.ArrayList<>(modulService.einplanKandidaten(studiengang.getId()));
         // Das Modul der gewählten Zeile ist IMMER vorbelegt, auch wenn es sich gerade nirgends einplanen lässt.
-        if (gewaehlt != null && module.stream().noneMatch(m -> m.id().equals(gewaehlt.modulId()))) {
+        if (gewaehlt != null && module.stream().noneMatch(k -> k.modul().id().equals(gewaehlt.modulId()))) {
             modulService.alleModule(studiengang.getId()).stream().filter(m -> m.id().equals(gewaehlt.modulId()))
-                    .findFirst().ifPresent(module::add);
+                    .findFirst().ifPresent(m -> module.add(new EinplanKandidat(m, null)));
         }
-        neu.neuMitAuswahl(module, modulService.versuchVorschlag(gewaehlt));
+        neu.neuMitKandidaten(module, modulService.versuchVorschlag(gewaehlt));
         formular = neu;
         bearbeiteteZeile = null;
         auswahlSetzen(null);

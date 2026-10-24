@@ -5,6 +5,7 @@ import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.service.DatumsAnzeige;
+import de.studienplaner.service.EinplanKandidat;
 import de.studienplaner.service.ErgebnisFolgen;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.VersuchVorschlag;
@@ -145,6 +146,9 @@ class VersuchFormular extends VBox {
     private ModulZeile modul;
     private int nummer;
     private Integer vorSemester;
+    // Module, die sich wegen einer unerfüllten verbindlichen Voraussetzung nicht einplanen lassen (Modul-Id → Grund): In der Auswahl
+    // stehen sie ausgegraut mit Tooltip und lassen sich nicht anklicken.
+    private final java.util.Map<Long, String> gesperrteModule = new java.util.HashMap<>();
     // Vorgeschlagener Termin (nur zusammen mit vorSemester, siehe VersuchVorschlag); null = keine Vorgabe.
     private Integer vorTermin;
     private List<Integer> semesterKandidaten = List.of();
@@ -269,6 +273,31 @@ class VersuchFormular extends VBox {
             @Override
             public ModulZeile fromString(String text) {
                 return null;
+            }
+        });
+        modulAuswahl.setCellFactory(liste -> new javafx.scene.control.ListCell<>() {
+            {
+                // Ein gesperrtes Modul lässt sich mit der Maus nicht wählen (der Tooltip nennt den Grund).
+                addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> sperreEingreifen(e));
+                addEventFilter(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> sperreEingreifen(e));
+            }
+
+            private void sperreEingreifen(javafx.scene.input.MouseEvent e) {
+                if (!isEmpty() && getItem() != null && gesperrteModule.containsKey(getItem().id())) {
+                    e.consume();
+                }
+            }
+
+            @Override
+            protected void updateItem(ModulZeile m, boolean leer) {
+                super.updateItem(m, leer);
+                String grund = leer || m == null ? null : gesperrteModule.get(m.id());
+                setText(leer || m == null ? null : modulAuswahl.getConverter().toString(m));
+                getStyleClass().remove("gesperrt-eintrag");
+                if (grund != null) {
+                    getStyleClass().add("gesperrt-eintrag");
+                }
+                setTooltip(grund == null ? null : new Tooltip(grund));
             }
         });
         // Neuer Versuch mit Modulauswahl: Nach der Wahl gelten Semester und Termine dieses Moduls.
@@ -701,6 +730,16 @@ class VersuchFormular extends VBox {
     }
 
     /** Das gewählte Modul (nur im Modus "Neu mit Auswahl"); für den Aufbau-Test. */
+    /** Die Zellenfabrik der Modulauswahl (für den Aufbau-Test: gesperrte Module ausgegraut mit Tooltip). */
+    javafx.util.Callback<javafx.scene.control.ListView<ModulZeile>, javafx.scene.control.ListCell<ModulZeile>> modulZellenFabrikFuerTest() {
+        return modulAuswahl.getCellFactory();
+    }
+
+    /** Der Grund, warum dieses Modul in der Auswahl gesperrt ist; null = wählbar. */
+    String sperrgrundFuerTest(Long modulId) {
+        return gesperrteModule.get(modulId);
+    }
+
     ModulZeile gewaehltesModulFuerTest() {
         return modulAuswahl.getValue();
     }
@@ -735,6 +774,17 @@ class VersuchFormular extends VBox {
      * aufnehmen können. Das Semester ist {@code vorSemester} vorbelegt, wenn es für das Modul möglich ist.
      */
     void neuMitAuswahl(List<ModulZeile> module, Integer vorSemesterNr) {
+        neuMitKandidaten(module.stream().map(m -> new EinplanKandidat(m, null)).toList(), vorSemesterNr);
+    }
+
+    /**
+     * Wie oben mit Kandidaten: Ein Modul mit Sperrgrund (verbindliche Voraussetzung nicht erfüllt) steht ausgegraut in der Auswahl,
+     * der Tooltip nennt den Grund, mit der Maus lässt es sich nicht wählen.
+     */
+    void neuMitKandidaten(List<EinplanKandidat> kandidaten, Integer vorSemesterNr) {
+        gesperrteModule.clear();
+        kandidaten.stream().filter(EinplanKandidat::gesperrt).forEach(k -> gesperrteModule.put(k.modul().id(), k.sperrgrund()));
+        List<ModulZeile> module = kandidaten.stream().map(EinplanKandidat::modul).toList();
         neuVorbereiten(Modus.NEU_AUSWAHL, layout == Layout.EINGEBETTET ? "Versuch einplanen" : "Versuch eintragen");
         this.vorSemester = vorSemesterNr;
         wirdGefuellt = true;
@@ -758,7 +808,13 @@ class VersuchFormular extends VBox {
      * Vorbelegung. Alles bleibt änderbar; die Vorbelegung zählt nicht als Änderung.
      */
     void neuMitAuswahl(List<ModulZeile> module, VersuchVorschlag.Vorschlag vorschlag) {
-        neuMitAuswahl(module, vorschlag.semester());
+        neuMitKandidaten(module.stream().map(m -> new EinplanKandidat(m, null)).toList(), vorschlag);
+    }
+
+    /** Wie oben mit Kandidaten (gesperrte Module ausgegraut). */
+    void neuMitKandidaten(List<EinplanKandidat> kandidaten, VersuchVorschlag.Vorschlag vorschlag) {
+        neuMitKandidaten(kandidaten, vorschlag.semester());
+        List<ModulZeile> module = kandidaten.stream().map(EinplanKandidat::modul).toList();
         vorTermin = vorschlag.terminNr();
         if (!vorschlag.leer()) {
             module.stream().filter(m -> m.id().equals(vorschlag.modulId())).findFirst().ifPresent(modulAuswahl::setValue);
@@ -822,6 +878,7 @@ class VersuchFormular extends VBox {
         werte.addAll(passend);
         Formularbausteine.auswahlFuellen(semesterAuswahl, werte, "Semester auswählen",
                 modus == Modus.NEU_AUSWAHL && modul == null ? "Wähle zuerst ein Modul"
+                        : modul != null && gesperrteModule.containsKey(modul.id()) ? gesperrteModule.get(modul.id())
                         : "kein passendes freies Semester");
         Integer wunsch = vorbelegung == null ? Integer.valueOf(0) : vorbelegung;
         if (werte.contains(wunsch)) {

@@ -14,6 +14,7 @@ package de.studienplaner.service;
  *   <li>Fall 8 "Datum nicht in der Prüfungsphase" → DATUM</li>
  *   <li>"Keine Uhrzeit eingetragen" → UHRZEIT</li>
  *   <li>Pflichtbereich "erst x von y CP als Module angelegt" → CP</li>
+ *   <li>"Voraussetzung fehlt: A und (B oder C)" bei einem eingeplanten Versuch → MODUL (Spalte "Modul")</li>
  *   <li>Arbeitstermin "Keine Uhrzeit, Stunden fehlen." → UHRZEIT, "Termin liegt außerhalb der Beschäftigung." → DATUM</li>
  *   <li>Job "Es gibt Termine vor dem Beginn" → SEIT, "Es gibt Termine nach dem Ende" → BIS</li>
  *   <li>Arbeitseinsatz "Keinem Job-Profil zugeordnet." → TAETIGKEIT</li>
@@ -24,5 +25,5 @@ package de.studienplaner.service;
  * Spalte markiert (Termin).
  */
 public enum WarnFeld {
-    SEMESTER, TERMIN, ERGEBNIS, VERSUCH, DATUM, UHRZEIT, CP, SEIT, BIS, TAETIGKEIT, IST, STATUS
+    SEMESTER, TERMIN, ERGEBNIS, VERSUCH, DATUM, UHRZEIT, CP, SEIT, BIS, TAETIGKEIT, IST, STATUS, MODUL
 }

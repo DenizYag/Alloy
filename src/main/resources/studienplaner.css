@@ -60,6 +60,12 @@
     -fx-font-size: 11px;
     -fx-text-fill: -token-text-grau;
 }
+/* Modul in der Auswahl "Versuch einplanen", das wegen einer unerfüllten verbindlichen Voraussetzung gesperrt ist: grau, der Tooltip nennt den Grund. */
+.gesperrt-eintrag,
+.gesperrt-eintrag:hover {
+    -fx-text-fill: -token-text-grau;
+}
+
 /* Plausibilität im Modul-Formular (ModulPlausibilitaet): Grund eines unmöglichen Werts unter dem Feld (rot, mit rotem Feldrand
    `fehlerfeld`) bzw. Hinweis zu einem ungewöhnlichen Wert (braun, das Speichern bleibt möglich). */
 .plausi-fehler {

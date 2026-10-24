@@ -594,6 +594,27 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieSperreImPlanerKommtAusDemServiceUndDieOberflaecheRechnetNichts() throws IOException {
+        // Die Prüfung steht im ModulService (über die reine Klasse Voraussetzungen) und gilt beim Einplanen UND beim Verschieben.
+        String service = text(Path.of("src/main/java/de/studienplaner/service/ModulService.java"));
+        assertThat(service).contains("pruefeVoraussetzungen(modul, semester);").contains("pruefeVoraussetzungen(modul, nachSemester);")
+                .contains("Voraussetzungen.fehlend(").contains("WarnFeld.MODUL").contains("EinplanKandidat");
+        // Die Oberfläche fragt nur den Service: keine eigene Voraussetzungslogik in den Seiten.
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            if (!name.equals("VoraussetzungenFelder.java") && !name.equals("ModulAnsicht.java")) {
+                assertThat(code(datei)).as(name).doesNotContain("Voraussetzungen.fehlend").doesNotContain("fehlendeVoraussetzungen")
+                        .doesNotContain("Planerstand");
+            }
+        }
+        assertThat(code(UI.resolve("PlanerSeite.java"))).contains("einplanKandidaten(").contains("neuMitKandidaten(");
+        assertThat(code(UI.resolve("KlausurAnsicht.java"))).contains("einplanKandidaten(");
+        // Gesperrte Module: Klasse und Tooltip in der Auswahl, die Optik nur im CSS.
+        assertThat(code(UI.resolve("VersuchFormular.java"))).contains("gesperrt-eintrag").doesNotContain("-fx-text-fill: gray");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".gesperrt-eintrag");
+    }
+
+    @Test
     void derTextNurInfoKommtInKeinerQuelldateiVor() throws IOException {
         try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
             for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile).toList()) {

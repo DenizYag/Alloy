@@ -32,6 +32,17 @@ public final class Voraussetzungen {
         }
     }
 
+    /**
+     * Der Stand des Planers, gegen den die Voraussetzungen geprüft werden.
+     *
+     * @param bestanden            Ids der bestandenen Module
+     * @param fruehesteEinplanung  je Modul das kleinste Semester eines eingeplanten (noch nicht bestandenen) Versuchs
+     * @param modulCp              die CP (bzw. LP) je Modul
+     * @param erreichteCp          Startwert des Profils plus CP aller bestandenen Module
+     */
+    public record Planerstand(Set<Long> bestanden, Map<Long, Integer> fruehesteEinplanung, Map<Long, Integer> modulCp,
+                              int erreichteCp) { }
+
     private Voraussetzungen() {
     }
 
@@ -97,6 +108,23 @@ public final class Voraussetzungen {
             }
         }
         return false;
+    }
+
+    /**
+     * Die unerfüllten Teile beim Einplanen in {@code zielSemester}: Ein Zielmodul gilt als erfüllt, wenn es bestanden ist ODER in
+     * einem STRENG früheren Semester eingeplant ist (dasselbe oder ein späteres Semester zählt nicht). Die CP-Schwelle zählt die
+     * erreichten CP (Startwert plus bestandene) plus die CP der in früheren Semestern eingeplanten Module.
+     */
+    public static List<Teil> fehlend(List<Gruppe> gruppen, Integer mindestCp, Planerstand stand, int zielSemester) {
+        Set<Long> erfuellt = new HashSet<>(stand.bestanden());
+        int cp = stand.erreichteCp();
+        for (Map.Entry<Long, Integer> eintrag : stand.fruehesteEinplanung().entrySet()) {
+            if (eintrag.getValue() < zielSemester && !stand.bestanden().contains(eintrag.getKey())) {
+                erfuellt.add(eintrag.getKey());
+                cp += stand.modulCp().getOrDefault(eintrag.getKey(), 0);
+            }
+        }
+        return fehlend(gruppen, mindestCp, erfuellt, cp);
     }
 
     /**

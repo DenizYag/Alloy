@@ -116,7 +116,13 @@ class WeitererVersuchKetteTest {
                         null, null);
             }
         }
-        modulMitVersuch(profil, "Englisch", Semesterlage.BEIDE, null, Versuchsergebnis.NICHT_BESTANDEN, null);
+        Long englisch = modulMitVersuch(profil, "Englisch", Semesterlage.BEIDE, null, Versuchsergebnis.NICHT_BESTANDEN, null);
+        // Ein eingeplantes Modul, dessen Voraussetzung (Englisch) nicht bestanden ist: gesperrt für neue Einplanungen, der
+        // Knopf "Weiteren Versuch eintragen" belegt trotzdem das Modul vor (Regel: das Modul der Zeile ist immer vorbelegt).
+        Long offen = modulMitVersuch(profil, "Voraussetzung offen", Semesterlage.BEIDE, null, null, null);
+        modulService.modulAendern(offen, new de.studienplaner.service.ModulEingabe("Voraussetzung offen", 6, 1, null,
+                Semesterlage.BEIDE, false, null, null, null, null, null, new de.studienplaner.service.VoraussetzungenEingabe(
+                        List.of(List.of(englisch)), null)));
         // Gesperrte Fälle: bestanden mit Note, alle Versuche nicht bestanden, drei nicht bestanden plus einer geplant.
         modulMitVersuch(profil, "Bestanden", Semesterlage.BEIDE, null, Versuchsergebnis.BESTANDEN, 2.0);
         var aus = modulService.modulAnlegen(profil.getId(), "Aufgebraucht", 6, 1, null, Semesterlage.BEIDE, false, null);

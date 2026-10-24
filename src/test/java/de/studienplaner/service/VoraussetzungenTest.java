@@ -125,4 +125,83 @@ class VoraussetzungenTest {
         assertThat(new VoraussetzungenDetail.Ziel(1L, "Softwareentwicklung 1", "InfB-SE1").auswahlText())
                 .isEqualTo("Softwareentwicklung 1 (InfB-SE1)");
     }
+
+    // ---------- Die Sperre im Planer: Prüfung gegen den Planerstand ----------
+
+    private static final Map<Long, Integer> CP = Map.of(1L, 6, 2L, 6, 3L, 6, 4L, 6);
+
+    private static Voraussetzungen.Planerstand stand(Set<Long> bestanden, Map<Long, Integer> frueh, int erreicht) {
+        return new Voraussetzungen.Planerstand(bestanden, frueh, CP, erreicht);
+    }
+
+    private static List<Teil> fehlt(List<Gruppe> gruppen, Integer mindestCp, Voraussetzungen.Planerstand stand, int semester) {
+        return Voraussetzungen.fehlend(gruppen, mindestCp, stand, semester);
+    }
+
+    @Test
+    void eineZeileMitOderBrauchtNurEinModulBestandenOderFruehEingeplant() {
+        List<Gruppe> zeile = List.of(new Gruppe(List.of(3L, 4L)));
+
+        assertThat(fehlt(zeile, null, stand(Set.of(), Map.of(), 0), 3)).hasSize(1);
+        assertThat(fehlt(zeile, null, stand(Set.of(4L), Map.of(), 0), 3)).isEmpty(); // bestanden
+        assertThat(fehlt(zeile, null, stand(Set.of(), Map.of(3L, 2), 0), 3)).isEmpty(); // früher eingeplant
+    }
+
+    @Test
+    void zweiZeilenMitUndBrauchenBeide() {
+        List<Gruppe> igmo = List.of(new Gruppe(List.of(1L)), new Gruppe(List.of(2L)));
+
+        assertThat(fehlt(igmo, null, stand(Set.of(1L), Map.of(), 0), 3)).containsExactly(new Teil(List.of(2L), null, null));
+        assertThat(fehlt(igmo, null, stand(Set.of(1L), Map.of(2L, 2), 0), 3)).isEmpty(); // bestanden und früh eingeplant
+        assertThat(fehlt(igmo, null, stand(Set.of(1L, 2L), Map.of(), 0), 1)).isEmpty(); // beide bestanden: jedes Semester
+    }
+
+    @Test
+    void nurEinStrengFruehereresSemesterZaehltGleichesOderSpaeteresNicht() {
+        List<Gruppe> zeile = List.of(new Gruppe(List.of(1L)));
+
+        assertThat(fehlt(zeile, null, stand(Set.of(), Map.of(1L, 2), 0), 3)).isEmpty(); // 2 liegt vor 3
+        assertThat(fehlt(zeile, null, stand(Set.of(), Map.of(1L, 3), 0), 3)).hasSize(1); // gleiches Semester
+        assertThat(fehlt(zeile, null, stand(Set.of(), Map.of(1L, 4), 0), 3)).hasSize(1); // späteres Semester
+        // das früheste eingeplante Semester entscheidet
+        assertThat(fehlt(zeile, null, stand(Set.of(), Map.of(1L, 1), 0), 2)).isEmpty();
+    }
+
+    @Test
+    void dieSchwelleZaehltStartwertBestandeneUndFruehEingeplanteCp() {
+        List<Gruppe> keine = List.of();
+
+        // erreichte CP 108 (Startwert plus bestanden), dazu zwei früh eingeplante Module à 6 CP
+        assertThat(fehlt(keine, 120, stand(Set.of(), Map.of(), 108), 3)).containsExactly(new Teil(List.of(), 120, 108));
+        assertThat(fehlt(keine, 120, stand(Set.of(), Map.of(1L, 2), 108), 3)).containsExactly(new Teil(List.of(), 120, 114));
+        assertThat(fehlt(keine, 120, stand(Set.of(), Map.of(1L, 2, 2L, 1), 108), 3)).isEmpty();
+        // im selben oder späteren Semester eingeplante Module zählen nicht
+        assertThat(fehlt(keine, 120, stand(Set.of(), Map.of(1L, 3, 2L, 4), 108), 3)).hasSize(1);
+        // ein bestandenes Modul zählt nicht doppelt, auch wenn noch ein alter Plan dazu vorliegt
+        assertThat(fehlt(keine, 120, stand(Set.of(1L), Map.of(1L, 1), 114), 3)).containsExactly(new Teil(List.of(), 120, 114));
+    }
+
+    @Test
+    void ohneVoraussetzungenFehltNichts() {
+        assertThat(fehlt(List.of(), null, stand(Set.of(), Map.of(), 0), 1)).isEmpty();
+        assertThat(fehlt(List.of(new Gruppe(List.of())), null, stand(Set.of(), Map.of(), 0), 1)).isEmpty();
+    }
+
+    @Test
+    void dieSperrtexteNennenKuerzelOderNameInEinfachenWorten() {
+        Map<Long, String> namen = Map.of(1L, "A", 2L, "B", 3L, "C");
+        var aUndBoderC = List.of(new Teil(List.of(1L), null, null), new Teil(List.of(2L, 3L), null, null));
+
+        assertThat(VoraussetzungText.sperrGrund(aUndBoderC, namen::get)).isEqualTo("Zuerst musst du A und (B oder C) bestehen.");
+        assertThat(VoraussetzungText.sperrGrund(List.of(new Teil(List.of(2L, 3L), null, null)), namen::get))
+                .isEqualTo("Zuerst musst du B oder C bestehen.");
+        assertThat(VoraussetzungText.sperrGrund(List.of(new Teil(List.of(), 60, 40)), namen::get))
+                .isEqualTo("Dafür brauchst du mindestens 60 LP (bisher 40 LP).");
+        assertThat(VoraussetzungText.sperrGrund(List.of(new Teil(List.of(1L), null, null), new Teil(List.of(), 60, 40)), namen::get))
+                .isEqualTo("Zuerst musst du A bestehen. Dafür brauchst du außerdem mindestens 60 LP (bisher 40 LP).");
+        assertThat(VoraussetzungText.warnung(aUndBoderC, namen::get))
+                .isEqualTo("Voraussetzung fehlt: A und (B oder C). Plane das Modul erst nach dem Bestehen.");
+        assertThat(VoraussetzungText.warnung(List.of(new Teil(List.of(1L), null, null), new Teil(List.of(), 60, 40)), namen::get))
+                .isEqualTo("Voraussetzung fehlt: A und mind. 60 LP (bisher 40 LP). Plane das Modul erst nach dem Bestehen.");
+    }
 }

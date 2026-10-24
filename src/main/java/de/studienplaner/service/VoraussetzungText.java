@@ -69,6 +69,45 @@ public final class VoraussetzungText {
         return ausdruecke.isEmpty() ? null : String.join(" " + UND + " ", ausdruecke);
     }
 
+    /**
+     * Der Grund einer Sperre im Planer: "Zuerst musst du A und (B oder C) bestehen." und bei einer unerfüllten Schwelle
+     * "Dafür brauchst du mindestens 60 LP (bisher 40 LP)." Die Namen (Kürzel, sonst Name) kommen von {@code name}.
+     */
+    public static String sperrGrund(List<Voraussetzungen.Teil> fehlt, java.util.function.Function<Long, String> name) {
+        String module = moduleAusdruck(fehlt, name);
+        Voraussetzungen.Teil schwelle = fehlt.stream().filter(Voraussetzungen.Teil::istSchwelle).findFirst().orElse(null);
+        StringBuilder text = new StringBuilder();
+        if (module != null) {
+            text.append("Zuerst musst du ").append(module).append(" bestehen.");
+        }
+        if (schwelle != null) {
+            text.append(text.length() > 0 ? " Dafür brauchst du außerdem mindestens " : "Dafür brauchst du mindestens ")
+                    .append(schwelle.mindestCp()).append(" ").append(Leistungseinheit.name()).append(" (bisher ")
+                    .append(schwelle.erreichteCp()).append(" ").append(Leistungseinheit.name()).append(").");
+        }
+        return text.toString();
+    }
+
+    /** Der Hinweis am Modul, wenn es trotz fehlender Voraussetzung schon eingeplant ist: "Voraussetzung fehlt: A und (B oder C)." */
+    public static String warnung(List<Voraussetzungen.Teil> fehlt, java.util.function.Function<Long, String> name) {
+        List<String> teile = new ArrayList<>();
+        String module = moduleAusdruck(fehlt, name);
+        if (module != null) {
+            teile.add(module);
+        }
+        fehlt.stream().filter(Voraussetzungen.Teil::istSchwelle).findFirst().ifPresent(schwelle -> teile.add(
+                "mind. " + schwelle.mindestCp() + " " + Leistungseinheit.name() + " (bisher " + schwelle.erreichteCp() + " "
+                        + Leistungseinheit.name() + ")"));
+        return "Voraussetzung fehlt: " + String.join(" " + UND + " ", teile) + ". Plane das Modul erst nach dem Bestehen.";
+    }
+
+    /** Die unerfüllten Zeilen als Ausdruck ("A und (B oder C)"); null, wenn keine Zeile fehlt. */
+    private static String moduleAusdruck(List<Voraussetzungen.Teil> fehlt, java.util.function.Function<Long, String> name) {
+        List<List<String>> zeilen = fehlt.stream().filter(t -> !t.istSchwelle())
+                .map(t -> t.zielIds().stream().map(name).toList()).toList();
+        return anzeige(zeilen, null);
+    }
+
     /** Rückfrage-Zusatz beim Löschen eines Moduls, das Voraussetzung anderer Module ist; ohne solche Module null. */
     public static String loeschenHinweis(List<String> abhaengige) {
         if (abhaengige.isEmpty()) {
