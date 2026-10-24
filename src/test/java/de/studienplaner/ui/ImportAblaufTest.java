@@ -789,17 +789,28 @@ class ImportAblaufTest {
     }
 
     @Test
-    void imFussStehtZurueckLinksUndWeiterRechtsImErstenSchrittIstZurueckGesperrtMitGrund() throws Exception {
+    void imFussStehenAlleKnoepfeZusammenLinksZurueckWeiterAbbrechenImErstenSchrittIstZurueckGesperrtMitGrund() throws Exception {
         Umgebung u = start(DIREKT);
         imFx(() -> {
             ImportFuss.Knoepfe fuss = u.ablauf.fussFuerTest();
             assertThat(fuss.zurueck().knopf().getText()).isEqualTo("Zurück");
             assertThat(fuss.zurueck().knopf().isDisabled()).isTrue();
             assertThat(fuss.zurueck().grund()).isEqualTo(ImportText.ZURUECK_GRUND);
-            javafx.scene.layout.HBox zeile = (javafx.scene.layout.HBox) fuss.fuss().getChildren().get(0);
-            assertThat(zeile.getChildren().get(0)).isSameAs(fuss.zurueck());
-            assertThat(zeile.getChildren().get(zeile.getChildren().size() - 1)).isSameAs(fuss.weiter());
-            assertThat(zeile.getChildren().get(zeile.getChildren().size() - 2)).isSameAs(fuss.abbrechen());
+            u.ablauf.applyCss();
+            u.ablauf.layout();
+            double z = fuss.zurueck().localToScene(fuss.zurueck().getBoundsInLocal()).getMinX();
+            double wMin = fuss.weiter().localToScene(fuss.weiter().getBoundsInLocal()).getMinX();
+            double wMax = fuss.weiter().localToScene(fuss.weiter().getBoundsInLocal()).getMaxX();
+            double a = fuss.abbrechen().localToScene(fuss.abbrechen().getBoundsInLocal()).getMinX();
+            double zMax = fuss.zurueck().localToScene(fuss.zurueck().getBoundsInLocal()).getMaxX();
+            double aMax = fuss.abbrechen().localToScene(fuss.abbrechen().getBoundsInLocal()).getMaxX();
+            // Reihenfolge Zurück, Weiter, Abbrechen; eine Gruppe links (kleine Lücken, alles nah am linken Rand)
+            assertThat(z).isLessThan(wMin);
+            assertThat(wMax).isLessThan(a + 1);
+            assertThat(wMin - zMax).isLessThanOrEqualTo(12);
+            assertThat(a - wMax).isLessThanOrEqualTo(12);
+            assertThat(z).isLessThan(30);
+            assertThat(aMax).isLessThan(400);
         });
         bis(u, 1);
         imFx(() -> {

@@ -366,11 +366,11 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
             ImportErgaenzen.ModulPlan m = ergaenzen.modul(modul.id());
             Label label = modulPlanStatus.get(modul.id());
             if (label != null) {
-                label.setText(m == null ? "" : switch (m.status()) {
+                label.setText(m == null ? "" : ImportText.statusMitTitel(switch (m.status()) {
                     case NEU -> ImportText.STATUS_NEU;
                     case VORHANDEN -> ImportText.STATUS_VORHANDEN;
                     case ERGAENZT -> ImportText.statusErgaenzt(m.anzeigeFelder());
-                });
+                }, m.titelAbweicht()));
             }
         }
     }

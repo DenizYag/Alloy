@@ -4,12 +4,10 @@ import de.studienplaner.service.ImportText;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Der Fuß jedes Schritts im Import (PanelFuss-Muster, überall gleich): "Zurück" links, rechts "Abbrechen" und daneben "Weiter"
+ * Der Fuß jedes Schritts im Import (PanelFuss-Muster, überall gleich): "Zurück", "Weiter"
  * bzw. "Importieren" (die Hauptaktion). "Zurück" und "Weiter" ändern nie Daten, nur den Schritt.
  */
 final class ImportFuss {
@@ -31,9 +29,7 @@ final class ImportFuss {
         Formularbausteine.GrundKnopf weiterMitGrund = new Formularbausteine.GrundKnopf(weiterKnopf);
         Button abbrechenKnopf = new Button(ImportText.ABBRECHEN);
         abbrechenKnopf.setOnAction(event -> abbrechen.run());
-        Region abstand = new Region();
-        HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox zeile = new HBox(8, zurueckMitGrund, abstand, abbrechenKnopf, weiterMitGrund);
+        HBox zeile = new HBox(8, zurueckMitGrund, weiterMitGrund, abbrechenKnopf);
         zeile.setAlignment(Pos.CENTER_LEFT);
         return new Knoepfe(zurueckMitGrund, weiterMitGrund, abbrechenKnopf, PanelFuss.fuss(zeile));
     }

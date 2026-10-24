@@ -49,7 +49,9 @@ class ImportErgaenzenTest {
         assertThat(plan.modul(0).status()).isEqualTo(ImportErgaenzen.Status.VORHANDEN);
         assertThat(plan.modul(0).modulId()).isEqualTo(5L);
         assertThat(plan.bereiche().get(0).status()).isEqualTo(ImportErgaenzen.Status.VORHANDEN);
-        assertThat(plan.hinweise()).isEmpty();
+        assertThat(plan.modul(0).titelAbweicht()).as("\"Mein Eins\" statt \"Eins\"").isTrue();
+        assertThat(plan.hinweise()).hasSize(1);
+        assertThat(plan.hinweise().get(0).text()).contains("Titel weicht ab").contains("XA1").contains("Mein Eins").contains("Eins");
     }
 
     @Test

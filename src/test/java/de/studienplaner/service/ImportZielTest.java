@@ -167,7 +167,7 @@ class ImportZielTest {
         assertThat(a.versuche()).isEqualTo(1);
         assertThat(modulService.alleModule(id).stream().filter(m -> m.name().equals("Alpha eigen")).findFirst().orElseThrow().note())
                 .as("die eigene Note 1,0 bleibt").isEqualTo(1.0);
-        assertThat(e.warnungen()).noneMatch(w -> w.text().contains("Alpha eigen"));
+        assertThat(e.warnungen()).noneMatch(w -> w.text().contains("nichts geändert"));
     }
 
     @Test
@@ -243,6 +243,43 @@ class ImportZielTest {
         assertThat(a.felder()).isNotEmpty();
         assertThat(plan.bereiche().get(0).status()).isEqualTo(ImportErgaenzen.Status.VORHANDEN);
         assertThat(plan.bereiche().get(1).status()).isEqualTo(ImportErgaenzen.Status.NEU);
+    }
+
+    private ImportErgebnis ergaenzenMitModul(String kuerzel, String name) {
+        Long id = studiengangService.profilAnlegen(ImportServiceTest.eingabe(paket, "Titel-Profil")).getId();
+        modulService.modulAnlegen(id, new ModulEingabe(name, 6, null, null, Semesterlage.UNBEKANNT, false, null, null, null,
+                new ModulInfo(kuerzel, null, null, null, null, null, null, null, null, null, null), null));
+        return ergaenzen(id, paket);
+    }
+
+    @Test
+    void einGleicherTitelErzeugtKeinenHinweisEinAbweichenderSchon() {
+        // "alpha" statt "Alpha": gleicher normalisierter Titel
+        assertThat(ergaenzenMitModul("QQ-A", " alpha ").warnungen()).noneMatch(w -> w.text().contains("Titel weicht ab"));
+
+        ImportErgebnis e = ergaenzenMitModul("QQ-A", "Alpha eigen");
+        assertThat(e.warnungen()).anyMatch(w -> w.stufe() == ImportWarnung.Stufe.PRUEFEN && w.text().contains("Titel weicht ab")
+                && w.text().contains("QQ-A") && w.text().contains("Alpha eigen") && w.text().contains("Alpha“"));
+    }
+
+    @Test
+    void auchEinSelbstVergebenesFreiwahlKuerzelMitAnderemTitelGibtDenHinweis() {
+        // Das Modul ohne Kürzel im Konto bekommt vom Import FW-1; im Profil gibt es FW-1 schon, aber mit anderem Titel.
+        ImportErgebnis e = ergaenzenMitModul("FW-1", "Etwas ganz anderes");
+        assertThat(e.warnungen()).anyMatch(w -> w.text().contains("Titel weicht ab") && w.text().contains("FW-1")
+                && w.text().contains("Etwas ganz anderes"));
+    }
+
+    @Test
+    void beiAbweichendemTitelBleibtDasModulUnveraendertUndDerPlanZeigtDenStatus() {
+        Long id = profilMitEigenemModul(null, false, null);
+        var plan = importService.ergaenzenPlan(paket, id);
+        var a = plan.modul(paket.bereiche().get(0).module().get(0).nr());
+        assertThat(a.titelAbweicht()).isTrue();
+
+        ergaenzen(id, paket);
+
+        assertThat(modul(id, "QQ-A").name()).isEqualTo("Alpha eigen");
     }
 
     // ---------------------------------------------------------------- Ersetzen

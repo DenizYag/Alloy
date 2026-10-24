@@ -372,6 +372,17 @@ public final class ImportText {
                 + angelegt + " statt " + importiert + " {LP}.");
     }
 
+    public static String titelImProfilWeichtAb(String kuerzel, String imProfil, String imHandbuch) {
+        return "Der Titel weicht ab (" + kuerzel + ", Titel im Profil: „" + imProfil + "“, Titel im Handbuch: „" + imHandbuch
+                + "“). Das Modul bleibt, wie es ist.";
+    }
+
+    public static final String STATUS_TITEL_WEICHT_AB = "Titel weicht ab";
+
+    public static String statusMitTitel(String status, boolean titelWeichtAb) {
+        return titelWeichtAb ? status + " · " + STATUS_TITEL_WEICHT_AB : status;
+    }
+
     public static String nameDoppeltImProfil(String name, String neu) {
         return "Ein Modul „" + name + "“ gibt es im Profil schon, mit anderem Kürzel. Das neue Modul heißt „" + neu + "“.";
     }

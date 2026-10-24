@@ -70,11 +70,12 @@ public final class ImportErgaenzen {
      * @param herkunft     Herkunft der ergänzten Felder
      * @param regelsemester bei ERGAENZT: das Regelsemester danach
      * @param lage         bei ERGAENZT: die Semesterlage danach
+     * @param titelAbweicht das Kürzel passt, der Titel im Profil aber nicht zu dem im Handbuch (nichts wird überschrieben, es gibt einen Hinweis)
      * @param name         bei NEU: der Name, unter dem das Modul angelegt wird (eindeutig im Profil)
      */
     public record ModulPlan(int nr, Status status, Long modulId, String name, List<String> felder, ModulInfo neueInfo,
                             Map<ModulFeld, Herkunft> herkunft, Integer regelsemester, Semesterlage lage,
-                            boolean voraussetzungenSetzen, Versuch versuch) {
+                            boolean voraussetzungenSetzen, Versuch versuch, boolean titelAbweicht) {
         public ModulPlan {
             felder = List.copyOf(felder);
             herkunft = Map.copyOf(herkunft);
@@ -112,6 +113,11 @@ public final class ImportErgaenzen {
 
     private static String bereichsSchluessel(String name) {
         return name == null ? "" : name.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
+    }
+
+    /** Vergleichswert eines Titels: nur Buchstaben und Ziffern, klein. */
+    private static String titelSchluessel(String titel) {
+        return titel == null ? "" : titel.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
     private static String nameSchluessel(String name) {
@@ -183,7 +189,7 @@ public final class ImportErgaenzen {
             hinweise.add(ImportWarnung.info(0, ImportText.nameDoppeltImProfil(basis, name)));
         }
         return new ModulPlan(m.nr(), Status.NEU, null, name, List.of(), m.info(), Map.of(), m.regelsemester(), m.semesterlage(),
-                !m.voraussetzungen().isEmpty() || m.voraussetzungMindestCp() != null, Versuch.KEINER);
+                !m.voraussetzungen().isEmpty() || m.voraussetzungMindestCp() != null, Versuch.KEINER, false);
     }
 
     private static ModulPlan vorhanden(ImportPaket.Modul m, ModulBestand b, List<ImportWarnung> hinweise) {
@@ -276,8 +282,13 @@ public final class ImportErgaenzen {
             }
         }
         boolean aenderung = !felder.isEmpty() || voraussetzungen || versuch == Versuch.NACHTRAGEN;
+        boolean titelAbweicht = Kuerzel.gleich(m.kuerzel(), b.kuerzel())
+                && !titelSchluessel(m.name()).equals(titelSchluessel(b.name()));
+        if (titelAbweicht) {
+            hinweise.add(new ImportWarnung(0, ImportText.titelImProfilWeichtAb(b.kuerzel(), b.name(), m.name())));
+        }
         return new ModulPlan(m.nr(), aenderung ? Status.ERGAENZT : Status.VORHANDEN, b.id(), b.name(), felder, gemischt, herkunft,
-                regelsemester, lage, voraussetzungen, versuch);
+                regelsemester, lage, voraussetzungen, versuch, titelAbweicht);
     }
 
     private static void merke(ModulFeld feld, ImportPaket.Modul m, List<String> felder, Map<ModulFeld, Herkunft> herkunft) {
