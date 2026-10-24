@@ -1430,6 +1430,7 @@
 /* Import: Karte mit dem Zustand des Einlesens (Ladekreis, Haken, Kreuz). */
 .status-karte {
     -fx-min-height: 88px;
+    -fx-max-width: 460px;
     -fx-padding: 12px 16px;
     -fx-background-radius: 12;
     -fx-border-radius: 12;

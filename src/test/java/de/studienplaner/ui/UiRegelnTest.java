@@ -658,7 +658,7 @@ class UiRegelnTest {
                 .contains("tipps.seitenwechsel(aktuell").contains("umschalten(LeistenListe.PROFIL)").contains("tipps.pausieren(")
                 .doesNotContain("setStyle(");
         String anzeige = code(UI.resolve("TippAnzeige.java"));
-        assertThat(anzeige).doesNotContain("setStyle(").doesNotContain("new Tooltip(").contains("TooltipFabrik.neu(")
+        assertThat(anzeige).doesNotContain("setStyle(").doesNotContain("new Tooltip(").doesNotContain("TooltipFabrik").doesNotContain("Tooltip.install")
                 .contains("setFocusTraversable(false)").doesNotContain("setEllipsisString").contains("TextFlow").contains("nav-tipp-link");
         // die Option steht an einer Stelle (Option, OptionenText) und der Fx liest sie über den EinstellungService
         assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("einstellungService.tippsAn(").contains("navigationsleiste::tippsAktualisieren");

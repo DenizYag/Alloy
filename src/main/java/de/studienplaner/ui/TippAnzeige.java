@@ -4,7 +4,6 @@ import de.studienplaner.service.TippText.Teil;
 import javafx.animation.FadeTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Tooltip;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
@@ -18,7 +17,7 @@ import java.util.function.Consumer;
  * Die freie Fläche der Leiste zwischen den Menüpunkten und dem Profil: zeigt einen kurzen Tipp, klein und gedämpft. Der Tipp ist ein
  * Textfluss; einzelne Wörter darin sind Text-Links (Farbe aus dem Token, beim Darüberfahren unterstrichen, Zeiger) mit eigenem Ziel,
  * der übrige Text ist nicht klickbar. Der Tipp wird nie abgeschnitten: Reicht der Platz nicht für die volle Länge, wird er
- * ausgeblendet (die Leiste wählt dann einen anderen, der passt); der volle Text steht außerdem im Tooltip. Ein neuer Tipp blendet
+ * ausgeblendet (die Leiste wählt dann einen anderen, der passt); die Anzeige hat keinen Tooltip (der Text steht ja ganz da). Ein neuer Tipp blendet
  * in 200 ms ein. Der Tipp ist nicht fokussierbar (nicht in der Tab-Reihenfolge der Leiste). Steht die Maus darüber, meldet die
  * Anzeige es (die Diashow pausiert, damit man ein Wort anklicken kann).
  */
@@ -29,7 +28,7 @@ final class TippAnzeige extends StackPane {
     private final TextFlow fluss = new TextFlow();
     // Misst die Länge eines Kandidaten (unsichtbar, mit demselben CSS wie der gezeigte Tipp).
     private final TextFlow messFluss = new TextFlow();
-    private final Tooltip tooltip = TooltipFabrik.neu("");
+    private String angezeigt = "";
     private Consumer<Teil> beiLink = teil -> { };
     private Consumer<Boolean> beiMaus = ueber -> { };
     private Runnable beiBreite = () -> { };
@@ -52,7 +51,6 @@ final class TippAnzeige extends StackPane {
         messFluss.setManaged(false);
         messFluss.setVisible(false);
         messFluss.setMouseTransparent(true);
-        Tooltip.install(fluss, tooltip);
         getChildren().addAll(messFluss, fluss);
         widthProperty().addListener((o, vorher, jetzt) -> beiBreite.run());
     }
@@ -99,9 +97,9 @@ final class TippAnzeige extends StackPane {
 
     /** Zeigt einen Tipp; null blendet ihn aus. */
     void zeigen(List<Teil> teile, String voll) {
-        boolean neu = teile != null && !voll.equals(tooltip.getText());
+        boolean neu = teile != null && !voll.equals(angezeigt);
         fluss.getChildren().setAll(teile == null ? List.of() : knoten(teile, beiLink));
-        tooltip.setText(teile == null ? "" : voll);
+        angezeigt = teile == null ? "" : voll;
         if (teile == null) {
             fluss.setVisible(false);
         } else if (neu) {

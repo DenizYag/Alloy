@@ -116,6 +116,44 @@ class KontoLesenKetteTest {
         assertThat(ablauf).isNotNull();
     }
 
+    @Test
+    void dieKarteIstSchmalLinksbuendigUndZeigtIhreTexteVollstaendig() throws Exception {
+        ImportAblauf ablauf = imKontoSchritt(HintergrundArbeit.THREAD, System::currentTimeMillis, 0);
+        imFx(() -> ablauf.kontoTextFuerTest().replaceText(0, 0, LeistungskontoRealistischTest.seite()));
+        long start = System.currentTimeMillis();
+        while (ablauf.kontoKarteFuerTest().angezeigtFuerTest() != Art.FERTIG && System.currentTimeMillis() - start < 4000) {
+            Thread.sleep(20);
+            imFx(() -> { });
+        }
+        imFx(() -> {
+            StatusKarte karte = ablauf.kontoKarteFuerTest();
+            ablauf.applyCss();
+            ablauf.layout();
+            assertThat(karte.getWidth()).isLessThanOrEqualTo(460.5).isGreaterThan(100);
+            assertThat(karte.localToScene(karte.getBoundsInLocal()).getMinX()).isLessThan(60);
+            List<javafx.scene.control.Label> labels = new ArrayList<>();
+            sammelnLabels(karte, labels);
+            assertThat(labels).isNotEmpty();
+            for (javafx.scene.control.Label l : labels) {
+                if (l.getText().isBlank()) {
+                    continue;
+                }
+                String gezeigt = l.lookupAll(".text").stream().map(n -> ((javafx.scene.text.Text) n).getText()).reduce("", String::concat);
+                assertThat(gezeigt).as(l.getText()).isEqualTo(l.getText());
+                assertThat(l.getHeight()).as(l.getText()).isGreaterThanOrEqualTo(l.prefHeight(l.getWidth()) - 1);
+            }
+        });
+    }
+
+    private static void sammelnLabels(Node knoten, List<javafx.scene.control.Label> liste) {
+        if (knoten instanceof javafx.scene.control.Label l) {
+            liste.add(l);
+        }
+        if (knoten instanceof javafx.scene.Parent p) {
+            p.getChildrenUnmodifiable().forEach(k -> sammelnLabels(k, liste));
+        }
+    }
+
     private static void alleTexte(Node knoten, List<String> texte) {
         if (knoten instanceof javafx.scene.control.Labeled l && l.getText() != null) {
             texte.add(l.getText());

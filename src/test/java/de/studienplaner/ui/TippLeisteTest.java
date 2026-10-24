@@ -136,7 +136,9 @@ class TippLeisteTest {
             var grenzen = fluss.localToScene(fluss.getBoundsInLocal());
             assertThat(grenzen.getMinX()).isGreaterThanOrEqualTo(rechtsVonGruppen);
             assertThat(grenzen.getMaxX()).isLessThanOrEqualTo(linksVomProfil);
-            assertThat(tooltipVon(fluss)).isEqualTo(leiste.tippFuerTest().textFuerTest());
+            // Tipp-Anzeige ohne Tooltip: weder am Fluss noch an einem Wort
+            assertThat(tooltipVon(fluss)).isNull();
+            fluss.getChildren().forEach(k -> assertThat(tooltipVon(k)).isNull());
         });
     }
 
