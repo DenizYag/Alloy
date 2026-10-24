@@ -140,8 +140,8 @@ class HandbuchParserTest {
         assertThat(m.empfohlenesSemester()).isNull();
         assertThat(m.semesterlage()).isEqualTo(Semesterlage.UNBEKANNT);
         assertThat(e.studiengang()).isNull();
-        assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("Prüfungsform"))
-                .anyMatch(t -> t.contains("Häufigkeit"));
+        // Was fehlt, zeigt die Vorschau je Modul ("Fehlt: ..."); der Parser meldet es nicht noch einmal.
+        assertThat(e.warnungen()).isEmpty();
     }
 
     @Test

@@ -24,8 +24,13 @@ import java.util.Set;
  */
 public final class ImportVorschau {
 
-    /** Ein Bereich mit seinem Vorschlag für Farbe und Wertung. */
-    public record Bereich(int index, String name, int mindestCp, BereichsFarbe farbe, Wertung wertung) {
+    /**
+     * Ein Bereich mit seinem Vorschlag für Farbe und Wertung. {@code fehlt}: der Sammelbereich "Nicht zugeordnet"; {@code ergaenzt}: die
+     * App hat den Bereich selbst angelegt (er steht nicht im Leistungskonto) und lässt ihn weg, wenn er leer bleibt;
+     * {@code mindestAusModulen}: die Pflicht-LP ist die Summe der Module darin.
+     */
+    public record Bereich(int index, String name, int mindestCp, BereichsFarbe farbe, Wertung wertung, boolean fehlt,
+                          boolean ergaenzt, boolean mindestAusModulen) {
     }
 
     /**
@@ -35,10 +40,11 @@ public final class ImportVorschau {
     public record Modul(int id, int bereichIndex, String kuerzel, Herkunft kuerzelHerkunft, String titel, int cp,
                         ImportAbgleich.Art art, HandbuchModul handbuch, boolean bestanden, Double note, boolean ohneNote,
                         Semesterlage semesterlage, Herkunft semesterHerkunft, List<Integer> voraussetzungen,
-                        Integer voraussetzungMindestCp, List<String> hinweise) {
+                        Integer voraussetzungMindestCp, List<String> hinweise, List<String> fehlt) {
         public Modul {
             voraussetzungen = List.copyOf(voraussetzungen);
             hinweise = List.copyOf(hinweise);
+            fehlt = List.copyOf(fehlt);
         }
     }
 
@@ -73,31 +79,51 @@ public final class ImportVorschau {
         return module.stream().filter(m -> m.bereichIndex() == bereichIndex).toList();
     }
 
+    /** Die Module eines Bereichs, wenn der Nutzer einzelne Module in andere Bereiche gelegt hat. */
+    public List<Modul> moduleVon(int bereichIndex, ImportAuswahl auswahl) {
+        return module.stream().filter(m -> auswahl.bereich(m.id(), m.bereichIndex()) == bereichIndex).toList();
+    }
+
     /** Die Punkte der gewählten Module eines Bereichs (0, wenn der Bereich abgewählt ist); nur zur Anzeige. */
     public int punkteVon(int bereichIndex, ImportAuswahl auswahl) {
         if (!auswahl.bereichGewaehlt(bereichIndex)) {
             return 0;
         }
-        return moduleVon(bereichIndex).stream().filter(m -> auswahl.modulGewaehlt(m.id())).mapToInt(Modul::cp).sum();
+        return moduleVon(bereichIndex, auswahl).stream().filter(m -> auswahl.modulGewaehlt(m.id())).mapToInt(Modul::cp).sum();
     }
 
-    /** Baut die Vorschau; {@code handbuch} darf null sein (PDF übersprungen). */
+    /**
+     * Baut die Vorschau. Das Modulhandbuch ist die Grundlage (alle seine Module), das Leistungskonto liefert den Stand (bestanden,
+     * Note, offen) und die Bereiche samt Pflicht-LP; beide dürfen fehlen, aber nicht beide.
+     */
     public static ImportVorschau erstellen(LeistungskontoErgebnis konto, HandbuchErgebnis handbuch) {
         ImportAbgleich.Ergebnis abgleich = ImportAbgleich.abgleichen(konto, handbuch);
-        List<ImportWarnung> warnungen = new ArrayList<>(konto.warnungen());
+        List<ImportWarnung> warnungen = new ArrayList<>();
+        if (konto != null) {
+            warnungen.addAll(konto.warnungen());
+        }
         if (handbuch != null) {
             warnungen.addAll(handbuch.warnungen());
         }
         warnungen.addAll(abgleich.warnungen());
+        boolean mitKonto = konto != null && !konto.bereiche().isEmpty();
 
-        List<String> namen = konto.bereiche().stream().map(LeistungskontoErgebnis.Bereich::name).toList();
-        List<BereichsFarbe> farben = BereichsFarbVorschlag.fuer(namen);
-        List<Bereich> bereiche = new ArrayList<>();
-        for (int i = 0; i < konto.bereiche().size(); i++) {
-            LeistungskontoErgebnis.Bereich b = konto.bereiche().get(i);
-            bereiche.add(new Bereich(i, b.name(), b.mindestCp() == null ? 0 : b.mindestCp().intValue(), farben.get(i),
-                    WertungsVorschlag.fuerBereich(b.name())));
+        // Bereiche: erst die des Kontos, dann die, die die App für Module aus dem Handbuch ergänzt.
+        List<String> namen = new ArrayList<>();
+        List<Integer> mindest = new ArrayList<>();
+        List<Boolean> fehlt = new ArrayList<>();
+        List<Boolean> ergaenzt = new ArrayList<>();
+        List<Boolean> ausModulen = new ArrayList<>();
+        if (konto != null) {
+            for (LeistungskontoErgebnis.Bereich b : konto.bereiche()) {
+                namen.add(b.name());
+                mindest.add(b.mindestCp() == null ? 0 : b.mindestCp().intValue());
+                fehlt.add(false);
+                ergaenzt.add(false);
+                ausModulen.add(false);
+            }
         }
+        int kontoBereiche = namen.size();
 
         Set<String> belegt = new HashSet<>();
         abgleich.eintraege().forEach(e -> {
@@ -111,55 +137,92 @@ public final class ImportVorschau {
         List<ModulBau> bau = new ArrayList<>();
         int freiwahl = 0;
         int position = 0;
-        for (int i = 0; i < konto.bereiche().size(); i++) {
-            for (int j = 0; j < konto.bereiche().get(i).module().size(); j++) {
-                ImportAbgleich.Eintrag e = abgleich.eintraege().get(position++);
-                ModulBau m = new ModulBau();
-                m.bereich = i;
-                m.art = e.art();
-                m.handbuch = e.handbuch();
-                m.konto = e.modul();
-                if (e.handbuch() != null) {
-                    m.kuerzel = e.handbuch().kuerzel();
-                    m.kuerzelHerkunft = Herkunft.PDF;
-                } else if (Kuerzel.bereinigt(e.modul().kuerzel()) != null && e.art() != ImportAbgleich.Art.OHNE_KUERZEL) {
-                    m.kuerzel = Kuerzel.bereinigt(e.modul().kuerzel());
-                    m.kuerzelHerkunft = Herkunft.STINE;
-                } else if (e.art() == ImportAbgleich.Art.FREIER_WAHLBEREICH) {
-                    do {
-                        freiwahl++;
-                    } while (belegt.contains(Kuerzel.normalisiert(ImportText.FREIWAHL_PRAEFIX + freiwahl)));
-                    m.kuerzel = ImportText.FREIWAHL_PRAEFIX + freiwahl;
-                    belegt.add(Kuerzel.normalisiert(m.kuerzel));
-                    m.kuerzelHerkunft = Herkunft.VORSCHLAG;
+        if (konto != null) {
+            for (int i = 0; i < konto.bereiche().size(); i++) {
+                for (int j = 0; j < konto.bereiche().get(i).module().size(); j++) {
+                    ImportAbgleich.Eintrag e = abgleich.eintraege().get(position++);
+                    ModulBau m = new ModulBau();
+                    m.bereich = i;
+                    m.art = e.art();
+                    m.handbuch = e.handbuch();
+                    m.konto = e.modul();
+                    if (e.handbuch() != null) {
+                        m.kuerzel = e.handbuch().kuerzel();
+                        m.kuerzelHerkunft = Herkunft.PDF;
+                    } else if (Kuerzel.bereinigt(e.modul().kuerzel()) != null && e.art() != ImportAbgleich.Art.OHNE_KUERZEL) {
+                        m.kuerzel = Kuerzel.bereinigt(e.modul().kuerzel());
+                        m.kuerzelHerkunft = Herkunft.STINE;
+                    } else if (e.art() == ImportAbgleich.Art.FREIER_WAHLBEREICH) {
+                        do {
+                            freiwahl++;
+                        } while (belegt.contains(Kuerzel.normalisiert(ImportText.FREIWAHL_PRAEFIX + freiwahl)));
+                        m.kuerzel = ImportText.FREIWAHL_PRAEFIX + freiwahl;
+                        belegt.add(Kuerzel.normalisiert(m.kuerzel));
+                        m.kuerzelHerkunft = Herkunft.VORSCHLAG;
+                    }
+                    bau.add(m);
                 }
-                bau.add(m);
             }
         }
-        // Wahlpflichtmodule, die nur im Handbuch stehen, kommen in den Wahlpflichtbereich des Kontos.
+
+        // Module nur aus dem Handbuch: (a) Wahlpflicht in den Wahlpflichtbereich, (b) Pflicht in den Bereich des Kapitels,
+        // (c) sonst in "Nicht zugeordnet".
         int wahlpflicht = -1;
-        for (int i = 0; i < bereiche.size() && wahlpflicht < 0; i++) {
-            if (BereichsSchluesselwort.enthaelt(bereiche.get(i).name(), "wahlpflicht")) {
+        for (int i = 0; i < namen.size() && wahlpflicht < 0; i++) {
+            if (BereichsSchluesselwort.enthaelt(namen.get(i), "wahlpflicht")) {
                 wahlpflicht = i;
             }
         }
-        int nichtUebernommen = 0;
+        int nichtZugeordnet = -1;
+        int zugeordnetNicht = 0;
         for (HandbuchModul h : abgleich.nurImHandbuch()) {
-            if (h.typ() == HandbuchModul.Typ.WAHLPFLICHT && wahlpflicht >= 0) {
-                ModulBau m = new ModulBau();
-                m.bereich = wahlpflicht;
-                m.handbuch = h;
-                m.kuerzel = h.kuerzel();
-                m.kuerzelHerkunft = Herkunft.PDF;
-                bau.add(m);
-            } else if (h.typ() == HandbuchModul.Typ.WAHLPFLICHT) {
-                nichtUebernommen++;
+            int ziel = -1;
+            if (h.typ() == HandbuchModul.Typ.WAHLPFLICHT) {
+                if (wahlpflicht < 0) {
+                    wahlpflicht = neuerBereich(namen, mindest, fehlt, ergaenzt, ausModulen, ImportText.WAHLPFLICHT_BEREICH, false, false);
+                }
+                ziel = wahlpflicht;
+            } else if (h.typ() == HandbuchModul.Typ.PFLICHT) {
+                String kapitel = kapitelKurz(h.kapitel());
+                if (kapitel != null && mitKonto) {
+                    ziel = bereichZuKapitel(kapitel, namen, kontoBereiche);
+                } else if (kapitel != null) {
+                    ziel = bereichMitName(namen, ImportText.pflichtBereichName(kapitel));
+                    if (ziel < 0) {
+                        ziel = neuerBereich(namen, mindest, fehlt, ergaenzt, ausModulen, ImportText.pflichtBereichName(kapitel), false, true);
+                    }
+                }
             }
+            if (ziel < 0) {
+                if (nichtZugeordnet < 0) {
+                    nichtZugeordnet = neuerBereich(namen, mindest, fehlt, ergaenzt, ausModulen, ImportText.NICHT_ZUGEORDNET, true, false);
+                }
+                ziel = nichtZugeordnet;
+                zugeordnetNicht++;
+            }
+            ModulBau m = new ModulBau();
+            m.bereich = ziel;
+            m.handbuch = h;
+            m.kuerzel = h.kuerzel();
+            m.kuerzelHerkunft = Herkunft.PDF;
+            bau.add(m);
         }
-        if (nichtUebernommen > 0) {
-            warnungen.add(ImportWarnung.nichtUebernommen(0, ImportText.keinWahlpflichtbereich(nichtUebernommen)));
+        if (zugeordnetNicht > 0) {
+            warnungen.add(new ImportWarnung(0, ImportText.nichtZugeordnet(zugeordnetNicht)));
+        }
+        if (mitKonto && wahlpflicht >= kontoBereiche) {
+            warnungen.add(ImportWarnung.info(0, ImportText.wahlpflichtErgaenzt()));
         }
 
+        // Pflicht-LP ohne Konto: die Summe der Module des Bereichs (wird erst mit den Modulen gerechnet, siehe paket)
+        List<BereichsFarbe> farben = BereichsFarbVorschlag.fuer(namen);
+        List<Bereich> bereiche = new ArrayList<>();
+        for (int i = 0; i < namen.size(); i++) {
+            bereiche.add(new Bereich(i, namen.get(i), mindest.get(i), farben.get(i), WertungsVorschlag.fuerBereich(namen.get(i)),
+                    fehlt.get(i), ergaenzt.get(i), ausModulen.get(i)));
+        }
+
+        bau.sort(java.util.Comparator.comparingInt(m -> m.bereich));
         List<Modul> module = new ArrayList<>();
         Map<String, Integer> idNachSchluessel = new HashMap<>();
         for (int id = 0; id < bau.size(); id++) {
@@ -171,9 +234,68 @@ public final class ImportVorschau {
         for (int id = 0; id < bau.size(); id++) {
             module.add(bau.get(id).fertig(id, idNachSchluessel, warnungen));
         }
-        return new ImportVorschau(konto.studiengang(), handbuch == null ? null : handbuch.stand(),
-                konto.erforderlicheCp() == null ? null : konto.erforderlicheCp().intValue(),
-                istMaster(konto.studiengang(), handbuch) ? Abschluss.MASTER : Abschluss.BACHELOR, bereiche, module, warnungen);
+        String studiengang = konto != null && konto.studiengang() != null ? konto.studiengang()
+                : handbuch == null ? null : handbuch.studiengang();
+        return new ImportVorschau(studiengang, handbuch == null ? null : handbuch.stand(),
+                konto == null || konto.erforderlicheCp() == null ? null : konto.erforderlicheCp().intValue(),
+                istMaster(studiengang, handbuch) ? Abschluss.MASTER : Abschluss.BACHELOR, bereiche, module, warnungen);
+    }
+
+    private static int neuerBereich(List<String> namen, List<Integer> mindest, List<Boolean> fehlt, List<Boolean> ergaenzt,
+                                    List<Boolean> ausModulen, String name, boolean istFehlt, boolean mindestAusModulen) {
+        namen.add(name);
+        mindest.add(0);
+        fehlt.add(istFehlt);
+        ergaenzt.add(true);
+        ausModulen.add(mindestAusModulen);
+        return namen.size() - 1;
+    }
+
+    private static int bereichMitName(List<String> namen, String name) {
+        for (int i = 0; i < namen.size(); i++) {
+            if (namen.get(i).equalsIgnoreCase(name)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Das Kapitel kurz: "Lehreinheit Informatik" wird "Informatik", "BWL und fachübergreifende Module ..." wird "BWL". */
+    static String kapitelKurz(String kapitel) {
+        if (kapitel == null || kapitel.isBlank()) {
+            return null;
+        }
+        String k = kapitel.strip();
+        if (k.toLowerCase(Locale.ROOT).startsWith("lehreinheit ")) {
+            k = k.substring("lehreinheit ".length()).strip();
+        }
+        for (String trenner : new String[] {" und ", " des "}) {
+            int i = k.indexOf(trenner);
+            if (i > 0) {
+                k = k.substring(0, i);
+            }
+        }
+        return k.isBlank() ? null : k;
+    }
+
+    /**
+     * Der Pflichtbereich des Kontos, dessen Name das Kapitel als ganzes Wort enthält ("Informatik" passt zu "Informatik
+     * Pflichtmodule", aber nicht zu "Wirtschaftsinformatik Pflichtmodule"); -1, wenn keiner passt.
+     */
+    private static int bereichZuKapitel(String kapitel, List<String> namen, int kontoBereiche) {
+        String gesucht = kapitel.toLowerCase(Locale.ROOT);
+        for (int i = 0; i < kontoBereiche; i++) {
+            String name = namen.get(i).toLowerCase(Locale.ROOT);
+            if (name.contains("wahl") || !name.contains("pflicht")) {
+                continue;
+            }
+            for (String wort : name.split("[^\\p{L}\\p{N}]+")) {
+                if (wort.equals(gesucht)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 
     private static boolean istMaster(String studiengang, HandbuchErgebnis handbuch) {
@@ -189,6 +311,32 @@ public final class ImportVorschau {
         LeistungskontoErgebnis.Modul konto;
         String kuerzel;
         Herkunft kuerzelHerkunft;
+
+        /** Angaben, die das Handbuch nicht geliefert hat (Module des freien Wahlbereichs stehen nie darin: kein Fehlen, sondern Normalfall). */
+        private List<String> fehlendeAngaben(Semesterlage lage) {
+            if (art == ImportAbgleich.Art.FREIER_WAHLBEREICH) {
+                return List.of();
+            }
+            List<String> fehlt = new ArrayList<>();
+            HandbuchModul h = handbuch;
+            if (h == null || h.pruefungsform() == null) {
+                fehlt.add(ImportText.FELD_PRUEFUNGSFORM);
+            }
+            if (h == null || h.pruefungMinuten() == null && (h.pruefungsform() == null
+                    || h.pruefungsform() == de.studienplaner.model.Pruefungsform.KLAUSUR)) {
+                fehlt.add(ImportText.FELD_PRUEFUNGSDAUER);
+            }
+            if (h == null || h.praesenzStunden() == null) {
+                fehlt.add(ImportText.FELD_PRAESENZ);
+            }
+            if (h == null || h.selbststudiumStunden() == null) {
+                fehlt.add(ImportText.FELD_SELBSTSTUDIUM);
+            }
+            if (lage == Semesterlage.UNBEKANNT) {
+                fehlt.add(ImportText.FELD_SEMESTERLAGE);
+            }
+            return fehlt;
+        }
 
         private static void nicht(List<String> hinweise, Set<String> wichtig, String text) {
             hinweise.add(text);
@@ -262,7 +410,7 @@ public final class ImportVorschau {
                 warnungen.add(wichtig.contains(hinweis) ? ImportWarnung.nichtUebernommen(0, text) : ImportWarnung.info(0, text));
             }
             return new Modul(id, bereich, kuerzel, kuerzelHerkunft, titel, cp, art, handbuch, bestanden, note, ohneNote, lage,
-                    lageHerkunft, voraussetzungen, mindest, hinweise);
+                    lageHerkunft, voraussetzungen, mindest, hinweise, fehlendeAngaben(lage));
         }
     }
 
@@ -273,7 +421,7 @@ public final class ImportVorschau {
         List<ImportWarnung> hinweise = new ArrayList<>(warnungen);
         Set<Integer> dabei = new HashSet<>();
         for (Modul m : module) {
-            if (auswahl.bereichGewaehlt(m.bereichIndex()) && auswahl.modulGewaehlt(m.id()) && m.cp() > 0) {
+            if (auswahl.bereichGewaehlt(auswahl.bereich(m.id(), m.bereichIndex())) && auswahl.modulGewaehlt(m.id()) && m.cp() > 0) {
                 dabei.add(m.id());
             }
             // Ein Modul braucht mindestens 1 Punkt; ohne bekannte Punkte kann es nicht angelegt werden (Hinweis steht schon in der Vorschau).
@@ -322,17 +470,21 @@ public final class ImportVorschau {
             }
             List<ImportPaket.Modul> fertig = new ArrayList<>();
             int summeCp = 0;
-            for (Modul m : moduleVon(b.index())) {
+            for (Modul m : moduleVon(b.index(), auswahl)) {
                 if (!dabei.contains(m.id())) {
                     continue;
                 }
                 summeCp += m.cp();
                 fertig.add(paketModul(m, auswahl, kuerzelFinal.get(m.id()), nameFinal.get(m.id()), dabei, nachId, hinweise));
             }
-            boolean pflicht = b.mindestCp() > 0 && summeCp == b.mindestCp() && !BereichsSchluesselwort.enthaelt(b.name(), "wahl");
-            bereicheFertig.add(new ImportPaket.Bereich(bereichName, b.mindestCp(), pflicht,
+            if (b.ergaenzt() && fertig.isEmpty()) {
+                continue; // ein von der App ergänzter Bereich ohne Module wird nicht angelegt
+            }
+            int mindestCp = b.mindestAusModulen() ? summeCp : b.mindestCp();
+            boolean pflicht = mindestCp > 0 && summeCp == mindestCp && !BereichsSchluesselwort.enthaelt(b.name(), "wahl");
+            bereicheFertig.add(new ImportPaket.Bereich(bereichName, mindestCp, pflicht,
                     auswahl.farbe(b.index(), b.farbe()).name(), auswahl.wertung(b.index(), b.wertung()), fertig));
-            summeMindest += b.mindestCp();
+            summeMindest += mindestCp;
         }
         int gesamt = erforderlicheCp == null ? summeMindest : erforderlicheCp;
         if (gesamt < summeMindest) {

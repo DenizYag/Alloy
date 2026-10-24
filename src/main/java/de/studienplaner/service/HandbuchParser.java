@@ -48,8 +48,10 @@ public final class HandbuchParser {
     private static final Pattern MINDEST_PUNKTE = Pattern.compile("(\\d+)\\s*[A-Z]{2}\\b");
     private static final Pattern STAND = Pattern.compile("Stand:\\s*(\\d{1,2}\\.\\d{1,2}\\.\\d{4})");
     private static final int SWS_STUNDEN = 14;
+    // "2 Module der Lehreinheit BWL und ... 25": die Überschrift eines Kapitels (am Ende evtl. die Seitenzahl)
+    private static final Pattern KAPITEL = Pattern.compile("^\\d+ Module der (.+?)( \\d+)?$");
 
-    private record Zeile(int seite, String text) {
+    private record Zeile(int seite, String text, String kapitel) {
     }
 
     private final List<ImportWarnung> warnungen = new ArrayList<>();
@@ -71,11 +73,18 @@ public final class HandbuchParser {
 
     private HandbuchErgebnis verarbeiten(List<String> seiten) {
         List<Zeile> zeilen = new ArrayList<>();
+        String kapitel = null;
         for (int i = 0; i < seiten.size(); i++) {
             for (String roh : (seiten.get(i) == null ? "" : seiten.get(i)).split("\\r\\n|\\r|\\n")) {
                 String text = bereinigen(roh);
-                if (!text.isEmpty() && !text.matches("\\d{1,3}") && !text.matches("\\d+ Module der .*")) {
-                    zeilen.add(new Zeile(i + 1, text));
+                Matcher ueberschrift = KAPITEL.matcher(text);
+                if (ueberschrift.matches()) {
+                    // Mit Seitenzahl am Ende ist es eine Zeile des Inhaltsverzeichnisses, ohne die Überschrift im Text.
+                    if (ueberschrift.group(2) == null) {
+                        kapitel = ueberschrift.group(1).strip();
+                    }
+                } else if (!text.isEmpty() && !text.matches("\\d{1,3}")) {
+                    zeilen.add(new Zeile(i + 1, text, kapitel));
                 }
             }
         }
@@ -83,10 +92,12 @@ public final class HandbuchParser {
         List<Map<Integer, List<String>>> felder = new ArrayList<>();
         Set<String> sigle = new LinkedHashSet<>();
         List<Integer> seitenListe = new ArrayList<>();
+        List<String> kapitelListe = new ArrayList<>();
         for (List<Zeile> block : bloecke) {
             Map<Integer, List<String>> f = felderLesen(block);
             felder.add(f);
             seitenListe.add(block.get(0).seite());
+            kapitelListe.add(block.get(0).kapitel());
             String k = text(f, SIGLE);
             if (k != null) {
                 sigle.add(k);
@@ -98,7 +109,7 @@ public final class HandbuchParser {
         List<HandbuchModul> module = new ArrayList<>();
         Set<String> gesehen = new LinkedHashSet<>();
         for (int i = 0; i < felder.size(); i++) {
-            HandbuchModul modul = modul(felder.get(i), seitenListe.get(i), sigle);
+            HandbuchModul modul = modul(felder.get(i), seitenListe.get(i), kapitelListe.get(i), sigle);
             if (modul == null) {
                 continue;
             }
@@ -196,7 +207,7 @@ public final class HandbuchParser {
         return text.toString().strip();
     }
 
-    private HandbuchModul modul(Map<Integer, List<String>> f, int seite, Set<String> alleSigle) {
+    private HandbuchModul modul(Map<Integer, List<String>> f, int seite, String kapitel, Set<String> alleSigle) {
         String kuerzel = text(f, SIGLE);
         if (kuerzel == null) {
             warnungen.add(ImportWarnung.nichtUebernommen(seite, ImportText.kuerzelFehlt(seite)));
@@ -224,8 +235,6 @@ public final class HandbuchParser {
         Matcher g = gesamt == null ? null : PUNKTE.matcher(gesamt);
         if (g != null && g.matches()) {
             cp = zahl(g.group(1));
-        } else {
-            warnungen.add(new ImportWarnung(seite, ImportText.feldUnlesbar(kuerzel, "Gesamtaufwand")));
         }
 
         // Arbeitsaufwand: Übungen, Präsenz, Selbststudium
@@ -267,9 +276,6 @@ public final class HandbuchParser {
                 benotung = rest.isEmpty() ? null : verbinden(rest);
             }
             form = pruefungsform(pruefText);
-            if (form == null) {
-                warnungen.add(new ImportWarnung(seite, ImportText.feldUnlesbar(kuerzel, "Prüfungsform")));
-            }
             minuten = pruefungMinuten(pruefText);
             muendlich = pruefText.matches("(?s).*mündlich\\w*\\s+Prüfung\\s+(?:ist\\s+)?möglich.*") ? Boolean.TRUE : null;
         }
@@ -307,9 +313,6 @@ public final class HandbuchParser {
             lage = h.contains("jedes semester") ? Semesterlage.BEIDE : h.contains("winter") ? Semesterlage.WINTER
                     : h.contains("sommer") ? Semesterlage.SOMMER : Semesterlage.UNBEKANNT;
             lageHerkunft = Herkunft.PDF;
-            if (lage == Semesterlage.UNBEKANNT) {
-                warnungen.add(new ImportWarnung(seite, ImportText.feldUnlesbar(kuerzel, "Häufigkeit des Angebots")));
-            }
         } else if (kurzform && empfohlen != null) {
             lage = empfohlen % 2 == 1 ? Semesterlage.WINTER : Semesterlage.SOMMER;
             lageHerkunft = Herkunft.VORSCHLAG;
@@ -328,7 +331,7 @@ public final class HandbuchParser {
         herkunftSetzen(herkunft, ModulFeld.SELBSTSTUDIUM, selbst);
 
         return new HandbuchModul(kuerzel, text(f, TITEL), typ, empfohlen, cp, uebungsCp, praesenz, selbst, verbindlich, vKuerzel,
-                oder, mindestCp, form, minuten, muendlich, studienleistung, benotung, lage, kurzform, herkunft, seite);
+                oder, mindestCp, form, minuten, muendlich, studienleistung, benotung, lage, kurzform, herkunft, seite, kapitel);
     }
 
     private static void herkunftSetzen(Map<ModulFeld, Herkunft> herkunft, ModulFeld feld, Object wert) {

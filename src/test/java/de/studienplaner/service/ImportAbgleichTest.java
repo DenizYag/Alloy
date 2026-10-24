@@ -66,8 +66,8 @@ class ImportAbgleichTest {
         assertThat(e.eintraege().get(0).art()).isEqualTo(Art.NICHT_IM_HANDBUCH);
         assertThat(e.eintraege().get(0).hatTreffer()).isFalse();
         assertThat(e.nurImHandbuch()).extracting(HandbuchModul::kuerzel).containsExactly("QQ-WP", "QQ-PF");
-        assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("QQ-XX") && t.contains("nicht im Handbuch"))
-                .anyMatch(t -> t.contains("Pflichtmodul QQ-PF"));
+        assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("QQ-XX") && t.contains("nicht im Handbuch"));
+        assertThat(e.warnungen()).noneMatch(t -> t.text().contains("QQ-PF")); // ein Pflichtmodul nur im Handbuch wird angelegt, ohne Hinweis
         // Ein fehlendes Wahlpflichtmodul ist der Normalfall.
         assertThat(e.warnungen()).noneMatch(t -> t.text().contains("QQ-WP"));
     }
@@ -96,7 +96,7 @@ class ImportAbgleichTest {
                 .containsExactly(Art.OHNE_KUERZEL, Art.ANERKENNUNG, Art.TREFFER_UEBER_TITEL);
         assertThat(e.eintraege().get(2).handbuch().kuerzel()).isEqualTo("QQ-NEU");
         assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("kein Kürzel"))
-                .anyMatch(t -> t.contains("über den Titel gefunden") && t.contains("QQ-NEU"));
+                .anyMatch(t -> t.contains("über den Titel") && t.contains("QQ-NEU"));
         assertThat(e.warnungen()).noneMatch(t -> t.text().contains("QQ-ANE"));
     }
 

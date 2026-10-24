@@ -75,8 +75,14 @@ public final class ImportAbgleich {
         return titel == null ? "" : titel.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
-    /** Gleicht ab; {@code handbuch} darf null sein (PDF übersprungen): dann gibt es keine Treffer und keine Warnungen dazu. */
+    /**
+     * Gleicht ab. Das Handbuch ist die Grundlage; das Leistungskonto liefert den Stand und darf null sein (dann gibt es keine
+     * Einträge). {@code handbuch} darf ebenfalls null sein (nur Konto): dann gibt es keine Treffer und keine Warnungen dazu.
+     */
     public static Ergebnis abgleichen(LeistungskontoErgebnis konto, HandbuchErgebnis handbuch) {
+        if (konto == null) {
+            konto = new LeistungskontoErgebnis(handbuch == null ? null : handbuch.studiengang(), List.of(), null, null, null, List.of());
+        }
         List<ImportWarnung> warnungen = new ArrayList<>();
         List<Eintrag> eintraege = new ArrayList<>();
         List<HandbuchModul> module = handbuch == null ? List.of() : handbuch.module();
@@ -124,9 +130,6 @@ public final class ImportAbgleich {
         for (HandbuchModul m : module) {
             if (!benutzt.contains(m)) {
                 nur.add(m);
-                if (m.typ() == HandbuchModul.Typ.PFLICHT) {
-                    warnungen.add(ImportWarnung.nichtUebernommen(m.seite(), ImportText.pflichtFehlt(m.kuerzel(), m.titel())));
-                }
             }
         }
         return new Ergebnis(eintraege, nur, warnungen);

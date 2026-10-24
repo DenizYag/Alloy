@@ -14,41 +14,41 @@ public final class ImportText {
             "Das sieht nicht nach einem Leistungskonto aus. Kopiere den Text aus Stine noch einmal vollständig.";
     public static final String KONTO_ENDE =
             "Der Text endet früher als erwartet. Kopiere den Text aus Stine noch einmal vollständig.";
-    public static final String KONTO_SCHLUSS_FEHLT = "Die Schlusszeilen mit den Gesamtangaben fehlen.";
+    public static final String KONTO_SCHLUSS_FEHLT = "Am Ende des Leistungskontos fehlen die Gesamtangaben. Wenn deine Module stimmen, kannst du trotzdem importieren.";
 
     public static String unbekannteZeile(int zeile) {
         return "Zeile " + zeile + " konnte nicht gelesen werden und wurde übersprungen.";
     }
 
     public static String unbekannterStatus(String status) {
-        return "Der Status \"" + kurz(status) + "\" ist neu. Er wurde als Text übernommen.";
+        return "Der Status \"" + kurz(status) + "\" kennt die App nicht. Das Modul wird als offen angelegt.";
     }
 
     public static String unleserlicheNote(String note) {
-        return "Die Note \"" + kurz(note) + "\" ist nicht plausibel und wurde ignoriert.";
+        return "Die Note \"" + kurz(note) + "\" ist keine gültige Note. Das Modul wird ohne Note angelegt. Du kannst sie später im Modul eintragen.";
     }
 
     public static String modulOhneAbschluss(String kuerzel) {
-        return "Das Modul " + kuerzel + " ist unvollständig kopiert und wurde nicht gelesen.";
+        return "Das Modul " + kuerzel + " steht am Ende des Textes unvollständig da und wurde nicht gelesen. Kopiere das Leistungskonto noch einmal vollständig.";
     }
 
     public static String zuvielZahlen(String kuerzel) {
-        return "Beim Modul " + kuerzel + " stehen mehr Zahlen als erwartet. Die überzähligen wurden ignoriert.";
+        return "Beim Modul " + kuerzel + " stehen mehr Zahlen als erwartet. Die App hat nur die ersten beiden gelesen (Punkte und Note). Prüfe die Werte nach dem Import im Modul.";
     }
 
     public static String bereichSumme(String bereich, String gezaehlt, String angegeben) {
         return Leistungseinheit.text("Im Bereich \"" + kurz(bereich) + "\" ergeben die bestandenen Module " + gezaehlt
-                + " {LP}, angegeben sind " + angegeben + " {LP}.");
+                + " {LP}, im Leistungskonto stehen " + angegeben + " {LP}. Prüfe nach dem Import, ob alle bestandenen Module dabei sind.");
     }
 
     public static String gesamtSumme(String gezaehlt, String angegeben) {
-        return Leistungseinheit.text("Alle bestandenen Module ergeben " + gezaehlt + " {LP}, angegeben sind " + angegeben
-                + " {LP}.");
+        return Leistungseinheit.text("Alle bestandenen Module ergeben " + gezaehlt + " {LP}, im Leistungskonto stehen " + angegeben
+                + " {LP}. Prüfe nach dem Import, ob alle bestandenen Module dabei sind.");
     }
 
     public static String mindestSumme(String summe, String erforderlich) {
         return Leistungseinheit.text("Die Bereiche verlangen zusammen " + summe + " {LP}, für den Abschluss sind "
-                + erforderlich + " {LP} erforderlich.");
+                + erforderlich + " {LP} erforderlich. Du kannst die Werte nach dem Import bei den Modulbereichen ändern.");
     }
 
     // Modulhandbuch
@@ -58,15 +58,15 @@ public final class ImportText {
     public static final String HANDBUCH_DATEI = "Die Datei konnte nicht als PDF gelesen werden. Wähle eine andere Datei.";
 
     public static String feldUnlesbar(String kuerzel, String feld) {
-        return "Beim Modul " + kuerzel + " konnte \"" + feld + "\" nicht gelesen werden. Das Feld bleibt leer.";
+        return "Beim Modul " + kuerzel + " konnte \"" + feld + "\" nicht gelesen werden. Du kannst die Angabe nach dem Import im Modul ergänzen.";
     }
 
     public static String kuerzelFehlt(int seite) {
-        return "Auf Seite " + seite + " beginnt ein Modul ohne Kürzel. Es wurde übersprungen.";
+        return "Auf Seite " + seite + " des Handbuchs beginnt ein Modul ohne Kürzel. Es wurde nicht übernommen.";
     }
 
     public static String doppeltesModul(String kuerzel) {
-        return "Das Kürzel " + kuerzel + " steht mehrfach im Handbuch. Das erste Modul gilt.";
+        return "Das Kürzel " + kuerzel + " steht im Handbuch mehrfach. Nur das erste Modul wurde übernommen.";
     }
 
     // Abgleich
@@ -77,66 +77,88 @@ public final class ImportText {
 
     public static String nichtImHandbuch(String kuerzel, String titel) {
         return "Das Modul " + kuerzel + " (" + kurz(titel)
-                + ") steht nicht im Handbuch. Es wird nur mit den Angaben aus dem Leistungskonto angelegt.";
+                + ") steht nicht im Handbuch. Es wird nur mit den Angaben aus dem Leistungskonto angelegt. Prüfung, Präsenz und weitere Angaben kannst du nach dem Import im Modul ergänzen.";
     }
 
     public static String ohneKuerzel(String titel) {
         return "Das Modul \"" + kurz(titel)
-                + "\" hat im Leistungskonto kein Kürzel. Es wird nur mit den Angaben aus dem Leistungskonto angelegt.";
+                + "\" hat im Leistungskonto kein Kürzel und steht nicht im Handbuch. Es wird nur mit den Angaben aus dem Leistungskonto angelegt.";
     }
 
     public static String doppeltImKonto(String kuerzel) {
-        return "Das Kürzel " + kuerzel + " steht im Leistungskonto mehrfach.";
+        return "Das Kürzel " + kuerzel + " steht im Leistungskonto mehrfach. Prüfe, ob ein Modul doppelt vorkommt.";
     }
 
     public static String titelWeichtAb(String kuerzel, String konto, String handbuch) {
         return "Beim Modul " + kuerzel + " heißt der Titel im Leistungskonto \"" + kurz(konto) + "\", im Handbuch \""
-                + kurz(handbuch) + "\". Der Titel aus dem Handbuch gilt.";
+                + kurz(handbuch) + "\". Es gilt der Titel aus dem Handbuch. Du kannst ihn nach dem Import im Modul ändern.";
     }
 
     public static String punkteWeichenAb(String kuerzel, String konto, String handbuch) {
         return Leistungseinheit.text("Beim Modul " + kuerzel + " stehen " + konto + " {LP} im Leistungskonto, aber "
-                + handbuch + " {LP} im Handbuch.");
+                + handbuch + " {LP} im Handbuch. Es gelten die {LP} aus dem Handbuch.");
     }
 
     public static String kuerzelWeichtAb(String kuerzel, String handbuch) {
-        return "Das Modul " + kuerzel + " wurde über den Titel gefunden. Im Handbuch heißt das Kürzel " + handbuch + ".";
+        return "Das Modul " + kuerzel + " wurde über den Titel im Handbuch gefunden. Dort heißt das Kürzel " + handbuch + ". Es gilt das Kürzel aus dem Handbuch.";
     }
 
-    public static String pflichtFehlt(String kuerzel, String titel) {
-        return "Das Pflichtmodul " + kuerzel + " (" + kurz(titel) + ") steht im Handbuch, aber nicht im Leistungskonto.";
+    public static final String WAHLPFLICHT_BEREICH = "Wahlpflichtbereich";
+    public static final String NICHT_ZUGEORDNET = "Nicht zugeordnet";
+    public static final String BEREICH_FEHLT = "Bereich fehlt";
+    public static final String BEREICH_FEHLT_TIPP = "Für dieses Modul hat die App keinen passenden Bereich gefunden. Wähle einen Bereich oder lass das Modul in diesem Sammelbereich.";
+
+    public static String pflichtBereichName(String kapitel) {
+        return kapitel + " Pflichtmodule";
+    }
+
+    public static String nichtZugeordnet(int anzahl) {
+        return anzahl + (anzahl == 1 ? " Modul gehört" : " Module gehören") + " zu keinem Bereich und stehen im Bereich \"" + NICHT_ZUGEORDNET
+                + "\". Wähle in der Vorschau für jedes einen Bereich oder lass sie dort.";
+    }
+
+    public static String wahlpflichtErgaenzt() {
+        return "Dein Leistungskonto hat keinen Wahlpflichtbereich. Die App hat den Bereich \"" + WAHLPFLICHT_BEREICH
+                + "\" für die Wahlpflichtmodule des Handbuchs angelegt. Die nötigen Punkte kannst du nach dem Import im Bereich eintragen.";
+    }
+
+    public static final String FELD_PRUEFUNGSFORM = "Prüfungsform";
+    public static final String FELD_PRUEFUNGSDAUER = "Prüfungsdauer";
+    public static final String FELD_PRAESENZ = "Präsenz";
+    public static final String FELD_SELBSTSTUDIUM = "Selbststudium";
+    public static final String FELD_SEMESTERLAGE = "Semesterlage";
+
+    /** Die dezente Zeile unter einem Modul: welche Angaben fehlen. */
+    public static String fehlt(List<String> felder) {
+        return "Fehlt: " + String.join(", ", felder);
     }
 
     // Vorschau
     /** Festes Präfix der Kürzel, die der Import für Module des freien Wahlbereichs ohne eigenes Kürzel vergibt. */
     public static final String FREIWAHL_PRAEFIX = "FW-";
 
-    public static String keinWahlpflichtbereich(int anzahl) {
-        return anzahl + " Wahlpflichtmodule aus dem Handbuch wurden nicht übernommen, weil das Leistungskonto keinen Wahlpflichtbereich hat.";
-    }
-
     public static String punkteFehlen() {
-        return Leistungseinheit.text("Die {LP} dieses Moduls sind unbekannt. Das Modul wird nicht importiert.");
+        return Leistungseinheit.text("Die {LP} dieses Moduls sind nicht bekannt, deshalb wird es nicht importiert. Lege es nach dem Import selbst an.");
     }
 
     public static String punkteGerundet() {
-        return Leistungseinheit.text("Die {LP} dieses Moduls sind keine ganze Zahl und wurden gerundet.");
+        return Leistungseinheit.text("Die {LP} dieses Moduls sind keine ganze Zahl und wurden gerundet. Prüfe sie nach dem Import im Modul.");
     }
 
     public static String anerkanntAlsBestanden() {
-        return "Anerkannt: Das Modul wird als bestanden ohne Note übernommen.";
+        return "Dieses Modul ist anerkannt. Es wird als bestanden ohne Note angelegt.";
     }
 
     public static String voraussetzungOder(String text) {
-        return "Die Voraussetzung \"" + kurz(text) + "\" enthält ein Oder und wird nicht übernommen. Trage sie bei Bedarf selbst ein.";
+        return "Die Voraussetzung \"" + kurz(text) + "\" enthält ein Oder und wird nicht übernommen. Du kannst sie nach dem Import im Modul selbst eintragen.";
     }
 
     public static String voraussetzungOhneModul(String kuerzel) {
-        return "Die Voraussetzung " + kuerzel + " wird nicht übernommen, weil es dieses Modul im Import nicht gibt.";
+        return "Die Voraussetzung " + kuerzel + " wird nicht übernommen, weil es dieses Modul im Import nicht gibt. Du kannst sie nach dem Import im Modul eintragen.";
     }
 
     public static String voraussetzungUnklar(String text) {
-        return "Die Voraussetzung \"" + kurz(text) + "\" wurde nicht verstanden und wird nicht übernommen.";
+        return "Die Voraussetzung \"" + kurz(text) + "\" wurde nicht verstanden und wird nicht übernommen. Du kannst sie nach dem Import im Modul selbst eintragen.";
     }
 
     public static String beiModul(String kuerzel, String titel, String hinweis) {
@@ -144,7 +166,7 @@ public final class ImportText {
     }
 
     public static String kuerzelDoppelt(String wunsch, String vergeben) {
-        return "Das Kürzel " + wunsch + " ist schon vergeben. Dieses Modul bekommt " + vergeben + ".";
+        return "Das Kürzel " + wunsch + " ist schon vergeben. Dieses Modul bekommt " + vergeben + ". Du kannst es nach dem Import im Modul ändern.";
     }
 
     public static String voraussetzungEntfaellt(String modul, String ziel) {
@@ -267,11 +289,12 @@ public final class ImportText {
     }
 
     public static String angabenVerworfen(String modul, String grund) {
-        return "Beim Modul \"" + kurz(modul) + "\" wurden Angaben aus dem Handbuch nicht übernommen: " + grund;
+        return "Beim Modul \"" + kurz(modul) + "\" sind Angaben aus dem Handbuch nicht möglich und wurden nicht übernommen: " + grund
+                + " Du kannst sie nach dem Import im Modul selbst eintragen.";
     }
 
     public static String noteVerworfen(String modul) {
-        return "Die Note des Moduls \"" + kurz(modul) + "\" ist nicht gültig. Das Modul wird als bestanden ohne Note übernommen.";
+        return "Die Note des Moduls \"" + kurz(modul) + "\" ist keine gültige Note. Das Modul wird als bestanden ohne Note angelegt.";
     }
 
     private static String kurz(String text) {

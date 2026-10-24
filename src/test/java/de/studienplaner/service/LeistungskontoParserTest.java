@@ -129,7 +129,7 @@ class LeistungskontoParserTest {
         // Der erste Bereich ist vollständig, der zweite bricht nach dem Titel eines Moduls ab.
         LeistungskontoErgebnis e = lesen(KOPF.substring(0, KOPF.indexOf("Offen\nVertiefung\n")));
 
-        assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("unvollständig kopiert"));
+        assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("unvollständig da"));
     }
 
     @Test

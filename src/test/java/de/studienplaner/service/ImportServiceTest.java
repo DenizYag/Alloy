@@ -62,8 +62,8 @@ class ImportServiceTest {
         ImportErgebnis e = importieren();
 
         assertThat(e.profilName()).isEqualTo("Stine-Import");
-        assertThat(e.bereiche()).isEqualTo(4);
-        assertThat(e.module()).isEqualTo(7);
+        assertThat(e.bereiche()).isEqualTo(5);
+        assertThat(e.module()).isEqualTo(8);
         assertThat(e.bestandenMitNote()).isEqualTo(1);
         assertThat(e.bestandenOhneNote()).isEqualTo(1);
         assertThat(e.voraussetzungen()).isEqualTo(2);
@@ -77,7 +77,7 @@ class ImportServiceTest {
 
         List<Modulbereich> bereiche = modulbereichService.modulbereicheVon(e.profilId());
         assertThat(bereiche).extracting(Modulbereich::getName).containsExactlyInAnyOrder("Wirtschaftsinformatik Pflichtmodule",
-                "Wahlpflichtbereich", "Freier Wahlbereich", "Abschlussmodul");
+                "Wahlpflichtbereich", "Freier Wahlbereich", "Abschlussmodul", "Nicht zugeordnet");
         Modulbereich wi = bereiche.stream().filter(b -> b.getName().startsWith("Wirtschaft")).findFirst().orElseThrow();
         Modulbereich frei = bereiche.stream().filter(b -> b.getName().startsWith("Freier")).findFirst().orElseThrow();
         Modulbereich abschluss = bereiche.stream().filter(b -> b.getName().startsWith("Abschluss")).findFirst().orElseThrow();
@@ -88,7 +88,7 @@ class ImportServiceTest {
         assertThat(frei.getWertung()).isEqualTo(Wertung.OHNE);
         assertThat(abschluss.getWertung()).isEqualTo(Wertung.VIERFACH);
         assertThat(wi.getMindestCp()).isEqualTo(12);
-        assertThat(modulService.alleModule(e.profilId())).hasSize(7);
+        assertThat(modulService.alleModule(e.profilId())).hasSize(8);
     }
 
     @Test
@@ -175,8 +175,8 @@ class ImportServiceTest {
         assertThat(dritter.profilName()).isEqualTo("Stine-Import 3");
         assertThat(erster.dublettenHinweis()).isNull();
         assertThat(zweiter.dublettenHinweis()).contains("Stine-Import").contains("unverändert");
-        assertThat(modulService.alleModule(erster.profilId())).hasSize(7);
-        assertThat(modulService.alleModule(zweiter.profilId())).hasSize(7);
+        assertThat(modulService.alleModule(erster.profilId())).hasSize(8);
+        assertThat(modulService.alleModule(zweiter.profilId())).hasSize(8);
         assertThat(zeile(zweiter.profilId(), "Alpha").id()).isNotEqualTo(zeile(erster.profilId(), "Alpha").id());
     }
 
@@ -208,8 +208,8 @@ class ImportServiceTest {
 
         ImportErgebnis e = importService.importieren(vorschau.paket(auswahl));
 
-        assertThat(e.bereiche()).isEqualTo(3);
-        assertThat(e.module()).isEqualTo(5);
+        assertThat(e.bereiche()).isEqualTo(4);
+        assertThat(e.module()).isEqualTo(6);
         assertThat(modulService.alleModule(e.profilId())).extracting(ModulZeile::name).doesNotContain("Wahl zwei", "Abschluss");
         assertThat(modulbereichService.modulbereicheVon(e.profilId())).extracting(Modulbereich::getName)
                 .doesNotContain("Abschlussmodul");
@@ -242,5 +242,23 @@ class ImportServiceTest {
         assertThat(e.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("nicht übernommen"));
         assertThat(modulService.detail(zeile(e.profilId(), "Seltsam").id()).info().uebungsCp()).isNull();
         assertThat(modulService.detail(zeile(e.profilId(), "Seltsam").id()).info().kuerzel()).isEqualTo("QQ-X");
+    }
+
+    @Test
+    void dieGesamtnoteDesImportiertenProfilsIstDieDesKontos() {
+        var module = List.of(
+                new LeistungskontoErgebnis.Modul("ZA-1", "Erstes", false, new BigDecimal("6"), new BigDecimal("1.0"), false, "Bestanden", 5),
+                new LeistungskontoErgebnis.Modul("ZA-2", "Zweites", false, new BigDecimal("3"), new BigDecimal("2.0"), false, "Bestanden", 6),
+                new LeistungskontoErgebnis.Modul("ZA-3", "Drittes", false, new BigDecimal("3"), null, true, "Bestanden", 7));
+        var konto = new LeistungskontoErgebnis("Beispielkunde", List.of(new LeistungskontoErgebnis.Bereich("Grundlagen Pflicht",
+                new BigDecimal("12"), new BigDecimal("12"), "Offen", module, 2)), new BigDecimal("12"), new BigDecimal("12"),
+                new BigDecimal("1.33"), List.of());
+        var handbuch = new HandbuchErgebnis("Bachelor Beispielkunde", null, false, List.of(), List.of());
+
+        ImportErgebnis e = importService.importieren(ImportVorschau.erstellen(konto, handbuch).paket(new ImportAuswahl()));
+
+        // (6 x 1,0 + 3 x 2,0) / 9 = 1,33; das Modul mit "b" zählt zu den Punkten, nicht zur Note
+        assertThat(prognoseService.aktuelleGesamtnote(prognoseService.datenVon(e.profilId()))).contains(konto.gesamtnote());
+        assertThat(statistikService.statistikVon(e.profilId()).erreichteCp()).isEqualTo(12);
     }
 }

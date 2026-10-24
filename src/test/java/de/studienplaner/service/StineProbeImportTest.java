@@ -41,24 +41,33 @@ class StineProbeImportTest {
         var k = LeistungskontoParser.lesen(Files.readString(konto));
         var h = HandbuchParser.lesen(HandbuchTextQuelle.seiten(pdf));
         var vorschau = ImportVorschau.erstellen(k, h);
+        var ohneKonto = ImportVorschau.erstellen(null, h);
+        System.out.println("PROBE Ohne Konto: Bereiche=" + ohneKonto.bereiche().size() + ", Module=" + ohneKonto.module().size()
+                + ", Module in Nicht zugeordnet=" + ohneKonto.module().stream()
+                        .filter(m -> ohneKonto.bereiche().get(m.bereichIndex()).fehlt()).count());
         for (var b : vorschau.bereiche()) {
             System.out.println("PROBE Bereich: " + b.name() + " -> Farbe " + b.farbe().getAnzeigename() + ", Wertung "
-                    + b.wertung().getKurzname() + ", Mindestpunkte " + b.mindestCp());
+                    + b.wertung().getKurzname() + ", Pflicht-Punkte " + b.mindestCp() + (b.ergaenzt() ? " (von der App ergaenzt)" : ""));
         }
+        var aus = vorschau.module();
+        System.out.println("PROBE Vorschau: Module=" + aus.size() + ", aus Handbuch=" + aus.stream().filter(m -> m.handbuch() != null).count()
+                + ", aus Konto zusaetzlich=" + aus.stream().filter(m -> m.handbuch() == null).count()
+                + ", bestanden mit Note=" + aus.stream().filter(m -> m.bestanden() && m.note() != null).count()
+                + ", bestanden nur b=" + aus.stream().filter(m -> m.bestanden() && m.note() == null).count()
+                + ", in Nicht zugeordnet=" + aus.stream().filter(m -> vorschau.bereiche().get(m.bereichIndex()).fehlt()).count()
+                + ", mit Fehlt-Angaben=" + aus.stream().filter(m -> !m.fehlt().isEmpty()).count()
+                + ", Hinweise=" + vorschau.warnungen().size());
         ImportErgebnis e = importService.importieren(vorschau.paket(new ImportAuswahl()));
         var module = modulService.alleModule(e.profilId());
         var statistik = statistikService.statistikVon(e.profilId());
         var daten = prognoseService.datenVon(e.profilId());
         System.out.println("PROBE Import: Bereiche=" + e.bereiche() + ", Module=" + e.module()
                 + ", Versuche bestanden mit Note=" + e.bestandenMitNote() + ", nur b=" + e.bestandenOhneNote()
-                + ", Voraussetzungen=" + e.voraussetzungen() + ", Warnungen=" + e.warnungen().size()
-                + ", Summe Punkte aller Module=" + module.stream().mapToInt(ModulZeile::creditPoints).sum()
+                + ", Voraussetzungen=" + e.voraussetzungen() + ", Hinweise=" + e.warnungen().size()
                 + ", Summe bestandener Punkte=" + statistik.erreichteCp()
                 + ", Gesamtnote importiertes Profil=" + prognoseService.aktuelleGesamtnote(daten).orElse(null)
-                + ", Notenschnitt Statistik=" + statistik.notenschnitt()
                 + ", Gesamtnote laut Konto=" + k.gesamtnote()
-                + ", Module im Profil=" + module.size()
-                + ", Dublettenhinweis=" + (e.dublettenHinweis() != null));
+                + ", Module im Profil=" + module.size());
         for (Modulbereich b : modulbereichService.modulbereicheVon(e.profilId())) {
             System.out.println("PROBE importiert: " + b.getName() + " Farbe=" + b.getFarbe() + " Wertung=" + b.getWertung()
                     + " Pflichtbereich=" + b.isPflichtbereich() + " Module=" + b.getModule().size());

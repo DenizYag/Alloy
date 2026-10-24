@@ -18,6 +18,7 @@ public final class ImportAuswahl {
     private final Map<Integer, BereichsFarbe> farben = new HashMap<>();
     private final Map<Integer, Wertung> wertungen = new HashMap<>();
     private final Map<Integer, String> kuerzel = new HashMap<>();
+    private final Map<Integer, Integer> bereichJeModul = new HashMap<>();
     private boolean ergebnisseUebernehmen = true;
 
     public void bereichWaehlen(int bereich, boolean gewaehlt) {
@@ -51,6 +52,16 @@ public final class ImportAuswahl {
         } else {
             kuerzel.put(modul, text.strip());
         }
+    }
+
+    /** Das Modul gehört in diesen Bereich (zum Beispiel aus "Nicht zugeordnet" in einen echten Bereich). */
+    public void modulBereichSetzen(int modul, int bereich) {
+        bereichJeModul.put(modul, bereich);
+    }
+
+    /** Der gewählte Bereich des Moduls, sonst der Vorschlag. */
+    public int bereich(int modul, int vorschlag) {
+        return bereichJeModul.getOrDefault(modul, vorschlag);
     }
 
     /** Ergebnisse (bestanden, Note) übernehmen; ohne sie entstehen keine Versuche und keine nachgetragenen Module. */

@@ -73,18 +73,20 @@ class ImportVorschauTest {
         ImportVorschau v = vorschau();
 
         assertThat(v.bereiche()).extracting(ImportVorschau.Bereich::name).containsExactly("Wirtschaftsinformatik Pflichtmodule",
-                "Wahlpflichtbereich", "Freier Wahlbereich", "Abschlussmodul");
+                "Wahlpflichtbereich", "Freier Wahlbereich", "Abschlussmodul", "Nicht zugeordnet");
         assertThat(v.bereiche()).extracting(ImportVorschau.Bereich::farbe).containsExactly(BereichsFarbe.LILA, BereichsFarbe.TUERKIS,
-                BereichsFarbe.ROSA, BereichsFarbe.ORANGE);
+                BereichsFarbe.ROSA, BereichsFarbe.ORANGE, BereichsFarbe.BLAU);
         assertThat(v.bereiche()).extracting(ImportVorschau.Bereich::wertung).containsExactly(Wertung.NORMAL, Wertung.NORMAL,
-                Wertung.OHNE, Wertung.VIERFACH);
-        // fünf Module des Kontos plus das Wahlpflichtmodul, das nur im Handbuch steht; das nur im Handbuch stehende Pflichtmodul fehlt
-        assertThat(v.module()).hasSize(7);
+                Wertung.OHNE, Wertung.VIERFACH, Wertung.NORMAL);
+        assertThat(v.bereiche().get(4).fehlt()).isTrue();
+        // sechs Module des Kontos, dazu das Wahlpflichtmodul und das Pflichtmodul, die nur im Handbuch stehen
+        assertThat(v.module()).hasSize(8);
         ImportVorschau.Modul nurHandbuch = modul(v, "QQ-W2");
         assertThat(nurHandbuch.art()).isNull();
         assertThat(nurHandbuch.bereichIndex()).isEqualTo(1);
-        assertThat(v.module()).extracting(ImportVorschau.Modul::kuerzel).doesNotContain("QQ-P");
-        assertThat(v.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("Pflichtmodul QQ-P"));
+        // Das Pflichtmodul nur im Handbuch wird angelegt; ohne Kapitel hat es keinen Bereich und steht in "Nicht zugeordnet".
+        assertThat(modul(v, "QQ-P").bereichIndex()).isEqualTo(4);
+        assertThat(v.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("1 Modul gehört zu keinem Bereich"));
         assertThat(v.handbuchStand()).isEqualTo("01.01.2030");
     }
 
@@ -150,10 +152,10 @@ class ImportVorschauTest {
         assertThat(p.abschluss()).isEqualTo(Abschluss.BACHELOR);
         assertThat(p.gesamtCp()).isEqualTo(27);
         assertThat(p.regelstudienzeit()).isEqualTo(1);
-        assertThat(p.anzahlModule()).isEqualTo(7);
+        assertThat(p.anzahlModule()).isEqualTo(8);
         assertThat(p.anzahlBestanden()).isEqualTo(2);
         assertThat(p.anzahlVoraussetzungen()).isEqualTo(2); // QQ-B braucht QQ-A, QQ-ABS braucht 120 Punkte
-        assertThat(p.bereiche()).extracting(ImportPaket.Bereich::farbe).containsExactly("LILA", "TUERKIS", "ROSA", "ORANGE");
+        assertThat(p.bereiche()).extracting(ImportPaket.Bereich::farbe).containsExactly("LILA", "TUERKIS", "ROSA", "ORANGE", "BLAU");
         assertThat(p.bereiche().get(0).pflichtbereich()).isTrue();
         assertThat(p.bereiche().get(1).pflichtbereich()).isFalse();
         ImportPaket.Modul a = paketModul(p, "QQ-A");
@@ -177,7 +179,7 @@ class ImportVorschauTest {
 
         ImportPaket p = v.paket(auswahl);
 
-        assertThat(p.anzahlModule()).isEqualTo(6);
+        assertThat(p.anzahlModule()).isEqualTo(7);
         assertThat(paketModul(p, "QQ-B").voraussetzungen()).isEmpty();
         assertThat(p.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.contains("entfällt") && t.contains("Alpha"));
     }
@@ -191,7 +193,7 @@ class ImportVorschauTest {
         ImportPaket p = v.paket(auswahl);
 
         assertThat(p.bereiche()).extracting(ImportPaket.Bereich::name).doesNotContain("Wirtschaftsinformatik Pflichtmodule");
-        assertThat(p.anzahlModule()).isEqualTo(5);
+        assertThat(p.anzahlModule()).isEqualTo(6);
         assertThat(p.anzahlBestanden()).isEqualTo(1);
         assertThat(p.gesamtCp()).isEqualTo(27);
     }

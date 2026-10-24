@@ -155,16 +155,16 @@ class ImportAnsichtTest {
     void zusammenfassungUndAbwahlAendernDieZahlen() throws Exception {
         imFxThread(() -> {
             ImportVorschauAnsicht a = ansicht(vorschau(), new ArrayList<>());
-            assertThat(a.zusammenfassungFuerTest().getText()).isEqualTo("4 Bereiche · 7 Module · 2 bestandene werden eingetragen");
+            assertThat(a.zusammenfassungFuerTest().getText()).isEqualTo("5 Bereiche · 8 Module · 2 bestandene werden eingetragen");
             assertThat(a.hatAenderungen()).isFalse();
 
             haken(a.bereichZeilenFuerTest().get(0)).setSelected(false);
-            assertThat(a.zusammenfassungFuerTest().getText()).isEqualTo("3 Bereiche · 5 Module · 1 bestandenes wird eingetragen");
+            assertThat(a.zusammenfassungFuerTest().getText()).isEqualTo("4 Bereiche · 6 Module · 1 bestandenes wird eingetragen");
             assertThat(a.hatAenderungen()).isTrue();
-            assertThat(a.paketFuerTest().anzahlModule()).isEqualTo(5);
+            assertThat(a.paketFuerTest().anzahlModule()).isEqualTo(6);
 
             haken(a.bereichZeilenFuerTest().get(0)).setSelected(true);
-            assertThat(a.zusammenfassungFuerTest().getText()).startsWith("4 Bereiche · 7 Module");
+            assertThat(a.zusammenfassungFuerTest().getText()).startsWith("5 Bereiche · 8 Module");
         });
     }
 
@@ -194,7 +194,7 @@ class ImportAnsichtTest {
             a.importierenFuerTest().knopf().fire();
 
             assertThat(importiert).hasSize(1);
-            assertThat(importiert.get(0).bereiche()).hasSize(3);
+            assertThat(importiert.get(0).bereiche()).hasSize(4);
         });
     }
 
@@ -249,7 +249,7 @@ class ImportAnsichtTest {
 
             ergebnisse.setSelected(false);
 
-            assertThat(a.zusammenfassungFuerTest().getText()).isEqualTo("4 Bereiche · 7 Module · keine bestandenen Module");
+            assertThat(a.zusammenfassungFuerTest().getText()).isEqualTo("5 Bereiche · 8 Module · keine bestandenen Module");
             assertThat(a.paketFuerTest().anzahlBestanden()).isZero();
         });
     }
@@ -261,7 +261,7 @@ class ImportAnsichtTest {
             assertThat(a.hinweiseFuerTest().isVisible()).isTrue();
             assertThat(a.hinweiseFuerTest().getText()).startsWith(ImportText.HINWEISE_TITEL + " (");
             String alle = alleTexte(a.hinweiseFuerTest()).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
-            assertThat(alle).contains("Nicht übernommen").contains("QQ-ABS Abschluss").contains("QQ-P");
+            assertThat(alle).contains("Nicht übernommen").contains("Bitte prüfen").contains("QQ-ABS Abschluss");
             assertThat(alle).doesNotContain("…");
 
             var sauber = new LeistungskontoErgebnis("Beispielkunde", List.of(bereich("Grundlagen", "6",
