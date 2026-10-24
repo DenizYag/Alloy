@@ -34,4 +34,30 @@ class ListenPositionTest {
         // ein linker Knopf, dessen rechtsbündige Liste links überstünde, beginnt am Rand
         assertThat(ListenPosition.links(10, 60, 210, 1000, true)).isEqualTo(8);
     }
+
+    @Test
+    void rechtsbuendigGenauAmKnopfWennDerPlatzReicht() {
+        // Profil-Knopf rechts außen bei 1265, Liste 130 breit: rechte Kante = Knopfkante = 1265
+        double links = ListenPosition.links(1135, 1265, 130, 1280, true);
+        assertThat(links + 130).isEqualTo(1265);
+    }
+
+    @Test
+    void linksbuendigGenauAmKnopfWennDerPlatzReicht() {
+        assertThat(ListenPosition.links(162, 237, 140, 1280, false)).isEqualTo(162);
+    }
+
+    @Test
+    void zuBreiteListeRutschtNachLinksUndBleibtImFenster() {
+        // Gruppenknopf bei 300, Liste 150 breit, Szene 400: höchstens bis 400 - 150 - 8 = 242
+        assertThat(ListenPosition.links(300, 360, 150, 400, false)).isEqualTo(242);
+        // Profil, dessen rechtsbündige Liste über den rechten Rand ragt (Knopfkante 399): wie der Rand erlaubt
+        assertThat(ListenPosition.links(300, 399, 150, 400, true)).isEqualTo(242);
+    }
+
+    @Test
+    void szeneKleinerAlsListeBeginntAmLinkenRand() {
+        assertThat(ListenPosition.links(50, 120, 300, 200, false)).isEqualTo(8);
+        assertThat(ListenPosition.links(50, 120, 300, 200, true)).isEqualTo(8);
+    }
 }

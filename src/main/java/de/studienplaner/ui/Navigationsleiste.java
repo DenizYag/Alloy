@@ -275,6 +275,13 @@ public class Navigationsleiste extends HBox {
         return List.copyOf(liste.getChildren());
     }
 
+    /** Schließt die Liste ohne Animation (für die Tests). */
+    void sofortSchliessenFuerTest() {
+        hover.schliessen();
+        zeitgeber.stop();
+        sofortSchliessen();
+    }
+
     /** Verarbeitet eine Taste wie die Tastatur der Leiste (für die Tests); false = nicht verbraucht. */
     boolean tasteDruecken(Taste taste, Zustand zustand) {
         Ergebnis ergebnis = NavigationsTastatur.taste(taste, zustand, aktuell);
@@ -399,22 +406,23 @@ public class Navigationsleiste extends HBox {
         marke.getStyleClass().add(zustand == Eintragszustand.AKTUELL ? "nav-marke" : "nav-marke-leer");
         Label name = new Label(titel);
         name.getStyleClass().add("nav-eintrag-text");
-        Region abstand = new Region();
-        HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox zeile = new HBox(10, marke, name, abstand);
+        // Nichts darf unter seine Textbreite schrumpfen (sonst kürzt das Label mit "…"): Mindestbreite = Prefbreite.
+        name.setMinWidth(Region.USE_PREF_SIZE);
+        HBox zeile = new HBox(10, marke, name);
         zeile.setAlignment(Pos.CENTER_LEFT);
         if (zustand == Eintragszustand.GESPERRT) {
             Label bald = new Label(NavigationText.BALD_KURZ);
             bald.getStyleClass().add("nav-bald");
+            bald.setMinWidth(Region.USE_PREF_SIZE);
             zeile.getChildren().add(bald);
         }
+        zeile.setMinWidth(Region.USE_PREF_SIZE);
         Button eintrag = new Button();
         eintrag.setGraphic(zeile);
         eintrag.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         eintrag.setAccessibleText(titel);
-        // Die Zeile füllt den Knopf, damit "Bald" rechts steht (eigener Knoten, keine Eigenschaft von JavaFX).
-        zeile.prefWidthProperty().bind(eintrag.widthProperty().subtract(16));
         eintrag.getStyleClass().add("nav-eintrag");
+        eintrag.setMinWidth(Region.USE_PREF_SIZE);
         eintrag.setMaxWidth(Double.MAX_VALUE);
         eintrag.setAlignment(Pos.CENTER_LEFT);
         switch (zustand) {
@@ -434,35 +442,21 @@ public class Navigationsleiste extends HBox {
 
     /**
      * Legt die Liste unter die Pille: Gruppen linksbündig, das Profil rechtsbündig zu seinem Knopf, immer mit mindestens 8 px
-     * Abstand zum Fensterrand (Regel in {@link ListenPosition}). Die Breite folgt dem längsten Eintrag.
+     * Abstand zum Fensterrand (Regel in {@link ListenPosition}). Die Breite ist die des breitesten Eintrags, mindestens die des
+     * Knopfs; sie steht schon vor dem Layout fest und wird fest gesetzt, die Klemmung rechnet mit genau dieser Breite.
      */
     private void positionieren(Button knopf, LeistenListe art) {
-        positionsKnopf = knopf;
-        positionsArt = art;
-        liste.applyCss();
-        liste.setMinWidth(Region.USE_PREF_SIZE);
-        ausrichten();
-        // Die Zeilen binden ihre Breite an den Knopf: Die echte Breite steht erst nach dem Layout fest, dann wird neu geklemmt.
-        if (!breiteBeobachtet) {
-            breiteBeobachtet = true;
-            liste.widthProperty().addListener((eigenschaft, alt, neu) -> {
-                if (liste.isVisible() && positionsKnopf != null) {
-                    ausrichten();
-                }
-            });
-        }
-    }
-
-    private Button positionsKnopf;
-    private LeistenListe positionsArt;
-    private boolean breiteBeobachtet;
-
-    /** Setzt die Liste mit der gerade bekannten Breite unter den Knopf und klemmt sie ins Fenster ({@link ListenPosition}). */
-    private void ausrichten() {
-        Bounds rand = positionsKnopf.localToScene(positionsKnopf.getBoundsInLocal());
-        double breite = Math.max(liste.prefWidth(-1), liste.getWidth());
+        liste.setMinWidth(Region.USE_COMPUTED_SIZE);
+        liste.setPrefWidth(Region.USE_COMPUTED_SIZE);
+        liste.setMaxWidth(Region.USE_COMPUTED_SIZE);
+        liste.applyCss(); // die Prefbreite braucht Schrift und Innenabstände aus dem CSS
+        double breite = Math.ceil(Math.max(liste.prefWidth(-1), knopf.getWidth()));
+        liste.setMinWidth(breite);
+        liste.setPrefWidth(breite);
+        liste.setMaxWidth(breite);
+        Bounds rand = knopf.localToScene(knopf.getBoundsInLocal());
         double szenenBreite = getScene() == null ? Double.MAX_VALUE : getScene().getWidth();
-        double x = ListenPosition.links(rand.getMinX(), rand.getMaxX(), breite, szenenBreite, positionsArt.istProfil());
+        double x = ListenPosition.links(rand.getMinX(), rand.getMaxX(), breite, szenenBreite, art.istProfil());
         javafx.geometry.Point2D punkt = overlay.sceneToLocal(x, rand.getMaxY());
         liste.setLayoutX(punkt.getX());
         liste.setLayoutY(punkt.getY());

@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. 1367 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1375 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -48,6 +48,7 @@ Vorstellungsgespräch gedacht.
 | Lauf N7 | Klausurübersicht: „Weiteren Versuch eintragen“ belegt immer das Modul vor (Semester aus dem Datum, `SemesterDatum.nummerZuDatum`) und ist bei bestandenem Modul oder erreichter Höchstzahl gesperrt (`VersuchVorschlag.sperrgrund`, `ModulService.weitererVersuchSperre`, GrundKnopf); Link „Versuch für dieses Modul einplanen ›“; Tabellen: gewählte Zeile hellblau mit dunkler Schrift, Hover auf bearbeitbaren Zellen grau (kein weißer Text auf hellem Grund); Plausibilität im Modul-Formular (`ModulPlausibilitaet`: unmöglich = nicht speichern, Fehler am Feld; ungewöhnlich = Hinweis vorher); Aufwand-Block in Klartext mit Raster aus drei Spalten und Link „So wird gerechnet ›“; Navigationsleiste 40 px mit vollständig sichtbaren Knöpfen. |
 | Lauf N6 | Klausurübersicht: „Versuch eintragen“ fest unten im rechten Feld, „Weiteren Versuch eintragen“ mit Vorbelegung (`VersuchVorschlag`); Navigationsmarke als blauer Balken; Tab im Kreis durch die Leiste, Esc in Stufen (`NavigationsTastatur.tab/esc`). |
 | Lauf N5 | Weiche Gestaltung: Design-Tokens im `.root` von `studienplaner.css` (Farben, Radien 6/8/10/12/16/18), Karten 12 px, Reiter als Pillen (`reiter-knopf`), weiche Knöpfe (Hauptaktion `hauptknopf`), Eingabefelder und Dropdowns mit runden Ecken, Tooltips und Popover 8 px. |
+| Lauf N10 | Menü-Listen der Leiste: Breite = breitester Eintrag (`Navigationsleiste.positionieren`, keine Bindung der Zeilenbreite), Profilmenü rechtsbündig am Knopf, Gruppen linksbündig, Klemmung in `ListenPosition`; `NavigationsListenLesbarTest` prüft den angezeigten Text. |
 | Lauf N3 | Schnellnavigation: Hover (`HoverIntent`: 120/250 ms), kurze Animation, Tastatur (`NavigationsTastatur`), weiche Optik der Leiste und Liste (Pillen, Radius 12, Tokens `-token-*`). |
 | Lauf N4b | Panel-Knöpfe „… hinzufügen“ fest unten (`PanelFuss`, eingebaut in `TrackerRechts.zeige`); die Profilauswahl öffnet wieder per Doppelklick (kein Link „Profil öffnen ›“). |
 | Lauf N1+N2 | Schnellnavigation: Leiste mit Gruppen Studium, Planung, Arbeit und Liste als Overlay (`Navigationsleiste`), EIN Wechselweg `NavigationsSteuerung.geheZu` über den Schutz, reine Logik `Navigationsziel`, `NavigationsGruppe`, `NavigationsModell`, `NavigationText`. |

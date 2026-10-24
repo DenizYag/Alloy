@@ -978,7 +978,6 @@
     -fx-border-radius: 12;
     -fx-padding: 6;
     -fx-spacing: 2;
-    -fx-min-width: 210px;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 24, 0, 0, 8);
 }
 
@@ -1055,6 +1054,7 @@
 
 .nav-bald {
     -fx-font-size: 11px;
+    -fx-padding: 0 0 0 6;
 }
 
 /* Block "Aufwand" im Modul-Panel: Beschriftung links, Wert rechtsbündig, gleiche Schrift; nur die Standard-Zeile ist fett. */
