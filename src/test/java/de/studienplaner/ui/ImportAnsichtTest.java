@@ -348,4 +348,42 @@ class ImportAnsichtTest {
             assertThat(alleTexte(a.moduleFuerTest(2)).stream().map(Labeled::getText)).noneMatch(t -> t.startsWith("Fehlt"));
         });
     }
+    @Test
+    void bereichszeileZeigtDieNoetigenPunkteInDerEinheitDesProfils() throws Exception {
+        imFxThread(() -> {
+            de.studienplaner.service.Leistungseinheit.zuruecksetzen();
+            ImportVorschauAnsicht a = ansicht(vorschau(), new ArrayList<>());
+            List<String> zeilen = alleTexte(a).stream().map(Labeled::getText).filter(t -> t.endsWith(" nötig")).toList();
+            assertThat(zeilen).contains("12 LP nötig", "6 LP nötig", "3 LP nötig");
+            de.studienplaner.service.Leistungseinheit.setzen(de.studienplaner.service.Leistungseinheit.Bezeichnung.CP);
+            try {
+                ImportVorschauAnsicht cp = ansicht(vorschau(), new ArrayList<>());
+                assertThat(alleTexte(cp).stream().map(Labeled::getText)).contains("12 CP nötig").doesNotContain("12 LP nötig");
+            } finally {
+                de.studienplaner.service.Leistungseinheit.zuruecksetzen();
+            }
+        });
+    }
+
+    @Test
+    void wertungKnopfZeigtNurDenKurztextUndDieListeDenVollenOhnePunkte() throws Exception {
+        imFxThread(() -> {
+            ComboBox<Wertung> box = WertungAuswahl.erstellen(false);
+            box.setValue(Wertung.OHNE);
+            Scene szene = new Scene(new javafx.scene.layout.StackPane(box), 300, 100);
+            szene.getStylesheets().add(ImportAnsichtTest.class.getResource("/studienplaner.css").toExternalForm());
+            schichten(szene.getRoot());
+            assertThat(box.getButtonCell().getText()).isEqualTo("Zählt nicht");
+            javafx.scene.control.ListView<Wertung> liste = new javafx.scene.control.ListView<>(box.getItems());
+            liste.setCellFactory(box.getCellFactory());
+            Scene listenSzene = new Scene(liste, 400, 200);
+            listenSzene.getStylesheets().add(ImportAnsichtTest.class.getResource("/studienplaner.css").toExternalForm());
+            schichten(liste);
+            List<String> zellen = liste.lookupAll(".list-cell").stream().map(k -> ((javafx.scene.control.ListCell<?>) k).getText())
+                    .filter(t -> t != null).toList();
+            assertThat(zellen).containsExactlyInAnyOrder(Wertung.NORMAL.getAnzeigename(), Wertung.VIERFACH.getAnzeigename(),
+                    Wertung.OHNE.getAnzeigename());
+            assertThat(zellen).allSatisfy(t -> assertThat(t).doesNotContain("…"));
+        });
+    }
 }

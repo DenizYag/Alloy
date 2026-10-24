@@ -101,6 +101,23 @@ class StineProbeTest {
                 + ", Warnungen=" + h.warnungen().size() + ", Titelseite: Studiengang=" + (h.studiengang() != null)
                 + ", Stand=" + (h.stand() != null));
 
+        System.out.println("PROBE Felder von " + m.size() + ": Kuerzel=" + m.stream().filter(x -> x.kuerzel() != null).count()
+                + ", Name=" + m.stream().filter(x -> x.titel() != null).count()
+                + ", Punkte=" + m.stream().filter(x -> x.cp() != null).count()
+                + ", Semesterlage=" + m.stream().filter(x -> x.semesterlage() != de.studienplaner.model.Semesterlage.UNBEKANNT).count()
+                + ", empfohlenes Semester=" + m.stream().filter(x -> x.empfohlenesSemester() != null).count()
+                + ", Pruefungsform=" + m.stream().filter(x -> x.pruefungsform() != null).count()
+                + ", Pruefungsdauer=" + m.stream().filter(x -> x.pruefungMinuten() != null).count()
+                + ", Praesenz=" + m.stream().filter(x -> x.praesenzStunden() != null).count()
+                + ", Selbststudium=" + m.stream().filter(x -> x.selbststudiumStunden() != null).count()
+                + ", Studienleistung=" + m.stream().filter(x -> x.studienleistung() != null).count()
+                + ", Muendlich=" + m.stream().filter(x -> x.muendlichMoeglich() != null).count()
+                + ", Benotung=" + m.stream().filter(x -> x.benotung() != null).count()
+                + ", Uebungs-Punkte=" + m.stream().filter(x -> x.uebungsCp() != null).count()
+                + ", Voraussetzungen=" + m.stream().filter(x -> !x.voraussetzungKuerzel().isEmpty()).count()
+                + ", Schwelle=" + m.stream().filter(x -> x.voraussetzungMindestCp() != null).count()
+                + ", mit Herkunft=" + m.stream().filter(x -> !x.herkunft().isEmpty()).count());
+
         var abgleich = ImportAbgleich.abgleichen(k, h);
         var arten = new java.util.EnumMap<ImportAbgleich.Art, Long>(ImportAbgleich.Art.class);
         abgleich.eintraege().forEach(x -> arten.merge(x.art(), 1L, Long::sum));

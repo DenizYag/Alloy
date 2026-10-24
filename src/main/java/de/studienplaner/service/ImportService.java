@@ -88,7 +88,7 @@ public class ImportService {
                         note = null;
                     }
                 }
-                Long id = modulService.modulAnlegen(profil.getId(), new ModulEingabe(m.name(), m.cp(), null, bereich.getId(),
+                Long id = modulService.modulAnlegen(profil.getId(), new ModulEingabe(m.name(), m.cp(), regelsemester(m), bereich.getId(),
                         m.semesterlage(), bestanden, note, null, null, info, m.herkunft())).id();
                 modulIds.put(m.nr(), id);
                 nachNr.put(m.nr(), m);
@@ -113,13 +113,19 @@ public class ImportService {
             for (int ziel : m.voraussetzungen()) {
                 gruppen.add(List.of(modulIds.get(ziel)));
             }
-            modulService.modulAendern(modulIds.get(m.nr()), new ModulEingabe(m.name(), m.cp(), null, bereichIds.get(m.nr()),
+            modulService.modulAendern(modulIds.get(m.nr()), new ModulEingabe(m.name(), m.cp(), regelsemester(m), bereichIds.get(m.nr()),
                     m.semesterlage(), m.bestanden(), null, null, null, null, null,
                     new VoraussetzungenEingabe(gruppen, m.voraussetzungMindestCp())));
             voraussetzungen += gruppen.size() + (m.voraussetzungMindestCp() == null ? 0 : 1);
         }
         return new ImportErgebnis(profil.getId(), name, paket.bereiche().size(), modulIds.size(), bestandenMitNote,
                 bestandenOhneNote, voraussetzungen, hinweis, warnungen);
+    }
+
+    /** Das empfohlene Semester nur, wenn es im erlaubten Bereich liegt (sonst bliebe es leer, nie ein Abbruch). */
+    private static Integer regelsemester(ImportPaket.Modul m) {
+        Integer s = m.regelsemester();
+        return s != null && s >= 1 && s <= 20 ? s : null;
     }
 
     private static boolean enthaelt(List<String> namen, String name) {

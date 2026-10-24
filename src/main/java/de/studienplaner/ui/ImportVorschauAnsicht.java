@@ -127,7 +127,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
 
         Label punkte = new Label();
         punkte.getStyleClass().add("import-punkte");
-        punkte.setMinWidth(70);
+        punkte.setMinWidth(90);
         punkte.setAlignment(Pos.CENTER_RIGHT);
         bereichPunkte.put(bereich.index(), punkte);
 
@@ -297,7 +297,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         for (ImportVorschau.Bereich bereich : vorschau.bereiche()) {
             Label punkte = bereichPunkte.get(bereich.index());
             int summe = vorschau.punkteVon(bereich.index(), auswahl);
-            punkte.setText(ImportText.bereichPunkte(summe));
+            punkte.setText(ImportText.bereichNoetig(bereich.mindestAusModulen() ? summe : bereich.mindestCp()));
             punkte.setTooltip(TooltipFabrik.neu(ImportText.bereichPunkteTipp(summe, bereich.mindestCp())));
         }
         for (ImportVorschau.Modul modul : vorschau.module()) {

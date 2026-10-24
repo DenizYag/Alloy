@@ -624,6 +624,17 @@ class UiRegelnTest {
     }
 
     @Test
+    void importTexteNennenDiePunkteNurUeberDieLeistungseinheitUndDieWertungIstImKnopfKurz() throws IOException {
+        String texte = code(Path.of("src/main/java/de/studienplaner/service/ImportText.java"));
+        assertThat(texte).doesNotContainPattern("\bECTS\b").doesNotContainPattern("\bCP\b").doesNotContain("Credit");
+        String wertung = code(UI.resolve("WertungAuswahl.java"));
+        assertThat(wertung).contains("knopfText.apply(wert)");
+        // Der Leistungskonto-Weg steht in EINEM Wortlaut: der Schritt und das Hilfe-Popover nutzen dieselben Sätze.
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportText.java")))
+                .contains("KONTO_ANLEITUNG = \"So findest du dein Leistungskonto: \" + String.join(\" \", HILFE_KONTO_SCHRITTE)");
+    }
+
+    @Test
     void dieSperreImPlanerKommtAusDemServiceUndDieOberflaecheRechnetNichts() throws IOException {
         // Die Prüfung steht im ModulService (über die reine Klasse Voraussetzungen) und gilt beim Einplanen UND beim Verschieben.
         String service = text(Path.of("src/main/java/de/studienplaner/service/ModulService.java"));

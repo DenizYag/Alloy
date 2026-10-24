@@ -29,7 +29,7 @@ class ImportServiceRollbackTest {
 
     private static ImportPaket.Modul modul(int nr, String kuerzel, String name) {
         return new ImportPaket.Modul(nr, kuerzel, name, 6, Semesterlage.UNBEKANNT,
-                new ModulInfo(kuerzel, null, null, null, null, null, null, null, null, null, null), Map.of(), false, null, List.of(), null);
+                new ModulInfo(kuerzel, null, null, null, null, null, null, null, null, null, null), Map.of(), false, null, List.of(), null, null);
     }
 
     @Test

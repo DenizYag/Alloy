@@ -225,13 +225,21 @@ public final class ImportText {
                 + " {LP}.");
     }
 
+    /** Die Bereichszeile: die nötigen Punkte des Bereichs ("36 LP nötig"), ohne Angabe ein Strich. */
+    public static String bereichNoetig(int punkte) {
+        return punkte <= 0 ? "–" : Leistungseinheit.text(punkte + " {LP} nötig");
+    }
+
     public static String bereichPunkte(int punkte) {
         return Leistungseinheit.text(punkte + " {LP}");
     }
 
     // Ablauf
     public static final List<String> HILFE_HANDBUCH_SCHRITTE = List.of("Suche das Modulhandbuch deines Studiengangs auf der Webseite deines Fachbereichs oder in Stine unter den Prüfungs- und Studienordnungen.", "Lade es als PDF herunter.", "Klicke hier auf „PDF auswählen“ und wähle die Datei.");
-    public static final List<String> HILFE_KONTO_SCHRITTE = List.of("Öffne Stine und melde dich an.", "Klicke oben auf „Studium“, dann unter „Prüfungen“ auf „Leistungskonto“.", "Drücke auf der Seite Strg + A und dann Strg + C.", "Wechsle zurück in diese App und füge den Text hier ein (Strg + V oder der Knopf).");
+    /** Die Wegbeschreibung zum Leistungskonto: EIN Wortlaut für den Schritt und das Hilfe-Popover. */
+    public static final List<String> HILFE_KONTO_SCHRITTE = List.of("Fahre in Stine oben mit der Maus über „Studium“.",
+            "Klicke dann unter „Prüfungen“ auf „Leistungskonto“.", "Drücke dort Strg + A und Strg + C und füge den Text hier ein.",
+            "Die ganze Seite darf dabei mit; die App ignoriert den Rest.");
     public static final String HILFE_TIPP = "Eine kurze Anleitung in einzelnen Schritten.";
     public static final String HILFE_LINK = "Wie geht das? ›";
     public static final String ZURUECKSETZEN_TIPP = "Leert das Textfeld. Mit Strg + Z holst du den Text zurück.";
@@ -240,7 +248,7 @@ public final class ImportText {
     public static final String HANDBUCH_WEITER_GRUND = "Wähle zuerst das PDF mit dem Modulhandbuch.";
     public static final List<String> SCHRITTE = List.of("Modulhandbuch", "Leistungskonto", "Vorschau", "Importieren");
     public static final String KONTO_TITEL = "Leistungskonto einfügen";
-    public static final String KONTO_ANLEITUNG = "So findest du dein Leistungskonto: In Stine oben auf „Studium“, dann unter „Prüfungen“ auf „Leistungskonto“. Drücke dort Strg + A und Strg + C und füge den Text hier ein. Es darf die ganze Seite sein, die App ignoriert den Rest.";
+    public static final String KONTO_ANLEITUNG = "So findest du dein Leistungskonto: " + String.join(" ", HILFE_KONTO_SCHRITTE);
     public static final String ZWISCHENABLAGE = "Aus Zwischenablage einfügen";
     public static final String ZWISCHENABLAGE_LEER = "Die Zwischenablage ist leer. Kopiere zuerst den Text in Stine.";
     public static final String WEITER = "Weiter";

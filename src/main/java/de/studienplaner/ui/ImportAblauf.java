@@ -8,6 +8,7 @@ import de.studienplaner.service.ImportFehler;
 import de.studienplaner.service.ImportPaket;
 import de.studienplaner.service.ImportText;
 import de.studienplaner.service.ImportVorschau;
+import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.LeistungskontoErgebnis;
 import de.studienplaner.service.LeistungskontoParser;
 import javafx.geometry.Insets;
@@ -120,6 +121,15 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         this.executor = executor;
         this.dialoge = dialoge;
         getStyleClass().add("import-seite");
+        // Der Import legt ein neues Profil mit der Standardbezeichnung an: Alle Texte hier nennen die Punkte so (nicht so, wie das
+        // gerade offene Profil sie nennt). Beim Verlassen der Seite gilt wieder die Bezeichnung von vorher.
+        Leistungseinheit.Bezeichnung vorher = Leistungseinheit.aktuell();
+        Leistungseinheit.zuruecksetzen();
+        parentProperty().addListener((o, alt, neu) -> {
+            if (neu == null && alt != null) {
+                Leistungseinheit.setzen(vorher);
+            }
+        });
 
         schrittAnzeige.setPadding(new Insets(12, 15, 0, 15));
         for (String name : ImportText.SCHRITTE) {

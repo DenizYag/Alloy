@@ -526,6 +526,6 @@ public final class ImportVorschau {
         boolean bestanden = m.bestanden() && auswahl.ergebnisseUebernehmen();
         Double note = bestanden && !m.ohneNote() ? m.note() : null;
         return new ImportPaket.Modul(m.id(), kuerzel, name, m.cp(), m.semesterlage(), info, herkunft, bestanden, note,
-                voraussetzungen, m.voraussetzungMindestCp());
+                voraussetzungen, m.voraussetzungMindestCp(), h == null ? null : h.empfohlenesSemester());
     }
 }

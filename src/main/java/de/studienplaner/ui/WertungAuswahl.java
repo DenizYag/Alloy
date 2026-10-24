@@ -26,7 +26,8 @@ final class WertungAuswahl {
 
     /** Für die Formulare. @param mitBereich true beim Modul: erster Eintrag "Wie der Bereich" (null) und Standard */
     static ComboBox<Wertung> erstellen(boolean mitBereich) {
-        return erstellen(w -> w == null ? WIE_BEREICH : w.getAnzeigename(), WIE_BEREICH_TIPP, mitBereich);
+        return erstellen(w -> w == null ? WIE_BEREICH : w.getAnzeigename(), w -> w == null ? WIE_BEREICH : w.getKurzname(),
+                WIE_BEREICH_TIPP, mitBereich);
     }
 
     /**
@@ -35,6 +36,15 @@ final class WertungAuswahl {
      * @param mitNull  gibt es den Eintrag ohne Wertung?
      */
     static ComboBox<Wertung> erstellen(Function<Wertung, String> text, String nullTipp, boolean mitNull) {
+        return erstellen(text, text, nullTipp, mitNull);
+    }
+
+    /**
+     * @param text      der Text eines Eintrags in der aufgeklappten Liste (mit Beispielen)
+     * @param knopfText der kurze Text im geschlossenen Knopf (nie abgeschnitten)
+     */
+    static ComboBox<Wertung> erstellen(Function<Wertung, String> text, Function<Wertung, String> knopfText, String nullTipp,
+                                       boolean mitNull) {
         ComboBox<Wertung> box = new ComboBox<>();
         if (mitNull) {
             box.getItems().add(null);
@@ -67,7 +77,7 @@ final class WertungAuswahl {
             protected void updateItem(Wertung wertung, boolean leer) {
                 super.updateItem(wertung, leer);
                 Wertung wert = box.getValue();
-                setText(wert == null && !mitNull ? null : text.apply(wert));
+                setText(wert == null && !mitNull ? null : knopfText.apply(wert));
             }
         });
         // Das geschlossene Menü zeigt denselben Satz für den gewählten Eintrag.

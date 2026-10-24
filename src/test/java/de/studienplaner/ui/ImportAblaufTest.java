@@ -252,7 +252,7 @@ class ImportAblaufTest {
             assertThat(alle).contains(ImportText.KONTO_OPTIONAL).contains(ImportText.KONTO_ANLEITUNG).contains(ImportText.ZWISCHENABLAGE)
                     .contains(ImportText.ZURUECKSETZEN).contains(ImportText.HILFE_LINK);
             assertThat(ImportText.KONTO_ANLEITUNG).contains("Studium").contains("Prüfungen").contains("Leistungskonto")
-                    .contains("Strg + A").contains("Strg + C").contains("die ganze Seite");
+                    .contains("Strg + A").contains("Strg + C").contains("Fahre in Stine oben mit der Maus über „Studium“");
         });
     }
 

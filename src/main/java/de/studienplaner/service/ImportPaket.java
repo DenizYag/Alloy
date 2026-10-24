@@ -33,11 +33,12 @@ public record ImportPaket(String studiengangText, Abschluss abschluss, int gesam
 
     /**
      * Ein Modul. {@code bestanden} legt ein nachgetragenes Modul mit einem Versuch ohne Semester an (Note null = "B");
-     * {@code voraussetzungen} sind die Nummern der Module, die alle bestanden sein müssen.
+     * {@code voraussetzungen} sind die Nummern der Module, die alle bestanden sein müssen; {@code regelsemester} ist das empfohlene Semester
+     * laut Handbuch (null = unbekannt).
      */
     public record Modul(int nr, String kuerzel, String name, int cp, Semesterlage semesterlage, ModulInfo info,
                         Map<ModulFeld, Herkunft> herkunft, boolean bestanden, Double note, List<Integer> voraussetzungen,
-                        Integer voraussetzungMindestCp) {
+                        Integer voraussetzungMindestCp, Integer regelsemester) {
         public Modul {
             voraussetzungen = List.copyOf(voraussetzungen);
             herkunft = Map.copyOf(herkunft);
