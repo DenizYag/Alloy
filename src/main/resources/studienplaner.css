@@ -1412,3 +1412,17 @@
     -fx-min-height: 18px;
 }
 
+/* Import: dezente Zeile "Fehlt: ..." unter einem Modul und die Markierung "Bereich fehlt". */
+.import-fehlt {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.import-bereich-fehlt {
+    -fx-font-size: 10px;
+    -fx-text-fill: #7A4F00;
+    -fx-background-color: #FFE3B8;
+    -fx-background-radius: 8;
+    -fx-padding: 1 6 1 6;
+}
+

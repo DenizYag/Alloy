@@ -49,8 +49,9 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     private final Map<Integer, Label> bereichPunkte = new LinkedHashMap<>();
     private final Map<Integer, Label> modulStatus = new LinkedHashMap<>();
     private final List<TitledPane> bereichZeilen = new ArrayList<>();
-    private final List<TextField> kuerzelFelder = new ArrayList<>();
+    private final Map<Integer, TextField> kuerzelFelder = new LinkedHashMap<>();
     private final Map<Integer, BereichsFarbWahl> farbWahlen = new LinkedHashMap<>();
+    private final Map<Integer, VBox> bereichModule = new LinkedHashMap<>();
     private boolean geaendert;
 
     ImportVorschauAnsicht(ImportVorschau vorschau, Consumer<ImportPaket> beiImport, Runnable beiAbbrechen) {
@@ -137,15 +138,15 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
 
         VBox module = new VBox(2);
         module.getStyleClass().add("import-module");
-        for (ImportVorschau.Modul modul : vorschau.moduleVon(bereich.index())) {
-            module.getChildren().add(modulZeile(modul));
-        }
+        bereichModule.put(bereich.index(), module);
+        moduleFuellen(bereich.index());
 
         TitledPane zeile = new TitledPane();
         zeile.setGraphic(kopf);
         zeile.setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
         zeile.setContent(module);
-        zeile.setExpanded(false);
+        // Der Sammelbereich "Nicht zugeordnet" steht offen: Dort wartet Arbeit auf den Nutzer.
+        zeile.setExpanded(bereich.fehlt());
         zeile.getStyleClass().add("import-bereich");
         kopf.prefWidthProperty().bind(zeile.widthProperty().subtract(45));
         dabei.selectedProperty().addListener((o, alt, neu) -> {
@@ -179,9 +180,18 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         });
     }
 
-    private HBox modulZeile(ImportVorschau.Modul modul) {
+    /** Füllt die Modulzeilen eines Bereichs neu (nach dem Verschieben eines Moduls in einen anderen Bereich). */
+    private void moduleFuellen(int bereichIndex) {
+        VBox box = bereichModule.get(bereichIndex);
+        box.getChildren().clear();
+        for (ImportVorschau.Modul modul : vorschau.moduleVon(bereichIndex, auswahl)) {
+            box.getChildren().add(modulZeile(modul));
+        }
+    }
+
+    private VBox modulZeile(ImportVorschau.Modul modul) {
         CheckBox dabei = new CheckBox();
-        dabei.setSelected(true);
+        dabei.setSelected(auswahl.modulGewaehlt(modul.id()));
         dabei.setOnAction(event -> {
             auswahl.modulWaehlen(modul.id(), dabei.isSelected());
             geaendert = true;
@@ -192,14 +202,14 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         boolean aenderbar = modul.kuerzelHerkunft() == Herkunft.VORSCHLAG && modul.handbuch() == null;
         javafx.scene.Node kuerzel;
         if (aenderbar) {
-            TextField feld = new TextField(modul.kuerzel());
+            TextField feld = new TextField(auswahl.kuerzel(modul.id(), modul.kuerzel()));
             feld.setTooltip(TooltipFabrik.neu(ImportText.KUERZEL_TIPP));
             feld.setPrefWidth(100);
             feld.textProperty().addListener((o, alt, neu) -> {
                 auswahl.kuerzelSetzen(modul.id(), neu);
                 geaendert = true;
             });
-            kuerzelFelder.add(feld);
+            kuerzelFelder.put(modul.id(), feld);
             kuerzel = feld;
         } else {
             Label label = new Label(modul.kuerzel() == null ? "–" : modul.kuerzel());
@@ -228,9 +238,54 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
             marke.setMinWidth(80);
             zeile.getChildren().add(marke);
         }
+        if (vorschau.bereiche().get(modul.bereichIndex()).fehlt()) {
+            zeile.getChildren().add(bereichWahl(modul));
+        }
         zeile.setAlignment(Pos.CENTER_LEFT);
         zeile.getStyleClass().add("import-zeile");
-        return zeile;
+        VBox block = new VBox(0, zeile);
+        if (!modul.fehlt().isEmpty()) {
+            Label fehlt = new Label(ImportText.fehlt(modul.fehlt()));
+            fehlt.getStyleClass().add("import-fehlt");
+            fehlt.setWrapText(true);
+            fehlt.setMinHeight(Region.USE_PREF_SIZE);
+            fehlt.setPadding(new Insets(0, 0, 0, 34));
+            block.getChildren().add(fehlt);
+        }
+        return block;
+    }
+
+    /** Bei einem Modul ohne Bereich: die Markierung "Bereich fehlt" und das Dropdown, mit dem der Nutzer den Bereich wählt. */
+    private javafx.scene.Node bereichWahl(ImportVorschau.Modul modul) {
+        ComboBox<ImportVorschau.Bereich> wahl = new ComboBox<>();
+        wahl.getItems().addAll(vorschau.bereiche());
+        wahl.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(ImportVorschau.Bereich b) {
+                return b == null ? "" : b.name();
+            }
+
+            @Override
+            public ImportVorschau.Bereich fromString(String text) {
+                return null;
+            }
+        });
+        wahl.setValue(vorschau.bereiche().get(auswahl.bereich(modul.id(), modul.bereichIndex())));
+        wahl.setPrefWidth(230);
+        wahl.setTooltip(TooltipFabrik.neu(ImportText.BEREICH_FEHLT_TIPP));
+        wahl.valueProperty().addListener((o, alt, neu) -> {
+            if (neu != null && alt != null && neu.index() != alt.index()) {
+                auswahl.modulBereichSetzen(modul.id(), neu.index());
+                geaendert = true;
+                moduleFuellen(alt.index());
+                moduleFuellen(neu.index());
+                aktualisieren();
+            }
+        });
+        Label marke = new Label(ImportText.BEREICH_FEHLT);
+        marke.getStyleClass().add("import-bereich-fehlt");
+        marke.setTooltip(TooltipFabrik.neu(ImportText.BEREICH_FEHLT_TIPP));
+        return new HBox(6, marke, wahl);
     }
 
     // ---------------------------------------------------------------- Anzeige aus dem Paket
@@ -310,7 +365,8 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     TitledPane hinweiseFuerTest() { return hinweise; }
     Formularbausteine.GrundKnopf importierenFuerTest() { return importieren; }
     List<TitledPane> bereichZeilenFuerTest() { return bereichZeilen; }
-    List<TextField> kuerzelFelderFuerTest() { return kuerzelFelder; }
+    List<TextField> kuerzelFelderFuerTest() { return new ArrayList<>(kuerzelFelder.values()); }
+    VBox moduleFuerTest(int bereichIndex) { return bereichModule.get(bereichIndex); }
     Map<Integer, BereichsFarbWahl> farbWahlenFuerTest() { return farbWahlen; }
     ImportPaket paketFuerTest() { return vorschau.paket(auswahl); }
 }

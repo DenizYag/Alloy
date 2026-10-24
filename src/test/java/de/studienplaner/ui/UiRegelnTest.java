@@ -76,7 +76,9 @@ class UiRegelnTest {
         // ⓘ nur dort (InfoHinweis.tippZeile) und beim Zitat des Tages; sonst nirgends mitten in einer Seite, auch nicht an der Prognose-Karte.
         for (Path datei : dateien()) {
             String name = datei.getFileName().toString();
-            if (name.equals("InfoHinweis.java") || name.equals("ProfilMenue.java")) {
+            // Ausnahmen auf ausdrücklichen Wunsch: die Zeile "Aus Stine importieren" in den Optionen und die Hilfe-Links des Imports.
+            if (name.equals("InfoHinweis.java") || name.equals("ProfilMenue.java") || name.equals("OptionenAnsicht.java")
+                    || name.equals("StineHilfe.java")) {
                 continue;
             }
             assertThat(code(datei)).as(name).doesNotContain("Formularbausteine.infoSymbol(").doesNotContain("Formularbausteine.infoZeile(")
@@ -771,7 +773,7 @@ class UiRegelnTest {
         assertThat(text).contains("Statusband.zeigen(").contains("Formularbausteine.bestaetigen(");
         // Alle Texte kommen aus OptionenText, nicht als Kopie in der Oberfläche.
         for (String satz : List.of(OptionenText.ZURUECKSETZEN, OptionenText.GESPEICHERT, OptionenText.STINE_KNOPF,
-                OptionenText.STINE_TIPP, OptionenText.TIPP)) {
+                OptionenText.STINE_INFO_TIPP, OptionenText.STINE_ERKLAERUNG, OptionenText.TIPP)) {
             for (Path datei : dateien()) {
                 assertThat(code(datei)).as(datei.getFileName() + " enthält eine Kopie von: " + satz)
                         .doesNotContain("\"" + satz + "\"");

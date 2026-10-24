@@ -78,11 +78,14 @@ final class OptionenAnsicht extends VBox {
         getChildren().add(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_DATEN));
         GridPane daten = rasterErzeugen();
         Button stine = new Button(OptionenText.STINE_KNOPF);
-        Formularbausteine.GrundKnopf stineKnopf = new Formularbausteine.GrundKnopf(stine);
         stine.setOnAction(event -> stineImport.run());
-        stineKnopf.setHinweis(OptionenText.STINE_TIPP);
-        daten.add(textSpalte(OptionenText.STINE_KNOPF, OptionenText.STINE_ERKLAERUNG, null), 0, 0);
-        daten.add(stineKnopf, 1, 0);
+        VBox stineText = textSpalte(OptionenText.STINE_TITEL, OptionenText.STINE_ERKLAERUNG, null);
+        Label infoZeile = grauerText(OptionenText.STINE_INFO_ZEILE);
+        HBox info = new HBox(6, InfoHinweis.symbol(OptionenText.STINE_INFO_TIPP), infoZeile);
+        info.setAlignment(Pos.CENTER_LEFT);
+        stineText.getChildren().add(info);
+        daten.add(stineText, 0, 0);
+        daten.add(stine, 1, 0);
         getChildren().add(daten);
 
         Region fuellung = new Region();

@@ -73,19 +73,19 @@ public final class ImportAuswahl {
         return ergebnisseUebernehmen;
     }
 
-    BereichsFarbe farbe(int bereich, BereichsFarbe vorschlag) {
+    public BereichsFarbe farbe(int bereich, BereichsFarbe vorschlag) {
         return farben.getOrDefault(bereich, vorschlag);
     }
 
-    Wertung wertung(int bereich, Wertung vorschlag) {
+    public Wertung wertung(int bereich, Wertung vorschlag) {
         return wertungen.getOrDefault(bereich, vorschlag);
     }
 
-    String kuerzel(int modul, String vorschlag) {
+    public String kuerzel(int modul, String vorschlag) {
         return kuerzel.getOrDefault(modul, vorschlag);
     }
 
-    boolean kuerzelGeaendert(int modul) {
+    public boolean kuerzelGeaendert(int modul) {
         return kuerzel.containsKey(modul);
     }
 

@@ -8,6 +8,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.TextArea;
+import javafx.scene.layout.HBox;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
@@ -15,6 +17,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -88,6 +91,7 @@ class ImportAblaufTest {
         };
         String hinweis;
         ImportAblauf ablauf;
+        final File pdf = pdfDateiOhneFehler();
 
         ImportAblauf bauen(Executor executor) {
             ablauf = new ImportAblauf(paket -> importieren.apply(paket), () -> hinweis, geoeffnet::add, () -> zurueck.set(true), executor,
@@ -117,15 +121,16 @@ class ImportAblaufTest {
         return u;
     }
 
-    /** Text einfügen und "Weiter" (Schritt 1); bei {@code schritt >= 2} auch "Weiter" im Handbuch-Schritt (ohne PDF). */
+    /** Schritt 1: PDF wählen und "Weiter"; bei {@code schritt >= 2} auch "Weiter" im Konto-Schritt (ohne Leistungskonto). */
     private static void bis(Umgebung u, int schritt) throws Exception {
         imFx(() -> {
-            u.ablauf.kontoTextFuerTest().setText(KONTO);
-            u.ablauf.kontoWeiterFuerTest().knopf().fire();
+            u.dialoge.pdf = u.pdf;
+            u.ablauf.pdfWaehlenFuerTest().fire();
+            u.ablauf.handbuchWeiterFuerTest().knopf().fire();
         });
         warten();
         if (schritt >= 2) {
-            imFx(() -> u.ablauf.handbuchWeiterFuerTest().fire());
+            imFx(() -> u.ablauf.kontoWeiterFuerTest().fire());
             warten();
         }
     }
@@ -148,6 +153,14 @@ class ImportAblaufTest {
         }
         if (knoten instanceof javafx.scene.control.ScrollPane sp && sp.getContent() != null) {
             sammeln(sp.getContent(), liste);
+        }
+    }
+
+    private static File pdfDateiOhneFehler() {
+        try {
+            return pdfDatei();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -177,115 +190,151 @@ class ImportAblaufTest {
         return datei;
     }
 
-    // ---------- Schritt 1 ----------
+    // ---------- Schritt 1: Modulhandbuch ----------
 
     @Test
-    void schrittEinsHatSchrittanzeigeGesperrtesWeiterUndVollstaendigeTexte() throws Exception {
+    void schrittEinsIstDasHandbuchMitSchrittanzeigeGesperrtemWeiterUndVollstaendigenTexten() throws Exception {
         imFx(() -> {
             ImportAblauf ablauf = new Umgebung().bauen(DIREKT);
 
             assertThat(ablauf.schrittFuerTest()).isZero();
             assertThat(ablauf.schrittLabelsFuerTest()).extracting(Labeled::getText)
-                    .containsExactly("1 Leistungskonto", "2 Modulhandbuch", "3 Vorschau", "4 Importieren");
+                    .containsExactly("1 Modulhandbuch", "2 Leistungskonto", "3 Vorschau", "4 Importieren");
             assertThat(ablauf.schrittLabelsFuerTest().get(0).getStyleClass()).contains("import-schritt-aktiv");
-            assertThat(ablauf.kontoWeiterFuerTest().grund()).isEqualTo(ImportText.KONTO_WEITER_GRUND);
-            assertThat(ablauf.kontoWeiterFuerTest().knopf().isDisabled()).isTrue();
+            assertThat(ablauf.handbuchWeiterFuerTest().grund()).isEqualTo(ImportText.HANDBUCH_WEITER_GRUND);
+            assertThat(ablauf.handbuchWeiterFuerTest().knopf().isDisabled()).isTrue();
             for (Labeled l : texte(ablauf)) {
                 assertThat(l.getText()).doesNotContain("…").doesNotContain("...");
             }
             String alle = texte(ablauf).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
-            assertThat(alle).contains(ImportText.KONTO_ANLEITUNG).contains(ImportText.DATENSCHUTZ).contains(ImportText.ZWISCHENABLAGE);
-
-            ablauf.kontoTextFuerTest().setText("irgendetwas");
-            assertThat(ablauf.kontoWeiterFuerTest().grund()).isNull();
+            assertThat(alle).contains(ImportText.HANDBUCH_ANLEITUNG).contains(ImportText.DATENSCHUTZ).contains(ImportText.PDF_WAEHLEN)
+                    .contains(ImportText.HILFE_LINK).contains(ImportText.KEINE_DATEI);
         });
     }
 
     @Test
-    void ausDerZwischenablageEinfuegenUndLeereZwischenablage() throws Exception {
+    void dieWahlDerPdfGibtWeiterFreiUndEinKaputtesPdfZeigtKlartext() throws Exception {
+        File kaputt = Files.createTempFile("kaputt", ".pdf").toFile();
+        kaputt.deleteOnExit();
+        Files.writeString(kaputt.toPath(), "kein pdf");
+        Umgebung u = start(DIREKT);
         imFx(() -> {
-            Umgebung u = new Umgebung();
-            ImportAblauf ablauf = u.bauen(DIREKT);
+            u.dialoge.pdf = kaputt;
+            u.ablauf.pdfWaehlenFuerTest().fire();
+            assertThat(u.ablauf.dateiNameFuerTest().getText()).isEqualTo(kaputt.getName());
+            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isNull();
+            u.ablauf.handbuchWeiterFuerTest().knopf().fire();
+        });
+        warten();
+        imFx(() -> {
+            assertThat(u.ablauf.schrittFuerTest()).isZero();
+            assertThat(u.ablauf.handbuchStatusFuerTest().getText()).isEqualTo(ImportText.HANDBUCH_DATEI)
+                    .doesNotContain("Exception");
+        });
+    }
 
-            ablauf.einfuegenFuerTest().fire();
-            assertThat(ablauf.kontoTextFuerTest().getText()).isEqualTo(KONTO);
+    // ---------- Schritt 2: Leistungskonto ----------
 
-            ablauf.kontoTextFuerTest().clear();
-            u.dialoge.zwischenablage = "  ";
-            ablauf.einfuegenFuerTest().fire();
-            assertThat(ablauf.kontoTextFuerTest().getText()).isEmpty();
-            assertThat(ablauf.kontoStatusFuerTest().getText()).isEqualTo(ImportText.ZWISCHENABLAGE_LEER);
+    @Test
+    void schrittZweiIstDasOptionaleLeistungskontoMitWegbeschreibung() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 1);
+        imFx(() -> {
+            ImportAblauf ablauf = u.ablauf;
+            assertThat(ablauf.schrittFuerTest()).isEqualTo(1);
+            assertThat(ablauf.schrittLabelsFuerTest().get(0).getText()).isEqualTo("✓ Modulhandbuch");
+            assertThat(ablauf.schrittLabelsFuerTest().get(1).getStyleClass()).contains("import-schritt-aktiv");
+            assertThat(ablauf.kontoWeiterFuerTest().isDisabled()).isFalse(); // freiwillig: Weiter geht auch ohne Text
+            for (Labeled l : texte(ablauf)) {
+                assertThat(l.getText()).doesNotContain("…").doesNotContain("...");
+            }
+            String alle = texte(ablauf).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
+            assertThat(alle).contains(ImportText.KONTO_OPTIONAL).contains(ImportText.KONTO_ANLEITUNG).contains(ImportText.ZWISCHENABLAGE)
+                    .contains(ImportText.ZURUECKSETZEN).contains(ImportText.HILFE_LINK);
+            assertThat(ImportText.KONTO_ANLEITUNG).contains("Studium").contains("Prüfungen").contains("Leistungskonto")
+                    .contains("Strg + A").contains("Strg + C").contains("die ganze Seite");
+        });
+    }
+
+    @Test
+    void einfuegenUndZuruecksetzenSindMitStrgZRueckgaengigZuMachen() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 1);
+        imFx(() -> {
+            TextArea feld = u.ablauf.kontoTextFuerTest();
+            feld.requestFocus();
+
+            u.ablauf.einfuegenFuerTest().fire();
+            assertThat(feld.getText()).isEqualTo(KONTO);
+            assertThat(feld.isUndoable()).isTrue();
+            feld.undo();
+            assertThat(feld.getText()).isEmpty();
+
+            u.ablauf.einfuegenFuerTest().fire();
+            u.ablauf.zuruecksetzenFuerTest().fire();
+            assertThat(feld.getText()).isEmpty();
+            assertThat(feld.isUndoable()).isTrue();
+            feld.undo();
+            assertThat(feld.getText()).isEqualTo(KONTO);
+            assertThat(u.ablauf.zuruecksetzenFuerTest().getTooltip().getText()).isEqualTo(ImportText.ZURUECKSETZEN_TIPP);
+        });
+    }
+
+    @Test
+    void leereZwischenablageZeigtEineKurzeZeile() throws Exception {
+        Umgebung u = start(DIREKT);
+        u.dialoge.zwischenablage = "  ";
+        bis(u, 1);
+        imFx(() -> {
+            u.ablauf.einfuegenFuerTest().fire();
+            assertThat(u.ablauf.kontoTextFuerTest().getText()).isEmpty();
+            assertThat(u.ablauf.kontoStatusFuerTest().getText()).isEqualTo(ImportText.ZWISCHENABLAGE_LEER);
         });
     }
 
     @Test
     void einUnlesbarerTextZeigtKlartextUndBleibtImSchritt() throws Exception {
         Umgebung u = start(DIREKT);
+        bis(u, 1);
         imFx(() -> {
             u.ablauf.kontoTextFuerTest().setText("Das ist ein Satz.\nNoch ein Satz.\nUnd ein dritter Satz");
-            u.ablauf.kontoWeiterFuerTest().knopf().fire();
-        });
-        warten();
-        imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isZero();
-            assertThat(u.ablauf.kontoStatusFuerTest().getText()).isEqualTo(ImportText.KONTO_UNLESBAR)
-                    .doesNotContain("Exception").doesNotContain("at de.");
-            assertThat(u.ablauf.kontoTextFuerTest().getText()).isNotEmpty();
-            assertThat(u.ablauf.kontoWeiterFuerTest().getParent().isDisabled()).isFalse();
-        });
-    }
-
-    // ---------- Schritt 2 ----------
-
-    @Test
-    void schrittZweiIstOptionalUndFuehrtZurVorschau() throws Exception {
-        Umgebung u = start(DIREKT);
-        bis(u, 1);
-        imFx(() -> {
-            ImportAblauf ablauf = u.ablauf;
-            assertThat(ablauf.schrittFuerTest()).isEqualTo(1);
-            assertThat(ablauf.schrittLabelsFuerTest().get(0).getText()).isEqualTo("✓ Leistungskonto");
-            assertThat(ablauf.schrittLabelsFuerTest().get(1).getStyleClass()).contains("import-schritt-aktiv");
-            assertThat(ablauf.dateiNameFuerTest().getText()).isEqualTo(ImportText.KEINE_DATEI);
-            String alle = texte(ablauf).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
-            assertThat(alle).contains(ImportText.HANDBUCH_ANLEITUNG).contains(ImportText.PDF_WAEHLEN);
-            ablauf.handbuchWeiterFuerTest().fire(); // ohne Handbuch
-        });
-        warten();
-        imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
-            assertThat(u.ablauf.vorschauFuerTest()).isNotNull();
-            assertThat(u.ablauf.vorschauFuerTest().zusammenfassungFuerTest().getText())
-                    .isEqualTo("1 Bereich · 2 Module · 2 bestandene werden eingetragen");
-        });
-    }
-
-    @Test
-    void einePdfWirdGewaehltGelesenUndEinKaputtesPdfZeigtKlartext() throws Exception {
-        File gut = pdfDatei();
-        File kaputt = Files.createTempFile("kaputt", ".pdf").toFile();
-        kaputt.deleteOnExit();
-        Files.writeString(kaputt.toPath(), "kein pdf");
-        Umgebung u = start(DIREKT);
-        bis(u, 1);
-        imFx(() -> {
-            u.dialoge.pdf = kaputt;
-            u.ablauf.pdfWaehlenFuerTest().fire();
-            assertThat(u.ablauf.dateiNameFuerTest().getText()).isEqualTo(kaputt.getName());
-            u.ablauf.handbuchWeiterFuerTest().fire();
+            u.ablauf.kontoWeiterFuerTest().fire();
         });
         warten();
         imFx(() -> {
             assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
-            assertThat(u.ablauf.handbuchStatusFuerTest().getText()).isEqualTo(ImportText.HANDBUCH_DATEI);
-            u.dialoge.pdf = gut;
-            u.ablauf.pdfWaehlenFuerTest().fire();
-            u.ablauf.handbuchWeiterFuerTest().fire();
+            assertThat(u.ablauf.kontoStatusFuerTest().getText()).isEqualTo(ImportText.KONTO_UNLESBAR)
+                    .doesNotContain("Exception").doesNotContain("at de.");
+            assertThat(u.ablauf.kontoTextFuerTest().getText()).isNotEmpty();
+        });
+    }
+
+    @Test
+    void ohneKontoGehtEsZurVorschauMitAllenModulenOffen() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 2);
+        imFx(() -> {
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
+            assertThat(u.ablauf.schrittLabelsFuerTest().get(2).getStyleClass()).contains("import-schritt-aktiv");
+            assertThat(u.ablauf.vorschauFuerTest().zusammenfassungFuerTest().getText())
+                    .isEqualTo("1 Bereich · 1 Modul · keine bestandenen Module");
+        });
+    }
+
+    @Test
+    void mitKontoKommtDerStandDazu() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 1);
+        imFx(() -> {
+            u.ablauf.kontoTextFuerTest().setText(KONTO);
+            u.ablauf.kontoWeiterFuerTest().fire();
         });
         warten();
         imFx(() -> {
             assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
-            // Alpha steht im Handbuch: Die Quelle heißt "aus Handbuch".
+            assertThat(u.ablauf.vorschauFuerTest().zusammenfassungFuerTest().getText())
+                    .isEqualTo("1 Bereich · 2 Module · 2 bestandene werden eingetragen");
+            // XA-ONE steht im Handbuch: Die Quelle heißt "aus Handbuch"
             String alle = texte(u.ablauf.vorschauFuerTest()).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
             assertThat(alle).contains("aus Handbuch");
         });
@@ -298,20 +347,21 @@ class ImportAblaufTest {
         List<Runnable> wartend = new ArrayList<>();
         Umgebung u = start(wartend::add);
         imFx(() -> {
-            u.ablauf.kontoTextFuerTest().setText(KONTO);
-            u.ablauf.kontoWeiterFuerTest().knopf().fire();
+            u.dialoge.pdf = u.pdf;
+            u.ablauf.pdfWaehlenFuerTest().fire();
+            u.ablauf.handbuchWeiterFuerTest().knopf().fire();
 
             assertThat(wartend).hasSize(1);
             assertThat(u.ablauf.schrittFuerTest()).isZero();
-            assertThat(u.ablauf.kontoStatusFuerTest().getText()).isEqualTo(ImportText.WIRD_GELESEN);
-            assertThat(u.ablauf.kontoWeiterFuerTest().getParent().isDisabled()).isTrue();
+            assertThat(u.ablauf.handbuchStatusFuerTest().getText()).isEqualTo(ImportText.WIRD_GELESEN);
+            assertThat(u.ablauf.handbuchWeiterFuerTest().getParent().isDisabled()).isTrue();
             assertThat(u.ablauf.verlassenErlaubt()).isFalse();
             wartend.get(0).run();
         });
         warten();
         imFx(() -> {
             assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
-            assertThat(u.ablauf.kontoStatusFuerTest().getText()).isEmpty();
+            assertThat(u.ablauf.handbuchStatusFuerTest().getText()).isEmpty();
         });
     }
 
@@ -401,6 +451,34 @@ class ImportAblaufTest {
                     .isEqualTo(ImportText.FEHLER_ALLGEMEIN).doesNotContain("Technik");
             assertThat(ImportText.importFehler(new IllegalArgumentException("Ein Modul gibt es schon.")))
                     .contains(ImportText.FEHLER_ALLGEMEIN).contains("Ein Modul gibt es schon.");
+        });
+    }
+
+    // ---------- Hilfe mit Animation ----------
+
+    private static final byte[] KLEINES_GIF = {0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00, (byte) 0x80, 0x00, 0x00, 0x00,
+            0x00, 0x00, (byte) 0xff, (byte) 0xff, (byte) 0xff, 0x21, (byte) 0xf9, 0x04, 0x01, 0x00, 0x00, 0x00, 0x00, 0x2c, 0x00, 0x00,
+            0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00, 0x3b};
+
+    @Test
+    void dieHilfeZeigtDasGifDarueberUndOhneDateiNurDenText() throws Exception {
+        imFx(() -> {
+            List<Node> mit = StineHilfe.inhalt(ImportText.HILFE_KONTO_SCHRITTE, () -> new ByteArrayInputStream(KLEINES_GIF));
+            assertThat(mit).hasSize(ImportText.HILFE_KONTO_SCHRITTE.size() + 1);
+            assertThat(mit.get(0)).isInstanceOf(javafx.scene.image.ImageView.class);
+            assertThat(((javafx.scene.image.ImageView) mit.get(0)).getImage().getWidth()).isEqualTo(1);
+            assertThat(mit.subList(1, mit.size())).allMatch(StineHilfe::istSchritt);
+
+            List<Node> ohne = StineHilfe.inhalt(ImportText.HILFE_HANDBUCH_SCHRITTE, () -> null);
+            assertThat(ohne).hasSize(ImportText.HILFE_HANDBUCH_SCHRITTE.size()).allMatch(StineHilfe::istSchritt);
+            assertThat(((Labeled) ohne.get(0)).getText()).startsWith("1. ");
+
+            // eine kaputte Datei ist kein Fehler, sondern nur kein Bild
+            assertThat(StineHilfe.inhalt(List.of("Ein Schritt."), () -> new ByteArrayInputStream(new byte[] {1, 2, 3}))).hasSize(1);
+
+            HBox link = StineHilfe.link("/gibt/es/nicht.gif", ImportText.HILFE_KONTO_SCHRITTE);
+            assertThat(link.getChildren()).hasSize(2);
+            assertThat(((Labeled) link.getChildren().get(1)).getText()).isEqualTo(ImportText.HILFE_LINK);
         });
     }
 

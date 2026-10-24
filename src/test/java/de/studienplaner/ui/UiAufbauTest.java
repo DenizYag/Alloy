@@ -958,15 +958,24 @@ class UiAufbauTest {
             einstellungService.zuruecksetzen(profil.getId());
             assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(60);
         });
-        pruefe("OptionenAnsicht: Der Stine-Knopf ist aktiv und öffnet den Import-Ablauf", () -> {
+        pruefe("OptionenAnsicht: Zeile \"Aus Stine importieren\" mit Beschreibung, Info-Symbol und dem Knopf Importieren", () -> {
             int[] aufrufe = {0};
             OptionenAnsicht mitImport = new OptionenAnsicht(einstellungService, profil.getId(), () -> aufrufe[0]++);
-            javafx.scene.control.Button stine = (javafx.scene.control.Button) mitImport.lookupAll(".button").stream()
-                    .filter(n -> n instanceof javafx.scene.control.Button b && "Aus Stine importieren".equals(b.getText()))
+            javafx.scene.control.Button knopf = (javafx.scene.control.Button) mitImport.lookupAll(".button").stream()
+                    .filter(n -> n instanceof javafx.scene.control.Button b && "Importieren".equals(b.getText()))
                     .findFirst().orElseThrow();
-            assertThat(stine.isDisabled()).isFalse();
-            stine.fire();
+            assertThat(knopf.isDisabled()).isFalse();
+            knopf.fire();
             assertThat(aufrufe[0]).isEqualTo(1);
+            StringBuilder texte = new StringBuilder();
+            sammle(mitImport, texte);
+            // "Stine" steht nur im Titel und in der Beschreibung, nicht im Knopf und nicht in der Zeile mit dem Info-Symbol
+            assertThat(texte.toString().split("Stine", -1).length - 1).isEqualTo(2);
+            assertThat(texte.toString()).contains("Aus Stine importieren")
+                    .contains("Übernimmt die Datensätze aus dem Studien-Infonetz der Universität Hamburg (Stine).")
+                    .contains("So kommen die Daten in die App");
+            assertThat(de.studienplaner.service.OptionenText.STINE_INFO_TIPP)
+                    .isEqualTo("Die Daten werden nur eingefügt. Du musst keine Verbindung über die App herstellen.");
         });
     }
 

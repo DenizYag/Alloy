@@ -230,22 +230,26 @@ public final class ImportText {
     }
 
     // Ablauf
-    public static final List<String> SCHRITTE = List.of("Leistungskonto", "Modulhandbuch", "Vorschau", "Importieren");
+    public static final List<String> HILFE_HANDBUCH_SCHRITTE = List.of("Suche das Modulhandbuch deines Studiengangs auf der Webseite deines Fachbereichs oder in Stine unter den Prüfungs- und Studienordnungen.", "Lade es als PDF herunter.", "Klicke hier auf „PDF auswählen“ und wähle die Datei.");
+    public static final List<String> HILFE_KONTO_SCHRITTE = List.of("Öffne Stine und melde dich an.", "Klicke oben auf „Studium“, dann unter „Prüfungen“ auf „Leistungskonto“.", "Drücke auf der Seite Strg + A und dann Strg + C.", "Wechsle zurück in diese App und füge den Text hier ein (Strg + V oder der Knopf).");
+    public static final String HILFE_TIPP = "Eine kurze Anleitung in einzelnen Schritten.";
+    public static final String HILFE_LINK = "Wie geht das? ›";
+    public static final String ZURUECKSETZEN_TIPP = "Leert das Textfeld. Mit Strg + Z holst du den Text zurück.";
+    public static final String ZURUECKSETZEN = "Zurücksetzen";
+    public static final String KONTO_OPTIONAL = "Das Leistungskonto ist freiwillig. Ohne Leistungskonto werden alle Module als offen angelegt.";
+    public static final String HANDBUCH_WEITER_GRUND = "Wähle zuerst das PDF mit dem Modulhandbuch.";
+    public static final List<String> SCHRITTE = List.of("Modulhandbuch", "Leistungskonto", "Vorschau", "Importieren");
     public static final String KONTO_TITEL = "Leistungskonto einfügen";
-    public static final String KONTO_ANLEITUNG =
-            "Öffne in Stine das Leistungskonto, markiere alles mit Strg + A, kopiere es mit Strg + C und füge den Text hier ein.";
+    public static final String KONTO_ANLEITUNG = "So findest du dein Leistungskonto: In Stine oben auf „Studium“, dann unter „Prüfungen“ auf „Leistungskonto“. Drücke dort Strg + A und Strg + C und füge den Text hier ein. Es darf die ganze Seite sein, die App ignoriert den Rest.";
     public static final String ZWISCHENABLAGE = "Aus Zwischenablage einfügen";
     public static final String ZWISCHENABLAGE_LEER = "Die Zwischenablage ist leer. Kopiere zuerst den Text in Stine.";
     public static final String WEITER = "Weiter";
     public static final String ZURUECK = "Zurück";
-    public static final String KONTO_WEITER_GRUND = "Füge zuerst den Text aus Stine ein.";
     public static final String DATENSCHUTZ =
             "Alles wird nur auf deinem Computer verarbeitet, nichts wird gesendet. Der Text und das PDF werden nicht gespeichert, nur die ausgelesenen Daten.";
     public static final String HANDBUCH_TITEL = "Modulhandbuch wählen";
-    public static final String HANDBUCH_ANLEITUNG =
-            "Das Modulhandbuch (PDF) ergänzt deine Module um Prüfung, Voraussetzungen und Semester. Ohne Handbuch werden nur die Module deines Kontos angelegt, deren Punkte bekannt sind (meist die bestandenen).";
+    public static final String HANDBUCH_ANLEITUNG = "Das Modulhandbuch deines Studiengangs findest du auf der Webseite deines Fachbereichs oder in Stine unter den Prüfungs- und Studienordnungen. Speichere es als PDF und wähle es hier aus.";
     public static final String PDF_WAEHLEN = "PDF auswählen";
-    public static final String PDF_ENTFERNEN = "Ohne Handbuch";
     public static final String KEINE_DATEI = "Keine Datei gewählt";
     public static final String PDF_FILTER = "PDF-Dateien";
     public static final String WIRD_GELESEN = "Wird gelesen.";

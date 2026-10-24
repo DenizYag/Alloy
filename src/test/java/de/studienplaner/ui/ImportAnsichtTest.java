@@ -304,4 +304,48 @@ class ImportAnsichtTest {
             assertThat(a.verlassenErlaubt()).isTrue();
         });
     }
+
+    @Test
+    void ohneBereichStehtDieMarkierungMitDropdownUndFehlendeAngabenAlsZeile() throws Exception {
+        imFxThread(() -> {
+            ImportVorschauAnsicht a = ansicht(vorschau(), new ArrayList<>());
+            TitledPane sammel = a.bereichZeilenFuerTest().get(4);
+            assertThat(sammel.isExpanded()).isTrue(); // der Sammelbereich steht offen
+            schichten(a);
+
+            String alle = alleTexte(a).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
+            assertThat(alle).contains(ImportText.BEREICH_FEHLT).contains("Nicht zugeordnet").contains("Fehlt: ");
+            // Das Modul QQ-P steht in "Nicht zugeordnet" und hat das Dropdown mit allen Bereichen
+            @SuppressWarnings("unchecked")
+            ComboBox<ImportVorschau.Bereich> wahl = (ComboBox<ImportVorschau.Bereich>) a.moduleFuerTest(4).lookupAll(".combo-box").stream()
+                    .filter(n -> n instanceof ComboBox).findFirst().orElseThrow();
+            assertThat(wahl.getItems()).hasSize(5);
+            assertThat(wahl.getValue().name()).isEqualTo("Nicht zugeordnet");
+            assertThat(a.zusammenfassungFuerTest().getText()).startsWith("5 Bereiche · 8 Module");
+
+            wahl.setValue(wahl.getItems().get(0));
+
+            // Der Sammelbereich bleibt leer und wird nicht angelegt, das Modul liegt im Pflichtbereich.
+            assertThat(a.zusammenfassungFuerTest().getText()).startsWith("4 Bereiche · 8 Module");
+            assertThat(a.paketFuerTest().bereiche().get(0).module()).extracting(ImportPaket.Modul::kuerzel).contains("QQ-P");
+            assertThat(a.moduleFuerTest(4).getChildren()).isEmpty();
+            assertThat(a.hatAenderungen()).isTrue();
+        });
+    }
+
+    @Test
+    void fuerModuleMitHandbuchSteht_FehltNurWoAngabenFehlen() throws Exception {
+        imFxThread(() -> {
+            ImportVorschauAnsicht a = ansicht(vorschau(), new ArrayList<>());
+            a.bereichZeilenFuerTest().forEach(z -> z.setExpanded(true));
+            schichten(a);
+
+            List<String> fehlt = alleTexte(a).stream().map(Labeled::getText).filter(t -> t.startsWith("Fehlt: ")).toList();
+            // Das Handbuch-Modul im Test hat Präsenz und Selbststudium, aber keine Prüfungsform und Semesterlage nur teilweise
+            assertThat(fehlt).isNotEmpty().allMatch(t -> !t.contains("…"));
+            // Das Freiwahl-Modul meldet nie "Fehlt"
+            assertThat(a.moduleFuerTest(2).getChildren()).hasSize(2);
+            assertThat(alleTexte(a.moduleFuerTest(2)).stream().map(Labeled::getText)).noneMatch(t -> t.startsWith("Fehlt"));
+        });
+    }
 }

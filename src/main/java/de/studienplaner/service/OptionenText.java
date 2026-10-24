@@ -21,9 +21,11 @@ public final class OptionenText {
     public static final String SCHON_STANDARD = "Alle Optionen stehen schon auf dem Standard.";
     public static final String ZURUECKGESETZT = "Alle Optionen stehen wieder auf dem Standard.";
 
-    public static final String STINE_KNOPF = "Aus Stine importieren";
-    public static final String STINE_TIPP = "Liest dein Leistungskonto und, wenn du magst, das Modulhandbuch und legt daraus ein neues Profil an. Dein bisheriges Profil bleibt unverändert.";
-    public static final String STINE_ERKLAERUNG = "Übernimmt deine Module und Modulbereiche aus Stine.";
+    public static final String STINE_TITEL = "Aus Stine importieren";
+    public static final String STINE_KNOPF = "Importieren";
+    public static final String STINE_INFO_ZEILE = "So kommen die Daten in die App";
+    public static final String STINE_INFO_TIPP = "Die Daten werden nur eingefügt. Du musst keine Verbindung über die App herstellen.";
+    public static final String STINE_ERKLAERUNG = "Übernimmt die Datensätze aus dem Studien-Infonetz der Universität Hamburg (Stine).";
 
     public static String gruppe(Option.Gruppe gruppe) {
         return switch (gruppe) {
