@@ -24,6 +24,19 @@
 
     <dependencies>
         <!-- Benutzeroberfläche: JavaFX (Fenster, Buttons, TreeView, ...) -->
+        <!-- Modulhandbuch lesen: Apache PDFBox (lokal, ohne Netzwerk); commons-logging kommt über spring-jcl -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.5</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>

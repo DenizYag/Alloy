@@ -67,10 +67,6 @@ public final class ImportText {
         return "Das Kürzel " + kuerzel + " steht mehrfach im Handbuch. Das erste Modul gilt.";
     }
 
-    public static String kurzform(String kuerzel) {
-        return "Das Modul " + kuerzel + " ist im Handbuch nur kurz beschrieben. Die Semesterlage ist ein Vorschlag.";
-    }
-
     private static String kurz(String text) {
         String t = text == null ? "" : text.strip();
         return t.length() > 40 ? t.substring(0, 40) : t;
