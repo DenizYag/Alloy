@@ -564,8 +564,8 @@ class UiRegelnTest {
         assertThat(ansicht).contains("new VoraussetzungenFelder(").contains("voraussetzungen.eingabe()")
                 .contains("voraussetzungen.stand()").contains("VoraussetzungText.loeschenHinweis(");
         String css = text(Path.of("src/main/resources/studienplaner.css"));
-        assertThat(css).contains(".voraussetzung-gruppe").contains(".voraussetzung-chip").contains(".voraussetzung-chip-x")
-                .contains(".voraussetzung-und").contains(".voraussetzung-oder");
+        assertThat(css).doesNotContain(".voraussetzung-gruppe").contains(".voraussetzung-chip").contains(".voraussetzung-chip-x")
+                .doesNotContain(".voraussetzung-und").doesNotContain(".voraussetzung-oder");
         // Die reine Regelklasse kennt weder JavaFX noch die Datenbank.
         String regeln = text(Path.of("src/main/java/de/studienplaner/service/Voraussetzungen.java"));
         assertThat(regeln).doesNotContain("javafx").doesNotContain("Repository").doesNotContain("jakarta");

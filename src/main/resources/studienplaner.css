@@ -23,13 +23,7 @@
     -fx-border-width: 0 1 0 0;
 }
 
-/* Verbindliche Voraussetzungen im Modul-Formular: Gruppen als Blöcke, Module als Chips (ODER), "und" zwischen den Gruppen. */
-.voraussetzung-gruppe {
-    -fx-background-color: -token-hover-liste;
-    -fx-background-radius: 8;
-    -fx-padding: 8;
-}
-
+/* Verbindliche Voraussetzungen im Modul-Formular: die gewählten Module als Chips mit ✕. */
 .voraussetzung-chip {
     -fx-background-color: -token-aktiv-grund;
     -fx-background-radius: 12;
@@ -53,8 +47,6 @@
     -fx-text-fill: -token-text;
 }
 
-.voraussetzung-und,
-.voraussetzung-oder,
 .voraussetzung-leer,
 .voraussetzung-erklaerung {
     -fx-font-size: 11px;
@@ -920,6 +912,7 @@
 
 .nav-knopf {
     -fx-background-color: transparent;
+    -fx-background-insets: 0;
     -fx-background-radius: 18;
     -fx-font-size: 13px;
     -fx-font-weight: 500;
@@ -952,8 +945,30 @@
     -fx-text-fill: -token-aktiv-text;
 }
 
+/* Die allgemeine Regel .button:focused (Ring und weißer Grund, Radius 8) darf bei den Pillen nicht greifen: Fokus = keine Änderung;
+   nur bei Tastaturfokus (Klasse nav-fokus, gesetzt von der Leiste) erscheint ein dünner dezenter Rand, ganz innerhalb der Leiste. */
 .nav-knopf:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 18;
+    -fx-border-color: transparent;
+}
+
+.nav-knopf:focused:hover,
+.nav-knopf.nav-gruppe-offen:focused {
+    -fx-background-color: -token-hover;
+}
+
+.nav-gruppe-aktiv:focused,
+.nav-gruppe-aktiv:focused:hover,
+.nav-gruppe-aktiv.nav-gruppe-offen:focused {
+    -fx-background-color: -token-aktiv-grund;
+}
+
+.nav-knopf.nav-fokus,
+.nav-knopf.nav-fokus:focused {
     -fx-border-color: -token-fokus;
+    -fx-border-width: 1.5;
 }
 
 .nav-liste {

@@ -10,18 +10,13 @@ import java.util.List;
 public final class VoraussetzungText {
 
     public static final String ABSCHNITT = "Verbindliche Voraussetzungen";
-    public static final String ERKLAERUNG = "Diese Module musst du vorher bestehen. Zeilen gelten zusammen (und), "
-            + "Module in einer Zeile sind Alternativen (oder).";
+    public static final String ERKLAERUNG = "Diese Module musst du vorher bestehen.";
     public static final String KEINE = "Keine Voraussetzungen.";
-    public static final String VORAUSSETZUNG_HINZUFUEGEN = "Voraussetzung hinzufügen";
+    public static final String MODUL_HINZUFUEGEN = "Modul hinzufügen";
     public static final String KEINE_MODULE = "keine weiteren Module";
-    public static final String ALTERNATIVE_HINZUFUEGEN = "+ oder anderes Modul";
-    public static final String TIPP_ALTERNATIVE = "Ein weiteres Modul in dieser Zeile: Eines von beiden genügt.";
-    public static final String ZEILE_ENTFERNEN = "Zeile entfernen";
     public static final String MODUL_ENTFERNEN = "Modul entfernen";
     public static final String UND = "und";
-    public static final String ODER = "oder";
-    public static final String PANEL_ZEILE = "Setzt voraus:";
+    public static final String ODER = "oder";    public static final String PANEL_ZEILE = "Setzt voraus:";
     public static final String TIPP_PANEL = "Diese Module musst du vorher bestehen.";
 
     public static final String SELBSTVERWEIS = "Ein Modul kann nicht sich selbst voraussetzen.";
@@ -85,6 +80,26 @@ public final class VoraussetzungText {
                     .append(schwelle.mindestCp()).append(" ").append(Leistungseinheit.name()).append(" (bisher ")
                     .append(schwelle.erreichteCp()).append(" ").append(Leistungseinheit.name()).append(").");
         }
+        return text.toString();
+    }
+
+    /**
+     * Der kurze Tooltip an einem gesperrten Modul in der Auswahl: "Voraussetzung nicht erfüllt: A und B." (nur die tatsächlich
+     * fehlenden), bei einer Schwelle zusätzlich "Dir fehlen noch 20 LP."
+     */
+    public static String tooltip(List<Voraussetzungen.Teil> fehlt, java.util.function.Function<Long, String> name) {
+        StringBuilder text = new StringBuilder();
+        String module = moduleAusdruck(fehlt, name);
+        if (module != null) {
+            text.append("Voraussetzung nicht erfüllt: ").append(module).append(".");
+        }
+        fehlt.stream().filter(Voraussetzungen.Teil::istSchwelle).findFirst().ifPresent(schwelle -> {
+            if (text.length() > 0) {
+                text.append(" ");
+            }
+            text.append("Dir fehlen noch ").append(schwelle.mindestCp() - schwelle.erreichteCp()).append(" ")
+                    .append(Leistungseinheit.name()).append(".");
+        });
         return text.toString();
     }
 

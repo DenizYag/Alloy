@@ -26,14 +26,13 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Baustein im Modul-Formular: der einklappbare Abschnitt "Verbindliche Voraussetzungen". Ein Modul ist ein Satz von Zeilen: Die
- * Zeilen sind durch "und" verbunden (alle müssen erfüllt sein), die Module innerhalb einer Zeile durch "oder" (eines davon genügt).
- * Das Dropdown "Voraussetzung hinzufügen" legt IMMER eine neue Zeile an (= "und"); in jeder Zeile fügt das Dropdown
- * "+ oder anderes Modul" eine Alternative hinzu; ✕ entfernt eine Zeile bzw. ein Modul (Chip). Darunter steht "Mindestens bestandene
- * LP". Regeln und Texte stehen im Service ({@link Voraussetzungen}, {@link VoraussetzungText}); hier wird nur angezeigt. Der Rückruf
- * läuft erst nach dem vollständigen Aufbau ({@code bereit}) und nie beim Laden.
- */
-final class VoraussetzungenFelder {
+ * Baustein im Modul-Formular: der einklappbare Abschnitt "Verbindliche Voraussetzungen". Darin steht die Liste der gewählten Module
+ * (Chips mit ✕), ein Dropdown "Modul hinzufügen" (jedes gewählte Modul ist eine eigene Voraussetzung, alle müssen erfüllt sein)
+ * und darunter "Mindestens bestandene LP". Im Formular gibt es keine Wörter "und" oder "oder". Alte Gruppen mit mehreren Modulen
+ * (Altdaten) bleiben lesbar: Sie stehen als ein schreibgeschützter Chip "A oder B" in der Liste und lassen sich nur mit ✕ ganz
+ * entfernen. Regeln und Texte stehen im Service ({@link Voraussetzungen}, {@link VoraussetzungText}); hier wird nur angezeigt. Der
+ * Rückruf läuft erst nach dem vollständigen Aufbau ({@code bereit}) und nie beim Laden.
+ */final class VoraussetzungenFelder {
 
     private final TitledPane abschnitt = new TitledPane();
     private final VBox zeilenBox = new VBox(4);
@@ -131,17 +130,12 @@ final class VoraussetzungenFelder {
 
     // ---------- für den Aufbau-Test ----------
 
-    /** Wählt im Dropdown "Voraussetzung hinzufügen": legt IMMER eine neue Zeile an. */
+    /** Wählt im Dropdown "Modul hinzufügen": das Modul wird eine eigene Voraussetzung. */
     void modulWaehlenFuerTest(Ziel ziel) {
         neueZeile(ziel);
     }
 
-    /** Wählt in einer Zeile "+ oder anderes Modul": fügt dort eine Alternative hinzu. */
-    void alternativeWaehlenFuerTest(int zeile, Ziel ziel) {
-        alternative(zeilen.get(zeile), ziel);
-    }
-
-    /** Die Module, die das Dropdown "Voraussetzung hinzufügen" anbietet. */
+    /** Die Module, die das Dropdown "Modul hinzufügen" anbietet. */
     List<Ziel> angeboteneModuleFuerTest() {
         return angebote();
     }
@@ -150,7 +144,7 @@ final class VoraussetzungenFelder {
         mindestLp.setText(text);
     }
 
-    /** Die Zeilen als Ids (UND zwischen den Zeilen, ODER innerhalb). */
+    /** Die Voraussetzungen als Ids (je Eintrag eine Gruppe; Altdaten können mehrere Module enthalten). */
     List<List<Long>> zeilenFuerTest() {
         return idListen();
     }
@@ -167,16 +161,31 @@ final class VoraussetzungenFelder {
         return leer.isVisible() ? leer.getText() : "";
     }
 
-    /** Die Wörter zwischen den Zeilen und Modulen in der Reihenfolge der Anzeige ("und" bzw. "oder"). */
-    List<String> verbindungswoerterFuerTest() {
-        List<String> woerter = new ArrayList<>();
-        for (Node n : zeilenBox.lookupAll(".voraussetzung-und")) {
-            woerter.add(((Label) n).getText());
+    /** Entfernt den Eintrag mit dem Index wie das ✕ am Chip. */
+    void chipEntfernenFuerTest(int index) {
+        zeilen.remove(index);
+        neuBauen();
+        melden();
+    }
+
+    /** Die Texte der Chips in der Liste (eine Alt-Gruppe als "A oder B"). */
+    List<String> chipsFuerTest() {
+        List<String> texte = new ArrayList<>();
+        for (Node n : zeilenBox.lookupAll(".voraussetzung-chip")) {
+            texte.add(((Label) ((HBox) n).getChildren().get(0)).getText());
         }
-        for (Node n : zeilenBox.lookupAll(".voraussetzung-oder")) {
-            woerter.add(((Label) n).getText());
+        return texte;
+    }
+
+    /** Alle Beschriftungen im Abschnitt (um zu prüfen, dass das Formular kein "und" oder "oder" zeigt). */
+    String alleTexteFuerTest() {
+        StringBuilder sb = new StringBuilder();
+        for (Node n : abschnitt.getContent().lookupAll("*")) {
+            if (n instanceof Label l && l.getText() != null) {
+                sb.append(l.getText()).append('|');
+            }
         }
-        return woerter;
+        return sb.toString();
     }
 
     // ---------- Aufbau ----------
@@ -223,49 +232,18 @@ final class VoraussetzungenFelder {
         }
     }
 
-    private void alternative(List<Ziel> zeile, Ziel ziel) {
-        if (ziel != null && !gewaehlt(ziel)) {
-            zeile.add(ziel);
-            neuBauen();
-            melden();
-        }
-    }
-
-    /** Baut die Zeilen neu auf (nach jeder Änderung); die Eingabefelder bleiben stehen. */
+    /** Baut die Liste neu auf (nach jeder Änderung); die Eingabefelder bleiben stehen. */
     private void neuBauen() {
         zeilenBox.getChildren().clear();
-        for (int i = 0; i < zeilen.size(); i++) {
-            if (i > 0) {
-                Label und = new Label(VoraussetzungText.UND);
-                und.getStyleClass().add("voraussetzung-und");
-                zeilenBox.getChildren().add(und);
-            }
-            zeilenBox.getChildren().add(zeilenBlock(zeilen.get(i)));
-        }
-        neueZeileBox.getChildren().setAll(auswahl(VoraussetzungText.VORAUSSETZUNG_HINZUFUEGEN, null, this::neueZeile));
-        Formularbausteine.sichtbar(leer, zeilen.isEmpty());
-        hinweiseAktualisieren();
-    }
-
-    /** Eine Zeile: die Alternativen als Chips mit "oder" dazwischen, das Dropdown "+ oder anderes Modul" und ✕ für die ganze Zeile. */
-    private Node zeilenBlock(List<Ziel> zeile) {
-        FlowPane chips = new FlowPane(6, 4);
-        for (int i = 0; i < zeile.size(); i++) {
-            if (i > 0) {
-                Label oder = new Label(VoraussetzungText.ODER);
-                oder.getStyleClass().add("voraussetzung-oder");
-                chips.getChildren().add(oder);
-            }
-            Ziel ziel = zeile.get(i);
-            Label name = new Label(ziel.name());
+        FlowPane chips = new FlowPane(6, 6);
+        for (List<Ziel> zeile : zeilen) {
+            // Normalfall: ein Modul. Eine Alt-Gruppe mit mehreren Modulen steht lesbar als "A oder B" und geht nur ganz weg.
+            Label name = new Label(VoraussetzungText.zeile(zeile.stream().map(Ziel::name).toList()));
             Button weg = new Button("✕");
             weg.getStyleClass().add("voraussetzung-chip-x");
             weg.setTooltip(new Tooltip(VoraussetzungText.MODUL_ENTFERNEN));
             weg.setOnAction(event -> {
-                zeile.remove(ziel);
-                if (zeile.isEmpty()) {
-                    zeilen.remove(zeile);
-                }
+                zeilen.remove(zeile);
                 neuBauen();
                 melden();
             });
@@ -274,24 +252,12 @@ final class VoraussetzungenFelder {
             chip.getStyleClass().add("voraussetzung-chip");
             chips.getChildren().add(chip);
         }
-        ComboBox<Ziel> alternative = auswahl(VoraussetzungText.ALTERNATIVE_HINZUFUEGEN, VoraussetzungText.TIPP_ALTERNATIVE,
-                ziel -> alternative(zeile, ziel));
-
-        Button zeileWeg = new Button("✕");
-        zeileWeg.getStyleClass().add("voraussetzung-chip-x");
-        zeileWeg.setTooltip(new Tooltip(VoraussetzungText.ZEILE_ENTFERNEN));
-        zeileWeg.setOnAction(event -> {
-            zeilen.remove(zeile);
-            neuBauen();
-            melden();
-        });
-        HBox unten = new HBox(6, alternative, zeileWeg);
-        unten.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(alternative, Priority.ALWAYS);
-
-        VBox block = new VBox(6, chips, unten);
-        block.getStyleClass().add("voraussetzung-gruppe");
-        return block;
+        if (!zeilen.isEmpty()) {
+            zeilenBox.getChildren().add(chips);
+        }
+        neueZeileBox.getChildren().setAll(auswahl(VoraussetzungText.MODUL_HINZUFUEGEN, null, this::neueZeile));
+        Formularbausteine.sichtbar(leer, zeilen.isEmpty());
+        hinweiseAktualisieren();
     }
 
     /** Ein Dropdown mit den noch wählbaren Modulen; die Wahl ruft {@code aktion} (danach wird alles neu gebaut). */

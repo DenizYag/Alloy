@@ -154,9 +154,26 @@ class NavigationsleistePixelTest {
                 }
             }
 
-            // (2) Ring rundum: alle Knöpfe im Zustand "fokussiert" zeichnen und die Mitte jeder Kante prüfen
-            PseudoClass fokus = PseudoClass.getPseudoClass("focused");
-            knoepfe.forEach(k -> k.pseudoClassStateChanged(fokus, true));
+            // Mausfokus (nur :focused, ohne nav-fokus): kein Ring, kein Doppelrand, kein heller Grund wie bei normalen Knöpfen.
+            PseudoClass mausFokus = PseudoClass.getPseudoClass("focused");
+            knoepfe.forEach(k -> k.pseudoClassStateChanged(mausFokus, true));
+            wurzel.applyCss();
+            wurzel.layout();
+            PixelReader ohneRing = wurzel.snapshot(parameter, null).getPixelReader();
+            for (Node knopf : knoepfe) {
+                Bounds b = knopf.localToScene(knopf.getBoundsInLocal());
+                int mx = (int) (b.getMinX() + b.getWidth() / 2);
+                for (int dy : new int[] {0, 1, 2, 3}) {
+                    if (nah(ohneRing.getColor(mx, (int) b.getMinY() + dy), RING)) {
+                        probleme.add(((javafx.scene.control.Labeled) knopf).getText() + ": Ring trotz Mausfokus");
+                    }
+                }
+            }
+            knoepfe.forEach(k -> k.pseudoClassStateChanged(mausFokus, false));
+            wurzel.applyCss();
+            // (2) Der Tastaturfokus-Rand (Klasse nav-fokus, nur bei Tastaturfokus): Wenn er sichtbar ist, liegt er ganz innerhalb der
+            // Leiste (kein Ringpixel unterhalb) und ist an jeder Kante da.
+            knoepfe.forEach(k -> k.getStyleClass().add("nav-fokus"));
             wurzel.applyCss();
             wurzel.layout();
             PixelReader ring = wurzel.snapshot(parameter, null).getPixelReader();
@@ -165,13 +182,23 @@ class NavigationsleistePixelTest {
                 String name = ((javafx.scene.control.Labeled) knopf).getText();
                 int mx = (int) (b.getMinX() + b.getWidth() / 2);
                 int my = (int) (b.getMinY() + b.getHeight() / 2);
-                int[][] kanten = {{mx, (int) b.getMinY() + 1}, {mx, (int) b.getMaxY() - 2}, {(int) b.getMinX() + 1, my},
-                        {(int) b.getMaxX() - 2, my}};
+                int[][] kanten = {{mx, (int) b.getMinY()}, {mx, (int) b.getMaxY() - 1}, {(int) b.getMinX(), my},
+                        {(int) b.getMaxX() - 1, my}};
                 String[] namen = {"oben", "unten", "links", "rechts"};
                 for (int i = 0; i < 4; i++) {
                     if (!nah(ring.getColor(kanten[i][0], kanten[i][1]), RING)) {
                         probleme.add(name + ": Ring " + namen[i] + " fehlt (Pixel " + ring.getColor(kanten[i][0], kanten[i][1])
                                 + ")");
+                    }
+                }
+            }
+            // innerhalb der Leiste: unterhalb (ab der Leistenhöhe) und rechts davon kein Pixel der Ringfarbe
+            for (int y = (int) leiste.getHeight(); y < 120; y++) {
+                for (int x = 0; x < 900; x++) {
+                    if (nah(ring.getColor(x, y), RING)) {
+                        probleme.add("Ringpixel außerhalb der Leiste bei " + x + "," + y);
+                        y = 120;
+                        break;
                     }
                 }
             }

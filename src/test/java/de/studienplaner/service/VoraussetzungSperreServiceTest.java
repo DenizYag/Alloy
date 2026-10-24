@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class VoraussetzungSperreServiceTest {
 
     private static final String SPERRE_IGMO = "Zuerst musst du InfB-SE1 und InfB-IKON bestehen.";
+    private static final String TOOLTIP_IGMO = "Voraussetzung nicht erfüllt: InfB-SE1 und InfB-IKON.";
 
     @Autowired
     private ModulService service;
@@ -134,11 +135,11 @@ class VoraussetzungSperreServiceTest {
         assertThat(kandidaten).extracting(k -> k.modul().id()).contains(se1, ikon, igmo);
         EinplanKandidat gesperrt = kandidaten.stream().filter(k -> k.modul().id().equals(igmo)).findFirst().orElseThrow();
         assertThat(gesperrt.gesperrt()).isTrue();
-        assertThat(gesperrt.sperrgrund()).isEqualTo(SPERRE_IGMO);
+        assertThat(gesperrt.sperrgrund()).isEqualTo(TOOLTIP_IGMO);
         assertThat(kandidaten.stream().filter(k -> k.modul().id().equals(se1)).findFirst().orElseThrow().gesperrt()).isFalse();
         assertThat(service.einplanbareModule(profilId, 3)).extracting(ModulZeile::id).doesNotContain(igmo);
         assertThat(service.einplanbareSemester(igmo)).isEmpty();
-        assertThat(service.einplanenSperre(igmo)).isEqualTo(SPERRE_IGMO);
+        assertThat(service.einplanenSperre(igmo)).isEqualTo(TOOLTIP_IGMO);
 
         // Sind die Voraussetzungen früher eingeplant, ist IGMO ab Semester 3 frei (nicht mehr gesperrt).
         service.einplanen(se1, 1);
@@ -156,7 +157,7 @@ class VoraussetzungSperreServiceTest {
     void ohneFreiesSemesterNenntDieKlausuruebersichtDenGrund() {
         EinplanKandidat gesperrt = service.einplanKandidaten(profilId).stream()
                 .filter(k -> k.modul().id().equals(igmo)).findFirst().orElseThrow();
-        assertThat(gesperrt.sperrgrund()).isEqualTo(SPERRE_IGMO);
+        assertThat(gesperrt.sperrgrund()).isEqualTo(TOOLTIP_IGMO);
     }
 
     @Test

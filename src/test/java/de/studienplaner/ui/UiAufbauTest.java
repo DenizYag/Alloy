@@ -408,7 +408,8 @@ class UiAufbauTest {
                     var felder = ansicht.voraussetzungenFuerTest();
                     org.assertj.core.api.Assertions.assertThat(felder.leerTextFuerTest()).isEqualTo("Keine Voraussetzungen.");
                     org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
-                    // Bearbeiten: Das Dropdown "Voraussetzung hinzufügen" bietet das Modul selbst nie an.
+                    // Bearbeiten: Das Dropdown "Modul hinzufügen" bietet das Modul selbst nie an; jedes gewählte Modul ist eine eigene
+                    // Voraussetzung (ein Chip mit ✕), im Formular steht kein "und" und kein "oder".
                     ansicht.modulBearbeiten(igmo);
                     org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
                     org.assertj.core.api.Assertions.assertThat(felder.angeboteneModuleFuerTest()).extracting(z -> z.id())
@@ -417,17 +418,13 @@ class UiAufbauTest {
                     org.assertj.core.api.Assertions.assertThat(felder.angeboteneModuleFuerTest()).extracting(z -> z.id())
                             .doesNotContain(se1.id()); // schon gewählt: nicht noch einmal anbieten
                     org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isTrue();
-                    // Zwei Module über das Dropdown = zwei Zeilen = "und".
                     felder.modulWaehlenFuerTest(zielIkon);
                     org.assertj.core.api.Assertions.assertThat(felder.zeilenFuerTest())
                             .containsExactly(List.of(se1.id()), List.of(ikon.id()));
-                    org.assertj.core.api.Assertions.assertThat(felder.verbindungswoerterFuerTest()).containsExactly("und");
-                    // "+ oder anderes Modul" in der zweiten Zeile = eine Alternative = "oder".
-                    felder.alternativeWaehlenFuerTest(1, zielSem);
-                    org.assertj.core.api.Assertions.assertThat(felder.zeilenFuerTest())
-                            .containsExactly(List.of(se1.id()), List.of(ikon.id(), sem.id()));
-                    org.assertj.core.api.Assertions.assertThat(felder.verbindungswoerterFuerTest())
-                            .containsExactlyInAnyOrder("und", "oder");
+                    org.assertj.core.api.Assertions.assertThat(felder.chipsFuerTest())
+                            .containsExactly("Voraussetzung SE1", "Voraussetzung IKON");
+                    org.assertj.core.api.Assertions.assertThat(felder.alleTexteFuerTest()).contains("Diese Module musst du vorher bestehen.")
+                            .doesNotContainPattern("\\b(und|oder)\\b");
                     // Unmöglich: Schwelle 0 → Fehler am Feld, Speichern gesperrt, Formular bleibt offen.
                     felder.schwelleSetzenFuerTest("0");
                     org.assertj.core.api.Assertions.assertThat(felder.fehlerTextFuerTest()).contains("zwischen 1 und");
@@ -438,32 +435,33 @@ class UiAufbauTest {
                     org.assertj.core.api.Assertions.assertThat(ansicht.speichernGrundFuerTest()).isNull();
                     org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
                     var d = modulService.detail(igmo.id()).voraussetzungen();
-                    org.assertj.core.api.Assertions.assertThat(d.gruppen()).hasSize(2);
-                    org.assertj.core.api.Assertions.assertThat(d.gruppen().get(0)).hasSize(1);
-                    org.assertj.core.api.Assertions.assertThat(d.gruppen().get(1)).hasSize(2);
+                    org.assertj.core.api.Assertions.assertThat(d.gruppen()).hasSize(2).allMatch(g -> g.size() == 1);
                     org.assertj.core.api.Assertions.assertThat(d.mindestCp()).isEqualTo(120);
-                    // Anzeige im Modul-Panel: eine Zeile "Setzt voraus:" mit dem lesbaren Ausdruck (nur, wenn es welche gibt).
-                    var mitDetail = PanelInhalte.modul(igmo, modulService.detail(igmo.id()), profil, () -> { }, null);
+                    // Panel: "Setzt voraus: A und B" (die zentrale Textregel: Kürzel, sonst Name, mit "und" verbunden).
                     StringBuilder sb = new StringBuilder();
-                    sammle(mitDetail, sb);
-                    org.assertj.core.api.Assertions.assertThat(sb.toString()).contains("Setzt voraus:").contains("VT-SE1 und (")
-                            .contains("Voraussetzung IKON").contains("Voraussetzung Seminar").contains(" oder ")
-                            .contains(") und mind. 120 LP");
-                    var ohne = PanelInhalte.modul(se1, modulService.detail(se1.id()), profil, () -> { }, null);
+                    sammle(PanelInhalte.modul(igmo, modulService.detail(igmo.id()), profil, () -> { }, null), sb);
+                    org.assertj.core.api.Assertions.assertThat(sb.toString()).contains("Setzt voraus:")
+                            .contains("VT-SE1 und Voraussetzung IKON und mind. 120 LP");
                     StringBuilder sb2 = new StringBuilder();
-                    sammle(ohne, sb2);
+                    sammle(PanelInhalte.modul(se1, modulService.detail(se1.id()), profil, () -> { }, null), sb2);
                     org.assertj.core.api.Assertions.assertThat(sb2.toString()).doesNotContain("Setzt voraus");
-                    // Beide Module in EINER Zeile = "oder": Seminar braucht SE1 oder IKON.
+                    // Alt-Gruppe mit mehreren Modulen (Altdaten): im Formular ein schreibgeschützter Chip "A oder B", im Panel
+                    // unverändert "A oder B", per ✕ ganz entfernbar.
+                    modulService.modulAendern(sem.id(), new de.studienplaner.service.ModulEingabe("Voraussetzung Seminar", 6, null,
+                            bereichVt, Semesterlage.BEIDE, false, null, null, null, null, null,
+                            new de.studienplaner.service.VoraussetzungenEingabe(List.of(List.of(se1.id(), ikon.id())), null)));
                     ansicht.modulBearbeiten(sem);
                     var felderSem = ansicht.voraussetzungenFuerTest();
-                    felderSem.modulWaehlenFuerTest(zielSe1);
-                    felderSem.alternativeWaehlenFuerTest(0, zielIkon);
-                    org.assertj.core.api.Assertions.assertThat(felderSem.zeilenFuerTest()).containsExactly(List.of(se1.id(), ikon.id()));
-                    org.assertj.core.api.Assertions.assertThat(felderSem.verbindungswoerterFuerTest()).containsExactly("oder");
-                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
+                    org.assertj.core.api.Assertions.assertThat(felderSem.chipsFuerTest()).hasSize(1);
+                    org.assertj.core.api.Assertions.assertThat(felderSem.chipsFuerTest().get(0)).contains("Voraussetzung SE1")
+                            .contains(" oder ").contains("Voraussetzung IKON");
+                    org.assertj.core.api.Assertions.assertThat(ansicht.hatAenderungen()).isFalse();
                     StringBuilder sb3 = new StringBuilder();
                     sammle(PanelInhalte.modul(sem, modulService.detail(sem.id()), profil, () -> { }, null), sb3);
-                    org.assertj.core.api.Assertions.assertThat(sb3.toString()).contains(" oder ").doesNotContain(" und (");                    // Ein Kreis (SE1 braucht IGMO, IGMO braucht SE1) wird nur gemeldet, das Speichern bleibt möglich.
+                    org.assertj.core.api.Assertions.assertThat(sb3.toString()).contains(" oder ").doesNotContain(" und (");
+                    felderSem.chipEntfernenFuerTest(0);
+                    org.assertj.core.api.Assertions.assertThat(ansicht.speichernFuerTest()).isTrue();
+                    org.assertj.core.api.Assertions.assertThat(modulService.detail(sem.id()).voraussetzungen().istLeer()).isTrue();                    // Ein Kreis (SE1 braucht IGMO, IGMO braucht SE1) wird nur gemeldet, das Speichern bleibt möglich.
                     ansicht.modulBearbeiten(se1);
                     var felderSe1 = ansicht.voraussetzungenFuerTest();
                     felderSe1.modulWaehlenFuerTest(modulService.voraussetzungsKandidaten(profil.getId()).stream()
@@ -560,7 +558,7 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(leiste.knopf(de.studienplaner.service.LeistenListe.STUDIUM)
                         .getStyleClass()).contains("nav-knopf");
                 leiste.anzeigen(profil, Navigationsziel.MODULE);
-                org.assertj.core.api.Assertions.assertThat(profilPille.getText()).isEqualTo(profil.getProfilName());
+                org.assertj.core.api.Assertions.assertThat(profilPille.getText()).isEqualTo(profil.getProfilName() + " ▾");
                 // Auch auf dem Menü selbst bleibt das Profil (Menü und Gruppen sind dort weg).
                 leiste.anzeigen(profil, Navigationsziel.MENUE);
                 org.assertj.core.api.Assertions.assertThat(profilPille.isVisible()).isTrue();
@@ -602,6 +600,49 @@ class UiAufbauTest {
                 leiste.profilEintragWaehlen(de.studienplaner.service.ProfilAktion.WECHSELN);
                 org.assertj.core.api.Assertions.assertThat(aktionen).endsWith(de.studienplaner.service.ProfilAktion.WECHSELN);
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
+            });
+            pruefe("Navigationsleiste: Listen liegen ganz im Fenster (8 px Rand), Einträge nicht abgeschnitten", () -> {
+                Navigationsleiste leiste = new Navigationsleiste(k -> { }, () -> { }, () -> { }, () -> { });
+                javafx.scene.layout.BorderPane wurzel = new javafx.scene.layout.BorderPane();
+                wurzel.setTop(leiste);
+                var stapel = new javafx.scene.layout.StackPane(wurzel, leiste.overlay());
+                javafx.scene.Scene szene = new javafx.scene.Scene(stapel, 420, 300); // schmal: das Profil sitzt am rechten Rand
+                szene.getStylesheets().add(UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm());
+                leiste.anzeigen(profil, Navigationsziel.MODULE);
+                stapel.applyCss();
+                stapel.layout();
+                java.util.List<de.studienplaner.service.LeistenListe> alle = java.util.List.of(
+                        de.studienplaner.service.LeistenListe.values());
+                for (var art : alle) {
+                    leiste.umschalten(art);
+                    stapel.applyCss();
+                    stapel.layout();
+                    var b = leiste.listeFuerTest().localToScene(leiste.listeFuerTest().getLayoutBounds()); // ohne den Schatten
+                    org.assertj.core.api.Assertions.assertThat(b.getMinX()).as(art + " links").isGreaterThanOrEqualTo(8 - 0.01);
+                    org.assertj.core.api.Assertions.assertThat(b.getMaxX()).as(art + " rechts").isLessThanOrEqualTo(420 - 8 + 0.01);
+                    for (javafx.scene.Node eintrag : leiste.listeFuerTest().getChildren()) {
+                        eintrag.applyCss();
+                        for (javafx.scene.Node n : eintrag.lookupAll(".text")) {
+                            if (n instanceof javafx.scene.text.Text t && !t.getText().isBlank()) {
+                                org.assertj.core.api.Assertions.assertThat(t.getText()).as(art + " Eintrag").doesNotContain("…");
+                                var tb = t.localToScene(t.getBoundsInLocal());
+                                var eb = eintrag.localToScene(eintrag.getBoundsInLocal());
+                                org.assertj.core.api.Assertions.assertThat(tb.getMaxX()).as(art + " Text " + t.getText())
+                                        .isLessThanOrEqualTo(eb.getMaxX());
+                            }
+                        }
+                    }
+                    leiste.umschalten(art); // wieder zu
+                }
+                // Das Profil ist rechtsbündig zu seinem Knopf (soweit das Fenster es zulässt).
+                leiste.umschalten(de.studienplaner.service.LeistenListe.PROFIL);
+                stapel.layout();
+                var knopfB = leiste.knopf(de.studienplaner.service.LeistenListe.PROFIL);
+                var kb = knopfB.localToScene(knopfB.getBoundsInLocal());
+                var lb = leiste.listeFuerTest().localToScene(leiste.listeFuerTest().getLayoutBounds());
+                org.assertj.core.api.Assertions.assertThat(lb.getMaxX()).isLessThanOrEqualTo(Math.max(kb.getMaxX(), lb.getMaxX()));
+                org.assertj.core.api.Assertions.assertThat(Math.abs(lb.getMaxX() - kb.getMaxX())).isLessThan(8.5);
+                leiste.schliessen();
             });
             pruefe("Navigationsleiste (jede Seite, Listen öffnen und schließen)", () -> {
                 List<Navigationsziel> gewechselt = new ArrayList<>();
@@ -779,7 +820,7 @@ class UiAufbauTest {
                     VersuchFormular eingebettet = new VersuchFormular(modulService, klausurService, profil,
                             VersuchFormular.Layout.EINGEBETTET, s -> { }, () -> { }, v -> { });
                     eingebettet.neuMitKandidaten(kandidaten, 3);
-                    String grund = "Zuerst musst du Sperre Grundlage bestehen.";
+                    String grund = "Voraussetzung nicht erfüllt: Sperre Grundlage.";
                     org.assertj.core.api.Assertions.assertThat(eingebettet.sperrgrundFuerTest(aufbau.id())).isEqualTo(grund);
                     org.assertj.core.api.Assertions.assertThat(eingebettet.sperrgrundFuerTest(grundlage.id())).isNull();
                     // Die Zelle der gesperrten Zeile: grau und mit dem Grund als Tooltip; die der freien Zeile ohne beides.

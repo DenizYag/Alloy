@@ -536,6 +536,12 @@ public class ModulService {
         return fehlt.isEmpty() ? null : VoraussetzungText.sperrGrund(fehlt, voraussetzungsNamen(modul.getStudiengang()));
     }
 
+    /** Der Tooltip-Text für ein gesperrtes Modul ("Voraussetzung nicht erfüllt: A und B.") oder null. */
+    private static String voraussetzungsTooltip(Modul modul, int semester) {
+        List<Voraussetzungen.Teil> fehlt = fehlendeVoraussetzungen(modul, semester);
+        return fehlt.isEmpty() ? null : VoraussetzungText.tooltip(fehlt, voraussetzungsNamen(modul.getStudiengang()));
+    }
+
     /**
      * Planer, "Versuch einplanen" in diesem Semester: alle Module, die sich bis auf die verbindlichen Voraussetzungen einplanen
      * lassen. Fehlt eine Voraussetzung, trägt der Eintrag den Grund (die Oberfläche zeigt ihn ausgegraut mit Tooltip).
@@ -544,7 +550,7 @@ public class ModulService {
     public List<EinplanKandidat> einplanKandidaten(Long studiengangId, int semester) {
         return modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
                 .filter(m -> einplanbarOhneVoraussetzung(m, semester))
-                .map(m -> new EinplanKandidat(zeile(m), voraussetzungsSperre(m, semester)))
+                .map(m -> new EinplanKandidat(zeile(m), voraussetzungsTooltip(m, semester)))
                 .toList();
     }
 
@@ -559,7 +565,7 @@ public class ModulService {
             List<Integer> moegliche = semesterZurAuswahl(m).stream().filter(n -> einplanbarOhneVoraussetzung(m, n)).toList();
             if (!moegliche.isEmpty()) {
                 boolean frei = moegliche.stream().anyMatch(n -> voraussetzungsSperre(m, n) == null);
-                liste.add(new EinplanKandidat(zeile(m), frei ? null : voraussetzungsSperre(m, moegliche.get(0))));
+                liste.add(new EinplanKandidat(zeile(m), frei ? null : voraussetzungsTooltip(m, moegliche.get(0))));
             }
         }
         return liste;
@@ -1196,7 +1202,7 @@ public class ModulService {
             List<Integer> nurVoraussetzung = semesterZurAuswahl(modul).stream()
                     .filter(n -> einplanbarOhneVoraussetzung(modul, n)).toList();
             if (!nurVoraussetzung.isEmpty()) {
-                return voraussetzungsSperre(modul, nurVoraussetzung.get(0));
+                return voraussetzungsTooltip(modul, nurVoraussetzung.get(0));
             }
             return "Alle passenden Semester sind belegt.";
         }

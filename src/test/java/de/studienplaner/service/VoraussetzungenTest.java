@@ -104,17 +104,15 @@ class VoraussetzungenTest {
     @Test
     void texteHabenKeineAuslassungspunkteUndDieErklaerungIstEinfach() {
         for (String text : List.of(VoraussetzungText.ABSCHNITT, VoraussetzungText.ERKLAERUNG, VoraussetzungText.KEINE,
-                VoraussetzungText.VORAUSSETZUNG_HINZUFUEGEN, VoraussetzungText.ALTERNATIVE_HINZUFUEGEN,
-                VoraussetzungText.TIPP_ALTERNATIVE, VoraussetzungText.mindestCp(), VoraussetzungText.KREIS,
+                VoraussetzungText.MODUL_HINZUFUEGEN, VoraussetzungText.mindestCp(), VoraussetzungText.KREIS,
                 VoraussetzungText.schwelleBereich(), VoraussetzungText.SELBSTVERWEIS, VoraussetzungText.DOPPELT,
                 VoraussetzungText.PANEL_ZEILE, VoraussetzungText.TIPP_PANEL)) {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }
         assertThat(VoraussetzungText.ABSCHNITT).isEqualTo("Verbindliche Voraussetzungen");
-        assertThat(VoraussetzungText.ERKLAERUNG).isEqualTo("Diese Module musst du vorher bestehen. Zeilen gelten zusammen (und), "
-                + "Module in einer Zeile sind Alternativen (oder).");
-        assertThat(VoraussetzungText.VORAUSSETZUNG_HINZUFUEGEN).isEqualTo("Voraussetzung hinzufügen");
-        assertThat(VoraussetzungText.ALTERNATIVE_HINZUFUEGEN).isEqualTo("+ oder anderes Modul");
+        // Das Formular kennt nur eine Liste: kein "und", kein "oder", kein Erklärsatz dazu.
+        assertThat(VoraussetzungText.ERKLAERUNG).isEqualTo("Diese Module musst du vorher bestehen.").doesNotContain("und").doesNotContain("oder");
+        assertThat(VoraussetzungText.MODUL_HINZUFUEGEN).isEqualTo("Modul hinzufügen");
         assertThat(VoraussetzungText.PANEL_ZEILE).isEqualTo("Setzt voraus:");
         assertThat(VoraussetzungText.loeschenHinweis(List.of("Mathe II", "Info 3")))
                 .isEqualTo("Dieses Modul ist Voraussetzung für Mathe II, Info 3. Die Voraussetzung wird entfernt.");
@@ -199,6 +197,15 @@ class VoraussetzungenTest {
                 .isEqualTo("Dafür brauchst du mindestens 60 LP (bisher 40 LP).");
         assertThat(VoraussetzungText.sperrGrund(List.of(new Teil(List.of(1L), null, null), new Teil(List.of(), 60, 40)), namen::get))
                 .isEqualTo("Zuerst musst du A bestehen. Dafür brauchst du außerdem mindestens 60 LP (bisher 40 LP).");
+        // Der kurze Tooltip an gesperrten Modulen in der Auswahl: nur die tatsächlich fehlenden Module, Schwelle als "Dir fehlen noch X LP."
+        assertThat(VoraussetzungText.tooltip(List.of(new Teil(List.of(1L), null, null), new Teil(List.of(2L), null, null)), namen::get))
+                .isEqualTo("Voraussetzung nicht erfüllt: A und B.");
+        assertThat(VoraussetzungText.tooltip(List.of(new Teil(List.of(1L), null, null)), namen::get))
+                .isEqualTo("Voraussetzung nicht erfüllt: A.");
+        assertThat(VoraussetzungText.tooltip(List.of(new Teil(List.of(), 60, 40)), namen::get)).isEqualTo("Dir fehlen noch 20 LP.");
+        assertThat(VoraussetzungText.tooltip(List.of(new Teil(List.of(1L), null, null), new Teil(List.of(), 60, 40)), namen::get))
+                .isEqualTo("Voraussetzung nicht erfüllt: A. Dir fehlen noch 20 LP.");
+        assertThat(VoraussetzungText.tooltip(List.of(), namen::get)).isEmpty();
         assertThat(VoraussetzungText.warnung(aUndBoderC, namen::get))
                 .isEqualTo("Voraussetzung fehlt: A und (B oder C). Plane das Modul erst nach dem Bestehen.");
         assertThat(VoraussetzungText.warnung(List.of(new Teil(List.of(1L), null, null), new Teil(List.of(), 60, 40)), namen::get))

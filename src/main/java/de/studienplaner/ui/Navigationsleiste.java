@@ -3,6 +3,7 @@ package de.studienplaner.ui;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.HoverIntent;
 import de.studienplaner.service.LeistenListe;
+import de.studienplaner.service.ListenPosition;
 import de.studienplaner.service.NavigationText;
 import de.studienplaner.service.NavigationsGruppe;
 import de.studienplaner.service.NavigationsModell;
@@ -95,6 +96,7 @@ public class Navigationsleiste extends HBox {
         profilAktionen.put(ProfilAktion.WECHSELN, profilWechseln);
         zumMenue.getStyleClass().add("nav-knopf");
         zumMenue.setTooltip(new Tooltip(NavigationText.MENUE_TOOLTIP));
+        fokusRahmen(zumMenue);
         zumMenue.setOnAction(event -> {
             schliessen();
             geheZu.accept(Navigationsziel.MENUE);
@@ -152,8 +154,21 @@ public class Navigationsleiste extends HBox {
             hover.verlaesst(jetzt());
             planen();
         });
+        fokusRahmen(knopf);
         knoepfe.put(art, knopf);
         return knopf;
+    }
+
+    // true, solange zuletzt eine Taste gedrückt wurde: Der dünne Fokusrand erscheint nur bei Tastaturfokus, nicht beim Mausklick.
+    private boolean tastaturFokus;
+
+    private void fokusRahmen(Button knopf) {
+        knopf.focusedProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            knopf.getStyleClass().remove("nav-fokus");
+            if (jetzt && tastaturFokus) {
+                knopf.getStyleClass().add("nav-fokus");
+            }
+        });
     }
 
     private Button profil() {
@@ -183,7 +198,7 @@ public class Navigationsleiste extends HBox {
         hover.schliessen();
         zeitgeber.stop();
         sofortSchliessen();
-        profil().setText(profil.getProfilName());
+        profil().setText(profil.getProfilName() + NavigationText.PROFIL_PFEIL);
         boolean gruppenZeigen = NavigationsModell.zeigtGruppen(ziel);
         Formularbausteine.sichtbar(zumMenue, gruppenZeigen);
         NavigationsGruppe aktive = NavigationsModell.aktiveGruppe(ziel);
@@ -250,6 +265,11 @@ public class Navigationsleiste extends HBox {
         return knoepfe.get(art);
     }
 
+    /** Die Liste selbst (für den Layouttest). */
+    VBox listeFuerTest() {
+        return liste;
+    }
+
     /** Die Einträge der offenen Liste (für die Tests). */
     List<Node> eintraege() {
         return List.copyOf(liste.getChildren());
@@ -301,7 +321,7 @@ public class Navigationsleiste extends HBox {
         }
         liste.setMouseTransparent(false);
         liste.setVisible(true);
-        positionieren(knopf);
+        positionieren(knopf, art);
         liste.setOpacity(1);
         liste.setTranslateY(0);
         if (!sichtbarVorher) {
@@ -412,18 +432,41 @@ public class Navigationsleiste extends HBox {
         return eintrag;
     }
 
-    /** Legt die Liste unter die Pille, nie über den rechten Fensterrand hinaus. */
-    private void positionieren(Button knopf) {
-        Bounds rand = knopf.localToScene(knopf.getBoundsInLocal());
+    /**
+     * Legt die Liste unter die Pille: Gruppen linksbündig, das Profil rechtsbündig zu seinem Knopf, immer mit mindestens 8 px
+     * Abstand zum Fensterrand (Regel in {@link ListenPosition}). Die Breite folgt dem längsten Eintrag.
+     */
+    private void positionieren(Button knopf, LeistenListe art) {
+        positionsKnopf = knopf;
+        positionsArt = art;
         liste.applyCss();
-        double breite = liste.prefWidth(-1);
+        liste.setMinWidth(Region.USE_PREF_SIZE);
+        ausrichten();
+        // Die Zeilen binden ihre Breite an den Knopf: Die echte Breite steht erst nach dem Layout fest, dann wird neu geklemmt.
+        if (!breiteBeobachtet) {
+            breiteBeobachtet = true;
+            liste.widthProperty().addListener((eigenschaft, alt, neu) -> {
+                if (liste.isVisible() && positionsKnopf != null) {
+                    ausrichten();
+                }
+            });
+        }
+    }
+
+    private Button positionsKnopf;
+    private LeistenListe positionsArt;
+    private boolean breiteBeobachtet;
+
+    /** Setzt die Liste mit der gerade bekannten Breite unter den Knopf und klemmt sie ins Fenster ({@link ListenPosition}). */
+    private void ausrichten() {
+        Bounds rand = positionsKnopf.localToScene(positionsKnopf.getBoundsInLocal());
+        double breite = Math.max(liste.prefWidth(-1), liste.getWidth());
         double szenenBreite = getScene() == null ? Double.MAX_VALUE : getScene().getWidth();
-        double x = Math.max(0, Math.min(rand.getMinX(), szenenBreite - breite - 8));
+        double x = ListenPosition.links(rand.getMinX(), rand.getMaxX(), breite, szenenBreite, positionsArt.istProfil());
         javafx.geometry.Point2D punkt = overlay.sceneToLocal(x, rand.getMaxY());
         liste.setLayoutX(punkt.getX());
         liste.setLayoutY(punkt.getY());
     }
-
     // ---------- Klick daneben und Tastatur ----------
 
     /** Klick daneben und Tasten schließen bzw. bedienen die Liste; die Filter hängen einmal an der Szene. */
@@ -432,6 +475,8 @@ public class Navigationsleiste extends HBox {
             return;
         }
         filterSzene = szene;
+        szene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> tastaturFokus = false);
+        szene.addEventFilter(KeyEvent.KEY_PRESSED, event -> tastaturFokus = true);
         szene.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             if (offen != null && event.getTarget() instanceof Node ziel && !liegtIn(ziel, liste) && !istListenKnopf(ziel)) {
                 schliessen();
