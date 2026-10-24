@@ -211,7 +211,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Nur Werte aus ModulZeile: Der Service hat alles schon in seiner Transaktion gelesen.
         tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
-        tabelle.getColumns().add(spalte("Bereich", ModulAnsicht::bereichText));
+        tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
         tabelle.getColumns().add(spalte("Angeboten", ModulAnsicht::angebotenText));
         tabelle.getColumns().add(spalte("Status", ModulAnsicht::statusText));
         tabelle.getColumns().add(noteSpalte());
@@ -278,10 +278,6 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     // Kleine Methoden für den Text der Spalten. "" statt null: Die Zelle bleibt einfach leer.
-
-    private static String bereichText(ModulZeile zeile) {
-        return Formularbausteine.leerAlsStrich(zeile.bereichName());
-    }
 
     private static String angebotenText(ModulZeile zeile) {
         return zeile.semesterTyp().getAnzeigename();
@@ -751,6 +747,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     /** Das Formular als Knoten (für den Aufbau-Test). */
+    TableView<ModulZeile> tabelleFuerTest() {
+        return tabelle;
+    }
+
     javafx.scene.Node formularFuerTest() {
         return formular;
     }

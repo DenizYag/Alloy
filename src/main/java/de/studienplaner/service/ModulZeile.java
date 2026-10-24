@@ -18,6 +18,7 @@ import java.util.List;
  *                         Ein Modul kann in mehreren verschiedenen Semestern eingeplant sein (R1).
  * @param bereichId     Id des Modulbereichs, null wenn das Modul keinem Bereich zugeordnet ist
  * @param bereichName   Name des Modulbereichs, null wenn kein Bereich
+ * @param bereichFarbe  Schlüssel der wirksamen Bereichsfarbe ({@link BereichsFarbe}), null wenn kein Bereich
  * @param note          null, solange das Modul nicht bestanden ist
  * @param versuchNummer der nächste Versuch (höchstens maxVersuche); bei BESTANDEN die Nr. des bestandenen
  * @param warnstufe     KEINE, LETZTER_VERSUCH oder AUFGEBRAUCHT
@@ -38,6 +39,7 @@ public record ModulZeile(
         Semesterlage semesterTyp,
         Long bereichId,
         String bereichName,
+        String bereichFarbe,
         ModulStatus status,
         Double note,
         int fehlversuche,

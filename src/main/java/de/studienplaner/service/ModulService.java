@@ -1605,6 +1605,7 @@ public class ModulService {
                 modul.getSemesterTyp(),
                 bereich == null ? null : bereich.getId(),
                 bereich == null ? null : bereich.getName(),
+                bereich == null ? null : BereichsFarbe.wirksam(bereich).name(),
                 modul.getStatus(),
                 modul.getNote(),
                 modul.getFehlversuche(),
@@ -1646,7 +1647,8 @@ public class ModulService {
                 String text = nummer + " von " + modul.getMaxVersuche();
                 Modulbereich bereich = modul.getModulbereich();
                 zeilen.add(new PlanerZeile(modul.getId(), modul.getName(), modul.getCreditPoints(),
-                        bereich == null ? null : bereich.getName(), versuch.getId(), versuch.getErgebnis(),
+                        bereich == null ? null : bereich.getName(),
+                        bereich == null ? null : BereichsFarbe.wirksam(bereich).name(), versuch.getId(), versuch.getErgebnis(),
                         versuch.getNote(), text, letzter ? Warnstufe.LETZTER_VERSUCH : Warnstufe.KEINE,
                         warnungen(modul, versuch, heute()), versuch.getPruefungsdatum(),
                         versuch.getTermin(), warnungenMitFeld(modul, versuch, heute()),

@@ -1280,3 +1280,67 @@
     -fx-font-weight: bold;
     -fx-text-fill: #212121;
 }
+
+/*
+ * Bereichsfarben (feste Palette, Schlüssel = BereichsFarbe): jede Klasse legt nur Grund und Rand fest, der Chip und das
+ * Farbfeld im Formular lesen sie. Der Text ist immer dunkel (-token-text, Kontrast über 11 : 1; BereichsFarbenCssTest).
+ */
+.bereich-chip-violett { -bc-grund: #E4DAF4; -bc-rand: #C5B3E6; }
+.bereich-chip-orchidee { -bc-grund: #EBD3F0; -bc-rand: #D5A9DF; }
+.bereich-chip-rosa { -bc-grund: #F6D8E8; -bc-rand: #E5A8C8; }
+.bereich-chip-tuerkis { -bc-grund: #CDEDEA; -bc-rand: #9BD3CD; }
+.bereich-chip-lindgruen { -bc-grund: #E2EDB5; -bc-rand: #C3D67E; }
+.bereich-chip-gelb { -bc-grund: #F7F0B8; -bc-rand: #E0D26F; }
+.bereich-chip-grau { -bc-grund: #E3E5E8; -bc-rand: #C2C7CE; }
+.bereich-chip-taupe { -bc-grund: #E8E2DA; -bc-rand: #CFC4B6; }
+
+.bereich-chip {
+    -fx-background-color: -bc-grund;
+    -fx-background-radius: 6;
+    -fx-border-color: -bc-rand;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 1 8 1 8;
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text;
+}
+
+/* Farbfeld im Bereichsformular: runder Umschalter in der Farbe des Chips; das gewählte trägt Haken und dicken Rand. */
+.farbfeld {
+    -fx-background-color: -bc-grund;
+    -fx-background-insets: 0;
+    -fx-background-radius: 11;
+    -fx-border-color: -bc-rand;
+    -fx-border-radius: 11;
+    -fx-border-width: 1;
+    -fx-padding: 0;
+    -fx-min-width: 24px;
+    -fx-pref-width: 24px;
+    -fx-max-width: 24px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: hand;
+}
+
+.farbfeld:hover,
+.farbfeld:armed {
+    -fx-background-color: -bc-rand;
+}
+
+.farbfeld:selected,
+.farbfeld:selected:hover {
+    -fx-background-color: -bc-grund;
+    -fx-border-color: -token-text;
+    -fx-border-width: 2;
+}
+
+.farbfeld:focused {
+    -fx-border-color: -token-fokus;
+    -fx-border-width: 2;
+}

@@ -111,7 +111,7 @@ final class PanelInhalte {
         if (kuerzel != null) {
             box.getChildren().add(detailZeile(kuerzel));
         }
-        box.getChildren().add(TrackerRechts.zeile("Bereich", Formularbausteine.leerAlsStrich(z.bereichName())));
+        box.getChildren().add(TrackerRechts.zeileMitKnoten("Bereich", BereichsChip.neu(z.bereichName(), z.bereichFarbe())));
         box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.name(), PanelTexte.cp(z.creditPoints())));
         // Verbindliche Voraussetzungen als lesbarer Ausdruck ("A und (B oder C)"); ohne Voraussetzungen entfällt die Zeile.
         if (detail != null && !detail.voraussetzungen().istLeer()) {

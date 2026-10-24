@@ -304,4 +304,50 @@ class ModulbereichServiceTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("nicht gefunden");
     }
+
+    @Test
+    void neueBereicheBekommenNacheinanderFreieFarben() {
+        Modulbereich a = service.modulbereichAnlegen(studiengangId, "A", 10, null, null, 0);
+        Modulbereich b = service.modulbereichAnlegen(studiengangId, "B", 10, null, null, 0);
+
+        assertThat(a.getFarbe()).isEqualTo("VIOLETT");
+        assertThat(b.getFarbe()).isEqualTo("ORCHIDEE");
+        assertThat(service.vorgeschlageneFarbe(studiengangId)).isEqualTo("ROSA");
+    }
+
+    @Test
+    void farbeWirdGespeichertGeaendertUndBleibtOhneAngabe() {
+        Modulbereich bereich = service.modulbereichAnlegen(studiengangId, "A", 10, false, null, null, 0, null, "GELB");
+        assertThat(bereich.getFarbe()).isEqualTo("GELB");
+
+        service.modulbereichAendern(bereich.getId(), "A", 10, false, null, null, 0, null, "GRAU");
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getFarbe()).isEqualTo("GRAU");
+
+        service.modulbereichAendern(bereich.getId(), "A", 10, false, null, null, 0, null, null);
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getFarbe()).isEqualTo("GRAU");
+    }
+
+    @Test
+    void eineFarbeAusserhalbDerPaletteWirdNichtGespeichert() {
+        assertThatThrownBy(() -> service.modulbereichAnlegen(studiengangId, "A", 10, false, null, null, 0, null, "#FF0000"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(service.modulbereicheVon(studiengangId)).isEmpty();
+
+        Modulbereich bereich = service.modulbereichAnlegen(studiengangId, "B", 10, null, null, 0);
+        assertThatThrownBy(() -> service.modulbereichAendern(bereich.getId(), "B", 10, false, null, null, 0, null, "NEON"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getFarbe()).isEqualTo("VIOLETT");
+    }
+
+    @Test
+    void ohneGespeicherteFarbeGiltDiePositionUndNichtsWirdGeschrieben() {
+        Modulbereich a = service.modulbereichAnlegen(studiengangId, "A", 10, null, null, 0);
+        Modulbereich b = service.modulbereichAnlegen(studiengangId, "B", 10, null, null, 0);
+        a.setFarbe(null);
+        b.setFarbe(null);
+
+        assertThat(BereichsFarbe.wirksam(a)).isEqualTo(BereichsFarbe.VIOLETT);
+        assertThat(BereichsFarbe.wirksam(b)).isEqualTo(BereichsFarbe.ORCHIDEE);
+        assertThat(b.getFarbe()).isNull();
+    }
 }

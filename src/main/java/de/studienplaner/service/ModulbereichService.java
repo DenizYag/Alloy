@@ -62,6 +62,15 @@ public class ModulbereichService {
     public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,
                                             Integer maximalModule, int erreichteCp, Wertung wertung) {
+        return modulbereichAnlegen(studiengangId, name, mindestCp, pflichtbereich, mindestModule, maximalModule,
+                erreichteCp, wertung, null);
+    }
+
+    /** Wie oben, mit der Bereichsfarbe (Schlüssel der Palette; null = die nächste freie Farbe). */
+    @Transactional
+    public Modulbereich modulbereichAnlegen(Long studiengangId, String name, int mindestCp,
+                                            boolean pflichtbereich, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp, Wertung wertung, String farbe) {
         Studiengang studiengang = studiengangLaden(studiengangId);
 
         // null = es gibt noch keinen Bereich, der beim Vergleich ausgenommen werden müsste.
@@ -74,6 +83,7 @@ public class ModulbereichService {
         modulbereich.setMaximalModule(maximalModule);
         modulbereich.setErreichteCp(erreichteCp);
         modulbereich.setWertung(wertungOderNormal(wertung));
+        modulbereich.setFarbe(farbe == null ? freieFarbe(studiengang).name() : BereichsFarbe.vonSchluessel(farbe).name());
         // Setzt beide Seiten der Beziehung (Studiengang <-> Modulbereich).
         studiengang.addModulbereich(modulbereich);
 
@@ -111,6 +121,15 @@ public class ModulbereichService {
     public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp,
                                             boolean pflichtbereich, Integer mindestModule,
                                             Integer maximalModule, int erreichteCp, Wertung wertung) {
+        return modulbereichAendern(modulbereichId, name, mindestCp, pflichtbereich, mindestModule, maximalModule,
+                erreichteCp, wertung, null);
+    }
+
+    /** Wie oben, mit der Bereichsfarbe (Schlüssel der Palette; null = unverändert). */
+    @Transactional
+    public Modulbereich modulbereichAendern(Long modulbereichId, String name, int mindestCp,
+                                            boolean pflichtbereich, Integer mindestModule,
+                                            Integer maximalModule, int erreichteCp, Wertung wertung, String farbe) {
         Modulbereich modulbereich = modulbereichLaden(modulbereichId);
         // Innerhalb der Transaktion dürfen wir den (LAZY geladenen) Studiengang lesen.
         Studiengang studiengang = modulbereich.getStudiengang();
@@ -128,6 +147,9 @@ public class ModulbereichService {
         modulbereich.setMaximalModule(maximalModule);
         modulbereich.setErreichteCp(erreichteCp);
         modulbereich.setWertung(wertungOderNormal(wertung));
+        if (farbe != null) {
+            modulbereich.setFarbe(BereichsFarbe.vonSchluessel(farbe).name());
+        }
 
         // Das Objekt ist schon in der DB; save() schreibt die Änderungen zurück.
         return modulbereichRepository.save(modulbereich);
@@ -137,6 +159,18 @@ public class ModulbereichService {
     @Transactional
     public void wertungSetzen(Long modulbereichId, Wertung wertung) {
         modulbereichLaden(modulbereichId).setWertung(wertungOderNormal(wertung));
+    }
+
+    /** Schlüssel der Farbe, die ein neuer Bereich des Profils bekäme (für die Vorbelegung im Formular). */
+    @Transactional(readOnly = true)
+    public String vorgeschlageneFarbe(Long studiengangId) {
+        return freieFarbe(studiengangLaden(studiengangId)).name();
+    }
+
+    /** Die erste Palettenfarbe, die kein Bereich des Profils (gespeichert oder nach Position) schon trägt. */
+    private static BereichsFarbe freieFarbe(Studiengang studiengang) {
+        return BereichsFarbe.naechsteFreie(studiengang.getModulbereiche().stream()
+                .map(BereichsFarbe::wirksam).toList());
     }
 
     /** Ein Bereich hat immer eine Wertung: ohne Angabe zählt er normal. */

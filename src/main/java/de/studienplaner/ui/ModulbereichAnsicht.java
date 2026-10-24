@@ -95,6 +95,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final TextField mindestCp = zahlenFeld(0);
     private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (alle Module müssen angelegt sein)");
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
+    private final BereichsFarbWahl farbWahl = new BereichsFarbWahl();
     // Schaltet das Feld "Bereits erreichte CP" ein und aus (gleiches Muster wie die Modulanzahl).
     private final CheckBox cpVorgabe = new CheckBox(Leistungseinheit.text("Bereits erreichte {LP} angeben"));
     private final TextField erreichteCp = zahlenFeld(0);
@@ -145,7 +146,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Ganz links: ⚠ bei einem Pflichtbereich, dem noch Module fehlen (Text vom StatistikService).
         tabelle.getColumns().add(Formularbausteine.warnSpalte(this::warnungenVon));
         // Nur einfache Felder lesen, niemals getModule() (LAZY, würde hier einen Fehler auslösen).
-        tabelle.getColumns().add(spalte("Name", Modulbereich::getName));
+        // Der Name steht als Chip in der Farbe des Bereichs (wirksame Farbe aus der Statistik).
+        tabelle.getColumns().add(BereichsChip.spalte("Name", Modulbereich::getName, b -> {
+            BereichStatistik auswertung = statistikJeBereich.get(b.getId());
+            return auswertung == null ? null : auswertung.farbe();
+        }));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.text("Mindest-{LP}"), Modulbereich::getMindestCp));
         tabelle.getColumns().add(modulanzahlSpalte);
         // Gesamtwert aus dem StatistikService (Startwert + bestandene Module), nicht nur der Startwert.
@@ -223,7 +228,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                 KalenderFormular.feld("Höchstanzahl Module", maximalModule));
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(Leistungseinheit.text("Mindest-{LP}"), mindestCp),
                 pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
-                KalenderFormular.feld("Wertung", wertung));
+                KalenderFormular.feld("Wertung", wertung), KalenderFormular.feld("Farbe", farbWahl));
 
         // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
         // Speichern 0 genommen (siehe speichern), so kann kein Listener einen geladenen Wert überschreiben.
@@ -262,7 +267,8 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private String stand() {
         return String.join("|", name.getText(), mindestCp.getText(), String.valueOf(pflichtbereich.isSelected()),
                 String.valueOf(cpVorgabe.isSelected()), erreichteCp.getText(), String.valueOf(modulVorgabe.isSelected()),
-                mindestModule.getText(), maximalModule.getText(), String.valueOf(wertung.getValue()));
+                mindestModule.getText(), maximalModule.getText(), String.valueOf(wertung.getValue()),
+                String.valueOf(farbWahl.gewaehlt()));
     }
 
     /** Hat der Nutzer im offenen Formular etwas geändert? */
@@ -302,6 +308,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         pflichtbereich.setSelected(bereich.isPflichtbereich());
         // Nicht gesetzt (null) wird im Formular als "Zählt normal" gezeigt und beim Speichern so festgelegt.
         wertung.setValue(bereich.getWertung() == null ? Wertung.NORMAL : bereich.getWertung());
+        // Wirksame Farbe (bei Altbereichen ohne gespeicherten Wert die nach der Reihenfolge im Profil).
+        BereichStatistik farbAuswertung = statistikJeBereich.get(bereich.getId());
+        farbWahl.setzen(farbAuswertung != null ? farbAuswertung.farbe() : bereich.getFarbe());
         // Wert eintragen UND Haken setzen, wenn der gespeicherte Wert größer 0 ist (Feld wird sichtbar).
         zahlSetzen(erreichteCp, bereich.getErreichteCp());
         cpVorgabe.setSelected(bereich.getErreichteCp() > 0);
@@ -347,6 +356,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         zahlSetzen(mindestCp, 0);
         pflichtbereich.setSelected(false);
         wertung.setValue(Wertung.NORMAL);
+        farbWahl.setzen(service.vorgeschlageneFarbe(studiengang.getId()));
         cpVorgabe.setSelected(false);
         zahlSetzen(erreichteCp, 0);
         // Im Neu-Modus gibt es keine Übersichtszeile.
@@ -386,11 +396,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             String text;
             if (bearbeiteteId == null) {
                 bereich = service.modulbereichAnlegen(studiengang.getId(), eingabeName, eingabeMindestCp,
-                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue());
+                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue(), farbWahl.gewaehlt());
                 text = "angelegt";
             } else {
                 bereich = service.modulbereichAendern(bearbeiteteId, eingabeName, eingabeMindestCp,
-                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue());
+                        eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue(), farbWahl.gewaehlt());
                 text = "geändert";
             }
 
@@ -461,4 +471,14 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         }
         return "–";
     }
+
+    // ---------- Zugriff für Tests ----------
+
+    TableView<Modulbereich> tabelleFuerTest() { return tabelle; }
+
+    void neuerBereichFuerTest() { neuerBereich(); }
+
+    javafx.scene.Node formularFuerTest() { return formular; }
+
+    BereichsFarbWahl farbWahlFuerTest() { return farbWahl; }
 }

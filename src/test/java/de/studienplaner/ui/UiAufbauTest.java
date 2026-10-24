@@ -350,6 +350,55 @@ class UiAufbauTest {
             pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                     planerService, profil, p -> { }));
             pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
+            pruefe("Bereichsfarbe: Chips in Modulbereichen und Modulliste, Farbfelder im Formular", () -> {
+                String css = UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm();
+                ModulbereichAnsicht bereiche = new ModulbereichAnsicht(modulbereichService, statistikService, profil);
+                javafx.scene.Scene szene = new javafx.scene.Scene(bereiche, 1200, 700);
+                szene.getStylesheets().add(css);
+                for (int i = 0; i < 3; i++) {
+                    bereiche.applyCss();
+                    bereiche.layout();
+                }
+                var chips = bereichsChips(bereiche.tabelleFuerTest());
+                // Pflicht ist der erste, Wahl der zweite Bereich: Violett und Orchidee; Text ganz, Farben aus dem Stylesheet.
+                org.assertj.core.api.Assertions.assertThat(chips).extracting(Label::getText).containsExactlyInAnyOrder("Pflicht", "Wahl");
+                for (Label chip : chips) {
+                    org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
+                    org.assertj.core.api.Assertions.assertThat(chip.getTextFill()).isEqualTo(javafx.scene.paint.Color.web("#212121"));
+                    String erwartet = chip.getText().equals("Pflicht") ? "#E4DAF4" : "#EBD3F0";
+                    org.assertj.core.api.Assertions.assertThat(chip.getStyleClass())
+                            .contains(chip.getText().equals("Pflicht") ? "bereich-chip-violett" : "bereich-chip-orchidee");
+                    org.assertj.core.api.Assertions.assertThat(chip.getBackground().getFills().get(0).getFill())
+                            .isEqualTo(javafx.scene.paint.Color.web(erwartet));
+                }
+                ModulAnsicht liste = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil);
+                javafx.scene.Scene szene2 = new javafx.scene.Scene(liste, 1200, 700);
+                szene2.getStylesheets().add(css);
+                for (int i = 0; i < 3; i++) {
+                    liste.applyCss();
+                    liste.layout();
+                }
+                var listenChips = bereichsChips(liste.tabelleFuerTest());
+                org.assertj.core.api.Assertions.assertThat(listenChips).extracting(Label::getText).contains("Pflicht", "Wahl");
+                for (Label chip : listenChips) {
+                    org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
+                }
+                // Farbfelder: acht, genau eines gewählt (Vorschlag Rosa), Wahl ändert den Stand, Abwählen geht nicht.
+                bereiche.neuerBereichFuerTest();
+                var felder = bereiche.formularFuerTest().lookupAll(".farbfeld");
+                org.assertj.core.api.Assertions.assertThat(felder).hasSize(8);
+                org.assertj.core.api.Assertions.assertThat(bereiche.farbWahlFuerTest().gewaehlt()).isEqualTo("ROSA");
+                org.assertj.core.api.Assertions.assertThat(bereiche.hatAenderungen()).isFalse();
+                var gelb = felder.stream().map(n -> (javafx.scene.control.ToggleButton) n)
+                        .filter(f -> f.getStyleClass().contains("bereich-chip-gelb")).findFirst().orElseThrow();
+                org.assertj.core.api.Assertions.assertThat(gelb.getTooltip().getText()).isEqualTo("Gelb");
+                gelb.fire();
+                org.assertj.core.api.Assertions.assertThat(bereiche.farbWahlFuerTest().gewaehlt()).isEqualTo("GELB");
+                org.assertj.core.api.Assertions.assertThat(gelb.getText()).isEqualTo("✓");
+                org.assertj.core.api.Assertions.assertThat(bereiche.hatAenderungen()).isTrue();
+                gelb.fire();
+                org.assertj.core.api.Assertions.assertThat(bereiche.farbWahlFuerTest().gewaehlt()).isEqualTo("GELB");
+            });
             pruefe("ModulAnsicht", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil));
             pruefe("ModulAnsicht (Plausibilität: unmöglich bleibt im Formular, ungewöhnlich nur ein Hinweis)", () -> {
                 ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService,
@@ -1487,6 +1536,23 @@ class UiAufbauTest {
     }
 
     /** Sammelt die Texte aller Labels unter einem Knoten (zur Pruefung der Panels). */
+    /** Alle Bereichs-Chips, die eine Tabelle gerade zeigt. */
+    private static List<Label> bereichsChips(javafx.scene.Node tabelle) {
+        List<Label> chips = new ArrayList<>();
+        for (javafx.scene.Node n : tabelle.lookupAll(".bereich-chip")) {
+            if (n instanceof Label chip) {
+                chips.add(chip);
+            }
+        }
+        return chips;
+    }
+
+    /** Der Text, den die Beschriftung wirklich zeichnet (bei zu wenig Platz mit "…"). */
+    private static String angezeigterText(Label label) {
+        return label.lookupAll(".text").stream().filter(n -> n instanceof javafx.scene.text.Text)
+                .map(n -> ((javafx.scene.text.Text) n).getText()).findFirst().orElse("");
+    }
+
     private static void sammle(javafx.scene.Node knoten, StringBuilder sb) {
         if (knoten instanceof javafx.scene.control.Labeled l && l.getText() != null) {
             sb.append(l.getText()).append('|');

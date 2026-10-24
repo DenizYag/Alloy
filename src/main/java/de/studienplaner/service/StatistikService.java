@@ -178,7 +178,7 @@ public class StatistikService {
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,
                 bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt, bereich.getId(), modulCp,
                 bereich.isPflichtbereich(), angelegteCp, warnung, anzahlModule, angelegteModulCp,
-                Notenrechnung.gesamtnote(noten).orElse(null), bereich.getWertung());
+                Notenrechnung.gesamtnote(noten).orElse(null), bereich.getWertung(), BereichsFarbe.wirksam(bereich).name());
     }
 
     private double fortschritt(int erreichteCp, int gesamtCp) {

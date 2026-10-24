@@ -64,6 +64,10 @@ public class Modulbereich {
     @Column(length = 50)
     private Wertung wertung;
 
+    // Schlüssel der Bereichsfarbe (BereichsFarbe); null = Farbe nach der Reihenfolge im Profil, nichts gespeichert.
+    @Column(length = 30)
+    private String farbe;
+
     // Viele Modulbereiche gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "studiengang_id")
@@ -100,6 +104,9 @@ public class Modulbereich {
         module.remove(modul);
         modul.setModulbereich(null);
     }
+
+    public String getFarbe() { return farbe; }
+    public void setFarbe(String farbe) { this.farbe = farbe; }
 
     public Wertung getWertung() { return wertung; }
     public void setWertung(Wertung wertung) { this.wertung = wertung; }

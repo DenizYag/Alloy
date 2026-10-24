@@ -10,6 +10,7 @@ import java.util.List;
  * eingeplant, nicht bestanden oder bestanden. Pro Modul und Semester gibt es höchstens eine Zeile (R1).
  *
  * @param bereichName  Name des Modulbereichs, null wenn kein Bereich
+ * @param bereichFarbe Schlüssel der wirksamen Bereichsfarbe, null wenn kein Bereich
  * @param note         nur bei BESTANDEN, null = "B" (bestanden ohne Note) bzw. kein Ergebnis
  * @param versuchText  "Versuch x von y" für genau diesen Versuch (beim letzten möglichen mit Zusatz)
  * @param warnstufe    LETZTER_VERSUCH, wenn dieser eingeplante Versuch der letzte mögliche ist
@@ -25,6 +26,7 @@ public record PlanerZeile(
         String name,
         int creditPoints,
         String bereichName,
+        String bereichFarbe,
         Long versuchId,
         Versuchsergebnis ergebnis,
         Double note,

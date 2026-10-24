@@ -85,6 +85,17 @@ final class TrackerRechts extends ScrollPane {
         return zeile;
     }
 
+    /** Name links, rechts ein fertiger Knoten (z. B. der Bereichs-Chip) statt eines Textes. */
+    static HBox zeileMitKnoten(String name, javafx.scene.Node wert) {
+        Label links = new Label(name);
+        links.setMinWidth(Region.USE_PREF_SIZE);
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox zeile = new HBox(6, links, abstand, wert);
+        zeile.setAlignment(javafx.geometry.Pos.TOP_LEFT);
+        return zeile;
+    }
+
     /** Wie {@link #zeile(String, String)} mit einer kleinen Marke hinter dem Wert (null = keine). */
     static HBox zeileMitMarke(String name, String wert, Label marke) {
         HBox zeile = zeile(name, wert);
