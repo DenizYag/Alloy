@@ -557,6 +557,11 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             case SEMESTER -> semesterAnzeigen(gewaehltesSemester);
             case WURZEL -> mitte.getChildren().add(new Label("Bitte links ein Semester wählen."));
         }
+        // Legende der Bereichsfarben unter der Tabelle (nur mit Bereichen im Profil).
+        BereichsLegende legende = BereichsLegende.neu(letzteStatistik == null ? List.of() : letzteStatistik.bereiche());
+        if (legende != null) {
+            mitte.getChildren().add(legende);
+        }
         mitte.getChildren().add(meldung);
     }
 
@@ -565,7 +570,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         TableView<ModulZeile> tabelle = new TableView<>();
         tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
-        tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
+        tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
         tabelle.getColumns().add(spalte("Note",
                 m -> Formularbausteine.leerAlsStrich(
                         Notenformat.anzeige(m.status() == ModulStatus.BESTANDEN, m.note()))));
@@ -582,7 +587,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         TableView<ModulZeile> tabelle = new TableView<>();
         tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
-        tabelle.getColumns().add(spalte("Bereich", PlanerSeite::bereichText));
+        tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
         tabelle.getColumns().add(spalte("Angeboten", PlanerSeite::angebotenText));
         tabelle.getColumns().add(zahlenSpalte("Fehlversuche", ModulZeile::fehlversuche));
         tabelle.getColumns().add(versuchSpalte()); // der nächste Versuch
@@ -607,7 +612,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Aktionsspalte in der Mitte nie abgeschnitten wird).
         tabelle.getColumns().add(spalte("Modul", PlanerZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), PlanerZeile::creditPoints));
-        tabelle.getColumns().add(spalte("Bereich", z -> Formularbausteine.leerAlsStrich(z.bereichName())));
+        tabelle.getColumns().add(BereichsChip.spalte("Bereich", PlanerZeile::bereichName, PlanerZeile::bereichFarbe));
         tabelle.getColumns().add(Formularbausteine.ergebnisSpalte(PlanerZeile::ergebnis, PlanerZeile::note));
         tabelle.getColumns().add(spalte("Termin", z -> Formularbausteine.terminText(z.terminNr())));
         TableColumn<PlanerZeile, PlanerZeile> versuchSpalte = planerVersuchSpalte();
@@ -1005,10 +1010,6 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     }
 
     // ---------- Kleine Helfer ----------
-
-    private static String bereichText(ModulZeile modul) {
-        return Formularbausteine.leerAlsStrich(modul.bereichName());
-    }
 
     private static String angebotenText(ModulZeile modul) {
         return modul.semesterTyp().getAnzeigename();

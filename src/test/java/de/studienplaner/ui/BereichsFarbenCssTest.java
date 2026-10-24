@@ -79,7 +79,7 @@ class BereichsFarbenCssTest {
 
     @Test
     void dieBausteineHabenKeineFarbenUndKeinSetStyleImQuelltext() throws IOException {
-        for (String datei : List.of("ui/BereichsChip.java", "ui/BereichsFarbWahl.java", "service/BereichsFarbe.java")) {
+        for (String datei : List.of("ui/BereichsChip.java", "ui/BereichsLegende.java", "ui/BereichsFarbWahl.java", "service/BereichsFarbe.java")) {
             String code = Files.readString(Path.of("src/main/java/de/studienplaner", datei));
             assertThat(code).as(datei).doesNotContain("setStyle(").doesNotContainPattern("#[0-9A-Fa-f]{6}");
         }

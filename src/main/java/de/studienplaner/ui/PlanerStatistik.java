@@ -10,6 +10,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
@@ -99,17 +100,19 @@ class PlanerStatistik extends ScrollPane {
         }
     }
 
-    /** Name mit ✓, Balken, "x von y CP" und ggf. "x von y Modulen". */
+    /** Name als Bereichs-Chip (mit ✓), Balken, "x von y CP" und ggf. "x von y Modulen". */
     private VBox bereichZeile(BereichStatistik bereich) {
-        Label name = new Label(bereich.name() + (bereich.erfuellt() ? "  ✓" : ""));
-        name.setWrapText(true);
+        HBox name = new HBox(6, BereichsChip.neu(bereich.name(), bereich.farbe()));
+        name.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        if (bereich.erfuellt()) {
+            name.getChildren().add(new Label("✓"));
+        }
         // Pflichtbereich mit fehlenden Modulen: großes ⚠ vor dem Namen, Tooltip mit dem Text vom Service.
         if (bereich.warnung() != null) {
             Label warn = new Label("⚠");
             warn.setStyle(Formularbausteine.WARN_STIL);
             warn.setTooltip(Formularbausteine.warnTooltip(bereich.warnung()));
-            name.setGraphic(warn);
-            name.setTooltip(Formularbausteine.warnTooltip(bereich.warnung()));
+            name.getChildren().add(0, warn);
         }
         VBox zeile = new VBox(3, name, balken(bereich.fortschrittProzent()),
                 umbruch(bereich.erreichteCp() + " von " + bereich.mindestCp() + " " + Leistungseinheit.name()));

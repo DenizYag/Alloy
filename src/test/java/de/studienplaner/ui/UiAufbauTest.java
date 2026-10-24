@@ -349,6 +349,39 @@ class UiAufbauTest {
             });
             pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                     planerService, profil, p -> { }));
+            pruefe("Bereichsfarbe im Planer: Legende, Statistik und Tabelle zeigen dieselben Chips", () -> {
+                String css = UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm();
+                PlanerSeite planer = new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
+                        planerService, profil, p -> { });
+                javafx.scene.Scene szene = new javafx.scene.Scene(planer, 1240, 760);
+                szene.getStylesheets().add(css);
+                for (int i = 0; i < 3; i++) {
+                    planer.applyCss();
+                    planer.layout();
+                }
+                var legende = planer.lookup(".bereichs-legende");
+                org.assertj.core.api.Assertions.assertThat(legende).isNotNull();
+                var legendenChips = bereichsChips(legende);
+                org.assertj.core.api.Assertions.assertThat(legendenChips).extracting(Label::getText)
+                        .containsExactlyInAnyOrder("Pflicht", "Wahl");
+                for (Label chip : legendenChips) {
+                    org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
+                    org.assertj.core.api.Assertions.assertThat(chip.getStyleClass())
+                            .contains(chip.getText().equals("Pflicht") ? "bereich-chip-violett" : "bereich-chip-orchidee");
+                }
+                org.assertj.core.api.Assertions.assertThat(((Label) legende.lookup(".legende-titel")).getText())
+                        .isEqualTo(BereichsLegende.TITEL);
+                // Alle Chips der Seite (Statistik rechts, Tabelle, Legende) tragen nur Farben der beiden Bereiche.
+                var alle = bereichsChips(planer);
+                org.assertj.core.api.Assertions.assertThat(alle.size()).isGreaterThanOrEqualTo(4);
+                for (Label chip : alle) {
+                    String erwartet = chip.getText().equals("Pflicht") ? "bereich-chip-violett"
+                            : chip.getText().equals("Wahl") ? "bereich-chip-orchidee" : null;
+                    org.assertj.core.api.Assertions.assertThat(erwartet).as("Chip " + chip.getText()).isNotNull();
+                    org.assertj.core.api.Assertions.assertThat(chip.getStyleClass()).contains(erwartet);
+                }
+                org.assertj.core.api.Assertions.assertThat(BereichsLegende.neu(List.of())).isNull();
+            });
             pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
             pruefe("Bereichsfarbe: Chips in Modulbereichen und Modulliste, Farbfelder im Formular", () -> {
                 String css = UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm();

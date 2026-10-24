@@ -1344,3 +1344,13 @@
     -fx-border-color: -token-fokus;
     -fx-border-width: 2;
 }
+
+/* Legende der Bereichsfarben unter den Tabellen des Planers: leise graue Beschriftung, dann die Chips. */
+.bereichs-legende {
+    -fx-alignment: center-left;
+}
+
+.bereichs-legende .legende-titel {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
