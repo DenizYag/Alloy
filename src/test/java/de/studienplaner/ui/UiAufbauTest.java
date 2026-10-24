@@ -958,6 +958,16 @@ class UiAufbauTest {
             einstellungService.zuruecksetzen(profil.getId());
             assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(60);
         });
+        pruefe("OptionenAnsicht: Der Stine-Knopf ist aktiv und öffnet den Import-Ablauf", () -> {
+            int[] aufrufe = {0};
+            OptionenAnsicht mitImport = new OptionenAnsicht(einstellungService, profil.getId(), () -> aufrufe[0]++);
+            javafx.scene.control.Button stine = (javafx.scene.control.Button) mitImport.lookupAll(".button").stream()
+                    .filter(n -> n instanceof javafx.scene.control.Button b && "Aus Stine importieren".equals(b.getText()))
+                    .findFirst().orElseThrow();
+            assertThat(stine.isDisabled()).isFalse();
+            stine.fire();
+            assertThat(aufrufe[0]).isEqualTo(1);
+        });
     }
 
     /** Die Seite Prognose: mit Daten, ohne Noten (Leerzustand) und der nicht wählbare Platzhalter der Zielnote. */

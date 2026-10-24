@@ -607,6 +607,21 @@ class UiRegelnTest {
     }
 
     @Test
+    void derImportAblaufLaeuftImHintergrundHatKeinenStilUndKeineEigenenTexteOderDialoge() throws IOException {
+        String ablauf = code(UI.resolve("ImportAblauf.java"));
+        assertThat(ablauf).doesNotContain("setStyle(").doesNotContain("new Alert(").doesNotContain("new Thread(")
+                .doesNotContain("Platform.runLater").doesNotContain("Repository").doesNotContain("new Tooltip(");
+        assertThat(ablauf).contains("implements Verlassbar").contains("HintergrundArbeit.starten(").contains("Formularbausteine.bestaetigen(")
+                .contains("Statusband.zeigen(");
+        var literal = java.util.regex.Pattern.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"").matcher(ablauf);
+        while (literal.find()) {
+            assertThat(literal.group()).as("Text gehört nach ImportText").doesNotContain(" ");
+        }
+        // Der Import läuft über den Service, den das Hauptfenster übergibt; Lesen und Importieren nie im UI-Thread
+        assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("importService::importieren").contains("new ImportAblauf(");
+    }
+
+    @Test
     void dieSperreImPlanerKommtAusDemServiceUndDieOberflaecheRechnetNichts() throws IOException {
         // Die Prüfung steht im ModulService (über die reine Klasse Voraussetzungen) und gilt beim Einplanen UND beim Verschieben.
         String service = text(Path.of("src/main/java/de/studienplaner/service/ModulService.java"));
@@ -756,7 +771,7 @@ class UiRegelnTest {
         assertThat(text).contains("Statusband.zeigen(").contains("Formularbausteine.bestaetigen(");
         // Alle Texte kommen aus OptionenText, nicht als Kopie in der Oberfläche.
         for (String satz : List.of(OptionenText.ZURUECKSETZEN, OptionenText.GESPEICHERT, OptionenText.STINE_KNOPF,
-                OptionenText.STINE_GESPERRT, OptionenText.TIPP)) {
+                OptionenText.STINE_TIPP, OptionenText.TIPP)) {
             for (Path datei : dateien()) {
                 assertThat(code(datei)).as(datei.getFileName() + " enthält eine Kopie von: " + satz)
                         .doesNotContain("\"" + satz + "\"");

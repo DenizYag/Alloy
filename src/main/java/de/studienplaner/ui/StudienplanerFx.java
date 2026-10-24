@@ -4,6 +4,7 @@ import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.EinstellungService;
+import de.studienplaner.service.ImportService;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KlausurService;
@@ -59,6 +60,7 @@ public class StudienplanerFx extends Application {
     private PlanerService planerService;
     private PrognoseService prognoseService;
     private EinstellungService einstellungService;
+    private ImportService importService;
     // Zitate aus der mitgelieferten Datei zitate.txt (einmal beim Start gelesen).
     private List<Zitat> zitate = List.of();
     private Runnable statusAktualisieren;
@@ -92,6 +94,7 @@ public class StudienplanerFx extends Application {
         planerService = spring.getBean(PlanerService.class);
         prognoseService = spring.getBean(PrognoseService.class);
         einstellungService = spring.getBean(EinstellungService.class);
+        importService = spring.getBean(ImportService.class);
         zitate = ZitatDesTages.ausDatei();
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
@@ -228,9 +231,26 @@ public class StudienplanerFx extends Application {
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO}) {
             nav.registrieren(reiter, () -> zeigeArbeit(reiter));
         }
-        nav.registrieren(Navigationsziel.OPTIONEN, () -> zeigeUnterseite(
-                new OptionenAnsicht(einstellungService, aktuellesProfil.getId()), Navigationsziel.OPTIONEN));
+        nav.registrieren(Navigationsziel.OPTIONEN, this::zeigeOptionen);
         nav.registrieren(Navigationsziel.PROFIL_BEARBEITEN, this::zeigeProfilBearbeiten);
+    }
+
+    /** Allgemeine Optionen; der Knopf "Aus Stine importieren" öffnet den Import-Ablauf (ebenfalls unter Optionen). */
+    private void zeigeOptionen() {
+        zeigeUnterseite(new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf),
+                Navigationsziel.OPTIONEN);
+    }
+
+    private void zeigeImportAblauf() {
+        zeigeUnterseite(new ImportAblauf(importService::importieren, importService::dublettenHinweis, this::importiertesProfilOeffnen,
+                this::zeigeOptionen, HintergrundArbeit.THREAD, ImportAblauf.echteDialoge()), Navigationsziel.OPTIONEN);
+    }
+
+    /** Nach dem Import: das neue Profil öffnen (derselbe Weg wie der Profilwechsel). */
+    private void importiertesProfilOeffnen(Long profilId) {
+        statusAktualisieren.run();
+        studiengangService.alleProfile().stream().filter(p -> p.getId().equals(profilId)).findFirst()
+                .ifPresent(this::zeigeProfilmenue);
     }
 
     /** Die Seite Arbeit auf dem gewählten Reiter; die Leiste folgt jedem Reiterwechsel der Seite. */

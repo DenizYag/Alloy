@@ -1,5 +1,7 @@
 package de.studienplaner.service;
 
+import java.util.List;
+
 /** Alle Texte des Stine-Imports an einer Stelle (Fehler und Warnungen in einfachen Worten, ohne Auslassungspunkte). */
 public final class ImportText {
 
@@ -203,6 +205,57 @@ public final class ImportText {
 
     public static String bereichPunkte(int punkte) {
         return Leistungseinheit.text(punkte + " {LP}");
+    }
+
+    // Ablauf
+    public static final List<String> SCHRITTE = List.of("Leistungskonto", "Modulhandbuch", "Vorschau", "Importieren");
+    public static final String KONTO_TITEL = "Leistungskonto einfügen";
+    public static final String KONTO_ANLEITUNG =
+            "Öffne in Stine das Leistungskonto, markiere alles mit Strg + A, kopiere es mit Strg + C und füge den Text hier ein.";
+    public static final String ZWISCHENABLAGE = "Aus Zwischenablage einfügen";
+    public static final String ZWISCHENABLAGE_LEER = "Die Zwischenablage ist leer. Kopiere zuerst den Text in Stine.";
+    public static final String WEITER = "Weiter";
+    public static final String ZURUECK = "Zurück";
+    public static final String KONTO_WEITER_GRUND = "Füge zuerst den Text aus Stine ein.";
+    public static final String DATENSCHUTZ =
+            "Alles wird nur auf deinem Computer verarbeitet, nichts wird gesendet. Der Text und das PDF werden nicht gespeichert, nur die ausgelesenen Daten.";
+    public static final String HANDBUCH_TITEL = "Modulhandbuch wählen";
+    public static final String HANDBUCH_ANLEITUNG =
+            "Das Modulhandbuch (PDF) ergänzt deine Module um Prüfung, Voraussetzungen und Semester. Ohne Handbuch werden nur die Module deines Kontos angelegt, deren Punkte bekannt sind (meist die bestandenen).";
+    public static final String PDF_WAEHLEN = "PDF auswählen";
+    public static final String PDF_ENTFERNEN = "Ohne Handbuch";
+    public static final String KEINE_DATEI = "Keine Datei gewählt";
+    public static final String PDF_FILTER = "PDF-Dateien";
+    public static final String WIRD_GELESEN = "Wird gelesen.";
+    public static final String PROFIL_WIRD_ANGELEGT = "Das Profil wird angelegt.";
+    public static final String BESTAETIGEN_TITEL = "Neues Profil anlegen?";
+    public static final String OEFFNEN_TITEL = "Import fertig";
+    public static final String OEFFNEN_FRAGE = "Neues Profil jetzt öffnen?";
+    public static final String OEFFNEN = "Öffnen";
+    public static final String SPAETER = "Später";
+    public static final String FEHLER_ALLGEMEIN = "Der Import hat nicht geklappt. Es wurde nichts gespeichert.";
+
+    /** Beschriftung eines Schritts in der Anzeige: "2 Modulhandbuch", erledigt "✓ Leistungskonto". */
+    public static String schrittText(int index, boolean erledigt) {
+        return (erledigt ? "✓" : String.valueOf(index + 1)) + " " + SCHRITTE.get(index);
+    }
+
+    public static String bestaetigenText(String dublettenHinweis) {
+        String text = "Der Import legt ein neues Profil an. Dein bisheriges Profil bleibt unverändert.";
+        return dublettenHinweis == null ? text : text + " " + dublettenHinweis;
+    }
+
+    public static String erfolg(int module, String profilName) {
+        return "Import fertig: " + module + (module == 1 ? " Modul" : " Module") + " in Profil " + profilName;
+    }
+
+    public static String importFehler(Throwable grund) {
+        return grund instanceof IllegalArgumentException && grund.getMessage() != null && !grund.getMessage().isBlank()
+                ? FEHLER_ALLGEMEIN + " " + grund.getMessage() : FEHLER_ALLGEMEIN;
+    }
+
+    public static String dateiFehler(Throwable grund) {
+        return grund instanceof ImportFehler ? grund.getMessage() : HANDBUCH_DATEI;
     }
 
     // Import

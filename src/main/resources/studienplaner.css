@@ -1388,3 +1388,27 @@
     -fx-text-fill: -token-text;
 }
 
+/* Import aus Stine: Schrittanzeige oben (Pillen wie die Leiste) und Fehlerzeile im Schritt. */
+.import-schritt {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+    -fx-padding: 4 12 4 12;
+    -fx-background-radius: 18;
+}
+
+.import-schritt-fertig {
+    -fx-text-fill: -token-text;
+}
+
+.import-schritt-aktiv {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-font-weight: bold;
+}
+
+.import-fehler {
+    -fx-font-size: 12px;
+    -fx-text-fill: #B4534B;
+    -fx-min-height: 18px;
+}
+

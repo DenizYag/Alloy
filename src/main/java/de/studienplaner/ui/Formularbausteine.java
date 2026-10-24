@@ -75,8 +75,13 @@ final class Formularbausteine {
      * @return true nur, wenn der Benutzer ausdrücklich bestätigt hat
      */
     static boolean bestaetigen(String titel, String text, String bestaetigenText) {
+        return bestaetigen(titel, text, bestaetigenText, "Abbrechen");
+    }
+
+    /** Wie oben mit eigenem Text für den ablehnenden Knopf (zum Beispiel "Später"); er bleibt der Standard. */
+    static boolean bestaetigen(String titel, String text, String bestaetigenText, String ablehnenText) {
         ButtonType ja = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);
-        ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
+        ButtonType abbrechen = new ButtonType(ablehnenText, ButtonBar.ButtonData.CANCEL_CLOSE);
 
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, ja, abbrechen);
         abfrage.setTitle(titel);

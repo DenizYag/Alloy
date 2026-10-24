@@ -39,6 +39,11 @@ final class OptionenAnsicht extends VBox {
     private boolean laedt;
 
     OptionenAnsicht(EinstellungService service, Long profilId) {
+        this(service, profilId, () -> { });
+    }
+
+    /** @param stineImport öffnet den Import-Ablauf (Knopf "Aus Stine importieren") */
+    OptionenAnsicht(EinstellungService service, Long profilId, Runnable stineImport) {
         super(8);
         this.service = service;
         this.profilId = profilId;
@@ -74,8 +79,8 @@ final class OptionenAnsicht extends VBox {
         GridPane daten = rasterErzeugen();
         Button stine = new Button(OptionenText.STINE_KNOPF);
         Formularbausteine.GrundKnopf stineKnopf = new Formularbausteine.GrundKnopf(stine);
-        // Gesperrt bis Teil B (Stine-Import): der Grund erscheint als Tooltip.
-        stineKnopf.setGrund(OptionenText.STINE_GESPERRT);
+        stine.setOnAction(event -> stineImport.run());
+        stineKnopf.setHinweis(OptionenText.STINE_TIPP);
         daten.add(textSpalte(OptionenText.STINE_KNOPF, OptionenText.STINE_ERKLAERUNG, null), 0, 0);
         daten.add(stineKnopf, 1, 0);
         getChildren().add(daten);

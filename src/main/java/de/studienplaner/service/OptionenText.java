@@ -21,8 +21,8 @@ public final class OptionenText {
     public static final String SCHON_STANDARD = "Alle Optionen stehen schon auf dem Standard.";
     public static final String ZURUECKGESETZT = "Alle Optionen stehen wieder auf dem Standard.";
 
-    public static final String STINE_KNOPF = "Daten aus Stine importieren";
-    public static final String STINE_GESPERRT = "Kommt mit einem späteren Update.";
+    public static final String STINE_KNOPF = "Aus Stine importieren";
+    public static final String STINE_TIPP = "Liest dein Leistungskonto und, wenn du magst, das Modulhandbuch und legt daraus ein neues Profil an. Dein bisheriges Profil bleibt unverändert.";
     public static final String STINE_ERKLAERUNG = "Übernimmt deine Module und Modulbereiche aus Stine.";
 
     public static String gruppe(Option.Gruppe gruppe) {
