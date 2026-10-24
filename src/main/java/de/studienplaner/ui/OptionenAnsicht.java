@@ -139,7 +139,7 @@ final class OptionenAnsicht extends VBox {
             }
         });
         // Die Erklärung der Option steht auch als Tooltip am Dropdown.
-        box.setTooltip(new javafx.scene.control.Tooltip(OptionenText.erklaerung(option)));
+        box.setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(option)));
         auswahlen.put(option, box);
         return box;
     }

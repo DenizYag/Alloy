@@ -273,7 +273,7 @@ class KalenderFormular extends VBox {
         artAuswahl.setMaxWidth(Double.MAX_VALUE);
 
         titelFeld.setPromptText("z. B. Übungsblatt 3"); // Pflicht: kein "optional"
-        titelFeld.setTooltip(new javafx.scene.control.Tooltip("Höchstens 80 Zeichen."));
+        titelFeld.setTooltip(TooltipFabrik.neu("Höchstens 80 Zeichen."));
         this.alleModule = module;
         modulAuswahl.setConverter(new StringConverter<>() {
             @Override
@@ -307,7 +307,7 @@ class KalenderFormular extends VBox {
         fristTag.setMaxWidth(Double.MAX_VALUE);
 
         datumFeldEinrichten(vonDatum);
-        vonDatum.setTooltip(new javafx.scene.control.Tooltip("Ab wann sich der Eintrag wiederholt. Vorbelegt mit heute."));
+        vonDatum.setTooltip(TooltipFabrik.neu("Ab wann sich der Eintrag wiederholt. Vorbelegt mit heute."));
         // Das Datum im Feld ist die Wahl des Nutzers; startdatumWert folgt ihm (ungültige Eingaben melden erst Speichern).
         vonDatum.getEditor().textProperty().addListener((o, alt, neu) -> {
             try {
@@ -377,8 +377,7 @@ class KalenderFormular extends VBox {
         dauerBox = feld(Bearbeitungszeit.BESCHRIFTUNG, dauerAuswahl);
         // Die Hilfe steht als Tooltip am Dropdown und an der Beschriftung, nicht als Dauerzeile.
         for (javafx.scene.Node knoten : dauerBox.getChildren()) {
-            javafx.scene.control.Tooltip hilfe = new javafx.scene.control.Tooltip(Bearbeitungszeit.HILFE);
-            hilfe.setShowDelay(javafx.util.Duration.millis(150));
+            javafx.scene.control.Tooltip hilfe = TooltipFabrik.neu(Bearbeitungszeit.HILFE);
             if (knoten instanceof Label beschriftung) {
                 beschriftung.setTooltip(hilfe);
             } else {
@@ -1016,7 +1015,7 @@ class KalenderFormular extends VBox {
         sichtbar(ausnahmeFristBox, datumsModus);
         sichtbar(vorkommenDatumBox, nur && art != null && !datumsModus);
         if (art != null && serieModus) {
-            vorkommenDatumFeld.setTooltip(new javafx.scene.control.Tooltip(SerienBegriffe.verschiebenHinweis(art)));
+            vorkommenDatumFeld.setTooltip(TooltipFabrik.neu(SerienBegriffe.verschiebenHinweis(art)));
             umfangHinweis.setText(SerienBegriffe.hinweis(art, nur,
                     Datumsformat.datum(service.vorkommenDatum(bearbeitet.id(), vorkommen))));
         }

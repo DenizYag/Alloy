@@ -41,7 +41,16 @@ public final class HoverIntent<T> {
         kandidat = null;
     }
 
-    /** Die Maus hat einen Gruppenknopf oder die Liste verlassen (ein neues Betreten innerhalb der Frist hebt es auf). */
+    /**
+     * Die Maus ist irgendwo in der Leiste (auch in einer Lücke zwischen den Knöpfen): Eine offene Liste bleibt offen, ein laufender
+     * Close-Timer wird verworfen, ein wartendes Öffnen entfällt.
+     */
+    public void imBereich() {
+        ausserhalbSeit = null;
+        kandidat = null;
+    }
+
+    /** Die Maus hat die Leiste und die Liste verlassen (ein neues Betreten innerhalb der Frist hebt es auf). */
     public void verlaesst(long jetzt) {
         kandidat = null;
         if (offen != null && ausserhalbSeit == null) {

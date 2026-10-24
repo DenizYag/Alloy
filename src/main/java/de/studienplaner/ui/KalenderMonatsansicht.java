@@ -224,7 +224,7 @@ class KalenderMonatsansicht extends VBox {
                 chip.ueberfaelligMarkieren(10);
             }
             EintragZeile eintrag = eintraege.get(p.teil().termin().eintragId());
-            Tooltip.install(chip, new Tooltip(KalenderText.tooltip(p.teil().termin(),
+            Tooltip.install(chip, TooltipFabrik.neu(KalenderText.tooltip(p.teil().termin(),
                     eintrag == null ? null : eintrag.zeitplanText())
                     + (KachelSymbole.ueberfaellig(p.teil(), jetzt) ? " – überfällig" : "")));
             // Einfacher Klick wählt das Vorkommen (unabhängig vom gewählten Tag), Doppelklick bearbeitet.
@@ -292,7 +292,7 @@ class KalenderMonatsansicht extends VBox {
                 " -fx-text-fill: " + textFarbe(balken.art()) + "; -fx-font-size: 11px; -fx-padding: 0 "
                         + (mitSymbol ? 22 : 4) + " 0 4;");
         GridPane.setMargin(label, new Insets(0, 2, 1, 2));
-        label.setTooltip(new Tooltip(KalenderText.tooltip(balken.termin(), eintrag == null ? null
+        label.setTooltip(TooltipFabrik.neu(KalenderText.tooltip(balken.termin(), eintrag == null ? null
                 : eintrag.zeitplanText())));
         // Einfacher Klick wählt das Vorkommen (unabhängig vom gewählten Tag), Doppelklick bearbeitet den Eintrag.
         // Bei Balken über mehrere Tage zählt die angeklickte Spalte.

@@ -95,7 +95,7 @@ public class Navigationsleiste extends HBox {
         profilAktionen.put(ProfilAktion.OPTIONEN, optionen);
         profilAktionen.put(ProfilAktion.WECHSELN, profilWechseln);
         zumMenue.getStyleClass().add("nav-knopf");
-        zumMenue.setTooltip(new Tooltip(NavigationText.MENUE_TOOLTIP));
+        zumMenue.setTooltip(TooltipFabrik.neu(NavigationText.MENUE_TOOLTIP));
         fokusRahmen(zumMenue);
         zumMenue.setOnAction(event -> {
             schliessen();
@@ -121,12 +121,26 @@ public class Navigationsleiste extends HBox {
 
         liste.getStyleClass().addAll("nav-liste", Leerklick.INHALTSFELD);
         liste.setVisible(false);
+        // Nur die sichtbare Form fängt Mausereignisse ab, nicht die Bounds samt Schatten (sie ragten über die Nachbarknöpfe).
+        liste.setPickOnBounds(false);
         // Pille und Liste sind für das Verlassen EIN Bereich (HoverIntent).
         liste.setOnMouseEntered(event -> {
             hover.betrittListe(jetzt());
             planen();
         });
         liste.setOnMouseExited(event -> {
+            hover.verlaesst(jetzt());
+            planen();
+        });
+        // Die Leiste samt Lücken zwischen den Knöpfen ist EIN Bereich: Darin bleibt eine offene Liste offen.
+        setOnMouseEntered(event -> imBereich());
+        // Bewegung zählt nur in der freien Fläche; auf einem Knopf würde sie das Warten auf das Öffnen laufend abbrechen.
+        setOnMouseMoved(event -> {
+            if (!(event.getTarget() instanceof Node ziel) || (!liegtIn(ziel, zumMenue) && !istListenKnopf(ziel))) {
+                imBereich();
+            }
+        });
+        setOnMouseExited(event -> {
             hover.verlaesst(jetzt());
             planen();
         });
@@ -150,13 +164,16 @@ public class Navigationsleiste extends HBox {
             synchronisieren();
             planen();
         });
-        knopf.setOnMouseExited(event -> {
-            hover.verlaesst(jetzt());
-            planen();
-        });
+        // Vom Knopf in die Lücke: die Leiste ist noch betreten, nur das Warten auf das Öffnen entfällt.
+        knopf.setOnMouseExited(event -> imBereich());
         fokusRahmen(knopf);
         knoepfe.put(art, knopf);
         return knopf;
+    }
+
+    private void imBereich() {
+        hover.imBereich();
+        planen();
     }
 
     // true, solange zuletzt eine Taste gedrückt wurde: Der dünne Fokusrand erscheint nur bei Tastaturfokus, nicht beim Mausklick.
@@ -434,7 +451,7 @@ public class Navigationsleiste extends HBox {
             default -> { }
         }
         if (tooltip != null) {
-            eintrag.setTooltip(new Tooltip(tooltip));
+            eintrag.setTooltip(TooltipFabrik.neu(tooltip));
         }
         eintrag.setOnAction(event -> aktion.run());
         return eintrag;
@@ -457,7 +474,8 @@ public class Navigationsleiste extends HBox {
         Bounds rand = knopf.localToScene(knopf.getBoundsInLocal());
         double szenenBreite = getScene() == null ? Double.MAX_VALUE : getScene().getWidth();
         double x = ListenPosition.links(rand.getMinX(), rand.getMaxX(), breite, szenenBreite, art.istProfil());
-        javafx.geometry.Point2D punkt = overlay.sceneToLocal(x, rand.getMaxY());
+        double leistenUnten = localToScene(getBoundsInLocal()).getMaxY(); // direkt unter der Leiste, ohne sie zu überdecken
+        javafx.geometry.Point2D punkt = overlay.sceneToLocal(x, leistenUnten);
         liste.setLayoutX(punkt.getX());
         liste.setLayoutY(punkt.getY());
     }

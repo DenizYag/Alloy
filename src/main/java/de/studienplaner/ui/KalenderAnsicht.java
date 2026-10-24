@@ -382,7 +382,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 @Override
                 protected void updateItem(EintragZeile eintrag, boolean leer) {
                     super.updateItem(eintrag, leer);
-                    setTooltip(leer || eintrag == null ? null : new Tooltip(eintrag.zeitplanText()));
+                    setTooltip(leer || eintrag == null ? null : TooltipFabrik.neu(eintrag.zeitplanText()));
                     stilSetzen();
                 }
 
@@ -424,7 +424,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 setText(leer ? null : text);
-                setTooltip(leer || text == null || text.isEmpty() ? null : new Tooltip(text));
+                setTooltip(leer || text == null || text.isEmpty() ? null : TooltipFabrik.neu(text));
             }
         });
     }

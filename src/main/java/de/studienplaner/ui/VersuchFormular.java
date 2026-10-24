@@ -110,7 +110,7 @@ class VersuchFormular extends VBox {
     private final StackPane uhrzeitBox = new StackPane(uhrzeitFeld);
     private final StackPane ortBox = new StackPane(ortFeld);
     private final StackPane ergebnisBox = new StackPane();
-    private final Tooltip sperrTipp = new Tooltip();
+    private final Tooltip sperrTipp = TooltipFabrik.neu();
     private final java.util.Map<Node, Tooltip> sperrTipps = new java.util.HashMap<>();
     private GrundKnopfRef speichernKnopf;
     private final ToggleGroup ergebnisGruppe = new ToggleGroup();
@@ -297,7 +297,7 @@ class VersuchFormular extends VBox {
                 if (grund != null) {
                     getStyleClass().add("gesperrt-eintrag");
                 }
-                setTooltip(grund == null ? null : new Tooltip(grund));
+                setTooltip(grund == null ? null : TooltipFabrik.neu(grund));
             }
         });
         // Neuer Versuch mit Modulauswahl: Nach der Wahl gelten Semester und Termine dieses Moduls.
@@ -405,7 +405,7 @@ class VersuchFormular extends VBox {
                     boolean ausserhalb = !leer && tag != null && phase != null && !phase.enthaelt(tag);
                     setDisable(ausserhalb);
                     setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                    setTooltip(ausserhalb ? new Tooltip("Außerhalb der Prüfungsphase von Semester " + phaseSemester
+                    setTooltip(ausserhalb ? TooltipFabrik.neu("Außerhalb der Prüfungsphase von Semester " + phaseSemester
                             + " (" + phase.kurz() + ")") : null);
                 }
             };
@@ -534,8 +534,7 @@ class VersuchFormular extends VBox {
     /** Hängt den Grund als Tooltip an den Wrapper (null = frei, kein Tooltip). */
     private void tippSetzen(Node box, String grund) {
         Tooltip tipp = sperrTipps.computeIfAbsent(box, k -> {
-            Tooltip t = new Tooltip();
-            t.setShowDelay(javafx.util.Duration.millis(100));
+            Tooltip t = TooltipFabrik.neu();
             return t;
         });
         Tooltip.uninstall(box, tipp);

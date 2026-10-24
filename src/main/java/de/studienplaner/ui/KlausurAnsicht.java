@@ -85,7 +85,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         // Standardmäßig an: Klausuren mit Ergebnis sind sichtbar und tragen ihren Notenspiegel.
         mitErgebnis.setSelected(true);
         mitErgebnis.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> laden());
-        Tooltip.install(mitErgebnis, new Tooltip("Blendet Versuche mit Ergebnis (bestanden und nicht bestanden) "
+        Tooltip.install(mitErgebnis, TooltipFabrik.neu("Blendet Versuche mit Ergebnis (bestanden und nicht bestanden) "
                 + "ein oder aus, ganz unabhängig vom Datum."));
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -532,7 +532,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 boolean kopf = e != null && e.istKopf();
                 setStyle(!kopf ? "" : "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: "
                         + (e.stand() == KlausurGruppen.Stand.AKTUELL ? "#0D47A1" : "#555555") + ";");
-                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : new Tooltip(text));
+                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : TooltipFabrik.neu(text));
             }
         });
         return spalte;

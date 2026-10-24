@@ -84,9 +84,9 @@ class KlausurStatistikFeld extends VBox {
         // Nur bei bestanden mit Note; bei nicht bestanden und bei B steht nichts über Top oder besser als.
         if (s.topProzent() != null && s.besserAlsProzent() != null) {
             Label top = umbruch("Unter den Bestandenen: Top " + s.topProzent() + " %");
-            top.setTooltip(new Tooltip("Gezählt werden nur die Bestandenen."));
+            top.setTooltip(TooltipFabrik.neu("Gezählt werden nur die Bestandenen."));
             Label besser = umbruch("Von allen Teilnehmern warst du besser als " + s.besserAlsProzent() + " %");
-            besser.setTooltip(new Tooltip("Gezählt werden alle Teilnehmer, auch die Durchgefallenen."));
+            besser.setTooltip(TooltipFabrik.neu("Gezählt werden alle Teilnehmer, auch die Durchgefallenen."));
             getChildren().addAll(top, besser);
         }
         getChildren().add(diagramm(s));
@@ -139,7 +139,7 @@ class KlausurStatistikFeld extends VBox {
             saeule.setAlignment(Pos.BOTTOM_CENTER);
             saeule.setMinHeight(84);
             saeule.setPrefHeight(84);
-            Tooltip.install(saeule, new Tooltip(stufe + ": " + anzahl + " Teilnehmer"));
+            Tooltip.install(saeule, TooltipFabrik.neu(stufe + ": " + anzahl + " Teilnehmer"));
             reihe.getChildren().add(saeule);
         }
         return reihe;

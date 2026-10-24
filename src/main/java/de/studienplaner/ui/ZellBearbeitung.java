@@ -205,8 +205,7 @@ final class ZellBearbeitung {
             Platform.runLater(() -> {
                 if (zelle.getStyleClass().contains("bearbeitbar") && !zelle.getProperties().containsKey("warnTipp")
                         && !zelle.getProperties().containsKey("bearbeitTipp")) {
-                    Tooltip tipp = new Tooltip(zusatz == null ? TIPP : TIPP + "\n" + zusatz);
-                    tipp.setShowDelay(javafx.util.Duration.millis(400));
+                    Tooltip tipp = TooltipFabrik.neu(zusatz == null ? TIPP : TIPP + "\n" + zusatz);
                     Tooltip.install(zelle, tipp);
                     zelle.getProperties().put("bearbeitTipp", tipp);
                 }
@@ -366,7 +365,7 @@ final class ZellBearbeitung {
                         boolean ausserhalb = !leer && datum != null && phase != null && !phase.enthaelt(datum);
                         setDisable(ausserhalb);
                         setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                        setTooltip(ausserhalb ? new Tooltip("Außerhalb der Prüfungsphase von Semester "
+                        setTooltip(ausserhalb ? TooltipFabrik.neu("Außerhalb der Prüfungsphase von Semester "
                                 + quelle.semester(zeile) + " (" + phase.kurz() + ")") : null);
                     }
                 };

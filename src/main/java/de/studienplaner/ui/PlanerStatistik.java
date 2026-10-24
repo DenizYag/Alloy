@@ -71,7 +71,7 @@ class PlanerStatistik extends ScrollPane {
         // Zwei Stellen wie in der PO; der Service hat schon gekürzt, hier wird nur formatiert.
         Label schnitt = umbruch(statistik.notenschnitt() == null
                 ? "–" : "Ø " + Notenformat.formatierenZweiStellen(statistik.notenschnitt()));
-        schnitt.setTooltip(new Tooltip("Nur Module mit Note, nach Leistungspunkten gewichtet, weitere "
+        schnitt.setTooltip(TooltipFabrik.neu("Nur Module mit Note, nach Leistungspunkten gewichtet, weitere "
                 + "Stellen ohne Rundung gestrichen (PO § 15). Module mit B zählen nicht mit."));
         inhalt.getChildren().addAll(Formularbausteine.abschnittskopf("Notendurchschnitt"), schnitt);
 

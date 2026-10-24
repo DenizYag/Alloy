@@ -250,7 +250,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                     boolean aus = !leerZelle && tag != null && einsatz != null && tag.isBefore(einsatz);
                     setDisable(aus);
                     setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                    setTooltip(aus ? new javafx.scene.control.Tooltip("Vor dem Tag des Einsatzes") : null);
+                    setTooltip(aus ? TooltipFabrik.neu("Vor dem Tag des Einsatzes") : null);
                 }
             });
         }
@@ -598,7 +598,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, grenzeSeit(), grenzeBis());
                 setDisable(aus);
                 setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                setTooltip(aus ? new javafx.scene.control.Tooltip(
+                setTooltip(aus ? TooltipFabrik.neu(
                         EinsatzDatum.graueTagHinweis(tag, grenzeSeit(), grenzeBis())) : null);
             }
         });
@@ -633,7 +633,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         String datumGrund = ohneJobProfil() ? EinsatzDatum.gesperrtGrund(false)
                 : !nur && woechentlich.isSelected() ? WIEDERHOLUNG_GRUND : null;
         Formularbausteine.sperrGrund(datumBox, datum, datumGrund);
-        datum.setTooltip(nur ? new javafx.scene.control.Tooltip(
+        datum.setTooltip(nur ? TooltipFabrik.neu(
                 de.studienplaner.service.SerienBegriffe.verschiebenHinweis(de.studienplaner.model.KalenderArt.ARBEIT)) : null);
         freigabeAktualisieren();
     }

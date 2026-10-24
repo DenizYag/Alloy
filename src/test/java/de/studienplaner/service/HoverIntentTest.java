@@ -148,4 +148,50 @@ class HoverIntentTest {
         hover.klick(PROFIL);
         assertThat(hover.offen()).isNull();
     }
+
+    @Test
+    void offeneListeWechseltSofortUndVerwirftDenTimerDesAltenKnopfs() {
+        hover.klick(STUDIUM);
+        hover.verlaesst(1000); // Close-Timer von Studium läuft
+        hover.betritt(PLANUNG, 1010);
+
+        assertThat(hover.offen()).isEqualTo(PLANUNG); // sofort, ohne tick
+        assertThat(hover.wartezeit(1010)).isNull(); // der Timer von Studium ist verworfen
+        assertThat(hover.tick(5000)).isEqualTo(PLANUNG);
+    }
+
+    @Test
+    void dieLueckeZwischenDenKnoepfenZaehltZurLeiste() {
+        hover.klick(STUDIUM);
+        hover.verlaesst(1000); // Maus verlässt den Knopf
+        hover.imBereich(); // und ist in der Lücke der Leiste
+
+        assertThat(hover.tick(3000)).isEqualTo(STUDIUM);
+        assertThat(hover.wartezeit(3000)).isNull();
+    }
+
+    @Test
+    void dieLeisteVerlassenSchliesstNachZweihundertfuenfzigMillisekunden() {
+        hover.klick(ARBEIT);
+        hover.imBereich();
+        hover.verlaesst(2000);
+
+        assertThat(hover.tick(2249)).isEqualTo(ARBEIT);
+        assertThat(hover.tick(2250)).isNull();
+    }
+
+    @Test
+    void schnellesHinUndHerflackertNicht() {
+        hover.klick(STUDIUM);
+        hover.verlaesst(100);
+        hover.betritt(PLANUNG, 110);
+        hover.verlaesst(120);
+        hover.betritt(STUDIUM, 130);
+        hover.verlaesst(140);
+        hover.betritt(ARBEIT, 150);
+
+        assertThat(hover.offen()).isEqualTo(ARBEIT);
+        assertThat(hover.tick(1000)).isEqualTo(ARBEIT);
+        assertThat(hover.wartezeit(1000)).isNull();
+    }
 }

@@ -293,9 +293,9 @@ final class Formularbausteine {
                 // Bestanden: Die Zelle zeigt nur die Nummer, der Tooltip sagt, was sie bedeutet.
                 // Aufgebraucht: Der Tooltip nennt den Härtefallantrag (Text vom Service).
                 if (modul.status() == ModulStatus.BESTANDEN) {
-                    setTooltip(new Tooltip("Bestanden im " + modul.versuchNummer() + ". Versuch"));
+                    setTooltip(TooltipFabrik.neu("Bestanden im " + modul.versuchNummer() + ". Versuch"));
                 } else if (modul.haertefallHinweis() != null) {
-                    setTooltip(new Tooltip(modul.haertefallHinweis()));
+                    setTooltip(TooltipFabrik.neu(modul.haertefallHinweis()));
                 } else {
                     setTooltip(null);
                 }
@@ -361,7 +361,7 @@ final class Formularbausteine {
      */
     static Button symbolKnopf(String zeichen, String hinweis, String stilklasse) {
         Button knopf = new Button(zeichen);
-        knopf.setTooltip(new Tooltip(hinweis));
+        knopf.setTooltip(TooltipFabrik.neu(hinweis));
         // Schrift, Farbe und Hover stehen in der CSS-Datei (.symbol-knopf + .aktion-*): in jeder Zeile und jedem Zustand gleich.
         knopf.getStyleClass().addAll("symbol-knopf", stilklasse);
         // Klicks hier "verbrauchen" (consume): Sonst wandern sie weiter zur Tabellenzeile,
@@ -505,7 +505,7 @@ final class Formularbausteine {
      */
     static void notenfeldEinrichten(TextField feld) {
         feld.setPromptText(OPTIONAL); // der Tooltip erklärt: leer = bestanden ohne Note
-        feld.setTooltip(new Tooltip(Notenformat.noteTooltip()));
+        feld.setTooltip(TooltipFabrik.neu(Notenformat.noteTooltip()));
         feld.setMinWidth(NOTENFELD_BREITE);
         feld.setPrefWidth(NOTENFELD_BREITE);
     }
@@ -635,16 +635,14 @@ final class Formularbausteine {
     static Label warnKopf() {
         Label kopf = new Label("⚠");
         kopf.setStyle("-fx-text-fill: #757575; -fx-font-family: 'Segoe UI Symbol';");
-        Tooltip hinweis = new Tooltip("Warnungen");
-        hinweis.setShowDelay(Duration.ZERO);
+        Tooltip hinweis = TooltipFabrik.neu("Warnungen");
         kopf.setTooltip(hinweis);
         return kopf;
     }
 
     /** Tooltip für Warnungen: erscheint sofort, bricht lange Texte um. */
     static Tooltip warnTooltip(String text) {
-        Tooltip hinweis = new Tooltip(text);
-        hinweis.setShowDelay(Duration.ZERO);
+        Tooltip hinweis = TooltipFabrik.neu(text);
         hinweis.setWrapText(true);
         hinweis.setMaxWidth(450);
         return hinweis;
@@ -690,15 +688,12 @@ final class Formularbausteine {
      */
     static final class GrundKnopf extends StackPane {
         private final Button knopf;
-        private final Tooltip grundHinweis = new Tooltip();
-        private final Tooltip dauerHinweis = new Tooltip();
+        private final Tooltip grundHinweis = TooltipFabrik.neu();
+        private final Tooltip dauerHinweis = TooltipFabrik.neu();
         private boolean gesperrt;
 
         GrundKnopf(Button knopf) {
             this.knopf = knopf;
-            grundHinweis.setShowDelay(Duration.millis(100));
-            dauerHinweis.setShowDelay(Duration.millis(150));
-            dauerHinweis.setShowDuration(Duration.seconds(30));
             dauerHinweis.setWrapText(true);
             dauerHinweis.setMaxWidth(320);
             getChildren().add(knopf);
@@ -784,8 +779,7 @@ final class Formularbausteine {
             Tooltip.uninstall(wrapper, tipp);
         }
         if (gesperrt) {
-            Tooltip tipp = new Tooltip(grund);
-            tipp.setShowDelay(Duration.millis(100));
+            Tooltip tipp = TooltipFabrik.neu(grund);
             Tooltip.install(wrapper, tipp);
             wrapper.getProperties().put("sperrTipp", tipp);
         }
@@ -802,7 +796,7 @@ final class Formularbausteine {
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 setText(leer ? null : text);
-                setTooltip(leer || text == null || text.isEmpty() ? null : new Tooltip(text));
+                setTooltip(leer || text == null || text.isEmpty() ? null : TooltipFabrik.neu(text));
             }
         });
     }
@@ -1097,13 +1091,13 @@ final class Formularbausteine {
     /** Wie oben mit einer Erklärung als Tooltip, z. B. "Leer = Name des Job-Profils." */
     static void optional(javafx.scene.control.TextInputControl feld, String erklaerung) {
         optional(feld);
-        feld.setTooltip(new Tooltip(erklaerung));
+        feld.setTooltip(TooltipFabrik.neu(erklaerung));
     }
 
     /** Optionales Datumsfeld (Platzhalter "optional", Erklärung als Tooltip am Feld). */
     static void optional(javafx.scene.control.DatePicker feld, String erklaerung) {
         feld.setPromptText(OPTIONAL);
-        feld.setTooltip(new Tooltip(erklaerung));
+        feld.setTooltip(TooltipFabrik.neu(erklaerung));
     }
 
     /** Der Speichern-Knopf (GrundKnopf) einer Knopfzeile aus {@code formularKnoepfe}. */
@@ -1213,7 +1207,7 @@ final class Formularbausteine {
      */
     static void kopfTooltip(TableColumn<?, ?> spalte, String text) {
         Label kopf = new Label(spalte.getText());
-        kopf.setTooltip(new Tooltip(text));
+        kopf.setTooltip(TooltipFabrik.neu(text));
         spalte.setText("");
         spalte.setGraphic(kopf);
     }
@@ -1336,7 +1330,7 @@ final class Formularbausteine {
                 super.updateItem(wert, leer);
                 String text = leer || wert == null ? null : wert.toString();
                 setText(text);
-                setTooltip(text == null || text.isEmpty() ? null : new Tooltip(text));
+                setTooltip(text == null || text.isEmpty() ? null : TooltipFabrik.neu(text));
             }
         });
     }

@@ -60,7 +60,7 @@ final class TrackerRechts extends ScrollPane {
     static HBox zeile(String name, String wert, String tooltip, String wertKlasse, boolean nameFett, String nameTooltip) {
         Label links = new Label(name);
         if (nameTooltip != null) {
-            links.setTooltip(new javafx.scene.control.Tooltip(nameTooltip));
+            links.setTooltip(TooltipFabrik.neu(nameTooltip));
         }
         links.setMinWidth(Region.USE_PREF_SIZE);
         if (nameFett) {
@@ -77,7 +77,7 @@ final class TrackerRechts extends ScrollPane {
         rechts.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
         rechts.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
         if (tooltip != null) {
-            rechts.setTooltip(new javafx.scene.control.Tooltip(tooltip));
+            rechts.setTooltip(TooltipFabrik.neu(tooltip));
         }
         HBox.setHgrow(rechts, Priority.ALWAYS);
         HBox zeile = new HBox(6, links, rechts);

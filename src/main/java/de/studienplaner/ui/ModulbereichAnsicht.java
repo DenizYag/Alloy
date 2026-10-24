@@ -210,8 +210,8 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         mindestCp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
-        mindestModule.setTooltip(new Tooltip("Leer = keine Vorgabe."));
-        maximalModule.setTooltip(new Tooltip("Leer = keine Vorgabe."));
+        mindestModule.setTooltip(TooltipFabrik.neu("Leer = keine Vorgabe."));
+        maximalModule.setTooltip(TooltipFabrik.neu("Leer = keine Vorgabe."));
 
         // Raster mit begrenzter Feldbreite, damit das Formular kompakt bleibt.
         pflichtbereich.setWrapText(true);

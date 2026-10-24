@@ -363,7 +363,7 @@ final class PrognoseAnsicht extends VBox {
                 super.updateItem(eintrag, leer);
                 setText(leer || eintrag == null ? null : eintrag.text());
                 setDisable(eintrag != null && !eintrag.waehlbar());
-                setTooltip(eintrag != null && !eintrag.waehlbar() ? new Tooltip(PrognoseText.FILTER_SEMESTER_TIPP) : null);
+                setTooltip(eintrag != null && !eintrag.waehlbar() ? TooltipFabrik.neu(PrognoseText.FILTER_SEMESTER_TIPP) : null);
             }
         });
         filterAuswahl.valueProperty().addListener((o, alt, neu) -> {

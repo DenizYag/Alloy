@@ -24,8 +24,7 @@ final class HerkunftMarke {
     private static Label marke(String text, String tooltip) {
         Label marke = new Label(text);
         marke.getStyleClass().add("herkunft-marke");
-        Tooltip hinweis = new Tooltip(tooltip);
-        hinweis.setShowDelay(Duration.millis(150));
+        Tooltip hinweis = TooltipFabrik.neu(tooltip);
         marke.setTooltip(hinweis);
         return marke;
     }

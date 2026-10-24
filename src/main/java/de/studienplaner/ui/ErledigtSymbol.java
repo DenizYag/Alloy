@@ -65,8 +65,7 @@ final class ErledigtSymbol extends StackPane {
         }
         kreis.setMouseTransparent(true);
 
-        Tooltip tipp = new Tooltip(erledigt ? TIPP_ERLEDIGT : TIPP_OFFEN);
-        tipp.setShowDelay(Duration.millis(300));
+        Tooltip tipp = TooltipFabrik.neu(erledigt ? TIPP_ERLEDIGT : TIPP_OFFEN);
         Tooltip.install(this, tipp);
 
         // Klicks verbrauchen: Das Symbol wählt den Eintrag nicht aus und öffnet ihn nicht.

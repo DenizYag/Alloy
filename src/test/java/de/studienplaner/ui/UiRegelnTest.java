@@ -871,4 +871,18 @@ class UiRegelnTest {
         // Prüfungsversuche haben kein Standarddatum.
         assertThat(code(UI.resolve("VersuchFormular.java"))).doesNotContain("StandardDatum");
     }
+
+    @Test
+    void tooltipsEntstehenNurInDerZentralenFabrik() throws IOException {
+        try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
+            for (Path datei : dateien.filter(d -> d.toString().endsWith(".java")).toList()) {
+                if (datei.getFileName().toString().equals("TooltipFabrik.java")) {
+                    continue;
+                }
+                String quelltext = code(datei);
+                assertThat(quelltext).as(datei.toString()).doesNotContain("new Tooltip(").doesNotContain("control.Tooltip(")
+                        .doesNotContain("setShowDelay(").doesNotContain("setShowDuration(");
+            }
+        }
+    }
 }

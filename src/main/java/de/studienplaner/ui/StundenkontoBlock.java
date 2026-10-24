@@ -116,7 +116,7 @@ final class StundenkontoBlock {
             case ZUKUNFT -> soll; // ein künftiger Monat hat noch kein Ist und keinen Saldo
         };
         Label zeile = TrackerRechts.hinweis(detail);
-        zeile.setTooltip(new javafx.scene.control.Tooltip("Kontostand = Stand nach den abgeschlossenen Monaten. "
+        zeile.setTooltip(TooltipFabrik.neu("Kontostand = Stand nach den abgeschlossenen Monaten. "
                 + (g.art() == KontoGruppe.Art.LAUFEND ? "≈ = voraussichtlicher Saldo zum Monatsende." : "")));
         box.getChildren().add(zeile);
         return box;

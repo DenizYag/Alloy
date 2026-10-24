@@ -90,9 +90,7 @@ final class StatusSymbol {
 
     /** Tooltip nach 150 ms, 30 s sichtbar (wie die anderen Hinweise der App). */
     static void hinweisAn(Node knoten, String text) {
-        Tooltip tipp = new Tooltip(text);
-        tipp.setShowDelay(Duration.millis(150));
-        tipp.setShowDuration(Duration.seconds(30));
+        Tooltip tipp = TooltipFabrik.neu(text);
         Tooltip.install(knoten, tipp);
     }
 
@@ -103,8 +101,7 @@ final class StatusSymbol {
         huelle.setPrefSize(groesse, groesse);
         huelle.setMaxSize(groesse, groesse);
         huelle.setAlignment(Pos.CENTER);
-        Tooltip tipp = new Tooltip(status.getAnzeigename() + "\n" + hinweis);
-        tipp.setShowDelay(Duration.millis(300));
+        Tooltip tipp = TooltipFabrik.neu(status.getAnzeigename() + "\n" + hinweis);
         tipp.setWrapText(true);
         tipp.setMaxWidth(280);
         Tooltip.install(huelle, tipp);
@@ -144,9 +141,8 @@ final class StatusSymbol {
         huelle.setCursor(Cursor.HAND);
         // Markierung für Tabellen: Klicks auf dieses Symbol dürfen nie von der Zeile verschluckt werden.
         huelle.getProperties().put("statusSymbol", true);
-        Tooltip tipp = new Tooltip((erinnerung == null ? "" : "⚠ " + erinnerung + "\n") + StatusText.tooltip(status, daten, heute)
+        Tooltip tipp = TooltipFabrik.neu((erinnerung == null ? "" : "⚠ " + erinnerung + "\n") + StatusText.tooltip(status, daten, heute)
                 + "\nKlick zum Ändern");
-        tipp.setShowDelay(Duration.millis(300));
         Tooltip.install(huelle, tipp);
         // Klicks verbrauchen: Das Symbol wählt den Eintrag nicht aus und öffnet ihn nicht.
         huelle.addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);

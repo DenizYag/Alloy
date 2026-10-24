@@ -164,7 +164,7 @@ final class TrackerStatistikFelder {
         zeile.setWrapText(true);
         zeile.setMinHeight(Region.USE_PREF_SIZE);
         if (tooltip != null) {
-            zeile.setTooltip(new javafx.scene.control.Tooltip(tooltip));
+            zeile.setTooltip(TooltipFabrik.neu(tooltip));
         }
         return zeile;
     }

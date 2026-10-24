@@ -326,8 +326,8 @@ final class TermineAnsicht extends HBox {
                 if (ohne) {
                     getStyleClass().add("ohne-job-profil");
                 }
-                setTooltip(ohne ? new Tooltip("Diesem Einsatz ist noch kein Job-Profil zugeordnet.")
-                        : new Tooltip(z.jobName()));
+                setTooltip(ohne ? TooltipFabrik.neu("Diesem Einsatz ist noch kein Job-Profil zugeordnet.")
+                        : TooltipFabrik.neu(z.jobName()));
             }
         });
         // Titel ist optional: leer ergibt "–" (Kalender und Listen zeigen dann den Namen der Job-Profil).
@@ -352,12 +352,12 @@ final class TermineAnsicht extends HBox {
                 if (hier.monatsZeile()) {
                     setText(text);
                     getStyleClass().add("monats-titel");
-                    setTooltip(new Tooltip(erklaerung(hier)));
+                    setTooltip(TooltipFabrik.neu(erklaerung(hier)));
                     return;
                 }
                 setText(Formularbausteine.leerAlsStrich(TitelZusatz.zusatz(hier.titel(), hier.jobName())));
                 if (hier.titel() != null && !hier.titel().isBlank()) {
-                    setTooltip(new Tooltip(hier.titel() + (hier.jobName() == null ? "" : "\nJob-Profil: " + hier.jobName())));
+                    setTooltip(TooltipFabrik.neu(hier.titel() + (hier.jobName() == null ? "" : "\nJob-Profil: " + hier.jobName())));
                 }
             }
         });
@@ -375,8 +375,8 @@ final class TermineAnsicht extends HBox {
                 TerminZeile z = !leer && index >= 0 && index < getTableView().getItems().size()
                         ? getTableView().getItems().get(index) : null;
                 boolean saldo = z != null && z.monatsZeile() && z.saldoMinuten() != null;
-                setTooltip(saldo ? new Tooltip(z.saldoText() + " (Ist minus Soll, plus Gutschriften)") : z != null
-                        && z.monatsZeile() ? new Tooltip("Ist-Stunden dieses Monats bis heute, ohne Krank und Ausgefallen") : null);
+                setTooltip(saldo ? TooltipFabrik.neu(z.saldoText() + " (Ist minus Soll, plus Gutschriften)") : z != null
+                        && z.monatsZeile() ? TooltipFabrik.neu("Ist-Stunden dieses Monats bis heute, ohne Krank und Ausgefallen") : null);
             }
         });
         TableColumn<TerminZeile, String> verdienst = spalte("Verdienst", TerminZeile::verdienstText);
@@ -393,7 +393,7 @@ final class TermineAnsicht extends HBox {
                 TerminZeile z = !leer && index >= 0 && index < getTableView().getItems().size()
                         ? getTableView().getItems().get(index) : null;
                 String tipp = z == null ? null : z.berechnungTooltip();
-                setTooltip(tipp == null ? null : new Tooltip(tipp));
+                setTooltip(tipp == null ? null : TooltipFabrik.neu(tipp));
             }
         });
         // Bei der Monatszeile eines abgeschlossenen Monats mit Stundenkonto steht hier "Saldo +2,50 h" (mit Vorzeichen und Farbe).
@@ -409,7 +409,7 @@ final class TermineAnsicht extends HBox {
                 TerminZeile z = !leer && index >= 0 && index < getTableView().getItems().size()
                         ? getTableView().getItems().get(index) : null;
                 if (z != null && z.ort() != null) {
-                    setTooltip(new Tooltip(z.ort()));
+                    setTooltip(TooltipFabrik.neu(z.ort()));
                 }
             }
         });
@@ -437,7 +437,7 @@ final class TermineAnsicht extends HBox {
                 String text = z == null || !z.monatsZeile() || z.daten() == null ? null
                         : StatusText.vergleich(z.daten().fertigAm(), z.daten().erhaltenAm(), service.heute());
                 if (z != null && z.monatsZeile()) {
-                    zelle.setTooltip(text == null ? null : new Tooltip(text));
+                    zelle.setTooltip(text == null ? null : TooltipFabrik.neu(text));
                 }
             };
             zelle.indexProperty().addListener((o, x, y) -> vergleich.run());
@@ -499,8 +499,8 @@ final class TermineAnsicht extends HBox {
                         getStyleClass().add("monats-zeile");
                     }
                     String wechsel = leer ? null : GruppenKopfKlick.tooltip(z, monat);
-                    setTooltip(!leer && z != null && z.monatsZeile() ? new Tooltip(erklaerung(z))
-                            : wechsel != null ? new Tooltip(wechsel) : null);
+                    setTooltip(!leer && z != null && z.monatsZeile() ? TooltipFabrik.neu(erklaerung(z))
+                            : wechsel != null ? TooltipFabrik.neu(wechsel) : null);
                     setCursor(wechsel != null ? Cursor.HAND : Cursor.DEFAULT);
                     if (!leer && z != null && z.istTrenner()) {
                         getStyleClass().add("trenn-zeile");

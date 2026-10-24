@@ -64,7 +64,7 @@ final class AufwandBlock {
         Label name = new Label(beschriftung);
         name.setWrapText(true);
         name.getStyleClass().add("aufwand-stufe");
-        name.setTooltip(new Tooltip(tooltip));
+        name.setTooltip(TooltipFabrik.neu(tooltip));
         Label zahl = new Label(wert);
         zahl.getStyleClass().add("aufwand-wert");
         if (fett) {

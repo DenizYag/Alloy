@@ -317,7 +317,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 // Notbremse: nie "…". Der Text passt bei 320 px vollständig (geprüft).
                 setTextOverrun(javafx.scene.control.OverrunStyle.CLIP);
                 stylen();
-                setTooltip(leer || k == null ? null : new Tooltip(k.name()
+                setTooltip(leer || k == null ? null : TooltipFabrik.neu(k.name()
                         + (k.art() == Art.SEMESTER ? "\nDoppelklick: als aktuelles Semester festlegen." : "")));
             }
 
@@ -412,7 +412,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         TreeTableColumn<PlanerKnoten, PlanerKnoten> spalte = baumSpalte("");
         // Kurze Überschrift mit Tooltip (eine Spalte hat selbst keinen Tooltip, deshalb ein Label als Grafik).
         Label kopf = new Label(titel);
-        kopf.setTooltip(new Tooltip(hinweis));
+        kopf.setTooltip(TooltipFabrik.neu(hinweis));
         spalte.setGraphic(kopf);
         spalte.setSortable(false);
         spalte.setReorderable(false);
@@ -844,7 +844,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 setText(leer || z == null ? null : z.versuchText());
                 boolean letzter = !leer && z != null && z.warnstufe() == Warnstufe.LETZTER_VERSUCH;
                 setStyle(letzter ? "-fx-text-fill: #e65100; -fx-font-weight: bold;" : "");
-                setTooltip(letzter ? new Tooltip("Letzter möglicher Versuch") : null);
+                setTooltip(letzter ? TooltipFabrik.neu("Letzter möglicher Versuch") : null);
             }
         });
         return spalte;

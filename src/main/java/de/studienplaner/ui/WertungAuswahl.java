@@ -82,10 +82,8 @@ final class WertungAuswahl {
     }
 
     private static Tooltip tooltip(String text) {
-        Tooltip tipp = new Tooltip(text);
-        tipp.setShowDelay(Duration.ZERO);
+        Tooltip tipp = TooltipFabrik.neu(text);
         tipp.setHideDelay(Duration.ZERO);
-        tipp.setShowDuration(Duration.seconds(30));
         tipp.setWrapText(true);
         tipp.setMaxWidth(320);
         return tipp;

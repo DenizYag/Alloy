@@ -55,9 +55,7 @@ final class InfoHinweis {
         }
         feld.setCursor(Cursor.HAND);
 
-        Tooltip tipp = new Tooltip(text);
-        tipp.setShowDelay(Duration.millis(150));
-        tipp.setShowDuration(Duration.seconds(30));
+        Tooltip tipp = TooltipFabrik.neu(text);
         tipp.setHideDelay(Duration.ZERO);
         tipp.setWrapText(true);
         tipp.setMaxWidth(TEXT_BREITE);

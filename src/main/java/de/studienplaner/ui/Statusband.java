@@ -56,7 +56,7 @@ final class Statusband {
         Label schliessen = new Label("✕");
         schliessen.getStyleClass().add("meldung-schliessen");
         schliessen.setCursor(Cursor.HAND);
-        schliessen.setTooltip(new Tooltip("Schließen"));
+        schliessen.setTooltip(TooltipFabrik.neu("Schließen"));
         schliessen.setOnMouseClicked(event -> schliessen());
 
         karte = new HBox(10, SYMBOL, TEXT, schliessen);

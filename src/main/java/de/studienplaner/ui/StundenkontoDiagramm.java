@@ -48,8 +48,7 @@ final class StundenkontoDiagramm extends Pane {
             }
             Label name = new Label(balken.kuerzel());
             name.getStyleClass().add("balken-kuerzel");
-            Tooltip tipp = new Tooltip(balken.tooltip());
-            tipp.setShowDelay(Duration.millis(150));
+            Tooltip tipp = TooltipFabrik.neu(balken.tooltip());
             Tooltip.install(rechteck, tipp);
             Tooltip.install(name, tipp);
             rechtecke.add(rechteck);
