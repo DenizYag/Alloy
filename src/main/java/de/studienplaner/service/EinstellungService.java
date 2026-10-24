@@ -43,6 +43,12 @@ public class EinstellungService {
         return Leistungseinheit.Bezeichnung.von(wert(studiengangId, Option.EINHEIT_BEZEICHNUNG));
     }
 
+    /** Zeigt die Leiste Tipps? (Standard ja; ohne Profil nein) */
+    @Transactional(readOnly = true)
+    public boolean tippsAn(Long studiengangId) {
+        return studiengangId != null && wert(studiengangId, Option.TIPPS_ANZEIGEN) == 1;
+    }
+
     /**
      * Speichert einen Wert.
      *

@@ -20,6 +20,8 @@ import de.studienplaner.service.NavigationsTastatur.Taste;
 import de.studienplaner.service.NavigationsTastatur.Zustand;
 import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.ProfilAktion;
+import de.studienplaner.service.TippAuswahl;
+import de.studienplaner.service.TippText;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
@@ -46,6 +48,8 @@ import javafx.util.Duration;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -75,6 +79,11 @@ public class Navigationsleiste extends HBox {
     private final HoverIntent<LeistenListe> hover = new HoverIntent<>();
     private final PauseTransition zeitgeber = new PauseTransition();
     private Animation animation;
+    // Der kurze Tipp in der freien Fläche: Auswahl (rein), Anzeige und der Takt für den Wechsel nach einer Minute.
+    private final TippAnzeige tippAnzeige = new TippAnzeige();
+    private final PauseTransition tippTakt = new PauseTransition(Duration.millis(TippAuswahl.WECHSEL_MS));
+    private TippAuswahl tipps = new TippAuswahl(TippText.ALLE, new Random(), System::currentTimeMillis);
+    private BooleanSupplier tippsAn = () -> true;
 
     private Navigationsziel aktuell;
     private LeistenListe offen;
@@ -110,14 +119,21 @@ public class Navigationsleiste extends HBox {
         }
         Button profil = listenKnopf(LeistenListe.PROFIL, "");
 
-        // Ein leeres Element, das allen freien Platz einnimmt: Es schiebt das Profil nach rechts.
-        Region abstand = new Region();
-        HBox.setHgrow(abstand, Priority.ALWAYS);
+        // Die freie Fläche nimmt allen übrigen Platz ein (schiebt das Profil nach rechts) und zeigt den Tipp.
+        HBox.setHgrow(tippAnzeige, Priority.ALWAYS);
+        tippAnzeige.beiKlick(ziel -> {
+            schliessen();
+            this.geheZu.accept(ziel);
+        });
+        tippTakt.setOnFinished(event -> {
+            tippZeigen(false);
+            tippTakt.playFromStart();
+        });
 
         getStyleClass().addAll("nav-leiste", Leerklick.INHALTSFELD);
         setAlignment(Pos.CENTER_LEFT);
         setFillHeight(false); // sonst werden die Knöpfe auf die ganze Leistenhöhe gezogen und Rand und Fokusring oben abgeschnitten
-        getChildren().addAll(zumMenue, gruppen, abstand, profil);
+        getChildren().addAll(zumMenue, gruppen, tippAnzeige, profil);
 
         liste.getStyleClass().addAll("nav-liste", Leerklick.INHALTSFELD);
         liste.setVisible(false);
@@ -227,6 +243,38 @@ public class Navigationsleiste extends HBox {
                 knopf.getStyleClass().add("nav-gruppe-aktiv");
             }
         }
+        tippZeigen(true);
+    }
+
+    /** Woher die Leiste weiß, ob Tipps gezeigt werden sollen (Option "Tipps anzeigen" des geöffneten Profils). */
+    void tippsAnSetzen(BooleanSupplier tippsAn) {
+        this.tippsAn = tippsAn;
+    }
+
+    /** Liest die Option neu: blendet den Tipp ein oder aus (nach einer Änderung in den Optionen). */
+    public void tippsAktualisieren() {
+        tippZeigen(false);
+    }
+
+    /** Zeigt den Tipp zur aktuellen Seite: {@code neu} bei einem Seitenwechsel, sonst bleibt er, bis eine Minute um ist. */
+    private void tippZeigen(boolean neu) {
+        tipps.setAktiv(tippsAn.getAsBoolean());
+        TippText.Tipp tipp = neu ? tipps.wechseln(aktuell) : tipps.aktualisieren(aktuell);
+        tippAnzeige.zeigen(tipp == null ? null : TippText.anzeige(tipp), tipp == null ? null : tipp.ziel());
+        if (tipp == null) {
+            tippTakt.stop();
+        } else if (neu || tippTakt.getStatus() != Animation.Status.RUNNING) {
+            tippTakt.playFromStart();
+        }
+    }
+
+    /** Für Tests: eigene Auswahl (Zufall, Uhr). */
+    void tippAuswahlSetzen(TippAuswahl auswahl) {
+        this.tipps = auswahl;
+    }
+
+    TippAnzeige tippFuerTest() {
+        return tippAnzeige;
     }
 
     /** Ist gerade eine Liste offen? (für die Tests) */

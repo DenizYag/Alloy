@@ -17,7 +17,9 @@ public enum Option {
     /** Wie viele Tage die Liste "Anstehend" im Kalender vorausschaut. */
     ANSTEHEND_TAGE("anstehend_tage", Gruppe.ANZEIGE, 30, List.of(14, 30, 60, 90)),
     /** Wie viele Einträge die Liste "Anstehend" höchstens zeigt. */
-    ANSTEHEND_ANZAHL("anstehend_anzahl", Gruppe.ANZEIGE, 20, List.of(10, 20, 30, 50));
+    ANSTEHEND_ANZAHL("anstehend_anzahl", Gruppe.ANZEIGE, 20, List.of(10, 20, 30, 50)),
+    /** Zeigt die kurzen Tipps in der Leiste: 1 = ein (Standard), 0 = aus. */
+    TIPPS_ANZEIGEN("tipps_anzeigen", Gruppe.ANZEIGE, 1, List.of(1, 0));
 
     /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). */
     public enum Gruppe { KALENDER, ANZEIGE }

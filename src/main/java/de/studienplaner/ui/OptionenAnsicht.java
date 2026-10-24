@@ -33,6 +33,7 @@ final class OptionenAnsicht extends VBox {
 
     private final EinstellungService service;
     private final Long profilId;
+    private final Runnable geaendert;
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();
     private final Formularbausteine.GrundKnopf zuruecksetzen;
     // true, solange die Werte nur angezeigt werden: Dann speichert eine Wertänderung nichts.
@@ -44,7 +45,13 @@ final class OptionenAnsicht extends VBox {
 
     /** @param stineImport öffnet den Import-Ablauf (Knopf "Aus Stine importieren") */
     OptionenAnsicht(EinstellungService service, Long profilId, Runnable stineImport) {
+        this(service, profilId, stineImport, () -> { });
+    }
+
+    /** @param geaendert läuft nach jeder gespeicherten Änderung (z. B. blendet die Leiste die Tipps ein oder aus) */
+    OptionenAnsicht(EinstellungService service, Long profilId, Runnable stineImport, Runnable geaendert) {
         super(8);
+        this.geaendert = geaendert;
         this.service = service;
         this.profilId = profilId;
         getStyleClass().add("optionen-seite");
@@ -157,6 +164,7 @@ final class OptionenAnsicht extends VBox {
         try {
             service.setzen(profilId, option, wert);
             einheitUebernehmen();
+            geaendert.run();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, OptionenText.GESPEICHERT);
         } catch (IllegalArgumentException e) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, e.getMessage());
@@ -169,6 +177,7 @@ final class OptionenAnsicht extends VBox {
                 OptionenText.RUECKFRAGE_JA)) {
             service.zuruecksetzen(profilId);
             einheitUebernehmen();
+            geaendert.run();
             werteLaden();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, OptionenText.ZURUECKGESETZT);
         }

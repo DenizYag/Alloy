@@ -652,6 +652,19 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieTippsKommenAusDerTippAuswahlGehenUeberDenWechselwegUndHabenKeinenStil() throws IOException {
+        String leiste = code(UI.resolve("Navigationsleiste.java"));
+        assertThat(leiste).contains("TippAuswahl").contains("tippAnzeige.beiKlick(").contains("this.geheZu.accept(ziel)")
+                .contains("tipps.wechseln(aktuell)").doesNotContain("setStyle(");
+        String anzeige = code(UI.resolve("TippAnzeige.java"));
+        assertThat(anzeige).doesNotContain("setStyle(").doesNotContain("new Tooltip(").contains("TooltipFabrik.neu(")
+                .contains("setFocusTraversable(false)").doesNotContain("setEllipsisString");
+        // die Option steht an einer Stelle (Option, OptionenText) und der Fx liest sie über den EinstellungService
+        assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("einstellungService.tippsAn(").contains("navigationsleiste::tippsAktualisieren");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".nav-tipp {").contains(".nav-tipp.nav-tipp-link:hover");
+    }
+
+    @Test
     void dieSperreImPlanerKommtAusDemServiceUndDieOberflaecheRechnetNichts() throws IOException {
         // Die Prüfung steht im ModulService (über die reine Klasse Voraussetzungen) und gilt beim Einplanen UND beim Verschieben.
         String service = text(Path.of("src/main/java/de/studienplaner/service/ModulService.java"));

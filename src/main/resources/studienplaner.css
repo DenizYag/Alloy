@@ -1477,3 +1477,17 @@
     -fx-max-width: 18px;
     -fx-max-height: 18px;
 }
+
+/* Leiste: kurzer Tipp in der freien Fläche, klein und gedämpft; mit Ziel wie ein Text-Link. */
+.nav-tipp {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.nav-tipp.nav-tipp-link {
+    -fx-cursor: hand;
+}
+
+.nav-tipp.nav-tipp-link:hover {
+    -fx-underline: true;
+}

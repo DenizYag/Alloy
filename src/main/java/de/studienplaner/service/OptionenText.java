@@ -41,6 +41,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> "Punkte heißen:";
             case ANSTEHEND_TAGE -> "Anstehend: Zeitraum";
             case ANSTEHEND_ANZAHL -> "Anstehend: Anzahl";
+            case TIPPS_ANZEIGEN -> "Tipps anzeigen";
         };
     }
 
@@ -50,6 +51,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> "So nennt die App die Punkte für Module. Wähle, was bei dir an der Uni üblich ist.";
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
             case ANSTEHEND_ANZAHL -> "So viele Einträge zeigt die Liste „Anstehend“ höchstens.";
+            case TIPPS_ANZEIGEN -> "Zeigt oben in der Leiste kurze Tipps zur App. Aus: Es erscheinen keine Tipps.";
         };
     }
 
@@ -60,6 +62,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
+            case TIPPS_ANZEIGEN -> wert == 1 ? "Ein" : "Aus";
         };
     }
 

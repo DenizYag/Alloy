@@ -112,6 +112,7 @@ public class StudienplanerFx extends Application {
         navigationsleiste = new Navigationsleiste(nav::geheZu, () -> nav.geheZu(Navigationsziel.PROFIL_BEARBEITEN),
                 () -> nav.geheZu(Navigationsziel.OPTIONEN), this::zeigeProfilauswahl);
         navigationsleiste.fokusZumInhalt(this::seiteFokussieren);
+        navigationsleiste.tippsAnSetzen(() -> aktuellesProfil != null && einstellungService.tippsAn(aktuellesProfil.getId()));
         navigationen();
         StackPane wurzel = new StackPane(layout, navigationsleiste.overlay(), Statusband.installieren());
 
@@ -237,7 +238,8 @@ public class StudienplanerFx extends Application {
 
     /** Allgemeine Optionen; der Knopf "Aus Stine importieren" öffnet den Import-Ablauf (ebenfalls unter Optionen). */
     private void zeigeOptionen() {
-        zeigeUnterseite(new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf),
+        zeigeUnterseite(new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
+                navigationsleiste::tippsAktualisieren),
                 Navigationsziel.OPTIONEN);
     }
 
