@@ -411,6 +411,10 @@ class UiAufbauTest {
                     liste.applyCss();
                     liste.layout();
                 }
+                // Die gerenderte Tabelle zeigt die Standardreihenfolge (nach Bereich, Semester, Name), ohne Klick auf einen Spaltenkopf.
+                org.assertj.core.api.Assertions.assertThat(liste.tabelleFuerTest().getItems())
+                        .containsExactlyElementsOf(modulService.modulListe(profil.getId()));
+                org.assertj.core.api.Assertions.assertThat(liste.tabelleFuerTest().getSortOrder()).isEmpty();
                 var listenChips = bereichsChips(liste.tabelleFuerTest());
                 org.assertj.core.api.Assertions.assertThat(listenChips).extracting(Label::getText).contains("Pflicht", "Wahl");
                 for (Label chip : listenChips) {

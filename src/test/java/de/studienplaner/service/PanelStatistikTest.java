@@ -50,7 +50,7 @@ class PanelStatistikTest {
         assertThat(s.anzahlModule()).isEqualTo(3);
         assertThat(s.lpModule()).isEqualTo(18);
         assertThat(s.modulCp()).isEqualTo(9);                  // bestanden
-        assertThat(s.lpModule() - s.modulCp()).isEqualTo(9);   // offen
+        assertThat(s.offeneCp()).isEqualTo(OffeneLp.bereich(s.mindestCp(), s.erreichteCp()));   // offen = nötig minus erreicht
         assertThat(s.notenschnitt()).isEqualTo(new BigDecimal("2.00")); // (6 * 1,0 + 3 * 4,0) / 9
     }
 
@@ -103,7 +103,8 @@ class PanelStatistikTest {
         ModulUebersicht u = service.modulUebersicht(profil);
         assertThat(u.anzahl()).isEqualTo(3);
         assertThat(u.lpBestanden()).isEqualTo(9);
-        assertThat(u.lpOffen()).isEqualTo(9);
+        assertThat(u.lpOffen()).as("Gesamt 180 minus erreichte 9, nicht die Summe der Module").isEqualTo(171);
+        assertThat(u.gesamtCp()).isEqualTo(180);
         assertThat(u.gesamtnote()).isEqualTo(new BigDecimal("1.00")); // Proseminar zählt nicht
     }
 
@@ -131,5 +132,41 @@ class PanelStatistikTest {
         assertThat(PanelTexte.versuche(1, 4)).isEqualTo("1 von 4");
         assertThat(PanelTexte.module(1)).isEqualTo("1 Modul");
         assertThat(PanelTexte.module(3)).isEqualTo("3 Module");
+    }
+
+    @Test
+    void offeneLpDesProfilsSindGesamtMinusErreichteAuchBeiVielenWahlpflichtmodulen() {
+        Studiengang profil = new Studiengang("WI", 180, 6);
+        profil.setErreichteCp(63);
+        Modulbereich wahl = new Modulbereich("Wahlpflicht", 36);
+        profil.addModulbereich(wahl);
+        for (int i = 0; i < 15; i++) {
+            zuordnen(profil, wahl, modul("Wahl " + i, 9, null)); // 135 LP angelegt, keines bestanden
+        }
+
+        ModulUebersicht u = service.modulUebersicht(profil);
+        assertThat(u.lpOffen()).as("180 minus 63, nicht die Summe der Module (135)").isEqualTo(117);
+        assertThat(u.gesamtCp()).isEqualTo(180);
+        assertThat(OffeneLp.text(u.lpOffen(), u.gesamtCp())).isEqualTo("117 von 180 LP");
+        assertThat(service.berechne(profil).verbleibendeCp()).isEqualTo(117);
+    }
+
+    @Test
+    void offeneLpEinesBereichsSindNoetigeMinusErreichteHoechstensNullOhneAngabeKeineZahl() {
+        Studiengang profil = new Studiengang("WI", 180, 6);
+        Modulbereich wahl = new Modulbereich("Wahlpflicht", 36);
+        wahl.setErreichteCp(15);
+        Modulbereich viel = new Modulbereich("Viel", 12);
+        viel.setErreichteCp(20);
+        Modulbereich ohne = new Modulbereich("Ohne Angabe", 0);
+        profil.addModulbereich(wahl);
+        profil.addModulbereich(viel);
+        profil.addModulbereich(ohne);
+        zuordnen(profil, wahl, modul("Weitere Wahl", 9, null), modul("Noch eine", 9, null));
+
+        var bereiche = service.berechne(profil).bereiche();
+        assertThat(bereiche.get(0).offeneCp()).as("36 nötig, 15 erreicht, die offenen Module zählen nicht").isEqualTo(21);
+        assertThat(bereiche.get(1).offeneCp()).as("mehr erreicht als nötig").isZero();
+        assertThat(bereiche.get(2).offeneCp()).as("keine Pflicht-LP: –").isNull();
     }
 }

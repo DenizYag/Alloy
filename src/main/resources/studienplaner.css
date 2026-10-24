@@ -1078,6 +1078,20 @@
     -fx-text-fill: -token-text;
 }
 /* Marke hinter einem Wert, der nicht vom Nutzer stammt ("Vorschlag", "geschätzt"): Text im abgerundeten Rahmen. */
+/* Das kleine "?" hinter dem Namen einer Zeile: dezente Kreisfläche, Erklärung als Tooltip. */
+.hilfe-symbol {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text-grau;
+    -fx-background-color: -token-hover;
+    -fx-background-radius: 18;
+    -fx-min-width: 14px;
+    -fx-min-height: 14px;
+    -fx-max-height: 14px;
+    -fx-alignment: center;
+    -fx-padding: 0 4 0 4;
+}
+
 .herkunft-marke {
     -fx-font-size: 10px;
     -fx-text-fill: #5D4037;

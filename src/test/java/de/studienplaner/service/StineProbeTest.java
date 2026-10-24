@@ -126,4 +126,29 @@ class StineProbeTest {
         System.out.println("PROBE Abgleich: Arten=" + arten + ", nur im Handbuch=" + abgleich.nurImHandbuch().size()
                 + ", Warnungen=" + abgleich.warnungen().size());
     }
+
+    /** Nur Zahlen: wie viele verschiedene Benotungstexte es gibt und wie viele Module je Kurzwert herauskommen. */
+    @Test
+    void benotungstexteZaehlen() throws IOException {
+        Path pdf = Path.of("docs/intern/Modulhandbuch.pdf");
+        Assumptions.assumeTrue(Boolean.getBoolean("stine.probe") && Files.exists(pdf));
+        var h = HandbuchParser.lesen(HandbuchTextQuelle.seiten(pdf));
+        java.util.Set<String> verschieden = new java.util.HashSet<>();
+        java.util.Map<BenotungAnzeige.Art, Integer> jeKurzwert = new java.util.EnumMap<>(BenotungAnzeige.Art.class);
+        java.util.Map<BenotungAnzeige.Art, java.util.Set<String>> formulierungenJeArt = new java.util.EnumMap<>(BenotungAnzeige.Art.class);
+        int ohneText = 0;
+        for (var m : h.module()) {
+            var a = BenotungAnzeige.von(m.benotung());
+            if (a == null) {
+                ohneText++;
+                continue;
+            }
+            verschieden.add(m.benotung().strip());
+            jeKurzwert.merge(a.art(), 1, Integer::sum);
+            formulierungenJeArt.computeIfAbsent(a.art(), k -> new java.util.HashSet<>()).add(m.benotung().strip());
+        }
+        System.out.println("PROBE Benotung: verschiedene Formulierungen=" + verschieden.size() + ", Module ohne Text=" + ohneText
+                + ", Module je Kurzwert=" + jeKurzwert + ", Formulierungen je Kurzwert="
+                + formulierungenJeArt.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue().size()).toList());
+    }
 }

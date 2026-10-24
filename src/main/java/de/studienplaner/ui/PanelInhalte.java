@@ -8,6 +8,7 @@ import de.studienplaner.service.BereichStatistik;
 import de.studienplaner.service.ModulDetail;
 import de.studienplaner.service.ModulFeldText;
 import de.studienplaner.service.ModulUebersicht;
+import de.studienplaner.service.OffeneLp;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.PanelTexte;
 import de.studienplaner.service.Statistik;
@@ -65,7 +66,8 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile("Anzahl", String.valueOf(s.anzahlModule())));
         box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} gesamt"), PanelTexte.cp(s.lpModule())));
         box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} bestanden"), PanelTexte.cp(s.modulCp())));
-        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} offen"), PanelTexte.cp(s.lpModule() - s.modulCp())));
+        box.getChildren().add(TrackerRechts.zeile("Offen", OffeneLp.text(s.offeneCp(), s.mindestCp()),
+                Leistungseinheit.text("Nötige {LP} des Bereichs minus erreichte {LP}.")));
         box.getChildren().add(TrackerRechts.zeile("Ø-Note", PanelTexte.durchschnitt(s.notenschnitt()),
                 Leistungseinheit.text("Nur Module mit Note, nach {LP} gewichtet.")));
         hinzufuegen(box, "Modulbereich hinzufügen", neu);
@@ -84,7 +86,8 @@ final class PanelInhalte {
             box.getChildren().add(kopf);
             box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(u.anzahl())));
             box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} bestanden"), PanelTexte.cp(u.lpBestanden())));
-            box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} offen"), PanelTexte.cp(u.lpOffen())));
+            box.getChildren().add(TrackerRechts.zeile("Offen", OffeneLp.text(u.lpOffen(), u.gesamtCp()),
+                    Leistungseinheit.text("Gesamt-{LP} des Profils minus erreichte {LP}.")));
             box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(u.gesamtnote()),
                     "Nach den Regeln der Gesamtnote (Wertung der Module)."));
         }
@@ -148,8 +151,13 @@ final class PanelInhalte {
 
     /** Eine Zeile der weiteren Angaben; bei der Herkunft "Vorschlag" steht die kleine Marke dahinter. */
     private static javafx.scene.layout.HBox detailZeile(ModulFeldText.Zeile zeile) {
-        return TrackerRechts.zeileMitMarke(zeile.name(), zeile.wert(),
+        javafx.scene.layout.HBox box = TrackerRechts.zeileMitMarke(zeile.name(), zeile.wert(),
                 zeile.mitMarke() ? HerkunftMarke.vorschlag(zeile.herkunft()) : null);
+        if (zeile.erklaerung() != null) {
+            // Das "?" steht gleich hinter dem Namen und erklärt die Zeile in einfachen Worten.
+            box.getChildren().add(1, HilfeSymbol.neu(zeile.erklaerung()));
+        }
+        return box;
     }
 
     /** Bestanden: das Semester des bestandenen Versuchs; sonst die eingeplanten Semester; sonst "nicht eingeplant". */

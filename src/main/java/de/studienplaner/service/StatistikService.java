@@ -60,16 +60,15 @@ public class StatistikService {
     /** Ohne Datenbank: Anzahl, CP bestanden/offen und die Gesamtnote bisher. */
     public ModulUebersicht modulUebersicht(Studiengang studiengang) {
         int bestanden = 0;
-        int offen = 0;
         for (Modul modul : studiengang.getModule()) {
             if (modul.getStatus() == ModulStatus.BESTANDEN) {
                 bestanden += modul.getCreditPoints();
-            } else {
-                offen += modul.getCreditPoints();
             }
         }
-        return new ModulUebersicht(studiengang.getModule().size(), bestanden, offen,
-                berechne(studiengang).notenschnitt());
+        Statistik statistik = berechne(studiengang);
+        // Offen = Gesamt-LP des Profils minus erreichte LP (eine Rechnung, OffeneLp); die Summe der Module zählt nicht.
+        return new ModulUebersicht(studiengang.getModule().size(), bestanden, statistik.verbleibendeCp(), studiengang.getGesamtCp(),
+                statistik.notenschnitt());
     }
 
     public Statistik berechne(Studiengang studiengang) {
@@ -98,7 +97,7 @@ public class StatistikService {
         }
 
         int erreichteCp = startCp + modulCp;
-        int verbleibendeCp = Math.max(0, studiengang.getGesamtCp() - erreichteCp);
+        int verbleibendeCp = OffeneLp.profilZahl(studiengang.getGesamtCp(), erreichteCp);
 
         // Ohne Noten gibt es keinen Schnitt (null statt einer irreführenden 0,0).
         BigDecimal notenschnitt = Notenrechnung.gesamtnote(eintraege).orElse(null);
@@ -178,7 +177,8 @@ public class StatistikService {
         return new BereichStatistik(bereich.getName(), erreichteCp, bereich.getMindestCp(), prozent,
                 bestandeneModule, mindestModule, bereich.getMaximalModule(), erfuellt, bereich.getId(), modulCp,
                 bereich.isPflichtbereich(), angelegteCp, warnung, anzahlModule, angelegteModulCp,
-                Notenrechnung.gesamtnote(noten).orElse(null), bereich.getWertung(), BereichsFarbe.wirksam(bereich).name());
+                Notenrechnung.gesamtnote(noten).orElse(null), bereich.getWertung(), BereichsFarbe.wirksam(bereich).name(),
+                OffeneLp.bereich(bereich.getMindestCp(), erreichteCp));
     }
 
     private double fortschritt(int erreichteCp, int gesamtCp) {

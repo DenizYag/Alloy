@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1640 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1661 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -61,6 +61,7 @@ Vorstellungsgespräch gedacht.
 | Lauf B6 | Stine-Import: `ui/ImportAblauf` (Schritte Konto, Handbuch, Vorschau, Import), `HintergrundArbeit`, Einstieg über den Knopf in `OptionenAnsicht`, Verdrahtung in `StudienplanerFx`. Teil B ist fertig. Tests: 1489. |
 | Lauf B7 (1) | `LeistungskontoParser` liest die ganze Seite (Zellen, Tabellenkopf, Vor- und Nachspann ignoriert). Tests: 1500. |
 | Lauf B7 (2) | Stine-Import: Handbuch als Grundlage, Konto als Stand (`ImportVorschau` mit Kapitel-Zuordnung, „Nicht zugeordnet“, „Fehlt“-Angaben, `ImportAuswahl.modulBereichSetzen`), Hinweise in einfachen Worten. Tests: 1508. |
+| Lauf B12 | Module: Standardreihenfolge nach Bereich (`ModulReihenfolge`), offene LP aus einer Rechnung (`OffeneLp`), Kurzwerte und ?-Erklärungen in „Weitere Angaben“ (`BenotungAnzeige`, `ModulInfoText`, `HilfeSymbol`). Tests: 1661. |
 | Lauf B11 | Import-Fuß links (Zurück, Weiter, Abbrechen), Titel-Abweichung beim Ergänzen als Hinweis (`ImportErgaenzen.ModulPlan.titelAbweicht`). Tests: 1640. |
 | Lauf B10 (3) | Import-Ziel: `service/ImportZiel`, `ImportErgaenzen` (Plan zum Ergänzen), `ErsetzenFolgen`, `ModulBestand`, `ImportService.importieren(paket, ziel)` mit Ersetzen/Ergänzen in einer Transaktion, Schritt „Ziel“ mit zwei Karten, Status in der Vorschau, drei Rückfragen. Tests: 1637. |
 | Lauf B10 (2) | Import: `service/ImportSitzung` (Zwischenspeicher, Erreichbarkeit, `ImportAuswahl.uebertragen`), klickbare Schritte, `ui/ImportFuss` (Zurück/Weiter/Abbrechen), Reihenfolge Modulhandbuch, Konto, Ziel, Vorschau. Tests: 1605. |

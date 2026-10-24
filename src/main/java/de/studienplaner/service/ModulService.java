@@ -92,6 +92,17 @@ public class ModulService {
     }
 
     /**
+     * Die Modulliste in der Standardreihenfolge ({@link ModulReihenfolge}): nach Bereich (Reihenfolge der Modulbereiche), dann nach
+     * empfohlenem Semester, dann nach Name.
+     */
+    @Transactional(readOnly = true)
+    public List<ModulZeile> modulListe(Long studiengangId) {
+        List<Long> bereiche = modulbereichRepository.findByStudiengangIdOrderByNameAsc(studiengangId).stream()
+                .map(Modulbereich::getId).toList();
+        return alleModule(studiengangId).stream().sorted(ModulReihenfolge.komparator(bereiche)).toList();
+    }
+
+    /**
      * Prüft die Eingaben und legt ein Modul an.
      * Ein nachgetragenes Modul (vor der App bestanden) bekommt sofort einen BESTANDEN-Versuch
      * ohne Semester mit der angegebenen Note.

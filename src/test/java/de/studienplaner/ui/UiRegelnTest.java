@@ -995,4 +995,23 @@ class UiRegelnTest {
         assertThat(ablauf).contains("ImportText.ZIEL_NEU").contains("ImportText.ZIEL_BESTEHEND").contains("ImportText.ZIEL_ERSETZEN")
                 .contains("ImportText.ZIEL_ERGAENZEN");
     }
+
+    @Test
+    void modulListeOffeneLpUndErklaerungenHabenJeEineStelle() throws IOException {
+        String panel = code(UI.resolve("PanelInhalte.java"));
+        // eine Rechnung für "offen": nur OffeneLp, keine eigene Subtraktion und kein "LP offen" mehr
+        assertThat(panel).contains("OffeneLp.text(").doesNotContain("{LP} offen").doesNotContain("lpModule() - s.modulCp()");
+        String statistik = code(Path.of("src/main/java/de/studienplaner/service/StatistikService.java"));
+        assertThat(statistik).contains("OffeneLp.profilZahl(").contains("OffeneLp.bereich(");
+        // die Modulliste kommt in der Standardreihenfolge aus dem Service
+        assertThat(code(UI.resolve("ModulAnsicht.java"))).contains("modulService.modulListe(").doesNotContain("modulService.alleModule(");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/ModulService.java"))).contains("ModulReihenfolge.komparator(");
+        // das "?" ist EIN Baustein mit Tooltip aus der Fabrik; die Texte stehen in ModulInfoText und BenotungAnzeige
+        String symbol = code(UI.resolve("HilfeSymbol.java"));
+        assertThat(symbol).contains("TooltipFabrik.neu(").doesNotContain("setStyle(").doesNotContain("new Tooltip(");
+        assertThat(panel).contains("HilfeSymbol.neu(").doesNotContain("Semesterwochenstunde");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/ModulFeldText.java"))).contains("BenotungAnzeige.von(")
+                .contains("ModulInfoText.erklaerung(");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".hilfe-symbol");
+    }
 }

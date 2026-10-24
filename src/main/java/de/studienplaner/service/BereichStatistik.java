@@ -22,6 +22,7 @@ package de.studienplaner.service;
  * @param notenschnitt       Ø der bestandenen Module des Bereichs (nach CP, über Notenrechnung), null ohne Note
  * @param wertung            Wertung des Bereichs; NORMAL, VIERFACH oder OHNE
  * @param farbe              Schlüssel der wirksamen Bereichsfarbe ({@link BereichsFarbe})
+ * @param offeneCp           nötige CP minus erreichte CP, mindestens 0; null ohne nötige CP ({@link OffeneLp})
  */
 public record BereichStatistik(
         String name,
@@ -41,6 +42,7 @@ public record BereichStatistik(
         int lpModule,
         java.math.BigDecimal notenschnitt,
         de.studienplaner.model.Wertung wertung,
-        String farbe
+        String farbe,
+        Integer offeneCp
 ) {
 }

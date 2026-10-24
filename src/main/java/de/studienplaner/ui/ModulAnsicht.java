@@ -274,7 +274,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     private void tabelleAktualisieren() {
-        steuerung.laden(modulService.alleModule(studiengang.getId()));
+        steuerung.laden(modulService.modulListe(studiengang.getId()));
     }
 
     // Kleine Methoden für den Text der Spalten. "" statt null: Die Zelle bleibt einfach leer.
