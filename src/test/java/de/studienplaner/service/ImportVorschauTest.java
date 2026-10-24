@@ -34,7 +34,7 @@ class ImportVorschauTest {
                 Semesterlage.WINTER, false, Map.of(ModulFeld.SEMESTERLAGE, Herkunft.PDF, ModulFeld.PRAESENZ, Herkunft.PDF), 3);
     }
 
-    private static LeistungskontoErgebnis konto() {
+    static LeistungskontoErgebnis konto() {
         return new LeistungskontoErgebnis("Beispielkunde", List.of(
                 bereich("Wirtschaftsinformatik Pflichtmodule", "12", km("QQ-A", "Alpha", "6", "2.0", false, "Bestanden"),
                         km("QQ-B", "Beta", null, null, false, "Offen")),
@@ -45,7 +45,7 @@ class ImportVorschauTest {
                 null, new BigDecimal("27"), null, List.of());
     }
 
-    private static HandbuchErgebnis handbuch() {
+    static HandbuchErgebnis handbuch() {
         return new HandbuchErgebnis("Bachelor Beispielkunde", "01.01.2030", true, List.of(
                 hm("QQ-A", "Alpha", Typ.PFLICHT, "6", List.of(), false, null),
                 hm("QQ-B", "Beta", Typ.PFLICHT, "6", List.of("QQ-A"), false, null),

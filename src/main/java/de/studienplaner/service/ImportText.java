@@ -114,7 +114,7 @@ public final class ImportText {
     }
 
     public static String punkteFehlen() {
-        return Leistungseinheit.text("Die {LP} dieses Moduls sind unbekannt. Trage sie später ein.");
+        return Leistungseinheit.text("Die {LP} dieses Moduls sind unbekannt. Das Modul wird nicht importiert.");
     }
 
     public static String punkteGerundet() {
@@ -152,6 +152,22 @@ public final class ImportText {
     public static String gesamtAngehoben(int erforderlich, int summe) {
         return Leistungseinheit.text("Die Bereiche verlangen zusammen " + summe + " {LP}, mehr als die erforderlichen " + erforderlich
                 + " {LP}. Die Gesamt-{LP} des Profils werden auf " + summe + " gesetzt.");
+    }
+
+    // Import
+    public static final String PROFIL_NAME = "Stine-Import";
+
+    public static String bereitsImportiert(String profilName) {
+        return "Es gibt schon ein Profil \"" + kurz(profilName) + "\" aus einem früheren Import. Es bleibt unverändert. "
+                + "Der neue Import legt ein weiteres Profil an.";
+    }
+
+    public static String angabenVerworfen(String modul, String grund) {
+        return "Beim Modul \"" + kurz(modul) + "\" wurden Angaben aus dem Handbuch nicht übernommen: " + grund;
+    }
+
+    public static String noteVerworfen(String modul) {
+        return "Die Note des Moduls \"" + kurz(modul) + "\" ist nicht gültig. Das Modul wird als bestanden ohne Note übernommen.";
     }
 
     private static String kurz(String text) {

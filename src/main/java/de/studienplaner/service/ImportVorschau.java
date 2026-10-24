@@ -258,9 +258,10 @@ public final class ImportVorschau {
         List<ImportWarnung> hinweise = new ArrayList<>(warnungen);
         Set<Integer> dabei = new HashSet<>();
         for (Modul m : module) {
-            if (auswahl.bereichGewaehlt(m.bereichIndex()) && auswahl.modulGewaehlt(m.id())) {
+            if (auswahl.bereichGewaehlt(m.bereichIndex()) && auswahl.modulGewaehlt(m.id()) && m.cp() > 0) {
                 dabei.add(m.id());
             }
+            // Ein Modul braucht mindestens 1 Punkt; ohne bekannte Punkte kann es nicht angelegt werden (Hinweis steht schon in der Vorschau).
         }
         Map<Integer, Modul> nachId = new HashMap<>();
         module.forEach(m -> nachId.put(m.id(), m));
