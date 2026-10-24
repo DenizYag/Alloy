@@ -79,11 +79,12 @@ final class OptionenAnsicht extends VBox {
         GridPane daten = rasterErzeugen();
         Button stine = new Button(OptionenText.STINE_KNOPF);
         stine.setOnAction(event -> stineImport.run());
-        VBox stineText = textSpalte(OptionenText.STINE_TITEL, OptionenText.STINE_ERKLAERUNG, null);
-        Label infoZeile = grauerText(OptionenText.STINE_INFO_ZEILE);
-        HBox info = new HBox(6, InfoHinweis.symbol(OptionenText.STINE_INFO_TIPP), infoZeile);
-        info.setAlignment(Pos.CENTER_LEFT);
-        stineText.getChildren().add(info);
+        // Das Info-Symbol steht am Ende der Beschreibungszeile, ohne eigenen Text.
+        HBox beschreibung = new HBox(6, grauerText(OptionenText.STINE_ERKLAERUNG), InfoHinweis.symbol(OptionenText.STINE_INFO_TIPP));
+        beschreibung.setAlignment(Pos.CENTER_LEFT);
+        beschreibung.getStyleClass().add("optionen-stine-beschreibung");
+        VBox stineText = new VBox(2, Formularbausteine.beschriftung(OptionenText.STINE_TITEL), beschreibung);
+        GridPane.setValignment(stineText, VPos.TOP);
         daten.add(stineText, 0, 0);
         daten.add(stine, 1, 0);
         getChildren().add(daten);

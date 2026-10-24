@@ -90,12 +90,15 @@ class ImportAblaufTest {
             return new ImportErgebnis(7L, "Stine-Import", paket.bereiche().size(), paket.anzahlModule(), 1, 1, 0, null, List.of());
         };
         String hinweis;
+        /** Die Uhr des Ablaufs: Standard springt bei jedem Lesen um 1 s (die Mindestdauer ist sofort um), sonst manuell. */
+        long zeit;
+        boolean schnell = true;
         ImportAblauf ablauf;
         final File pdf = pdfDateiOhneFehler();
 
         ImportAblauf bauen(Executor executor) {
             ablauf = new ImportAblauf(paket -> importieren.apply(paket), () -> hinweis, geoeffnet::add, () -> zurueck.set(true), executor,
-                    dialoge);
+                    dialoge, () -> schnell ? (zeit += 1000) : zeit, 0);
             Scene szene = new Scene(ablauf, 1200, 700);
             szene.getStylesheets().add(ImportAblaufTest.class.getResource("/studienplaner.css").toExternalForm());
             ablauf.applyCss();
@@ -115,6 +118,15 @@ class ImportAblaufTest {
         }
     }
 
+    /** Wartet (mit echten Pulsen), bis die Karte die Art zeigt: Das Lesen nach dem Tippen beginnt über einen Zeitgeber. */
+    private static void bisArt(StatusKarte karte, de.studienplaner.service.EinleseZustand.Art art) throws Exception {
+        for (int i = 0; i < 200 && karte.angezeigtFuerTest() != art; i++) {
+            Thread.sleep(20);
+            imFx(() -> karte.aktualisieren());
+        }
+        assertThat(karte.angezeigtFuerTest()).isEqualTo(art);
+    }
+
     private static Umgebung start(Executor executor) throws Exception {
         Umgebung u = new Umgebung();
         imFx(() -> u.bauen(executor));
@@ -126,11 +138,11 @@ class ImportAblaufTest {
         imFx(() -> {
             u.dialoge.pdf = u.pdf;
             u.ablauf.pdfWaehlenFuerTest().fire();
-            u.ablauf.handbuchWeiterFuerTest().knopf().fire();
         });
         warten();
+        imFx(() -> u.ablauf.handbuchWeiterFuerTest().knopf().fire());
         if (schritt >= 2) {
-            imFx(() -> u.ablauf.kontoWeiterFuerTest().fire());
+            imFx(() -> u.ablauf.kontoWeiterFuerTest().knopf().fire());
             warten();
         }
     }
@@ -213,7 +225,7 @@ class ImportAblaufTest {
     }
 
     @Test
-    void dieWahlDerPdfGibtWeiterFreiUndEinKaputtesPdfZeigtKlartext() throws Exception {
+    void einKaputtesPdfZeigtDenFehlerInKlartextUndSperrtWeiter() throws Exception {
         File kaputt = Files.createTempFile("kaputt", ".pdf").toFile();
         kaputt.deleteOnExit();
         Files.writeString(kaputt.toPath(), "kein pdf");
@@ -222,14 +234,63 @@ class ImportAblaufTest {
             u.dialoge.pdf = kaputt;
             u.ablauf.pdfWaehlenFuerTest().fire();
             assertThat(u.ablauf.dateiNameFuerTest().getText()).isEqualTo(kaputt.getName());
-            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isNull();
-            u.ablauf.handbuchWeiterFuerTest().knopf().fire();
         });
         warten();
         imFx(() -> {
             assertThat(u.ablauf.schrittFuerTest()).isZero();
-            assertThat(u.ablauf.handbuchStatusFuerTest().getText()).isEqualTo(ImportText.HANDBUCH_DATEI)
-                    .doesNotContain("Exception");
+            assertThat(u.ablauf.handbuchKarteFuerTest().angezeigtFuerTest()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.FEHLER);
+            String alle = texte(u.ablauf.handbuchKarteFuerTest()).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
+            assertThat(alle).contains(ImportText.HANDBUCH_DATEI).contains(ImportText.HANDBUCH_FEHLER_TIPP).doesNotContain("Exception");
+            assertThat(u.ablauf.handbuchKarteFuerTest().getStyleClass()).contains("status-fehler");
+            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isEqualTo(ImportText.HANDBUCH_FEHLER_GRUND);
+        });
+    }
+
+    @Test
+    void dasLesenDesHandbuchsBeginntSofortDieKarteZeigtLadenDannHakenUndWeiterWirdZurHauptaktion() throws Exception {
+        Umgebung u = start(DIREKT);
+        imFx(() -> {
+            u.schnell = false; // manuelle Uhr: das Ergebnis wird erst nach 600 ms gezeigt
+            u.dialoge.pdf = u.pdf;
+            u.ablauf.pdfWaehlenFuerTest().fire();
+        });
+        warten();
+        imFx(() -> {
+            StatusKarte karte = u.ablauf.handbuchKarteFuerTest();
+            assertThat(karte.angezeigtFuerTest()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.LAEDT);
+            assertThat(karte.lookup(".status-lade")).isNotNull();
+            assertThat(texte(karte).stream().map(Labeled::getText)).contains(ImportText.WIRD_GELESEN);
+            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isEqualTo(ImportText.HANDBUCH_LIEST_GRUND);
+            assertThat(u.ablauf.handbuchWeiterFuerTest().knopf().getStyleClass()).doesNotContain("hauptknopf");
+            u.zeit = 700;
+            karte.aktualisieren();
+            assertThat(karte.angezeigtFuerTest()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.FERTIG);
+            assertThat(karte.getStyleClass()).contains("status-ok");
+            List<String> zeilen = texte(karte).stream().map(Labeled::getText).toList();
+            assertThat(zeilen).contains("✓", ImportText.ERFOLG, ImportText.WEITER_HINWEIS, "Modulhandbuch gelesen: 1 Modul.");
+            assertThat(zeilen).allSatisfy(t -> assertThat(t).doesNotContain("…").doesNotContain("..."));
+            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isNull();
+            assertThat(u.ablauf.handbuchWeiterFuerTest().knopf().getStyleClass()).contains("hauptknopf");
+        });
+    }
+
+    @Test
+    void weiterLaesstSichMitEnterAusloesenUndHatDabeiNichtAutomatischDenFokus() throws Exception {
+        Umgebung u = start(DIREKT);
+        imFx(() -> {
+            u.dialoge.pdf = u.pdf;
+            u.ablauf.pdfWaehlenFuerTest().fire();
+        });
+        warten();
+        imFx(() -> {
+            javafx.scene.control.Button weiter = u.ablauf.handbuchWeiterFuerTest().knopf();
+            assertThat(weiter.isFocused()).as("der Fokus springt nicht von selbst auf Weiter").isFalse();
+            weiter.requestFocus();
+            javafx.event.Event.fireEvent(weiter, new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "",
+                    javafx.scene.input.KeyCode.ENTER, false, false, false, false));
+            javafx.event.Event.fireEvent(weiter, new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_RELEASED, "", "",
+                    javafx.scene.input.KeyCode.ENTER, false, false, false, false));
+            assertThat(u.ablauf.schrittFuerTest()).as("Enter löst Weiter genau einmal aus").isEqualTo(1);
         });
     }
 
@@ -244,7 +305,8 @@ class ImportAblaufTest {
             assertThat(ablauf.schrittFuerTest()).isEqualTo(1);
             assertThat(ablauf.schrittLabelsFuerTest().get(0).getText()).isEqualTo("✓ Modulhandbuch");
             assertThat(ablauf.schrittLabelsFuerTest().get(1).getStyleClass()).contains("import-schritt-aktiv");
-            assertThat(ablauf.kontoWeiterFuerTest().isDisabled()).isFalse(); // freiwillig: Weiter geht auch ohne Text
+            assertThat(ablauf.kontoWeiterFuerTest().knopf().isDisabled()).isFalse(); // freiwillig: es geht auch ohne Text
+            assertThat(ablauf.kontoWeiterFuerTest().knopf().getText()).isEqualTo(ImportText.UEBERSPRINGEN);
             for (Labeled l : texte(ablauf)) {
                 assertThat(l.getText()).doesNotContain("…").doesNotContain("...");
             }
@@ -293,19 +355,42 @@ class ImportAblaufTest {
     }
 
     @Test
-    void einUnlesbarerTextZeigtKlartextUndBleibtImSchritt() throws Exception {
+    void einUnlesbarerTextZeigtDasRoteKreuzMitKlartextUndSperrtWeiter() throws Exception {
+        Umgebung u = start(DIREKT);
+        bis(u, 1);
+        imFx(() -> u.ablauf.kontoTextFuerTest().setText("Das ist ein Satz.\nNoch ein Satz.\nUnd ein dritter Satz"));
+        bisArt(u.ablauf.kontoKarteFuerTest(), de.studienplaner.service.EinleseZustand.Art.FEHLER);
+        imFx(() -> {
+            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
+            String alle = texte(u.ablauf.kontoKarteFuerTest()).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
+            assertThat(alle).contains("✕").contains(ImportText.KONTO_UNLESBAR).contains(ImportText.KONTO_FEHLER_TIPP)
+                    .doesNotContain("Exception").doesNotContain("at de.");
+            assertThat(u.ablauf.kontoWeiterFuerTest().grund()).isEqualTo(ImportText.KONTO_FEHLER_GRUND);
+            assertThat(u.ablauf.kontoTextFuerTest().getText()).isNotEmpty();
+            u.ablauf.kontoTextFuerTest().clear();
+            assertThat(u.ablauf.kontoKarteFuerTest().angezeigtFuerTest()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.LEER);
+            assertThat(u.ablauf.kontoWeiterFuerTest().knopf().getText()).isEqualTo(ImportText.UEBERSPRINGEN);
+            assertThat(u.ablauf.kontoWeiterFuerTest().grund()).isNull();
+        });
+    }
+
+    @Test
+    void dasKontoWirdNachDemEinfuegenAutomatischGelesenUndNenntDieZahlen() throws Exception {
         Umgebung u = start(DIREKT);
         bis(u, 1);
         imFx(() -> {
-            u.ablauf.kontoTextFuerTest().setText("Das ist ein Satz.\nNoch ein Satz.\nUnd ein dritter Satz");
-            u.ablauf.kontoWeiterFuerTest().fire();
+            u.ablauf.kontoTextFuerTest().setText(KONTO);
+            // sofort nach dem Einfügen: Laden, Weiter gesperrt mit Grund
+            assertThat(u.ablauf.kontoKarteFuerTest().angezeigtFuerTest()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.LAEDT);
+            assertThat(u.ablauf.kontoWeiterFuerTest().grund()).isEqualTo(ImportText.KONTO_LIEST_GRUND);
+            assertThat(u.ablauf.kontoWeiterFuerTest().knopf().getText()).isEqualTo(ImportText.WEITER);
         });
-        warten();
+        bisArt(u.ablauf.kontoKarteFuerTest(), de.studienplaner.service.EinleseZustand.Art.FERTIG);
         imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
-            assertThat(u.ablauf.kontoStatusFuerTest().getText()).isEqualTo(ImportText.KONTO_UNLESBAR)
-                    .doesNotContain("Exception").doesNotContain("at de.");
-            assertThat(u.ablauf.kontoTextFuerTest().getText()).isNotEmpty();
+            List<String> zeilen = texte(u.ablauf.kontoKarteFuerTest()).stream().map(Labeled::getText).toList();
+            assertThat(zeilen).contains(ImportText.ERFOLG, ImportText.WEITER_HINWEIS, "Leistungskonto gelesen: 3 Module, 2 bestanden.");
+            assertThat(u.ablauf.kontoWeiterFuerTest().grund()).isNull();
+            assertThat(u.ablauf.kontoWeiterFuerTest().knopf().getStyleClass()).contains("hauptknopf");
         });
     }
 
@@ -327,8 +412,9 @@ class ImportAblaufTest {
         bis(u, 1);
         imFx(() -> {
             u.ablauf.kontoTextFuerTest().setText(KONTO);
-            u.ablauf.kontoWeiterFuerTest().fire();
         });
+        bisArt(u.ablauf.kontoKarteFuerTest(), de.studienplaner.service.EinleseZustand.Art.FERTIG);
+        imFx(() -> u.ablauf.kontoWeiterFuerTest().knopf().fire());
         warten();
         imFx(() -> {
             assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
@@ -343,25 +429,24 @@ class ImportAblaufTest {
     // ---------- Hintergrund ----------
 
     @Test
-    void waehrendDesLesensSindDieKnoepfeGesperrtUndDasVerlassenNichtMoeglich() throws Exception {
+    void waehrendDesLesensIstWeiterGesperrtUndDasErgebnisKommtErstNachDemLesen() throws Exception {
         List<Runnable> wartend = new ArrayList<>();
         Umgebung u = start(wartend::add);
         imFx(() -> {
             u.dialoge.pdf = u.pdf;
             u.ablauf.pdfWaehlenFuerTest().fire();
-            u.ablauf.handbuchWeiterFuerTest().knopf().fire();
 
             assertThat(wartend).hasSize(1);
             assertThat(u.ablauf.schrittFuerTest()).isZero();
-            assertThat(u.ablauf.handbuchStatusFuerTest().getText()).isEqualTo(ImportText.WIRD_GELESEN);
-            assertThat(u.ablauf.handbuchWeiterFuerTest().getParent().isDisabled()).isTrue();
-            assertThat(u.ablauf.verlassenErlaubt()).isFalse();
+            assertThat(u.ablauf.handbuchKarteFuerTest().angezeigtFuerTest()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.LAEDT);
+            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isEqualTo(ImportText.HANDBUCH_LIEST_GRUND);
             wartend.get(0).run();
         });
         warten();
         imFx(() -> {
-            assertThat(u.ablauf.schrittFuerTest()).isEqualTo(1);
-            assertThat(u.ablauf.handbuchStatusFuerTest().getText()).isEmpty();
+            assertThat(u.ablauf.schrittFuerTest()).isZero();
+            assertThat(u.ablauf.handbuchKarteFuerTest().angezeigtFuerTest()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.FERTIG);
+            assertThat(u.ablauf.handbuchWeiterFuerTest().grund()).isNull();
         });
     }
 

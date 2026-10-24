@@ -23,7 +23,6 @@ public final class OptionenText {
 
     public static final String STINE_TITEL = "Aus Stine importieren";
     public static final String STINE_KNOPF = "Importieren";
-    public static final String STINE_INFO_ZEILE = "So kommen die Daten in die App";
     public static final String STINE_INFO_TIPP = "Die Daten werden nur eingefügt. Du musst keine Verbindung über die App herstellen.";
     public static final String STINE_ERKLAERUNG = "Übernimmt die Datensätze aus dem Studien-Infonetz der Universität Hamburg (Stine).";
 

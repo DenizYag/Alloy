@@ -1426,3 +1426,54 @@
     -fx-padding: 1 6 1 6;
 }
 
+
+/* Import: Karte mit dem Zustand des Einlesens (Ladekreis, Haken, Kreuz). */
+.status-karte {
+    -fx-min-height: 88px;
+    -fx-padding: 12px 16px;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: -token-rand;
+    -fx-background-color: -token-flaeche;
+}
+
+.status-karte.status-ok { -fx-background-color: -karte-plus; }
+.status-karte.status-fehler { -fx-background-color: -karte-minus; }
+
+.status-kreis {
+    -fx-min-width: 26px;
+    -fx-min-height: 26px;
+    -fx-max-width: 26px;
+    -fx-max-height: 26px;
+    -fx-background-radius: 16;
+    -fx-alignment: center;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-flaeche;
+}
+
+.status-kreis.status-ok { -fx-background-color: -konto-plus; }
+.status-kreis.status-fehler { -fx-background-color: -konto-minus; }
+
+.status-titel {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.status-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text;
+}
+
+.status-ergebnis {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.status-lade {
+    -fx-pref-width: 18px;
+    -fx-pref-height: 18px;
+    -fx-max-width: 18px;
+    -fx-max-height: 18px;
+}

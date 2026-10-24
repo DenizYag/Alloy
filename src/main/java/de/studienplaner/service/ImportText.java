@@ -260,7 +260,24 @@ public final class ImportText {
     public static final String PDF_WAEHLEN = "PDF auswählen";
     public static final String KEINE_DATEI = "Keine Datei gewählt";
     public static final String PDF_FILTER = "PDF-Dateien";
-    public static final String WIRD_GELESEN = "Wird gelesen.";
+    public static final String WIRD_GELESEN = "Wird gelesen";
+    public static final String ERFOLG = "Super, das hat geklappt.";
+    public static final String WEITER_HINWEIS = "Du kannst jetzt auf „Weiter“ klicken.";
+    public static final String UEBERSPRINGEN = "Überspringen";
+    public static final String HANDBUCH_FEHLER_TIPP = "Wähle die Datei noch einmal oder eine andere Datei.";
+    public static final String KONTO_FEHLER_TIPP = "Füge den Text noch einmal ein, oder leere das Feld und mache ohne Leistungskonto weiter.";
+    public static final String HANDBUCH_LIEST_GRUND = "Das Modulhandbuch wird noch gelesen.";
+    public static final String HANDBUCH_FEHLER_GRUND = "Das Modulhandbuch konnte nicht gelesen werden. Wähle eine andere Datei.";
+    public static final String KONTO_LIEST_GRUND = "Der Text wird noch gelesen.";
+    public static final String KONTO_FEHLER_GRUND = "Der Text konnte nicht gelesen werden. Füge ihn noch einmal ein oder leere das Feld.";
+
+    public static String handbuchGelesen(int module) {
+        return "Modulhandbuch gelesen: " + module + (module == 1 ? " Modul." : " Module.");
+    }
+
+    public static String kontoGelesen(int module, long bestanden) {
+        return "Leistungskonto gelesen: " + module + (module == 1 ? " Modul, " : " Module, ") + bestanden + " bestanden.";
+    }
     public static final String PROFIL_WIRD_ANGELEGT = "Das Profil wird angelegt.";
     public static final String BESTAETIGEN_TITEL = "Neues Profil anlegen?";
     public static final String OEFFNEN_TITEL = "Import fertig";

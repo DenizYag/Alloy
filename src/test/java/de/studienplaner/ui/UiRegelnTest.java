@@ -614,7 +614,9 @@ class UiRegelnTest {
         assertThat(ablauf).doesNotContain("setStyle(").doesNotContain("new Alert(").doesNotContain("new Thread(")
                 .doesNotContain("Platform.runLater").doesNotContain("Repository").doesNotContain("new Tooltip(");
         assertThat(ablauf).contains("implements Verlassbar").contains("HintergrundArbeit.starten(").contains("Formularbausteine.bestaetigen(")
-                .contains("Statusband.zeigen(");
+                .contains("Statusband.zeigen(").contains("new StatusKarte(").contains("EinleseZustand");
+        assertThat(code(UI.resolve("StatusKarte.java"))).doesNotContain("setStyle(").doesNotContain("new Tooltip(")
+                .doesNotContain("Platform.runLater");
         var literal = java.util.regex.Pattern.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"").matcher(ablauf);
         while (literal.find()) {
             assertThat(literal.group()).as("Text gehört nach ImportText").doesNotContain(" ");

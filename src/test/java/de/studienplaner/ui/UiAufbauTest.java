@@ -973,7 +973,12 @@ class UiAufbauTest {
             assertThat(texte.toString().split("Stine", -1).length - 1).isEqualTo(2);
             assertThat(texte.toString()).contains("Aus Stine importieren")
                     .contains("Übernimmt die Datensätze aus dem Studien-Infonetz der Universität Hamburg (Stine).")
-                    .contains("So kommen die Daten in die App");
+                    .doesNotContain("So kommen die Daten in die App");
+            // das Info-Symbol steht in derselben Zeile hinter der Beschreibung, nicht in einer eigenen Zeile
+            javafx.scene.layout.HBox zeile = (javafx.scene.layout.HBox) mitImport.lookup(".optionen-stine-beschreibung");
+            assertThat(zeile.getChildren()).hasSize(2);
+            assertThat(((javafx.scene.control.Labeled) zeile.getChildren().get(0)).getText())
+                    .isEqualTo(de.studienplaner.service.OptionenText.STINE_ERKLAERUNG);
             assertThat(de.studienplaner.service.OptionenText.STINE_INFO_TIPP)
                     .isEqualTo("Die Daten werden nur eingefügt. Du musst keine Verbindung über die App herstellen.");
         });
