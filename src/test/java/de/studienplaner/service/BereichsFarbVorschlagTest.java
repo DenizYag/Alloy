@@ -29,6 +29,12 @@ class BereichsFarbVorschlagTest {
     }
 
     @Test
+    void wirtschaftswissenschaftIstGruenAberNachWirtschaftsinformatik() {
+        assertThat(BereichsFarbVorschlag.fuer(List.of("Wirtschaftswissenschaftliche Pflichtmodule"))).containsExactly(BereichsFarbe.GRUEN);
+        assertThat(BereichsFarbVorschlag.fuer(List.of("Wirtschaftsinformatik Pflichtmodule"))).containsExactly(BereichsFarbe.LILA);
+    }
+
+    @Test
     void spezifischeresWortGewinnt() {
         assertThat(BereichsFarbVorschlag.ausSchluesselwort("Informatik und Wirtschaftsinformatik")).isEqualTo(BereichsFarbe.LILA);
         assertThat(BereichsFarbVorschlag.ausSchluesselwort("Informatik Wahlpflicht")).isEqualTo(BereichsFarbe.BLAU);

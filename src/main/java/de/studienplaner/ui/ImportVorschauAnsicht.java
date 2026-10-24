@@ -1,0 +1,316 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Herkunft;
+import de.studienplaner.model.Wertung;
+import de.studienplaner.service.BereichsFarbe;
+import de.studienplaner.service.ImportAuswahl;
+import de.studienplaner.service.ImportPaket;
+import de.studienplaner.service.ImportText;
+import de.studienplaner.service.ImportVorschau;
+import de.studienplaner.service.ImportWarnung;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.geometry.Side;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.CustomMenuItem;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * Die Vorschau des Stine-Imports: zeigt, was in ein neues Profil käme, und ändert NUR die Auswahl ({@link ImportAuswahl}):
+ * Bereiche und Module abwählen, Farbe und Wertung eines Bereichs wählen, Kürzel selbst vergebener Module ändern. Die Seite
+ * rechnet nichts und enthält keine Importlogik; Zahlen und Hinweise kommen aus dem {@link ImportPaket}, der Import selbst wird
+ * über den Rückruf angestoßen. Sie wird ohne Datei, Netz und Datenbank allein aus der Vorschau aufgebaut.
+ */
+final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
+
+    private final ImportVorschau vorschau;
+    private final ImportAuswahl auswahl = new ImportAuswahl();
+    private final Consumer<ImportPaket> beiImport;
+    private final Label zusammenfassung = new Label();
+    private final TitledPane hinweise = new TitledPane();
+    private final Formularbausteine.GrundKnopf importieren;
+    private final Map<Integer, Label> bereichPunkte = new LinkedHashMap<>();
+    private final Map<Integer, Label> modulStatus = new LinkedHashMap<>();
+    private final List<TitledPane> bereichZeilen = new ArrayList<>();
+    private final List<TextField> kuerzelFelder = new ArrayList<>();
+    private final Map<Integer, BereichsFarbWahl> farbWahlen = new LinkedHashMap<>();
+    private boolean geaendert;
+
+    ImportVorschauAnsicht(ImportVorschau vorschau, Consumer<ImportPaket> beiImport, Runnable beiAbbrechen) {
+        this.vorschau = vorschau;
+        this.beiImport = beiImport;
+        getStyleClass().add("import-seite");
+
+        Label satz = new Label(ImportText.SEITE_SATZ);
+        satz.getStyleClass().add("optionen-erklaerung");
+        satz.setWrapText(true);
+        zusammenfassung.getStyleClass().add("import-zusammenfassung");
+        CheckBox ergebnisse = new CheckBox(ImportText.ERGEBNISSE_UEBERNEHMEN);
+        ergebnisse.setSelected(true);
+        ergebnisse.setTooltip(TooltipFabrik.neu(ImportText.ERGEBNISSE_TIPP));
+        ergebnisse.selectedProperty().addListener((o, alt, neu) -> {
+            auswahl.ergebnisseUebernehmen(neu);
+            geaendert = true;
+            aktualisieren();
+        });
+
+        VBox liste = new VBox(6);
+        for (ImportVorschau.Bereich bereich : vorschau.bereiche()) {
+            TitledPane zeile = bereichZeile(bereich);
+            bereichZeilen.add(zeile);
+            liste.getChildren().add(zeile);
+        }
+        hinweise.getStyleClass().add("import-hinweise");
+        hinweise.setExpanded(false);
+
+        VBox inhalt = new VBox(10, Formularbausteine.ueberschrift(ImportText.SEITE_TITEL), satz, zusammenfassung, ergebnisse, liste,
+                hinweise);
+        inhalt.setPadding(new Insets(15));
+        ScrollPane scroll = new ScrollPane(inhalt);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.getStyleClass().addAll("panel-scroll", Leerklick.INHALTSFELD);
+        setCenter(scroll);
+
+        Button importKnopf = new Button(ImportText.IMPORTIEREN);
+        importKnopf.getStyleClass().add("hauptknopf");
+        importKnopf.setOnAction(event -> importStarten());
+        importieren = new Formularbausteine.GrundKnopf(importKnopf);
+        Button abbrechen = new Button(ImportText.ABBRECHEN);
+        abbrechen.setOnAction(event -> beiAbbrechen.run());
+        HBox knoepfe = new HBox(8, importieren, abbrechen);
+        knoepfe.setAlignment(Pos.CENTER_LEFT);
+        setBottom(PanelFuss.fuss(knoepfe));
+
+        aktualisieren();
+    }
+
+    // ---------------------------------------------------------------- Bereiche und Module
+
+    private TitledPane bereichZeile(ImportVorschau.Bereich bereich) {
+        CheckBox dabei = new CheckBox();
+        dabei.setSelected(true);
+        dabei.setTooltip(TooltipFabrik.neu(ImportText.BEREICH_AUS));
+
+        Label chip = BereichsChip.neu(bereich.name(), bereich.farbe().name());
+        chip.getStyleClass().add("import-chip");
+        chip.setTooltip(TooltipFabrik.neu(ImportText.FARBE_TIPP));
+        farbwahlAn(chip, bereich);
+
+        ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
+        wertung.setValue(bereich.wertung());
+        wertung.setPrefWidth(230);
+        wertung.valueProperty().addListener((o, alt, neu) -> {
+            if (neu != null) {
+                auswahl.wertungSetzen(bereich.index(), neu);
+                geaendert = true;
+            }
+        });
+
+        Label punkte = new Label();
+        punkte.getStyleClass().add("import-punkte");
+        punkte.setMinWidth(70);
+        punkte.setAlignment(Pos.CENTER_RIGHT);
+        bereichPunkte.put(bereich.index(), punkte);
+
+        Region abstand = new Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox kopf = new HBox(10, dabei, chip, abstand, wertung, punkte);
+        kopf.setAlignment(Pos.CENTER_LEFT);
+
+        VBox module = new VBox(2);
+        module.getStyleClass().add("import-module");
+        for (ImportVorschau.Modul modul : vorschau.moduleVon(bereich.index())) {
+            module.getChildren().add(modulZeile(modul));
+        }
+
+        TitledPane zeile = new TitledPane();
+        zeile.setGraphic(kopf);
+        zeile.setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
+        zeile.setContent(module);
+        zeile.setExpanded(false);
+        zeile.getStyleClass().add("import-bereich");
+        kopf.prefWidthProperty().bind(zeile.widthProperty().subtract(45));
+        dabei.selectedProperty().addListener((o, alt, neu) -> {
+            auswahl.bereichWaehlen(bereich.index(), neu);
+            module.setDisable(!neu);
+            kopf.getChildren().stream().filter(k -> k == chip || k == wertung || k == punkte).forEach(k -> k.setDisable(!neu));
+            geaendert = true;
+            aktualisieren();
+        });
+        return zeile;
+    }
+
+    /** Ein Klick auf den Chip öffnet die Palette (dieselben Farbfelder wie im Bereichsformular). */
+    private void farbwahlAn(Label chip, ImportVorschau.Bereich bereich) {
+        BereichsFarbWahl wahl = new BereichsFarbWahl();
+        wahl.setPrefWrapLength(320);
+        wahl.setzen(bereich.farbe().name());
+        farbWahlen.put(bereich.index(), wahl);
+        ContextMenu menue = new ContextMenu(new CustomMenuItem(wahl, false));
+        wahl.beiWahl(schluessel -> {
+            BereichsFarbe farbe = BereichsFarbe.vonSchluessel(schluessel);
+            chip.getStyleClass().removeIf(k -> k.startsWith("bereich-chip-"));
+            chip.getStyleClass().add(farbe.cssKlasse());
+            auswahl.farbeSetzen(bereich.index(), farbe);
+            geaendert = true;
+            menue.hide();
+        });
+        chip.setOnMouseClicked(event -> {
+            menue.show(chip, Side.BOTTOM, 0, 4);
+            event.consume();
+        });
+    }
+
+    private HBox modulZeile(ImportVorschau.Modul modul) {
+        CheckBox dabei = new CheckBox();
+        dabei.setSelected(true);
+        dabei.setOnAction(event -> {
+            auswahl.modulWaehlen(modul.id(), dabei.isSelected());
+            geaendert = true;
+            aktualisieren();
+        });
+
+        // Nur ein selbst vergebenes Kürzel (FW-n, ohne Handbuch) ist änderbar.
+        boolean aenderbar = modul.kuerzelHerkunft() == Herkunft.VORSCHLAG && modul.handbuch() == null;
+        javafx.scene.Node kuerzel;
+        if (aenderbar) {
+            TextField feld = new TextField(modul.kuerzel());
+            feld.setTooltip(TooltipFabrik.neu(ImportText.KUERZEL_TIPP));
+            feld.setPrefWidth(100);
+            feld.textProperty().addListener((o, alt, neu) -> {
+                auswahl.kuerzelSetzen(modul.id(), neu);
+                geaendert = true;
+            });
+            kuerzelFelder.add(feld);
+            kuerzel = feld;
+        } else {
+            Label label = new Label(modul.kuerzel() == null ? "–" : modul.kuerzel());
+            label.setPrefWidth(100);
+            label.setMinWidth(100);
+            kuerzel = label;
+        }
+
+        Label name = new Label(modul.titel());
+        name.setMinWidth(0);
+        name.setTooltip(TooltipFabrik.neu(modul.titel()));
+        HBox.setHgrow(name, Priority.ALWAYS);
+        name.setMaxWidth(Double.MAX_VALUE);
+
+        Label cp = new Label(ImportText.bereichPunkte(modul.cp()));
+        cp.setMinWidth(60);
+        cp.setAlignment(Pos.CENTER_RIGHT);
+
+        Label status = new Label();
+        status.setMinWidth(190);
+        modulStatus.put(modul.id(), status);
+
+        HBox zeile = new HBox(10, dabei, kuerzel, name, cp, status);
+        if (modul.kuerzelHerkunft() != null) {
+            Label marke = HerkunftMarke.quelle(modul.kuerzelHerkunft());
+            marke.setMinWidth(80);
+            zeile.getChildren().add(marke);
+        }
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        zeile.getStyleClass().add("import-zeile");
+        return zeile;
+    }
+
+    // ---------------------------------------------------------------- Anzeige aus dem Paket
+
+    /** Zeigt die Zahlen, Status und Hinweise des Pakets neu; rechnet selbst nichts. */
+    private void aktualisieren() {
+        ImportPaket paket = vorschau.paket(auswahl);
+        zusammenfassung.setText(ImportText.zusammenfassung(paket.bereiche().size(), paket.anzahlModule(), paket.anzahlBestanden()));
+        for (ImportVorschau.Bereich bereich : vorschau.bereiche()) {
+            Label punkte = bereichPunkte.get(bereich.index());
+            int summe = vorschau.punkteVon(bereich.index(), auswahl);
+            punkte.setText(ImportText.bereichPunkte(summe));
+            punkte.setTooltip(TooltipFabrik.neu(ImportText.bereichPunkteTipp(summe, bereich.mindestCp())));
+        }
+        for (ImportVorschau.Modul modul : vorschau.module()) {
+            modulStatus.get(modul.id()).setText(statusText(modul));
+        }
+        hinweiseZeigen(paket.warnungen());
+        importieren.setGrund(paket.anzahlModule() == 0 ? ImportText.NICHTS_GEWAEHLT : null);
+    }
+
+    private String statusText(ImportVorschau.Modul modul) {
+        if (!modul.bestanden()) {
+            return ImportText.STATUS_OFFEN;
+        }
+        if (!auswahl.ergebnisseUebernehmen()) {
+            return ImportText.statusNichtEingetragen();
+        }
+        return ImportText.statusBestanden(modul.note() == null || modul.ohneNote() ? null : Notenformat.formatieren(modul.note()));
+    }
+
+    private void hinweiseZeigen(List<ImportWarnung> warnungen) {
+        hinweise.setVisible(!warnungen.isEmpty());
+        hinweise.setManaged(!warnungen.isEmpty());
+        hinweise.setText(ImportText.hinweiseKopf(warnungen.size()));
+        VBox inhalt = new VBox(8);
+        inhalt.setPadding(new Insets(4, 8, 8, 8));
+        for (ImportWarnung.Stufe stufe : ImportWarnung.Stufe.values()) {
+            List<ImportWarnung> gruppe = warnungen.stream().filter(w -> w.stufe() == stufe).toList();
+            if (gruppe.isEmpty()) {
+                continue;
+            }
+            Label titel = new Label(ImportText.stufeTitel(stufe));
+            titel.getStyleClass().add("import-hinweis-titel");
+            inhalt.getChildren().add(titel);
+            for (ImportWarnung warnung : gruppe) {
+                Label text = new Label(warnung.text());
+                text.getStyleClass().add("import-hinweis");
+                text.setWrapText(true);
+                text.setMinHeight(Region.USE_PREF_SIZE);
+                inhalt.getChildren().add(text);
+            }
+        }
+        hinweise.setContent(inhalt);
+    }
+
+    // ---------------------------------------------------------------- Aktionen
+
+    private void importStarten() {
+        beiImport.accept(vorschau.paket(auswahl));
+    }
+
+    /** Verlassen mit geänderter Auswahl fragt wie überall; "Speichern" startet den Import (die Seite bleibt, bis er fertig ist). */
+    @Override
+    public boolean verlassenErlaubt() {
+        return FormularAuswahl.pruefen(() -> geaendert, () -> {
+            importStarten();
+            return false;
+        }, () -> geaendert = false).weiter();
+    }
+
+    // ---------------------------------------------------------------- für Tests
+
+    boolean hatAenderungen() { return geaendert; }
+    ImportAuswahl auswahlFuerTest() { return auswahl; }
+    Label zusammenfassungFuerTest() { return zusammenfassung; }
+    TitledPane hinweiseFuerTest() { return hinweise; }
+    Formularbausteine.GrundKnopf importierenFuerTest() { return importieren; }
+    List<TitledPane> bereichZeilenFuerTest() { return bereichZeilen; }
+    List<TextField> kuerzelFelderFuerTest() { return kuerzelFelder; }
+    Map<Integer, BereichsFarbWahl> farbWahlenFuerTest() { return farbWahlen; }
+    ImportPaket paketFuerTest() { return vorschau.paket(auswahl); }
+}

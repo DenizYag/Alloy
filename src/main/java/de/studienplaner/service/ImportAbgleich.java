@@ -110,7 +110,7 @@ public final class ImportAbgleich {
                 if (treffer != null) {
                     benutzt.add(treffer);
                     if (art == Art.TREFFER_UEBER_TITEL) {
-                        warnungen.add(new ImportWarnung(modul.zeile(), ImportText.kuerzelWeichtAb(modul.kuerzel(), treffer.kuerzel())));
+                        warnungen.add(ImportWarnung.info(modul.zeile(), ImportText.kuerzelWeichtAb(modul.kuerzel(), treffer.kuerzel())));
                     }
                     abweichungen(modul, treffer, warnungen);
                 } else {
@@ -125,7 +125,7 @@ public final class ImportAbgleich {
             if (!benutzt.contains(m)) {
                 nur.add(m);
                 if (m.typ() == HandbuchModul.Typ.PFLICHT) {
-                    warnungen.add(new ImportWarnung(m.seite(), ImportText.pflichtFehlt(m.kuerzel(), m.titel())));
+                    warnungen.add(ImportWarnung.nichtUebernommen(m.seite(), ImportText.pflichtFehlt(m.kuerzel(), m.titel())));
                 }
             }
         }
@@ -158,7 +158,7 @@ public final class ImportAbgleich {
         }
         Art art = key == null ? Art.OHNE_KUERZEL : Art.NICHT_IM_HANDBUCH;
         if (handbuchDa) {
-            warnungen.add(new ImportWarnung(modul.zeile(), key == null ? ImportText.ohneKuerzel(modul.titel())
+            warnungen.add(ImportWarnung.info(modul.zeile(), key == null ? ImportText.ohneKuerzel(modul.titel())
                     : ImportText.nichtImHandbuch(modul.kuerzel(), modul.titel())));
         }
         return art;
@@ -167,7 +167,7 @@ public final class ImportAbgleich {
     private static void abweichungen(Modul modul, HandbuchModul treffer, List<ImportWarnung> warnungen) {
         if (modul.titel() != null && treffer.titel() != null
                 && !titelSchluessel(modul.titel()).equals(titelSchluessel(treffer.titel()))) {
-            warnungen.add(new ImportWarnung(modul.zeile(), ImportText.titelWeichtAb(treffer.kuerzel(), modul.titel(), treffer.titel())));
+            warnungen.add(ImportWarnung.info(modul.zeile(), ImportText.titelWeichtAb(treffer.kuerzel(), modul.titel(), treffer.titel())));
         }
         if (modul.cp() != null && treffer.cp() != null && modul.cp().compareTo(treffer.cp()) != 0) {
             warnungen.add(new ImportWarnung(modul.zeile(), ImportText.punkteWeichenAb(treffer.kuerzel(),

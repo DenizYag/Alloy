@@ -1356,3 +1356,35 @@
     -fx-font-size: 12px;
     -fx-text-fill: -token-text-grau;
 }
+
+/* Import aus Stine: Vorschau-Seite (Zusammenfassung, Bereichszeilen, Module, Hinweise). */
+.import-zusammenfassung {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.import-chip {
+    -fx-cursor: hand;
+}
+
+.import-punkte {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.import-zeile {
+    -fx-padding: 2 4 2 4;
+}
+
+.import-hinweis-titel {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.import-hinweis {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text;
+}
+

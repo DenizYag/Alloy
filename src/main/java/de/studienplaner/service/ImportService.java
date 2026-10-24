@@ -77,7 +77,7 @@ public class ImportService {
                 try {
                     ModulInfoRegeln.pruefen(ModulInfoRegeln.bereinigt(info), m.cp());
                 } catch (IllegalArgumentException unmoeglich) {
-                    warnungen.add(new ImportWarnung(0, ImportText.angabenVerworfen(m.name(), unmoeglich.getMessage())));
+                    warnungen.add(ImportWarnung.nichtUebernommen(0, ImportText.angabenVerworfen(m.name(), unmoeglich.getMessage())));
                     info = new ModulInfo(info.kuerzel(), null, null, null, null, null, null, null, null, null, null);
                 }
                 if (note != null) {

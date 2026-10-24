@@ -103,7 +103,7 @@ public final class HandbuchParser {
                 continue;
             }
             if (!gesehen.add(Kuerzel.normalisiert(modul.kuerzel()))) {
-                warnungen.add(new ImportWarnung(modul.seite(), ImportText.doppeltesModul(modul.kuerzel())));
+                warnungen.add(ImportWarnung.nichtUebernommen(modul.seite(), ImportText.doppeltesModul(modul.kuerzel())));
             } else {
                 module.add(modul);
             }
@@ -199,7 +199,7 @@ public final class HandbuchParser {
     private HandbuchModul modul(Map<Integer, List<String>> f, int seite, Set<String> alleSigle) {
         String kuerzel = text(f, SIGLE);
         if (kuerzel == null) {
-            warnungen.add(new ImportWarnung(seite, ImportText.kuerzelFehlt(seite)));
+            warnungen.add(ImportWarnung.nichtUebernommen(seite, ImportText.kuerzelFehlt(seite)));
             return null;
         }
         Map<ModulFeld, Herkunft> herkunft = new EnumMap<>(ModulFeld.class);

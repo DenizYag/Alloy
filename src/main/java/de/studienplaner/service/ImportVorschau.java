@@ -73,6 +73,14 @@ public final class ImportVorschau {
         return module.stream().filter(m -> m.bereichIndex() == bereichIndex).toList();
     }
 
+    /** Die Punkte der gewählten Module eines Bereichs (0, wenn der Bereich abgewählt ist); nur zur Anzeige. */
+    public int punkteVon(int bereichIndex, ImportAuswahl auswahl) {
+        if (!auswahl.bereichGewaehlt(bereichIndex)) {
+            return 0;
+        }
+        return moduleVon(bereichIndex).stream().filter(m -> auswahl.modulGewaehlt(m.id())).mapToInt(Modul::cp).sum();
+    }
+
     /** Baut die Vorschau; {@code handbuch} darf null sein (PDF übersprungen). */
     public static ImportVorschau erstellen(LeistungskontoErgebnis konto, HandbuchErgebnis handbuch) {
         ImportAbgleich.Ergebnis abgleich = ImportAbgleich.abgleichen(konto, handbuch);
@@ -149,7 +157,7 @@ public final class ImportVorschau {
             }
         }
         if (nichtUebernommen > 0) {
-            warnungen.add(new ImportWarnung(0, ImportText.keinWahlpflichtbereich(nichtUebernommen)));
+            warnungen.add(ImportWarnung.nichtUebernommen(0, ImportText.keinWahlpflichtbereich(nichtUebernommen)));
         }
 
         List<Modul> module = new ArrayList<>();
@@ -182,8 +190,14 @@ public final class ImportVorschau {
         String kuerzel;
         Herkunft kuerzelHerkunft;
 
+        private static void nicht(List<String> hinweise, Set<String> wichtig, String text) {
+            hinweise.add(text);
+            wichtig.add(text);
+        }
+
         Modul fertig(int id, Map<String, Integer> idNachSchluessel, List<ImportWarnung> warnungen) {
             List<String> hinweise = new ArrayList<>();
+            Set<String> wichtig = new HashSet<>(); // Hinweise, bei denen etwas nicht übernommen wurde
             String titel = handbuch != null ? handbuch.titel() : konto.titel();
             if (titel == null || titel.isBlank()) {
                 titel = kuerzel == null ? "Modul" : kuerzel;
@@ -192,7 +206,7 @@ public final class ImportVorschau {
                     : konto != null && konto.cp() != null ? konto.cp() : null;
             int cp = 0;
             if (punkte == null) {
-                hinweise.add(ImportText.punkteFehlen());
+                nicht(hinweise, wichtig, ImportText.punkteFehlen());
             } else {
                 cp = punkte.setScale(0, RoundingMode.HALF_UP).intValue();
                 if (punkte.stripTrailingZeros().scale() > 0) {
@@ -227,24 +241,25 @@ public final class ImportVorschau {
                 mindest = handbuch.voraussetzungMindestCp();
                 String text = handbuch.voraussetzungText();
                 if (handbuch.voraussetzungOder()) {
-                    hinweise.add(ImportText.voraussetzungOder(text));
+                    nicht(hinweise, wichtig, ImportText.voraussetzungOder(text));
                 } else {
                     for (String k : handbuch.voraussetzungKuerzel()) {
                         Integer ziel = idNachSchluessel.get(ImportAbgleich.schluessel(k));
                         if (ziel == null) {
-                            hinweise.add(ImportText.voraussetzungOhneModul(k));
+                            nicht(hinweise, wichtig, ImportText.voraussetzungOhneModul(k));
                         } else if (ziel != id && !voraussetzungen.contains(ziel)) {
                             voraussetzungen.add(ziel);
                         }
                     }
                     if (handbuch.voraussetzungKuerzel().isEmpty() && mindest == null && text != null
                             && !text.equalsIgnoreCase("Keine")) {
-                        hinweise.add(ImportText.voraussetzungUnklar(text));
+                        nicht(hinweise, wichtig, ImportText.voraussetzungUnklar(text));
                     }
                 }
             }
             for (String hinweis : hinweise) {
-                warnungen.add(new ImportWarnung(0, ImportText.beiModul(kuerzel, titel, hinweis)));
+                String text = ImportText.beiModul(kuerzel, titel, hinweis);
+                warnungen.add(wichtig.contains(hinweis) ? ImportWarnung.nichtUebernommen(0, text) : ImportWarnung.info(0, text));
             }
             return new Modul(id, bereich, kuerzel, kuerzelHerkunft, titel, cp, art, handbuch, bestanden, note, ohneNote, lage,
                     lageHerkunft, voraussetzungen, mindest, hinweise);
@@ -282,7 +297,7 @@ public final class ImportVorschau {
                     kuerzel = basis + "-" + n;
                 }
                 if (!kuerzel.equals(basis)) {
-                    hinweise.add(new ImportWarnung(0, ImportText.kuerzelDoppelt(basis, kuerzel)));
+                    hinweise.add(ImportWarnung.info(0, ImportText.kuerzelDoppelt(basis, kuerzel)));
                 }
                 kuerzelFinal.put(m.id(), kuerzel);
             }
@@ -335,7 +350,7 @@ public final class ImportVorschau {
             if (dabei.contains(ziel)) {
                 voraussetzungen.add(ziel);
             } else {
-                hinweise.add(new ImportWarnung(0, ImportText.voraussetzungEntfaellt(m.titel(), nachId.get(ziel).titel())));
+                hinweise.add(ImportWarnung.nichtUebernommen(0, ImportText.voraussetzungEntfaellt(m.titel(), nachId.get(ziel).titel())));
             }
         }
         Map<ModulFeld, Herkunft> herkunft = new EnumMap<>(ModulFeld.class);

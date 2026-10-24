@@ -21,6 +21,16 @@ final class HerkunftMarke {
         return marke(ModulFeldText.MARKE_VORSCHLAG, ModulFeldText.markeTooltip(herkunft));
     }
 
+    /** Die Marke für die Quelle eines Imports: "aus Handbuch", "aus Stine" oder "Vorschlag". */
+    static Label quelle(Herkunft herkunft) {
+        String text = switch (herkunft) {
+            case PDF -> de.studienplaner.service.ImportText.MARKE_HANDBUCH;
+            case STINE -> de.studienplaner.service.ImportText.MARKE_STINE;
+            default -> ModulFeldText.MARKE_VORSCHLAG;
+        };
+        return marke(text, ModulFeldText.markeTooltip(herkunft));
+    }
+
     private static Label marke(String text, String tooltip) {
         Label marke = new Label(text);
         marke.getStyleClass().add("herkunft-marke");

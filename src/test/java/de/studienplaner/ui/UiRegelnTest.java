@@ -594,6 +594,19 @@ class UiRegelnTest {
     }
 
     @Test
+    void dieImportVorschauAendertNurDieAuswahlUndRechnetNichts() throws IOException {
+        String seite = code(UI.resolve("ImportVorschauAnsicht.java"));
+        assertThat(seite).doesNotContain("setStyle(").doesNotContain("Repository").doesNotContain("ImportService")
+                .doesNotContain("ModulService").doesNotContain("new Tooltip(").doesNotContain("javafx.concurrent");
+        assertThat(seite).contains("ImportAuswahl").contains("vorschau.paket(auswahl)").contains("Verlassbar").contains("PanelFuss");
+        // Alle sichtbaren Texte der Seite kommen aus ImportText: kein eigenes Satz-Literal in der Seite
+        var literal = java.util.regex.Pattern.compile("\"(?:[^\"\\\\\\n]|\\\\.)*\"").matcher(seite);
+        while (literal.find()) {
+            assertThat(literal.group()).as("Text gehört nach ImportText").doesNotContain(" ");
+        }
+    }
+
+    @Test
     void dieSperreImPlanerKommtAusDemServiceUndDieOberflaecheRechnetNichts() throws IOException {
         // Die Prüfung steht im ModulService (über die reine Klasse Voraussetzungen) und gilt beim Einplanen UND beim Verschieben.
         String service = text(Path.of("src/main/java/de/studienplaner/service/ModulService.java"));

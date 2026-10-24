@@ -218,7 +218,7 @@ public final class LeistungskontoParser {
             warnungen.add(new ImportWarnung(0, ImportText.KONTO_ENDE));
             bereichAbschliessen();
         } else if (zustand == Zustand.TITEL || zustand == Zustand.DETAILS) {
-            warnungen.add(new ImportWarnung(modulZeile, ImportText.modulOhneAbschluss(kuerzel)));
+            warnungen.add(ImportWarnung.nichtUebernommen(modulZeile, ImportText.modulOhneAbschluss(kuerzel)));
             warnungen.add(new ImportWarnung(0, ImportText.KONTO_ENDE));
         }
         if (bereiche.isEmpty() && !schlussGelesen) {

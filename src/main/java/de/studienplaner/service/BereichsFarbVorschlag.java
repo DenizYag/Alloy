@@ -15,6 +15,7 @@ public final class BereichsFarbVorschlag {
     private static final List<Map.Entry<String, BereichsFarbe>> WOERTER = List.of(
             Map.entry("Wirtschaftsinformatik", BereichsFarbe.LILA),
             Map.entry("Informatik", BereichsFarbe.BLAU),
+            Map.entry("Wirtschaftswissenschaft", BereichsFarbe.GRUEN),
             Map.entry("BWL", BereichsFarbe.GRUEN),
             Map.entry("Betriebswirtschaft", BereichsFarbe.GRUEN),
             Map.entry("Mathe", BereichsFarbe.GRAU),

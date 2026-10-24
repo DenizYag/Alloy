@@ -140,7 +140,7 @@ class ImportVorschauTest {
         assertThat(abschluss.voraussetzungen()).isEmpty();
         assertThat(abschluss.voraussetzungMindestCp()).isEqualTo(120);
         assertThat(abschluss.hinweise()).anyMatch(t -> t.contains("Oder"));
-        assertThat(v.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.startsWith("QQ-ABS:") && t.contains("Oder"));
+        assertThat(v.warnungen()).extracting(ImportWarnung::text).anyMatch(t -> t.startsWith("QQ-ABS Abschluss:") && t.contains("Oder"));
     }
 
     @Test

@@ -138,7 +138,7 @@ public final class ImportText {
     }
 
     public static String beiModul(String kuerzel, String titel, String hinweis) {
-        return (kuerzel != null ? kuerzel : kurz(titel)) + ": " + hinweis;
+        return (kuerzel != null ? kuerzel + " " : "") + kurz(titel) + ": " + hinweis;
     }
 
     public static String kuerzelDoppelt(String wunsch, String vergeben) {
@@ -152,6 +152,57 @@ public final class ImportText {
     public static String gesamtAngehoben(int erforderlich, int summe) {
         return Leistungseinheit.text("Die Bereiche verlangen zusammen " + summe + " {LP}, mehr als die erforderlichen " + erforderlich
                 + " {LP}. Die Gesamt-{LP} des Profils werden auf " + summe + " gesetzt.");
+    }
+
+    // Vorschau-Seite
+    public static final String SEITE_TITEL = "Import aus Stine";
+    public static final String SEITE_SATZ = "Das wird in ein neues Profil übernommen. Dein bisheriges Profil bleibt unverändert.";
+    public static final String ERGEBNISSE_UEBERNEHMEN = "Bestandene Module mit Note eintragen";
+    public static final String ERGEBNISSE_TIPP = "Ohne Haken werden alle Module als offen angelegt.";
+    public static final String HINWEISE_TITEL = "Hinweise";
+    public static final String IMPORTIEREN = "Importieren";
+    public static final String ABBRECHEN = "Abbrechen";
+    public static final String NICHTS_GEWAEHLT = "Wähle mindestens ein Modul aus.";
+    public static final String FARBE_TIPP = "Vorgeschlagene Farbe des Bereichs. Klicke, um eine andere zu wählen.";
+    public static final String KUERZEL_TIPP = "Dieses Kürzel hat die App vergeben. Du kannst es ändern.";
+    public static final String BEREICH_AUS = "Der ganze Bereich wird nicht importiert.";
+    public static final String MARKE_HANDBUCH = "aus Handbuch";
+    public static final String MARKE_STINE = "aus Stine";
+    public static final String STATUS_OFFEN = "offen";
+
+    public static String zusammenfassung(int bereiche, int module, long bestandene) {
+        return bereiche + (bereiche == 1 ? " Bereich" : " Bereiche") + " · " + module + (module == 1 ? " Modul" : " Module") + " · "
+                + (bestandene == 0 ? "keine bestandenen Module" : bestandene + (bestandene == 1 ? " bestandenes wird" : " bestandene werden")
+                + " eingetragen");
+    }
+
+    public static String stufeTitel(ImportWarnung.Stufe stufe) {
+        return switch (stufe) {
+            case NICHT_UEBERNOMMEN -> "Nicht übernommen";
+            case PRUEFEN -> "Bitte prüfen";
+            case INFO -> "Zur Information";
+        };
+    }
+
+    public static String hinweiseKopf(int anzahl) {
+        return HINWEISE_TITEL + " (" + anzahl + ")";
+    }
+
+    public static String statusBestanden(String note) {
+        return note == null ? "bestanden" : "bestanden " + note;
+    }
+
+    public static String statusNichtEingetragen() {
+        return "bestanden, wird nicht eingetragen";
+    }
+
+    public static String bereichPunkteTipp(int summe, int mindest) {
+        return Leistungseinheit.text("Summe der gewählten Module: " + summe + " {LP}. Der Bereich verlangt mindestens " + mindest
+                + " {LP}.");
+    }
+
+    public static String bereichPunkte(int punkte) {
+        return Leistungseinheit.text(punkte + " {LP}");
     }
 
     // Import
