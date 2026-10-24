@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.BereichsFarbe;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
@@ -310,7 +311,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         wertung.setValue(bereich.getWertung() == null ? Wertung.NORMAL : bereich.getWertung());
         // Wirksame Farbe (bei Altbereichen ohne gespeicherten Wert die nach der Reihenfolge im Profil).
         BereichStatistik farbAuswertung = statistikJeBereich.get(bereich.getId());
-        farbWahl.setzen(farbAuswertung != null ? farbAuswertung.farbe() : bereich.getFarbe());
+        // Alte Schlüssel (vor der Palette mit zehn Farben) zeigen ihre neue Farbe.
+        farbWahl.setzen(farbAuswertung != null ? farbAuswertung.farbe()
+                : bereich.getFarbe() == null ? null : BereichsFarbe.wirksam(bereich.getFarbe(), 0).name());
         // Wert eintragen UND Haken setzen, wenn der gespeicherte Wert größer 0 ist (Feld wird sichtbar).
         zahlSetzen(erreichteCp, bereich.getErreichteCp());
         cpVorgabe.setSelected(bereich.getErreichteCp() > 0);

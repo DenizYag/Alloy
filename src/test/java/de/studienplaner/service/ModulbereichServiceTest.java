@@ -310,9 +310,9 @@ class ModulbereichServiceTest {
         Modulbereich a = service.modulbereichAnlegen(studiengangId, "A", 10, null, null, 0);
         Modulbereich b = service.modulbereichAnlegen(studiengangId, "B", 10, null, null, 0);
 
-        assertThat(a.getFarbe()).isEqualTo("VIOLETT");
-        assertThat(b.getFarbe()).isEqualTo("ORCHIDEE");
-        assertThat(service.vorgeschlageneFarbe(studiengangId)).isEqualTo("ROSA");
+        assertThat(a.getFarbe()).isEqualTo("BLAU");
+        assertThat(b.getFarbe()).isEqualTo("LILA");
+        assertThat(service.vorgeschlageneFarbe(studiengangId)).isEqualTo("GRUEN");
     }
 
     @Test
@@ -336,7 +336,7 @@ class ModulbereichServiceTest {
         Modulbereich bereich = service.modulbereichAnlegen(studiengangId, "B", 10, null, null, 0);
         assertThatThrownBy(() -> service.modulbereichAendern(bereich.getId(), "B", 10, false, null, null, 0, null, "NEON"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(service.modulbereicheVon(studiengangId).get(0).getFarbe()).isEqualTo("VIOLETT");
+        assertThat(service.modulbereicheVon(studiengangId).get(0).getFarbe()).isEqualTo("BLAU");
     }
 
     @Test
@@ -346,8 +346,8 @@ class ModulbereichServiceTest {
         a.setFarbe(null);
         b.setFarbe(null);
 
-        assertThat(BereichsFarbe.wirksam(a)).isEqualTo(BereichsFarbe.VIOLETT);
-        assertThat(BereichsFarbe.wirksam(b)).isEqualTo(BereichsFarbe.ORCHIDEE);
+        assertThat(BereichsFarbe.wirksam(a)).isEqualTo(BereichsFarbe.BLAU);
+        assertThat(BereichsFarbe.wirksam(b)).isEqualTo(BereichsFarbe.LILA);
         assertThat(b.getFarbe()).isNull();
     }
 }

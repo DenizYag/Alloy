@@ -3,18 +3,18 @@ package de.studienplaner.ui;
 import de.studienplaner.service.BereichsFarbe;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
 
 /**
  * Die Zeile "Farbe" im Bereichsformular: ein rundes Farbfeld je Palettenfarbe. Genau eines ist gewählt (Haken und
  * dicker Rand, nie nur Farbe); der Tooltip nennt den Namen der Farbe.
  */
-final class BereichsFarbWahl extends HBox {
+final class BereichsFarbWahl extends FlowPane {
 
     private final ToggleGroup gruppe = new ToggleGroup();
 
     BereichsFarbWahl() {
-        super(6);
+        super(6, 6); // bricht bei schmalem Panel in eine zweite Reihe um
         for (BereichsFarbe farbe : BereichsFarbe.values()) {
             ToggleButton feld = new ToggleButton();
             feld.getStyleClass().addAll("farbfeld", farbe.cssKlasse());

@@ -1282,17 +1282,19 @@
 }
 
 /*
- * Bereichsfarben (feste Palette, Schlüssel = BereichsFarbe): jede Klasse legt nur Grund und Rand fest, der Chip und das
+ * Bereichsfarben (feste Palette aus zehn dezenten Tönen, Schlüssel = BereichsFarbe): jede Klasse legt nur Grund und Rand fest, der Chip und das
  * Farbfeld im Formular lesen sie. Der Text ist immer dunkel (-token-text, Kontrast über 11 : 1; BereichsFarbenCssTest).
  */
-.bereich-chip-violett { -bc-grund: #E4DAF4; -bc-rand: #C5B3E6; }
-.bereich-chip-orchidee { -bc-grund: #EBD3F0; -bc-rand: #D5A9DF; }
-.bereich-chip-rosa { -bc-grund: #F6D8E8; -bc-rand: #E5A8C8; }
-.bereich-chip-tuerkis { -bc-grund: #CDEDEA; -bc-rand: #9BD3CD; }
-.bereich-chip-lindgruen { -bc-grund: #E2EDB5; -bc-rand: #C3D67E; }
+.bereich-chip-blau { -bc-grund: #BCD0F2; -bc-rand: #8FB0E6; }
+.bereich-chip-lila { -bc-grund: #DACDF1; -bc-rand: #B9A4E0; }
+.bereich-chip-gruen { -bc-grund: #BFE5B5; -bc-rand: #8FCB82; }
+.bereich-chip-orange { -bc-grund: #F7CBA4; -bc-rand: #E8A06A; }
+.bereich-chip-rot { -bc-grund: #EDBEB8; -bc-rand: #DB8F86; }
 .bereich-chip-gelb { -bc-grund: #F7F0B8; -bc-rand: #E0D26F; }
-.bereich-chip-grau { -bc-grund: #E3E5E8; -bc-rand: #C2C7CE; }
-.bereich-chip-taupe { -bc-grund: #E8E2DA; -bc-rand: #CFC4B6; }
+.bereich-chip-tuerkis { -bc-grund: #CDEDEA; -bc-rand: #9BD3CD; }
+.bereich-chip-rosa { -bc-grund: #F6D8E8; -bc-rand: #E5A8C8; }
+.bereich-chip-grau { -bc-grund: #D3D9E2; -bc-rand: #AEB7C4; }
+.bereich-chip-sand { -bc-grund: #E8DCC4; -bc-rand: #CDB991; }
 
 .bereich-chip {
     -fx-background-color: -bc-grund;

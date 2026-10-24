@@ -11,14 +11,17 @@ import java.util.Locale;
  * Rein, ohne JavaFX.
  */
 public enum BereichsFarbe {
-    VIOLETT("Violett"),
-    ORCHIDEE("Orchidee"),
-    ROSA("Rosa"),
-    TUERKIS("Türkis"),
-    LINDGRUEN("Lindgrün"),
+    // Die Reihenfolge ist die der automatischen Zuweisung: Nachbarn sind gut unterscheidbar.
+    BLAU("Blau"),
+    LILA("Lila"),
+    GRUEN("Grün"),
+    ORANGE("Orange"),
+    ROT("Rot"),
     GELB("Gelb"),
+    TUERKIS("Türkis"),
+    ROSA("Rosa"),
     GRAU("Grau"),
-    TAUPE("Taupe");
+    SAND("Sand");
 
     private final String anzeigename;
 
@@ -28,6 +31,17 @@ public enum BereichsFarbe {
 
     public String getAnzeigename() { return anzeigename; }
 
+    /** Frühere Schlüssel (acht Farben) und ihre nächste neue Farbe; gespeicherte Werte werden nie umgeschrieben. */
+    private static String neu(String schluessel) {
+        return switch (schluessel) {
+            case "VIOLETT" -> "LILA";
+            case "ORCHIDEE" -> "ROSA";
+            case "LINDGRUEN" -> "GRUEN";
+            case "TAUPE" -> "SAND";
+            default -> schluessel;
+        };
+    }
+
     /** CSS-Klasse des Chips, z. B. "bereich-chip-violett". */
     public String cssKlasse() {
         return "bereich-chip-" + name().toLowerCase(Locale.ROOT);
@@ -35,8 +49,9 @@ public enum BereichsFarbe {
 
     /** Wirft bei einem Schlüssel außerhalb der Palette (unmöglich, wird nicht gespeichert). */
     public static BereichsFarbe vonSchluessel(String schluessel) {
+        String gesucht = neu(schluessel);
         for (BereichsFarbe farbe : values()) {
-            if (farbe.name().equals(schluessel)) {
+            if (farbe.name().equals(gesucht)) {
                 return farbe;
             }
         }
@@ -46,8 +61,9 @@ public enum BereichsFarbe {
     /** Die gespeicherte Farbe; ohne (oder mit unbrauchbarem) Wert die Farbe nach der Reihenfolge im Profil. */
     public static BereichsFarbe wirksam(String schluesselOderNull, int position) {
         if (schluesselOderNull != null) {
+            String gesucht = neu(schluesselOderNull);
             for (BereichsFarbe farbe : values()) {
-                if (farbe.name().equals(schluesselOderNull)) {
+                if (farbe.name().equals(gesucht)) {
                     return farbe;
                 }
             }

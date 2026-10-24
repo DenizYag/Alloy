@@ -367,7 +367,7 @@ class UiAufbauTest {
                 for (Label chip : legendenChips) {
                     org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
                     org.assertj.core.api.Assertions.assertThat(chip.getStyleClass())
-                            .contains(chip.getText().equals("Pflicht") ? "bereich-chip-violett" : "bereich-chip-orchidee");
+                            .contains(chip.getText().equals("Pflicht") ? "bereich-chip-blau" : "bereich-chip-lila");
                 }
                 org.assertj.core.api.Assertions.assertThat(((Label) legende.lookup(".legende-titel")).getText())
                         .isEqualTo(BereichsLegende.TITEL);
@@ -375,8 +375,8 @@ class UiAufbauTest {
                 var alle = bereichsChips(planer);
                 org.assertj.core.api.Assertions.assertThat(alle.size()).isGreaterThanOrEqualTo(4);
                 for (Label chip : alle) {
-                    String erwartet = chip.getText().equals("Pflicht") ? "bereich-chip-violett"
-                            : chip.getText().equals("Wahl") ? "bereich-chip-orchidee" : null;
+                    String erwartet = chip.getText().equals("Pflicht") ? "bereich-chip-blau"
+                            : chip.getText().equals("Wahl") ? "bereich-chip-lila" : null;
                     org.assertj.core.api.Assertions.assertThat(erwartet).as("Chip " + chip.getText()).isNotNull();
                     org.assertj.core.api.Assertions.assertThat(chip.getStyleClass()).contains(erwartet);
                 }
@@ -393,14 +393,14 @@ class UiAufbauTest {
                     bereiche.layout();
                 }
                 var chips = bereichsChips(bereiche.tabelleFuerTest());
-                // Pflicht ist der erste, Wahl der zweite Bereich: Violett und Orchidee; Text ganz, Farben aus dem Stylesheet.
+                // Pflicht ist der erste, Wahl der zweite Bereich: Blau und Lila; Text ganz, Farben aus dem Stylesheet.
                 org.assertj.core.api.Assertions.assertThat(chips).extracting(Label::getText).containsExactlyInAnyOrder("Pflicht", "Wahl");
                 for (Label chip : chips) {
                     org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
                     org.assertj.core.api.Assertions.assertThat(chip.getTextFill()).isEqualTo(javafx.scene.paint.Color.web("#212121"));
-                    String erwartet = chip.getText().equals("Pflicht") ? "#E4DAF4" : "#EBD3F0";
+                    String erwartet = chip.getText().equals("Pflicht") ? "#BCD0F2" : "#DACDF1";
                     org.assertj.core.api.Assertions.assertThat(chip.getStyleClass())
-                            .contains(chip.getText().equals("Pflicht") ? "bereich-chip-violett" : "bereich-chip-orchidee");
+                            .contains(chip.getText().equals("Pflicht") ? "bereich-chip-blau" : "bereich-chip-lila");
                     org.assertj.core.api.Assertions.assertThat(chip.getBackground().getFills().get(0).getFill())
                             .isEqualTo(javafx.scene.paint.Color.web(erwartet));
                 }
@@ -416,11 +416,11 @@ class UiAufbauTest {
                 for (Label chip : listenChips) {
                     org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
                 }
-                // Farbfelder: acht, genau eines gewählt (Vorschlag Rosa), Wahl ändert den Stand, Abwählen geht nicht.
+                // Farbfelder: zehn, genau eines gewählt (Vorschlag Grün), Wahl ändert den Stand, Abwählen geht nicht.
                 bereiche.neuerBereichFuerTest();
                 var felder = bereiche.formularFuerTest().lookupAll(".farbfeld");
-                org.assertj.core.api.Assertions.assertThat(felder).hasSize(8);
-                org.assertj.core.api.Assertions.assertThat(bereiche.farbWahlFuerTest().gewaehlt()).isEqualTo("ROSA");
+                org.assertj.core.api.Assertions.assertThat(felder).hasSize(10);
+                org.assertj.core.api.Assertions.assertThat(bereiche.farbWahlFuerTest().gewaehlt()).isEqualTo("GRUEN");
                 org.assertj.core.api.Assertions.assertThat(bereiche.hatAenderungen()).isFalse();
                 var gelb = felder.stream().map(n -> (javafx.scene.control.ToggleButton) n)
                         .filter(f -> f.getStyleClass().contains("bereich-chip-gelb")).findFirst().orElseThrow();
