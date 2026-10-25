@@ -61,8 +61,8 @@ class KalenderZeitansicht extends VBox {
     private static final double BESCHRIFTUNG_ALLE = 22;
     private static final double BLOCK_MIN_HOEHE = 20;
     /** Mindestdauer eines Blocks im Layout bei der kleinsten Stundenhöhe (20 px = 67 Minuten bei 18 px/h). */
-    private static final int MINDEST_MINUTEN = (int) Math.ceil(BLOCK_MIN_HOEHE / MIN_STUNDE * 60);
-    private static final double STUNDEN_BREITE = 48;
+    static final int MINDEST_MINUTEN = (int) Math.ceil(BLOCK_MIN_HOEHE / MIN_STUNDE * 60);
+    static final double STUNDEN_BREITE = 48;
     private static final double TITELLEISTE = 16;
     private static final double TEIL_ZEILE = 44;
     private static final double CHIP_ZEILE = 14;
@@ -497,7 +497,7 @@ class KalenderZeitansicht extends VBox {
 
     // ---------- Zeitraster ----------
 
-    private static double stundenHoehe(double hoehe) {
+    static double stundenHoehe(double hoehe) {
         return Math.max(MIN_STUNDE, hoehe / 24);
     }
 
@@ -548,7 +548,7 @@ class KalenderZeitansicht extends VBox {
     }
 
     /** Fester Termin als Block: Titel, bei genug Höhe Uhrzeit von–bis und Ort untereinander. */
-    private static final class BlockKnoten extends VBox {
+    static final class BlockKnoten extends VBox {
         private final Block block;
         private final Label zeit;
         private final Label zeitOrt;
@@ -622,7 +622,7 @@ class KalenderZeitansicht extends VBox {
     }
 
     /** Spalte mit den Stundenmarken: rechtsbündig, 10 px grau, auf der Stundenlinie; bei kleiner Höhe jede zweite. */
-    private static final class StundenSpalte extends Pane {
+    static final class StundenSpalte extends Pane {
         StundenSpalte() {
             for (int stunde = 0; stunde < 24; stunde++) {
                 Label marke = new Label(String.format("%02d:00", stunde));
@@ -648,7 +648,7 @@ class KalenderZeitansicht extends VBox {
     }
 
     /** Eine Tagesspalte: ordnet Stundenlinien, Blöcke und Marker nach Minuten an (Höhe pro Stunde aus der Spaltenhöhe). */
-    private static final class TagesSpalte extends Pane {
+    static final class TagesSpalte extends Pane {
         @Override
         protected void layoutChildren() {
             double breite = getWidth();

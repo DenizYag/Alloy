@@ -95,7 +95,14 @@ public final class LernplanAnalyse {
         }
     }
 
-    public record Ergebnis(List<ModulErgebnis> module, Bericht bericht) { }
+    /**
+     * @param einheiten alle Lerneinheiten des Vorschlags mit Tag und Uhrzeit (nach Tag und Beginn sortiert)
+     */
+    public record Ergebnis(List<ModulErgebnis> module, Bericht bericht, List<Einheit> einheiten) {
+        public Ergebnis(List<ModulErgebnis> module, Bericht bericht) {
+            this(module, bericht, List.of());
+        }
+    }
 
     public static Ergebnis analysiere(Eingabe eingabe) {
         Rechnung r = rechne(eingabe);
@@ -118,7 +125,8 @@ public final class LernplanAnalyse {
         }
         massnahmen.removeIf(m -> m.gewinn() <= 0);
         massnahmen.sort(Comparator.comparingInt(Massnahme::gewinn).reversed());
-        return new Ergebnis(r.module(), new Bericht(r.zielMin(), r.gesamtMin(), vorher, r.tageAmLimit(), r.auslastung(), massnahmen));
+        return new Ergebnis(r.module(), new Bericht(r.zielMin(), r.gesamtMin(), vorher, r.tageAmLimit(), r.auslastung(), massnahmen),
+                r.einheiten());
     }
 
     private static ModulEingabe stufeTiefer(ModulEingabe m) {
@@ -136,23 +144,72 @@ public final class LernplanAnalyse {
 
     // ------------------------------------------------------------------------------------------------ Rechnung
 
-    private record Rechnung(List<ModulErgebnis> module, long zielMin, long gesamtMin, int tageAmLimit, int auslastung) {
+    private record Rechnung(List<ModulErgebnis> module, long zielMin, long gesamtMin, int tageAmLimit, int auslastung,
+                            List<Einheit> einheiten) {
         int abdeckung() {
             return zielMin <= 0 ? 0 : (int) Math.min(100, Math.round(gesamtMin * 100.0 / zielMin));
         }
     }
 
+    /** Eine gelegte Einheit: Beginn in Minuten seit Mitternacht und Dauer. */
+    private record Gelegt(long modulId, int start, int dauer) { }
+
+    /** Eine Lerneinheit des Vorschlags mit Tag, Uhrzeit (Minuten seit Mitternacht) und Dauer. */
+    public record Einheit(long modulId, LocalDate datum, int startMinute, int dauerMinuten) {
+        public java.time.LocalTime beginn() {
+            return java.time.LocalTime.of(startMinute / 60, startMinute % 60);
+        }
+
+        public java.time.LocalTime ende() {
+            int ende = Math.min(startMinute + dauerMinuten, 24 * 60 - 1);
+            return java.time.LocalTime.of(ende / 60, ende % 60);
+        }
+    }
+
+    /**
+     * Der früheste Platz für eine Einheit an einem Tag: im Lernzeitfenster, ohne Überschneidung mit belegten Zeiten und schon gelegten
+     * Einheiten (Beginn in Minuten seit Mitternacht; -1 = kein Platz).
+     */
+    static int slot(LocalDate datum, LernOptionen o, List<Belegt> belegt, Tag tag, int einheit) {
+        int von = o.fensterBeginn() * 60;
+        int bis = o.fensterEnde() * 60;
+        List<int[]> blockiert = new ArrayList<>();
+        for (Belegt b : belegt) {
+            if (b.datum().equals(datum)) {
+                int s = Math.max(von, b.von().getHour() * 60 + b.von().getMinute());
+                int t = Math.min(bis, b.bis().getHour() * 60 + b.bis().getMinute());
+                if (t > s) {
+                    blockiert.add(new int[]{s, t});
+                }
+            }
+        }
+        if (tag != null) {
+            for (Gelegt g : tag.gelegt) {
+                blockiert.add(new int[]{g.start(), g.start() + g.dauer()});
+            }
+        }
+        blockiert.sort(Comparator.comparingInt(a -> a[0]));
+        int kandidat = von;
+        for (int[] b : blockiert) {
+            if (kandidat + einheit <= b[0]) {
+                break;
+            }
+            kandidat = Math.max(kandidat, b[1]);
+        }
+        return kandidat + einheit <= bis ? kandidat : -1;
+    }
+
     /** Belegung eines Tages durch die schon verteilten Module. */
-    private static final class Tag {
+    static final class Tag {
         int minuten;
         final Map<Long, Integer> proModul = new HashMap<>();
+        final List<Gelegt> gelegt = new ArrayList<>();
     }
 
     private static Rechnung rechne(Eingabe e) {
         LernOptionen o = e.optionen();
         LocalDate start = e.planStart().isBefore(e.heute()) ? e.heute() : e.planStart();
         Map<LocalDate, Tag> tage = new HashMap<>();
-        Map<LocalDate, Integer> frei = new HashMap<>();
         List<ModulEingabe> sortiert = e.module().stream()
                 .sorted(Comparator.comparing((ModulEingabe m) -> m.pruefung() == null ? LocalDate.MAX : m.pruefung())
                         .thenComparingLong(ModulEingabe::id))
@@ -182,8 +239,8 @@ public final class LernplanAnalyse {
             Map<LocalDate, Integer> modulTage = new TreeMap<>();
             int platziert = 0;
             if (einheitenNoetig > 0) {
-                platziert += semesterphase(m, start, intensivStart, einheitenNoetig, o, e.belegt(), tage, frei, modulTage);
-                platziert += intensivphase(m, start, intensivStart, pruefung, einheitenNoetig - platziert, o, e.belegt(), tage, frei,
+                platziert += semesterphase(m, start, intensivStart, einheitenNoetig, o, e.belegt(), tage, modulTage);
+                platziert += intensivphase(m, start, intensivStart, pruefung, einheitenNoetig - platziert, o, e.belegt(), tage,
                         modulTage);
             }
             int planbar = platziert * einheit;
@@ -222,7 +279,11 @@ public final class LernplanAnalyse {
         }
         List<ModulErgebnis> nachId = new ArrayList<>(ergebnisse);
         nachId.sort(Comparator.comparingLong(ModulErgebnis::id));
-        return new Rechnung(List.copyOf(nachId), summeZiel, summeGesamt, amLimit, auslastung);
+        List<Einheit> einheiten = new ArrayList<>();
+        tage.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(eintrag -> eintrag.getValue().gelegt.stream()
+                .sorted(Comparator.comparingInt(Gelegt::start).thenComparingLong(Gelegt::modulId))
+                .forEach(g -> einheiten.add(new Einheit(g.modulId(), eintrag.getKey(), g.start(), g.dauer()))));
+        return new Rechnung(List.copyOf(nachId), summeZiel, summeGesamt, amLimit, auslastung, List.copyOf(einheiten));
     }
 
     private static int einheitMin(LernOptionen o) {
@@ -266,8 +327,7 @@ public final class LernplanAnalyse {
     }
 
     /** Passt noch eine Einheit des Moduls auf diesen Tag (Limit, Fenster, Module pro Tag, Einheiten pro Modul und Tag)? */
-    private static boolean passt(LocalDate datum, ModulEingabe m, LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage,
-                                 Map<LocalDate, Integer> frei) {
+    private static boolean passt(LocalDate datum, ModulEingabe m, LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage) {
         if (o.istFrei(datum.getDayOfWeek())) {
             return false;
         }
@@ -282,12 +342,13 @@ public final class LernplanAnalyse {
         if (imModul + einheit > MAX_MINUTEN_MODUL_TAG || benutzt + einheit > o.tageslimitMinuten()) {
             return false;
         }
-        int freiMin = frei.computeIfAbsent(datum, d -> freieMinuten(d, o, belegt));
-        return benutzt + einheit <= freiMin;
+        return slot(datum, o, belegt, tag, einheit) >= 0;
     }
 
-    private static void lege(LocalDate datum, ModulEingabe m, LernOptionen o, Map<LocalDate, Tag> tage, Map<LocalDate, Integer> modulTage) {
+    private static void lege(LocalDate datum, ModulEingabe m, LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage,
+                             Map<LocalDate, Integer> modulTage) {
         Tag tag = tage.computeIfAbsent(datum, d -> new Tag());
+        tag.gelegt.add(new Gelegt(m.id(), slot(datum, o, belegt, tag, o.einheitMinuten()), o.einheitMinuten()));
         tag.minuten += o.einheitMinuten();
         tag.proModul.merge(m.id(), o.einheitMinuten(), Integer::sum);
         modulTage.merge(datum, o.einheitMinuten(), Integer::sum);
@@ -299,7 +360,7 @@ public final class LernplanAnalyse {
 
     /** Verteilt Einheiten wochenweise in [start, ende); gibt die Zahl der gelegten Einheiten zurück. */
     private static int semesterphase(ModulEingabe m, LocalDate start, LocalDate ende, int noetig, LernOptionen o, List<Belegt> belegt,
-                                     Map<LocalDate, Tag> tage, Map<LocalDate, Integer> frei, Map<LocalDate, Integer> modulTage) {
+                                     Map<LocalDate, Tag> tage, Map<LocalDate, Integer> modulTage) {
         long tageAnzahl = ChronoUnit.DAYS.between(start, ende);
         if (tageAnzahl <= 0) {
             return 0;
@@ -312,7 +373,7 @@ public final class LernplanAnalyse {
         while (wochenStart.isBefore(ende) && platziert < noetig) {
             int soll = Math.min(proWoche, noetig - platziert);
             int lerntage = Math.min(soll, Abstandsregel.MAX_LERNTAGE);
-            List<LocalDate> gewaehlt = besteTage(m, wochenStart, start, ende, lerntage, o, belegt, tage, frei);
+            List<LocalDate> gewaehlt = besteTage(m, wochenStart, start, ende, lerntage, o, belegt, tage);
             int i = 0;
             int versuche = 0;
             int grenze = soll * gewaehlt.size();
@@ -320,8 +381,8 @@ public final class LernplanAnalyse {
                 LocalDate tag = gewaehlt.get(i % gewaehlt.size());
                 i++;
                 versuche++;
-                if (passt(tag, m, o, belegt, tage, frei)) {
-                    lege(tag, m, o, tage, modulTage);
+                if (passt(tag, m, o, belegt, tage)) {
+                    lege(tag, m, o, belegt, tage, modulTage);
                     platziert++;
                     soll--;
                 }
@@ -333,14 +394,13 @@ public final class LernplanAnalyse {
 
     /** Wählt das Muster (verschoben um 0 bis 6 Tage) mit den meisten brauchbaren Tagen; Abstand ist durch die Muster gesichert. */
     private static List<LocalDate> besteTage(ModulEingabe m, LocalDate wochenStart, LocalDate start, LocalDate ende, int anzahl,
-                                             LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage,
-                                             Map<LocalDate, Integer> frei) {
+                                             LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage) {
         List<LocalDate> beste = List.of();
         for (int verschiebung = 0; verschiebung < 7; verschiebung++) {
             List<LocalDate> kandidat = new ArrayList<>();
             for (DayOfWeek tag : MUSTER[anzahl]) {
                 LocalDate datum = wochenStart.plusDays((tag.getValue() - 1L + verschiebung) % 7);
-                if (!datum.isBefore(start) && datum.isBefore(ende) && passt(datum, m, o, belegt, tage, frei)) {
+                if (!datum.isBefore(start) && datum.isBefore(ende) && passt(datum, m, o, belegt, tage)) {
                     kandidat.add(datum);
                 }
             }
@@ -353,12 +413,12 @@ public final class LernplanAnalyse {
 
     /** Füllt die Intensivphase rückwärts vom Tag vor der Prüfung bis zum Beginn der Phase. */
     private static int intensivphase(ModulEingabe m, LocalDate start, LocalDate intensivStart, LocalDate pruefung, int rest,
-                                     LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage, Map<LocalDate, Integer> frei,
+                                     LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage,
                                      Map<LocalDate, Integer> modulTage) {
         int platziert = 0;
         for (LocalDate tag = pruefung.minusDays(1); rest > 0 && !tag.isBefore(maxDatum(start, intensivStart)); tag = tag.minusDays(1)) {
-            while (rest > 0 && passt(tag, m, o, belegt, tage, frei)) {
-                lege(tag, m, o, tage, modulTage);
+            while (rest > 0 && passt(tag, m, o, belegt, tage)) {
+                lege(tag, m, o, belegt, tage, modulTage);
                 rest--;
                 platziert++;
             }

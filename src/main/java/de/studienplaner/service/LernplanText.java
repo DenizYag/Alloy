@@ -80,7 +80,7 @@ public final class LernplanText {
 
     /** "12 von 30 h" (Minuten werden auf ganze Stunden gerundet). */
     public static String stundenVon(int erledigtMin, int geplantMin) {
-        return Math.round(erledigtMin / 60.0) + " von " + Math.round(geplantMin / 60.0) + " h";
+        return LernplanWochenplan.stundenZahl(erledigtMin) + " von " + LernplanWochenplan.stundenZahl(geplantMin) + " h";
     }
 
     public static String prozent(int prozent) {
@@ -104,6 +104,7 @@ public final class LernplanText {
     public static final String ABLAUF_ERKLAERUNG = "Hier siehst du, ob deine Zeit bis zu den Klausuren reicht. Es wird noch nichts gespeichert.";
     public static final java.util.List<String> SCHRITTE = java.util.List.of("Module", "Wochenplan", "Speichern");
     public static final String SCHRITT_GESPERRT = "Kommt mit dem nächsten Ausbau";
+    public static final String SPEICHERN_SCHRITT_GESPERRT = SCHRITT_GESPERRT;
 
     /** Beschriftung eines Schritts: "1 Analyse", erledigt "✓ Analyse". */
     public static String schrittText(int index, boolean erledigt) {
@@ -146,7 +147,31 @@ public final class LernplanText {
     public static final String MEHR_TAGE = "Mehr Tage vor der Klausur lernen";
     public static final String TIPP_SEMESTER = "Für welches Semester du planst. Es zählen die Module mit Prüfung in diesem Semester.";
     public static final String WIRKUNG_ALLE_MODULE = "Gilt für alle Module dieses Plans, deine Optionen bleiben.";
-    public static final String WOCHENPLAN_PLATZHALTER = "Der Wochenplan kommt mit dem nächsten Ausbau.";
+    public static final String WOCHE_ZURUECK = "Vorherige Woche";
+    public static final String WOCHE_VOR = "Nächste Woche";
+    public static final String WOCHE_HEUTE = "Heute";
+    public static final String NEU_BERECHNEN = "Neu berechnen";
+    public static final String NEU_BERECHNEN_TIPP = "Rechnet den Wochenplan mit den aktuellen Zielen neu.";
+    public static final String RECHTS_TITEL = "Dein Wochenplan";
+    public static final String RECHTS_ERKLAERUNG = "So viele Stunden sind für jedes Modul geplant.";
+    public static final String KEINE_EINHEITEN = "Keine Lerneinheiten in dieser Woche.";
+    public static final String BELEGT = "Belegt";
+    public static final String BELEGT_TIPP = "Diese Zeit ist durch einen Termin oder Arbeitseinsatz belegt.";
+
+    /** "12 h in dieser Woche" */
+    public static String inDieserWoche(String stunden) {
+        return stunden + " in dieser Woche";
+    }
+
+    /** Prüfungstag im Kopf der Woche: "Prüfung Mathe". */
+    public static String pruefungKopf(String modul) {
+        return "Prüfung " + modul;
+    }
+
+    /** Tooltip einer Lerneinheit: "Mathe · 09:00–10:00 · 1 h". */
+    public static String einheitTooltip(String modul, String zeit, int dauerMinuten) {
+        return modul + " · " + zeit + " · " + LernplanWochenplan.stundenText(dauerMinuten);
+    }
     public static final String SPEICHERN_FEHLT = "Das Speichern von Lernplänen kommt mit dem nächsten Ausbau.";
 
     public static String statusWort(LernplanStatus status) {

@@ -1,0 +1,302 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.KalenderArt;
+import de.studienplaner.service.KalenderText;
+import de.studienplaner.service.KalenderTermin;
+import de.studienplaner.service.LernplanAnalyse;
+import de.studienplaner.service.LernplanAnalyse.Einheit;
+import de.studienplaner.service.LernplanAnalyse.ModulErgebnis;
+import de.studienplaner.service.LernplanText;
+import de.studienplaner.service.LernplanWochenplan;
+import de.studienplaner.service.TagesLayout;
+import de.studienplaner.service.TagesLayout.Block;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.VBox;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Schritt 2 "Wochenplan": der berechnete Vorschlag als Wochenansicht im Stil des Kalenders (dieselben Bausteine: Stundenspalte, Tagesspalte,
+ * Blöcke mit Symbol und Zeit, gleiche Zeitachse). Lerneinheiten stehen in der Farbe der Art Lerneinheit, bestehende Termine und
+ * Arbeitseinsätze als graue Blöcke (belegte Zeit, nicht änderbar), Prüfungstage sind im Kopf markiert. Rechts steht je Modul ein Balken
+ * "geplant x von y h" und die Summe der Woche. Blöcke lassen sich in dieser Stufe nicht ändern; Tooltips nennen Modul, Uhrzeit und Dauer.
+ * Die Seite rechnet nichts: Einheiten und Texte kommen aus der Analyse, {@link LernplanWochenplan} und {@link LernplanText}.
+ */
+final class LernplanWochenplanAnsicht extends HBox {
+
+    static final double RECHTS_BREITE = 280;
+    private static final double RASTER_HOEHE = 24 * 20.0;
+
+    private final LernplanAnalyse.Ergebnis ergebnis;
+    private final Map<Long, String> namen;
+    private final List<KalenderTermin> belegt;
+    private final LocalDate heute;
+    private final LocalDate erste;
+    private final LocalDate letzte;
+    private final VBox links = new VBox(6);
+    private final VBox rechts = new VBox(8);
+    private final Label titel = new Label();
+    private final Button zurueck = new Button("‹");
+    private final Button weiter = new Button("›");
+    private LocalDate montag;
+
+    /**
+     * @param belegt   bestehende Termine und Arbeitseinsätze (nur feste Termine mit Uhrzeit)
+     * @param planStart der Tag, an dem der Plan beginnt (die erste Woche ist seine Woche)
+     * @param neuBerechnen "Neu berechnen" wurde geklickt
+     */
+    LernplanWochenplanAnsicht(LernplanAnalyse.Ergebnis ergebnis, Map<Long, String> namen, List<KalenderTermin> belegt, LocalDate heute,
+                              LocalDate planStart, Runnable neuBerechnen) {
+        super(12);
+        this.ergebnis = ergebnis;
+        this.namen = namen;
+        this.belegt = belegt;
+        this.heute = heute;
+        this.erste = LernplanWochenplan.ersteWoche(planStart, heute);
+        this.letzte = LernplanWochenplan.letzteWoche(erste, ergebnis.einheiten(), ergebnis.module());
+        this.montag = erste;
+        getStyleClass().add("wochenplan");
+
+        HBox kopf = kopf();
+        VBox.setVgrow(links, Priority.ALWAYS);
+        HBox.setHgrow(links, Priority.ALWAYS);
+        links.getChildren().add(kopf);
+        links.setMinWidth(0);
+
+        rechts.setMinWidth(RECHTS_BREITE);
+        rechts.setPrefWidth(RECHTS_BREITE);
+        rechts.setMaxWidth(RECHTS_BREITE);
+        rechts.setPadding(new Insets(0, 0, 0, 4));
+        getChildren().addAll(links, rechts);
+        this.neuBerechnen = neuBerechnen;
+        zeigeWoche();
+    }
+
+    private final Runnable neuBerechnen;
+
+    // ---------------------------------------------------------------- Kopf
+
+    private HBox kopf() {
+        Button heuteKnopf = new Button(LernplanText.WOCHE_HEUTE);
+        heuteKnopf.setOnAction(event -> wechsle(LernplanWochenplan.montag(heute.isBefore(erste) ? erste : heute)));
+        zurueck.setTooltip(TooltipFabrik.neu(LernplanText.WOCHE_ZURUECK));
+        weiter.setTooltip(TooltipFabrik.neu(LernplanText.WOCHE_VOR));
+        zurueck.setOnAction(event -> wechsle(montag.minusWeeks(1)));
+        weiter.setOnAction(event -> wechsle(montag.plusWeeks(1)));
+        titel.getStyleClass().add("wochenplan-titel");
+        HBox box = new HBox(6, heuteKnopf, zurueck, weiter, titel);
+        box.setAlignment(Pos.CENTER_LEFT);
+        return box;
+    }
+
+    private void wechsle(LocalDate neu) {
+        LocalDate begrenzt = neu.isBefore(erste) ? erste : neu.isAfter(letzte) ? letzte : neu;
+        if (!begrenzt.equals(montag)) {
+            montag = begrenzt;
+            zeigeWoche();
+        }
+    }
+
+    // ---------------------------------------------------------------- Woche
+
+    private void zeigeWoche() {
+        titel.setText(LernplanWochenplan.titel(montag));
+        zurueck.setDisable(!montag.isAfter(erste));
+        weiter.setDisable(!montag.isBefore(letzte));
+        // alles unter dem Kopf neu aufbauen
+        while (links.getChildren().size() > 1) {
+            links.getChildren().remove(links.getChildren().size() - 1);
+        }
+        links.getChildren().addAll(tagesKoepfe(), raster());
+        rechtsAufbauen();
+    }
+
+    private static void zeitspalte(Region region) {
+        region.setMinWidth(KalenderZeitansicht.STUNDEN_BREITE);
+        region.setPrefWidth(KalenderZeitansicht.STUNDEN_BREITE);
+        region.setMaxWidth(KalenderZeitansicht.STUNDEN_BREITE);
+    }
+
+    private static GridPane tageGitter() {
+        GridPane gitter = new GridPane();
+        for (int i = 0; i < 7; i++) {
+            ColumnConstraints spalte = new ColumnConstraints();
+            spalte.setPercentWidth(100.0 / 7);
+            spalte.setMinWidth(0);
+            gitter.getColumnConstraints().add(spalte);
+        }
+        HBox.setHgrow(gitter, Priority.ALWAYS);
+        return gitter;
+    }
+
+    /** Mo 9 ... So 15; heute hervorgehoben, Prüfungstage mit "Prüfung <Modul>". */
+    private Node tagesKoepfe() {
+        GridPane gitter = tageGitter();
+        for (int i = 0; i < 7; i++) {
+            LocalDate tag = montag.plusDays(i);
+            Label name = new Label(tag.getDayOfWeek().getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMAN).replace(".", "") + " "
+                    + tag.getDayOfMonth());
+            name.getStyleClass().add("wochenplan-kopf");
+            if (tag.equals(heute)) {
+                name.getStyleClass().add("wochenplan-kopf-heute");
+            }
+            name.setMaxWidth(Double.MAX_VALUE);
+            name.setAlignment(Pos.CENTER);
+            VBox zelle = new VBox(2, name);
+            for (ModulErgebnis m : ergebnis.module()) {
+                if (tag.equals(m.pruefung())) {
+                    Label pruefung = new Label(LernplanText.pruefungKopf(namen.getOrDefault(m.id(), m.name())));
+                    pruefung.getStyleClass().add("wochenplan-pruefung");
+                    pruefung.setMaxWidth(Double.MAX_VALUE);
+                    pruefung.setAlignment(Pos.CENTER);
+                    pruefung.setTooltip(TooltipFabrik.neu(m.name()));
+                    zelle.getChildren().add(pruefung);
+                }
+            }
+            gitter.add(zelle, i, 0);
+        }
+        Region zeit = new Region();
+        zeitspalte(zeit);
+        return new HBox(zeit, gitter);
+    }
+
+    private Node raster() {
+        KalenderZeitansicht.StundenSpalte stunden = new KalenderZeitansicht.StundenSpalte();
+        zeitspalte(stunden);
+        GridPane tage = tageGitter();
+        tage.getRowConstraints().add(new RowConstraints(0, RASTER_HOEHE, Double.MAX_VALUE, Priority.ALWAYS, null, true));
+        for (int i = 0; i < 7; i++) {
+            tage.add(tagesSpalte(montag.plusDays(i)), i, 0);
+        }
+        HBox raster = new HBox(stunden, tage);
+        raster.setMinHeight(24 * KalenderZeitansicht.MIN_STUNDE);
+        raster.setPrefHeight(RASTER_HOEHE);
+        raster.getStyleClass().add("wochenplan-raster");
+        return raster;
+    }
+
+    /** Die Termine eines Tages: bestehende (grau) und die Lerneinheiten des Vorschlags (mit negativer Nummer, damit sie nie mit einem Eintrag verwechselt werden). */
+    private Node tagesSpalte(LocalDate tag) {
+        KalenderZeitansicht.TagesSpalte spalte = new KalenderZeitansicht.TagesSpalte();
+        spalte.getStyleClass().add("wochenplan-tag");
+        if (tag.equals(heute)) {
+            spalte.getStyleClass().add("wochenplan-tag-heute");
+        }
+        if (ergebnis.module().stream().anyMatch(m -> tag.equals(m.pruefung()))) {
+            spalte.getStyleClass().add("wochenplan-tag-pruefung");
+        }
+        for (int stunde = 0; stunde < 24; stunde++) {
+            Region linie = new Region();
+            linie.getStyleClass().add("wochenplan-linie");
+            linie.setUserData(stunde);
+            linie.setMouseTransparent(true);
+            spalte.getChildren().add(linie);
+        }
+        List<KalenderTermin> termine = new ArrayList<>();
+        for (KalenderTermin t : belegt) {
+            if (!t.start().toLocalDate().isAfter(tag) && !t.ende().toLocalDate().isBefore(tag)) {
+                termine.add(t);
+            }
+        }
+        Map<Long, Einheit> bekannt = new java.util.HashMap<>();
+        for (Einheit e : LernplanWochenplan.einheitenAm(ergebnis.einheiten(), tag)) {
+            long nummer = -(bekannt.size() + 1L);
+            bekannt.put(nummer, e);
+            String name = namen.getOrDefault(e.modulId(), "");
+            termine.add(new KalenderTermin(nummer, name, KalenderArt.LERNEINHEIT, KalenderArt.LERNEINHEIT.getAnzeigename(),
+                    KalenderArt.LERNEINHEIT.getTyp(), name, null, LocalDateTime.of(tag, e.beginn()), LocalDateTime.of(tag, e.ende()), false,
+                    nummer, ""));
+        }
+        VorkommenAuswahl ohneAuswahl = new VorkommenAuswahl();
+        for (Block block : TagesLayout.tagesLayout(tag, termine, KalenderZeitansicht.MINDEST_MINUTEN)) {
+            Einheit einheit = block.eintragId() != null ? bekannt.get(block.eintragId()) : null;
+            Node knoten;
+            if (einheit != null) {
+                KalenderZeitansicht.BlockKnoten lern = new KalenderZeitansicht.BlockKnoten(block, ohneAuswahl,
+                        VorkommenAuswahl.schluessel(block.termin()), null);
+                Tooltips.setzen(lern, LernplanText.einheitTooltip(modulName(einheit.modulId()), KalenderText.blockZeit(block.termin()),
+                        einheit.dauerMinuten()));
+                knoten = lern;
+            } else {
+                Label grau = new Label(block.text());
+                grau.getStyleClass().add("wochenplan-belegt");
+                grau.setUserData(block);
+                grau.setMinWidth(0);
+                grau.setMaxWidth(Double.MAX_VALUE);
+                grau.setAlignment(Pos.TOP_LEFT);
+                Tooltips.setzen(grau, block.text() + " · " + KalenderText.blockZeit(block.termin()) + ". " + LernplanText.BELEGT_TIPP);
+                knoten = grau;
+            }
+            spalte.getChildren().add(knoten);
+        }
+        return spalte;
+    }
+
+    private String modulName(long id) {
+        return ergebnis.module().stream().filter(m -> m.id() == id).map(ModulErgebnis::name).findFirst().orElse(namen.getOrDefault(id, ""));
+    }
+
+    // ---------------------------------------------------------------- rechts
+
+    private void rechtsAufbauen() {
+        rechts.getChildren().clear();
+        rechts.getChildren().add(Formularbausteine.ueberschrift(LernplanText.RECHTS_TITEL));
+        rechts.getChildren().add(TrackerRechts.hinweis(LernplanText.RECHTS_ERKLAERUNG));
+        for (ModulErgebnis m : ergebnis.module()) {
+            if (m.zielMin() <= 0) {
+                continue;
+            }
+            int prozent = (int) Math.min(100, Math.round(m.gesamtMin() * 100.0 / m.zielMin()));
+            rechts.getChildren().add(TrackerRechts.zeile(namen.getOrDefault(m.id(), m.name()),
+                    LernplanText.stundenVon((int) m.gesamtMin(), (int) m.zielMin()), m.name()));
+            rechts.getChildren().add(TrackerRechts.balken(prozent));
+        }
+        Region abstand = new Region();
+        VBox.setVgrow(abstand, Priority.ALWAYS);
+        int minuten = LernplanWochenplan.minutenInWoche(ergebnis.einheiten(), montag);
+        Label woche = new Label(minuten == 0 ? LernplanText.KEINE_EINHEITEN
+                : LernplanText.inDieserWoche(LernplanWochenplan.stundenText(minuten)));
+        woche.getStyleClass().add("wochenplan-summe");
+        woche.setWrapText(true);
+        woche.setMinHeight(Region.USE_PREF_SIZE);
+        Button neu = new Button(LernplanText.NEU_BERECHNEN);
+        neu.setTooltip(TooltipFabrik.neu(LernplanText.NEU_BERECHNEN_TIPP));
+        neu.setOnAction(event -> neuBerechnen.run());
+        rechts.getChildren().addAll(abstand, woche, neu);
+    }
+
+    // ---------------------------------------------------------------- für Tests
+
+    LocalDate montagFuerTest() { return montag; }
+    LocalDate ersteFuerTest() { return erste; }
+    LocalDate letzteFuerTest() { return letzte; }
+    Button zurueckFuerTest() { return zurueck; }
+    Button weiterFuerTest() { return weiter; }
+    Label titelFuerTest() { return titel; }
+    VBox rechtsFuerTest() { return rechts; }
+    VBox linksFuerTest() { return links; }
+
+    /** Kleine Hilfe: Tooltip über die Fabrik an einem Knoten (kein Label-Tooltip, Blöcke sind keine Titel). */
+    private static final class Tooltips {
+        static void setzen(Node knoten, String text) {
+            javafx.scene.control.Tooltip.install(knoten, TooltipFabrik.neu(text));
+        }
+    }
+}

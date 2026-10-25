@@ -9,6 +9,7 @@ import de.studienplaner.service.LernplanSemester;
 import de.studienplaner.service.LernplanService;
 import de.studienplaner.service.LernplanStatus;
 import de.studienplaner.service.LernplanText;
+import de.studienplaner.service.LernplanWochenplan;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;
@@ -60,6 +61,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private boolean nameVomNutzer;
     private TextField nameFeld;
     private LernplanAnalyse.Ergebnis ergebnis;
+    private LernplanWochenplanAnsicht wochenplanAnsicht;
 
     LernplanAssistent(LernplanService service, Long profilId, Runnable zurueck, Runnable zuKlausuren) {
         this.service = service;
@@ -111,14 +113,22 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
 
     private void zeigeSchritt(int schritt) {
         aktuell = schritt;
-        inhalt.getChildren().setAll(schritt == 0 ? schritt1 : platzhalter());
+        inhalt.getChildren().setAll(schritt == 0 ? schritt1 : wochenplan());
         schritteAktualisieren();
     }
 
-    private Node platzhalter() {
-        VBox box = new VBox(HilfeLink.satz(LernplanText.WOCHENPLAN_PLATZHALTER, "optionen-erklaerung"));
-        box.setPadding(new Insets(8, 15, 15, 15));
-        return box;
+    /** Schritt 2: der Vorschlag als Wochenplan im Kalenderstil (nichts ist änderbar, "Neu berechnen" rechnet mit den aktuellen Zielen). */
+    private Node wochenplan() {
+        java.time.LocalDate erste = LernplanWochenplan.ersteWoche(entwurf.planStart(), service.heute());
+        java.time.LocalDate letzte = LernplanWochenplan.letzteWoche(erste, ergebnis.einheiten(), ergebnis.module());
+        LernplanWochenplanAnsicht ansicht = new LernplanWochenplanAnsicht(ergebnis, service.anzeigeNamen(profilId),
+                service.belegteTermine(profilId, erste, letzte.plusDays(6)), service.heute(), entwurf.planStart(), () -> {
+                    neuBerechnen();
+                    inhalt.getChildren().setAll(wochenplan());
+                });
+        ansicht.setPadding(new Insets(8, 15, 15, 15));
+        wochenplanAnsicht = ansicht;
+        return ansicht;
     }
 
     private void schritteAktualisieren() {
@@ -437,5 +447,6 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     LernplanAnalyse.Ergebnis ergebnisFuerTest() { return ergebnis; }
     ImportFuss.Knoepfe fussFuerTest() { return fuss; }
     int schrittFuerTest() { return aktuell; }
+    LernplanWochenplanAnsicht wochenplanFuerTest() { return wochenplanAnsicht; }
     TextField nameFeldFuerTest() { return nameFeld; }
 }

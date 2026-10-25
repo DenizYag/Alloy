@@ -52,11 +52,11 @@ class LernplanSeiteTest {
     }
 
     private static void rendern(javafx.scene.Parent seite) {
-        Scene szene = new Scene(new javafx.scene.layout.StackPane(seite), SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
+        Scene szene = new Scene(new javafx.scene.layout.BorderPane(seite), SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
         szene.getStylesheets().add(LernplanSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
         for (int i = 0; i < 3; i++) {
-            seite.applyCss();
-            seite.layout();
+            szene.getRoot().applyCss();
+            szene.getRoot().layout();
         }
     }
 
@@ -174,6 +174,16 @@ class LernplanSeiteTest {
             @Override
             public LernplanEntwurf neuerEntwurf(Long profilId) {
                 return new LernplanEntwurf(HEUTE, Lernstufe.BOSS, SEMESTER.get(1));
+            }
+
+            @Override
+            public java.util.Map<Long, String> anzeigeNamen(Long profilId) {
+                return java.util.Map.of();
+            }
+
+            @Override
+            public List<de.studienplaner.service.KalenderTermin> belegteTermine(Long profilId, LocalDate von, LocalDate bis) {
+                return List.of();
             }
 
             @Override

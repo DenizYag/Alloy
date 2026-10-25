@@ -1606,3 +1606,66 @@
 .lern-pausen > .title {
     -fx-font-size: 12px;
 }
+
+/* Lernplan, Schritt Wochenplan: Wochenansicht im Kalenderstil; Farben und Linien nur hier. */
+.wochenplan-titel {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 0 8;
+}
+
+.wochenplan-kopf {
+    -fx-font-weight: bold;
+    -fx-padding: 2 0 2 0;
+    -fx-text-fill: #333333;
+}
+
+.wochenplan-kopf-heute {
+    -fx-text-fill: #1976D2;
+    -fx-background-color: #E3F2FD;
+}
+
+.wochenplan-pruefung {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #B4534B;
+    -fx-background-color: #FDF3F1;
+    -fx-background-radius: 4;
+}
+
+.wochenplan-raster {
+    -fx-background-color: white;
+    -fx-border-color: #B0BEC5;
+    -fx-border-width: 1;
+}
+
+.wochenplan-tag {
+    -fx-background-color: white;
+    -fx-border-color: #E0E0E0;
+    -fx-border-width: 0 0 0 1;
+}
+
+.wochenplan-tag-heute {
+    -fx-background-color: #EAF3FC;
+}
+
+.wochenplan-tag-pruefung {
+    -fx-background-color: #FDF3F1;
+}
+
+.wochenplan-linie {
+    -fx-background-color: #E8E8E8;
+}
+
+.wochenplan-belegt {
+    -fx-background-color: #CFD8DC;
+    -fx-background-radius: 3;
+    -fx-text-fill: #37474F;
+    -fx-font-size: 11px;
+    -fx-padding: 1 4 1 4;
+}
+
+.wochenplan-summe {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}

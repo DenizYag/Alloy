@@ -91,6 +91,23 @@ public class LernplanService {
                 .map(LernplanAnalyse.ModulErgebnis::abdeckungProzent).orElse(0);
     }
 
+    /** Anzeigename je Modul im Wochenplan: das Kürzel, sonst der Name. */
+    public Map<Long, String> anzeigeNamen(Long profilId) {
+        Map<Long, String> namen = new LinkedHashMap<>();
+        for (ModulBestand m : modulService.bestandVon(profilId)) {
+            String kuerzel = m.info() == null ? null : m.info().kuerzel();
+            namen.put(m.id(), kuerzel != null && !kuerzel.isBlank() ? kuerzel : m.name());
+        }
+        return namen;
+    }
+
+    /** Die belegten Termine zwischen zwei Tagen für die Wochenansicht (fester Termin mit Uhrzeit, Arbeit, Klausur mit Uhrzeit). */
+    public List<KalenderTermin> belegteTermine(Long profilId, LocalDate von, LocalDate bis) {
+        return kalenderService.termineImZeitraum(profilId, von, bis).stream()
+                .filter(t -> t.ende() != null && !t.ganztaegig() && (t.typ() == KalenderTyp.FESTER_TERMIN))
+                .toList();
+    }
+
     public LernplanAnalyse.Ergebnis analyse(Long profilId, LernplanEntwurf entwurf) {
         return LernplanAnalyse.analysiere(eingabe(profilId, entwurf));
     }
