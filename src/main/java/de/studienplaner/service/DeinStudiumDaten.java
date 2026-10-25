@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * Alle Zahlen und Sätze des rechten Felds der Modulbereiche ohne Auswahl, "Dein Studium" (rein, die Oberfläche rechnet nichts):
- * Erreicht von Gesamt mit Fortschritt, Offen (eine Rechnung, {@link OffeneLp}), abgeschlossene Bereiche, Gesamtnote und die Prüfzeile
- * "Verteilt auf Bereiche". Die Summe aller Module kommt nirgends vor.
+ * Erreicht von Gesamt mit Fortschritt, Offen (eine Rechnung, {@link OffeneLp}), abgeschlossene Bereiche, Gesamtnote und, nur bei Abweichung der
+ * nötigen LP von den Gesamt-LP, ein Hinweis. Die Summe aller Module kommt nirgends vor.
  *
  * @param bereicheMitVorgabe Bereiche mit nötigen LP (nur sie können abgeschlossen sein)
  * @param summeNoetig        Summe der nötigen LP aller Bereiche
@@ -53,11 +53,6 @@ public record DeinStudiumDaten(int erreichteCp, int gesamtCp, double fortschritt
     /** "3,38" bzw. "–" ohne benotete Module */
     public String gesamtnoteText() {
         return gesamtnote == null ? "–" : PrognoseText.durchschnitt(gesamtnote);
-    }
-
-    /** Die Prüfzeile als Wert ("180 von 180 LP"), nur wenn alles passt; sonst null (dann steht {@link #verteilungHinweis} da). */
-    public String verteilungText() {
-        return verteilung() == Verteilung.PASST ? summeNoetig + " von " + gesamtCp + " " + Leistungseinheit.name() : null;
     }
 
     /** Der dezente Hinweis, wenn die Summe der nötigen LP nicht zu den Gesamt-LP passt; sonst null. */

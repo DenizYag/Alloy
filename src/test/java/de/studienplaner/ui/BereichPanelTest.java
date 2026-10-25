@@ -78,7 +78,8 @@ class BereichPanelTest {
 
             // 63 Startwert + 6 LP bestandenes Modul = 69 erreicht
             assertThat(texte).contains("DEIN STUDIUM", "Erreicht", "69 von 180 LP", "Offen", "111 LP", "Bereiche abgeschlossen", "0 von 2",
-                    "Gesamtnote", "1,70", "Verteilt auf Bereiche", "180 von 180 LP");
+                    "Gesamtnote", "1,70");
+            assertThat(texte).as("Summe passt: keine Zeile").noneMatch(t -> t.contains("Verteilt") || t.contains("verlangen"));
             assertThat(texte).doesNotContain("Anzahl Modulbereiche", "Anzahl Module", "LP in Modulen", "Modulbereiche", "Module", "MODULE");
             ProgressBar balken = (ProgressBar) alle.stream().filter(n -> n instanceof ProgressBar).findFirst().orElseThrow();
             assertThat(balken.getStyleClass()).contains("fortschritt-balken");

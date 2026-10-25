@@ -83,7 +83,7 @@ class BereichsStatistikTest {
     }
 
     @Test
-    void diePruefzeileSagtVerteiltAufBereicheWennDieSummePasst() {
+    void passtDieSummeGibtEsKeineZeileUndKeinenHinweis() {
         Studiengang profil = new Studiengang("WI", 180, 6);
         bereich(profil, "A", 100, 0);
         bereich(profil, "B", 80, 0);
@@ -91,7 +91,6 @@ class BereichsStatistikTest {
         DeinStudiumDaten d = dein(profil);
 
         assertThat(d.verteilung()).isEqualTo(DeinStudiumDaten.Verteilung.PASST);
-        assertThat(d.verteilungText()).isEqualTo("180 von 180 LP");
         assertThat(d.verteilungHinweis()).isNull();
     }
 
@@ -104,7 +103,6 @@ class BereichsStatistikTest {
         DeinStudiumDaten d = dein(profil);
 
         assertThat(d.verteilung()).isEqualTo(DeinStudiumDaten.Verteilung.ZU_WENIG);
-        assertThat(d.verteilungText()).isNull();
         assertThat(d.verteilungHinweis()).isEqualTo("Die Bereiche verlangen zusammen 173 von 180 LP. 7 LP sind keinem Bereich zugeordnet.");
     }
 
@@ -125,7 +123,6 @@ class BereichsStatistikTest {
         assertThat(dein(new Studiengang("WI", 180, 6)).verteilung()).isEqualTo(DeinStudiumDaten.Verteilung.OHNE_BEREICHE);
         Studiengang profil = new Studiengang("WI", 180, 6);
         bereich(profil, "A", 0, 0);
-        assertThat(dein(profil).verteilungText()).isNull();
         assertThat(dein(profil).verteilungHinweis()).isNull();
     }
 

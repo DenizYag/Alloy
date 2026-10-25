@@ -56,11 +56,8 @@ final class PanelInhalte {
         }
         box.getChildren().add(TrackerRechts.zeile("Gesamtnote", d.gesamtnoteText(),
                 "Nach den Regeln der Gesamtnote (Wertung der Module)."));
-        // Prüfzeile: passen die nötigen LP der Bereiche zu den Gesamt-LP? Wenn nicht, steht statt der Zeile ein ruhiger Hinweis.
-        if (d.verteilungText() != null) {
-            box.getChildren().add(TrackerRechts.zeile("Verteilt auf Bereiche", d.verteilungText(),
-                    Leistungseinheit.text("Summe der nötigen {LP} aller Bereiche von den Gesamt-{LP} des Profils.")));
-        } else if (d.verteilungHinweis() != null) {
+        // Nur bei Abweichung der nötigen LP von den Gesamt-LP steht ein ruhiger Hinweis; passt alles, entfällt die Zeile.
+        if (d.verteilungHinweis() != null) {
             box.getChildren().add(TrackerRechts.hinweis(d.verteilungHinweis()));
         }
         hinzufuegen(box, "Modulbereich hinzufügen", neu);
