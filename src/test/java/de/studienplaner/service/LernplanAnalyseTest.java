@@ -24,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LernplanAnalyseTest {
 
     static final LocalDate HEUTE = LocalDate.of(2026, 11, 2);
-    static final LernOptionen STANDARD = LernOptionen.standard();
+    /** Die Verteilungstests rechnen mit Einheiten von einer Stunde; der echte Standard (2 h) hat eigene Tests am Ende. */
+    static final LernOptionen STANDARD = LernOptionen.standard().mitEinheit(60);
 
     static ModulEingabe modul(long id, int lp, LocalDate pruefung, Lernstufe ziel) {
         return new ModulEingabe(id, "Modul " + id, lp, pruefung, true, null, ziel, 0, 0);
@@ -38,8 +39,9 @@ class LernplanAnalyseTest {
 
     @Test
     void stufenFuerSechsLpMitDenKontrollwerten() {
-        Map<Integer, Stufe> erwartet = Map.of(0, Stufe.NICHT_GEPLANT, 119, Stufe.LUECKE, 120, Stufe.ROOKIE, 121, Stufe.BOSS,
-                150, Stufe.BOSS, 151, Stufe.NERD, 180, Stufe.NERD, 181, Stufe.MEHR_ALS_NERD);
+        // 6 LP: Rookie 40 h, Boss 56 h, Nerd 70 h (Lernrhythmen 20, 28, 35 Einheiten zu 2 h)
+        Map<Integer, Stufe> erwartet = Map.of(0, Stufe.NICHT_GEPLANT, 39, Stufe.LUECKE, 40, Stufe.ROOKIE, 41, Stufe.BOSS,
+                56, Stufe.BOSS, 57, Stufe.NERD, 70, Stufe.NERD, 71, Stufe.MEHR_ALS_NERD);
         erwartet.forEach((stunden, stufe) -> assertThat(Lernstufenbewertung.bewerte(stunden * 60L, 6)).as(stunden + " h").isEqualTo(stufe));
         assertThat(Lernstufenbewertung.bewerte(100, 0)).as("ohne LP").isEqualTo(Stufe.NICHT_GEPLANT);
     }
@@ -51,7 +53,7 @@ class LernplanAnalyseTest {
         assertThat(ohneLp.module().get(0).tage()).isEmpty();
         assertThat(ohneLp.module().get(0).zielMin()).isZero();
 
-        assertThat(Lernstufenbewertung.zielMinuten(6, Lernstufe.BOSS, null)).isEqualTo(150 * 60);
+        assertThat(Lernstufenbewertung.zielMinuten(6, Lernstufe.BOSS, null)).isEqualTo(56 * 60);
         assertThat(Lernstufenbewertung.zielMinuten(6, Lernstufe.NERD, 40)).as("Eigener Wert ersetzt").isEqualTo(40 * 60);
         Ergebnis eigen = analyse(STANDARD, List.of(), new ModulEingabe(1, "M", 6, LocalDate.of(2027, 2, 10), true, 40, Lernstufe.NERD, 0, 0));
         assertThat(eigen.module().get(0).zielMin()).isEqualTo(2400);
@@ -209,7 +211,7 @@ class LernplanAnalyseTest {
 
     @Test
     void dangerZoneWennDiePlanungNichtBisRookieReichtOderDiePruefungNaheIst() {
-        // 6 LP, Prüfung übermorgen: kaum Zeit, Rookie sind 120 h
+        // 6 LP, Prüfung übermorgen: kaum Zeit, Rookie sind 40 h
         ModulErgebnis nah = analyse(STANDARD, List.of(), modul(1, 6, HEUTE.plusDays(2), Lernstufe.BOSS)).module().get(0);
         assertThat(nah.zustand()).isEqualTo(Zustand.DANGER);
         assertThat(nah.warnungen().get(0)).isEqualTo("Bis zur Prüfung bleibt nicht genug Zeit.");
@@ -218,16 +220,16 @@ class LernplanAnalyseTest {
         assertThat(gut.zustand()).isEqualTo(Zustand.AUF_KURS);
         assertThat(gut.abdeckungProzent()).isEqualTo(100);
         // Prüfung in 5 Tagen, fast alles schon erledigt: nicht rot
-        ModulEingabe fast = new ModulEingabe(1, "M", 6, HEUTE.plusDays(5), true, null, Lernstufe.BOSS, 140 * 60, 0);
+        ModulEingabe fast = new ModulEingabe(1, "M", 6, HEUTE.plusDays(5), true, null, Lernstufe.BOSS, 50 * 60, 0);
         assertThat(analyse(STANDARD, List.of(), fast).module().get(0).zustand()).isNotEqualTo(Zustand.DANGER);
         // Prüfung in 5 Tagen und weniger als die halbe Rookie-Zeit vorhanden, aber Planung möglich: rot wegen der Nähe
-        ModulEingabe wenig = new ModulEingabe(1, "M", 6, HEUTE.plusDays(5), true, null, Lernstufe.ROOKIE, 50 * 60, 0);
+        ModulEingabe wenig = new ModulEingabe(1, "M", 6, HEUTE.plusDays(5), true, null, Lernstufe.ROOKIE, 15 * 60, 0);
         assertThat(analyse(STANDARD.mitTageslimit(12).mitEinheit(90), List.of(), wenig).module().get(0).zustand()).isEqualTo(Zustand.DANGER);
     }
 
     @Test
     void mehrAlsNerdIstNurEinHinweis() {
-        ModulEingabe viel = new ModulEingabe(1, "M", 6, HEUTE.plusWeeks(16), true, null, Lernstufe.NERD, 190 * 60, 0);
+        ModulEingabe viel = new ModulEingabe(1, "M", 6, HEUTE.plusWeeks(16), true, null, Lernstufe.NERD, 75 * 60, 0);
         ModulErgebnis m = analyse(STANDARD, List.of(), viel).module().get(0);
         assertThat(m.istStufe()).isEqualTo(Stufe.MEHR_ALS_NERD);
         assertThat(m.zustand()).isEqualTo(Zustand.AUF_KURS);
@@ -297,13 +299,13 @@ class LernplanAnalyseTest {
 
     @Test
     void zwischenFuenfundachtzigUndHundertProzentGibtEsNurEinenHinweisOhneDenDangerSatz() {
-        // erledigt 100 h, dazu 3 h planbar (Prüfung in 3 Tagen, Limit 1 h): 86 % der Rookie-Zeit, also Hinweis statt Rot
-        ModulEingabe m = new ModulEingabe(1, "M", 6, HEUTE.plusDays(3), true, null, Lernstufe.ROOKIE, 100 * 60, 0);
+        // erledigt 33 h, dazu 3 h planbar (Prüfung in 3 Tagen, Limit 1 h): 90 % der Rookie-Zeit, also Hinweis statt Rot
+        ModulEingabe m = new ModulEingabe(1, "M", 6, HEUTE.plusDays(3), true, null, Lernstufe.ROOKIE, 33 * 60, 0);
         ModulErgebnis e = analyse(STANDARD.mitTageslimit(1), List.of(), m).module().get(0);
-        // 3 Tage mal 1 h Limit = 3 h planbar: 103 h = 86 % von 120 h
-        assertThat(e.gesamtMin()).isEqualTo(103 * 60);
+        // 3 Tage mal 1 h Limit = 3 h planbar: 36 h = 90 % von 40 h
+        assertThat(e.gesamtMin()).isEqualTo(36 * 60);
         assertThat(e.zustand()).isEqualTo(Zustand.LUECKE);
-        assertThat(e.warnungen()).containsExactly("Es fehlen 17 h bis Rookie.");
+        assertThat(e.warnungen()).containsExactly("Es fehlen 4 h bis Rookie.");
         assertThat(String.join(" ", e.warnungen())).doesNotContain("unrealistisch");
         assertThat(LernplanText.fehltBis(3 * 60, Lernstufe.ROOKIE)).isEqualTo("Es fehlen 3 h bis Rookie.");
         assertThat(LernplanText.fehltBis(61, null)).isEqualTo("Es fehlen 2 h bis zu deinem eigenen Wert.");
@@ -322,5 +324,22 @@ class LernplanAnalyseTest {
         assertThat(nerd.zustand()).isNotEqualTo(Zustand.DANGER);
         // pro Modul und Tag nie mehr als 5 Stunden, alle Module zusammen nie über dem Tageslimit
         assertThat(nerd.tage().values()).allMatch(min -> min <= LernplanAnalyse.MAX_MINUTEN_MODUL_TAG);
+    }
+
+    @Test
+    void mitDemEchtenStandardVonZweiStundenGeltenDieLernrhythmen() {
+        LernOptionen echt = LernOptionen.standard();
+        assertThat(echt.einheitMinuten()).isEqualTo(120);
+        // 9 LP Nerd = 105 h = 53 Einheiten zu 2 h; 6 LP Boss in 15 Wochen bei freiem Kalender: 28 Einheiten, 100 %
+        ModulErgebnis boss = LernplanAnalyse.analysiere(new Eingabe(HEUTE, HEUTE, List.of(modul(1, 6, HEUTE.plusWeeks(15), Lernstufe.BOSS)),
+                List.of(), echt)).module().get(0);
+        assertThat(boss.zielMin()).isEqualTo(56 * 60);
+        assertThat(boss.planbarMin()).isEqualTo(56 * 60);
+        assertThat(boss.tage().values()).allMatch(min -> min % 120 == 0);
+        // Kontrolle: ein 6-LP-Modul mit Ziel Nerd (70 h) in 15 Wochen wird bei freiem Kalender zu 100 % abgedeckt
+        ModulErgebnis nerd = LernplanAnalyse.analysiere(new Eingabe(HEUTE, HEUTE, List.of(modul(1, 6, HEUTE.plusWeeks(15), Lernstufe.NERD)),
+                List.of(), echt)).module().get(0);
+        assertThat(nerd.abdeckungProzent()).isEqualTo(100);
+        assertThat(Aufwandsrechnung.einheiten(Aufwandsrechnung.lernminuten(9, Lernstufe.NERD), 120)).isEqualTo(53);
     }
 }

@@ -65,12 +65,25 @@ public class KalenderService {
     // "Heute" kommt aus einer Clock (Tests setzen eine feste); nur für semesterOptionen.
     private final Clock uhr;
 
+    private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
+    private final de.studienplaner.repository.LernplanRepository lernplanRepository;
+
+    /** Der Name des Lernplans, in dem das Modul steht (Hinweis im Formular einer Lerneinheit); leer ohne Plan. */
+    public java.util.Optional<String> lernplanNameFuerModul(Long modulId) {
+        return modulId == null ? java.util.Optional.empty() : lernplanModulRepository.findByModulId(modulId).stream().findFirst()
+                .flatMap(lm -> lernplanRepository.findById(lm.getLernplanId())).map(de.studienplaner.model.Lernplan::getName);
+    }
+
     public KalenderService(KalendereintragRepository repository, StudiengangRepository studiengangRepository,
                            ModulRepository modulRepository, AufgabeErledigtRepository erledigtRepository,
                            ArbeitStatusRepository arbeitStatusRepository,
                            EinsatzAbweichungRepository abweichungRepository,
                            de.studienplaner.repository.MonatFertigSicherungRepository sicherungRepository,
+                           de.studienplaner.repository.LernplanModulRepository lernplanModulRepository,
+                           de.studienplaner.repository.LernplanRepository lernplanRepository,
                            ObjectProvider<Clock> uhr) {
+        this.lernplanModulRepository = lernplanModulRepository;
+        this.lernplanRepository = lernplanRepository;
         this.repository = repository;
         this.studiengangRepository = studiengangRepository;
         this.modulRepository = modulRepository;

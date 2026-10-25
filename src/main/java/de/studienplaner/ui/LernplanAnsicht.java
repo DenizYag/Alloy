@@ -92,7 +92,8 @@ final class LernplanAnsicht extends BorderPane {
         TableColumn<LernplanPlan, String> module = new TableColumn<>(LernplanText.KOPF_MODULE);
         module.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(String.valueOf(z.getValue().anzahlModule())));
         TableColumn<LernplanPlan, String> fortschritt = new TableColumn<>(LernplanText.KOPF_FORTSCHRITT);
-        fortschritt.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(LernplanText.prozent(z.getValue().prozent())));
+        fortschritt.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(LernplanText.planFortschritt(z.getValue().prozent(),
+                z.getValue().bonusMin())));
         tabelle.getColumns().add(name);
         tabelle.getColumns().add(semester);
         tabelle.getColumns().add(aktiv);
@@ -101,7 +102,7 @@ final class LernplanAnsicht extends BorderPane {
         tabelle.getColumns().add(Formularbausteine.<LernplanPlan>aktionsSpalte(this::planBearbeiten, this::planLoeschen));
         Formularbausteine.spaltenBreiten(tabelle);
         for (TableColumn<LernplanPlan, String> fest : List.of(aktiv, module, fortschritt)) {
-            double breite = fest == fortschritt ? 105 : 75;
+            double breite = fest == fortschritt ? 135 : 75;
             fest.setMinWidth(breite);
             fest.setPrefWidth(breite);
             fest.setMaxWidth(breite);
@@ -196,19 +197,31 @@ final class LernplanAnsicht extends BorderPane {
         knoten.add(titel);
         knoten.add(TrackerRechts.zeile(LernplanText.PLAN_SEMESTER, Formularbausteine.leerAlsStrich(plan.semester())));
         knoten.add(TrackerRechts.zeile(LernplanText.PLAN_STATUS, plan.aktiv() ? LernplanText.PLAN_AKTIV : LernplanText.PLAN_NICHT_AKTIV));
-        knoten.add(TrackerRechts.zeile(LernplanText.PLAN_FORTSCHRITT, LernplanText.prozent(plan.prozent())));
+        knoten.add(TrackerRechts.zeile(LernplanText.PLAN_FORTSCHRITT, LernplanText.planFortschritt(plan.prozent(), plan.bonusMin())));
         knoten.add(TrackerRechts.balken(plan.prozent()));
         knoten.add(Formularbausteine.abschnittskopf(LernplanText.PLAN_MODULE_KOPF));
         if (plan.module().isEmpty()) {
             knoten.add(TrackerRechts.hinweis(LernplanText.PLAN_OHNE_MODULE));
         }
         for (ModulFortschritt m : plan.module()) {
-            knoten.add(TrackerRechts.zeile(m.modul(), LernplanText.prozent(m.prozent()) + " · "
-                    + LernplanText.stundenVon(m.erledigtMin(), m.geplantMin())));
+            knoten.add(modulZeile(m));
             knoten.add(TrackerRechts.balken(m.prozent()));
             knoten.add(TrackerRechts.hinweis("Ziel " + m.ziel().getAnzeigename() + " · Plan " + LernplanText.stufe(m.ist())));
         }
         return knoten;
+    }
+
+    /** "Mathe   73 % · 80 von 105 h"; mit Bonus "100 % · 105 + 15 h" und dahinter ein ?-Symbol mit der Erklärung. */
+    private static Node modulZeile(ModulFortschritt m) {
+        String wert = LernplanText.prozent(m.prozent()) + " · "
+                + LernplanText.fortschrittStunden(m.erledigtMin(), m.geplantMin(), m.bonusMin());
+        if (m.bonusMin() <= 0) {
+            return TrackerRechts.zeile(m.modul(), wert);
+        }
+        Label zahl = new Label(wert);
+        HBox rechts = new HBox(4, zahl, HilfeSymbol.neu(LernplanText.bonusTooltip(m.geplantMin(), m.bonusMin())));
+        rechts.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        return TrackerRechts.zeileMitKnoten(m.modul(), rechts);
     }
 
     // ---------------------------------------------------------------- für Tests

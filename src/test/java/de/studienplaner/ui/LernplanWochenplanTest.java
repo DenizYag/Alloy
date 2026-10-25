@@ -191,6 +191,11 @@ class LernplanWochenplanTest {
                 }
 
                 @Override
+                public List<Ausschluss> ausschluesse(Long profilId, LernplanEntwurf entwurf) {
+                    return List.of();
+                }
+
+                @Override
                 public PruefungInfo pruefungsInfo(Long profilId, LernplanEntwurf entwurf, long modulId) {
                     return null;
                 }

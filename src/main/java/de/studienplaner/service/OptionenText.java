@@ -57,7 +57,7 @@ public final class OptionenText {
 
     public static String erklaerung(Option option) {
         return Leistungseinheit.text(switch (option) {
-            case EINHEITSDAUER -> "Vorbelegung für die Bearbeitungszeit neuer Übungsblätter.";
+            case EINHEITSDAUER -> "So lang ist eine Lerneinheit im Lernplan. Sie ist auch die Vorbelegung für die Bearbeitungszeit neuer Übungsblätter.";
             case EINHEIT_BEZEICHNUNG -> "So nennt die App die Punkte für Module. Wähle, was bei dir an der Uni üblich ist.";
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
             case ANSTEHEND_ANZAHL -> "So viele Einträge zeigt die Liste „Anstehend“ höchstens.";
@@ -68,14 +68,14 @@ public final class OptionenText {
             case LERN_FENSTER_BEGINN -> "Nur ab dieser Uhrzeit wird gelernt.";
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
-            case LERN_ZIEL_STUFE -> "So gründlich willst du normalerweise lernen: Rookie 20, Boss 25, Nerd 30 Stunden pro {LP}.";
+            case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
         });
     }
 
     /** Anzeige eines Wertes in der Auswahl, z. B. "1,5 Stunden", "30 Tage", "20 Einträge". */
     public static String wert(Option option, int wert) {
         return switch (option) {
-            case EINHEITSDAUER -> wert == 60 ? "1 Stunde" : wert == 90 ? "1,5 Stunden" : wert + " Minuten";
+            case EINHEITSDAUER -> wert == 60 ? "1 Stunde" : wert == 90 ? "1,5 Stunden" : wert == 120 ? "2 Stunden" : wert + " Minuten";
             case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";

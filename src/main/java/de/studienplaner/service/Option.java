@@ -11,7 +11,7 @@ import java.util.List;
 public enum Option {
 
     /** Dauer einer Einheit in Minuten (1 h oder 1,5 h). Wirkt in Lauf L2 auf neue Übungsblätter. */
-    EINHEITSDAUER("einheitsdauer_minuten", Gruppe.KALENDER, 60, List.of(60, 90)),
+    EINHEITSDAUER("einheitsdauer_minuten", Gruppe.KALENDER, 120, List.of(60, 90, 120)),
     /** Wie die App die Punkte für Module nennt: 0 = LP (Standard), 1 = CP, 2 = ECTS, 3 = Credits ({@link Leistungseinheit}). */
     EINHEIT_BEZEICHNUNG("einheit_bezeichnung", Gruppe.ANZEIGE, 0, List.of(0, 1, 2, 3)),
     /** Wie viele Tage die Liste "Anstehend" im Kalender vorausschaut. */

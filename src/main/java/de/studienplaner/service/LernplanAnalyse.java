@@ -206,7 +206,23 @@ public final class LernplanAnalyse {
         final List<Gelegt> gelegt = new ArrayList<>();
     }
 
+    /**
+     * Die beste Verteilung für die gewählte Intensivphase oder eine kürzere (ab 2 Wochen): Die Verteilung ist ein Greedy-Verfahren,
+     * bei dem sich Module Tage teilen; so kann eine längere Intensivphase im Einzelfall weniger ergeben. Die Abdeckung wächst darum
+     * mit den Wochen nie ab, bei Gleichstand gilt die gewählte Dauer.
+     */
     private static Rechnung rechne(Eingabe e) {
+        Rechnung beste = rechneMit(e);
+        for (int w = e.optionen().intensivWochen() - 1; w >= 2; w--) {
+            Rechnung andere = rechneMit(new Eingabe(e.heute(), e.planStart(), e.module(), e.belegt(), e.optionen().mitIntensivWochen(w)));
+            if (andere.abdeckung() > beste.abdeckung()) {
+                beste = andere;
+            }
+        }
+        return beste;
+    }
+
+    private static Rechnung rechneMit(Eingabe e) {
         LernOptionen o = e.optionen();
         LocalDate start = e.planStart().isBefore(e.heute()) ? e.heute() : e.planStart();
         Map<LocalDate, Tag> tage = new HashMap<>();
@@ -242,6 +258,11 @@ public final class LernplanAnalyse {
                 platziert += semesterphase(m, start, intensivStart, einheitenNoetig, o, e.belegt(), tage, modulTage);
                 platziert += intensivphase(m, start, intensivStart, pruefung, einheitenNoetig - platziert, o, e.belegt(), tage,
                         modulTage);
+                // Reicht beides nicht, wird der Rest rückwärts über den ganzen Zeitraum bis zum Planstart aufgefüllt: eine längere
+                // Intensivphase darf so nie weniger Zeit ergeben als eine kürzere (die Wochen-Obergrenze der Semesterphase gilt dort nicht).
+                if (m.klausur()) {
+                    platziert += intensivphase(m, start, start, pruefung, einheitenNoetig - platziert, o, e.belegt(), tage, modulTage);
+                }
             }
             int planbar = platziert * einheit;
             long gesamt = (long) m.erledigtMin() + m.geplantMin() + planbar;

@@ -1,31 +1,36 @@
 package de.studienplaner.service;
 
 /**
- * Wie gründlich man lernt: Stunden Gesamtaufwand pro CP. Boss ist der Standard. (Die Wahl der Ziel-Stufe als Option und die Stufen
- * im Lernplaner kommen später; heute zeigt das Modul-Panel alle drei.)
+ * Lernrhythmus: Wie viele Lerneinheiten ein Modul mit {@value #BASIS_LP} Punkten braucht. Referenz ist ein Semester von 15 Wochen mit
+ * einer Einheit alle 3 Tage (35 Einheiten, Nerd). Boss ist der Standard. Die Einheiten und ihre Referenzdauer stehen NUR hier;
+ * {@link Aufwandsrechnung} rechnet daraus die Zielzeit.
  */
 public enum Lernstufe {
     ROOKIE("Rookie", 20),
-    BOSS("Boss", 25),
-    NERD("Nerd", 30);
+    BOSS("Boss", 28),
+    NERD("Nerd", 35);
 
     /** Die Stufe, die als Standard gilt. */
     public static final Lernstufe STANDARD = BOSS;
+    /** Die Einheiten der Stufen gelten für ein Modul mit so vielen Punkten. */
+    public static final int BASIS_LP = 6;
+    /** Dauer einer Referenz-Einheit in Minuten (2 Stunden). */
+    public static final int REFERENZ_MINUTEN = 120;
 
     private final String anzeigename;
-    private final int stundenProCp;
+    private final int einheitenJeBasis;
 
-    Lernstufe(String anzeigename, int stundenProCp) {
+    Lernstufe(String anzeigename, int einheitenJeBasis) {
         this.anzeigename = anzeigename;
-        this.stundenProCp = stundenProCp;
+        this.einheitenJeBasis = einheitenJeBasis;
     }
 
     public String getAnzeigename() {
         return anzeigename;
     }
 
-    /** Stunden Gesamtaufwand pro CP. */
-    public int getStundenProCp() {
-        return stundenProCp;
+    /** Lerneinheiten für ein Modul mit {@value #BASIS_LP} Punkten. */
+    public int getEinheitenJeBasis() {
+        return einheitenJeBasis;
     }
 }

@@ -267,4 +267,80 @@ class LernplanSpeichernTest {
         assertThat(lernplanRepository.findByStudiengangIdOrderByIdAsc(profil)).isEmpty();
         assertThat(lernplanModulRepository.findAll()).isEmpty();
     }
+
+    // ---------------------------------------------------------------- ein Modul = ein Lernplan, Fortschritt aus dem Kalender
+
+    @Test
+    void einModulStehtInHoechstensEinemPlanDerZweiteEntwurfSiehtEsNichtMehr() {
+        LernplanEntwurf erster = entwurf();
+        LernplanPlan plan = lernplan.speichern(profil, erster, null);
+        assertThat(plan.module()).hasSize(2);
+
+        LernplanEntwurf zweiter = entwurf();
+        zweiter.setName("Zweiter Plan");
+        assertThat(lernplan.analyse(profil, zweiter).module()).as("beide Module sind vergeben").isEmpty();
+        assertThat(lernplan.ausschluesse(profil, zweiter)).extracting(LernplanService.Ausschluss::modul).containsExactly("Info", "Mathe");
+        assertThat(lernplan.ausschluesse(profil, zweiter)).extracting(LernplanService.Ausschluss::plan).containsOnly("Mein Plan");
+
+        // Bearbeiten des ersten Plans behält die eigenen Module
+        LernplanEntwurf bearbeiten = lernplan.entwurfVon(plan.id());
+        assertThat(lernplan.analyse(profil, bearbeiten).module()).extracting(LernplanAnalyse.ModulErgebnis::name)
+                .containsExactlyInAnyOrder("Mathe", "Info");
+        assertThat(lernplan.ausschluesse(profil, bearbeiten)).isEmpty();
+
+        // Auch der Service lehnt die Doppelbelegung ab (Schutz, falls der Entwurf veraltet ist)
+        LernplanEntwurf veraltet = entwurf();
+        veraltet.setName("Doppelt");
+        assertThat(lernplan.speichern(profil, veraltet, null).module()).as("nichts Freies übrig: ein leerer Plan").isEmpty();
+
+        // Nach dem Löschen sind die Module wieder frei
+        lernplan.loeschen(plan.id());
+        assertThat(lernplan.analyse(profil, entwurf()).module()).hasSize(2);
+        assertThat(lernplanModulRepository.findByModulId(1L)).isEmpty();
+    }
+
+    @Test
+    void esGibtGenauEinenPlanNameFuerDasModulImKalenderFormular() {
+        LernplanPlan plan = lernplan.speichern(profil, entwurf(), null);
+        Long mathe = modulService.alleModule(profil).stream().filter(m -> m.name().equals("Mathe")).findFirst().orElseThrow().id();
+        assertThat(kalender.lernplanNameFuerModul(mathe)).contains("Mein Plan");
+        assertThat(kalender.lernplanNameFuerModul(null)).isEmpty();
+        lernplan.loeschen(plan.id());
+        assertThat(kalender.lernplanNameFuerModul(mathe)).isEmpty();
+    }
+
+    @Test
+    void derFortschrittZaehltAlleErledigtenLerneinheitenAuchVonHandUndMitBonus() {
+        LernplanPlan plan = lernplan.speichern(profil, entwurf(), null);
+        Long mathe = modulService.alleModule(profil).stream().filter(m -> m.name().equals("Mathe")).findFirst().orElseThrow().id();
+        int geplant = plan.module().stream().filter(m -> m.modul().equals("Mathe")).findFirst().orElseThrow().geplantMin();
+        assertThat(plan.module().stream().filter(m -> m.modul().equals("Mathe")).findFirst().orElseThrow().erledigtMin()).isZero();
+
+        // eine von Hand angelegte, erledigte Einheit ab Planstart zählt; eine nicht erledigte nicht; eine vor dem Planstart nicht
+        LocalDate tag = LocalDate.of(2027, 1, 27);
+        handEinheit(mathe, tag, true);
+        handEinheit(mathe, tag.plusDays(1), false);
+        handEinheit(mathe, LocalDate.of(2027, 1, 20), true);
+        LernplanPlan danach = lernplan.plaene(profil).get(0);
+        var mathe1 = danach.module().stream().filter(m -> m.modul().equals("Mathe")).findFirst().orElseThrow();
+        assertThat(mathe1.erledigtMin()).isEqualTo(90);
+        assertThat(mathe1.bonusMin()).isZero();
+
+        // über das Ziel hinaus: der Rest ist Bonus, der Balken bleibt bei 100 %
+        for (int i = 0; i < 40; i++) {
+            handEinheit(mathe, LocalDate.of(2027, 1, 28).plusDays(i % 10), true);
+        }
+        var viel = lernplan.plaene(profil).get(0).module().stream().filter(m -> m.modul().equals("Mathe")).findFirst().orElseThrow();
+        assertThat(viel.erledigtMin()).isEqualTo(geplant);
+        assertThat(viel.bonusMin()).isEqualTo(90 + 40 * 90 - geplant);
+        assertThat(viel.prozent()).isEqualTo(100);
+    }
+
+    private void handEinheit(Long modul, LocalDate tag, boolean erledigt) {
+        var eintrag = kalender.eintragAnlegen(profil, new KalenderEingabe(KalenderArt.LERNEINHEIT, null, modul, null, null,
+                Set.of(tag.getDayOfWeek()), LocalTime.of(7, 0), LocalTime.of(8, 30), tag, tag, null, null, null, null, null, null), true);
+        if (erledigt) {
+            kalender.erledigtSetzen(eintrag.id(), LocalDateTime.of(tag, LocalTime.of(7, 0)), true);
+        }
+    }
 }

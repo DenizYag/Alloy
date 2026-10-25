@@ -10,5 +10,9 @@ public interface LernplanModulRepository extends JpaRepository<LernplanModul, Lo
 
     List<LernplanModul> findByLernplanId(Long lernplanId);
 
+    List<LernplanModul> findByModulId(Long modulId);
+
+    List<LernplanModul> findByModulIdIn(java.util.Collection<Long> modulIds);
+
     void deleteByLernplanId(Long lernplanId);
 }

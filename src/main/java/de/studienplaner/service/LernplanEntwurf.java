@@ -102,7 +102,7 @@ public final class LernplanEntwurf {
     public LernOptionen angewendet(LernOptionen basis) {
         LernOptionen o = basis.mitIntensivWochen(Math.min(6, basis.intensivWochen() + zusatzWochen))
                 .mitTageslimit(Math.min(12, basis.tageslimitStunden() + zusatzLimitStunden));
-        return langeEinheit ? o.mitEinheit(90) : o;
+        return langeEinheit ? o.mitEinheit(Math.max(o.einheitMinuten(), 90)) : o;
     }
 
     /** Hat der Nutzer etwas eingegeben oder geändert? (für die Rückfrage beim Verlassen) */

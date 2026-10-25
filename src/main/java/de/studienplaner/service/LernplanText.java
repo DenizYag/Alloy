@@ -83,6 +83,23 @@ public final class LernplanText {
         return LernplanWochenplan.stundenZahl(erledigtMin) + " von " + LernplanWochenplan.stundenZahl(geplantMin) + " h";
     }
 
+    /** "80 von 105 h" bis zum Ziel, darüber "105 + 15 h" (geplant plus Bonus). */
+    public static String fortschrittStunden(int erledigtMin, int geplantMin, int bonusMin) {
+        return bonusMin > 0 ? LernplanWochenplan.stundenZahl(geplantMin) + " + " + LernplanWochenplan.stundenZahl(bonusMin) + " h"
+                : stundenVon(erledigtMin, geplantMin);
+    }
+
+    /** Der Tooltip am ?-Symbol hinter der Zahl, nur bei Bonus. */
+    public static String bonusTooltip(int geplantMin, int bonusMin) {
+        return LernplanWochenplan.stundenZahl(geplantMin) + " h waren im Plan. " + LernplanWochenplan.stundenZahl(bonusMin)
+                + " h hast du zusätzlich gelernt.";
+    }
+
+    /** Spalte Fortschritt der Planliste: "73 %", mit Bonus "100 % + 15 h". */
+    public static String planFortschritt(int prozent, int bonusMin) {
+        return bonusMin > 0 ? prozent(prozent) + " + " + LernplanWochenplan.stundenZahl(bonusMin) + " h" : prozent(prozent);
+    }
+
     public static String prozent(int prozent) {
         return prozent + " %";
     }
@@ -110,14 +127,13 @@ public final class LernplanText {
     public static final String ERFOLG_GESPEICHERT = "Der Lernplan wurde gespeichert.";
     public static final String ERFOLG_AKTUALISIERT = "Der Lernplan wurde aktualisiert.";
     public static final String KEINE_NEUEN = "Es werden keine neuen Lerneinheiten angelegt.";
+    public static final String KONFLIKT_BEARBEITEN = "Bearbeiten";
+    public static final String KONFLIKT_NEU = "Neuen Plan anlegen";
     public static final String KONFLIKT_TITEL = "Lernplan für dieses Semester";
-    public static final String KONFLIKT_ERSETZEN = "Ersetzen";
-    public static final String KONFLIKT_ZUSAETZLICH = "Zusätzlich anlegen";
     public static final String BEARBEITEN_HINWEIS = "Beim Speichern werden die offenen Lerneinheiten ab heute durch die neuen ersetzt.";
 
     public static String konfliktText(String semester) {
-        return "Du hast schon einen Lernplan für " + semester + ". Ersetzen oder zusätzlich anlegen?\n\n"
-                + "Ersetzen entfernt nur dessen offene Lerneinheiten, erledigte bleiben im Kalender.";
+        return "Du hast schon einen Lernplan für " + semester + ". Bearbeiten?";
     }
 
     /**
@@ -155,10 +171,12 @@ public final class LernplanText {
     public static final String KOPF_PRUEFUNG = "Prüfung";
     public static final String KOPF_ZIEL = "Ziel-Stufe";
     public static final String OHNE_MODULE = "Keine Module mit geplanter Prüfung";
-    public static final String LINK_STUFE = "Welche Stufe passt zu mir? ›";
-    public static String linkStufeText() {
-        return Leistungseinheit.text("Rookie: 20 Stunden pro {LP}, entspannt. Boss: 25 Stunden pro {LP}, der Standard. "
-                + "Nerd: 30 Stunden pro {LP}, sehr gründlich. Darin ist alles enthalten: Vorlesung, Übung, Nacharbeit und Prüfungsvorbereitung.");
+    /** Das ?-Symbol an der Ziel-Stufe: was Rookie, Boss und Nerd bedeuten (Zahlen aus {@link Lernstufe}). */
+    public static String stufenErklaerung() {
+        return "Rookie, Boss und Nerd sind Lernrhythmen. Für ein Modul mit " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name()
+                + ": Rookie " + Lernstufe.ROOKIE.getEinheitenJeBasis() + " Lerneinheiten, Boss " + Lernstufe.BOSS.getEinheitenJeBasis()
+                + ", Nerd " + Lernstufe.NERD.getEinheitenJeBasis() + ", jede etwa " + Lernstufe.REFERENZ_MINUTEN / 60
+                + " Stunden. Größere Module brauchen mehr, kleinere weniger.";
     }
 
     // ---- Schritt 1 "Module" (C2c)
@@ -251,6 +269,19 @@ public final class LernplanText {
     public static final String PANEL_REICHT = "Reicht für dein Ziel.";
     public static final String VERSUCH_BEARBEITEN = "Prüfungsversuch bearbeiten";
     public static final String VERSUCH_BEARBEITEN_TIPP = "Hier änderst du Datum, Uhrzeit und Ort der Prüfung.";
+    public static final String KEINE_HILFE = "Bis zur Prüfung bleibt nicht genug Zeit. Prüfe den Prüfungstermin oder den Planstart.";
+    public static final String ALLE_VERGEBEN = "Alle Module mit Prüfung sind schon in einem Lernplan.";
+
+    /** "Englisch ist schon im Lernplan Mein Plan." als Satz mit dem Plannamen als Link-Wort. */
+    public static String schonImPlan(String modul, String plan) {
+        return modul + " ist schon im Lernplan ";
+    }
+
+    public static String zaehltFuer(String plan) {
+        return "Zählt für deinen Lernplan " + plan + ".";
+    }
+
+    public static final String PRUEFE_TERMIN = "Prüfe den Prüfungstermin oder den Planstart.";
     public static final String WEITERE = "Weitere Möglichkeit: ";
     public static final String INTENSIV_ERKLAERT = "Die Intensivphase sind die letzten Wochen vor einer Klausur. Dort lernst du dichter, "
             + "mit mehreren Einheiten pro Tag. Die Länge gilt für den ganzen Plan.";

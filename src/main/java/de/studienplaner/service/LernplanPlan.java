@@ -20,9 +20,16 @@ public record LernplanPlan(Long id, String name, String semester, boolean aktiv,
      * Der Fortschritt eines Moduls im Plan.
      *
      * @param geplantMin  alle geplanten Minuten des Moduls im Plan
-     * @param erledigtMin davon erledigt (abgehakt)
+     * @param erledigtMin davon erledigt (abgehakt), nie mehr als geplant
+     * @param bonusMin    zusätzlich erledigt über das Ziel hinaus (auch von Hand angelegte Lerneinheiten, siehe {@link LernFortschritt})
      */
-    public record ModulFortschritt(String modul, Lernstufe ziel, Lernstufenbewertung.Stufe ist, int erledigtMin, int geplantMin) {
+    public record ModulFortschritt(String modul, Lernstufe ziel, Lernstufenbewertung.Stufe ist, int erledigtMin, int geplantMin,
+                                   int bonusMin) {
+
+        /** Ohne Bonus (Anzeige-Tests). */
+        public ModulFortschritt(String modul, Lernstufe ziel, Lernstufenbewertung.Stufe ist, int erledigtMin, int geplantMin) {
+            this(modul, ziel, ist, erledigtMin, geplantMin, 0);
+        }
 
         /** Erledigt ÷ geplant in ganzen Prozent (0 ohne Planung, höchstens 100). */
         public int prozent() {
@@ -36,6 +43,11 @@ public record LernplanPlan(Long id, String name, String semester, boolean aktiv,
 
     public int anzahlModule() {
         return module.size();
+    }
+
+    /** Der Bonus des ganzen Plans: alles, was über die Ziele hinaus erledigt wurde. */
+    public int bonusMin() {
+        return module.stream().mapToInt(ModulFortschritt::bonusMin).sum();
     }
 
     /** Fortschritt des ganzen Plans: alle erledigten durch alle geplanten Minuten. */

@@ -93,7 +93,7 @@ public final class TippText {
             t("Der Link unter dem Modul führt dich zum Einplanen eines Versuchs.", Navigationsziel.MODULE),
             t("Ein Kürzel darfst du pro Profil nur einmal vergeben.", Navigationsziel.MODULE),
             t("Dein eigener Lernaufwand ersetzt die empfohlene Lernzeit eines Moduls.", Navigationsziel.MODULE),
-            t("Rookie, Boss und Nerd sind drei Lerntempos für dasselbe Modul.", Navigationsziel.MODULE),
+            t("Rookie, Boss und Nerd sind drei Lernrhythmen für dasselbe Modul.", Navigationsziel.MODULE),
             t("Hat ein Modul mehrere Voraussetzungen, müssen alle erfüllt sein.", Navigationsziel.MODULE),
             // Klausurübersicht
             t("Doppelklick auf Datum, Uhrzeit oder Ort ändert den Wert direkt.", Navigationsziel.KLAUSUREN),

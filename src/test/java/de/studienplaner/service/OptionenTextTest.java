@@ -34,9 +34,10 @@ class OptionenTextTest {
     void werteSindLesbarFormuliert() {
         assertThat(OptionenText.wert(Option.EINHEITSDAUER, 60)).isEqualTo("1 Stunde");
         assertThat(OptionenText.wert(Option.EINHEITSDAUER, 90)).isEqualTo("1,5 Stunden");
+        assertThat(OptionenText.wert(Option.EINHEITSDAUER, 120)).isEqualTo("2 Stunden");
         assertThat(OptionenText.wert(Option.ANSTEHEND_TAGE, 30)).isEqualTo("30 Tage");
         assertThat(OptionenText.wert(Option.ANSTEHEND_ANZAHL, 20)).isEqualTo("20 Einträge");
-        assertThat(OptionenText.standard(Option.EINHEITSDAUER)).isEqualTo("Standard: 1 Stunde");
+        assertThat(OptionenText.standard(Option.EINHEITSDAUER)).isEqualTo("Standard: 2 Stunden");
     }
 
     @Test

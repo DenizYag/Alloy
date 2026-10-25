@@ -4,8 +4,8 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Welche Stufe ein Lernplan erreicht (rein): Ist-Stunden pro LP gegen die Grenzen 20, 25 und 30. Gerechnet wird in Minuten, damit die
- * Grenzen genau stimmen (6 LP: 119 h Lücke, 120 h Rookie, 121 bis 150 h Boss, 151 bis 180 h Nerd, 181 h Mehr als Nerd).
+ * Welche Stufe ein Lernplan erreicht (rein): Ist-Zeit gegen die Zielzeiten der Stufen (6 LP: unter 40 h Lücke, 40 h Rookie, bis 56 h Boss, bis 70 h Nerd,
+ * darüber Mehr als Nerd). Gerechnet wird in Minuten, damit die Grenzen genau stimmen.
  */
 public final class Lernstufenbewertung {
 
@@ -25,17 +25,16 @@ public final class Lernstufenbewertung {
         if (minuten <= 0 || lp <= 0) {
             return Stufe.NICHT_GEPLANT;
         }
-        long proLp = 60L * lp;
-        if (minuten < proLp * Lernstufe.ROOKIE.getStundenProCp()) {
+        if (minuten < Aufwandsrechnung.lernminuten(lp, Lernstufe.ROOKIE)) {
             return Stufe.LUECKE;
         }
-        if (minuten == proLp * Lernstufe.ROOKIE.getStundenProCp()) {
+        if (minuten == Aufwandsrechnung.lernminuten(lp, Lernstufe.ROOKIE)) {
             return Stufe.ROOKIE;
         }
-        if (minuten <= proLp * Lernstufe.BOSS.getStundenProCp()) {
+        if (minuten <= Aufwandsrechnung.lernminuten(lp, Lernstufe.BOSS)) {
             return Stufe.BOSS;
         }
-        return minuten <= proLp * Lernstufe.NERD.getStundenProCp() ? Stufe.NERD : Stufe.MEHR_ALS_NERD;
+        return minuten <= Aufwandsrechnung.lernminuten(lp, Lernstufe.NERD) ? Stufe.NERD : Stufe.MEHR_ALS_NERD;
     }
 
     /** Zielzeit in Minuten: LP × Stunden der Ziel-Stufe; ein Eigener Lernaufwand (Stunden) ersetzt sie; ohne LP 0. */
@@ -43,7 +42,7 @@ public final class Lernstufenbewertung {
         if (lp <= 0) {
             return 0;
         }
-        return eigenerStunden != null ? eigenerStunden * 60L : Aufwandsrechnung.lernzeit(lp, ziel).longValue() * 60;
+        return eigenerStunden != null ? eigenerStunden * 60L : Aufwandsrechnung.lernminuten(lp, ziel);
     }
 
     /**

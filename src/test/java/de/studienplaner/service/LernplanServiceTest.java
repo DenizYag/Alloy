@@ -80,7 +80,7 @@ class LernplanServiceTest {
 
         assertThat(module).extracting(ModulErgebnis::name).containsExactlyInAnyOrder("Mathe", "Ohne Termin");
         assertThat(ergebnis(entwurf, "Mathe").pruefung()).isEqualTo(PRUEFUNG);
-        assertThat(ergebnis(entwurf, "Mathe").zielMin()).isEqualTo(150 * 60);
+        assertThat(ergebnis(entwurf, "Mathe").zielMin()).isEqualTo(56 * 60);
         assertThat(ergebnis(entwurf, "Ohne Termin").zustand()).isEqualTo(Zustand.OHNE_TERMIN);
         assertThat(alt).isNotNull();
         assertThat(entwurf.semester().text()).isEqualTo("WiSe 2026/27");
@@ -112,6 +112,8 @@ class LernplanServiceTest {
     @Test
     void belegteZeitenUndPauseVerkleinernDieKapazitaet() {
         LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
+        entwurf.setZiel(mathe, Lernstufe.NERD);
+        entwurf.setPlanStart(PRUEFUNG.minusDays(14)); // knappe Zeit, damit jede belegte Stunde fehlt
         int ohne = ergebnis(entwurf, "Mathe").planbarMin();
         // alle Tage der letzten Woche vor der Prüfung belegt: Kalender-Termine mit Uhrzeit über das ganze Fenster
         for (int i = 1; i <= 7; i++) {
@@ -129,9 +131,9 @@ class LernplanServiceTest {
     void dieZielStufeJeModulUndDieGegenmassnahmenGeltenNurImEntwurf() {
         LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
         entwurf.setZiel(mathe, Lernstufe.NERD);
-        assertThat(ergebnis(entwurf, "Mathe").zielMin()).isEqualTo(180 * 60);
+        assertThat(ergebnis(entwurf, "Mathe").zielMin()).isEqualTo(70 * 60);
         entwurf.setZielStufe(Lernstufe.ROOKIE);
-        assertThat(ergebnis(entwurf, "Mathe").zielMin()).as("neue Standard-Stufe gilt für alle").isEqualTo(120 * 60);
+        assertThat(ergebnis(entwurf, "Mathe").zielMin()).as("neue Standard-Stufe gilt für alle").isEqualTo(40 * 60);
         LernOptionen basis = LernOptionen.standard();
         entwurf.intensivVerlaengern();
         entwurf.intensivVerlaengern();
@@ -140,7 +142,7 @@ class LernplanServiceTest {
         LernOptionen o = entwurf.angewendet(basis);
         assertThat(o.intensivWochen()).isEqualTo(6);
         assertThat(o.tageslimitStunden()).isEqualTo(8);
-        assertThat(o.einheitMinuten()).isEqualTo(90);
+        assertThat(o.einheitMinuten()).isEqualTo(120);
         assertThat(basis).isEqualTo(LernOptionen.standard());
         assertThat(entwurf.veraendert(lernplan.neuerEntwurf(profil))).isTrue();
         assertThat(lernplan.neuerEntwurf(profil).veraendert(lernplan.neuerEntwurf(profil))).isFalse();
@@ -169,16 +171,16 @@ class LernplanServiceTest {
     }
 
     @Test
-    void dieWirkungDerKnoepfeIstGerechnetUndNullWennNichtsMehrGeht() {
+    void dieWirkungDerKnoepfeIstGerechnetNurBeiEchterVerbesserungUndNullWennNichtsMehrGeht() {
         LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
-        entwurf.setPlanStart(LocalDate.of(2027, 1, 20));
+        entwurf.setPlanStart(PRUEFUNG.minusDays(10));
         entwurf.setZielStufe(Lernstufe.NERD);
         var ziel = lernplan.zielWirkung(profil, entwurf, mathe);
-        assertThat(ziel).isNotNull();
-        assertThat(ziel.nachher()).isGreaterThanOrEqualTo(ziel.vorher());
+        assertThat(ziel).as("knappe Zeit: ein niedrigeres Ziel hilft").isNotNull();
+        assertThat(ziel.nachher()).isGreaterThan(ziel.vorher());
+        // eine längere Intensivphase hilft nicht, wenn der Plan ohnehin kürzer als die Intensivphase ist: dann wird sie nicht angeboten
         var tage = lernplan.intensivWirkung(profil, entwurf, mathe);
-        assertThat(tage).isNotNull();
-        assertThat(tage.nachher()).isGreaterThanOrEqualTo(tage.vorher());
+        assertThat(tage == null || tage.nachher() > tage.vorher()).isTrue();
         entwurf.setZiel(mathe, Lernstufe.ROOKIE);
         assertThat(lernplan.zielWirkung(profil, entwurf, mathe)).isNull();
         entwurf.intensivVerlaengern();

@@ -58,6 +58,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private final Runnable zurueck;
     private final Consumer<Navigationsziel> navigation;
     private final BiConsumer<Long, Runnable> versuchOeffner;
+    private Consumer<Long> planOeffner = id -> { };
     private final LernplanEntwurf entwurf;
     private LernplanEntwurf ausgang;
     private final SchrittAnzeige schritte = new SchrittAnzeige(LernplanText.SCHRITTE.size(), this::geheZu);
@@ -65,6 +66,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private final TrackerRechts panel = new TrackerRechts();
     private final VBox schritt1 = new VBox(14);
     private final VBox lernfreiZeilen = new VBox(6);
+    private final VBox ausschlussZeilen = new VBox(2);
+    private Node platzhalterOhneModule;
+    private Node platzhalterAlleVergeben;
     private final List<LernfreiZeile> lernfrei = new ArrayList<>();
     private final VBox inhalt = new VBox();
     private ImportFuss.Knoepfe fuss;
@@ -78,8 +82,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private TableView<UebersichtZeile> uebersicht;
     private Long gewaehltesModul;
 
-    /** Die Frage, wenn es für das Semester schon einen Plan gibt (in Tests austauschbar). */
-    enum Konflikt { ERSETZEN, ZUSAETZLICH, ABBRECHEN }
+    /** Die Frage, wenn es für das Semester schon einen Plan gibt: den bearbeiten oder einen neuen (mit den freien Modulen) anlegen. */
+    enum Konflikt { BEARBEITEN, NEU, ABBRECHEN }
 
     interface Dialoge {
         Konflikt konflikt(String semester);
@@ -87,20 +91,20 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
 
     /** Der echte Dialog: drei Knöpfe, "Abbrechen" ist die Voreinstellung. */
     private static Konflikt konfliktDialog(String semester) {
-        javafx.scene.control.ButtonType ersetzen = new javafx.scene.control.ButtonType(LernplanText.KONFLIKT_ERSETZEN,
+        javafx.scene.control.ButtonType bearbeiten = new javafx.scene.control.ButtonType(LernplanText.KONFLIKT_BEARBEITEN,
                 javafx.scene.control.ButtonBar.ButtonData.OTHER);
-        javafx.scene.control.ButtonType zusaetzlich = new javafx.scene.control.ButtonType(LernplanText.KONFLIKT_ZUSAETZLICH,
+        javafx.scene.control.ButtonType neu = new javafx.scene.control.ButtonType(LernplanText.KONFLIKT_NEU,
                 javafx.scene.control.ButtonBar.ButtonData.OTHER);
         javafx.scene.control.ButtonType abbrechen = new javafx.scene.control.ButtonType("Abbrechen",
                 javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
         javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
-                LernplanText.konfliktText(semester), ersetzen, zusaetzlich, abbrechen);
+                LernplanText.konfliktText(semester), bearbeiten, neu, abbrechen);
         dialog.setTitle(LernplanText.KONFLIKT_TITEL);
         dialog.setHeaderText(null);
         dialog.getDialogPane().lookupButton(abbrechen).requestFocus();
         java.util.Optional<javafx.scene.control.ButtonType> antwort = dialog.showAndWait();
-        return antwort.filter(a -> a == ersetzen).map(a -> Konflikt.ERSETZEN)
-                .orElseGet(() -> antwort.filter(a -> a == zusaetzlich).map(a -> Konflikt.ZUSAETZLICH).orElse(Konflikt.ABBRECHEN));
+        return antwort.filter(a -> a == bearbeiten).map(a -> Konflikt.BEARBEITEN)
+                .orElseGet(() -> antwort.filter(a -> a == neu).map(a -> Konflikt.NEU).orElse(Konflikt.ABBRECHEN));
     }
 
     private Dialoge dialoge = LernplanAssistent::konfliktDialog;
@@ -140,9 +144,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         setTop(new VBox(6, schritte, text));
 
         panel.setMinHeight(300);
-        HBox tabelleUndPanel = new HBox(12, tabelleAufbauen(), panel);
+        VBox links = new VBox(6, tabelleAufbauen(), ausschlussZeilen, TabellenHinweis.doppelklick());
+        HBox tabelleUndPanel = new HBox(12, links, panel);
         tabelleUndPanel.setAlignment(Pos.TOP_LEFT);
-        HBox.setHgrow(tabelle, Priority.ALWAYS);
+        HBox.setHgrow(links, Priority.ALWAYS);
         schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), tabelleUndPanel);
         schritt1.setPadding(new Insets(8, 15, 15, 15));
         inhalt.getChildren().add(schritt1);
@@ -275,7 +280,6 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
 
     /** Speichert den Plan (mit der Rückfrage, wenn es für das Semester schon einen gibt); true = gespeichert. */
     private boolean speichernAusfuehren() {
-        Long ersetze = null;
         if (entwurf.planId() == null) {
             var vorhanden = service.planFuerSemester(profilId, entwurf.semester().nummer(), null);
             if (vorhanden.isPresent()) {
@@ -283,11 +287,15 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
                 if (antwort == Konflikt.ABBRECHEN) {
                     return false;
                 }
-                ersetze = antwort == Konflikt.ERSETZEN ? vorhanden.get().id() : null;
+                if (antwort == Konflikt.BEARBEITEN) {
+                    ausgang = entwurf.kopie(); // dieser Entwurf wird verworfen: keine Rückfrage beim Wechsel
+                    planOeffner.accept(vorhanden.get().id());
+                    return false;
+                }
             }
         }
         try {
-            service.speichern(profilId, entwurf, ersetze);
+            service.speichern(profilId, entwurf, null);
         } catch (RuntimeException fehler) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage() == null ? "Der Lernplan konnte nicht gespeichert werden."
                     : fehler.getMessage());
@@ -497,7 +505,6 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
                         return null;
                     }
                 });
-                box.setTooltip(TooltipFabrik.neu(LernplanText.TIPP_ZIEL));
                 box.valueProperty().addListener((o, alt, neu) -> {
                     if (neu != null && aktuellesModul != null && !laedt && neu != entwurf.ziel(aktuellesModul.id())) {
                         entwurf.setZiel(aktuellesModul.id(), neu);
@@ -552,11 +559,16 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         fest(pruefung, 105);
         fest(ziel, 125);
         fest(status, 120);
+        Formularbausteine.kopfTooltip(ziel, LernplanText.stufenErklaerung());
         tabelle.getStyleClass().add("auswahl-tabelle");
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         VBox leer = new VBox(4, Formularbausteine.beschriftung(LernplanText.OHNE_MODULE),
                 VerweisText.bauen(LernplanText.OHNE_MODULE_ERKLAERUNG, "optionen-erklaerung", navigation));
         leer.setAlignment(Pos.CENTER);
+        platzhalterOhneModule = leer;
+        VBox vergeben = new VBox(4, Formularbausteine.beschriftung(LernplanText.ALLE_VERGEBEN));
+        vergeben.setAlignment(Pos.CENTER);
+        platzhalterAlleVergeben = vergeben;
         tabelle.setPlaceholder(leer);
         tabelle.setFixedCellSize(32);
         tabelle.getSelectionModel().selectedItemProperty().addListener((o, alt, neu) -> {
@@ -623,6 +635,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     /** Rechnet neu, füllt die Tabelle und zeigt das Panel (das gewählte Modul bleibt, sonst das erste Problem-Modul, sonst das erste). */
     private void neuBerechnen() {
         ergebnis = service.analyse(profilId, entwurf);
+        ausschluesseZeigen();
         boolean vorher = laedt;
         laedt = true;
         tabelle.setItems(FXCollections.observableArrayList(ergebnis.module()));
@@ -646,6 +659,18 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         if (fuss != null) {
             schritteAktualisieren();
         }
+    }
+
+    /** Module, die schon in einem anderen Lernplan sind: ruhige Zeilen unter der Tabelle, der Plan ist ein Link zur Lernplaner-Seite. */
+    private void ausschluesseZeigen() {
+        List<LernplanService.Ausschluss> ausgeschlossen = service.ausschluesse(profilId, entwurf);
+        ausschlussZeilen.getChildren().clear();
+        for (LernplanService.Ausschluss a : ausgeschlossen) {
+            ausschlussZeilen.getChildren().add(VerweisText.bauen(LernplanText.schonImPlan(a.modul(), a.plan()), "lern-hinweis",
+                    navigation, a.plan(), Navigationsziel.LERNPLANER));
+        }
+        Formularbausteine.sichtbar(ausschlussZeilen, !ausgeschlossen.isEmpty());
+        tabelle.setPlaceholder(!ausgeschlossen.isEmpty() && ergebnis.module().isEmpty() ? platzhalterAlleVergeben : platzhalterOhneModule);
     }
 
     private ModulErgebnis gewaehlt() {
@@ -680,6 +705,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
             box.getChildren().add(VerweisText.bauen(LernplanText.TERMIN_FEHLT_LINK, "lern-hinweis", navigation));
         } else {
             Lernstufe ziel = entwurf.ziel(m.id());
+            box.getChildren().add(zielZeile(m, ziel));
             box.getChildren().add(TrackerRechts.zeile(LernplanText.lernzeitFuer(ziel), LernplanText.stundenGanz(m.zielMin())));
             box.getChildren().add(TrackerRechts.zeile(LernplanText.MOEGLICH, LernplanText.moeglichStunden(m.zielMin(), m.gesamtMin())));
             box.getChildren().add(TrackerRechts.zeile(LernplanText.PANEL_STATUS, LernplanText.statusWort(st), null, statusKlasse(st), false));
@@ -688,7 +714,11 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
             } else {
                 box.getChildren().add(HilfeLink.satz(LernplanText.fehltSatz(m.zielMin(), m.gesamtMin(), ziel, st == LernplanStatus.REICHT_NICHT),
                         st == LernplanStatus.REICHT_NICHT ? "lern-danger" : "lern-hinweis"));
-                box.getChildren().addAll(empfehlungen(m, ziel));
+                List<Node> hilfe = empfehlungen(m, ziel);
+                box.getChildren().addAll(hilfe);
+                if (hilfe.isEmpty()) {
+                    box.getChildren().add(HilfeLink.satz(st == LernplanStatus.REICHT_NICHT ? LernplanText.PRUEFE_TERMIN : LernplanText.KEINE_HILFE, "lern-hinweis"));
+                }
             }
         }
         Button bearbeiten = new Button(LernplanText.VERSUCH_BEARBEITEN);
@@ -697,6 +727,36 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         bearbeiten.setOnAction(event -> versuchBearbeiten(m));
         PanelFuss.setzen(box, bearbeiten);
         panel.zeige(box);
+    }
+
+    /** Die Zeile "Ziel-Stufe ?" mit dem Dropdown im Panel (wirkt wie das Dropdown der Tabelle). */
+    private Node zielZeile(ModulErgebnis m, Lernstufe ziel) {
+        ComboBox<Lernstufe> box = new ComboBox<>(FXCollections.observableArrayList(Lernstufe.values()));
+        box.setConverter(stufenConverter());
+        box.setValue(ziel);
+        box.valueProperty().addListener((o, alt, neu) -> {
+            if (neu != null && neu != entwurf.ziel(m.id())) {
+                entwurf.setZiel(m.id(), neu);
+                Platform.runLater(this::neuBerechnen);
+            }
+        });
+        HBox zeile = new HBox(8, Formularbausteine.erklaertesLabel(LernplanText.FELD_ZIEL, LernplanText.stufenErklaerung()), box);
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        return zeile;
+    }
+
+    private static StringConverter<Lernstufe> stufenConverter() {
+        return new StringConverter<>() {
+            @Override
+            public String toString(Lernstufe stufe) {
+                return stufe == null ? "" : stufe.getAnzeigename();
+            }
+
+            @Override
+            public Lernstufe fromString(String text) {
+                return null;
+            }
+        };
     }
 
     /** EINE Empfehlung als Hauptknopf (die mit der größten Wirkung), darunter bei Bedarf eine weitere kleiner. */
@@ -771,6 +831,11 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         }, () -> ausgang = entwurf.kopie()).weiter();
     }
 
+    /** Womit "Bearbeiten" in der Rückfrage den vorhandenen Plan öffnet. */
+    void planOeffnerSetzen(Consumer<Long> planOeffner) {
+        this.planOeffner = planOeffner;
+    }
+
     // ---------------------------------------------------------------- für Tests
 
     SchrittAnzeige schritteFuerTest() { return schritte; }
@@ -778,6 +843,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     Node zusammenfassungFuerTest() { return zusammenfassung; }
     TableView<UebersichtZeile> uebersichtFuerTest() { return uebersicht; }
     TableView<ModulErgebnis> tabelleFuerTest() { return tabelle; }
+    VBox ausschlussFuerTest() { return ausschlussZeilen; }
     TrackerRechts panelFuerTest() { return panel; }
     VBox lernfreiFuerTest() { return lernfreiZeilen; }
     LernplanEntwurf entwurfFuerTest() { return entwurf; }

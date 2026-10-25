@@ -1014,7 +1014,7 @@ class UiAufbauTest {
             dauer.setValue(90);
             assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(90);
             einstellungService.zuruecksetzen(profil.getId());
-            assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(60);
+            assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(120);
         });
         pruefe("OptionenAnsicht: Zeile \"Aus Stine importieren\" mit Beschreibung, Info-Symbol und dem Knopf Importieren", () -> {
             int[] aufrufe = {0};
@@ -1129,14 +1129,14 @@ class UiAufbauTest {
                 return sb.toString();
             };
             var mitPraesenz = new de.studienplaner.service.ModulInfo(null, null, null, null, null, null, null,
-                    new BigDecimal("3"), 56, 124, null);
-            var mitEigenem = new de.studienplaner.service.ModulInfo(null, null, null, null, null, null, null, null, 56, null, 15);
+                    new BigDecimal("3"), 52, 124, null);
+            var mitEigenem = new de.studienplaner.service.ModulInfo(null, null, null, null, null, null, null, null, 52, null, 15);
             String t1 = block.apply(mitPraesenz);
             org.assertj.core.api.Assertions.assertThat(t1).contains("AUFWAND").contains("Empfohlene Zeitspannen zum Lernen")
-                    .contains("Rookie").contains("120 h").contains("Boss · Standard").contains("150 h").contains("Nerd")
-                    .contains("180 h").contains("Wie wird das gerechnet ›")
+                    .contains("Rookie").contains("40 h").contains("Boss · Standard").contains("56 h").contains("Nerd")
+                    .contains("70 h").contains("Wie wird das gerechnet ›")
                     .doesNotContain("Dazu").doesNotContain("geschätzt").doesNotContain("Gesamt").doesNotContain("Laut Modulhandbuch")
-                    .doesNotContain("Übungen").doesNotContain("Selbststudium").doesNotContain("Dein Wert").doesNotContain("56 h")
+                    .doesNotContain("Übungen").doesNotContain("Selbststudium").doesNotContain("Dein Wert").doesNotContain("52 h")
                     .doesNotContain("nur Info");
             org.assertj.core.api.Assertions.assertThat(block.apply(de.studienplaner.service.ModulInfo.LEER)).isEqualTo(t1); // ohne Präsenz dasselbe
             String t3 = block.apply(mitEigenem); // eigener Wert: EINE Zeile statt der drei Tempos

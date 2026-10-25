@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1791 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1804 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -64,6 +64,7 @@ Vorstellungsgespräch gedacht.
 | Lauf H1 | Hover-Erklärungen mit ?-Symbol (`Formularbausteine.erklaert`), Texte über die Leistungseinheit. Tests: 1751. |
 | Lauf C2c | Lernplaner Schritt 1 „Module“ (`LernplanSemester`, `LernplanStatus`, Semester-Dropdown, klare Status, Probleme mit Knöpfen). Tests: 1760. |
 | Lauf C2d | Lernplaner Schritt 2 „Wochenplan“ (`LernplanWochenplanAnsicht`, `LernplanWochenplan`, Uhrzeiten über `LernplanAnalyse.slot`). Tests: 1770. |
+| Lauf C3c | Lernzeit in Lerneinheiten (`Lernstufe`, `Aufwandsrechnung.lernminuten`), Empfehlung nur bei echter Verbesserung (Eigenschaftstest `LernplanMonotonTest`), ein Modul pro Plan, Fortschritt aus dem Kalender mit Bonus (`LernFortschritt`), `TabellenHinweis`. |
 | Lauf C3b | Lernplaner-Korrekturen: Lernfreie Zeit als Liste (`LernfreieZeit`, `LernplanLernfrei`), Panel für das gewählte Modul mit einer Empfehlung, Prüfungsversuch-Fenster (`VersuchDialog`), Links in Texten (`VerweisText`), Tabelle „Dein Plan“ (`LernplanUebersicht`). |
 | Lauf C3 | Lernplan speichern (`Lernplan`, `LernplanModul`, `LernplanService.speichern/aktivSetzen/loeschen`, Schritt 3, Bearbeiten, Fortschritt). Tests: 1783. |
 | Lauf C2b | Lernplaner-Seite (`LernplanAnsicht`, `LernplanPlan`), Ablauf Schritt Analyse (`LernplanAssistent`, `SchrittAnzeige` aus dem Import extrahiert, `LernplanEntwurf`, `LernplanService`), Navigation und Tipps. Tests: 1750. |

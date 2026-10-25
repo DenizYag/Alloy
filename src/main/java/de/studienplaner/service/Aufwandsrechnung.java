@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * Die EINZIGE Stelle für die empfohlene Lernzeit eines Moduls (reine Rechnung, ohne JavaFX):
  * <ul>
- *   <li>Lernzeit = LP × Stunden pro LP der Stufe (Rookie 20, Boss 25, Nerd 30). Das ist die GESAMTE Zeit: Vorlesungen, Übungen,
+ *   <li>Lernzeit = LP / 6 × Einheiten der Stufe (Rookie 20, Boss 28, Nerd 35) × 2 Stunden. Das ist die GESAMTE Zeit: Vorlesungen, Übungen,
  *       Nacharbeit und Prüfungsvorbereitung sind darin enthalten, egal wie der Student sie bearbeitet (vor Ort, nebenbei, zu Hause
  *       mit den Folien). Es wird KEINE Präsenzzeit abgezogen und keine geschätzt.</li>
  *   <li>Ein "Eigener Lernaufwand" ersetzt die Rechnung.</li>
@@ -32,9 +32,19 @@ public final class Aufwandsrechnung {
      */
     public record Aufwand(List<Stufenzeile> stufen, Integer eigenerLernaufwand, int creditPoints) { }
 
-    /** Lernzeit in Stunden: LP × Stunden pro LP der Stufe. */
+    /** Lernzeit in Minuten: LP / 6 × Einheiten der Stufe × Referenzdauer (3 LP Boss = 1680 min = 28 h). */
+    public static long lernminuten(int creditPoints, Lernstufe stufe) {
+        return (long) creditPoints * stufe.getEinheitenJeBasis() * Lernstufe.REFERENZ_MINUTEN / Lernstufe.BASIS_LP;
+    }
+
+    /** Lernzeit in Stunden (für 1 LP und 28 Einheiten ergibt sich ein Bruch, darum zwei Stellen). */
     public static BigDecimal lernzeit(int creditPoints, Lernstufe stufe) {
-        return BigDecimal.valueOf((long) creditPoints * stufe.getStundenProCp());
+        return BigDecimal.valueOf(lernminuten(creditPoints, stufe)).divide(BigDecimal.valueOf(60), 2, java.math.RoundingMode.HALF_UP);
+    }
+
+    /** Anzahl der Einheiten für diese Zielzeit bei der gewählten Einheitsdauer, aufgerundet (105 h bei 2 h = 53). */
+    public static int einheiten(long zielMinuten, int einheitMinuten) {
+        return einheitMinuten <= 0 ? 0 : (int) ((zielMinuten + einheitMinuten - 1) / einheitMinuten);
     }
 
     /** Alle Werte für ein Modul (nur die LP und der Eigene Lernaufwand zählen). */

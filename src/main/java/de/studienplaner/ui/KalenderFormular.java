@@ -118,6 +118,7 @@ class KalenderFormular extends VBox {
     private final TextField titelFeld = new TextField();
     private final ComboBox<ModulWahl> modulAuswahl = new ComboBox<>();
     private final Label modulHinweis = Formularbausteine.grauerText(ModulAuswahl.KEINE_OFFENEN);
+    private final Label lernplanHinweis = Formularbausteine.grauerText("");
     private List<ModulZeile> alleModule = List.of();
     private final TextField ortFeld = new TextField();
     private final TextArea kommentarFeld = new TextArea();
@@ -359,7 +360,7 @@ class KalenderFormular extends VBox {
         fristBox = new VBox(8, mitVerfuegbarDatum, verfuegbarBox,
                 new HBox(10, faelligDatumBox, feld("Uhrzeit", faelligUhr)));
         titelBox = feld("Titel", titelFeld);
-        modulBox = feld("Modul", new VBox(2, modulAuswahl, modulHinweis));
+        modulBox = feld("Modul", new VBox(2, modulAuswahl, modulHinweis, lernplanHinweis));
         modulAuswahlFuellen(null);
         ortBox = feld("Ort", ortFeld);
         kommentarBox = feld("Kommentar", kommentarFeld);
@@ -385,7 +386,11 @@ class KalenderFormular extends VBox {
 
         bisAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> bisDatumAnpassen());
         titelFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
-        modulAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        modulAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            freigabeAktualisieren();
+            lernplanHinweisAktualisieren();
+        });
+        lernplanHinweisAktualisieren();
         tagesKnoepfe.forEach(k -> k.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren()));
         mitFrist.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> sichtbar(fristFelder, jetzt));
         mitVerfuegbarDatum.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> felderAnpassen());
@@ -414,6 +419,7 @@ class KalenderFormular extends VBox {
                 woechentlich.setSelected(jetzt.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE);
             }
             felderAnpassen();
+            lernplanHinweisAktualisieren();
             // Neue Lerneinheit: Das Ende ergibt sich aus dem Beginn und der Einheitsdauer (Allgemeine Optionen).
             if (!laedt && jetzt == KalenderArt.LERNEINHEIT && vorher != KalenderArt.LERNEINHEIT) {
                 try {
@@ -1182,6 +1188,15 @@ class KalenderFormular extends VBox {
      * "Speichern" bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder): Art, Titel und bei festen Terminen mindestens
      * ein Wochentag. Arbeit hat ihr eigenes Formular mit eigener Sperre.
      */
+    /** Ruhige Zeile unter dem Modul einer Lerneinheit: "Zählt für deinen Lernplan <Name>.", wenn das Modul in einem Plan ist. */
+    private void lernplanHinweisAktualisieren() {
+        ModulWahl modul = modulAuswahl.getValue();
+        String plan = gewaehlteArt() == KalenderArt.LERNEINHEIT && modul != null
+                ? service.lernplanNameFuerModul(modul.id()).orElse(null) : null;
+        lernplanHinweis.setText(plan == null ? "" : de.studienplaner.service.LernplanText.zaehltFuer(plan));
+        sichtbar(lernplanHinweis, plan != null);
+    }
+
     private void freigabeAktualisieren() {
         if (speichernKnopf == null) {
             return;

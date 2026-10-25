@@ -33,14 +33,23 @@ public final class AufwandText {
         return stufe == Lernstufe.STANDARD ? stufe.getAnzeigename() + " · " + STANDARD : stufe.getAnzeigename();
     }
 
-    /** Der Tooltip der Stufe: "Rookie: entspannt, 20 Stunden pro LP." usw. */
+    /** Der Tooltip der Stufe: "Rookie: entspannt, 20 Lerneinheiten bei 6 LP." usw. */
     public static String stufeTooltip(Lernstufe stufe) {
         String beschreibung = switch (stufe) {
-            case ROOKIE -> "entspannt, " + stufe.getStundenProCp() + " Stunden pro " + Leistungseinheit.name() + ".";
-            case BOSS -> "normal, " + stufe.getStundenProCp() + " Stunden pro " + Leistungseinheit.name() + ". Das ist der Standard.";
-            case NERD -> "gründlich, " + stufe.getStundenProCp() + " Stunden pro " + Leistungseinheit.name() + ".";
-        };
+            case ROOKIE -> "entspannt, ";
+            case BOSS -> "normal, ";
+            case NERD -> "gründlich, ";
+        } + stufe.getEinheitenJeBasis() + " Lerneinheiten bei " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name() + "."
+                + (stufe == Lernstufe.STANDARD ? " Das ist der Standard." : "");
         return stufe.getAnzeigename() + ": " + beschreibung;
+    }
+
+    /** "Rookie, Boss und Nerd sind Lernrhythmen. Bei 6 LP sind das 20, 28 oder 35 Lerneinheiten zu je 2 Stunden. ..." */
+    public static String rhythmus() {
+        return "Rookie, Boss und Nerd sind Lernrhythmen. Bei " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name() + " sind das "
+                + Lernstufe.ROOKIE.getEinheitenJeBasis() + ", " + Lernstufe.BOSS.getEinheitenJeBasis() + " oder "
+                + Lernstufe.NERD.getEinheitenJeBasis() + " Lerneinheiten zu je " + Lernstufe.REFERENZ_MINUTEN / 60
+                + " Stunden. Größere Module brauchen mehr, kleinere weniger.";
     }
 
     /** Ganze Stunden, HALF_UP gerundet: "75 h". */
@@ -61,13 +70,9 @@ public final class AufwandText {
         if (a.eigenerLernaufwand() != null) {
             return List.of(RECHNEN_EIGENER);
         }
-        String einheit = Leistungseinheit.name();
-        return List.of(
-                "Pro " + einheit + " planst du " + Lernstufe.ROOKIE.getStundenProCp() + " Stunden (" + Lernstufe.ROOKIE.getAnzeigename()
-                        + "), " + Lernstufe.BOSS.getStundenProCp() + " Stunden (" + Lernstufe.BOSS.getAnzeigename() + ") oder "
-                        + Lernstufe.NERD.getStundenProCp() + " Stunden (" + Lernstufe.NERD.getAnzeigename() + ") ein.",
+        return List.of(rhythmus(),
                 RECHNEN_ENTHALTEN,
-                "Bei diesem Modul: " + a.creditPoints() + " " + einheit + " × " + Lernstufe.STANDARD.getStundenProCp() + " h = "
-                        + stunden(Aufwandsrechnung.lernzeit(a.creditPoints(), Lernstufe.STANDARD)) + ".");
+                "Bei diesem Modul: " + a.creditPoints() + " " + Leistungseinheit.name() + " mit " + Lernstufe.STANDARD.getAnzeigename()
+                        + " ergeben " + stunden(Aufwandsrechnung.lernzeit(a.creditPoints(), Lernstufe.STANDARD)) + ".");
     }
 }

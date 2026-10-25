@@ -70,7 +70,7 @@ class EinstellungServiceTest {
     @Test
     void jedesProfilHatSeineEigenenWerte() {
         service.setzen(profilA, Option.EINHEITSDAUER, 90);
-        assertThat(service.wert(profilB, Option.EINHEITSDAUER)).isEqualTo(60);
+        assertThat(service.wert(profilB, Option.EINHEITSDAUER)).isEqualTo(120);
         service.zuruecksetzen(profilB);
         assertThat(service.wert(profilA, Option.EINHEITSDAUER)).isEqualTo(90);
     }
@@ -88,7 +88,7 @@ class EinstellungServiceTest {
     void ungueltigerGespeicherterWertErgibtDenStandardUndKeinenFehler() {
         repository.save(new Einstellung(profilA, Option.EINHEITSDAUER.getSchluessel(), "kaputt"));
         repository.save(new Einstellung(profilA, Option.ANSTEHEND_TAGE.getSchluessel(), "7"));
-        assertThat(service.wert(profilA, Option.EINHEITSDAUER)).isEqualTo(60);
+        assertThat(service.wert(profilA, Option.EINHEITSDAUER)).isEqualTo(120);
         assertThat(service.wert(profilA, Option.ANSTEHEND_TAGE)).isEqualTo(30);
         assertThat(service.alle(profilA)).allMatch(OptionsZeile::istStandard);
     }

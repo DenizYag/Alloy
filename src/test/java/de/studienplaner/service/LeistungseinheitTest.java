@@ -70,10 +70,11 @@ class LeistungseinheitTest {
             assertThat(VoraussetzungText.mindestCp()).isEqualTo("Mindestens bestandene " + w);
             assertThat(VoraussetzungText.schwelleBereich()).isEqualTo("Die Mindest-" + w + " müssen zwischen 1 und 1000 liegen.");
             assertThat(VoraussetzungText.anzeige(List.of(List.of("A")), 60)).isEqualTo("A und mind. 60 " + w);
-            assertThat(AufwandText.stufeTooltip(Lernstufe.ROOKIE)).isEqualTo("Rookie: entspannt, 20 Stunden pro " + w + ".");
+            assertThat(AufwandText.stufeTooltip(Lernstufe.ROOKIE)).isEqualTo("Rookie: entspannt, 20 Lerneinheiten bei 6 " + w + ".");
             var aufwand = Aufwandsrechnung.berechne(6, ModulInfo.LEER);
-            assertThat(AufwandText.rechnenSaetze(aufwand).get(0)).startsWith("Pro " + w + " planst du 20 Stunden");
-            assertThat(AufwandText.rechnenSaetze(aufwand).get(2)).isEqualTo("Bei diesem Modul: 6 " + w + " × 25 h = 150 h.");
+            assertThat(AufwandText.rechnenSaetze(aufwand).get(0)).isEqualTo("Rookie, Boss und Nerd sind Lernrhythmen. Bei 6 " + w
+                    + " sind das 20, 28 oder 35 Lerneinheiten zu je 2 Stunden. Größere Module brauchen mehr, kleinere weniger.");
+            assertThat(AufwandText.rechnenSaetze(aufwand).get(2)).isEqualTo("Bei diesem Modul: 6 " + w + " mit Boss ergeben 56 h.");
             // Vorlagen der Modelle: Wertung und Modulfeld tragen den Platzhalter, die Anzeige ersetzt ihn
             assertThat(Wertung.NORMAL.getErklaerung()).contains(Leistungseinheit.PLATZHALTER);
             assertThat(Leistungseinheit.text(Wertung.NORMAL.getErklaerung())).contains("den " + w + " des Moduls");

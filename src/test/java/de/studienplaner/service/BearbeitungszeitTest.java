@@ -61,6 +61,6 @@ class BearbeitungszeitTest {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }
         assertThat(OptionenText.erklaerung(Option.EINHEITSDAUER))
-                .isEqualTo("Vorbelegung für die Bearbeitungszeit neuer Übungsblätter.");
+                .isEqualTo("So lang ist eine Lerneinheit im Lernplan. Sie ist auch die Vorbelegung für die Bearbeitungszeit neuer Übungsblätter.");
     }
 }

@@ -15,6 +15,9 @@ import java.util.function.Consumer;
  */
 final class VerweisText {
 
+    /** Wann die Aktion läuft: nach dem Klick-Ereignis (die Seite mit dem Link wird dabei ersetzt). Tests setzen {@code Runnable::run}. */
+    static java.util.function.Consumer<Runnable> spaeter = javafx.application.Platform::runLater;
+
     private VerweisText() {
     }
 
@@ -24,7 +27,8 @@ final class VerweisText {
             if (teil.istLink() && teil.ziel() != null) {
                 Hyperlink link = new Hyperlink(teil.text());
                 link.getStyleClass().add("text-link");
-                link.setOnAction(event -> navigation.accept(teil.ziel()));
+                // erst nach dem Ereignis wechseln: Die Seite, auf der der Link liegt, wird dabei ersetzt
+                link.setOnAction(event -> spaeter.accept(() -> navigation.accept(teil.ziel())));
                 fluss.getChildren().add(link);
             } else {
                 Text text = new Text(teil.text());
@@ -32,6 +36,20 @@ final class VerweisText {
                 fluss.getChildren().add(text);
             }
         }
+        return fluss;
+    }
+
+    /** Ein Satz "<text><Wort>." mit einem Link-Wort am Ende (zum Beispiel der Name eines Plans); ohne weiteres Markup. */
+    static TextFlow bauen(String text, String textKlasse, Consumer<Navigationsziel> navigation, String wort, Navigationsziel ziel) {
+        TextFlow fluss = new TextFlow();
+        Text anfang = new Text(text);
+        anfang.getStyleClass().add(textKlasse);
+        Hyperlink link = new Hyperlink(wort);
+        link.getStyleClass().add("text-link");
+        link.setOnAction(event -> spaeter.accept(() -> navigation.accept(ziel)));
+        Text punkt = new Text(".");
+        punkt.getStyleClass().add(textKlasse);
+        fluss.getChildren().addAll(anfang, link, punkt);
         return fluss;
     }
 }

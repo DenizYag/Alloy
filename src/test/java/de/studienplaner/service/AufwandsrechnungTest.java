@@ -21,11 +21,11 @@ class AufwandsrechnungTest {
 
     @Test
     void kontrollwerteJeStufeOhnePraesenzabzug() {
-        // ZMB 3 LP, ZMD 6 LP, ZMA 9 LP, ZM-ABS 12 LP: Rookie / Boss / Nerd = LP × 20 / 25 / 30
-        assertThat(werte(3, ModulInfo.LEER)).containsExactly(60, 75, 90);
-        assertThat(werte(6, ModulInfo.LEER)).containsExactly(120, 150, 180);
-        assertThat(werte(9, ModulInfo.LEER)).containsExactly(180, 225, 270);
-        assertThat(werte(12, ModulInfo.LEER)).containsExactly(240, 300, 360);
+        // Lernrhythmen: LP / 6 × 20 / 28 / 35 Einheiten × 2 h
+        assertThat(werte(3, ModulInfo.LEER)).containsExactly(20, 28, 35);
+        assertThat(werte(6, ModulInfo.LEER)).containsExactly(40, 56, 70);
+        assertThat(werte(9, ModulInfo.LEER)).containsExactly(60, 84, 105);
+        assertThat(werte(12, ModulInfo.LEER)).containsExactly(80, 112, 140);
         assertThat(Lernstufe.STANDARD).isEqualTo(Lernstufe.BOSS);
     }
 
@@ -54,9 +54,20 @@ class AufwandsrechnungTest {
     }
 
     @Test
-    void dieLernzeitIstLpMalStundenProLp() {
-        assertThat(Aufwandsrechnung.lernzeit(6, Lernstufe.ROOKIE)).isEqualByComparingTo("120");
-        assertThat(Aufwandsrechnung.lernzeit(6, Lernstufe.BOSS)).isEqualByComparingTo("150");
-        assertThat(Aufwandsrechnung.lernzeit(6, Lernstufe.NERD)).isEqualByComparingTo("180");
+    void dieLernzeitIstLpDurchSechsMalEinheitenMalZweiStunden() {
+        assertThat(Aufwandsrechnung.lernzeit(6, Lernstufe.ROOKIE)).isEqualByComparingTo("40");
+        assertThat(Aufwandsrechnung.lernzeit(6, Lernstufe.BOSS)).isEqualByComparingTo("56");
+        assertThat(Aufwandsrechnung.lernzeit(6, Lernstufe.NERD)).isEqualByComparingTo("70");
+        assertThat(Aufwandsrechnung.lernminuten(9, Lernstufe.NERD)).isEqualTo(105 * 60);
+        assertThat(Aufwandsrechnung.lernzeit(1, Lernstufe.BOSS)).as("Bruchteile mit zwei Stellen").isEqualByComparingTo("9.33");
+    }
+
+    @Test
+    void dieZahlDerEinheitenIstDieZielzeitDurchDieEinheitsdauerAufgerundet() {
+        long nerd9 = Aufwandsrechnung.lernminuten(9, Lernstufe.NERD);
+        assertThat(Aufwandsrechnung.einheiten(nerd9, 120)).as("105 h bei 2 h").isEqualTo(53);
+        assertThat(Aufwandsrechnung.einheiten(nerd9, 60)).as("1 h verdoppelt die Zahl").isEqualTo(105);
+        assertThat(Aufwandsrechnung.einheiten(nerd9, 90)).isEqualTo(70);
+        assertThat(Aufwandsrechnung.einheiten(0, 120)).isZero();
     }
 }

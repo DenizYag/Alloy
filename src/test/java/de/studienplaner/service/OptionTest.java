@@ -9,7 +9,7 @@ class OptionTest {
 
     @Test
     void dieStandardwerteSindFestgelegt() {
-        assertThat(Option.EINHEITSDAUER.getStandard()).isEqualTo(60);
+        assertThat(Option.EINHEITSDAUER.getStandard()).isEqualTo(120);
         assertThat(Option.ANSTEHEND_TAGE.getStandard()).isEqualTo(30);
         assertThat(Option.ANSTEHEND_ANZAHL.getStandard()).isEqualTo(20);
         assertThat(Option.EINHEIT_BEZEICHNUNG.getStandard()).isEqualTo(0); // LP
@@ -25,17 +25,17 @@ class OptionTest {
     }
 
     @Test
-    void einheitsdauerKenntNurEineStundeUndEineinhalbStunden() {
-        assertThat(Option.EINHEITSDAUER.getErlaubt()).containsExactly(60, 90);
+    void einheitsdauerKenntEineEineinhalbUndZweiStunden() {
+        assertThat(Option.EINHEITSDAUER.getErlaubt()).containsExactly(60, 90, 120);
         assertThat(Option.EINHEITSDAUER.istErlaubt(45)).isFalse();
     }
 
     @Test
     void lesenLiefertBeiMuellFehlendemOderUnerlaubtemWertDenStandard() {
-        assertThat(Option.EINHEITSDAUER.lesen(null)).isEqualTo(60);
-        assertThat(Option.EINHEITSDAUER.lesen("")).isEqualTo(60);
-        assertThat(Option.EINHEITSDAUER.lesen("abc")).isEqualTo(60);
-        assertThat(Option.EINHEITSDAUER.lesen("75")).isEqualTo(60);
+        assertThat(Option.EINHEITSDAUER.lesen(null)).isEqualTo(120);
+        assertThat(Option.EINHEITSDAUER.lesen("")).isEqualTo(120);
+        assertThat(Option.EINHEITSDAUER.lesen("abc")).isEqualTo(120);
+        assertThat(Option.EINHEITSDAUER.lesen("75")).isEqualTo(120);
         assertThat(Option.ANSTEHEND_TAGE.lesen("-3")).isEqualTo(30);
     }
 
