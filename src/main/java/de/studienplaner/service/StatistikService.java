@@ -103,7 +103,7 @@ public class StatistikService {
         BigDecimal notenschnitt = Notenrechnung.gesamtnote(eintraege).orElse(null);
 
         List<BereichStatistik> bereiche = new ArrayList<>();
-        for (Modulbereich bereich : studiengang.getModulbereiche()) {
+        for (Modulbereich bereich : BereichsReihenfolge.sortiert(studiengang.getModulbereiche())) {
             bereiche.add(berechneBereich(bereich, studiengang.getModule()));
         }
         // Eingeplante CP je Semester: Ein Modul zählt in JEDEM Semester, in dem es eingeplant ist (R6).

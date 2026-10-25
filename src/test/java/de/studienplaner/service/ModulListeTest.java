@@ -40,9 +40,14 @@ class ModulListeTest {
         modul(profil, "Ohne Semester", null, alpha);
 
         assertThat(modulService.modulListe(profil)).extracting(ModulZeile::name)
-                .containsExactly("Ärger", "Beta", "Spät", "Ohne Semester", "Z-Modul", "Ohne Bereich");
+                .containsExactly("Z-Modul", "Ärger", "Beta", "Spät", "Ohne Semester", "Ohne Bereich");
 
         modul(profil, "Anfang", 1, zeta);
+        assertThat(modulService.modulListe(profil)).extracting(ModulZeile::name)
+                .containsExactly("Anfang", "Z-Modul", "Ärger", "Beta", "Spät", "Ohne Semester", "Ohne Bereich");
+
+        // Der Bereich "Alpha" rückt an die erste Stelle (gespeicherte Position), die Modulliste folgt sofort.
+        modulbereichService.positionSetzen(alpha, 1);
         assertThat(modulService.modulListe(profil)).extracting(ModulZeile::name)
                 .containsExactly("Ärger", "Beta", "Spät", "Ohne Semester", "Anfang", "Z-Modul", "Ohne Bereich");
     }

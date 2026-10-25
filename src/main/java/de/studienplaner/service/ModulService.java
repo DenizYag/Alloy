@@ -97,8 +97,8 @@ public class ModulService {
      */
     @Transactional(readOnly = true)
     public List<ModulZeile> modulListe(Long studiengangId) {
-        List<Long> bereiche = modulbereichRepository.findByStudiengangIdOrderByNameAsc(studiengangId).stream()
-                .map(Modulbereich::getId).toList();
+        List<Long> bereiche = BereichsReihenfolge.sortiert(modulbereichRepository.findByStudiengangId(studiengangId))
+                .stream().map(Modulbereich::getId).toList();
         return alleModule(studiengangId).stream().sorted(ModulReihenfolge.komparator(bereiche)).toList();
     }
 

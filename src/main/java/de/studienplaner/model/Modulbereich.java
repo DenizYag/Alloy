@@ -64,6 +64,9 @@ public class Modulbereich {
     @Column(length = 50)
     private Wertung wertung;
 
+    // Stelle in der Reihenfolge der Bereiche (1 = ganz vorn); null = noch keine (die Reparatur beim Start vergibt sie einmalig).
+    private Integer position;
+
     // Schlüssel der Bereichsfarbe (BereichsFarbe); null = Farbe nach der Reihenfolge im Profil, nichts gespeichert.
     @Column(length = 30)
     private String farbe;
@@ -104,6 +107,9 @@ public class Modulbereich {
         module.remove(modul);
         modul.setModulbereich(null);
     }
+
+    public Integer getPosition() { return position; }
+    public void setPosition(Integer position) { this.position = position; }
 
     public String getFarbe() { return farbe; }
     public void setFarbe(String farbe) { this.farbe = farbe; }

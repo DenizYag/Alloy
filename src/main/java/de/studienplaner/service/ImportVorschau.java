@@ -460,7 +460,10 @@ public final class ImportVorschau {
         List<ImportPaket.Bereich> bereicheFertig = new ArrayList<>();
         Set<String> bereichsNamen = new HashSet<>();
         int summeMindest = 0;
-        for (Bereich b : bereiche) {
+        // Die Reihenfolge der Bereiche im Paket ist die gespeicherte Reihenfolge: erst die des Kontos (in dessen Reihenfolge), dann die
+        // von der App ergänzten (Kapitel des Handbuchs), dann der Wahlpflichtbereich, "Nicht zugeordnet" immer zuletzt.
+        List<Bereich> inReihenfolge = bereiche.stream().sorted(java.util.Comparator.comparingInt(this::reihenfolgeRang)).toList();
+        for (Bereich b : inReihenfolge) {
             if (!auswahl.bereichGewaehlt(b.index())) {
                 continue;
             }
@@ -493,6 +496,14 @@ public final class ImportVorschau {
         }
         gesamt = Math.max(gesamt, 1);
         return new ImportPaket(studiengang, abschluss, gesamt, Math.max(1, (int) Math.ceil(gesamt / 30.0)), bereicheFertig, hinweise);
+    }
+
+    /** 0 = Bereich des Kontos oder Kapitel, 1 = ergänzter Wahlpflichtbereich, 2 = "Nicht zugeordnet" (sortiert stabil, also Reihenfolge bleibt). */
+    private int reihenfolgeRang(Bereich b) {
+        if (b.fehlt()) {
+            return 2;
+        }
+        return b.ergaenzt() && ImportText.WAHLPFLICHT_BEREICH.equals(b.name()) ? 1 : 0;
     }
 
     private ImportPaket.Modul paketModul(Modul m, ImportAuswahl auswahl, String kuerzel, String name, Set<Integer> dabei,

@@ -84,6 +84,8 @@ public class ModulbereichService {
         modulbereich.setErreichteCp(erreichteCp);
         modulbereich.setWertung(wertungOderNormal(wertung));
         modulbereich.setFarbe(farbe == null ? freieFarbe(studiengang).name() : BereichsFarbe.vonSchluessel(farbe).name());
+        // Ein neuer Bereich steht ganz am Ende der Reihenfolge.
+        modulbereich.setPosition(BereichsPosition.naechste(studiengang.getModulbereiche().stream().map(Modulbereich::getPosition).toList()));
         // Setzt beide Seiten der Beziehung (Studiengang <-> Modulbereich).
         studiengang.addModulbereich(modulbereich);
 
@@ -202,11 +204,24 @@ public class ModulbereichService {
     }
 
     /**
-     * Die Modulbereiche eines Studiengangs, alphabetisch nach Name.
+     * Die Modulbereiche eines Studiengangs in der gespeicherten Reihenfolge ({@link BereichsReihenfolge}).
      * Die Module der Bereiche werden dabei nicht geladen.
      */
     public List<Modulbereich> modulbereicheVon(Long studiengangId) {
-        return modulbereichRepository.findByStudiengangIdOrderByNameAsc(studiengangId);
+        return BereichsReihenfolge.sortiert(modulbereichRepository.findByStudiengangId(studiengangId));
+    }
+
+    /**
+     * Setzt den Bereich an die Stelle {@code ziel} (1 = ganz vorn; größer als die Anzahl = ganz hinten). Die anderen Bereiche rücken
+     * nach, die Positionen laufen danach lückenlos von 1 an ({@link BereichsPosition}).
+     */
+    @Transactional
+    public void positionSetzen(Long modulbereichId, int ziel) {
+        Modulbereich bereich = modulbereichLaden(modulbereichId);
+        List<Modulbereich> neu = BereichsPosition.verschieben(modulbereicheVon(bereich.getStudiengang().getId()), bereich, ziel);
+        for (int i = 0; i < neu.size(); i++) {
+            neu.get(i).setPosition(i + 1);
+        }
     }
 
     /**

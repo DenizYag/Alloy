@@ -384,6 +384,18 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(BereichsLegende.neu(List.of())).isNull();
             });
             pruefe("ModulbereichAnsicht", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
+            pruefe("Modulbereiche: Dropdown \"Steht an Stelle\" (neu ganz hinten, bearbeiten die eigene Stelle, zählt als Änderung)", () -> {
+                ModulbereichAnsicht bereiche = new ModulbereichAnsicht(modulbereichService, statistikService, profil);
+                int anzahl = modulbereichService.modulbereicheVon(profil.getId()).size();
+                bereiche.neuerBereichFuerTest();
+                org.assertj.core.api.Assertions.assertThat(bereiche.positionFuerTest().getItems()).hasSize(anzahl + 1);
+                org.assertj.core.api.Assertions.assertThat(bereiche.positionFuerTest().getValue()).isEqualTo(anzahl + 1);
+                org.assertj.core.api.Assertions.assertThat(bereiche.hatAenderungenFuerTest()).isFalse();
+                bereiche.positionFuerTest().setValue(1);
+                org.assertj.core.api.Assertions.assertThat(bereiche.hatAenderungenFuerTest()).isTrue();
+                bereiche.positionFuerTest().setValue(anzahl + 1); // zurück: sonst fragt das Verlassen über den Dialog
+                org.assertj.core.api.Assertions.assertThat(bereiche.hatAenderungenFuerTest()).isFalse();
+            });
             pruefe("Bereichsfarbe: Chips in Modulbereichen und Modulliste, Farbfelder im Formular", () -> {
                 String css = UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm();
                 ModulbereichAnsicht bereiche = new ModulbereichAnsicht(modulbereichService, statistikService, profil);

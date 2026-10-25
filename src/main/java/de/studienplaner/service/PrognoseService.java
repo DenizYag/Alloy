@@ -51,10 +51,10 @@ public class PrognoseService {
                 .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden.")));
     }
 
-    /** Ohne Datenbank: die Bereiche (nach Name) mit ihren Modulen, zuletzt "Ohne Bereich" (nur wenn es solche Module gibt). */
+    /** Ohne Datenbank: die Bereiche (in ihrer Reihenfolge) mit ihren Modulen, zuletzt "Ohne Bereich" (nur wenn es solche Module gibt). */
     public List<WertungsGruppe> wertungen(Studiengang studiengang) {
         List<WertungsGruppe> gruppen = new ArrayList<>();
-        for (de.studienplaner.model.Modulbereich bereich : studiengang.getModulbereiche()) {
+        for (de.studienplaner.model.Modulbereich bereich : BereichsReihenfolge.sortiert(studiengang.getModulbereiche())) {
             gruppen.add(new WertungsGruppe(bereich.getId(), bereich.getName(),
                     bereich.getWertung() == null ? Wertung.NORMAL : bereich.getWertung(),
                     wertungsModule(studiengang, bereich)));

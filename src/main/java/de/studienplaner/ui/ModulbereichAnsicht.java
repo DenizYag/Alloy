@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.BereichsFarbe;
 import de.studienplaner.service.Leistungseinheit;
+import de.studienplaner.service.PanelTexte;
 import de.studienplaner.model.Modulbereich;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Wertung;
@@ -94,6 +95,10 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final Label formularUeberschrift = ueberschrift("");
     private final TextField name = new TextField();
     private final TextField mindestCp = zahlenFeld(0);
+    // "Steht an Stelle": 1 bis Anzahl der Bereiche (neu: eine Stelle mehr, vorbelegt ganz hinten).
+    private final ComboBox<Integer> position = new ComboBox<>();
+    // Die Bereiche in der Reihenfolge der Seite (wie der Service sie liefert).
+    private List<Modulbereich> reihenfolge = List.of();
     private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (alle Module müssen angelegt sein)");
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
     private final BereichsFarbWahl farbWahl = new BereichsFarbWahl();
@@ -195,6 +200,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         for (BereichStatistik auswertung : statistikService.statistikVon(studiengang.getId()).bereiche()) {
             statistikJeBereich.put(auswertung.id(), auswertung);
         }
+        reihenfolge = bereiche;
         steuerung.laden(bereiche);
 
         // Spalte "Modulanzahl" nur zeigen, wenn mindestens ein Bereich eine Vorgabe hat.
@@ -227,7 +233,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         VBox erreichteBox = KalenderFormular.feld(Leistungseinheit.text("Bereits erreichte {LP}"), erreichteCp);
         VBox modulBox = new VBox(8, KalenderFormular.feld("Mindestanzahl Module", mindestModule),
                 KalenderFormular.feld("Höchstanzahl Module", maximalModule));
-        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(Leistungseinheit.text("Mindest-{LP}"), mindestCp),
+        position.setTooltip(TooltipFabrik.neu(PanelTexte.BEREICH_POSITION_TIPP));
+        VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(PanelTexte.BEREICH_POSITION, position),
+                KalenderFormular.feld(Leistungseinheit.text("Mindest-{LP}"), mindestCp),
                 pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
                 KalenderFormular.feld("Wertung", wertung), KalenderFormular.feld("Farbe", farbWahl));
 
@@ -269,7 +277,13 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         return String.join("|", name.getText(), mindestCp.getText(), String.valueOf(pflichtbereich.isSelected()),
                 String.valueOf(cpVorgabe.isSelected()), erreichteCp.getText(), String.valueOf(modulVorgabe.isSelected()),
                 mindestModule.getText(), maximalModule.getText(), String.valueOf(wertung.getValue()),
-                String.valueOf(farbWahl.gewaehlt()));
+                String.valueOf(farbWahl.gewaehlt()), String.valueOf(position.getValue()));
+    }
+
+    /** Füllt das Dropdown "Steht an Stelle" mit 1 bis {@code anzahl} und wählt {@code gewaehlt}. */
+    private void positionenFuellen(int anzahl, int gewaehlt) {
+        position.getItems().setAll(java.util.stream.IntStream.rangeClosed(1, anzahl).boxed().toList());
+        position.setValue(gewaehlt);
     }
 
     /** Hat der Nutzer im offenen Formular etwas geändert? */
@@ -289,6 +303,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             return;
         }
         zuruecksetzen();
+        positionenFuellen(reihenfolge.size() + 1, reihenfolge.size() + 1);
         setzeModus(null);
         steuerung.zeigeFormular(panelFormular, null);
         zustand.merken(stand());
@@ -326,6 +341,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         mindestModule.setText(min == null ? "" : String.valueOf(min));
         maximalModule.setText(max == null ? "" : String.valueOf(max));
 
+        positionenFuellen(Math.max(1, reihenfolge.size()), Math.max(1, reihenfolge.indexOf(bereich) + 1));
         bearbeiteterName = bereich.getName();
         // Zahlen aus dem StatistikService (beim Laden der Tabelle geholt); hier nur Text.
         BereichStatistik auswertung = statistikJeBereich.get(bereich.getId());
@@ -397,6 +413,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
             Modulbereich bereich;
             String text;
+            int gewaehltePosition = position.getValue() == null ? Integer.MAX_VALUE : position.getValue();
+            int alteStelle = bearbeiteteId == null ? reihenfolge.size() + 1
+                    : reihenfolge.stream().map(Modulbereich::getId).toList().indexOf(bearbeiteteId) + 1;
             if (bearbeiteteId == null) {
                 bereich = service.modulbereichAnlegen(studiengang.getId(), eingabeName, eingabeMindestCp,
                         eingabePflicht, eingabeMin, eingabeMax, eingabeErreichteCp, wertung.getValue(), farbWahl.gewaehlt());
@@ -407,6 +426,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                 text = "geändert";
             }
 
+            if (gewaehltePosition != alteStelle) {
+                service.positionSetzen(bereich.getId(), gewaehltePosition);
+            }
             steuerung.beenden();
             // Lädt die Tabelle neu: aktualisiert auch Infozeile, Spalte "Modulanzahl" und das rechte Feld.
             tabelleAktualisieren();
@@ -480,6 +502,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     TableView<Modulbereich> tabelleFuerTest() { return tabelle; }
 
     void neuerBereichFuerTest() { neuerBereich(); }
+    ComboBox<Integer> positionFuerTest() { return position; }
+    void bearbeitenFuerTest(Modulbereich bereich) { bereichBearbeiten(bereich); }
+    boolean hatAenderungenFuerTest() { return hatAenderungen(); }
 
     javafx.scene.Node formularFuerTest() { return formular; }
 

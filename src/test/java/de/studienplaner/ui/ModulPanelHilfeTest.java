@@ -96,13 +96,13 @@ class ModulPanelHilfeTest {
             de.studienplaner.model.Modulbereich wahl = new de.studienplaner.model.Modulbereich("Wahlpflicht", 36);
             wahl.setErreichteCp(15);
             profil.addModulbereich(wahl);
-            VBox bereich = PanelInhalte.bereich(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().get(0),
+            VBox bereich = PanelInhalte.bereich(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().stream().filter(b -> b.name().equals("Wahlpflicht")).findFirst().orElseThrow(),
                     () -> { });
             assertThat(labels(bereich).stream().map(Label::getText).toList()).contains("Offen", "21 von 36 LP");
 
             de.studienplaner.model.Modulbereich ohne = new de.studienplaner.model.Modulbereich("Ohne Angabe", 0);
             profil.addModulbereich(ohne);
-            VBox ohneAngabe = PanelInhalte.bereich(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().get(1),
+            VBox ohneAngabe = PanelInhalte.bereich(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().stream().filter(b -> b.name().equals("Ohne Angabe")).findFirst().orElseThrow(),
                     () -> { });
             assertThat(labels(ohneAngabe).stream().map(Label::getText).toList()).contains("Offen", "–");
         });

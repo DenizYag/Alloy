@@ -33,6 +33,9 @@ public final class PanelTexte {
         return wirksam.getKurzname() + (hatBereich ? " (vom Bereich)" : "");
     }
 
+    public static final String BEREICH_POSITION = "Steht an Stelle";
+    public static final String BEREICH_POSITION_TIPP = "In dieser Reihenfolge erscheinen die Bereiche in Listen.";
+
     /** "12 CP" */
     public static String cp(int cp) {
         return cp + " " + Leistungseinheit.name();

@@ -165,8 +165,9 @@ class PanelStatistikTest {
         zuordnen(profil, wahl, modul("Weitere Wahl", 9, null), modul("Noch eine", 9, null));
 
         var bereiche = service.berechne(profil).bereiche();
-        assertThat(bereiche.get(0).offeneCp()).as("36 nötig, 15 erreicht, die offenen Module zählen nicht").isEqualTo(21);
-        assertThat(bereiche.get(1).offeneCp()).as("mehr erreicht als nötig").isZero();
-        assertThat(bereiche.get(2).offeneCp()).as("keine Pflicht-LP: –").isNull();
+        java.util.function.Function<String, BereichStatistik> nach = n -> bereiche.stream().filter(b -> b.name().equals(n)).findFirst().orElseThrow();
+        assertThat(nach.apply("Wahlpflicht").offeneCp()).as("36 nötig, 15 erreicht, die offenen Module zählen nicht").isEqualTo(21);
+        assertThat(nach.apply("Viel").offeneCp()).as("mehr erreicht als nötig").isZero();
+        assertThat(nach.apply("Ohne Angabe").offeneCp()).as("keine Pflicht-LP: –").isNull();
     }
 }

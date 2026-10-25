@@ -98,6 +98,7 @@ public class ImportService {
         int ergaenzt = 0;
         int vorhanden = 0;
         int bereichNr = 0;
+        int neueBereiche = 0;
         for (ImportPaket.Bereich b : paket.bereiche()) {
             ImportErgaenzen.BereichPlan bereichPlan = plan == null ? null : plan.bereiche().get(bereichNr);
             bereichNr++;
@@ -110,6 +111,7 @@ public class ImportService {
                 Modulbereich bereich = modulbereichService.modulbereichAnlegen(profil.getId(), b.name(), mindestCp,
                         pflicht, null, null, 0, b.wertung(), b.farbe());
                 bereichId = bereich.getId();
+                neueBereiche++;
             }
             for (ImportPaket.Modul m : b.module()) {
                 ImportErgaenzen.ModulPlan modulPlan = plan == null ? null : plan.modul(m.nr());
@@ -164,6 +166,13 @@ public class ImportService {
                     }
                 }
             }
+        }
+
+        // Neue Bereiche stehen am Ende der Reihenfolge, aber ein schon vorhandenes "Nicht zugeordnet" bleibt ganz hinten.
+        if (plan != null && neueBereiche > 0) {
+            modulbereichService.modulbereicheVon(profil.getId()).stream()
+                    .filter(b -> ImportText.NICHT_ZUGEORDNET.equals(b.getName())).findFirst()
+                    .ifPresent(b -> modulbereichService.positionSetzen(b.getId(), Integer.MAX_VALUE));
         }
 
         // Voraussetzungen erst, wenn alle Module da sind: jede ein eigener Eintrag, alle müssen erfüllt sein.
