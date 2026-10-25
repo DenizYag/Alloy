@@ -61,13 +61,13 @@ final class AufwandBlock {
 
     /** Eine Zeile: Beschriftung (mit Tooltip) links, der Wert rechtsbündig. */
     private static int zeile(GridPane raster, int zeile, String beschriftung, String tooltip, String wert, boolean fett) {
-        Label name = new Label(beschriftung);
-        name.setWrapText(true);
-        name.getStyleClass().add("aufwand-stufe");
-        name.setTooltip(TooltipFabrik.neu(tooltip));
+        Label nameText = new Label(beschriftung);
+        nameText.getStyleClass().add("aufwand-stufe");
+        javafx.scene.layout.HBox name = Formularbausteine.erklaert(nameText, tooltip);
         Label zahl = new Label(wert);
         zahl.getStyleClass().add("aufwand-wert");
         if (fett) {
+            nameText.getStyleClass().add("aufwand-standard");
             name.getStyleClass().add("aufwand-standard");
             zahl.getStyleClass().add("aufwand-standard");
         }

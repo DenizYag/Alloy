@@ -310,9 +310,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Sortieren nach dem frühesten eingeplanten Semester (nicht eingeplant zuletzt).
         spalte.setComparator(Comparator.comparing(
                 (ModulZeile z) -> z.geplanteSemester().isEmpty() ? Integer.MAX_VALUE : z.geplanteSemester().get(0)));
-        Label kopf = new Label("Semester");
-        kopf.setTooltip(TooltipFabrik.neu("Semester, in denen das Modul eingeplant ist."));
-        spalte.setGraphic(kopf);
+        spalte.setGraphic(Formularbausteine.erklaert(new Label("Semester"), "Semester, in denen das Modul eingeplant ist."));
         return spalte;
     }
 

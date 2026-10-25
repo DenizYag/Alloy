@@ -67,7 +67,7 @@ class ModulPanelHilfeTest {
             assertThat(zeilen.stream().filter(z -> z.erklaerung() != null).map(ModulFeldText.Zeile::name))
                     .containsExactly("Studienleistung", "Präsenz", "Selbststudium laut Handbuch");
             List<Label> fragezeichen = alle.stream().filter(l -> l.getStyleClass().contains("hilfe-symbol")).toList();
-            assertThat(fragezeichen).as("genau drei ?").hasSize(3);
+            assertThat(fragezeichen).as("drei ? bei den Angaben plus eines im Block Aufwand (Dein Wert)").hasSize(4);
             assertThat(fragezeichen).allSatisfy(l -> {
                 assertThat(l.getText()).isEqualTo("?");
                 assertThat(l.lookupAll(".text").stream().map(n -> ((javafx.scene.text.Text) n).getText()).findFirst().orElseThrow())
@@ -77,7 +77,7 @@ class ModulPanelHilfeTest {
                 assertThat(l.getTooltip().getText()).doesNotContain("\u2026").doesNotContain("{LP}").endsWith(".");
             });
             assertThat(fragezeichen.stream().map(l -> l.getTooltip().getText()).toList())
-                    .containsExactly(ModulInfoText.STUDIENLEISTUNG, ModulInfoText.PRAESENZ, ModulInfoText.SELBSTSTUDIUM);
+                    .contains(ModulInfoText.STUDIENLEISTUNG, ModulInfoText.PRAESENZ, ModulInfoText.SELBSTSTUDIUM);
             // Kurzwert statt des langen Handbuchsatzes, ohne ?
             List<String> texte = alle.stream().map(Label::getText).toList();
             assertThat(texte).contains("Mit Note").doesNotContain("Die Modulprüfung wird differenziert benotet.");

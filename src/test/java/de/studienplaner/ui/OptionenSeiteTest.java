@@ -106,6 +106,14 @@ class OptionenSeiteTest {
                         .map(n -> (Label) n).findFirst().orElseThrow();
                 assertThat(titel.getTooltip().getText()).as(option.name())
                         .isEqualTo(OptionenText.erklaerung(option) + "\n" + OptionenText.standard(option));
+                // jeder Titel mit Erklärung trägt das kleine "?" dahinter (gerendert: Symbol sichtbar, Text "?")
+                javafx.scene.layout.HBox box = (javafx.scene.layout.HBox) titel.getParent();
+                assertThat(box.getStyleClass()).contains("erklaertes-label");
+                Label symbol = (Label) box.getChildren().get(1);
+                assertThat(symbol.getStyleClass()).contains("hilfe-symbol");
+                assertThat(symbol.getText()).isEqualTo("?");
+                assertThat(symbol.getTooltip().getText()).isEqualTo(titel.getTooltip().getText());
+                assertThat(symbol.getWidth()).as(option.name() + ": Symbol sichtbar").isGreaterThan(0);
                 assertThat(OptionenText.standard(option)).startsWith("Standard: ");
                 assertThat(OptionenText.erklaerung(option)).isNotBlank().doesNotContain("Standard:").doesNotContain("…");
                 assertThat(titel.getTooltip().getShowDelay().toMillis()).isEqualTo(500);

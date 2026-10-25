@@ -127,7 +127,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         Formularbausteine.optional(bis, LernplanText.TIPP_PAUSE);
 
         HBox zielZeile = new HBox(8, ziel, HilfeLink.erstellen(LernplanText.LINK_STUFE, 360,
-                () -> List.of(HilfeLink.satz(LernplanText.LINK_STUFE_TEXT, "optionen-erklaerung"))));
+                () -> List.of(HilfeLink.satz(LernplanText.linkStufeText(), "optionen-erklaerung"))));
         zielZeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         HBox zeile1 = new HBox(12, feld(LernplanText.FELD_NAME, LernplanText.TIPP_NAME, name),
                 feld(LernplanText.FELD_SEMESTER, LernplanText.TIPP_SEMESTER, semester),
@@ -149,9 +149,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
 
     /** Beschriftung über dem Feld; Beschriftung und Feld tragen den Erklärsatz als Tooltip. */
     private static VBox feld(String beschriftung, String tipp, Node feld) {
-        Label label = Formularbausteine.beschriftung(beschriftung);
-        label.setTooltip(TooltipFabrik.neu(tipp));
-        VBox box = new VBox(3, label, feld);
+        VBox box = new VBox(3, Formularbausteine.erklaertesLabel(beschriftung, tipp), feld);
         HBox.setHgrow(box, Priority.SOMETIMES);
         return box;
     }
@@ -267,9 +265,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         Label titel = Formularbausteine.ueberschrift(LernplanText.BERICHT_TITEL);
         aussage.setWrapText(true);
         aussage.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        Label massnahmenTitel = Formularbausteine.beschriftung(LernplanText.MASSNAHMEN_TITEL);
-        massnahmenTitel.setTooltip(TooltipFabrik.neu(LernplanText.MASSNAHMEN_HINWEIS));
-        HBox massnahmenKopf = new HBox(10, massnahmenTitel, HilfeLink.erstellen(LernplanText.LINK_INTENSIV, 360,
+        HBox massnahmenKopf = new HBox(10, Formularbausteine.erklaertesLabel(LernplanText.MASSNAHMEN_TITEL, LernplanText.MASSNAHMEN_HINWEIS), HilfeLink.erstellen(LernplanText.LINK_INTENSIV, 360,
                 () -> List.of(HilfeLink.satz(LernplanText.LINK_INTENSIV_TEXT, "optionen-erklaerung"))));
         massnahmenKopf.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         Label hinweiseTitel = Formularbausteine.beschriftung(LernplanText.HINWEISE_TITEL);

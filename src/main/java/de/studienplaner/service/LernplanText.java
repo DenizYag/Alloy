@@ -28,7 +28,9 @@ public final class LernplanText {
     public static final String DANGER_GRUND = "Für dieses Modul bleibt bis zur Prüfung nicht genug Zeit.";
     public static final String MEHR_ALS_NERD = "Das ist mehr als Nerd. Das ist nur ein Hinweis.";
     public static final String WARN_OHNE_TERMIN = "Für dieses Modul ist noch kein Prüfungstermin eingetragen.";
-    public static final String WARN_OHNE_LP = "Für dieses Modul sind keine Punkte eingetragen. Ohne Punkte kann nichts geplant werden.";
+    public static String warnOhneLp() {
+        return Leistungseinheit.text("Für dieses Modul sind keine {LP} eingetragen. Ohne {LP} kann nichts geplant werden.");
+    }
     public static final String OHNE_KLAUSUR_HINWEIS = "Keine Klausur: Die Zeit wird gleichmäßig bis zur Abgabe verteilt.";
 
     /** "Es fehlen noch 3 h bis Rookie." (Minuten werden auf ganze Stunden aufgerundet); ohne Stufe: der eigene Wert des Moduls. */
@@ -135,8 +137,10 @@ public final class LernplanText {
     public static final String HINWEISE_TITEL = "Hinweise";
     public static final String LINK_STUFE = "Welche Stufe passt zu mir? ›";
     public static final String LINK_INTENSIV = "Was ist die Intensivphase? ›";
-    public static final String LINK_STUFE_TEXT = "Rookie: 20 Stunden pro Punkt, entspannt. Boss: 25 Stunden pro Punkt, der Standard. "
-            + "Nerd: 30 Stunden pro Punkt, sehr gründlich. Darin ist alles enthalten: Vorlesung, Übung, Nacharbeit und Prüfungsvorbereitung.";
+    public static String linkStufeText() {
+        return Leistungseinheit.text("Rookie: 20 Stunden pro {LP}, entspannt. Boss: 25 Stunden pro {LP}, der Standard. "
+                + "Nerd: 30 Stunden pro {LP}, sehr gründlich. Darin ist alles enthalten: Vorlesung, Übung, Nacharbeit und Prüfungsvorbereitung.");
+    }
     public static final String LINK_INTENSIV_TEXT = "Die Intensivphase sind die letzten Wochen vor einer Klausur. Dort lernst du dichter: "
             + "mehrere Einheiten pro Tag und ohne freien Tag dazwischen. Davor lernst du ruhiger, an wenigen Tagen pro Woche. "
             + "Die Länge stellst du in den Allgemeinen Optionen ein.";

@@ -56,7 +56,7 @@ public final class OptionenText {
     }
 
     public static String erklaerung(Option option) {
-        return switch (option) {
+        return Leistungseinheit.text(switch (option) {
             case EINHEITSDAUER -> "Vorbelegung für die Bearbeitungszeit neuer Übungsblätter.";
             case EINHEIT_BEZEICHNUNG -> "So nennt die App die Punkte für Module. Wähle, was bei dir an der Uni üblich ist.";
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
@@ -68,8 +68,8 @@ public final class OptionenText {
             case LERN_FENSTER_BEGINN -> "Nur ab dieser Uhrzeit wird gelernt.";
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
-            case LERN_ZIEL_STUFE -> "So gründlich lernst du normalerweise: Rookie 20, Boss 25, Nerd 30 Stunden pro Punkt.";
-        };
+            case LERN_ZIEL_STUFE -> "So gründlich willst du normalerweise lernen: Rookie 20, Boss 25, Nerd 30 Stunden pro {LP}.";
+        });
     }
 
     /** Anzeige eines Wertes in der Auswahl, z. B. "1,5 Stunden", "30 Tage", "20 Einträge". */

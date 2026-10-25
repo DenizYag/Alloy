@@ -58,13 +58,14 @@ final class TrackerRechts extends ScrollPane {
 
     /** Wie oben; {@code nameTooltip} erklärt die Beschriftung links (null = keiner). */
     static HBox zeile(String name, String wert, String tooltip, String wertKlasse, boolean nameFett, String nameTooltip) {
-        Label links = new Label(name);
-        if (nameTooltip != null) {
-            links.setTooltip(TooltipFabrik.neu(nameTooltip));
-        }
-        links.setMinWidth(Region.USE_PREF_SIZE);
+        Label linksText = new Label(name);
+        linksText.setMinWidth(Region.USE_PREF_SIZE);
         if (nameFett) {
-            links.setStyle("-fx-font-weight: bold;");
+            linksText.setStyle("-fx-font-weight: bold;");
+        }
+        javafx.scene.Node links = nameTooltip == null ? linksText : Formularbausteine.erklaert(linksText, nameTooltip);
+        if (nameTooltip != null) {
+            ((Region) links).setMinWidth(Region.USE_PREF_SIZE);
         }
         Label rechts = new Label(wert);
         rechts.setStyle("-fx-font-weight: bold;");

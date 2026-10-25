@@ -118,9 +118,8 @@ final class OptionenAnsicht extends VBox {
     }
 
     /** Der Titel einer Option; Erklärsatz und Standardwert stehen NUR im Tooltip (eine Zeile pro Option, einheitlich für alle). */
-    private static Label titel(String bezeichnung, String erklaerung, String standard) {
-        Label titel = Formularbausteine.beschriftung(bezeichnung);
-        titel.setTooltip(TooltipFabrik.neu(erklaerung + "\n" + standard));
+    private static javafx.scene.Node titel(String bezeichnung, String erklaerung, String standard) {
+        javafx.scene.Node titel = Formularbausteine.erklaert(Formularbausteine.beschriftung(bezeichnung), erklaerung + "\n" + standard);
         GridPane.setValignment(titel, VPos.CENTER);
         return titel;
     }

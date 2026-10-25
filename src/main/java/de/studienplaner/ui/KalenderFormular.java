@@ -380,14 +380,8 @@ class KalenderFormular extends VBox {
         dauerAuswahl.setMaxWidth(Double.MAX_VALUE);
         dauerBox = feld(Bearbeitungszeit.BESCHRIFTUNG, dauerAuswahl);
         // Die Hilfe steht als Tooltip am Dropdown und an der Beschriftung, nicht als Dauerzeile.
-        for (javafx.scene.Node knoten : dauerBox.getChildren()) {
-            javafx.scene.control.Tooltip hilfe = TooltipFabrik.neu(Bearbeitungszeit.HILFE);
-            if (knoten instanceof Label beschriftung) {
-                beschriftung.setTooltip(hilfe);
-            } else {
-                dauerAuswahl.setTooltip(hilfe);
-            }
-        }
+        dauerBox.getChildren().set(0, Formularbausteine.erklaertesLabel(Bearbeitungszeit.BESCHRIFTUNG, Bearbeitungszeit.HILFE));
+        dauerAuswahl.setTooltip(TooltipFabrik.neu(Bearbeitungszeit.HILFE));
 
         bisAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> bisDatumAnpassen());
         titelFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());

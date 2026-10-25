@@ -83,11 +83,11 @@ class KlausurStatistikFeld extends VBox {
         getChildren().add(eigene);
         // Nur bei bestanden mit Note; bei nicht bestanden und bei B steht nichts über Top oder besser als.
         if (s.topProzent() != null && s.besserAlsProzent() != null) {
-            Label top = umbruch("Unter den Bestandenen: Top " + s.topProzent() + " %");
-            top.setTooltip(TooltipFabrik.neu("Gezählt werden nur die Bestandenen."));
-            Label besser = umbruch("Von allen Teilnehmern warst du besser als " + s.besserAlsProzent() + " %");
-            besser.setTooltip(TooltipFabrik.neu("Gezählt werden alle Teilnehmer, auch die Durchgefallenen."));
-            getChildren().addAll(top, besser);
+            getChildren().addAll(
+                    Formularbausteine.erklaert(umbruch("Unter den Bestandenen: Top " + s.topProzent() + " %"),
+                            "Gezählt werden nur die Bestandenen."),
+                    Formularbausteine.erklaert(umbruch("Von allen Teilnehmern warst du besser als " + s.besserAlsProzent() + " %"),
+                            "Gezählt werden alle Teilnehmer, auch die Durchgefallenen."));
         }
         getChildren().add(diagramm(s));
         Label grundlage = umbruch("Grundlage: veröffentlichter Notenspiegel (nur Teilnehmer mit Note).");

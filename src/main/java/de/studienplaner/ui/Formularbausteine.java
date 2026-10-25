@@ -844,11 +844,8 @@ final class Formularbausteine {
         // Jede Tabelle ruft dies am Ende ihres Aufbaus: ⚠ steht dann immer ganz links, die Aktionen ganz rechts.
         TabellenAufbau.ordnen(tabelle);
         for (TableColumn<?, ?> spalte : tabelle.getColumns()) {
-            String titel = spalte.getText();
-            if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof Label kopf) {
-                titel = kopf.getText();
-            }
-            if (titel == null || titel.isBlank() || "⚠".equals(titel)) {
+            String titel = spaltenTitel(spalte);
+            if (titel.isBlank() || "⚠".equals(titel)) {
                 continue;
             }
             if ("rechts".equals(spalte.getProperties().get("ausrichtung"))) {
@@ -942,7 +939,6 @@ final class Formularbausteine {
             }
         });
         zentriert(spalte);
-        kopfTooltip(spalte, "Ergebnis");
         return spalte;
     }
 
@@ -978,6 +974,9 @@ final class Formularbausteine {
         String titel = spalte.getText();
         if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof Label kopf) {
             titel = kopf.getText();
+        } else if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof HBox kopf
+                && kopf.getChildren().get(0) instanceof Label text) {
+            titel = text.getText(); // Titel mit "?" (erklaert)
         }
         return titel == null ? "" : titel;
     }
@@ -1217,10 +1216,36 @@ final class Formularbausteine {
      * deshalb wird die Überschrift als Label (mit Tooltip) in die Kopfzeile gesetzt.
      */
     static void kopfTooltip(TableColumn<?, ?> spalte, String text) {
-        Label kopf = new Label(spalte.getText());
-        kopf.setTooltip(TooltipFabrik.neu(text));
+        HBox kopf = erklaert(new Label(spalte.getText()), text);
         spalte.setText("");
         spalte.setGraphic(kopf);
+        // Das "?" braucht Platz: feste Spalten werden um seine Breite breiter, damit der Titel nie gekürzt wird.
+        if (spalte.getMinWidth() == spalte.getMaxWidth() && spalte.getMaxWidth() > 0) {
+            double breite = spalte.getMinWidth() + HILFE_PLATZ;
+            spalte.setMinWidth(breite);
+            spalte.setPrefWidth(breite);
+            spalte.setMaxWidth(breite);
+        }
+    }
+
+    /** So viel Platz braucht das "?" hinter einem Titel (Symbol plus Abstand). */
+    static final double HILFE_PLATZ = 22;
+
+    /**
+     * DER Baustein für Erklärungen beim Hovern: Titel mit dem kleinen grauen "?" dahinter; die Erklärung erscheint als Tooltip am
+     * ganzen Titel UND am Symbol (TooltipFabrik, 0,5 s). Titel, die keine Erklärung brauchen, bekommen weder Tooltip noch Symbol.
+     */
+    static HBox erklaert(Label titel, String erklaerung) {
+        titel.setTooltip(TooltipFabrik.neu(erklaerung));
+        HBox box = new HBox(4, titel, HilfeSymbol.neu(erklaerung));
+        box.setAlignment(Pos.CENTER_LEFT);
+        box.getStyleClass().add("erklaertes-label");
+        return box;
+    }
+
+    /** Wie {@link #erklaert}, mit der Beschriftung eines Formularfelds. */
+    static HBox erklaertesLabel(String text, String erklaerung) {
+        return erklaert(beschriftung(text), erklaerung);
     }
 
     /** Wie spalte(), aber rechtsbündig, damit Zahlen untereinander stehen. */

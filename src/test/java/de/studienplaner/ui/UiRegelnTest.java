@@ -1073,7 +1073,7 @@ class UiRegelnTest {
         // Optionen: Titel plus ein kurzer Satz, der Standardwert nur im Tooltip
         String optionen = text(UI.resolve("OptionenAnsicht.java"));
         assertThat(optionen).doesNotContain("grauerText(standard)").doesNotContain("grauerText(erklaerung)")
-                .contains("titel.setTooltip(TooltipFabrik.neu(erklaerung + ").contains("private static Label titel(");
+                .contains("Formularbausteine.erklaert(").contains("private static javafx.scene.Node titel(");
     }
 
     @Test
@@ -1092,5 +1092,32 @@ class UiRegelnTest {
         // die Schrittanzeige ist EINE Klasse für Import und Lernplan
         assertThat(text(UI.resolve("ImportAblauf.java"))).contains("new SchrittAnzeige(").doesNotContain("import-schritt-aktiv");
         assertThat(text(UI.resolve("SchrittAnzeige.java"))).contains("import-schritt-aktiv");
+    }
+
+    @Test
+    void erklaerungenBeimHoverStehenNurUeberDenBausteinMitFragezeichenUndPunkteHeissenNieAlsLiteral() throws IOException {
+        // Tooltip an einem Titel-Label nur über Formularbausteine.erklaert/erklaertesLabel (Knöpfe, Zellen und Felder behalten ihren Tooltip)
+        java.util.regex.Pattern titelTooltip = java.util.regex.Pattern.compile(
+                "\\b(titel|beschriftung|links|top|besser|massnahmenTitel|kopfLabel)\\.setTooltip\\(");
+        try (var dateien = Files.list(UI)) {
+            for (Path datei : dateien.filter(d -> d.toString().endsWith(".java")).toList()) {
+                if (datei.getFileName().toString().equals("Formularbausteine.java")) {
+                    continue;
+                }
+                assertThat(titelTooltip.matcher(code(datei)).find()).as(datei.getFileName().toString()).isFalse();
+            }
+        }
+        String baustein = code(UI.resolve("Formularbausteine.java"));
+        assertThat(baustein).contains("static HBox erklaert(Label titel, String erklaerung)").contains("HilfeSymbol.neu(erklaerung)")
+                .contains("static HBox erklaertesLabel(String text, String erklaerung)");
+        // Texte des Lernplaners und der Optionen: "Punkt" nie als Literal (nur die Option, die das Wort selbst wählt, darf es nennen)
+        for (String name : List.of("LernplanText", "OptionenText")) {
+            for (String zeile : code(Path.of("src/main/java/de/studienplaner/service/" + name + ".java")).split("\n")) {
+                if (zeile.contains("EINHEIT_BEZEICHNUNG")) {
+                    continue;
+                }
+                assertThat(zeile).as(name).doesNotContain("Punkt").doesNotContain(" CP").doesNotContain("ECTS");
+            }
+        }
     }
 }

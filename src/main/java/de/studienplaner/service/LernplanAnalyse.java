@@ -168,7 +168,7 @@ public final class LernplanAnalyse {
                 continue;
             }
             if (m.lp() <= 0) {
-                ergebnisse.add(leer(m, Zustand.OHNE_LP, List.of(LernplanText.WARN_OHNE_LP)));
+                ergebnisse.add(leer(m, Zustand.OHNE_LP, List.of(LernplanText.warnOhneLp())));
                 continue;
             }
             long ziel = Lernstufenbewertung.zielMinuten(m.lp(), m.ziel(), m.eigenerStunden());
