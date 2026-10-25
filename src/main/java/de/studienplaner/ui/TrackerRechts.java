@@ -105,6 +105,14 @@ final class TrackerRechts extends ScrollPane {
         return zeile;
     }
 
+    /** Ein schmaler Fortschrittsbalken (Prozent 0 bis 100), Farben nur aus den Tokens (CSS-Klasse fortschritt-balken). */
+    static javafx.scene.control.ProgressBar balken(double prozent) {
+        javafx.scene.control.ProgressBar balken = new javafx.scene.control.ProgressBar(Math.max(0, Math.min(100, prozent)) / 100.0);
+        balken.getStyleClass().add("fortschritt-balken");
+        balken.setMaxWidth(Double.MAX_VALUE);
+        return balken;
+    }
+
     /** Ein grauer, umbrechender Hinweistext. */
     static Label hinweis(String text) {
         Label label = new Label(text);

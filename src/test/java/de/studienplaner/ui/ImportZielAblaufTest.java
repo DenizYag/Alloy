@@ -37,6 +37,7 @@ class ImportZielAblaufTest {
         final List<ImportZiel> importiert = new ArrayList<>();
         List<ModulBestand> module = List.of();
         ErsetzenFolgen folgen = new ErsetzenFolgen(5, 40, 12, 3, 7);
+        java.util.Set<Long> bereichsLp = new java.util.HashSet<>();
 
         @Override
         public List<ProfilKurz> profile() {
@@ -58,6 +59,11 @@ class ImportZielAblaufTest {
         @Override
         public ErsetzenFolgen folgen(Long profilId) {
             return folgen;
+        }
+
+        @Override
+        public boolean hatBereichsLp(Long profilId) {
+            return bereichsLp.contains(profilId);
         }
     }
 
@@ -261,6 +267,31 @@ class ImportZielAblaufTest {
             assertThat(u.dialoge.geoeffnet).hasSize(1);
             assertThat(u.dialoge.geoeffnet.get(0)).contains("Dieses Profil jetzt öffnen?");
             assertThat(u.geoeffnet).containsExactly(2L);
+        });
+    }
+
+    @Test
+    void beimErgaenzenStehtEinSatzNurWennDasProfilSchonBereicheMitNoetigenLpHat() throws Exception {
+        Dienste dienste = new Dienste();
+        dienste.bereichsLp.add(1L);
+        ImportAblaufTest.Umgebung u = mitZielen(dienste, 1L, true);
+        bis(u, 2);
+        imFx(() -> {
+            u.ablauf.applyCss();
+            u.ablauf.layout();
+            var hinweis = u.ablauf.zielBereicheHinweisFuerTest();
+            assertThat(hinweis.getText()).isEqualTo("Dein Profil hat schon Bereiche mit nötigen LP. "
+                    + "Passen sie nicht zu den importierten, wähle „Ersetzen“ oder lege ein neues Profil an.");
+            assertThat(hinweis.isVisible()).isTrue();
+            // Ersetzen: der Satz entfällt (es wird ja alles neu angelegt)
+            u.ablauf.zielErsetzenFuerTest().setSelected(true);
+            assertThat(hinweis.isVisible()).isFalse();
+            u.ablauf.zielErgaenzenFuerTest().setSelected(true);
+            assertThat(hinweis.isVisible()).isTrue();
+            // ein Profil ohne Bereichs-LP: kein Satz
+            u.ablauf.zielProfilFuerTest().setValue(ANDERES);
+            assertThat(hinweis.isVisible()).isFalse();
+            assertThat(hinweis.isManaged()).isFalse();
         });
     }
 }

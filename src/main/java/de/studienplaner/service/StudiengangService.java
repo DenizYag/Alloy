@@ -140,8 +140,8 @@ public class StudiengangService {
                 .sum();
         if (gesamtCp < geplanteMindestCp) {
             throw new IllegalArgumentException(Leistungseinheit.text("Gesamt-{LP} (" + gesamtCp
-                    + ") darf nicht kleiner sein als die geplanten Mindest-{LP} (" + geplanteMindestCp + "). "
-                    + "Senke zuerst die Mindest-{LP} der Modulbereiche."));
+                    + ") darf nicht kleiner sein als die geplanten nötigen {LP} (" + geplanteMindestCp + "). "
+                    + "Senke zuerst die nötigen {LP} der Modulbereiche."));
         }
         // Nur wenn sich die Lage des 1. Fachsemesters wirklich ändert, die Versuche prüfen.
         if (ersteSemesterLage != studiengang.getErsteSemesterLage()) {

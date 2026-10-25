@@ -1055,8 +1055,8 @@ class UiAufbauTest {
         pruefe("ProfilAuswahl", () -> new ProfilAuswahl(studiengangService, statistikService, () -> { }, p -> { }, () -> { }));
         pruefe("Panel Bereich", () -> {
             var statistik = statistikService.statistikVon(profil.getId());
-            PanelInhalte.bereichUebersicht(statistik.bereiche(), () -> { });
-            statistik.bereiche().forEach(b -> PanelInhalte.bereich(b, () -> { }));
+            PanelInhalte.bereichUebersicht(de.studienplaner.service.DeinStudiumDaten.von(statistik), () -> { });
+            statistik.bereiche().forEach(b -> PanelInhalte.bereich(de.studienplaner.service.BereichFortschritt.von(b), () -> { }));
         });
         pruefe("Panel Module", () -> {
             PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { });
@@ -1064,8 +1064,8 @@ class UiAufbauTest {
             // Die Knöpfe "… hinzufügen" stehen in der Fußzeile (fest unten), nie im scrollenden Inhalt.
             java.util.List<javafx.scene.layout.VBox> panels = new java.util.ArrayList<>();
             var stat = statistikService.statistikVon(profil.getId());
-            panels.add(PanelInhalte.bereichUebersicht(stat.bereiche(), () -> { }));
-            stat.bereiche().forEach(b -> panels.add(PanelInhalte.bereich(b, () -> { })));
+            panels.add(PanelInhalte.bereichUebersicht(de.studienplaner.service.DeinStudiumDaten.von(stat), () -> { }));
+            stat.bereiche().forEach(b -> panels.add(PanelInhalte.bereich(de.studienplaner.service.BereichFortschritt.von(b), () -> { })));
             panels.add(PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { }));
             module.forEach(z -> panels.add(PanelInhalte.modul(z, profil, () -> { })));
             panels.add(PanelInhalte.profilUebersicht(1, () -> { }, () -> { }));

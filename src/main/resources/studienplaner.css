@@ -1087,6 +1087,26 @@
     -fx-padding: 10 0 2 0;
 }
 
+/* Schmaler Fortschrittsbalken in den rechten Feldern (Modulbereiche): Spur und Füllung nur aus den Tokens. */
+.fortschritt-balken {
+    -fx-pref-height: 8px;
+    -fx-min-height: 8px;
+    -fx-max-height: 8px;
+}
+
+.fortschritt-balken > .track {
+    -fx-background-color: -token-hover;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+}
+
+.fortschritt-balken > .bar {
+    -fx-background-color: -token-aktiv-text;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
 .hilfe-symbol {
     -fx-font-size: 10px;
     -fx-font-weight: bold;

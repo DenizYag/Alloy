@@ -21,8 +21,6 @@ class BenotungAnzeigeTest {
                 "  Die Modulprüfung wird differenziert benotet  ", "Wird differenziert benotet;")) {
             assertThat(art(text)).as(text).isEqualTo(BenotungAnzeige.Art.MIT_NOTE);
             assertThat(BenotungAnzeige.von(text).kurz()).isEqualTo("Mit Note");
-            assertThat(BenotungAnzeige.von(text).erklaerung())
-                    .isEqualTo("Die Prüfung bekommt eine Note von 1,0 bis 5,0. Die Note zählt für deine Gesamtnote.");
         }
     }
 
@@ -35,8 +33,6 @@ class BenotungAnzeigeTest {
                 "Die Prüfung wird nicht mit einer Note bewertet, sie wird nicht differenziert benotet")) {
             assertThat(art(text)).as(text).isEqualTo(BenotungAnzeige.Art.OHNE_NOTE);
             assertThat(BenotungAnzeige.von(text).kurz()).isEqualTo("Ohne Note");
-            assertThat(BenotungAnzeige.von(text).erklaerung()).isEqualTo(
-                    "Du bekommst nur „bestanden“ oder „nicht bestanden“. Das fließt nicht in deine Gesamtnote ein.");
         }
     }
 
@@ -45,7 +41,7 @@ class BenotungAnzeigeTest {
         BenotungAnzeige.Anzeige kurz = BenotungAnzeige.von("Siehe Anlage zur Prüfungsordnung");
         assertThat(kurz.art()).isEqualTo(BenotungAnzeige.Art.UNBEKANNT);
         assertThat(kurz.kurz()).isEqualTo("Siehe Anlage zur Prüfungsordnung");
-        assertThat(kurz.erklaerung()).isEqualTo("So steht es im Modulhandbuch.");
+        assertThat(kurz.original()).isEqualTo("Siehe Anlage zur Prüfungsordnung");
 
         String lang = "Die Bewertung erfolgt nach einem Verfahren, das in der Anlage zur Prüfungsordnung genau beschrieben wird.";
         BenotungAnzeige.Anzeige gekuerzt = BenotungAnzeige.von(lang);
@@ -60,17 +56,16 @@ class BenotungAnzeigeTest {
     }
 
     @Test
-    void alleErklaerungstexteSindEinfachVollstaendigUndOhneAuslassung() {
+    void nurStudienleistungPraesenzUndSelbststudiumHabenEineErklaerungDieAnderenKeine() {
         for (ModulFeld feld : ModulFeld.values()) {
             String text = ModulInfoText.erklaerung(feld);
-            if (feld == ModulFeld.KUERZEL) {
-                assertThat(text).isNull();
-                continue;
+            if (feld == ModulFeld.STUDIENLEISTUNG || feld == ModulFeld.PRAESENZ || feld == ModulFeld.SELBSTSTUDIUM) {
+                assertThat(text).as(feld.name()).isNotBlank().endsWith(".").doesNotContain("\u2026").doesNotContain("...")
+                        .doesNotContain("{LP}");
+                assertThat(text.length()).as(feld.name()).isLessThan(260);
+            } else {
+                assertThat(text).as(feld.name()).isNull();
             }
-            assertThat(text).as(feld.name()).isNotBlank().endsWith(".").doesNotContain("…").doesNotContain("...").doesNotContain("{LP}");
-            assertThat(text.length()).as(feld.name()).isLessThan(260);
         }
-        assertThat(ModulInfoText.erklaerung(ModulFeld.UEBUNGS_CP)).contains("LP");
-        assertThat(ModulInfoText.EMPFOHLENES_SEMESTER).endsWith(".");
     }
 }

@@ -92,8 +92,8 @@ public final class ModulFeldText {
 
     // ---------- Detailansicht ----------
 
-    /** Eine Zeile der Detailansicht. {@code herkunft} ist null, wenn keine Marke erscheint; {@code erklaerung} steht hinter dem "?" (null = keins). */
-    public record Zeile(ModulFeld feld, String name, String wert, Herkunft herkunft, String erklaerung) {
+    /** Eine Zeile der Detailansicht. {@code herkunft} ist null, wenn keine Marke erscheint; {@code erklaerung} steht hinter dem "?" (null = keins, nur Studienleistung, Präsenz und Selbststudium); {@code wertTooltip} zeigt den vollen Text eines gekürzten Werts (sonst null). */
+    public record Zeile(ModulFeld feld, String name, String wert, Herkunft herkunft, String erklaerung, String wertTooltip) {
 
         /** Hinter diesem Feld steht die Marke "Vorschlag" (nur bei der Herkunft VORSCHLAG). */
         public boolean mitMarke() {
@@ -133,9 +133,10 @@ public final class ModulFeldText {
                 i.muendlichMoeglich() == null ? null : i.muendlichMoeglich() ? JA : NEIN);
         BenotungAnzeige.Anzeige benotung = BenotungAnzeige.von(i.benotung());
         if (benotung != null) {
-            // Das Panel zeigt den Kurzwert; ein unbekannter Text steht hinter dem "?" voll da.
-            liste.add(new Zeile(ModulFeld.BENOTUNG, BENOTUNG, benotung.kurz(), d.herkunftVon(ModulFeld.BENOTUNG),
-                    benotung.erklaerung() + (benotung.art() == BenotungAnzeige.Art.UNBEKANNT ? " " + i.benotung().strip() : "")));
+            // Das Panel zeigt den Kurzwert (kein "?"); nur ein gekürzter unbekannter Text hat den vollen Text als Tooltip am Wert.
+            boolean gekuerzt = benotung.art() == BenotungAnzeige.Art.UNBEKANNT && !benotung.kurz().equals(benotung.original());
+            liste.add(new Zeile(ModulFeld.BENOTUNG, BENOTUNG, benotung.kurz(), d.herkunftVon(ModulFeld.BENOTUNG), null,
+                    gekuerzt ? benotung.original() : null));
         }
         zeileWennGesetzt(liste, d, ModulFeld.UEBUNGS_CP, uebungsCp(),
                 i.uebungsCp() == null ? null : zahl(i.uebungsCp()) + " " + Leistungseinheit.name());
@@ -160,6 +161,6 @@ public final class ModulFeldText {
     }
 
     private static Zeile zeile(ModulDetail d, ModulFeld feld, String name, String wert) {
-        return new Zeile(feld, name, wert, d.herkunftVon(feld), ModulInfoText.erklaerung(feld));
+        return new Zeile(feld, name, wert, d.herkunftVon(feld), ModulInfoText.erklaerung(feld), null);
     }
 }

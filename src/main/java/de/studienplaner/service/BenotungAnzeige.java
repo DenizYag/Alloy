@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Übersetzt die Benotungs-Formulierung aus dem Modulhandbuch in einen Kurzwert und eine einfache Erklärung (rein). Gespeichert wird
+ * Übersetzt die Benotungs-Formulierung aus dem Modulhandbuch in einen Kurzwert (rein). Gespeichert wird
  * weiter der Originaltext; hier wird nur die Anzeige bestimmt. Verneinungen gelten zuerst: "wird nicht differenziert benotet" ist NICHT
  * "Mit Note". Unbekannter Text bleibt (gekürzt) stehen.
  */
@@ -12,18 +12,13 @@ public final class BenotungAnzeige {
 
     public static final String MIT_NOTE = "Mit Note";
     public static final String OHNE_NOTE = "Ohne Note";
-    public static final String ERKLAERUNG_MIT_NOTE =
-            "Die Prüfung bekommt eine Note von 1,0 bis 5,0. Die Note zählt für deine Gesamtnote.";
-    public static final String ERKLAERUNG_OHNE_NOTE =
-            "Du bekommst nur „bestanden“ oder „nicht bestanden“. Das fließt nicht in deine Gesamtnote ein.";
-    public static final String ERKLAERUNG_UNBEKANNT = "So steht es im Modulhandbuch.";
     /** So viele Zeichen zeigt das Panel von einem unbekannten Text höchstens. */
     public static final int MAX_ZEICHEN = 40;
 
     public enum Art { MIT_NOTE, OHNE_NOTE, UNBEKANNT }
 
-    /** @param kurz der Wert, den das Panel zeigt; @param erklaerung der Text hinter dem "?" */
-    public record Anzeige(Art art, String kurz, String erklaerung) {
+    /** @param kurz der Wert, den das Panel zeigt; @param original der volle Text aus dem Handbuch (als Tooltip am Wert, wenn er gekürzt ist) */
+    public record Anzeige(Art art, String kurz, String original) {
     }
 
     private static final Pattern OHNE = Pattern.compile(
@@ -41,15 +36,15 @@ public final class BenotungAnzeige {
         }
         String norm = handbuchText.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}/.\\s]", " ").replaceAll("\\s+", " ").strip();
         if (OHNE.matcher(norm).find()) {
-            return new Anzeige(Art.OHNE_NOTE, OHNE_NOTE, ERKLAERUNG_OHNE_NOTE);
+            return new Anzeige(Art.OHNE_NOTE, OHNE_NOTE, handbuchText.strip());
         }
         if (MIT.matcher(norm).find()) {
-            return new Anzeige(Art.MIT_NOTE, MIT_NOTE, ERKLAERUNG_MIT_NOTE);
+            return new Anzeige(Art.MIT_NOTE, MIT_NOTE, handbuchText.strip());
         }
-        return new Anzeige(Art.UNBEKANNT, gekuerzt(handbuchText.strip()), ERKLAERUNG_UNBEKANNT);
+        return new Anzeige(Art.UNBEKANNT, gekuerzt(handbuchText.strip()), handbuchText.strip());
     }
 
-    /** Höchstens {@value #MAX_ZEICHEN} Zeichen, am Wortende geschnitten; der volle Text steht hinter dem "?". */
+    /** Höchstens {@value #MAX_ZEICHEN} Zeichen, am Wortende geschnitten; der volle Text steht als Tooltip am Wert. */
     static String gekuerzt(String text) {
         String einzeilig = text.replaceAll("\\s+", " ");
         if (einzeilig.length() <= MAX_ZEICHEN) {

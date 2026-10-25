@@ -367,10 +367,15 @@ public final class ImportText {
                 + " {LP}. Es bleibt bei " + vorhanden + " {LP}.");
     }
 
-    public static String bereichPunkteGekuerzt(String bereich, int angelegt, int importiert) {
-        return Leistungseinheit.text("Im Profil sind nicht genug {LP} frei. Der neue Bereich „" + bereich + "“ braucht darum nur "
-                + angelegt + " statt " + importiert + " {LP}.");
+    /** Stufe "Bitte prüfen": Die nötigen LP eines neuen Bereichs wurden gekappt, weil das Profil sonst mehr LP verlangt als es hat. */
+    public static String bereichPunkteGekuerzt(String bereich, int imProfil, int laut, int gesamt) {
+        return Leistungseinheit.text("Nötige {LP} für " + bereich + ": " + laut + " {LP} laut Konto, " + imProfil
+                + " {LP} im Profil, weil das Profil sonst mehr als " + gesamt + " {LP} verlangt. Du kannst das nach dem Import im Bereich ändern.");
     }
+
+    /** Im Schritt Ziel bei „Mit den Daten ergänzen“, wenn das Profil schon Bereiche mit nötigen LP hat. */
+    public static final String ZIEL_BEREICHE_HINWEIS = Leistungseinheit.text("Dein Profil hat schon Bereiche mit nötigen {LP}. "
+            + "Passen sie nicht zu den importierten, wähle „Ersetzen“ oder lege ein neues Profil an.");
 
     public static String titelImProfilWeichtAb(String kuerzel, String imProfil, String imHandbuch) {
         return "Der Titel weicht ab (" + kuerzel + ", Titel im Profil: „" + imProfil + "“, Titel im Handbuch: „" + imHandbuch

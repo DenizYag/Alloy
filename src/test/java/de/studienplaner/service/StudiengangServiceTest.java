@@ -140,7 +140,7 @@ class StudiengangServiceTest {
         assertThatThrownBy(() -> service.profilAendern(id, "Informatik", Abschluss.BACHELOR, 1, 120, 6, 0, 4, Semesterlage.WINTER, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Gesamt-LP (120)")
-                .hasMessageContaining("Mindest-LP (150)");
+                .hasMessageContaining("nötigen LP (150)");
     }
 
     @Test

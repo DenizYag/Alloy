@@ -152,7 +152,7 @@ public final class ImportErgaenzen {
                 int mindest = Math.max(0, Math.min(b.mindestCp(), frei));
                 frei -= mindest;
                 if (mindest < b.mindestCp()) {
-                    hinweise.add(ImportWarnung.info(0, ImportText.bereichPunkteGekuerzt(b.name(), mindest, b.mindestCp())));
+                    hinweise.add(new ImportWarnung(0, ImportText.bereichPunkteGekuerzt(b.name(), mindest, b.mindestCp(), bestand.gesamtCp())));
                 }
                 bereichPlaene.add(new BereichPlan(b.name(), Status.NEU, null, mindest, b.pflichtbereich() && mindest == b.mindestCp()));
             } else {

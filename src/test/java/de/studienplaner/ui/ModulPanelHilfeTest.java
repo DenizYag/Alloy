@@ -54,32 +54,31 @@ class ModulPanelHilfeTest {
     }
 
     @Test
-    void jedeZeileDerWeiterenAngabenHatEinFragezeichenMitVollerErklaerungUndDieBenotungZeigtDenKurzwert() throws Exception {
+    void nurStudienleistungPraesenzUndSelbststudiumHabenEinFragezeichenDieBenotungZeigtDenKurzwert() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             ModulInfo info = new ModulInfo("QQ-A", "Übungsblätter", Pruefungsform.KLAUSUR, null, 90, Boolean.TRUE,
                     "Die Modulprüfung wird differenziert benotet.", new BigDecimal("1.5"), 56, 124, 100);
             ModulDetail detail = new ModulDetail(1L, Semesterlage.WINTER, info, Map.of(ModulFeld.PRAESENZ, Herkunft.PDF));
-            List<ModulFeldText.Zeile> erwartet = ModulFeldText.zeilen(detail);
+            List<ModulFeldText.Zeile> zeilen = ModulFeldText.zeilen(detail);
             VBox panel = PanelInhalte.modul(zeile(), detail, new Studiengang("WI", 180, 6), () -> { });
             List<Label> alle = labels(panel);
 
+            assertThat(zeilen).hasSize(10);
+            assertThat(zeilen.stream().filter(z -> z.erklaerung() != null).map(ModulFeldText.Zeile::name))
+                    .containsExactly("Studienleistung", "Präsenz", "Selbststudium laut Handbuch");
             List<Label> fragezeichen = alle.stream().filter(l -> l.getStyleClass().contains("hilfe-symbol")).toList();
-            assertThat(erwartet).hasSize(10);
-            assertThat(fragezeichen).as("jede Zeile hat ein ?").hasSize(erwartet.size());
+            assertThat(fragezeichen).as("genau drei ?").hasSize(3);
             assertThat(fragezeichen).allSatisfy(l -> {
                 assertThat(l.getText()).isEqualTo("?");
                 assertThat(l.lookupAll(".text").stream().map(n -> ((javafx.scene.text.Text) n).getText()).findFirst().orElseThrow())
                         .isEqualTo("?");
-                assertThat(l.getTooltip()).isNotNull();
                 assertThat(l.getTooltip().getShowDelay().toMillis()).isEqualTo(500);
                 assertThat(l.getTooltip().isWrapText()).isTrue();
-                assertThat(l.getTooltip().getText()).doesNotContain("…").doesNotContain("{LP}").endsWith(".");
+                assertThat(l.getTooltip().getText()).doesNotContain("\u2026").doesNotContain("{LP}").endsWith(".");
             });
             assertThat(fragezeichen.stream().map(l -> l.getTooltip().getText()).toList())
-                    .containsExactlyElementsOf(erwartet.stream().map(ModulFeldText.Zeile::erklaerung).toList());
-            assertThat(fragezeichen.stream().map(l -> l.getTooltip().getText())).contains(ModulInfoText.ANGEBOTEN,
-                    ModulInfoText.PRUEFUNGSDAUER, "Die Prüfung bekommt eine Note von 1,0 bis 5,0. Die Note zählt für deine Gesamtnote.");
-            // Kurzwert statt des langen Handbuchsatzes
+                    .containsExactly(ModulInfoText.STUDIENLEISTUNG, ModulInfoText.PRAESENZ, ModulInfoText.SELBSTSTUDIUM);
+            // Kurzwert statt des langen Handbuchsatzes, ohne ?
             List<String> texte = alle.stream().map(Label::getText).toList();
             assertThat(texte).contains("Mit Note").doesNotContain("Die Modulprüfung wird differenziert benotet.");
         });
@@ -96,13 +95,13 @@ class ModulPanelHilfeTest {
             de.studienplaner.model.Modulbereich wahl = new de.studienplaner.model.Modulbereich("Wahlpflicht", 36);
             wahl.setErreichteCp(15);
             profil.addModulbereich(wahl);
-            VBox bereich = PanelInhalte.bereich(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().stream().filter(b -> b.name().equals("Wahlpflicht")).findFirst().orElseThrow(),
+            VBox bereich = PanelInhalte.bereich(de.studienplaner.service.BereichFortschritt.von(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().stream().filter(b -> b.name().equals("Wahlpflicht")).findFirst().orElseThrow()),
                     () -> { });
-            assertThat(labels(bereich).stream().map(Label::getText).toList()).contains("Offen", "21 von 36 LP");
+            assertThat(labels(bereich).stream().map(Label::getText).toList()).contains("Offen", "21 LP", "15 von 36 LP");
 
             de.studienplaner.model.Modulbereich ohne = new de.studienplaner.model.Modulbereich("Ohne Angabe", 0);
             profil.addModulbereich(ohne);
-            VBox ohneAngabe = PanelInhalte.bereich(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().stream().filter(b -> b.name().equals("Ohne Angabe")).findFirst().orElseThrow(),
+            VBox ohneAngabe = PanelInhalte.bereich(de.studienplaner.service.BereichFortschritt.von(new de.studienplaner.service.StatistikService(null).berechne(profil).bereiche().stream().filter(b -> b.name().equals("Ohne Angabe")).findFirst().orElseThrow()),
                     () -> { });
             assertThat(labels(ohneAngabe).stream().map(Label::getText).toList()).contains("Offen", "–");
         });

@@ -7,6 +7,8 @@ import de.studienplaner.service.Aufwandsrechnung;
 import de.studienplaner.service.BereichStatistik;
 import de.studienplaner.service.ModulDetail;
 import de.studienplaner.service.ModulFeldText;
+import de.studienplaner.service.BereichFortschritt;
+import de.studienplaner.service.DeinStudiumDaten;
 import de.studienplaner.service.ModulUebersicht;
 import de.studienplaner.service.OffeneLp;
 import de.studienplaner.service.ModulZeile;
@@ -38,37 +40,56 @@ final class PanelInhalte {
 
     // ---------- Modulbereiche ----------
 
-    static VBox bereichUebersicht(List<BereichStatistik> bereiche, Runnable neu) {
+    static VBox bereichUebersicht(DeinStudiumDaten d, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
-        box.getChildren().add(TrackerRechts.hinweis(bereiche.isEmpty()
+        box.getChildren().add(TrackerRechts.hinweis(!d.hatBereiche()
                 ? "Noch kein Modulbereich angelegt."
                 : "Wähle einen Modulbereich aus, um seine Statistik zu sehen."));
-        if (!bereiche.isEmpty()) {
-            int module = bereiche.stream().mapToInt(BereichStatistik::anzahlModule).sum();
-            int lp = bereiche.stream().mapToInt(BereichStatistik::lpModule).sum();
-            box.getChildren().add(abschnittskopf("Alle Bereiche"));
-            box.getChildren().add(TrackerRechts.zeile("Modulbereiche", String.valueOf(bereiche.size())));
-            box.getChildren().add(TrackerRechts.zeile("Module", String.valueOf(module)));
-            box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} in Modulen"), PanelTexte.cp(lp)));
+        box.getChildren().add(abschnittskopf("Dein Studium"));
+        box.getChildren().add(TrackerRechts.zeile("Erreicht", d.erreichtText()));
+        box.getChildren().add(TrackerRechts.balken(d.fortschrittProzent()));
+        box.getChildren().add(TrackerRechts.zeile("Offen", d.offenText(),
+                Leistungseinheit.text("Gesamt-{LP} des Profils minus erreichte {LP}.")));
+        if (d.hatBereiche()) {
+            box.getChildren().add(TrackerRechts.zeile("Bereiche abgeschlossen", d.abgeschlossenText(),
+                    Leistungseinheit.text("Bereiche, in denen du die nötigen {LP} erreicht hast.")));
+        }
+        box.getChildren().add(TrackerRechts.zeile("Gesamtnote", d.gesamtnoteText(),
+                "Nach den Regeln der Gesamtnote (Wertung der Module)."));
+        // Prüfzeile: passen die nötigen LP der Bereiche zu den Gesamt-LP? Wenn nicht, steht statt der Zeile ein ruhiger Hinweis.
+        if (d.verteilungText() != null) {
+            box.getChildren().add(TrackerRechts.zeile("Verteilt auf Bereiche", d.verteilungText(),
+                    Leistungseinheit.text("Summe der nötigen {LP} aller Bereiche von den Gesamt-{LP} des Profils.")));
+        } else if (d.verteilungHinweis() != null) {
+            box.getChildren().add(TrackerRechts.hinweis(d.verteilungHinweis()));
         }
         hinzufuegen(box, "Modulbereich hinzufügen", neu);
         return box;
     }
 
-    static VBox bereich(BereichStatistik s, Runnable neu) {
+    static VBox bereich(BereichFortschritt f, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Modulbereich");
         erster.setPadding(new Insets(0, 0, 6, 0));
         box.getChildren().add(erster);
-        box.getChildren().add(TrackerRechts.zeile("Name", s.name()));
-        box.getChildren().add(TrackerRechts.zeile("Wertung", PanelTexte.wertungBereich(s.wertung())));
+        box.getChildren().add(TrackerRechts.zeileMitKnoten("Name", BereichsChip.neu(f.name(), f.farbe())));
+        box.getChildren().add(TrackerRechts.zeile("Wertung", PanelTexte.wertungBereich(f.wertung())));
+        box.getChildren().add(abschnittskopf("Fortschritt"));
+        box.getChildren().add(TrackerRechts.zeile("Erreicht", f.erreichtText()));
+        if (f.hatVorgabe()) {
+            box.getChildren().add(TrackerRechts.balken(f.fortschrittProzent()));
+        }
+        box.getChildren().add(TrackerRechts.zeile("Offen", f.offenText(), Leistungseinheit.text("Nötige {LP} des Bereichs minus erreichte {LP}.")));
+        if (f.statusText() != null) {
+            box.getChildren().add(TrackerRechts.zeile("Status", f.statusText()));
+        }
         box.getChildren().add(abschnittskopf("Module"));
-        box.getChildren().add(TrackerRechts.zeile("Anzahl", String.valueOf(s.anzahlModule())));
-        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} gesamt"), PanelTexte.cp(s.lpModule())));
-        box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.text("{LP} bestanden"), PanelTexte.cp(s.modulCp())));
-        box.getChildren().add(TrackerRechts.zeile("Offen", OffeneLp.text(s.offeneCp(), s.mindestCp()),
-                Leistungseinheit.text("Nötige {LP} des Bereichs minus erreichte {LP}.")));
-        box.getChildren().add(TrackerRechts.zeile("Ø-Note", PanelTexte.durchschnitt(s.notenschnitt()),
+        box.getChildren().add(TrackerRechts.zeile("Bestanden", f.bestandenText()));
+        if (f.zurAuswahlText() != null) {
+            box.getChildren().add(TrackerRechts.zeile("Zur Auswahl", f.zurAuswahlText(),
+                    Leistungseinheit.text("Die Module des Bereichs bringen zusammen mehr {LP}, als nötig sind: Du wählst daraus.")));
+        }
+        box.getChildren().add(TrackerRechts.zeile("Ø-Note", PanelTexte.durchschnitt(f.notenschnitt()),
                 Leistungseinheit.text("Nur Module mit Note, nach {LP} gewichtet.")));
         hinzufuegen(box, "Modulbereich hinzufügen", neu);
         return box;
@@ -153,6 +174,9 @@ final class PanelInhalte {
     private static javafx.scene.layout.HBox detailZeile(ModulFeldText.Zeile zeile) {
         javafx.scene.layout.HBox box = TrackerRechts.zeileMitMarke(zeile.name(), zeile.wert(),
                 zeile.mitMarke() ? HerkunftMarke.vorschlag(zeile.herkunft()) : null);
+        if (zeile.wertTooltip() != null) {
+            ((javafx.scene.control.Label) box.getChildren().get(1)).setTooltip(TooltipFabrik.neu(zeile.wertTooltip()));
+        }
         if (zeile.erklaerung() != null) {
             // Das "?" steht gleich hinter dem Namen und erklärt die Zeile in einfachen Worten.
             box.getChildren().add(1, HilfeSymbol.neu(zeile.erklaerung()));

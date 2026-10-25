@@ -105,7 +105,10 @@ class ImportErgaenzenTest {
 
         assertThat(plan.bereiche().get(1).mindestCp()).isEqualTo(20);
         assertThat(plan.bereiche().get(2).mindestCp()).as("nur noch 10 frei").isEqualTo(10);
-        assertThat(plan.hinweise()).anyMatch(h -> h.text().contains("Neu B") && h.text().contains("10") && h.text().contains("20"));
+        assertThat(plan.hinweise()).anyMatch(h -> h.stufe() == ImportWarnung.Stufe.PRUEFEN && h.text().equals(
+                "Nötige LP für Neu B: 20 LP laut Konto, 10 LP im Profil, weil das Profil sonst mehr als 60 LP verlangt. "
+                        + "Du kannst das nach dem Import im Bereich ändern."));
+        assertThat(plan.hinweise()).as("Neu A passt noch hinein: kein Hinweis").noneMatch(h -> h.text().contains("Neu A"));
     }
 
     @Test

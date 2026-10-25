@@ -1030,4 +1030,23 @@ class UiRegelnTest {
         assertThat(code(Path.of("src/main/java/de/studienplaner/model/KalenderArt.java"))).contains("LERNEINHEIT(\"Lerneinheit\"");
         assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".heute-gruppe");
     }
+
+    @Test
+    void modulbereicheZeigenNoetigStattMindestUndKeineSummeAllerModule() throws IOException {
+        String panel = code(UI.resolve("PanelInhalte.java"));
+        assertThat(panel).contains("DeinStudiumDaten d").contains("BereichFortschritt f").doesNotContain("lpModule()")
+                .doesNotContain("{LP} in Modulen").doesNotContain("Anzahl Modulbereiche");
+        assertThat(code(UI.resolve("ModulbereichAnsicht.java"))).contains("\"Nötig\"").doesNotContain("Mindest-{LP}");
+        // "Mindest" ist kein Wort für Punkte mehr (Ausnahmen: Modulanzahl und die Schwelle der Voraussetzungen)
+        for (Path datei : dateien()) {
+            String quelle = code(datei);
+            assertThat(quelle).as(datei.getFileName().toString()).doesNotContain("\"Mindest-").doesNotContain(" Mindest-{LP}");
+        }
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/ModulbereichService.java"))).doesNotContain("Die Mindest-{LP}");
+        // das "?" gibt es nur bei drei Zeilen: die Texte stehen zentral in ModulInfoText
+        String info = code(Path.of("src/main/java/de/studienplaner/service/ModulInfoText.java"));
+        assertThat(info).contains("STUDIENLEISTUNG").contains("PRAESENZ").contains("SELBSTSTUDIUM").doesNotContain("PRUEFUNGSDAUER")
+                .doesNotContain("BENOTUNG").doesNotContain("EIGENER_LERNAUFWAND");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".fortschritt-balken");
+    }
 }

@@ -83,6 +83,9 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
 
         /** Beim Ersetzen: was gelöscht wird. */
         ErsetzenFolgen folgen(Long profilId);
+
+        /** Hat das Profil schon Bereiche mit nötigen LP? (dann steht beim Ergänzen ein Hinweis) */
+        boolean hatBereichsLp(Long profilId);
     }
 
     static Dialoge echteDialoge() {
@@ -194,6 +197,11 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             @Override
             public ErsetzenFolgen folgen(Long profilId) {
                 throw new IllegalStateException();
+            }
+
+            @Override
+            public boolean hatBereichsLp(Long profilId) {
+                return false;
             }
         };
         this.profilPruefen = profilPruefen;
@@ -415,6 +423,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private ComboBox<ProfilKurz> zielProfilWahl;
     private RadioButton zielErsetzenWahl;
     private RadioButton zielErgaenzenWahl;
+    private Label zielBereicheHinweis;
 
     /**
      * Schritt 3: Wohin geht der Import? Zwei Karten: ein NEUES Profil (dasselbe Formular wie beim manuellen Anlegen, vorbelegt) oder ein
@@ -454,7 +463,10 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         zielErsetzenWahl.setToggleGroup(modus);
         VBox ersetzenBox = new VBox(2, zielErsetzenWahl, satzUnter(ImportText.ZIEL_ERSETZEN_SATZ));
         VBox ergaenzenBox = new VBox(2, zielErgaenzenWahl, satzUnter(ImportText.ZIEL_ERGAENZEN_SATZ));
-        VBox bestehendInhalt = new VBox(10, KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl), ergaenzenBox, ersetzenBox);
+        // Beim Ergänzen: Hat das Profil schon Bereiche mit nötigen LP, steht ein Satz, was bei Abweichungen zu tun ist.
+        zielBereicheHinweis = text(ImportText.ZIEL_BEREICHE_HINWEIS, "optionen-erklaerung");
+        VBox bestehendInhalt = new VBox(10, KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl), ergaenzenBox, ersetzenBox,
+                zielBereicheHinweis);
         VBox karteBestehend = new VBox(10, zielBestehendWahl, bestehendInhalt);
         karteBestehend.getStyleClass().addAll("karte", "import-ziel-karte");
 
@@ -473,6 +485,9 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             karteBestehend.getStyleClass().remove("import-ziel-aktiv");
             (b ? karteBestehend : karteNeu).getStyleClass().add("import-ziel-aktiv");
             ProfilKurz gewaehlt = zielProfilWahl.getValue();
+            boolean hinweisZeigen = b && zielErgaenzenWahl.isSelected() && gewaehlt != null && ziele.hatBereichsLp(gewaehlt.id());
+            zielBereicheHinweis.setVisible(hinweisZeigen);
+            zielBereicheHinweis.setManaged(hinweisZeigen);
             sitzung.zielWahl(b ? ImportZiel.Art.BESTEHENDES_PROFIL : ImportZiel.Art.NEUES_PROFIL,
                     gewaehlt == null ? sitzung.zielProfilId() : gewaehlt.id(),
                     zielErsetzenWahl.isSelected() ? ImportZiel.Modus.ERSETZEN : ImportZiel.Modus.ERGAENZEN);
@@ -778,5 +793,6 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     ComboBox<ProfilKurz> zielProfilFuerTest() { return zielProfilWahl; }
     RadioButton zielErsetzenFuerTest() { return zielErsetzenWahl; }
     RadioButton zielErgaenzenFuerTest() { return zielErgaenzenWahl; }
+    Label zielBereicheHinweisFuerTest() { return zielBereicheHinweis; }
     ProfilFormular profilFormularFuerTest() { return profilFormular; }
 }

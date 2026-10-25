@@ -1,6 +1,8 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.BereichsFarbe;
+import de.studienplaner.service.BereichFortschritt;
+import de.studienplaner.service.DeinStudiumDaten;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.PanelTexte;
 import de.studienplaner.model.Modulbereich;
@@ -62,6 +64,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     // Graue Zeile "Aus Modulen: … · Gesamt: …" unter "Bereits erreichte CP" (nur beim Bearbeiten).
     private final Label cpUebersicht = new Label();
     private final Studiengang studiengang;
+    // Die Zahlen von "Dein Studium" (rechts ohne Auswahl), vom StatistikService geholt.
+    private DeinStudiumDaten deinStudium = DeinStudiumDaten.von(new de.studienplaner.service.Statistik(0, 0, null, 0, 0, List.of(),
+            false, 0, java.util.Map.of(), java.util.Map.of()));
 
     private final Label info = new Label();
     private final MeldungBox meldung = Formularbausteine.meldung();
@@ -126,11 +131,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         tabelleEinrichten();
         // Rechts: Statistik des gewählten Bereichs (ohne Auswahl die Übersicht), "hinzufügen" und ✎ zeigen das Formular.
         steuerung = new RechtspanelSteuerung<>(tabelle, Modulbereich::getId,
-                () -> PanelInhalte.bereichUebersicht(new java.util.ArrayList<>(statistikJeBereich.values()), this::neuerBereich),
+                () -> PanelInhalte.bereichUebersicht(deinStudium, this::neuerBereich),
                 b -> {
                     BereichStatistik s = statistikJeBereich.get(b.getId());
-                    return s == null ? PanelInhalte.bereichUebersicht(new java.util.ArrayList<>(statistikJeBereich.values()),
-                            this::neuerBereich) : PanelInhalte.bereich(s, this::neuerBereich);
+                    return s == null ? PanelInhalte.bereichUebersicht(deinStudium, this::neuerBereich)
+                            : PanelInhalte.bereich(BereichFortschritt.von(s), this::neuerBereich);
                 });
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -157,7 +162,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             BereichStatistik auswertung = statistikJeBereich.get(b.getId());
             return auswertung == null ? null : auswertung.farbe();
         }));
-        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.text("Mindest-{LP}"), Modulbereich::getMindestCp));
+        TableColumn<Modulbereich, Integer> noetigSpalte = zahlenSpalte("Nötig", Modulbereich::getMindestCp);
+        kopfTooltip(noetigSpalte, Leistungseinheit.text("So viele {LP} brauchst du in diesem Bereich zum Bestehen."));
+        tabelle.getColumns().add(noetigSpalte);
         tabelle.getColumns().add(modulanzahlSpalte);
         // Gesamtwert aus dem StatistikService (Startwert + bestandene Module), nicht nur der Startwert.
         TableColumn<Modulbereich, Integer> cpSpalte = zahlenSpalte(Leistungseinheit.text("{LP} erreicht"), b -> {
@@ -197,7 +204,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private void tabelleAktualisieren() {
         List<Modulbereich> bereiche = service.modulbereicheVon(studiengang.getId());
         statistikJeBereich.clear();
-        for (BereichStatistik auswertung : statistikService.statistikVon(studiengang.getId()).bereiche()) {
+        de.studienplaner.service.Statistik statistikGesamt = statistikService.statistikVon(studiengang.getId());
+        deinStudium = DeinStudiumDaten.von(statistikGesamt);
+        for (BereichStatistik auswertung : statistikGesamt.bereiche()) {
             statistikJeBereich.put(auswertung.id(), auswertung);
         }
         reihenfolge = bereiche;
@@ -211,7 +220,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Nur eine Summe für die Anzeige; die eigentliche Regel prüft der Service beim Speichern.
         int verplant = bereiche.stream().mapToInt(Modulbereich::getMindestCp).sum();
         int gesamt = studiengang.getGesamtCp();
-        info.setText(Leistungseinheit.text("Gesamt-{LP}: ") + gesamt + Leistungseinheit.text(" | Mindest-{LP} verplant: ") + verplant
+        info.setText(Leistungseinheit.text("Gesamt-{LP}: ") + gesamt + Leistungseinheit.text(" | Nötige {LP} verplant: ") + verplant
                 + " | noch frei: " + (gesamt - verplant));
     }
 
@@ -235,7 +244,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                 KalenderFormular.feld("Höchstanzahl Module", maximalModule));
         position.setTooltip(TooltipFabrik.neu(PanelTexte.BEREICH_POSITION_TIPP));
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(PanelTexte.BEREICH_POSITION, position),
-                KalenderFormular.feld(Leistungseinheit.text("Mindest-{LP}"), mindestCp),
+                KalenderFormular.feld(Leistungseinheit.text("Nötige {LP}"), mindestCp),
                 pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
                 KalenderFormular.feld("Wertung", wertung), KalenderFormular.feld("Farbe", farbWahl));
 
@@ -263,7 +272,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
     private String pflichtGrund() {
         return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Mindest-{LP}"), mindestCp.getText()));
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Nötige {LP}"), mindestCp.getText()));
     }
 
     private void freigabeAktualisieren() {

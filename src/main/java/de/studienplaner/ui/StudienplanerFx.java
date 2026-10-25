@@ -281,6 +281,11 @@ public class StudienplanerFx extends Application {
             public de.studienplaner.service.ErsetzenFolgen folgen(Long profilId) {
                 return importService.ersetzenFolgen(profilId);
             }
+
+            @Override
+            public boolean hatBereichsLp(Long profilId) {
+                return importService.bestand(profilId).bereiche().stream().anyMatch(b -> b.mindestCp() > 0);
+            }
         }, ausOptionen && aktuellesProfil != null ? aktuellesProfil.getId() : null, ausOptionen);
         return ablauf;
     }
