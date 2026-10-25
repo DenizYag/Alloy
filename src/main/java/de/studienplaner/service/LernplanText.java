@@ -23,6 +23,25 @@ public final class LernplanText {
     public static final String GRUPPE_LERNEN = "Lerneinheiten / Übungsblätter";
     public static final String GRUPPE_TERMINE = "Termine";
 
+    // ---- Analyse (C2a)
+    public static final String DANGER_SATZ = "Das ist zu viel und unrealistisch.";
+    public static final String DANGER_GRUND = "Für dieses Modul bleibt bis zur Prüfung nicht genug Zeit.";
+    public static final String MEHR_ALS_NERD = "Das ist mehr als Nerd. Das ist nur ein Hinweis.";
+    public static final String WARN_OHNE_TERMIN = "Für dieses Modul ist noch kein Prüfungstermin eingetragen.";
+    public static final String WARN_OHNE_LP = "Für dieses Modul sind keine Punkte eingetragen. Ohne Punkte kann nichts geplant werden.";
+    public static final String OHNE_KLAUSUR_HINWEIS = "Keine Klausur: Die Zeit wird gleichmäßig bis zur Abgabe verteilt.";
+
+    /** "Es fehlen 12 h." (Minuten werden auf ganze Stunden aufgerundet). */
+    public static String fehlt(long minuten) {
+        return "Es fehlen " + (minuten + 59) / 60 + " h.";
+    }
+
+    // ---- Optionen (C2a), Meldungen der Plausibilität
+    public static final String FENSTER_BEGINN_ZU_SPAET = "Der Beginn des Lernzeitfensters muss vor dem Ende liegen.";
+    public static final String FENSTER_ENDE_ZU_FRUEH = "Das Ende des Lernzeitfensters muss nach dem Beginn liegen.";
+    public static final String LIMIT_ZU_KLEIN = "Das Tageslimit muss mindestens 1 Stunde sein.";
+    public static final String LIMIT_VIEL = "Mehr als 10 Stunden Lernen pro Tag ist sehr viel. Soll das Limit wirklich so hoch sein?";
+
     /** Der Standardname: „Lerneinheit <Kürzel>“, ohne Kürzel „Lerneinheit <Modulname>“ (höchstens so lang wie ein Titel erlaubt). */
     public static String standardName(String kuerzel, String modulName) {
         String zusatz = kuerzel != null && !kuerzel.isBlank() ? kuerzel.strip() : modulName == null ? "" : modulName.strip();

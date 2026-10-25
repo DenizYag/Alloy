@@ -38,6 +38,7 @@ final class OptionenAnsicht extends VBox {
     private final Formularbausteine.GrundKnopf zuruecksetzen;
     // true, solange die Werte nur angezeigt werden: Dann speichert eine Wertänderung nichts.
     private boolean laedt;
+    private final java.util.List<javafx.scene.control.ToggleButton> tagKnoepfe = new java.util.ArrayList<>();
 
     OptionenAnsicht(EinstellungService service, Long profilId) {
         this(service, profilId, () -> { });
@@ -75,7 +76,7 @@ final class OptionenAnsicht extends VBox {
                 if (option.getGruppe() == gruppe) {
                     raster.add(textSpalte(OptionenText.bezeichnung(option), OptionenText.erklaerung(option),
                             OptionenText.standard(option)), 0, zeile);
-                    raster.add(auswahlFuer(option), 1, zeile);
+                    raster.add(option == Option.LERN_FREIE_TAGE ? tageFuer(option) : auswahlFuer(option), 1, zeile);
                     zeile++;
                 }
             }
@@ -160,7 +161,36 @@ final class OptionenAnsicht extends VBox {
         return box;
     }
 
+    /** Sieben Knöpfe Mo bis So für die lernfreien Wochentage; die Option speichert die Maske. */
+    private HBox tageFuer(Option option) {
+        HBox reihe = new HBox(4);
+        for (int i = 0; i < 7; i++) {
+            javafx.scene.control.ToggleButton knopf = new javafx.scene.control.ToggleButton(OptionenText.tagKurz(i));
+            knopf.getStyleClass().add("reiter-knopf");
+            knopf.setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(option)));
+            knopf.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
+                if (!laedt) {
+                    int maske = 0;
+                    for (int k = 0; k < tagKnoepfe.size(); k++) {
+                        maske |= tagKnoepfe.get(k).isSelected() ? 1 << k : 0;
+                    }
+                    speichern(option, maske);
+                }
+            });
+            tagKnoepfe.add(knopf);
+            reihe.getChildren().add(knopf);
+        }
+        return reihe;
+    }
+
     private void speichern(Option option, int wert) {
+        // Ungewöhnliche Werte (z. B. Tageslimit über 10 Stunden) fragen vorher nach; unmögliche lehnt der Service ab.
+        var regel = service.pruefen(profilId, option, wert);
+        if (regel.art() == de.studienplaner.service.LernOptionenRegeln.Pruefung.Art.UNGEWOEHNLICH
+                && !Formularbausteine.bestaetigen(OptionenText.UNGEWOEHNLICH_TITEL, regel.text(), OptionenText.UNGEWOEHNLICH_JA)) {
+            werteLaden();
+            return;
+        }
         try {
             service.setzen(profilId, option, wert);
             einheitUebernehmen();
@@ -194,7 +224,13 @@ final class OptionenAnsicht extends VBox {
         List<OptionsZeile> zeilen = service.alle(profilId);
         boolean alleStandard = true;
         for (OptionsZeile zeile : zeilen) {
-            auswahlen.get(zeile.option()).setValue(zeile.wert());
+            if (zeile.option() == Option.LERN_FREIE_TAGE) {
+                for (int k = 0; k < tagKnoepfe.size(); k++) {
+                    tagKnoepfe.get(k).setSelected((zeile.wert() & (1 << k)) != 0);
+                }
+            } else {
+                auswahlen.get(zeile.option()).setValue(zeile.wert());
+            }
             alleStandard &= zeile.istStandard();
         }
         zuruecksetzen.setGrund(alleStandard ? OptionenText.SCHON_STANDARD : null);

@@ -1049,4 +1049,17 @@ class UiRegelnTest {
                 .doesNotContain("BENOTUNG").doesNotContain("EIGENER_LERNAUFWAND");
         assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".fortschritt-balken");
     }
+
+    @Test
+    void lernplanLogikBleibtReinUndDieTexteStehenZentral() throws IOException {
+        for (String name : List.of("LernplanAnalyse", "Einheitenspanne", "Abstandsregel", "Lernstufenbewertung", "Rueckstand", "LernOptionen",
+                "LernOptionenRegeln")) {
+            String quelle = code(Path.of("src/main/java/de/studienplaner/service/" + name + ".java"));
+            assertThat(quelle).as(name).doesNotContain("javafx").doesNotContain("org.springframework").doesNotContain("LocalDate.now")
+                    .doesNotContain("Clock").doesNotContain("Math.random").doesNotContain("new Random");
+        }
+        String analyse = code(Path.of("src/main/java/de/studienplaner/service/LernplanAnalyse.java"));
+        assertThat(analyse).doesNotContain("Das ist zu viel und unrealistisch.").doesNotContain("Für dieses Modul bleibt");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/LernplanText.java"))).contains("Das ist zu viel und unrealistisch.");
+    }
 }

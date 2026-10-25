@@ -43,6 +43,21 @@ public class EinstellungService {
         return Leistungseinheit.Bezeichnung.von(wert(studiengangId, Option.EINHEIT_BEZEICHNUNG));
     }
 
+    /** Alle Lernplaner-Optionen des Profils (Standard, wo nichts gespeichert ist). */
+    @Transactional(readOnly = true)
+    public LernOptionen lernOptionen(Long studiengangId) {
+        return new LernOptionen(wert(studiengangId, Option.LERN_INTENSIV_WOCHEN), wert(studiengangId, Option.LERN_TAGESLIMIT),
+                wert(studiengangId, Option.LERN_MAX_MODULE), wert(studiengangId, Option.LERN_FENSTER_BEGINN),
+                wert(studiengangId, Option.LERN_FENSTER_ENDE), wert(studiengangId, Option.LERN_FREIE_TAGE),
+                Lernstufe.values()[wert(studiengangId, Option.LERN_ZIEL_STUFE)], wert(studiengangId, Option.EINHEITSDAUER));
+    }
+
+    /** Wie die Lernplaner-Regeln einen neuen Wert bewerten (die Oberfläche fragt bei UNGEWOEHNLICH vor dem Speichern nach). */
+    @Transactional(readOnly = true)
+    public LernOptionenRegeln.Pruefung pruefen(Long studiengangId, Option option, int wert) {
+        return LernOptionenRegeln.pruefe(option, wert, lernOptionen(studiengangId));
+    }
+
     /** Zeigt die Leiste Tipps? (Standard ja; ohne Profil nein) */
     @Transactional(readOnly = true)
     public boolean tippsAn(Long studiengangId) {
@@ -57,6 +72,10 @@ public class EinstellungService {
     public void setzen(Long studiengangId, Option option, int wert) {
         if (studiengangId == null) {
             throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
+        }
+        LernOptionenRegeln.Pruefung regel = pruefen(studiengangId, option, wert);
+        if (regel.art() == LernOptionenRegeln.Pruefung.Art.UNMOEGLICH) {
+            throw new IllegalArgumentException(regel.text());
         }
         if (!option.istErlaubt(wert)) {
             throw new IllegalArgumentException("Dieser Wert ist für die Option nicht erlaubt.");

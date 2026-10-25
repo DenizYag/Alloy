@@ -18,6 +18,8 @@ public final class OptionenText {
     public static final String RUECKFRAGE_TEXT = "Alle Optionen dieses Profils auf den Standard zurücksetzen?\n\n"
             + "Deine eigenen Einstellungen gehen dabei verloren.";
     public static final String RUECKFRAGE_JA = "Zurücksetzen";
+    public static final String UNGEWOEHNLICH_TITEL = "Wirklich so einstellen?";
+    public static final String UNGEWOEHNLICH_JA = "Trotzdem speichern";
     public static final String SCHON_STANDARD = "Alle Optionen stehen schon auf dem Standard.";
     public static final String ZURUECKGESETZT = "Alle Optionen stehen wieder auf dem Standard.";
 
@@ -30,6 +32,7 @@ public final class OptionenText {
         return switch (gruppe) {
             case KALENDER -> "Kalender";
             case ANZEIGE -> "Anzeige";
+            case LERNPLANER -> "Lernplaner";
         };
     }
 
@@ -42,6 +45,13 @@ public final class OptionenText {
             case ANSTEHEND_TAGE -> "Anstehend: Zeitraum";
             case ANSTEHEND_ANZAHL -> "Anstehend: Anzahl";
             case TIPPS_ANZEIGEN -> "Tipps anzeigen";
+            case LERN_INTENSIV_WOCHEN -> "Intensivphase vor der Klausur";
+            case LERN_TAGESLIMIT -> "Tageslimit zum Lernen";
+            case LERN_MAX_MODULE -> "Höchstens Module pro Tag";
+            case LERN_FENSTER_BEGINN -> "Lernzeitfenster: Beginn";
+            case LERN_FENSTER_ENDE -> "Lernzeitfenster: Ende";
+            case LERN_FREIE_TAGE -> "Lernfreie Wochentage";
+            case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
         };
     }
 
@@ -52,6 +62,13 @@ public final class OptionenText {
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
             case ANSTEHEND_ANZAHL -> "So viele Einträge zeigt die Liste „Anstehend“ höchstens.";
             case TIPPS_ANZEIGEN -> "Zeigt oben in der Leiste kurze Tipps zur App. Aus: Es erscheinen keine Tipps.";
+            case LERN_INTENSIV_WOCHEN -> "So viele Wochen vor einer Klausur lernst du dichter: an mehr Tagen hintereinander und mehrere Einheiten pro Tag.";
+            case LERN_TAGESLIMIT -> "So viele Stunden lernst du an einem Tag höchstens, alle Module zusammen.";
+            case LERN_MAX_MODULE -> "So viele verschiedene Module lernst du an einem Tag höchstens.";
+            case LERN_FENSTER_BEGINN -> "Frühestens ab dieser Uhrzeit wird gelernt.";
+            case LERN_FENSTER_ENDE -> "Spätestens bis zu dieser Uhrzeit wird gelernt.";
+            case LERN_FREIE_TAGE -> "An diesen Wochentagen wird nie gelernt.";
+            case LERN_ZIEL_STUFE -> "So gründlich willst du normalerweise lernen. Rookie: 20 Stunden pro Punkt, Boss: 25, Nerd: 30.";
         };
     }
 
@@ -63,7 +80,31 @@ public final class OptionenText {
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
             case TIPPS_ANZEIGEN -> wert == 1 ? "Ein" : "Aus";
+            case LERN_INTENSIV_WOCHEN -> wert + " Wochen";
+            case LERN_TAGESLIMIT -> wert == 1 ? "1 Stunde" : wert + " Stunden";
+            case LERN_MAX_MODULE -> wert == 1 ? "1 Modul" : wert + " Module";
+            case LERN_FENSTER_BEGINN, LERN_FENSTER_ENDE -> String.format("%02d:00 Uhr", wert);
+            case LERN_FREIE_TAGE -> freieTage(wert);
+            case LERN_ZIEL_STUFE -> Lernstufe.values()[wert].getAnzeigename();
         };
+    }
+
+    private static final String[] TAGE = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+
+    /** "Keine" bzw. die Kurznamen der gesetzten Tage ("Sa, So"). */
+    static String freieTage(int maske) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < TAGE.length; i++) {
+            if ((maske & (1 << i)) != 0) {
+                text.append(text.length() == 0 ? "" : ", ").append(TAGE[i]);
+            }
+        }
+        return text.length() == 0 ? "Keine" : text.toString();
+    }
+
+    /** Kurzname eines Wochentags (0 = Mo) für die Knöpfe. */
+    public static String tagKurz(int index) {
+        return TAGE[index];
     }
 
     /** Kleine graue Zeile unter der Erklärung: der Standardwert. */

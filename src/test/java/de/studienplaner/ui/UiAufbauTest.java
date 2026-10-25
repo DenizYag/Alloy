@@ -967,7 +967,24 @@ class UiAufbauTest {
     private void optionenSeite(Studiengang profil) {
         pruefe("OptionenAnsicht", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).hasSize(Option.values().length);
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("alle Optionen außer den Wochentagen").hasSize(Option.values().length - 1);
+            // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
+            java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".reiter-knopf").stream()
+                    .map(n -> (javafx.scene.control.ToggleButton) n).toList();
+            assertThat(tage.stream().map(javafx.scene.control.ToggleButton::getText).toList())
+                    .containsExactly("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So");
+            tage.get(5).setSelected(true);
+            tage.get(6).setSelected(true);
+            assertThat(einstellungService.wert(profil.getId(), Option.LERN_FREIE_TAGE)).isEqualTo((1 << 5) | (1 << 6));
+            assertThat(einstellungService.lernOptionen(profil.getId()).freieTage())
+                    .containsExactlyInAnyOrder(java.time.DayOfWeek.SATURDAY, java.time.DayOfWeek.SUNDAY);
+            // unmöglich: Ende vor Beginn wird nicht gespeichert, die Anzeige springt zurück
+            @SuppressWarnings("unchecked")
+            ComboBox<Integer> ende = (ComboBox<Integer>) ansicht.lookupAll(".optionen-auswahl").stream()
+                    .filter(n -> n instanceof ComboBox<?> c && c.getItems().contains(23)).findFirst().orElseThrow();
+            ende.setValue(8);
+            assertThat(einstellungService.wert(profil.getId(), Option.LERN_FENSTER_ENDE)).isEqualTo(20);
+            assertThat(ende.getValue()).isEqualTo(20);
             @SuppressWarnings("unchecked")
             ComboBox<Integer> dauer = (ComboBox<Integer>) ansicht.lookupAll(".optionen-auswahl").iterator().next();
             dauer.setValue(90);
