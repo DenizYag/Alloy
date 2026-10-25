@@ -1,0 +1,222 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.service.LernplanPlan;
+import de.studienplaner.service.LernplanPlan.ModulFortschritt;
+import de.studienplaner.service.LernplanText;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/**
+ * Die Seite Lernplaner im Rechtspanel-Muster (wie Module und Profile): links die Tabelle der Pläne (Name, Semester, Aktiv, Module,
+ * Fortschritt), rechts die Statistik des gewählten Plans (je Modul Balken, Prozent, "x von y h", Ziel- und Ist-Stufe), ohne Auswahl eine
+ * Übersicht. Fest unten im Panel stehen "Neuer Lernplan", "Bearbeiten", "Aktiv setzen" und "Löschen" (ohne Auswahl gesperrt mit Grund).
+ * Die Seite rechnet nichts: Pläne und Texte kommen aus dem Service. Gespeicherte Pläne gibt es ab dem nächsten Ausbau; bis dahin ist
+ * die Tabelle leer.
+ */
+final class LernplanAnsicht extends BorderPane {
+
+    /** Rückfrage vor dem Löschen (in Tests austauschbar). */
+    interface Rueckfrage {
+        boolean fragen(String titel, String text, String ja);
+    }
+
+    private final Supplier<List<LernplanPlan>> plaene;
+    private final Consumer<LernplanPlan> aktivSetzen;
+    private final Consumer<LernplanPlan> loeschen;
+    private final Rueckfrage rueckfrage;
+
+    private final TableView<LernplanPlan> tabelle = new TableView<>();
+    private final TrackerRechts rechts = new TrackerRechts();
+    private final Formularbausteine.GrundKnopf bearbeitenKnopf;
+    private final Formularbausteine.GrundKnopf aktivKnopf;
+    private final Formularbausteine.GrundKnopf loeschenKnopf;
+    private final Button neuKnopf;
+    private final Consumer<LernplanPlan> bearbeiten;
+
+    LernplanAnsicht(Supplier<List<LernplanPlan>> plaene, Runnable neu, Consumer<LernplanPlan> bearbeiten,
+                    Consumer<LernplanPlan> aktivSetzen, Consumer<LernplanPlan> loeschen) {
+        this(plaene, neu, bearbeiten, aktivSetzen, loeschen, Formularbausteine::bestaetigen);
+    }
+
+    LernplanAnsicht(Supplier<List<LernplanPlan>> plaene, Runnable neu, Consumer<LernplanPlan> bearbeiten,
+                    Consumer<LernplanPlan> aktivSetzen, Consumer<LernplanPlan> loeschen, Rueckfrage rueckfrage) {
+        this.plaene = plaene;
+        this.bearbeiten = bearbeiten;
+        this.aktivSetzen = aktivSetzen;
+        this.loeschen = loeschen;
+        this.rueckfrage = rueckfrage;
+        setPadding(new Insets(15));
+
+        neuKnopf = PanelFuss.knopf(LernplanText.NEU, neu);
+        neuKnopf.getStyleClass().add("hauptknopf");
+        bearbeitenKnopf = new Formularbausteine.GrundKnopf(PanelFuss.knopf(LernplanText.BEARBEITEN, this::aktuellBearbeiten));
+        aktivKnopf = new Formularbausteine.GrundKnopf(PanelFuss.knopf(LernplanText.AKTIV_SETZEN, this::aktuellAktiv));
+        loeschenKnopf = new Formularbausteine.GrundKnopf(PanelFuss.knopf(LernplanText.LOESCHEN, this::aktuellLoeschen));
+
+        // links: Überschrift und Tabelle
+        Label titel = Formularbausteine.ueberschrift(LernplanText.SEITE);
+        tabelleAufbauen();
+        VBox links = new VBox(8, titel, tabelle);
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        setCenter(links);
+        BorderPane.setMargin(rechts, new Insets(0, 0, 0, 15));
+        setRight(rechts);
+
+        tabelle.getSelectionModel().selectedItemProperty().addListener((o, alt, neuePlan) -> rechtsZeigen());
+        neuLaden();
+    }
+
+    private void tabelleAufbauen() {
+        TableColumn<LernplanPlan, String> name = new TableColumn<>(LernplanText.KOPF_NAME);
+        name.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue().name()));
+        TableColumn<LernplanPlan, String> semester = new TableColumn<>(LernplanText.KOPF_SEMESTER);
+        semester.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(Formularbausteine.leerAlsStrich(z.getValue().semester())));
+        TableColumn<LernplanPlan, String> aktiv = new TableColumn<>(LernplanText.KOPF_AKTIV);
+        aktiv.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue().aktiv() ? LernplanText.AKTIV_JA : "–"));
+        TableColumn<LernplanPlan, String> module = new TableColumn<>(LernplanText.KOPF_MODULE);
+        module.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(String.valueOf(z.getValue().anzahlModule())));
+        TableColumn<LernplanPlan, String> fortschritt = new TableColumn<>(LernplanText.KOPF_FORTSCHRITT);
+        fortschritt.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(LernplanText.prozent(z.getValue().prozent())));
+        tabelle.getColumns().add(name);
+        tabelle.getColumns().add(semester);
+        tabelle.getColumns().add(aktiv);
+        tabelle.getColumns().add(module);
+        tabelle.getColumns().add(fortschritt);
+        tabelle.getColumns().add(Formularbausteine.<LernplanPlan>aktionsSpalte(this::planBearbeiten, this::planLoeschen));
+        Formularbausteine.spaltenBreiten(tabelle);
+        for (TableColumn<LernplanPlan, String> fest : List.of(aktiv, module, fortschritt)) {
+            double breite = fest == fortschritt ? 105 : 75;
+            fest.setMinWidth(breite);
+            fest.setPrefWidth(breite);
+            fest.setMaxWidth(breite);
+        }
+        tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tabelle.setRowFactory(t -> {
+            TableRow<LernplanPlan> zeile = new TableRow<>();
+            zeile.setOnMouseClicked(e -> {
+                if (e.getClickCount() == 2 && !zeile.isEmpty()) {
+                    planBearbeiten(zeile.getItem());
+                }
+            });
+            return zeile;
+        });
+        VBox leer = new VBox(4, Formularbausteine.beschriftung(LernplanText.LEER), HilfeLink.satz(LernplanText.LEER_ERKLAERUNG,
+                "optionen-erklaerung"));
+        leer.setAlignment(Pos.CENTER);
+        tabelle.setPlaceholder(leer);
+    }
+
+    /** Liest die Pläne neu und zeigt das rechte Feld passend zur Auswahl. */
+    void neuLaden() {
+        LernplanPlan gewaehlt = tabelle.getSelectionModel().getSelectedItem();
+        List<LernplanPlan> liste = plaene.get();
+        tabelle.setItems(FXCollections.observableArrayList(liste));
+        if (gewaehlt != null) {
+            liste.stream().filter(p -> p.name().equals(gewaehlt.name())).findFirst()
+                    .ifPresent(p -> tabelle.getSelectionModel().select(p));
+        }
+        rechtsZeigen();
+    }
+
+    // ---------------------------------------------------------------- Aktionen
+
+    private void planBearbeiten(LernplanPlan plan) {
+        bearbeiten.accept(plan);
+    }
+
+    private void planLoeschen(LernplanPlan plan) {
+        if (rueckfrage.fragen(LernplanText.LOESCHEN_TITEL, LernplanText.loeschenText(plan.name()), LernplanText.LOESCHEN_JA)) {
+            loeschen.accept(plan);
+            neuLaden();
+        }
+    }
+
+    private void aktuellBearbeiten() {
+        LernplanPlan plan = tabelle.getSelectionModel().getSelectedItem();
+        if (plan != null) {
+            planBearbeiten(plan);
+        }
+    }
+
+    private void aktuellAktiv() {
+        LernplanPlan plan = tabelle.getSelectionModel().getSelectedItem();
+        if (plan != null && !plan.aktiv()) {
+            aktivSetzen.accept(plan);
+            neuLaden();
+        }
+    }
+
+    private void aktuellLoeschen() {
+        LernplanPlan plan = tabelle.getSelectionModel().getSelectedItem();
+        if (plan != null) {
+            planLoeschen(plan);
+        }
+    }
+
+    // ---------------------------------------------------------------- rechtes Feld
+
+    private void rechtsZeigen() {
+        LernplanPlan plan = tabelle.getSelectionModel().getSelectedItem();
+        bearbeitenKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : null);
+        loeschenKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : null);
+        aktivKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : plan.aktiv() ? LernplanText.GRUND_SCHON_AKTIV : null);
+        VBox inhalt = TrackerRechts.rahmen();
+        if (plan == null) {
+            inhalt.getChildren().addAll(Formularbausteine.ueberschrift(LernplanText.UEBERSICHT_TITEL),
+                    TrackerRechts.hinweis(LernplanText.LEER_ERKLAERUNG));
+        } else {
+            inhalt.getChildren().addAll(statistik(plan));
+        }
+        HBox untere = new HBox(6, bearbeitenKnopf, aktivKnopf, loeschenKnopf);
+        PanelFuss.setzen(inhalt, neuKnopf, untere);
+        rechts.zeige(inhalt);
+    }
+
+    /** Die Statistik des gewählten Plans: Kopfzeilen und je Modul Balken, Prozent, "x von y h", Ziel- und Ist-Stufe. */
+    private List<Node> statistik(LernplanPlan plan) {
+        java.util.ArrayList<Node> knoten = new java.util.ArrayList<>();
+        Label titel = Formularbausteine.ueberschrift(plan.name());
+        titel.setWrapText(true);
+        knoten.add(titel);
+        knoten.add(TrackerRechts.zeile(LernplanText.PLAN_SEMESTER, Formularbausteine.leerAlsStrich(plan.semester())));
+        knoten.add(TrackerRechts.zeile(LernplanText.PLAN_STATUS, plan.aktiv() ? LernplanText.PLAN_AKTIV : LernplanText.PLAN_NICHT_AKTIV));
+        knoten.add(TrackerRechts.zeile(LernplanText.PLAN_FORTSCHRITT, LernplanText.prozent(plan.prozent())));
+        knoten.add(TrackerRechts.balken(plan.prozent()));
+        knoten.add(Formularbausteine.abschnittskopf(LernplanText.PLAN_MODULE_KOPF));
+        if (plan.module().isEmpty()) {
+            knoten.add(TrackerRechts.hinweis(LernplanText.PLAN_OHNE_MODULE));
+        }
+        for (ModulFortschritt m : plan.module()) {
+            knoten.add(TrackerRechts.zeile(m.modul(), LernplanText.prozent(m.prozent()) + " · "
+                    + LernplanText.stundenVon(m.erledigtMin(), m.geplantMin())));
+            knoten.add(TrackerRechts.balken(m.prozent()));
+            knoten.add(TrackerRechts.hinweis("Ziel " + m.ziel().getAnzeigename() + " · Plan " + LernplanText.stufe(m.ist())));
+        }
+        return knoten;
+    }
+
+    // ---------------------------------------------------------------- für Tests
+
+    TableView<LernplanPlan> tabelleFuerTest() { return tabelle; }
+    TrackerRechts rechtsFuerTest() { return rechts; }
+    Formularbausteine.GrundKnopf bearbeitenFuerTest() { return bearbeitenKnopf; }
+    Formularbausteine.GrundKnopf aktivFuerTest() { return aktivKnopf; }
+    Formularbausteine.GrundKnopf loeschenFuerTest() { return loeschenKnopf; }
+    Button neuFuerTest() { return neuKnopf; }
+}

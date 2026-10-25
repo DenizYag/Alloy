@@ -42,9 +42,9 @@ class NavigationsSteuerungTest {
 
     @Test
     void ungebauteSeitenUndFehlendeZieleTunNichts() {
-        seite(Navigationsziel.LERNPLANER);
+        seite(Navigationsziel.SEMESTERPLANER);
 
-        assertThat(nav.geheZu(Navigationsziel.LERNPLANER)).isFalse();
+        assertThat(nav.geheZu(Navigationsziel.SEMESTERPLANER)).isFalse();
         assertThat(nav.geheZu(Navigationsziel.PLANER)).isFalse(); // nicht registriert
         assertThat(nav.geheZu(null)).isFalse();
         assertThat(protokoll).isEmpty();

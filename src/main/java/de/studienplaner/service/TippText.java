@@ -122,6 +122,12 @@ public final class TippText {
             t("Ein Doppelklick auf einen Eintrag öffnet ihn zum Bearbeiten.", Navigationsziel.KALENDER),
             t("Deine Arbeitseinsätze ändern sich unter [Einsätze|ARBEIT_EINSAETZE] genauso.", Navigationsziel.KALENDER),
             t("Die Zeit für neue Übungsblätter stellst du in den [Allgemeinen Optionen|OPTIONEN] ein.", Navigationsziel.KALENDER),
+            // Lernplaner
+            t("Im Lernplaner siehst du, ob deine Zeit bis zur Klausur reicht.", Navigationsziel.LERNPLANER),
+            t("Die Ziel-Stufe Rookie, Boss oder Nerd stellst du je Modul ein.", Navigationsziel.LERNPLANER),
+            t("Jede Gegenmaßnahme zeigt vorher, wie viel mehr Abdeckung sie bringt.", Navigationsziel.LERNPLANER),
+            t("Lerneinheiten legst du im [Kalender|KALENDER] an und hakst sie mit dem Kreis ab.", Navigationsziel.LERNPLANER),
+            t("Tageslimit und Lernzeitfenster stellst du in den [Allgemeinen Optionen|OPTIONEN] ein.", Navigationsziel.LERNPLANER),
             // Einsätze
             t("Am Statussymbol eines Einsatzes änderst du seinen Status.", Navigationsziel.ARBEIT_EINSAETZE),
             t("Ein Klick auf eine Monatsüberschrift wechselt zu diesem Monat.", Navigationsziel.ARBEIT_EINSAETZE),

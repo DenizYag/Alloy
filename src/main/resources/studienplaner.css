@@ -1575,3 +1575,14 @@
 .nav-tipp-text.nav-tipp-link:hover {
     -fx-underline: true;
 }
+
+/* Lernplaner: Hinweise unter der Analyse-Tabelle (immer mit Zeichen davor, nie nur Farbe). */
+.lern-danger {
+    -fx-text-fill: -konto-minus;
+    -fx-font-size: 12px;
+}
+
+.lern-hinweis {
+    -fx-text-fill: -token-text-grau;
+    -fx-font-size: 12px;
+}

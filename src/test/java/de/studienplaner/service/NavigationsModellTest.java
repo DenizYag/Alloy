@@ -40,9 +40,9 @@ class NavigationsModellTest {
     }
 
     @Test
-    void nurLernplanerUndSemesterplanerSindNochNichtGebaut() {
+    void nurDerSemesterplanerIstNochNichtGebaut() {
         assertThat(Arrays.stream(Navigationsziel.values()).filter(z -> !z.istGebaut()))
-                .containsExactly(Navigationsziel.LERNPLANER, Navigationsziel.SEMESTERPLANER);
+                .containsExactly(Navigationsziel.SEMESTERPLANER);
     }
 
     @Test
@@ -71,9 +71,9 @@ class NavigationsModellTest {
     void dieAktuelleSeiteIstMarkiertUngebauteSindGesperrt() {
         assertThat(NavigationsModell.zustand(Navigationsziel.MODULE, Navigationsziel.MODULE)).isEqualTo(Eintragszustand.AKTUELL);
         assertThat(NavigationsModell.zustand(Navigationsziel.PLANER, Navigationsziel.MODULE)).isEqualTo(Eintragszustand.KLICKBAR);
-        assertThat(NavigationsModell.zustand(Navigationsziel.LERNPLANER, Navigationsziel.MODULE))
+        assertThat(NavigationsModell.zustand(Navigationsziel.SEMESTERPLANER, Navigationsziel.MODULE))
                 .isEqualTo(Eintragszustand.GESPERRT);
-        assertThat(NavigationsModell.zustand(Navigationsziel.LERNPLANER, Navigationsziel.LERNPLANER))
+        assertThat(NavigationsModell.zustand(Navigationsziel.SEMESTERPLANER, Navigationsziel.SEMESTERPLANER))
                 .isEqualTo(Eintragszustand.GESPERRT); // eine ungebaute Seite ist nie "aktuell"
     }
 
@@ -94,7 +94,7 @@ class NavigationsModellTest {
         assertThat(NavigationsModell.wechselt(Navigationsziel.MENUE, Navigationsziel.KALENDER)).isTrue();
         assertThat(NavigationsModell.wechselt(null, Navigationsziel.KALENDER)).isTrue();
         assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, Navigationsziel.MODULE)).isFalse();
-        assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, Navigationsziel.LERNPLANER)).isFalse();
+        assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, Navigationsziel.SEMESTERPLANER)).isFalse();
         assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, null)).isFalse();
     }
 
@@ -113,7 +113,7 @@ class NavigationsModellTest {
     @Test
     void textenFehlenAuslassungspunkteUndTooltipsFolgenDemZustand() {
         assertThat(NavigationText.MENUE).isEqualTo("Menü");
-        assertThat(NavigationText.tooltip(Navigationsziel.LERNPLANER, Navigationsziel.MODULE)).isEqualTo("Bald verfügbar");
+        assertThat(NavigationText.tooltip(Navigationsziel.SEMESTERPLANER, Navigationsziel.MODULE)).isEqualTo("Bald verfügbar");
         assertThat(NavigationText.tooltip(Navigationsziel.MODULE, Navigationsziel.MODULE)).isEqualTo(NavigationText.AKTUELL);
         assertThat(NavigationText.tooltip(Navigationsziel.PLANER, Navigationsziel.MODULE)).isNull();
         for (String text : new String[] {NavigationText.MENUE, NavigationText.MENUE_TOOLTIP, NavigationText.BALD_VERFUEGBAR,

@@ -1075,4 +1075,22 @@ class UiRegelnTest {
         assertThat(optionen).doesNotContain("grauerText(standard)").doesNotContain("grauerText(erklaerung)")
                 .contains("titel.setTooltip(TooltipFabrik.neu(erklaerung + ").contains("private static Label titel(");
     }
+
+    @Test
+    void derLernplanerIstEineGebauteSeiteMitRechtspanelUndGemeinsamerSchrittanzeige() throws IOException {
+        String fenster = text(UI.resolve("StudienplanerFx.java"));
+        assertThat(fenster).contains("nav.registrieren(Navigationsziel.LERNPLANER, this::zeigeLernplaner)")
+                .contains("() -> nav.geheZu(Navigationsziel.LERNPLANER)");
+        assertThat(text(UI.resolve("ProfilMenue.java"))).contains("ICON_LERNEN, lernplaner)");
+        String ansicht = text(UI.resolve("LernplanAnsicht.java"));
+        assertThat(ansicht).contains("PanelFuss.setzen(").contains("TrackerRechts").contains("GrundKnopf").contains("Formularbausteine.spaltenBreiten(")
+                .contains("aktionsSpalte(").contains("rueckfrage.fragen(").doesNotContain("setStyle(");
+        String assistent = text(UI.resolve("LernplanAssistent.java"));
+        assertThat(assistent).contains("implements Verlassbar").contains("SchrittAnzeige").contains("ImportFuss.bauen(")
+                .contains("FormularAuswahl.pruefen(").contains("Formularbausteine.warnSpalte(").contains("Formularbausteine.zellenAuswahl(")
+                .doesNotContain("setStyle(").doesNotContain("new Tooltip(");
+        // die Schrittanzeige ist EINE Klasse für Import und Lernplan
+        assertThat(text(UI.resolve("ImportAblauf.java"))).contains("new SchrittAnzeige(").doesNotContain("import-schritt-aktiv");
+        assertThat(text(UI.resolve("SchrittAnzeige.java"))).contains("import-schritt-aktiv");
+    }
 }

@@ -797,11 +797,11 @@ class UiAufbauTest {
                 leiste.eintragWaehlen(Navigationsziel.MODULE);
                 org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
-                leiste.eintragWaehlen(Navigationsziel.LERNPLANER);
+                leiste.eintragWaehlen(Navigationsziel.SEMESTERPLANER);
                 org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
                 leiste.eintragWaehlen(Navigationsziel.KALENDER);
                 org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.KALENDER);
-                // Tastatur: Pfeil runter öffnet die Liste (Planung: Planer, Kalender; Lernplaner und Semesterplaner sind gesperrt),
+                // Tastatur: Pfeil runter öffnet die Liste (Planung: Planer, Kalender, Lernplaner; der Semesterplaner ist gesperrt),
                 // Pfeil rechts wechselt die Gruppe, Esc schließt; nicht belegte Tasten werden nicht verbraucht.
                 leiste.anzeigen(profil, Navigationsziel.MODULE);
                 var tastatur = de.studienplaner.service.NavigationsTastatur.Ort.LEISTE;

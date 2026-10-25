@@ -15,7 +15,7 @@ class TippTextTest {
     private static final List<String> VERBOTEN = List.of("Overlay", "Hover", "Faktor", "Transaktion", "Tooltip", "Dropdown",
             "Entität", "Service", "Repository");
     /** Funktionen, die es noch nicht gibt ("Bald verfügbar"): Zu ihnen gibt es keine Tipps. */
-    private static final List<String> SPERRLISTE = List.of("Lernplaner", "Semesterplaner", "Lernstatistik", "Lernbilanz", "Honorar");
+    private static final List<String> SPERRLISTE = List.of("Semesterplaner", "Lernstatistik", "Lernbilanz", "Honorar");
     private static final Pattern PUNKTWOERTER = Pattern.compile("\\b(CP|LP|ECTS)\\b|Credit");
 
     @Test

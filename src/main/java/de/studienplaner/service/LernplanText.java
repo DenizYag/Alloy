@@ -42,6 +42,132 @@ public final class LernplanText {
     public static final String LIMIT_ZU_KLEIN = "Das Tageslimit muss mindestens 1 Stunde sein.";
     public static final String LIMIT_VIEL = "Mehr als 10 Stunden Lernen pro Tag ist sehr viel. Soll das Limit wirklich so hoch sein?";
 
+    // ---- Seite Lernplaner (C2b)
+    public static final String SEITE = "Lernplaner";
+    public static final String LEER = "Keine Lernpläne vorhanden";
+    public static final String LEER_ERKLAERUNG = "Mit „Neuer Lernplan“ prüfst du, ob deine Zeit bis zu den Klausuren reicht.";
+    public static final String KOPF_NAME = "Name";
+    public static final String KOPF_SEMESTER = "Semester";
+    public static final String KOPF_AKTIV = "Aktiv";
+    public static final String KOPF_MODULE = "Module";
+    public static final String KOPF_FORTSCHRITT = "Fortschritt";
+    public static final String AKTIV_JA = "✓ Aktiv";
+    public static final String UEBERSICHT_TITEL = "Dein Lernplaner";
+    public static final String NEU = "Neuer Lernplan";
+    public static final String BEARBEITEN = "Bearbeiten";
+    public static final String AKTIV_SETZEN = "Aktiv setzen";
+    public static final String LOESCHEN = "Löschen";
+    public static final String GRUND_AUSWAHL = "Wähle zuerst einen Lernplan.";
+    public static final String GRUND_SCHON_AKTIV = "Dieser Lernplan ist schon aktiv.";
+    public static final String LOESCHEN_TITEL = "Lernplan löschen";
+    public static final String LOESCHEN_JA = "Löschen";
+    public static final String ERFOLG_AKTIV = "Der Lernplan ist jetzt aktiv.";
+    public static final String ERFOLG_GELOESCHT = "Der Lernplan wurde gelöscht.";
+    public static final String PLAN_SEMESTER = "Semester";
+    public static final String PLAN_STATUS = "Status";
+    public static final String PLAN_AKTIV = "Aktiv";
+    public static final String PLAN_NICHT_AKTIV = "Nicht aktiv";
+    public static final String PLAN_FORTSCHRITT = "Fortschritt";
+    public static final String PLAN_MODULE_KOPF = "Module";
+    public static final String PLAN_OHNE_MODULE = "In diesem Plan steht noch kein Modul.";
+
+    public static String loeschenText(String name) {
+        return "Lernplan „" + name + "“ wirklich löschen?\n\nDie offenen Lerneinheiten dieses Plans werden entfernt, "
+                + "erledigte bleiben im Kalender.";
+    }
+
+    /** "12 von 30 h" (Minuten werden auf ganze Stunden gerundet). */
+    public static String stundenVon(int erledigtMin, int geplantMin) {
+        return Math.round(erledigtMin / 60.0) + " von " + Math.round(geplantMin / 60.0) + " h";
+    }
+
+    public static String prozent(int prozent) {
+        return prozent + " %";
+    }
+
+    /** Beschriftung der Ist-Stufe in Tabellen und Statistik. */
+    public static String stufe(Lernstufenbewertung.Stufe stufe) {
+        return switch (stufe) {
+            case NICHT_GEPLANT -> "Nicht geplant";
+            case LUECKE -> "Lücke unter Rookie";
+            case ROOKIE -> "Rookie";
+            case BOSS -> "Boss";
+            case NERD -> "Nerd";
+            case MEHR_ALS_NERD -> "Mehr als Nerd";
+        };
+    }
+
+    // ---- Ablauf "Neuer Lernplan" (C2b)
+    public static final String ABLAUF_TITEL = "Neuer Lernplan";
+    public static final String ABLAUF_ERKLAERUNG = "Hier siehst du, ob deine Zeit bis zu den Klausuren reicht. Es wird noch nichts gespeichert.";
+    public static final java.util.List<String> SCHRITTE = java.util.List.of("Analyse", "Vorschlag", "Speichern");
+    public static final String SCHRITT_GESPERRT = "Kommt mit dem nächsten Ausbau";
+
+    /** Beschriftung eines Schritts: "1 Analyse", erledigt "✓ Analyse". */
+    public static String schrittText(int index, boolean erledigt) {
+        return (erledigt ? "✓" : String.valueOf(index + 1)) + " " + SCHRITTE.get(index);
+    }
+
+    public static final String FELD_NAME = "Name";
+    public static final String FELD_SEMESTER = "Semester";
+    public static final String FELD_PLANSTART = "Planstart";
+    public static final String FELD_ZIEL = "Ziel-Stufe";
+    public static final String FELD_PAUSE_VON = "Pause von";
+    public static final String FELD_PAUSE_BIS = "Pause bis";
+    public static final String TIPP_PAUSE = "In dieser Zeit wird nicht gelernt, zum Beispiel im Urlaub.";
+    public static final String TIPP_PLANSTART = "Ab diesem Tag wird geplant. Frühere Tage zählen nicht.";
+    public static final String TIPP_ZIEL = "Diese Stufe gilt für alle Module. In der Tabelle kannst du sie je Modul ändern.";
+    public static final String TIPP_NAME = "So heißt der Lernplan später in der Liste.";
+    public static final String TIPP_SEMESTER = "Für welches Semester der Plan gilt.";
+    public static final String KOPF_MODUL = "Modul";
+    public static final String KOPF_PRUEFUNG = "Prüfung";
+    public static final String KOPF_WOCHEN = "Wochen";
+    public static final String KOPF_LERNZEIT = "Lernzeit";
+    public static final String KOPF_GEPLANT = "Geplant";
+    public static final String KOPF_ABDECKUNG = "Abdeckung";
+    public static final String KOPF_IST = "Ist-Stufe";
+    public static final String KOPF_ZIEL = "Ziel-Stufe";
+    public static final String OHNE_MODULE = "Keine Module mit geplanter Prüfung";
+    public static final String OHNE_MODULE_ERKLAERUNG = "Plane zuerst im Planer einen Prüfungsversuch, dann erscheint das Modul hier.";
+    public static final String BERICHT_TITEL = "Reicht die Zeit?";
+    public static final String MASSNAHMEN_TITEL = "Das kannst du tun";
+    public static final String MASSNAHMEN_HINWEIS = "Die Änderung gilt nur für diesen Plan, deine Optionen bleiben.";
+    public static final String HINWEISE_TITEL = "Hinweise";
+    public static final String LINK_STUFE = "Welche Stufe passt zu mir? ›";
+    public static final String LINK_INTENSIV = "Was ist die Intensivphase? ›";
+    public static final String LINK_STUFE_TEXT = "Rookie: 20 Stunden pro Punkt, entspannt. Boss: 25 Stunden pro Punkt, der Standard. "
+            + "Nerd: 30 Stunden pro Punkt, sehr gründlich. Darin ist alles enthalten: Vorlesung, Übung, Nacharbeit und Prüfungsvorbereitung.";
+    public static final String LINK_INTENSIV_TEXT = "Die Intensivphase sind die letzten Wochen vor einer Klausur. Dort lernst du dichter: "
+            + "mehrere Einheiten pro Tag und ohne freien Tag dazwischen. Davor lernst du ruhiger, an wenigen Tagen pro Woche. "
+            + "Die Länge stellst du in den Allgemeinen Optionen ein.";
+
+    /** "Dein Plan deckt 26 von 94 h, dir fehlen 68 h." bzw. wenn alles reicht "Dein Plan deckt alle 94 h." */
+    public static String gesamtaussage(long gesamtMin, long zielMin) {
+        if (zielMin <= 0) {
+            return "Noch kein Modul mit Prüfungstermin.";
+        }
+        long gesamt = Math.round(gesamtMin / 60.0);
+        long ziel = Math.round(zielMin / 60.0);
+        if (gesamtMin >= zielMin) {
+            return "Dein Plan deckt alle " + ziel + " h.";
+        }
+        return "Dein Plan deckt " + gesamt + " von " + ziel + " h, dir fehlen " + Math.max(0, ziel - gesamt) + " h.";
+    }
+
+    /** Der Knopf einer Gegenmaßnahme mit der Wirkung: "Tageslimit +2 h: 15 % → 20 %". */
+    public static String massnahme(LernplanAnalyse.Massnahme m) {
+        String name = switch (m.art()) {
+            case INTENSIV_VERLAENGERN -> "Intensivphase +2 Wochen";
+            case EINHEIT_LANG -> "Einheiten von 1,5 h";
+            case TAGESLIMIT_ERHOEHEN -> "Tageslimit +2 h";
+            case ZIEL_SENKEN -> "Ziel-Stufe senken";
+        };
+        return name + ": " + m.vorher() + " % → " + m.nachher() + " %";
+    }
+
+    public static final String SPEICHERN_FEHLT = "Das Speichern von Lernplänen kommt mit dem nächsten Ausbau.";
+    public static final String KEINE_MASSNAHME = "Dein Plan reicht, oder keine Änderung hilft noch.";
+
     /** Der Standardname: „Lerneinheit <Kürzel>“, ohne Kürzel „Lerneinheit <Modulname>“ (höchstens so lang wie ein Titel erlaubt). */
     public static String standardName(String kuerzel, String modulName) {
         String zusatz = kuerzel != null && !kuerzel.isBlank() ? kuerzel.strip() : modulName == null ? "" : modulName.strip();

@@ -73,9 +73,9 @@ class NavigationsTastaturTest {
 
     @Test
     void gesperrteEintraegeWerdenUebersprungen() {
-        // Planung: Planer (0), Kalender (1), Lernplaner (2, gesperrt), Semesterplaner (3, gesperrt).
-        assertThat(taste(Taste.RUNTER, liste(1, 1)).zustand()).isEqualTo(liste(1, 0));
-        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 1));
+        // Planung: Planer (0), Kalender (1), Lernplaner (2), Semesterplaner (3, gesperrt).
+        assertThat(taste(Taste.RUNTER, liste(1, 2)).zustand()).isEqualTo(liste(1, 0));
+        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 2));
     }
 
     @Test

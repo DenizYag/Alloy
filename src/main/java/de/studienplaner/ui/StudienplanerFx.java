@@ -59,6 +59,7 @@ public class StudienplanerFx extends Application {
     private StatistikService statistikService;
     private PlanerService planerService;
     private PrognoseService prognoseService;
+    private de.studienplaner.service.LernplanService lernplanService;
     private EinstellungService einstellungService;
     private ImportService importService;
     // Zitate aus der mitgelieferten Datei zitate.txt (einmal beim Start gelesen).
@@ -93,6 +94,7 @@ public class StudienplanerFx extends Application {
         statistikService = spring.getBean(StatistikService.class);
         planerService = spring.getBean(PlanerService.class);
         prognoseService = spring.getBean(PrognoseService.class);
+        lernplanService = spring.getBean(de.studienplaner.service.LernplanService.class);
         einstellungService = spring.getBean(EinstellungService.class);
         importService = spring.getBean(ImportService.class);
         zitate = ZitatDesTages.ausDatei();
@@ -194,6 +196,7 @@ public class StudienplanerFx extends Application {
                 () -> nav.geheZu(Navigationsziel.KLAUSUREN),
                 () -> nav.geheZu(Navigationsziel.KALENDER),
                 () -> nav.geheZu(Navigationsziel.PLANER),
+                () -> nav.geheZu(Navigationsziel.LERNPLANER),
                 () -> nav.geheZu(Navigationsziel.ARBEIT_EINSAETZE),
                 () -> nav.geheZu(Navigationsziel.PROGNOSE),
                 zitat,
@@ -232,8 +235,20 @@ public class StudienplanerFx extends Application {
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO}) {
             nav.registrieren(reiter, () -> zeigeArbeit(reiter));
         }
+        nav.registrieren(Navigationsziel.LERNPLANER, this::zeigeLernplaner);
         nav.registrieren(Navigationsziel.OPTIONEN, this::zeigeOptionen);
         nav.registrieren(Navigationsziel.PROFIL_BEARBEITEN, this::zeigeProfilBearbeiten);
+    }
+
+    /**
+     * Die Seite Lernplaner: links die Tabelle der Pläne (gespeichert werden Pläne erst ab dem nächsten Ausbau, bis dahin ist sie leer),
+     * rechts Statistik und Aktionen; "Neuer Lernplan" öffnet den Ablauf mit dem Schritt Analyse (ebenfalls unter Lernplaner).
+     */
+    private void zeigeLernplaner() {
+        Runnable ablauf = () -> zeigeUnterseite(new LernplanAssistent(lernplanService, aktuellesProfil.getId(), this::zeigeLernplaner),
+                Navigationsziel.LERNPLANER);
+        zeigeUnterseite(new LernplanAnsicht(java.util.List::of, ablauf, plan -> ablauf.run(), plan -> { }, plan -> { }),
+                Navigationsziel.LERNPLANER);
     }
 
     /** Allgemeine Optionen; der Knopf "Aus Stine importieren" öffnet den Import-Ablauf (ebenfalls unter Optionen). */

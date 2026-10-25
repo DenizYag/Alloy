@@ -14,7 +14,7 @@ public enum Navigationsziel {
     PROGNOSE("Prognose", NavigationsGruppe.STUDIUM, true),
     PLANER("Planer", NavigationsGruppe.PLANUNG, true),
     KALENDER("Kalender", NavigationsGruppe.PLANUNG, true),
-    LERNPLANER("Lernplaner", NavigationsGruppe.PLANUNG, false),
+    LERNPLANER("Lernplaner", NavigationsGruppe.PLANUNG, true),
     SEMESTERPLANER("Semesterplaner", NavigationsGruppe.PLANUNG, false),
     ARBEIT_EINSAETZE("Einsätze", NavigationsGruppe.ARBEIT, true),
     ARBEIT_JOBPROFILE("Job-Profile", NavigationsGruppe.ARBEIT, true),

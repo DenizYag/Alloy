@@ -124,8 +124,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private Ziele ziele;
     private Long aktuellesProfilId;
 
-    private final HBox schrittAnzeige = new HBox(6);
-    private final List<Button> schrittKnoepfe = new ArrayList<>();
+    private final SchrittAnzeige schrittAnzeige = new SchrittAnzeige(Schritt.values().length, i -> gehe(Schritt.values()[i]));
     private final Label arbeitZeile = new Label(ImportText.WIRD_GELESEN);
     private final TextArea kontoText = new TextArea();
     private final Label kontoStatus = new Label();
@@ -243,14 +242,6 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             }
         });
 
-        schrittAnzeige.setPadding(new Insets(12, 15, 0, 15));
-        for (Schritt schritt : Schritt.values()) {
-            Button knopf = new Button();
-            knopf.getStyleClass().add("import-schritt");
-            knopf.setOnAction(event -> gehe(schritt));
-            schrittKnoepfe.add(knopf);
-            schrittAnzeige.getChildren().add(knopf);
-        }
         arbeitZeile.getStyleClass().add("optionen-erklaerung");
         arbeitZeile.setVisible(false);
         arbeitZeile.setManaged(false);
@@ -286,23 +277,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
 
     /** Haken für fertige Schritte, der aktuelle hervorgehoben, nicht erreichbare grau mit dem Grund als Tooltip. */
     private void schrittAnzeigeAktualisieren() {
-        Schritt aktuell = sitzung.aktuell();
-        for (Schritt schritt : Schritt.values()) {
-            Button knopf = schrittKnoepfe.get(schritt.ordinal());
-            boolean istAktuell = schritt == aktuell;
-            String grund = istAktuell ? null : sitzung.sperrGrund(schritt);
-            knopf.setText(ImportText.schrittText(schritt.ordinal(), !istAktuell && sitzung.fertig(schritt)));
-            knopf.getStyleClass().removeAll("import-schritt-aktiv", "import-schritt-fertig", "import-schritt-gesperrt");
-            if (istAktuell) {
-                knopf.getStyleClass().add("import-schritt-aktiv");
-            } else if (grund != null) {
-                knopf.getStyleClass().add("import-schritt-gesperrt");
-            } else if (sitzung.fertig(schritt)) {
-                knopf.getStyleClass().add("import-schritt-fertig");
-            }
-            // Ein gesperrter Schritt bleibt anklickbar (damit der Tooltip erscheint), der Klick tut aber nichts.
-            knopf.setTooltip(grund == null ? null : TooltipFabrik.neu(grund));
-        }
+        schrittAnzeige.aktualisieren(sitzung.aktuell().ordinal(), i -> sitzung.fertig(Schritt.values()[i]),
+                i -> sitzung.sperrGrund(Schritt.values()[i]), ImportText::schrittText);
     }
 
     /** Ein Klick auf einen Schritt (oder "Weiter"/"Zurück"): wechselt nur, wenn er erreichbar ist; ändert nie Daten. */
@@ -785,7 +761,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     StatusKarte kontoKarteFuerTest() { return kontoKarte; }
     Button pdfWaehlenFuerTest() { return pdfWaehlen; }
     Label dateiNameFuerTest() { return dateiName; }
-    List<Button> schrittKnoepfeFuerTest() { return schrittKnoepfe; }
+    List<Button> schrittKnoepfeFuerTest() { return schrittAnzeige.knoepfe(); }
     ImportVorschauAnsicht vorschauFuerTest() { return vorschauSeite; }
     BorderPane profilSeiteFuerTest() { return profilSeite; }
     RadioButton zielNeuFuerTest() { return zielNeuWahl; }
