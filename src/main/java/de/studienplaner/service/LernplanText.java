@@ -31,9 +31,9 @@ public final class LernplanText {
     public static final String WARN_OHNE_LP = "Für dieses Modul sind keine Punkte eingetragen. Ohne Punkte kann nichts geplant werden.";
     public static final String OHNE_KLAUSUR_HINWEIS = "Keine Klausur: Die Zeit wird gleichmäßig bis zur Abgabe verteilt.";
 
-    /** "Es fehlen 12 h." (Minuten werden auf ganze Stunden aufgerundet). */
-    public static String fehlt(long minuten) {
-        return "Es fehlen " + (minuten + 59) / 60 + " h.";
+    /** "Es fehlen noch 3 h bis Rookie." (Minuten werden auf ganze Stunden aufgerundet); ohne Stufe: der eigene Wert des Moduls. */
+    public static String fehltBis(long minuten, Lernstufe ziel) {
+        return "Es fehlen noch " + (minuten + 59) / 60 + " h bis " + (ziel == null ? "zu deinem eigenen Wert" : ziel.getAnzeigename()) + ".";
     }
 
     // ---- Optionen (C2a), Meldungen der Plausibilität

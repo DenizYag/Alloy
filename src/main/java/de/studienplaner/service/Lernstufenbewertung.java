@@ -15,6 +15,9 @@ public final class Lernstufenbewertung {
     /** Ab hier gilt ein Modul mit Prüfung als dringend (Tage bis zur Prüfung). */
     public static final int DRINGEND_TAGE = 7;
 
+    /** Danger-Zone nur bei deutlicher Lücke: Mögliche Zeit unter diesem Anteil der Rookie-Zeit in Prozent. */
+    public static final int DANGER_SCHWELLE_PROZENT = 85;
+
     private Lernstufenbewertung() {
     }
 
@@ -44,7 +47,8 @@ public final class Lernstufenbewertung {
     }
 
     /**
-     * Danger-Zone (rot): selbst mit der vollen möglichen Planung wird die Rookie-Zeit nicht erreicht, oder die Prüfung ist in höchstens
+     * Danger-Zone (rot): selbst mit der vollen möglichen Planung werden nicht einmal {@value #DANGER_SCHWELLE_PROZENT} % der Rookie-Zeit
+     * erreicht (zwischen 85 und 100 % ist es nur ein Hinweis), oder die Prüfung ist in höchstens
      * 7 Tagen und weniger als die halbe Rookie-Zeit ist geplant.
      *
      * @param moeglichMinuten  erledigt + geplant + noch planbar
@@ -54,7 +58,7 @@ public final class Lernstufenbewertung {
         if (rookieMinuten <= 0) {
             return false;
         }
-        if (moeglichMinuten < rookieMinuten) {
+        if (moeglichMinuten * 100 < rookieMinuten * DANGER_SCHWELLE_PROZENT) {
             return true;
         }
         long tage = ChronoUnit.DAYS.between(heute, pruefung);

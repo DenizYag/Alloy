@@ -21,7 +21,7 @@ import java.util.TreeMap;
  * <p>Je Modul mit Prüfungstermin: Zielzeit (LP × Stunden der Ziel-Stufe, ohne Präsenzabzug, ein Eigener Lernaufwand ersetzt sie),
  * davon schon erledigt (E) und geplant (G, Übungsblätter zählen am Fristtag und belegen keinen Zeitplatz); der Rest wird verteilt:
  * Semesterphase bis zur Intensivphase (Einheiten pro Woche nach {@link Einheitenspanne}, Lerntage nach {@link Abstandsregel}), Intensivphase
- * (letzte Wochen vor der Klausur, rückwärts von der Klausur, ohne Abstandsregel, bis 3 Einheiten pro Modul und Tag). Für alle Module
+ * (letzte Wochen vor der Klausur, rückwärts von der Klausur, ohne Abstandsregel, höchstens 5 Stunden pro Modul und Tag). Für alle Module
  * zusammen gelten das Tageslimit, die Höchstzahl Module pro Tag, das Lernzeitfenster abzüglich belegter Zeiten und die lernfreien
  * Wochentage. Die früheste Prüfung wird zuerst verteilt, sie bekommt also die gemeinsamen Tage. Am Prüfungstag steht keine Einheit des
  * Moduls. Module ohne Klausur (Referat usw.) werden gleichmäßig bis zum Abgabetermin verteilt, ohne Intensivphase. Es wird nie mehr
@@ -29,7 +29,8 @@ import java.util.TreeMap;
  */
 public final class LernplanAnalyse {
 
-    private static final int MAX_EINHEITEN_MODUL_TAG = 3;
+    /** Pro Modul und Tag höchstens so viele Minuten (5 h), alle Module zusammen begrenzt das Tageslimit. */
+    static final int MAX_MINUTEN_MODUL_TAG = 300;
     /** Verlängerung der Intensivphase als Gegenmaßnahme (höchstens bis {@link #MAX_INTENSIV_WOCHEN}). */
     private static final int INTENSIV_PLUS = 2;
     private static final int MAX_INTENSIV_WOCHEN = 6;
@@ -194,7 +195,7 @@ public final class LernplanAnalyse {
             if (danger) {
                 warnungen.add(LernplanText.DANGER_SATZ + " " + LernplanText.DANGER_GRUND);
             } else if (zustand == Zustand.LUECKE) {
-                warnungen.add(LernplanText.fehlt(ziel - gesamt));
+                warnungen.add(LernplanText.fehltBis(ziel - gesamt, m.eigenerStunden() == null ? m.ziel() : null));
             }
             if (ist == Lernstufenbewertung.Stufe.MEHR_ALS_NERD) {
                 warnungen.add(LernplanText.MEHR_ALS_NERD);
@@ -278,7 +279,7 @@ public final class LernplanAnalyse {
         if (imModul == 0 && module >= o.maxModuleProTag()) {
             return false;
         }
-        if (imModul + einheit > MAX_EINHEITEN_MODUL_TAG * einheit || benutzt + einheit > o.tageslimitMinuten()) {
+        if (imModul + einheit > MAX_MINUTEN_MODUL_TAG || benutzt + einheit > o.tageslimitMinuten()) {
             return false;
         }
         int freiMin = frei.computeIfAbsent(datum, d -> freieMinuten(d, o, belegt));

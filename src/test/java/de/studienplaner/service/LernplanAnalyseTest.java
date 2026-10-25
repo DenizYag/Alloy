@@ -277,4 +277,50 @@ class LernplanAnalyseTest {
         System.out.println(ausgabe);
         assertThat(f.module()).hasSize(5);
     }
+
+    @Test
+    void dieDangerSchwelleLiegtBeiFuenfundachtzigProzentDerRookieZeit() {
+        long rookie = 120 * 60L;
+        LocalDate heute = HEUTE;
+        LocalDate fern = HEUTE.plusWeeks(10);
+        assertThat(Lernstufenbewertung.DANGER_SCHWELLE_PROZENT).isEqualTo(85);
+        // 84 % (100,8 h) rot, 85 % (102 h) kein Rot, 100 % nichts
+        assertThat(Lernstufenbewertung.dangerZone(6048, 6048, rookie, heute, fern)).as("84 %").isTrue();
+        assertThat(Lernstufenbewertung.dangerZone(6119, 6119, rookie, heute, fern)).as("gerade unter 85 %").isTrue();
+        assertThat(Lernstufenbewertung.dangerZone(6120, 6120, rookie, heute, fern)).as("85 %").isFalse();
+        assertThat(Lernstufenbewertung.dangerZone(rookie, rookie, rookie, heute, fern)).as("100 %").isFalse();
+        // Prüfung in genau 7 Tagen und weniger als die halbe Rookie-Zeit vorhanden: rot, bei der Hälfte nicht
+        assertThat(Lernstufenbewertung.dangerZone(rookie, rookie / 2 - 1, rookie, heute, heute.plusDays(7))).isTrue();
+        assertThat(Lernstufenbewertung.dangerZone(rookie, rookie / 2, rookie, heute, heute.plusDays(7))).isFalse();
+        assertThat(Lernstufenbewertung.dangerZone(rookie, rookie / 2 - 1, rookie, heute, heute.plusDays(8))).isFalse();
+    }
+
+    @Test
+    void zwischenFuenfundachtzigUndHundertProzentGibtEsNurEinenHinweisOhneDenDangerSatz() {
+        // erledigt 100 h, dazu 3 h planbar (Prüfung in 3 Tagen, Limit 1 h): 86 % der Rookie-Zeit, also Hinweis statt Rot
+        ModulEingabe m = new ModulEingabe(1, "M", 6, HEUTE.plusDays(3), true, null, Lernstufe.ROOKIE, 100 * 60, 0);
+        ModulErgebnis e = analyse(STANDARD.mitTageslimit(1), List.of(), m).module().get(0);
+        // 3 Tage mal 1 h Limit = 3 h planbar: 103 h = 86 % von 120 h
+        assertThat(e.gesamtMin()).isEqualTo(103 * 60);
+        assertThat(e.zustand()).isEqualTo(Zustand.LUECKE);
+        assertThat(e.warnungen()).containsExactly("Es fehlen noch 17 h bis Rookie.");
+        assertThat(String.join(" ", e.warnungen())).doesNotContain(LernplanText.DANGER_SATZ);
+        assertThat(LernplanText.fehltBis(3 * 60, Lernstufe.ROOKIE)).isEqualTo("Es fehlen noch 3 h bis Rookie.");
+        assertThat(LernplanText.fehltBis(61, null)).isEqualTo("Es fehlen noch 2 h bis zu deinem eigenen Wert.");
+    }
+
+    @Test
+    void einEinzelnesModulBeiFreiemKalenderErreichtRookieUndBossUndMeldetNerdInProzent() {
+        LocalDate pruefung = HEUTE.plusWeeks(15);
+        for (Lernstufe ziel : List.of(Lernstufe.ROOKIE, Lernstufe.BOSS)) {
+            ModulErgebnis m = analyse(STANDARD, List.of(), modul(1, 6, pruefung, ziel)).module().get(0);
+            assertThat(m.abdeckungProzent()).as(ziel.getAnzeigename()).isEqualTo(100);
+            assertThat(m.zustand()).isEqualTo(Zustand.AUF_KURS);
+        }
+        ModulErgebnis nerd = analyse(STANDARD, List.of(), modul(1, 6, pruefung, Lernstufe.NERD)).module().get(0);
+        assertThat(nerd.abdeckungProzent()).isBetween(90, 100);
+        assertThat(nerd.zustand()).isNotEqualTo(Zustand.DANGER);
+        // pro Modul und Tag nie mehr als 5 Stunden, alle Module zusammen nie über dem Tageslimit
+        assertThat(nerd.tage().values()).allMatch(min -> min <= LernplanAnalyse.MAX_MINUTEN_MODUL_TAG);
+    }
 }

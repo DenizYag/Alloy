@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1732 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1735 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -61,6 +61,7 @@ Vorstellungsgespräch gedacht.
 | Lauf B6 | Stine-Import: `ui/ImportAblauf` (Schritte Konto, Handbuch, Vorschau, Import), `HintergrundArbeit`, Einstieg über den Knopf in `OptionenAnsicht`, Verdrahtung in `StudienplanerFx`. Teil B ist fertig. Tests: 1489. |
 | Lauf B7 (1) | `LeistungskontoParser` liest die ganze Seite (Zellen, Tabellenkopf, Vor- und Nachspann ignoriert). Tests: 1500. |
 | Lauf B7 (2) | Stine-Import: Handbuch als Grundlage, Konto als Stand (`ImportVorschau` mit Kapitel-Zuordnung, „Nicht zugeordnet“, „Fehlt“-Angaben, `ImportAuswahl.modulBereichSetzen`), Hinweise in einfachen Worten. Tests: 1508. |
+| Lauf C2a-K | Lernplan-Regeln: Danger-Zone erst unter 85 Prozent der Rookie-Zeit, Stundengrenze (5 h) pro Modul und Tag in der Intensivphase. Tests: 1735. |
 | Lauf O1 | Optionen-Seite: `SeitenRahmen` (jede Unterseite scrollt in sich), lesbare Wochentage, kürzere Texte. Tests: 1732. |
 | Lauf C2a | Lernplaner-Analyse (`LernplanAnalyse`, `Einheitenspanne`, `Abstandsregel`, `Lernstufenbewertung`, `Rueckstand`, `LernOptionen`, `LernOptionenRegeln`) und Lernplaner-Optionen. Tests: 1728. |
 | Lauf M2 | Modulbereiche: aussagekräftige Statistik (`DeinStudiumDaten`, `BereichFortschritt`, Fortschrittsbalken), „Nötig“ statt „Mindest“, Hinweis bei gekappten nötigen LP im Import, „?“ nur noch bei drei Zeilen. Tests: 1704. |
