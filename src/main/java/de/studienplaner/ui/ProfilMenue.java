@@ -57,11 +57,13 @@ public class ProfilMenue extends StackPane {
 
         // Kopf: "Hallo x!" (26 px fett), Zeile mit Studiengang, Semester und CP (13 px grau), Fortschrittsbalken.
         String nutzerName = studiengang.getNutzerName();
-        Label begruessung = new Label(nutzerName == null ? "Willkommen im Studienplaner" : "Hallo " + nutzerName + "!");
+        Label begruessung = new Label(nutzerName == null ? "Willkommen!" : "Hallo " + nutzerName + "!");
         begruessung.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #212121;");
         Label info = new Label(studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
                 + semesterMitLage(studiengang) + " · " + Leistungseinheit.name() + " " + erreichteCp + " von " + studiengang.getGesamtCp());
         info.setStyle("-fx-font-size: 13px; -fx-text-fill: #757575;");
+        begruessung.setWrapText(true);
+        info.setWrapText(true);
         VBox kopfLinks = new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()));
         HBox kopf = new HBox(24, kopfLinks);
         kopf.setAlignment(Pos.TOP_LEFT);
@@ -120,7 +122,13 @@ public class ProfilMenue extends StackPane {
                 zitatBox.setMaxWidth(zitatBreite);
                 zitatBox.setPrefWidth(zitatBreite);
                 ((Label) zitatBox.getProperties().get("text")).setMaxWidth(zitatBreite);
-                double linksEnde = RAND + kopfLinks.getWidth() + 24;
+                // Der linke Block (Begrüßung, Studiengang) nimmt höchstens den Platz links vom Zitat und bricht sonst um: Ein langer
+                // Name oder Nutzername versteckt die Weisheit des Tages nie (Ursache früher: "Willkommen im Studienplaner" ohne Nutzername).
+                double maxLinks = Math.max(120, breite / 2 - zitatBreite / 2 - RAND - 24);
+                for (Region r : new Region[]{kopfLinks, begruessung, info}) {
+                    r.setMaxWidth(maxLinks);
+                }
+                double linksEnde = RAND + Math.min(kopfLinks.getWidth(), maxLinks) + 24;
                 boolean passt = breite / 2 - zitatBreite / 2 >= linksEnde
                         && breite / 2 + zitatBreite / 2 <= breite - RAND;
                 Formularbausteine.sichtbar(zitatBox, passt);

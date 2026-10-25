@@ -1072,6 +1072,7 @@ class UiRegelnTest {
         assertThat(rahmen).contains("ScrollBarPolicy.NEVER").contains("AS_NEEDED").doesNotContain("setStyle(");
         // Optionen: Titel plus ein kurzer Satz, der Standardwert nur im Tooltip
         String optionen = text(UI.resolve("OptionenAnsicht.java"));
-        assertThat(optionen).doesNotContain("spalte.getChildren().add(grauerText(standard))").contains("titel.setTooltip(TooltipFabrik.neu(standard))");
+        assertThat(optionen).doesNotContain("grauerText(standard)").doesNotContain("grauerText(erklaerung)")
+                .contains("titel.setTooltip(TooltipFabrik.neu(erklaerung + ").contains("private static Label titel(");
     }
 }

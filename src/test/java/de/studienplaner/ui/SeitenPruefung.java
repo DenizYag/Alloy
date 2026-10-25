@@ -61,6 +61,18 @@ final class SeitenPruefung {
                             && b.isVisible());
             assertThat(balken).as(name + ": höher als das Fenster, also scrollt sie").isTrue();
         }
+        // Keine verschachtelten senkrechten Leisten: Scrollt der Rahmen, hat der Inhalt keine eigene sichtbare senkrechte Leiste
+        // (und umgekehrt). Seiten mit großen Tabellen müssen deshalb in den Rahmen passen und scrollen nur in der Tabelle.
+        long aussen = rahmen.lookupAll(".scroll-bar").stream().filter(n -> n.getParent() == rahmen || n.getParent() instanceof Region p
+                && p.getParent() == rahmen).filter(SeitenPruefung::senkrechtSichtbar).count();
+        long innen = rahmen.lookupAll(".scroll-bar").stream().filter(SeitenPruefung::senkrechtSichtbar).count() - aussen;
+        assertThat(aussen == 0 || innen == 0).as(name + ": zwei verschachtelte senkrechte Leisten (außen " + aussen + ", innen " + innen + ")")
+                .isTrue();
         return new Mass(l.getMinY(), l.getHeight(), m.getMaxY(), s.getMinY(), inhalt, sichtbar, true);
+    }
+
+    private static boolean senkrechtSichtbar(Node n) {
+        return n instanceof javafx.scene.control.ScrollBar b && b.getOrientation() == javafx.geometry.Orientation.VERTICAL && b.isVisible()
+                && b.getWidth() > 0 && b.getLayoutBounds().getHeight() > 0;
     }
 }

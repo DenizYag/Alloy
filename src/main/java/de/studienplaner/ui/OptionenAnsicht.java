@@ -74,7 +74,7 @@ final class OptionenAnsicht extends VBox {
             int zeile = 0;
             for (Option option : Option.values()) {
                 if (option.getGruppe() == gruppe) {
-                    raster.add(textSpalte(OptionenText.bezeichnung(option), OptionenText.erklaerung(option),
+                    raster.add(titel(OptionenText.bezeichnung(option), OptionenText.erklaerung(option),
                             OptionenText.standard(option)), 0, zeile);
                     raster.add(option == Option.LERN_FREIE_TAGE ? tageFuer(option) : auswahlFuer(option), 1, zeile);
                     zeile++;
@@ -107,24 +107,22 @@ final class OptionenAnsicht extends VBox {
     private static GridPane rasterErzeugen() {
         GridPane raster = new GridPane();
         raster.setHgap(24);
-        raster.setVgap(12);
+        raster.setVgap(6);
         ColumnConstraints links = new ColumnConstraints();
-        links.setPrefWidth(640);
-        links.setMaxWidth(640);
+        links.setPrefWidth(360);
+        links.setMaxWidth(360);
         ColumnConstraints rechts = new ColumnConstraints();
         rechts.setPrefWidth(340);
         raster.getColumnConstraints().addAll(links, rechts);
         return raster;
     }
 
-    /** Beschriftung, kurze Erklärung und (falls vorhanden) der Standardwert in einer Spalte. */
-    private static VBox textSpalte(String bezeichnung, String erklaerung, String standard) {
+    /** Der Titel einer Option; Erklärsatz und Standardwert stehen NUR im Tooltip (eine Zeile pro Option, einheitlich für alle). */
+    private static Label titel(String bezeichnung, String erklaerung, String standard) {
         Label titel = Formularbausteine.beschriftung(bezeichnung);
-        // Der Standardwert steht nur im Tooltip der Titelzeile, nicht im sichtbaren Text.
-        titel.setTooltip(TooltipFabrik.neu(standard));
-        VBox spalte = new VBox(2, titel, grauerText(erklaerung));
-        GridPane.setValignment(spalte, VPos.TOP);
-        return spalte;
+        titel.setTooltip(TooltipFabrik.neu(erklaerung + "\n" + standard));
+        GridPane.setValignment(titel, VPos.CENTER);
+        return titel;
     }
 
     private static Label grauerText(String text) {

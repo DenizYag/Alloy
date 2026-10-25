@@ -967,6 +967,14 @@ class UiAufbauTest {
     /** Jede Seite im echten Fensterlayout bei 1280 x 820: Die Leiste bleibt sichtbar, zu hoher Inhalt scrollt in der Seite. */
     private void seitenRahmen(Studiengang profil) {
         Long id = profil.getId();
+        // realistisch viele Daten: 50 weitere Module, davon 20 eingeplant (also 20 Zeilen in Planer und Klausurübersicht)
+        Long bereichId = modulbereichService.modulbereicheVon(id).get(0).getId();
+        for (int i = 0; i < 50; i++) {
+            ModulZeile z = modulService.modulAnlegen(id, "Zusatzmodul " + i, 3, 1 + i % 8, bereichId, Semesterlage.BEIDE, false, null);
+            if (i < 20) {
+                modulService.einplanen(z.id(), 1 + i % 8);
+            }
+        }
         java.util.Map<String, java.util.function.Supplier<javafx.scene.Node>> seiten = new java.util.LinkedHashMap<>();
         seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
         seiten.put("Module", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil));

@@ -92,7 +92,7 @@ class OptionenSeiteTest {
     }
 
     @Test
-    void dieTexteSindKurzOhneStandardZeileUndPassenInEineZeile() throws Exception {
+    void jedeOptionIstNurTitelPlusAuswahlErklaerungUndStandardStehenImTooltip() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             OptionenAnsicht seite = seite();
             Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
@@ -101,27 +101,30 @@ class OptionenSeiteTest {
                 seite.applyCss();
                 seite.layout();
             }
-            List<Label> erklaerungen = alle(seite).stream().filter(n -> n.getStyleClass().contains("optionen-erklaerung") && n instanceof Label)
-                    .map(n -> (Label) n).toList();
-            assertThat(erklaerungen).isNotEmpty();
-            for (Label l : erklaerungen) {
-                assertThat(l.getText()).doesNotContain("Standard:").doesNotContain("…").doesNotContain("...");
-                Text text = (Text) l.lookupAll(".text").stream().findFirst().orElseThrow();
-                assertThat(text.getText()).as("angezeigter Text").isEqualTo(l.getText());
-                // genau eine Zeile: Höhe des Labels höchstens eine Zeilenhöhe plus Rand
-                assertThat(l.getHeight()).as(l.getText()).isLessThan(text.getLayoutBounds().getHeight() * 1.6);
-            }
-            // jede Option: Titel plus ein Satz, der Standardwert nur im Tooltip des Titels
             for (Option option : Option.values()) {
-                assertThat(OptionenText.erklaerung(option)).as(option.name()).isNotBlank().endsWith(".").doesNotContain("Standard:")
-                        .hasSizeLessThanOrEqualTo(90);
+                Label titel = alle(seite).stream().filter(n -> n instanceof Label l && OptionenText.bezeichnung(option).equals(l.getText()))
+                        .map(n -> (Label) n).findFirst().orElseThrow();
+                assertThat(titel.getTooltip().getText()).as(option.name())
+                        .isEqualTo(OptionenText.erklaerung(option) + "\n" + OptionenText.standard(option));
                 assertThat(OptionenText.standard(option)).startsWith("Standard: ");
+                assertThat(OptionenText.erklaerung(option)).isNotBlank().doesNotContain("Standard:").doesNotContain("…");
+                assertThat(titel.getTooltip().getShowDelay().toMillis()).isEqualTo(500);
             }
+            // unter den Titeln steht kein Erklärtext mehr: der einzige graue Text ist die Beschreibung der Stine-Zeile
+            List<Label> grau = alle(seite).stream().filter(n -> n.getStyleClass().contains("optionen-erklaerung") && n instanceof Label)
+                    .map(n -> (Label) n).toList();
+            assertThat(grau).extracting(Label::getText).containsExactly(OptionenText.STINE_ERKLAERUNG);
             Label titel = alle(seite).stream().filter(n -> n instanceof Label l && "Anstehend: Zeitraum".equals(l.getText()))
                     .map(n -> (Label) n).findFirst().orElseThrow();
-            assertThat(titel.getTooltip().getText()).isEqualTo("Standard: 30 Tage");
-            assertThat(alle(seite).stream().filter(n -> n instanceof Label l && l.getText() != null && l.getText().startsWith("Standard:")))
-                    .isEmpty();
+            assertThat(titel.getTooltip().getText()).endsWith("\nStandard: 30 Tage");
+        });
+    }
+
+    @Test
+    void alleOptionenPassenBeiEinsLangEinhundertachtzigUndAchtzigzwanzigOhneScrollleiste() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefe("Optionen", seite());
+            assertThat(mass.inhaltMin()).as("Inhaltshöhe gegen sichtbare Höhe").isLessThanOrEqualTo(mass.sichtbar());
         });
     }
 }
