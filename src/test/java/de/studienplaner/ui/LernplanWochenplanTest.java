@@ -184,7 +184,7 @@ class LernplanWochenplanTest {
     @Test
     void imAblaufFuehrtWeiterZumWochenplanMitDerEchtenAnalyseOhneVerdraengteLeiste() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
-            LernplanService dienst = new LernplanService(null, null, null, null) {
+            LernplanService dienst = new LernplanService(null, null, null, null, null, null, null) {
                 @Override
                 public LocalDate heute() {
                     return HEUTE;
@@ -244,8 +244,9 @@ class LernplanWochenplanTest {
                 int summe = assistent.ergebnisFuerTest().einheiten().stream().filter(e -> e.modulId() == m.id()).mapToInt(Einheit::dauerMinuten).sum();
                 assertThat(summe).isEqualTo(m.planbarMin());
             }
-            // Schritt 3 bleibt bis zum nächsten Ausbau gesperrt
-            assertThat(assistent.fussFuerTest().weiter().grund()).isNotNull();
+            // Weiter führt zu Schritt 3 "Speichern"
+            assertThat(assistent.fussFuerTest().weiter().grund()).isNull();
+            assertThat(assistent.schritteFuerTest().knoepfe().get(2).getStyleClass()).doesNotContain("import-schritt-gesperrt");
             LernplanAssistent zweiter = new LernplanAssistent(dienst, 1L, () -> { }, () -> { });
             zweiter.fussFuerTest().weiter().knopf().fire();
             SeitenPruefung.pruefe("Lernplan Wochenplan im Ablauf", zweiter);

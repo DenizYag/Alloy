@@ -62,14 +62,51 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private TextField nameFeld;
     private LernplanAnalyse.Ergebnis ergebnis;
     private LernplanWochenplanAnsicht wochenplanAnsicht;
+    private Node zusammenfassung;
+
+    /** Die Frage, wenn es für das Semester schon einen Plan gibt (in Tests austauschbar). */
+    enum Konflikt { ERSETZEN, ZUSAETZLICH, ABBRECHEN }
+
+    interface Dialoge {
+        Konflikt konflikt(String semester);
+    }
+
+    /** Der echte Dialog: drei Knöpfe, "Abbrechen" ist die Voreinstellung. */
+    private static Konflikt konfliktDialog(String semester) {
+        javafx.scene.control.ButtonType ersetzen = new javafx.scene.control.ButtonType(LernplanText.KONFLIKT_ERSETZEN,
+                javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        javafx.scene.control.ButtonType zusaetzlich = new javafx.scene.control.ButtonType(LernplanText.KONFLIKT_ZUSAETZLICH,
+                javafx.scene.control.ButtonBar.ButtonData.OTHER);
+        javafx.scene.control.ButtonType abbrechen = new javafx.scene.control.ButtonType("Abbrechen",
+                javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+        javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                LernplanText.konfliktText(semester), ersetzen, zusaetzlich, abbrechen);
+        dialog.setTitle(LernplanText.KONFLIKT_TITEL);
+        dialog.setHeaderText(null);
+        dialog.getDialogPane().lookupButton(abbrechen).requestFocus();
+        java.util.Optional<javafx.scene.control.ButtonType> antwort = dialog.showAndWait();
+        return antwort.filter(a -> a == ersetzen).map(a -> Konflikt.ERSETZEN)
+                .orElseGet(() -> antwort.filter(a -> a == zusaetzlich).map(a -> Konflikt.ZUSAETZLICH).orElse(Konflikt.ABBRECHEN));
+    }
+
+    private Dialoge dialoge = LernplanAssistent::konfliktDialog;
 
     LernplanAssistent(LernplanService service, Long profilId, Runnable zurueck, Runnable zuKlausuren) {
+        this(service, profilId, null, zurueck, zuKlausuren);
+    }
+
+    /** @param planId die Nummer eines gespeicherten Plans zum Bearbeiten; null = neuer Plan */
+    LernplanAssistent(LernplanService service, Long profilId, Long planId, Runnable zurueck, Runnable zuKlausuren) {
         this.service = service;
         this.profilId = profilId;
         this.zurueck = zurueck;
         this.zuKlausuren = zuKlausuren;
-        this.entwurf = service.neuerEntwurf(profilId);
-        this.entwurf.setName(LernplanSemester.standardName(entwurf.semester()));
+        this.entwurf = planId == null ? service.neuerEntwurf(profilId) : service.entwurfVon(planId);
+        if (planId == null) {
+            this.entwurf.setName(LernplanSemester.standardName(entwurf.semester()));
+        } else {
+            nameVomNutzer = true;
+        }
         this.ausgang = entwurf.kopie();
 
         Label titel = Formularbausteine.ueberschrift(LernplanText.ABLAUF_TITEL);
@@ -104,7 +141,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         if (!hatModulMitTermin()) {
             return LernplanText.WEITER_GRUND;
         }
-        return schritt == 1 ? null : LernplanText.SCHRITT_GESPERRT;
+        if (schritt == 2 && (entwurf.name() == null || entwurf.name().isBlank())) {
+            return LernplanText.NAME_FEHLT;
+        }
+        return null;
     }
 
     private boolean hatModulMitTermin() {
@@ -113,7 +153,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
 
     private void zeigeSchritt(int schritt) {
         aktuell = schritt;
-        inhalt.getChildren().setAll(schritt == 0 ? schritt1 : wochenplan());
+        inhalt.getChildren().setAll(schritt == 0 ? schritt1 : schritt == 1 ? wochenplan() : speichernSeite());
         schritteAktualisieren();
     }
 
@@ -131,12 +171,58 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         return ansicht;
     }
 
+    /** Schritt 3: ein Satz, was passiert; "Plan speichern" steht im Fuß. */
+    private Node speichernSeite() {
+        VBox box = new VBox(10, Formularbausteine.ueberschrift(LernplanText.SPEICHERN_TITEL),
+                HilfeLink.satz(service.zusammenfassung(profilId, entwurf), "optionen-erklaerung"));
+        if (entwurf.planId() != null) {
+            box.getChildren().add(HilfeLink.satz(LernplanText.BEARBEITEN_HINWEIS, "optionen-erklaerung"));
+        }
+        box.setPadding(new Insets(8, 15, 15, 15));
+        zusammenfassung = box;
+        return box;
+    }
+
+    /** Speichert und geht zurück zur Seite Lernplaner. */
+    private void speichern() {
+        if (speichernAusfuehren()) {
+            zurueck.run();
+        }
+    }
+
+    /** Speichert den Plan (mit der Rückfrage, wenn es für das Semester schon einen gibt); true = gespeichert. */
+    private boolean speichernAusfuehren() {
+        Long ersetze = null;
+        if (entwurf.planId() == null) {
+            var vorhanden = service.planFuerSemester(profilId, entwurf.semester().nummer(), null);
+            if (vorhanden.isPresent()) {
+                Konflikt antwort = dialoge.konflikt(entwurf.semester().text());
+                if (antwort == Konflikt.ABBRECHEN) {
+                    return false;
+                }
+                ersetze = antwort == Konflikt.ERSETZEN ? vorhanden.get().id() : null;
+            }
+        }
+        try {
+            service.speichern(profilId, entwurf, ersetze);
+        } catch (RuntimeException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage() == null ? "Der Lernplan konnte nicht gespeichert werden."
+                    : fehler.getMessage());
+            return false;
+        }
+        boolean bearbeitet = entwurf.planId() != null;
+        ausgang = entwurf.kopie();
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, bearbeitet ? LernplanText.ERFOLG_AKTUALISIERT : LernplanText.ERFOLG_GESPEICHERT);
+        return true;
+    }
+
     private void schritteAktualisieren() {
         schritte.aktualisieren(aktuell, i -> i < aktuell, this::sperrGrund, LernplanText::schrittText);
         Runnable zuruecksetzen = aktuell == 0 ? null : () -> geheZu(aktuell - 1);
         boolean letzter = aktuell == LernplanText.SCHRITTE.size() - 1;
-        fuss = ImportFuss.bauen("Weiter", zuruecksetzen, () -> geheZu(aktuell + 1), zurueck);
-        ImportFuss.weiterSetzen(fuss.weiter(), letzter ? LernplanText.SCHRITT_GESPERRT : sperrGrund(aktuell + 1));
+        fuss = ImportFuss.bauen(letzter ? LernplanText.SPEICHERN : "Weiter", zuruecksetzen, letzter ? this::speichern : () -> geheZu(aktuell + 1),
+                zurueck);
+        ImportFuss.weiterSetzen(fuss.weiter(), letzter ? sperrGrund(aktuell) : sperrGrund(aktuell + 1));
         setBottom(fuss.fuss());
     }
 
@@ -164,6 +250,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
             entwurf.setName(neu);
             if (!laedt) {
                 nameVomNutzer = true;
+            }
+            if (fuss != null) {
+                schritteAktualisieren();
             }
         });
         semester.valueProperty().addListener((o, alt, neu) -> {
@@ -429,18 +518,24 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         return entwurf.veraendert(ausgang);
     }
 
-    /** Gespeichert wird in diesem Ausbau nichts: "Speichern" im Dialog bleibt auf der Seite und sagt es. */
+    /** Mit Änderungen fragt der Dialog; "Speichern" legt den Plan an (wie "Plan speichern"), "Verwerfen" verlässt die Seite. */
     @Override
     public boolean verlassenErlaubt() {
         return FormularAuswahl.pruefen(this::hatAenderungen, () -> {
-            Statusband.zeigen(MeldungBox.Typ.HINWEIS, LernplanText.SPEICHERN_FEHLT);
-            return false;
+            String grund = hatModulMitTermin() ? sperrGrund(2) : LernplanText.WEITER_GRUND;
+            if (grund != null) {
+                Statusband.zeigen(MeldungBox.Typ.FEHLER, grund);
+                return false;
+            }
+            return speichernAusfuehren();
         }, () -> ausgang = entwurf.kopie()).weiter();
     }
 
     // ---------------------------------------------------------------- für Tests
 
     SchrittAnzeige schritteFuerTest() { return schritte; }
+    void dialogeFuerTest(Dialoge d) { this.dialoge = d; }
+    Node zusammenfassungFuerTest() { return zusammenfassung; }
     TableView<ModulErgebnis> tabelleFuerTest() { return tabelle; }
     VBox problemeFuerTest() { return probleme; }
     LernplanEntwurf entwurfFuerTest() { return entwurf; }

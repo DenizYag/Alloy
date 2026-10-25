@@ -20,4 +20,7 @@ public interface KalendereintragRepository extends JpaRepository<Kalendereintrag
     boolean existsByJobId(Long jobId);
 
     List<Kalendereintrag> findByJobId(Long jobId);
+
+    /** Die Lerneinheiten eines Lernplans. */
+    List<Kalendereintrag> findByLernplanId(Long lernplanId);
 }

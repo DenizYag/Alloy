@@ -245,11 +245,17 @@ public class StudienplanerFx extends Application {
      * rechts Statistik und Aktionen; "Neuer Lernplan" öffnet den Ablauf mit dem Schritt Analyse (ebenfalls unter Lernplaner).
      */
     private void zeigeLernplaner() {
-        Runnable ablauf = () -> zeigeUnterseite(new LernplanAssistent(lernplanService, aktuellesProfil.getId(), this::zeigeLernplaner,
-                () -> nav.geheZu(Navigationsziel.KLAUSUREN)),
-                Navigationsziel.LERNPLANER);
-        zeigeUnterseite(new LernplanAnsicht(java.util.List::of, ablauf, plan -> ablauf.run(), plan -> { }, plan -> { }),
-                Navigationsziel.LERNPLANER);
+        Long profilId = aktuellesProfil.getId();
+        java.util.function.Consumer<Long> ablauf = planId -> zeigeUnterseite(new LernplanAssistent(lernplanService, profilId, planId,
+                this::zeigeLernplaner, () -> nav.geheZu(Navigationsziel.KLAUSUREN)), Navigationsziel.LERNPLANER);
+        zeigeUnterseite(new LernplanAnsicht(() -> lernplanService.plaene(profilId), () -> ablauf.accept(null),
+                plan -> ablauf.accept(plan.id()), plan -> {
+                    lernplanService.aktivSetzen(plan.id());
+                    Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_AKTIV);
+                }, plan -> {
+                    lernplanService.loeschen(plan.id());
+                    Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_GELOESCHT);
+                }), Navigationsziel.LERNPLANER);
     }
 
     /** Allgemeine Optionen; der Knopf "Aus Stine importieren" öffnet den Import-Ablauf (ebenfalls unter Optionen). */

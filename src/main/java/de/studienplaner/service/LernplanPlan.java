@@ -9,7 +9,12 @@ import java.util.List;
  * @param semester Text wie "WiSe 2026/27"
  * @param aktiv    der Plan, der im Menü und in Heute gilt (höchstens einer)
  */
-public record LernplanPlan(String name, String semester, boolean aktiv, List<ModulFortschritt> module) {
+public record LernplanPlan(Long id, String name, String semester, boolean aktiv, int offeneEinheiten, List<ModulFortschritt> module) {
+
+    /** Ein Plan ohne Nummer (Anzeige-Tests). */
+    public LernplanPlan(String name, String semester, boolean aktiv, List<ModulFortschritt> module) {
+        this(null, name, semester, aktiv, 0, module);
+    }
 
     /**
      * Der Fortschritt eines Moduls im Plan.

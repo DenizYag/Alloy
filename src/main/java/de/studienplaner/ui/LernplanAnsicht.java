@@ -141,7 +141,7 @@ final class LernplanAnsicht extends BorderPane {
     }
 
     private void planLoeschen(LernplanPlan plan) {
-        if (rueckfrage.fragen(LernplanText.LOESCHEN_TITEL, LernplanText.loeschenText(plan.name()), LernplanText.LOESCHEN_JA)) {
+        if (rueckfrage.fragen(LernplanText.LOESCHEN_TITEL, LernplanText.loeschenText(plan.name(), plan.offeneEinheiten()), LernplanText.LOESCHEN_JA)) {
             loeschen.accept(plan);
             neuLaden();
         }

@@ -98,6 +98,10 @@ public class Kalendereintrag {
     @Column(name = "dauer_minuten")
     private Integer dauerMinuten;
 
+    // Nur Lerneinheiten: zu welchem Lernplan sie gehören (null = von Hand angelegt). Neue Spalte, nullable, keine Verknüpfung.
+    @Column(name = "lernplan_id")
+    private Long lernplanId;
+
     // Nur bei der Art ARBEIT: zu welchem Job gehört der Termin (null = "Ohne Job"). Neue Spalte, nullable.
     @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "job_id")
@@ -164,6 +168,8 @@ public class Kalendereintrag {
     public void setFaelligDatum(LocalDate d) { this.faelligDatum = d; }
     public LocalTime getFaelligUhrzeit() { return faelligUhrzeit; }
     public void setFaelligUhrzeit(LocalTime u) { this.faelligUhrzeit = u; }
+    public Long getLernplanId() { return lernplanId; }
+    public void setLernplanId(Long lernplanId) { this.lernplanId = lernplanId; }
     public Integer getDauerMinuten() { return dauerMinuten; }
     public void setDauerMinuten(Integer dauerMinuten) { this.dauerMinuten = dauerMinuten; }
     public Job getJob() { return job; }

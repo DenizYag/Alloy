@@ -6,10 +6,17 @@ import de.studienplaner.model.Pruefungsform;
 import de.studienplaner.service.LernplanAnalyse.Belegt;
 import de.studienplaner.service.LernplanAnalyse.Eingabe;
 import de.studienplaner.service.LernplanAnalyse.ModulEingabe;
+import de.studienplaner.model.Kalendereintrag;
+import de.studienplaner.model.Lernplan;
+import de.studienplaner.model.LernplanModul;
+import de.studienplaner.repository.KalendereintragRepository;
+import de.studienplaner.repository.LernplanModulRepository;
+import de.studienplaner.repository.LernplanRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import de.studienplaner.model.KalenderArt;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -17,6 +24,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -31,13 +40,20 @@ public class LernplanService {
     private final ModulService modulService;
     private final KalenderService kalenderService;
     private final EinstellungService einstellungService;
+    private final LernplanRepository lernplanRepository;
+    private final LernplanModulRepository lernplanModulRepository;
+    private final KalendereintragRepository kalenderRepository;
 
     public LernplanService(KlausurService klausurService, ModulService modulService, KalenderService kalenderService,
-                           EinstellungService einstellungService) {
+                           EinstellungService einstellungService, LernplanRepository lernplanRepository,
+                           LernplanModulRepository lernplanModulRepository, KalendereintragRepository kalenderRepository) {
         this.klausurService = klausurService;
         this.modulService = modulService;
         this.kalenderService = kalenderService;
         this.einstellungService = einstellungService;
+        this.lernplanRepository = lernplanRepository;
+        this.lernplanModulRepository = lernplanModulRepository;
+        this.kalenderRepository = kalenderRepository;
     }
 
     public LocalDate heute() {
@@ -135,7 +151,12 @@ public class LernplanService {
             pruefung.merge(z.modulId(), datum == null ? LocalDate.MAX : datum, (a, b) -> a.isBefore(b) ? a : b);
         }
         LocalDate letzte = pruefung.values().stream().filter(d -> d != LocalDate.MAX).max(Comparator.naturalOrder()).orElse(heute);
-        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, entwurf.planStart().minusMonths(6), letzte);
+        // Beim Bearbeiten ersetzen die neuen Einheiten die offenen ab heute: Sie zählen weder als geplant noch als belegt.
+        Set<Long> ersetzte = entwurf.planId() == null ? Set.of() : kalenderRepository.findByLernplanId(entwurf.planId()).stream()
+                .filter(e -> !e.getStartdatum().isBefore(heute) && kalenderService.erledigteVorkommen(e.getId()).isEmpty())
+                .map(Kalendereintrag::getId).collect(Collectors.toSet());
+        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, entwurf.planStart().minusMonths(6), letzte).stream()
+                .filter(t -> !ersetzte.contains(t.eintragId())).toList();
 
         List<ModulEingabe> module = new ArrayList<>();
         pruefung.forEach((id, datum) -> {
@@ -159,6 +180,170 @@ public class LernplanService {
             module.add(new ModulEingabe(id, m.name(), m.cp(), termin, istKlausur(form), eigen, entwurf.ziel(id), erledigt, geplant));
         });
         return new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen), optionen);
+    }
+
+    // ---------------------------------------------------------------- Pläne speichern, lesen, ändern
+
+    /** Alle gespeicherten Pläne des Profils mit Fortschritt (erledigte von geplanten Minuten je Modul). */
+    public List<LernplanPlan> plaene(Long profilId) {
+        Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
+                .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
+        List<LernplanPlan> plaene = new ArrayList<>();
+        for (Lernplan plan : lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId)) {
+            plaene.add(planVon(plan, bestand));
+        }
+        return plaene;
+    }
+
+    private LernplanPlan planVon(Lernplan plan, Map<Long, ModulBestand> bestand) {
+        List<Kalendereintrag> einheiten = kalenderRepository.findByLernplanId(plan.getId());
+        Map<Long, int[]> minuten = new LinkedHashMap<>(); // Modul -> {geplant, erledigt}
+        int offene = 0;
+        for (Kalendereintrag e : einheiten) {
+            boolean erledigt = !kalenderService.erledigteVorkommen(e.getId()).isEmpty();
+            offene += erledigt ? 0 : 1;
+            if (e.getModul() != null) {
+                int[] summe = minuten.computeIfAbsent(e.getModul().getId(), k -> new int[2]);
+                int dauer = (int) Duration.between(e.getBeginn(), e.getEnde()).toMinutes();
+                summe[0] += dauer;
+                summe[1] += erledigt ? dauer : 0;
+            }
+        }
+        List<LernplanPlan.ModulFortschritt> module = new ArrayList<>();
+        for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
+            ModulBestand b = bestand.get(lm.getModulId());
+            if (b == null) {
+                continue; // das Modul gibt es nicht mehr
+            }
+            int[] summe = minuten.getOrDefault(lm.getModulId(), new int[2]);
+            module.add(new LernplanPlan.ModulFortschritt(b.name(), Lernstufe.valueOf(lm.getZielStufe()),
+                    Lernstufenbewertung.bewerte(summe[0], b.cp()), summe[1], summe[0]));
+        }
+        return new LernplanPlan(plan.getId(), plan.getName(), plan.getSemesterText(), plan.isAktiv(), offene, module);
+    }
+
+    /** Gibt es schon einen Plan für dieses Semester (außer dem, der gerade bearbeitet wird)? */
+    public Optional<LernplanPlan> planFuerSemester(Long profilId, int semesterNummer, Long ausser) {
+        Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
+                .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
+        return lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, semesterNummer).stream()
+                .filter(p -> !p.getId().equals(ausser)).findFirst().map(p -> planVon(p, bestand));
+    }
+
+    /** Der Entwurf eines gespeicherten Plans zum Bearbeiten (Planstart nie vor heute). */
+    public LernplanEntwurf entwurfVon(Long planId) {
+        Lernplan plan = lernplanLaden(planId);
+        LocalDate heute = heute();
+        LernplanEntwurf entwurf = new LernplanEntwurf(plan.getPlanStart() == null || plan.getPlanStart().isBefore(heute) ? heute
+                : plan.getPlanStart(), Lernstufe.valueOf(plan.getZielStufe()),
+                new LernplanSemester.Wahl(plan.getSemesterNummer(), plan.getSemesterText()));
+        entwurf.setName(plan.getName());
+        entwurf.setPlanId(planId);
+        for (LernplanModul lm : lernplanModulRepository.findByLernplanId(planId)) {
+            entwurf.setZiel(lm.getModulId(), Lernstufe.valueOf(lm.getZielStufe()));
+        }
+        return entwurf;
+    }
+
+    /** Die Zusammenfassung für Schritt 3 (nach dem aktuellen Stand der Analyse). */
+    public String zusammenfassung(Long profilId, LernplanEntwurf entwurf) {
+        LernplanAnalyse.Ergebnis e = analyse(profilId, entwurf);
+        List<LernplanAnalyse.ModulErgebnis> imPlan = e.module().stream().filter(m -> LernplanStatus.von(m) != null).toList();
+        java.util.Set<Lernstufe> ziele = imPlan.stream().map(m -> entwurf.ziel(m.id())).collect(Collectors.toSet());
+        LocalDate von = e.einheiten().stream().map(LernplanAnalyse.Einheit::datum).min(LocalDate::compareTo).orElse(null);
+        LocalDate bis = e.einheiten().stream().map(LernplanAnalyse.Einheit::datum).max(LocalDate::compareTo).orElse(null);
+        return LernplanText.zusammenfassung(e.einheiten().size(), von, bis, imPlan.size(), ziele.size() == 1 ? ziele.iterator().next() : null);
+    }
+
+    /**
+     * Speichert den Plan und legt seine Lerneinheiten im Kalender an: alles in einer Transaktion (bei einem Fehler wird nichts gespeichert).
+     * Bei einem bestehenden Entwurf (Bearbeiten) werden die offenen Einheiten ab heute ersetzt; sonst wird ein neuer Plan angelegt,
+     * wobei {@code ersetzePlanId} einen Plan nennt, der vorher gelöscht wird (nur dessen offene Einheiten).
+     */
+    @Transactional
+    public LernplanPlan speichern(Long profilId, LernplanEntwurf entwurf, Long ersetzePlanId) {
+        if (entwurf.name() == null || entwurf.name().isBlank()) {
+            throw new IllegalArgumentException("Gib dem Lernplan einen Namen.");
+        }
+        LocalDate heute = heute();
+        Lernplan plan;
+        if (entwurf.planId() != null) {
+            plan = lernplanLaden(entwurf.planId());
+            offeneEntfernen(plan.getId(), heute);
+            lernplanModulRepository.deleteByLernplanId(plan.getId());
+            plan.setName(entwurf.name().strip());
+            plan.setSemesterNummer(entwurf.semester().nummer());
+            plan.setSemesterText(entwurf.semester().text());
+            plan.setZielStufe(entwurf.zielStufe().name());
+            plan.setPlanStart(entwurf.planStart());
+        } else {
+            if (ersetzePlanId != null) {
+                loeschen(ersetzePlanId);
+            }
+            plan = lernplanRepository.save(new Lernplan(profilId, entwurf.name().strip(), entwurf.semester().nummer(),
+                    entwurf.semester().text(), entwurf.zielStufe().name(), entwurf.planStart(), heute));
+            plan.setAktiv(lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId).stream().noneMatch(p -> p.isAktiv()));
+        }
+        lernplanRepository.flush();
+        LernplanAnalyse.Ergebnis analyse = analyse(profilId, entwurf);
+        for (LernplanAnalyse.ModulErgebnis m : analyse.module()) {
+            if (LernplanStatus.von(m) != null) {
+                lernplanModulRepository.save(new LernplanModul(plan.getId(), m.id(), entwurf.ziel(m.id()).name()));
+            }
+        }
+        for (LernplanAnalyse.Einheit einheit : analyse.einheiten()) {
+            EintragZeile eintrag = kalenderService.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.LERNEINHEIT, null, einheit.modulId(),
+                    null, null, Set.of(einheit.datum().getDayOfWeek()), einheit.beginn(), einheit.ende(), einheit.datum(), einheit.datum(),
+                    null, null, null, null, null, null), true);
+            kalenderRepository.findById(eintrag.id()).orElseThrow().setLernplanId(plan.getId());
+        }
+        kalenderRepository.flush();
+        Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
+                .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
+        return planVon(plan, bestand);
+    }
+
+    /** Genau ein aktiver Plan je Profil. */
+    @Transactional
+    public void aktivSetzen(Long planId) {
+        Lernplan plan = lernplanLaden(planId);
+        for (Lernplan p : lernplanRepository.findByStudiengangIdOrderByIdAsc(plan.getStudiengangId())) {
+            p.setAktiv(p.getId().equals(planId));
+        }
+    }
+
+    /** Löscht den Plan; seine offenen Lerneinheiten gehen aus dem Kalender, erledigte bleiben ohne Planbezug. */
+    @Transactional
+    public void loeschen(Long planId) {
+        Lernplan plan = lernplanLaden(planId);
+        for (Kalendereintrag e : kalenderRepository.findByLernplanId(planId)) {
+            if (kalenderService.erledigteVorkommen(e.getId()).isEmpty()) {
+                kalenderService.eintragLoeschen(e.getId());
+            } else {
+                e.setLernplanId(null);
+            }
+        }
+        lernplanModulRepository.deleteByLernplanId(planId);
+        lernplanRepository.delete(plan);
+        lernplanRepository.flush();
+        // Gab es einen aktiven Plan und er ist weg, wird der jüngste übrige aktiv.
+        List<Lernplan> uebrig = lernplanRepository.findByStudiengangIdOrderByIdAsc(plan.getStudiengangId());
+        if (plan.isAktiv() && !uebrig.isEmpty()) {
+            uebrig.get(uebrig.size() - 1).setAktiv(true);
+        }
+    }
+
+    private void offeneEntfernen(Long planId, LocalDate ab) {
+        for (Kalendereintrag e : kalenderRepository.findByLernplanId(planId)) {
+            if (!e.getStartdatum().isBefore(ab) && kalenderService.erledigteVorkommen(e.getId()).isEmpty()) {
+                kalenderService.eintragLoeschen(e.getId());
+            }
+        }
+        kalenderRepository.flush();
+    }
+
+    private Lernplan lernplanLaden(Long planId) {
+        return lernplanRepository.findById(planId).orElseThrow(() -> new IllegalArgumentException("Diesen Lernplan gibt es nicht mehr."));
     }
 
     /** Alle Kalendereinträge mit Uhrzeit blockieren die Lernzeit (ohne Sonderregel), dazu die Pause des Entwurfs. */

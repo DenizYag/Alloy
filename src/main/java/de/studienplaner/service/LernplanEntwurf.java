@@ -22,6 +22,7 @@ public final class LernplanEntwurf {
     private int zusatzWochen;
     private int zusatzLimitStunden;
     private boolean langeEinheit;
+    private Long planId;
 
     public LernplanEntwurf(LocalDate planStart, Lernstufe zielStufe, LernplanSemester.Wahl semester) {
         this.planStart = planStart;
@@ -85,6 +86,10 @@ public final class LernplanEntwurf {
         zielJeModul.put(id, stufe);
     }
 
+    /** Die Nummer des gespeicherten Plans, der bearbeitet wird; null bei einem neuen Plan. */
+    public Long planId() { return planId; }
+    public void setPlanId(Long planId) { this.planId = planId; }
+
     public int zusatzWochen() { return zusatzWochen; }
     public int zusatzLimitStunden() { return zusatzLimitStunden; }
     public boolean langeEinheit() { return langeEinheit; }
@@ -119,6 +124,7 @@ public final class LernplanEntwurf {
         k.zusatzWochen = zusatzWochen;
         k.zusatzLimitStunden = zusatzLimitStunden;
         k.langeEinheit = langeEinheit;
+        k.planId = planId;
         return k;
     }
 }

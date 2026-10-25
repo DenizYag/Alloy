@@ -160,7 +160,7 @@ class LernplanSeiteTest {
 
     /** Ein Dienst mit festen Daten statt Datenbank: das Ergebnis je Modul ist von Hand gebaut (Zielzeit nach Stufe, feste Möglichkeit). */
     private static LernplanService dienst(List<Spez> module) {
-        return new LernplanService(null, null, null, null) {
+        return new LernplanService(null, null, null, null, null, null, null) {
             @Override
             public LocalDate heute() {
                 return HEUTE;
@@ -209,6 +209,33 @@ class LernplanSeiteTest {
             }
 
             @Override
+            public java.util.Optional<LernplanPlan> planFuerSemester(Long profilId, int semesterNummer, Long ausser) {
+                return vorhanden;
+            }
+
+            @Override
+            public String zusammenfassung(Long profilId, LernplanEntwurf entwurf) {
+                return "Es werden 5 Lerneinheiten vom 25.01. bis 01.03. im Kalender angelegt. Dein Plan: " + module.size() + " Module, Ziel Boss.";
+            }
+
+            @Override
+            public LernplanEntwurf entwurfVon(Long planId) {
+                LernplanEntwurf e = new LernplanEntwurf(HEUTE, Lernstufe.NERD, SEMESTER.get(0));
+                e.setName("Gespeicherter Plan");
+                e.setPlanId(planId);
+                return e;
+            }
+
+            @Override
+            public LernplanPlan speichern(Long profilId, LernplanEntwurf entwurf, Long ersetzePlanId) {
+                if (speicherFehler != null) {
+                    throw speicherFehler;
+                }
+                GESPEICHERT.add(new Object[] {entwurf.name(), ersetzePlanId, entwurf.planId()});
+                return new LernplanPlan(7L, entwurf.name(), entwurf.semester().text(), true, 0, List.of());
+            }
+
+            @Override
             public Wirkung zielWirkung(Long profilId, LernplanEntwurf entwurf, long modulId) {
                 return entwurf.ziel(modulId) == Lernstufe.ROOKIE ? null : new Wirkung(87, 100);
             }
@@ -221,6 +248,10 @@ class LernplanSeiteTest {
     }
 
     private static final LocalDate FERN = LocalDate.of(2027, 3, 1);
+    /** Was der Dienst beim Speichern bekam: {Name, ersetzePlanId, planId}. */
+    private static final List<Object[]> GESPEICHERT = new ArrayList<>();
+    private static java.util.Optional<LernplanPlan> vorhanden = java.util.Optional.empty();
+    private static RuntimeException speicherFehler;
 
     private static LernplanAssistent assistent(List<Spez> module, int[] zurueck, int[] klausuren) {
         return new LernplanAssistent(dienst(module), 1L, () -> zurueck[0]++, () -> klausuren[0]++);
@@ -392,5 +423,120 @@ class LernplanSeiteTest {
         String assistent = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/de/studienplaner/ui/LernplanAssistent.java"));
         assertThat(assistent).doesNotContain("Das ist zu viel und unrealistisch").doesNotContain("Es fehlen noch").doesNotContain("Reicht nicht\"")
                 .doesNotContain("Reicht die Zeit?").doesNotContain("Das kannst du tun");
+    }
+
+    // ---------------------------------------------------------------- Schritt 3 "Speichern"
+
+    private static LernplanAssistent zuSchritt3(List<Spez> module, int[] zurueck, LernplanAssistent.Konflikt antwort) {
+        GESPEICHERT.clear();
+        vorhanden = java.util.Optional.empty();
+        speicherFehler = null;
+        LernplanAssistent a = new LernplanAssistent(dienst(module), 1L, () -> zurueck[0]++, () -> { });
+        a.dialogeFuerTest(semester -> antwort);
+        a.fussFuerTest().weiter().knopf().fire();
+        a.fussFuerTest().weiter().knopf().fire();
+        return a;
+    }
+
+    @Test
+    void schritt3ZeigtDenSatzUndPlanSpeichernLegtDenPlanAnUndKehrtZurSeiteZurueck() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            int[] zurueck = {0};
+            LernplanAssistent a = zuSchritt3(List.of(new Spez(1, "Mathe", 6, FERN, 150)), zurueck, LernplanAssistent.Konflikt.ABBRECHEN);
+            rendern(a);
+
+            assertThat(a.schrittFuerTest()).isEqualTo(2);
+            assertThat(texte(a)).contains("Fast fertig",
+                    "Es werden 5 Lerneinheiten vom 25.01. bis 01.03. im Kalender angelegt. Dein Plan: 1 Module, Ziel Boss.");
+            assertThat(a.fussFuerTest().weiter().knopf().getText()).isEqualTo("Plan speichern");
+            assertThat(a.fussFuerTest().weiter().grund()).isNull();
+            assertThat(a.schritteFuerTest().knoepfe().get(2).getStyleClass()).contains("import-schritt-aktiv");
+            a.fussFuerTest().weiter().knopf().fire();
+
+            assertThat(GESPEICHERT).hasSize(1);
+            assertThat(GESPEICHERT.get(0)[0]).isEqualTo("Lernplan WiSe 2026/27");
+            assertThat(GESPEICHERT.get(0)[1]).isNull();
+            assertThat(zurueck[0]).as("zurück zur Seite Lernplaner").isEqualTo(1);
+            assertThat(a.hatAenderungen()).as("nach dem Speichern fragt Verlassen nicht").isFalse();
+            keineAuslassungspunkte(a);
+            SeitenPruefung.pruefe("Lernplan Speichern", zuSchritt3(List.of(new Spez(1, "Mathe", 6, FERN, 150)), new int[1],
+                    LernplanAssistent.Konflikt.ABBRECHEN));
+        });
+    }
+
+    @Test
+    void gibtEsSchonEinenPlanFuerDasSemesterEntscheidetDieRueckfrageErsetzenZusaetzlichOderAbbrechen() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanPlan alt = new LernplanPlan(5L, "Alter Plan", "WiSe 2026/27", true, 3, List.of());
+            for (LernplanAssistent.Konflikt antwort : LernplanAssistent.Konflikt.values()) {
+                int[] zurueck = {0};
+                LernplanAssistent a = zuSchritt3(List.of(new Spez(1, "Mathe", 6, FERN, 150)), zurueck, antwort);
+                vorhanden = java.util.Optional.of(alt);
+                a.fussFuerTest().weiter().knopf().fire();
+                switch (antwort) {
+                    case ABBRECHEN -> {
+                        assertThat(GESPEICHERT).isEmpty();
+                        assertThat(zurueck[0]).isZero();
+                    }
+                    case ERSETZEN -> {
+                        assertThat(GESPEICHERT).hasSize(1);
+                        assertThat(GESPEICHERT.get(0)[1]).isEqualTo(5L);
+                        assertThat(zurueck[0]).isEqualTo(1);
+                    }
+                    case ZUSAETZLICH -> {
+                        assertThat(GESPEICHERT).hasSize(1);
+                        assertThat(GESPEICHERT.get(0)[1]).isNull();
+                        assertThat(zurueck[0]).isEqualTo(1);
+                    }
+                }
+            }
+            assertThat(de.studienplaner.service.LernplanText.konfliktText("WiSe 2026/27"))
+                    .startsWith("Du hast schon einen Lernplan für WiSe 2026/27. Ersetzen oder zusätzlich anlegen?").doesNotContain("\u2026");
+        });
+    }
+
+    @Test
+    void einFehlerBeimSpeichernBleibtAufDerSeiteUndOhneNamenGehtEsNichtWeiter() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            int[] zurueck = {0};
+            LernplanAssistent a = zuSchritt3(List.of(new Spez(1, "Mathe", 6, FERN, 150)), zurueck, LernplanAssistent.Konflikt.ABBRECHEN);
+            speicherFehler = new IllegalArgumentException("Das hat nicht geklappt.");
+            a.fussFuerTest().weiter().knopf().fire();
+            assertThat(zurueck[0]).isZero();
+            assertThat(a.schrittFuerTest()).isEqualTo(2);
+            assertThat(GESPEICHERT).isEmpty();
+
+            // Name leer: Plan speichern ist gesperrt mit Grund, auch der Schritt in der Anzeige
+            speicherFehler = null;
+            a.fussFuerTest().zurueck().knopf().fire();
+            a.fussFuerTest().zurueck().knopf().fire();
+            a.nameFeldFuerTest().setText(" ");
+            assertThat(a.schritteFuerTest().knoepfe().get(2).getTooltip().getText()).isEqualTo("Gib dem Lernplan einen Namen.");
+            a.fussFuerTest().weiter().knopf().fire();
+            a.fussFuerTest().weiter().knopf().fire();
+            assertThat(a.schrittFuerTest()).isLessThan(2);
+        });
+    }
+
+    @Test
+    void zumBearbeitenOeffnetDerAblaufMitDenGespeichertenDaten() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            GESPEICHERT.clear();
+            speicherFehler = null;
+            vorhanden = java.util.Optional.empty();
+            int[] zurueck = {0};
+            LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 150))), 1L, 9L, () -> zurueck[0]++,
+                    () -> { });
+            rendern(a);
+            assertThat(a.nameFeldFuerTest().getText()).isEqualTo("Gespeicherter Plan");
+            assertThat(a.entwurfFuerTest().planId()).isEqualTo(9L);
+            assertThat(a.hatAenderungen()).isFalse();
+            a.fussFuerTest().weiter().knopf().fire();
+            a.fussFuerTest().weiter().knopf().fire();
+            assertThat(texte(a)).contains(de.studienplaner.service.LernplanText.BEARBEITEN_HINWEIS);
+            a.fussFuerTest().weiter().knopf().fire();
+            assertThat(GESPEICHERT.get(0)[2]).as("bearbeitet den Plan 9").isEqualTo(9L);
+            assertThat(GESPEICHERT.get(0)[1]).isNull();
+        });
     }
 }

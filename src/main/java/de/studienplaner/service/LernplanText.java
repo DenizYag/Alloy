@@ -73,9 +73,10 @@ public final class LernplanText {
     public static final String PLAN_MODULE_KOPF = "Module";
     public static final String PLAN_OHNE_MODULE = "In diesem Plan steht noch kein Modul.";
 
-    public static String loeschenText(String name) {
-        return "Lernplan „" + name + "“ wirklich löschen?\n\nDie offenen Lerneinheiten dieses Plans werden entfernt, "
-                + "erledigte bleiben im Kalender.";
+    public static String loeschenText(String name, int offeneEinheiten) {
+        String offene = offeneEinheiten == 1 ? "Die offene Lerneinheit dieses Plans wird" : "Die " + offeneEinheiten
+                + " offenen Lerneinheiten dieses Plans werden";
+        return "Lernplan „" + name + "“ wirklich löschen?\n\n" + offene + " aus dem Kalender entfernt, erledigte bleiben dort.";
     }
 
     /** "12 von 30 h" (Minuten werden auf ganze Stunden gerundet). */
@@ -104,7 +105,40 @@ public final class LernplanText {
     public static final String ABLAUF_ERKLAERUNG = "Hier siehst du, ob deine Zeit bis zu den Klausuren reicht. Es wird noch nichts gespeichert.";
     public static final java.util.List<String> SCHRITTE = java.util.List.of("Module", "Wochenplan", "Speichern");
     public static final String SCHRITT_GESPERRT = "Kommt mit dem nächsten Ausbau";
-    public static final String SPEICHERN_SCHRITT_GESPERRT = SCHRITT_GESPERRT;
+    public static final String SPEICHERN = "Plan speichern";
+    public static final String NAME_FEHLT = "Gib dem Lernplan einen Namen.";
+    public static final String SPEICHERN_TITEL = "Fast fertig";
+    public static final String ERFOLG_GESPEICHERT = "Der Lernplan wurde gespeichert.";
+    public static final String ERFOLG_AKTUALISIERT = "Der Lernplan wurde aktualisiert.";
+    public static final String KEINE_NEUEN = "Es werden keine neuen Lerneinheiten angelegt.";
+    public static final String KONFLIKT_TITEL = "Lernplan für dieses Semester";
+    public static final String KONFLIKT_ERSETZEN = "Ersetzen";
+    public static final String KONFLIKT_ZUSAETZLICH = "Zusätzlich anlegen";
+    public static final String BEARBEITEN_HINWEIS = "Beim Speichern werden die offenen Lerneinheiten ab heute durch die neuen ersetzt.";
+
+    public static String konfliktText(String semester) {
+        return "Du hast schon einen Lernplan für " + semester + ". Ersetzen oder zusätzlich anlegen?\n\n"
+                + "Ersetzen entfernt nur dessen offene Lerneinheiten, erledigte bleiben im Kalender.";
+    }
+
+    /**
+     * Die Zusammenfassung in Schritt 3: "Es werden 84 Lerneinheiten vom 12.11. bis 20.02. im Kalender angelegt. Dein Plan: 3 Module, Ziel Boss."
+     *
+     * @param ziel die gemeinsame Ziel-Stufe; null = die Module haben verschiedene Ziele
+     */
+    public static String zusammenfassung(int einheiten, java.time.LocalDate von, java.time.LocalDate bis, int module, Lernstufe ziel) {
+        java.time.format.DateTimeFormatter tag = java.time.format.DateTimeFormatter.ofPattern("dd.MM.");
+        String anlegen;
+        if (einheiten == 0) {
+            anlegen = KEINE_NEUEN;
+        } else if (einheiten == 1) {
+            anlegen = "Es wird 1 Lerneinheit am " + von.format(tag) + " im Kalender angelegt.";
+        } else {
+            anlegen = "Es werden " + einheiten + " Lerneinheiten vom " + von.format(tag) + " bis " + bis.format(tag) + " im Kalender angelegt.";
+        }
+        return anlegen + " Dein Plan: " + module + (module == 1 ? " Modul, " : " Module, ")
+                + (ziel == null ? "verschiedene Ziele" : "Ziel " + ziel.getAnzeigename()) + ".";
+    }
 
     /** Beschriftung eines Schritts: "1 Analyse", erledigt "✓ Analyse". */
     public static String schrittText(int index, boolean erledigt) {
