@@ -386,6 +386,13 @@
     -fx-text-fill: -token-aktiv-text;
 }
 
+/* Wochentage der Optionen: feste Mindestbreite, der Kürzel-Text wird nie gekürzt. */
+.wochentag-knopf {
+    -fx-min-width: 44px;
+    -fx-pref-width: 44px;
+    -fx-text-overrun: clip;
+}
+
 .reiter-knopf:focused {
     -fx-border-color: -token-fokus;
 }

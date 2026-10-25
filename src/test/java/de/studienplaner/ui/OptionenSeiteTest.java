@@ -1,0 +1,127 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Semesterlage;
+import de.studienplaner.service.EinstellungService;
+import de.studienplaner.service.Option;
+import de.studienplaner.service.OptionenText;
+import de.studienplaner.service.StudiengangService;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.text.Text;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Die Seite Allgemeine Optionen im echten Fensterlayout bei 1280 x 820: Leiste bleibt sichtbar, Wochentage und Texte sind lesbar. */
+@DataJpaTest
+@Import({EinstellungService.class, StudiengangService.class})
+class OptionenSeiteTest {
+
+    @Autowired
+    private EinstellungService service;
+    @Autowired
+    private StudiengangService studiengangService;
+
+    private OptionenAnsicht seite() {
+        Long id = studiengangService.profilAnlegen("Informatik", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER).getId();
+        return new OptionenAnsicht(service, id);
+    }
+
+    private static List<Node> alle(Node wurzel) {
+        List<Node> liste = new ArrayList<>();
+        sammeln(wurzel, liste);
+        return liste;
+    }
+
+    private static void sammeln(Node knoten, List<Node> liste) {
+        liste.add(knoten);
+        if (knoten instanceof javafx.scene.Parent p) {
+            p.getChildrenUnmodifiable().forEach(k -> sammeln(k, liste));
+        }
+    }
+
+    @Test
+    void dieLeisteBleibtSichtbarUndNurDerInhaltScrollt() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            // Ursache: Die Seite ist höher als das Fenster; ohne Rahmen schob sie das Layout über den Fensterrand.
+            OptionenAnsicht ohneRahmen = seite();
+            Scene messen = new Scene(ohneRahmen, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
+            messen.getStylesheets().add(OptionenSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
+            ohneRahmen.applyCss();
+            assertThat(ohneRahmen.minHeight(SeitenPruefung.BREITE)).as("Mindesthöhe der Seite").isGreaterThan(0);
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefe("Optionen", seite());
+            assertThat(mass.leisteY()).isZero();
+            assertThat(mass.seiteUnten()).isLessThanOrEqualTo(mass.statusOben() + 0.5);
+        });
+    }
+
+    @Test
+    void jederWochentagKnopfZeigtGenauDasKuerzelOhnePunkteMitVollemNamenImTooltip() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            OptionenAnsicht seite = seite();
+            Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
+            szene.getStylesheets().add(OptionenSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
+            for (int i = 0; i < 3; i++) {
+                seite.applyCss();
+                seite.layout();
+            }
+            List<ToggleButton> knoepfe = alle(seite).stream().filter(n -> n instanceof ToggleButton).map(n -> (ToggleButton) n).toList();
+            assertThat(knoepfe).hasSize(7);
+            String[] kurz = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+            String[] voll = {"Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"};
+            for (int i = 0; i < 7; i++) {
+                ToggleButton knopf = knoepfe.get(i);
+                assertThat(knopf.getStyleClass()).contains("wochentag-knopf");
+                assertThat(knopf.getTooltip().getText()).isEqualTo(voll[i]);
+                Text text = (Text) knopf.lookupAll(".text").stream().findFirst().orElseThrow();
+                assertThat(text.getText()).as("angezeigter Text").isEqualTo(kurz[i]).doesNotContain("…");
+                assertThat(text.getLayoutBounds().getWidth()).as(kurz[i] + ": Text passt in den Knopf")
+                        .isLessThanOrEqualTo(knopf.getWidth());
+                assertThat(knopf.getWidth()).isGreaterThanOrEqualTo(44);
+            }
+        });
+    }
+
+    @Test
+    void dieTexteSindKurzOhneStandardZeileUndPassenInEineZeile() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            OptionenAnsicht seite = seite();
+            Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
+            szene.getStylesheets().add(OptionenSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
+            for (int i = 0; i < 3; i++) {
+                seite.applyCss();
+                seite.layout();
+            }
+            List<Label> erklaerungen = alle(seite).stream().filter(n -> n.getStyleClass().contains("optionen-erklaerung") && n instanceof Label)
+                    .map(n -> (Label) n).toList();
+            assertThat(erklaerungen).isNotEmpty();
+            for (Label l : erklaerungen) {
+                assertThat(l.getText()).doesNotContain("Standard:").doesNotContain("…").doesNotContain("...");
+                Text text = (Text) l.lookupAll(".text").stream().findFirst().orElseThrow();
+                assertThat(text.getText()).as("angezeigter Text").isEqualTo(l.getText());
+                // genau eine Zeile: Höhe des Labels höchstens eine Zeilenhöhe plus Rand
+                assertThat(l.getHeight()).as(l.getText()).isLessThan(text.getLayoutBounds().getHeight() * 1.6);
+            }
+            // jede Option: Titel plus ein Satz, der Standardwert nur im Tooltip des Titels
+            for (Option option : Option.values()) {
+                assertThat(OptionenText.erklaerung(option)).as(option.name()).isNotBlank().endsWith(".").doesNotContain("Standard:")
+                        .hasSizeLessThanOrEqualTo(90);
+                assertThat(OptionenText.standard(option)).startsWith("Standard: ");
+            }
+            Label titel = alle(seite).stream().filter(n -> n instanceof Label l && "Anstehend: Zeitraum".equals(l.getText()))
+                    .map(n -> (Label) n).findFirst().orElseThrow();
+            assertThat(titel.getTooltip().getText()).isEqualTo("Standard: 30 Tage");
+            assertThat(alle(seite).stream().filter(n -> n instanceof Label l && l.getText() != null && l.getText().startsWith("Standard:")))
+                    .isEmpty();
+        });
+    }
+}

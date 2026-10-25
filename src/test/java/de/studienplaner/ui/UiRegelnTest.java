@@ -1062,4 +1062,16 @@ class UiRegelnTest {
         assertThat(analyse).doesNotContain("Das ist zu viel und unrealistisch.").doesNotContain("Für dieses Modul bleibt");
         assertThat(code(Path.of("src/main/java/de/studienplaner/service/LernplanText.java"))).contains("Das ist zu viel und unrealistisch.");
     }
+
+    @Test
+    void jedeUnterseiteScrolltInSichUndDieLeisteBleibtSichtbar() throws IOException {
+        String fenster = text(UI.resolve("StudienplanerFx.java"));
+        assertThat(fenster).contains("layout.setCenter(SeitenRahmen.umhuellen(seite))").contains("layout.setCenter(SeitenRahmen.umhuellen(tracker))")
+                .doesNotContain("layout.setCenter(seite)").doesNotContain("layout.setCenter(tracker)");
+        String rahmen = text(UI.resolve("SeitenRahmen.java"));
+        assertThat(rahmen).contains("ScrollBarPolicy.NEVER").contains("AS_NEEDED").doesNotContain("setStyle(");
+        // Optionen: Titel plus ein kurzer Satz, der Standardwert nur im Tooltip
+        String optionen = text(UI.resolve("OptionenAnsicht.java"));
+        assertThat(optionen).doesNotContain("spalte.getChildren().add(grauerText(standard))").contains("titel.setTooltip(TooltipFabrik.neu(standard))");
+    }
 }

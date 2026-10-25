@@ -150,7 +150,7 @@ public class StudienplanerFx extends Application {
      * wechseln, die Knöpfe auf den Seiten) und für das Schließen des Fensters.
      */
     private boolean darfVerlassen() {
-        return !(layout.getCenter() instanceof Verlassbar seite) || seite.verlassenErlaubt();
+        return !(SeitenRahmen.seite(layout.getCenter()) instanceof Verlassbar seite) || seite.verlassenErlaubt();
     }
 
     /** Ebene 1: Startseite mit allen Profilen, ohne Navigationsleiste. */
@@ -306,7 +306,7 @@ public class StudienplanerFx extends Application {
         });
         if (nav.seiteZeigen(ziel, () -> {
             navigationsleiste.anzeigen(aktuellesProfil, ziel);
-            layout.setCenter(tracker);
+            layout.setCenter(SeitenRahmen.umhuellen(tracker));
         })) {
             tracker.reiterOeffnen(ziel);
         }
@@ -314,7 +314,7 @@ public class StudienplanerFx extends Application {
 
     /** Esc verlässt die Leiste: Der Fokus geht an das erste bedienbare Element der Seite (sonst an die Seite selbst). */
     private void seiteFokussieren() {
-        Node mitte = layout.getCenter();
+        Node mitte = SeitenRahmen.seite(layout.getCenter());
         if (mitte == null) {
             return;
         }
@@ -324,7 +324,7 @@ public class StudienplanerFx extends Application {
 
     /** Liegt man schon auf Arbeit, wechselt nur der Reiter (Schutz und Rückfrage macht die Seite). */
     private void arbeitReiterWechseln(Navigationsziel ziel) {
-        if (layout.getCenter() instanceof JobTrackerAnsicht tracker) {
+        if (SeitenRahmen.seite(layout.getCenter()) instanceof JobTrackerAnsicht tracker) {
             tracker.reiterOeffnen(ziel);
         }
     }
@@ -369,7 +369,7 @@ public class StudienplanerFx extends Application {
     private void zeigeUnterseite(Node seite, Navigationsziel ziel) {
         nav.seiteZeigen(ziel, () -> {
             navigationsleiste.anzeigen(aktuellesProfil, ziel);
-            layout.setCenter(seite);
+            layout.setCenter(SeitenRahmen.umhuellen(seite));
         });
     }
 

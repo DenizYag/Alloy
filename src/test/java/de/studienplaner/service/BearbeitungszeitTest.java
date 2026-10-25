@@ -61,6 +61,6 @@ class BearbeitungszeitTest {
             assertThat(text).doesNotContain("…").doesNotContain("...");
         }
         assertThat(OptionenText.erklaerung(Option.EINHEITSDAUER))
-                .isEqualTo("Standard für die geplante Bearbeitungszeit neuer Übungsblätter.");
+                .isEqualTo("Vorbelegung für die Bearbeitungszeit neuer Übungsblätter.");
     }
 }

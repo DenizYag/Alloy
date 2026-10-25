@@ -1,0 +1,66 @@
+package de.studienplaner.ui;
+
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Gemeinsame Prüfung für ALLE Seiten: Im echten Fensterlayout (Leiste oben, Statuszeile unten, Seite im {@link SeitenRahmen}) bei
+ * 1280 x 820 liegt die Navigationsleiste komplett im Fenster, die Seite endet über der Statuszeile, und ist der Inhalt höher als der
+ * sichtbare Teil, scrollt er in der ScrollPane (senkrechte Leiste sichtbar), nie darüber hinaus.
+ */
+final class SeitenPruefung {
+
+    static final double BREITE = 1280;
+    static final double HOEHE = 820;
+
+    private SeitenPruefung() {
+    }
+
+    /** Wie viel Platz der Inhalt wirklich braucht und was sichtbar ist. */
+    record Mass(double leisteY, double leisteHoehe, double seiteUnten, double statusOben, double inhaltMin, double sichtbar,
+                boolean leisteSichtbar) { }
+
+    static Mass pruefe(String name, Node seite) {
+        Region leiste = new Region();
+        leiste.getStyleClass().add("nav-leiste");
+        Label status = new Label("Gespeicherte Profile: 1");
+        status.setPadding(new javafx.geometry.Insets(6, 10, 6, 10));
+        HBox statusleiste = new HBox(10, status);
+        BorderPane layout = new BorderPane();
+        layout.setTop(leiste);
+        layout.setBottom(statusleiste);
+        ScrollPane rahmen = SeitenRahmen.umhuellen(seite);
+        layout.setCenter(rahmen);
+        Scene szene = new Scene(layout, BREITE, HOEHE);
+        szene.getStylesheets().add(SeitenPruefung.class.getResource("/studienplaner.css").toExternalForm());
+        for (int i = 0; i < 3; i++) {
+            layout.applyCss();
+            layout.layout();
+        }
+        Bounds l = leiste.localToScene(leiste.getBoundsInLocal());
+        Bounds s = statusleiste.localToScene(statusleiste.getBoundsInLocal());
+        Bounds m = rahmen.localToScene(rahmen.getBoundsInLocal());
+        double inhalt = seite instanceof Region r ? r.minHeight(BREITE) : 0;
+        assertThat(l.getMinY()).as(name + ": Leiste oben im Fenster").isGreaterThanOrEqualTo(0);
+        assertThat(l.getMaxY()).as(name + ": Leiste komplett im Fenster").isLessThanOrEqualTo(HOEHE);
+        assertThat(s.getMaxY()).as(name + ": Statuszeile im Fenster").isLessThanOrEqualTo(HOEHE + 0.5);
+        assertThat(m.getMinY()).as(name + ": Seite beginnt unter der Leiste").isGreaterThanOrEqualTo(l.getMaxY() - 0.5);
+        assertThat(m.getMaxY()).as(name + ": Seite endet über der Statuszeile").isLessThanOrEqualTo(s.getMinY() + 0.5);
+        double sichtbar = rahmen.getViewportBounds().getHeight();
+        if (inhalt > sichtbar + 1) {
+            boolean balken = rahmen.lookupAll(".scroll-bar").stream()
+                    .anyMatch(n -> n instanceof javafx.scene.control.ScrollBar b && b.getOrientation() == javafx.geometry.Orientation.VERTICAL
+                            && b.isVisible());
+            assertThat(balken).as(name + ": höher als das Fenster, also scrollt sie").isTrue();
+        }
+        return new Mass(l.getMinY(), l.getHeight(), m.getMaxY(), s.getMinY(), inhalt, sichtbar, true);
+    }
+}

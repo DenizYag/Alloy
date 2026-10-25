@@ -57,18 +57,18 @@ public final class OptionenText {
 
     public static String erklaerung(Option option) {
         return switch (option) {
-            case EINHEITSDAUER -> "Standard für die geplante Bearbeitungszeit neuer Übungsblätter.";
+            case EINHEITSDAUER -> "Vorbelegung für die Bearbeitungszeit neuer Übungsblätter.";
             case EINHEIT_BEZEICHNUNG -> "So nennt die App die Punkte für Module. Wähle, was bei dir an der Uni üblich ist.";
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
             case ANSTEHEND_ANZAHL -> "So viele Einträge zeigt die Liste „Anstehend“ höchstens.";
-            case TIPPS_ANZEIGEN -> "Zeigt oben in der Leiste kurze Tipps zur App. Aus: Es erscheinen keine Tipps.";
-            case LERN_INTENSIV_WOCHEN -> "So viele Wochen vor einer Klausur lernst du dichter: an mehr Tagen hintereinander und mehrere Einheiten pro Tag.";
-            case LERN_TAGESLIMIT -> "So viele Stunden lernst du an einem Tag höchstens, alle Module zusammen.";
-            case LERN_MAX_MODULE -> "So viele verschiedene Module lernst du an einem Tag höchstens.";
-            case LERN_FENSTER_BEGINN -> "Frühestens ab dieser Uhrzeit wird gelernt.";
-            case LERN_FENSTER_ENDE -> "Spätestens bis zu dieser Uhrzeit wird gelernt.";
-            case LERN_FREIE_TAGE -> "An diesen Wochentagen wird nie gelernt.";
-            case LERN_ZIEL_STUFE -> "So gründlich willst du normalerweise lernen. Rookie: 20 Stunden pro Punkt, Boss: 25, Nerd: 30.";
+            case TIPPS_ANZEIGEN -> "Zeigt oben in der Leiste kurze Tipps. Aus: keine Tipps.";
+            case LERN_INTENSIV_WOCHEN -> "So viele Wochen vor einer Klausur lernst du dichter.";
+            case LERN_TAGESLIMIT -> "So viele Stunden lernst du höchstens pro Tag, alle Module zusammen.";
+            case LERN_MAX_MODULE -> "So viele Module lernst du an einem Tag höchstens.";
+            case LERN_FENSTER_BEGINN -> "Nur ab dieser Uhrzeit wird gelernt.";
+            case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
+            case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
+            case LERN_ZIEL_STUFE -> "So gründlich lernst du normalerweise: Rookie 20, Boss 25, Nerd 30 Stunden pro Punkt.";
         };
     }
 
@@ -90,6 +90,7 @@ public final class OptionenText {
     }
 
     private static final String[] TAGE = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+    private static final String[] TAGE_VOLL = {"Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"};
 
     /** "Keine" bzw. die Kurznamen der gesetzten Tage ("Sa, So"). */
     static String freieTage(int maske) {
@@ -100,6 +101,11 @@ public final class OptionenText {
             }
         }
         return text.length() == 0 ? "Keine" : text.toString();
+    }
+
+    /** Voller Name eines Wochentags (0 = Montag) für den Tooltip der Knöpfe. */
+    public static String tagVoll(int index) {
+        return TAGE_VOLL[index];
     }
 
     /** Kurzname eines Wochentags (0 = Mo) für die Knöpfe. */

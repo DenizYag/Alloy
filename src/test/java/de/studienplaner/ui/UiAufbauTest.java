@@ -959,8 +959,24 @@ class UiAufbauTest {
             rechtspanel(profil, module);
             prognoseSeite(profil);
             optionenSeite(profil);
+            seitenRahmen(profil);
         });
         assertThat(fehler).as("Fehler beim Aufbau der Oberfläche").isEmpty();
+    }
+
+    /** Jede Seite im echten Fensterlayout bei 1280 x 820: Die Leiste bleibt sichtbar, zu hoher Inhalt scrollt in der Seite. */
+    private void seitenRahmen(Studiengang profil) {
+        Long id = profil.getId();
+        java.util.Map<String, java.util.function.Supplier<javafx.scene.Node>> seiten = new java.util.LinkedHashMap<>();
+        seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
+        seiten.put("Module", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil));
+        seiten.put("Klausurübersicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
+        seiten.put("Prognose", () -> new PrognoseAnsicht(prognoseService, modulService, modulbereichService, id));
+        seiten.put("Planer", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService,
+                profil, p -> { }));
+        seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, profil));
+        seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
+        seiten.forEach((name, bauen) -> pruefe("Seite im Fensterrahmen: " + name, () -> SeitenPruefung.pruefe(name, bauen.get())));
     }
 
     /** Die Seite Allgemeine Optionen: Aufbau, Ändern einer Option und Zurücksetzen (ohne Dialog über den Service). */

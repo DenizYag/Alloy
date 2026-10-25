@@ -109,20 +109,20 @@ final class OptionenAnsicht extends VBox {
         raster.setHgap(24);
         raster.setVgap(12);
         ColumnConstraints links = new ColumnConstraints();
-        links.setPrefWidth(480);
-        links.setMaxWidth(480);
+        links.setPrefWidth(640);
+        links.setMaxWidth(640);
         ColumnConstraints rechts = new ColumnConstraints();
-        rechts.setPrefWidth(200);
+        rechts.setPrefWidth(340);
         raster.getColumnConstraints().addAll(links, rechts);
         return raster;
     }
 
     /** Beschriftung, kurze Erklärung und (falls vorhanden) der Standardwert in einer Spalte. */
     private static VBox textSpalte(String bezeichnung, String erklaerung, String standard) {
-        VBox spalte = new VBox(2, Formularbausteine.beschriftung(bezeichnung), grauerText(erklaerung));
-        if (standard != null) {
-            spalte.getChildren().add(grauerText(standard));
-        }
+        Label titel = Formularbausteine.beschriftung(bezeichnung);
+        // Der Standardwert steht nur im Tooltip der Titelzeile, nicht im sichtbaren Text.
+        titel.setTooltip(TooltipFabrik.neu(standard));
+        VBox spalte = new VBox(2, titel, grauerText(erklaerung));
         GridPane.setValignment(spalte, VPos.TOP);
         return spalte;
     }
@@ -166,8 +166,8 @@ final class OptionenAnsicht extends VBox {
         HBox reihe = new HBox(4);
         for (int i = 0; i < 7; i++) {
             javafx.scene.control.ToggleButton knopf = new javafx.scene.control.ToggleButton(OptionenText.tagKurz(i));
-            knopf.getStyleClass().add("reiter-knopf");
-            knopf.setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(option)));
+            knopf.getStyleClass().addAll("reiter-knopf", "wochentag-knopf");
+            knopf.setTooltip(TooltipFabrik.neu(OptionenText.tagVoll(i)));
             knopf.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
                 if (!laedt) {
                     int maske = 0;
