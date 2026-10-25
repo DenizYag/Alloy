@@ -93,6 +93,33 @@ class LernplanSpeichernTest {
     }
 
     @Test
+    void lernfreieZeitenWerdenMitDemPlanGespeichertGeladenUndBlockierenDieTage() {
+        LernplanEntwurf e = entwurf();
+        e.setLernfrei(List.of(new LernfreieZeit.Zeitraum(LocalDate.of(2027, 1, 28), LocalDate.of(2027, 1, 31)),
+                new LernfreieZeit.Zeitraum(LocalDate.of(2027, 2, 2), LocalDate.of(2027, 2, 2))));
+        LernplanPlan plan = lernplan.speichern(profil, e, null);
+        assertThat(einheiten(plan.id())).allSatisfy(x -> assertThat(LernfreieZeit.enthaelt(e.lernfrei(), x.getStartdatum())).isFalse());
+
+        LernplanEntwurf geladen = lernplan.entwurfVon(plan.id());
+        assertThat(geladen.lernfrei()).containsExactlyElementsOf(e.lernfrei());
+        // Bearbeiten ersetzt die Zeiten, Löschen räumt sie weg
+        geladen.setLernfrei(List.of());
+        lernplan.speichern(profil, geladen, null);
+        assertThat(lernplan.entwurfVon(plan.id()).lernfrei()).isEmpty();
+        lernplan.loeschen(plan.id());
+    }
+
+    @Test
+    void dieUebersichtStimmtMitDenEinheitenDesPlansUeberein() {
+        LernplanEntwurf e = entwurf();
+        LernplanUebersicht u = lernplan.uebersicht(profil, e);
+        LernplanAnalyse.Ergebnis analyse = lernplan.analyse(profil, e);
+        assertThat(u.zeilen()).hasSize(2);
+        assertThat(u.einheiten()).isEqualTo(analyse.einheiten().size());
+        assertThat(u.minuten()).isEqualTo(analyse.einheiten().stream().mapToInt(LernplanAnalyse.Einheit::dauerMinuten).sum());
+    }
+
+    @Test
     void speichernLegtGenauDieEinheitenDesVorschlagsImKalenderAn() {
         LernplanEntwurf e = entwurf();
         LernplanAnalyse.Ergebnis vorschlag = lernplan.analyse(profil, e);

@@ -47,6 +47,7 @@ final class LernplanWochenplanAnsicht extends HBox {
     private final LernplanAnalyse.Ergebnis ergebnis;
     private final Map<Long, String> namen;
     private final List<KalenderTermin> belegt;
+    private final List<de.studienplaner.service.LernfreieZeit.Zeitraum> lernfrei;
     private final LocalDate heute;
     private final LocalDate erste;
     private final LocalDate letzte;
@@ -62,12 +63,13 @@ final class LernplanWochenplanAnsicht extends HBox {
      * @param planStart der Tag, an dem der Plan beginnt (die erste Woche ist seine Woche)
      * @param neuBerechnen "Neu berechnen" wurde geklickt
      */
-    LernplanWochenplanAnsicht(LernplanAnalyse.Ergebnis ergebnis, Map<Long, String> namen, List<KalenderTermin> belegt, LocalDate heute,
-                              LocalDate planStart, Runnable neuBerechnen) {
+    LernplanWochenplanAnsicht(LernplanAnalyse.Ergebnis ergebnis, Map<Long, String> namen, List<KalenderTermin> belegt,
+                              List<de.studienplaner.service.LernfreieZeit.Zeitraum> lernfrei, LocalDate heute, LocalDate planStart, Runnable neuBerechnen) {
         super(12);
         this.ergebnis = ergebnis;
         this.namen = namen;
         this.belegt = belegt;
+        this.lernfrei = lernfrei;
         this.heute = heute;
         this.erste = LernplanWochenplan.ersteWoche(planStart, heute);
         this.letzte = LernplanWochenplan.letzteWoche(erste, ergebnis.einheiten(), ergebnis.module());
@@ -214,6 +216,11 @@ final class LernplanWochenplanAnsicht extends HBox {
             if (!t.start().toLocalDate().isAfter(tag) && !t.ende().toLocalDate().isBefore(tag)) {
                 termine.add(t);
             }
+        }
+        if (de.studienplaner.service.LernfreieZeit.enthaelt(lernfrei, tag)) {
+            termine.add(new KalenderTermin(-1000L, LernplanText.LERNFREI_BELEGT, KalenderArt.SONSTIGES_TERMIN,
+                    KalenderArt.SONSTIGES_TERMIN.getAnzeigename(), KalenderArt.SONSTIGES_TERMIN.getTyp(), LernplanText.LERNFREI_BELEGT, null,
+                    LocalDateTime.of(tag, java.time.LocalTime.MIN), LocalDateTime.of(tag, java.time.LocalTime.of(23, 59)), false, -1000L, ""));
         }
         Map<Long, Einheit> bekannt = new java.util.HashMap<>();
         for (Einheit e : LernplanWochenplan.einheitenAm(ergebnis.einheiten(), tag)) {

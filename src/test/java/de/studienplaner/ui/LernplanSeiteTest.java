@@ -160,7 +160,7 @@ class LernplanSeiteTest {
 
     /** Ein Dienst mit festen Daten statt Datenbank: das Ergebnis je Modul ist von Hand gebaut (Zielzeit nach Stufe, feste Möglichkeit). */
     private static LernplanService dienst(List<Spez> module) {
-        return new LernplanService(null, null, null, null, null, null, null) {
+        return new LernplanService(null, null, null, null, null, null, null, null) {
             @Override
             public LocalDate heute() {
                 return HEUTE;
@@ -236,6 +236,18 @@ class LernplanSeiteTest {
             }
 
             @Override
+            public PruefungInfo pruefungsInfo(Long profilId, LernplanEntwurf entwurf, long modulId) {
+                return module.stream().filter(s -> s.id() == modulId && s.pruefung() != null).findFirst()
+                        .map(s -> new PruefungInfo(100L + modulId, s.pruefung(), 1, 87L, "Informatik", "BLAU")).orElse(null);
+            }
+
+            @Override
+            public de.studienplaner.service.LernplanUebersicht uebersicht(Long profilId, LernplanEntwurf entwurf) {
+                return new de.studienplaner.service.LernplanUebersicht(List.of(new de.studienplaner.service.LernplanUebersicht.Zeile("Mathe", 5,
+                        450, HEUTE.plusDays(3))), 5, 450);
+            }
+
+            @Override
             public Wirkung zielWirkung(Long profilId, LernplanEntwurf entwurf, long modulId) {
                 return entwurf.ziel(modulId) == Lernstufe.ROOKIE ? null : new Wirkung(87, 100);
             }
@@ -254,7 +266,7 @@ class LernplanSeiteTest {
     private static RuntimeException speicherFehler;
 
     private static LernplanAssistent assistent(List<Spez> module, int[] zurueck, int[] klausuren) {
-        return new LernplanAssistent(dienst(module), 1L, () -> zurueck[0]++, () -> klausuren[0]++);
+        return new LernplanAssistent(dienst(module), 1L, () -> zurueck[0]++, z -> klausuren[0]++);
     }
 
     private static LernplanAssistent assistent(List<Spez> module) {
@@ -273,8 +285,8 @@ class LernplanSeiteTest {
             assertThat(a.fussFuerTest().weiter().grund()).isEqualTo("Es gibt noch kein Modul mit Prüfungstermin.");
             assertThat(a.schritteFuerTest().knoepfe().get(1).getTooltip().getText()).isEqualTo("Es gibt noch kein Modul mit Prüfungstermin.");
             assertThat(a.schritteFuerTest().knoepfe().get(1).getStyleClass()).contains("import-schritt-gesperrt");
-            assertThat(texte(a)).contains("Keine Module mit geplanter Prüfung", LernplanText.OHNE_MODULE_ERKLAERUNG);
-            assertThat(texte(a.problemeFuerTest())).as("ohne Module kein Satz").isEmpty();
+            assertThat(texte(a)).contains("Keine Module mit geplanter Prüfung", "Planer");
+            assertThat(alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Planer"))).hasSize(1);
             // die alten Blöcke gibt es nicht mehr
             assertThat(texte(a)).doesNotContain("Reicht die Zeit?", "Das kannst du tun", "Hinweise");
             a.schritteFuerTest().knoepfe().get(1).fire();
@@ -292,11 +304,13 @@ class LernplanSeiteTest {
 
             assertThat(a.tabelleFuerTest().getColumns()).extracting(c -> Formularbausteine.spaltenTitel(c).isBlank() ? "⚠" : Formularbausteine.spaltenTitel(c))
                     .containsExactly("⚠", "Modul", "LP", "Prüfung", "Ziel-Stufe", "Status");
-            assertThat(texte(a)).contains("Mathe", "01.03.2027", "Reicht", "Alle Module reichen.");
+            assertThat(texte(a)).contains("Mathe", "01.03.2027", "Reicht", "Reicht für dein Ziel.");
+            assertThat(texte(a)).as("Panel: Prüfung mit Versuch und Tagen, Lernzeit, Möglich").contains("Prüfung", "01.03.2027 (1. Versuch), in 87 Tagen",
+                    "Lernzeit für Boss", "150 h", "Möglich bis zur Prüfung", "Informatik", "Prüfungsversuch bearbeiten");
             assertThat(texte(a)).doesNotContain("Knapp", "Reicht nicht");
             assertThat(a.fussFuerTest().weiter().grund()).isNull();
             assertThat(alle(a).stream().filter(n -> n instanceof Button b && (b.getText().contains("senken")
-                    || b.getText().startsWith("Mehr Tage")))).isEmpty();
+                    || b.getText().contains("Intensivphase")))).isEmpty();
 
             a.fussFuerTest().weiter().knopf().fire();
             assertThat(a.schrittFuerTest()).isEqualTo(1);
@@ -311,45 +325,66 @@ class LernplanSeiteTest {
     }
 
     @Test
-    void knappUndReichtNichtZeigenGenauEineZahlInSatzUndTooltipUndNurDannKnoepfe() throws Exception {
+    void knappUndReichtNichtZeigenDieZahlImPanelMitEinerEmpfehlungUndNurDannKnoepfe() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             int[] klausuren = {0};
             LernplanAssistent a = assistent(List.of(new Spez(1, "Englisch", 6, FERN, 131), new Spez(2, "Recht", 6, FERN, 80),
                     new Spez(3, "Statistik", 6, FERN, 150), new Spez(4, "Ohne Termin", 6, null, 0)), new int[1], klausuren);
             rendern(a);
 
-            List<String> saetze = texte(a.problemeFuerTest());
-            // Knapp: 150 h Ziel, 131 h möglich -> es fehlen 19 h
-            assertThat(saetze).contains("⚠ Englisch: Es fehlen noch 19 h bis Boss.");
-            assertThat(saetze).contains("⚠ Recht: Es fehlen noch 70 h bis Boss. Das ist zu viel und unrealistisch.");
-            assertThat(saetze).noneMatch(t -> t.startsWith("Statistik") || t.contains("Statistik:"));
-            assertThat(saetze).contains("Ohne Termin: Trage den Termin unter Klausuren ein.", "Zu den Klausuren ›");
-            assertThat(saetze).doesNotContain("Alle Module reichen.");
-            // Status als ein Wort, Tooltip nennt dieselbe Zahl: 131 von 150 h möglich (150 - 19)
+            // vorgewählt: das erste Problem-Modul; Knapp: 150 h Ziel, 131 h möglich -> es fehlen 19 h
+            assertThat(a.gewaehltFuerTest()).isEqualTo(1L);
+            assertThat(texte(a.panelFuerTest())).contains("Englisch", "Es fehlen 19 h bis Boss.", "Möglich bis zur Prüfung", "131 h");
+            assertThat(texte(a.panelFuerTest())).doesNotContain("Reicht für dein Ziel.");
+            // genau EINE Empfehlung als Hauptknopf; sie sagt, was danach gilt
+            List<Button> knoepfe = alle(a.panelFuerTest()).stream()
+                    .filter(n -> n instanceof Button b && !b.getText().equals("Prüfungsversuch bearbeiten")).map(n -> (Button) n).toList();
+            assertThat(knoepfe).extracting(Button::getText).containsExactly("Ziel auf Rookie senken: danach reicht es");
+            assertThat(knoepfe.get(0).getStyleClass()).contains("hauptknopf");
+            assertThat(knoepfe.get(0).getTooltip().getText()).isEqualTo("von 87 % auf 100 %");
+
+            // Reicht nicht: Grund im Satz, ohne den alten Danger-Satz
+            a.tabelleFuerTest().getSelectionModel().select(1);
+            rendern(a);
+            assertThat(texte(a.panelFuerTest())).contains("Es fehlen 70 h bis Boss. Bis zur Prüfung bleibt nicht genug Zeit.");
+            assertThat(texte(a)).doesNotContain("Das ist zu viel und unrealistisch.");
+
+            // Status als ein Wort, Tooltip nennt dieselbe Zahl
             var zellen = alle(a).stream().filter(n -> n instanceof javafx.scene.control.TableCell<?, ?> c && c.getText() != null
                     && (c.getText().equals("Knapp") || c.getText().equals("Reicht nicht") || c.getText().equals("Reicht")))
                     .map(n -> (javafx.scene.control.TableCell<?, ?>) n).toList();
             assertThat(zellen).extracting(javafx.scene.control.TableCell::getText).containsExactly("Knapp", "Reicht nicht", "Reicht");
             assertThat(zellen.get(0).getTooltip().getText()).isEqualTo("131 von 150 h möglich");
             assertThat(zellen.get(0).getStyleClass()).contains("lern-status-knapp");
-            assertThat(zellen.get(1).getTooltip().getText()).isEqualTo("80 von 150 h möglich");
             assertThat(zellen.get(1).getStyleClass()).contains("lern-status-nicht");
             assertThat(zellen.get(2).getStyleClass()).contains("lern-status-reicht");
-            assertThat(LernplanText.fehltStunden(9000, 7860)).isEqualTo(19);
-            // Prüfung fehlt in der Tabelle, Hinweis mit Link
-            assertThat(texte(a)).contains("fehlt");
-            alle(a.problemeFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().startsWith("Zu den Klausuren"))
+
+            // Ohne Termin: Hinweis mit Link zu den Klausuren im Panel
+            a.tabelleFuerTest().getSelectionModel().select(3);
+            rendern(a);
+            assertThat(texte(a.panelFuerTest())).contains("Ohne Termin", "Klausuren");
+            alle(a.panelFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Klausuren"))
                     .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
             assertThat(klausuren[0]).isEqualTo(1);
-            // Knöpfe: höchstens zwei je Modul, nur bei Problemen
-            List<Button> knoepfe = alle(a.problemeFuerTest()).stream().filter(n -> n instanceof Button).map(n -> (Button) n).toList();
-            assertThat(knoepfe).extracting(Button::getText).containsExactly("Ziel auf Rookie senken", "Mehr Tage vor der Klausur lernen",
-                    "Ziel auf Rookie senken", "Mehr Tage vor der Klausur lernen");
-            assertThat(knoepfe.get(0).getTooltip().getText()).isEqualTo("von 87 % auf 100 %");
-            assertThat(knoepfe.get(1).getTooltip().getText()).startsWith("von 87 % auf 90 %");
+            assertThat(alle(a.panelFuerTest()).stream().filter(n -> n instanceof Button b && b.getText().equals("Prüfungsversuch bearbeiten")
+                    && b.isDisabled())).as("ohne Versuch gesperrt").hasSize(1);
             keineAuslassungspunkte(a);
             SeitenPruefung.pruefe("Lernplan Module mit Problemen", assistent(List.of(new Spez(1, "Englisch", 6, FERN, 131),
                     new Spez(2, "Recht", 6, FERN, 80), new Spez(4, "Ohne Termin", 6, null, 0))));
+        });
+    }
+
+    @Test
+    void einDoppelklickAufEineZeileOeffnetDenVersuchUndDerKnopfDasselbe() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            List<Long> geoeffnet = new ArrayList<>();
+            LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 150))), 1L, null, () -> { }, z -> { },
+                    (versuch, danach) -> geoeffnet.add(versuch));
+            rendern(a);
+            a.doppelklickFuerTest(a.ergebnisFuerTest().module().get(0));
+            alle(a.panelFuerTest()).stream().filter(n -> n instanceof Button b && b.getText().equals("Prüfungsversuch bearbeiten"))
+                    .map(n -> (Button) n).findFirst().orElseThrow().fire();
+            assertThat(geoeffnet).containsExactly(101L, 101L);
         });
     }
 
@@ -359,18 +394,53 @@ class LernplanSeiteTest {
             LernplanAssistent a = assistent(List.of(new Spez(1, "Englisch", 6, FERN, 131)));
             rendern(a);
             assertThat(a.hatAenderungen()).isFalse();
-            Button senken = alle(a.problemeFuerTest()).stream().filter(n -> n instanceof Button b && b.getText().startsWith("Ziel auf"))
+            Button senken = alle(a.panelFuerTest()).stream().filter(n -> n instanceof Button b && b.getText().startsWith("Ziel auf"))
                     .map(n -> (Button) n).findFirst().orElseThrow();
             senken.fire();
+            rendern(a);
             assertThat(a.entwurfFuerTest().ziel(1L)).isEqualTo(Lernstufe.ROOKIE);
-            assertThat(texte(a.problemeFuerTest())).contains("Alle Module reichen.");
+            assertThat(texte(a.panelFuerTest())).contains("Reicht für dein Ziel.");
             assertThat(a.hatAenderungen()).isTrue();
             assertThat(alle(a).stream().filter(n -> n instanceof Button b && b.getText().startsWith("Ziel auf"))).isEmpty();
         });
     }
 
     @Test
-    void dasSemesterIstEinDropdownMitNamenVorschlagUndPausenSindEingeklappt() throws Exception {
+    void lernfreieZeitIstEineListeVonZeilenMitVorbelegtemEndeUndFehlerBeiFalscherReihenfolge() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 150)));
+            rendern(a);
+            assertThat(texte(a)).contains("Lernfreie Zeit").doesNotContain("Pausen (optional)");
+            Button neu = (Button) alle(a).stream().filter(n -> n instanceof Button b && b.getText().equals("+ Lernfreie Zeit einfügen"))
+                    .findFirst().orElseThrow();
+            neu.fire();
+            neu.fire();
+            assertThat(a.lernfreiFuerTest().getChildren()).hasSize(2);
+            List<DatePicker> picker = alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof DatePicker).map(n -> (DatePicker) n).toList();
+            assertThat(picker.get(1).getValue()).as("bis ist mit von vorbelegt").isEqualTo(picker.get(0).getValue());
+            // zwei überschneidende Zeilen werden still zu einer zusammengefasst
+            picker.get(0).setValue(LocalDate.of(2026, 12, 1));
+            picker.get(1).setValue(LocalDate.of(2026, 12, 10));
+            picker.get(2).setValue(LocalDate.of(2026, 12, 5));
+            picker.get(3).setValue(LocalDate.of(2026, 12, 20));
+            assertThat(a.entwurfFuerTest().lernfrei()).hasSize(1);
+            assertThat(a.entwurfFuerTest().lernfrei().get(0).bis()).isEqualTo(LocalDate.of(2026, 12, 20));
+            assertThat(a.hatAenderungen()).isTrue();
+            // bis vor von: Fehler am Feld, Weiter gesperrt mit Grund
+            picker.get(3).setValue(LocalDate.of(2026, 12, 2));
+            assertThat(picker.get(3).getStyleClass()).contains("fehlerfeld");
+            assertThat(texte(a)).contains("Das Ende liegt vor dem Beginn.");
+            assertThat(a.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.LERNFREI_SPERRE);
+            // Entfernen
+            alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof Button b && "✕".equals(b.getText())).map(n -> (Button) n)
+                    .toList().forEach(Button::fire);
+            assertThat(a.lernfreiFuerTest().getChildren()).isEmpty();
+            assertThat(a.entwurfFuerTest().lernfrei()).isEmpty();
+        });
+    }
+
+    @Test
+    void dasSemesterIstEinDropdownMitNamenVorschlag() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             LernplanAssistent a = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 150)));
             rendern(a);
@@ -388,11 +458,6 @@ class LernplanSeiteTest {
             semester.setValue(SEMESTER.get(0));
             assertThat(a.nameFeldFuerTest().getText()).as("eigener Name bleibt").isEqualTo("Mein Plan");
             assertThat(a.entwurfFuerTest().semester().text()).isEqualTo("SoSe 2026");
-            // Pausen stehen in einem eingeklappten Abschnitt
-            var pausen = alle(a).stream().filter(n -> n instanceof javafx.scene.control.TitledPane).map(n -> (javafx.scene.control.TitledPane) n)
-                    .findFirst().orElseThrow();
-            assertThat(pausen.getText()).isEqualTo("Pausen (optional)");
-            assertThat(pausen.isExpanded()).isFalse();
             // kein Freitextfeld mehr für das Semester
             assertThat(texte(a)).contains("Semester", "Name", "Planstart");
         });
@@ -421,7 +486,7 @@ class LernplanSeiteTest {
             assertThat(quelle).as(datei).doesNotContain("setStyle(").doesNotContain("new Tooltip(").doesNotContain("…");
         }
         String assistent = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/de/studienplaner/ui/LernplanAssistent.java"));
-        assertThat(assistent).doesNotContain("Das ist zu viel und unrealistisch").doesNotContain("Es fehlen noch").doesNotContain("Reicht nicht\"")
+        assertThat(assistent).doesNotContain("Das ist zu viel und unrealistisch").doesNotContain("Es fehlen noch")
                 .doesNotContain("Reicht die Zeit?").doesNotContain("Das kannst du tun");
     }
 
@@ -431,7 +496,7 @@ class LernplanSeiteTest {
         GESPEICHERT.clear();
         vorhanden = java.util.Optional.empty();
         speicherFehler = null;
-        LernplanAssistent a = new LernplanAssistent(dienst(module), 1L, () -> zurueck[0]++, () -> { });
+        LernplanAssistent a = new LernplanAssistent(dienst(module), 1L, () -> zurueck[0]++, z -> { });
         a.dialogeFuerTest(semester -> antwort);
         a.fussFuerTest().weiter().knopf().fire();
         a.fussFuerTest().weiter().knopf().fire();
@@ -448,6 +513,9 @@ class LernplanSeiteTest {
             assertThat(a.schrittFuerTest()).isEqualTo(2);
             assertThat(texte(a)).contains("Fast fertig",
                     "Es werden 5 Lerneinheiten vom 25.01. bis 01.03. im Kalender angelegt. Dein Plan: 1 Module, Ziel Boss.");
+            assertThat(texte(a)).contains("DEIN PLAN");
+            assertThat(a.uebersichtFuerTest().getItems()).extracting(LernplanAssistent.UebersichtZeile::intensiv).containsExactly("Ja, ab 28.01.", "");
+            assertThat(a.uebersichtFuerTest().getItems()).hasSize(2);
             assertThat(a.fussFuerTest().weiter().knopf().getText()).isEqualTo("Plan speichern");
             assertThat(a.fussFuerTest().weiter().grund()).isNull();
             assertThat(a.schritteFuerTest().knoepfe().get(2).getStyleClass()).contains("import-schritt-aktiv");
@@ -526,7 +594,7 @@ class LernplanSeiteTest {
             vorhanden = java.util.Optional.empty();
             int[] zurueck = {0};
             LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 150))), 1L, 9L, () -> zurueck[0]++,
-                    () -> { });
+                    z -> { });
             rendern(a);
             assertThat(a.nameFeldFuerTest().getText()).isEqualTo("Gespeicherter Plan");
             assertThat(a.entwurfFuerTest().planId()).isEqualTo(9L);

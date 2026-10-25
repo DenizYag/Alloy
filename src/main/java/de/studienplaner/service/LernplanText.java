@@ -24,8 +24,7 @@ public final class LernplanText {
     public static final String GRUPPE_TERMINE = "Termine";
 
     // ---- Analyse (C2a)
-    public static final String DANGER_SATZ = "Das ist zu viel und unrealistisch.";
-    public static final String DANGER_GRUND = "Für dieses Modul bleibt bis zur Prüfung nicht genug Zeit.";
+    public static final String DANGER_GRUND = "Bis zur Prüfung bleibt nicht genug Zeit.";
     public static final String MEHR_ALS_NERD = "Das ist mehr als Nerd. Das ist nur ein Hinweis.";
     public static final String WARN_OHNE_TERMIN = "Für dieses Modul ist noch kein Prüfungstermin eingetragen.";
     public static String warnOhneLp() {
@@ -33,9 +32,9 @@ public final class LernplanText {
     }
     public static final String OHNE_KLAUSUR_HINWEIS = "Keine Klausur: Die Zeit wird gleichmäßig bis zur Abgabe verteilt.";
 
-    /** "Es fehlen noch 3 h bis Rookie." (Minuten werden auf ganze Stunden aufgerundet); ohne Stufe: der eigene Wert des Moduls. */
+    /** "Es fehlen 3 h bis Rookie." (Minuten werden auf ganze Stunden aufgerundet); ohne Stufe: der eigene Wert des Moduls. */
     public static String fehltBis(long minuten, Lernstufe ziel) {
-        return "Es fehlen noch " + (minuten + 59) / 60 + " h bis " + (ziel == null ? "zu deinem eigenen Wert" : ziel.getAnzeigename()) + ".";
+        return "Es fehlen " + (minuten + 59) / 60 + " h bis " + (ziel == null ? "zu deinem eigenen Wert" : ziel.getAnzeigename()) + ".";
     }
 
     // ---- Optionen (C2a), Meldungen der Plausibilität
@@ -149,9 +148,6 @@ public final class LernplanText {
     public static final String FELD_SEMESTER = "Semester";
     public static final String FELD_PLANSTART = "Planstart";
     public static final String FELD_ZIEL = "Ziel-Stufe";
-    public static final String FELD_PAUSE_VON = "Pause von";
-    public static final String FELD_PAUSE_BIS = "Pause bis";
-    public static final String TIPP_PAUSE = "In dieser Zeit wird nicht gelernt, zum Beispiel im Urlaub.";
     public static final String TIPP_PLANSTART = "Ab diesem Tag wird geplant. Frühere Tage zählen nicht.";
     public static final String TIPP_ZIEL = "Diese Stufe gilt für alle Module. In der Tabelle kannst du sie je Modul ändern.";
     public static final String TIPP_NAME = "So heißt der Lernplan später in der Liste.";
@@ -159,28 +155,18 @@ public final class LernplanText {
     public static final String KOPF_PRUEFUNG = "Prüfung";
     public static final String KOPF_ZIEL = "Ziel-Stufe";
     public static final String OHNE_MODULE = "Keine Module mit geplanter Prüfung";
-    public static final String OHNE_MODULE_ERKLAERUNG = "Plane zuerst im Planer einen Prüfungsversuch, dann erscheint das Modul hier.";
     public static final String LINK_STUFE = "Welche Stufe passt zu mir? ›";
-    public static final String LINK_INTENSIV = "Was ist die Intensivphase? ›";
     public static String linkStufeText() {
         return Leistungseinheit.text("Rookie: 20 Stunden pro {LP}, entspannt. Boss: 25 Stunden pro {LP}, der Standard. "
                 + "Nerd: 30 Stunden pro {LP}, sehr gründlich. Darin ist alles enthalten: Vorlesung, Übung, Nacharbeit und Prüfungsvorbereitung.");
     }
-    public static final String LINK_INTENSIV_TEXT = "Die Intensivphase sind die letzten Wochen vor einer Klausur. Dort lernst du dichter: "
-            + "mehrere Einheiten pro Tag und ohne freien Tag dazwischen. Davor lernst du ruhiger, an wenigen Tagen pro Woche. "
-            + "Die Länge stellst du in den Allgemeinen Optionen ein.";
 
     // ---- Schritt 1 "Module" (C2c)
     public static final String KOPF_STATUS = "Status";
     public static final String FEHLT = "fehlt";
-    public static final String PAUSEN_TITEL = "Pausen (optional)";
-    public static final String ALLE_REICHEN = "Alle Module reichen.";
     public static final String TERMIN_FEHLT_HINWEIS = "Trage den Termin unter Klausuren ein.";
-    public static final String LINK_KLAUSUREN = "Zu den Klausuren ›";
     public static final String WEITER_GRUND = "Es gibt noch kein Modul mit Prüfungstermin.";
-    public static final String MEHR_TAGE = "Mehr Tage vor der Klausur lernen";
     public static final String TIPP_SEMESTER = "Für welches Semester du planst. Es zählen die Module mit Prüfung in diesem Semester.";
-    public static final String WIRKUNG_ALLE_MODULE = "Gilt für alle Module dieses Plans, deine Optionen bleiben.";
     public static final String WOCHE_ZURUECK = "Vorherige Woche";
     public static final String WOCHE_VOR = "Nächste Woche";
     public static final String WOCHE_HEUTE = "Heute";
@@ -227,9 +213,9 @@ public final class LernplanText {
         return Math.max(0, ziel - fehltStunden(zielMin, gesamtMin)) + " von " + ziel + " h möglich";
     }
 
-    /** "Englisch: Es fehlen noch 19 h bis Boss." bei Status Knapp, bei "Reicht nicht" zusätzlich der Danger-Satz. */
+    /** "Englisch: Es fehlen 19 h bis Boss." bei Status Knapp, bei "Reicht nicht" zusätzlich der Grund. */
     public static String problemSatz(String modul, long zielMin, long gesamtMin, Lernstufe ziel, boolean reichtNicht) {
-        return modul + ": " + fehltBis(fehltStunden(zielMin, gesamtMin) * 60, ziel) + (reichtNicht ? " " + DANGER_SATZ : "");
+        return modul + ": " + fehltBis(fehltStunden(zielMin, gesamtMin) * 60, ziel) + (reichtNicht ? " " + DANGER_GRUND : "");
     }
 
     public static String zielSenken(Lernstufe tiefer) {
@@ -244,6 +230,82 @@ public final class LernplanText {
     /** Beschriftung der Semester-Auswahl und Name: "Lernplan WiSe 2026/27" kommt aus {@link LernplanSemester#standardName}. */
     public static String terminFehltZeile(String modul) {
         return modul + ": " + TERMIN_FEHLT_HINWEIS;
+    }
+
+    // ---- Lernfreie Zeit, Panel, Empfehlung, Plan-Übersicht
+    public static final String LERNFREI_TITEL = "Lernfreie Zeit";
+    public static final String LERNFREI_TIPP = "In dieser Zeit wird nicht gelernt, zum Beispiel im Urlaub.";
+    public static final String LERNFREI_NEU = "+ Lernfreie Zeit einfügen";
+    public static final String LERNFREI_VON = "von";
+    public static final String LERNFREI_BIS = "bis";
+    public static final String ENTFERNEN = "Entfernen";
+    public static final String LERNFREI_FEHLER = "Das Ende liegt vor dem Beginn.";
+    public static final String LERNFREI_SPERRE = "Eine lernfreie Zeit hat ihr Ende vor dem Beginn. Ändere sie oder entferne sie.";
+    public static final String LERNFREI_BELEGT = "Lernfrei";
+
+    public static final String OHNE_MODULE_ERKLAERUNG = "Plane zuerst im [Planer|PLANER] einen Prüfungsversuch, dann erscheint das Modul hier.";
+    public static final String TERMIN_FEHLT_LINK = "Trage den Termin unter [Klausuren|KLAUSUREN] ein.";
+    public static final String PANEL_LEER = "Sobald ein Modul einen Prüfungsversuch hat, siehst du hier, ob die Zeit reicht.";
+    public static final String PANEL_PRUEFUNG = "Prüfung";
+    public static final String PANEL_STATUS = "Status";
+    public static final String PANEL_REICHT = "Reicht für dein Ziel.";
+    public static final String VERSUCH_BEARBEITEN = "Prüfungsversuch bearbeiten";
+    public static final String VERSUCH_BEARBEITEN_TIPP = "Hier änderst du Datum, Uhrzeit und Ort der Prüfung.";
+    public static final String WEITERE = "Weitere Möglichkeit: ";
+    public static final String INTENSIV_ERKLAERT = "Die Intensivphase sind die letzten Wochen vor einer Klausur. Dort lernst du dichter, "
+            + "mit mehreren Einheiten pro Tag. Die Länge gilt für den ganzen Plan.";
+
+    public static String lernzeitFuer(Lernstufe ziel) {
+        return "Lernzeit für " + ziel.getAnzeigename();
+    }
+
+    public static final String MOEGLICH = "Möglich bis zur Prüfung";
+
+    /** "131 h": was bis zur Prüfung möglich ist (Ziel minus die fehlenden Stunden, also dieselbe Zahl wie im Satz). */
+    public static String moeglichStunden(long zielMin, long gesamtMin) {
+        return Math.max(0, Math.round(zielMin / 60.0) - fehltStunden(zielMin, gesamtMin)) + " h";
+    }
+
+    public static String stundenGanz(long minuten) {
+        return Math.round(minuten / 60.0) + " h";
+    }
+
+    /** "21.01.2028 (1. Versuch), in 87 Tagen" bzw. ohne Datum "noch ohne Termin (1. Versuch)". */
+    public static String pruefungText(java.time.LocalDate datum, int versuchNr, Long resttage) {
+        if (datum == null) {
+            return "noch ohne Termin (" + versuchNr + ". Versuch)";
+        }
+        String wann = resttage == null ? "" : resttage == 0 ? ", heute" : resttage == 1 ? ", morgen" : resttage > 1 ? ", in " + resttage + " Tagen" : "";
+        return datum.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " (" + versuchNr + ". Versuch)" + wann;
+    }
+
+    /** Der Satz im Panel: "Es fehlen 19 h bis Boss." (bei "Reicht nicht" mit dem Grund). */
+    public static String fehltSatz(long zielMin, long gesamtMin, Lernstufe ziel, boolean reichtNicht) {
+        return fehltBis(fehltStunden(zielMin, gesamtMin) * 60, ziel) + (reichtNicht ? " " + DANGER_GRUND : "");
+    }
+
+    /** "Intensivphase um 2 Wochen verlängern: danach reicht es" bzw. "... danach reicht es zu 94 %". */
+    public static String intensivEmpfehlung(int nachher, boolean reicht) {
+        return "Intensivphase um 2 Wochen verlängern: " + danach(nachher, reicht);
+    }
+
+    public static String zielEmpfehlung(Lernstufe tiefer, int nachher, boolean reicht) {
+        return "Ziel auf " + tiefer.getAnzeigename() + " senken: " + danach(nachher, reicht);
+    }
+
+    private static String danach(int nachher, boolean reicht) {
+        return reicht ? "danach reicht es" : "danach reicht es zu " + nachher + " %";
+    }
+
+    public static final String UEBERSICHT_PLAN = "Dein Plan";
+    public static final String KOPF_EINHEITEN = "Einheiten";
+    public static final String KOPF_STUNDEN = "Stunden";
+    public static final String KOPF_INTENSIV = "Intensivphase";
+    public static final String SUMME = "Summe";
+    public static final String INTENSIV_NEIN = "Nein";
+
+    public static String intensivText(java.time.LocalDate ab) {
+        return ab == null ? INTENSIV_NEIN : "Ja, ab " + ab.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM."));
     }
 
     /** Der Standardname: „Lerneinheit <Kürzel>“, ohne Kürzel „Lerneinheit <Modulname>“ (höchstens so lang wie ein Titel erlaubt). */

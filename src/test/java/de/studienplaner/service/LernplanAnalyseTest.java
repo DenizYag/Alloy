@@ -212,7 +212,7 @@ class LernplanAnalyseTest {
         // 6 LP, Prüfung übermorgen: kaum Zeit, Rookie sind 120 h
         ModulErgebnis nah = analyse(STANDARD, List.of(), modul(1, 6, HEUTE.plusDays(2), Lernstufe.BOSS)).module().get(0);
         assertThat(nah.zustand()).isEqualTo(Zustand.DANGER);
-        assertThat(nah.warnungen().get(0)).isEqualTo("Das ist zu viel und unrealistisch. Für dieses Modul bleibt bis zur Prüfung nicht genug Zeit.");
+        assertThat(nah.warnungen().get(0)).isEqualTo("Bis zur Prüfung bleibt nicht genug Zeit.");
         // genug Zeit: auf Kurs
         ModulErgebnis gut = analyse(STANDARD.mitEinheit(90), List.of(), modul(1, 6, HEUTE.plusWeeks(16), Lernstufe.BOSS)).module().get(0);
         assertThat(gut.zustand()).isEqualTo(Zustand.AUF_KURS);
@@ -303,10 +303,10 @@ class LernplanAnalyseTest {
         // 3 Tage mal 1 h Limit = 3 h planbar: 103 h = 86 % von 120 h
         assertThat(e.gesamtMin()).isEqualTo(103 * 60);
         assertThat(e.zustand()).isEqualTo(Zustand.LUECKE);
-        assertThat(e.warnungen()).containsExactly("Es fehlen noch 17 h bis Rookie.");
-        assertThat(String.join(" ", e.warnungen())).doesNotContain(LernplanText.DANGER_SATZ);
-        assertThat(LernplanText.fehltBis(3 * 60, Lernstufe.ROOKIE)).isEqualTo("Es fehlen noch 3 h bis Rookie.");
-        assertThat(LernplanText.fehltBis(61, null)).isEqualTo("Es fehlen noch 2 h bis zu deinem eigenen Wert.");
+        assertThat(e.warnungen()).containsExactly("Es fehlen 17 h bis Rookie.");
+        assertThat(String.join(" ", e.warnungen())).doesNotContain("unrealistisch");
+        assertThat(LernplanText.fehltBis(3 * 60, Lernstufe.ROOKIE)).isEqualTo("Es fehlen 3 h bis Rookie.");
+        assertThat(LernplanText.fehltBis(61, null)).isEqualTo("Es fehlen 2 h bis zu deinem eigenen Wert.");
     }
 
     @Test

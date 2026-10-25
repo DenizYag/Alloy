@@ -78,7 +78,7 @@ class LernplanWochenplanTest {
     }
 
     private static LernplanWochenplanAnsicht ansicht(LernplanAnalyse.Ergebnis e, int[] neu) {
-        return new LernplanWochenplanAnsicht(e, Map.of(1L, "MA"), belegt(), HEUTE, HEUTE, () -> neu[0]++);
+        return new LernplanWochenplanAnsicht(e, Map.of(1L, "MA"), belegt(), java.util.List.of(), HEUTE, HEUTE, () -> neu[0]++);
     }
 
     @Test
@@ -184,10 +184,15 @@ class LernplanWochenplanTest {
     @Test
     void imAblaufFuehrtWeiterZumWochenplanMitDerEchtenAnalyseOhneVerdraengteLeiste() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
-            LernplanService dienst = new LernplanService(null, null, null, null, null, null, null) {
+            LernplanService dienst = new LernplanService(null, null, null, null, null, null, null, null) {
                 @Override
                 public LocalDate heute() {
                     return HEUTE;
+                }
+
+                @Override
+                public PruefungInfo pruefungsInfo(Long profilId, LernplanEntwurf entwurf, long modulId) {
+                    return null;
                 }
 
                 @Override
@@ -229,7 +234,7 @@ class LernplanWochenplanTest {
                                     t.ende().toLocalTime())).toList(), entwurf.angewendet(de.studienplaner.service.LernOptionen.standard())));
                 }
             };
-            LernplanAssistent assistent = new LernplanAssistent(dienst, 1L, () -> { }, () -> { });
+            LernplanAssistent assistent = new LernplanAssistent(dienst, 1L, () -> { }, z -> { });
             rendern(assistent);
             assistent.fussFuerTest().weiter().knopf().fire();
             assertThat(assistent.schrittFuerTest()).isEqualTo(1);
@@ -247,7 +252,7 @@ class LernplanWochenplanTest {
             // Weiter führt zu Schritt 3 "Speichern"
             assertThat(assistent.fussFuerTest().weiter().grund()).isNull();
             assertThat(assistent.schritteFuerTest().knoepfe().get(2).getStyleClass()).doesNotContain("import-schritt-gesperrt");
-            LernplanAssistent zweiter = new LernplanAssistent(dienst, 1L, () -> { }, () -> { });
+            LernplanAssistent zweiter = new LernplanAssistent(dienst, 1L, () -> { }, z -> { });
             zweiter.fussFuerTest().weiter().knopf().fire();
             SeitenPruefung.pruefe("Lernplan Wochenplan im Ablauf", zweiter);
         });

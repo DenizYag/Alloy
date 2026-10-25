@@ -250,7 +250,7 @@ public final class LernplanAnalyse {
             Lernstufenbewertung.Stufe ist = Lernstufenbewertung.bewerte(gesamt, m.lp());
             List<String> warnungen = new ArrayList<>();
             if (danger) {
-                warnungen.add(LernplanText.DANGER_SATZ + " " + LernplanText.DANGER_GRUND);
+                warnungen.add(LernplanText.DANGER_GRUND);
             } else if (zustand == Zustand.LUECKE) {
                 warnungen.add(LernplanText.fehltBis(ziel - gesamt, m.eigenerStunden() == null ? m.ziel() : null));
             }

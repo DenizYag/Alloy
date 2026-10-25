@@ -247,7 +247,8 @@ public class StudienplanerFx extends Application {
     private void zeigeLernplaner() {
         Long profilId = aktuellesProfil.getId();
         java.util.function.Consumer<Long> ablauf = planId -> zeigeUnterseite(new LernplanAssistent(lernplanService, profilId, planId,
-                this::zeigeLernplaner, () -> nav.geheZu(Navigationsziel.KLAUSUREN)), Navigationsziel.LERNPLANER);
+                this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
+                VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach)), Navigationsziel.LERNPLANER);
         zeigeUnterseite(new LernplanAnsicht(() -> lernplanService.plaene(profilId), () -> ablauf.accept(null),
                 plan -> ablauf.accept(plan.id()), plan -> {
                     lernplanService.aktivSetzen(plan.id());

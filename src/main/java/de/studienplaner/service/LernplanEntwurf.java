@@ -16,8 +16,7 @@ public final class LernplanEntwurf {
     private LernplanSemester.Wahl semester;
     private LocalDate planStart;
     private Lernstufe zielStufe;
-    private LocalDate pauseVon;
-    private LocalDate pauseBis;
+    private java.util.List<LernfreieZeit.Zeitraum> lernfrei = java.util.List.of();
     private final Map<Long, Lernstufe> zielJeModul = new HashMap<>();
     private int zusatzWochen;
     private int zusatzLimitStunden;
@@ -34,8 +33,9 @@ public final class LernplanEntwurf {
     public LernplanSemester.Wahl semester() { return semester; }
     public LocalDate planStart() { return planStart; }
     public Lernstufe zielStufe() { return zielStufe; }
-    public LocalDate pauseVon() { return pauseVon; }
-    public LocalDate pauseBis() { return pauseBis; }
+
+    /** Die lernfreien Zeiten, zusammengefasst und nur gültige. */
+    public java.util.List<LernfreieZeit.Zeitraum> lernfrei() { return lernfrei; }
 
     public void setName(String name) { this.name = name == null ? "" : name; }
 
@@ -57,9 +57,9 @@ public final class LernplanEntwurf {
         zielJeModul.clear();
     }
 
-    public void setPause(LocalDate von, LocalDate bis) {
-        this.pauseVon = von;
-        this.pauseBis = bis;
+    /** Setzt die lernfreien Zeiten; Überschneidungen werden zusammengefasst, ungültige (bis vor von) nicht übernommen. */
+    public void setLernfrei(java.util.List<LernfreieZeit.Zeitraum> zeiten) {
+        this.lernfrei = LernfreieZeit.zusammenfassen(zeiten);
     }
 
     public Lernstufe ziel(Long modulId) {
@@ -109,7 +109,7 @@ public final class LernplanEntwurf {
     public boolean veraendert(LernplanEntwurf ausgang) {
         return !Objects.equals(name, ausgang.name) || !Objects.equals(semester, ausgang.semester)
                 || !Objects.equals(planStart, ausgang.planStart) || zielStufe != ausgang.zielStufe
-                || !Objects.equals(pauseVon, ausgang.pauseVon) || !Objects.equals(pauseBis, ausgang.pauseBis)
+                || !lernfrei.equals(ausgang.lernfrei)
                 || !zielJeModul.equals(ausgang.zielJeModul) || zusatzWochen != ausgang.zusatzWochen
                 || zusatzLimitStunden != ausgang.zusatzLimitStunden || langeEinheit != ausgang.langeEinheit;
     }
@@ -118,8 +118,7 @@ public final class LernplanEntwurf {
     public LernplanEntwurf kopie() {
         LernplanEntwurf k = new LernplanEntwurf(planStart, zielStufe, semester);
         k.name = name;
-        k.pauseVon = pauseVon;
-        k.pauseBis = pauseBis;
+        k.lernfrei = lernfrei;
         k.zielJeModul.putAll(zielJeModul);
         k.zusatzWochen = zusatzWochen;
         k.zusatzLimitStunden = zusatzLimitStunden;

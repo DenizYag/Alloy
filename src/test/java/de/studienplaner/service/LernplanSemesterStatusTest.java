@@ -59,9 +59,9 @@ class LernplanSemesterStatusTest {
         assertThat(LernplanText.fehltStunden(9000, 9500)).isZero();
         assertThat(LernplanText.moeglich(9000, 7860)).isEqualTo("131 von 150 h möglich");
         assertThat(LernplanText.moeglich(9000, 7861)).as("Tooltip passt zum Satz (150 - 19)").isEqualTo("131 von 150 h möglich");
-        assertThat(LernplanText.problemSatz("Englisch", 9000, 7860, Lernstufe.BOSS, false)).isEqualTo("Englisch: Es fehlen noch 19 h bis Boss.");
+        assertThat(LernplanText.problemSatz("Englisch", 9000, 7860, Lernstufe.BOSS, false)).isEqualTo("Englisch: Es fehlen 19 h bis Boss.");
         assertThat(LernplanText.problemSatz("Recht", 9000, 4800, Lernstufe.BOSS, true))
-                .isEqualTo("Recht: Es fehlen noch 70 h bis Boss. Das ist zu viel und unrealistisch.");
+                .isEqualTo("Recht: Es fehlen 70 h bis Boss. Bis zur Prüfung bleibt nicht genug Zeit.");
         assertThat(LernplanText.wirkung(87, 90)).isEqualTo("von 87 % auf 90 %");
     }
 }

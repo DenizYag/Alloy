@@ -1060,7 +1060,7 @@ class UiRegelnTest {
         }
         String analyse = code(Path.of("src/main/java/de/studienplaner/service/LernplanAnalyse.java"));
         assertThat(analyse).doesNotContain("Das ist zu viel und unrealistisch.").doesNotContain("Für dieses Modul bleibt");
-        assertThat(code(Path.of("src/main/java/de/studienplaner/service/LernplanText.java"))).contains("Das ist zu viel und unrealistisch.");
+        assertThat(code(Path.of("src/main/java/de/studienplaner/service/LernplanText.java"))).doesNotContain("Das ist zu viel und unrealistisch.");
     }
 
     @Test

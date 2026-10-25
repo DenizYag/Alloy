@@ -43,6 +43,7 @@ public class StudiengangService {
     private final EinstellungRepository einstellungRepository;
     private final de.studienplaner.repository.LernplanRepository lernplanRepository;
     private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
+    private final de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository;
 
     // Konstruktor-Injektion: Spring sieht die Parameter und übergibt die passenden Repositories.
     // "final" stellt sicher, dass sie danach nicht mehr ausgetauscht werden.
@@ -55,7 +56,8 @@ public class StudiengangService {
                               EinsatzAbweichungRepository abweichungRepository,
                               EinstellungRepository einstellungRepository,
                               de.studienplaner.repository.LernplanRepository lernplanRepository,
-                              de.studienplaner.repository.LernplanModulRepository lernplanModulRepository) {
+                              de.studienplaner.repository.LernplanModulRepository lernplanModulRepository,
+                              de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository) {
         this.repository = repository;
         this.modulbereichRepository = modulbereichRepository;
         this.kalenderRepository = kalenderRepository;
@@ -67,6 +69,7 @@ public class StudiengangService {
         this.einstellungRepository = einstellungRepository;
         this.lernplanRepository = lernplanRepository;
         this.lernplanModulRepository = lernplanModulRepository;
+        this.lernplanLernfreiRepository = lernplanLernfreiRepository;
     }
 
     /**
@@ -212,6 +215,7 @@ public class StudiengangService {
         // Die Lernpläne des Profils mit ihren Modulen (die Lerneinheiten sind schon als Kalendereinträge gelöscht).
         for (de.studienplaner.model.Lernplan plan : lernplanRepository.findByStudiengangIdOrderByIdAsc(studiengangId)) {
             lernplanModulRepository.deleteByLernplanId(plan.getId());
+            lernplanLernfreiRepository.deleteByLernplanId(plan.getId());
             lernplanRepository.delete(plan);
         }
         // Die Optionen des Profils gehen mit (sie verweisen nur über die Profil-ID).

@@ -1669,3 +1669,12 @@
     -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
+
+/* Lernplan: Summenzeile der Übersicht "Dein Plan" und Zeilen der lernfreien Zeit. */
+.lern-summe-zeile > .table-cell {
+    -fx-font-weight: bold;
+}
+
+.lern-lernfrei-zeile {
+    -fx-alignment: center-left;
+}

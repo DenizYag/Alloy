@@ -10,6 +10,8 @@ import de.studienplaner.model.Kalendereintrag;
 import de.studienplaner.model.Lernplan;
 import de.studienplaner.model.LernplanModul;
 import de.studienplaner.repository.KalendereintragRepository;
+import de.studienplaner.model.LernplanLernfrei;
+import de.studienplaner.repository.LernplanLernfreiRepository;
 import de.studienplaner.repository.LernplanModulRepository;
 import de.studienplaner.repository.LernplanRepository;
 import org.springframework.stereotype.Service;
@@ -43,10 +45,12 @@ public class LernplanService {
     private final LernplanRepository lernplanRepository;
     private final LernplanModulRepository lernplanModulRepository;
     private final KalendereintragRepository kalenderRepository;
+    private final LernplanLernfreiRepository lernfreiRepository;
 
     public LernplanService(KlausurService klausurService, ModulService modulService, KalenderService kalenderService,
                            EinstellungService einstellungService, LernplanRepository lernplanRepository,
-                           LernplanModulRepository lernplanModulRepository, KalendereintragRepository kalenderRepository) {
+                           LernplanModulRepository lernplanModulRepository, KalendereintragRepository kalenderRepository,
+                           LernplanLernfreiRepository lernfreiRepository) {
         this.klausurService = klausurService;
         this.modulService = modulService;
         this.kalenderService = kalenderService;
@@ -54,6 +58,7 @@ public class LernplanService {
         this.lernplanRepository = lernplanRepository;
         this.lernplanModulRepository = lernplanModulRepository;
         this.kalenderRepository = kalenderRepository;
+        this.lernfreiRepository = lernfreiRepository;
     }
 
     public LocalDate heute() {
@@ -78,10 +83,16 @@ public class LernplanService {
         return eingabe(profilId, entwurf).module().stream().map(ModulEingabe::id).toList();
     }
 
-    /** Wirkung einer Gegenmaßnahme auf die Abdeckung eines Moduls in Prozent (vorher, nachher). */
-    public record Wirkung(int vorher, int nachher) { }
+    /**
+     * Wirkung einer Gegenmaßnahme auf die Abdeckung eines Moduls in Prozent (vorher, nachher) und ob es danach für das Ziel reicht.
+     */
+    public record Wirkung(int vorher, int nachher, boolean reicht) {
+        public Wirkung(int vorher, int nachher) {
+            this(vorher, nachher, nachher >= 100);
+        }
+    }
 
-    /** "Mehr Tage vor der Klausur lernen" (Intensivphase +2 Wochen); null, wenn sie schon die längste Dauer hat. */
+    /** "Intensivphase um 2 Wochen verlängern"; null, wenn sie schon die längste Dauer hat. */
     public Wirkung intensivWirkung(Long profilId, LernplanEntwurf entwurf, long modulId) {
         LernOptionen basis = einstellungService.lernOptionen(profilId);
         if (entwurf.angewendet(basis).intensivWochen() >= 6) {
@@ -89,7 +100,7 @@ public class LernplanService {
         }
         LernplanEntwurf probe = entwurf.kopie();
         probe.intensivVerlaengern();
-        return new Wirkung(prozent(profilId, entwurf, modulId), prozent(profilId, probe, modulId));
+        return wirkung(profilId, entwurf, probe, modulId);
     }
 
     /** "Ziel auf <niedrigere Stufe> senken"; null, wenn das Modul schon auf Rookie steht. */
@@ -99,12 +110,55 @@ public class LernplanService {
         }
         LernplanEntwurf probe = entwurf.kopie();
         probe.setZiel(modulId, entwurf.ziel(modulId) == Lernstufe.NERD ? Lernstufe.BOSS : Lernstufe.ROOKIE);
-        return new Wirkung(prozent(profilId, entwurf, modulId), prozent(profilId, probe, modulId));
+        return wirkung(profilId, entwurf, probe, modulId);
     }
 
-    private int prozent(Long profilId, LernplanEntwurf entwurf, long modulId) {
-        return analyse(profilId, entwurf).module().stream().filter(m -> m.id() == modulId).findFirst()
-                .map(LernplanAnalyse.ModulErgebnis::abdeckungProzent).orElse(0);
+    private Wirkung wirkung(Long profilId, LernplanEntwurf vorher, LernplanEntwurf nachher, long modulId) {
+        LernplanAnalyse.ModulErgebnis v = modulErgebnis(profilId, vorher, modulId);
+        LernplanAnalyse.ModulErgebnis n = modulErgebnis(profilId, nachher, modulId);
+        return new Wirkung(v == null ? 0 : v.abdeckungProzent(), n == null ? 0 : n.abdeckungProzent(),
+                n != null && LernplanStatus.von(n) == LernplanStatus.REICHT);
+    }
+
+    private LernplanAnalyse.ModulErgebnis modulErgebnis(Long profilId, LernplanEntwurf entwurf, long modulId) {
+        return analyse(profilId, entwurf).module().stream().filter(m -> m.id() == modulId).findFirst().orElse(null);
+    }
+
+    /**
+     * Die Prüfung eines Moduls im Plan, für das Panel von Schritt 1: der Versuch (für "Prüfungsversuch bearbeiten"), Datum, Nummer des
+     * Versuchs, Tage bis zur Prüfung und der Bereich mit Farbe. Null, wenn das Modul im Semester keinen geplanten Versuch hat.
+     */
+    public PruefungInfo pruefungsInfo(Long profilId, LernplanEntwurf entwurf, long modulId) {
+        LocalDate heute = heute();
+        KlausurZeile gewaehlt = null;
+        for (KlausurZeile z : klausurService.klausurUebersicht(profilId, false)) {
+            if (z.modulId() != modulId || z.semester() == null || z.semester() != entwurf.semester().nummer()) {
+                continue;
+            }
+            boolean besser = gewaehlt == null || (z.datum() != null && !z.datum().isBefore(heute)
+                    && (gewaehlt.datum() == null || gewaehlt.datum().isBefore(heute) || z.datum().isBefore(gewaehlt.datum())));
+            if (besser) {
+                gewaehlt = z;
+            }
+        }
+        if (gewaehlt == null) {
+            return null;
+        }
+        ModulZeile zeile = modulService.alleModule(profilId).stream().filter(m -> m.id().equals(modulId)).findFirst().orElse(null);
+        Long rest = gewaehlt.datum() == null ? null : java.time.temporal.ChronoUnit.DAYS.between(heute, gewaehlt.datum());
+        return new PruefungInfo(gewaehlt.versuchId(), gewaehlt.datum(), gewaehlt.versuchNr(), rest,
+                zeile == null ? null : zeile.bereichName(), zeile == null ? null : zeile.bereichFarbe());
+    }
+
+    /** Siehe {@link #pruefungsInfo}. */
+    public record PruefungInfo(Long versuchId, LocalDate datum, int versuchNr, Long resttage, String bereichName, String bereichFarbe) {
+    }
+
+    /** Die Tabelle "Dein Plan" für Schritt 3. */
+    public LernplanUebersicht uebersicht(Long profilId, LernplanEntwurf entwurf) {
+        Eingabe eingabe = eingabe(profilId, entwurf);
+        Map<Long, Boolean> klausur = eingabe.module().stream().collect(Collectors.toMap(ModulEingabe::id, ModulEingabe::klausur, (a, b) -> a));
+        return LernplanUebersicht.von(LernplanAnalyse.analysiere(eingabe), klausur, eingabe.optionen(), entwurf.planStart());
     }
 
     /** Anzeigename je Modul im Wochenplan: das Kürzel, sonst der Name. */
@@ -239,6 +293,8 @@ public class LernplanService {
                 new LernplanSemester.Wahl(plan.getSemesterNummer(), plan.getSemesterText()));
         entwurf.setName(plan.getName());
         entwurf.setPlanId(planId);
+        entwurf.setLernfrei(lernfreiRepository.findByLernplanId(planId).stream()
+                .map(z -> new LernfreieZeit.Zeitraum(z.getVon(), z.getBis())).toList());
         for (LernplanModul lm : lernplanModulRepository.findByLernplanId(planId)) {
             entwurf.setZiel(lm.getModulId(), Lernstufe.valueOf(lm.getZielStufe()));
         }
@@ -271,6 +327,7 @@ public class LernplanService {
             plan = lernplanLaden(entwurf.planId());
             offeneEntfernen(plan.getId(), heute);
             lernplanModulRepository.deleteByLernplanId(plan.getId());
+            lernfreiRepository.deleteByLernplanId(plan.getId());
             plan.setName(entwurf.name().strip());
             plan.setSemesterNummer(entwurf.semester().nummer());
             plan.setSemesterText(entwurf.semester().text());
@@ -285,6 +342,9 @@ public class LernplanService {
             plan.setAktiv(lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId).stream().noneMatch(p -> p.isAktiv()));
         }
         lernplanRepository.flush();
+        for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
+            lernfreiRepository.save(new LernplanLernfrei(plan.getId(), z.von(), z.bis()));
+        }
         LernplanAnalyse.Ergebnis analyse = analyse(profilId, entwurf);
         for (LernplanAnalyse.ModulErgebnis m : analyse.module()) {
             if (LernplanStatus.von(m) != null) {
@@ -324,6 +384,7 @@ public class LernplanService {
             }
         }
         lernplanModulRepository.deleteByLernplanId(planId);
+        lernfreiRepository.deleteByLernplanId(planId);
         lernplanRepository.delete(plan);
         lernplanRepository.flush();
         // Gab es einen aktiven Plan und er ist weg, wird der jüngste übrige aktiv.
@@ -346,7 +407,7 @@ public class LernplanService {
         return lernplanRepository.findById(planId).orElseThrow(() -> new IllegalArgumentException("Diesen Lernplan gibt es nicht mehr."));
     }
 
-    /** Alle Kalendereinträge mit Uhrzeit blockieren die Lernzeit (ohne Sonderregel), dazu die Pause des Entwurfs. */
+    /** Alle Kalendereinträge mit Uhrzeit blockieren die Lernzeit (ohne Sonderregel), dazu die lernfreien Zeiten des Entwurfs. */
     private static List<Belegt> belegt(List<KalenderTermin> termine, LernplanEntwurf entwurf, LernOptionen optionen) {
         List<Belegt> belegt = new ArrayList<>();
         for (KalenderTermin t : termine) {
@@ -356,8 +417,8 @@ public class LernplanService {
                 belegt.add(new Belegt(t.start().toLocalDate(), t.start().toLocalTime(), t.ende().toLocalTime()));
             }
         }
-        if (entwurf.pauseVon() != null && entwurf.pauseBis() != null) {
-            for (LocalDate tag = entwurf.pauseVon(); !tag.isAfter(entwurf.pauseBis()); tag = tag.plusDays(1)) {
+        for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
+            for (LocalDate tag = z.von(); !tag.isAfter(z.bis()); tag = tag.plusDays(1)) {
                 belegt.add(new Belegt(tag, LocalTime.MIN, LocalTime.of(23, 59)));
             }
         }

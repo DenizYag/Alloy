@@ -121,7 +121,7 @@ class LernplanServiceTest {
         }
         int mitTerminen = ergebnis(entwurf, "Mathe").planbarMin();
         assertThat(mitTerminen).isLessThan(ohne);
-        entwurf.setPause(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+        entwurf.setLernfrei(java.util.List.of(new LernfreieZeit.Zeitraum(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))));
         assertThat(ergebnis(entwurf, "Mathe").tage().keySet()).noneMatch(d -> d.getMonthValue() == 12);
     }
 

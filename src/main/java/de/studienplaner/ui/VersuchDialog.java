@@ -1,0 +1,54 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.ModulService;
+import javafx.scene.Node;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.layout.BorderPane;
+
+/**
+ * Das Formular "Prüfungsversuch bearbeiten" in einem Fenster (derselbe {@link VersuchFormular} wie im Seitenpanel der Klausurübersicht,
+ * Layout SEITENPANEL, nichts kopiert). Speichern, Abbrechen und Löschen schließen das Fenster; nach Speichern und Löschen läuft
+ * {@code danach} (zum Beispiel die Analyse neu rechnen). Ein Fehler beim Öffnen steht als Meldung im Statusband.
+ */
+final class VersuchDialog {
+
+    private VersuchDialog() {
+    }
+
+    static void zeigen(ModulService modulService, KlausurService klausurService, Studiengang studiengang, Long versuchId, Runnable danach) {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Prüfungsversuch bearbeiten");
+        VersuchFormular[] formular = new VersuchFormular[1];
+        boolean[] geaendert = {false};
+        try {
+            formular[0] = new VersuchFormular(modulService, klausurService, studiengang, VersuchFormular.Layout.SEITENPANEL,
+                    text -> {
+                        geaendert[0] = true;
+                        dialog.close();
+                    }, dialog::close, v -> {
+                        geaendert[0] = true;
+                        dialog.close();
+                    });
+            formular[0].bearbeiten(versuchId);
+        } catch (IllegalArgumentException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            return;
+        }
+        Node inhalt = formular[0];
+        BorderPane rahmen = new BorderPane(inhalt);
+        rahmen.setPrefWidth(TrackerRechts.BREITE + 40);
+        rahmen.setMinHeight(420);
+        dialog.getDialogPane().setContent(rahmen);
+        // Das Fenster hat keine eigenen Knöpfe: Das Formular bringt Speichern, Abbrechen und Löschen mit; das Kreuz schließt.
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        dialog.getDialogPane().lookupButton(ButtonType.CLOSE).setManaged(false);
+        dialog.getDialogPane().lookupButton(ButtonType.CLOSE).setVisible(false);
+        dialog.showAndWait();
+        if (geaendert[0] && danach != null) {
+            danach.run();
+        }
+    }
+}
