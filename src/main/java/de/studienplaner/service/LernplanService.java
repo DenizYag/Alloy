@@ -44,20 +44,51 @@ public class LernplanService {
         return kalenderService.heute();
     }
 
-    /** Das aktuelle Semester des Profils als Text ("WiSe 2026/27"), wie der Planer es zählt. */
-    public String semesterText(Long profilId) {
-        int semester = klausurService.aktuellesSemester(profilId);
-        return KlausurGruppen.zeitText(semester, semester, heute());
+    /** Die wählbaren Semester: alle mit einem Versuch im Profil plus das aktuelle und das nächste. */
+    public List<LernplanSemester.Wahl> semesterOptionen(Long profilId) {
+        List<Integer> vorkommend = klausurService.klausurUebersicht(profilId, true).stream().map(KlausurZeile::semester).toList();
+        return LernplanSemester.optionen(vorkommend, klausurService.aktuellesSemester(profilId), heute());
     }
 
-    /** Ein neuer Entwurf mit den Standards des Profils (Planstart heute, Standard-Ziel-Stufe aus den Optionen). */
-    public LernplanEntwurf neuerEntwurf(Long profilId, String semesterText) {
-        return new LernplanEntwurf(heute(), einstellungService.lernOptionen(profilId).zielStufe(), semesterText);
+    /** Ein neuer Entwurf mit den Standards des Profils: aktuelles Semester, Planstart heute, Standard-Ziel-Stufe aus den Optionen. */
+    public LernplanEntwurf neuerEntwurf(Long profilId) {
+        List<LernplanSemester.Wahl> optionen = semesterOptionen(profilId);
+        return new LernplanEntwurf(heute(), einstellungService.lernOptionen(profilId).zielStufe(),
+                LernplanSemester.vorbelegung(optionen, klausurService.aktuellesSemester(profilId)));
     }
 
-    /** Die Module, die im Plan stehen können: alle mit einem geplanten Prüfungsversuch (bestandene nie), früheste Prüfung zuerst. */
-    public List<Long> modulIds(Long profilId) {
-        return eingabe(profilId, neuerEntwurf(profilId, "")).module().stream().map(ModulEingabe::id).toList();
+    /** Die Module, die im Plan stehen können: alle mit einem geplanten Prüfungsversuch im Semester, früheste Prüfung zuerst. */
+    public List<Long> modulIds(Long profilId, LernplanEntwurf entwurf) {
+        return eingabe(profilId, entwurf).module().stream().map(ModulEingabe::id).toList();
+    }
+
+    /** Wirkung einer Gegenmaßnahme auf die Abdeckung eines Moduls in Prozent (vorher, nachher). */
+    public record Wirkung(int vorher, int nachher) { }
+
+    /** "Mehr Tage vor der Klausur lernen" (Intensivphase +2 Wochen); null, wenn sie schon die längste Dauer hat. */
+    public Wirkung intensivWirkung(Long profilId, LernplanEntwurf entwurf, long modulId) {
+        LernOptionen basis = einstellungService.lernOptionen(profilId);
+        if (entwurf.angewendet(basis).intensivWochen() >= 6) {
+            return null;
+        }
+        LernplanEntwurf probe = entwurf.kopie();
+        probe.intensivVerlaengern();
+        return new Wirkung(prozent(profilId, entwurf, modulId), prozent(profilId, probe, modulId));
+    }
+
+    /** "Ziel auf <niedrigere Stufe> senken"; null, wenn das Modul schon auf Rookie steht. */
+    public Wirkung zielWirkung(Long profilId, LernplanEntwurf entwurf, long modulId) {
+        if (entwurf.ziel(modulId) == Lernstufe.ROOKIE) {
+            return null;
+        }
+        LernplanEntwurf probe = entwurf.kopie();
+        probe.setZiel(modulId, entwurf.ziel(modulId) == Lernstufe.NERD ? Lernstufe.BOSS : Lernstufe.ROOKIE);
+        return new Wirkung(prozent(profilId, entwurf, modulId), prozent(profilId, probe, modulId));
+    }
+
+    private int prozent(Long profilId, LernplanEntwurf entwurf, long modulId) {
+        return analyse(profilId, entwurf).module().stream().filter(m -> m.id() == modulId).findFirst()
+                .map(LernplanAnalyse.ModulErgebnis::abdeckungProzent).orElse(0);
     }
 
     public LernplanAnalyse.Ergebnis analyse(Long profilId, LernplanEntwurf entwurf) {
@@ -79,6 +110,9 @@ public class LernplanService {
         for (KlausurZeile z : klausurService.klausurUebersicht(profilId, false)) {
             if (!bestand.containsKey(z.modulId()) || bestand.get(z.modulId()).bestandene() > 0) {
                 continue;
+            }
+            if (z.semester() == null || z.semester() != entwurf.semester().nummer()) {
+                continue; // nur Prüfungen des gewählten Semesters
             }
             LocalDate datum = z.datum() != null && !z.datum().isBefore(heute) ? z.datum() : null;
             pruefung.merge(z.modulId(), datum == null ? LocalDate.MAX : datum, (a, b) -> a.isBefore(b) ? a : b);

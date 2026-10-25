@@ -75,7 +75,7 @@ class LernplanServiceTest {
         modulService.modulAnlegen(profil, "Nie eingeplant", 6, 1, null, Semesterlage.BEIDE, false, null);
         modulService.einplanen(modulService.modulAnlegen(profil, "Ohne Termin", 6, 1, null, Semesterlage.BEIDE, false, null).id(), 1);
 
-        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil, lernplan.semesterText(profil));
+        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
         var module = lernplan.analyse(profil, entwurf).module();
 
         assertThat(module).extracting(ModulErgebnis::name).containsExactlyInAnyOrder("Mathe", "Ohne Termin");
@@ -83,7 +83,9 @@ class LernplanServiceTest {
         assertThat(ergebnis(entwurf, "Mathe").zielMin()).isEqualTo(150 * 60);
         assertThat(ergebnis(entwurf, "Ohne Termin").zustand()).isEqualTo(Zustand.OHNE_TERMIN);
         assertThat(alt).isNotNull();
-        assertThat(lernplan.semesterText(profil)).isEqualTo("WiSe 2026/27");
+        assertThat(entwurf.semester().text()).isEqualTo("WiSe 2026/27");
+        assertThat(entwurf.semester().nummer()).isEqualTo(1);
+        assertThat(lernplan.semesterOptionen(profil)).extracting(LernplanSemester.Wahl::nummer).containsExactly(1, 2);
         assertThat(entwurf.planStart()).isEqualTo(LocalDate.of(2026, 11, 2));
         assertThat(entwurf.zielStufe()).isEqualTo(Lernstufe.BOSS);
     }
@@ -100,7 +102,7 @@ class LernplanServiceTest {
         Long gestrigerEintrag = kalender.termineImZeitraum(profil, gestern, gestern).get(0).eintragId();
         kalender.erledigtSetzen(gestrigerEintrag, LocalDateTime.of(gestern, LocalTime.of(10, 0)), true);
 
-        ModulErgebnis m = ergebnis(lernplan.neuerEntwurf(profil, ""), "Mathe");
+        ModulErgebnis m = ergebnis(lernplan.neuerEntwurf(profil), "Mathe");
 
         assertThat(m.erledigtMin()).isEqualTo(90);
         assertThat(m.geplantMin()).isEqualTo(90);
@@ -109,7 +111,7 @@ class LernplanServiceTest {
 
     @Test
     void belegteZeitenUndPauseVerkleinernDieKapazitaet() {
-        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil, "");
+        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
         int ohne = ergebnis(entwurf, "Mathe").planbarMin();
         // alle Tage der letzten Woche vor der Prüfung belegt: Kalender-Termine mit Uhrzeit über das ganze Fenster
         for (int i = 1; i <= 7; i++) {
@@ -125,7 +127,7 @@ class LernplanServiceTest {
 
     @Test
     void dieZielStufeJeModulUndDieGegenmassnahmenGeltenNurImEntwurf() {
-        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil, "");
+        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
         entwurf.setZiel(mathe, Lernstufe.NERD);
         assertThat(ergebnis(entwurf, "Mathe").zielMin()).isEqualTo(180 * 60);
         entwurf.setZielStufe(Lernstufe.ROOKIE);
@@ -140,8 +142,8 @@ class LernplanServiceTest {
         assertThat(o.tageslimitStunden()).isEqualTo(8);
         assertThat(o.einheitMinuten()).isEqualTo(90);
         assertThat(basis).isEqualTo(LernOptionen.standard());
-        assertThat(entwurf.veraendert(lernplan.neuerEntwurf(profil, ""))).isTrue();
-        assertThat(lernplan.neuerEntwurf(profil, "").veraendert(lernplan.neuerEntwurf(profil, ""))).isFalse();
+        assertThat(entwurf.veraendert(lernplan.neuerEntwurf(profil))).isTrue();
+        assertThat(lernplan.neuerEntwurf(profil).veraendert(lernplan.neuerEntwurf(profil))).isFalse();
     }
 
     @Test
@@ -152,5 +154,34 @@ class LernplanServiceTest {
         assertThat(LernplanService.istKlausur(Pruefungsform.PRAKTIKUMSABSCHLUSS)).isFalse();
         assertThat(LernplanService.istKlausur(Pruefungsform.AUSARBEITUNG)).isFalse();
         assertThat(Versuchsergebnis.GEPLANT).isNotNull();
+    }
+
+    @Test
+    void nurModuleMitPruefungImGewaehltenSemesterStehenImPlan() {
+        ModulZeile spaeter = modulService.modulAnlegen(profil, "Später", 6, 2, null, Semesterlage.BEIDE, false, null);
+        modulService.einplanen(spaeter.id(), 2);
+        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
+
+        assertThat(lernplan.analyse(profil, entwurf).module()).extracting(ModulErgebnis::name).containsExactly("Mathe");
+        entwurf.setSemester(lernplan.semesterOptionen(profil).get(1));
+        assertThat(lernplan.analyse(profil, entwurf).module()).extracting(ModulErgebnis::name).containsExactly("Später");
+        assertThat(lernplan.semesterOptionen(profil)).extracting(LernplanSemester.Wahl::nummer).containsExactly(1, 2);
+    }
+
+    @Test
+    void dieWirkungDerKnoepfeIstGerechnetUndNullWennNichtsMehrGeht() {
+        LernplanEntwurf entwurf = lernplan.neuerEntwurf(profil);
+        entwurf.setPlanStart(LocalDate.of(2027, 1, 20));
+        entwurf.setZielStufe(Lernstufe.NERD);
+        var ziel = lernplan.zielWirkung(profil, entwurf, mathe);
+        assertThat(ziel).isNotNull();
+        assertThat(ziel.nachher()).isGreaterThanOrEqualTo(ziel.vorher());
+        var tage = lernplan.intensivWirkung(profil, entwurf, mathe);
+        assertThat(tage).isNotNull();
+        assertThat(tage.nachher()).isGreaterThanOrEqualTo(tage.vorher());
+        entwurf.setZiel(mathe, Lernstufe.ROOKIE);
+        assertThat(lernplan.zielWirkung(profil, entwurf, mathe)).isNull();
+        entwurf.intensivVerlaengern();
+        assertThat(lernplan.intensivWirkung(profil, entwurf, mathe)).as("4 + 2 = 6 Wochen sind das Höchste").isNull();
     }
 }

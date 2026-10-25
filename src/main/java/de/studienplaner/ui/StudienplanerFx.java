@@ -245,7 +245,8 @@ public class StudienplanerFx extends Application {
      * rechts Statistik und Aktionen; "Neuer Lernplan" öffnet den Ablauf mit dem Schritt Analyse (ebenfalls unter Lernplaner).
      */
     private void zeigeLernplaner() {
-        Runnable ablauf = () -> zeigeUnterseite(new LernplanAssistent(lernplanService, aktuellesProfil.getId(), this::zeigeLernplaner),
+        Runnable ablauf = () -> zeigeUnterseite(new LernplanAssistent(lernplanService, aktuellesProfil.getId(), this::zeigeLernplaner,
+                () -> nav.geheZu(Navigationsziel.KLAUSUREN)),
                 Navigationsziel.LERNPLANER);
         zeigeUnterseite(new LernplanAnsicht(java.util.List::of, ablauf, plan -> ablauf.run(), plan -> { }, plan -> { }),
                 Navigationsziel.LERNPLANER);

@@ -1586,3 +1586,23 @@
     -fx-text-fill: -token-text-grau;
     -fx-font-size: 12px;
 }
+
+/* Lernplan, Schritt Module: das Statuswort je Modul (Wort plus Farbe, nie nur Farbe). */
+.lern-status-reicht {
+    -fx-text-fill: -konto-plus;
+    -fx-font-weight: bold;
+}
+
+.lern-status-knapp {
+    -fx-text-fill: #7A4F00;
+    -fx-font-weight: bold;
+}
+
+.lern-status-nicht {
+    -fx-text-fill: -konto-minus;
+    -fx-font-weight: bold;
+}
+
+.lern-pausen > .title {
+    -fx-font-size: 12px;
+}

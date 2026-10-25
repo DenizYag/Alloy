@@ -1,0 +1,37 @@
+package de.studienplaner.service;
+
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.TreeSet;
+
+/**
+ * Die Semester, aus denen man beim Lernplan wählt (rein): alle Semester, in denen im Profil ein Versuch vorkommt, dazu das aktuelle
+ * und das nächste (aus der Uhr), aufsteigend und ohne Doppelte. Vorbelegt ist das aktuelle Semester.
+ */
+public final class LernplanSemester {
+
+    /** Ein wählbares Semester: Fachsemester-Nummer und Text wie im Planer ("WiSe 2026/27"). */
+    public record Wahl(int nummer, String text) { }
+
+    private LernplanSemester() {
+    }
+
+    public static List<Wahl> optionen(Collection<Integer> vorkommend, int aktuell, LocalDate heute) {
+        TreeSet<Integer> nummern = new TreeSet<>();
+        vorkommend.stream().filter(n -> n != null && n >= 1).forEach(nummern::add);
+        nummern.add(Math.max(1, aktuell));
+        nummern.add(Math.max(1, aktuell) + 1);
+        return nummern.stream().map(n -> new Wahl(n, KlausurGruppen.zeitText(n, aktuell, heute))).toList();
+    }
+
+    /** Die Vorbelegung: das aktuelle Semester. */
+    public static Wahl vorbelegung(List<Wahl> optionen, int aktuell) {
+        return optionen.stream().filter(w -> w.nummer() == Math.max(1, aktuell)).findFirst().orElse(optionen.get(0));
+    }
+
+    /** "Lernplan WiSe 2026/27" */
+    public static String standardName(Wahl semester) {
+        return "Lernplan " + semester.text();
+    }
+}

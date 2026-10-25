@@ -13,7 +13,7 @@ import java.util.Objects;
 public final class LernplanEntwurf {
 
     private String name = "";
-    private String semester = "";
+    private LernplanSemester.Wahl semester;
     private LocalDate planStart;
     private Lernstufe zielStufe;
     private LocalDate pauseVon;
@@ -23,21 +23,31 @@ public final class LernplanEntwurf {
     private int zusatzLimitStunden;
     private boolean langeEinheit;
 
-    public LernplanEntwurf(LocalDate planStart, Lernstufe zielStufe, String semester) {
+    public LernplanEntwurf(LocalDate planStart, Lernstufe zielStufe, LernplanSemester.Wahl semester) {
         this.planStart = planStart;
         this.zielStufe = zielStufe;
-        this.semester = semester == null ? "" : semester;
+        this.semester = semester;
     }
 
     public String name() { return name; }
-    public String semester() { return semester; }
+    public LernplanSemester.Wahl semester() { return semester; }
     public LocalDate planStart() { return planStart; }
     public Lernstufe zielStufe() { return zielStufe; }
     public LocalDate pauseVon() { return pauseVon; }
     public LocalDate pauseBis() { return pauseBis; }
 
     public void setName(String name) { this.name = name == null ? "" : name; }
-    public void setSemester(String semester) { this.semester = semester == null ? "" : semester; }
+
+    /** Ein anderes Semester: Die Ziel-Stufen je Modul und die Gegenmaßnahmen gelten nur für das alte, sie werden zurückgesetzt. */
+    public void setSemester(LernplanSemester.Wahl semester) {
+        if (!Objects.equals(this.semester, semester)) {
+            this.semester = semester;
+            zielJeModul.clear();
+            zusatzWochen = 0;
+            zusatzLimitStunden = 0;
+            langeEinheit = false;
+        }
+    }
     public void setPlanStart(LocalDate planStart) { this.planStart = planStart; }
 
     /** Ändert die Standard-Ziel-Stufe; Module mit eigener Wahl behalten sie nicht (die Standardwahl gilt für alle). */
