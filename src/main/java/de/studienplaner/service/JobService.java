@@ -95,7 +95,17 @@ public class JobService {
                              BigDecimal monatsgehalt, LocalDate seit, LocalDate bis, Set<DayOfWeek> festeTage,
                              LocalTime zeitVon, LocalTime zeitBis, String ort, String kommentar,
                              Integer einheitMinuten, Gehaltsart gehaltsart, BigDecimal sollStundenProWoche,
-                             BigDecimal wochenProMonat, BigDecimal startsaldoStunden) {
+                             BigDecimal wochenProMonat, BigDecimal startsaldoStunden, Integer wegMinuten) {
+
+        /** Ohne Wegzeit. */
+        public JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
+                          BigDecimal monatsgehalt, LocalDate seit, LocalDate bis, Set<DayOfWeek> festeTage,
+                          LocalTime zeitVon, LocalTime zeitBis, String ort, String kommentar,
+                          Integer einheitMinuten, Gehaltsart gehaltsart, BigDecimal sollStundenProWoche,
+                          BigDecimal wochenProMonat, BigDecimal startsaldoStunden) {
+            this(name, arbeitgeber, verguetung, stundenlohn, monatsgehalt, seit, bis, festeTage, zeitVon, zeitBis, ort, kommentar,
+                    einheitMinuten, gehaltsart, sollStundenProWoche, wochenProMonat, startsaldoStunden, null);
+        }
 
         /** Ohne Stundenkonto (keine Soll-Stunden). */
         public JobEingabe(String name, String arbeitgeber, Verguetung verguetung, BigDecimal stundenlohn,
@@ -478,6 +488,9 @@ public class JobService {
         if (e.verguetung() == Verguetung.GEHALT && e.gehaltsart() != Gehaltsart.NACH_STUNDEN) {
             stundenkontoPruefen(e);
         }
+        if (Wegzeit.pruefe(e.wegMinuten()) == Wegzeit.Art.UNMOEGLICH) {
+            throw new IllegalArgumentException(Wegzeit.FEHLER);
+        }
         boolean hatTage = e.festeTage() != null && !e.festeTage().isEmpty();
         boolean hatZeit = e.zeitVon() != null || e.zeitBis() != null;
         if (hatTage || hatZeit) {
@@ -563,6 +576,7 @@ public class JobService {
         job.setSollStundenProWoche(konto ? e.sollStundenProWoche() : null);
         job.setWochenProMonat(konto ? e.wochenProMonat() : null);
         job.setStartsaldoStunden(konto ? e.startsaldoStunden() : null);
+        job.setWegMinuten(e.wegMinuten());
         job.setBeschaeftigtBis(e.bis());
         boolean festeZeiten = e.festeTage() != null && !e.festeTage().isEmpty();
         job.setFesteWochentage(festeZeiten ? e.festeTage() : Set.of());
@@ -582,7 +596,7 @@ public class JobService {
                 j.getMonatsgehalt(), j.getBeschaeftigtSeit(), j.getBeschaeftigtBis(), tage, j.getZeitVon(),
                 j.getZeitBis(), j.getOrt(), j.getKommentar(), j.getEinheitMinuten(),
                 j.getVerguetung() == Verguetung.GEHALT ? j.getGehaltsart() : null, j.getSollStundenProWoche(),
-                j.getWochenProMonat(), j.getStartsaldoStunden());
+                j.getWochenProMonat(), j.getStartsaldoStunden(), j.getWegMinuten());
         String verguetungText = verguetungKurz(j);
         String verguetungVoll = verguetungVoll(j);
         String zeiten = null;

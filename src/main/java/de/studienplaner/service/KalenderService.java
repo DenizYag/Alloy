@@ -1143,7 +1143,7 @@ public class KalenderService {
             StatusDaten daten = gespeichert == null ? StatusDaten.LEER : new StatusDaten(gespeichert.getFertigAm(),
                     gespeichert.getAbgeschicktAm(), gespeichert.getErhaltenAm());
             arbeit = new ArbeitInfo(job == null ? null : job.getId(), job == null ? null : job.getName(), gehalt,
-                    status, daten, titel == null ? "" : titel);
+                    status, daten, titel == null ? "" : titel, job == null ? null : job.getWegMinuten());
         }
         return new KalenderTermin(e.getId(), anzeigeTitel(e, titel), e.getArt(), e.getArt().getAnzeigename(),
                 e.getTyp(), e.getModul() == null ? null : e.getModul().getName(), ort, start, ende, hatFrist, e.getId(),

@@ -52,6 +52,7 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Lernzeitfenster: Ende";
             case LERN_FREIE_TAGE -> "Lernfreie Wochentage";
             case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
+            case LERN_MINDESTABSTAND -> "Mindestabstand zu Terminen";
         };
     }
 
@@ -69,6 +70,7 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
+            case LERN_MINDESTABSTAND -> LernplanText.MINDESTABSTAND_ERKLAERUNG;
         });
     }
 
@@ -86,6 +88,7 @@ public final class OptionenText {
             case LERN_FENSTER_BEGINN, LERN_FENSTER_ENDE -> String.format("%02d:00 Uhr", wert);
             case LERN_FREIE_TAGE -> freieTage(wert);
             case LERN_ZIEL_STUFE -> Lernstufe.values()[wert].getAnzeigename();
+            case LERN_MINDESTABSTAND -> wert == 0 ? "Kein Abstand" : wert + " Minuten";
         };
     }
 

@@ -1586,6 +1586,15 @@ class UiAufbauTest {
             JobFormular formular = new JobFormular(jobService, id, s -> { }, () -> { }, l -> { });
             formular.neu();
             jobs.forEach(formular::bearbeiten);
+            // "Weg zur Arbeit": Auswahl 0 bis 120 in 5er-Schritten mit ?-Symbol und Erklärung, ohne Auslassungspunkte
+            var weg = new ArrayList<javafx.scene.Node>();
+            sammleKnoten(formular, weg);
+            assertThat(weg.stream().filter(n -> n instanceof ComboBox<?> c && c.getItems().size() == 25 && c.getItems().get(24).equals(120)))
+                    .hasSize(1);
+            assertThat(weg.stream().filter(n -> n instanceof Label l && l.getTooltip() != null
+                    && l.getTooltip().getText().equals(de.studienplaner.service.Wegzeit.ERKLAERUNG))).isNotEmpty();
+            assertThat(de.studienplaner.service.Wegzeit.ERKLAERUNG).isEqualTo(
+                    "So lange brauchst du für den Weg. Davor und danach plant der Lernplaner keine Lerneinheit.");
         });
         pruefe("KalenderFormular (alle Arten bearbeiten)", () -> {
             KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,
@@ -1764,6 +1773,13 @@ class UiAufbauTest {
         }
         if (knoten instanceof javafx.scene.Parent p) {
             p.getChildrenUnmodifiable().forEach(k -> sammle(k, sb));
+        }
+    }
+
+    private static void sammleKnoten(javafx.scene.Node knoten, java.util.List<javafx.scene.Node> liste) {
+        liste.add(knoten);
+        if (knoten instanceof javafx.scene.Parent p) {
+            p.getChildrenUnmodifiable().forEach(k -> sammleKnoten(k, liste));
         }
     }
 }

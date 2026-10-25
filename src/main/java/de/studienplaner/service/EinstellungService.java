@@ -49,7 +49,8 @@ public class EinstellungService {
         return new LernOptionen(wert(studiengangId, Option.LERN_INTENSIV_WOCHEN), wert(studiengangId, Option.LERN_TAGESLIMIT),
                 wert(studiengangId, Option.LERN_MAX_MODULE), wert(studiengangId, Option.LERN_FENSTER_BEGINN),
                 wert(studiengangId, Option.LERN_FENSTER_ENDE), wert(studiengangId, Option.LERN_FREIE_TAGE),
-                Lernstufe.values()[wert(studiengangId, Option.LERN_ZIEL_STUFE)], wert(studiengangId, Option.EINHEITSDAUER));
+                Lernstufe.values()[wert(studiengangId, Option.LERN_ZIEL_STUFE)], wert(studiengangId, Option.EINHEITSDAUER),
+                wert(studiengangId, Option.LERN_MINDESTABSTAND));
     }
 
     /** Wie die Lernplaner-Regeln einen neuen Wert bewerten (die Oberfläche fragt bei UNGEWOEHNLICH vor dem Speichern nach). */

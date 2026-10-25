@@ -51,7 +51,7 @@ final class OptionenAnsicht extends VBox {
 
     /** @param geaendert läuft nach jeder gespeicherten Änderung (z. B. blendet die Leiste die Tipps ein oder aus) */
     OptionenAnsicht(EinstellungService service, Long profilId, Runnable stineImport, Runnable geaendert) {
-        super(8);
+        super(4);
         this.geaendert = geaendert;
         this.service = service;
         this.profilId = profilId;

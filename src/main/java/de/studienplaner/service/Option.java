@@ -33,7 +33,9 @@ public enum Option {
     /** Lernplaner: lernfreie Wochentage als Maske (Bit 0 = Montag bis Bit 6 = Sonntag; 0 = keine). */
     LERN_FREIE_TAGE("lern_freie_tage", Gruppe.LERNPLANER, 0, java.util.stream.IntStream.range(0, 128).boxed().toList()),
     /** Lernplaner: Standard-Ziel-Stufe (0 Rookie, 1 Boss, 2 Nerd). */
-    LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2));
+    LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
+    /** Lernplaner: Mindestabstand in Minuten vor und nach jedem Termin und zwischen zwei Lerneinheiten. */
+    LERN_MINDESTABSTAND("lern_mindestabstand_min", Gruppe.LERNPLANER, 30, List.of(0, 15, 30, 45, 60));
 
     /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). */
     public enum Gruppe { KALENDER, ANZEIGE, LERNPLANER }

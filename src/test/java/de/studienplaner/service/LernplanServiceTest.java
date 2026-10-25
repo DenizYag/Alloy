@@ -25,11 +25,12 @@ import java.time.ZoneId;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Der Lernplan-Service sammelt Module, Lerneinheiten und belegte Zeiten aus der Datenbank (erfundene Daten, feste Uhr). */
 @DataJpaTest
 @Import({LernplanService.class, KalenderService.class, KlausurService.class, ModulService.class, FehlversuchService.class,
-        StudiengangService.class, EinstellungService.class, ModulbereichService.class, LernplanServiceTest.Uhr.class})
+        StudiengangService.class, EinstellungService.class, ModulbereichService.class, JobService.class, LernplanServiceTest.Uhr.class})
 class LernplanServiceTest {
 
     @TestConfiguration
@@ -53,6 +54,8 @@ class LernplanServiceTest {
     private KlausurService klausurService;
     @Autowired
     private StudiengangService studiengangService;
+    @Autowired
+    private JobService jobService;
 
     private Long profil;
     private Long mathe;
@@ -185,5 +188,31 @@ class LernplanServiceTest {
         assertThat(lernplan.zielWirkung(profil, entwurf, mathe)).isNull();
         entwurf.intensivVerlaengern();
         assertThat(lernplan.intensivWirkung(profil, entwurf, mathe)).as("4 + 2 = 6 Wochen sind das Höchste").isNull();
+    }
+
+    @Test
+    void dieWegzeitDesJobProfilsWirdGespeichertUndAlsAbstandUmDenEinsatzGerechnet() {
+        var eingabe = new JobService.JobEingabe("Kellner", "Bar", de.studienplaner.model.Verguetung.LOHN, new java.math.BigDecimal("12.50"),
+                null, LocalDate.of(2026, 3, 1), null, Set.of(), null, null, null, null, null, null, null, null, null, 45);
+        var job = jobService.jobAnlegen(profil, eingabe);
+        assertThat(job.eingabe().wegMinuten()).isEqualTo(45);
+        LocalDate tag = LocalDate.of(2026, 12, 7);
+        jobService.einsatzAnlegen(profil, new JobService.TerminEingabe(job.id(), "Schicht", tag, LocalTime.of(10, 0), LocalTime.of(11, 0),
+                "Bar", false, Set.of(), tag, tag, null), null);
+
+        var belegt = lernplan.eingabe(profil, lernplan.neuerEntwurf(profil)).belegt();
+        assertThat(belegt).filteredOn(b -> b.datum().equals(tag)).extracting(LernplanAnalyse.Belegt::wegMin).containsExactly(45);
+        assertThat(lernplan.eingabe(profil, lernplan.neuerEntwurf(profil)).optionen().mindestabstand()).isEqualTo(30);
+
+        // unmöglich: negativ oder über 240 wird nicht gespeichert; leer ist erlaubt
+        for (int falsch : new int[] {-1, 241}) {
+            assertThatThrownBy(() -> jobService.jobAnlegen(profil, new JobService.JobEingabe("X" + falsch, "Bar",
+                    de.studienplaner.model.Verguetung.LOHN, new java.math.BigDecimal("12.50"), null, LocalDate.of(2026, 3, 1), null, Set.of(),
+                    null, null, null, null, null, null, null, null, null, falsch))).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage(Wegzeit.FEHLER);
+        }
+        assertThat(jobService.jobAnlegen(profil, new JobService.JobEingabe("Ohne", "Bar", de.studienplaner.model.Verguetung.LOHN,
+                new java.math.BigDecimal("12.50"), null, LocalDate.of(2026, 3, 1), null, Set.of(), null, null, null, null, null, null, null,
+                null, null, null)).eingabe().wegMinuten()).isNull();
     }
 }

@@ -85,6 +85,10 @@ public class Job {
     @Column(name = "startsaldo_stunden", precision = 8, scale = 2)
     private BigDecimal startsaldoStunden;
 
+    /** Weg zur Arbeit in Minuten (freiwillig, neu und nullable): Davor und danach plant der Lernplaner keine Lerneinheit. */
+    @Column(name = "weg_minuten")
+    private Integer wegMinuten;
+
     // Freiwillig: Fehlt "seit", gilt das Datum des ersten Einsatzes als Beginn (JobService.wirksamerBeginn).
     @Column(name = "beschaeftigt_seit")
     private LocalDate beschaeftigtSeit;
@@ -163,6 +167,8 @@ public class Job {
     public void setSollStundenProWoche(BigDecimal wert) { this.sollStundenProWoche = wert; }
     public BigDecimal getWochenProMonat() { return wochenProMonat; }
     public void setWochenProMonat(BigDecimal wert) { this.wochenProMonat = wert; }
+    public Integer getWegMinuten() { return wegMinuten; }
+    public void setWegMinuten(Integer minuten) { this.wegMinuten = minuten; }
     public BigDecimal getStartsaldoStunden() { return startsaldoStunden; }
     public void setStartsaldoStunden(BigDecimal wert) { this.startsaldoStunden = wert; }
     public LocalDate getBeschaeftigtSeit() { return beschaeftigtSeit; }

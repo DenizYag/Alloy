@@ -480,12 +480,14 @@ public class LernplanService {
             boolean mitUhrzeit = t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT
                     || (t.klausur() != null && !t.klausur().ganztaegig());
             if (mitUhrzeit && t.ende() != null && t.start().toLocalDate().equals(t.ende().toLocalDate())) {
-                belegt.add(new Belegt(t.start().toLocalDate(), t.start().toLocalTime(), t.ende().toLocalTime()));
+                // bei der Arbeit gilt zusätzlich der Weg dorthin (davor und danach, Annahme: Hin- und Rückweg gleich lang)
+                int weg = t.art() == KalenderArt.ARBEIT && t.arbeit() != null && t.arbeit().wegMinuten() != null ? t.arbeit().wegMinuten() : 0;
+                belegt.add(new Belegt(t.start().toLocalDate(), t.start().toLocalTime(), t.ende().toLocalTime(), weg));
             }
         }
         for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
             for (LocalDate tag = z.von(); !tag.isAfter(z.bis()); tag = tag.plusDays(1)) {
-                belegt.add(new Belegt(tag, LocalTime.MIN, LocalTime.of(23, 59)));
+                belegt.add(Belegt.ganzerTag(tag));
             }
         }
         return belegt;

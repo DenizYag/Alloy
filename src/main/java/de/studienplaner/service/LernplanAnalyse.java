@@ -55,7 +55,20 @@ public final class LernplanAnalyse {
                                int erledigtMin, int geplantMin) { }
 
     /** Eine belegte Zeit (Kalender, Arbeitseinsatz, Klausur). */
-    public record Belegt(LocalDate datum, LocalTime von, LocalTime bis) { }
+    public record Belegt(LocalDate datum, LocalTime von, LocalTime bis, int wegMin) {
+        /** Kein Weg dazu: Es gilt nur der Mindestabstand. */
+        public Belegt(LocalDate datum, LocalTime von, LocalTime bis) {
+            this(datum, von, bis, 0);
+        }
+
+        /** Ein ganzer Tag ohne Lernen (lernfreie Zeit): braucht keinen Abstand. */
+        public static Belegt ganzerTag(LocalDate datum) {
+            return new Belegt(datum, LocalTime.MIN, LocalTime.of(23, 59), KEIN_ABSTAND);
+        }
+    }
+
+    /** Wert von {@link Belegt#wegMin()} für Zeiten, vor und nach denen kein Abstand nötig ist. */
+    public static final int KEIN_ABSTAND = -1;
 
     public record Eingabe(LocalDate heute, LocalDate planStart, List<ModulEingabe> module, List<Belegt> belegt, LernOptionen optionen) { }
 
@@ -176,8 +189,10 @@ public final class LernplanAnalyse {
         List<int[]> blockiert = new ArrayList<>();
         for (Belegt b : belegt) {
             if (b.datum().equals(datum)) {
-                int s = Math.max(von, b.von().getHour() * 60 + b.von().getMinute());
-                int t = Math.min(bis, b.bis().getHour() * 60 + b.bis().getMinute());
+                // vor und nach einer belegten Zeit liegt der Abstand: der größere von Mindestabstand und Weg (bei der Arbeit)
+                int abstand = b.wegMin() == KEIN_ABSTAND ? 0 : Math.max(o.mindestabstand(), b.wegMin());
+                int s = Math.max(von, b.von().getHour() * 60 + b.von().getMinute() - abstand);
+                int t = Math.min(bis, b.bis().getHour() * 60 + b.bis().getMinute() + abstand);
                 if (t > s) {
                     blockiert.add(new int[]{s, t});
                 }
@@ -185,7 +200,8 @@ public final class LernplanAnalyse {
         }
         if (tag != null) {
             for (Gelegt g : tag.gelegt) {
-                blockiert.add(new int[]{g.start(), g.start() + g.dauer()});
+                // zwischen zwei Lerneinheiten liegt der Mindestabstand
+                blockiert.add(new int[]{g.start() - o.mindestabstand(), g.start() + g.dauer() + o.mindestabstand()});
             }
         }
         blockiert.sort(Comparator.comparingInt(a -> a[0]));
@@ -196,6 +212,7 @@ public final class LernplanAnalyse {
             }
             kandidat = Math.max(kandidat, b[1]);
         }
+        // Das Lernzeitfenster bleibt hart: die Einheit endet spätestens zur Fensterende-Zeit (danach ist kein Abstand nötig).
         return kandidat + einheit <= bis ? kandidat : -1;
     }
 

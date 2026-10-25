@@ -251,6 +251,8 @@ public final class LernplanText {
     }
 
     // ---- Lernfreie Zeit, Panel, Empfehlung, Plan-Übersicht
+    public static final String MINDESTABSTAND_ERKLAERUNG = "So viel Pause liegt vor und nach jedem Termin und zwischen zwei Lerneinheiten. "
+            + "Bei der Arbeit gilt der Weg dorthin, wenn er länger ist.";
     public static final String LERNFREI_TITEL = "Lernfreie Zeit";
     public static final String LERNFREI_TIPP = "In dieser Zeit wird nicht gelernt, zum Beispiel im Urlaub.";
     public static final String LERNFREI_NEU = "+ Lernfreie Zeit einfügen";

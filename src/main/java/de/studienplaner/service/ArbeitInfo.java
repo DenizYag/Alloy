@@ -13,9 +13,15 @@ import de.studienplaner.model.ArbeitStatus;
  * @param status  Status des Einsatzes; null bei Gehalt-Job-Profile
  * @param daten   Datumsangaben des Status (fertig, abgeschickt, erhalten)
  * @param titel   der eigene Titel des Einsatzes (kann leer sein; dann zeigen Kalender und Listen den Namen der Job-Profil)
+ * @param wegMinuten Weg zur Arbeit in Minuten aus dem Job-Profil; null = nicht angegeben
  */
 public record ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatus status, StatusDaten daten,
-                         String titel) {
+                         String titel, Integer wegMinuten) {
+
+    /** Ohne Wegzeit. */
+    public ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatus status, StatusDaten daten, String titel) {
+        this(jobId, jobName, gehalt, status, daten, titel, null);
+    }
 
     /** Ohne Datumsangaben und eigenen Titel. */
     public ArbeitInfo(Long jobId, String jobName, boolean gehalt, ArbeitStatus status) {

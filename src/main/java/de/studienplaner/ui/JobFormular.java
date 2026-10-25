@@ -59,6 +59,7 @@ final class JobFormular extends VBox implements TrackerFormular {
     private final TextField von = new TextField();
     private final TextField bisUhr = new TextField();
     private final TextField ort = new TextField();
+    private final ComboBox<Integer> weg = new ComboBox<>();
     private final TextArea kommentar = new TextArea();
     private final MeldungBox meldung = Formularbausteine.meldung();
     private final HBox knopfBereich = new HBox();
@@ -97,6 +98,20 @@ final class JobFormular extends VBox implements TrackerFormular {
         Formularbausteine.optional(von); // optionale Uhrzeiten: Platzhalter "optional" statt "00:00"
         Formularbausteine.optional(bisUhr);
         Formularbausteine.optional(ort);
+        weg.getItems().setAll(de.studienplaner.service.Wegzeit.auswahl());
+        weg.setPromptText(Formularbausteine.OPTIONAL);
+        weg.setMaxWidth(Double.MAX_VALUE);
+        weg.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Integer minuten) {
+                return minuten == null ? "" : de.studienplaner.service.Wegzeit.text(minuten);
+            }
+
+            @Override
+            public Integer fromString(String text) {
+                return null;
+            }
+        });
         Formularbausteine.optional(kommentar, "Höchstens 300 Zeichen.");
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
@@ -119,7 +134,7 @@ final class JobFormular extends VBox implements TrackerFormular {
 
         getChildren().addAll(kopf, feld("Name", name), feld("Arbeitgeber", arbeitgeber),
                 verguetung, feld("Beschäftigt seit", seit),
-                feld("Beschäftigt bis", bis), festeZeiten, festeBox, feld("Kommentar", kommentar), knopfBereich,
+                feld("Beschäftigt bis", bis), wegFeld(), festeZeiten, festeBox, feld("Kommentar", kommentar), knopfBereich,
                 meldung);
         neu();
     }
@@ -143,6 +158,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         von.setText("");
         bisUhr.setText("");
         ort.setText("");
+        weg.setValue(null);
         kommentar.setText("");
         meldung.setText("");
         laedt = false;
@@ -173,6 +189,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         bisUhr.setText(e.zeitBis() == null ? "" : Datumsformat.uhrzeit(e.zeitBis()));
         ort.setText(e.ort() == null ? "" : e.ort());
         kommentar.setText(e.kommentar() == null ? "" : e.kommentar());
+        weg.setValue(e.wegMinuten());
         meldung.setText("");
         laedt = false;
         festeZeitenAnzeigen();
@@ -251,6 +268,13 @@ final class JobFormular extends VBox implements TrackerFormular {
         }
     }
 
+    /** Das Feld "Weg zur Arbeit" mit ?-Symbol; die Erklärung steht nur im Tooltip. */
+    private VBox wegFeld() {
+        VBox box = new VBox(4, Formularbausteine.erklaertesLabel(de.studienplaner.service.Wegzeit.BESCHRIFTUNG,
+                de.studienplaner.service.Wegzeit.ERKLAERUNG), weg);
+        return box;
+    }
+
     // ---------- Änderungen ----------
 
     private String zustand() {
@@ -260,7 +284,7 @@ final class JobFormular extends VBox implements TrackerFormular {
                 .append(bis.getEditor().getText()).append('|').append(festeZeiten.isSelected()).append('|');
         tage.forEach(k -> sb.append(k.isSelected() ? '1' : '0'));
         sb.append('|').append(von.getText()).append('|').append(bisUhr.getText()).append('|').append(ort.getText())
-                .append('|').append(kommentar.getText());
+                .append('|').append(kommentar.getText()).append('|').append(weg.getValue());
         return sb.toString();
     }
 
@@ -293,7 +317,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         return new JobEingabe(name.getText(), arbeitgeber.getText(), art, verguetung.lohn(), verguetung.gehalt(),
                 seitDatum, bisDatum, gewaehlt, vonZeit, bisZeit, fest ? ort.getText() : null, kommentar.getText(),
                 verguetung.einheitMinuten(), verguetung.gehaltsart(), soll, soll == null ? null : verguetung.wochenProMonat(),
-                soll == null ? null : verguetung.startsaldo());
+                soll == null ? null : verguetung.startsaldo(), weg.getValue());
     }
 
     private void datenMarkieren(boolean setzen) {

@@ -4,6 +4,7 @@ import de.studienplaner.model.KalenderArt;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.Lernstufe;
 import de.studienplaner.service.Lernstufenbewertung.Stufe;
+import de.studienplaner.service.LernOptionen;
 import de.studienplaner.service.LernplanAnalyse;
 import de.studienplaner.service.LernplanAnalyse.Einheit;
 import de.studienplaner.service.LernplanAnalyse.ModulErgebnis;
@@ -260,6 +261,48 @@ class LernplanWochenplanTest {
             LernplanAssistent zweiter = new LernplanAssistent(dienst, 1L, () -> { }, z -> { });
             zweiter.fussFuerTest().weiter().knopf().fire();
             SeitenPruefung.pruefe("Lernplan Wochenplan im Ablauf", zweiter);
+        });
+    }
+
+    @Test
+    void imWochenplanBeruehrtKeinBlockEinenAnderenUndDerMindestabstandIstEingehalten() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernOptionen o = LernOptionen.standard(); // 2 h Einheiten, 30 Minuten Abstand
+            List<KalenderTermin> termine = new ArrayList<>(belegt());
+            termine.add(new KalenderTermin(101L, "Übung", KalenderArt.UEBUNG, "Übung", KalenderArt.UEBUNG.getTyp(), null, null,
+                    LocalDateTime.of(2027, 1, 26, 11, 0), LocalDateTime.of(2027, 1, 26, 12, 0), false, 101L, ""));
+            List<LernplanAnalyse.Belegt> sperren = termine.stream().map(t -> new LernplanAnalyse.Belegt(t.start().toLocalDate(),
+                    t.start().toLocalTime(), t.ende().toLocalTime())).toList();
+            LernplanAnalyse.Ergebnis e = LernplanAnalyse.analysiere(new LernplanAnalyse.Eingabe(HEUTE, HEUTE, List.of(
+                    new LernplanAnalyse.ModulEingabe(1, "Mathematik", 6, PRUEFUNG, true, null, Lernstufe.BOSS, 0, 0)), sperren, o));
+            LernplanWochenplanAnsicht a = new LernplanWochenplanAnsicht(e, Map.of(1L, "MA"), termine, List.of(), HEUTE, HEUTE, () -> { });
+            rendern(a);
+            int geprueft = 0;
+            for (int woche = 0; woche < 4; woche++) {
+                for (Node n : alle(a)) {
+                    if (!(n instanceof KalenderZeitansicht.TagesSpalte spalte)) {
+                        continue;
+                    }
+                    List<javafx.geometry.Bounds> bloecke = new ArrayList<>();
+                    for (Node k : spalte.getChildren()) {
+                        if (k instanceof KalenderZeitansicht.BlockKnoten || k.getStyleClass().contains("wochenplan-belegt")) {
+                            bloecke.add(k.getBoundsInParent());
+                        }
+                    }
+                    bloecke.sort(java.util.Comparator.comparingDouble(javafx.geometry.Bounds::getMinY));
+                    for (int i = 1; i < bloecke.size(); i++) {
+                        double luecke = bloecke.get(i).getMinY() - bloecke.get(i - 1).getMaxY();
+                        assertThat(luecke).as("Abstand zwischen zwei Blöcken (30 Minuten = 10 px)").isGreaterThanOrEqualTo(8.0);
+                        geprueft++;
+                    }
+                }
+                if (a.weiterFuerTest().isDisabled()) {
+                    break;
+                }
+                a.weiterFuerTest().fire();
+                rendern(a);
+            }
+            assertThat(geprueft).as("es gab Blöcke nebeneinander zu prüfen").isGreaterThan(0);
         });
     }
 }
