@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
  * Uhr. (Die anderen Ablauf-Tests nutzen eine Uhr, die bei jedem Lesen um eine Sekunde springt, und sahen darum nie, dass die Karte
  * bei einem schnellen Ergebnis auf "Wird gelesen" stehen blieb.)
  */
+@org.junit.jupiter.api.Tag("ui")
 class KontoLesenKetteTest {
 
     private static final ImportAblauf.Dialoge DIALOGE = new ImportAblauf.Dialoge() {

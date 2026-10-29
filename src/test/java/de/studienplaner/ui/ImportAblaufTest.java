@@ -34,6 +34,7 @@ import java.util.function.Function;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Der Ablauf "Aus Stine importieren" mit erfundenen Daten: Schritte, Fehler in Klartext, Hintergrund-Task, Import und Profil öffnen. */
+@org.junit.jupiter.api.Tag("ui")
 class ImportAblaufTest {
 
     static final Executor DIREKT = Runnable::run;

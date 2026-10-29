@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * Der Treffer wird wie in JavaFX bestimmt: sichtbar, nicht mausdurchlässig, dann Bounds (pickOnBounds, die Bounds enthalten den
  * Schatten) bzw. die Form.
  */
+@org.junit.jupiter.api.Tag("ui")
 class NavigationsWechselTest {
 
     private static boolean toolkit = toolkitStarten();

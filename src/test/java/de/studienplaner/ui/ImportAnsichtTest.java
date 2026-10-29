@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Die Vorschau-Seite des Stine-Imports, gebaut allein aus einem erfundenen Paket (ohne Datei, Netz und Datenbank). */
+@org.junit.jupiter.api.Tag("ui")
 class ImportAnsichtTest {
 
     private static final boolean TOOLKIT = toolkitStarten();

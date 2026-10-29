@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Die Diashow der Tipps in der Leiste, gerendert mit echtem CSS: sichtbar, nie abgeschnitten, Link-Wörter, Pause, ausschaltbar. */
+@org.junit.jupiter.api.Tag("ui")
 class TippLeisteTest {
 
     private static final boolean TOOLKIT = toolkitStarten();

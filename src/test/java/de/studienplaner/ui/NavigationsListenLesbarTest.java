@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * verdeckten früher den Fehler). Gilt für alle vier Listen, bei breiter, schmaler und sehr schmaler Szene, nach Klick, Hover
  * (mit Animation im Endzustand) und Tastatur.
  */
+@org.junit.jupiter.api.Tag("ui")
 class NavigationsListenLesbarTest {
 
     private static final boolean TOOLKIT = toolkitStarten();

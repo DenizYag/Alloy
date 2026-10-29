@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * zu sehen ist (die unterste Textzeile liegt mindestens 3 px über dem Knopfrand, die Höhe der Textpixel entspricht einem frei
  * gezeichneten Text derselben Schrift) und (2) der Fokusring rundum vorhanden ist (je Kante ein Pixel der Ringfarbe).
  */
+@org.junit.jupiter.api.Tag("ui")
 class NavigationsleistePixelTest {
 
     private static final boolean TOOLKIT = toolkitStarten();

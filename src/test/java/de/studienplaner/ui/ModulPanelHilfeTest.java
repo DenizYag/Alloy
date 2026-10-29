@@ -27,6 +27,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Das Modul-Panel mit "Weitere Angaben": Kurzwert der Benotung und ein "?" mit vollständiger Erklärung an jeder Zeile (gerendert). */
+@org.junit.jupiter.api.Tag("ui")
 class ModulPanelHilfeTest {
 
     private static ModulZeile zeile() {

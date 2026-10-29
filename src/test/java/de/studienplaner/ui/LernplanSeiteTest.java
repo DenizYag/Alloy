@@ -28,6 +28,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Die Seite Lernplaner und der Schritt Analyse bei 1280 x 820 mit erfundenen Plänen und Modulen (ohne Datenbank). */
+@org.junit.jupiter.api.Tag("ui")
 class LernplanSeiteTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2027, 1, 25);

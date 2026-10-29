@@ -22,6 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Die gerenderten rechten Felder der Modulbereiche: "Dein Studium" und der gewählte Bereich (Texte vollständig, Balken aus den Tokens). */
+@org.junit.jupiter.api.Tag("ui")
 class BereichPanelTest {
 
     private static void sammeln(Node knoten, List<Node> liste) {

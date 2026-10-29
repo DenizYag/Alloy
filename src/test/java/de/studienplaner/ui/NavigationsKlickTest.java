@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** Ein Klick öffnet die Liste und hält sie offen (pinnt), auch wenn die Maus Leiste und Liste verlässt. Mit echtem Takt des Toolkits. */
+@org.junit.jupiter.api.Tag("ui")
 class NavigationsKlickTest {
 
     private static final boolean TOOLKIT = toolkitStarten();

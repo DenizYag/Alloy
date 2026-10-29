@@ -30,6 +30,7 @@ import java.util.TreeMap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Schritt 2 "Wochenplan": Wochenansicht im Kalenderstil bei 1280 x 820 (erfundene Einheiten und Termine, ohne Datenbank). */
+@org.junit.jupiter.api.Tag("ui")
 class LernplanWochenplanTest {
 
     private static final LocalDate HEUTE = LocalDate.of(2027, 1, 25); // ein Montag, KW 4

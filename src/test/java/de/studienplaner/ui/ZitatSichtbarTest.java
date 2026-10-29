@@ -13,6 +13,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Die Weisheit des Tages im Menü bei 1280 x 820: Sie darf nicht an der Begrüßung oder einem langen Studiengangnamen scheitern. */
+@org.junit.jupiter.api.Tag("ui")
 class ZitatSichtbarTest {
 
     private static final Zitat ZITAT = new Zitat("Ein erfundener Satz über das Lernen, der etwas länger ist als nur ein paar Worte.",

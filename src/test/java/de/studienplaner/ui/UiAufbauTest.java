@@ -88,6 +88,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @Import({KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
         KlausurService.class, PlanerService.class, PrognoseService.class, StatistikService.class, ModulbereichService.class,
         EinstellungService.class, UiAufbauTest.FesteUhr.class})
+@org.junit.jupiter.api.Tag("ui")
 class UiAufbauTest {
 
     private static final boolean TOOLKIT = toolkitStarten();

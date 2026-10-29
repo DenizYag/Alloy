@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @Import({ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class,
         de.studienplaner.service.PlanerService.class, de.studienplaner.service.StatistikService.class,
         de.studienplaner.service.ModulbereichService.class, EinstellungService.class, WeitererVersuchKetteTest.FesteUhr.class})
+@org.junit.jupiter.api.Tag("ui")
 class WeitererVersuchKetteTest {
 
     private static final boolean TOOLKIT = toolkitStarten();
