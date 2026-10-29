@@ -95,6 +95,49 @@ public final class ImportAuswahl {
                 || !kuerzel.isEmpty() || !bereichJeModul.isEmpty() || !ergebnisseUebernehmen;
     }
 
+    /** Der Zustand für den Entwurf (nur Zahlen und Namen). */
+    public record Daten(java.util.List<Integer> abgewaehlteBereiche, java.util.List<Integer> abgewaehlteModule, Map<Integer, String> farben,
+                        Map<Integer, String> wertungen, Map<Integer, String> kuerzel, Map<Integer, Integer> bereichJeModul,
+                        boolean ergebnisseUebernehmen) { }
+
+    public Daten alsDaten() {
+        Map<Integer, String> f = new HashMap<>();
+        farben.forEach((k, v) -> f.put(k, v.name()));
+        Map<Integer, String> w = new HashMap<>();
+        wertungen.forEach((k, v) -> w.put(k, v.name()));
+        return new Daten(abgewaehlteBereiche.stream().sorted().toList(), abgewaehlteModule.stream().sorted().toList(), f, w,
+                new HashMap<>(kuerzel), new HashMap<>(bereichJeModul), ergebnisseUebernehmen);
+    }
+
+    /** @throws EntwurfUnlesbar bei unbekannten Farben oder Wertungen */
+    public static ImportAuswahl aus(Daten d) {
+        try {
+            ImportAuswahl a = new ImportAuswahl();
+            if (d.abgewaehlteBereiche() != null) {
+                a.abgewaehlteBereiche.addAll(d.abgewaehlteBereiche());
+            }
+            if (d.abgewaehlteModule() != null) {
+                a.abgewaehlteModule.addAll(d.abgewaehlteModule());
+            }
+            if (d.farben() != null) {
+                d.farben().forEach((k, v) -> a.farben.put(k, BereichsFarbe.valueOf(v)));
+            }
+            if (d.wertungen() != null) {
+                d.wertungen().forEach((k, v) -> a.wertungen.put(k, Wertung.valueOf(v)));
+            }
+            if (d.kuerzel() != null) {
+                a.kuerzel.putAll(d.kuerzel());
+            }
+            if (d.bereichJeModul() != null) {
+                a.bereichJeModul.putAll(d.bereichJeModul());
+            }
+            a.ergebnisseUebernehmen = d.ergebnisseUebernehmen();
+            return a;
+        } catch (RuntimeException fehler) {
+            throw new EntwurfUnlesbar(fehler);
+        }
+    }
+
     private static String bereichsSchluessel(String name) {
         return name == null ? "" : name.replaceAll("\s+", "").toLowerCase(java.util.Locale.ROOT);
     }

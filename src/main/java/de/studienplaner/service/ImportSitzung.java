@@ -203,4 +203,37 @@ public final class ImportSitzung {
         besucht.clear();
         besucht.add(Schritt.HANDBUCH);
     }
+
+    // ---------------------------------------------------------------- Entwurf (Zwischenspeichern)
+
+    /** Der Stand zum Zwischenspeichern; null, solange noch kein Handbuch gelesen ist (dann gibt es nichts zu speichern). */
+    public ImportEntwurfDaten entwurfDaten() {
+        if (handbuch == null) {
+            return null;
+        }
+        ProfilEingabe ohneName = profil == null ? null : new ProfilEingabe(profil.name(), profil.abschluss(), profil.aktuellesSemester(),
+                profil.gesamtCp(), profil.regelstudienzeit(), profil.erreichteCp(), profil.erlaubteVersuche(), profil.ersteSemesterLage(), null);
+        return new ImportEntwurfDaten(handbuch, konto, ohneName, zielArt.name(), zielProfilId, modus.name(), bestehendBestaetigt,
+                auswahl.alsDaten());
+    }
+
+    /** Stellt den Stand aus einem Entwurf wieder her (Handbuch und Konto gelten als gelesen); die Vorschau wird neu berechnet. */
+    public void wiederherstellen(ImportEntwurfDaten d) {
+        if (d.handbuch() == null) {
+            throw new EntwurfUnlesbar("kein Handbuch");
+        }
+        zuruecksetzen();
+        try {
+            handbuch(true, Stand.FERTIG, d.handbuch());
+            konto(d.konto() != null, d.konto() != null ? Stand.FERTIG : Stand.OFFEN, d.konto());
+            profil(d.profil());
+            zielWahl(ImportZiel.Art.valueOf(d.zielArt()), d.zielProfilId(), ImportZiel.Modus.valueOf(d.modus()));
+            if (d.bestehendBestaetigt()) {
+                bestehendBestaetigen();
+            }
+            auswahl = ImportAuswahl.aus(d.auswahl());
+        } catch (IllegalArgumentException fehler) {
+            throw new EntwurfUnlesbar(fehler);
+        }
+    }
 }

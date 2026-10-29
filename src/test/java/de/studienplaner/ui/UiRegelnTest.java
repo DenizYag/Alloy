@@ -414,7 +414,7 @@ class UiRegelnTest {
 
     @Test
     void nurDieErlaubtenKlassenBauenEinenAlert() throws IOException {
-        Set<String> erlaubt = Set.of("AenderungenDialog.java", "Formularbausteine.java", "EinsatzLoeschen.java");
+        Set<String> erlaubt = Set.of("AenderungenDialog.java", "Formularbausteine.java", "EinsatzLoeschen.java", "EntwurfDialoge.java");
         for (Path datei : dateien()) {
             if (!erlaubt.contains(datei.getFileName().toString())) {
                 assertThat(text(datei)).as(datei.getFileName().toString()).doesNotContain("new Alert(");
@@ -1119,5 +1119,20 @@ class UiRegelnTest {
                 assertThat(zeile).as(name).doesNotContain("Punkt").doesNotContain(" CP").doesNotContain("ECTS");
             }
         }
+    }
+
+    @Test
+    void ablaeufeMitSchrittanzeigeNutzenDenEntwurfUndDerEntwurfSpeichertKeinenRohtext() throws IOException {
+        for (Path datei : dateien()) {
+            String quelle = text(datei);
+            if (quelle.contains("new SchrittAnzeige(")) {
+                assertThat(quelle).as(datei.getFileName() + " muss zwischenspeichern können").contains("EntwurfAblauf")
+                        .contains("EntwurfSteuerung");
+            }
+        }
+        // Die Entwürfe selbst kennen weder den Text des Leistungskontos noch den Namen aus "Studienergebnisse von"
+        String daten = text(Path.of("src/main/java/de/studienplaner/service/ImportEntwurfDaten.java"));
+        assertThat(daten).doesNotContain("String rohtext").doesNotContain("String kontoText");
+        assertThat(text(Path.of("src/main/java/de/studienplaner/service/ImportSitzung.java"))).contains("ohneName");
     }
 }

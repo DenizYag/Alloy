@@ -114,6 +114,57 @@ public final class LernplanEntwurf {
                 || zusatzLimitStunden != ausgang.zusatzLimitStunden || langeEinheit != ausgang.langeEinheit;
     }
 
+    /** Der Zustand für den Entwurf (nur Zahlen, Texte und Daten als Text). */
+    public record Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe,
+                        Map<Long, String> ziele, java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden,
+                        boolean langeEinheit) {
+        /** Ein lernfreier Zeitraum als Text (ISO-Daten). */
+        public record Zeit(String von, String bis) { }
+    }
+
+    public Daten alsDaten() {
+        Map<Long, String> ziele = new HashMap<>();
+        zielJeModul.forEach((id, stufe) -> ziele.put(id, stufe.name()));
+        return new Daten(name, semester.nummer(), semester.text(), planStart.toString(), zielStufe.name(), ziele,
+                lernfrei.stream().map(z -> new Daten.Zeit(z.von().toString(), z.bis().toString())).toList(), zusatzWochen,
+                zusatzLimitStunden, langeEinheit);
+    }
+
+    /** Baut den Entwurf aus gespeicherten Daten; @throws EntwurfUnlesbar bei fehlenden oder falschen Werten */
+    public static LernplanEntwurf aus(Daten d) {
+        try {
+            LernplanEntwurf e = new LernplanEntwurf(LocalDate.parse(d.planStart()), Lernstufe.valueOf(d.zielStufe()),
+                    new LernplanSemester.Wahl(d.semesterNummer(), d.semesterText()));
+            e.setName(d.name());
+            if (d.ziele() != null) {
+                d.ziele().forEach((id, stufe) -> e.zielJeModul.put(id, Lernstufe.valueOf(stufe)));
+            }
+            if (d.lernfrei() != null) {
+                e.setLernfrei(d.lernfrei().stream().map(z -> new LernfreieZeit.Zeitraum(LocalDate.parse(z.von()), LocalDate.parse(z.bis()))).toList());
+            }
+            e.zusatzWochen = Math.max(0, d.zusatzWochen());
+            e.zusatzLimitStunden = Math.max(0, d.zusatzLimitStunden());
+            e.langeEinheit = d.langeEinheit();
+            return e;
+        } catch (RuntimeException fehler) {
+            throw new EntwurfUnlesbar(fehler);
+        }
+    }
+
+    /** Übernimmt alle Werte eines anderen Entwurfs (der Ablauf behält sein Objekt und seine Bindungen). */
+    public void uebernehmenVon(LernplanEntwurf anderer) {
+        name = anderer.name;
+        semester = anderer.semester;
+        planStart = anderer.planStart;
+        zielStufe = anderer.zielStufe;
+        lernfrei = anderer.lernfrei;
+        zielJeModul.clear();
+        zielJeModul.putAll(anderer.zielJeModul);
+        zusatzWochen = anderer.zusatzWochen;
+        zusatzLimitStunden = anderer.zusatzLimitStunden;
+        langeEinheit = anderer.langeEinheit;
+    }
+
     /** Eine unabhängige Kopie (Ausgangszustand für {@link #veraendert}). */
     public LernplanEntwurf kopie() {
         LernplanEntwurf k = new LernplanEntwurf(planStart, zielStufe, semester);

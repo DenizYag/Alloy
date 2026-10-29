@@ -348,6 +348,12 @@ class UiAufbauTest {
                 }
                 org.assertj.core.api.Assertions.assertThat(dashboard.get()).contains("LP 12 von 180");
             });
+            pruefe("Dialoge der Entwürfe (Zwischenspeichern, Weitermachen)", () -> {
+                org.assertj.core.api.Assertions.assertThat(EntwurfDialoge.zwischenspeichernDialog().getContentText())
+                        .isEqualTo(de.studienplaner.service.EntwurfText.ZWISCHEN_TEXT);
+                org.assertj.core.api.Assertions.assertThat(EntwurfDialoge.fortsetzenDialog("Stine-Import, Schritt 2 von 4, zuletzt bearbeitet heute.")
+                        .getDialogPane().getButtonTypes()).hasSize(3);
+            });
             pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                     planerService, profil, p -> { }));
             pruefe("PlanerSeite zeigt das Semester aus dem Kontext eines Links, nicht das aktuelle", () -> {

@@ -15,16 +15,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Alle Seitentexte sind frei erfunden, aber im selben Aufbau wie der Rohtext von PDFBox (Bezeichnung am Zeilenanfang). */
 class HandbuchParserTest {
 
-    private static final String TITELSEITE = String.join("\n",
+    static final String TITELSEITE = String.join("\n",
             "Modulhandbuch Fachbereich Beispiel 2030", "Deutsch", "Studiengang", "Bachelor of Science Beispielkunde",
             "Stand: 01.02.2030", "Entwurfsfassung");
 
-    private static String seite(String... zeilen) {
+    static String seite(String... zeilen) {
         return String.join("\n", zeilen) + "\n";
     }
 
     /** Ein Modul in voller Form; die Teile sind einzeln ersetzbar. */
-    private static String voll(String sigle, String titel, String typ, String voraus, String pruefung, String aufwand,
+    static String voll(String sigle, String titel, String typ, String voraus, String pruefung, String aufwand,
                                String haeufigkeit) {
         return String.join("\n",
                 "Modultyp " + typ,
@@ -50,16 +50,16 @@ class HandbuchParserTest {
                 "Entwurfsfassung") + "\n";
     }
 
-    private static final String KLAUSUR = String.join("\n", "Modulprüfung und -sprache:",
+    static final String KLAUSUR = String.join("\n", "Modulprüfung und -sprache:",
             "In der Regel schriftlich (Klausur, Dauer 90 Minuten) und in der Unterrichtssprache. Abweichend ist eine",
             "mündliche Prüfung möglich.");
-    private static final String AUFWAND = String.join("\n",
+    static final String AUFWAND = String.join("\n",
             "Arbeitsaufwand in den einzelnen Vorlesung Alpha: 3 LP",
             "Modulteilen Übungen Alpha: 1,5 LP",
             "Präsenzstudium: 4 SWS / ca. 56 Stunden",
             "Selbststudium inklusive Prüfung(svorbereitung): ca. 124 Stunden",
             "Gesamtarbeitsaufwand des Moduls 6 LP");
-    private static final String WINTER = "Häufigkeit des Angebots Wintersemester, jährlich";
+    static final String WINTER = "Häufigkeit des Angebots Wintersemester, jährlich";
 
     private static HandbuchErgebnis lesen(String... seiten) {
         return HandbuchParser.lesen(List.of(seiten));

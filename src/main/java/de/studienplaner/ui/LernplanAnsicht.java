@@ -42,6 +42,8 @@ final class LernplanAnsicht extends BorderPane {
     private final Rueckfrage rueckfrage;
 
     private final TableView<LernplanPlan> tabelle = new TableView<>();
+    // "Du hast einen Lernplan begonnen. Weitermachen": nur, wenn ein Entwurf besteht (siehe entwurfHinweisSetzen)
+    private final HBox entwurfZeile = new HBox(4);
     private final TrackerRechts rechts = new TrackerRechts();
     private final Formularbausteine.GrundKnopf bearbeitenKnopf;
     private final Formularbausteine.GrundKnopf aktivKnopf;
@@ -72,7 +74,9 @@ final class LernplanAnsicht extends BorderPane {
         // links: Überschrift und Tabelle
         Label titel = Formularbausteine.ueberschrift(LernplanText.SEITE);
         tabelleAufbauen();
-        VBox links = new VBox(8, titel, tabelle);
+        entwurfZeile.getStyleClass().add("lern-entwurf-zeile");
+        Formularbausteine.sichtbar(entwurfZeile, false);
+        VBox links = new VBox(8, titel, entwurfZeile, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         setCenter(links);
         BorderPane.setMargin(rechts, new Insets(0, 0, 0, 15));
@@ -80,6 +84,27 @@ final class LernplanAnsicht extends BorderPane {
 
         tabelle.getSelectionModel().selectedItemProperty().addListener((o, alt, neuePlan) -> rechtsZeigen());
         neuLaden();
+    }
+
+    /**
+     * Zeigt über der Tabelle die Zeile "Du hast einen Lernplan begonnen. [Weitermachen]", solange {@code vorhanden} wahr ist.
+     *
+     * @param weitermachen setzt den Entwurf fort (ohne weitere Rückfrage)
+     */
+    void entwurfHinweisSetzen(java.util.function.BooleanSupplier vorhanden, Runnable weitermachen) {
+        entwurfZeile.getChildren().clear();
+        Label satz = new Label(de.studienplaner.service.EntwurfText.LERNPLAN_ZEILE);
+        satz.getStyleClass().add("optionen-erklaerung");
+        javafx.scene.control.Hyperlink link = new javafx.scene.control.Hyperlink(de.studienplaner.service.EntwurfText.LERNPLAN_WEITER);
+        link.getStyleClass().add("text-link");
+        link.setOnAction(e -> weitermachen.run());
+        entwurfZeile.getChildren().addAll(satz, link);
+        entwurfZeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        Formularbausteine.sichtbar(entwurfZeile, vorhanden.getAsBoolean());
+    }
+
+    HBox entwurfZeileFuerTest() {
+        return entwurfZeile;
     }
 
     private void tabelleAufbauen() {

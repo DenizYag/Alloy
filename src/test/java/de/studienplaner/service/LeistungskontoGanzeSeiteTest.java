@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class LeistungskontoGanzeSeiteTest {
 
-    private static final String PERSON = "Erika Beispielfrau";
+    static final String PERSON = "Erika Beispielfrau";
 
     private static final String[] VORSPANN = {
             "Startseite", "SURFMAIL", "English", "Suche", "Studium", "Prüfungen", "Leistungskonto", "Anmeldung zu Prüfungen",
@@ -57,7 +57,7 @@ class LeistungskontoGanzeSeiteTest {
     private static final List<String> KOPF = List.of("Datum", "Angerechnete Credits", "Note", "Status");
 
     /** Zellen jeweils in einer eigenen Zeile (so kopiert Stine die ganze Seite) oder tabulatorgetrennt in einer Zeile. */
-    private static String seite(boolean zeilenProZelle, boolean mitVorspann, boolean crlf) {
+    static String seite(boolean zeilenProZelle, boolean mitVorspann, boolean crlf) {
         List<String> zeilen = new ArrayList<>();
         if (mitVorspann) {
             zeilen.addAll(List.of(VORSPANN));

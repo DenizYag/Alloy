@@ -21,6 +21,12 @@ final class Aenderungswaechter {
         this.uhr = uhrMillis;
     }
 
+    /** Für Tests: vergisst eine frühere Antwort (sonst gilt sie noch eine Sekunde). */
+    void zuruecksetzen() {
+        dialogOffen = false;
+        freigabeBis = Long.MIN_VALUE;
+    }
+
     /** Ist gerade ein Dialog offen? Dann darf kein zweiter erscheinen. */
     boolean dialogOffen() {
         return dialogOffen;

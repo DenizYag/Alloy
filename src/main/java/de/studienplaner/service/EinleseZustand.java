@@ -50,6 +50,14 @@ public final class EinleseZustand {
         return melden(nummer, Art.FEHLER, meldung);
     }
 
+    /** Ein Ergebnis aus einem Entwurf: sofort FERTIG, ohne das Laden zu zeigen. */
+    public void wiederherstellen(String ergebnis) {
+        lauf++;
+        eingang = Art.FERTIG;
+        text = ergebnis;
+        start = uhr.getAsLong() - MINDESTDAUER_MS;
+    }
+
     /** Nichts zu lesen (leeres Feld, keine Datei); ein noch laufendes Lesen zählt nicht mehr. */
     public void leeren() {
         eingang = Art.LEER;

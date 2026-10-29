@@ -1,7 +1,7 @@
 # Projektübersicht Studienplaner
 
 Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1823 Tests, alle grün.
+die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1846 Tests, alle grün.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -64,6 +64,7 @@ Vorstellungsgespräch gedacht.
 | Lauf H1 | Hover-Erklärungen mit ?-Symbol (`Formularbausteine.erklaert`), Texte über die Leistungseinheit. Tests: 1751. |
 | Lauf C2c | Lernplaner Schritt 1 „Module“ (`LernplanSemester`, `LernplanStatus`, Semester-Dropdown, klare Status, Probleme mit Knöpfen). Tests: 1760. |
 | Lauf C2d | Lernplaner Schritt 2 „Wochenplan“ (`LernplanWochenplanAnsicht`, `LernplanWochenplan`, Uhrzeiten über `LernplanAnalyse.slot`). Tests: 1770. |
+| Lauf C4 | Entwürfe: `Entwurf`, `EntwurfService`, `EntwurfAblauf`, `EntwurfJson`, `ImportEntwurfDaten`, `ui/EntwurfSteuerung`, `ui/EntwurfDialoge`; Zwischenspeichern und Weitermachen für Import und Lernplan. |
 | Lauf C3e | Plan-Statistik als Blöcke (`lern-modulblock`), Ziel nur in der Tabelle plus „Ziel für alle Module“, Texte mit Einheitsdauer des Profils (`Einheitsdauer`), Optionen als Reiter (`ReiterLeiste`), Links mit Kontext (`NavigationsSteuerung.geheZu(ziel, kontext)`, `VerweisText`), Planer mit Semester. |
 | Lauf C3d | Mindestabstand (`Option.LERN_MINDESTABSTAND`) und Wegzeit bei der Arbeit (`Wegzeit`, `job.weg_minuten`) im Verteiler (`LernplanAnalyse.slot`). |
 | Lauf C3c | Lernzeit in Lerneinheiten (`Lernstufe`, `Aufwandsrechnung.lernminuten`), Empfehlung nur bei echter Verbesserung (Eigenschaftstest `LernplanMonotonTest`), ein Modul pro Plan, Fortschritt aus dem Kalender mit Bonus (`LernFortschritt`), `TabellenHinweis`. |

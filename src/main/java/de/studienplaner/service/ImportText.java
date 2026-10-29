@@ -262,6 +262,8 @@ public final class ImportText {
     public static final String HANDBUCH_ANLEITUNG = "Das Modulhandbuch deines Studiengangs findest du auf der Webseite deines Fachbereichs oder in Stine unter den Prüfungs- und Studienordnungen. Speichere es als PDF und wähle es hier aus.";
     public static final String PDF_WAEHLEN = "PDF auswählen";
     public static final String KEINE_DATEI = "Keine Datei gewählt";
+    public static final String AUS_ENTWURF = "Aus dem Zwischenspeicher übernommen";
+    public static final String KONTO_AUS_ENTWURF = "Das Leistungskonto ist aus dem Zwischenspeicher übernommen. Zum Ändern füge es neu ein.";
     public static final String PDF_FILTER = "PDF-Dateien";
     public static final String WIRD_GELESEN = "Wird gelesen";
     public static final String ERFOLG = "Super, das hat geklappt.";

@@ -49,7 +49,7 @@ import java.util.function.Consumer;
  * Empfehlung als Hauptknopf (mit dem Effekt im Knopftext). Alle Zahlen und Texte kommen aus {@link LernplanService} und
  * {@link LernplanText}; die Seite rechnet nichts. Der Entwurf lebt im Speicher; Verlassen mit Änderungen fragt über den AenderungenDialog.
  */
-final class LernplanAssistent extends BorderPane implements Verlassbar {
+final class LernplanAssistent extends BorderPane implements Verlassbar, de.studienplaner.service.EntwurfAblauf {
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
@@ -79,6 +79,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private boolean nameVomNutzer;
     private TextField nameFeld;
     private ComboBox<Lernstufe> zielAlle;
+    private ComboBox<LernplanSemester.Wahl> semesterBox;
+    private DatePicker startFeld;
+    // Zwischenspeichern: null = der Ablauf kennt keine Entwürfe (zum Beispiel beim Bearbeiten eines gespeicherten Plans)
+    private EntwurfSteuerung entwurfSteuerung;
     private LernplanAnalyse.Ergebnis ergebnis;
     private LernplanWochenplanAnsicht wochenplanAnsicht;
     private Node zusammenfassung;
@@ -309,6 +313,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         }
         boolean bearbeitet = entwurf.planId() != null;
         ausgang = entwurf.kopie();
+        if (entwurfSteuerung != null) {
+            entwurfSteuerung.abgeschlossen(de.studienplaner.service.EntwurfService.Art.LERNPLAN);
+        }
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, bearbeitet ? LernplanText.ERFOLG_AKTUALISIERT : LernplanText.ERFOLG_GESPEICHERT);
         return true;
     }
@@ -340,6 +347,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         });
         semester.setValue(entwurf.semester());
         semester.setPrefWidth(150);
+        semesterBox = semester;
 
         nameFeld = new TextField(entwurf.name());
         nameFeld.setPrefWidth(220);
@@ -365,6 +373,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
             }
         });
         DatePicker start = datum(entwurf.planStart());
+        startFeld = start;
         start.valueProperty().addListener((o, alt, neu) -> {
             if (neu != null && !laedt) {
                 entwurf.setPlanStart(neu);
@@ -840,6 +849,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     /** Mit Änderungen fragt der Dialog; "Speichern" legt den Plan an (wie "Plan speichern"), "Verwerfen" verlässt die Seite. */
     @Override
     public boolean verlassenErlaubt() {
+        if (entwurfSteuerung != null && entwurf.planId() == null) {
+            // Neuer Plan: "Zwischenspeichern?" statt "Änderungen speichern?" (der Plan entsteht erst mit "Plan speichern")
+            return entwurfSteuerung.verlassen(this, hatAenderungen(), () -> ausgang = entwurf.kopie(), () -> ausgang = entwurf.kopie());
+        }
         return FormularAuswahl.pruefen(this::hatAenderungen, () -> {
             String grund = hatModulMitTermin() ? sperrGrund(2) : LernplanText.WEITER_GRUND;
             if (grund != null) {
@@ -848,6 +861,70 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
             }
             return speichernAusfuehren();
         }, () -> ausgang = entwurf.kopie()).weiter();
+    }
+
+    // ---------------------------------------------------------------- Entwurf (Zwischenspeichern und Weitermachen)
+
+    void entwurfSteuerungSetzen(EntwurfSteuerung steuerung) {
+        this.entwurfSteuerung = steuerung;
+    }
+
+    @Override
+    public de.studienplaner.service.EntwurfService.Art art() {
+        return de.studienplaner.service.EntwurfService.Art.LERNPLAN;
+    }
+
+    @Override
+    public int schritt() {
+        return aktuell;
+    }
+
+    @Override
+    public int schritteGesamt() {
+        return LernplanText.SCHRITTE.size();
+    }
+
+    @Override
+    public String beschreibung() {
+        return entwurf.name() == null || entwurf.name().isBlank() ? "Lernplan " + entwurf.semester().text() : entwurf.name().strip();
+    }
+
+    @Override
+    public String entwurfAlsText() {
+        return de.studienplaner.service.EntwurfJson.schreiben(entwurf.alsDaten());
+    }
+
+    /**
+     * Stellt Name, Semester, Planstart, Ziele, lernfreie Zeiten und die Gegenmaßnahmen wieder her und geht in den gespeicherten Schritt.
+     * Die Analyse wird mit den aktuellen Daten neu gerechnet (Module, Kalender und Prüfungen können sich geändert haben).
+     */
+    @Override
+    public void entwurfLaden(String daten, int schritt) {
+        LernplanEntwurf geladen = LernplanEntwurf.aus(de.studienplaner.service.EntwurfJson.lesen(daten, LernplanEntwurf.Daten.class));
+        entwurf.uebernehmenVon(geladen);
+        laedt = true;
+        nameVomNutzer = true;
+        nameFeld.setText(entwurf.name());
+        if (semesterBox.getItems().stream().noneMatch(w -> w.equals(entwurf.semester()))) {
+            semesterBox.getItems().add(entwurf.semester());
+        }
+        semesterBox.setValue(entwurf.semester());
+        KalenderFormular.datumSetzen(startFeld, entwurf.planStart());
+        zielAlle.setValue(entwurf.zielStufe());
+        lernfrei.clear();
+        lernfreiZeilen.getChildren().clear();
+        for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
+            zeileEinfuegen(z.von(), z.bis(), false);
+        }
+        laedt = false;
+        gewaehltesModul = null;
+        neuBerechnen();
+        ausgang = entwurf.kopie();
+        int ziel = Math.max(0, Math.min(schritt, schritteGesamt() - 1));
+        while (ziel > 0 && sperrGrund(ziel) != null) {
+            ziel--;
+        }
+        zeigeSchritt(ziel);
     }
 
     /** Womit "Bearbeiten" in der Rückfrage den vorhandenen Plan öffnet. */

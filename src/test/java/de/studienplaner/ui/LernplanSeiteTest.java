@@ -789,4 +789,278 @@ class LernplanSeiteTest {
             assertThat(aufrufe.get(0)[1]).isEqualTo(String.valueOf(a.entwurfFuerTest().semester().nummer()));
         });
     }
+
+    // ---------------------------------------------------------------- Entwürfe: Zwischenspeichern und Weitermachen
+
+    private static LernplanAssistent mitEntwurf(List<Spez> module, FakeEntwurfService f) {
+        LernplanAssistent a = assistent(module);
+        a.entwurfSteuerungSetzen(new EntwurfSteuerung(f, 1L));
+        return a;
+    }
+
+    private static javafx.scene.control.Button knopf(javafx.scene.control.Alert dialog, javafx.scene.control.ButtonBar.ButtonData art) {
+        return dialog.getDialogPane().getButtonTypes().stream().filter(t -> t.getButtonData() == art)
+                .map(t -> (javafx.scene.control.Button) dialog.getDialogPane().lookupButton(t)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void beimVerlassenFragtDerDialogNurBeiAenderungenUndAlleDreiAntwortenWirken() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            FormularAuswahl.Antwort[] antwort = {FormularAuswahl.Antwort.ABBRECHEN};
+            int[] gefragt = {0};
+            EntwurfDialoge.zwischenFrage = () -> {
+                gefragt[0]++;
+                return antwort[0];
+            };
+            try {
+                FakeEntwurfService f = new FakeEntwurfService();
+                LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+                rendern(a);
+                FormularAuswahl.waechterZuruecksetzen();
+                assertThat(a.verlassenErlaubt()).as("ohne Änderungen still").isTrue();
+                assertThat(gefragt[0]).isZero();
+
+                a.nameFeldFuerTest().setText("Mein Plan");
+                assertThat(a.hatAenderungen()).isTrue();
+                FormularAuswahl.waechterZuruecksetzen();
+                assertThat(a.verlassenErlaubt()).as("Zurück: bleibt").isFalse();
+                assertThat(gefragt[0]).isEqualTo(1);
+                assertThat(f.speicherungen).isZero();
+
+                antwort[0] = FormularAuswahl.Antwort.VERWERFEN;
+                FormularAuswahl.waechterZuruecksetzen();
+                assertThat(a.verlassenErlaubt()).as("Nicht speichern: verlässt").isTrue();
+                assertThat(f.speicherungen).isZero();
+
+                a.nameFeldFuerTest().setText("Mein anderer Plan");
+                antwort[0] = FormularAuswahl.Antwort.SPEICHERN;
+                FormularAuswahl.waechterZuruecksetzen();
+                assertThat(a.verlassenErlaubt()).as("Zwischenspeichern: speichert und verlässt").isTrue();
+                assertThat(f.speicherungen).isEqualTo(1);
+                var gespeichert = f.laden(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN).orElseThrow();
+                assertThat(gespeichert.daten()).contains("Mein anderer Plan");
+                assertThat(gespeichert.schritt()).isZero();
+                assertThat(gespeichert.beschreibung()).isEqualTo("Mein anderer Plan");
+                // danach ist nichts mehr neu: kein erneutes Fragen
+                gefragt[0] = 0;
+                FormularAuswahl.waechterZuruecksetzen();
+                assertThat(a.hatAenderungen()).isFalse();
+                assertThat(a.verlassenErlaubt()).isTrue();
+                assertThat(gefragt[0]).isZero();
+            } finally {
+                EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
+                FormularAuswahl.waechterZuruecksetzen();
+            }
+        });
+    }
+
+    @Test
+    void derLinkPlanerLoestDenDialogAusUndZurueckBleibtImAblauf() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            int[] gefragt = {0};
+            FormularAuswahl.Antwort[] antwort = {FormularAuswahl.Antwort.ABBRECHEN};
+            EntwurfDialoge.zwischenFrage = () -> {
+                gefragt[0]++;
+                return antwort[0];
+            };
+            List<String> gezeigt = new ArrayList<>();
+            FakeEntwurfService f = new FakeEntwurfService();
+            LernplanAssistent a = mitEntwurf(List.of(), f);
+            NavigationsSteuerung nav = new NavigationsSteuerung(a::verlassenErlaubt, z -> { });
+            nav.registrierenMitKontext(Navigationsziel.PLANER, k -> nav.seiteZeigen(Navigationsziel.PLANER, () -> gezeigt.add("Planer " + k)));
+            nav.setzeAktuell(Navigationsziel.LERNPLANER);
+            a.navigationMitKontextSetzen(nav::geheZu);
+            rendern(a);
+            a.nameFeldFuerTest().setText("Plan mit Änderung");
+
+            FormularAuswahl.waechterZuruecksetzen();
+            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Planer"))
+                    .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
+            assertThat(gefragt[0]).as("der Link löst den Dialog aus").isEqualTo(1);
+            assertThat(gezeigt).as("Zurück: der Planer öffnet nicht").isEmpty();
+
+            antwort[0] = FormularAuswahl.Antwort.SPEICHERN;
+            FormularAuswahl.waechterZuruecksetzen();
+            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Planer"))
+                    .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
+            assertThat(gezeigt).as("Zwischenspeichern: der Planer öffnet").hasSize(1);
+            assertThat(f.vorhanden(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN)).isTrue();
+            FormularAuswahl.waechterZuruecksetzen();
+        });
+    }
+
+    @Test
+    void dieDialogeHabenDieVerlangtenTexteKnoepfeUndPassenVollstaendigInsFenster() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            javafx.scene.control.Alert zwischen = EntwurfDialoge.zwischenspeichernDialog();
+            assertThat(zwischen.getTitle()).isEqualTo("Zwischenspeichern?");
+            assertThat(zwischen.getContentText()).isEqualTo("Möchtest du deinen Stand speichern, um später weiterzumachen?");
+            assertThat(zwischen.getDialogPane().getButtonTypes()).extracting(javafx.scene.control.ButtonType::getText)
+                    .containsExactly("Zwischenspeichern", "Nicht speichern", "Zurück");
+            assertThat(knopf(zwischen, javafx.scene.control.ButtonBar.ButtonData.YES).isDefaultButton()).isTrue();
+
+            javafx.scene.control.Alert weiter = EntwurfDialoge.fortsetzenDialog("Lernplan WiSe 2026/27, Schritt 2 von 3, zuletzt bearbeitet gestern.");
+            assertThat(weiter.getTitle()).isEqualTo("Weiter machen, wo du zuletzt aufgehört hast?");
+            assertThat(weiter.getContentText()).isEqualTo("Lernplan WiSe 2026/27, Schritt 2 von 3, zuletzt bearbeitet gestern.");
+            assertThat(weiter.getDialogPane().getButtonTypes()).extracting(javafx.scene.control.ButtonType::getText)
+                    .containsExactly("Weitermachen", "Löschen und neu beginnen", "Abbrechen");
+            assertThat(knopf(weiter, javafx.scene.control.ButtonBar.ButtonData.YES).isDefaultButton()).isTrue();
+
+            // gerendert: alle Texte vollständig, der Dialog passt ins Fenster (1280 x 820)
+            for (javafx.scene.control.Alert dialog : List.of(zwischen, weiter)) {
+                javafx.scene.control.DialogPane pane = dialog.getDialogPane();
+                pane.getScene().getStylesheets().add(LernplanSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
+                for (int i = 0; i < 3; i++) {
+                    pane.applyCss();
+                    pane.autosize();
+                    pane.layout();
+                }
+                assertThat(pane.getWidth()).isLessThan(1280);
+                assertThat(pane.getHeight()).isLessThan(820);
+                for (Node n : alle(pane)) {
+                    if (n instanceof Labeled l && l.getText() != null && !l.getText().isEmpty()) {
+                        assertThat(l.getText()).doesNotContain("…");
+                        for (Node t : l.lookupAll(".text")) {
+                            if (t instanceof Text text && !text.getText().isEmpty()) {
+                                assertThat(text.getText()).doesNotContain("…");
+                            }
+                        }
+                    }
+                    if (n.isVisible() && n != pane) {
+                        assertThat(n.localToScene(n.getBoundsInLocal()).getMaxX()).isLessThanOrEqualTo(pane.getWidth() + 0.5);
+                        assertThat(n.localToScene(n.getBoundsInLocal()).getMaxY()).isLessThanOrEqualTo(pane.getHeight() + 0.5);
+                    }
+                }
+            }
+
+            // simulierte Klicks auf die echten Knöpfe
+            for (var fall : List.of(java.util.Map.entry(javafx.scene.control.ButtonBar.ButtonData.YES, FormularAuswahl.Antwort.SPEICHERN),
+                    java.util.Map.entry(javafx.scene.control.ButtonBar.ButtonData.NO, FormularAuswahl.Antwort.VERWERFEN),
+                    java.util.Map.entry(javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE, FormularAuswahl.Antwort.ABBRECHEN))) {
+                javafx.scene.control.Alert d = EntwurfDialoge.zwischenspeichernDialog();
+                knopf(d, fall.getKey()).fire();
+                assertThat(EntwurfDialoge.antwort(d)).isEqualTo(fall.getValue());
+            }
+            for (var fall : List.of(java.util.Map.entry(javafx.scene.control.ButtonBar.ButtonData.YES, EntwurfDialoge.Fortsetzen.WEITERMACHEN),
+                    java.util.Map.entry(javafx.scene.control.ButtonBar.ButtonData.NO, EntwurfDialoge.Fortsetzen.LOESCHEN),
+                    java.util.Map.entry(javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE, EntwurfDialoge.Fortsetzen.ABBRECHEN))) {
+                javafx.scene.control.Alert d = EntwurfDialoge.fortsetzenDialog("x");
+                knopf(d, fall.getKey()).fire();
+                assertThat(EntwurfDialoge.fortsetzen(d)).isEqualTo(fall.getValue());
+            }
+        });
+    }
+
+    @Test
+    void beimOeffnenMitEntwurfFragtDerDialogUndAlleDreiAntwortenWirken() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            FakeEntwurfService f = new FakeEntwurfService();
+            // erster Ablauf: Eingaben machen, weiter zum Wochenplan, zwischenspeichern
+            LernplanAssistent erster = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+            rendern(erster);
+            erster.nameFeldFuerTest().setText("Mein Plan");
+            erster.zielAlleFuerTest().setValue(Lernstufe.NERD);
+            erster.entwurfFuerTest().setLernfrei(List.of(new de.studienplaner.service.LernfreieZeit.Zeitraum(LocalDate.of(2027, 2, 1),
+                    LocalDate.of(2027, 2, 3))));
+            erster.fussFuerTest().weiter().knopf().fire();
+            assertThat(erster.schrittFuerTest()).isEqualTo(1);
+            new EntwurfSteuerung(f, 1L).speichern(erster);
+
+            String[] frage = {null};
+            EntwurfDialoge.Fortsetzen[] antwort = {EntwurfDialoge.Fortsetzen.ABBRECHEN};
+            EntwurfDialoge.fortsetzenFrage = text -> {
+                frage[0] = text;
+                return antwort[0];
+            };
+            try {
+                // Abbrechen: der Entwurf bleibt, der Ablauf wird nicht geöffnet
+                LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+                EntwurfSteuerung steuerung = new EntwurfSteuerung(f, 1L);
+                assertThat(steuerung.beimOeffnen(a)).isEqualTo(EntwurfSteuerung.Start.ABGEBROCHEN);
+                assertThat(frage[0]).isEqualTo("Mein Plan, Schritt 2 von 3, zuletzt bearbeitet gestern.");
+                assertThat(f.vorhanden(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN)).isTrue();
+
+                // Weitermachen: gespeicherter Schritt, gespeicherte Eingaben, keine offene Änderung
+                antwort[0] = EntwurfDialoge.Fortsetzen.WEITERMACHEN;
+                LernplanAssistent b = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+                assertThat(steuerung.beimOeffnen(b)).isEqualTo(EntwurfSteuerung.Start.FORTGESETZT);
+                rendern(b);
+                assertThat(b.schrittFuerTest()).isEqualTo(1);
+                assertThat(b.nameFeldFuerTest().getText()).isEqualTo("Mein Plan");
+                assertThat(b.entwurfFuerTest().zielStufe()).isEqualTo(Lernstufe.NERD);
+                assertThat(b.entwurfFuerTest().lernfrei()).hasSize(1);
+                assertThat(b.hatAenderungen()).isFalse();
+
+                // Löschen und neu beginnen: ohne weitere Rückfrage leer
+                antwort[0] = EntwurfDialoge.Fortsetzen.LOESCHEN;
+                LernplanAssistent c = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+                assertThat(steuerung.beimOeffnen(c)).isEqualTo(EntwurfSteuerung.Start.BEGONNEN);
+                assertThat(f.vorhanden(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN)).isFalse();
+                assertThat(c.schrittFuerTest()).isZero();
+                assertThat(c.entwurfFuerTest().lernfrei()).isEmpty();
+                // ohne Entwurf fragt nichts
+                frage[0] = null;
+                assertThat(steuerung.beimOeffnen(c)).isEqualTo(EntwurfSteuerung.Start.BEGONNEN);
+                assertThat(frage[0]).isNull();
+            } finally {
+                EntwurfDialoge.fortsetzenFrage = EntwurfDialoge::fortsetzenFragenFuerTest;
+            }
+        });
+    }
+
+    @Test
+    void einUnlesbarerEntwurfWirdVerworfenDerAblaufBeginntLeerOhneAbsturz() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            FakeEntwurfService f = new FakeEntwurfService();
+            f.speichern(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN, 1, "Kaputt", "{kaputt");
+            EntwurfDialoge.fortsetzenFrage = text -> EntwurfDialoge.Fortsetzen.WEITERMACHEN;
+            try {
+                LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+                assertThat(new EntwurfSteuerung(f, 1L).beimOeffnen(a)).isEqualTo(EntwurfSteuerung.Start.BEGONNEN);
+                assertThat(f.vorhanden(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN)).isFalse();
+                rendern(a);
+                assertThat(a.schrittFuerTest()).isZero();
+            } finally {
+                EntwurfDialoge.fortsetzenFrage = EntwurfDialoge::fortsetzenFragenFuerTest;
+            }
+        });
+    }
+
+    @Test
+    void nachDemSpeichernDesPlansIstDerEntwurfGeloescht() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            GESPEICHERT.clear();
+            speicherFehler = null;
+            vorhanden = java.util.Optional.empty();
+            FakeEntwurfService f = new FakeEntwurfService();
+            f.speichern(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN, 1, "Plan", "{}");
+            LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+            rendern(a);
+            a.fussFuerTest().weiter().knopf().fire();
+            a.fussFuerTest().weiter().knopf().fire();
+            a.fussFuerTest().weiter().knopf().fire();
+            assertThat(GESPEICHERT).hasSize(1);
+            assertThat(f.vorhanden(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN)).isFalse();
+        });
+    }
+
+    @Test
+    void aufDerLernplanerSeiteStehtDieZeileNurMitEntwurf() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            boolean[] vorhandenEntwurf = {false};
+            int[] weiter = {0};
+            LernplanAnsicht seite = new LernplanAnsicht(List::of, () -> { }, p -> { }, p -> { }, p -> { });
+            seite.entwurfHinweisSetzen(() -> vorhandenEntwurf[0], () -> weiter[0]++);
+            rendern(seite);
+            assertThat(seite.entwurfZeileFuerTest().isVisible()).isFalse();
+            vorhandenEntwurf[0] = true;
+            seite.entwurfHinweisSetzen(() -> vorhandenEntwurf[0], () -> weiter[0]++);
+            rendern(seite);
+            assertThat(seite.entwurfZeileFuerTest().isVisible()).isTrue();
+            assertThat(texte(seite.entwurfZeileFuerTest())).contains("Du hast einen Lernplan begonnen. ", "Weitermachen");
+            alle(seite.entwurfZeileFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink)
+                    .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
+            assertThat(weiter[0]).isEqualTo(1);
+        });
+    }
 }

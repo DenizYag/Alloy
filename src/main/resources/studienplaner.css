@@ -1670,6 +1670,11 @@
     -fx-font-weight: bold;
 }
 
+/* Lernplaner-Seite: ruhige Zeile "Du hast einen Lernplan begonnen. Weitermachen". */
+.lern-entwurf-zeile {
+    -fx-padding: 0 0 0 2px;
+}
+
 /* Lernplan: Statistik-Block je Modul (Name, Balken, Zahlen) mit gleichmäßigem Abstand. */
 .lern-modulblock {
     -fx-spacing: 4px;

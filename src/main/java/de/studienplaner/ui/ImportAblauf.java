@@ -55,7 +55,7 @@ import java.util.function.LongSupplier;
  * stehen in einfachen Worten im Schritt und im Meldungs-Overlay. Die Seite hält ihren Zustand nur im Speicher; ein erneuter Aufruf
  * beginnt leer. Mit Eingaben fragt das Verlassen über den {@link AenderungenDialog}.
  */
-final class ImportAblauf extends BorderPane implements Verlassbar {
+final class ImportAblauf extends BorderPane implements Verlassbar, de.studienplaner.service.EntwurfAblauf {
 
     /** Wartezeit nach dem letzten Einfügen oder Tippen, bevor das Leistungskonto gelesen wird. */
     private static final long ENTPRELLEN_MS = 400;
@@ -152,6 +152,9 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
     private ImportFuss.Knoepfe aktuellerFuss;
     private boolean laeuft;
     private boolean beendet;
+    // Zwischenspeichern: null = ohne Entwürfe (Tests); der Text des zuletzt gespeicherten oder geöffneten Stands
+    private EntwurfSteuerung entwurfSteuerung;
+    private String gespeicherterStand = "";
 
     /**
      * @param importieren         legt das Profil mit den bestätigten Angaben an (ImportService, läuft im Hintergrund)
@@ -523,7 +526,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
             return;
         }
         String grund = null;
-        if (pdf == null) {
+        if (pdf == null && handbuch == null) {
             grund = ImportText.HANDBUCH_WEITER_GRUND;
         } else if (handbuchZustand.art() == EinleseZustand.Art.LAEDT) {
             grund = ImportText.HANDBUCH_LIEST_GRUND;
@@ -556,8 +559,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
 
     /** Gleicht die Sitzung mit dem ab, was die Karten gerade zeigen (Ergebnisse, Laden, Fehler). */
     private void sitzungAbgleichen() {
-        sitzung.handbuch(pdf != null, stand(handbuchZustand.art()), handbuch);
-        sitzung.konto(kontoText.getText() != null && !kontoText.getText().isBlank(), stand(kontoZustand.art()), konto);
+        sitzung.handbuch(pdf != null || handbuch != null, stand(handbuchZustand.art()), handbuch);
+        sitzung.konto(kontoText.getText() != null && !kontoText.getText().isBlank() || konto != null, stand(kontoZustand.art()), konto);
         schrittAnzeigeAktualisieren();
     }
 
@@ -703,6 +706,9 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         HintergrundArbeit.starten(executor, () -> ziele.importieren(paket, ziel), ergebnis -> {
             laeuft = false;
             beendet = true;
+            if (entwurfSteuerung != null) {
+                entwurfSteuerung.abgeschlossen(de.studienplaner.service.EntwurfService.Art.IMPORT);
+            }
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, ziel.ergaenzt()
                     ? ImportText.erfolgErgaenzt(ergebnis.module(), ergebnis.ergaenzteModule(), ergebnis.profilName())
                     : ImportText.erfolg(ergebnis.module(), ergebnis.profilName()));
@@ -724,8 +730,81 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
 
     // ---------------------------------------------------------------- Verlassen
 
+    // ---------------------------------------------------------------- Entwurf (Zwischenspeichern und Weitermachen)
+
+    void entwurfSteuerungSetzen(EntwurfSteuerung steuerung) {
+        this.entwurfSteuerung = steuerung;
+    }
+
+    @Override
+    public de.studienplaner.service.EntwurfService.Art art() {
+        return de.studienplaner.service.EntwurfService.Art.IMPORT;
+    }
+
+    @Override
+    public int schritt() {
+        return sitzung.aktuell().ordinal();
+    }
+
+    @Override
+    public int schritteGesamt() {
+        return Schritt.values().length;
+    }
+
+    @Override
+    public String beschreibung() {
+        return de.studienplaner.service.EntwurfText.IMPORT_BESCHREIBUNG;
+    }
+
+    /** Der ausgewertete Stand als Text (nie der Rohtext); leer, solange noch nichts gelesen ist. */
+    @Override
+    public String entwurfAlsText() {
+        sitzungAbgleichen();
+        de.studienplaner.service.ImportEntwurfDaten daten = sitzung.entwurfDaten();
+        return daten == null ? "" : de.studienplaner.service.EntwurfJson.schreiben(daten);
+    }
+
+    /** Gibt es etwas Neues seit dem Öffnen oder letzten Zwischenspeichern? Ohne gelesenes Handbuch gibt es nichts zu speichern. */
+    private boolean entwurfGeaendert() {
+        String jetzt = entwurfAlsText();
+        return !jetzt.isEmpty() && !jetzt.equals(gespeicherterStand);
+    }
+
+    /** Stellt Handbuch, Konto, Ziel und Auswahl wieder her (alles schon gelesen) und geht in den gespeicherten Schritt. */
+    @Override
+    public void entwurfLaden(String daten, int schritt) {
+        de.studienplaner.service.ImportEntwurfDaten d = de.studienplaner.service.EntwurfJson.lesen(daten,
+                de.studienplaner.service.ImportEntwurfDaten.class);
+        sitzung.wiederherstellen(d);
+        handbuch = d.handbuch();
+        konto = d.konto();
+        dateiName.setText(ImportText.AUS_ENTWURF);
+        handbuchZustand.wiederherstellen(ImportText.handbuchGelesen(handbuch.module().size()));
+        if (konto == null) {
+            kontoZustand.leeren();
+        } else {
+            List<LeistungskontoErgebnis.Modul> alle = konto.bereiche().stream().flatMap(b -> b.module().stream()).toList();
+            kontoZustand.wiederherstellen(ImportText.kontoGelesen(alle.size(), alle.stream().filter(m -> m.istBestanden()).count()));
+            kontoText.setPromptText(ImportText.KONTO_AUS_ENTWURF);
+        }
+        profilEntwurf = d.profil();
+        handbuchKarte.aktualisieren();
+        kontoKarte.aktualisieren();
+        handbuchWeiterAktualisieren();
+        kontoWeiterAktualisieren();
+        sitzungAbgleichen();
+        gespeicherterStand = entwurfAlsText();
+        Schritt ziel = Schritt.values()[Math.max(0, Math.min(schritt, Schritt.values().length - 1))];
+        while (ziel != Schritt.HANDBUCH && !sitzung.erreichbar(ziel)) {
+            ziel = Schritt.values()[ziel.ordinal() - 1];
+        }
+        if (ziel != Schritt.HANDBUCH) {
+            gehe(ziel); // ab "Ziel" wird die Vorschau dabei im Hintergrund neu berechnet
+        }
+    }
+
     private boolean hatEingaben() {
-        return sitzung.hatEingaben() || kontoText.getText() != null && !kontoText.getText().isBlank() || pdf != null;
+        return sitzung.hatEingaben() || kontoText.getText() != null && !kontoText.getText().isBlank() || pdf != null || handbuch != null;
     }
 
     /** Während des Imports nie; mit Eingaben fragt der Dialog ("Speichern" gibt es hier nicht: die Seite bleibt). */
@@ -737,7 +816,14 @@ final class ImportAblauf extends BorderPane implements Verlassbar {
         if (beendet || !hatEingaben()) {
             return true;
         }
-        boolean weiter = FormularAuswahl.pruefen(() -> true, () -> false, () -> { }).weiter();
+        boolean weiter;
+        if (entwurfSteuerung != null) {
+            // "Zwischenspeichern?" statt "Änderungen speichern?": nur bei Änderungen seit dem Öffnen oder letzten Zwischenspeichern
+            sitzungAbgleichen();
+            weiter = entwurfSteuerung.verlassen(this, entwurfGeaendert(), () -> gespeicherterStand = entwurfAlsText(), () -> { });
+        } else {
+            weiter = FormularAuswahl.pruefen(() -> true, () -> false, () -> { }).weiter();
+        }
         if (weiter) {
             sitzung.zuruecksetzen();
         }

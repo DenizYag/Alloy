@@ -44,6 +44,7 @@ public class StudiengangService {
     private final de.studienplaner.repository.LernplanRepository lernplanRepository;
     private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
     private final de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository;
+    private final de.studienplaner.repository.EntwurfRepository entwurfRepository;
 
     // Konstruktor-Injektion: Spring sieht die Parameter und übergibt die passenden Repositories.
     // "final" stellt sicher, dass sie danach nicht mehr ausgetauscht werden.
@@ -57,7 +58,8 @@ public class StudiengangService {
                               EinstellungRepository einstellungRepository,
                               de.studienplaner.repository.LernplanRepository lernplanRepository,
                               de.studienplaner.repository.LernplanModulRepository lernplanModulRepository,
-                              de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository) {
+                              de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository,
+                              de.studienplaner.repository.EntwurfRepository entwurfRepository) {
         this.repository = repository;
         this.modulbereichRepository = modulbereichRepository;
         this.kalenderRepository = kalenderRepository;
@@ -70,6 +72,7 @@ public class StudiengangService {
         this.lernplanRepository = lernplanRepository;
         this.lernplanModulRepository = lernplanModulRepository;
         this.lernplanLernfreiRepository = lernplanLernfreiRepository;
+        this.entwurfRepository = entwurfRepository;
     }
 
     /**
@@ -220,6 +223,7 @@ public class StudiengangService {
         }
         // Die Optionen des Profils gehen mit (sie verweisen nur über die Profil-ID).
         einstellungRepository.deleteByStudiengangId(studiengangId);
+        entwurfRepository.deleteByStudiengangId(studiengangId); // zwischengespeicherte Abläufe des Profils
         repository.delete(studiengang);
     }
 

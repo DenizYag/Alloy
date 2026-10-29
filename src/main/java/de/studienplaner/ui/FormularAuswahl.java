@@ -121,6 +121,16 @@ final class FormularAuswahl {
         }
     }
 
+    /** Für Tests: Eine frühere Antwort gilt nicht mehr für die nächste Prüfung. */
+    static void waechterZuruecksetzen() {
+        WAECHTER.zuruecksetzen();
+    }
+
+    /** Mit einer eigenen Frage (zum Beispiel "Zwischenspeichern?") und dem Wächter der App. */
+    static Ergebnis pruefen(boolean aenderungen, Supplier<Antwort> frage, BooleanSupplier speichern, Runnable verwerfen) {
+        return pruefen(aenderungen, frage, speichern, verwerfen, WAECHTER);
+    }
+
     /** Mit dem echten Dialog und dem Wächter der App. */
     static Ergebnis pruefen(boolean aenderungen, BooleanSupplier speichern, Runnable verwerfen) {
         return pruefen(aenderungen, AenderungenDialog::fragen, speichern, verwerfen, WAECHTER);

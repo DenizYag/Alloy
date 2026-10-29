@@ -53,6 +53,7 @@ public class StudienplanerFx extends Application {
     private StudiengangService studiengangService;
     private ModulbereichService modulbereichService;
     private ModulService modulService;
+    private de.studienplaner.service.EntwurfService entwurfService;
     private KlausurService klausurService;
     private KalenderService kalenderService;
     private JobService jobService;
@@ -95,6 +96,7 @@ public class StudienplanerFx extends Application {
         planerService = spring.getBean(PlanerService.class);
         prognoseService = spring.getBean(PrognoseService.class);
         lernplanService = spring.getBean(de.studienplaner.service.LernplanService.class);
+        entwurfService = spring.getBean(de.studienplaner.service.EntwurfService.class);
         einstellungService = spring.getBean(EinstellungService.class);
         importService = spring.getBean(ImportService.class);
         zitate = ZitatDesTages.ausDatei();
@@ -251,25 +253,43 @@ public class StudienplanerFx extends Application {
     private void zeigeLernplaner() {
         Long profilId = aktuellesProfil.getId();
         java.util.function.Consumer<Long> ablauf = this::zeigeLernplanAblauf;
-        zeigeUnterseite(new LernplanAnsicht(() -> lernplanService.plaene(profilId), () -> ablauf.accept(null),
+        LernplanAnsicht ansicht = new LernplanAnsicht(() -> lernplanService.plaene(profilId), () -> ablauf.accept(null),
                 plan -> ablauf.accept(plan.id()), plan -> {
                     lernplanService.aktivSetzen(plan.id());
                     Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_AKTIV);
                 }, plan -> {
                     lernplanService.loeschen(plan.id());
                     Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_GELOESCHT);
-                }), Navigationsziel.LERNPLANER);
+                });
+        EntwurfSteuerung entwuerfe = new EntwurfSteuerung(entwurfService, profilId);
+        ansicht.entwurfHinweisSetzen(() -> entwuerfe.vorhanden(de.studienplaner.service.EntwurfService.Art.LERNPLAN),
+                () -> zeigeLernplanAblauf(null, true));
+        zeigeUnterseite(ansicht, Navigationsziel.LERNPLANER);
     }
 
     /** Allgemeine Optionen; der Knopf "Aus Stine importieren" öffnet den Import-Ablauf (ebenfalls unter Optionen). */
     /** Der Ablauf "Neuer Lernplan" (planId null) bzw. das Bearbeiten eines gespeicherten Plans. */
     private void zeigeLernplanAblauf(Long planId) {
+        zeigeLernplanAblauf(planId, false);
+    }
+
+    /** @param direkt true: ein vorhandener Entwurf wird ohne Rückfrage fortgesetzt (Link "Weitermachen" auf der Lernplaner-Seite) */
+    private void zeigeLernplanAblauf(Long planId, boolean direkt) {
         Long profilId = aktuellesProfil.getId();
         LernplanAssistent assistent = new LernplanAssistent(lernplanService, profilId, planId,
                 this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
                 VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
         assistent.navigationMitKontextSetzen(nav::geheZu); // Links tragen Kontext (Semester, Reiter der Optionen)
         assistent.planOeffnerSetzen(this::zeigeLernplanAblauf);
+        if (planId == null) { // nur ein NEUER Plan wird zwischengespeichert; beim Bearbeiten gibt es keinen Entwurf
+            EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, profilId);
+            assistent.entwurfSteuerungSetzen(steuerung);
+            if (direkt) {
+                steuerung.direktFortsetzen(assistent);
+            } else if (steuerung.beimOeffnen(assistent) == EntwurfSteuerung.Start.ABGEBROCHEN) {
+                return;
+            }
+        }
         zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);
     }
 
@@ -286,7 +306,17 @@ public class StudienplanerFx extends Application {
     }
 
     private void zeigeImportAblauf() {
-        zeigeUnterseite(neuerImportAblauf(this::zeigeOptionen, true), Navigationsziel.OPTIONEN);
+        ImportAblauf ablauf = neuerImportAblauf(this::zeigeOptionen, true);
+        if (importEntwurfOeffnen(ablauf)) {
+            zeigeUnterseite(ablauf, Navigationsziel.OPTIONEN);
+        }
+    }
+
+    /** Verbindet den Import mit seinem Entwurf; besteht einer, fragt der Dialog. @return false = Abbrechen (der Import wird nicht geöffnet) */
+    private boolean importEntwurfOeffnen(ImportAblauf ablauf) {
+        EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, aktuellesProfil == null ? null : aktuellesProfil.getId());
+        ablauf.entwurfSteuerungSetzen(steuerung);
+        return steuerung.beimOeffnen(ablauf) != EntwurfSteuerung.Start.ABGEBROCHEN;
     }
 
     /** Der Import aus "Meine Profile" (ohne geöffnetes Profil, ohne Leiste); "Abbrechen" führt dorthin zurück. */
@@ -294,8 +324,12 @@ public class StudienplanerFx extends Application {
         if (!darfVerlassen()) {
             return;
         }
+        ImportAblauf ablauf = neuerImportAblauf(this::zeigeProfilauswahl, false);
+        if (!importEntwurfOeffnen(ablauf)) {
+            return;
+        }
         layout.setTop(null);
-        layout.setCenter(neuerImportAblauf(this::zeigeProfilauswahl, false));
+        layout.setCenter(ablauf);
     }
 
     /** @param ausOptionen true: gestartet in den Allgemeinen Optionen (Standardziel: das aktuelle Profil), sonst aus "Meine Profile" */
