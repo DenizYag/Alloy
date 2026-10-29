@@ -284,12 +284,21 @@ public class StudienplanerFx extends Application {
     }
 
     private void zeigeLernplanAblauf(Long planId, Long entwurfId) {
+        zeigeLernplanAblauf(planId, entwurfId, null);
+    }
+
+    /** @param zurueckEntwurfId Entwurf, zu dem "Zurück zum vorherigen Lernplan" führt (null = kein Knopf) */
+    private void zeigeLernplanAblauf(Long planId, Long entwurfId, Long zurueckEntwurfId) {
         Long profilId = aktuellesProfil.getId();
         LernplanAssistent assistent = new LernplanAssistent(lernplanService, profilId, planId,
                 this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
                 VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
         assistent.navigationMitKontextSetzen(nav::geheZu); // Links tragen Kontext (Semester, Reiter der Optionen)
         assistent.planOeffnerSetzen(this::zeigeLernplanAblauf);
+        assistent.planVomEntwurfOeffnerSetzen((plan, entwurf) -> zeigeLernplanAblauf(plan, null, entwurf));
+        if (planId != null && zurueckEntwurfId != null) {
+            assistent.zurueckZumEntwurfSetzen(() -> zeigeLernplanAblauf(null, zurueckEntwurfId));
+        }
         if (planId == null) { // nur ein NEUER Plan wird zwischengespeichert; beim Bearbeiten gibt es keinen Entwurf
             EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, profilId);
             assistent.entwurfSteuerungSetzen(steuerung);

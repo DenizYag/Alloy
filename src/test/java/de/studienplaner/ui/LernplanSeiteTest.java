@@ -660,9 +660,11 @@ class LernplanSeiteTest {
                     ziele::add, (v, d) -> { });
             rendern(a);
             assertThat(texte(a.ausschlussFuerTest())).contains("Recht ist schon im Lernplan ", "Mein Plan", ".");
+            List<Long> geoeffnet = new ArrayList<>();
+            a.planOeffnerSetzen(geoeffnet::add);
             alle(a.ausschlussFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Mein Plan"))
                     .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
-            assertThat(ziele).containsExactly(Navigationsziel.LERNPLANER);
+            assertThat(geoeffnet).as("ohne Änderungen öffnet der Klick den Plan").containsExactly(9L);
 
             // alle Module vergeben: Leerzustand mit dem eigenen Satz
             LernplanAssistent leer = new LernplanAssistent(dienst(List.of()), 1L, null, () -> { }, z -> { }, (v, d) -> { });
@@ -1211,6 +1213,64 @@ class LernplanSeiteTest {
             seite.bearbeitenFuerTest().knopf().fire();
             assertThat(geoeffnet[0].schrittFuerTest()).as("gespeicherter Schritt").isEqualTo(1);
             assertThat(geoeffnet[0].nameFeldFuerTest().getText()).isEqualTo("Mein Plan");
+        });
+    }
+
+    @Test
+    void klickAufDenPlanSpeichertDenEntwurfUndOeffnetDenPlanMitRueckwegUndDerLeerzustandHatLinks() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            ausgeschlossen = List.of(new LernplanService.Ausschluss("Recht", 9L, "Mein Plan"), new LernplanService.Ausschluss("Steuern", 9L, "Mein Plan"));
+            try {
+                FakeEntwurfService f = new FakeEntwurfService();
+                LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Englisch", 6, FERN, 50))), 1L, null, () -> { },
+                        z -> { }, (v, d) -> { });
+                a.entwurfSteuerungSetzen(new EntwurfSteuerung(f, 1L));
+                List<Long[]> geoeffnet = new ArrayList<>();
+                a.planVomEntwurfOeffnerSetzen((plan, entwurf) -> geoeffnet.add(new Long[] {plan, entwurf}));
+                rendern(a);
+                alle(a.ausschlussFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Mein Plan"))
+                        .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
+                assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).hasSize(1);
+                assertThat(geoeffnet).hasSize(1);
+                assertThat(geoeffnet.get(0)[0]).isEqualTo(9L);
+                assertThat(geoeffnet.get(0)[1]).isEqualTo(f.liste(1L, EntwurfService.Art.LERNPLAN).get(0).id());
+                assertThat(a.hatAenderungen()).as("zwischengespeichert: keine Rückfrage beim Wechsel").isFalse();
+
+                // der geöffnete Plan zeigt den Rückweg zum Entwurf
+                boolean[] zurueck = {false};
+                LernplanAssistent plan = new LernplanAssistent(dienst(List.of()), 1L, 9L, () -> { }, z -> { }, (v, d) -> { });
+                plan.zurueckZumEntwurfSetzen(() -> zurueck[0] = true);
+                rendern(plan);
+                alle(plan).stream().filter(n -> n instanceof Button b && "Zurück zum vorherigen Lernplan".equals(b.getText()))
+                        .map(n -> (Button) n).findFirst().orElseThrow().fire();
+                assertThat(zurueck[0]).isTrue();
+
+                // Leerzustand: Link zum Planer und ein Link je Plan (Plan nur einmal, auch bei zwei Modulen)
+                LernplanAssistent leer = new LernplanAssistent(dienst(List.of()), 1L, null, () -> { }, z -> { }, (v, d) -> { });
+                rendern(leer);
+                List<Long> plaene = new ArrayList<>();
+                leer.planOeffnerSetzen(plaene::add);
+                List<javafx.scene.control.Hyperlink> links = alle(leer.tabelleFuerTest().getPlaceholder()).stream()
+                        .filter(n -> n instanceof javafx.scene.control.Hyperlink).map(n -> (javafx.scene.control.Hyperlink) n).toList();
+                assertThat(links).extracting(javafx.scene.control.Hyperlink::getText).containsExactly("Planer", "Mein Plan");
+                links.get(1).fire();
+                assertThat(plaene).containsExactly(9L);
+            } finally {
+                ausgeschlossen = List.of();
+            }
+        });
+    }
+
+    @Test
+    void dieStufenErklaerungIstEinLinkMitPfeilUndKeinInfoSymbol() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 60)));
+            rendern(a);
+            javafx.scene.control.Hyperlink link = alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h
+                    && h.getText().startsWith("Was bedeutet Rookie, Boss und Nerd?")).map(n -> (javafx.scene.control.Hyperlink) n)
+                    .findFirst().orElseThrow();
+            assertThat(link.getText()).isEqualTo("Was bedeutet Rookie, Boss und Nerd? ›");
+            assertThat(link.getStyleClass()).contains("text-link");
         });
     }
 }

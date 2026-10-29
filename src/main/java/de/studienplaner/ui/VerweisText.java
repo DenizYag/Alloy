@@ -59,12 +59,17 @@ final class VerweisText {
 
     /** Ein Satz "<text><Wort>." mit einem Link-Wort am Ende (zum Beispiel der Name eines Plans); ohne weiteres Markup. */
     static TextFlow bauen(String text, String textKlasse, Consumer<Navigationsziel> navigation, String wort, Navigationsziel ziel) {
+        return bauen(text, textKlasse, () -> navigation.accept(ziel), wort);
+    }
+
+    /** Wie oben, der Klick führt die Aktion aus (nach dem Klick-Ereignis). */
+    static TextFlow bauen(String text, String textKlasse, Runnable aktion, String wort) {
         TextFlow fluss = new TextFlow();
         Text anfang = new Text(text);
         anfang.getStyleClass().add(textKlasse);
         Hyperlink link = new Hyperlink(wort);
         link.getStyleClass().add("text-link");
-        link.setOnAction(event -> spaeter.accept(() -> navigation.accept(ziel)));
+        link.setOnAction(event -> spaeter.accept(aktion));
         Text punkt = new Text(".");
         punkt.getStyleClass().add(textKlasse);
         fluss.getChildren().addAll(anfang, link, punkt);

@@ -59,7 +59,13 @@ public final class LernplanText {
     public static final String AKTIV_SETZEN = "Aktiv setzen";
     public static final String LOESCHEN = "Löschen";
     public static final String GRUND_AUSWAHL = "Wähle zuerst einen Lernplan.";
-    public static final String STUFEN_FRAGE = "Was bedeutet Rookie, Boss und Nerd?";
+    public static final String STUFEN_FRAGE = "Was bedeutet Rookie, Boss und Nerd? ›";
+    public static final String ZURUECK_ZUM_PLAN = "Zurück zum vorherigen Lernplan";
+    public static final String VERGEBEN_PLAENE = "Die Module liegen in: ";
+
+    public static String vergebenPlaner(int semester) {
+        return "Weitere Prüfungen planst du im [Planer|PLANER:" + semester + "].";
+    }
     public static final String GRUND_SCHON_AKTIV = "Dieser Lernplan ist schon aktiv.";
     public static final String LOESCHEN_TITEL = "Lernplan löschen";
     public static final String LOESCHEN_JA = "Löschen";

@@ -10,6 +10,8 @@ import de.studienplaner.service.LernplanSemester;
 import de.studienplaner.service.LernplanService;
 import de.studienplaner.service.LernplanStatus;
 import de.studienplaner.service.LernplanText;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import de.studienplaner.service.LernplanUebersicht;
 import de.studienplaner.service.LernplanWochenplan;
 import de.studienplaner.service.Navigationsziel;
@@ -59,6 +61,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private final Consumer<Navigationsziel> navigation;
     private final BiConsumer<Long, Runnable> versuchOeffner;
     private Consumer<Long> planOeffner = id -> { };
+    /** Öffnet einen Plan (Nummer) aus dem zwischengespeicherten Entwurf (Nummer, kann null sein). */
+    private BiConsumer<Long, Long> planVomEntwurfOeffner = (plan, entwurf) -> { };
     // Links mit Kontext (Semester für den Planer, Reiter der Optionen); ohne Setter geht nur das Ziel an "navigation".
     private BiConsumer<Navigationsziel, Object> navigationKontext;
     private final LernplanEntwurf entwurf;
@@ -694,11 +698,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     }
 
     /** Ruhige Zeile mit Info-Symbol unten in Schritt 1 und 2: Wo man Lerndauer, Abstände und Tageslimit ändert (Link zu den Optionen). */
-    /** "Was bedeutet Rookie, Boss und Nerd?" mit Info-Symbol; der Tooltip ist derselbe Text wie am ?-Symbol der Spalte "Ziel". */
+    /** "Was bedeutet Rookie, Boss und Nerd? ›" als Link; das Popover nennt dieselbe Erklärung wie das ?-Symbol der Spalte "Ziel". */
     private Node stufenInfo() {
-        Label frage = new Label(LernplanText.STUFEN_FRAGE);
-        frage.getStyleClass().add("optionen-erklaerung");
-        return InfoHinweis.zeileMitInhalt(LernplanText.stufenErklaerung(), frage);
+        return HilfeLink.erstellen(LernplanText.STUFEN_FRAGE, 340,
+                () -> List.of(HilfeLink.satz(LernplanText.stufenErklaerung(), "rechnen-zeile")));
     }
 
     private Node optionenZeile() {
@@ -712,11 +715,65 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         ausschlussZeilen.getChildren().clear();
         for (LernplanService.Ausschluss a : ausgeschlossen) {
             ausschlussZeilen.getChildren().add(VerweisText.bauen(LernplanText.schonImPlan(a.modul(), a.plan()), "lern-hinweis",
-                    navigation, a.plan(), Navigationsziel.LERNPLANER));
+                    () -> planAusEntwurfOeffnen(a.planId()), a.plan()));
         }
+        platzhalterAlleVergeben = alleVergebenPlatzhalter(ausgeschlossen);
         Formularbausteine.sichtbar(ausschlussZeilen, !ausgeschlossen.isEmpty());
         ((VBox) platzhalterOhneModule).getChildren().set(1, ohneModuleErklaerung()); // das Semester kann sich geändert haben
         tabelle.setPlaceholder(!ausgeschlossen.isEmpty() && ergebnis.module().isEmpty() ? platzhalterAlleVergeben : platzhalterOhneModule);
+    }
+
+    /** Leerzustand, wenn alle Module schon in Plänen liegen: Link zum Planer und je Plan ein Link zum Bearbeiten. */
+    private Node alleVergebenPlatzhalter(List<LernplanService.Ausschluss> ausgeschlossen) {
+        TextFlow plaene = new TextFlow(new Text(LernplanText.VERGEBEN_PLAENE));
+        plaene.getChildren().get(0).getStyleClass().add("lern-hinweis");
+        List<Long> gesehen = new ArrayList<>();
+        for (LernplanService.Ausschluss a : ausgeschlossen) {
+            if (gesehen.contains(a.planId())) {
+                continue;
+            }
+            if (!gesehen.isEmpty()) {
+                Text komma = new Text(", ");
+                komma.getStyleClass().add("lern-hinweis");
+                plaene.getChildren().add(komma);
+            }
+            gesehen.add(a.planId());
+            plaene.getChildren().add(HilfeLink.aktion(a.plan(), () -> VerweisText.spaeter.accept(() -> planAusEntwurfOeffnen(a.planId()))));
+        }
+        VBox box = new VBox(4, Formularbausteine.beschriftung(LernplanText.ALLE_VERGEBEN),
+                VerweisText.bauenMitKontext(LernplanText.vergebenPlaner(entwurf.semester().nummer()), "optionen-erklaerung",
+                        (ziel, kontext) -> navigationKontext.accept(ziel, kontext)), plaene);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    /**
+     * Klick auf einen Plan, der Module dieses Entwurfs hält: Ein neuer Plan wird als Entwurf zwischengespeichert und der Plan zum
+     * Bearbeiten geöffnet (dort führt "Zurück zum vorherigen Lernplan" zum Entwurf); sonst gilt die übliche Rückfrage beim Verlassen.
+     */
+    private void planAusEntwurfOeffnen(Long planId) {
+        if (entwurfSteuerung != null && entwurf.planId() == null) {
+            entwurfSteuerung.speichern(this);
+            ausgang = entwurf.kopie(); // der Stand ist zwischengespeichert: keine Rückfrage beim Wechsel
+            planVomEntwurfOeffner.accept(planId, entwurfSteuerung.geoeffnetId());
+        } else if (verlassenErlaubt()) {
+            planOeffner.accept(planId);
+        }
+    }
+
+    /** Zeigt oben den Knopf "Zurück zum vorherigen Lernplan"; er führt (nach der Rückfrage bei Änderungen) zum Entwurf. */
+    void zurueckZumEntwurfSetzen(Runnable zumEntwurf) {
+        Button zurueckKnopf = new Button(LernplanText.ZURUECK_ZUM_PLAN);
+        zurueckKnopf.setOnAction(event -> {
+            if (verlassenErlaubt()) {
+                zumEntwurf.run();
+            }
+        });
+        ((VBox) getTop()).getChildren().add(0, zurueckKnopf);
+    }
+
+    void planVomEntwurfOeffnerSetzen(BiConsumer<Long, Long> oeffner) {
+        this.planVomEntwurfOeffner = oeffner;
     }
 
     private ModulErgebnis gewaehlt() {

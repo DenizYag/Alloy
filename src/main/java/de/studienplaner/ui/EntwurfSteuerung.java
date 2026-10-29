@@ -54,6 +54,11 @@ final class EntwurfSteuerung {
         return true;
     }
 
+    /** Nummer des Entwurfs, in den zuletzt gespeichert wurde (null = noch keiner). */
+    Long geoeffnetId() {
+        return geoeffnet;
+    }
+
     void loeschen(EntwurfService.Art art) {
         service.loeschen(profilId, art);
     }
