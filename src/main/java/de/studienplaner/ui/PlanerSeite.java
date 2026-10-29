@@ -113,6 +113,13 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     public PlanerSeite(ModulService modulService, KlausurService klausurService, StatistikService statistikService,
                        StudiengangService studiengangService, PlanerService planerService,
                        Studiengang studiengang, Consumer<Studiengang> profilGeaendert) {
+        this(modulService, klausurService, statistikService, studiengangService, planerService, studiengang, profilGeaendert, null);
+    }
+
+    /** @param semester das beim Öffnen gewählte Semester (zum Beispiel aus einem Link); null = das aktuelle Semester des Profils */
+    public PlanerSeite(ModulService modulService, KlausurService klausurService, StatistikService statistikService,
+                       StudiengangService studiengangService, PlanerService planerService,
+                       Studiengang studiengang, Consumer<Studiengang> profilGeaendert, Integer semester) {
         this.modulService = modulService;
         this.klausurService = klausurService;
         this.planerService = planerService;
@@ -121,7 +128,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         this.studiengang = studiengang;
         this.profilGeaendert = profilGeaendert;
         // Beim Öffnen ist das aktuelle Semester des Profils gewählt (Fallback in baumBauen).
-        this.gewaehltesSemester = studiengang.getAktuellesSemester();
+        this.gewaehltesSemester = semester != null ? semester : studiengang.getAktuellesSemester();
 
         // Layout: Baum 350 px (330 bis 380, Spalten 40|215|40|40), Statistik ca. 220 px, die Mitte nimmt den Rest (min 480).
         baum.setFixedCellSize(24);
@@ -789,6 +796,10 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         });
         mitte.getChildren().addAll(ueberschrift(semesterName(semester)), formular[0],
                 tabelle, ZellBearbeitung.tippZeile(tabelle), verschiebenFormular);
+    }
+
+    int gewaehltesSemesterFuerTest() {
+        return gewaehltesSemester;
     }
 
     /**

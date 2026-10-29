@@ -204,24 +204,41 @@ final class LernplanAnsicht extends BorderPane {
             knoten.add(TrackerRechts.hinweis(LernplanText.PLAN_OHNE_MODULE));
         }
         for (ModulFortschritt m : plan.module()) {
-            knoten.add(modulZeile(m));
-            knoten.add(TrackerRechts.balken(m.prozent()));
-            knoten.add(TrackerRechts.hinweis("Ziel " + m.ziel().getAnzeigename() + " · Plan " + LernplanText.stufe(m.ist())));
+            knoten.add(modulBlock(m));
         }
         return knoten;
     }
 
-    /** "Mathe   73 % · 80 von 105 h"; mit Bonus "100 % · 105 + 15 h" und dahinter ein ?-Symbol mit der Erklärung. */
-    private static Node modulZeile(ModulFortschritt m) {
-        String wert = LernplanText.prozent(m.prozent()) + " · "
-                + LernplanText.fortschrittStunden(m.erledigtMin(), m.geplantMin(), m.bonusMin());
-        if (m.bonusMin() <= 0) {
-            return TrackerRechts.zeile(m.modul(), wert);
+    /**
+     * Ein Block je Modul: der Name (bricht um), darunter ein Balken über die volle Breite, darunter links "1,5 von 56 h" (mit Bonus
+     * "105 + 15 h" und ?-Symbol) und rechts "Ziel Nerd"; reicht der Plan für weniger als das Ziel, steht eine Zeile dazu.
+     */
+    private static Node modulBlock(ModulFortschritt m) {
+        Label name = new Label(m.modul());
+        name.setWrapText(true);
+        name.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        name.setMaxWidth(Double.MAX_VALUE);
+        name.getStyleClass().add("lern-modulname");
+        Label stunden = new Label(LernplanText.fortschrittStunden(m.erledigtMin(), m.geplantMin(), m.bonusMin()));
+        stunden.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        HBox links = new HBox(4, stunden);
+        links.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        if (m.bonusMin() > 0) {
+            links.getChildren().add(HilfeSymbol.neu(LernplanText.bonusTooltip(m.geplantMin(), m.bonusMin())));
         }
-        Label zahl = new Label(wert);
-        HBox rechts = new HBox(4, zahl, HilfeSymbol.neu(LernplanText.bonusTooltip(m.geplantMin(), m.bonusMin())));
-        rechts.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
-        return TrackerRechts.zeileMitKnoten(m.modul(), rechts);
+        Label ziel = new Label(LernplanText.planZiel(m.ziel()));
+        ziel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        javafx.scene.layout.Region abstand = new javafx.scene.layout.Region();
+        HBox.setHgrow(abstand, javafx.scene.layout.Priority.ALWAYS);
+        HBox zeile = new HBox(6, links, abstand, ziel);
+        zeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        javafx.scene.layout.VBox block = new javafx.scene.layout.VBox(name, TrackerRechts.balken(m.prozent()), zeile);
+        block.getStyleClass().add("lern-modulblock");
+        String reicht = LernplanText.planReichtNur(m.ziel(), m.ist());
+        if (reicht != null) {
+            block.getChildren().add(TrackerRechts.hinweis(reicht));
+        }
+        return block;
     }
 
     // ---------------------------------------------------------------- für Tests

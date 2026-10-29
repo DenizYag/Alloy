@@ -38,6 +38,7 @@ final class OptionenAnsicht extends VBox {
     private final Formularbausteine.GrundKnopf zuruecksetzen;
     // true, solange die Werte nur angezeigt werden: Dann speichert eine Wertänderung nichts.
     private boolean laedt;
+    private ReiterLeiste reiter;
     private final java.util.List<javafx.scene.control.ToggleButton> tagKnoepfe = new java.util.ArrayList<>();
 
     OptionenAnsicht(EinstellungService service, Long profilId) {
@@ -68,8 +69,12 @@ final class OptionenAnsicht extends VBox {
         kopf.setAlignment(Pos.CENTER_LEFT);
         getChildren().add(kopf);
 
+        // Zwei Reiter, immer nur einer sichtbar: "Anzeige" (Kalender, Anzeige, Daten) und "Lernplaner".
+        VBox anzeige = new VBox(4);
+        VBox lernplaner = new VBox(4);
         for (Option.Gruppe gruppe : Option.Gruppe.values()) {
-            getChildren().add(Formularbausteine.abschnittskopf(OptionenText.gruppe(gruppe)));
+            VBox ziel = gruppe == Option.Gruppe.LERNPLANER ? lernplaner : anzeige;
+            ziel.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.gruppe(gruppe)));
             GridPane raster = rasterErzeugen();
             int zeile = 0;
             for (Option option : Option.values()) {
@@ -80,10 +85,10 @@ final class OptionenAnsicht extends VBox {
                     zeile++;
                 }
             }
-            getChildren().add(raster);
+            ziel.getChildren().add(raster);
         }
 
-        getChildren().add(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_DATEN));
+        anzeige.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_DATEN));
         GridPane daten = rasterErzeugen();
         Button stine = new Button(OptionenText.STINE_KNOPF);
         stine.setOnAction(event -> stineImport.run());
@@ -95,13 +100,28 @@ final class OptionenAnsicht extends VBox {
         GridPane.setValignment(stineText, VPos.TOP);
         daten.add(stineText, 0, 0);
         daten.add(stine, 1, 0);
-        getChildren().add(daten);
+        anzeige.getChildren().add(daten);
+
+        VBox inhalt = new VBox(anzeige);
+        reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(index == 0 ? anzeige : lernplaner),
+                OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER);
+        getChildren().add(1, reiter);
+        getChildren().add(inhalt);
 
         Region fuellung = new Region();
         VBox.setVgrow(fuellung, Priority.ALWAYS);
         getChildren().addAll(fuellung, InfoHinweis.tippZeile(OptionenText.TIPP));
 
         werteLaden();
+    }
+
+    /** Öffnet einen Reiter über seinen Namen (Kontext eines Links, zum Beispiel "Lernplaner"); unbekannt = "Anzeige". */
+    void reiterOeffnen(Object name) {
+        reiter.waehlen(OptionenText.REITER_LERNPLANER.equals(name) ? 1 : 0);
+    }
+
+    ReiterLeiste reiterFuerTest() {
+        return reiter;
     }
 
     private static GridPane rasterErzeugen() {
@@ -213,6 +233,7 @@ final class OptionenAnsicht extends VBox {
     /** Die gewählte Bezeichnung der Punkte gilt sofort für alle danach geöffneten Ansichten (Leistungseinheit). */
     private void einheitUebernehmen() {
         Leistungseinheit.setzen(service.einheit(profilId));
+        de.studienplaner.service.Einheitsdauer.setzen(service.wert(profilId, de.studienplaner.service.Option.EINHEITSDAUER));
     }
 
     /** Zeigt die geltenden Werte; der Knopf "Auf Standard zurücksetzen" ist gesperrt, solange alles auf dem Standard steht. */

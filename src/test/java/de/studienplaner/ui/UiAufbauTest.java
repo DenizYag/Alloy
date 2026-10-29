@@ -350,6 +350,15 @@ class UiAufbauTest {
             });
             pruefe("PlanerSeite", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
                     planerService, profil, p -> { }));
+            pruefe("PlanerSeite zeigt das Semester aus dem Kontext eines Links, nicht das aktuelle", () -> {
+                int anderes = profil.getAktuellesSemester() == 1 ? 2 : 1;
+                PlanerSeite mitKontext = new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
+                        planerService, profil, p -> { }, anderes);
+                org.assertj.core.api.Assertions.assertThat(mitKontext.gewaehltesSemesterFuerTest()).isEqualTo(anderes);
+                PlanerSeite ohne = new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
+                        planerService, profil, p -> { });
+                org.assertj.core.api.Assertions.assertThat(ohne.gewaehltesSemesterFuerTest()).isEqualTo(profil.getAktuellesSemester());
+            });
             pruefe("Bereichsfarbe im Planer: Legende, Statistik und Tabelle zeigen dieselben Chips", () -> {
                 String css = UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm();
                 PlanerSeite planer = new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
@@ -991,9 +1000,12 @@ class UiAufbauTest {
     private void optionenSeite(Studiengang profil) {
         pruefe("OptionenAnsicht", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("alle Optionen außer den Wochentagen").hasSize(Option.values().length - 1);
+            // immer nur ein Reiter sichtbar: "Anzeige" (5 Auswahlfelder), "Lernplaner" (7 Auswahlfelder plus die Wochentage)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(5);
+            ansicht.reiterOeffnen("Lernplaner");
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 5 - 1);
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
-            java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".reiter-knopf").stream()
+            java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();
             assertThat(tage.stream().map(javafx.scene.control.ToggleButton::getText).toList())
                     .containsExactly("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So");
@@ -1010,7 +1022,7 @@ class UiAufbauTest {
             assertThat(einstellungService.wert(profil.getId(), Option.LERN_FENSTER_ENDE)).isEqualTo(20);
             assertThat(ende.getValue()).isEqualTo(20);
             @SuppressWarnings("unchecked")
-            ComboBox<Integer> dauer = (ComboBox<Integer>) ansicht.lookupAll(".optionen-auswahl").iterator().next();
+            ComboBox<Integer> dauer = (ComboBox<Integer>) openAnzeige(ansicht).lookupAll(".optionen-auswahl").iterator().next();
             dauer.setValue(90);
             assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(90);
             einstellungService.zuruecksetzen(profil.getId());
@@ -1119,6 +1131,13 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(eingebaut).isInstanceOf(javafx.scene.layout.BorderPane.class);
                 org.assertj.core.api.Assertions.assertThat(((javafx.scene.layout.BorderPane) eingebaut).getBottom())
                         .isSameAs(PanelFuss.fussVon(panel));
+            }
+            // Alle rechten Panels bei realer Breite: nichts ragt hinaus, kein "…", keine waagerechte Leiste.
+            int nr = 0;
+            for (javafx.scene.layout.VBox panel : panels) {
+                TrackerRechts rechts = new TrackerRechts();
+                rechts.zeige(panel);
+                org.assertj.core.api.Assertions.assertThat(PanelBreitenPruefung.pruefe("Panel " + nr++, rechts)).isEmpty();
             }
             // Block "Aufwand": Lernzeit = LP × Stufe ohne Abzug (6 LP: 120 / 150 / 180), mit/ohne eigenen Wert; Präsenz, Übungen und
             // Handbuch kommen im Block nicht vor.
@@ -1781,5 +1800,10 @@ class UiAufbauTest {
         if (knoten instanceof javafx.scene.Parent p) {
             p.getChildrenUnmodifiable().forEach(k -> sammleKnoten(k, liste));
         }
+    }
+
+    private static OptionenAnsicht openAnzeige(OptionenAnsicht ansicht) {
+        ansicht.reiterOeffnen("Anzeige");
+        return ansicht;
     }
 }

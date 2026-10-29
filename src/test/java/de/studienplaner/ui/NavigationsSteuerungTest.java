@@ -102,4 +102,20 @@ class NavigationsSteuerungTest {
         assertThat(nav.aktuell()).isNull();
         assertThat(nav.geheZu(Navigationsziel.MENUE)).isTrue();
     }
+
+    @Test
+    void derKontextGehtAnDieSeiteUndOhneKontextIstErNull() {
+        List<Object> kontexte = new ArrayList<>();
+        nav.registrierenMitKontext(Navigationsziel.PLANER, k -> {
+            kontexte.add(k);
+            nav.seiteZeigen(Navigationsziel.PLANER, () -> { });
+        });
+        nav.registrieren(Navigationsziel.OPTIONEN, () -> nav.seiteZeigen(Navigationsziel.OPTIONEN, () -> { }));
+
+        assertThat(nav.geheZu(Navigationsziel.PLANER, "3")).isTrue();
+        assertThat(nav.geheZu(Navigationsziel.OPTIONEN, "Lernplaner")).as("Seite ohne Kontext: wird einfach gezeigt").isTrue();
+        assertThat(nav.geheZu(Navigationsziel.PLANER)).isTrue();
+
+        assertThat(kontexte).containsExactly("3", null);
+    }
 }

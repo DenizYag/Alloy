@@ -39,17 +39,17 @@ public final class AufwandText {
             case ROOKIE -> "entspannt, ";
             case BOSS -> "normal, ";
             case NERD -> "gründlich, ";
-        } + stufe.getEinheitenJeBasis() + " Lerneinheiten bei " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name() + "."
+        } + "etwa " + Einheitsdauer.stunden(stufe) + " bei " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name() + "."
                 + (stufe == Lernstufe.STANDARD ? " Das ist der Standard." : "");
         return stufe.getAnzeigename() + ": " + beschreibung;
     }
 
-    /** "Rookie, Boss und Nerd sind Lernrhythmen. Bei 6 LP sind das 20, 28 oder 35 Lerneinheiten zu je 2 Stunden. ..." */
+    /** Erklärung im Popover "Wie wird das gerechnet": Stunden bei 6 Punkten und Lerneinheiten mit der Einheitsdauer des Profils. */
     public static String rhythmus() {
-        return "Rookie, Boss und Nerd sind Lernrhythmen. Bei " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name() + " sind das "
-                + Lernstufe.ROOKIE.getEinheitenJeBasis() + ", " + Lernstufe.BOSS.getEinheitenJeBasis() + " oder "
-                + Lernstufe.NERD.getEinheitenJeBasis() + " Lerneinheiten zu je " + Lernstufe.REFERENZ_MINUTEN / 60
-                + " Stunden. Größere Module brauchen mehr, kleinere weniger.";
+        return "Rookie, Boss und Nerd sind Lernrhythmen. Bei " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name() + " sind das etwa "
+                + Einheitsdauer.stunden(Lernstufe.ROOKIE) + ", " + Einheitsdauer.stunden(Lernstufe.BOSS) + " oder "
+                + Einheitsdauer.stunden(Lernstufe.NERD) + ". " + Einheitsdauer.einheitenSatz()
+                + " Größere Module brauchen mehr, kleinere weniger.";
     }
 
     /** Ganze Stunden, HALF_UP gerundet: "75 h". */

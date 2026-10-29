@@ -37,6 +37,8 @@ public final class OptionenText {
     }
 
     public static final String GRUPPE_DATEN = "Daten";
+    public static final String REITER_ANZEIGE = "Anzeige";
+    public static final String REITER_LERNPLANER = "Lernplaner";
 
     public static String bezeichnung(Option option) {
         return switch (option) {

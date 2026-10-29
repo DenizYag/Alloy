@@ -19,6 +19,7 @@ final class NavigationsSteuerung {
     private final BooleanSupplier darfVerlassen;
     private final Consumer<Navigationsziel> reiterWechseln;
     private final Map<Navigationsziel, Runnable> seiten = new EnumMap<>(Navigationsziel.class);
+    private final Map<Navigationsziel, java.util.function.Consumer<Object>> kontextSeiten = new EnumMap<>(Navigationsziel.class);
     private Navigationsziel aktuell;
 
     /**
@@ -33,6 +34,12 @@ final class NavigationsSteuerung {
     /** Legt fest, wie die Seite des Ziels gebaut und gezeigt wird (die Aktion ruft {@link #seiteZeigen}). */
     void registrieren(Navigationsziel ziel, Runnable zeigen) {
         seiten.put(ziel, zeigen);
+    }
+
+    /** Wie {@link #registrieren}, aber die Seite bekommt einen Kontext (zum Beispiel einen Reiter oder ein Semester; kann null sein). */
+    void registrierenMitKontext(Navigationsziel ziel, java.util.function.Consumer<Object> zeigen) {
+        kontextSeiten.put(ziel, zeigen);
+        seiten.put(ziel, () -> zeigen.accept(null));
     }
 
     /** Wo der Nutzer gerade ist; null auf der Profilauswahl. */
@@ -51,11 +58,21 @@ final class NavigationsSteuerung {
      * @return true, wenn eine Aktion angestoßen wurde (der Schutz kann sie noch verhindern, dann bleibt {@link #aktuell()})
      */
     boolean geheZu(Navigationsziel ziel) {
+        return geheZu(ziel, null);
+    }
+
+    /** Wie {@link #geheZu(Navigationsziel)}; der Kontext (Reiter, Semester ...) geht an die Seite, die ihn kennt. */
+    boolean geheZu(Navigationsziel ziel, Object kontext) {
         if (!NavigationsModell.wechselt(aktuell, ziel)) {
             return false;
         }
         if (NavigationsModell.nurReiterWechsel(aktuell, ziel)) {
             reiterWechseln.accept(ziel);
+            return true;
+        }
+        java.util.function.Consumer<Object> mitKontext = kontextSeiten.get(ziel);
+        if (mitKontext != null) {
+            mitKontext.accept(kontext);
             return true;
         }
         Runnable zeigen = seiten.get(ziel);

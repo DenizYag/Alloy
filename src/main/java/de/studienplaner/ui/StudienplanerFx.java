@@ -162,6 +162,7 @@ public class StudienplanerFx extends Application {
         }
         aktuellesProfil = null;
         Leistungseinheit.zuruecksetzen(); // ohne geöffnetes Profil gilt der Standard LP
+        de.studienplaner.service.Einheitsdauer.zuruecksetzen();
         nav.setzeAktuell(null);
         layout.setTop(null);
         profilAuswahl.tabelleAktualisieren();
@@ -173,6 +174,7 @@ public class StudienplanerFx extends Application {
         aktuellesProfil = profil;
         // Die Bezeichnung der Punkte (LP, CP, ECTS, Credits) gilt je Profil: Alle danach gebauten Seiten nutzen sie.
         Leistungseinheit.setzen(einstellungService.einheit(profil.getId()));
+        de.studienplaner.service.Einheitsdauer.setzen(einstellungService.wert(profil.getId(), de.studienplaner.service.Option.EINHEITSDAUER));
         zeigeMenue();
     }
 
@@ -225,8 +227,10 @@ public class StudienplanerFx extends Application {
                 new KlausurAnsicht(klausurService, modulService, aktuellesProfil), Navigationsziel.KLAUSUREN));
         nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,
                 modulbereichService, aktuellesProfil.getId()), Navigationsziel.PROGNOSE));
-        nav.registrieren(Navigationsziel.PLANER, () -> zeigeUnterseite(new PlanerSeite(modulService, klausurService,
-                statistikService, studiengangService, planerService, aktuellesProfil, this::profilAktualisieren),
+        // Kontext der Planer-Seite: das Semester (Zahl), das dort vorausgewählt wird; ohne Kontext das aktuelle
+        nav.registrierenMitKontext(Navigationsziel.PLANER, semester -> zeigeUnterseite(new PlanerSeite(modulService, klausurService,
+                statistikService, studiengangService, planerService, aktuellesProfil, this::profilAktualisieren,
+                semester instanceof Number n ? n.intValue() : semester instanceof String t && t.matches("\\d+") ? Integer.parseInt(t) : null),
                 Navigationsziel.PLANER));
         nav.registrieren(Navigationsziel.KALENDER, () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService,
                 modulService, klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten),
@@ -236,7 +240,7 @@ public class StudienplanerFx extends Application {
             nav.registrieren(reiter, () -> zeigeArbeit(reiter));
         }
         nav.registrieren(Navigationsziel.LERNPLANER, this::zeigeLernplaner);
-        nav.registrieren(Navigationsziel.OPTIONEN, this::zeigeOptionen);
+        nav.registrierenMitKontext(Navigationsziel.OPTIONEN, this::zeigeOptionen);
         nav.registrieren(Navigationsziel.PROFIL_BEARBEITEN, this::zeigeProfilBearbeiten);
     }
 
@@ -246,9 +250,7 @@ public class StudienplanerFx extends Application {
      */
     private void zeigeLernplaner() {
         Long profilId = aktuellesProfil.getId();
-        java.util.function.Consumer<Long> ablauf = planId -> zeigeUnterseite(new LernplanAssistent(lernplanService, profilId, planId,
-                this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
-                VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach)), Navigationsziel.LERNPLANER);
+        java.util.function.Consumer<Long> ablauf = this::zeigeLernplanAblauf;
         zeigeUnterseite(new LernplanAnsicht(() -> lernplanService.plaene(profilId), () -> ablauf.accept(null),
                 plan -> ablauf.accept(plan.id()), plan -> {
                     lernplanService.aktivSetzen(plan.id());
@@ -260,10 +262,27 @@ public class StudienplanerFx extends Application {
     }
 
     /** Allgemeine Optionen; der Knopf "Aus Stine importieren" öffnet den Import-Ablauf (ebenfalls unter Optionen). */
+    /** Der Ablauf "Neuer Lernplan" (planId null) bzw. das Bearbeiten eines gespeicherten Plans. */
+    private void zeigeLernplanAblauf(Long planId) {
+        Long profilId = aktuellesProfil.getId();
+        LernplanAssistent assistent = new LernplanAssistent(lernplanService, profilId, planId,
+                this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
+                VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
+        assistent.navigationMitKontextSetzen(nav::geheZu); // Links tragen Kontext (Semester, Reiter der Optionen)
+        assistent.planOeffnerSetzen(this::zeigeLernplanAblauf);
+        zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);
+    }
+
     private void zeigeOptionen() {
-        zeigeUnterseite(new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
-                navigationsleiste::tippsAktualisieren),
-                Navigationsziel.OPTIONEN);
+        zeigeOptionen(null);
+    }
+
+    /** @param reiter Name des Reiters (zum Beispiel "Lernplaner"); null = "Anzeige" */
+    private void zeigeOptionen(Object reiter) {
+        OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
+                navigationsleiste::tippsAktualisieren);
+        ansicht.reiterOeffnen(reiter);
+        zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }
 
     private void zeigeImportAblauf() {

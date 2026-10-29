@@ -101,6 +101,14 @@ final class InfoHinweis {
         return zeile;
     }
 
+    /** Hinweiszeile mit dem Symbol und einem fertigen Inhalt (zum Beispiel ein Satz mit Link statt eines reinen Textes). */
+    static HBox zeileMitInhalt(String symbolTipp, javafx.scene.Node inhalt) {
+        HBox zeile = new HBox(8, symbol(symbolTipp, false), inhalt);
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        zeile.setMaxWidth(Double.MAX_VALUE);
+        return zeile;
+    }
+
     /** Die Tipp-Zeile unter einer Tabelle: umbrechender Text in fester Höhe für zwei Zeilen (verschiebt nichts). */
     static HBox tippZeile(String text) {
         HBox zeile = zeile(text);

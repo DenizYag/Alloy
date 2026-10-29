@@ -74,7 +74,11 @@ class OptionenSeiteTest {
                 seite.applyCss();
                 seite.layout();
             }
-            List<ToggleButton> knoepfe = alle(seite).stream().filter(n -> n instanceof ToggleButton).map(n -> (ToggleButton) n).toList();
+            seite.reiterOeffnen("Lernplaner");
+            seite.applyCss();
+            seite.layout();
+            List<ToggleButton> knoepfe = alle(seite).stream().filter(n -> n instanceof ToggleButton && n.getStyleClass().contains("wochentag-knopf"))
+                    .map(n -> (ToggleButton) n).toList();
             assertThat(knoepfe).hasSize(7);
             String[] kurz = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
             String[] voll = {"Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"};
@@ -102,6 +106,9 @@ class OptionenSeiteTest {
                 seite.layout();
             }
             for (Option option : Option.values()) {
+                seite.reiterOeffnen(option.getGruppe() == Option.Gruppe.LERNPLANER ? "Lernplaner" : "Anzeige");
+                seite.applyCss();
+                seite.layout();
                 Label titel = alle(seite).stream().filter(n -> n instanceof Label l && OptionenText.bezeichnung(option).equals(l.getText()))
                         .map(n -> (Label) n).findFirst().orElseThrow();
                 assertThat(titel.getTooltip().getText()).as(option.name())
@@ -118,6 +125,9 @@ class OptionenSeiteTest {
                 assertThat(OptionenText.erklaerung(option)).isNotBlank().doesNotContain("Standard:").doesNotContain("…");
                 assertThat(titel.getTooltip().getShowDelay().toMillis()).isEqualTo(500);
             }
+            seite.reiterOeffnen("Anzeige");
+            seite.applyCss();
+            seite.layout();
             // unter den Titeln steht kein Erklärtext mehr: der einzige graue Text ist die Beschreibung der Stine-Zeile
             List<Label> grau = alle(seite).stream().filter(n -> n.getStyleClass().contains("optionen-erklaerung") && n instanceof Label)
                     .map(n -> (Label) n).toList();
@@ -133,6 +143,42 @@ class OptionenSeiteTest {
         ImportAnsichtTest.imFxThread(() -> {
             SeitenPruefung.Mass mass = SeitenPruefung.pruefe("Optionen", seite());
             assertThat(mass.inhaltMin()).as("Inhaltshöhe gegen sichtbare Höhe").isLessThanOrEqualTo(mass.sichtbar());
+        });
+    }
+
+    @Test
+    void dieOptionenHabenZweiReiterEinerSichtbarStartAufAnzeigeUndEinLinkOeffnetDenLernplanerReiter() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            OptionenAnsicht seite = seite();
+            Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
+            szene.getStylesheets().add(OptionenSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
+            seite.applyCss();
+            seite.layout();
+            List<ToggleButton> reiter = seite.reiterFuerTest().knoepfeFuerTest();
+            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Anzeige", "Lernplaner");
+            assertThat(seite.reiterFuerTest().gewaehlt()).as("immer Anzeige, außer ein Link nennt einen anderen").isZero();
+            assertThat(alle(seite).stream().filter(n -> n instanceof Label l && "Lernplaner".equals(l.getText()))).isEmpty();
+            // ein Klick wählt den Reiter, der gewählte lässt sich nicht abwählen
+            reiter.get(1).fire();
+            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
+            reiter.get(1).fire();
+            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
+            // Tastatur: ← wählt den Nachbarn (Umlauf)
+            javafx.event.Event.fireEvent(reiter.get(1), new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "",
+                    javafx.scene.input.KeyCode.LEFT, false, false, false, false));
+            assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
+            // Kontext eines Links
+            seite.reiterOeffnen("Lernplaner");
+            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
+            seite.reiterOeffnen(null);
+            assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
+            // bei 1280 x 820 ohne Scrollen, in beiden Reitern
+            for (int i = 0; i < 2; i++) {
+                OptionenAnsicht frisch = seite();
+                frisch.reiterOeffnen(i == 0 ? "Anzeige" : "Lernplaner");
+                SeitenPruefung.Mass mass = SeitenPruefung.pruefe("Optionen Reiter " + i, frisch);
+                assertThat(mass.inhaltMin()).isLessThanOrEqualTo(mass.sichtbar());
+            }
         });
     }
 }

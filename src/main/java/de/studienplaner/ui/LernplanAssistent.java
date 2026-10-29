@@ -59,6 +59,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private final Consumer<Navigationsziel> navigation;
     private final BiConsumer<Long, Runnable> versuchOeffner;
     private Consumer<Long> planOeffner = id -> { };
+    // Links mit Kontext (Semester für den Planer, Reiter der Optionen); ohne Setter geht nur das Ziel an "navigation".
+    private BiConsumer<Navigationsziel, Object> navigationKontext;
     private final LernplanEntwurf entwurf;
     private LernplanEntwurf ausgang;
     private final SchrittAnzeige schritte = new SchrittAnzeige(LernplanText.SCHRITTE.size(), this::geheZu);
@@ -76,6 +78,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     private boolean laedt;
     private boolean nameVomNutzer;
     private TextField nameFeld;
+    private ComboBox<Lernstufe> zielAlle;
     private LernplanAnalyse.Ergebnis ergebnis;
     private LernplanWochenplanAnsicht wochenplanAnsicht;
     private Node zusammenfassung;
@@ -128,6 +131,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         this.profilId = profilId;
         this.zurueck = zurueck;
         this.navigation = navigation;
+        this.navigationKontext = (ziel, kontext) -> navigation.accept(ziel);
         this.versuchOeffner = versuchOeffner;
         this.entwurf = planId == null ? service.neuerEntwurf(profilId) : service.entwurfVon(planId);
         if (planId == null) {
@@ -148,7 +152,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         HBox tabelleUndPanel = new HBox(12, links, panel);
         tabelleUndPanel.setAlignment(Pos.TOP_LEFT);
         HBox.setHgrow(links, Priority.ALWAYS);
-        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), tabelleUndPanel);
+        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), tabelleUndPanel, optionenZeile());
         schritt1.setPadding(new Insets(8, 15, 15, 15));
         inhalt.getChildren().add(schritt1);
         setCenter(inhalt);
@@ -205,9 +209,11 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
                     neuBerechnen();
                     inhalt.getChildren().setAll(wochenplan());
                 });
-        ansicht.setPadding(new Insets(8, 15, 15, 15));
+        ansicht.setPadding(new Insets(8, 15, 0, 15));
         wochenplanAnsicht = ansicht;
-        return ansicht;
+        VBox seite = new VBox(ansicht, optionenZeile());
+        seite.setPadding(new Insets(0, 0, 15, 15));
+        return seite;
     }
 
     /** Eine Zeile der Tabelle "Dein Plan". */
@@ -365,9 +371,21 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
                 neuBerechnen();
             }
         });
+        ComboBox<Lernstufe> alle = new ComboBox<>(FXCollections.observableArrayList(Lernstufe.values()));
+        alle.setConverter(stufenConverter());
+        alle.setValue(entwurf.zielStufe());
+        alle.setPrefWidth(110);
+        alle.valueProperty().addListener((o, alt, neu) -> {
+            if (neu != null && !laedt && neu != entwurf.zielStufe()) {
+                entwurf.setZielStufe(neu); // gilt für alle Zeilen; Einzeländerungen in der Tabelle bleiben danach möglich
+                Platform.runLater(this::neuBerechnen);
+            }
+        });
+        zielAlle = alle;
         return new HBox(12, feld(LernplanText.FELD_SEMESTER, LernplanText.TIPP_SEMESTER, semester),
                 feld(LernplanText.FELD_NAME, LernplanText.TIPP_NAME, nameFeld),
-                feld(LernplanText.FELD_PLANSTART, LernplanText.TIPP_PLANSTART, start));
+                feld(LernplanText.FELD_PLANSTART, LernplanText.TIPP_PLANSTART, start),
+                feld(LernplanText.FELD_ZIEL_ALLE, LernplanText.stufenErklaerung(), alle));
     }
 
     // ---------------------------------------------------------------- Lernfreie Zeit
@@ -562,8 +580,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         Formularbausteine.kopfTooltip(ziel, LernplanText.stufenErklaerung());
         tabelle.getStyleClass().add("auswahl-tabelle");
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        VBox leer = new VBox(4, Formularbausteine.beschriftung(LernplanText.OHNE_MODULE),
-                VerweisText.bauen(LernplanText.OHNE_MODULE_ERKLAERUNG, "optionen-erklaerung", navigation));
+        VBox leer = new VBox(4, Formularbausteine.beschriftung(LernplanText.OHNE_MODULE), ohneModuleErklaerung());
         leer.setAlignment(Pos.CENTER);
         platzhalterOhneModule = leer;
         VBox vergeben = new VBox(4, Formularbausteine.beschriftung(LernplanText.ALLE_VERGEBEN));
@@ -661,6 +678,18 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         }
     }
 
+    /** "Plane zuerst im Planer einen Prüfungsversuch ...": der Link öffnet den Planer mit dem Semester dieses Lernplans. */
+    private Node ohneModuleErklaerung() {
+        return VerweisText.bauenMitKontext(LernplanText.ohneModuleErklaerung(entwurf.semester().nummer()), "optionen-erklaerung",
+                (ziel, kontext) -> navigationKontext.accept(ziel, kontext));
+    }
+
+    /** Ruhige Zeile mit Info-Symbol unten in Schritt 1 und 2: Wo man Lerndauer, Abstände und Tageslimit ändert (Link zu den Optionen). */
+    private Node optionenZeile() {
+        Node text = VerweisText.bauenMitKontext(LernplanText.OPTIONEN_HINWEIS, "optionen-erklaerung", (ziel, kontext) -> navigationKontext.accept(ziel, kontext));
+        return InfoHinweis.zeileMitInhalt(LernplanText.OPTIONEN_HINWEIS_TOOLTIP, text);
+    }
+
     /** Module, die schon in einem anderen Lernplan sind: ruhige Zeilen unter der Tabelle, der Plan ist ein Link zur Lernplaner-Seite. */
     private void ausschluesseZeigen() {
         List<LernplanService.Ausschluss> ausgeschlossen = service.ausschluesse(profilId, entwurf);
@@ -670,6 +699,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
                     navigation, a.plan(), Navigationsziel.LERNPLANER));
         }
         Formularbausteine.sichtbar(ausschlussZeilen, !ausgeschlossen.isEmpty());
+        ((VBox) platzhalterOhneModule).getChildren().set(1, ohneModuleErklaerung()); // das Semester kann sich geändert haben
         tabelle.setPlaceholder(!ausgeschlossen.isEmpty() && ergebnis.module().isEmpty() ? platzhalterAlleVergeben : platzhalterOhneModule);
     }
 
@@ -705,7 +735,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
             box.getChildren().add(VerweisText.bauen(LernplanText.TERMIN_FEHLT_LINK, "lern-hinweis", navigation));
         } else {
             Lernstufe ziel = entwurf.ziel(m.id());
-            box.getChildren().add(zielZeile(m, ziel));
+            box.getChildren().add(zielZeile(ziel));
             box.getChildren().add(TrackerRechts.zeile(LernplanText.lernzeitFuer(ziel), LernplanText.stundenGanz(m.zielMin())));
             box.getChildren().add(TrackerRechts.zeile(LernplanText.MOEGLICH, LernplanText.moeglichStunden(m.zielMin(), m.gesamtMin())));
             box.getChildren().add(TrackerRechts.zeile(LernplanText.PANEL_STATUS, LernplanText.statusWort(st), null, statusKlasse(st), false));
@@ -729,20 +759,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
         panel.zeige(box);
     }
 
-    /** Die Zeile "Ziel-Stufe ?" mit dem Dropdown im Panel (wirkt wie das Dropdown der Tabelle). */
-    private Node zielZeile(ModulErgebnis m, Lernstufe ziel) {
-        ComboBox<Lernstufe> box = new ComboBox<>(FXCollections.observableArrayList(Lernstufe.values()));
-        box.setConverter(stufenConverter());
-        box.setValue(ziel);
-        box.valueProperty().addListener((o, alt, neu) -> {
-            if (neu != null && neu != entwurf.ziel(m.id())) {
-                entwurf.setZiel(m.id(), neu);
-                Platform.runLater(this::neuBerechnen);
-            }
-        });
-        HBox zeile = new HBox(8, Formularbausteine.erklaertesLabel(LernplanText.FELD_ZIEL, LernplanText.stufenErklaerung()), box);
-        zeile.setAlignment(Pos.CENTER_LEFT);
-        return zeile;
+    /** "Ziel ?   Boss" als Text: Geändert wird die Ziel-Stufe nur in der Tabelle (je Modul) oder oben für alle Module. */
+    private Node zielZeile(Lernstufe ziel) {
+        return TrackerRechts.zeile(LernplanText.PANEL_ZIEL, ziel.getAnzeigename(), null, null, false, LernplanText.stufenErklaerung());
     }
 
     private static StringConverter<Lernstufe> stufenConverter() {
@@ -832,6 +851,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     }
 
     /** Womit "Bearbeiten" in der Rückfrage den vorhandenen Plan öffnet. */
+    void navigationMitKontextSetzen(BiConsumer<Navigationsziel, Object> navigationKontext) {
+        this.navigationKontext = navigationKontext;
+    }
+
     void planOeffnerSetzen(Consumer<Long> planOeffner) {
         this.planOeffner = planOeffner;
     }
@@ -852,6 +875,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar {
     int schrittFuerTest() { return aktuell; }
     LernplanWochenplanAnsicht wochenplanFuerTest() { return wochenplanAnsicht; }
     TextField nameFeldFuerTest() { return nameFeld; }
+    ComboBox<Lernstufe> zielAlleFuerTest() { return zielAlle; }
     Long gewaehltFuerTest() { return gewaehltesModul; }
     void doppelklickFuerTest(ModulErgebnis m) { versuchBearbeiten(m); }
 }

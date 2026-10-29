@@ -100,6 +100,22 @@ public final class LernplanText {
         return bonusMin > 0 ? prozent(prozent) + " + " + LernplanWochenplan.stundenZahl(bonusMin) + " h" : prozent(prozent);
     }
 
+    /** "Ziel Nerd" in der Plan-Statistik. */
+    public static String planZiel(Lernstufe ziel) {
+        return "Ziel " + ziel.getAnzeigename();
+    }
+
+    /** Nur wenn der Plan für weniger reicht als das Ziel: "Der Plan reicht nur für Boss." bzw. "Der Plan reicht noch nicht für Rookie."; sonst null. */
+    public static String planReichtNur(Lernstufe ziel, Lernstufenbewertung.Stufe ist) {
+        Lernstufenbewertung.Stufe gewuenscht = Lernstufenbewertung.Stufe.valueOf(ziel.name());
+        if (ist.ordinal() >= gewuenscht.ordinal()) {
+            return null;
+        }
+        return ist == Lernstufenbewertung.Stufe.ROOKIE || ist == Lernstufenbewertung.Stufe.BOSS || ist == Lernstufenbewertung.Stufe.NERD
+                ? "Der Plan reicht nur für " + ist.name().charAt(0) + ist.name().substring(1).toLowerCase(java.util.Locale.GERMAN) + "."
+                : "Der Plan reicht noch nicht für " + Lernstufe.ROOKIE.getAnzeigename() + ".";
+    }
+
     public static String prozent(int prozent) {
         return prozent + " %";
     }
@@ -164,6 +180,8 @@ public final class LernplanText {
     public static final String FELD_SEMESTER = "Semester";
     public static final String FELD_PLANSTART = "Planstart";
     public static final String FELD_ZIEL = "Ziel-Stufe";
+    public static final String FELD_ZIEL_ALLE = "Ziel für alle Module";
+    public static final String PANEL_ZIEL = "Ziel";
     public static final String TIPP_PLANSTART = "Ab diesem Tag wird geplant. Frühere Tage zählen nicht.";
     public static final String TIPP_ZIEL = "Diese Stufe gilt für alle Module. In der Tabelle kannst du sie je Modul ändern.";
     public static final String TIPP_NAME = "So heißt der Lernplan später in der Liste.";
@@ -171,12 +189,11 @@ public final class LernplanText {
     public static final String KOPF_PRUEFUNG = "Prüfung";
     public static final String KOPF_ZIEL = "Ziel-Stufe";
     public static final String OHNE_MODULE = "Keine Module mit geplanter Prüfung";
-    /** Das ?-Symbol an der Ziel-Stufe: was Rookie, Boss und Nerd bedeuten (Zahlen aus {@link Lernstufe}). */
+    /** Das ?-Symbol an der Ziel-Stufe: Stunden aus der Aufwandsrechnung, Einheiten aus der Einheitsdauer des Profils. */
     public static String stufenErklaerung() {
         return "Rookie, Boss und Nerd sind Lernrhythmen. Für ein Modul mit " + Lernstufe.BASIS_LP + " " + Leistungseinheit.name()
-                + ": Rookie " + Lernstufe.ROOKIE.getEinheitenJeBasis() + " Lerneinheiten, Boss " + Lernstufe.BOSS.getEinheitenJeBasis()
-                + ", Nerd " + Lernstufe.NERD.getEinheitenJeBasis() + ", jede etwa " + Lernstufe.REFERENZ_MINUTEN / 60
-                + " Stunden. Größere Module brauchen mehr, kleinere weniger.";
+                + ": Rookie etwa " + Einheitsdauer.stunden(Lernstufe.ROOKIE) + ", Boss " + Einheitsdauer.stunden(Lernstufe.BOSS) + ", Nerd "
+                + Einheitsdauer.stunden(Lernstufe.NERD) + ". " + Einheitsdauer.einheitenSatz();
     }
 
     // ---- Schritt 1 "Module" (C2c)
@@ -263,7 +280,13 @@ public final class LernplanText {
     public static final String LERNFREI_SPERRE = "Eine lernfreie Zeit hat ihr Ende vor dem Beginn. Ändere sie oder entferne sie.";
     public static final String LERNFREI_BELEGT = "Lernfrei";
 
-    public static final String OHNE_MODULE_ERKLAERUNG = "Plane zuerst im [Planer|PLANER] einen Prüfungsversuch, dann erscheint das Modul hier.";
+    /** Der Link „Planer“ trägt das Semester des Lernplans als Kontext, damit der Planer genau dieses Semester zeigt. */
+    public static String ohneModuleErklaerung(int semester) {
+        return "Plane zuerst im [Planer|PLANER:" + semester + "] einen Prüfungsversuch, dann erscheint das Modul hier.";
+    }
+
+    public static final String OPTIONEN_HINWEIS = "Lerndauer, Abstände und Tageslimit änderst du in den [Optionen|OPTIONEN:Lernplaner].";
+    public static final String OPTIONEN_HINWEIS_TOOLTIP = "Die Einstellungen zum Lernen gelten für alle deine Lernpläne.";
     public static final String TERMIN_FEHLT_LINK = "Trage den Termin unter [Klausuren|KLAUSUREN] ein.";
     public static final String PANEL_LEER = "Sobald ein Modul einen Prüfungsversuch hat, siehst du hier, ob die Zeit reicht.";
     public static final String PANEL_PRUEFUNG = "Prüfung";
