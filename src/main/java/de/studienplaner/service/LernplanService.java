@@ -290,6 +290,31 @@ public class LernplanService {
         return plaene;
     }
 
+    /**
+     * Die gespeicherten Pläne, danach die Entwürfe als unvollständige Zeilen (zuletzt bearbeitet zuerst). Entwürfe reservieren keine
+     * Module; die Modulzahl steht nur da, wenn sie sich aus dem gespeicherten Stand rechnen lässt.
+     */
+    public List<LernplanPlan> plaeneMitEntwuerfen(Long profilId, List<EntwurfService.Gespeichert> entwuerfe) {
+        List<LernplanPlan> liste = new ArrayList<>(plaene(profilId));
+        for (EntwurfService.Gespeichert g : entwuerfe) {
+            String name = g.beschreibung();
+            String semester = null;
+            Integer module = null;
+            try {
+                LernplanEntwurf.Daten daten = EntwurfJson.lesen(g.daten(), LernplanEntwurf.Daten.class);
+                name = daten.name() == null || daten.name().isBlank() ? name : daten.name().strip();
+                semester = daten.semesterText();
+                module = modulIds(profilId, LernplanEntwurf.aus(daten)).size();
+            } catch (RuntimeException unlesbar) {
+                // Zeile bleibt mit Beschreibung stehen; Weitermachen meldet den unlesbaren Stand
+            }
+            int gesamt = LernplanText.SCHRITTE.size();
+            liste.add(new LernplanPlan(null, name, semester, false, 0, List.of(), new LernplanPlan.EntwurfInfo(g.id(), g.schritt(), gesamt,
+                    module, EntwurfText.statusText(g.schritt(), gesamt, g.zuletzt().toLocalDate(), heute()))));
+        }
+        return liste;
+    }
+
     private LernplanPlan planVon(Lernplan plan, Map<Long, ModulBestand> bestand) {
         List<Kalendereintrag> einheiten = kalenderRepository.findByLernplanId(plan.getId());
         Map<Long, Integer> geplant = new LinkedHashMap<>(); // Modul -> geplante Minuten des Plans

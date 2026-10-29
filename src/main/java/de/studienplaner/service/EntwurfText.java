@@ -22,8 +22,33 @@ public final class EntwurfText {
     public static final String ABBRECHEN = "Abbrechen";
 
     public static final String IMPORT_BESCHREIBUNG = "Stine-Import";
-    public static final String LERNPLAN_ZEILE = "Du hast einen Lernplan begonnen. ";
-    public static final String LERNPLAN_WEITER = "Weitermachen";
+
+    // Zweiter Entwurf für dasselbe Semester
+    public static final String ERSETZEN_TITEL = "Entwurf ersetzen?";
+    public static final String ERSETZEN_TEXT = "Für dieses Semester gibt es schon einen Entwurf. Ersetzen?";
+    public static final String ERSETZEN = "Ersetzen";
+    public static final String BEHALTEN = "Behalten";
+
+    // Entwurf in der Liste der Lernpläne
+    public static final String UNVOLLSTAENDIG = "Unvollständig";
+    public static final String NOCH_NICHT_FERTIG = "Der Plan ist noch nicht fertig.";
+    public static final String LOESCHEN_TITEL = "Entwurf löschen";
+    public static final String LOESCHEN_JA = "Löschen";
+    public static final String GELOESCHT = "Der Entwurf wurde gelöscht.";
+
+    public static String loeschenText(String name) {
+        return "Den Entwurf \"" + name + "\" löschen? Das kann nicht rückgängig gemacht werden.";
+    }
+
+    /** "Schritt 2 von 3". */
+    public static String schrittText(int schrittAbNull, int gesamt) {
+        return "Schritt " + (schrittAbNull + 1) + " von " + gesamt;
+    }
+
+    /** "Unvollständig, Schritt 2 von 3, zuletzt bearbeitet gestern." */
+    public static String statusText(int schrittAbNull, int gesamt, LocalDate zuletzt, LocalDate heute) {
+        return UNVOLLSTAENDIG + ", " + schrittText(schrittAbNull, gesamt) + ", zuletzt bearbeitet " + zeit(zuletzt, heute) + ".";
+    }
 
     private EntwurfText() {
     }
@@ -36,6 +61,6 @@ public final class EntwurfText {
 
     /** "Lernplan WiSe 2026/27, Schritt 2 von 3, zuletzt bearbeitet gestern." */
     public static String fortsetzenText(String beschreibung, int schrittAbNull, int gesamt, LocalDate zuletzt, LocalDate heute) {
-        return beschreibung + ", Schritt " + (schrittAbNull + 1) + " von " + gesamt + ", zuletzt bearbeitet " + zeit(zuletzt, heute) + ".";
+        return beschreibung + ", " + schrittText(schrittAbNull, gesamt) + ", zuletzt bearbeitet " + zeit(zuletzt, heute) + ".";
     }
 }

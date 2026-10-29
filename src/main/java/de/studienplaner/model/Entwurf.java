@@ -30,6 +30,10 @@ public class Entwurf {
     @Column(nullable = false, length = 20)
     private String art;
 
+    /** Unterscheidet mehrere Entwürfe einer Art (Lernplan: Semesternummer); null = der einzige Entwurf der Art. */
+    @Column(length = 50)
+    private String schluessel;
+
     @Column(nullable = false)
     private int schritt;
 
@@ -52,6 +56,8 @@ public class Entwurf {
         this.art = art;
     }
 
+    public Long getId() { return id; }
+    public String getSchluessel() { return schluessel; }
     public Long getStudiengangId() { return studiengangId; }
     public String getArt() { return art; }
     public int getSchritt() { return schritt; }
@@ -59,7 +65,8 @@ public class Entwurf {
     public String getDaten() { return daten; }
     public LocalDateTime getZuletztGeaendert() { return zuletztGeaendert; }
 
-    public void setzen(int schritt, String beschreibung, String daten, LocalDateTime zeit) {
+    public void setzen(String schluessel, int schritt, String beschreibung, String daten, LocalDateTime zeit) {
+        this.schluessel = schluessel;
         this.schritt = schritt;
         this.beschreibung = beschreibung;
         this.daten = daten;

@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.EntwurfAblauf;
+import de.studienplaner.service.EntwurfService;
 import de.studienplaner.service.Lernstufe;
 import de.studienplaner.service.Lernstufenbewertung.Stufe;
 import de.studienplaner.service.LernplanAnalyse;
@@ -103,7 +105,7 @@ class LernplanSeiteTest {
             seite.neuFuerTest().fire();
             assertThat(neu[0]).isEqualTo(1);
             assertThat(seite.tabelleFuerTest().getColumns()).extracting(c -> c.getText().isBlank() ? "Aktionen" : c.getText())
-                    .containsExactly("Name", "Semester", "Aktiv", "Module", "Fortschritt", "Aktionen");
+                    .containsExactly("Name", "Semester", "Status", "Module", "Fortschritt", "Aktionen");
             keineAuslassungspunkte(seite);
             SeitenPruefung.pruefe("Lernplaner leer", new LernplanAnsicht(List::of, () -> { }, p -> { }, p -> { }, p -> { }));
         });
@@ -1034,7 +1036,7 @@ class LernplanSeiteTest {
             speicherFehler = null;
             vorhanden = java.util.Optional.empty();
             FakeEntwurfService f = new FakeEntwurfService();
-            f.speichern(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN, 1, "Plan", "{}");
+            f.speichern(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN, "3", 1, "Plan", "{}"); // Semester des Assistenten
             LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
             rendern(a);
             a.fussFuerTest().weiter().knopf().fire();
@@ -1045,23 +1047,170 @@ class LernplanSeiteTest {
         });
     }
 
+    // ---------------------------------------------------------------- Entwürfe in der Liste
+
+    private static EntwurfAblauf ablaufFuerSemester(int semester, int schritt, String name) {
+        return new EntwurfAblauf() {
+            public EntwurfService.Art art() { return EntwurfService.Art.LERNPLAN; }
+            public String schluessel() { return String.valueOf(semester); }
+            public int schritt() { return schritt; }
+            public int schritteGesamt() { return 3; }
+            public String beschreibung() { return name; }
+            public String entwurfAlsText() { return "{\"semesterNummer\":" + semester + "}"; }
+            public void entwurfLaden(String daten, int s) { }
+        };
+    }
+
     @Test
-    void aufDerLernplanerSeiteStehtDieZeileNurMitEntwurf() throws Exception {
+    void jedesSemesterHatHoechstensEinenEntwurfUndErsetzenFragtNach() {
+        FakeEntwurfService f = new FakeEntwurfService();
+        boolean[] ersetzen = {false};
+        int[] fragen = {0};
+        EntwurfDialoge.ersetzenFrage = () -> {
+            fragen[0]++;
+            return ersetzen[0];
+        };
+        try {
+            new EntwurfSteuerung(f, 1L).speichern(ablaufFuerSemester(3, 1, "Plan A"));
+            new EntwurfSteuerung(f, 1L).speichern(ablaufFuerSemester(4, 0, "Plan B"));
+            assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).hasSize(2);
+            assertThat(fragen[0]).isZero();
+
+            // frischer "Neuer Lernplan" für Semester 3: Behalten lässt den vorhandenen Entwurf stehen
+            assertThat(new EntwurfSteuerung(f, 1L).speichern(ablaufFuerSemester(3, 2, "Plan C"))).isFalse();
+            assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).extracting(EntwurfService.Gespeichert::beschreibung)
+                    .containsExactlyInAnyOrder("Plan A", "Plan B");
+            // Ersetzen: weiter nur einer je Semester
+            ersetzen[0] = true;
+            assertThat(new EntwurfSteuerung(f, 1L).speichern(ablaufFuerSemester(3, 2, "Plan C"))).isTrue();
+            assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).extracting(EntwurfService.Gespeichert::beschreibung)
+                    .containsExactlyInAnyOrder("Plan C", "Plan B");
+            assertThat(fragen[0]).isEqualTo(2);
+        } finally {
+            EntwurfDialoge.ersetzenFrage = EntwurfDialoge::ersetzenFragenFuerTest;
+        }
+    }
+
+    @Test
+    void einGeoeffneterEntwurfWirdOhneFrageAktualisiertUndBeiSemesterwechselUmgezogen() {
+        FakeEntwurfService f = new FakeEntwurfService();
+        EntwurfDialoge.ersetzenFrage = () -> {
+            throw new AssertionError("keine Rückfrage erwartet");
+        };
+        try {
+            new EntwurfSteuerung(f, 1L).speichern(ablaufFuerSemester(3, 1, "Plan A"));
+            Long id = f.liste(1L, EntwurfService.Art.LERNPLAN).get(0).id();
+            EntwurfSteuerung steuerung = new EntwurfSteuerung(f, 1L);
+            steuerung.fortsetzen(ablaufFuerSemester(3, 1, "Plan A"), id);
+            steuerung.speichern(ablaufFuerSemester(3, 2, "Plan A neu"));
+            assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).extracting(EntwurfService.Gespeichert::schritt).containsExactly(2);
+            steuerung.speichern(ablaufFuerSemester(4, 2, "Plan A in Semester 4"));
+            assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).extracting(EntwurfService.Gespeichert::schluessel).containsExactly("4");
+            // Abschluss räumt nur den eigenen Entwurf weg
+            new EntwurfSteuerung(f, 1L).speichern(ablaufFuerSemester(5, 0, "Anderer"));
+            steuerung.abgeschlossen(ablaufFuerSemester(4, 2, "x"));
+            assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).extracting(EntwurfService.Gespeichert::schluessel).containsExactly("5");
+        } finally {
+            EntwurfDialoge.ersetzenFrage = EntwurfDialoge::ersetzenFragenFuerTest;
+        }
+    }
+
+    @Test
+    void dieListeHatDenEntwurfAlsUnvollstaendigeZeileNachDenPlaenen() {
+        FakeEntwurfService f = new FakeEntwurfService();
+        LernplanEntwurf e = new LernplanEntwurf(HEUTE, Lernstufe.BOSS, SEMESTER.get(1));
+        e.setName("Mein Entwurf");
+        f.speichern(1L, EntwurfService.Art.LERNPLAN, "3", 1, "Mein Entwurf", de.studienplaner.service.EntwurfJson.schreiben(e.alsDaten()));
+        f.speichern(1L, EntwurfService.Art.LERNPLAN, "4", 0, "Kaputter Entwurf", "{kaputt");
+        LernplanService dienst = new LernplanService(null, null, null, null, null, null, null, null) {
+            @Override public LocalDate heute() { return HEUTE; }
+            @Override public List<LernplanPlan> plaene(Long profilId) { return List.of(new LernplanPlan("Fertig", "SoSe 2026", false, List.of())); }
+            @Override public List<Long> modulIds(Long profilId, LernplanEntwurf entwurf) { return List.of(1L, 2L); }
+        };
+        List<LernplanPlan> liste = dienst.plaeneMitEntwuerfen(1L, f.liste(1L, EntwurfService.Art.LERNPLAN));
+        assertThat(liste).hasSize(3);
+        assertThat(liste.get(0).istEntwurf()).isFalse();
+        LernplanPlan entwurf = liste.stream().filter(p -> "Mein Entwurf".equals(p.name())).findFirst().orElseThrow();
+        assertThat(entwurf.semester()).isEqualTo("WiSe 2026/27");
+        assertThat(entwurf.aktiv()).isFalse();
+        assertThat(entwurf.modulText()).isEqualTo("2");
+        assertThat(entwurf.entwurf().status()).isEqualTo("Unvollständig, Schritt 2 von 3, zuletzt bearbeitet gestern.");
+        LernplanPlan kaputt = liste.stream().filter(p -> "Kaputter Entwurf".equals(p.name())).findFirst().orElseThrow();
+        assertThat(kaputt.modulText()).isEqualTo("–");
+        assertThat(kaputt.entwurf().schritt()).isZero();
+    }
+
+    private static LernplanPlan entwurfsZeile() {
+        return new LernplanPlan(null, "Mein Entwurf", "WiSe 2026/27", false, 0, List.of(), new LernplanPlan.EntwurfInfo(11L, 1, 3, 2,
+                "Unvollständig, Schritt 2 von 3, zuletzt bearbeitet gestern."));
+    }
+
+    @Test
+    void dieListeZeigtEntwurfUndPlanUndDerEntwurfLaesstSichFortsetzen() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
-            boolean[] vorhandenEntwurf = {false};
-            int[] weiter = {0};
-            LernplanAnsicht seite = new LernplanAnsicht(List::of, () -> { }, p -> { }, p -> { }, p -> { });
-            seite.entwurfHinweisSetzen(() -> vorhandenEntwurf[0], () -> weiter[0]++);
+            List<LernplanPlan> bearbeitet = new ArrayList<>();
+            List<LernplanPlan> geloescht = new ArrayList<>();
+            String[] frage = {null};
+            LernplanPlan fertig = new LernplanPlan(3L, "Fertiger Plan", "SoSe 2026", true, 0, List.of());
+            LernplanAnsicht seite = new LernplanAnsicht(() -> List.of(fertig, entwurfsZeile()), () -> { }, bearbeitet::add, p -> { },
+                    geloescht::add, (titel, text, ja) -> {
+                        frage[0] = titel + "|" + text;
+                        return true;
+                    });
             rendern(seite);
-            assertThat(seite.entwurfZeileFuerTest().isVisible()).isFalse();
-            vorhandenEntwurf[0] = true;
-            seite.entwurfHinweisSetzen(() -> vorhandenEntwurf[0], () -> weiter[0]++);
+            keineAuslassungspunkte(seite);
+            assertThat(texte(seite)).contains("Fertiger Plan", "Mein Entwurf", "✓ Aktiv", "Unvollständig", "Schritt 2 von 3", "WiSe 2026/27")
+                    .doesNotContain("Du hast einen Lernplan begonnen. ");
+            SeitenPruefung.pruefe("Lernplaner mit Entwurf", new LernplanAnsicht(() -> List.of(fertig, entwurfsZeile()), () -> { }, p -> { },
+                    p -> { }, p -> { }));
+
+            seite.tabelleFuerTest().getSelectionModel().select(1);
             rendern(seite);
-            assertThat(seite.entwurfZeileFuerTest().isVisible()).isTrue();
-            assertThat(texte(seite.entwurfZeileFuerTest())).contains("Du hast einen Lernplan begonnen. ", "Weitermachen");
-            alle(seite.entwurfZeileFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink)
-                    .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
-            assertThat(weiter[0]).isEqualTo(1);
+            assertThat(texte(seite)).contains("Unvollständig, Schritt 2 von 3, zuletzt bearbeitet gestern.", "Weitermachen");
+            assertThat(seite.aktivFuerTest().grund()).isEqualTo("Der Plan ist noch nicht fertig.");
+            Button weiter = alle(seite).stream().filter(n -> n instanceof Button b && "Weitermachen".equals(b.getText()))
+                    .map(n -> (Button) n).findFirst().orElseThrow();
+            weiter.fire();
+            seite.bearbeitenFuerTest().knopf().fire();
+
+            // Doppelklick auf die Entwurfszeile
+            javafx.scene.control.TableRow<?> zeile = alle(seite).stream().filter(n -> n instanceof javafx.scene.control.TableRow<?> r
+                    && r.getItem() instanceof LernplanPlan p && p.istEntwurf()).map(n -> (javafx.scene.control.TableRow<?>) n).findFirst()
+                    .orElseThrow();
+            zeile.fireEvent(new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_CLICKED, 1, 1, 1, 1,
+                    javafx.scene.input.MouseButton.PRIMARY, 2, false, false, false, false, true, false, false, true, false, false, null));
+            assertThat(bearbeitet).hasSize(3).allMatch(LernplanPlan::istEntwurf);
+
+            seite.loeschenFuerTest().knopf().fire();
+            assertThat(frage[0]).startsWith("Entwurf löschen|").contains("Mein Entwurf");
+            assertThat(geloescht).extracting(LernplanPlan::name).containsExactly("Mein Entwurf");
+        });
+    }
+
+    @Test
+    void einKlickAufDenEntwurfOeffnetDenAblaufImGespeichertenSchrittMitDenEingaben() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            FakeEntwurfService f = new FakeEntwurfService();
+            LernplanAssistent erster = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
+            rendern(erster);
+            erster.nameFeldFuerTest().setText("Mein Plan");
+            erster.fussFuerTest().weiter().knopf().fire();
+            assertThat(erster.schrittFuerTest()).isEqualTo(1);
+            new EntwurfSteuerung(f, 1L).speichern(erster);
+            Long id = f.liste(1L, EntwurfService.Art.LERNPLAN).get(0).id();
+
+            LernplanAssistent[] geoeffnet = {null};
+            LernplanPlan zeile = new LernplanPlan(null, "Mein Plan", "WiSe 2026/27", false, 0, List.of(),
+                    new LernplanPlan.EntwurfInfo(id, 1, 3, 1, "Unvollständig, Schritt 2 von 3, zuletzt bearbeitet gestern."));
+            LernplanAnsicht seite = new LernplanAnsicht(() -> List.of(zeile), () -> { }, plan -> {
+                geoeffnet[0] = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 60)));
+                new EntwurfSteuerung(f, 1L).fortsetzen(geoeffnet[0], plan.entwurf().entwurfId());
+            }, p -> { }, p -> { });
+            rendern(seite);
+            seite.tabelleFuerTest().getSelectionModel().select(0);
+            seite.bearbeitenFuerTest().knopf().fire();
+            assertThat(geoeffnet[0].schrittFuerTest()).as("gespeicherter Schritt").isEqualTo(1);
+            assertThat(geoeffnet[0].nameFeldFuerTest().getText()).isEqualTo("Mein Plan");
         });
     }
 }

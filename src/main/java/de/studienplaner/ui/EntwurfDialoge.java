@@ -25,6 +25,8 @@ final class EntwurfDialoge {
 
     static Supplier<Antwort> zwischenFrage = EntwurfDialoge::zwischenspeichernFragen;
     static Function<String, Fortsetzen> fortsetzenFrage = EntwurfDialoge::fortsetzenFragen;
+    /** true = Ersetzen, false = Behalten. */
+    static Supplier<Boolean> ersetzenFrage = EntwurfDialoge::ersetzenFragen;
 
     private EntwurfDialoge() {
     }
@@ -86,6 +88,36 @@ final class EntwurfDialoge {
         Alert dialog = fortsetzenDialog(text);
         dialog.showAndWait();
         return fortsetzen(dialog);
+    }
+
+    // ---------------------------------------------------------------- Für dieses Semester gibt es schon einen Entwurf
+
+    /** Der Dialog (noch nicht gezeigt): Ersetzen (Hauptknopf, Enter), Behalten (Esc und Kreuz). */
+    static Alert ersetzenDialog() {
+        ButtonType ersetzen = new ButtonType(EntwurfText.ERSETZEN, ButtonBar.ButtonData.YES);
+        ButtonType behalten = new ButtonType(EntwurfText.BEHALTEN, ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, EntwurfText.ERSETZEN_TEXT, ersetzen, behalten);
+        dialog.setTitle(EntwurfText.ERSETZEN_TITEL);
+        dialog.setHeaderText(null);
+        dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        ((Button) dialog.getDialogPane().lookupButton(ersetzen)).setDefaultButton(true);
+        ((Button) dialog.getDialogPane().lookupButton(behalten)).setDefaultButton(false);
+        return dialog;
+    }
+
+    static boolean ersetzen(Alert dialog) {
+        return dialog.getResult() != null && dialog.getResult().getButtonData() == ButtonBar.ButtonData.YES;
+    }
+
+    /** Für Tests: die echte Frage, um den Hook {@link #ersetzenFrage} zurückzusetzen. */
+    static boolean ersetzenFragenFuerTest() {
+        return ersetzenFragen();
+    }
+
+    private static boolean ersetzenFragen() {
+        Alert dialog = ersetzenDialog();
+        dialog.showAndWait();
+        return ersetzen(dialog);
     }
 
     // ---------------------------------------------------------------- gemeinsam

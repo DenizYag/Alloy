@@ -19,6 +19,8 @@ final class EntwurfSteuerung {
 
     private final EntwurfService service;
     private final Long profilId;
+    /** Nummer des Entwurfs, aus dem der Ablauf geöffnet oder in den er zuletzt gespeichert wurde. */
+    private Long geoeffnet;
 
     /** @param profilId das geöffnete Profil; null = Ablauf ohne Profil (Import aus "Meine Profile") */
     EntwurfSteuerung(EntwurfService service, Long profilId) {
@@ -30,8 +32,26 @@ final class EntwurfSteuerung {
         return service.vorhanden(profilId, art);
     }
 
-    void speichern(EntwurfAblauf ablauf) {
-        service.speichern(profilId, ablauf.art(), ablauf.schritt(), ablauf.beschreibung(), ablauf.entwurfAlsText());
+    /**
+     * Speichert den Stand. Gibt es für denselben Schlüssel (Lernplan: Semester) schon einen anderen Entwurf, fragt der Dialog;
+     * "Behalten" speichert nichts. Wurde der Ablauf aus einem Entwurf geöffnet, den der Schlüssel inzwischen verlassen hat
+     * (anderes Semester), wird der alte gelöscht.
+     *
+     * @return false = nicht gespeichert (Behalten)
+     */
+    boolean speichern(EntwurfAblauf ablauf) {
+        String schluessel = ablauf.schluessel();
+        Optional<EntwurfService.Gespeichert> vorhanden = schluessel == null ? Optional.empty()
+                : service.laden(profilId, ablauf.art(), schluessel);
+        if (vorhanden.isPresent() && !vorhanden.get().id().equals(geoeffnet) && !EntwurfDialoge.ersetzenFrage.get()) {
+            return false;
+        }
+        Long id = service.speichern(profilId, ablauf.art(), schluessel, ablauf.schritt(), ablauf.beschreibung(), ablauf.entwurfAlsText());
+        if (geoeffnet != null && !geoeffnet.equals(id)) {
+            service.loeschen(geoeffnet);
+        }
+        geoeffnet = id;
+        return true;
     }
 
     void loeschen(EntwurfService.Art art) {
@@ -43,6 +63,15 @@ final class EntwurfSteuerung {
         loeschen(art);
     }
 
+    /** Wie {@link #abgeschlossen(EntwurfService.Art)}, aber nur der eigene Entwurf (und der zum selben Schlüssel). */
+    void abgeschlossen(EntwurfAblauf ablauf) {
+        if (geoeffnet != null) {
+            service.loeschen(geoeffnet);
+        }
+        service.laden(profilId, ablauf.art(), ablauf.schluessel()).ifPresent(g -> service.loeschen(g.id()));
+        geoeffnet = null;
+    }
+
     /**
      * Beim Verlassen: ohne Änderungen still weiter. Sonst fragt der Dialog; "Zwischenspeichern" speichert und geht weiter,
      * "Nicht speichern" verwirft ({@code verwerfen}) und geht weiter, "Zurück" bleibt im Ablauf.
@@ -52,22 +81,24 @@ final class EntwurfSteuerung {
      */
     boolean verlassen(EntwurfAblauf ablauf, boolean aenderungen, Runnable gespeichert, Runnable verwerfen) {
         return FormularAuswahl.pruefen(aenderungen, EntwurfDialoge.zwischenFrage, () -> {
-            speichern(ablauf);
-            gespeichert.run();
+            if (speichern(ablauf)) {
+                gespeichert.run();
+            }
             return true;
         }, verwerfen).weiter();
     }
 
-    /** Setzt einen vorhandenen Entwurf ohne Rückfrage fort (Link "Weitermachen"); ein unlesbarer wird gelöscht, der Ablauf beginnt leer. */
-    void direktFortsetzen(EntwurfAblauf ablauf) {
-        Optional<EntwurfService.Gespeichert> gespeichert = service.laden(profilId, ablauf.art());
+    /** Setzt den Entwurf mit dieser Nummer ohne Rückfrage fort (Liste der Lernpläne); ein unlesbarer wird gelöscht, der Ablauf beginnt leer. */
+    void fortsetzen(EntwurfAblauf ablauf, Long entwurfId) {
+        Optional<EntwurfService.Gespeichert> gespeichert = service.laden(profilId, ablauf.art(), entwurfId);
         if (gespeichert.isEmpty()) {
             return;
         }
         try {
             ablauf.entwurfLaden(gespeichert.get().daten(), gespeichert.get().schritt());
+            geoeffnet = entwurfId;
         } catch (EntwurfUnlesbar unlesbar) {
-            loeschen(ablauf.art());
+            service.loeschen(entwurfId);
             Statusband.zeigen(MeldungBox.Typ.HINWEIS, EntwurfText.UNLESBAR);
         }
     }

@@ -35,6 +35,7 @@ final class OptionenAnsicht extends VBox {
     private final Long profilId;
     private final Runnable geaendert;
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();
+    private final Map<Option, javafx.scene.Node> titelBoxen = new LinkedHashMap<>();
     private final Formularbausteine.GrundKnopf zuruecksetzen;
     // true, solange die Werte nur angezeigt werden: Dann speichert eine Wertänderung nichts.
     private boolean laedt;
@@ -79,8 +80,9 @@ final class OptionenAnsicht extends VBox {
             int zeile = 0;
             for (Option option : Option.values()) {
                 if (option.getGruppe() == gruppe) {
-                    raster.add(titel(OptionenText.bezeichnung(option), OptionenText.erklaerung(option),
-                            OptionenText.standard(option)), 0, zeile);
+                    javafx.scene.Node titelBox = titel(option);
+                    titelBoxen.put(option, titelBox);
+                    raster.add(titelBox, 0, zeile);
                     raster.add(option == Option.LERN_FREIE_TAGE ? tageFuer(option) : auswahlFuer(option), 1, zeile);
                     zeile++;
                 }
@@ -138,10 +140,20 @@ final class OptionenAnsicht extends VBox {
     }
 
     /** Der Titel einer Option; Erklärsatz und Standardwert stehen NUR im Tooltip (eine Zeile pro Option, einheitlich für alle). */
-    private static javafx.scene.Node titel(String bezeichnung, String erklaerung, String standard) {
-        javafx.scene.Node titel = Formularbausteine.erklaert(Formularbausteine.beschriftung(bezeichnung), erklaerung + "\n" + standard);
+    private static javafx.scene.Node titel(Option option) {
+        javafx.scene.Node titel = Formularbausteine.erklaert(Formularbausteine.beschriftung(OptionenText.bezeichnung(option)),
+                OptionenText.erklaerung(option) + "\n" + OptionenText.standard(option));
         GridPane.setValignment(titel, VPos.CENTER);
         return titel;
+    }
+
+    /** Der Tooltip der Standard-Ziel-Stufe nennt die Einheitsdauer; er wird nach jeder Änderung neu gebaut. */
+    private void zielStufeTooltipAktualisieren() {
+        HBox box = (HBox) titelBoxen.get(Option.LERN_ZIEL_STUFE);
+        if (box != null) {
+            box.getChildren().setAll(new java.util.ArrayList<>(((HBox) titel(Option.LERN_ZIEL_STUFE)).getChildren()));
+            auswahlen.get(Option.LERN_ZIEL_STUFE).setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(Option.LERN_ZIEL_STUFE)));
+        }
     }
 
     private static Label grauerText(String text) {
@@ -234,6 +246,7 @@ final class OptionenAnsicht extends VBox {
     private void einheitUebernehmen() {
         Leistungseinheit.setzen(service.einheit(profilId));
         de.studienplaner.service.Einheitsdauer.setzen(service.wert(profilId, de.studienplaner.service.Option.EINHEITSDAUER));
+        zielStufeTooltipAktualisieren();
     }
 
     /** Zeigt die geltenden Werte; der Knopf "Auf Standard zurücksetzen" ist gesperrt, solange alles auf dem Standard steht. */

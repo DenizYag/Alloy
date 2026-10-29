@@ -49,7 +49,7 @@ public final class LernplanText {
     public static final String LEER_ERKLAERUNG = "Mit „Neuer Lernplan“ prüfst du, ob deine Zeit bis zu den Klausuren reicht.";
     public static final String KOPF_NAME = "Name";
     public static final String KOPF_SEMESTER = "Semester";
-    public static final String KOPF_AKTIV = "Aktiv";
+    public static final String KOPF_AKTIV = "Status";
     public static final String KOPF_MODULE = "Module";
     public static final String KOPF_FORTSCHRITT = "Fortschritt";
     public static final String AKTIV_JA = "✓ Aktiv";
@@ -59,6 +59,7 @@ public final class LernplanText {
     public static final String AKTIV_SETZEN = "Aktiv setzen";
     public static final String LOESCHEN = "Löschen";
     public static final String GRUND_AUSWAHL = "Wähle zuerst einen Lernplan.";
+    public static final String STUFEN_FRAGE = "Was bedeutet Rookie, Boss und Nerd?";
     public static final String GRUND_SCHON_AKTIV = "Dieser Lernplan ist schon aktiv.";
     public static final String LOESCHEN_TITEL = "Lernplan löschen";
     public static final String LOESCHEN_JA = "Löschen";

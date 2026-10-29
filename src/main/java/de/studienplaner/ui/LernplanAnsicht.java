@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.EntwurfText;
 import de.studienplaner.service.LernplanPlan;
 import de.studienplaner.service.LernplanPlan.ModulFortschritt;
 import de.studienplaner.service.LernplanText;
@@ -26,8 +27,8 @@ import java.util.function.Supplier;
  * Die Seite Lernplaner im Rechtspanel-Muster (wie Module und Profile): links die Tabelle der Pläne (Name, Semester, Aktiv, Module,
  * Fortschritt), rechts die Statistik des gewählten Plans (je Modul Balken, Prozent, "x von y h", Ziel- und Ist-Stufe), ohne Auswahl eine
  * Übersicht. Fest unten im Panel stehen "Neuer Lernplan", "Bearbeiten", "Aktiv setzen" und "Löschen" (ohne Auswahl gesperrt mit Grund).
- * Die Seite rechnet nichts: Pläne und Texte kommen aus dem Service. Gespeicherte Pläne gibt es ab dem nächsten Ausbau; bis dahin ist
- * die Tabelle leer.
+ * Die Seite rechnet nichts: Pläne und Texte kommen aus dem Service. Entwürfe (unvollständige Pläne) stehen als Zeile mit
+ * dem Status "Unvollständig" in derselben Tabelle.
  */
 final class LernplanAnsicht extends BorderPane {
 
@@ -42,8 +43,6 @@ final class LernplanAnsicht extends BorderPane {
     private final Rueckfrage rueckfrage;
 
     private final TableView<LernplanPlan> tabelle = new TableView<>();
-    // "Du hast einen Lernplan begonnen. Weitermachen": nur, wenn ein Entwurf besteht (siehe entwurfHinweisSetzen)
-    private final HBox entwurfZeile = new HBox(4);
     private final TrackerRechts rechts = new TrackerRechts();
     private final Formularbausteine.GrundKnopf bearbeitenKnopf;
     private final Formularbausteine.GrundKnopf aktivKnopf;
@@ -74,9 +73,7 @@ final class LernplanAnsicht extends BorderPane {
         // links: Überschrift und Tabelle
         Label titel = Formularbausteine.ueberschrift(LernplanText.SEITE);
         tabelleAufbauen();
-        entwurfZeile.getStyleClass().add("lern-entwurf-zeile");
-        Formularbausteine.sichtbar(entwurfZeile, false);
-        VBox links = new VBox(8, titel, entwurfZeile, tabelle);
+        VBox links = new VBox(8, titel, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         setCenter(links);
         BorderPane.setMargin(rechts, new Insets(0, 0, 0, 15));
@@ -86,39 +83,19 @@ final class LernplanAnsicht extends BorderPane {
         neuLaden();
     }
 
-    /**
-     * Zeigt über der Tabelle die Zeile "Du hast einen Lernplan begonnen. [Weitermachen]", solange {@code vorhanden} wahr ist.
-     *
-     * @param weitermachen setzt den Entwurf fort (ohne weitere Rückfrage)
-     */
-    void entwurfHinweisSetzen(java.util.function.BooleanSupplier vorhanden, Runnable weitermachen) {
-        entwurfZeile.getChildren().clear();
-        Label satz = new Label(de.studienplaner.service.EntwurfText.LERNPLAN_ZEILE);
-        satz.getStyleClass().add("optionen-erklaerung");
-        javafx.scene.control.Hyperlink link = new javafx.scene.control.Hyperlink(de.studienplaner.service.EntwurfText.LERNPLAN_WEITER);
-        link.getStyleClass().add("text-link");
-        link.setOnAction(e -> weitermachen.run());
-        entwurfZeile.getChildren().addAll(satz, link);
-        entwurfZeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        Formularbausteine.sichtbar(entwurfZeile, vorhanden.getAsBoolean());
-    }
-
-    HBox entwurfZeileFuerTest() {
-        return entwurfZeile;
-    }
-
     private void tabelleAufbauen() {
         TableColumn<LernplanPlan, String> name = new TableColumn<>(LernplanText.KOPF_NAME);
         name.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue().name()));
         TableColumn<LernplanPlan, String> semester = new TableColumn<>(LernplanText.KOPF_SEMESTER);
         semester.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(Formularbausteine.leerAlsStrich(z.getValue().semester())));
         TableColumn<LernplanPlan, String> aktiv = new TableColumn<>(LernplanText.KOPF_AKTIV);
-        aktiv.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue().aktiv() ? LernplanText.AKTIV_JA : "–"));
+        aktiv.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(statusText(z.getValue())));
         TableColumn<LernplanPlan, String> module = new TableColumn<>(LernplanText.KOPF_MODULE);
-        module.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(String.valueOf(z.getValue().anzahlModule())));
+        module.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue().modulText()));
         TableColumn<LernplanPlan, String> fortschritt = new TableColumn<>(LernplanText.KOPF_FORTSCHRITT);
-        fortschritt.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(LernplanText.planFortschritt(z.getValue().prozent(),
-                z.getValue().bonusMin())));
+        fortschritt.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue().istEntwurf()
+                ? EntwurfText.schrittText(z.getValue().entwurf().schritt(), z.getValue().entwurf().schritteGesamt())
+                : LernplanText.planFortschritt(z.getValue().prozent(), z.getValue().bonusMin())));
         tabelle.getColumns().add(name);
         tabelle.getColumns().add(semester);
         tabelle.getColumns().add(aktiv);
@@ -127,7 +104,7 @@ final class LernplanAnsicht extends BorderPane {
         tabelle.getColumns().add(Formularbausteine.<LernplanPlan>aktionsSpalte(this::planBearbeiten, this::planLoeschen));
         Formularbausteine.spaltenBreiten(tabelle);
         for (TableColumn<LernplanPlan, String> fest : List.of(aktiv, module, fortschritt)) {
-            double breite = fest == fortschritt ? 135 : 75;
+            double breite = fest == fortschritt ? 135 : fest == aktiv ? 110 : 75;
             fest.setMinWidth(breite);
             fest.setPrefWidth(breite);
             fest.setMaxWidth(breite);
@@ -148,13 +125,17 @@ final class LernplanAnsicht extends BorderPane {
         tabelle.setPlaceholder(leer);
     }
 
+    private static String statusText(LernplanPlan plan) {
+        return plan.istEntwurf() ? EntwurfText.UNVOLLSTAENDIG : plan.aktiv() ? LernplanText.AKTIV_JA : "–";
+    }
+
     /** Liest die Pläne neu und zeigt das rechte Feld passend zur Auswahl. */
     void neuLaden() {
         LernplanPlan gewaehlt = tabelle.getSelectionModel().getSelectedItem();
         List<LernplanPlan> liste = plaene.get();
         tabelle.setItems(FXCollections.observableArrayList(liste));
         if (gewaehlt != null) {
-            liste.stream().filter(p -> p.name().equals(gewaehlt.name())).findFirst()
+            liste.stream().filter(p -> p.name().equals(gewaehlt.name()) && p.istEntwurf() == gewaehlt.istEntwurf()).findFirst()
                     .ifPresent(p -> tabelle.getSelectionModel().select(p));
         }
         rechtsZeigen();
@@ -167,7 +148,11 @@ final class LernplanAnsicht extends BorderPane {
     }
 
     private void planLoeschen(LernplanPlan plan) {
-        if (rueckfrage.fragen(LernplanText.LOESCHEN_TITEL, LernplanText.loeschenText(plan.name(), plan.offeneEinheiten()), LernplanText.LOESCHEN_JA)) {
+        boolean ja = plan.istEntwurf()
+                ? rueckfrage.fragen(EntwurfText.LOESCHEN_TITEL, EntwurfText.loeschenText(plan.name()), EntwurfText.LOESCHEN_JA)
+                : rueckfrage.fragen(LernplanText.LOESCHEN_TITEL, LernplanText.loeschenText(plan.name(), plan.offeneEinheiten()),
+                        LernplanText.LOESCHEN_JA);
+        if (ja) {
             loeschen.accept(plan);
             neuLaden();
         }
@@ -182,7 +167,7 @@ final class LernplanAnsicht extends BorderPane {
 
     private void aktuellAktiv() {
         LernplanPlan plan = tabelle.getSelectionModel().getSelectedItem();
-        if (plan != null && !plan.aktiv()) {
+        if (plan != null && !plan.aktiv() && !plan.istEntwurf()) {
             aktivSetzen.accept(plan);
             neuLaden();
         }
@@ -201,7 +186,8 @@ final class LernplanAnsicht extends BorderPane {
         LernplanPlan plan = tabelle.getSelectionModel().getSelectedItem();
         bearbeitenKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : null);
         loeschenKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : null);
-        aktivKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : plan.aktiv() ? LernplanText.GRUND_SCHON_AKTIV : null);
+        aktivKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : plan.istEntwurf() ? EntwurfText.NOCH_NICHT_FERTIG
+                : plan.aktiv() ? LernplanText.GRUND_SCHON_AKTIV : null);
         VBox inhalt = TrackerRechts.rahmen();
         if (plan == null) {
             inhalt.getChildren().addAll(Formularbausteine.ueberschrift(LernplanText.UEBERSICHT_TITEL),
@@ -221,6 +207,11 @@ final class LernplanAnsicht extends BorderPane {
         titel.setWrapText(true);
         knoten.add(titel);
         knoten.add(TrackerRechts.zeile(LernplanText.PLAN_SEMESTER, Formularbausteine.leerAlsStrich(plan.semester())));
+        if (plan.istEntwurf()) {
+            knoten.add(TrackerRechts.hinweis(plan.entwurf().status()));
+            knoten.add(PanelFuss.knopf(EntwurfText.WEITERMACHEN, () -> planBearbeiten(plan)));
+            return knoten;
+        }
         knoten.add(TrackerRechts.zeile(LernplanText.PLAN_STATUS, plan.aktiv() ? LernplanText.PLAN_AKTIV : LernplanText.PLAN_NICHT_AKTIV));
         knoten.add(TrackerRechts.zeile(LernplanText.PLAN_FORTSCHRITT, LernplanText.planFortschritt(plan.prozent(), plan.bonusMin())));
         knoten.add(TrackerRechts.balken(plan.prozent()));

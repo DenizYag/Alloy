@@ -17,6 +17,11 @@ public interface EntwurfAblauf {
     /** Kurze Beschreibung für die Rückfrage, zum Beispiel "Lernplan WiSe 2026/27" oder "Stine-Import". */
     String beschreibung();
 
+    /** Unterscheidet mehrere Entwürfe der Art (Lernplan: die Semesternummer); null = höchstens ein Entwurf der Art. */
+    default String schluessel() {
+        return null;
+    }
+
     /** Der Zustand als Text. */
     String entwurfAlsText();
 

@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -26,8 +28,14 @@ public class EntwurfService {
 
     public enum Art { IMPORT, LERNPLAN }
 
-    /** Ein gespeicherter Entwurf. */
-    public record Gespeichert(Art art, int schritt, String beschreibung, String daten, LocalDateTime zuletzt) { }
+    /** Ein gespeicherter Entwurf; der Schlüssel unterscheidet mehrere Entwürfe einer Art (Lernplan: die Semesternummer), sonst null. */
+    public record Gespeichert(Long id, Art art, String schluessel, int schritt, String beschreibung, String daten, LocalDateTime zuletzt) {
+
+        /** Ohne Nummer und Schlüssel (Tests). */
+        public Gespeichert(Art art, int schritt, String beschreibung, String daten, LocalDateTime zuletzt) {
+            this(null, art, null, schritt, beschreibung, daten, zuletzt);
+        }
+    }
 
     private final EntwurfRepository repository;
     private final Clock uhr;
@@ -43,28 +51,57 @@ public class EntwurfService {
 
     /** Legt den Entwurf an oder ersetzt den vorhandenen (nie mehr als einer je Profil und Art). */
     public void speichern(Long profilId, Art art, int schritt, String beschreibung, String daten) {
-        List<Entwurf> vorhanden = repository.findByStudiengangIdAndArt(profilId, art.name());
+        speichern(profilId, art, null, schritt, beschreibung, daten);
+    }
+
+    /** Legt den Entwurf an oder ersetzt den mit demselben Schlüssel (nie mehr als einer je Profil, Art und Schlüssel). @return seine Nummer */
+    public Long speichern(Long profilId, Art art, String schluessel, int schritt, String beschreibung, String daten) {
+        List<Entwurf> vorhanden = repository.findByStudiengangIdAndArt(profilId, art.name()).stream()
+                .filter(e -> Objects.equals(e.getSchluessel(), schluessel)).toList();
         Entwurf entwurf = vorhanden.isEmpty() ? new Entwurf(profilId, art.name()) : vorhanden.get(0);
         for (int i = 1; i < vorhanden.size(); i++) {
             repository.delete(vorhanden.get(i)); // Sicherheit: keine Doppelten
         }
-        entwurf.setzen(schritt, beschreibung, daten, LocalDateTime.now(uhr));
-        repository.save(entwurf);
+        entwurf.setzen(schluessel, schritt, beschreibung, daten, LocalDateTime.now(uhr));
+        return repository.save(entwurf).getId();
+    }
+
+    /** Alle Entwürfe der Art, der zuletzt bearbeitete zuerst. */
+    @Transactional(readOnly = true)
+    public List<Gespeichert> liste(Long profilId, Art art) {
+        return repository.findByStudiengangIdAndArt(profilId, art.name()).stream()
+                .map(e -> new Gespeichert(e.getId(), art, e.getSchluessel(), e.getSchritt(), e.getBeschreibung(), e.getDaten(),
+                        e.getZuletztGeaendert()))
+                .sorted(Comparator.comparing(Gespeichert::zuletzt).reversed()).toList();
     }
 
     @Transactional(readOnly = true)
     public Optional<Gespeichert> laden(Long profilId, Art art) {
-        return repository.findByStudiengangIdAndArt(profilId, art.name()).stream().findFirst()
-                .map(e -> new Gespeichert(art, e.getSchritt(), e.getBeschreibung(), e.getDaten(), e.getZuletztGeaendert()));
+        return liste(profilId, art).stream().findFirst();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Gespeichert> laden(Long profilId, Art art, String schluessel) {
+        return liste(profilId, art).stream().filter(g -> Objects.equals(g.schluessel(), schluessel)).findFirst();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Gespeichert> laden(Long profilId, Art art, Long id) {
+        return liste(profilId, art).stream().filter(g -> g.id().equals(id)).findFirst();
     }
 
     @Transactional(readOnly = true)
     public boolean vorhanden(Long profilId, Art art) {
-        return !repository.findByStudiengangIdAndArt(profilId, art.name()).isEmpty();
+        return !liste(profilId, art).isEmpty();
     }
 
+    /** Löscht alle Entwürfe der Art. */
     public void loeschen(Long profilId, Art art) {
-        repository.deleteAll(repository.findByStudiengangIdAndArt(profilId, art.name()));
+        liste(profilId, art).forEach(g -> loeschen(g.id()));
+    }
+
+    public void loeschen(Long id) {
+        repository.deleteById(id);
     }
 
     /** Beim Löschen eines Profils gehen auch seine Entwürfe. */

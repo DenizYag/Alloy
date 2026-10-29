@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.EntwurfService;
+import de.studienplaner.service.EntwurfText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
@@ -252,29 +254,36 @@ public class StudienplanerFx extends Application {
      */
     private void zeigeLernplaner() {
         Long profilId = aktuellesProfil.getId();
-        java.util.function.Consumer<Long> ablauf = this::zeigeLernplanAblauf;
-        LernplanAnsicht ansicht = new LernplanAnsicht(() -> lernplanService.plaene(profilId), () -> ablauf.accept(null),
-                plan -> ablauf.accept(plan.id()), plan -> {
+        LernplanAnsicht ansicht = new LernplanAnsicht(
+                () -> lernplanService.plaeneMitEntwuerfen(profilId, entwurfService.liste(profilId, EntwurfService.Art.LERNPLAN)),
+                () -> zeigeLernplanAblauf(null, null),
+                plan -> {
+                    if (plan.istEntwurf()) {
+                        zeigeLernplanAblauf(null, plan.entwurf().entwurfId());
+                    } else {
+                        zeigeLernplanAblauf(plan.id(), null);
+                    }
+                }, plan -> {
                     lernplanService.aktivSetzen(plan.id());
                     Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_AKTIV);
                 }, plan -> {
-                    lernplanService.loeschen(plan.id());
-                    Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_GELOESCHT);
+                    if (plan.istEntwurf()) {
+                        entwurfService.loeschen(plan.entwurf().entwurfId());
+                        Statusband.zeigen(MeldungBox.Typ.ERFOLG, EntwurfText.GELOESCHT);
+                    } else {
+                        lernplanService.loeschen(plan.id());
+                        Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_GELOESCHT);
+                    }
                 });
-        EntwurfSteuerung entwuerfe = new EntwurfSteuerung(entwurfService, profilId);
-        ansicht.entwurfHinweisSetzen(() -> entwuerfe.vorhanden(de.studienplaner.service.EntwurfService.Art.LERNPLAN),
-                () -> zeigeLernplanAblauf(null, true));
         zeigeUnterseite(ansicht, Navigationsziel.LERNPLANER);
     }
 
-    /** Allgemeine Optionen; der Knopf "Aus Stine importieren" öffnet den Import-Ablauf (ebenfalls unter Optionen). */
-    /** Der Ablauf "Neuer Lernplan" (planId null) bzw. das Bearbeiten eines gespeicherten Plans. */
+    /** Ein gespeicherter Plan wird bearbeitet, sonst entsteht ein neuer; mit Entwurfsnummer geht es im gespeicherten Stand weiter. */
     private void zeigeLernplanAblauf(Long planId) {
-        zeigeLernplanAblauf(planId, false);
+        zeigeLernplanAblauf(planId, null);
     }
 
-    /** @param direkt true: ein vorhandener Entwurf wird ohne Rückfrage fortgesetzt (Link "Weitermachen" auf der Lernplaner-Seite) */
-    private void zeigeLernplanAblauf(Long planId, boolean direkt) {
+    private void zeigeLernplanAblauf(Long planId, Long entwurfId) {
         Long profilId = aktuellesProfil.getId();
         LernplanAssistent assistent = new LernplanAssistent(lernplanService, profilId, planId,
                 this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
@@ -284,10 +293,8 @@ public class StudienplanerFx extends Application {
         if (planId == null) { // nur ein NEUER Plan wird zwischengespeichert; beim Bearbeiten gibt es keinen Entwurf
             EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, profilId);
             assistent.entwurfSteuerungSetzen(steuerung);
-            if (direkt) {
-                steuerung.direktFortsetzen(assistent);
-            } else if (steuerung.beimOeffnen(assistent) == EntwurfSteuerung.Start.ABGEBROCHEN) {
-                return;
+            if (entwurfId != null) {
+                steuerung.fortsetzen(assistent, entwurfId);
             }
         }
         zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);

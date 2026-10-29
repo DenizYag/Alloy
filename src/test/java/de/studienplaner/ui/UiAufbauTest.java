@@ -1003,14 +1003,20 @@ class UiAufbauTest {
         seiten.forEach((name, bauen) -> pruefe("Seite im Fensterrahmen: " + name, () -> SeitenPruefung.pruefe(name, bauen.get())));
     }
 
+    /** Öffnet den Reiter Lernplaner (dort steht die Dauer einer Einheit als erste Option). */
+    private static OptionenAnsicht lernplanerReiter(OptionenAnsicht ansicht) {
+        ansicht.reiterOeffnen("Lernplaner");
+        return ansicht;
+    }
+
     /** Die Seite Allgemeine Optionen: Aufbau, Ändern einer Option und Zurücksetzen (ohne Dialog über den Service). */
     private void optionenSeite(Studiengang profil) {
         pruefe("OptionenAnsicht", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
-            // immer nur ein Reiter sichtbar: "Anzeige" (5 Auswahlfelder), "Lernplaner" (7 Auswahlfelder plus die Wochentage)
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(5);
+            // immer nur ein Reiter sichtbar: "Anzeige" (4 Auswahlfelder), "Lernplaner" (8 Auswahlfelder plus die Wochentage)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(4);
             ansicht.reiterOeffnen("Lernplaner");
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 5 - 1);
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 4 - 1);
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();
@@ -1029,7 +1035,7 @@ class UiAufbauTest {
             assertThat(einstellungService.wert(profil.getId(), Option.LERN_FENSTER_ENDE)).isEqualTo(20);
             assertThat(ende.getValue()).isEqualTo(20);
             @SuppressWarnings("unchecked")
-            ComboBox<Integer> dauer = (ComboBox<Integer>) openAnzeige(ansicht).lookupAll(".optionen-auswahl").iterator().next();
+            ComboBox<Integer> dauer = (ComboBox<Integer>) lernplanerReiter(ansicht).lookupAll(".optionen-auswahl").iterator().next();
             dauer.setValue(90);
             assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(90);
             einstellungService.zuruecksetzen(profil.getId());

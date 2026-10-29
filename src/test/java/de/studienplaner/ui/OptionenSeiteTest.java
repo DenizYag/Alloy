@@ -182,4 +182,42 @@ class OptionenSeiteTest {
             }
         });
     }
+
+    @Test
+    void dieEinheitsdauerStehtImLernplanerReiterUndAendertDenTooltipDerZielStufeSofort() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            try {
+                assertThat(Option.EINHEITSDAUER.getGruppe()).isEqualTo(Option.Gruppe.LERNPLANER);
+                OptionenAnsicht seite = seite();
+                Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
+                szene.getStylesheets().add(OptionenSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
+                seite.reiterOeffnen("Anzeige");
+                seite.applyCss();
+                seite.layout();
+                assertThat(alle(seite).stream().anyMatch(n -> n instanceof Label l && "Dauer einer Einheit".equals(l.getText()))).isFalse();
+                seite.reiterOeffnen("Lernplaner");
+                seite.applyCss();
+                seite.layout();
+                assertThat(alle(seite).stream().anyMatch(n -> n instanceof Label l && "Dauer einer Einheit".equals(l.getText()))).isTrue();
+                Label ziel = alle(seite).stream().filter(n -> n instanceof Label l && "Standard-Ziel-Stufe".equals(l.getText()))
+                        .map(n -> (Label) n).findFirst().orElseThrow();
+                String vorher = ziel.getTooltip().getText();
+                @SuppressWarnings("unchecked")
+                javafx.scene.control.ComboBox<Integer> box = (javafx.scene.control.ComboBox<Integer>) alle(seite).stream()
+                        .filter(n -> n instanceof javafx.scene.control.ComboBox<?>).findFirst().orElseThrow();
+                box.setValue(60);
+                seite.applyCss();
+                seite.layout();
+                Label neuesZiel = alle(seite).stream().filter(n -> n instanceof Label l && "Standard-Ziel-Stufe".equals(l.getText()))
+                        .map(n -> (Label) n).findFirst().orElseThrow();
+                assertThat(neuesZiel.getTooltip().getText()).isNotEqualTo(vorher)
+                        .isEqualTo(OptionenText.erklaerung(Option.LERN_ZIEL_STUFE) + "\n"
+                                + OptionenText.standard(Option.LERN_ZIEL_STUFE));
+                javafx.scene.layout.HBox titelBox = (javafx.scene.layout.HBox) neuesZiel.getParent();
+                assertThat(((Label) titelBox.getChildren().get(1)).getTooltip().getText()).isEqualTo(neuesZiel.getTooltip().getText());
+            } finally {
+                de.studienplaner.service.Einheitsdauer.zuruecksetzen();
+            }
+        });
+    }
 }

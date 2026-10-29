@@ -156,7 +156,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         HBox tabelleUndPanel = new HBox(12, links, panel);
         tabelleUndPanel.setAlignment(Pos.TOP_LEFT);
         HBox.setHgrow(links, Priority.ALWAYS);
-        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), tabelleUndPanel, optionenZeile());
+        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), tabelleUndPanel, new VBox(2, optionenZeile(), stufenInfo()));
         schritt1.setPadding(new Insets(8, 15, 15, 15));
         inhalt.getChildren().add(schritt1);
         setCenter(inhalt);
@@ -314,7 +314,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         boolean bearbeitet = entwurf.planId() != null;
         ausgang = entwurf.kopie();
         if (entwurfSteuerung != null) {
-            entwurfSteuerung.abgeschlossen(de.studienplaner.service.EntwurfService.Art.LERNPLAN);
+            entwurfSteuerung.abgeschlossen(this);
         }
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, bearbeitet ? LernplanText.ERFOLG_AKTUALISIERT : LernplanText.ERFOLG_GESPEICHERT);
         return true;
@@ -694,6 +694,13 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     }
 
     /** Ruhige Zeile mit Info-Symbol unten in Schritt 1 und 2: Wo man Lerndauer, Abstände und Tageslimit ändert (Link zu den Optionen). */
+    /** "Was bedeutet Rookie, Boss und Nerd?" mit Info-Symbol; der Tooltip ist derselbe Text wie am ?-Symbol der Spalte "Ziel". */
+    private Node stufenInfo() {
+        Label frage = new Label(LernplanText.STUFEN_FRAGE);
+        frage.getStyleClass().add("optionen-erklaerung");
+        return InfoHinweis.zeileMitInhalt(LernplanText.stufenErklaerung(), frage);
+    }
+
     private Node optionenZeile() {
         Node text = VerweisText.bauenMitKontext(LernplanText.OPTIONEN_HINWEIS, "optionen-erklaerung", (ziel, kontext) -> navigationKontext.accept(ziel, kontext));
         return InfoHinweis.zeileMitInhalt(LernplanText.OPTIONEN_HINWEIS_TOOLTIP, text);
@@ -872,6 +879,12 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     @Override
     public de.studienplaner.service.EntwurfService.Art art() {
         return de.studienplaner.service.EntwurfService.Art.LERNPLAN;
+    }
+
+    /** Ein Entwurf je Semester. */
+    @Override
+    public String schluessel() {
+        return String.valueOf(entwurf.semester().nummer());
     }
 
     @Override

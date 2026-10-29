@@ -9,11 +9,35 @@ import java.util.List;
  * @param semester Text wie "WiSe 2026/27"
  * @param aktiv    der Plan, der im Menü und in Heute gilt (höchstens einer)
  */
-public record LernplanPlan(Long id, String name, String semester, boolean aktiv, int offeneEinheiten, List<ModulFortschritt> module) {
+public record LernplanPlan(Long id, String name, String semester, boolean aktiv, int offeneEinheiten, List<ModulFortschritt> module,
+                           EntwurfInfo entwurf) {
+
+    /**
+     * Ein unvollständiger Plan (Entwurf) in der Liste: noch nicht gespeichert, ohne Module im Plan.
+     *
+     * @param entwurfId Nummer des Entwurfs
+     * @param module    Anzahl der Module, falls bekannt (sonst null)
+     * @param status    "Unvollständig, Schritt 2 von 3, zuletzt bearbeitet gestern."
+     */
+    public record EntwurfInfo(Long entwurfId, int schritt, int schritteGesamt, Integer module, String status) { }
+
+    /** Ein gespeicherter Plan. */
+    public LernplanPlan(Long id, String name, String semester, boolean aktiv, int offeneEinheiten, List<ModulFortschritt> module) {
+        this(id, name, semester, aktiv, offeneEinheiten, module, null);
+    }
 
     /** Ein Plan ohne Nummer (Anzeige-Tests). */
     public LernplanPlan(String name, String semester, boolean aktiv, List<ModulFortschritt> module) {
-        this(null, name, semester, aktiv, 0, module);
+        this(null, name, semester, aktiv, 0, module, null);
+    }
+
+    public boolean istEntwurf() {
+        return entwurf != null;
+    }
+
+    /** Die Modulzahl für die Liste: bei einem Entwurf ohne bekannte Zahl "–". */
+    public String modulText() {
+        return entwurf == null ? String.valueOf(module.size()) : entwurf.module() == null ? "–" : String.valueOf(entwurf.module());
     }
 
     /**

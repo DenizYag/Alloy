@@ -30,7 +30,6 @@ public final class OptionenText {
 
     public static String gruppe(Option.Gruppe gruppe) {
         return switch (gruppe) {
-            case KALENDER -> "Kalender";
             case ANZEIGE -> "Anzeige";
             case LERNPLANER -> "Lernplaner";
         };

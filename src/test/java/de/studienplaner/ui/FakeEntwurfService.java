@@ -5,9 +5,11 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 
 import java.time.Clock;
 
@@ -16,15 +18,13 @@ final class FakeEntwurfService extends EntwurfService {
 
     LocalDate heute = LocalDate.of(2027, 1, 25);
     LocalDateTime speicherzeit = LocalDateTime.of(2027, 1, 24, 10, 0);
-    final Map<String, Gespeichert> speicher = new HashMap<>();
+    final List<Gespeichert> speicher = new ArrayList<>();
+    private long naechste = 1;
     int speicherungen;
+    private final Map<Long, Long> profilJeNummer = new HashMap<>();
 
     FakeEntwurfService() {
         super(null, new StaticListableBeanFactory().getBeanProvider(Clock.class));
-    }
-
-    private static String schluessel(Long profilId, Art art) {
-        return profilId + "|" + art;
     }
 
     @Override
@@ -33,23 +33,23 @@ final class FakeEntwurfService extends EntwurfService {
     }
 
     @Override
-    public void speichern(Long profilId, Art art, int schritt, String beschreibung, String daten) {
+    public Long speichern(Long profilId, Art art, String schluessel, int schritt, String beschreibung, String daten) {
         speicherungen++;
-        speicher.put(schluessel(profilId, art), new Gespeichert(art, schritt, beschreibung, daten, speicherzeit));
+        Gespeichert alt = liste(profilId, art).stream().filter(g -> Objects.equals(g.schluessel(), schluessel)).findFirst().orElse(null);
+        Long id = alt == null ? naechste++ : alt.id();
+        speicher.removeIf(g -> g.id().equals(id));
+        speicher.add(new Gespeichert(id, art, schluessel, schritt, beschreibung, daten, speicherzeit));
+        profilJeNummer.put(id, profilId);
+        return id;
     }
 
     @Override
-    public Optional<Gespeichert> laden(Long profilId, Art art) {
-        return Optional.ofNullable(speicher.get(schluessel(profilId, art)));
+    public List<Gespeichert> liste(Long profilId, Art art) {
+        return speicher.stream().filter(g -> g.art() == art && profilId.equals(profilJeNummer.get(g.id()))).toList();
     }
 
     @Override
-    public boolean vorhanden(Long profilId, Art art) {
-        return speicher.containsKey(schluessel(profilId, art));
-    }
-
-    @Override
-    public void loeschen(Long profilId, Art art) {
-        speicher.remove(schluessel(profilId, art));
+    public void loeschen(Long id) {
+        speicher.removeIf(g -> g.id().equals(id));
     }
 }
