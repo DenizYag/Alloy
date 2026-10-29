@@ -21,7 +21,7 @@ import java.util.TreeMap;
  * <p>Je Modul mit Prüfungstermin: Zielzeit (LP × Stunden der Ziel-Stufe, ohne Präsenzabzug, ein Eigener Lernaufwand ersetzt sie),
  * davon schon erledigt (E) und geplant (G, Übungsblätter zählen am Fristtag und belegen keinen Zeitplatz); der Rest wird verteilt:
  * Semesterphase bis zur Intensivphase (Einheiten pro Woche nach {@link Einheitenspanne}, Lerntage nach {@link Abstandsregel}), Intensivphase
- * (letzte Wochen vor der Klausur, rückwärts von der Klausur, ohne Abstandsregel, höchstens 5 Stunden pro Modul und Tag). Für alle Module
+ * (letzte Wochen vor der Klausur, rückwärts von der Klausur, ohne Abstandsregel, höchstens so viele Einheiten pro Modul und Tag wie eingestellt). Für alle Module
  * zusammen gelten das Tageslimit, die Höchstzahl Module pro Tag, das Lernzeitfenster abzüglich belegter Zeiten und die lernfreien
  * Wochentage. Die früheste Prüfung wird zuerst verteilt, sie bekommt also die gemeinsamen Tage. Am Prüfungstag steht keine Einheit des
  * Moduls. Module ohne Klausur (Referat usw.) werden gleichmäßig bis zum Abgabetermin verteilt, ohne Intensivphase. Es wird nie mehr
@@ -29,8 +29,6 @@ import java.util.TreeMap;
  */
 public final class LernplanAnalyse {
 
-    /** Pro Modul und Tag höchstens so viele Minuten (5 h), alle Module zusammen begrenzt das Tageslimit. */
-    static final int MAX_MINUTEN_MODUL_TAG = 300;
     /** Verlängerung der Intensivphase als Gegenmaßnahme (höchstens bis {@link #MAX_INTENSIV_WOCHEN}). */
     private static final int INTENSIV_PLUS = 2;
     private static final int MAX_INTENSIV_WOCHEN = 6;
@@ -54,16 +52,25 @@ public final class LernplanAnalyse {
     public record ModulEingabe(long id, String name, int lp, LocalDate pruefung, boolean klausur, Integer eigenerStunden, Lernstufe ziel,
                                int erledigtMin, int geplantMin) { }
 
-    /** Eine belegte Zeit (Kalender, Arbeitseinsatz, Klausur). */
-    public record Belegt(LocalDate datum, LocalTime von, LocalTime bis, int wegMin) {
-        /** Kein Weg dazu: Es gilt nur der Mindestabstand. */
+    /**
+     * Eine belegte Zeit (Kalender, Arbeitseinsatz, Klausur).
+     *
+     * @param wegMin Weg zur Arbeit; nur bei {@code arbeit} wichtig (davor und danach gilt max(60, Weg)), -1 = {@link #KEIN_ABSTAND}
+     * @param pause  der Termin zählt als Pause zwischen zwei Modulen ({@code KalenderArt#zaehltAlsPause})
+     */
+    public record Belegt(LocalDate datum, LocalTime von, LocalTime bis, int wegMin, boolean arbeit, boolean pause) {
+        /** Ein Termin ohne Abstand; mit Weg größer 0 ein Arbeitseinsatz. */
+        public Belegt(LocalDate datum, LocalTime von, LocalTime bis, int wegMin) {
+            this(datum, von, bis, wegMin, wegMin > 0, false);
+        }
+
         public Belegt(LocalDate datum, LocalTime von, LocalTime bis) {
             this(datum, von, bis, 0);
         }
 
         /** Ein ganzer Tag ohne Lernen (lernfreie Zeit): braucht keinen Abstand. */
         public static Belegt ganzerTag(LocalDate datum) {
-            return new Belegt(datum, LocalTime.MIN, LocalTime.of(23, 59), KEIN_ABSTAND);
+            return new Belegt(datum, LocalTime.MIN, LocalTime.of(23, 59), KEIN_ABSTAND, false, false);
         }
     }
 
@@ -165,7 +172,7 @@ public final class LernplanAnalyse {
     }
 
     /** Eine gelegte Einheit: Beginn in Minuten seit Mitternacht und Dauer. */
-    private record Gelegt(long modulId, int start, int dauer) { }
+    record Gelegt(long modulId, int start, int dauer) { }
 
     /** Eine Lerneinheit des Vorschlags mit Tag, Uhrzeit (Minuten seit Mitternacht) und Dauer. */
     public record Einheit(long modulId, LocalDate datum, int startMinute, int dauerMinuten) {
@@ -179,47 +186,109 @@ public final class LernplanAnalyse {
         }
     }
 
-    /**
-     * Der früheste Platz für eine Einheit an einem Tag: im Lernzeitfenster, ohne Überschneidung mit belegten Zeiten und schon gelegten
-     * Einheiten (Beginn in Minuten seit Mitternacht; -1 = kein Platz).
-     */
+    /** Pause zwischen zwei Einheiten desselben Moduls in Minuten. */
+    static final int PAUSE_GLEICHES_MODUL = 30;
+    /** Pause beim Wechsel zum 2. Modul des Tages (auch zum nächsten Modul nach einem Termin, der als Pause zählt). */
+    static final int PAUSE_ZWEITES_MODUL = 60;
+    /** Pause beim Wechsel zum 3. Modul des Tages. */
+    static final int PAUSE_DRITTES_MODUL = 180;
+    /** Mindestabstand vor und nach einem Arbeitseinsatz; ist der Weg länger, gilt der Weg. */
+    static final int ARBEIT_ABSTAND = 60;
+
+    private static int minute(LocalTime zeit) {
+        return zeit.getHour() * 60 + zeit.getMinute();
+    }
+
+    /** Abstand vor und nach einer belegten Zeit: nur die Arbeit hat einen (der größere von {@link #ARBEIT_ABSTAND} und Weg). */
+    private static int abstand(Belegt b) {
+        return b.arbeit() ? Math.max(ARBEIT_ABSTAND, b.wegMin()) : 0;
+    }
+
+    /** Der Rang des Moduls unter den Modulen des Tages (1 = zuerst gelegt); ein neues Modul steht hinter allen. */
+    private static int rang(Tag tag, long modulId) {
+        if (tag == null) {
+            return 1;
+        }
+        int i = 1;
+        for (long id : tag.proModul.keySet()) {
+            if (id == modulId) {
+                return i;
+            }
+            i++;
+        }
+        return i;
+    }
+
+    /** Der früheste Platz für eine Einheit des Moduls ohne Modul-Kontext (nur für Tests des Abstands zu Terminen). */
     static int slot(LocalDate datum, LernOptionen o, List<Belegt> belegt, Tag tag, int einheit) {
+        return slot(datum, o, belegt, tag, einheit, Long.MIN_VALUE);
+    }
+
+    /**
+     * Der früheste Platz für eine Einheit eines Moduls an einem Tag: im Lernzeitfenster, mit dem Arbeitsabstand zu Arbeitseinsätzen und
+     * den Pausen zu schon gelegten Einheiten (gleiches Modul 30, 2. Modul 60, 3. Modul 180 Minuten; liegt dazwischen ein Termin, der
+     * als Pause zählt, genügen 60). Beginn in Minuten seit Mitternacht; -1 = kein Platz.
+     */
+    static int slot(LocalDate datum, LernOptionen o, List<Belegt> belegt, Tag tag, int einheit, long modulId) {
         int von = o.fensterBeginn() * 60;
         int bis = o.fensterEnde() * 60;
-        List<int[]> blockiert = new ArrayList<>();
-        for (Belegt b : belegt) {
-            if (b.datum().equals(datum)) {
-                // vor und nach einer belegten Zeit liegt der Abstand: der größere von Mindestabstand und Weg (bei der Arbeit)
-                int abstand = b.wegMin() == KEIN_ABSTAND ? 0 : Math.max(o.mindestabstand(), b.wegMin());
-                int s = Math.max(von, b.von().getHour() * 60 + b.von().getMinute() - abstand);
-                int t = Math.min(bis, b.bis().getHour() * 60 + b.bis().getMinute() + abstand);
-                if (t > s) {
-                    blockiert.add(new int[]{s, t});
-                }
-            }
+        List<Belegt> heute = belegt.stream().filter(b -> b.datum().equals(datum)).toList();
+        java.util.TreeSet<Integer> kandidaten = new java.util.TreeSet<>();
+        kandidaten.add(von);
+        for (Belegt b : heute) {
+            kandidaten.add(minute(b.bis()) + abstand(b));
         }
         if (tag != null) {
             for (Gelegt g : tag.gelegt) {
-                // zwischen zwei Lerneinheiten liegt der Mindestabstand
-                blockiert.add(new int[]{g.start() - o.mindestabstand(), g.start() + g.dauer() + o.mindestabstand()});
+                for (int pause : new int[]{PAUSE_GLEICHES_MODUL, PAUSE_ZWEITES_MODUL, PAUSE_DRITTES_MODUL}) {
+                    kandidaten.add(g.start() + g.dauer() + pause);
+                }
             }
         }
-        blockiert.sort(Comparator.comparingInt(a -> a[0]));
-        int kandidat = von;
-        for (int[] b : blockiert) {
-            if (kandidat + einheit <= b[0]) {
-                break;
+        int meinRang = rang(tag, modulId);
+        for (int k : kandidaten) {
+            if (k >= von && k + einheit <= bis && frei(k, einheit, modulId, meinRang, heute, tag)) {
+                return k;
             }
-            kandidat = Math.max(kandidat, b[1]);
         }
-        // Das Lernzeitfenster bleibt hart: die Einheit endet spätestens zur Fensterende-Zeit (danach ist kein Abstand nötig).
-        return kandidat + einheit <= bis ? kandidat : -1;
+        return -1;
     }
 
-    /** Belegung eines Tages durch die schon verteilten Module. */
+    private static boolean frei(int k, int einheit, long modulId, int meinRang, List<Belegt> heute, Tag tag) {
+        int t = k + einheit;
+        for (Belegt b : heute) {
+            int ab = abstand(b);
+            if (k < minute(b.bis()) + ab && t > minute(b.von()) - ab) {
+                return false;
+            }
+        }
+        if (tag == null) {
+            return true;
+        }
+        for (Gelegt g : tag.gelegt) {
+            int gEnde = g.start() + g.dauer();
+            int pause;
+            if (g.modulId() == modulId) {
+                pause = PAUSE_GLEICHES_MODUL;
+            } else {
+                pause = Math.max(meinRang, rang(tag, g.modulId())) >= 3 ? PAUSE_DRITTES_MODUL : PAUSE_ZWEITES_MODUL;
+                int von = gEnde <= k ? gEnde : t;
+                int bis = gEnde <= k ? k : g.start();
+                if (pause > PAUSE_ZWEITES_MODUL && heute.stream().anyMatch(b -> b.pause() && minute(b.von()) >= von && minute(b.bis()) <= bis)) {
+                    pause = PAUSE_ZWEITES_MODUL;
+                }
+            }
+            if (k < gEnde + pause && t > g.start() - pause) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Belegung eines Tages durch die schon verteilten Module (die Module in der Reihenfolge, in der sie zuerst gelegt wurden). */
     static final class Tag {
         int minuten;
-        final Map<Long, Integer> proModul = new HashMap<>();
+        final Map<Long, Integer> proModul = new java.util.LinkedHashMap<>();
         final List<Gelegt> gelegt = new ArrayList<>();
     }
 
@@ -239,12 +308,26 @@ public final class LernplanAnalyse {
         return beste;
     }
 
+    /**
+     * Der erste Durchgang legt höchstens zwei Module pro Tag; ein drittes Modul kommt nur im zweiten Durchgang dazu, wenn das Ziel
+     * sonst verfehlt wird und die Option 3 erlaubt.
+     */
     private static Rechnung rechneMit(Eingabe e) {
+        int erlaubt = e.optionen().maxModuleProTag();
+        if (erlaubt <= 2) {
+            return rechneDurchgang(e);
+        }
+        Rechnung zwei = rechneDurchgang(new Eingabe(e.heute(), e.planStart(), e.module(), e.belegt(), e.optionen().mitMaxModule(2)));
+        return zwei.gesamtMin() >= zwei.zielMin() ? zwei : rechneDurchgang(e);
+    }
+
+    private static Rechnung rechneDurchgang(Eingabe e) {
         LernOptionen o = e.optionen();
         LocalDate start = e.planStart().isBefore(e.heute()) ? e.heute() : e.planStart();
         Map<LocalDate, Tag> tage = new HashMap<>();
         List<ModulEingabe> sortiert = e.module().stream()
                 .sorted(Comparator.comparing((ModulEingabe m) -> m.pruefung() == null ? LocalDate.MAX : m.pruefung())
+                        .thenComparing(Comparator.comparingLong(LernplanAnalyse::restbedarf).reversed())
                         .thenComparingLong(ModulEingabe::id))
                 .toList();
         List<ModulErgebnis> ergebnisse = new ArrayList<>();
@@ -324,6 +407,14 @@ public final class LernplanAnalyse {
         return new Rechnung(List.copyOf(nachId), summeZiel, summeGesamt, amLimit, auslastung, List.copyOf(einheiten));
     }
 
+    /** Was dem Ziel eines Moduls noch fehlt (bei gleicher Prüfung kommt das Modul mit dem größeren Rest zuerst). */
+    private static long restbedarf(ModulEingabe m) {
+        if (m.pruefung() == null || m.lp() <= 0) {
+            return 0;
+        }
+        return Math.max(0, Lernstufenbewertung.zielMinuten(m.lp(), m.ziel(), m.eigenerStunden()) - m.erledigtMin() - m.geplantMin());
+    }
+
     private static int einheitMin(LernOptionen o) {
         return o.einheitMinuten();
     }
@@ -377,16 +468,16 @@ public final class LernplanAnalyse {
         if (imModul == 0 && module >= o.maxModuleProTag()) {
             return false;
         }
-        if (imModul + einheit > MAX_MINUTEN_MODUL_TAG || benutzt + einheit > o.tageslimitMinuten()) {
+        if (imModul + einheit > o.einheitenProModulTag() * einheit || benutzt + einheit > o.tageslimitMinuten()) {
             return false;
         }
-        return slot(datum, o, belegt, tag, einheit) >= 0;
+        return slot(datum, o, belegt, tag, einheit, m.id()) >= 0;
     }
 
     private static void lege(LocalDate datum, ModulEingabe m, LernOptionen o, List<Belegt> belegt, Map<LocalDate, Tag> tage,
                              Map<LocalDate, Integer> modulTage) {
         Tag tag = tage.computeIfAbsent(datum, d -> new Tag());
-        tag.gelegt.add(new Gelegt(m.id(), slot(datum, o, belegt, tag, o.einheitMinuten()), o.einheitMinuten()));
+        tag.gelegt.add(new Gelegt(m.id(), slot(datum, o, belegt, tag, o.einheitMinuten(), m.id()), o.einheitMinuten()));
         tag.minuten += o.einheitMinuten();
         tag.proModul.merge(m.id(), o.einheitMinuten(), Integer::sum);
         modulTage.merge(datum, o.einheitMinuten(), Integer::sum);
@@ -442,11 +533,16 @@ public final class LernplanAnalyse {
                     kandidat.add(datum);
                 }
             }
-            if (kandidat.size() > beste.size()) {
+            // bei gleicher Zahl gewinnt das Muster mit den meisten freien Minuten
+            if (kandidat.size() > beste.size() || (kandidat.size() == beste.size() && freieSumme(kandidat, o, belegt) > freieSumme(beste, o, belegt))) {
                 beste = kandidat;
             }
         }
         return beste;
+    }
+
+    private static int freieSumme(List<LocalDate> tage, LernOptionen o, List<Belegt> belegt) {
+        return tage.stream().mapToInt(d -> freieMinuten(d, o, belegt)).sum();
     }
 
     /** Füllt die Intensivphase rückwärts vom Tag vor der Prüfung bis zum Beginn der Phase. */

@@ -49,11 +49,11 @@ public final class OptionenText {
             case LERN_INTENSIV_WOCHEN -> "Intensivphase vor der Klausur";
             case LERN_TAGESLIMIT -> "Tageslimit zum Lernen";
             case LERN_MAX_MODULE -> "Höchstens Module pro Tag";
+            case LERN_EINHEITEN_MODUL_TAG -> "Lerneinheiten pro Modul und Tag";
             case LERN_FENSTER_BEGINN -> "Lernzeitfenster: Beginn";
             case LERN_FENSTER_ENDE -> "Lernzeitfenster: Ende";
             case LERN_FREIE_TAGE -> "Lernfreie Wochentage";
             case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
-            case LERN_MINDESTABSTAND -> "Mindestabstand zu Terminen";
         };
     }
 
@@ -66,12 +66,12 @@ public final class OptionenText {
             case TIPPS_ANZEIGEN -> "Zeigt oben in der Leiste kurze Tipps. Aus: keine Tipps.";
             case LERN_INTENSIV_WOCHEN -> "So viele Wochen vor einer Klausur lernst du dichter.";
             case LERN_TAGESLIMIT -> "So viele Stunden lernst du höchstens pro Tag, alle Module zusammen.";
-            case LERN_MAX_MODULE -> "So viele Module lernst du an einem Tag höchstens.";
+            case LERN_MAX_MODULE -> LernplanText.MAX_MODULE_ERKLAERUNG;
+            case LERN_EINHEITEN_MODUL_TAG -> LernplanText.EINHEITEN_MODUL_TAG_ERKLAERUNG;
             case LERN_FENSTER_BEGINN -> "Nur ab dieser Uhrzeit wird gelernt.";
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
-            case LERN_MINDESTABSTAND -> LernplanText.MINDESTABSTAND_ERKLAERUNG;
         });
     }
 
@@ -86,10 +86,10 @@ public final class OptionenText {
             case LERN_INTENSIV_WOCHEN -> wert + " Wochen";
             case LERN_TAGESLIMIT -> wert == 1 ? "1 Stunde" : wert + " Stunden";
             case LERN_MAX_MODULE -> wert == 1 ? "1 Modul" : wert + " Module";
+            case LERN_EINHEITEN_MODUL_TAG -> wert == 1 ? "1 Einheit" : wert + " Einheiten";
             case LERN_FENSTER_BEGINN, LERN_FENSTER_ENDE -> String.format("%02d:00 Uhr", wert);
             case LERN_FREIE_TAGE -> freieTage(wert);
             case LERN_ZIEL_STUFE -> Lernstufe.values()[wert].getAnzeigename();
-            case LERN_MINDESTABSTAND -> wert == 0 ? "Kein Abstand" : wert + " Minuten";
         };
     }
 

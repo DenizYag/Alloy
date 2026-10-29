@@ -322,8 +322,8 @@ class LernplanAnalyseTest {
         ModulErgebnis nerd = analyse(STANDARD, List.of(), modul(1, 6, pruefung, Lernstufe.NERD)).module().get(0);
         assertThat(nerd.abdeckungProzent()).isBetween(90, 100);
         assertThat(nerd.zustand()).isNotEqualTo(Zustand.DANGER);
-        // pro Modul und Tag nie mehr als 5 Stunden, alle Module zusammen nie über dem Tageslimit
-        assertThat(nerd.tage().values()).allMatch(min -> min <= LernplanAnalyse.MAX_MINUTEN_MODUL_TAG);
+        // pro Modul und Tag nie mehr als die eingestellten Einheiten (Standard 2), alle Module zusammen nie über dem Tageslimit
+        assertThat(nerd.tage().values()).allMatch(min -> min <= STANDARD.einheitenProModulTag() * STANDARD.einheitMinuten());
     }
 
     @Test

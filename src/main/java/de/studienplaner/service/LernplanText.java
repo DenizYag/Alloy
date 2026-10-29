@@ -275,8 +275,10 @@ public final class LernplanText {
     }
 
     // ---- Lernfreie Zeit, Panel, Empfehlung, Plan-Übersicht
-    public static final String MINDESTABSTAND_ERKLAERUNG = "So viel Pause liegt vor und nach jedem Termin und zwischen zwei Lerneinheiten. "
-            + "Bei der Arbeit gilt der Weg dorthin, wenn er länger ist.";
+    public static final String MAX_MODULE_ERKLAERUNG = "So viele Module lernst du an einem Tag höchstens. Ein drittes Modul legt der Plan nur, "
+            + "wenn das Ziel sonst nicht reicht. Zwischen zwei Modulen liegt eine Pause: 1 Stunde vor dem zweiten, 3 Stunden vor dem dritten.";
+    public static final String EINHEITEN_MODUL_TAG_ERKLAERUNG = "So viele Lerneinheiten eines Moduls liegen an einem Tag höchstens. "
+            + "Zwischen zwei Einheiten desselben Moduls liegen 30 Minuten Pause.";
     public static final String LERNFREI_TITEL = "Lernfreie Zeit";
     public static final String LERNFREI_TIPP = "In dieser Zeit wird nicht gelernt, zum Beispiel im Urlaub.";
     public static final String LERNFREI_NEU = "+ Lernfreie Zeit einfügen";

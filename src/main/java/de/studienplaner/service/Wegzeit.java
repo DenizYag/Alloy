@@ -6,7 +6,7 @@ import java.util.stream.IntStream;
 /**
  * Der Weg zur Arbeit in Minuten (rein; EINE Stelle für Service und Formular): freiwillig, die Auswahl geht von 0 bis 120 in
  * 5er-Schritten. Negative Werte und Werte über 240 sind unmöglich und werden nicht gespeichert; über 120 ist ungewöhnlich (Hinweis
- * vorher). Davor und nach einem Einsatz plant der Lernplaner keine Lerneinheit: Der Abstand ist der größere von Mindestabstand und Weg.
+ * vorher). Davor und nach einem Einsatz plant der Lernplaner keine Lerneinheit: Der Abstand ist der größere von 60 Minuten und Weg.
  */
 public final class Wegzeit {
 

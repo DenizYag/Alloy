@@ -28,9 +28,9 @@ class LernOptionenTest {
     }
 
     @Test
-    void dieStandardwerteSindVierWochenSechsStundenDreiModuleNeunBisZwanzigUhrKeineFreienTageBoss() {
+    void dieStandardwerteSindVierWochenSechsStundenZweiModuleNeunBisZwanzigUhrKeineFreienTageBoss() {
         LernOptionen o = service.lernOptionen(profil);
-        assertThat(o).isEqualTo(new LernOptionen(4, 6, 3, 9, 20, 0, Lernstufe.BOSS, 120, 30));
+        assertThat(o).isEqualTo(new LernOptionen(4, 6, 2, 9, 20, 0, Lernstufe.BOSS, 120, 2));
         assertThat(o.tageslimitMinuten()).isEqualTo(360);
         assertThat(o.fensterMinuten()).isEqualTo(660);
         assertThat(o.freieTage()).isEmpty();

@@ -64,6 +64,14 @@ public enum KalenderArt {
         return typ != KalenderTyp.FESTER_TERMIN;
     }
 
+    /** Arten, deren Termin als Pause zwischen zwei Modulen zählt (reine Konstante, kein Datenbankfeld; bisher setzt keine Art sie). */
+    private static final java.util.Set<KalenderArt> PAUSEN = java.util.EnumSet.noneOf(KalenderArt.class);
+
+    /** Zählt ein Termin dieser Art als Pause zwischen zwei Modulen (das nächste Modul braucht dann nur 60 Minuten Abstand)? */
+    public boolean zaehltAlsPause() {
+        return PAUSEN.contains(this);
+    }
+
     /** Darf der Eintrag einem Modul zugeordnet werden? */
     public boolean isModulErlaubt() {
         return modulErlaubt;

@@ -202,7 +202,7 @@ class LernplanServiceTest {
 
         var belegt = lernplan.eingabe(profil, lernplan.neuerEntwurf(profil)).belegt();
         assertThat(belegt).filteredOn(b -> b.datum().equals(tag)).extracting(LernplanAnalyse.Belegt::wegMin).containsExactly(45);
-        assertThat(lernplan.eingabe(profil, lernplan.neuerEntwurf(profil)).optionen().mindestabstand()).isEqualTo(30);
+        assertThat(lernplan.eingabe(profil, lernplan.neuerEntwurf(profil)).optionen().einheitenProModulTag()).isEqualTo(2);
 
         // unmöglich: negativ oder über 240 wird nicht gespeichert; leer ist erlaubt
         for (int falsch : new int[] {-1, 241}) {

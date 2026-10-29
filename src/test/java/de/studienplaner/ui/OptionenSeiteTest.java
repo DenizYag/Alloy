@@ -184,6 +184,26 @@ class OptionenSeiteTest {
     }
 
     @Test
+    void modulUndEinheitenProTagStehenImLernplanerReiterDerMindestabstandNicht() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            assertThat(Option.LERN_MAX_MODULE.getErlaubt()).containsExactly(1, 2, 3);
+            assertThat(Option.LERN_MAX_MODULE.getStandard()).isEqualTo(2);
+            assertThat(Option.LERN_EINHEITEN_MODUL_TAG.getErlaubt()).containsExactly(1, 2, 3, 4, 5);
+            assertThat(Option.LERN_EINHEITEN_MODUL_TAG.getStandard()).isEqualTo(2);
+            OptionenAnsicht seite = seite();
+            Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
+            szene.getStylesheets().add(OptionenSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
+            seite.reiterOeffnen("Lernplaner");
+            seite.applyCss();
+            seite.layout();
+            List<String> titel = alle(seite).stream().filter(n -> n instanceof Label).map(n -> ((Label) n).getText()).toList();
+            assertThat(titel).contains("Höchstens Module pro Tag", "Lerneinheiten pro Modul und Tag")
+                    .noneMatch(t -> t != null && t.contains("Mindestabstand"));
+            assertThat(java.util.Arrays.stream(Option.values()).map(Enum::name)).noneMatch(n -> n.contains("MINDESTABSTAND"));
+        });
+    }
+
+    @Test
     void dieEinheitsdauerStehtImLernplanerReiterUndAendertDenTooltipDerZielStufeSofort() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             try {

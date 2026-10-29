@@ -25,7 +25,9 @@ public enum Option {
     /** Lernplaner: höchstens so viele Lernstunden pro Tag (alle Module zusammen). */
     LERN_TAGESLIMIT("lern_tageslimit_stunden", Gruppe.LERNPLANER, 6, List.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)),
     /** Lernplaner: höchstens so viele Module pro Tag. */
-    LERN_MAX_MODULE("lern_max_module_pro_tag", Gruppe.LERNPLANER, 3, List.of(1, 2, 3, 4, 5)),
+    LERN_MAX_MODULE("lern_max_module_pro_tag", Gruppe.LERNPLANER, 2, List.of(1, 2, 3)),
+    /** Lernplaner: höchstens so viele Lerneinheiten eines Moduls an einem Tag. */
+    LERN_EINHEITEN_MODUL_TAG("lern_einheiten_modul_tag", Gruppe.LERNPLANER, 2, List.of(1, 2, 3, 4, 5)),
     /** Lernplaner: Beginn des Lernzeitfensters (volle Stunde). */
     LERN_FENSTER_BEGINN("lern_fenster_beginn", Gruppe.LERNPLANER, 9, List.of(5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22)),
     /** Lernplaner: Ende des Lernzeitfensters (volle Stunde). */
@@ -33,9 +35,7 @@ public enum Option {
     /** Lernplaner: lernfreie Wochentage als Maske (Bit 0 = Montag bis Bit 6 = Sonntag; 0 = keine). */
     LERN_FREIE_TAGE("lern_freie_tage", Gruppe.LERNPLANER, 0, java.util.stream.IntStream.range(0, 128).boxed().toList()),
     /** Lernplaner: Standard-Ziel-Stufe (0 Rookie, 1 Boss, 2 Nerd). */
-    LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
-    /** Lernplaner: Mindestabstand in Minuten vor und nach jedem Termin und zwischen zwei Lerneinheiten. */
-    LERN_MINDESTABSTAND("lern_mindestabstand_min", Gruppe.LERNPLANER, 30, List.of(0, 15, 30, 45, 60));
+    LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2));
 
     /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). */
     public enum Gruppe { ANZEIGE, LERNPLANER }

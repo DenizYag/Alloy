@@ -66,7 +66,7 @@ Vorstellungsgespräch gedacht.
 | Lauf C2d | Lernplaner Schritt 2 „Wochenplan“ (`LernplanWochenplanAnsicht`, `LernplanWochenplan`, Uhrzeiten über `LernplanAnalyse.slot`). Tests: 1770. |
 | Lauf C4 | Entwürfe: `Entwurf`, `EntwurfService`, `EntwurfAblauf`, `EntwurfJson`, `ImportEntwurfDaten`, `ui/EntwurfSteuerung`, `ui/EntwurfDialoge`; Zwischenspeichern und Weitermachen für Import und Lernplan. |
 | Lauf C3e | Plan-Statistik als Blöcke (`lern-modulblock`), Ziel nur in der Tabelle plus „Ziel für alle Module“, Texte mit Einheitsdauer des Profils (`Einheitsdauer`), Optionen als Reiter (`ReiterLeiste`), Links mit Kontext (`NavigationsSteuerung.geheZu(ziel, kontext)`, `VerweisText`), Planer mit Semester. |
-| Lauf C3d | Mindestabstand (`Option.LERN_MINDESTABSTAND`) und Wegzeit bei der Arbeit (`Wegzeit`, `job.weg_minuten`) im Verteiler (`LernplanAnalyse.slot`). |
+| Lauf C3d | feste Pausen und Abstände (Option `LERN_MAX_MODULE`, `LERN_EINHEITEN_MODUL_TAG`) und Wegzeit bei der Arbeit (`Wegzeit`, `job.weg_minuten`) im Verteiler (`LernplanAnalyse.slot`). |
 | Lauf C3c | Lernzeit in Lerneinheiten (`Lernstufe`, `Aufwandsrechnung.lernminuten`), Empfehlung nur bei echter Verbesserung (Eigenschaftstest `LernplanMonotonTest`), ein Modul pro Plan, Fortschritt aus dem Kalender mit Bonus (`LernFortschritt`), `TabellenHinweis`. |
 | Lauf C3b | Lernplaner-Korrekturen: Lernfreie Zeit als Liste (`LernfreieZeit`, `LernplanLernfrei`), Panel für das gewählte Modul mit einer Empfehlung, Prüfungsversuch-Fenster (`VersuchDialog`), Links in Texten (`VerweisText`), Tabelle „Dein Plan“ (`LernplanUebersicht`). |
 | Lauf C3 | Lernplan speichern (`Lernplan`, `LernplanModul`, `LernplanService.speichern/aktivSetzen/loeschen`, Schritt 3, Bearbeiten, Fortschritt). Tests: 1783. |
