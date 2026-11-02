@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
@@ -263,6 +264,9 @@ class VersuchFormular extends VBox {
 
         modulAuswahl.setMaxWidth(Double.MAX_VALUE);
         semesterAuswahl.setMaxWidth(Double.MAX_VALUE);
+        if (layout == Layout.SEITENPANEL) { // die 260 px Mindestbreite sprengt das Drei-Spalten-Raster im Planer (Termin wurde angeschnitten)
+            semesterAuswahl.getStyleClass().add("semester-auswahl");
+        }
         terminAuswahl.setMaxWidth(Double.MAX_VALUE);
         modulAuswahl.setConverter(new StringConverter<>() {
             @Override
@@ -313,7 +317,8 @@ class VersuchFormular extends VBox {
                 if (semester == null) {
                     return "";
                 }
-                return semester == 0 ? UNBEKANNT : semesterMitLage(studiengang, semester);
+                return semester == 0 ? UNBEKANNT : KlausurGruppen.mitAktuellMarke(semesterMitLage(studiengang, semester),
+                        semester == studiengang.getAktuellesSemester());
             }
 
             @Override

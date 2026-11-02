@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 final class PanelFuss {
 
     private static final String SCHLUESSEL = "panelFuss";
+    private static final String LINK = "panelLink";
 
     private PanelFuss() {
     }
@@ -31,6 +32,11 @@ final class PanelFuss {
         inhalt.getProperties().put(SCHLUESSEL, fuss(knoepfe));
     }
 
+    /** Ein Link, der fest unten im Panel steht, direkt über der Trennlinie der Fußzeile (nur zusammen mit {@link #setzen}). */
+    static void linkSetzen(VBox inhalt, Node link) {
+        inhalt.getProperties().put(LINK, link);
+    }
+
     /** Die Fußzeile mit Trenner darüber (gleiche Optik in jedem Panel). */
     static VBox fuss(Node... knoepfe) {
         VBox fuss = new VBox(8, knoepfe);
@@ -45,7 +51,13 @@ final class PanelFuss {
 
     /** Baut aus einem Panel mit Fußzeile die feste Anordnung: Inhalt scrollt in der Mitte, die Fußzeile steht unten. */
     static Node einbauen(Node inhalt) {
-        return einbauen(inhalt, fussVon(inhalt));
+        Node fuss = fussVon(inhalt);
+        if (fuss != null && inhalt.getProperties().get(LINK) instanceof Node link) {
+            VBox zeile = new VBox(link);
+            zeile.getStyleClass().add("panel-link-zeile");
+            fuss = new VBox(zeile, fuss);
+        }
+        return einbauen(inhalt, fuss);
     }
 
     /** Wie oben mit einer ausdrücklich übergebenen Fußzeile (null = keine). */

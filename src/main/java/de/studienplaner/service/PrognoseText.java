@@ -168,7 +168,7 @@ public final class PrognoseText {
     public static final String ANNAHME_SPALTE = "Annahme (nur zum Ausprobieren)";
     public static final String ANZEIGEN = "Anzeigen:";
     public static final String FILTER_OFFEN = "Offene Module";
-    public static final String FILTER_SEMESTER_TIPP = "Im Planer ist kein aktuelles Semester mit offenen Modulen eingetragen.";
+    public static final String FILTER_SEMESTER_TIPP = "Im Klausur-Planer ist kein aktuelles Semester mit offenen Modulen eingetragen.";
     public static final String KEINE_OFFENEN = "Keine offenen Module.";
     public static final String KEINE_OFFENEN_SEMESTER = "Keine offenen Module im aktuellen Semester.";
 

@@ -98,12 +98,12 @@ public class ProfilMenue extends StackPane {
         kacheln.add(new Kachel("Module", "Alle Module und ihre Versuche", ICON_MODULE, module), 1, 0);
         kacheln.add(new Kachel("Klausurübersicht", "Termine, Ergebnisse, Statistik", ICON_KLAUSUR, klausuren), 2, 0);
         kacheln.add(new Kachel("Kalender", "Termine, Aufgaben, Fristen", ICON_KALENDER, kalender), 0, 1);
-        kacheln.add(new Kachel("Planer", "Semester planen", ICON_PLANER, planer), 1, 1);
+        kacheln.add(new Kachel("Klausur-Planer", "Semester planen", ICON_PLANER, planer), 1, 1);
         // Ohne Aktion: "Bald verfügbar", nicht klickbar, ohne Hover-Effekt.
-        kacheln.add(new Kachel("Lernplaner", "Lernzeit planen", ICON_LERNEN, lernplaner), 2, 1);
+        kacheln.add(new Kachel("Lern-Planer", "Lernzeit planen", ICON_LERNEN, lernplaner), 2, 1);
         kacheln.add(new Kachel("Prognose", "Fortschritt und Ausblick", ICON_PROGNOSE, prognose), 0, 2);
         kacheln.add(new Kachel("Arbeit", "Arbeitszeiten und Honorar", ICON_JOB, jobTracker), 1, 2);
-        kacheln.add(new Kachel("Semesterplaner", "Semester im Voraus planen", ICON_SEMESTERPLANER, null), 2, 2);
+        kacheln.add(new Kachel("Semester-Planer", "Semester im Voraus planen", ICON_SEMESTERPLANER, null), 2, 2);
         HBox.setHgrow(kacheln, Priority.ALWAYS);
 
         // Beide Spalten oben bündig und gleich hoch.

@@ -8,6 +8,7 @@ import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.VersuchLoeschenText;
 import de.studienplaner.service.VersuchZeile;
 import de.studienplaner.service.Warnstufe;
 import de.studienplaner.ui.Formularbausteine.GrundKnopf;
@@ -395,7 +396,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
             aktualisieren(frischesModul());
             onGeaendert.run();
         });
-        tabelle.setPlaceholder(new Label("Noch keine Versuche. Plane das Modul im Planer ein oder trage "
+        tabelle.setPlaceholder(new Label("Noch keine Versuche. Plane das Modul im Klausur-Planer ein oder trage "
                 + "einen Versuch ein."));
 
         // Doppelklick auf eine Versuchszeile: dieselbe Methode wie ✎ (Datum und Uhrzeit bearbeiten in der Zelle).
@@ -655,15 +656,8 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
     /** Die einzige Lösch-Methode für Versuche: Rückfrage (Standard "Abbrechen"), löschen, alles neu laden. */
     private void versuchAusFormularLoeschen(VersuchZeile versuch) {
         try {
-            String text;
-            if (versuch.ergebnis() == Versuchsergebnis.GEPLANT && versuch.semester() != null) {
-                text = "Der Versuch ist im " + versuch.semester() + ". Semester eingeplant. "
-                        + "Löschen nimmt ihn aus dem Planer. Wirklich löschen?";
-            } else {
-                int nummer = tabelle.getItems().indexOf(versuch) + 1;
-                text = "Versuch Nr. " + nummer + " wirklich löschen? Der Status des Moduls wird danach neu berechnet.";
-            }
-            if (!bestaetigen("Versuch löschen", text, "Löschen")) {
+            if (!bestaetigen(VersuchLoeschenText.TITEL,
+                    VersuchLoeschenText.frage(versuch.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF)) {
                 return;
             }
             modulService.versuchLoeschen(versuch.id());

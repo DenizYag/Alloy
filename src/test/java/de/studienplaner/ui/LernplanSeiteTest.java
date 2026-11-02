@@ -16,11 +16,14 @@ import de.studienplaner.service.Navigationsziel;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.text.Text;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -96,8 +99,8 @@ class LernplanSeiteTest {
             LernplanAnsicht seite = new LernplanAnsicht(List::of, () -> neu[0]++, p -> { }, p -> { }, p -> { });
             rendern(seite);
 
-            assertThat(texte(seite)).contains("Lernplaner", "Keine Lernpläne vorhanden", LernplanText.LEER_ERKLAERUNG,
-                    "Dein Lernplaner", "Neuer Lernplan", "Bearbeiten", "Aktiv setzen", "Löschen");
+            assertThat(texte(seite)).contains("Lern-Planer", "Keine Lernpläne vorhanden", LernplanText.LEER_ERKLAERUNG,
+                    "Dein Lern-Planer", "Neuer Lernplan", "Bearbeiten", "Als Hauptplan verwenden", "Löschen");
             assertThat(seite.neuFuerTest().isDisabled()).isFalse();
             for (var knopf : List.of(seite.bearbeitenFuerTest(), seite.aktivFuerTest(), seite.loeschenFuerTest())) {
                 assertThat(knopf.grund()).isEqualTo("Wähle zuerst einen Lernplan.");
@@ -161,7 +164,7 @@ class LernplanSeiteTest {
     private record Spez(long id, String name, int lp, LocalDate pruefung, int moeglichStunden) { }
 
     private static final List<LernplanSemester.Wahl> SEMESTER = List.of(new LernplanSemester.Wahl(2, "SoSe 2026"),
-            new LernplanSemester.Wahl(3, "WiSe 2026/27"), new LernplanSemester.Wahl(4, "SoSe 2027"));
+            new LernplanSemester.Wahl(3, "WiSe 2026/27", true), new LernplanSemester.Wahl(4, "SoSe 2027"));
 
     /** Ein Dienst mit festen Daten statt Datenbank: das Ergebnis je Modul ist von Hand gebaut (Zielzeit nach Stufe, feste Möglichkeit). */
     private static LernplanService dienst(List<Spez> module) {
@@ -183,7 +186,12 @@ class LernplanSeiteTest {
 
             @Override
             public java.util.Map<Long, String> anzeigeNamen(Long profilId) {
-                return java.util.Map.of();
+                return kuerzel;
+            }
+
+            @Override
+            public java.util.Map<Long, Integer> terminNummern(Long profilId, LernplanEntwurf entwurf) {
+                return java.util.Map.of(1L, 1, 2L, 2);
             }
 
             @Override
@@ -197,6 +205,9 @@ class LernplanSeiteTest {
                 long ziel = 0;
                 long gesamt = 0;
                 for (Spez s : module) {
+                    if (!entwurf.angehakt(s.id())) {
+                        continue; // abgewählt: zählt im Plan nirgends mit
+                    }
                     if (s.pruefung() == null) {
                         liste.add(new LernplanAnalyse.ModulErgebnis(s.id(), s.name(), s.lp(), null, 0, 0, 0, 0, 0, 0, Stufe.NICHT_GEPLANT,
                                 LernplanAnalyse.Zustand.OHNE_TERMIN, List.of(), new java.util.TreeMap<>()));
@@ -246,6 +257,16 @@ class LernplanSeiteTest {
             }
 
             @Override
+            public List<ModulKopf> abgewaehlte(Long profilId, LernplanEntwurf entwurf) {
+                return module.stream().filter(s -> !entwurf.angehakt(s.id())).map(s -> new ModulKopf(s.id(), s.name(), s.lp(), s.pruefung())).toList();
+            }
+
+            @Override
+            public int erledigteAbgewaehlter(Long profilId, LernplanEntwurf entwurf) {
+                return entwurf.abgewaehlt().isEmpty() ? 0 : erledigteAbgewaehlte;
+            }
+
+            @Override
             public PruefungInfo pruefungsInfo(Long profilId, LernplanEntwurf entwurf, long modulId) {
                 return module.stream().filter(s -> s.id() == modulId && s.pruefung() != null).findFirst()
                         .map(s -> new PruefungInfo(100L + modulId, s.pruefung(), 1, 87L, "Informatik", "BLAU")).orElse(null);
@@ -279,6 +300,26 @@ class LernplanSeiteTest {
     private static java.util.Optional<LernplanPlan> vorhanden = java.util.Optional.empty();
     private static RuntimeException speicherFehler;
     private static List<LernplanService.Ausschluss> ausgeschlossen = List.of();
+    private static int erledigteAbgewaehlte;
+    private static java.util.Map<Long, String> kuerzel = java.util.Map.of();
+
+    // Beim Bearbeiten ohne Entwurf fragt "Änderungen speichern?" immer; im Test antwortet "Verwerfen" und zählt mit.
+    private static int bearbeitenGefragt;
+
+    @BeforeEach
+    void bearbeitenFrageErsetzen() {
+        bearbeitenGefragt = 0;
+        LernplanAssistent.aenderungenFrage = () -> {
+            bearbeitenGefragt++;
+            return FormularAuswahl.Antwort.VERWERFEN;
+        };
+    }
+
+    @AfterEach
+    void bearbeitenFrageZuruecksetzen() {
+        LernplanAssistent.aenderungenFrage = AenderungenDialog::fragen;
+        FormularAuswahl.waechterZuruecksetzen();
+    }
 
     private static LernplanAssistent assistent(List<Spez> module, int[] zurueck, int[] klausuren) {
         return new LernplanAssistent(dienst(module), 1L, () -> zurueck[0]++, z -> klausuren[0]++);
@@ -300,8 +341,8 @@ class LernplanSeiteTest {
             assertThat(a.fussFuerTest().weiter().grund()).isEqualTo("Es gibt noch kein Modul mit Prüfungstermin.");
             assertThat(a.schritteFuerTest().knoepfe().get(1).getTooltip().getText()).isEqualTo("Es gibt noch kein Modul mit Prüfungstermin.");
             assertThat(a.schritteFuerTest().knoepfe().get(1).getStyleClass()).contains("import-schritt-gesperrt");
-            assertThat(texte(a)).contains("Keine Module mit geplanter Prüfung", "Planer");
-            assertThat(alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Planer"))).hasSize(1);
+            assertThat(texte(a)).contains("Keine Module mit geplanter Prüfung", "Klausur-Planer");
+            assertThat(alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Klausur-Planer"))).hasSize(1);
             // die alten Blöcke gibt es nicht mehr
             assertThat(texte(a)).doesNotContain("Reicht die Zeit?", "Das kannst du tun", "Hinweise");
             a.schritteFuerTest().knoepfe().get(1).fire();
@@ -318,7 +359,7 @@ class LernplanSeiteTest {
             rendern(a);
 
             assertThat(a.tabelleFuerTest().getColumns()).extracting(c -> Formularbausteine.spaltenTitel(c).isBlank() ? "⚠" : Formularbausteine.spaltenTitel(c))
-                    .containsExactly("⚠", "Modul", "LP", "Prüfung", "Ziel-Stufe", "Status");
+                    .containsExactly("⚠", "Im Plan", "Modul", "LP", "Prüfungsdatum", "Termin", "Ziel-Stufe", "Status");
             assertThat(texte(a)).contains("Mathe", "01.03.2027", "Reicht", "Reicht für dein Ziel.");
             assertThat(texte(a)).as("Panel: Prüfung mit Versuch und Tagen, Lernzeit, Möglich").contains("Prüfung", "01.03.2027 (1. Versuch), in 87 Tagen",
                     "Lernzeit für Boss", "56 h", "Möglich bis zur Prüfung", "Informatik", "Prüfungsversuch bearbeiten");
@@ -377,8 +418,8 @@ class LernplanSeiteTest {
             // Ohne Termin: Hinweis mit Link zu den Klausuren im Panel
             a.tabelleFuerTest().getSelectionModel().select(3);
             rendern(a);
-            assertThat(texte(a.panelFuerTest())).contains("Ohne Termin", "Klausuren");
-            alle(a.panelFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Klausuren"))
+            assertThat(texte(a.panelFuerTest())).contains("Ohne Termin", "Klausurenübersicht");
+            alle(a.panelFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Klausurenübersicht"))
                     .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
             assertThat(klausuren[0]).isEqualTo(1);
             assertThat(alle(a.panelFuerTest()).stream().filter(n -> n instanceof Button b && b.getText().equals("Prüfungsversuch bearbeiten")
@@ -640,7 +681,7 @@ class LernplanSeiteTest {
             long symbole = alle(a).stream().filter(n -> n instanceof javafx.scene.control.Label l && l.getTooltip() != null
                     && erklaerung.equals(l.getTooltip().getText())).count();
             assertThat(symbole).as("Kopf der Tabelle und Zeile im Panel").isGreaterThanOrEqualTo(2);
-            assertThat(texte(a)).doesNotContain("Welche Stufe passt zu mir? ›").contains("Doppelklick auf einen Eintrag zum Bearbeiten.");
+            assertThat(texte(a)).doesNotContain("Welche Stufe passt zu mir? ›").contains("Doppelklick auf einen Eintrag zum Bearbeiten.", LernplanText.HAKEN_ALLE_HINWEIS);
             assertThat(texte(a)).contains("Ziel-Stufe");
             assertThat(alle(a).stream().filter(n -> n instanceof ComboBox<?> c && !c.getItems().isEmpty()
                     && c.getItems().get(0) instanceof Lernstufe)).hasSizeGreaterThanOrEqualTo(2);
@@ -650,26 +691,88 @@ class LernplanSeiteTest {
     }
 
     @Test
-    void moduleInEinemAnderenPlanStehenAlsRuhigeZeileMitLinkUndSindSieAlleVergebenStehtDerLeerzustand() throws Exception {
+    void tabelleMitZweiZeilenHatKeinenScrollerKopfIstEinLinkUndTerminSpalteZeigtDenTermin() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Englisch", 6, FERN, 50), new Spez(2, "Mathe", 6, FERN, 60))),
+                    1L, null, () -> { }, z -> { }, (v, d) -> { });
+            rendern(a);
+            var tabelle = a.tabelleFuerTest();
+            // reale Fenstergröße: kein vertikaler Scroller bei 2 Zeilen
+            assertThat(alle(tabelle).stream().filter(n -> n instanceof javafx.scene.control.ScrollBar b && b.getOrientation() == javafx.geometry.Orientation.VERTICAL)
+                    .map(n -> (javafx.scene.control.ScrollBar) n)).noneMatch(javafx.scene.Node::isVisible);
+            TabellenBild.speichern(a.getScene().getRoot(), "lernplan-module");
+            // kein Kopf-Haken: Der Kopftext ist ein Link, die Kopfzeile ist nicht höher als nötig
+            assertThat(alle(tabelle).stream().filter(n -> n instanceof CheckBox).map(n -> (CheckBox) n)).hasSize(2);
+            assertThat(a.hakenFuerTest().kopfLink().getText()).isEqualTo("Im Plan");
+            var kopfZeile = tabelle.lookup(".column-header-background");
+            assertThat(kopfZeile.getBoundsInLocal().getHeight()).isLessThanOrEqualTo(30);
+            // Spaltennamen und Termin
+            assertThat(tabelle.getColumns()).extracting(Formularbausteine::spaltenTitel).contains("Prüfungsdatum", "Termin").doesNotContain("Prüfung");
+            var termin = tabelle.getColumns().stream().filter(c -> "Termin".equals(Formularbausteine.spaltenTitel(c))).findFirst().orElseThrow();
+            assertThat(termin.getCellData(0)).isEqualTo("1. Termin");
+            assertThat(termin.getCellData(1)).isEqualTo("2. Termin");
+        });
+    }
+
+    @Test
+    void zeilenHakenSitzenInJederZeileMittigUntereinander() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            ausgeschlossen = List.of(new LernplanService.Ausschluss("Recht", 9L, "Mein Plan"));
+            try {
+                LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Englisch", 6, FERN, 50), new Spez(3, "Mathe", 6, FERN, 60))),
+                        1L, null, () -> { }, z -> { }, (v, d) -> { });
+                rendern(a);
+                assertThat(Formularbausteine.spaltenTitel(a.hakenFuerTest().spalte())).isEqualTo(LernplanText.HAKEN_KOPF).isEqualTo("Im Plan");
+                var tabelle = a.tabelleFuerTest();
+                List<CheckBox> boxen = hakenZellen(a);
+                assertThat(boxen).hasSizeGreaterThanOrEqualTo(3); // normale und gesperrte (graue) Zeile
+                assertThat(boxen).extracting(CheckBox::isDisabled).contains(true, false);
+                var spaltenMitte = mitteX(a.hakenFuerTest().spalte().getGraphic());
+                for (CheckBox box : boxen) {
+                    assertThat(mitteX(box)).as("Mitte des Haken-Kastens").isCloseTo(mitteX(boxen.get(0)), org.assertj.core.data.Offset.offset(0.6))
+                            .isCloseTo(spaltenMitte, org.assertj.core.data.Offset.offset(1.5));
+                }
+                assertThat(tabelle.getItems()).isNotEmpty();
+            } finally {
+                ausgeschlossen = List.of();
+            }
+        });
+    }
+
+    private static double mitteX(javafx.scene.Node n) {
+        var box = n.localToScene(n.getBoundsInLocal());
+        return box.getMinX() + box.getWidth() / 2;
+    }
+
+    @Test
+    void moduleInEinemAnderenPlanStehenAlsGraueZeileMitGesperrtemHakenTooltipUndLinkPlanOeffnen() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             int[] klausuren = {0};
             java.util.List<Navigationsziel> ziele = new ArrayList<>();
             ausgeschlossen = List.of(new LernplanService.Ausschluss("Recht", 9L, "Mein Plan"));
             try {
-            LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Englisch", 6, FERN, 50))), 1L, null, () -> { },
-                    ziele::add, (v, d) -> { });
-            rendern(a);
-            assertThat(texte(a.ausschlussFuerTest())).contains("Recht ist schon im Lernplan ", "Mein Plan", ".");
-            List<Long> geoeffnet = new ArrayList<>();
-            a.planOeffnerSetzen(geoeffnet::add);
-            alle(a.ausschlussFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Mein Plan"))
-                    .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
-            assertThat(geoeffnet).as("ohne Änderungen öffnet der Klick den Plan").containsExactly(9L);
+                LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Englisch", 6, FERN, 50))), 1L, null, () -> { },
+                        ziele::add, (v, d) -> { });
+                rendern(a);
+                assertThat(a.tabelleFuerTest().getItems()).extracting(LernplanAssistent.ModulZeile::name).containsExactly("Englisch", "Recht");
+                LernplanAssistent.ModulZeile grau = a.tabelleFuerTest().getItems().get(1);
+                assertThat(grau.gesperrt()).isTrue();
+                assertThat(LernplanText.gesperrtTipp("Mein Plan")).contains("Mein Plan");
+                List<CheckBox> haken = alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof CheckBox c && true)
+                        .map(n -> (CheckBox) n).toList();
+                assertThat(haken).extracting(CheckBox::isDisabled).containsExactly(false, true);
+                assertThat(haken).extracting(CheckBox::isSelected).containsExactly(true, false);
+                List<Long> geoeffnet = new ArrayList<>();
+                a.planOeffnerSetzen(geoeffnet::add);
+                alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Plan öffnen"))
+                        .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
+                assertThat(geoeffnet).as("ohne Änderungen öffnet der Klick den Plan").containsExactly(9L);
 
-            // alle Module vergeben: Leerzustand mit dem eigenen Satz
-            LernplanAssistent leer = new LernplanAssistent(dienst(List.of()), 1L, null, () -> { }, z -> { }, (v, d) -> { });
-            rendern(leer);
-            assertThat(texte(leer)).contains("Alle Module mit Prüfung sind schon in einem Lernplan.");
+                // alle Module vergeben: nur die graue Zeile, Weiter gesperrt
+                LernplanAssistent leer = new LernplanAssistent(dienst(List.of()), 1L, null, () -> { }, z -> { }, (v, d) -> { });
+                rendern(leer);
+                assertThat(leer.tabelleFuerTest().getItems()).extracting(LernplanAssistent.ModulZeile::name).containsExactly("Recht");
+                assertThat(leer.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.WEITER_GRUND);
             } finally {
                 ausgeschlossen = List.of();
             }
@@ -680,9 +783,10 @@ class LernplanSeiteTest {
     void jederLinkInDenLernplanTextenRuftDieNavigationMitDemRichtigenZielUndKontextAuf() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             record Fall(String text, String wort, Navigationsziel ziel, Object kontext) { }
-            for (Fall f : List.of(new Fall(LernplanText.ohneModuleErklaerung(3), "Planer", Navigationsziel.PLANER, "3"),
-                    new Fall(LernplanText.TERMIN_FEHLT_LINK, "Klausuren", Navigationsziel.KLAUSUREN, null),
-                    new Fall(LernplanText.OPTIONEN_HINWEIS, "Optionen", Navigationsziel.OPTIONEN, "Lernplaner"))) {
+            for (Fall f : List.of(new Fall(LernplanText.ohneModuleErklaerung(3), "Klausur-Planer", Navigationsziel.PLANER, "3"),
+                    new Fall(LernplanText.TERMIN_FEHLT_LINK, "Klausurenübersicht", Navigationsziel.KLAUSUREN, null),
+                    new Fall(LernplanText.TERMIN_FEHLT_LINK, "Klausur-Planer", Navigationsziel.PLANER, null),
+                    new Fall(LernplanText.OPTIONEN_HINWEIS, "Optionen", Navigationsziel.OPTIONEN, "Lern-Planer"))) {
                 List<Object[]> aufrufe = new ArrayList<>();
                 javafx.scene.text.TextFlow fluss = VerweisText.bauenMitKontext(f.text(), "lern-hinweis", (z, k) -> aufrufe.add(new Object[] {z, k}));
                 rendern(fluss);
@@ -774,7 +878,7 @@ class LernplanSeiteTest {
             assertThat(aufrufe).hasSize(2);
             assertThat(aufrufe).allSatisfy(x -> {
                 assertThat(x[0]).isEqualTo(Navigationsziel.OPTIONEN);
-                assertThat(x[1]).isEqualTo("Lernplaner");
+                assertThat(x[1]).isEqualTo("Lern-Planer");
             });
             keineAuslassungspunkte(a);
         });
@@ -787,7 +891,7 @@ class LernplanSeiteTest {
             LernplanAssistent a = assistent(List.of());
             a.navigationMitKontextSetzen((ziel, kontext) -> aufrufe.add(new Object[] {ziel, kontext}));
             rendern(a);
-            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Planer"))
+            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Klausur-Planer"))
                     .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
             assertThat(aufrufe).hasSize(1);
             assertThat(aufrufe.get(0)[0]).isEqualTo(Navigationsziel.PLANER);
@@ -822,8 +926,9 @@ class LernplanSeiteTest {
                 LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60)), f);
                 rendern(a);
                 FormularAuswahl.waechterZuruecksetzen();
-                assertThat(a.verlassenErlaubt()).as("ohne Änderungen still").isTrue();
-                assertThat(gefragt[0]).isZero();
+                assertThat(a.verlassenErlaubt()).as("auch ohne Änderungen kommt die Frage (Zurück: bleibt)").isFalse();
+                assertThat(gefragt[0]).isEqualTo(1);
+                gefragt[0] = 0;
 
                 a.nameFeldFuerTest().setText("Mein Plan");
                 assertThat(a.hatAenderungen()).isTrue();
@@ -846,12 +951,13 @@ class LernplanSeiteTest {
                 assertThat(gespeichert.daten()).contains("Mein anderer Plan");
                 assertThat(gespeichert.schritt()).isZero();
                 assertThat(gespeichert.beschreibung()).isEqualTo("Mein anderer Plan");
-                // danach ist nichts mehr neu: kein erneutes Fragen
+                // direkt nach dem Zwischenspeichern keine erneute Frage ohne neue Änderung
                 gefragt[0] = 0;
+                antwort[0] = FormularAuswahl.Antwort.ABBRECHEN;
                 FormularAuswahl.waechterZuruecksetzen();
                 assertThat(a.hatAenderungen()).isFalse();
                 assertThat(a.verlassenErlaubt()).isTrue();
-                assertThat(gefragt[0]).isZero();
+                assertThat(gefragt[0]).as("nach dem Zwischenspeichern ohne Änderung keine Frage").isZero();
             } finally {
                 EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
                 FormularAuswahl.waechterZuruecksetzen();
@@ -879,14 +985,14 @@ class LernplanSeiteTest {
             a.nameFeldFuerTest().setText("Plan mit Änderung");
 
             FormularAuswahl.waechterZuruecksetzen();
-            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Planer"))
+            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Klausur-Planer"))
                     .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
             assertThat(gefragt[0]).as("der Link löst den Dialog aus").isEqualTo(1);
             assertThat(gezeigt).as("Zurück: der Planer öffnet nicht").isEmpty();
 
             antwort[0] = FormularAuswahl.Antwort.SPEICHERN;
             FormularAuswahl.waechterZuruecksetzen();
-            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Planer"))
+            alle(a).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Klausur-Planer"))
                     .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
             assertThat(gezeigt).as("Zwischenspeichern: der Planer öffnet").hasSize(1);
             assertThat(f.vorhanden(1L, de.studienplaner.service.EntwurfService.Art.LERNPLAN)).isTrue();
@@ -1217,7 +1323,7 @@ class LernplanSeiteTest {
     }
 
     @Test
-    void klickAufDenPlanSpeichertDenEntwurfUndOeffnetDenPlanMitRueckwegUndDerLeerzustandHatLinks() throws Exception {
+    void klickAufDenPlanSpeichertDenEntwurfUndOeffnetDenPlanMitRueckwegUndJedeGraueZeileHatEinenLink() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             ausgeschlossen = List.of(new LernplanService.Ausschluss("Recht", 9L, "Mein Plan"), new LernplanService.Ausschluss("Steuern", 9L, "Mein Plan"));
             try {
@@ -1228,8 +1334,11 @@ class LernplanSeiteTest {
                 List<Long[]> geoeffnet = new ArrayList<>();
                 a.planVomEntwurfOeffnerSetzen((plan, entwurf) -> geoeffnet.add(new Long[] {plan, entwurf}));
                 rendern(a);
-                alle(a.ausschlussFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Mein Plan"))
-                        .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow().fire();
+                List<javafx.scene.control.Hyperlink> links = alle(a.tabelleFuerTest()).stream()
+                        .filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Plan öffnen"))
+                        .map(n -> (javafx.scene.control.Hyperlink) n).toList();
+                assertThat(links).as("ein Link je graue Zeile").hasSize(2);
+                links.get(0).fire();
                 assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).hasSize(1);
                 assertThat(geoeffnet).hasSize(1);
                 assertThat(geoeffnet.get(0)[0]).isEqualTo(9L);
@@ -1244,17 +1353,6 @@ class LernplanSeiteTest {
                 alle(plan).stream().filter(n -> n instanceof Button b && "Zurück zum vorherigen Lernplan".equals(b.getText()))
                         .map(n -> (Button) n).findFirst().orElseThrow().fire();
                 assertThat(zurueck[0]).isTrue();
-
-                // Leerzustand: Link zum Planer und ein Link je Plan (Plan nur einmal, auch bei zwei Modulen)
-                LernplanAssistent leer = new LernplanAssistent(dienst(List.of()), 1L, null, () -> { }, z -> { }, (v, d) -> { });
-                rendern(leer);
-                List<Long> plaene = new ArrayList<>();
-                leer.planOeffnerSetzen(plaene::add);
-                List<javafx.scene.control.Hyperlink> links = alle(leer.tabelleFuerTest().getPlaceholder()).stream()
-                        .filter(n -> n instanceof javafx.scene.control.Hyperlink).map(n -> (javafx.scene.control.Hyperlink) n).toList();
-                assertThat(links).extracting(javafx.scene.control.Hyperlink::getText).containsExactly("Planer", "Mein Plan");
-                links.get(1).fire();
-                assertThat(plaene).containsExactly(9L);
             } finally {
                 ausgeschlossen = List.of();
             }
@@ -1271,6 +1369,586 @@ class LernplanSeiteTest {
                     .findFirst().orElseThrow();
             assertThat(link.getText()).isEqualTo("Was bedeutet Rookie, Boss und Nerd? ›");
             assertThat(link.getStyleClass()).contains("text-link");
+        });
+    }
+
+    // ---------------------------------------------------------------- Verlassen über jeden Weg (wie StudienplanerFx.darfVerlassen)
+
+    /** Die Seite im Rahmen wie im Hauptfenster; {@code darf} fragt die Seite in der Mitte, genau wie {@code darfVerlassen}. */
+    private record Hauptfenster(LernplanAssistent seite, NavigationsSteuerung nav, java.util.function.BooleanSupplier darf,
+                                List<String> gezeigt, int[] gefragt) {
+    }
+
+    private static Hauptfenster hauptfenster(FakeEntwurfService f) {
+        List<String> gezeigt = new ArrayList<>();
+        int[] gefragt = {0};
+        EntwurfDialoge.zwischenFrage = () -> {
+            gefragt[0]++;
+            return FormularAuswahl.Antwort.ABBRECHEN;
+        };
+        javafx.scene.layout.BorderPane layout = new javafx.scene.layout.BorderPane();
+        NavigationsSteuerung[] nav = new NavigationsSteuerung[1];
+        java.util.function.BooleanSupplier darf = () -> !(SeitenRahmen.seite(layout.getCenter()) instanceof Verlassbar s) || s.verlassenErlaubt();
+        nav[0] = new NavigationsSteuerung(darf, z -> { });
+        nav[0].registrieren(Navigationsziel.KALENDER, () -> nav[0].seiteZeigen(Navigationsziel.KALENDER, () -> gezeigt.add("Kalender")));
+        LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 60))), 1L,
+                () -> nav[0].seiteZeigen(Navigationsziel.LERNPLANER, () -> gezeigt.add("Liste")), z -> { });
+        a.entwurfSteuerungSetzen(new EntwurfSteuerung(f, 1L));
+        layout.setCenter(SeitenRahmen.umhuellen(a));
+        nav[0].setzeAktuell(Navigationsziel.LERNPLANER);
+        rendern(a);
+        FormularAuswahl.waechterZuruecksetzen();
+        return new Hauptfenster(a, nav[0], darf, gezeigt, gefragt);
+    }
+
+    /** Der Weg raus: immer eine Frage; "Zurück" bleibt im Ablauf. */
+    private void pruefeAusstieg(java.util.function.Consumer<Hauptfenster> weg, java.util.function.Predicate<Hauptfenster> verlassen)
+            throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            try {
+                Hauptfenster h = hauptfenster(new FakeEntwurfService());
+                weg.accept(h);
+                assertThat(h.gefragt()[0]).as("auch ohne Änderungen kommt die Frage").isEqualTo(1);
+                assertThat(verlassen.test(h)).as("Zurück bleibt im Ablauf").isFalse();
+
+                h = hauptfenster(new FakeEntwurfService());
+                h.seite().nameFeldFuerTest().setText("Mein Plan");
+                weg.accept(h);
+                assertThat(h.gefragt()[0]).as("mit Änderungen kommt die Frage").isEqualTo(1);
+                assertThat(verlassen.test(h)).as("Zurück bleibt im Ablauf").isFalse();
+            } finally {
+                EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
+                FormularAuswahl.waechterZuruecksetzen();
+            }
+        });
+    }
+
+    @Test
+    void dieMenueleisteFragtBeimVerlassenMitAenderungen() throws Exception {
+        pruefeAusstieg(h -> h.nav().geheZu(Navigationsziel.KALENDER), h -> h.gezeigt().contains("Kalender"));
+    }
+
+    @Test
+    void derZurueckKnopfFragtBeimVerlassenMitAenderungen() throws Exception {
+        pruefeAusstieg(h -> h.seite().fussFuerTest().abbrechen().fire(), h -> h.gezeigt().contains("Liste"));
+    }
+
+    @Test
+    void profilwechselUndFensterSchliessenFragenBeimVerlassenMitAenderungen() throws Exception {
+        // beide Wege (zeigeProfilauswahl, setOnCloseRequest) rufen darfVerlassen; "gezeigt" gilt, wenn darfVerlassen true ist
+        pruefeAusstieg(h -> { if (h.darf().getAsBoolean()) { h.gezeigt().add("Profil"); } }, h -> h.gezeigt().contains("Profil"));
+    }
+
+    @Test
+    void zwischenspeichernLegtDenEntwurfAnUndDieListeZeigtIhnUnvollstaendig() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            try {
+                FakeEntwurfService f = new FakeEntwurfService();
+                Hauptfenster h = hauptfenster(f);
+                EntwurfDialoge.zwischenFrage = () -> FormularAuswahl.Antwort.SPEICHERN;
+                h.seite().nameFeldFuerTest().setText("Mein Plan");
+                assertThat(h.nav().geheZu(Navigationsziel.KALENDER)).isTrue();
+                assertThat(h.gezeigt()).contains("Kalender");
+                LernplanService dienst = new LernplanService(null, null, null, null, null, null, null, null) {
+                    @Override public LocalDate heute() { return HEUTE; }
+                    @Override public List<LernplanPlan> plaene(Long profilId) { return List.of(); }
+                    @Override public List<Long> modulIds(Long profilId, LernplanEntwurf entwurf) { return List.of(1L); }
+                };
+                List<LernplanPlan> liste = dienst.plaeneMitEntwuerfen(1L, f.liste(1L, EntwurfService.Art.LERNPLAN));
+                assertThat(liste).hasSize(1);
+                LernplanAnsicht ansicht = new LernplanAnsicht(() -> liste, () -> { }, p -> { }, p -> { }, p -> { });
+                rendern(ansicht);
+                assertThat(texte(ansicht)).contains("Mein Plan", "Unvollständig");
+                assertThat(liste.get(0).entwurf().status()).startsWith("Unvollständig, Schritt 1 von 3");
+            } finally {
+                EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
+                FormularAuswahl.waechterZuruecksetzen();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- Modul-Haken, Modul-Zelle, Verlassen-Frage
+
+    private static final List<Spez> DREI = List.of(new Spez(1, "Mathematik", 6, FERN, 60), new Spez(2, "Informatik", 6, FERN, 60),
+            new Spez(3, "Recht", 6, FERN, 60));
+
+    private static List<CheckBox> hakenZellen(LernplanAssistent a) {
+        return alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof CheckBox c && true).map(n -> (CheckBox) n)
+                .toList();
+    }
+
+    private static javafx.scene.control.Hyperlink kopfHaken(LernplanAssistent a) {
+        return a.hakenFuerTest().kopfLink();
+    }
+
+    @Test
+    void derHakenWaehltModuleAbUndDerKopfLinkSchaltetAlle() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(DREI);
+            rendern(a);
+            assertThat(hakenZellen(a)).extracting(CheckBox::isSelected).containsExactly(true, true, true);
+            assertThat(a.entwurfFuerTest().abgewaehlt()).isEmpty();
+
+            // ein Haken weg: Das Modul zählt im Plan nicht mehr, die Zeile bleibt grau in der Tabelle, das Ziel ist gesperrt
+            hakenZellen(a).get(1).fire();
+            rendern(a);
+            assertThat(a.entwurfFuerTest().abgewaehlt()).containsExactly(2L);
+            assertThat(a.ergebnisFuerTest().module()).extracting(LernplanAnalyse.ModulErgebnis::name).containsExactly("Mathematik", "Recht");
+            assertThat(a.tabelleFuerTest().getItems()).extracting(LernplanAssistent.ModulZeile::name)
+                    .containsExactly("Mathematik", "Informatik", "Recht");
+            assertThat(hakenZellen(a)).extracting(CheckBox::isSelected).containsExactly(true, false, true);
+            List<javafx.scene.Node> ziele = alle(a.tabelleFuerTest()).stream()
+                    .filter(n -> n instanceof ComboBox<?> c && !c.getItems().isEmpty() && c.getItems().get(0) instanceof Lernstufe)
+                    .toList();
+            assertThat(ziele).extracting(n -> ((ComboBox<?>) n).isDisabled()).as("Ziel in der abgewählten Zeile gesperrt").containsExactly(false, true, false);
+            assertThat(a.hatAenderungen()).isTrue();
+
+            // Kopf-Haken: aus dem Zwischenzustand werden alle angehakt, dann alle abgewählt (Weiter gesperrt mit Grund)
+            kopfHaken(a).fire();
+            rendern(a);
+            assertThat(a.entwurfFuerTest().abgewaehlt()).isEmpty();
+            kopfHaken(a).fire();
+            rendern(a);
+            assertThat(a.entwurfFuerTest().abgewaehlt()).containsExactlyInAnyOrder(1L, 2L, 3L);
+            assertThat(a.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.KEIN_MODUL_ANGEHAKT);
+            assertThat(texte(a.panelFuerTest())).contains(LernplanText.PANEL_ABGEWAEHLT);
+            keineAuslassungspunkte(a);
+        });
+    }
+
+    @Test
+    void dieLeertasteSchaltetDenHakenDerGewaehltenZeile() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(DREI);
+            rendern(a);
+            a.tabelleFuerTest().getSelectionModel().select(2);
+            javafx.event.Event.fireEvent(a.tabelleFuerTest(), new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, " ", " ",
+                    javafx.scene.input.KeyCode.SPACE, false, false, false, false));
+            assertThat(a.entwurfFuerTest().abgewaehlt()).containsExactly(3L);
+            javafx.event.Event.fireEvent(a.tabelleFuerTest(), new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, " ", " ",
+                    javafx.scene.input.KeyCode.SPACE, false, false, false, false));
+            assertThat(a.entwurfFuerTest().abgewaehlt()).isEmpty();
+        });
+    }
+
+    @Test
+    void dieModulZelleZeigtDasKuerzelSonstDenNamenUndImTooltipImmerDenVollenNamen() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            kuerzel = java.util.Map.of(1L, "MAT");
+            try {
+                LernplanAssistent a = assistent(DREI);
+                rendern(a);
+                List<javafx.scene.Node> zellen = alle(a.tabelleFuerTest()).stream()
+                        .filter(n -> n instanceof javafx.scene.control.TableCell<?, ?> z && z.getTableColumn() != null
+                                && z.getTableColumn().getText().equals("Modul") && !z.isEmpty())
+                        .toList();
+                assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getText()).containsExactly("MAT", "Informatik", "Recht");
+                assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getTooltip().getText()).containsExactly("Mathematik", "Informatik", "Recht");
+            } finally {
+                kuerzel = java.util.Map.of();
+            }
+        });
+    }
+
+    @Test
+    void dieTabelleMitAbgewaehlterUndGrauerZeileIstLesbar() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            ausgeschlossen = List.of(new LernplanService.Ausschluss("Steuern", 9L, "Mein Plan"));
+            try {
+                LernplanAssistent a = assistent(DREI);
+                a.entwurfFuerTest().setAngehakt(2, false);
+                SeitenPruefung.pruefe("Lernplan Module mit Haken", a);
+            } finally {
+                ausgeschlossen = List.of();
+            }
+        });
+    }
+
+    @Test
+    void erledigteEinheitenAbgewaehlterModuleStehenBeimSpeichernAlsHinweis() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            erledigteAbgewaehlte = 3;
+            try {
+                LernplanAssistent a = assistent(DREI);
+                rendern(a);
+                a.schritteFuerTest().knoepfe().get(2).fire();
+                rendern(a);
+                assertThat(texte(a)).as("nichts abgewählt: kein Hinweis").noneMatch(t -> t.contains("erledigte Einheiten bleiben"));
+
+                a.schritteFuerTest().knoepfe().get(0).fire();
+                hakenZellen(a).get(0).fire();
+                a.schritteFuerTest().knoepfe().get(2).fire();
+                rendern(a);
+                assertThat(texte(a)).contains("3 erledigte Einheiten bleiben im Kalender, zählen aber nicht mehr im Plan.");
+            } finally {
+                erledigteAbgewaehlte = 0;
+            }
+        });
+    }
+
+    @Test
+    void eineHalbAusgefuellteLernfreieZeileZeigtEinenHinweisUndSperrtWeiter() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(DREI);
+            rendern(a);
+            alle(a).stream().filter(n -> n instanceof Button b && LernplanText.LERNFREI_NEU.equals(b.getText())).map(n -> (Button) n)
+                    .findFirst().orElseThrow().fire();
+            rendern(a);
+            DatePicker bis = (DatePicker) alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof DatePicker).skip(1).findFirst().orElseThrow();
+            bis.setValue(null);
+            rendern(a);
+            Label hinweis = alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof Label l && LernplanText.LERNFREI_HALB.equals(l.getText()))
+                    .map(n -> (Label) n).findFirst().orElseThrow();
+            assertThat(hinweis.isVisible()).isTrue();
+            assertThat(a.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.LERNFREI_HALB);
+            SeitenPruefung.pruefe("Lernplan halbe lernfreie Zeile", assistentMitHalberZeile());
+        });
+    }
+
+    private static LernplanAssistent assistentMitHalberZeile() {
+        LernplanAssistent a = assistent(DREI);
+        alle(a).stream().filter(n -> n instanceof Button b && LernplanText.LERNFREI_NEU.equals(b.getText())).map(n -> (Button) n)
+                .findFirst().orElseThrow().fire();
+        ((DatePicker) alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof DatePicker).skip(1).findFirst().orElseThrow()).setValue(null);
+        return a;
+    }
+
+    /** Die Frage beim Verlassen: Eine Bedienung im Ablauf, dann der Weg raus über die Menüleiste. */
+    private void fragtBeimVerlassen(java.util.function.Consumer<LernplanAssistent> bedienung, boolean frageErwartet) throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            try {
+                Hauptfenster h = hauptfenster(new FakeEntwurfService());
+                bedienung.accept(h.seite());
+                h.nav().geheZu(Navigationsziel.KALENDER);
+                assertThat(h.gefragt()[0]).isEqualTo(frageErwartet ? 1 : 0);
+                assertThat(h.gezeigt().contains("Kalender")).isEqualTo(!frageErwartet);
+            } finally {
+                EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
+                FormularAuswahl.waechterZuruecksetzen();
+            }
+        });
+    }
+
+    @Test
+    void hakenEntfernenFragtBeimVerlassen() throws Exception {
+        fragtBeimVerlassen(a -> hakenZellen(a).get(0).fire(), true);
+    }
+
+    @Test
+    void eineAngefangeneLernfreieZeileFragtBeimVerlassen() throws Exception {
+        fragtBeimVerlassen(a -> {
+            alle(a).stream().filter(n -> n instanceof Button b && LernplanText.LERNFREI_NEU.equals(b.getText())).map(n -> (Button) n)
+                    .findFirst().orElseThrow().fire();
+            ((DatePicker) alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof DatePicker).skip(1).findFirst().orElseThrow()).setValue(null);
+        }, true);
+    }
+
+    @Test
+    void einSchrittVorwaertsFragtBeimVerlassenAuchOhneEingabe() throws Exception {
+        fragtBeimVerlassen(a -> a.fussFuerTest().weiter().knopf().fire(), true);
+    }
+
+    @Test
+    void zurueckBlaetternUndDerUnberuehrteStartFragenAuch() throws Exception {
+        fragtBeimVerlassen(a -> { }, true);
+        fragtBeimVerlassen(a -> {
+            a.entwurfLaden(a.entwurfAlsText(), 1); // ein Entwurf wird geladen und steht auf Schritt 2
+            assertThat(a.schrittFuerTest()).isEqualTo(1);
+            a.fussFuerTest().zurueck().knopf().fire();
+            assertThat(a.schrittFuerTest()).isZero();
+        }, true);
+    }
+
+    @Test
+    void auchDieTastaturNavigationFragtBeimVerlassenMitAenderung() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            try {
+                Hauptfenster h = hauptfenster(new FakeEntwurfService());
+                h.seite().nameFeldFuerTest().setText("Mein Plan");
+                Navigationsleiste leiste = new Navigationsleiste(z -> h.nav().geheZu(z), () -> { }, () -> { }, () -> { });
+                leiste.anzeigen(new de.studienplaner.model.Studiengang("Mein Profil", 180, 6), Navigationsziel.LERNPLANER);
+                var ort = de.studienplaner.service.NavigationsTastatur.Ort.LEISTE;
+                leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(ort, 1, 0, false));
+                leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.ENTER,
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 1, true));
+                assertThat(h.gefragt()[0]).as("die Tastatur kommt an der Frage nicht vorbei").isEqualTo(1);
+                assertThat(h.gezeigt()).doesNotContain("Kalender");
+            } finally {
+                EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
+                FormularAuswahl.waechterZuruecksetzen();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- Fixes nach Prüfung
+
+    private static List<javafx.scene.control.Label> fussGruende(LernplanAssistent a) {
+        return alle(a).stream().filter(n -> n instanceof javafx.scene.control.Label l && l.getStyleClass().contains("fuss-grund"))
+                .map(n -> (javafx.scene.control.Label) n).toList();
+    }
+
+    @Test
+    void einGesperrtesWeiterNenntSeinenGrundSichtbarNebenDemKnopf() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent leer = assistent(List.of());
+            rendern(leer);
+            assertThat(fussGruende(leer)).extracting(javafx.scene.control.Label::getText).containsExactly(LernplanText.WEITER_GRUND);
+            assertThat(fussGruende(leer).get(0).isVisible()).isTrue();
+
+            LernplanAssistent a = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 60)));
+            rendern(a);
+            assertThat(fussGruende(a).get(0).isVisible()).as("Weiter frei: kein Grund").isFalse();
+            hakenZellen(a).get(0).fire();
+            assertThat(a.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.KEIN_MODUL_ANGEHAKT);
+            assertThat(fussGruende(a).get(0).getText()).isEqualTo(LernplanText.KEIN_MODUL_ANGEHAKT);
+            assertThat(fussGruende(a).get(0).isVisible()).isTrue();
+            SeitenPruefung.pruefe("Lernplan Weiter gesperrt mit Grund", a);
+        });
+    }
+
+    @Test
+    void derLinkNeuEinplanenStehtNurMitPruefungstermin() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            List<Object[]> aufrufe = new ArrayList<>();
+            FakeEntwurfService f = new FakeEntwurfService();
+            LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60), new Spez(2, "Recht", 6, null, 0)), f);
+            a.navigationMitKontextSetzen((ziel, kontext) -> aufrufe.add(new Object[] {ziel, kontext}));
+            rendern(a);
+            java.util.function.Supplier<List<javafx.scene.control.Hyperlink>> links = () -> alle(a.panelFuerTest()).stream()
+                    .filter(n -> n instanceof javafx.scene.control.Hyperlink h && LernplanText.NEU_EINPLANEN.equals(h.getText()))
+                    .map(n -> (javafx.scene.control.Hyperlink) n).toList();
+            assertThat(a.tabelleFuerTest().getItems()).extracting(LernplanAssistent.ModulZeile::name).containsExactly("Mathe", "Recht");
+            // ohne Termin ist das erste Problem-Modul (Recht) gewählt: kein Link
+            assertThat(links.get()).as("ohne Prüfungstermin ausgeblendet").isEmpty();
+            a.tabelleFuerTest().getSelectionModel().select(0);
+            rendern(a);
+            assertThat(links.get()).hasSize(1);
+            links.get().get(0).fire();
+            assertThat(aufrufe).hasSize(1);
+            assertThat(aufrufe.get(0)[0]).isEqualTo(Navigationsziel.PLANER);
+            PlanerEinstieg einstieg = (PlanerEinstieg) aufrufe.get(0)[1];
+            assertThat(einstieg.semester()).as("Semester der Prüfung").isEqualTo(3);
+            assertThat(f.vorhanden(1L, EntwurfService.Art.LERNPLAN)).as("der Link speichert den Entwurf ohne Frage").isTrue();
+            SeitenPruefung.pruefe("Lernplan Panel mit Link", a);
+        });
+    }
+
+    @Test
+    void derLinkStehtUnterDemBlockUeberDerTrennlinieUndSpeichertDenStandFuerDenRueckweg() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            List<Object[]> aufrufe = new ArrayList<>();
+            List<Long> entwuerfe = new ArrayList<>();
+            FakeEntwurfService f = new FakeEntwurfService();
+            LernplanAssistent a = mitEntwurf(List.of(new Spez(1, "Mathe", 6, FERN, 60), new Spez(2, "Recht", 6, FERN, 60)), f);
+            a.navigationMitKontextSetzen((ziel, kontext) -> aufrufe.add(new Object[] {ziel, kontext}));
+            a.entwurfOeffnerSetzen(entwuerfe::add);
+            rendern(a);
+            hakenZellen(a).get(1).fire(); // Recht abwählen: Haken und Eingabe sollen den Rückweg überstehen
+            a.tabelleFuerTest().getSelectionModel().select(0);
+            rendern(a);
+            var link = alle(a.panelFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h
+                    && LernplanText.NEU_EINPLANEN.equals(h.getText())).findFirst().orElseThrow();
+            var trennlinie = alle(a.panelFuerTest()).stream().filter(n -> n.getStyleClass().contains("panel-fuss")).findFirst().orElseThrow();
+            var bearbeiten = alle(a.panelFuerTest()).stream().filter(n -> n instanceof Button b
+                    && LernplanText.VERSUCH_BEARBEITEN.equals(b.getText())).findFirst().orElseThrow();
+            double linkUnten = link.localToScene(link.getBoundsInLocal()).getMaxY();
+            assertThat(linkUnten).as("Link über der Trennlinie").isLessThanOrEqualTo(trennlinie.localToScene(trennlinie.getBoundsInLocal()).getMinY() + 1);
+            assertThat(bearbeiten.localToScene(bearbeiten.getBoundsInLocal()).getMinY()).as("Knopf unter dem Link").isGreaterThan(linkUnten);
+            ((javafx.scene.control.Hyperlink) link).fire();
+            assertThat(aufrufe).hasSize(1);
+            PlanerEinstieg einstieg = (PlanerEinstieg) aufrufe.get(0)[1];
+            einstieg.zurueck().run();
+            assertThat(entwuerfe).as("der Rückweg öffnet den gespeicherten Entwurf").hasSize(1);
+            var gespeichert = f.laden(1L, EntwurfService.Art.LERNPLAN, entwuerfe.get(0)).orElseThrow();
+            assertThat(gespeichert.daten()).contains("abgewaehlt");
+            assertThat(a.verlassenErlaubt()).as("nach dem Sichern fragt der Wechsel nicht").isTrue();
+        });
+    }
+
+    @Test
+    void derHinweisFuerEinGesperrtesWeiterStehtUnterDenKnoepfenInRot() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(List.of());
+            rendern(a);
+            javafx.scene.control.Label grund = fussGruende(a).get(0);
+            var knoepfe = a.fussFuerTest().abbrechen();
+            assertThat(grund.getStyleClass()).contains("fuss-grund");
+            assertThat(grund.localToScene(grund.getBoundsInLocal()).getMinY())
+                    .isGreaterThanOrEqualTo(knoepfe.localToScene(knoepfe.getBoundsInLocal()).getMaxY());
+            assertThat(grund.getTextFill()).isEqualTo(javafx.scene.paint.Color.web("#B4534B"));
+        });
+    }
+
+    private void verlassenFragt(LernplanAssistent a, int erwartet) {
+        int[] gefragt = {0};
+        EntwurfDialoge.zwischenFrage = () -> {
+            gefragt[0]++;
+            return FormularAuswahl.Antwort.ABBRECHEN;
+        };
+        FormularAuswahl.waechterZuruecksetzen();
+        a.verlassenErlaubt();
+        FormularAuswahl.waechterZuruecksetzen();
+        assertThat(gefragt[0] + bearbeitenGefragt).isEqualTo(erwartet);
+    }
+
+    @Test
+    void dieVerlassenFrageGiltFuerNeuEntwurfUndGespeichertenPlanJeNachAenderung() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            try {
+                List<Spez> module = List.of(new Spez(1, "Mathe", 6, FERN, 60));
+                // neuer Plan, nie gespeichert: immer
+                verlassenFragt(mitEntwurf(module, new FakeEntwurfService()), 1);
+                // geöffneter Entwurf ohne Änderung: keine Frage; mit Änderung: Frage
+                FakeEntwurfService f = new FakeEntwurfService();
+                LernplanAssistent erster = mitEntwurf(module, f);
+                erster.nameFeldFuerTest().setText("Mein Plan");
+                erster.entwurfSteuerungFuerTest().speichern(erster);
+                for (boolean geaendert : new boolean[] {false, true}) {
+                    LernplanAssistent b = mitEntwurf(module, f);
+                    b.entwurfSteuerungFuerTest().fortsetzen(b, f.liste(1L, EntwurfService.Art.LERNPLAN).get(0).id());
+                    if (geaendert) {
+                        b.nameFeldFuerTest().setText("Anderer Name");
+                    }
+                    bearbeitenGefragt = 0;
+                    verlassenFragt(b, geaendert ? 1 : 0);
+                }
+                // gespeicherter Plan ohne Änderung: keine Frage; mit Änderung: Frage
+                for (boolean geaendert : new boolean[] {false, true}) {
+                    LernplanAssistent p = new LernplanAssistent(dienst(module), 1L, 9L, () -> { }, z -> { });
+                    rendern(p);
+                    if (geaendert) {
+                        p.nameFeldFuerTest().setText("Anderer Name");
+                    }
+                    bearbeitenGefragt = 0;
+                    verlassenFragt(p, geaendert ? 1 : 0);
+                }
+            } finally {
+                EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
+                FormularAuswahl.waechterZuruecksetzen();
+            }
+        });
+    }
+
+    @Test
+    void dasAktuelleSemesterIstImDropdownMarkiert() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(List.of());
+            rendern(a);
+            @SuppressWarnings("unchecked")
+            ComboBox<LernplanSemester.Wahl> semester = (ComboBox<LernplanSemester.Wahl>) alle(a).stream()
+                    .filter(n -> n instanceof ComboBox<?> c && !c.getItems().isEmpty() && c.getItems().get(0) instanceof LernplanSemester.Wahl)
+                    .findFirst().orElseThrow();
+            assertThat(semester.getItems()).extracting(w -> semester.getConverter().toString(w))
+                    .containsExactly("SoSe 2026", "WiSe 2026/27 (aktuell)", "SoSe 2027");
+            assertThat(a.nameFeldFuerTest().getText()).as("der Name trägt die Markierung nicht").isEqualTo("Lernplan WiSe 2026/27");
+        });
+        assertThat(LernplanSemester.optionen(List.of(2, 3), 3, HEUTE)).extracting(LernplanSemester.Wahl::aktuell)
+                .containsExactly(false, true, false);
+        assertThat(de.studienplaner.service.KlausurGruppen.mitAktuellMarke("3. Semester (WiSe)", true)).isEqualTo("3. Semester (WiSe) (aktuell)");
+        assertThat(de.studienplaner.service.KlausurGruppen.mitAktuellMarke("2. Semester (SoSe)", false)).isEqualTo("2. Semester (SoSe)");
+    }
+
+    @Test
+    void dasSemesterDropdownIstBreitGenugFuerDenLaengstenText() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(List.of());
+            rendern(a);
+            @SuppressWarnings("unchecked")
+            ComboBox<LernplanSemester.Wahl> semester = (ComboBox<LernplanSemester.Wahl>) alle(a).stream()
+                    .filter(n -> n instanceof ComboBox<?> c && !c.getItems().isEmpty() && c.getItems().get(0) instanceof LernplanSemester.Wahl)
+                    .findFirst().orElseThrow();
+            assertThat(semester.getStyleClass()).contains("semester-auswahl");
+            double text = semester.getItems().stream().mapToDouble(w -> {
+                Text t = new Text(semester.getConverter().toString(w));
+                t.setFont(javafx.scene.text.Font.font(13));
+                return t.getLayoutBounds().getWidth();
+            }).max().orElseThrow();
+            assertThat(semester.getWidth()).as("Breite gegen Textbreite plus Pfeil").isGreaterThan(text + 40);
+        });
+    }
+
+    @Test
+    void ohnePruefungsterminNenntDasPanelZweiLinksZurKlausurenuebersichtUndZumPlaner() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            List<Navigationsziel> aufrufe = new ArrayList<>();
+            LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 60), new Spez(2, "Recht", 6, null, 0))), 1L,
+                    () -> { }, aufrufe::add);
+            rendern(a); // ohne Termin ist "Recht" gewählt
+            assertThat(texte(a.panelFuerTest())).contains("Trage den Termin unter ", " oder im ", " ein, oder direkt per Doppelklick auf die Zeile.");
+            var links = alle(a.panelFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink)
+                    .map(n -> (javafx.scene.control.Hyperlink) n).toList();
+            assertThat(links).extracting(javafx.scene.control.Hyperlink::getText).containsExactly("Klausurenübersicht", "Klausur-Planer");
+            assertThat(links).allSatisfy(l -> assertThat(l.getStyleClass()).contains("text-link"));
+            links.forEach(javafx.scene.control.Hyperlink::fire);
+            assertThat(aufrufe).containsExactly(Navigationsziel.KLAUSUREN, Navigationsziel.PLANER);
+            SeitenPruefung.pruefe("Lernplan Panel ohne Prüfungstermin", a);
+        });
+    }
+
+    @Test
+    void einModulInEinemAnderenPlanZeigtAlsStatusInPlanUndPlanOeffnenIstEinEigenerLink() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            ausgeschlossen = List.of(new LernplanService.Ausschluss("Recht", 9L, "Mein Plan"));
+            try {
+                LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Englisch", 6, FERN, 50))), 1L, null, () -> { },
+                        z -> { }, (v, d) -> { });
+                rendern(a);
+                var zellen = alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.TableCell<?, ?>)
+                        .map(n -> (javafx.scene.control.TableCell<?, ?>) n).toList();
+                assertThat(zellen).extracting(javafx.scene.control.Labeled::getText).contains("In Plan: Mein Plan").doesNotContain("Plan öffnen");
+                assertThat(alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h
+                        && h.getText().equals("Plan öffnen"))).hasSize(1);
+                SeitenPruefung.pruefe("Lernplan Tabelle mit In Plan", a);
+            } finally {
+                ausgeschlossen = List.of();
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- Runde 3: Module ohne Prüfungstermin
+
+    @Test
+    void einModulOhneTerminIstGrauOhneHakenUndDasZielIstGesperrt() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 60), new Spez(2, "Recht", 6, null, 0)));
+            rendern(a);
+            var zeilen = a.tabelleFuerTest().getItems();
+            assertThat(zeilen).extracting(LernplanAssistent.ModulZeile::name).containsExactly("Mathe", "Recht");
+            assertThat(zeilen.get(0).angehakt()).isTrue();
+            assertThat(zeilen.get(1).angehakt()).isFalse();
+            assertThat(zeilen.get(1).ohneTermin()).isTrue();
+            assertThat(hakenZellen(a)).as("nur die Zeile mit Termin hat einen Haken").hasSize(1);
+            var graue = alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.TableRow<?> r && !r.isEmpty()
+                    && r.getStyleClass().contains("lern-zeile-gesperrt")).toList();
+            assertThat(graue).hasSize(1);
+            var tipps = alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.TableCell<?, ?> c && c.getTooltip() != null)
+                    .map(n -> ((javafx.scene.control.TableCell<?, ?>) n).getTooltip().getText()).toList();
+            assertThat(tipps).contains(LernplanText.OHNE_TERMIN_TIPP);
+            var ziele = alle(a.tabelleFuerTest()).stream()
+                    .filter(n -> n instanceof ComboBox<?> c && !c.getItems().isEmpty() && c.getItems().get(0) instanceof Lernstufe).toList();
+            assertThat(ziele).extracting(n -> ((ComboBox<?>) n).isDisabled()).containsExactly(false, true);
+            // der Kopf-Haken lässt die Zeile ohne Termin in Ruhe
+            kopfHaken(a).fire();
+            kopfHaken(a).fire();
+            assertThat(a.entwurfFuerTest().abgewaehlt()).doesNotContain(2L);
+            SeitenPruefung.pruefe("Lernplan Tabelle mit Modul ohne Termin", a);
+        });
+    }
+
+    @Test
+    void mitTerminIstDasModulAngehaktUndNurModuleOhneTerminSperrenWeiter() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent mit = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 60)));
+            rendern(mit);
+            assertThat(mit.tabelleFuerTest().getItems().get(0).angehakt()).isTrue();
+            assertThat(hakenZellen(mit)).extracting(CheckBox::isSelected).containsExactly(true);
+
+            LernplanAssistent ohne = assistent(List.of(new Spez(2, "Recht", 6, null, 0)));
+            rendern(ohne);
+            assertThat(ohne.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.KEIN_TERMIN_ANGEHAKT);
+            assertThat(fussGruende(ohne).get(0).getText()).isEqualTo(LernplanText.KEIN_TERMIN_ANGEHAKT).contains("Klausurenübersicht", "Klausur-Planer");
+            assertThat(fussGruende(ohne).get(0).isVisible()).isTrue();
         });
     }
 }

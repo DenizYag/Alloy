@@ -66,7 +66,7 @@ class KlausurStatistikFeld extends VBox {
             }
         }
         // Immer da, auch bei GEPLANT: Platz für die spätere Lernstatistik aus dem Lernplaner.
-        Label lern = umbruch("Noch keine Lerndaten. Der Lernplaner liefert hier später Lernstunden, Aufwand und "
+        Label lern = umbruch("Noch keine Lerndaten. Der Lern-Planer liefert hier später Lernstunden, Aufwand und "
                 + "Lerntage pro Woche.");
         lern.setStyle(Formularbausteine.GRAUER_TEXT);
         getChildren().addAll(abschnittskopf("Lernbilanz"), lern);

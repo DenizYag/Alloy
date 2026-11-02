@@ -113,7 +113,7 @@ class NavigationsSteuerungTest {
         nav.registrieren(Navigationsziel.OPTIONEN, () -> nav.seiteZeigen(Navigationsziel.OPTIONEN, () -> { }));
 
         assertThat(nav.geheZu(Navigationsziel.PLANER, "3")).isTrue();
-        assertThat(nav.geheZu(Navigationsziel.OPTIONEN, "Lernplaner")).as("Seite ohne Kontext: wird einfach gezeigt").isTrue();
+        assertThat(nav.geheZu(Navigationsziel.OPTIONEN, "Lern-Planer")).as("Seite ohne Kontext: wird einfach gezeigt").isTrue();
         assertThat(nav.geheZu(Navigationsziel.PLANER)).isTrue();
 
         assertThat(kontexte).containsExactly("3", null);

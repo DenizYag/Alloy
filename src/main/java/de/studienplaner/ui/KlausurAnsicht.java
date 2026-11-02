@@ -7,8 +7,10 @@ import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.KlausurGruppen.Eintrag;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.KlausurZeile;
+import de.studienplaner.service.ModulAnzeige;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.VersuchLoeschenText;
 import de.studienplaner.service.VersuchVorschlag;
 import de.studienplaner.ui.Formularbausteine.TabellenAktion;
 import javafx.geometry.Insets;
@@ -30,6 +32,7 @@ import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
@@ -193,7 +196,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
             }
         });
         tabelle.setPlaceholder(new Label("Noch keine Klausuren geplant. Klicke unten auf 'Versuch eintragen' "
-                + "oder plane ein Modul im Planer ein."));
+                + "oder plane ein Modul im Klausur-Planer ein."));
 
         tabelle.getSelectionModel().selectedItemProperty().addListener((eigenschaft, alt, neu) -> auswahlGeaendert(neu));
         // Doppelklick öffnet das Formular; leere Zeilen und Kopfzeilen tun nichts.
@@ -521,7 +524,9 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
     /** Modul; in Kopfzeilen steht hier die Semesterbezeichnung (11 px fett; das aktuelle Semester dunkelblau). */
     private TableColumn<Eintrag, String> modulSpalte() {
-        TableColumn<Eintrag, String> spalte = spalte("Modul", e -> e.istKopf() ? e.kopf() : e.zeile().modulName());
+        Map<Long, String> namen = modulService.anzeigeNamen(studiengang.getId());
+        TableColumn<Eintrag, String> spalte = spalte("Modul", e -> e.istKopf() ? e.kopf()
+                : ModulAnzeige.von(e.zeile().modulName(), namen.get(e.zeile().modulId())).text());
         spalte.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
@@ -532,7 +537,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 boolean kopf = e != null && e.istKopf();
                 setStyle(!kopf ? "" : "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: "
                         + (e.stand() == KlausurGruppen.Stand.AKTUELL ? "#0D47A1" : "#555555") + ";");
-                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : TooltipFabrik.neu(text));
+                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : TooltipFabrik.neu(e.zeile().modulName())); // voller Name, Spalte zeigt das Kürzel
             }
         });
         return spalte;
@@ -681,12 +686,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         if (zeile == null) {
             return;
         }
-        String wo = zeile.semester() == null ? "ohne Semester"
-                : Formularbausteine.semesterMitLage(studiengang, zeile.semester()) + ", "
-                + Formularbausteine.terminText(zeile.terminNr());
-        String text = "Versuch " + zeile.versuchNr() + " von " + zeile.modulName() + " (" + wo + ") wirklich löschen?"
-                + (zeile.ergebnis() == Versuchsergebnis.GEPLANT ? "" : " Das Ergebnis geht verloren.");
-        if (!Formularbausteine.bestaetigen("Versuch löschen", text, "Löschen")) {
+        if (!Formularbausteine.bestaetigen(VersuchLoeschenText.TITEL,
+                VersuchLoeschenText.frage(zeile.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF)) {
             return;
         }
         try {

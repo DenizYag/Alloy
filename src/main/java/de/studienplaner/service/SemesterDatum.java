@@ -75,6 +75,20 @@ public record SemesterDatum(int nummer, String name, boolean winter, LocalDate s
                 : new Pruefungsphase(LocalDate.of(h.jahr(), 7, 15), LocalDate.of(h.jahr(), 9, 30));
     }
 
+    /** Von-bis eines Semesters, beide Tage gehören dazu. */
+    public record Zeitraum(LocalDate von, LocalDate bis) {
+        public boolean enthaelt(LocalDate tag) {
+            return tag != null && !tag.isBefore(von) && !tag.isAfter(bis);
+        }
+    }
+
+    /** Der Zeitraum des Fachsemesters: WiSe 01.10. bis 31.03., SoSe 01.04. bis 30.09. (Ende = Tag vor dem nächsten Start). */
+    public static Zeitraum zeitraum(int semester, int aktuellesSemester, LocalDate heute) {
+        Halbjahr h = halbjahr(semester, aktuellesSemester, heute);
+        return h.winter() ? new Zeitraum(LocalDate.of(h.jahr(), 10, 1), LocalDate.of(h.jahr() + 1, 3, 31))
+                : new Zeitraum(LocalDate.of(h.jahr(), 4, 1), LocalDate.of(h.jahr(), 9, 30));
+    }
+
     /** "WiSe" oder "SoSe". */
     public String lage() {
         return winter ? "WiSe" : "SoSe";

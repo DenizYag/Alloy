@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Die EINE Reihenfolge der Modulbereiche (rein): nach gespeicherter Position aufsteigend; Bereiche ohne Position kommen nach denen
+ * Die EINE Reihenfolge der Modulbereiche (rein): der Abschlussbereich ganz hinten (nur "Nicht zugeordnet" folgt noch), sonst nach gespeicherter Position aufsteigend; Bereiche ohne Position kommen nach denen
  * mit Position, untereinander alphabetisch (deutscher Collator); bei gleicher Position entscheidet der Name, zuletzt die Id.
  * Der {@code ModulbereichService} liefert die Bereiche in dieser Reihenfolge; Tabellen, Dropdowns, Modulliste und Statistik nutzen sie.
  */
@@ -23,10 +23,16 @@ public final class BereichsReihenfolge {
         Collator collator = Collator.getInstance(Locale.GERMAN);
         collator.setStrength(Collator.SECONDARY);
         return Comparator
-                .comparingInt((Modulbereich b) -> b.getPosition() == null ? Integer.MAX_VALUE : b.getPosition())
+                .comparingInt((Modulbereich b) -> istAbschluss(b.getName()) ? 1 : ImportText.NICHT_ZUGEORDNET.equals(b.getName()) ? 2 : 0)
+                .thenComparingInt((Modulbereich b) -> b.getPosition() == null ? Integer.MAX_VALUE : b.getPosition())
                 .thenComparing(Modulbereich::getName, collator)
                 .thenComparing(Modulbereich::getName)
                 .thenComparing(b -> b.getId() == null ? 0L : b.getId());
+    }
+
+    /** Der Bereich des Abschlussmoduls (Abschlussarbeit): steht immer ganz hinten, egal welche Position er hat. */
+    public static boolean istAbschluss(String name) {
+        return BereichsSchluesselwort.enthaelt(name, "abschluss");
     }
 
     public static List<Modulbereich> sortiert(Collection<Modulbereich> bereiche) {

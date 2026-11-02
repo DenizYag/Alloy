@@ -213,6 +213,11 @@ class LernplanWochenplanTest {
                 }
 
                 @Override
+                public Map<Long, Integer> terminNummern(Long profilId, LernplanEntwurf entwurf) {
+                    return Map.of();
+                }
+
+                @Override
                 public Map<Long, String> anzeigeNamen(Long profilId) {
                     return Map.of(1L, "MA", 2L, "IN");
                 }

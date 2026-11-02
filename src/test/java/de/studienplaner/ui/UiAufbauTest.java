@@ -366,6 +366,19 @@ class UiAufbauTest {
                         planerService, profil, p -> { });
                 org.assertj.core.api.Assertions.assertThat(ohne.gewaehltesSemesterFuerTest()).isEqualTo(profil.getAktuellesSemester());
             });
+            pruefe("Planer: Knopf Zurück zum Lernplaner nur nach dem Link aus dem Lernplan, Klick geht den Rückweg", () -> {
+                PlanerSeite ohne = new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
+                        planerService, profil, p -> { });
+                org.assertj.core.api.Assertions.assertThat(ohne.zurueckZeileFuerTest()).isNull();
+                PlanerSeite mit = new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
+                        planerService, profil, p -> { }, 1);
+                int[] weg = {0};
+                mit.zurueckZumLernplanerSetzen(() -> weg[0]++);
+                javafx.scene.control.Button knopf = (javafx.scene.control.Button) ((javafx.scene.layout.HBox) mit.zurueckZeileFuerTest()).getChildren().get(0);
+                org.assertj.core.api.Assertions.assertThat(knopf.getText()).isEqualTo(de.studienplaner.service.LernplanText.ZURUECK_ZUM_LERNPLANER);
+                knopf.fire();
+                org.assertj.core.api.Assertions.assertThat(weg[0]).isEqualTo(1);
+            });
             pruefe("Bereichsfarbe im Planer: Legende, Statistik und Tabelle zeigen dieselben Chips", () -> {
                 String css = UiAufbauTest.class.getResource("/studienplaner.css").toExternalForm();
                 PlanerSeite planer = new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
@@ -1001,11 +1014,79 @@ class UiAufbauTest {
         seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, profil));
         seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
         seiten.forEach((name, bauen) -> pruefe("Seite im Fensterrahmen: " + name, () -> SeitenPruefung.pruefe(name, bauen.get())));
+        pruefe("Klausur-Planer 1280 x 820: Tabelle ohne Abschneiden, Modul als Kürzel, schmale Ergebnisspalte, Innenabstand", () -> {
+            ModulZeile mitKuerzel = modulService.modulAnlegen(id, new de.studienplaner.service.ModulEingabe("Planer Langname Modul", 3, null,
+                    bereichId, Semesterlage.BEIDE, false, null, null, null,
+                    new de.studienplaner.service.ModulInfo("PLTEST", null, null, null, null, null, null, null, null, null, null),
+                    java.util.Map.of()));
+            modulService.einplanen(mitKuerzel.id(), 1);
+            PlanerSeite planer = new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, profil,
+                    p -> { }, 1);
+            SeitenPruefung.pruefe("Planer", planer);
+            @SuppressWarnings("unchecked")
+            javafx.scene.control.TableView<de.studienplaner.service.PlanerZeile> tabelle = (javafx.scene.control.TableView<de.studienplaner.service.PlanerZeile>)
+                    planer.lookupAll(".table-view").stream().filter(n -> n instanceof javafx.scene.control.TableView<?> t
+                            && t.getItems().size() > 0 && t.getItems().get(0) instanceof de.studienplaner.service.PlanerZeile).findFirst().orElseThrow();
+            TabellenBild.speichern(planer.getScene().getRoot(), "planer-1280");
+            var tb = tabelle.localToScene(tabelle.getBoundsInLocal());
+            StringBuilder mass = new StringBuilder("Tabellenbreite " + tb.getWidth());
+            for (var spalte : tabelle.getColumns()) {
+                var b = spalte.getStyleableNode() == null ? null : spalte.getStyleableNode().localToScene(spalte.getStyleableNode().getBoundsInLocal());
+                mass.append(" | ").append(spalte.getText()).append(' ').append(spalte.getWidth()).append(b == null ? "" : " rechts@" + (b.getMaxX() - tb.getMinX()));
+            }
+            System.out.println("MASS " + mass);
+            boolean waagerecht = tabelle.lookupAll(".scroll-bar").stream().anyMatch(n -> n instanceof javafx.scene.control.ScrollBar sb
+                    && sb.getOrientation() == javafx.geometry.Orientation.HORIZONTAL && sb.isVisible() && sb.getWidth() > 0);
+            assertThat(waagerecht).as("kein waagerechter Scroller: " + mass).isFalse();
+            var letzte = tabelle.getColumns().get(tabelle.getColumns().size() - 1);
+            var kopf = letzte.getStyleableNode().localToScene(letzte.getStyleableNode().getBoundsInLocal());
+            assertThat(kopf.getMaxX()).as("Aktionsspalte im sichtbaren Bereich: " + mass).isLessThanOrEqualTo(tb.getMaxX() + 0.5);
+            var ergebnis = tabelle.getColumns().stream().filter(c -> "Ergebnis".equals(c.getText())).findFirst().orElseThrow();
+            assertThat(ergebnis.getWidth()).as("Ergebnis schmal: " + mass).isLessThan(75).isLessThan(105);
+            var modulSpalte = tabelle.getColumns().stream().filter(c -> "Modul".equals(c.getText())).findFirst().orElseThrow();
+            var modulZellen = tabelle.lookupAll(".table-cell").stream().filter(n -> n instanceof javafx.scene.control.TableCell<?, ?> z
+                    && z.getTableColumn() == modulSpalte && !z.isEmpty()).map(n -> (javafx.scene.control.TableCell<?, ?>) n).toList();
+            var kuerzelZelle = modulZellen.stream().filter(z -> "PLTEST".equals(z.getText())).findFirst();
+            assertThat(kuerzelZelle).as("Modul-Zelle zeigt das Kürzel").isPresent();
+            assertThat(kuerzelZelle.get().getTooltip().getText()).isEqualTo("Planer Langname Modul");
+            assertThat(modulZellen).allSatisfy(z -> assertThat(z.getPadding().getLeft()).as("Innenabstand links").isGreaterThanOrEqualTo(6));
+            var terminSpalte = tabelle.getColumns().stream().filter(c -> "Termin".equals(c.getText())).findFirst().orElseThrow();
+            tabelle.lookupAll(".table-cell").stream().filter(n -> n instanceof javafx.scene.control.TableCell<?, ?> z
+                    && z.getTableColumn() == terminSpalte && !z.isEmpty()).forEach(n -> assertThat(((javafx.scene.control.TableCell<?, ?>) n)
+                    .getPadding().getLeft()).as("Innenabstand links in Termin").isGreaterThanOrEqualTo(6));
+            // Formular "Versuch einplanen": jedes Feld liegt ganz im sichtbaren Bereich der Mitte, ohne waagerechten Scroller
+            var terminLabel = planer.lookupAll(".label").stream().filter(l -> l instanceof javafx.scene.control.Label x && "Termin".equals(x.getText())
+                    && x.getParent() instanceof javafx.scene.layout.VBox && x.getParent().getParent() instanceof javafx.scene.layout.GridPane).findFirst().orElseThrow();
+            javafx.scene.Node scrollKnoten = terminLabel;
+            while (scrollKnoten != null && !(scrollKnoten instanceof javafx.scene.control.ScrollPane)) {
+                scrollKnoten = scrollKnoten.getParent();
+            }
+            javafx.scene.control.ScrollPane mitteScroll = (javafx.scene.control.ScrollPane) scrollKnoten;
+            var sicht = planer.getRight().localToScene(planer.getRight().getBoundsInLocal());
+            var formularFelder = terminLabel.getParent();
+            StringBuilder feldMass = new StringBuilder("rechtes Panel ab " + sicht.getMinX());
+            for (var feld : ((javafx.scene.layout.Pane) formularFelder.getParent()).getChildren()) {
+                var fb = feld.localToScene(feld.getBoundsInLocal());
+                feldMass.append(" | ").append(fb.getMinX()).append("..").append(fb.getMaxX());
+                assertThat(fb.getMaxX()).as("Feld im Formular ganz sichtbar: " + feldMass).isLessThanOrEqualTo(sicht.getMinX() + 0.5);
+            }
+            System.out.println("MASS " + feldMass);
+            assertThat(mitteScroll.getContent().lookupAll(".scroll-bar").stream().anyMatch(n -> n instanceof javafx.scene.control.ScrollBar sb
+                    && sb.getOrientation() == javafx.geometry.Orientation.HORIZONTAL && sb.isVisible() && sb.getWidth() > 0))
+                    .as("kein waagerechter Scroller im Formular: " + feldMass).isFalse();
+            // nichts mit "…" gekürzt außer Modulnamen
+            tabelle.lookupAll(".table-cell").stream().filter(n -> n instanceof javafx.scene.control.TableCell<?, ?> z && !z.isEmpty()
+                    && z.getTableColumn() != modulSpalte && z.getText() != null && !z.getText().isBlank()).forEach(n -> {
+                var z = (javafx.scene.control.TableCell<?, ?>) n;
+                var t = z.lookupAll(".text").stream().filter(x -> x instanceof javafx.scene.text.Text).map(x -> ((javafx.scene.text.Text) x).getText()).findFirst();
+                assertThat(t.orElse(z.getText())).as("Zelltext nicht gekürzt in " + z.getTableColumn().getText()).isEqualTo(z.getText());
+            });
+        });
     }
 
     /** Öffnet den Reiter Lernplaner (dort steht die Dauer einer Einheit als erste Option). */
     private static OptionenAnsicht lernplanerReiter(OptionenAnsicht ansicht) {
-        ansicht.reiterOeffnen("Lernplaner");
+        ansicht.reiterOeffnen("Lern-Planer");
         return ansicht;
     }
 
@@ -1015,7 +1096,7 @@ class UiAufbauTest {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
             // immer nur ein Reiter sichtbar: "Anzeige" (4 Auswahlfelder), "Lernplaner" (8 Auswahlfelder plus die Wochentage)
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(4);
-            ansicht.reiterOeffnen("Lernplaner");
+            ansicht.reiterOeffnen("Lern-Planer");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 4 - 1);
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
@@ -1626,7 +1707,7 @@ class UiAufbauTest {
             assertThat(weg.stream().filter(n -> n instanceof Label l && l.getTooltip() != null
                     && l.getTooltip().getText().equals(de.studienplaner.service.Wegzeit.ERKLAERUNG))).isNotEmpty();
             assertThat(de.studienplaner.service.Wegzeit.ERKLAERUNG).isEqualTo(
-                    "So lange brauchst du für den Weg. Davor und danach plant der Lernplaner keine Lerneinheit.");
+                    "So lange brauchst du für den Weg. Davor und danach plant der Lern-Planer keine Lerneinheit.");
         });
         pruefe("KalenderFormular (alle Arten bearbeiten)", () -> {
             KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,

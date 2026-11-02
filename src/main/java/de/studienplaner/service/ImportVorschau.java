@@ -501,6 +501,9 @@ public final class ImportVorschau {
     /** 0 = Bereich des Kontos oder Kapitel, 1 = ergänzter Wahlpflichtbereich, 2 = "Nicht zugeordnet" (sortiert stabil, also Reihenfolge bleibt). */
     private int reihenfolgeRang(Bereich b) {
         if (b.fehlt()) {
+            return 3;
+        }
+        if (BereichsReihenfolge.istAbschluss(b.name())) {
             return 2;
         }
         return b.ergaenzt() && ImportText.WAHLPFLICHT_BEREICH.equals(b.name()) ? 1 : 0;

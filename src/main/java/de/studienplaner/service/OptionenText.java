@@ -31,13 +31,13 @@ public final class OptionenText {
     public static String gruppe(Option.Gruppe gruppe) {
         return switch (gruppe) {
             case ANZEIGE -> "Anzeige";
-            case LERNPLANER -> "Lernplaner";
+            case LERNPLANER -> "Lern-Planer";
         };
     }
 
     public static final String GRUPPE_DATEN = "Daten";
     public static final String REITER_ANZEIGE = "Anzeige";
-    public static final String REITER_LERNPLANER = "Lernplaner";
+    public static final String REITER_LERNPLANER = "Lern-Planer";
 
     public static String bezeichnung(Option option) {
         return switch (option) {

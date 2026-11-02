@@ -10,6 +10,7 @@ import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.ModulAnzeige;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.Option;
 import javafx.geometry.Insets;
@@ -351,9 +352,8 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         titel.setMinWidth(90);
         titel.setPrefWidth(140);
         textMitTooltip(titel);
-        TableColumn<EintragZeile, String> modul = fest(spalte("Modul",
-                z -> Formularbausteine.leerAlsStrich(z.modulName())), 70);
-        textMitTooltip(modul);
+        TableColumn<EintragZeile, ModulAnzeige> modul = fest(ModulZelle.spalte("Modul", modulService.anzeigeNamen(studiengang.getId()),
+                EintragZeile::modulId, z -> Formularbausteine.leerAlsStrich(z.modulName())), 70);
         TableColumn<EintragZeile, String> ort = fest(spalte("Ort",
                 z -> Formularbausteine.leerAlsStrich(z.ort())), 60);
         textMitTooltip(ort);
@@ -410,7 +410,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     }
 
     /** Feste Breite (min = bevorzugt = max). */
-    private static TableColumn<EintragZeile, String> fest(TableColumn<EintragZeile, String> spalte, double breite) {
+    private static <T> TableColumn<EintragZeile, T> fest(TableColumn<EintragZeile, T> spalte, double breite) {
         spalte.setMinWidth(breite);
         spalte.setPrefWidth(breite);
         spalte.setMaxWidth(breite);

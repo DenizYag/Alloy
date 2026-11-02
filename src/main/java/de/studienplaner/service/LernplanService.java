@@ -135,17 +135,7 @@ public class LernplanService {
      */
     public PruefungInfo pruefungsInfo(Long profilId, LernplanEntwurf entwurf, long modulId) {
         LocalDate heute = heute();
-        KlausurZeile gewaehlt = null;
-        for (KlausurZeile z : klausurService.klausurUebersicht(profilId, false)) {
-            if (z.modulId() != modulId || z.semester() == null || z.semester() != entwurf.semester().nummer()) {
-                continue;
-            }
-            boolean besser = gewaehlt == null || (z.datum() != null && !z.datum().isBefore(heute)
-                    && (gewaehlt.datum() == null || gewaehlt.datum().isBefore(heute) || z.datum().isBefore(gewaehlt.datum())));
-            if (besser) {
-                gewaehlt = z;
-            }
-        }
+        KlausurZeile gewaehlt = gewaehlteVersuche(profilId, entwurf).get(modulId);
         if (gewaehlt == null) {
             return null;
         }
@@ -153,6 +143,35 @@ public class LernplanService {
         Long rest = gewaehlt.datum() == null ? null : java.time.temporal.ChronoUnit.DAYS.between(heute, gewaehlt.datum());
         return new PruefungInfo(gewaehlt.versuchId(), gewaehlt.datum(), gewaehlt.versuchNr(), rest,
                 zeile == null ? null : zeile.bereichName(), zeile == null ? null : zeile.bereichFarbe());
+    }
+
+    /** Je Modul der Versuch im Semester des Plans, den der Plan zählt (der nächste kommende, sonst der erste). */
+    private Map<Long, KlausurZeile> gewaehlteVersuche(Long profilId, LernplanEntwurf entwurf) {
+        LocalDate heute = heute();
+        Map<Long, KlausurZeile> gewaehlt = new java.util.HashMap<>();
+        for (KlausurZeile z : klausurService.klausurUebersicht(profilId, false)) {
+            if (z.semester() == null || z.semester() != entwurf.semester().nummer()) {
+                continue;
+            }
+            KlausurZeile alt = gewaehlt.get(z.modulId());
+            boolean besser = alt == null || (z.datum() != null && !z.datum().isBefore(heute)
+                    && (alt.datum() == null || alt.datum().isBefore(heute) || z.datum().isBefore(alt.datum())));
+            if (besser) {
+                gewaehlt.put(z.modulId(), z);
+            }
+        }
+        return gewaehlt;
+    }
+
+    /** Je Modul "1. Termin" oder "2. Termin" des gezählten Versuchs im Semester (dieselbe Zahl wie im Klausur-Planer). */
+    public Map<Long, Integer> terminNummern(Long profilId, LernplanEntwurf entwurf) {
+        Map<Long, Integer> termine = new java.util.HashMap<>();
+        gewaehlteVersuche(profilId, entwurf).forEach((id, z) -> {
+            if (z.terminNr() != null) {
+                termine.put(id, z.terminNr());
+            }
+        });
+        return termine;
     }
 
     /** Siehe {@link #pruefungsInfo}. */
@@ -168,12 +187,7 @@ public class LernplanService {
 
     /** Anzeigename je Modul im Wochenplan: das Kürzel, sonst der Name. */
     public Map<Long, String> anzeigeNamen(Long profilId) {
-        Map<Long, String> namen = new LinkedHashMap<>();
-        for (ModulBestand m : modulService.bestandVon(profilId)) {
-            String kuerzel = m.info() == null ? null : m.info().kuerzel();
-            namen.put(m.id(), kuerzel != null && !kuerzel.isBlank() ? kuerzel : m.name());
-        }
-        return namen;
+        return modulService.anzeigeNamen(profilId);
     }
 
     /** Die belegten Termine zwischen zwei Tagen für die Wochenansicht (fester Termin mit Uhrzeit, Arbeit, Klausur mit Uhrzeit). */
@@ -197,26 +211,21 @@ public class LernplanService {
         LernOptionen optionen = entwurf.angewendet(einstellungService.lernOptionen(profilId));
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
-        // je Modul der nächste geplante Versuch (mit Datum ab heute, sonst irgendein geplanter Versuch ohne Termin)
-        Map<Long, LocalDate> pruefung = new LinkedHashMap<>();
-        for (KlausurZeile z : klausurService.klausurUebersicht(profilId, false)) {
-            if (!bestand.containsKey(z.modulId()) || bestand.get(z.modulId()).bestandene() > 0) {
-                continue;
-            }
-            if (z.semester() == null || z.semester() != entwurf.semester().nummer()) {
-                continue; // nur Prüfungen des gewählten Semesters
-            }
-            LocalDate datum = z.datum() != null && !z.datum().isBefore(heute) ? z.datum() : null;
-            pruefung.merge(z.modulId(), datum == null ? LocalDate.MAX : datum, (a, b) -> a.isBefore(b) ? a : b);
-        }
-        // Ein Modul steht in höchstens einem Lernplan: Module eines anderen Plans gehören nicht zu diesem Entwurf.
+        Map<Long, LocalDate> pruefung = pruefungstage(profilId, entwurf.semester().nummer(), bestand, heute);
+        // Ein Modul steht je Semester in höchstens einem Lernplan: Module eines anderen Plans gehören nicht zu diesem Entwurf.
         ausgeschlossene(new ArrayList<>(pruefung.keySet()), entwurf).keySet().forEach(pruefung::remove);
+        // Abgewählte Module zählen im Plan nirgends mit (Fortschritt, Statistik, Status, Verteiler).
+        entwurf.abgewaehlt().forEach(pruefung::remove);
         LocalDate letzte = pruefung.values().stream().filter(d -> d != LocalDate.MAX).max(Comparator.naturalOrder()).orElse(heute);
+        // Datumsregel: erledigt zählt nur im Zeitraum des Semesters des Plans.
+        SemesterDatum.Zeitraum semester = semesterZeitraum(profilId, entwurf.semester().nummer());
         // Beim Bearbeiten ersetzen die neuen Einheiten die offenen ab heute: Sie zählen weder als geplant noch als belegt.
         Set<Long> ersetzte = entwurf.planId() == null ? Set.of() : kalenderRepository.findByLernplanId(entwurf.planId()).stream()
                 .filter(e -> !e.getStartdatum().isBefore(heute) && kalenderService.erledigteVorkommen(e.getId()).isEmpty())
                 .map(Kalendereintrag::getId).collect(Collectors.toSet());
-        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, entwurf.planStart().minusMonths(6), letzte).stream()
+        LocalDate abTag = entwurf.planStart().minusMonths(6).isBefore(semester.von()) ? entwurf.planStart().minusMonths(6) : semester.von();
+        LocalDate bisTag = letzte.isAfter(semester.bis()) ? letzte : semester.bis();
+        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, abTag, bisTag).stream()
                 .filter(t -> !ersetzte.contains(t.eintragId())).toList();
 
         List<ModulEingabe> module = new ArrayList<>();
@@ -231,7 +240,7 @@ public class LernplanService {
                 }
                 int minuten = t.ende() == null ? optionen.einheitMinuten() : (int) Duration.between(t.start(), t.ende()).toMinutes();
                 if (t.aufgabeErledigt()) {
-                    erledigt += minuten;
+                    erledigt += semester.enthaelt(t.start().toLocalDate()) ? minuten : 0;
                 } else if (!t.start().toLocalDate().isBefore(heute) && (termin == null || t.start().toLocalDate().isBefore(termin))) {
                     geplant += minuten;
                 }
@@ -245,7 +254,28 @@ public class LernplanService {
 
     // ---------------------------------------------------------------- Pläne speichern, lesen, ändern
 
-    /** Module mit Prüfung im Semester des Entwurfs, die schon in einem ANDEREN Lernplan stehen: Modul-Nummer → Plan. */
+    /** Je Modul mit geplantem Versuch im Semester der früheste Termin ab heute (LocalDate.MAX = ohne Termin); bestandene Module fehlen. */
+    private Map<Long, LocalDate> pruefungstage(Long profilId, int semester, Map<Long, ModulBestand> bestand, LocalDate heute) {
+        Map<Long, LocalDate> pruefung = new LinkedHashMap<>();
+        for (KlausurZeile z : klausurService.klausurUebersicht(profilId, false)) {
+            if (!bestand.containsKey(z.modulId()) || bestand.get(z.modulId()).bestandene() > 0) {
+                continue;
+            }
+            if (z.semester() == null || z.semester() != semester) {
+                continue; // nur Prüfungen des gewählten Semesters
+            }
+            LocalDate datum = z.datum() != null && !z.datum().isBefore(heute) ? z.datum() : null;
+            pruefung.merge(z.modulId(), datum == null ? LocalDate.MAX : datum, (a, b) -> a.isBefore(b) ? a : b);
+        }
+        return pruefung;
+    }
+
+    /** Von bis bis des Semesters (Fachsemester → Kalenderhalbjahr, Zuordnung wie im Planer). */
+    private SemesterDatum.Zeitraum semesterZeitraum(Long profilId, int semester) {
+        return SemesterDatum.zeitraum(semester, klausurService.aktuellesSemester(profilId), heute());
+    }
+
+    /** Module mit Prüfung im Semester des Entwurfs, die im selben Semester schon in einem ANDEREN Lernplan stehen: Modul-Nummer → Plan. */
     private Map<Long, Lernplan> ausgeschlossene(java.util.Collection<Long> modulIds, LernplanEntwurf entwurf) {
         Map<Long, Lernplan> ergebnis = new LinkedHashMap<>();
         if (modulIds.isEmpty()) {
@@ -255,31 +285,76 @@ public class LernplanService {
             if (lm.getLernplanId().equals(entwurf.planId())) {
                 continue;
             }
-            lernplanRepository.findById(lm.getLernplanId()).ifPresent(plan -> ergebnis.putIfAbsent(lm.getModulId(), plan));
+            lernplanRepository.findById(lm.getLernplanId()).filter(plan -> plan.getSemesterNummer() == entwurf.semester().nummer())
+                    .ifPresent(plan -> ergebnis.putIfAbsent(lm.getModulId(), plan));
         }
         return ergebnis;
     }
 
-    /** Ein Modul, das für diesen Entwurf nicht zur Wahl steht, weil es schon in einem anderen Lernplan ist. */
-    public record Ausschluss(String modul, Long planId, String plan) { }
+    /** Ein Modul mit Prüfung im Semester: Name, Punkte, frühester Termin (null = fehlt). */
+    public record ModulKopf(long id, String name, int lp, LocalDate pruefung) { }
 
-    /** Die ausgeschlossenen Module des Entwurfs (für den Hinweis unter der Tabelle), nach Modulname. */
-    public List<Ausschluss> ausschluesse(Long profilId, LernplanEntwurf entwurf) {
-        Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
-                .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
-        List<Long> ids = new ArrayList<>();
-        for (KlausurZeile z : klausurService.klausurUebersicht(profilId, false)) {
-            if (bestand.containsKey(z.modulId()) && bestand.get(z.modulId()).bestandene() == 0 && z.semester() != null
-                    && z.semester() == entwurf.semester().nummer() && !ids.contains(z.modulId())) {
-                ids.add(z.modulId());
-            }
+    /**
+     * Ein Modul, das für diesen Entwurf nicht zur Wahl steht, weil es im selben Semester schon in einem anderen Lernplan ist.
+     * {@code kopf} ist null, wenn nur Name und Plan bekannt sind.
+     */
+    public record Ausschluss(String modul, Long planId, String plan, ModulKopf kopf) {
+        public Ausschluss(String modul, Long planId, String plan) {
+            this(modul, planId, plan, null);
         }
-        return ausgeschlossene(ids, entwurf).entrySet().stream()
-                .map(e -> new Ausschluss(bestand.get(e.getKey()).name(), e.getValue().getId(), e.getValue().getName()))
+    }
+
+    /** Die ausgeschlossenen Module des Entwurfs (graue Zeilen der Tabelle), nach Modulname. */
+    public List<Ausschluss> ausschluesse(Long profilId, LernplanEntwurf entwurf) {
+        Map<Long, ModulKopf> kandidaten = kandidaten(profilId, entwurf);
+        return ausgeschlossene(new ArrayList<>(kandidaten.keySet()), entwurf).entrySet().stream()
+                .map(e -> new Ausschluss(kandidaten.get(e.getKey()).name(), e.getValue().getId(), e.getValue().getName(),
+                        kandidaten.get(e.getKey())))
                 .sorted(Comparator.comparing(Ausschluss::modul)).toList();
     }
 
+    /** Die Module mit Haken weg (Zeilen der Tabelle ohne Haken), früheste Prüfung zuerst. */
+    public List<ModulKopf> abgewaehlte(Long profilId, LernplanEntwurf entwurf) {
+        if (entwurf.abgewaehlt().isEmpty()) {
+            return List.of();
+        }
+        Map<Long, ModulKopf> kandidaten = kandidaten(profilId, entwurf);
+        ausgeschlossene(new ArrayList<>(kandidaten.keySet()), entwurf).keySet().forEach(kandidaten::remove);
+        return kandidaten.values().stream().filter(k -> entwurf.abgewaehlt().contains(k.id()))
+                .sorted(Comparator.comparing(ModulKopf::pruefung, Comparator.nullsLast(Comparator.naturalOrder()))).toList();
+    }
+
+    private Map<Long, ModulKopf> kandidaten(Long profilId, LernplanEntwurf entwurf) {
+        Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
+                .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
+        Map<Long, ModulKopf> ergebnis = new LinkedHashMap<>();
+        pruefungstage(profilId, entwurf.semester().nummer(), bestand, heute()).forEach((id, datum) -> ergebnis.put(id,
+                new ModulKopf(id, bestand.get(id).name(), bestand.get(id).cp(), datum == LocalDate.MAX ? null : datum)));
+        return ergebnis;
+    }
+
+    /** Wie viele erledigte Lerneinheiten abgewählter Module im Semester liegen (sie bleiben im Kalender, zählen im Plan nicht mehr). */
+    public int erledigteAbgewaehlter(Long profilId, LernplanEntwurf entwurf) {
+        if (entwurf.abgewaehlt().isEmpty()) {
+            return 0;
+        }
+        Set<String> namen = modulService.bestandVon(profilId).stream().filter(b -> entwurf.abgewaehlt().contains(b.id()))
+                .map(ModulBestand::name).collect(Collectors.toSet());
+        SemesterDatum.Zeitraum semester = semesterZeitraum(profilId, entwurf.semester().nummer());
+        return (int) kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis()).stream()
+                .filter(t -> t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt() && namen.contains(t.modulName())).count();
+    }
+
     /** Alle gespeicherten Pläne des Profils mit Fortschritt (erledigte von geplanten Minuten je Modul). */
+    /** Modul-ID → Name des Lernplans, in dem das Modul in diesem Semester angehakt ist (für die Spalte "Lernplan" im Klausur-Planer). */
+    public Map<Long, String> planNamenImSemester(Long profilId, int semesterNummer) {
+        Map<Long, String> namen = new java.util.HashMap<>();
+        for (Lernplan plan : lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, semesterNummer)) {
+            lernplanModulRepository.findByLernplanId(plan.getId()).forEach(m -> namen.putIfAbsent(m.getModulId(), plan.getName()));
+        }
+        return namen;
+    }
+
     public List<LernplanPlan> plaene(Long profilId) {
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
@@ -326,27 +401,19 @@ public class LernplanService {
                 geplant.merge(e.getModul().getId(), (int) Duration.between(e.getBeginn(), e.getEnde()).toMinutes(), Integer::sum);
             }
         }
-        // Fortschritt = alle erledigten Lerneinheiten des Moduls ab Planstart bis zum Prüfungstag, egal ob vom Plan oder von Hand.
-        LocalDate von = plan.getPlanStart() != null ? plan.getPlanStart() : heute();
-        Map<Long, LocalDate> pruefungstag = new LinkedHashMap<>();
-        for (KlausurZeile z : klausurService.klausurUebersicht(plan.getStudiengangId(), false)) {
-            if (z.datum() != null && z.semester() != null && z.semester() == plan.getSemesterNummer()) {
-                pruefungstag.merge(z.modulId(), z.datum(), (a, b) -> a.isBefore(b) ? a : b);
-            }
-        }
-        List<KalenderTermin> termine = kalenderService.termineImZeitraum(plan.getStudiengangId(), von,
-                pruefungstag.values().stream().max(Comparator.naturalOrder()).orElse(von.plusYears(1)));
+        // Fortschritt = alle erledigten Lerneinheiten des Moduls im Semester des Plans, egal ob vom Plan oder von Hand.
+        SemesterDatum.Zeitraum semester = semesterZeitraum(plan.getStudiengangId(), plan.getSemesterNummer());
+        List<KalenderTermin> termine = kalenderService.termineImZeitraum(plan.getStudiengangId(), semester.von(), semester.bis());
         List<LernplanPlan.ModulFortschritt> module = new ArrayList<>();
         for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
             ModulBestand b = bestand.get(lm.getModulId());
             if (b == null) {
                 continue; // das Modul gibt es nicht mehr
             }
-            LocalDate bis = pruefungstag.getOrDefault(lm.getModulId(), von.plusYears(1));
             int erledigt = 0;
             for (KalenderTermin t : termine) {
                 if (t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt() && b.name().equals(t.modulName())
-                        && !t.start().toLocalDate().isBefore(von) && !t.start().toLocalDate().isAfter(bis)) {
+                        && semester.enthaelt(t.start().toLocalDate())) {
                     erledigt += t.ende() == null ? 0 : (int) Duration.between(t.start(), t.ende()).toMinutes();
                 }
             }
@@ -408,10 +475,9 @@ public class LernplanService {
             if (LernplanStatus.von(m) == null) {
                 continue;
             }
-            lernplanModulRepository.findByModulId(m.id()).stream().filter(lm -> !lm.getLernplanId().equals(entwurf.planId())).findFirst()
-                    .flatMap(lm -> lernplanRepository.findById(lm.getLernplanId())).ifPresent(anderer -> {
-                        throw new IllegalArgumentException(m.name() + " ist schon im Lernplan " + anderer.getName() + ".");
-                    });
+            ausgeschlossene(List.of(m.id()), entwurf).values().stream().findFirst().ifPresent(anderer -> {
+                throw new IllegalArgumentException(m.name() + " ist schon im Lernplan " + anderer.getName() + ".");
+            });
         }
         Lernplan plan;
         if (entwurf.planId() != null) {

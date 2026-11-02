@@ -232,10 +232,18 @@ public class StudienplanerFx extends Application {
         nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,
                 modulbereichService, aktuellesProfil.getId()), Navigationsziel.PROGNOSE));
         // Kontext der Planer-Seite: das Semester (Zahl), das dort vorausgewählt wird; ohne Kontext das aktuelle
-        nav.registrierenMitKontext(Navigationsziel.PLANER, semester -> zeigeUnterseite(new PlanerSeite(modulService, klausurService,
-                statistikService, studiengangService, planerService, aktuellesProfil, this::profilAktualisieren,
-                semester instanceof Number n ? n.intValue() : semester instanceof String t && t.matches("\\d+") ? Integer.parseInt(t) : null),
-                Navigationsziel.PLANER));
+        // Vom Lernplan kommt ein PlanerEinstieg mit dem Rückweg für den Knopf "Zurück zum Lernplaner"
+        nav.registrierenMitKontext(Navigationsziel.PLANER, semester -> {
+            PlanerSeite planer = new PlanerSeite(modulService, klausurService,
+                    statistikService, studiengangService, planerService, aktuellesProfil, this::profilAktualisieren,
+                    semester instanceof PlanerEinstieg e ? Integer.valueOf(e.semester())
+                            : semester instanceof Number n ? n.intValue() : semester instanceof String t && t.matches("\\d+") ? Integer.parseInt(t) : null);
+            planer.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
+            if (semester instanceof PlanerEinstieg e && e.zurueck() != null) {
+                planer.zurueckZumLernplanerSetzen(e.zurueck());
+            }
+            zeigeUnterseite(planer, Navigationsziel.PLANER);
+        });
         nav.registrieren(Navigationsziel.KALENDER, () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService,
                 modulService, klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten),
                 Navigationsziel.KALENDER));
@@ -295,6 +303,7 @@ public class StudienplanerFx extends Application {
                 VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
         assistent.navigationMitKontextSetzen(nav::geheZu); // Links tragen Kontext (Semester, Reiter der Optionen)
         assistent.planOeffnerSetzen(this::zeigeLernplanAblauf);
+        assistent.entwurfOeffnerSetzen(entwurf -> zeigeLernplanAblauf(null, entwurf));
         assistent.planVomEntwurfOeffnerSetzen((plan, entwurf) -> zeigeLernplanAblauf(plan, null, entwurf));
         if (planId != null && zurueckEntwurfId != null) {
             assistent.zurueckZumEntwurfSetzen(() -> zeigeLernplanAblauf(null, zurueckEntwurfId));

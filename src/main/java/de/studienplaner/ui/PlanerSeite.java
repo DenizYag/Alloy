@@ -4,6 +4,7 @@ import de.studienplaner.service.EinplanKandidat;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
+import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.PlanerKnoten;
@@ -12,6 +13,7 @@ import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.PlanerZeile;
 import de.studienplaner.service.Statistik;
+import de.studienplaner.service.VersuchLoeschenText;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
 import de.studienplaner.service.Warnstufe;
@@ -42,6 +44,8 @@ import javafx.scene.paint.Color;
 import javafx.util.StringConverter;
 
 import java.util.List;
+import java.util.Map;
+import de.studienplaner.service.LernplanText;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -130,7 +134,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Beim Öffnen ist das aktuelle Semester des Profils gewählt (Fallback in baumBauen).
         this.gewaehltesSemester = semester != null ? semester : studiengang.getAktuellesSemester();
 
-        // Layout: Baum 350 px (330 bis 380, Spalten 40|215|40|40), Statistik ca. 220 px, die Mitte nimmt den Rest (min 480).
+        // Layout: Baum 310 px (300 bis 320, Spalten 40|175|40|40), Statistik ca. 220 px, die Mitte nimmt den Rest (min 480).
         baum.setFixedCellSize(24);
         baum.setStyle("-fx-font-size: 12px;");
         mitte.setMinWidth(480);
@@ -167,7 +171,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         aktuellesSemester.setConverter(new StringConverter<>() {
             @Override
             public String toString(Integer semester) {
-                return semester == null ? "" : semesterName(semester);
+                return semester == null ? "" : KlausurGruppen.mitAktuellMarke(semesterName(semester), semester == studiengang.getAktuellesSemester());
             }
 
             @Override
@@ -176,18 +180,19 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             }
         });
         aktuellesSemester.setMaxWidth(Double.MAX_VALUE);
+        aktuellesSemester.getStyleClass().add("semester-auswahl");
         aktuellesSemester.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (!auswahlWirdGefuellt && jetzt != null) {
                 aktuellesSemesterSetzen(jetzt);
             }
         });
 
-        VBox links = new VBox(6, Formularbausteine.beschriftung("Aktuelles Semester"), aktuellesSemester, baum);
+        VBox links = new VBox(6, Formularbausteine.beschriftung(LernplanText.AKTUELLES_SEMESTER_AENDERN), aktuellesSemester, baum);
         // Schmaler Rand (4 px links/rechts), damit der Baum möglichst viel der 320 px bekommt.
         links.setPadding(new Insets(8, 4, 8, 4));
-        links.setPrefWidth(350);
-        links.setMinWidth(330);
-        links.setMaxWidth(380);
+        links.setPrefWidth(310);
+        links.setMinWidth(300);
+        links.setMaxWidth(320);
         VBox.setVgrow(baum, Priority.ALWAYS);
         setLeft(links);
         setCenter(mitte);
@@ -312,8 +317,8 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         name.setSortable(false);
         name.setReorderable(false);
         // Der Name nimmt als einzige Spalte den Rest der Breite (die anderen sind fest), mindestens 190 px.
-        name.setMinWidth(215);
-        name.setPrefWidth(215);
+        name.setMinWidth(175);
+        name.setPrefWidth(175);
         name.setCellFactory(s -> new TreeTableCell<>() {
             @Override
             protected void updateItem(PlanerKnoten k, boolean leer) {
@@ -572,10 +577,15 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         mitte.getChildren().add(meldung);
     }
 
+    /** Kürzel, sonst Name je Modul für die Spalte "Modul" (Tooltip: voller Name). */
+    private Map<Long, String> modulNamen() {
+        return modulService.anzeigeNamen(studiengang.getId());
+    }
+
     /** Anerkannte Module: nur anzeigen, kein Einplanen. Doppelklick öffnet die Versuchsseite. */
     private void anerkanntAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
-        tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
+        tabelle.getColumns().add(ModulZelle.spalte("Modul", modulNamen(), ModulZeile::id, ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
         tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
         tabelle.getColumns().add(spalte("Note",
@@ -592,7 +602,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     private void nichtEingeplantAnzeigen() {
         TableView<ModulZeile> tabelle = new TableView<>();
-        tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
+        tabelle.getColumns().add(ModulZelle.spalte("Modul", modulNamen(), ModulZeile::id, ModulZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
         tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
         tabelle.getColumns().add(spalte("Angeboten", PlanerSeite::angebotenText));
@@ -617,7 +627,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Spalten wie überall: ⚠ | Modul | CP | Bereich | Ergebnis | Termin | Versuch | Datum | Aktionen.
         // Nur "Modul" wächst; alle anderen sind fest und schmal (Summe ohne Modul ca. 535 px, damit die
         // Aktionsspalte in der Mitte nie abgeschnitten wird).
-        tabelle.getColumns().add(spalte("Modul", PlanerZeile::name));
+        tabelle.getColumns().add(ModulZelle.spalte("Modul", modulNamen(), PlanerZeile::modulId, PlanerZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), PlanerZeile::creditPoints));
         tabelle.getColumns().add(BereichsChip.spalte("Bereich", PlanerZeile::bereichName, PlanerZeile::bereichFarbe));
         tabelle.getColumns().add(Formularbausteine.ergebnisSpalte(PlanerZeile::ergebnis, PlanerZeile::note));
@@ -628,6 +638,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         TableColumn<PlanerZeile, String> datumSpalte = spalte("Datum",
                 z -> z.datum() == null ? "–" : Datumsformat.datum(z.datum()));
         tabelle.getColumns().add(datumSpalte);
+        // Nur Anzeige: Haken, wenn das Modul in einem Lernplan dieses Semesters angehakt ist (Tooltip: Name des Plans).
+        // Erst beim ersten Zeichnen gelesen: Der Setter kommt nach dem Konstruktor.
+        Map<Long, String>[] imPlan = new Map[1];
+        java.util.function.Supplier<Map<Long, String>> plaene = () -> imPlan[0] == null ? imPlan[0] = lernplanNamen.apply(semester) : imPlan[0];
+        tabelle.getColumns().add(HakenSpalte.<PlanerZeile>anzeige(LernplanText.PLANER_SPALTE, z -> plaene.get().containsKey(z.modulId()),
+                z -> LernplanText.imPlanTipp(plaene.get().get(z.modulId()))));
         // Der Abschnitt "Versuch einplanen" über der Tabelle: eintragen, ändern, löschen (gemeinsames Formular).
         VersuchFormular[] formular = new VersuchFormular[1];
         // Bearbeitet (Rahmen bernstein) und ausgewählt (hellblau) sind unabhängig voneinander (BearbeitenZustand).
@@ -682,13 +698,14 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("In diesem Semester gibt es noch keine Versuche."));
         Formularbausteine.spaltenBreiten(tabelle);
-        // Endgültige feste Breiten (px): CP 40, Bereich 70, Ergebnis 75, Termin 70, Versuch 60, Datum 80.
+        // Endgültige feste Breiten (px): CP 40, Bereich 70, Ergebnis 72, Termin 70, Versuch 60, Datum 80, Lernplan 72.
         for (TableColumn<PlanerZeile, ?> spalte : tabelle.getColumns()) {
             double breite = Leistungseinheit.name().equals(spalte.getText()) ? 40 : switch (String.valueOf(spalte.getText())) {
                 case "Bereich" -> 70;
                 case "Termin" -> 70;
                 case "Versuch" -> 60;
                 case "Datum" -> 80;
+                case LernplanText.PLANER_SPALTE -> HakenSpalte.ANZEIGE_BREITE;
                 default -> 0;
             };
             if (breite > 0) {
@@ -798,6 +815,28 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 tabelle, ZellBearbeitung.tippZeile(tabelle), verschiebenFormular);
     }
 
+    /** Liefert je Semester die Lernpläne der Module (Modul-ID → Plan-Name) für die Spalte "Lernplan". */
+    void lernplanNamenSetzen(java.util.function.IntFunction<Map<Long, String>> namen) {
+        this.lernplanNamen = namen;
+    }
+
+    /** Oben der Knopf "Zurück zum Lern-Planer" (nur nach dem Link aus dem Lernplan); der Rückweg ist der Lernplan mit seinem Stand. */
+    void zurueckZumLernplanerSetzen(Runnable zurueck) {
+        Button knopf = new Button(de.studienplaner.service.LernplanText.ZURUECK_ZUM_LERNPLANER);
+        knopf.setOnAction(event -> {
+            if (verlassenErlaubt()) {
+                zurueck.run();
+            }
+        });
+        HBox zeile = new HBox(knopf);
+        zeile.setPadding(new Insets(8, 8, 0, 8));
+        setTop(zeile);
+    }
+
+    javafx.scene.Node zurueckZeileFuerTest() {
+        return getTop();
+    }
+
     int gewaehltesSemesterFuerTest() {
         return gewaehltesSemester;
     }
@@ -825,6 +864,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /** Zuletzt gebaute Semestertabelle: lädt einen Versuch ins Formular (für "Speichern, dann weiter laden"). */
     private java.util.function.Consumer<Long> aktuellesBearbeiten;
+    private java.util.function.IntFunction<Map<Long, String>> lernplanNamen = nr -> Map.of();
 
     /**
      * Stil einer Zeile der Semestertabelle (Hintergrundebenen, nichts verschiebt sich): Warnung hell orange;
@@ -893,10 +933,11 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     /** Füllt das kleine Formular unter der Tabelle für dieses Modul und zeigt es. */
     private void verschiebenZeigen(VBox formular, PlanerZeile modul, int vonSemester) {
         ComboBox<Integer> ziel = new ComboBox<>();
+        ziel.getStyleClass().add("semester-auswahl");
         ziel.setConverter(new StringConverter<>() {
             @Override
             public String toString(Integer semester) {
-                return semester == null ? "" : semesterName(semester);
+                return semester == null ? "" : KlausurGruppen.mitAktuellMarke(semesterName(semester), semester == studiengang.getAktuellesSemester());
             }
 
             @Override
@@ -970,10 +1011,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         boolean eingeplant = zeile.eingeplant();
         String text = eingeplant
                 ? "Versuch von " + wo + " rausnehmen? Andere Versuche und Einplanungen bleiben."
-                : "Versuch von " + wo + " löschen? Das Ergebnis geht verloren. "
-                        + "Status und Fehlversuche des Moduls werden neu berechnet.";
-        if (!bestaetigen(eingeplant ? "Versuch rausnehmen" : "Versuch löschen", text,
-                eingeplant ? "Rausnehmen" : "Löschen")) {
+                : VersuchLoeschenText.frage(true);
+        if (!bestaetigen(eingeplant ? "Versuch rausnehmen" : VersuchLoeschenText.TITEL, text,
+                eingeplant ? "Rausnehmen" : VersuchLoeschenText.KNOPF)) {
             return;
         }
         // Die Seite baut sich danach neu auf: Ein offenes Formular mit Eingaben fragt vorher.
@@ -1012,7 +1052,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 .findFirst()
                 .orElseThrow();
         VersuchAnsicht versuche = new VersuchAnsicht(modulService, klausurService, studiengang, allgemein,
-                "Zurück zum Planer", this::neuLaden, null, versuchId,
+                "Zurück zum Klausur-Planer", this::neuLaden, null, versuchId,
                 this::nachAenderungAktualisieren);
         // Die Mitte hat schon ihren Rand; ohne zweiten Rand passt die Versuchstabelle in die Mitte.
         versuche.setPadding(Insets.EMPTY);

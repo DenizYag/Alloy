@@ -14,7 +14,7 @@ public final class Wegzeit {
     public static final int UNGEWOEHNLICH_AB = 120;
 
     public static final String BESCHRIFTUNG = "Weg zur Arbeit";
-    public static final String ERKLAERUNG = "So lange brauchst du für den Weg. Davor und danach plant der Lernplaner keine Lerneinheit.";
+    public static final String ERKLAERUNG = "So lange brauchst du für den Weg. Davor und danach plant der Lern-Planer keine Lerneinheit.";
     public static final String FEHLER = "Der Weg zur Arbeit muss zwischen 0 und " + HOECHSTENS + " Minuten liegen.";
     public static final String HINWEIS = "Das sind mehr als " + UNGEWOEHNLICH_AB + " Minuten für den Weg. Prüfe den Wert.";
 

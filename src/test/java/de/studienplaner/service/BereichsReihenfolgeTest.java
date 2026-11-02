@@ -34,6 +34,12 @@ class BereichsReihenfolgeTest {
     }
 
     @Test
+    void abschlussmodulStehtImmerZuletztAuchMitKleinerPosition() {
+        assertThat(sortiert(b("Abschlussmodul", 1), b("Pflicht", 3), b("Wahl", 2), b("Vertiefung", 4)))
+                .containsExactly("Wahl", "Pflicht", "Vertiefung", "Abschlussmodul");
+    }
+
+    @Test
     void ohnePositionAlphabetischMitDeutschenRegeln() {
         assertThat(sortiert(b("Zeta", null), b("Ökonomie", null), b("Alpha", null), b("Ärzte", null)))
                 .containsExactly("Alpha", "Ärzte", "Ökonomie", "Zeta");

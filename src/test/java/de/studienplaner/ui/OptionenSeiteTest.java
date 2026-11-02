@@ -75,7 +75,7 @@ class OptionenSeiteTest {
                 seite.applyCss();
                 seite.layout();
             }
-            seite.reiterOeffnen("Lernplaner");
+            seite.reiterOeffnen("Lern-Planer");
             seite.applyCss();
             seite.layout();
             List<ToggleButton> knoepfe = alle(seite).stream().filter(n -> n instanceof ToggleButton && n.getStyleClass().contains("wochentag-knopf"))
@@ -107,7 +107,7 @@ class OptionenSeiteTest {
                 seite.layout();
             }
             for (Option option : Option.values()) {
-                seite.reiterOeffnen(option.getGruppe() == Option.Gruppe.LERNPLANER ? "Lernplaner" : "Anzeige");
+                seite.reiterOeffnen(option.getGruppe() == Option.Gruppe.LERNPLANER ? "Lern-Planer" : "Anzeige");
                 seite.applyCss();
                 seite.layout();
                 Label titel = alle(seite).stream().filter(n -> n instanceof Label l && OptionenText.bezeichnung(option).equals(l.getText()))
@@ -156,9 +156,9 @@ class OptionenSeiteTest {
             seite.applyCss();
             seite.layout();
             List<ToggleButton> reiter = seite.reiterFuerTest().knoepfeFuerTest();
-            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Anzeige", "Lernplaner");
+            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Anzeige", "Lern-Planer");
             assertThat(seite.reiterFuerTest().gewaehlt()).as("immer Anzeige, außer ein Link nennt einen anderen").isZero();
-            assertThat(alle(seite).stream().filter(n -> n instanceof Label l && "Lernplaner".equals(l.getText()))).isEmpty();
+            assertThat(alle(seite).stream().filter(n -> n instanceof Label l && "Lern-Planer".equals(l.getText()))).isEmpty();
             // ein Klick wählt den Reiter, der gewählte lässt sich nicht abwählen
             reiter.get(1).fire();
             assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
@@ -169,14 +169,14 @@ class OptionenSeiteTest {
                     javafx.scene.input.KeyCode.LEFT, false, false, false, false));
             assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
             // Kontext eines Links
-            seite.reiterOeffnen("Lernplaner");
+            seite.reiterOeffnen("Lern-Planer");
             assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
             seite.reiterOeffnen(null);
             assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
             // bei 1280 x 820 ohne Scrollen, in beiden Reitern
             for (int i = 0; i < 2; i++) {
                 OptionenAnsicht frisch = seite();
-                frisch.reiterOeffnen(i == 0 ? "Anzeige" : "Lernplaner");
+                frisch.reiterOeffnen(i == 0 ? "Anzeige" : "Lern-Planer");
                 SeitenPruefung.Mass mass = SeitenPruefung.pruefe("Optionen Reiter " + i, frisch);
                 assertThat(mass.inhaltMin()).isLessThanOrEqualTo(mass.sichtbar());
             }
@@ -193,7 +193,7 @@ class OptionenSeiteTest {
             OptionenAnsicht seite = seite();
             Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
             szene.getStylesheets().add(OptionenSeiteTest.class.getResource("/studienplaner.css").toExternalForm());
-            seite.reiterOeffnen("Lernplaner");
+            seite.reiterOeffnen("Lern-Planer");
             seite.applyCss();
             seite.layout();
             List<String> titel = alle(seite).stream().filter(n -> n instanceof Label).map(n -> ((Label) n).getText()).toList();
@@ -215,7 +215,7 @@ class OptionenSeiteTest {
                 seite.applyCss();
                 seite.layout();
                 assertThat(alle(seite).stream().anyMatch(n -> n instanceof Label l && "Dauer einer Einheit".equals(l.getText()))).isFalse();
-                seite.reiterOeffnen("Lernplaner");
+                seite.reiterOeffnen("Lern-Planer");
                 seite.applyCss();
                 seite.layout();
                 assertThat(alle(seite).stream().anyMatch(n -> n instanceof Label l && "Dauer einer Einheit".equals(l.getText()))).isTrue();

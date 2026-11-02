@@ -22,6 +22,8 @@ public final class LernplanEntwurf {
     private int zusatzLimitStunden;
     private boolean langeEinheit;
     private Long planId;
+    /** Module, deren Haken entfernt ist: Sie zählen im Plan nirgends mit. Leer = alle angehakt. */
+    private final java.util.Set<Long> abgewaehlt = new java.util.HashSet<>();
 
     public LernplanEntwurf(LocalDate planStart, Lernstufe zielStufe, LernplanSemester.Wahl semester) {
         this.planStart = planStart;
@@ -44,9 +46,22 @@ public final class LernplanEntwurf {
         if (!Objects.equals(this.semester, semester)) {
             this.semester = semester;
             zielJeModul.clear();
+            abgewaehlt.clear();
             zusatzWochen = 0;
             zusatzLimitStunden = 0;
             langeEinheit = false;
+        }
+    }
+
+    public boolean angehakt(long modulId) { return !abgewaehlt.contains(modulId); }
+
+    public java.util.Set<Long> abgewaehlt() { return java.util.Set.copyOf(abgewaehlt); }
+
+    public void setAngehakt(long modulId, boolean angehakt) {
+        if (angehakt) {
+            abgewaehlt.remove(modulId);
+        } else {
+            abgewaehlt.add(modulId);
         }
     }
     public void setPlanStart(LocalDate planStart) { this.planStart = planStart; }
@@ -110,14 +125,14 @@ public final class LernplanEntwurf {
         return !Objects.equals(name, ausgang.name) || !Objects.equals(semester, ausgang.semester)
                 || !Objects.equals(planStart, ausgang.planStart) || zielStufe != ausgang.zielStufe
                 || !lernfrei.equals(ausgang.lernfrei)
-                || !zielJeModul.equals(ausgang.zielJeModul) || zusatzWochen != ausgang.zusatzWochen
+                || !zielJeModul.equals(ausgang.zielJeModul) || !abgewaehlt.equals(ausgang.abgewaehlt) || zusatzWochen != ausgang.zusatzWochen
                 || zusatzLimitStunden != ausgang.zusatzLimitStunden || langeEinheit != ausgang.langeEinheit;
     }
 
     /** Der Zustand für den Entwurf (nur Zahlen, Texte und Daten als Text). */
     public record Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe,
                         Map<Long, String> ziele, java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden,
-                        boolean langeEinheit) {
+                        boolean langeEinheit, java.util.List<Long> abgewaehlt) {
         /** Ein lernfreier Zeitraum als Text (ISO-Daten). */
         public record Zeit(String von, String bis) { }
     }
@@ -127,7 +142,7 @@ public final class LernplanEntwurf {
         zielJeModul.forEach((id, stufe) -> ziele.put(id, stufe.name()));
         return new Daten(name, semester.nummer(), semester.text(), planStart.toString(), zielStufe.name(), ziele,
                 lernfrei.stream().map(z -> new Daten.Zeit(z.von().toString(), z.bis().toString())).toList(), zusatzWochen,
-                zusatzLimitStunden, langeEinheit);
+                zusatzLimitStunden, langeEinheit, abgewaehlt.stream().sorted().toList());
     }
 
     /** Baut den Entwurf aus gespeicherten Daten; @throws EntwurfUnlesbar bei fehlenden oder falschen Werten */
@@ -141,6 +156,9 @@ public final class LernplanEntwurf {
             }
             if (d.lernfrei() != null) {
                 e.setLernfrei(d.lernfrei().stream().map(z -> new LernfreieZeit.Zeitraum(LocalDate.parse(z.von()), LocalDate.parse(z.bis()))).toList());
+            }
+            if (d.abgewaehlt() != null) { // alte Entwürfe kennen das Feld nicht: alle angehakt
+                e.abgewaehlt.addAll(d.abgewaehlt());
             }
             e.zusatzWochen = Math.max(0, d.zusatzWochen());
             e.zusatzLimitStunden = Math.max(0, d.zusatzLimitStunden());
@@ -160,6 +178,8 @@ public final class LernplanEntwurf {
         lernfrei = anderer.lernfrei;
         zielJeModul.clear();
         zielJeModul.putAll(anderer.zielJeModul);
+        abgewaehlt.clear();
+        abgewaehlt.addAll(anderer.abgewaehlt);
         zusatzWochen = anderer.zusatzWochen;
         zusatzLimitStunden = anderer.zusatzLimitStunden;
         langeEinheit = anderer.langeEinheit;
@@ -171,6 +191,7 @@ public final class LernplanEntwurf {
         k.name = name;
         k.lernfrei = lernfrei;
         k.zielJeModul.putAll(zielJeModul);
+        k.abgewaehlt.addAll(abgewaehlt);
         k.zusatzWochen = zusatzWochen;
         k.zusatzLimitStunden = zusatzLimitStunden;
         k.langeEinheit = langeEinheit;

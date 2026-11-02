@@ -3,6 +3,10 @@ package de.studienplaner.ui;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.ModulService;
+import de.studienplaner.service.VersuchLoeschenText;
+import de.studienplaner.service.VersuchZeile;
+import de.studienplaner.model.Versuchsergebnis;
+import java.util.function.BooleanSupplier;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -18,6 +22,20 @@ final class VersuchDialog {
     private VersuchDialog() {
     }
 
+    /** Löscht den Versuch nur nach Rückfrage; true, wenn er weg ist. Ein Fehler steht im Statusband. */
+    static boolean loeschen(ModulService modulService, VersuchZeile versuch, BooleanSupplier bestaetigt) {
+        if (!bestaetigt.getAsBoolean()) {
+            return false;
+        }
+        try {
+            modulService.versuchLoeschen(versuch.id());
+            return true;
+        } catch (IllegalArgumentException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            return false;
+        }
+    }
+
     static void zeigen(ModulService modulService, KlausurService klausurService, Studiengang studiengang, Long versuchId, Runnable danach) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Prüfungsversuch bearbeiten");
@@ -29,8 +47,11 @@ final class VersuchDialog {
                         geaendert[0] = true;
                         dialog.close();
                     }, dialog::close, v -> {
-                        geaendert[0] = true;
-                        dialog.close();
+                        if (loeschen(modulService, v, () -> Formularbausteine.bestaetigen(VersuchLoeschenText.TITEL,
+                                VersuchLoeschenText.frage(v.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF))) {
+                            geaendert[0] = true;
+                            dialog.close();
+                        }
                     });
             formular[0].bearbeiten(versuchId);
         } catch (IllegalArgumentException fehler) {

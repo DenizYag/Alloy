@@ -76,6 +76,11 @@ public final class KlausurGruppen {
         return h.winter() ? "WiSe " + h.jahr() + "/" + String.format("%02d", (h.jahr() + 1) % 100) : "SoSe " + h.jahr();
     }
 
+    /** Die EINE Markierung in Semester-Auswahllisten: das aktuelle Semester heißt zum Beispiel "WiSe 2026/27 (aktuell)". */
+    public static String mitAktuellMarke(String text, boolean aktuell) {
+        return aktuell ? text + " (aktuell)" : text;
+    }
+
     /**
      * "Semester 3 · WiSe 2026/27", mit Zusatz " · abgeschlossen" (kleiner als das aktuelle Semester) bzw.
      * " · aktuell" (das aktuelle).

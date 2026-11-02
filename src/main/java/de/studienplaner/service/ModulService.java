@@ -568,6 +568,16 @@ public class ModulService {
         return new Voraussetzungen.Planerstand(bestanden, frueh, cp, erreicht);
     }
 
+    /** Anzeigename je Modul in Tabellen (Spalte "Modul"): das Kürzel, sonst der Name. */
+    public Map<Long, String> anzeigeNamen(Long profilId) {
+        Map<Long, String> namen = new java.util.LinkedHashMap<>();
+        for (ModulBestand m : bestandVon(profilId)) {
+            String kuerzel = m.info() == null ? null : m.info().kuerzel();
+            namen.put(m.id(), kuerzel != null && !kuerzel.isBlank() ? kuerzel : m.name());
+        }
+        return namen;
+    }
+
     /** Die Namen für die Texte: Kürzel, sonst Name. */
     private static java.util.function.Function<Long, String> voraussetzungsNamen(Studiengang studiengang) {
         Map<Long, String> namen = new java.util.HashMap<>();

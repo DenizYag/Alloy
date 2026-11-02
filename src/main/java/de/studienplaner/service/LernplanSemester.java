@@ -12,7 +12,22 @@ import java.util.TreeSet;
 public final class LernplanSemester {
 
     /** Ein wählbares Semester: Fachsemester-Nummer und Text wie im Planer ("WiSe 2026/27"). */
-    public record Wahl(int nummer, String text) { }
+    public record Wahl(int nummer, String text, boolean aktuell) {
+        public Wahl(int nummer, String text) {
+            this(nummer, text, false);
+        }
+
+        /** Gleich sind zwei Wahlen mit derselben Nummer und demselben Text; die Markierung "aktuell" zählt nicht. */
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Wahl w && w.nummer == nummer && w.text.equals(text);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * nummer + text.hashCode();
+        }
+    }
 
     private LernplanSemester() {
     }
@@ -22,7 +37,7 @@ public final class LernplanSemester {
         vorkommend.stream().filter(n -> n != null && n >= 1).forEach(nummern::add);
         nummern.add(Math.max(1, aktuell));
         nummern.add(Math.max(1, aktuell) + 1);
-        return nummern.stream().map(n -> new Wahl(n, KlausurGruppen.zeitText(n, aktuell, heute))).toList();
+        return nummern.stream().map(n -> new Wahl(n, KlausurGruppen.zeitText(n, aktuell, heute), n == Math.max(1, aktuell))).toList();
     }
 
     /** Die Vorbelegung: das aktuelle Semester. */

@@ -702,6 +702,7 @@ final class Formularbausteine {
         private final Tooltip grundHinweis = TooltipFabrik.neu();
         private final Tooltip dauerHinweis = TooltipFabrik.neu();
         private boolean gesperrt;
+        private Label sichtbarerGrund;
 
         GrundKnopf(Button knopf) {
             this.knopf = knopf;
@@ -730,6 +731,13 @@ final class Formularbausteine {
             }
         }
 
+        /** Zeigt den Grund der Sperre zusätzlich als Text neben dem Knopf (nicht nur als Tooltip); ohne Sperre ist der Text weg. */
+        void grundSichtbarIn(Label label) {
+            sichtbarerGrund = label;
+            sichtbar(label, gesperrt);
+            label.setText(grund());
+        }
+
         /** Der Grund der Sperre; null = Knopf aktiv. */
         String grund() {
             return gesperrt ? grundHinweis.getText() : null;
@@ -741,6 +749,10 @@ final class Formularbausteine {
             knopf.setDisable(gesperrt);
             // Ein gesperrter Knopf gibt Mausereignisse an das StackPane weiter (dort hängt der Tooltip).
             knopf.setMouseTransparent(gesperrt);
+            if (sichtbarerGrund != null) {
+                sichtbarerGrund.setText(grund);
+                sichtbar(sichtbarerGrund, gesperrt);
+            }
             Tooltip.uninstall(this, grundHinweis);
             if (gesperrt) {
                 grundHinweis.setText(grund);
@@ -886,9 +898,12 @@ final class Formularbausteine {
         return text == null || text.isBlank() ? "–" : text;
     }
 
+    /** Kopf "Ergebnis" (fett, ca. 53 px) plus Innenabstand; der Inhalt ("✓ 1,7", "✗", "–") ist schmaler. */
+    static final double ERGEBNIS_BREITE = 72;
+
     /**
      * Spalte "Ergebnis" für ALLE Tabellen (Planer, Klausurübersicht, Versuchstabelle): "✓ 2,0" / "✓ B" in Grün,
-     * "✗" in Rot, "–" bei geplant; schmal (75 px) und zentriert, Tooltip auf dem Kopf. In einer gewählten Zeile
+     * "✗" in Rot, "–" bei geplant; schmal (ERGEBNIS_BREITE) und zentriert, Tooltip auf dem Kopf. In einer gewählten Zeile
      * (blauer Hintergrund) ist die Schrift weiß. Die Formatierung steckt in Notenformat.ergebnisKurz.
      *
      * @param ergebnis liest das Ergebnis aus der Zeile
@@ -897,9 +912,9 @@ final class Formularbausteine {
     static <S> TableColumn<S, S> ergebnisSpalte(Function<S, de.studienplaner.model.Versuchsergebnis> ergebnis,
                                                 Function<S, Double> note) {
         TableColumn<S, S> spalte = spalte("Ergebnis", z -> z);
-        spalte.setMinWidth(75);
-        spalte.setPrefWidth(75);
-        spalte.setMaxWidth(75);
+        spalte.setMinWidth(ERGEBNIS_BREITE);
+        spalte.setPrefWidth(ERGEBNIS_BREITE);
+        spalte.setMaxWidth(ERGEBNIS_BREITE);
         spalte.setCellFactory(s -> new TableCell<>() {
             {
                 tableRowProperty().addListener((eigenschaft, vorher, jetzt) -> {
@@ -972,8 +987,13 @@ final class Formularbausteine {
     /** Der Spaltentitel einer Spalte (Text oder, wie bei "Ergebnis" mit Tooltip, die Beschriftung im Kopf). */
     static String spaltenTitel(TableColumn<?, ?> spalte) {
         String titel = spalte.getText();
-        if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof Label kopf) {
+        if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof javafx.scene.control.Labeled kopf) { // Label, auch der Link "Im Plan"
             titel = kopf.getText();
+        } else if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof javafx.scene.control.CheckBox haken) {
+            titel = haken.getText();
+        } else if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof VBox kopf
+                && kopf.getChildren().get(0) instanceof Label text) {
+            titel = text.getText(); // Kopf-Haken mit Beschriftung darüber ("Im Plan")
         } else if ((titel == null || titel.isBlank()) && spalte.getGraphic() instanceof HBox kopf
                 && kopf.getChildren().get(0) instanceof Label text) {
             titel = text.getText(); // Titel mit "?" (erklaert)
@@ -1332,7 +1352,7 @@ final class Formularbausteine {
             }
             double fest = Leistungseinheit.name().equals(titel) ? 46 : switch (titel) {
                 case "Bereich" -> 90;
-                case "Ergebnis" -> 105;
+                case "Ergebnis" -> ERGEBNIS_BREITE;
                 case "Versuch" -> 130;
                 case "Termin" -> 80;
                 case "Prüfungsdatum" -> 110;

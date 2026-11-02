@@ -93,6 +93,15 @@ class LernplanSpeichernTest {
     }
 
     @Test
+    void planNamenImSemesterNenntDenPlanDerAngehaktenModuleNurFuerDasSemesterDesPlans() {
+        LernplanEntwurf e = entwurf();
+        LernplanPlan plan = lernplan.speichern(profil, e, null);
+        assertThat(lernplan.planNamenImSemester(profil, e.semester().nummer())).isNotEmpty().values().containsOnly("Mein Plan");
+        assertThat(lernplan.planNamenImSemester(profil, e.semester().nummer() + 7)).isEmpty();
+        lernplan.loeschen(plan.id());
+    }
+
+    @Test
     void lernfreieZeitenWerdenMitDemPlanGespeichertGeladenUndBlockierenDieTage() {
         LernplanEntwurf e = entwurf();
         e.setLernfrei(List.of(new LernfreieZeit.Zeitraum(LocalDate.of(2027, 1, 28), LocalDate.of(2027, 1, 31)),
@@ -316,11 +325,11 @@ class LernplanSpeichernTest {
         int geplant = plan.module().stream().filter(m -> m.modul().equals("Mathe")).findFirst().orElseThrow().geplantMin();
         assertThat(plan.module().stream().filter(m -> m.modul().equals("Mathe")).findFirst().orElseThrow().erledigtMin()).isZero();
 
-        // eine von Hand angelegte, erledigte Einheit ab Planstart zählt; eine nicht erledigte nicht; eine vor dem Planstart nicht
+        // eine von Hand angelegte, erledigte Einheit im Semester des Plans zählt; eine nicht erledigte nicht; eine aus dem Semester davor nicht
         LocalDate tag = LocalDate.of(2027, 1, 27);
         handEinheit(mathe, tag, true);
         handEinheit(mathe, tag.plusDays(1), false);
-        handEinheit(mathe, LocalDate.of(2027, 1, 20), true);
+        handEinheit(mathe, LocalDate.of(2026, 9, 30), true);
         LernplanPlan danach = lernplan.plaene(profil).get(0);
         var mathe1 = danach.module().stream().filter(m -> m.modul().equals("Mathe")).findFirst().orElseThrow();
         assertThat(mathe1.erledigtMin()).isEqualTo(90);

@@ -44,7 +44,7 @@ public final class LernplanText {
     public static final String LIMIT_VIEL = "Mehr als 10 Stunden Lernen pro Tag ist sehr viel. Soll das Limit wirklich so hoch sein?";
 
     // ---- Seite Lernplaner (C2b)
-    public static final String SEITE = "Lernplaner";
+    public static final String SEITE = "Lern-Planer";
     public static final String LEER = "Keine Lernpläne vorhanden";
     public static final String LEER_ERKLAERUNG = "Mit „Neuer Lernplan“ prüfst du, ob deine Zeit bis zu den Klausuren reicht.";
     public static final String KOPF_NAME = "Name";
@@ -53,19 +53,16 @@ public final class LernplanText {
     public static final String KOPF_MODULE = "Module";
     public static final String KOPF_FORTSCHRITT = "Fortschritt";
     public static final String AKTIV_JA = "✓ Aktiv";
-    public static final String UEBERSICHT_TITEL = "Dein Lernplaner";
+    public static final String UEBERSICHT_TITEL = "Dein Lern-Planer";
     public static final String NEU = "Neuer Lernplan";
     public static final String BEARBEITEN = "Bearbeiten";
-    public static final String AKTIV_SETZEN = "Aktiv setzen";
+    public static final String AKTIV_SETZEN = "Als Hauptplan verwenden";
+    public static final String AKTIV_SETZEN_TIPP = "Dieser Plan erscheint im Menü und in Heute.";
     public static final String LOESCHEN = "Löschen";
     public static final String GRUND_AUSWAHL = "Wähle zuerst einen Lernplan.";
     public static final String STUFEN_FRAGE = "Was bedeutet Rookie, Boss und Nerd? ›";
     public static final String ZURUECK_ZUM_PLAN = "Zurück zum vorherigen Lernplan";
-    public static final String VERGEBEN_PLAENE = "Die Module liegen in: ";
-
-    public static String vergebenPlaner(int semester) {
-        return "Weitere Prüfungen planst du im [Planer|PLANER:" + semester + "].";
-    }
+    public static final String ZURUECK_ZUM_LERNPLANER = "Zurück zum Lern-Planer";
     public static final String GRUND_SCHON_AKTIV = "Dieser Lernplan ist schon aktiv.";
     public static final String LOESCHEN_TITEL = "Lernplan löschen";
     public static final String LOESCHEN_JA = "Löschen";
@@ -193,7 +190,10 @@ public final class LernplanText {
     public static final String TIPP_ZIEL = "Diese Stufe gilt für alle Module. In der Tabelle kannst du sie je Modul ändern.";
     public static final String TIPP_NAME = "So heißt der Lernplan später in der Liste.";
     public static final String KOPF_MODUL = "Modul";
-    public static final String KOPF_PRUEFUNG = "Prüfung";
+    public static final String KOPF_PRUEFUNG = "Prüfungsdatum";
+    public static final String KOPF_TERMIN = "Termin";
+    /** Titel über der Auswahl des aktuellen Semesters im Klausur-Planer. */
+    public static final String AKTUELLES_SEMESTER_AENDERN = "Aktuelles Semester ändern";
     public static final String KOPF_ZIEL = "Ziel-Stufe";
     public static final String OHNE_MODULE = "Keine Module mit geplanter Prüfung";
     /** Das ?-Symbol an der Ziel-Stufe: Stunden aus der Aufwandsrechnung, Einheiten aus der Einheitsdauer des Profils. */
@@ -208,6 +208,10 @@ public final class LernplanText {
     public static final String FEHLT = "fehlt";
     public static final String TERMIN_FEHLT_HINWEIS = "Trage den Termin unter Klausuren ein.";
     public static final String WEITER_GRUND = "Es gibt noch kein Modul mit Prüfungstermin.";
+    /** Es gibt Module, aber keines hat einen Prüfungstermin (nur graue Zeilen). */
+    public static final String KEIN_TERMIN_ANGEHAKT = "Es ist kein Modul mit Prüfungstermin angehakt. "
+            + "Trage den Termin unter Klausurenübersicht oder im Klausur-Planer ein, oder direkt per Doppelklick auf die Zeile.";
+    public static final String OHNE_TERMIN_TIPP = "Erst Prüfungstermin eintragen";
     public static final String TIPP_SEMESTER = "Für welches Semester du planst. Es zählen die Module mit Prüfung in diesem Semester.";
     public static final String WOCHE_ZURUECK = "Vorherige Woche";
     public static final String WOCHE_VOR = "Nächste Woche";
@@ -289,26 +293,51 @@ public final class LernplanText {
     public static final String LERNFREI_SPERRE = "Eine lernfreie Zeit hat ihr Ende vor dem Beginn. Ändere sie oder entferne sie.";
     public static final String LERNFREI_BELEGT = "Lernfrei";
 
-    /** Der Link „Planer“ trägt das Semester des Lernplans als Kontext, damit der Planer genau dieses Semester zeigt. */
+    /** Der Link „Klausur-Planer“ trägt das Semester des Lernplans als Kontext, damit der Klausur-Planer genau dieses Semester zeigt. */
     public static String ohneModuleErklaerung(int semester) {
-        return "Plane zuerst im [Planer|PLANER:" + semester + "] einen Prüfungsversuch, dann erscheint das Modul hier.";
+        return "Plane zuerst im [Klausur-Planer|PLANER:" + semester + "] einen Prüfungsversuch, dann erscheint das Modul hier.";
     }
 
-    public static final String OPTIONEN_HINWEIS = "Lerndauer, Abstände und Tageslimit änderst du in den [Optionen|OPTIONEN:Lernplaner].";
+    public static final String OPTIONEN_HINWEIS = "Lerndauer, Abstände und Tageslimit änderst du in den [Optionen|OPTIONEN:Lern-Planer].";
     public static final String OPTIONEN_HINWEIS_TOOLTIP = "Die Einstellungen zum Lernen gelten für alle deine Lernpläne.";
-    public static final String TERMIN_FEHLT_LINK = "Trage den Termin unter [Klausuren|KLAUSUREN] ein.";
+    public static final String TERMIN_FEHLT_LINK = "Trage den Termin unter [Klausurenübersicht|KLAUSUREN] oder im [Klausur-Planer|PLANER] ein, oder direkt per Doppelklick auf die Zeile.";
     public static final String PANEL_LEER = "Sobald ein Modul einen Prüfungsversuch hat, siehst du hier, ob die Zeit reicht.";
     public static final String PANEL_PRUEFUNG = "Prüfung";
     public static final String PANEL_STATUS = "Status";
     public static final String PANEL_REICHT = "Reicht für dein Ziel.";
+    public static final String NEU_EINPLANEN = "Prüfungsversuche neu einplanen";
     public static final String VERSUCH_BEARBEITEN = "Prüfungsversuch bearbeiten";
     public static final String VERSUCH_BEARBEITEN_TIPP = "Hier änderst du Datum, Uhrzeit und Ort der Prüfung.";
     public static final String KEINE_HILFE = "Bis zur Prüfung bleibt nicht genug Zeit. Prüfe den Prüfungstermin oder den Planstart.";
-    public static final String ALLE_VERGEBEN = "Alle Module mit Prüfung sind schon in einem Lernplan.";
+    /** Spalte im Klausur-Planer: Haken, wenn das Modul in einem Lernplan des Semesters angehakt ist. */
+    public static final String PLANER_SPALTE = "Lernplan";
 
-    /** "Englisch ist schon im Lernplan Mein Plan." als Satz mit dem Plannamen als Link-Wort. */
-    public static String schonImPlan(String modul, String plan) {
-        return modul + " ist schon im Lernplan ";
+    public static String imPlanTipp(String planName) {
+        return "Im Lernplan: " + planName;
+    }
+
+    public static final String HAKEN_KOPF = "Im Plan";
+    public static final String HAKEN_ALLE_TIPP = "Alle an- oder abhaken";
+    public static final String HAKEN_ALLE_HINWEIS = "Klick auf „Im Plan“ hakt alle Module an oder ab.";
+    public static final String PLAN_OEFFNEN = "Plan öffnen";
+
+    /** Status eines Moduls, das schon in einem anderen Plan desselben Semesters steht. */
+    public static String inPlan(String plan) {
+        return "In Plan: " + plan;
+    }
+    public static final String KEIN_MODUL_ANGEHAKT = "Wähle mindestens ein Modul für den Plan.";
+    public static final String PANEL_ABGEWAEHLT = "Dieses Modul ist abgewählt. Es zählt in diesem Plan nirgends mit.";
+    public static final String LERNFREI_HALB = "Trage Beginn und Ende ein, sonst gilt diese Zeile nicht.";
+
+    /** Tooltip einer grauen Zeile: Das Modul gehört im selben Semester schon zu einem anderen Plan. */
+    public static String gesperrtTipp(String plan) {
+        return "Dieses Modul ist in diesem Semester schon im Lernplan " + plan + ".";
+    }
+
+    /** Hinweis beim Speichern: erledigte Einheiten abgewählter Module. */
+    public static String erledigteBleiben(int anzahl) {
+        return anzahl == 1 ? "1 erledigte Einheit bleibt im Kalender, zählt aber nicht mehr im Plan."
+                : anzahl + " erledigte Einheiten bleiben im Kalender, zählen aber nicht mehr im Plan.";
     }
 
     public static String zaehltFuer(String plan) {

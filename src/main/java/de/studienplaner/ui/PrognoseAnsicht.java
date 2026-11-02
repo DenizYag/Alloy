@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Wertung;
+import de.studienplaner.service.ModulAnzeige;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.Notenrechnung;
@@ -379,7 +380,7 @@ final class PrognoseAnsicht extends VBox {
         wennKarte.getStyleClass().addAll("konto-karte", "karte-null");
 
         wennTabelle.getStyleClass().add("auswahl-tabelle");
-        TableColumn<OffenesModul, String> modul = spalte("Modul", OffenesModul::name);
+        TableColumn<OffenesModul, ModulAnzeige> modul = ModulZelle.spalte("Modul", modulService.anzeigeNamen(studiengangId), OffenesModul::id, OffenesModul::name);
         TableColumn<OffenesModul, Integer> cp = zahlenSpalte(Leistungseinheit.name(), OffenesModul::cp);
         fest(cp, 60);
         TableColumn<OffenesModul, String> wertung = spalte("Wertung", PrognoseText::wertung);

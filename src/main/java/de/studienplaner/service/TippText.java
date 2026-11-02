@@ -88,7 +88,7 @@ public final class TippText {
             t("Die Module eines Bereichs findest du auf der Seite [Module|MODULE].", Navigationsziel.MODULBEREICHE),
             // Module
             t("Beim Modul siehst du, wie viele Stunden du ungefähr lernen solltest.", Navigationsziel.MODULE),
-            t("Trage bei einem Modul Voraussetzungen ein, der [Planer|PLANER] beachtet sie.", Navigationsziel.MODULE),
+            t("Trage bei einem Modul Voraussetzungen ein, der [Klausur-Planer|PLANER] beachtet sie.", Navigationsziel.MODULE),
             t("Unter „Weitere Angaben“ stehen Prüfungsform, Prüfungsdauer und mehr.", Navigationsziel.MODULE),
             t("Der Link unter dem Modul führt dich zum Einplanen eines Versuchs.", Navigationsziel.MODULE),
             t("Ein Kürzel darfst du pro Profil nur einmal vergeben.", Navigationsziel.MODULE),
@@ -109,8 +109,8 @@ public final class TippText {
             t("Hinter „So wird gerechnet“ steht die Rechnung mit deinen Zahlen.", Navigationsziel.PROGNOSE),
             t("Die große Note ist die Stufe, der genaue Schnitt steht klein darunter.", Navigationsziel.PROGNOSE),
             // Planer
-            t("Im Planer verschiebst du ein eingeplantes Modul mit dem Pfeil ↔.", Navigationsziel.PLANER),
-            t("Unter dem Planer zeigt die Legende die Farbe jedes Bereichs.", Navigationsziel.PLANER),
+            t("Im Klausur-Planer verschiebst du ein eingeplantes Modul mit dem Pfeil ↔.", Navigationsziel.PLANER),
+            t("Unter dem Klausur-Planer zeigt die Legende die Farbe jedes Bereichs.", Navigationsziel.PLANER),
             t("Graue Module lassen sich nicht einplanen: Eine Voraussetzung fehlt noch.", Navigationsziel.PLANER),
             t("Im Baum links wählst du ein Semester, in der Mitte stehen seine Module.", Navigationsziel.PLANER),
             t("Die Termine deiner Klausuren findest du in der [Klausurübersicht|KLAUSUREN].", Navigationsziel.PLANER),
@@ -123,7 +123,7 @@ public final class TippText {
             t("Deine Arbeitseinsätze ändern sich unter [Einsätze|ARBEIT_EINSAETZE] genauso.", Navigationsziel.KALENDER),
             t("Die Zeit für neue Übungsblätter stellst du in den [Allgemeinen Optionen|OPTIONEN] ein.", Navigationsziel.KALENDER),
             // Lernplaner
-            t("Im Lernplaner siehst du, ob deine Zeit bis zur Klausur reicht.", Navigationsziel.LERNPLANER),
+            t("Im Lern-Planer siehst du, ob deine Zeit bis zur Klausur reicht.", Navigationsziel.LERNPLANER),
             t("Die Ziel-Stufe Rookie, Boss oder Nerd stellst du je Modul ein.", Navigationsziel.LERNPLANER),
             t("Jede Gegenmaßnahme zeigt vorher, wie viel mehr Abdeckung sie bringt.", Navigationsziel.LERNPLANER),
             t("Lerneinheiten legst du im [Kalender|KALENDER] an und hakst sie mit dem Kreis ab.", Navigationsziel.LERNPLANER),
@@ -172,7 +172,7 @@ public final class TippText {
             t("Beim Import wählst du zuerst das Modulhandbuch als PDF.", null),
             t("In der Import-Vorschau wählst du Bereiche und Module ab, die du nicht willst.", null),
             t("Der Import legt ein neues Profil an, dein altes bleibt unverändert.", null),
-            t("Bereichsfarben sehen in Modulliste, Planer und Statistik gleich aus.", null),
+            t("Bereichsfarben sehen in Modulliste, Klausur-Planer und Statistik gleich aus.", null),
             t("Mit der Maus über Zeichen und Knöpfe erscheint eine kurze Erklärung.", null));
 
     /** Der Text, wie die Leiste ihn zeigt: "Tipp: …" (Platzhalter für die Punkte ersetzt). */

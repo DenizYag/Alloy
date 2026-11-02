@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 /**
  * Die Seite Lernplaner im Rechtspanel-Muster (wie Module und Profile): links die Tabelle der Pläne (Name, Semester, Aktiv, Module,
  * Fortschritt), rechts die Statistik des gewählten Plans (je Modul Balken, Prozent, "x von y h", Ziel- und Ist-Stufe), ohne Auswahl eine
- * Übersicht. Fest unten im Panel stehen "Neuer Lernplan", "Bearbeiten", "Aktiv setzen" und "Löschen" (ohne Auswahl gesperrt mit Grund).
+ * Übersicht. Fest unten im Panel stehen "Neuer Lernplan", "Bearbeiten", "Als Hauptplan verwenden" und "Löschen" (ohne Auswahl gesperrt mit Grund).
  * Die Seite rechnet nichts: Pläne und Texte kommen aus dem Service. Entwürfe (unvollständige Pläne) stehen als Zeile mit
  * dem Status "Unvollständig" in derselben Tabelle.
  */
@@ -186,6 +186,7 @@ final class LernplanAnsicht extends BorderPane {
         LernplanPlan plan = tabelle.getSelectionModel().getSelectedItem();
         bearbeitenKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : null);
         loeschenKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : null);
+        aktivKnopf.setHinweis(LernplanText.AKTIV_SETZEN_TIPP);
         aktivKnopf.setGrund(plan == null ? LernplanText.GRUND_AUSWAHL : plan.istEntwurf() ? EntwurfText.NOCH_NICHT_FERTIG
                 : plan.aktiv() ? LernplanText.GRUND_SCHON_AKTIV : null);
         VBox inhalt = TrackerRechts.rahmen();
