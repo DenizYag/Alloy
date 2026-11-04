@@ -264,7 +264,7 @@ import java.util.stream.Collectors;
     private ComboBox<Ziel> auswahl(String platzhalter, String tooltip, java.util.function.Consumer<Ziel> aktion) {
         ComboBox<Ziel> box = new ComboBox<>();
         box.getItems().setAll(angebote());
-        box.setPromptText(box.getItems().isEmpty() ? VoraussetzungText.KEINE_MODULE : platzhalter);
+        Formularbausteine.platzhalterAuswahl(box, box.getItems().isEmpty() ? VoraussetzungText.KEINE_MODULE : platzhalter);
         box.setDisable(box.getItems().isEmpty());
         box.setMaxWidth(Double.MAX_VALUE);
         if (tooltip != null) {

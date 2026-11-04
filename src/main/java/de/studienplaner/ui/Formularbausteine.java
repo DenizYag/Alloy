@@ -372,12 +372,12 @@ final class Formularbausteine {
         @Override
         protected void updateItem(T eintrag, boolean leer) {
             super.updateItem(eintrag, leer);
+            getStyleClass().remove("auswahl-platzhalter");
             if (leer || eintrag == null) {
                 setText(auswahl.getPromptText());
-                setStyle("-fx-text-fill: #444444;");
+                getStyleClass().add("auswahl-platzhalter");
             } else {
                 setText(auswahl.getConverter().toString(eintrag));
-                setStyle("");
             }
         }
     }
@@ -1323,7 +1323,7 @@ final class Formularbausteine {
         if (ohneSemester) {
             auswahl.getItems().clear();
             auswahl.setValue(null);
-            auswahl.setPromptText("–");
+            platzhalterAuswahl(auswahl, "–");
             auswahl.setDisable(true);
             return;
         }
@@ -1419,19 +1419,38 @@ final class Formularbausteine {
      * Anzeige ihn so.
      */
     static <T> ListCell<T> platzhalterZelle(Function<T, String> text, Predicate<T> istPlatzhalter, boolean knopf) {
+        return platzhalterZelle(text, istPlatzhalter, knopf, null);
+    }
+
+    /** Wie oben; {@code leerText} (nur als Knopfzelle) steht grau da, solange nichts gewählt ist (null = die Box zeigt dann nichts). */
+    static <T> ListCell<T> platzhalterZelle(Function<T, String> text, Predicate<T> istPlatzhalter, boolean knopf, String leerText) {
         return new ListCell<>() {
             @Override
             protected void updateItem(T eintrag, boolean leer) {
                 super.updateItem(eintrag, leer);
                 getStyleClass().remove("auswahl-platzhalter");
-                boolean platzhalter = !leer && eintrag != null && istPlatzhalter.test(eintrag);
-                setText(leer || eintrag == null ? null : text.apply(eintrag));
+                boolean ohneEintrag = leer || eintrag == null;
+                boolean platzhalter = ohneEintrag ? knopf && leerText != null : istPlatzhalter.test(eintrag);
+                setText(ohneEintrag ? (platzhalter ? leerText : null) : text.apply(eintrag));
                 setDisable(platzhalter && !knopf);
                 if (platzhalter) {
                     getStyleClass().add("auswahl-platzhalter");
                 }
             }
         };
+    }
+
+    /**
+     * Die EINE Art, einer Auswahl ohne Vorgabe (Wert null) einen Platzhalter zu geben: Der Text steht grau (Klasse {@code auswahl-platzhalter})
+     * in der Box, ist kein Eintrag der Liste und damit nie wählbar. Ersetzt {@code setPromptText} auf ComboBoxen (das zeigt in JavaFX
+     * sonst schwarzen Text). Der Text der Einträge kommt aus dem Converter der Box. Der Prompt-Text wird hier (und nur hier) mitgesetzt,
+     * weil JavaFX ihn nach jedem Update in die Knopfzelle schreibt; die Farbe kommt trotzdem von der Zelle.
+     */
+    static <T> void platzhalterAuswahl(ComboBox<T> box, String text) {
+        box.setPromptText(text);
+        Function<T, String> anzeige = eintrag -> box.getConverter() == null ? String.valueOf(eintrag) : box.getConverter().toString(eintrag);
+        box.setCellFactory(liste -> platzhalterZelle(anzeige, eintrag -> false, false));
+        box.setButtonCell(platzhalterZelle(anzeige, eintrag -> false, true, text));
     }
 
     /**

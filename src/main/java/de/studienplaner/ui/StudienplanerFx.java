@@ -244,6 +244,8 @@ public class StudienplanerFx extends Application {
             ansicht.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
             zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
         });
+        nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,
+                modulbereichService, aktuellesProfil.getId()), Navigationsziel.PROGNOSE));
         nav.registrieren(Navigationsziel.KLAUSUR_IMPORT, () -> {
             KlausurTerminImportAnsicht ansicht = new KlausurTerminImportAnsicht(klausurTerminImportService, aktuellesProfil.getId(),
                     () -> nav.geheZu(Navigationsziel.KLAUSUREN));

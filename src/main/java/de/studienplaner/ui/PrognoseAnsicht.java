@@ -303,6 +303,7 @@ final class PrognoseAnsicht extends VBox {
         Notenrechnung.stufen().forEach(s -> zielAuswahl.getItems().add(new ZielEintrag(s, PrognoseText.stufe(s))));
         zielAuswahl.setValue(PLATZHALTER);
         zielAuswahl.setCellFactory(liste -> Formularbausteine.platzhalterZelle(ZielEintrag::text, eintrag -> !eintrag.waehlbar(), false));
+        zielAuswahl.setButtonCell(Formularbausteine.platzhalterZelle(ZielEintrag::text, eintrag -> !eintrag.waehlbar(), true));
         zielAuswahl.valueProperty().addListener((o, alt, neu) -> zielAnzeigen());
         zielAntwort.getStyleClass().add("prognose-antwort");
         zielAntwort.setWrapText(true);

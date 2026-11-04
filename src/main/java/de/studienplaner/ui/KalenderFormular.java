@@ -228,10 +228,10 @@ class KalenderFormular extends VBox {
                 super.updateItem(wahl, leer);
                 setPrefWidth(0);
                 setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
-                getStyleClass().remove("art-eintrag");
+                getStyleClass().removeAll("art-eintrag", "art-gesperrt", "art-ueberschrift", "art-platzhalter", "auswahl-platzhalter");
+                setDisable(false);
                 if (leer || wahl == null) {
                     setText(null);
-                    setStyle("");
                     setMouseTransparent(false);
                     return;
                 }
@@ -240,16 +240,15 @@ class KalenderFormular extends VBox {
                 setMouseTransparent(wahl.ueberschrift() || gesperrt);
                 setFocusTraversable(!wahl.ueberschrift() && !gesperrt);
                 if (gesperrt) {
-                    setStyle("-fx-text-fill: #9E9E9E; -fx-padding: 3 3 3 16;");
+                    getStyleClass().add("art-gesperrt");
                 } else if (wahl.ueberschrift()) {
                     // Immer gut lesbar: fett, dunkelgrau, kein Auswahl- oder Hover-Hintergrund, nicht anklickbar.
-                    setStyle("-fx-font-weight: bold; -fx-text-fill: #546E7A; -fx-background-color: transparent;"
-                            + " -fx-opacity: 1; -fx-padding: 6 3 2 6;");
+                    getStyleClass().add("art-ueberschrift");
                 } else if (wahl == PLATZHALTER) {
-                    setStyle("-fx-font-style: italic; -fx-text-fill: #757575; -fx-padding: 3 3 3 6;");
-                    getStyleClass().add("art-eintrag");
+                    // grau und nie wählbar, wie überall (Formularbausteine.platzhalterZelle)
+                    getStyleClass().addAll("auswahl-platzhalter", "art-platzhalter");
+                    setDisable(true);
                 } else {
-                    setStyle("-fx-padding: 3 3 3 16;");
                     getStyleClass().add("art-eintrag");
                 }
             }
@@ -266,15 +265,7 @@ class KalenderFormular extends VBox {
             }
         });
         // Knopfzelle: zeigt die Wahl; beim Platzhalter grau kursiv.
-        artAuswahl.setButtonCell(new ListCell<>() {
-            @Override
-            protected void updateItem(ArtWahl wahl, boolean leer) {
-                super.updateItem(wahl, leer);
-                setText(leer || wahl == null ? PLATZHALTER.text() : wahl.text());
-                setStyle(leer || wahl == null || wahl == PLATZHALTER
-                        ? "-fx-font-style: italic; -fx-text-fill: #757575;" : "");
-            }
-        });
+        artAuswahl.setButtonCell(Formularbausteine.platzhalterZelle(ArtWahl::text, wahl -> wahl == PLATZHALTER, true, PLATZHALTER.text()));
         artAuswahl.setMaxWidth(Double.MAX_VALUE);
 
         titelFeld.setPromptText(TITEL_PLATZHALTER); // Pflicht: kein "optional"
@@ -291,7 +282,7 @@ class KalenderFormular extends VBox {
                 return null;
             }
         });
-        modulAuswahl.setPromptText("kein Modul");
+        Formularbausteine.platzhalterAuswahl(modulAuswahl, "kein Modul");
         modulAuswahl.setMaxWidth(Double.MAX_VALUE);
         Formularbausteine.optional(ortFeld, "Höchstens 100 Zeichen.");
 
@@ -365,7 +356,7 @@ class KalenderFormular extends VBox {
         ortBox = feld("Ort", ortFeld);
         kommentarBox = feld("Kommentar", kommentarFeld);
         dauerAuswahl.getItems().setAll(Bearbeitungszeit.auswahl());
-        dauerAuswahl.setPromptText(Bearbeitungszeit.NICHT_FESTGELEGT);
+        Formularbausteine.platzhalterAuswahl(dauerAuswahl, Bearbeitungszeit.NICHT_FESTGELEGT);
         dauerAuswahl.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(Integer minuten) {
@@ -437,7 +428,7 @@ class KalenderFormular extends VBox {
         setSpacing(10);
         // Kurzer grauer Hilfetext zur gewählten Art.
         artHilfe.setWrapText(true);
-        artHilfe.setStyle(Formularbausteine.GRAUER_TEXT);
+        artHilfe.getStyleClass().add("art-hilfe");
         sichtbar(artHilfe, false);
         artBox = feld("Was möchtest du eintragen?", artAuswahl);
         getChildren().addAll(kopf, new VBox(3, artBox, artHilfe), umfangBox, vorkommenDatumBox, einsatz,
@@ -527,7 +518,7 @@ class KalenderFormular extends VBox {
         knopf.setMinWidth(36);
         knopf.setPrefWidth(36);
         knopf.setMaxWidth(36);
-        knopf.setStyle("-fx-padding: 4 0 4 0;");
+        knopf.getStyleClass().add("tages-knopf");
         return knopf;
     }
 

@@ -121,7 +121,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         name.setPromptText("z. B. Wirtschaftsinformatik");
         Formularbausteine.optional(nutzerName, "Nur für die Begrüßung im Menü.");
         abschluss.getItems().addAll(Abschluss.values());
-        abschluss.setPromptText("Bitte wählen");
+        Formularbausteine.platzhalterAuswahl(abschluss, "Bitte wählen");
         abschluss.setConverter(new AbschlussAnzeige());
         winter.setToggleGroup(lageGruppe);
         sommer.setToggleGroup(lageGruppe);

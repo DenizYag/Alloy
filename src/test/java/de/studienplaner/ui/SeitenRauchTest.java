@@ -1,0 +1,164 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.service.EinstellungService;
+import de.studienplaner.service.FehlversuchService;
+import de.studienplaner.service.JobService;
+import de.studienplaner.service.KalenderService;
+import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.KlausurTerminImportService;
+import de.studienplaner.service.ModulService;
+import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.ModulbereichService;
+import de.studienplaner.service.Navigationsziel;
+import de.studienplaner.service.PlanerService;
+import de.studienplaner.service.PrognoseService;
+import de.studienplaner.service.StatistikService;
+import de.studienplaner.service.StudiengangService;
+import de.studienplaner.service.Zitat;
+import javafx.application.Platform;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Rauchtest: Jede Seite des Menüs (Menü, Studium, Planung, Arbeit, Optionen, Profil bearbeiten) und jedes Formular mit
+ * {@code platzhalterAuswahl} wird einmal aufgebaut (erfundene Daten, ohne Fenster). Eine Exception beim Aufbau lässt den Test
+ * fehlschlagen; die Meldung nennt die Seite und die Zeile. Ob ein Ziel in {@code StudienplanerFx.navigationen()} registriert ist,
+ * prüft {@code NavigationsRegistrierungTest}.
+ */
+@DataJpaTest
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
+@Import({KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
+        KlausurService.class, PlanerService.class, PrognoseService.class, StatistikService.class, ModulbereichService.class,
+        EinstellungService.class, KlausurTerminImportService.class, SeitenRauchTest.FesteUhr.class})
+@Tag("ui")
+class SeitenRauchTest {
+
+    static {
+        try {
+            Platform.startup(() -> { });
+            Platform.setImplicitExit(false);
+        } catch (IllegalStateException schonGestartet) {
+            // Toolkit läuft schon (anderer UI-Test)
+        }
+    }
+
+    @TestConfiguration
+    static class FesteUhr {
+        @Bean
+        @Primary
+        Clock festeUhr() {
+            return Clock.fixed(Instant.parse("2026-10-15T12:00:00Z"), ZoneId.of("UTC"));
+        }
+    }
+
+    @Autowired
+    private StudiengangService studiengangService;
+    @Autowired
+    private ModulbereichService modulbereichService;
+    @Autowired
+    private ModulService modulService;
+    @Autowired
+    private KlausurService klausurService;
+    @Autowired
+    private KalenderService kalender;
+    @Autowired
+    private JobService jobService;
+    @Autowired
+    private StatistikService statistikService;
+    @Autowired
+    private PlanerService planerService;
+    @Autowired
+    private PrognoseService prognoseService;
+    @Autowired
+    private EinstellungService einstellungService;
+    @Autowired
+    private KlausurTerminImportService importService;
+
+    @Test
+    void jedeSeiteUndJedesPlatzhalterFormularLaesstSichAufbauen() throws Exception {
+        Studiengang profil = studiengangService.profilAnlegen("Rauch", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long id = profil.getId();
+        Long bereich = modulbereichService.modulbereichAnlegen(id, "Pflicht", 12, true, null, null, 0).getId();
+        ModulZeile mathe = modulService.modulAnlegen(id, "Mathe", 6, 1, bereich, Semesterlage.BEIDE, false, null);
+        ModulZeile info = modulService.modulAnlegen(id, "Info", 6, 1, bereich, Semesterlage.BEIDE, false, null);
+        modulService.einplanen(mathe.id(), 1);
+        modulService.einplanen(info.id(), 1);
+        modulService.ergebnisAendern(modulService.versuche(info.id()).get(0).id(), Versuchsergebnis.BESTANDEN, 2.0);
+        List<ModulZeile> module = modulService.alleModule(id);
+
+        // Name der Seite -> Aufbau wie in StudienplanerFx.navigationen() bzw. im Formular
+        Map<String, Runnable> seiten = new LinkedHashMap<>();
+        seiten.put("Menü", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
+                () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
+                new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
+        seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
+        seiten.put("Module (neues Modul: VoraussetzungenFelder)", () -> new ModulAnsicht(modulService, klausurService,
+                modulbereichService, statistikService, profil).neuesModul());
+        seiten.put("Klausurübersicht", () -> new KlausurAnsicht(klausurService, modulService, profil));
+        seiten.put("Prognose", () -> new PrognoseAnsicht(prognoseService, modulService, modulbereichService, id));
+        seiten.put("Klausur-Planer", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService,
+                planerService, profil, p -> { }));
+        seiten.put("Kalender", () -> new KalenderAnsicht(kalender, jobService, modulService, klausurService, einstellungService,
+                profil, () -> { }));
+        seiten.put("Kalender-Formular", () -> new KalenderFormular(kalender, jobService, id, module,
+                kalender.semesterOptionen(id), () -> { }, () -> { }, () -> 90));
+        seiten.put("Lern-Planer", () -> new LernplanAnsicht(List::of, () -> { }, p -> { }, p -> { }, p -> { }));
+        for (Navigationsziel reiter : List.of(Navigationsziel.ARBEIT_EINSAETZE, Navigationsziel.ARBEIT_JOBPROFILE,
+                Navigationsziel.ARBEIT_STUNDENKONTO)) {
+            seiten.put("Arbeit " + reiter, () -> new JobTrackerAnsicht(jobService, profil).reiterOeffnen(reiter));
+        }
+        seiten.put("Stundenkonto", () -> new StundenkontoAnsicht(jobService, id, () -> { }));
+        seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
+        seiten.put("Profil bearbeiten", () -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true, () -> { });
+            formular.bearbeiten(profil);
+        });
+        seiten.put("Profil neu", () -> new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
+                () -> { }));
+        seiten.put("Klausur-Termin-Import", () -> new KlausurTerminImportAnsicht(importService, id, () -> { }));
+
+        List<String> fehler = new ArrayList<>();
+        CompletableFuture<Void> fertig = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            seiten.forEach((name, bauen) -> {
+                try {
+                    bauen.run();
+                } catch (Throwable t) {
+                    StackTraceElement[] spur = t.getStackTrace();
+                    StringBuilder ort = new StringBuilder();
+                    for (int i = 0; i < Math.min(4, spur.length); i++) {
+                        ort.append("\n    at ").append(spur[i]);
+                    }
+                    fehler.add(name + ": " + t + ort);
+                }
+            });
+            fertig.complete(null);
+        });
+        fertig.get(120, TimeUnit.SECONDS);
+        assertThat(fehler).as("Seiten, die beim Aufbau eine Exception werfen").isEmpty();
+    }
+}

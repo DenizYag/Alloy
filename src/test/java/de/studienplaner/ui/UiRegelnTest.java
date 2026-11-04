@@ -277,6 +277,22 @@ class UiRegelnTest {
     }
 
     @Test
+    void kalenderFormularHatKeinSetStyleUndKeinHex() throws IOException {
+        assertThat(code(UI.resolve("KalenderFormular.java"))).doesNotContain("setStyle(").doesNotContainPattern("#[0-9A-Fa-f]{6}");
+    }
+
+    @Test
+    void keineComboBoxHatEinenPromptTextSieHatenPlatzhalterAuswahl() throws IOException {
+        try (var dateien = Files.list(UI)) {
+            // Formularbausteine setzt den Prompt-Text selbst (platzhalterAuswahl, auswahlFuellen); überall sonst nie.
+            for (Path datei : dateien.filter(p -> p.toString().endsWith(".java") && !p.endsWith("Formularbausteine.java")).toList()) {
+                assertThat(code(datei)).as(datei.getFileName().toString())
+                        .doesNotContainPattern("(?i)(auswahl|box|abschluss)\\w*\\.setPromptText\\(");
+            }
+        }
+    }
+
+    @Test
     void symbolKnoepfeBekommenIhreFarbeNurAusDerCssDatei() throws IOException {
         String bausteine = Files.readString(Path.of("src", "main", "java", "de", "studienplaner", "ui",
                 "Formularbausteine.java"));

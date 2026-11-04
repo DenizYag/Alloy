@@ -17,6 +17,41 @@
     -fx-text-fill: #0D2B45;
 }
 
+.art-eintrag {
+    -fx-padding: 3 3 3 16;
+}
+
+/* Gesperrter Eintrag (Arbeit beim Bearbeiten eines anderen Eintrags): gedämpft, Kontrast 4,6 : 1 auf Weiß */
+.art-gesperrt {
+    -fx-text-fill: #757575;
+    -fx-padding: 3 3 3 16;
+}
+
+/* Zwischenüberschrift: immer gut lesbar, kein Auswahl- oder Hover-Hintergrund, nicht anklickbar. */
+.art-ueberschrift,
+.art-ueberschrift:filled:selected,
+.art-ueberschrift:filled:hover,
+.art-ueberschrift:filled:focused {
+    -fx-font-weight: bold;
+    -fx-text-fill: #546E7A;
+    -fx-background-color: transparent;
+    -fx-opacity: 1;
+    -fx-padding: 6 3 2 6;
+}
+
+.art-platzhalter {
+    -fx-padding: 3 3 3 6;
+}
+
+.art-hilfe {
+    -fx-font-size: 11px;
+    -fx-text-fill: -text-grau;
+}
+
+.tages-knopf {
+    -fx-padding: 4 0 4 0;
+}
+
 /* Zelle mit einem problematischen Wert (Warnung): oranger Hintergrund mit 1 px Innenrand, verschiebt nichts. */
 .table-cell:warnfeld,
 .table-row-cell:selected .table-cell:warnfeld {
@@ -833,7 +868,12 @@
     -fx-text-fill: -text-grau;
 }
 
-/* Platzhalter in Auswahllisten: dunkelgrau auf hellgrau (Kontrast 8 : 1), in jedem Zustand, nie blau hinterlegt */
+/* Platzhalter in Textfeldern: dasselbe Grau wie in Auswahllisten (Kontrast mindestens 5 : 1 auch auf dem Verlauf am Feldrand; JavaFX-Standard #B2B2B2 hat 2,1 : 1) */
+.text-input {
+    -fx-prompt-text-fill: -text-grau;
+}
+
+/* Platzhalter in Auswahllisten: dasselbe Grau auf hellgrau (Kontrast 5,3 : 1), in jedem Zustand, nie blau hinterlegt */
 .auswahl-platzhalter,
 .auswahl-platzhalter:disabled,
 .auswahl-platzhalter:filled:selected,
@@ -842,7 +882,7 @@
 .auswahl-platzhalter:filled:selected:hover,
 .auswahl-platzhalter:filled:selected:focused {
     -fx-background-color: #EEEEEE;
-    -fx-text-fill: #424242;
+    -fx-text-fill: -text-grau;
     -fx-font-style: italic;
     -fx-opacity: 1;
 }
@@ -1150,7 +1190,7 @@
 /* "So wird gerechnet ›": kleiner Textlink rechts unten in der Karte; das Popover ist höchstens 360 px breit. */
 .text-link {
     -fx-font-size: 12px;
-    -fx-text-fill: #1976D2;
+    -fx-text-fill: #0D47A1; /* mindestens 4,5 : 1 auf Weiß, Tabellenkopf (#D9D9D9) und gewählter Zeile (#BBDEFB) */
     -fx-padding: 0;
     -fx-underline: false;
     -fx-border-color: transparent;
@@ -1331,7 +1371,7 @@
 
 /* Textlink mit Popover (HilfeLink): sichtbarer Fokusrahmen bei Tastaturbedienung; Titel im Popover. */
 .text-link:focused {
-    -fx-border-color: #1976D2;
+    -fx-border-color: #0D47A1;
     -fx-border-width: 1;
     -fx-border-radius: 2;
 }
