@@ -21,6 +21,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.beans.factory.ObjectProvider;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -45,6 +50,7 @@ public class StudiengangService {
     private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
     private final de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository;
     private final de.studienplaner.repository.EntwurfRepository entwurfRepository;
+    private final Clock uhr;
 
     // Konstruktor-Injektion: Spring sieht die Parameter und übergibt die passenden Repositories.
     // "final" stellt sicher, dass sie danach nicht mehr ausgetauscht werden.
@@ -59,7 +65,9 @@ public class StudiengangService {
                               de.studienplaner.repository.LernplanRepository lernplanRepository,
                               de.studienplaner.repository.LernplanModulRepository lernplanModulRepository,
                               de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository,
-                              de.studienplaner.repository.EntwurfRepository entwurfRepository) {
+                              de.studienplaner.repository.EntwurfRepository entwurfRepository,
+                              ObjectProvider<Clock> uhr) {
+        this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
         this.repository = repository;
         this.modulbereichRepository = modulbereichRepository;
         this.kalenderRepository = kalenderRepository;
@@ -102,9 +110,140 @@ public class StudiengangService {
     }
 
     /** Legt ein Profil aus den Angaben des Formulars an (gleiche Prüfung wie oben). */
+    @Transactional
     public Studiengang profilAnlegen(ProfilEingabe e) {
-        return profilAnlegen(e.name(), e.abschluss(), e.aktuellesSemester(), e.gesamtCp(), e.regelstudienzeit(), e.erreichteCp(),
-                e.erlaubteVersuche(), e.ersteSemesterLage(), e.nutzerName());
+        // Neue Felder vorab prüfen: ein ungültiger Wert legt kein halbes Profil an.
+        if (e.hatDetails()) {
+            pruefeDetails(e.hochschule(), e.studienbeginn(), e.angerechneteFachsemester(), e.wunschNote(), e.avatarFarbe());
+        }
+        Studiengang angelegt = profilAnlegen(e.name(), e.abschluss(), e.aktuellesSemester(), e.gesamtCp(), e.regelstudienzeit(),
+                e.erreichteCp(), e.erlaubteVersuche(), e.ersteSemesterLage(), e.nutzerName());
+        return e.hatDetails()
+                ? profilDetailsSetzen(angelegt.getId(), e.hochschule(), e.studienbeginn(), e.angerechneteFachsemester(),
+                        e.wunschNote(), e.avatarFarbe())
+                : angelegt;
+    }
+
+    // ---------- Persönliche Angaben und Studienverlauf (A2.1b) ----------
+
+    /** Heute laut Uhr (ohne Uhr im Test: Systemzeit). */
+    public LocalDate heute() {
+        return LocalDate.now(uhr);
+    }
+
+    /**
+     * Setzt die persönlichen Angaben eines Profils: Hochschule, Studienbeginn ("2024W"/"2025S"), angerechnete Fachsemester,
+     * Wunschnote (eine der zehn Stufen) und Akzentfarbe (0 bis 5). Leer (null oder nur Leerzeichen) heißt "nicht angegeben";
+     * ein Studienbeginn in der Zukunft wird gespeichert, aber wie leer behandelt. Danach läuft der Write-Through
+     * ({@link #studienverlaufNachfuehren}).
+     *
+     * @throws IllegalArgumentException mit Klartext bei einem ungültigen Wert (dann ändert sich nichts)
+     */
+    @Transactional
+    public Studiengang profilDetailsSetzen(Long studiengangId, String hochschule, String studienbeginn,
+                                           Integer angerechneteFachsemester, BigDecimal wunschNote, Integer avatarFarbe) {
+        return profilDetailsSetzen(studiengangId, hochschule, studienbeginn, angerechneteFachsemester, wunschNote, avatarFarbe,
+                heute());
+    }
+
+    /** Wie oben, mit {@code heute} als Parameter (Tests). */
+    @Transactional
+    public Studiengang profilDetailsSetzen(Long studiengangId, String hochschule, String studienbeginn,
+                                           Integer angerechneteFachsemester, BigDecimal wunschNote, Integer avatarFarbe,
+                                           LocalDate heute) {
+        Studiengang studiengang = profilLaden(studiengangId);
+        pruefeDetails(hochschule, studienbeginn, angerechneteFachsemester, wunschNote, avatarFarbe);
+        studiengang.setHochschule(leerZuNull(hochschule));
+        studiengang.setStudienbeginn(leerZuNull(studienbeginn));
+        studiengang.setAngerechneteFachsemester(angerechneteFachsemester);
+        studiengang.setWunschNote(wunschNote == null ? null : wunschNote.setScale(1, java.math.RoundingMode.UNNECESSARY));
+        studiengang.setAvatarFarbe(avatarFarbe);
+        studienverlaufNachfuehren(studiengang, heute);
+        return repository.save(studiengang);
+    }
+
+    private static void pruefeDetails(String hochschule, String studienbeginn, Integer angerechnet, BigDecimal wunschNote,
+                                      Integer avatarFarbe) {
+        String schule = leerZuNull(hochschule);
+        if (schule != null && schule.length() > Studiengang.MAX_HOCHSCHULE_LAENGE) {
+            throw new IllegalArgumentException("Die Hochschule darf höchstens " + Studiengang.MAX_HOCHSCHULE_LAENGE
+                    + " Zeichen lang sein, hat aber " + schule.length() + ".");
+        }
+        String beginn = leerZuNull(studienbeginn);
+        if (beginn != null && Studienverlauf.beginn(beginn) == null) {
+            throw new IllegalArgumentException("Bitte einen Studienbeginn aus der Liste wählen.");
+        }
+        if (angerechnet != null && (angerechnet < 0 || angerechnet > Studienverlauf.MAX_SEMESTER)) {
+            throw new IllegalArgumentException("Die angerechneten Fachsemester müssen zwischen 0 und "
+                    + Studienverlauf.MAX_SEMESTER + " liegen.");
+        }
+        if (wunschNote != null && stufeOderNull(wunschNote) == null) {
+            throw new IllegalArgumentException("Bitte als Wunschnote eine der Notenstufen von 1,0 bis 4,0 wählen.");
+        }
+        if (avatarFarbe != null && (avatarFarbe < 0 || avatarFarbe >= Studiengang.AVATAR_FARBEN)) {
+            throw new IllegalArgumentException("Bitte eine der Farben aus der Liste wählen.");
+        }
+    }
+
+    /** Die Notenstufe, die dem Wert entspricht (1,7 gleich 1.70), sonst null. */
+    private static BigDecimal stufeOderNull(BigDecimal wert) {
+        return Notenrechnung.stufen().stream().filter(s -> s.compareTo(wert) == 0).findFirst().orElse(null);
+    }
+
+    private static String leerZuNull(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
+    }
+
+    /**
+     * Die Wunschnote des Profils für die Prognose (Startwert der Zielnote): die Stufe aus
+     * {@link Notenrechnung#stufen()}, oder null, wenn keine gesetzt ist oder der gespeicherte Wert auf keiner Stufe liegt.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal wunschNote(Long studiengangId) {
+        BigDecimal wert = profilLaden(studiengangId).getWunschNote();
+        return wert == null ? null : stufeOderNull(wert);
+    }
+
+    /**
+     * Setzt für ein Profil mit (erreichtem) Studienbeginn das aktuelle Fachsemester aus {@link Studienverlauf#fachsemester} und
+     * die Lage des 1. Fachsemesters aus dem heutigen Datum. Ohne Studienbeginn, bei unlesbarem oder zukünftigem Beginn bleibt
+     * alles wie es ist. Speichert nur bei einer Änderung; true, wenn etwas geändert wurde.
+     */
+    boolean studienverlaufNachfuehren(Studiengang s, LocalDate heute) {
+        Integer fachsemester = Studienverlauf.fachsemester(s.getStudienbeginn(), s.getAngerechneteFachsemester(), heute);
+        if (fachsemester == null) {
+            return false;
+        }
+        Semesterlage lage = Studienverlauf.lageErstesSemester(fachsemester, heute);
+        if (s.getAktuellesSemester() == fachsemester && s.getErsteSemesterLage() == lage) {
+            return false;
+        }
+        s.setAktuellesSemester(fachsemester);
+        s.setErsteSemesterLage(lage);
+        return true;
+    }
+
+    /**
+     * "Aktuelles Semester ändern" bei gesetztem Studienbeginn: Der Studienbeginn wird geleert, das gewählte Semester gilt
+     * (wie vor dem Studienbeginn-Feld); die Lage des 1. Fachsemesters folgt dem heutigen Datum. Die angerechneten
+     * Fachsemester bleiben stehen.
+     *
+     * @throws IllegalArgumentException bei Semester unter 1 oder unbekanntem Profil
+     */
+    @Transactional
+    public Studiengang studienbeginnZuruecksetzen(Long studiengangId, int semester) {
+        return studienbeginnZuruecksetzen(studiengangId, semester, heute());
+    }
+
+    /** Wie oben, mit {@code heute} als Parameter (Tests). */
+    @Transactional
+    public Studiengang studienbeginnZuruecksetzen(Long studiengangId, int semester, LocalDate heute) {
+        Studiengang studiengang = profilLaden(studiengangId);
+        pruefeAktuellesSemester(semester);
+        studiengang.setStudienbeginn(null);
+        studiengang.setAktuellesSemester(semester);
+        studiengang.setErsteSemesterLage(Studienverlauf.lageErstesSemester(semester, heute));
+        return repository.save(studiengang);
     }
 
     /**
@@ -227,10 +366,26 @@ public class StudiengangService {
         repository.delete(studiengang);
     }
 
-    /** Alle gespeicherten Studiengänge, alphabetisch nach Name. */
+    /**
+     * Alle gespeicherten Studiengänge, alphabetisch nach Name. Beim Laden läuft für Profile mit Studienbeginn der Write-Through
+     * ({@link #studienverlaufNachfuehren}); alle anderen bleiben unverändert.
+     */
+    @Transactional
     public List<Studiengang> alleProfile() {
+        return alleProfile(heute());
+    }
+
+    /** Wie oben, mit {@code heute} als Parameter (Tests). */
+    @Transactional
+    public List<Studiengang> alleProfile(LocalDate heute) {
         // Sort.by("name") sortiert direkt in der Datenbank (ORDER BY name).
-        return repository.findAll(Sort.by("name"));
+        List<Studiengang> alle = repository.findAll(Sort.by("name"));
+        for (Studiengang s : alle) {
+            if (studienverlaufNachfuehren(s, heute)) {
+                repository.save(s);
+            }
+        }
+        return alle;
     }
 
     /**

@@ -73,6 +73,15 @@ public final class Studienverlauf {
     }
 
     /**
+     * Lage des 1. Fachsemesters, wenn das Fachsemester {@code fachsemester} im heutigen Halbjahr liegt: ungerade Fachsemester
+     * haben dieselbe Lage wie das erste, gerade die andere (wie {@code Studiengang.semesterlage}).
+     */
+    public static Semesterlage lageErstesSemester(int fachsemester, LocalDate heute) {
+        Semesterlage jetzt = lageHeute(heute);
+        return fachsemester % 2 == 1 ? jetzt : jetzt.andere();
+    }
+
+    /**
      * Die Liste für das Dropdown: Platzhalter, dann die Halbjahre von heute plus 1 rückwärts (neueste zuerst), zuletzt
      * "Ältere anzeigen". Ohne Zusatz reicht sie so weit zurück, dass ein Studium in der Regelstudienzeit ihren Beginn findet
      * (Regelstudienzeit Halbjahre, heute eingeschlossen); jeder Zusatz bringt ein Halbjahr mehr, höchstens bis zum Beginn, der

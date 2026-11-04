@@ -73,6 +73,15 @@ class StudienverlaufTest {
     }
 
     @Test
+    void lageDesErstenSemestersFolgtDemFachsemesterUndHeute() {
+        assertEquals(Semesterlage.WINTER, Studienverlauf.lageErstesSemester(1, HEUTE));
+        assertEquals(Semesterlage.WINTER, Studienverlauf.lageErstesSemester(7, HEUTE));
+        assertEquals(Semesterlage.SOMMER, Studienverlauf.lageErstesSemester(2, HEUTE));
+        assertEquals(Semesterlage.SOMMER, Studienverlauf.lageErstesSemester(1, LocalDate.of(2027, 5, 1)));
+        assertEquals(Semesterlage.WINTER, Studienverlauf.lageErstesSemester(4, LocalDate.of(2027, 5, 1)));
+    }
+
+    @Test
     void beginnTextHinUndZurueck() {
         SemesterDatum.Halbjahr h = Studienverlauf.beginn("2024W");
         assertEquals(new SemesterDatum.Halbjahr(2024, true), h);

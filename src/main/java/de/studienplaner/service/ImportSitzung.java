@@ -211,6 +211,7 @@ public final class ImportSitzung {
         if (handbuch == null) {
             return null;
         }
+        // Der 9-Argumente-Konstruktor lässt Name und alle persönlichen Felder (Hochschule, Studienbeginn ...) leer: sie kommen nie in den Entwurf.
         ProfilEingabe ohneName = profil == null ? null : new ProfilEingabe(profil.name(), profil.abschluss(), profil.aktuellesSemester(),
                 profil.gesamtCp(), profil.regelstudienzeit(), profil.erreichteCp(), profil.erlaubteVersuche(), profil.ersteSemesterLage(), null);
         return new ImportEntwurfDaten(handbuch, konto, ohneName, zielArt.name(), zielProfilId, modus.name(), bestehendBestaetigt,

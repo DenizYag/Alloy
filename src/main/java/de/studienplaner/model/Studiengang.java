@@ -85,6 +85,28 @@ public class Studiengang {
     @Column(length = MAX_NUTZERNAME_LAENGE)
     private String nutzerName;
 
+    // Persönliche Angaben und Studienverlauf (A2.1b). Alle nullable und additiv: null = nicht angegeben, Verhalten wie vorher.
+    // Kein Enum, damit keine CHECK-Regel in bestehenden Datenbanken entsteht.
+    public static final int MAX_HOCHSCHULE_LAENGE = 100;
+    /** Anzahl der Akzentfarben für den Initialen-Kreis (0 bis 5); null = Standardgrau. */
+    public static final int AVATAR_FARBEN = 6;
+
+    @Column(length = MAX_HOCHSCHULE_LAENGE)
+    private String hochschule;
+
+    // "2024W" (WiSe 24/25) oder "2025S" (SoSe 25), gelesen von Studienverlauf.
+    @Column(length = 5)
+    private String studienbeginn;
+
+    // null = 0
+    private Integer angerechneteFachsemester;
+
+    // Eine der zehn Notenstufen (1,0 bis 4,0), Startwert der Zielnote in der Prognose.
+    @Column(precision = 2, scale = 1)
+    private java.math.BigDecimal wunschNote;
+
+    private Integer avatarFarbe;
+
     // Ein Studiengang hat viele Module. "mappedBy" verweist auf das Feld "studiengang" in Modul.
     // cascade = ALL: Module werden mit dem Studiengang gespeichert bzw. gelöscht.
     @OneToMany(mappedBy = "studiengang", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -156,6 +178,21 @@ public class Studiengang {
 
     public String getNutzerName() { return nutzerName; }
     public void setNutzerName(String nutzerName) { this.nutzerName = nutzerName; }
+
+    public String getHochschule() { return hochschule; }
+    public void setHochschule(String hochschule) { this.hochschule = hochschule; }
+
+    public String getStudienbeginn() { return studienbeginn; }
+    public void setStudienbeginn(String studienbeginn) { this.studienbeginn = studienbeginn; }
+
+    public Integer getAngerechneteFachsemester() { return angerechneteFachsemester; }
+    public void setAngerechneteFachsemester(Integer angerechneteFachsemester) { this.angerechneteFachsemester = angerechneteFachsemester; }
+
+    public java.math.BigDecimal getWunschNote() { return wunschNote; }
+    public void setWunschNote(java.math.BigDecimal wunschNote) { this.wunschNote = wunschNote; }
+
+    public Integer getAvatarFarbe() { return avatarFarbe; }
+    public void setAvatarFarbe(Integer avatarFarbe) { this.avatarFarbe = avatarFarbe; }
 
     /**
      * Lage eines Fachsemesters: Ungerade Semester (1, 3, 5 ...) haben dieselbe Lage
