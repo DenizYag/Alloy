@@ -18,7 +18,12 @@ public final class SemesterName {
     }
 
     public static String name(int semester, SemesterDatum.Halbjahr h) {
-        return "S" + semester + " " + KlausurTerminParser.halbjahrText(h.jahr(), h.winter());
+        return "S" + semester + " " + halbjahr(h);
+    }
+
+    /** Das Halbjahr allein, ohne Fachsemester-Nummer: "WiSe 24/25", "SoSe 25" (z. B. für den Studienbeginn). */
+    public static String halbjahr(SemesterDatum.Halbjahr h) {
+        return KlausurTerminParser.halbjahrText(h.jahr(), h.winter());
     }
 
     /** Auswahllisten: das aktuelle Semester heißt "S1 WiSe 26/27 (aktuell)". */
