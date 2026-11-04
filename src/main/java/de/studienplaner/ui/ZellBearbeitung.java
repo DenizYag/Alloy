@@ -2,7 +2,6 @@ package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
-import de.studienplaner.service.DatumsAnzeige;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.SemesterDatum;
 import javafx.animation.PauseTransition;
@@ -54,6 +53,11 @@ final class ZellBearbeitung {
         String ort(T zeile);
 
         Integer semester(T zeile);
+
+        /** Das Ergebnis des Eintrags ("Bestanden, 2,0"); null = noch geplant. Wer so einen Eintrag ändert, löscht das Ergebnis. */
+        default String ergebnis(T zeile) {
+            return null;
+        }
     }
 
     private ZellBearbeitung() {
@@ -169,8 +173,14 @@ final class ZellBearbeitung {
                         Statusband.zeigen(MeldungBox.Typ.HINWEIS, KEIN_DATUM);
                         return;
                     }
-                    new Sitzung<>(tabelle, zelle, name, zeile, quelle, klausurService, studiengang, nachSpeichern)
-                            .starten();
+                    // Regel "Ergebnis ändern": Mit Ergebnis fragt die Rückfrage, "Zeile zurücksetzen" lässt alles wie es ist
+                    String ergebnis = quelle.ergebnis(zeile);
+                    if (ergebnis != null && !ErgebnisAendernFrage.fragen(ergebnis)) {
+                        return;
+                    }
+                    Sitzung<T> sitzung = new Sitzung<>(tabelle, zelle, name, zeile, quelle, klausurService, studiengang, nachSpeichern);
+                    sitzung.ergebnisLoeschen = ergebnis != null;
+                    sitzung.starten();
                 });
                 // Bearbeitbare Zellen: beim Überfahren hellblau, Textcursor, Tooltip (CSS-Klasse "bearbeitbar").
                 Runnable markieren = () -> bearbeitbarMarkieren(tabelle, zelle, quelle, name);
@@ -239,9 +249,9 @@ final class ZellBearbeitung {
 
     /** Bei einem Fehler: Die Zelle zeigt 1,5 Sekunden den roten Rahmen. */
     static void fehlerRahmen(TableCell<?, ?> zelle) {
-        zelle.getStyleClass().add("fehlerfeld");
+        FehlerZelle.setzen(zelle, true);
         PauseTransition pause = new PauseTransition(Duration.seconds(1.5));
-        pause.setOnFinished(event -> zelle.getStyleClass().remove("fehlerfeld"));
+        pause.setOnFinished(event -> FehlerZelle.setzen(zelle, false));
         pause.play();
     }
 
@@ -287,13 +297,12 @@ final class ZellBearbeitung {
         private final Studiengang studiengang;
         private final Consumer<Long> nachSpeichern;
         private boolean fertig;
+        private boolean ergebnisLoeschen;
         private Node editor;
         private DatePicker datumFeld;
         private TextField textFeld;
         private SemesterDatum.Pruefungsphase phase;
-        private boolean tagGeklickt;
-        private boolean vorlaeufig;
-        private LocalDate vorherigerWert;
+        private PhasenWahl kalender;
 
         Sitzung(TableView<T> tabelle, TableCell<T, ?> zelle, String spalte, T zeile, Quelle<T> quelle,
                 KlausurService klausurService, Studiengang studiengang, Consumer<Long> nachSpeichern) {
@@ -356,6 +365,7 @@ final class ZellBearbeitung {
             phase = semester == null ? null
                     : klausurService.pruefungsphase(semester, studiengang.getAktuellesSemester());
             datumFeld = ZellBearbeitung.datumFeld(quelle.datum(zeile));
+            kalender = PhasenWahl.einrichten(datumFeld, () -> phase); // öffnet im ersten erlaubten Monat (eine Stelle für alle Prüfungstermine)
             // Nur die Prüfungsphase ist wählbar.
             datumFeld.setDayCellFactory(p -> {
                 DateCell tag = new DateCell() {
@@ -369,27 +379,7 @@ final class ZellBearbeitung {
                                 + quelle.semester(zeile) + " (" + phase.kurz() + ")") : null);
                     }
                 };
-                tag.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> tagGeklickt = true);
-                return tag;
-            });
-            // Öffnet im ersten gültigen Monat (gleiche Lösung wie im Formular).
-            datumFeld.showingProperty().addListener((o, a, zeigt) -> {
-                if (zeigt) {
-                    tagGeklickt = false;
-                    LocalDate wert = datumFeld.getValue();
-                    LocalDate start = DatumsAnzeige.startTag(wert, phase);
-                    if (phase != null && !Objects.equals(start, wert)) {
-                        vorherigerWert = wert;
-                        vorlaeufig = true;
-                        datumFeld.setValue(start);
-                    }
-                } else if (vorlaeufig) {
-                    vorlaeufig = false;
-                    if (!tagGeklickt) {
-                        datumFeld.setValue(vorherigerWert);
-                        datumFeld.getEditor().setText(vorherigerWert == null ? "" : Datumsformat.datum(vorherigerWert));
-                    }
-                }
+                return kalender.tagMerken(tag);
             });
             datumFeld.getEditor().setOnAction(event -> speichern(datumFeld.getEditor().getText()));
             datumFeld.setOnKeyPressed(event -> {
@@ -405,12 +395,12 @@ final class ZellBearbeitung {
             });
             // Nach der Wahl im Kalender speichern.
             datumFeld.valueProperty().addListener((o, a, neu) -> {
-                if (tagGeklickt && !vorlaeufig && !datumFeld.isShowing()) {
+                if (kalender.tagGeklickt() && !kalender.vorlaeufig() && !datumFeld.isShowing()) {
                     speichern(datumFeld.getEditor().getText());
                 }
             });
             datumFeld.showingProperty().addListener((o, a, zeigt) -> {
-                if (!zeigt && tagGeklickt) {
+                if (!zeigt && kalender.tagGeklickt()) {
                     speichern(datumFeld.getEditor().getText());
                 }
             });
@@ -446,10 +436,25 @@ final class ZellBearbeitung {
                     zuruecksetzen();
                     return;
                 }
-                klausurService.terminSetzen(versuchId, (LocalDate) neu[0], (LocalTime) neu[1], (String) neu[2]);
+                de.studienplaner.service.GeplantRegel.Wahl wahl = de.studienplaner.service.GeplantRegel.Wahl.FRAGEN;
+                de.studienplaner.service.GeplantRegel.Folge folge = neu[0] == null || Objects.equals(neu[0], quelle.datum(zeile)) ? null
+                        : klausurService.geplantFolge(versuchId, (LocalDate) neu[0]);
+                if (folge != null && folge.aktion() == de.studienplaner.service.GeplantRegel.Aktion.DURCHFALLEN) {
+                    wahl = FehlversuchFrage.fragen(folge.text());
+                    if (wahl == null) {
+                        zuruecksetzen(); // Abbrechen: nichts wird geändert
+                        return;
+                    }
+                }
+                klausurService.terminSetzen(versuchId, (LocalDate) neu[0], (LocalTime) neu[1], (String) neu[2], wahl,
+                        ergebnisLoeschen);
                 zelle.setGraphic(null);
                 Statusband.zeigen(MeldungBox.Typ.ERFOLG, spalte + " gespeichert.");
                 nachSpeichern.accept(versuchId);
+                String zwei = klausurService.zweiGeplantText(versuchId);
+                if (zwei != null) {
+                    Statusband.zeigen(MeldungBox.Typ.WARNUNG, zwei);
+                }
             } catch (IllegalArgumentException fehler) {
                 // Der Wert springt zurück, die Zelle zeigt kurz den roten Rahmen, die Meldung steht unten.
                 zuruecksetzen();

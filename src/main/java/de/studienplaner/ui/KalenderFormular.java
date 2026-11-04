@@ -1320,12 +1320,12 @@ class KalenderFormular extends VBox {
     /** Entfernt den roten Rahmen von den Datumsfeldern und setzt ihn bei jedem Feld, dessen Text kein Datum ist. */
     private void ungueltigeDatenMarkieren(boolean setzen) {
         for (DatePicker feld : List.of(vonDatum, bisDatum, faelligDatum, verfuegbarDatumFeld, vorkommenDatumFeld)) {
-            feld.getStyleClass().remove("fehlerfeld");
+            FehlerZelle.setzen(feld, false);
             if (setzen && feld.isVisible()) {
                 try {
                     Datumsformat.datumLesen(feld.getEditor().getText());
                 } catch (IllegalArgumentException fehler) {
-                    feld.getStyleClass().add("fehlerfeld");
+                    FehlerZelle.setzen(feld, true);
                 }
             }
         }

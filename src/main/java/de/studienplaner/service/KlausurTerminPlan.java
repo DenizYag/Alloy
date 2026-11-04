@@ -1,0 +1,560 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.Pruefungsform;
+import de.studienplaner.model.Versuchsergebnis;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Die Regeln des Klausur-Termin-Imports: aus den gelesenen und vom Nutzer geänderten Zeilen wird je Zeile ein {@link Ergebnis}
+ * (gesperrt, Fehler je Zelle, Aktion, Termin, Versuchsnummer). Reine Logik: der Stand der
+ * Module und die Regeln des Services kommen als Parameter.
+ */
+public final class KlausurTerminPlan {
+
+    /** Eine Zeile der Vorschau; die Felder ändert der Nutzer (Termin null = automatisch). */
+    public static final class Zeile {
+        public final KlausurTerminParser.Pruefung quelle;
+        public Long modulId;
+        public Pruefungsform art;
+        public LocalDate datum;
+        public LocalTime uhrzeit;
+        public String ort;
+        public Integer termin;
+        /** Nummer des Versuchs; null = die nächste nach den vorhandenen. */
+        public Integer versuchNr;
+        public boolean gewaehlt;
+        public boolean ersetzen;
+
+        /** Das Kürzel der Zeile, sonst die Nummer (so nennen sie Tabelle und Fehlertexte). */
+        public String name() {
+            return quelle.kuerzel() != null ? quelle.kuerzel() : quelle.nummer();
+        }
+
+        /** Das Modul beim Einlesen (für "Zeile zurücksetzen"). */
+        private final Long ursprungModulId;
+
+        public Zeile(KlausurTerminParser.Pruefung quelle, Long modulId) {
+            this.quelle = quelle;
+            this.modulId = modulId;
+            this.ursprungModulId = modulId;
+            this.art = quelle.art();
+            this.datum = quelle.datum();
+            this.uhrzeit = quelle.uhrzeit();
+            this.ort = quelle.ort();
+            this.gewaehlt = true;
+        }
+
+        /** Hat der Nutzer etwas an der Zeile geändert (gegenüber dem gelesenen Text und der ersten Zuordnung)? */
+        public boolean geaendert() {
+            return !java.util.Objects.equals(datum, quelle.datum()) || !java.util.Objects.equals(uhrzeit, quelle.uhrzeit())
+                    || !java.util.Objects.equals(ort == null || ort.isBlank() ? null : ort.strip(),
+                    quelle.ort() == null || quelle.ort().isBlank() ? null : quelle.ort().strip())
+                    || art != quelle.art() || termin != null || versuchNr != null || !java.util.Objects.equals(modulId, ursprungModulId);
+        }
+
+        /** Gibt der Zeile ihre Ausgangswerte zurück (Text aus Stine, Modul der Zuordnung); die Wahl bleibt. */
+        public void zuruecksetzen() {
+            modulId = ursprungModulId;
+            art = quelle.art();
+            datum = quelle.datum();
+            uhrzeit = quelle.uhrzeit();
+            ort = quelle.ort();
+            termin = null;
+            versuchNr = null;
+            ersetzen = false;
+        }
+    }
+
+    /** @param nr die Nummer des Versuchs im Modul (0 = unbekannt) */
+    public record VersuchStand(Long id, Versuchsergebnis ergebnis, int termin, LocalDate datum, LocalTime uhrzeit, String ort, int nr,
+                               Double note) {
+        public VersuchStand(Long id, Versuchsergebnis ergebnis, int termin, LocalDate datum, LocalTime uhrzeit, String ort, int nr) {
+            this(id, ergebnis, termin, datum, uhrzeit, ort, nr, null);
+        }
+
+        public VersuchStand(Long id, Versuchsergebnis ergebnis, int termin, LocalDate datum) {
+            this(id, ergebnis, termin, datum, null, null, 0, null);
+        }
+    }
+
+    /**
+     * @param imSemester  die Versuche des Moduls im gewählten Semester
+     * @param fehlversuche Zahl der Versuche mit Nicht bestanden (für den Text "x von y verbraucht")
+     */
+    public record ModulStand(Long id, String name, String kuerzel, Pruefungsform art, boolean bestanden, int versuche, int maxVersuche,
+                             List<VersuchStand> imSemester, int fehlversuche) {
+        public ModulStand(Long id, String name, String kuerzel, Pruefungsform art, boolean bestanden, int versuche, int maxVersuche,
+                          List<VersuchStand> imSemester) {
+            this(id, name, kuerzel, art, bestanden, versuche, maxVersuche, imSemester,
+                    (int) imSemester.stream().filter(v -> v.ergebnis() == Versuchsergebnis.NICHT_BESTANDEN).count());
+        }
+
+        /** Der Name für Texte: Kürzel, sonst Name. */
+        public String anzeige() {
+            return kuerzel == null || kuerzel.isBlank() ? name : kuerzel;
+        }
+    }
+
+    /** Die Regeln des Services, die vom Stand der Datenbank abhängen. */
+    public interface Regeln {
+        /** Meldung, wenn der Termin im Semester nicht angelegt werden darf (Voraussetzungen, Versuche ...), sonst null. */
+        String einplanFehler(Long modulId, int termin);
+
+        /** Meldung, wenn das Datum nicht in der Prüfungsphase liegt, sonst null. */
+        String datumFehler(LocalDate datum);
+
+        /** Was ein neuer Termin am Datum mit dem geplanten Versuch des Moduls macht (Regel "ein geplanter Versuch je Modul"). */
+        default GeplantRegel.Folge geplantFolge(Long modulId, LocalDate datum) {
+            return new GeplantRegel.Folge(GeplantRegel.Aktion.KEINE, null, 0, null, 0, 0, null);
+        }
+
+        /** Wie oben mit dem Termin des neuen Versuchs (ein früherer Termin mit kleinerer Nummer neben einem späteren geplanten ist erlaubt). */
+        default GeplantRegel.Folge geplantFolge(Long modulId, LocalDate datum, int termin) {
+            return geplantFolge(modulId, datum);
+        }
+
+        /** Was die Änderung des Datums eines vorhandenen geplanten Versuchs mit einem anderen geplanten Termin macht (nur Durchfallen zählt). */
+        default GeplantRegel.Folge geplantAendern(Long versuchId, LocalDate datum) {
+            return new GeplantRegel.Folge(GeplantRegel.Aktion.KEINE, null, 0, null, 0, 0, null);
+        }
+    }
+
+    public enum Aktion { NEU, ERSETZEN, KEINE }
+
+    /**
+     * @param sperre         Grund, warum die Zeile nicht gewählt werden kann (Haken gesperrt), sonst null
+     * @param modulFehler    Zelle Modul rot
+     * @param datumFehler    Zelle Datum rot
+     * @param terminFehler   Zelle Termin rot
+     * @param artAbweichung  Zelle Art rot (sperrt nicht, löst die Warnung beim Übernehmen aus)
+     * @param frageErsetzen  gleiches Datum wie ein geplanter Versuch
+     * @param hinweis        neutraler Hinweis für die Spalte Status
+     * @param neuFehlversuch Regel X: der neue Termin liegt vor einem späteren Termin mit Ergebnis und wird als Nicht bestanden gespeichert
+     * @param hinweisText    Regel X: der spätere Termin ist noch geplant (nur ein Hinweis, nichts wird geändert)
+     * @param datumAendert   der vorhandene Eintrag bekommt ein anderes Datum (Regel Y, ersetzen)
+     */
+    public record Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                           boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
+                           boolean terminAendern, boolean verschiebt, String warnText, String loeschtErgebnis, boolean neuFehlversuch,
+                           String hinweisText, boolean datumAendert) {
+
+        public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                        boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
+                        boolean terminAendern, boolean verschiebt, String warnText, String loeschtErgebnis) {
+            this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
+                    ersetzeVersuchId, versuchFehler, terminAendern, verschiebt, warnText, loeschtErgebnis, false, null, false);
+        }
+
+        public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                        boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
+                        boolean terminAendern, boolean verschiebt, String warnText) {
+            this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
+                    ersetzeVersuchId, versuchFehler, terminAendern, verschiebt, warnText, null);
+        }
+
+        public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                        boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
+                        boolean terminAendern) {
+            this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
+                    ersetzeVersuchId, versuchFehler, terminAendern, false, null);
+        }
+
+        public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                        boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler) {
+            this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
+                    ersetzeVersuchId, versuchFehler, false, false, null);
+        }
+
+        public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                        boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId) {
+            this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
+                    ersetzeVersuchId, null, false, false, null);
+        }
+
+        /** Die Zeile gehört zu einem Eintrag, der schon in der App steht. */
+        public boolean vorhanden() {
+            return ersetzeVersuchId != null;
+        }
+
+        /** Beim Übernehmen wird das Ergebnis des vorhandenen Eintrags gelöscht (Regel "Ergebnis ändern"). */
+        public boolean ergebnisWirdGeloescht() {
+            return loeschtErgebnis != null;
+        }
+
+        public boolean hatFehler() {
+            return modulFehler != null || datumFehler != null || terminFehler != null || versuchFehler != null;
+        }
+
+        /** Fehler der Zeile in einem Satz für die ⚠-Spalte, sonst null. */
+        public String fehlerText(String artText) {
+            List<String> teile = new ArrayList<>();
+            for (String s : new String[] {modulFehler, datumFehler, terminFehler, versuchFehler}) {
+                if (s != null) {
+                    teile.add(s);
+                }
+            }
+            if (artAbweichung) {
+                teile.add(artText);
+            }
+            return teile.isEmpty() ? null : String.join("\n", teile);
+        }
+    }
+
+    /** Grund für die rote Zelle "Modul" und unter "Übernehmen"; {@code kuerzel} ist das Kürzel (sonst die Nummer) aus dem Text. */
+    public static String keinModul(String kuerzel) {
+        return "Modul " + kuerzel + " existiert nicht. Lege es mit '" + KlausurTerminText.NEUES_MODUL + "' an oder wähle ein anderes Modul.";
+    }
+    public static final String OHNE_TERMIN = "Termin selbst beantragen";
+    public static final String KEINE_ZEILE = "Keine der Zeilen ändert bestehende Daten. Falsche Daten eingetragen? Passe sie an.";
+    public static final String SCHON_EINGETRAGEN = "Schon eingetragen";
+    public static final String WIRD_ERSETZT = "Wird ersetzt";
+    public static final String WIRD_ERSETZT_LANG = "Der vorhandene Eintrag wird durch diese Zeile ersetzt. Beim Übernehmen zeigt eine Liste, was überschrieben wird.";
+    public static final String KEIN_DATUM = "Trage ein gültiges Datum ein.";
+    public static final String VERSUCH_DOPPELT = "Diese Versuchsnummer gibt es schon.";
+    public static final String VERSUCH_LUECKE = "Trage zuerst die früheren Versuche ein.";
+    public static final String BESTANDEN = "Modul bestanden";
+    public static final String KEINE_VERSUCHE = "Keine Versuche mehr";
+    public static final String ZU_VIELE_TERMINE = "Höchstens 2 Termine je Semester und Modul.";
+    public static final String TERMIN_BELEGT = "Dieser Termin ist im Semester schon belegt.";
+    public static final String ERSETZEN_FRAGE = "Termin schon eingetragen. Ersetzen? (Uhrzeit und Ort werden aktualisiert)";
+
+    public static final String STATUS_NEU = "Neu";
+    public static final String STATUS_GESPERRT = "Gesperrt";
+
+    private KlausurTerminPlan() {
+    }
+
+    /** Das kurze Stichwort der Spalte Status (nie abgeschnitten); null = nichts. Der volle Text steht in {@link #statusLang}. */
+    public static String statusKurz(Ergebnis e) {
+        if (e == null) {
+            return null;
+        }
+        if (e.sperre() != null) {
+            return STATUS_GESPERRT;
+        }
+        if (e.hinweis() != null) {
+            return e.hinweis();
+        }
+        return e.aktion() == Aktion.NEU ? STATUS_NEU : null;
+    }
+
+    /** Der volle Text für den Tooltip der Spalte Status. */
+    public static String statusLang(Ergebnis e) {
+        if (e == null) {
+            return null;
+        }
+        if (e.sperre() != null) {
+            return e.sperre();
+        }
+        if (e.ergebnisWirdGeloescht()) {
+            return ErgebnisAendernText.wirdGeloescht(e.loeschtErgebnis());
+        }
+        if (e.warnText() != null) {
+            return e.warnText();
+        }
+        if (e.hinweisText() != null) {
+            return e.hinweisText();
+        }
+        if (e.datumAendert()) {
+            return WIRD_ERSETZT_LANG;
+        }
+        return e.frageErsetzen() ? ERSETZEN_FRAGE : statusKurz(e);
+    }
+
+    /** Prüft alle Zeilen der Reihe nach (spätere Zeilen desselben Moduls sehen die früheren). */
+    public static List<Ergebnis> pruefen(List<Zeile> zeilen, Map<Long, ModulStand> stand, Regeln regeln) {
+        Map<Long, List<VersuchStand>> neu = new HashMap<>(); // neue Versuche dieses Imports je Modul
+        List<Ergebnis> ergebnisse = new ArrayList<>();
+        for (Zeile z : zeilen) {
+            ergebnisse.add(pruefen(z, z.modulId == null ? null : stand.get(z.modulId), neu, regeln));
+        }
+        return ergebnisse;
+    }
+
+    private static Ergebnis pruefen(Zeile z, ModulStand m, Map<Long, List<VersuchStand>> neu, Regeln regeln) {
+        boolean ohneTermin = z.quelle.datum() == null && z.datum == null; // Referat: Termin selbst beantragen
+        if (m == null) {
+            return new Ergebnis(Aktion.KEINE, null, keinModul(z.name()), z.datum == null && !ohneTermin ? KEIN_DATUM : null, null, false, false, null, 0, 0,
+                    null);
+        }
+        if (z.datum == null && !ohneTermin) {
+            return new Ergebnis(Aktion.KEINE, null, null, KEIN_DATUM, null, false, false, null, 0, 0, null);
+        }
+        boolean art = ArtVergleich.unterschied(m.art(), z.art);
+        String datumFehler = z.datum == null ? null : regeln.datumFehler(z.datum);
+        // Keine Sperre außer Datum, mehr als die erlaubten Versuche und fehlendes Modul. Ein Eintrag mit Ergebnis ist änderbar (Regel "Ergebnis
+        // ändern", das Ergebnis wird beim Übernehmen gelöscht), und Regel Y: bei belegtem Termin ersetzt die Zeile den Eintrag dieser Nummer.
+        VersuchStand vorhanden = ziel(z, m);
+        if (vorhanden != null) {
+            return vorhandenPruefen(z, m, vorhanden, art, datumFehler, neu, regeln);
+        }
+        List<VersuchStand> belegt = new ArrayList<>(m.imSemester());
+        List<VersuchStand> frueher = neu.computeIfAbsent(m.id(), k -> new ArrayList<>());
+        belegt.addAll(frueher);
+        long neueFehlversuche = frueher.stream().filter(v -> v.ergebnis() == Versuchsergebnis.NICHT_BESTANDEN).count();
+        int bisher = m.versuche() + frueher.size();
+        int versuchNr = bisher + 1;
+        String versuchFehler = null;
+        if (versuchNr > m.maxVersuche()) {
+            versuchFehler = KEINE_VERSUCHE;
+        } else if (z.versuchNr != null && z.versuchNr != versuchNr) {
+            versuchFehler = z.versuchNr > m.maxVersuche() ? "Höchstens " + m.maxVersuche() + " Versuche." : z.versuchNr <= bisher ? VERSUCH_DOPPELT
+                    : VERSUCH_LUECKE;
+            versuchNr = z.versuchNr;
+        }
+        List<Integer> frei = new ArrayList<>(List.of(1, 2));
+        belegt.forEach(v -> frei.remove(Integer.valueOf(v.termin())));
+        String terminFehler = null;
+        int termin;
+        if (frei.isEmpty()) {
+            terminFehler = ZU_VIELE_TERMINE;
+            termin = z.termin == null ? 1 : z.termin;
+        } else if (z.termin != null) {
+            termin = z.termin;
+            if (!frei.contains(termin)) {
+                terminFehler = TERMIN_BELEGT;
+            }
+        } else {
+            termin = vorschlag(frei, belegt, z.datum);
+        }
+        // Regel X: ein neuer früherer Termin neben einem späteren Termin des Semesters. Hat der spätere ein Ergebnis, ist der neue ein Fehlversuch;
+        // ist er noch geplant, bleibt alles geplant (nur ein Hinweis).
+        VersuchStand spaeter = m.imSemester().stream().filter(v -> v.termin() > termin).findFirst().orElse(null);
+        boolean neuFehlversuch = spaeter != null && spaeter.ergebnis() != Versuchsergebnis.GEPLANT;
+        String hinweisText = spaeter != null && !neuFehlversuch ? GeplantText.spaeterGeplant(spaeter.termin(), spaeter.datum()) : null;
+        // Regel "ein geplanter Versuch je Modul": früher im selben Semester = der geplante Eintrag wird verschoben, später = er fällt durch
+        GeplantRegel.Folge folge = neuFehlversuch || z.datum == null || datumFehler != null ? null : regeln.geplantFolge(m.id(), z.datum, termin);
+        if (folge != null && folge.aktion() == GeplantRegel.Aktion.VERSCHIEBEN) {
+            int nr = m.imSemester().stream().filter(v -> java.util.Objects.equals(v.id(), folge.altId())).mapToInt(VersuchStand::nr).findFirst()
+                    .orElse(0);
+            return new Ergebnis(Aktion.ERSETZEN, null, null, null, null, art, false, GeplantText.VERSCHIEBT, folge.altTermin(), nr, folge.altId(),
+                    null, false, true, null);
+        }
+        String warnText = folge != null && folge.aktion() == GeplantRegel.Aktion.DURCHFALLEN ? folge.text() : null;
+        if (neuFehlversuch && z.datum != null) {
+            warnText = GeplantText.neuerFehlversuch(termin, z.datum, m.fehlversuche() + (int) neueFehlversuche + 1, m.maxVersuche());
+        }
+        // Zwei neue Zeilen desselben Moduls sind erlaubt (zwei geplante Versuche, nur ein Hinweis in der Statusleiste nach dem Übernehmen)
+        if (terminFehler == null && datumFehler == null && frueher.isEmpty()) {
+            // Die Regeln des Services kennen nur die Datenbank (hier nur Fehler, die der Plan nicht selbst kennt).
+            terminFehler = regeln.einplanFehler(m.id(), termin);
+        }
+        if (z.gewaehlt && terminFehler == null && datumFehler == null) {
+            frueher.add(new VersuchStand(null, neuFehlversuch ? Versuchsergebnis.NICHT_BESTANDEN : Versuchsergebnis.GEPLANT, termin, z.datum));
+        }
+        String status = neuFehlversuch ? GeplantText.NEUER_FEHLVERSUCH : warnText != null ? GeplantText.WIRD_FEHLVERSUCH
+                : hinweisText != null ? GeplantText.SPAETER_GEPLANT : z.datum == null ? OHNE_TERMIN : null;
+        return new Ergebnis(Aktion.NEU, null, null, datumFehler, terminFehler, art, false, status, termin, versuchNr, null, versuchFehler,
+                false, false, warnText, null, neuFehlversuch, hinweisText, false);
+    }
+
+    /**
+     * Der Eintrag im Semester, den die Zeile ändert; null = die Zeile legt einen neuen an. Regel Y: Hat der Nutzer einen Termin gewählt und es gibt
+     * schon einen Eintrag mit dieser Nummer, ist es dieser. Sonst der Eintrag mit gleichem Datum, bei bestandenem Modul der bestandene Versuch,
+     * und bei zwei belegten Terminen der nach dem Datum passende (vor dem 2. Termin der 1., sonst der 2.).
+     */
+    private static VersuchStand ziel(Zeile z, ModulStand m) {
+        if (z.termin != null) {
+            for (VersuchStand v : m.imSemester()) {
+                if (v.termin() == z.termin) {
+                    return v;
+                }
+            }
+        }
+        VersuchStand nachDatum = vorhandener(z, m);
+        if (nachDatum != null || z.termin != null) {
+            return nachDatum;
+        }
+        if (m.bestanden()) { // bestanden im 1. Termin: die Zeile ändert diesen Eintrag; bestanden im 2. Termin: der freie 1. ist Regel X
+            for (VersuchStand v : m.imSemester()) {
+                if (v.ergebnis() == Versuchsergebnis.BESTANDEN && v.termin() == 1) {
+                    return v;
+                }
+            }
+        }
+        if (m.imSemester().size() >= 2) {
+            VersuchStand zweiter = m.imSemester().stream().filter(v -> v.termin() == 2).findFirst().orElse(null);
+            boolean erster = z.datum != null && zweiter != null && zweiter.datum() != null && z.datum.isBefore(zweiter.datum());
+            int ziel = erster ? 1 : 2;
+            return m.imSemester().stream().filter(v -> v.termin() == ziel).findFirst().orElse(null);
+        }
+        return null;
+    }
+
+    /** Ein belegter Termin: früher = 1., später = 2., wenn frei; sonst der freie. */
+    private static int vorschlag(List<Integer> frei, List<VersuchStand> belegt, LocalDate datum) {
+        if (frei.size() == 2 || belegt.isEmpty()) {
+            return frei.get(0);
+        }
+        LocalDate andere = belegt.get(0).datum();
+        int wunsch = datum == null || andere == null || datum.isAfter(andere) ? 2 : 1;
+        return frei.contains(wunsch) ? wunsch : frei.get(0);
+    }
+
+    /** Der Eintrag in der App, zu dem die Zeile gehört: gleiches Datum, bei einer Zeile ohne Termin ein geplanter Versuch ohne Datum. */
+    private static VersuchStand vorhandener(Zeile z, ModulStand m) {
+        for (VersuchStand v : m.imSemester()) {
+            if (z.datum != null ? z.datum.equals(v.datum()) : v.datum() == null && v.ergebnis() == Versuchsergebnis.GEPLANT) {
+                return v;
+            }
+        }
+        // Ein Eintrag mit Ergebnis bleibt dieselbe Zeile, auch wenn der Nutzer sein Datum ändert (er wird geändert, kein zweiter angelegt)
+        for (VersuchStand v : m.imSemester()) {
+            if (v.ergebnis() != Versuchsergebnis.GEPLANT && z.quelle.datum() != null && z.quelle.datum().equals(v.datum())) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    /** Das Ergebnis ("Bestanden, 2,0") des vorhandenen Eintrags der Zeile; null = die Zeile hat keinen Eintrag mit Ergebnis. */
+    public static String vorhandenesErgebnis(Zeile z, ModulStand m) {
+        VersuchStand v = m == null ? null : vorhandener(z, m);
+        return v == null ? null : ErgebnisAendernText.ergebnis(v.ergebnis(), v.note());
+    }
+
+    /** Die Standardwahl: Zeilen, die schon in der App stehen, sind nicht gewählt (zweiter Import derselben Daten). */
+    public static void standardAuswahl(List<Zeile> zeilen, Map<Long, ModulStand> stand) {
+        for (Zeile z : zeilen) {
+            ModulStand m = z.modulId == null ? null : stand.get(z.modulId);
+            VersuchStand v = m == null ? null : ziel(z, m);
+            // gleiches Datum = schon eingetragen; ein Ziel mit Ergebnis wird nie ungefragt überschrieben
+            if (v != null && (v == vorhandener(z, m) || v.ergebnis() != Versuchsergebnis.GEPLANT)) {
+                z.gewaehlt = false;
+            }
+        }
+    }
+
+    /** Ein Eintrag steht schon da: alle Werte bleiben änderbar, geändert wird der vorhandene Eintrag (nie ein zweiter angelegt). */
+    private static Ergebnis vorhandenPruefen(Zeile z, ModulStand m, VersuchStand v, boolean art, String datumFehlerNeu,
+                                             Map<Long, List<VersuchStand>> neu, Regeln regeln) {
+        boolean mitErgebnis = v.ergebnis() != Versuchsergebnis.GEPLANT;
+        boolean datumAnders = z.datum != null && !z.datum.equals(v.datum());
+        boolean unterschied = !java.util.Objects.equals(v.uhrzeit(), z.uhrzeit) || !java.util.Objects.equals(leer(v.ort()), leer(z.ort));
+        int termin = z.termin != null ? z.termin : v.termin();
+        boolean terminAendern = termin != v.termin();
+        String terminFehler = null;
+        if (terminAendern) {
+            boolean belegt = m.imSemester().stream().anyMatch(o -> !java.util.Objects.equals(o.id(), v.id()) && o.termin() == termin)
+                    || neu.getOrDefault(m.id(), List.of()).stream().anyMatch(o -> o.termin() == termin);
+            terminFehler = belegt ? TERMIN_BELEGT : null;
+        }
+        int nr = v.nr() > 0 ? v.nr() : 1;
+        String versuchFehler = null;
+        if (z.versuchNr != null && z.versuchNr != nr) {
+            versuchFehler = z.versuchNr > m.maxVersuche() ? "Höchstens " + m.maxVersuche() + " Versuche."
+                    : z.versuchNr <= m.versuche() ? VERSUCH_DOPPELT : null;
+            nr = z.versuchNr;
+        }
+        String datumFehler = datumAnders ? datumFehlerNeu : null;
+        // Mit Ergebnis gilt jede Änderung als gewollt (Rückfrage "Ergebnis ändern"); ein geplanter Eintrag ändert sich nur bei "Ersetzen?"
+        // (ohne eigene Änderung bleibt ein Eintrag mit Ergebnis unberührt, auch wenn der Text andere Uhrzeit oder Ort nennt)
+        boolean aendert = mitErgebnis ? z.geaendert() || datumAnders : datumAnders || z.ersetzen && unterschied || terminAendern;
+        Aktion aktion = aendert ? Aktion.ERSETZEN : Aktion.KEINE;
+        String loescht = mitErgebnis && aendert ? ErgebnisAendernText.ergebnis(v.ergebnis(), v.note()) : null;
+        // Ändert sich das Datum eines geplanten Eintrags, kann ein anderer geplanter Termin durchfallen (Regel "ein geplanter Versuch je Modul")
+        GeplantRegel.Folge folge = !mitErgebnis && datumAnders && datumFehler == null && v.id() != null
+                ? regeln.geplantAendern(v.id(), z.datum) : null;
+        String warnText = folge != null && folge.aktion() == GeplantRegel.Aktion.DURCHFALLEN ? folge.text() : null;
+        boolean datumAendert = aendert && datumAnders;
+        String status = loescht != null ? ErgebnisAendernText.STATUS_KURZ : datumAendert ? WIRD_ERSETZT : SCHON_EINGETRAGEN;
+        return new Ergebnis(aktion, null, null, datumFehler, terminFehler, art, unterschied && !mitErgebnis && !datumAnders, status, termin, nr,
+                v.id(), versuchFehler, terminAendern, false, warnText, loescht, false, null, datumAendert);
+    }
+
+    /**
+     * Die Liste für die Warnung beim Übernehmen: jeder gewählte Eintrag, der überschrieben, ersetzt oder auf Nicht bestanden gesetzt wird
+     * (Modul, Termin, altes Datum, Ergebnis, neue Folge). Leer = nichts Besonderes.
+     */
+    public static List<String> warnliste(List<Zeile> zeilen, List<Ergebnis> ergebnisse, Map<Long, ModulStand> stand) {
+        List<String> liste = new ArrayList<>();
+        for (int i = 0; i < zeilen.size(); i++) {
+            Zeile z = zeilen.get(i);
+            Ergebnis e = ergebnisse.get(i);
+            ModulStand m = z.modulId == null ? null : stand.get(z.modulId);
+            if (m == null || !z.gewaehlt || e.sperre() != null || e.hatFehler() || e.aktion() == Aktion.KEINE) {
+                continue;
+            }
+            VersuchStand v = e.vorhanden() ? m.imSemester().stream().filter(o -> e.ersetzeVersuchId().equals(o.id())).findFirst().orElse(null) : null;
+            if (v != null && (e.ergebnisWirdGeloescht() || e.datumAendert() || e.terminAendern() || e.verschiebt())) {
+                liste.add(KlausurTerminText.ueberschreibt(m.anzeige(), v.termin(), v.datum(), e.ergebnisWirdGeloescht() ? e.loeschtErgebnis() : null,
+                        e.verschiebt() ? v.termin() : e.termin(), z.datum, e.verschiebt(), e.terminAendern()));
+            }
+            if (e.warnText() != null) {
+                liste.add(m.anzeige() + ": " + e.warnText());
+            }
+        }
+        return liste;
+    }
+
+    private static String leer(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
+    }
+
+    /** Übernehmen geht, wenn keine gewählte Zeile einen Fehler hat und mindestens eine etwas tut. */
+    public static boolean uebernehmbar(List<Zeile> zeilen, List<Ergebnis> ergebnisse) {
+        boolean etwas = false;
+        for (int i = 0; i < zeilen.size(); i++) {
+            Ergebnis e = ergebnisse.get(i);
+            if (!zeilen.get(i).gewaehlt || e.sperre() != null) {
+                continue;
+            }
+            if (e.hatFehler()) {
+                return false;
+            }
+            etwas |= e.aktion() != Aktion.KEINE;
+        }
+        return etwas;
+    }
+
+    /**
+     * Warum "Übernehmen" gesperrt ist, mit der Zeile und der Ursache ("Zeile InfB-SE1: Datum fehlt"); leer = nicht gesperrt. Bei mehr als
+     * drei Gründen die ersten drei plus "und n weitere". Nie ein gesperrter Knopf ohne Grund.
+     */
+    public static List<String> sperrGruende(List<Zeile> zeilen, List<Ergebnis> ergebnisse) {
+        List<String> gruende = new ArrayList<>();
+        for (int i = 0; i < zeilen.size(); i++) {
+            Ergebnis e = ergebnisse.get(i);
+            if (!zeilen.get(i).gewaehlt || e.sperre() != null || !e.hatFehler()) {
+                continue;
+            }
+            String name = zeilen.get(i).quelle.kuerzel() != null ? zeilen.get(i).quelle.kuerzel() : zeilen.get(i).quelle.nummer();
+            if (e.modulFehler() != null) { // der Grund nennt Zeile und Kürzel schon
+                gruende.add(e.modulFehler());
+                continue;
+            }
+            String ursache = e.datumFehler() != null
+                    ? (KEIN_DATUM.equals(e.datumFehler()) ? "Datum fehlt" : e.datumFehler()) : e.terminFehler() != null ? e.terminFehler()
+                    : e.versuchFehler();
+            gruende.add("Zeile " + name + ": " + ursache);
+        }
+        if (gruende.isEmpty() && !uebernehmbar(zeilen, ergebnisse)) {
+            gruende.add(KEINE_ZEILE);
+        }
+        if (gruende.size() > 3) {
+            int rest = gruende.size() - 3;
+            List<String> kurz = new ArrayList<>(gruende.subList(0, 3));
+            kurz.add("und " + rest + (rest == 1 ? " weiterer" : " weitere"));
+            return kurz;
+        }
+        return gruende;
+    }
+
+    /** Die Module, bei denen eine gewählte Zeile eine andere Art hat als das Modul. */
+    public static List<Zeile> artAbweichungen(List<Zeile> zeilen, List<Ergebnis> ergebnisse) {
+        List<Zeile> liste = new ArrayList<>();
+        for (int i = 0; i < zeilen.size(); i++) {
+            Ergebnis e = ergebnisse.get(i);
+            if (zeilen.get(i).gewaehlt && e.sperre() == null && e.aktion() != Aktion.KEINE && e.artAbweichung() && !e.hatFehler()) {
+                liste.add(zeilen.get(i));
+            }
+        }
+        return liste;
+    }
+}

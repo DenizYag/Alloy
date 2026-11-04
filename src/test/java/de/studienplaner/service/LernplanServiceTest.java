@@ -86,7 +86,7 @@ class LernplanServiceTest {
         assertThat(ergebnis(entwurf, "Mathe").zielMin()).isEqualTo(56 * 60);
         assertThat(ergebnis(entwurf, "Ohne Termin").zustand()).isEqualTo(Zustand.OHNE_TERMIN);
         assertThat(alt).isNotNull();
-        assertThat(entwurf.semester().text()).isEqualTo("WiSe 2026/27");
+        assertThat(entwurf.semester().text()).isEqualTo("S1 WiSe 26/27");
         assertThat(entwurf.semester().nummer()).isEqualTo(1);
         assertThat(lernplan.semesterOptionen(profil)).extracting(LernplanSemester.Wahl::nummer).containsExactly(1, 2);
         assertThat(entwurf.planStart()).isEqualTo(LocalDate.of(2026, 11, 2));

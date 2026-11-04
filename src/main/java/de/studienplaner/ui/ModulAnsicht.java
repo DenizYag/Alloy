@@ -47,7 +47,6 @@ import java.util.Map;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import static de.studienplaner.ui.Formularbausteine.semesterAufzaehlung;
 import static de.studienplaner.ui.Formularbausteine.notenfeldEinrichten;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
@@ -288,8 +287,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     /**
-     * Spalte "Semester": alle Semester, in denen das Modul eingeplant ist, kurz ("3. (WiSe), 4. (SoSe)"),
-     * "–" wenn keines. Der Tooltip der Zelle schreibt sie aus ("3. Semester (WiSe), …").
+     * Spalte "Semester": alle Semester, in denen das Modul eingeplant ist, ("S3 WiSe 26/27, S4 SoSe 27"),
+     * "–" wenn keines. Der Tooltip der Zelle schreibt sie aus (gleicher Text).
      * Die Überschrift ist ein Label als Grafik, weil nur ein Control einen Tooltip haben kann.
      */
     private TableColumn<ModulZeile, ModulZeile> semesterSpalte() {
@@ -311,20 +310,20 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         spalte.setComparator(Comparator.comparing(
                 (ModulZeile z) -> z.geplanteSemester().isEmpty() ? Integer.MAX_VALUE : z.geplanteSemester().get(0)));
         spalte.setGraphic(Formularbausteine.erklaert(new Label("Semester"), "Semester, in denen das Modul eingeplant ist."));
+        spalte.setMinWidth(150); // "S3 WiSe 26/27" ohne "…"; mehrere Semester stehen vollständig im Tooltip
         return spalte;
     }
 
     /**
-     * Die eingeplanten Semester als Text, kurz "3. (WiSe), 4. (SoSe)" oder lang
-     * "3. Semester (WiSe), 4. Semester (SoSe)"; "–" wenn nicht eingeplant. Die Lage (WiSe/SoSe)
-     * berechnet der Studiengang; braucht ihn, deshalb nicht static.
+     * Die eingeplanten Semester als Text, "S3 WiSe 26/27, S4 SoSe 27"
+     * (Kurz und lang gleich); "–" wenn nicht eingeplant. Das Halbjahr berechnet der Studiengang; braucht ihn, deshalb nicht static.
      */
     private String geplantText(ModulZeile zeile, boolean lang) {
         if (zeile.geplanteSemester().isEmpty()) {
             return "–";
         }
         return zeile.geplanteSemester().stream()
-                .map(n -> n + (lang ? ". Semester (" : ". (") + studiengang.semesterlage(n).getKuerzel() + ")")
+                .map(n -> Formularbausteine.semesterMitLage(studiengang, n))
                 .collect(Collectors.joining(", "));
     }
 
@@ -464,9 +463,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 label.getStyleClass().add(fehler ? "plausi-fehler" : "plausi-hinweis");
             }
             TextField eingabe = plausiFelder.get(feld);
-            eingabe.getStyleClass().remove("fehlerfeld");
+            FehlerZelle.setzen(eingabe, false);
             if (fehler) {
-                eingabe.getStyleClass().add("fehlerfeld");
+                FehlerZelle.setzen(eingabe, true);
                 if (unmoeglichGrund == null) {
                     unmoeglichGrund = befund.text();
                 }
@@ -625,10 +624,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Eingeplant? Dann ausdrücklich alle Semester nennen, deren Planer-Einträge mit verschwinden.
         List<Integer> geplant = zeile.geplanteSemester();
         if (geplant.size() == 1) {
-            text += " Das Modul ist im " + geplant.get(0) + ". Semester eingeplant. "
+            text += " Das Modul ist im Semester " + Formularbausteine.semesterMitLage(studiengang, geplant.get(0)) + " eingeplant. "
                     + "Der eingeplante Versuch wird ebenfalls gelöscht.";
         } else if (geplant.size() > 1) {
-            text += " Das Modul ist im " + semesterAufzaehlung(geplant) + " Semester eingeplant. "
+            text += " Das Modul ist in den Semestern " + geplant.stream().map(n -> Formularbausteine.semesterMitLage(studiengang, n))
+                    .collect(Collectors.joining(", ")) + " eingeplant. "
                     + "Die eingeplanten Versuche werden ebenfalls gelöscht.";
         }
         String abhaengig = VoraussetzungText.loeschenHinweis(modulService.voraussetzungFuer(zeile.id()));
@@ -730,7 +730,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     boolean feldMarkiertFuerTest(ModulPlausibilitaet.Feld feld) {
-        return plausiFelder.get(feld).getStyleClass().contains("fehlerfeld");
+        return FehlerZelle.hat(plausiFelder.get(feld));
     }
 
     /** Der Grund, warum "Speichern" gesperrt ist; null = möglich (für den Aufbau-Test). */

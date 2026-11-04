@@ -21,7 +21,7 @@ public final class EntwurfText {
     public static final String LOESCHEN_NEU = "Löschen und neu beginnen";
     public static final String ABBRECHEN = "Abbrechen";
 
-    public static final String IMPORT_BESCHREIBUNG = "Stine-Import";
+    public static final String IMPORT_BESCHREIBUNG = "Module-Import (Stine)";
 
     // Zweiter Entwurf für dasselbe Semester
     public static final String ERSETZEN_TITEL = "Entwurf ersetzen?";

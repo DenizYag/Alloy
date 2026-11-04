@@ -513,6 +513,18 @@ public class ModulService {
         return List.of(1, 2).stream().filter(t -> erlaubt(() -> pruefeEinplanen(modul, semester, t))).toList();
     }
 
+    /** Die Meldung, warum sich das Modul mit diesem Termin nicht in das Semester einplanen lässt (alle Regeln von einplanen), sonst null. */
+    @Transactional(readOnly = true)
+    public String einplanenFehler(Long modulId, int semester, int terminNr) {
+        Modul modul = modulLaden(modulId);
+        try {
+            pruefeEinplanen(modul, semester, terminNr);
+            return null;
+        } catch (IllegalArgumentException fehler) {
+            return fehler.getMessage();
+        }
+    }
+
     /** "Früheren Fehlversuch eintragen": die Termine, die im gewählten Semester möglich sind. */
     @Transactional(readOnly = true)
     public List<Integer> nachtragbareTermine(Long modulId, int semester) {
@@ -1131,11 +1143,40 @@ public class ModulService {
     /** Wie einplanen(), aber mit Klausurdatum, Uhrzeit und Ort (alle optional; Uhrzeit oder Ort brauchen ein Datum). */
     public ModulZeile einplanen(Long modulId, int semester, int terminNr, LocalDate datum, java.time.LocalTime uhrzeit,
                                 String ort) {
+        return einplanen(modulId, semester, terminNr, datum, uhrzeit, ort, false);
+    }
+
+    /**
+     * Wie oben mit der Regel "ein geplanter Versuch je Modul" ({@link GeplantRegel}): Liegt der Termin nach dem geplanten Termin,
+     * wird dieser zum Fehlversuch, aber nur mit {@code bestaetigt} (sonst {@link GeplantRegel.Bestaetigung}, nichts ist geändert);
+     * liegt er davor im selben Semester, wird der geplante Eintrag auf das neue Datum verschoben und es entsteht kein neuer Versuch.
+     */
+    public ModulZeile einplanen(Long modulId, int semester, int terminNr, LocalDate datum, java.time.LocalTime uhrzeit,
+                                String ort, boolean bestaetigt) {
+        return einplanen(modulId, semester, terminNr, datum, uhrzeit, ort, GeplantRegel.Wahl.von(bestaetigt));
+    }
+
+    /** Wie oben mit der Wahl der Rückfrage; {@code BEIDE_LASSEN} lässt den alten geplanten Versuch geplant (zwei geplante Versuche). */
+    public ModulZeile einplanen(Long modulId, int semester, int terminNr, LocalDate datum, java.time.LocalTime uhrzeit,
+                                String ort, GeplantRegel.Wahl wahl) {
         // Zuerst prüfen, damit bei einem Fehler nichts gespeichert wird.
         String bereinigterOrt = KlausurService.terminPruefen(datum, uhrzeit, ort);
         Modul modul = modulLaden(modulId);
         // Das Datum muss in der Prüfungsphase des Semesters liegen.
         KlausurService.pruefeDatumInPhase(semester, modul.getStudiengang().getAktuellesSemester(), heute(), datum);
+        GeplantRegel.Folge folge = wahl == GeplantRegel.Wahl.BEIDE_LASSEN ? GeplantRegel.Folge.KEINE
+                : GeplantRegel.pruefen(modul, null, semester, datum);
+        if (folge.aktion() == GeplantRegel.Aktion.VERSCHIEBEN) {
+            Versuch geplant = folge.alt();
+            KlausurService.pruefeDatumInPhase(geplant.getSemester(), modul.getStudiengang().getAktuellesSemester(), heute(), datum);
+            geplant.setPruefungsdatum(datum);
+            geplant.setPruefungsuhrzeit(uhrzeit);
+            geplant.setPruefungsort(bereinigterOrt);
+            return zeile(modul);
+        }
+        if (folge.aktion() == GeplantRegel.Aktion.DURCHFALLEN) {
+            GeplantRegel.anwenden(modul, folge.alt(), folge, wahl);
+        }
         pruefeEinplanen(modul, semester, terminNr);
         Versuch versuch = neuerVersuch(semester, terminNr);
         versuch.setPruefungsdatum(datum);
@@ -1143,6 +1184,97 @@ public class ModulService {
         versuch.setPruefungsort(bereinigterOrt);
         modul.addVersuch(versuch);
         return zeile(modul);
+    }
+
+    /** Die Statusleisten-Warnung "<Modul> hat 2 geplante Versuche"; null = höchstens ein geplanter Versuch. */
+    @Transactional(readOnly = true)
+    public String zweiGeplantText(Long modulId) {
+        return GeplantRegel.zweiGeplantText(modulLaden(modulId));
+    }
+
+    /** Was ein neuer Termin am {@code datum} im {@code semester} mit dem geplanten Versuch des Moduls machen würde (für die Vorschau). */
+    @Transactional(readOnly = true)
+    public GeplantRegel.Folge geplantFolge(Long modulId, int semester, LocalDate datum) {
+        return GeplantRegel.pruefen(modulLaden(modulId), null, semester, datum);
+    }
+
+    /** Wie oben mit der Nummer des neuen Termins (ein früherer Termin mit kleinerer Nummer neben einem späteren geplanten ist erlaubt). */
+    @Transactional(readOnly = true)
+    public GeplantRegel.Folge geplantFolge(Long modulId, int semester, LocalDate datum, int termin) {
+        return GeplantRegel.pruefen(modulLaden(modulId), null, semester, datum, termin);
+    }
+
+    /**
+     * Der Klausur-Termin-Import legt einen neuen Versuch an. Hart gelten nur: Datum in der Prüfungsphase, Termin 1 oder 2 frei und noch ein
+     * Versuch übrig; Voraussetzungen, bestandenes Modul und die Paarregel sperren nicht (Warnungen der Tabellen zeigen sie weiter).
+     *
+     * @param fehlversuch Regel X: der Versuch wird als Nicht bestanden gespeichert (ein späterer Termin des Semesters hat schon ein Ergebnis)
+     * @param bestaetigt  der Nutzer hat gewusst, dass ein geplanter Termin zum Fehlversuch wird ({@link GeplantRegel})
+     */
+    public ModulZeile importVersuchAnlegen(Long modulId, int semester, int terminNr, LocalDate datum, java.time.LocalTime uhrzeit, String ort,
+                                           boolean fehlversuch, boolean bestaetigt) {
+        return importVersuchAnlegen(modulId, semester, terminNr, datum, uhrzeit, ort, fehlversuch, GeplantRegel.Wahl.von(bestaetigt));
+    }
+
+    /** Wie oben mit der Wahl der Rückfrage; {@code BEIDE_LASSEN} prüft die Regel "ein geplanter Versuch" gar nicht (zwei geplante Versuche). */
+    public ModulZeile importVersuchAnlegen(Long modulId, int semester, int terminNr, LocalDate datum, java.time.LocalTime uhrzeit, String ort,
+                                           boolean fehlversuch, GeplantRegel.Wahl wahl) {
+        String bereinigterOrt = KlausurService.terminPruefen(datum, uhrzeit, ort);
+        Modul modul = modulLaden(modulId);
+        KlausurService.pruefeDatumInPhase(semester, modul.getStudiengang().getAktuellesSemester(), heute(), datum);
+        if (terminNr != 1 && terminNr != 2) {
+            throw new IllegalArgumentException("Der Termin muss 1 oder 2 sein.");
+        }
+        if (versucheImSemester(modul, null, semester).stream().anyMatch(v -> v.getTermin() == terminNr)) {
+            throw new IllegalArgumentException("Dieser Termin ist im Semester schon belegt.");
+        }
+        if (modul.getVersuche().size() >= modul.getMaxVersuche()) {
+            throw new IllegalArgumentException("Es sind schon alle " + modul.getMaxVersuche() + " Versuche eingetragen.");
+        }
+        if (!fehlversuch && wahl != GeplantRegel.Wahl.BEIDE_LASSEN) {
+            GeplantRegel.Folge folge = GeplantRegel.pruefen(modul, null, semester, datum, terminNr);
+            if (folge.aktion() == GeplantRegel.Aktion.VERSCHIEBEN) {
+                Versuch geplant = folge.alt();
+                geplant.setPruefungsdatum(datum);
+                geplant.setPruefungsuhrzeit(uhrzeit);
+                geplant.setPruefungsort(bereinigterOrt);
+                return zeile(modul);
+            }
+            if (folge.aktion() == GeplantRegel.Aktion.DURCHFALLEN) {
+                GeplantRegel.anwenden(modul, folge.alt(), folge, wahl);
+            }
+        }
+        Versuch versuch = neuerVersuch(semester, terminNr);
+        versuch.setPruefungsdatum(datum);
+        versuch.setPruefungsuhrzeit(datum == null ? null : uhrzeit);
+        versuch.setPruefungsort(bereinigterOrt);
+        if (fehlversuch) {
+            versuch.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
+            versuch.setAenderungsvermerk(GeplantText.VERMERK_IMPORT);
+        }
+        modul.addVersuch(versuch);
+        return zeile(modul);
+    }
+
+    /**
+     * Steht für diesen geplanten Versuch noch ein späterer geplanter Termin da? Dann liefert die Folge den Warntext (⚠ und Knopf
+     * "Früheren Termin auf Nicht bestanden setzen"), sonst Aktion KEINE. Beim Start der App wird nichts automatisch geändert.
+     */
+    @Transactional(readOnly = true)
+    public GeplantRegel.Folge fruehererTermin(Long versuchId) {
+        Versuch versuch = versuchLaden(versuchId);
+        return GeplantRegel.fruehererTermin(versuch.getModul(), versuch);
+    }
+
+    /** Setzt den früheren geplanten Termin auf Nicht bestanden (nach der Rückfrage). */
+    public ModulZeile fruehereAbschliessen(Long versuchId) {
+        Versuch versuch = versuchLaden(versuchId);
+        GeplantRegel.Folge folge = GeplantRegel.fruehererTermin(versuch.getModul(), versuch);
+        if (folge.aktion() == GeplantRegel.Aktion.KEINE) {
+            throw new IllegalArgumentException("Es gibt keinen späteren geplanten Termin.");
+        }
+        GeplantRegel.durchfallen(versuch.getModul(), versuch, folge, true);
+        return zeile(versuch.getModul());
     }
 
     /**
@@ -1233,10 +1365,22 @@ public class ModulService {
             pruefeFreiesSemester(modul, versuch, semester, 1);
             versuch.setSemester(semester);
         }
+        ergebnisLoeschen(versuch);
+        return zeile(modul);
+    }
+
+    /**
+     * Regel "Ergebnis ändern": Der Versuch hat wieder den Zustand GEPLANT (Note weg, der Versuch bleibt und zählt weiter als Versuch).
+     * Die EINE Stelle für Formular, Tabellen und Import; Status, Fortschritt und Durchschnitt rechnen sich aus den Versuchen neu.
+     */
+    static void ergebnisLoeschen(Versuch versuch) {
+        String sperre = zuruecksetzenSperre(versuch);
+        if (sperre != null) {
+            throw new IllegalArgumentException(sperre);
+        }
         versuch.setErgebnis(Versuchsergebnis.GEPLANT);
         versuch.setNote(null);
         versuch.setAenderungsvermerk("Ergebnis auf 'Geplant' zurückgesetzt.");
-        return zeile(modul);
     }
 
     /**
@@ -1787,6 +1931,14 @@ public class ModulService {
         if (geplant && versuch.getPruefungsdatum() != null && versuch.getPruefungsdatum().isBefore(heute)) {
             liste.add(new Warnung(WarnFeld.ERGEBNIS, "Der Termin ist vorbei. "
                     + "Trage das Ergebnis ein oder verschiebe den Termin."));
+        }
+        // 10. Ein späterer Termin ist schon eingetragen, dieser steht noch auf Geplant (Regel "ein geplanter Versuch je Modul").
+        if (GeplantRegel.fruehererTermin(modul, versuch).aktion() != GeplantRegel.Aktion.KEINE) {
+            liste.add(new Warnung(WarnFeld.TERMIN, GeplantText.nochGeplant(versuch.getTermin())));
+        }
+        // 9. Termin ohne Datum aus dem Klausur-Termin-Import (der Hinweis steht als Kommentar am Eintrag): Das Datum fehlt noch.
+        if (geplant && versuch.getPruefungsdatum() == null && KlausurTerminPlan.OHNE_TERMIN.equals(versuch.getKommentar())) {
+            liste.add(new Warnung(WarnFeld.DATUM, "Der Termin ist noch nicht eingetragen. Beantrage ihn selbst und trage das Datum ein."));
         }
         // 8. Das Datum liegt nicht in der Prüfungsphase des Semesters (alte Daten bleiben unverändert erhalten).
         String phase = pruefungsphaseWarnung(modul, versuch, heute);

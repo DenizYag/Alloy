@@ -1122,29 +1122,23 @@ class UiAufbauTest {
             einstellungService.zuruecksetzen(profil.getId());
             assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(120);
         });
-        pruefe("OptionenAnsicht: Zeile \"Aus Stine importieren\" mit Beschreibung, Info-Symbol und dem Knopf Importieren", () -> {
+        pruefe("OptionenAnsicht: Zeile \"Module-Import (Stine)\" mit Beschreibung und dem Knopf, Info-Block unten", () -> {
             int[] aufrufe = {0};
             OptionenAnsicht mitImport = new OptionenAnsicht(einstellungService, profil.getId(), () -> aufrufe[0]++);
             javafx.scene.control.Button knopf = (javafx.scene.control.Button) mitImport.lookupAll(".button").stream()
-                    .filter(n -> n instanceof javafx.scene.control.Button b && "Importieren".equals(b.getText()))
+                    .filter(n -> n instanceof javafx.scene.control.Button b && de.studienplaner.service.OptionenText.STINE_KNOPF.equals(b.getText()))
                     .findFirst().orElseThrow();
             assertThat(knopf.isDisabled()).isFalse();
             knopf.fire();
             assertThat(aufrufe[0]).isEqualTo(1);
             StringBuilder texte = new StringBuilder();
             sammle(mitImport, texte);
-            // "Stine" steht nur im Titel und in der Beschreibung, nicht im Knopf und nicht in der Zeile mit dem Info-Symbol
-            assertThat(texte.toString().split("Stine", -1).length - 1).isEqualTo(2);
-            assertThat(texte.toString()).contains("Aus Stine importieren")
-                    .contains("Übernimmt die Datensätze aus dem Studien-Infonetz der Universität Hamburg (Stine).")
+            assertThat(texte.toString()).contains("Module-Import (Stine)")
+                    .contains("Übernimmt Modulhandbuch und Leistungskonto aus dem Studien-Infonetz der Universität Hamburg (Stine).")
                     .doesNotContain("So kommen die Daten in die App");
-            // das Info-Symbol steht in derselben Zeile hinter der Beschreibung, nicht in einer eigenen Zeile
-            javafx.scene.layout.HBox zeile = (javafx.scene.layout.HBox) mitImport.lookup(".optionen-stine-beschreibung");
-            assertThat(zeile.getChildren()).hasSize(2);
-            assertThat(((javafx.scene.control.Labeled) zeile.getChildren().get(0)).getText())
-                    .isEqualTo(de.studienplaner.service.OptionenText.STINE_ERKLAERUNG);
-            assertThat(de.studienplaner.service.OptionenText.STINE_INFO_TIPP)
-                    .isEqualTo("Die Daten werden nur eingefügt. Du musst keine Verbindung über die App herstellen.");
+            // Kein Info-Symbol neben dem Knopf; unten steht der Info-Block im Stil der Zeile "Die Optionen gelten nur für dieses Profil"
+            assertThat(mitImport.lookup(".optionen-stine-beschreibung")).isNull();
+            assertThat(texte.toString()).contains(de.studienplaner.service.OptionenText.IMPORT_INFO);
         });
     }
 

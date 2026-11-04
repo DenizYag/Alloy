@@ -210,7 +210,8 @@ public final class LernplanText {
     public static final String WEITER_GRUND = "Es gibt noch kein Modul mit Prüfungstermin.";
     /** Es gibt Module, aber keines hat einen Prüfungstermin (nur graue Zeilen). */
     public static final String KEIN_TERMIN_ANGEHAKT = "Es ist kein Modul mit Prüfungstermin angehakt. "
-            + "Trage den Termin unter Klausurenübersicht oder im Klausur-Planer ein, oder direkt per Doppelklick auf die Zeile.";
+            + "Trage den Termin unter Klausurenübersicht oder im Klausur-Planer ein, oder direkt per Doppelklick auf die Zeile. "
+            + KlausurTerminText.HINWEIS_TERMINE;
     public static final String OHNE_TERMIN_TIPP = "Erst Prüfungstermin eintragen";
     public static final String TIPP_SEMESTER = "Für welches Semester du planst. Es zählen die Module mit Prüfung in diesem Semester.";
     public static final String WOCHE_ZURUECK = "Vorherige Woche";
@@ -300,7 +301,8 @@ public final class LernplanText {
 
     public static final String OPTIONEN_HINWEIS = "Lerndauer, Abstände und Tageslimit änderst du in den [Optionen|OPTIONEN:Lern-Planer].";
     public static final String OPTIONEN_HINWEIS_TOOLTIP = "Die Einstellungen zum Lernen gelten für alle deine Lernpläne.";
-    public static final String TERMIN_FEHLT_LINK = "Trage den Termin unter [Klausurenübersicht|KLAUSUREN] oder im [Klausur-Planer|PLANER] ein, oder direkt per Doppelklick auf die Zeile.";
+    public static final String TERMIN_FEHLT_LINK = "Trage den Termin unter [Klausurenübersicht|KLAUSUREN] oder im [Klausur-Planer|PLANER] ein, oder direkt per Doppelklick auf die Zeile. "
+            + KlausurTerminText.HINWEIS_LINK;
     public static final String PANEL_LEER = "Sobald ein Modul einen Prüfungsversuch hat, siehst du hier, ob die Zeit reicht.";
     public static final String PANEL_PRUEFUNG = "Prüfung";
     public static final String PANEL_STATUS = "Status";

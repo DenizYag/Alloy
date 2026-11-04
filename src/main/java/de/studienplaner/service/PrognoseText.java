@@ -172,7 +172,7 @@ public final class PrognoseText {
     public static final String KEINE_OFFENEN = "Keine offenen Module.";
     public static final String KEINE_OFFENEN_SEMESTER = "Keine offenen Module im aktuellen Semester.";
 
-    /** Eintrag des Filters: "Aktuelles Semester (WiSe 2026/27)". */
+    /** Eintrag des Filters: "Aktuelles Semester (S3 WiSe 26/27)". */
     public static String filterSemester(String semesterName) {
         return "Aktuelles Semester (" + semesterName + ")";
     }

@@ -1244,7 +1244,7 @@ public class KalenderService {
             boolean winter = Math.floorMod(index, 2) == 1;
             LocalDate start = winter ? LocalDate.of(jahr, 10, 1) : LocalDate.of(jahr, 4, 1);
             LocalDate ende = winter ? LocalDate.of(jahr + 1, 3, 31) : LocalDate.of(jahr, 9, 30);
-            ergebnis.add(new SemesterDatum(nummer, "Semester " + nummer + " (" + (winter ? "WiSe" : "SoSe") + ")",
+            ergebnis.add(new SemesterDatum(nummer, SemesterName.name(nummer, new SemesterDatum.Halbjahr(jahr, winter)),
                     winter, start, ende, nummer == aktuell));
         }
         return ergebnis;

@@ -24,6 +24,7 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -263,7 +264,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             studiengang = studiengangService.aktuellesSemesterSetzen(studiengang.getId(), semester);
             profilGeaendert.accept(studiengang);
             neuLaden();
-            zeigeMeldung(semester + ". Semester ist jetzt das aktuelle Semester.", Color.GREEN);
+            zeigeMeldung(semesterName(semester) + " ist jetzt das aktuelle Semester.", Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             semesterAuswahlFuellen(); // Auswahl zurück auf den gespeicherten Wert
             zeigeMeldung(fehler.getMessage(), Color.RED);
@@ -509,9 +510,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         return (int) knoten.stream().filter(k -> k.art() == Art.SEMESTER).count();
     }
 
-    /** "3. Semester (WiSe)"; die Lage berechnet der Studiengang. */
+    /** "S3 WiSe 26/27" (siehe SemesterName). */
     private String semesterName(int semester) {
-        return semester + ". Semester (" + studiengang.semesterlage(semester).getKuerzel() + ")";
+        return de.studienplaner.service.SemesterName.name(semester, studiengang.getAktuellesSemester(), klausurService.heute());
     }
 
     /**
@@ -597,7 +598,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         tabelleEinstellen(tabelle, "Noch keine anerkannten Module.");
         tabelle.getItems().setAll(anerkannt());
 
-        mitte.getChildren().addAll(ueberschrift("Anerkannt"), tabelle);
+        mitte.getChildren().addAll(titelZeile("Anerkannt"), tabelle);
     }
 
     private void nichtEingeplantAnzeigen() {
@@ -611,7 +612,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         tabelleEinstellen(tabelle, "Alle offenen Module sind eingeplant.");
         tabelle.getItems().setAll(nichtEingeplant());
 
-        mitte.getChildren().addAll(ueberschrift("Nicht eingeplant"),
+        mitte.getChildren().addAll(titelZeile("Nicht eingeplant"),
                 Formularbausteine.grauerText("Diese Module haben keinen eingeplanten Versuch."),
                 new Label("Zum Einplanen links ein Semester wählen."), tabelle);
     }
@@ -811,7 +812,10 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             }
             // Nach "Speichern" hat die Seite sich neu aufgebaut: dort ist der Erstellen-Modus schon aktiv.
         });
-        mitte.getChildren().addAll(ueberschrift(semesterName(semester)), formular[0],
+        if (importOeffner != null) {
+            formular[0].zusatzKnopfRechtsSetzen(importKnopf());
+        }
+        mitte.getChildren().addAll(titelZeile(semesterName(semester)), formular[0],
                 tabelle, ZellBearbeitung.tippZeile(tabelle), verschiebenFormular);
     }
 
@@ -820,17 +824,47 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         this.lernplanNamen = namen;
     }
 
+    private final HBox obereZeile = new HBox(8);
+    private Button zurueckKnopf;
+
     /** Oben der Knopf "Zurück zum Lern-Planer" (nur nach dem Link aus dem Lernplan); der Rückweg ist der Lernplan mit seinem Stand. */
     void zurueckZumLernplanerSetzen(Runnable zurueck) {
-        Button knopf = new Button(de.studienplaner.service.LernplanText.ZURUECK_ZUM_LERNPLANER);
-        knopf.setOnAction(event -> {
+        zurueckKnopf = new Button(de.studienplaner.service.LernplanText.ZURUECK_ZUM_LERNPLANER);
+        zurueckKnopf.setOnAction(event -> {
             if (verlassenErlaubt()) {
                 zurueck.run();
             }
         });
-        HBox zeile = new HBox(knopf);
-        zeile.setPadding(new Insets(8, 8, 0, 8));
-        setTop(zeile);
+        obereZeile.getChildren().add(0, zurueckKnopf);
+        obenZeigen();
+    }
+
+    private Runnable importOeffner;
+
+    /** Der Knopf "Klausur-Termin-Import" steht ganz rechts in der Knopfzeile des Formulars (neben Einplanen und Abbrechen). */
+    void importOeffnerSetzen(Runnable oeffnen) {
+        this.importOeffner = oeffnen;
+        if (aktuellesFormular != null) { // Die Seite steht schon (Aufbau im Konstruktor): der Knopf kommt nachträglich hinein
+            aktuellesFormular.zusatzKnopfRechtsSetzen(importKnopf());
+        }
+    }
+
+    /** Die Titelzeile der Mitte: nur der Titel (der Import-Knopf steht in der Knopfzeile des Formulars). */
+    private javafx.scene.Node titelZeile(String titel) {
+        return ueberschrift(titel);
+    }
+
+    /** Der Knopf mit dem Hinweis als Tooltip (kein Text-Link daneben). */
+    private Button importKnopf() {
+        Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
+        knopf.setTooltip(TooltipFabrik.neu(de.studienplaner.service.KlausurTerminText.KNOPF_TIPP));
+        knopf.setOnAction(event -> importOeffner.run());
+        return knopf;
+    }
+
+    private void obenZeigen() {
+        obereZeile.setPadding(new Insets(8, 8, 0, 8));
+        setTop(obereZeile);
     }
 
     javafx.scene.Node zurueckZeileFuerTest() {

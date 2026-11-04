@@ -149,7 +149,7 @@ class LernplanSpeichernTest {
             assertThat(x.getLernplanId()).isEqualTo(plan.id());
         });
         assertThat(plan.name()).isEqualTo("Mein Plan");
-        assertThat(plan.semester()).isEqualTo("WiSe 2026/27");
+        assertThat(plan.semester()).isEqualTo("S1 WiSe 26/27");
         assertThat(plan.aktiv()).as("der erste Plan ist aktiv").isTrue();
         assertThat(plan.module()).extracting(LernplanPlan.ModulFortschritt::modul).containsExactlyInAnyOrder("Mathe", "Info");
         assertThat(plan.module()).allSatisfy(m -> assertThat(m.ziel()).isEqualTo(Lernstufe.ROOKIE));

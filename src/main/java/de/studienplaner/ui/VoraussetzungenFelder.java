@@ -290,9 +290,9 @@ import java.util.stream.Collectors;
         String fehler = fehler();
         fehlerText.setText(fehler == null ? "" : fehler);
         Formularbausteine.sichtbar(fehlerText, fehler != null);
-        mindestLp.getStyleClass().remove("fehlerfeld");
+        FehlerZelle.setzen(mindestLp, false);
         if (fehler != null) {
-            mindestLp.getStyleClass().add("fehlerfeld");
+            FehlerZelle.setzen(mindestLp, true);
         }
         boolean kreis;
         try {

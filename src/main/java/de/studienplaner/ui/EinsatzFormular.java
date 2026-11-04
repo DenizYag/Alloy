@@ -871,12 +871,12 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private void datenMarkieren(boolean setzen) {
         for (DatePicker feld : List.of(datum, wiederholtVon, wiederholtBis, nSeit, fertigAm, abgeschicktAm,
                 erhaltenAm)) {
-            feld.getStyleClass().remove("fehlerfeld");
+            FehlerZelle.setzen(feld, false);
             if (setzen && feld.isVisible()) {
                 try {
                     Datumsformat.datumLesen(feld.getEditor().getText());
                 } catch (IllegalArgumentException fehler) {
-                    feld.getStyleClass().add("fehlerfeld");
+                    FehlerZelle.setzen(feld, true);
                 }
             }
         }

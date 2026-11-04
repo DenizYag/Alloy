@@ -155,8 +155,8 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
 
     @Override
     public boolean speichern() {
-        fertigAm.getStyleClass().remove("fehlerfeld");
-        erhaltenAm.getStyleClass().remove("fehlerfeld");
+        FehlerZelle.setzen(fertigAm, false);
+        FehlerZelle.setzen(erhaltenAm, false);
         DatePicker aktuell = fertigAm;
         try {
             LocalDate fertig = fertigAm.isDisabled() ? null : Datumsformat.datumLesen(fertigAm.getEditor().getText());
@@ -172,7 +172,7 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
             return true;
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
-                aktuell.getStyleClass().add("fehlerfeld");
+                FehlerZelle.setzen(aktuell, true);
             }
             meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             return false;

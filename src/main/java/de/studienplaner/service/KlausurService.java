@@ -52,7 +52,32 @@ public class KlausurService {
      * Datum ist ein Fehler. Ein leerer Ort wird zu null.
      */
     public void terminSetzen(Long versuchId, LocalDate datum, LocalTime uhrzeit, String ort) {
+        terminSetzen(versuchId, datum, uhrzeit, ort, false);
+    }
+
+    /**
+     * Wie oben mit der Regel "ein geplanter Versuch je Modul" ({@link GeplantRegel}): Wird das Datum nach den Termin eines anderen
+     * geplanten Versuchs gelegt, wird dieser zum Fehlversuch, aber nur mit {@code bestaetigt} (sonst {@link GeplantRegel.Bestaetigung},
+     * nichts ist geändert).
+     */
+    public void terminSetzen(Long versuchId, LocalDate datum, LocalTime uhrzeit, String ort, boolean bestaetigt) {
+        terminSetzen(versuchId, datum, uhrzeit, ort, bestaetigt, false);
+    }
+
+    /**
+     * Wie oben; {@code ergebnisLoeschen}: Der Nutzer hat die Rückfrage "Ergebnis ändern" bestätigt, das Ergebnis des Versuchs wird gelöscht
+     * (er ist wieder geplant). Alles oder nichts: bei einem Fehler bleibt auch das Ergebnis.
+     */
+    public void terminSetzen(Long versuchId, LocalDate datum, LocalTime uhrzeit, String ort, boolean bestaetigt, boolean ergebnisLoeschen) {
+        terminSetzen(versuchId, datum, uhrzeit, ort, GeplantRegel.Wahl.von(bestaetigt), ergebnisLoeschen);
+    }
+
+    /** Wie oben mit der Wahl der Rückfrage; {@code BEIDE_LASSEN} lässt den anderen geplanten Versuch geplant (zwei geplante Versuche). */
+    public void terminSetzen(Long versuchId, LocalDate datum, LocalTime uhrzeit, String ort, GeplantRegel.Wahl wahl, boolean ergebnisLoeschen) {
         Versuch versuch = versuchLaden(versuchId);
+        if (ergebnisLoeschen && versuch.getErgebnis() != Versuchsergebnis.GEPLANT) {
+            ModulService.ergebnisLoeschen(versuch);
+        }
         String bereinigterOrt = terminPruefen(datum, uhrzeit, ort);
         if (datum == null && uhrzeit == null && bereinigterOrt == null) {
             terminLoeschen(versuch);
@@ -63,10 +88,43 @@ public class KlausurService {
         if (!java.util.Objects.equals(datum, versuch.getPruefungsdatum())) {
             pruefeDatumInPhase(versuch.getSemester(), versuch.getModul().getStudiengang().getAktuellesSemester(),
                     heute(), datum);
+            if (datum != null && versuch.getErgebnis() == de.studienplaner.model.Versuchsergebnis.GEPLANT) {
+                GeplantRegel.Folge folge = GeplantRegel.pruefen(versuch.getModul(), versuch, versuch.getSemester(), datum);
+                if (folge.aktion() == GeplantRegel.Aktion.DURCHFALLEN) {
+                    GeplantRegel.anwenden(versuch.getModul(), folge.alt(), folge, wahl);
+                }
+            }
         }
         versuch.setPruefungsdatum(datum);
         versuch.setPruefungsuhrzeit(uhrzeit);
         versuch.setPruefungsort(bereinigterOrt);
+    }
+
+    /** Was ein neuer Termin am {@code datum} für diesen Versuch bedeutet (Regel "ein geplanter Versuch je Modul"), für die Rückfrage. */
+    @Transactional(readOnly = true)
+    public GeplantRegel.Folge geplantFolge(Long versuchId, LocalDate datum) {
+        Versuch versuch = versuchLaden(versuchId);
+        if (versuch.getErgebnis() != de.studienplaner.model.Versuchsergebnis.GEPLANT) {
+            return new GeplantRegel.Folge(GeplantRegel.Aktion.KEINE, null, 0, null, 0, 0, null);
+        }
+        return GeplantRegel.pruefen(versuch.getModul(), versuch, versuch.getSemester(), datum);
+    }
+
+    /** Die Statusleisten-Warnung "<Modul> hat 2 geplante Versuche" für das Modul dieses Versuchs; null = keine. */
+    @Transactional(readOnly = true)
+    public String zweiGeplantText(Long versuchId) {
+        return GeplantRegel.zweiGeplantText(versuchLaden(versuchId).getModul());
+    }
+
+    /** Die Art des Versuchs; ohne Eintrag gilt Klausur. */
+    @Transactional(readOnly = true)
+    public de.studienplaner.model.Pruefungsform art(Long versuchId) {
+        return versuchLaden(versuchId).getArtOderKlausur();
+    }
+
+    /** Setzt die Art des Versuchs; Klausur wird als "leer" gespeichert (null gilt überall als Klausur). */
+    public void artSetzen(Long versuchId, de.studienplaner.model.Pruefungsform art) {
+        versuchLaden(versuchId).setArt(art == null || art == de.studienplaner.model.Pruefungsform.KLAUSUR ? null : art);
     }
 
     /**

@@ -142,7 +142,7 @@ final class BuchungFormular extends VBox implements TrackerFormular {
 
     @Override
     public boolean speichern() {
-        datum.getStyleClass().remove("fehlerfeld");
+        FehlerZelle.setzen(datum, false);
         String pflicht = pflichtGrund();
         if (pflicht != null) {
             meldung.zeigen(MeldungBox.Typ.FEHLER, pflicht);
@@ -165,7 +165,7 @@ final class BuchungFormular extends VBox implements TrackerFormular {
             return true;
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
-                datum.getStyleClass().add("fehlerfeld");
+                FehlerZelle.setzen(datum, true);
             }
             meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             return false;

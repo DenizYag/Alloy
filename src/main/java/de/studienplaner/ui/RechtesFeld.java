@@ -29,6 +29,10 @@ class RechtesFeld extends ScrollPane {
     private VersuchFormular formular;
     private Long formularVersuchId;
 
+    void importOeffnerSetzen(Runnable oeffnen) {
+        statistik.importOeffnerSetzen(oeffnen);
+    }
+
     /** @param notenspiegelOeffnen Link "Notenspiegel eintragen" im Statistik-Zustand */
     RechtesFeld(KlausurService klausurService, Runnable notenspiegelOeffnen) {
         this.klausurService = klausurService;

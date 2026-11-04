@@ -102,6 +102,29 @@ final class Formularbausteine {
     }
 
     /**
+     * Rückfrage mit mehreren Knöpfen; der letzte ist der Abbruch und der Standard.
+     *
+     * @return der Index des gewählten Knopfes, -1 bei Abbrechen oder Schließen
+     */
+    static int waehlen(String titel, String text, String... knoepfe) {
+        List<ButtonType> typen = new java.util.ArrayList<>();
+        for (int i = 0; i < knoepfe.length; i++) {
+            typen.add(new ButtonType(knoepfe[i], i == knoepfe.length - 1 ? ButtonBar.ButtonData.CANCEL_CLOSE : ButtonBar.ButtonData.OTHER));
+        }
+        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, typen.toArray(new ButtonType[0]));
+        abfrage.setTitle(titel);
+        abfrage.setHeaderText(null);
+        abfrage.getDialogPane().setMinWidth(Region.USE_PREF_SIZE);
+        typen.forEach(t -> ((Button) abfrage.getDialogPane().lookupButton(t)).setDefaultButton(false));
+        Button abbruch = (Button) abfrage.getDialogPane().lookupButton(typen.get(typen.size() - 1));
+        abbruch.setDefaultButton(true);
+        abfrage.setOnShown(event -> abbruch.requestFocus());
+        Optional<ButtonType> antwort = abfrage.showAndWait();
+        int index = antwort.map(typen::indexOf).orElse(-1);
+        return index == typen.size() - 1 ? -1 : index;
+    }
+
+    /**
      * Kleiner Dialog mit einer Semester-Auswahl (nur die übergebenen, passenden Semester).
      *
      * @param beschriftung Text eines Semesters, z. B. "Semester 3 (WiSe)"
@@ -138,16 +161,16 @@ final class Formularbausteine {
     }
 
     /**
-     * Aktuelles Semester mit Lage, z. B. "Semester 3 (WiSe)".
+     * Aktuelles Semester mit Halbjahr, z. B. "S3 WiSe 26/27" (Namensformat: {@link de.studienplaner.service.SemesterName}).
      * Liest nur einfache Felder des Profils, kein LAZY.
      */
     static String semesterMitLage(Studiengang profil) {
         return semesterMitLage(profil, profil.getAktuellesSemester());
     }
 
-    /** Ein beliebiges Semester mit Lage, z. B. "Semester 2 (SoSe)". */
+    /** Ein beliebiges Semester mit Halbjahr, z. B. "S2 SoSe 27" (heute: die Systemuhr, wie der Planer im Profil). */
     static String semesterMitLage(Studiengang profil, int semester) {
-        return "Semester " + semester + " (" + profil.semesterlage(semester).getKuerzel() + ")";
+        return de.studienplaner.service.SemesterName.name(semester, profil.getAktuellesSemester(), java.time.LocalDate.now());
     }
 
     /**
@@ -519,18 +542,6 @@ final class Formularbausteine {
         feld.setTooltip(TooltipFabrik.neu(Notenformat.noteTooltip()));
         feld.setMinWidth(NOTENFELD_BREITE);
         feld.setPrefWidth(NOTENFELD_BREITE);
-    }
-
-    /**
-     * Semester als Aufzählung für Sätze: [3] → "3.", [3, 4] → "3. und 4.", [3, 4, 5] → "3., 4. und 5.".
-     * Nur Text, keine Regel.
-     */
-    static String semesterAufzaehlung(List<Integer> semester) {
-        List<String> teile = semester.stream().map(n -> n + ".").toList();
-        if (teile.size() <= 1) {
-            return String.join("", teile);
-        }
-        return String.join(", ", teile.subList(0, teile.size() - 1)) + " und " + teile.get(teile.size() - 1);
     }
 
     // Breite der Warnspalte ganz links: Das große ⚠ (18 px) passt ganz hinein.
@@ -1107,6 +1118,7 @@ final class Formularbausteine {
     static Label beschriftung(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("form-beschriftung");
+        label.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE); // nie mit "…" gekürzt, auch wenn das Feld daneben Platz fordert
         return label;
     }
 
@@ -1398,6 +1410,28 @@ final class Formularbausteine {
      */
     static void auswahlBeiLeerklickLoeschen(Node wurzel, TableView<?> tabelle) {
         // absichtlich leer: siehe Leerklick
+    }
+
+    /**
+     * Die EINE Zelle für Auswahllisten mit Platzhalter ("Wähle ein Job-Profil", "Wähle eine Zielnote", das unbekannte Kürzel im Klausur-Termin-Import):
+     * Der Platzhalter ist dunkelgrau auf hellgrauem Grund, kursiv und nicht wählbar (CSS-Klasse {@code auswahl-platzhalter}); er wird
+     * nie blau hinterlegt, auch nicht als gewählter Eintrag oder unter der Maus. Als Knopfzelle gesetzt ({@code knopf}) zeigt auch die gewählte
+     * Anzeige ihn so.
+     */
+    static <T> ListCell<T> platzhalterZelle(Function<T, String> text, Predicate<T> istPlatzhalter, boolean knopf) {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(T eintrag, boolean leer) {
+                super.updateItem(eintrag, leer);
+                getStyleClass().remove("auswahl-platzhalter");
+                boolean platzhalter = !leer && eintrag != null && istPlatzhalter.test(eintrag);
+                setText(leer || eintrag == null ? null : text.apply(eintrag));
+                setDisable(platzhalter && !knopf);
+                if (platzhalter) {
+                    getStyleClass().add("auswahl-platzhalter");
+                }
+            }
+        };
     }
 
     /**

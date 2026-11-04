@@ -818,7 +818,7 @@ class UiRegelnTest {
         assertThat(text).contains("Statusband.zeigen(").contains("Formularbausteine.bestaetigen(");
         // Alle Texte kommen aus OptionenText, nicht als Kopie in der Oberfläche.
         for (String satz : List.of(OptionenText.ZURUECKSETZEN, OptionenText.GESPEICHERT, OptionenText.STINE_KNOPF,
-                OptionenText.STINE_INFO_TIPP, OptionenText.STINE_ERKLAERUNG, OptionenText.TIPP)) {
+                OptionenText.IMPORT_INFO, OptionenText.STINE_ERKLAERUNG, OptionenText.TIPP)) {
             for (Path datei : dateien()) {
                 assertThat(code(datei)).as(datei.getFileName() + " enthält eine Kopie von: " + satz)
                         .doesNotContain("\"" + satz + "\"");

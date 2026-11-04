@@ -833,9 +833,16 @@
     -fx-text-fill: -text-grau;
 }
 
+/* Platzhalter in Auswahllisten: dunkelgrau auf hellgrau (Kontrast 8 : 1), in jedem Zustand, nie blau hinterlegt */
 .auswahl-platzhalter,
-.auswahl-platzhalter:disabled {
-    -fx-text-fill: #757575;
+.auswahl-platzhalter:disabled,
+.auswahl-platzhalter:filled:selected,
+.auswahl-platzhalter:filled:hover,
+.auswahl-platzhalter:filled:focused,
+.auswahl-platzhalter:filled:selected:hover,
+.auswahl-platzhalter:filled:selected:focused {
+    -fx-background-color: #EEEEEE;
+    -fx-text-fill: #424242;
     -fx-font-style: italic;
     -fx-opacity: 1;
 }
@@ -1481,6 +1488,17 @@
 .import-fehler {
     -fx-font-size: 12px;
     -fx-text-fill: #B4534B;
+    -fx-min-height: 18px;
+}
+
+.import-warnung {
+    -fx-font-size: 12px;
+    -fx-text-fill: #7A3800;
+    -fx-background-color: #FFF3E0;
+    -fx-border-color: #E08A2E;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 8px 12px 8px 12px;
     -fx-min-height: 18px;
 }
 

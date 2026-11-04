@@ -5,7 +5,6 @@ import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Versuchsergebnis;
-import de.studienplaner.service.DatumsAnzeige;
 import de.studienplaner.service.EinplanKandidat;
 import de.studienplaner.service.ErgebnisFolgen;
 import de.studienplaner.service.KlausurService;
@@ -31,6 +30,7 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -97,6 +97,8 @@ class VersuchFormular extends VBox {
     private final ComboBox<ModulZeile> modulAuswahl = new ComboBox<>();
     private final ComboBox<Integer> semesterAuswahl = new ComboBox<>();
     private final ComboBox<Integer> terminAuswahl = new ComboBox<>();
+    private final ComboBox<de.studienplaner.model.Pruefungsform> artAuswahl = new ComboBox<>();
+    private final Label artLabel = Formularbausteine.beschriftung(de.studienplaner.service.KlausurTerminText.ART);
     private final DatePicker datumFeld = new DatePicker();
     private final TextField uhrzeitFeld = new TextField();
     private final TextField ortFeld = new TextField();
@@ -157,9 +159,7 @@ class VersuchFormular extends VBox {
     private SemesterDatum.Pruefungsphase phase;
     private Integer phaseSemester;
     // Auswahlkalender: Beim Öffnen steht kurz der erste erlaubte Tag als Wert (damit der Monat stimmt).
-    private boolean vorlaeufig;
-    private boolean tagGeklickt;
-    private LocalDate vorherigerWert;
+    private PhasenWahl kalender;
     // true, solange die Felder gefüllt werden: Die Listener sollen dann nichts tun.
     private boolean wirdGefuellt;
     // Das Feld mit rotem Rahmen nach einem FEHLER (null = keins).
@@ -190,7 +190,40 @@ class VersuchFormular extends VBox {
         getStyleClass().add("inhaltsfeld"); // ein Klick hier löscht nie die Auswahl der Tabellen (Leerklick)
         getChildren().addAll(zurueckKnopf, titel, inhalt);
         getChildren().add(notenspiegelPane);
-        getChildren().addAll(knopfBereich, meldung);
+        fruehererHinweis.getStyleClass().add("plausi-hinweis");
+        fruehererHinweis.setWrapText(true);
+        fruehererKnopf.setOnAction(event -> fruehereAbschliessen());
+        fruehererBereich.getChildren().addAll(fruehererHinweis, fruehererKnopf);
+        sichtbar(fruehererBereich, false);
+        getChildren().addAll(fruehererBereich, knopfBereich, meldung);
+    }
+
+    // Regel "ein geplanter Versuch je Modul": steht ein späterer Termin schon da, zeigt der Versuch ⚠ und diesen Knopf
+    private final Label fruehererHinweis = new Label();
+    private final javafx.scene.control.Button fruehererKnopf =
+            new javafx.scene.control.Button(de.studienplaner.service.GeplantText.KNOPF_FRUEHERER);
+    private final VBox fruehererBereich = new VBox(4);
+    private de.studienplaner.service.GeplantRegel.Folge fruehereFolge;
+
+    private void fruehereZeigen(Long versuchId) {
+        fruehereFolge = versuchId == null ? null : modulService.fruehererTermin(versuchId);
+        boolean da = fruehereFolge != null && fruehereFolge.aktion() != de.studienplaner.service.GeplantRegel.Aktion.KEINE;
+        fruehererHinweis.setText(da ? "⚠ " + de.studienplaner.service.GeplantText.nochGeplant(fruehereFolge.altTermin()) : "");
+        sichtbar(fruehererBereich, da);
+    }
+
+    /** Knopf "Früheren Termin auf Nicht bestanden setzen": mit der Rückfrage der Regel, ohne Bestätigung ändert sich nichts. */
+    private void fruehereAbschliessen() {
+        if (fruehereFolge == null || bearbeitet == null
+                || FehlversuchFrage.fragen(fruehereFolge.text()) != de.studienplaner.service.GeplantRegel.Wahl.ALTEN_ABSCHLIESSEN) {
+            return;
+        }
+        try {
+            modulService.fruehereAbschliessen(bearbeitet.id());
+            gespeichert.accept("Der " + fruehereFolge.altTermin() + ". Termin steht auf Nicht bestanden.");
+        } catch (IllegalArgumentException fehler) {
+            meldung.setText(fehler.getMessage());
+        }
     }
 
     /** Klappt den Notenspiegel auf (z. B. nach "Notenspiegel eintragen" im Statistik-Feld). */
@@ -204,7 +237,7 @@ class VersuchFormular extends VBox {
         sb.append(modulAuswahl.getValue() == null ? "" : modulAuswahl.getValue().id()).append('|')
                 .append(semesterAuswahl.getValue()).append('|').append(terminAuswahl.getValue()).append('|')
                 .append(datumFeld.getEditor().getText()).append('|').append(uhrzeitFeld.getText()).append('|')
-                .append(ortFeld.getText()).append('|').append(gewaehltesErgebnis()).append('|')
+                .append(ortFeld.getText()).append('|').append(artAuswahl.getValue()).append('|').append(gewaehltesErgebnis()).append('|')
                 .append(note.getText()).append('|').append(kommentar.getText());
         notenspiegelFelder.values().forEach(f -> sb.append('|').append(f.getText()));
         return sb.toString();
@@ -363,11 +396,42 @@ class VersuchFormular extends VBox {
         Formularbausteine.optional(uhrzeitFeld); // optional: Platzhalter "optional" statt "00:00"
         // Der rote Rahmen verschwindet bei der nächsten Eingabe.
         datumFeld.getEditor().textProperty().addListener((o, a, b) -> fehlerLoeschen());
+        for (javafx.scene.Node feld : new javafx.scene.Node[] {datumFeld, uhrzeitFeld, ortFeld, artAuswahl}) {
+            feld.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> {
+                if (!ergebnisAendernErlaubt()) {
+                    event.consume();
+                }
+            });
+        }
         uhrzeitFeld.textProperty().addListener((o, a, b) -> fehlerLoeschen());
         semesterAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
         terminAuswahl.valueProperty().addListener((o, a, b) -> fehlerLoeschen());
         terminAuswahl.valueProperty().addListener((o, a, b) -> freigabeAktualisieren());
         Formularbausteine.optional(ortFeld, "Höchstens 100 Zeichen.");
+        artAuswahl.getItems().setAll(de.studienplaner.model.Pruefungsform.values());
+        artAuswahl.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(de.studienplaner.model.Pruefungsform form) {
+                return form == null ? "" : form.getKurzname();
+            }
+
+            @Override
+            public de.studienplaner.model.Pruefungsform fromString(String text) {
+                return null;
+            }
+        });
+        artAuswahl.setValue(de.studienplaner.model.Pruefungsform.KLAUSUR);
+        artAuswahl.setCellFactory(l -> new javafx.scene.control.ListCell<>() {
+            @Override
+            protected void updateItem(de.studienplaner.model.Pruefungsform form, boolean leer) {
+                super.updateItem(form, leer);
+                setText(leer || form == null ? null : form.getKurzname());
+                setTooltip(leer || form == null ? null : TooltipFabrik.neu(form.getAnzeigename()));
+            }
+        });
+        artAuswahl.setTooltip(TooltipFabrik.neu("Art der Prüfung"));
+        artAuswahl.valueProperty().addListener((o, a, b) -> artAuswahl.setTooltip(TooltipFabrik.neu(b == null ? "Art der Prüfung" : b.getAnzeigename())));
+        artAuswahl.getStyleClass().add("zellen-auswahl"); // kompakt (24 px), damit die Zeile mit Ergebnis nicht höher wird
 
         // Notenspiegel: einklappbar, standardmäßig zu, 11 kleine Zahlenfelder.
         FlowPane felder = new FlowPane(8, 6);
@@ -402,6 +466,7 @@ class VersuchFormular extends VBox {
      * Tageszelle.
      */
     private void datumEinrichten() {
+        kalender = PhasenWahl.einrichten(datumFeld, () -> phase);
         datumFeld.setDayCellFactory(picker -> {
             DateCell zelle = new DateCell() {
                 @Override
@@ -414,26 +479,7 @@ class VersuchFormular extends VBox {
                             + " (" + phase.kurz() + ")") : null);
                 }
             };
-            zelle.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> tagGeklickt = true);
-            return zelle;
-        });
-        datumFeld.showingProperty().addListener((eigenschaft, vorher, jetzt) -> {
-            if (jetzt) {
-                tagGeklickt = false;
-                LocalDate wert = datumFeld.getValue();
-                LocalDate start = DatumsAnzeige.startTag(wert, phase);
-                if (phase != null && !Objects.equals(start, wert)) {
-                    vorherigerWert = wert;
-                    vorlaeufig = true;
-                    datumFeld.setValue(start);
-                }
-            } else if (vorlaeufig) {
-                vorlaeufig = false;
-                if (!tagGeklickt) {
-                    datumFeld.setValue(vorherigerWert);
-                    datumFeld.getEditor().setText(vorherigerWert == null ? "" : Datumsformat.datum(vorherigerWert));
-                }
-            }
+            return kalender.tagMerken(zelle);
         });
         // Wird das Datum geleert (oder wegen eines Semesterwechsels zurückgesetzt), verschwinden Uhrzeit und Ort; ein
         // Hinweis sagt das nur, wenn wirklich etwas entfernt wurde. Uhrzeit und Ort gibt es nie ohne Datum.
@@ -443,7 +489,7 @@ class VersuchFormular extends VBox {
             }
             String text = datumFeld.getEditor().getText();
             boolean ohneDatum = text == null || text.isBlank();
-            if (ohneDatum && !vorlaeufig) {
+            if (ohneDatum && !kalender.vorlaeufig()) {
                 boolean etwas = !uhrzeitFeld.getText().isBlank() || !ortFeld.getText().isBlank();
                 if (etwas) {
                     uhrzeitFeld.setText("");
@@ -591,7 +637,10 @@ class VersuchFormular extends VBox {
         zeileAdd(raster, zeile, uhrzeitLabel, uhrzeitFeld);
         zeileAdd(raster, zeile, Formularbausteine.beschriftung("Ort"), ortFeld);
         zeileAdd(raster, zeile, ergebnisLabel, ergebnisAuswahl);
-        zeileAdd(raster, zeile, noteLabel, note);
+        VBox artZelle = zelle(artLabel, artAuswahl);
+        HBox.setHgrow(artZelle, Priority.ALWAYS);
+        artAuswahl.setMaxWidth(Double.MAX_VALUE);
+        raster.add(new HBox(12, zelle(noteLabel, note), artZelle), 0, zeile[0]++); // Note und Art in EINER Zeile
         zeileAdd(raster, zeile, kommentarLabel, kommentarBox);
         zeileAdd(raster, zeile, vermerkLabel, vermerk);
         return raster;
@@ -616,20 +665,32 @@ class VersuchFormular extends VBox {
         Node[] zellen = {
                 zelle(modulLabel, modulFeld), zelle(semesterLabel, semesterBox), zelle(terminLabel, terminBox),
                 zelle(Formularbausteine.beschriftung("Datum"), datumFeldBox), zelle(uhrzeitLabel, uhrzeitBox), zelle(Formularbausteine.beschriftung("Ort"), ortBox),
-                zelle(ergebnisLabel, ergebnisBox), zelle(noteLabel, note),
-                zelle(kommentarLabel, kommentarBox), zelle(vermerkLabel, vermerk)};
+                new HBox(16, zelle(ergebnisLabel, ergebnisBox), zelle(noteLabel, note)), null,
+                zelle(kommentarLabel, kommentarBox), zelle(vermerkLabel, vermerk), artZeile()};
         for (int i = 0; i < zellen.length; i++) {
+            if (zellen[i] == null) {
+                continue; // die Note steht schon bei dem Ergebnis
+            }
             if (i < 6) {
                 g.add(zellen[i], i % 3, i / 3);
             } else if (i == 6) {
-                g.add(zellen[i], 0, 2, 2, 1); // das Ergebnis (drei Auswahlpunkte) bekommt zwei Spalten
-            } else if (i == 7) {
-                g.add(zellen[i], 2, 2);
+                g.add(zellen[i], 0, 2, 2, 1); // das Ergebnis (drei Auswahlpunkte) mit der Note bekommt zwei Spalten
+            } else if (i == 10) {
+                g.add(zellen[i], 2, 2); // die Art der Prüfung rechts neben dem Ergebnis, keine zusätzliche Zeile
             } else {
                 g.add(zellen[i], 0, i - 5, 3, 1); // Kommentar und letzte Änderung über die ganze Breite
             }
         }
         return g;
+    }
+
+    /** Art in EINER Zeile (Beschriftung links, Auswahl rechts), unten ausgerichtet wie die Ergebnis-Auswahl: macht die Zeile nicht höher. */
+    private HBox artZeile() {
+        HBox zeile = new HBox(8, artLabel, artAuswahl);
+        zeile.setAlignment(javafx.geometry.Pos.BOTTOM_LEFT);
+        HBox.setHgrow(artAuswahl, Priority.ALWAYS);
+        artAuswahl.setMaxWidth(Double.MAX_VALUE);
+        return zeile;
     }
 
     /** Beschriftung (grau, klein) über dem Feld. */
@@ -665,9 +726,38 @@ class VersuchFormular extends VBox {
 
     // ---------- Öffnen ----------
 
+    private javafx.scene.Node zusatzRechts;
+    private boolean mitLoeschenKnopf;
+
+    /**
+     * Ein weiterer Knopf ganz rechts in der Knopfzeile (Einplanen, Abbrechen); der Klausur-Planer setzt hier den Klausur-Termin-Import,
+     * auch nachdem das Formular schon steht.
+     */
+    void zusatzKnopfRechtsSetzen(javafx.scene.Node knopf) {
+        this.zusatzRechts = knopf;
+        if (!knopfBereich.getChildren().isEmpty() && knopfBereich.getChildren().get(0) instanceof javafx.scene.layout.HBox zeile) {
+            zusatzAnhaengen(zeile);
+        }
+    }
+
+    private void zusatzAnhaengen(javafx.scene.layout.HBox zeile) {
+        if (zusatzRechts == null) {
+            return;
+        }
+        zeile.setMaxWidth(Double.MAX_VALUE); // sonst bleibt die Zeile so schmal wie ihr Inhalt und der Knopf nicht am rechten Rand
+        if (!mitLoeschenKnopf) {
+            javafx.scene.layout.Region abstand = new javafx.scene.layout.Region();
+            javafx.scene.layout.HBox.setHgrow(abstand, javafx.scene.layout.Priority.ALWAYS);
+            zeile.getChildren().add(abstand);
+        }
+        zeile.getChildren().add(zusatzRechts);
+    }
+
     private void knoepfeSetzen(String speichernText, Runnable loeschenAktion) {
         javafx.scene.layout.HBox knoepfe = formularKnoepfe(speichernText, this::speichern, abgebrochen, loeschenAktion,
                 "Versuch löschen", null);
+        mitLoeschenKnopf = loeschenAktion != null;
+        zusatzAnhaengen(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         if (knoepfe.getChildren().get(0) instanceof Formularbausteine.GrundKnopf grundKnopf) {
             speichernKnopf = grund -> grundKnopf.setGrund(grund);
@@ -675,10 +765,33 @@ class VersuchFormular extends VBox {
         freigabeAktualisieren();
     }
 
+    /** Der Nutzer hat die Rückfrage "Ergebnis ändern" für den geöffneten Versuch mit "Weiter" bestätigt. */
+    private boolean ergebnisBestaetigt;
+
+    /**
+     * Regel "Ergebnis ändern": Der erste Klick in Termin oder Art eines Versuchs mit Ergebnis fragt. "Zeile zurücksetzen" lädt die
+     * gespeicherten Werte neu (false); "Weiter" erlaubt die Änderung, das Ergebnis wird beim Speichern gelöscht.
+     */
+    boolean ergebnisAendernErlaubt() {
+        if (modus != Modus.BEARBEITEN || bearbeitet == null || ergebnisBestaetigt || wirdGefuellt
+                || bearbeitet.ergebnis() == Versuchsergebnis.GEPLANT) {
+            return true;
+        }
+        String ergebnis = de.studienplaner.service.ErgebnisAendernText.ergebnis(bearbeitet.ergebnis(), bearbeitet.note());
+        if (ErgebnisAendernFrage.fragen(ergebnis)) {
+            ergebnisBestaetigt = true;
+            return true;
+        }
+        bearbeiten(bearbeitet.id());
+        return false;
+    }
+
     /** Bearbeitet einen vorhandenen Versuch; alle Werte werden frisch aus dem Service geladen. */
     void bearbeiten(Long versuchId) {
+        ergebnisBestaetigt = false;
         VersuchDetail detail = modulService.versuchDetail(versuchId);
         modus = Modus.BEARBEITEN;
+        fruehereZeigen(versuchId);
         bearbeitet = detail.versuch();
         modul = detail.modul();
         nummer = detail.nummer();
@@ -715,6 +828,7 @@ class VersuchFormular extends VBox {
         sichtbar(datumHinweis, false);
         uhrzeitFeld.setText(v.uhrzeit() == null ? "" : Datumsformat.uhrzeit(v.uhrzeit()));
         ortFeld.setText(v.ort() == null ? "" : v.ort());
+        artAuswahl.setValue(klausurService.art(v.id()));
         notenspiegelFelder.forEach((stufe, feld) -> {
             Integer anzahl = v.notenspiegel() == null ? null : v.notenspiegel().get(stufe);
             feld.setText(anzahl == null ? "" : String.valueOf(anzahl));
@@ -831,6 +945,7 @@ class VersuchFormular extends VBox {
     private void neuVorbereiten(Modus neuerModus, String titelText) {
         modus = neuerModus;
         bearbeitet = null;
+        fruehereZeigen(null);
         vorSemester = null;
         vorTermin = null;
         wirdGefuellt = true;
@@ -848,6 +963,7 @@ class VersuchFormular extends VBox {
         sichtbar(datumHinweis, false);
         uhrzeitFeld.setText("");
         ortFeld.setText("");
+        artAuswahl.setValue(de.studienplaner.model.Pruefungsform.KLAUSUR);
         wirdGefuellt = false;
         meldung.setText("");
         knoepfeSetzen("Einplanen", null);
@@ -996,7 +1112,7 @@ class VersuchFormular extends VBox {
     /** Nimmt den roten Rahmen weg. */
     private void fehlerLoeschen() {
         if (fehlerFeld != null) {
-            fehlerFeld.getStyleClass().remove("fehlerfeld");
+            FehlerZelle.setzen(fehlerFeld, false);
             fehlerFeld = null;
         }
     }
@@ -1017,10 +1133,51 @@ class VersuchFormular extends VBox {
         } else if (text.contains("Semester")) {
             feld = semesterAuswahl;
         }
-        if (feld != null && !feld.getStyleClass().contains("fehlerfeld")) {
-            feld.getStyleClass().add("fehlerfeld");
+        if (feld != null && !FehlerZelle.hat(feld)) {
+            FehlerZelle.setzen(feld, true);
             fehlerFeld = feld;
         }
+    }
+
+    void datumSetzenFuerTest(String text) {
+        datumFeld.getEditor().setText(text);
+    }
+
+    javafx.scene.control.Button fruehererKnopfFuerTest() {
+        return fruehererKnopf;
+    }
+
+    Node fruehererBereichFuerTest() {
+        return fruehererBereich;
+    }
+
+    ComboBox<de.studienplaner.model.Pruefungsform> artFuerTest() {
+        return artAuswahl;
+    }
+
+    /** Hat der Nutzer die Rückfrage "geplanter Termin wird Fehlversuch" mit Weiter beantwortet? */
+    private de.studienplaner.service.GeplantRegel.Wahl bestaetigt = de.studienplaner.service.GeplantRegel.Wahl.FRAGEN;
+
+    /** Fragt vor dem Speichern, wenn der Termin einen geplanten Versuch zum Fehlversuch macht (Regel "ein geplanter Versuch je Modul"). */
+    private de.studienplaner.service.GeplantRegel.Wahl geplantBestaetigen(LocalDate datum) {
+        if (datum == null) {
+            return de.studienplaner.service.GeplantRegel.Wahl.FRAGEN;
+        }
+        de.studienplaner.service.GeplantRegel.Folge folge;
+        if (bearbeitet == null) {
+            Integer semester = gewaehltesSemester();
+            folge = modul == null || semester == null ? null : modulService.geplantFolge(modul.id(), semester, datum);
+        } else {
+            folge = Objects.equals(datum, bearbeitet.datum()) ? null : klausurService.geplantFolge(bearbeitet.id(), datum);
+        }
+        if (folge == null || folge.aktion() != de.studienplaner.service.GeplantRegel.Aktion.DURCHFALLEN) {
+            return de.studienplaner.service.GeplantRegel.Wahl.FRAGEN;
+        }
+        de.studienplaner.service.GeplantRegel.Wahl wahl = FehlversuchFrage.fragen(folge.text());
+        if (wahl == null) {
+            throw new Abgebrochen();
+        }
+        return wahl;
     }
 
     /** Speichert wie "Aktualisieren"/"Einplanen"; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
@@ -1039,12 +1196,17 @@ class VersuchFormular extends VBox {
             klausurService.datumPruefen(gewaehltesSemester(), studiengang.getAktuellesSemester(), datum);
             List<String> meldungen = new ArrayList<>();
             Map<String, Integer> spiegel = notenspiegelLesen();
+            bestaetigt = geplantBestaetigen(datum);
             if (bearbeitet == null) {
                 einplanen(datum, uhrzeit, ort, spiegel, meldungen);
             } else {
                 versuchSpeichern(datum, uhrzeit, ort, spiegel, meldungen);
             }
             gespeichert.accept(meldungen.isEmpty() ? "Keine Änderung." : String.join(" ", meldungen));
+            String zwei = bearbeitet == null ? modulService.zweiGeplantText(modul.id()) : klausurService.zweiGeplantText(bearbeitet.id());
+            if (zwei != null) {
+                Statusband.zeigen(MeldungBox.Typ.WARNUNG, zwei); // erlaubt, nur ein Hinweis; ohne zweiten geplanten Versuch erscheint er nie
+            }
             return true;
         } catch (Abgebrochen abbruch) {
             meldung.setText(""); // Rückfrage mit "Abbrechen" beantwortet: nichts gespeichert
@@ -1084,9 +1246,14 @@ class VersuchFormular extends VBox {
         }
         int termin = gewaehlterTermin();
         Versuchsergebnis ziel = zielErgebnis();
-        modulService.einplanen(modul.id(), semester, termin, datum, uhrzeit, ort);
+        modulService.einplanen(modul.id(), semester, termin, datum, uhrzeit, ort, bestaetigt);
         meldungen.add("Versuch für " + semesterMitLage(studiengang, semester)
                 + Formularbausteine.terminZusatz(termin) + " eingeplant.");
+        if (artAuswahl.getValue() != de.studienplaner.model.Pruefungsform.KLAUSUR) {
+            modulService.versuche(modul.id()).stream()
+                    .filter(v -> semester.equals(v.semester()) && v.terminNr() != null && v.terminNr() == termin)
+                    .findFirst().ifPresent(v -> klausurService.artSetzen(v.id(), artAuswahl.getValue()));
+        }
         boolean weiteres = ziel != Versuchsergebnis.GEPLANT || !textOderLeer(kommentar.getText()).isBlank();
         if (!weiteres) {
             return;
@@ -1189,8 +1356,13 @@ class VersuchFormular extends VBox {
         String bereinigterOrt = ort == null || ort.isBlank() ? null : ort.strip();
         if (!Objects.equals(datum, v.datum()) || !Objects.equals(uhrzeit, v.uhrzeit())
                 || !Objects.equals(bereinigterOrt, v.ort())) {
-            klausurService.terminSetzen(v.id(), datum, uhrzeit, ort);
+            // Regel "Ergebnis ändern": Wurde die Rückfrage bestätigt und das Ergebnis nicht neu gesetzt, ist der Versuch danach wieder geplant
+            klausurService.terminSetzen(v.id(), datum, uhrzeit, ort, bestaetigt, ergebnisBestaetigt && ziel == v.ergebnis());
             meldungen.add(datum == null ? "Termin entfernt." : "Klausurtermin gespeichert.");
+        }
+        if (artAuswahl.getValue() != klausurService.art(v.id())) {
+            klausurService.artSetzen(v.id(), artAuswahl.getValue());
+            meldungen.add("Art gespeichert.");
         }
         // 5. Notenspiegel: nur bei einem Ergebnis; bei "Geplant" bleiben die Daten unverändert.
         if (ziel != Versuchsergebnis.GEPLANT) {

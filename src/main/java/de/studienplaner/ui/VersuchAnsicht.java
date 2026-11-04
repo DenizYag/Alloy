@@ -391,6 +391,10 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
             public Integer semester(VersuchZeile v) {
                 return v.semester();
             }
+
+            public String ergebnis(VersuchZeile v) {
+                return de.studienplaner.service.ErgebnisAendernText.ergebnis(v.ergebnis(), v.note());
+            }
         }, klausurService, studiengang, id -> {
             gewaehlteVersuchId = id;
             aktualisieren(frischesModul());

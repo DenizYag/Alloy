@@ -92,6 +92,11 @@ public class Versuch {
     // Klausurtermin (alles optional, nullable wegen ddl-auto=update). Die Regeln prüft der KlausurService.
     private LocalDate pruefungsdatum;
     private LocalTime pruefungsuhrzeit;
+    // Art dieses Versuchs (Klausur, Referat, ...). null gilt überall als KLAUSUR (bestehende Daten); additiv und nullable.
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 50)
+    private Pruefungsform art;
     @Column(length = MAX_ORT_LAENGE)
     private String pruefungsort;
 
@@ -144,6 +149,11 @@ public class Versuch {
 
     public LocalTime getPruefungsuhrzeit() { return pruefungsuhrzeit; }
     public void setPruefungsuhrzeit(LocalTime pruefungsuhrzeit) { this.pruefungsuhrzeit = pruefungsuhrzeit; }
+
+    public Pruefungsform getArt() { return art; }
+    public void setArt(Pruefungsform art) { this.art = art; }
+    /** Die Art mit Standard: null gilt als Klausur. */
+    public Pruefungsform getArtOderKlausur() { return art == null ? Pruefungsform.KLAUSUR : art; }
 
     public Map<String, Integer> getNotenspiegel() { return notenspiegel; }
 

@@ -20,7 +20,8 @@ public enum Navigationsziel {
     ARBEIT_JOBPROFILE("Job-Profile", NavigationsGruppe.ARBEIT, true),
     ARBEIT_STUNDENKONTO("Stundenkonto", NavigationsGruppe.ARBEIT, true),
     OPTIONEN("Allgemeine Optionen", null, true),
-    PROFIL_BEARBEITEN("Profil bearbeiten", null, true);
+    PROFIL_BEARBEITEN("Profil bearbeiten", null, true),
+    KLAUSUR_IMPORT("Klausur-Termin-Import", null, true);
 
     private final String titel;
     private final NavigationsGruppe gruppe;

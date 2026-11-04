@@ -34,6 +34,18 @@ final class OptionenAnsicht extends VBox {
     private final EinstellungService service;
     private final Long profilId;
     private final Runnable geaendert;
+    private GridPane datenRaster;
+
+    /** Im Bereich Daten: die Zeile für den Klausur-Termin-Import (Beschreibung links, Knopf rechts, wie beim Stine-Import). */
+    void klausurImportOeffnerSetzen(Runnable oeffnen) {
+        Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
+        knopf.setOnAction(event -> oeffnen.run());
+        VBox text = new VBox(2, Formularbausteine.beschriftung(de.studienplaner.service.KlausurTerminText.TITEL),
+                grauerText(de.studienplaner.service.KlausurTerminText.OPTIONEN_ERKLAERUNG));
+        GridPane.setValignment(text, VPos.TOP);
+        datenRaster.add(text, 0, 1);
+        datenRaster.add(knopf, 1, 1);
+    }
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();
     private final Map<Option, javafx.scene.Node> titelBoxen = new LinkedHashMap<>();
     private final Formularbausteine.GrundKnopf zuruecksetzen;
@@ -94,15 +106,12 @@ final class OptionenAnsicht extends VBox {
         GridPane daten = rasterErzeugen();
         Button stine = new Button(OptionenText.STINE_KNOPF);
         stine.setOnAction(event -> stineImport.run());
-        // Das Info-Symbol steht am Ende der Beschreibungszeile, ohne eigenen Text.
-        HBox beschreibung = new HBox(6, grauerText(OptionenText.STINE_ERKLAERUNG), InfoHinweis.symbol(OptionenText.STINE_INFO_TIPP));
-        beschreibung.setAlignment(Pos.CENTER_LEFT);
-        beschreibung.getStyleClass().add("optionen-stine-beschreibung");
-        VBox stineText = new VBox(2, Formularbausteine.beschriftung(OptionenText.STINE_TITEL), beschreibung);
+        VBox stineText = new VBox(2, Formularbausteine.beschriftung(OptionenText.STINE_TITEL), grauerText(OptionenText.STINE_ERKLAERUNG));
         GridPane.setValignment(stineText, VPos.TOP);
         daten.add(stineText, 0, 0);
         daten.add(stine, 1, 0);
-        anzeige.getChildren().add(daten);
+        datenRaster = daten;
+        anzeige.getChildren().addAll(daten, InfoHinweis.tippZeile(OptionenText.IMPORT_INFO));
 
         VBox inhalt = new VBox(anzeige);
         reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(index == 0 ? anzeige : lernplaner),

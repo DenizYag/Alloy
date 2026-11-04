@@ -17,6 +17,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -61,6 +62,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private final Label naechste = new Label();
     private final CheckBox mitErgebnis = new CheckBox("Vergangene abgeschlossene Termine anzeigen");
     private final TableView<Eintrag> tabelle = new TableView<>();
+    private final HBox kopf;
+    private final VBox tabellenSeite;
     private final Button eintragenKnopf = new Button(VersuchVorschlag.KNOPF_NEU);
     // Sperrt den Knopf mit Grund-Tooltip (GrundKnopf-Regel), z. B. bei einem bestandenen Modul.
     private final Formularbausteine.GrundKnopf eintragenGrund = new Formularbausteine.GrundKnopf(eintragenKnopf);
@@ -73,6 +76,15 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     // true, solange das Programm selbst die Auswahl der Tabelle ändert (der Listener soll dann nichts tun).
     private boolean ignoriereAuswahl;
 
+    /** Der Knopf "Klausur-Termin-Import" im Kopf, rechts neben dem Schalter. */
+    void importOeffnerSetzen(Runnable oeffnen) {
+        Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
+        knopf.setTooltip(TooltipFabrik.neu(de.studienplaner.service.KlausurTerminText.KNOPF_TIPP));
+        knopf.setOnAction(event -> oeffnen.run());
+        kopf.getChildren().add(knopf);
+        rechts.importOeffnerSetzen(oeffnen);
+    }
+
     public KlausurAnsicht(KlausurService klausurService, ModulService modulService, Studiengang studiengang) {
         this.klausurService = klausurService;
         this.modulService = modulService;
@@ -82,7 +94,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox kopf = new HBox(10, ueberschrift("Klausurübersicht"), abstand, mitErgebnis);
+        kopf = new HBox(10, ueberschrift("Klausurübersicht"), abstand, mitErgebnis);
         kopf.setAlignment(Pos.CENTER_LEFT);
 
         // Standardmäßig an: Klausuren mit Ergebnis sind sichtbar und tragen ihren Notenspiegel.
@@ -99,7 +111,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         rechts.fussSetzen(PanelFuss.fuss(eintragenGrund));
 
         // Rechts ein festes Feld (320 px) in allen Zuständen.
-        VBox tabellenSeite = new VBox(10, naechste, tabelle, ZellBearbeitung.tippZeile(tabelle));
+        tabellenSeite = new VBox(10, naechste, tabelle, ZellBearbeitung.tippZeile(tabelle));
         HBox.setHgrow(tabellenSeite, Priority.ALWAYS);
         HBox mitte = new HBox(10, tabellenSeite, rechts);
         VBox.setVgrow(mitte, Priority.ALWAYS);
@@ -187,6 +199,10 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
             public Integer semester(Eintrag e) {
                 return e.zeile().semester();
+            }
+
+            public String ergebnis(Eintrag e) {
+                return e.istKopf() ? null : de.studienplaner.service.ErgebnisAendernText.ergebnis(e.zeile().ergebnis(), e.zeile().note());
             }
         }, klausurService, studiengang, id -> {
             laden(id); // die bearbeitete Zeile bleibt (oder wird) gewählt, es öffnet sich kein Formular
@@ -379,7 +395,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         VBox box = new VBox(8);
         box.setPadding(new Insets(10));
         box.setStyle("-fx-font-size: 12px;");
-        Label titel = ueberschrift("Aktuelle Klausuren · Semester " + klausurService.aktuellesSemester(studiengang.getId()));
+        Label titel = ueberschrift("Aktuelle Klausuren · " + de.studienplaner.service.SemesterName.name(
+                klausurService.aktuellesSemester(studiengang.getId()), klausurService.aktuellesSemester(studiengang.getId()), klausurService.heute()));
         titel.setWrapText(true);
         titel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
         box.getChildren().add(titel);

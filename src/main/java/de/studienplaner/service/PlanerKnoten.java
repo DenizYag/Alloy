@@ -8,7 +8,7 @@ import java.util.List;
  *
  * @param art           Wurzel, Anerkannt, Nicht eingeplant oder ein Semester
  * @param semester      Nummer bei Art SEMESTER, sonst 0
- * @param name          Beschriftung, z. B. "3. Semester (WiSe) · aktuell" oder "Anerkannt (2)"
+ * @param name          Beschriftung, z. B. "S3 WiSe 26/27 · aktuell" oder "Anerkannt (2)"
  * @param eingeplanteCp CP der Versuche mit Ergebnis GEPLANT; null = Spalte bleibt leer
  * @param bestandeneCp  CP der Versuche mit Ergebnis BESTANDEN; null = Spalte bleibt leer
  * @param warnungen     alle Warnungen dieses Knotens (bei Semestern mit Modulnamen davor, bei der Wurzel

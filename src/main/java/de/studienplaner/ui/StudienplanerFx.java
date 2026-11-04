@@ -57,6 +57,7 @@ public class StudienplanerFx extends Application {
     private ModulService modulService;
     private de.studienplaner.service.EntwurfService entwurfService;
     private KlausurService klausurService;
+    private de.studienplaner.service.KlausurTerminImportService klausurTerminImportService;
     private KalenderService kalenderService;
     private JobService jobService;
     private StatistikService statistikService;
@@ -92,6 +93,7 @@ public class StudienplanerFx extends Application {
         modulbereichService = spring.getBean(ModulbereichService.class);
         modulService = spring.getBean(ModulService.class);
         klausurService = spring.getBean(KlausurService.class);
+        klausurTerminImportService = spring.getBean(de.studienplaner.service.KlausurTerminImportService.class);
         kalenderService = spring.getBean(KalenderService.class);
         jobService = spring.getBean(JobService.class);
         statistikService = spring.getBean(StatistikService.class);
@@ -207,14 +209,24 @@ public class StudienplanerFx extends Application {
                 () -> nav.geheZu(Navigationsziel.PROGNOSE),
                 zitat,
                 // Info-Box "Heute": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
-                new TagesBox(kalenderService, aktuellesProfil.getId(),
+                tagesBox()));
+
+    }
+
+    /** Die Info-Box "Heute"; fehlt bei einer aktuellen Klausur der Termin, zeigt sie den Hinweis auf den Klausur-Termin-Import. */
+    private TagesBox tagesBox() {
+        TagesBox box = new TagesBox(kalenderService, aktuellesProfil.getId(),
                         tag -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
                                 klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, tag),
                                 Navigationsziel.KALENDER),
                         termin -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
                                 klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, termin),
                                 Navigationsziel.KALENDER),
-                        new KachelSymbole(kalenderService, jobService))));
+                        new KachelSymbole(kalenderService, jobService));
+        Long profilId = aktuellesProfil.getId();
+        box.importHinweisSetzen(() -> klausurService.aktuelleKlausuren(profilId).stream().anyMatch(z -> z.datum() == null),
+                () -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+        return box;
     }
 
     /**
@@ -227,10 +239,20 @@ public class StudienplanerFx extends Application {
                 new ModulbereichAnsicht(modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULBEREICHE));
         nav.registrieren(Navigationsziel.MODULE, () -> zeigeUnterseite(new ModulAnsicht(modulService, klausurService,
                 modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULE));
-        nav.registrieren(Navigationsziel.KLAUSUREN, () -> zeigeUnterseite(
-                new KlausurAnsicht(klausurService, modulService, aktuellesProfil), Navigationsziel.KLAUSUREN));
-        nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,
-                modulbereichService, aktuellesProfil.getId()), Navigationsziel.PROGNOSE));
+        nav.registrieren(Navigationsziel.KLAUSUREN, () -> {
+            KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, aktuellesProfil);
+            ansicht.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+            zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
+        });
+        nav.registrieren(Navigationsziel.KLAUSUR_IMPORT, () -> {
+            KlausurTerminImportAnsicht ansicht = new KlausurTerminImportAnsicht(klausurTerminImportService, aktuellesProfil.getId(),
+                    () -> nav.geheZu(Navigationsziel.KLAUSUREN));
+            EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, aktuellesProfil.getId());
+            ansicht.entwurfSteuerungSetzen(steuerung);
+            if (steuerung.beimOeffnen(ansicht) != EntwurfSteuerung.Start.ABGEBROCHEN) {
+                zeigeUnterseite(ansicht, Navigationsziel.KLAUSUR_IMPORT);
+            }
+        });
         // Kontext der Planer-Seite: das Semester (Zahl), das dort vorausgewählt wird; ohne Kontext das aktuelle
         // Vom Lernplan kommt ein PlanerEinstieg mit dem Rückweg für den Knopf "Zurück zum Lernplaner"
         nav.registrierenMitKontext(Navigationsziel.PLANER, semester -> {
@@ -238,6 +260,7 @@ public class StudienplanerFx extends Application {
                     statistikService, studiengangService, planerService, aktuellesProfil, this::profilAktualisieren,
                     semester instanceof PlanerEinstieg e ? Integer.valueOf(e.semester())
                             : semester instanceof Number n ? n.intValue() : semester instanceof String t && t.matches("\\d+") ? Integer.parseInt(t) : null);
+            planer.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
             planer.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
             if (semester instanceof PlanerEinstieg e && e.zurueck() != null) {
                 planer.zurueckZumLernplanerSetzen(e.zurueck());
@@ -326,6 +349,7 @@ public class StudienplanerFx extends Application {
     private void zeigeOptionen(Object reiter) {
         OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
                 navigationsleiste::tippsAktualisieren);
+        ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
         ansicht.reiterOeffnen(reiter);
         zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }

@@ -15,7 +15,7 @@ import java.util.List;
  * @param hinweise     kurze Hinweise (Startwert, Master)
  * @param fehlendeCp   CP, die noch nicht als Module angelegt sind (0 = nichts fehlt)
  * @param aktuellesSemester das aktuelle Fachsemester aus dem Planer
- * @param semesterName Kalenderhalbjahr dazu, z. B. "WiSe 2026/27"
+ * @param semesterName Kalenderhalbjahr dazu, z. B. "S3 WiSe 26/27"
  */
 public record PrognoseDaten(
         List<Notenrechnung.Eintrag> bestanden,

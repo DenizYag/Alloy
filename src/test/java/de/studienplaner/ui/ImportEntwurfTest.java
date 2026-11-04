@@ -90,7 +90,7 @@ class ImportEntwurfTest {
                 assertThat(g.speicherungen).isEqualTo(1);
                 var gespeichert = g.laden(PROFIL, EntwurfService.Art.IMPORT).orElseThrow();
                 assertThat(gespeichert.schritt()).isEqualTo(1);
-                assertThat(gespeichert.beschreibung()).isEqualTo("Stine-Import");
+                assertThat(gespeichert.beschreibung()).isEqualTo("Module-Import (Stine)");
                 assertThat(gespeichert.daten()).contains("Alpha Einführung");
                 FormularAuswahl.waechterZuruecksetzen();
             });
@@ -141,7 +141,7 @@ class ImportEntwurfTest {
             imFx(() -> assertThat(new EntwurfSteuerung(f, PROFIL).beimOeffnen(zweiter.ablauf)).isEqualTo(EntwurfSteuerung.Start.FORTGESETZT));
             warten();
             imFx(() -> {
-                assertThat(frage[0]).isEqualTo("Stine-Import, Schritt 3 von 4, zuletzt bearbeitet gestern.");
+                assertThat(frage[0]).isEqualTo("Module-Import (Stine), Schritt 3 von 4, zuletzt bearbeitet gestern.");
                 assertThat(zweiter.ablauf.schrittFuerTest()).as("im gespeicherten Schritt").isEqualTo(2);
                 assertThat(zweiter.ablauf.handbuchKarteFuerTest().angezeigtFuerTest()).isEqualTo(EinleseZustand.Art.FERTIG);
                 assertThat(zweiter.ablauf.kontoKarteFuerTest().angezeigtFuerTest()).isEqualTo(EinleseZustand.Art.FERTIG);
@@ -160,7 +160,7 @@ class ImportEntwurfTest {
     @Test
     void nachDemImportIstDerEntwurfGeloescht() throws Exception {
         FakeEntwurfService f = new FakeEntwurfService();
-        f.speichern(PROFIL, EntwurfService.Art.IMPORT, 3, "Stine-Import", "{}");
+        f.speichern(PROFIL, EntwurfService.Art.IMPORT, 3, "Module-Import (Stine)", "{}");
         Umgebung u = ablaufMit(f);
         bis(u, 3);
         imFx(() -> u.ablauf.fussFuerTest().weiter().knopf().fire()); // Ziel -> Vorschau

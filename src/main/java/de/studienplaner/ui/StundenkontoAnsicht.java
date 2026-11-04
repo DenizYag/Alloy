@@ -141,18 +141,7 @@ final class StundenkontoAnsicht extends HBox {
 
     /** Zelle der Auswahl: der Platzhalter ist grau, kursiv und nicht wählbar. */
     private static ListCell<Eintrag> platzhalterZelle() {
-        return new ListCell<>() {
-            @Override
-            protected void updateItem(Eintrag eintrag, boolean leerZelle) {
-                super.updateItem(eintrag, leerZelle);
-                getStyleClass().remove("auswahl-platzhalter");
-                setText(leerZelle || eintrag == null ? null : eintrag.name());
-                setDisable(eintrag != null && !eintrag.waehlbar());
-                if (eintrag != null && !eintrag.waehlbar()) {
-                    getStyleClass().add("auswahl-platzhalter");
-                }
-            }
-        };
+        return Formularbausteine.platzhalterZelle(Eintrag::name, eintrag -> !eintrag.waehlbar(), false);
     }
 
     // ---------- Tabelle der Monate ----------

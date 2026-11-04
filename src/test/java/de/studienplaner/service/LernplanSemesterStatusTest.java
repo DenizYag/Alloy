@@ -25,10 +25,10 @@ class LernplanSemesterStatusTest {
         var optionen = LernplanSemester.optionen(List.of(3, 1, 3, 2), 3, HEUTE);
 
         assertThat(optionen).extracting(LernplanSemester.Wahl::nummer).containsExactly(1, 2, 3, 4);
-        assertThat(optionen.get(2).text()).isEqualTo("WiSe 2026/27");
-        assertThat(optionen.get(3).text()).isEqualTo("SoSe 2027");
+        assertThat(optionen.get(2).text()).isEqualTo("S3 WiSe 26/27");
+        assertThat(optionen.get(3).text()).isEqualTo("S4 SoSe 27");
         assertThat(LernplanSemester.vorbelegung(optionen, 3).nummer()).as("Vorbelegung ist das aktuelle Semester").isEqualTo(3);
-        assertThat(LernplanSemester.standardName(optionen.get(2))).isEqualTo("Lernplan WiSe 2026/27");
+        assertThat(LernplanSemester.standardName(optionen.get(2))).isEqualTo("Lernplan S3 WiSe 26/27");
     }
 
     @Test

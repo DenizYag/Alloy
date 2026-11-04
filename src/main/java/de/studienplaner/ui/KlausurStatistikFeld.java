@@ -37,6 +37,13 @@ class KlausurStatistikFeld extends VBox {
         leer();
     }
 
+    private Runnable importOeffner;
+
+    /** Hat der Versuch keinen Termin, steht hier der Hinweis mit Link zum Klausur-Termin-Import. */
+    void importOeffnerSetzen(Runnable oeffnen) {
+        this.importOeffner = oeffnen;
+    }
+
     /** Ohne gewählten Versuch. */
     void leer() {
         getChildren().setAll(umbruch("Wähle einen Versuch aus."));
@@ -50,6 +57,9 @@ class KlausurStatistikFeld extends VBox {
         getChildren().add(umbruch(s.modulName() + " · "
                 + (s.datum() == null ? "Kein Termin" : Datumsformat.datumMitWochentag(s.datum()))));
         getChildren().add(umbruch(s.semesterTermin()));
+        if (s.datum() == null && importOeffner != null) {
+            getChildren().add(HilfeLink.aktion(de.studienplaner.service.KlausurTerminText.HINWEIS_TERMINE, importOeffner));
+        }
         getChildren().add(umbruch(s.versuchText()));
 
         if (s.ergebnis() == Versuchsergebnis.GEPLANT) {

@@ -591,10 +591,10 @@ class KalenderServiceTest {
 
         SemesterDatum aktuell = semester.stream().filter(SemesterDatum::aktuell).findFirst().orElseThrow();
         assertThat(aktuell.nummer()).isEqualTo(1);
-        assertThat(aktuell.name()).isEqualTo("Semester 1 (WiSe)");
+        assertThat(aktuell.name()).isEqualTo("S1 WiSe 26/27");
         assertThat(aktuell.start()).isEqualTo(LocalDate.of(2026, 10, 1));
         assertThat(aktuell.ende()).isEqualTo(LocalDate.of(2027, 3, 31));
-        assertThat(semester.get(1).name()).isEqualTo("Semester 2 (SoSe)");
+        assertThat(semester.get(1).name()).isEqualTo("S2 SoSe 27");
         assertThat(semester.get(1).ende()).isEqualTo(LocalDate.of(2027, 9, 30));
         // Regelstudienzeit 6: bis max(6, 2) + 2 = 8
         assertThat(semester).hasSize(8);
@@ -609,7 +609,7 @@ class KalenderServiceTest {
 
         assertThat(aktuell.start()).isEqualTo(LocalDate.of(2027, 4, 1));
         assertThat(aktuell.ende()).isEqualTo(LocalDate.of(2027, 9, 30));
-        assertThat(aktuell.name()).isEqualTo("Semester 1 (SoSe)");
+        assertThat(aktuell.name()).isEqualTo("S1 SoSe 27");
     }
 
     @Test

@@ -271,7 +271,7 @@ class PrognoseServiceTest {
 
     @Test
     void derSemesterNameKommtAusDerPlanerLogik() {
-        assertThat(KlausurGruppen.zeitText(3, 3, java.time.LocalDate.of(2026, 10, 22))).isEqualTo("WiSe 2026/27");
-        assertThat(KlausurGruppen.zeitText(2, 3, java.time.LocalDate.of(2026, 10, 22))).isEqualTo("SoSe 2026");
+        assertThat(SemesterName.name(3, 3, java.time.LocalDate.of(2026, 10, 22))).isEqualTo("S3 WiSe 26/27");
+        assertThat(SemesterName.name(2, 3, java.time.LocalDate.of(2026, 10, 22))).isEqualTo("S2 SoSe 26");
     }
 }

@@ -23,10 +23,12 @@ public final class OptionenText {
     public static final String SCHON_STANDARD = "Alle Optionen stehen schon auf dem Standard.";
     public static final String ZURUECKGESETZT = "Alle Optionen stehen wieder auf dem Standard.";
 
-    public static final String STINE_TITEL = "Aus Stine importieren";
-    public static final String STINE_KNOPF = "Importieren";
-    public static final String STINE_INFO_TIPP = "Die Daten werden nur eingefügt. Du musst keine Verbindung über die App herstellen.";
-    public static final String STINE_ERKLAERUNG = "Übernimmt die Datensätze aus dem Studien-Infonetz der Universität Hamburg (Stine).";
+    public static final String STINE_TITEL = "Module-Import (Stine)";
+    public static final String STINE_KNOPF = "Module-Import (Stine)";
+    /** Info-Block unter den Import-Zeilen (gleicher Baustein wie {@link #TIPP}). */
+    public static final String IMPORT_INFO = "Module-Import: übernimmt Modulhandbuch und Leistungskonto. Klausur-Termin-Import: übernimmt "
+            + "Prüfungstermine für das aktuelle Semester. Die Daten werden nur eingefügt, die App stellt keine Verbindung her.";
+    public static final String STINE_ERKLAERUNG = "Übernimmt Modulhandbuch und Leistungskonto aus dem Studien-Infonetz der Universität Hamburg (Stine).";
 
     public static String gruppe(Option.Gruppe gruppe) {
         return switch (gruppe) {

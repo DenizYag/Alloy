@@ -519,9 +519,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         List<LernfreieZeit.Zeitraum> gueltige = new ArrayList<>();
         for (LernfreiZeile z : lernfrei) {
             boolean ok = z.gueltig() || z.vonWert() == null || z.bisWert() == null;
-            z.bis.getStyleClass().remove("fehlerfeld");
+            FehlerZelle.setzen(z.bis, false);
             if (!ok) {
-                z.bis.getStyleClass().add("fehlerfeld");
+                FehlerZelle.setzen(z.bis, true);
             }
             z.fehler.setText(z.halb() ? LernplanText.LERNFREI_HALB : LernplanText.LERNFREI_FEHLER);
             Formularbausteine.sichtbar(z.fehler, !ok || z.halb());

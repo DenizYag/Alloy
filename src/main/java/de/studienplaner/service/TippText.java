@@ -149,11 +149,16 @@ public final class TippText {
             t("Hier wählst du, wie die Punkte für Module heißen.", Navigationsziel.OPTIONEN),
             t("Mit „Auf Standard zurücksetzen“ gilt wieder alles wie am Anfang.", Navigationsziel.OPTIONEN),
             t("Hier schaltest du diese Tipps aus und wieder ein.", Navigationsziel.OPTIONEN),
-            t("Mit „Importieren“ liest du Module und Stand aus Stine ein.", Navigationsziel.OPTIONEN),
+            t("Mit „Module-Import (Stine)“ liest du Module und Stand ein.", Navigationsziel.OPTIONEN),
             // Profil bearbeiten
             t("Im Profil stehen die Gesamtpunkte, die Regelstudienzeit und die Versuche.", Navigationsziel.PROFIL_BEARBEITEN),
             t("Die Punkte, die du schon hast, trägst du im Profil als Startwert ein.", Navigationsziel.PROFIL_BEARBEITEN),
             t("Für jedes Studium kannst du ein eigenes Profil anlegen.", Navigationsziel.PROFIL_BEARBEITEN),
+            // Klausur-Termin-Import
+            t("Kopiere in Stine die ganze Seite Meine Prüfungen, mehr brauchst du nicht.", Navigationsziel.KLAUSUR_IMPORT),
+            t("Eine rot umrandete Zelle hat einen Fehler, der Grund steht beim ⚠.", Navigationsziel.KLAUSUR_IMPORT),
+            t("Alle Termine kommen ins aktuelle Semester, für andere importierst du erneut.", Navigationsziel.KLAUSUR_IMPORT),
+            t("Prüfungstermine aus Stine übernimmst du im [Klausur-Termin-Import (Stine)|KLAUSUR_IMPORT].", Navigationsziel.KLAUSUREN),
             // Überall
             t("Aus Stine importierst du Module in den [Allgemeinen Optionen|OPTIONEN].", null),
             t("Mit Strg + Z machst du das Einfügen im Textfeld rückgängig.", null),

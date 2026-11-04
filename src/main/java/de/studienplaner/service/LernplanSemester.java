@@ -37,7 +37,7 @@ public final class LernplanSemester {
         vorkommend.stream().filter(n -> n != null && n >= 1).forEach(nummern::add);
         nummern.add(Math.max(1, aktuell));
         nummern.add(Math.max(1, aktuell) + 1);
-        return nummern.stream().map(n -> new Wahl(n, KlausurGruppen.zeitText(n, aktuell, heute), n == Math.max(1, aktuell))).toList();
+        return nummern.stream().map(n -> new Wahl(n, SemesterName.name(n, aktuell, heute), n == Math.max(1, aktuell))).toList();
     }
 
     /** Die Vorbelegung: das aktuelle Semester. */
@@ -45,7 +45,7 @@ public final class LernplanSemester {
         return optionen.stream().filter(w -> w.nummer() == Math.max(1, aktuell)).findFirst().orElse(optionen.get(0));
     }
 
-    /** "Lernplan WiSe 2026/27" */
+    /** "Lernplan S3 WiSe 26/27" */
     public static String standardName(Wahl semester) {
         return "Lernplan " + semester.text();
     }

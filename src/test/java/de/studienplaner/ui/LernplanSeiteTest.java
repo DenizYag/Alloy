@@ -1875,13 +1875,14 @@ class LernplanSeiteTest {
             LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 60), new Spez(2, "Recht", 6, null, 0))), 1L,
                     () -> { }, aufrufe::add);
             rendern(a); // ohne Termin ist "Recht" gewählt
-            assertThat(texte(a.panelFuerTest())).contains("Trage den Termin unter ", " oder im ", " ein, oder direkt per Doppelklick auf die Zeile.");
+            assertThat(texte(a.panelFuerTest())).contains("Trage den Termin unter ", " oder im ", " ein, oder direkt per Doppelklick auf die Zeile. ");
             var links = alle(a.panelFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink)
                     .map(n -> (javafx.scene.control.Hyperlink) n).toList();
-            assertThat(links).extracting(javafx.scene.control.Hyperlink::getText).containsExactly("Klausurenübersicht", "Klausur-Planer");
+            assertThat(links).extracting(javafx.scene.control.Hyperlink::getText).containsExactly("Klausurenübersicht", "Klausur-Planer",
+                    "Du kannst Prüfungstermine aus Stine übernehmen."); // der dritte Link führt zum Klausur-Termin-Import
             assertThat(links).allSatisfy(l -> assertThat(l.getStyleClass()).contains("text-link"));
             links.forEach(javafx.scene.control.Hyperlink::fire);
-            assertThat(aufrufe).containsExactly(Navigationsziel.KLAUSUREN, Navigationsziel.PLANER);
+            assertThat(aufrufe).containsExactly(Navigationsziel.KLAUSUREN, Navigationsziel.PLANER, Navigationsziel.KLAUSUR_IMPORT);
             SeitenPruefung.pruefe("Lernplan Panel ohne Prüfungstermin", a);
         });
     }

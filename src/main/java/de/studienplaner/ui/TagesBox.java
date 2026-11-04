@@ -11,6 +11,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
@@ -119,7 +120,7 @@ class TagesBox extends VBox {
         Button oeffnen = flach("Im Kalender öffnen ›");
         oeffnen.setStyle(oeffnen.getStyle() + " -fx-text-fill: #1976D2;");
         oeffnen.setOnAction(event -> imKalenderOeffnen.accept(tag));
-        HBox unten = new HBox(oeffnen);
+        unten = new HBox(8, oeffnen);
         unten.setAlignment(Pos.CENTER_RIGHT);
         getChildren().addAll(titelZeile, kopf, bildlauf, unten);
         // Klick ins Leere: außerhalb der Box über die zentrale Leerklick-Regel, innerhalb über diesen Filter
@@ -150,7 +151,26 @@ class TagesBox extends VBox {
         return tag.equals(heute) ? "Heute · " + text : text;
     }
 
+    private HBox unten;
+    private Hyperlink importHinweis;
+    private java.util.function.BooleanSupplier klausurOhneDatum = () -> false;
+
+    /** Hat eine aktuelle Klausur keinen Termin, steht unten der Hinweis mit Link zum Klausur-Termin-Import. */
+    void importHinweisSetzen(java.util.function.BooleanSupplier fehlt, Runnable oeffnen) {
+        this.klausurOhneDatum = fehlt;
+        importHinweis = HilfeLink.aktion(de.studienplaner.service.KlausurTerminText.HINWEIS_TERMINE, oeffnen);
+        unten.getChildren().add(0, importHinweis);
+        importHinweis.setVisible(false);
+        importHinweis.setManaged(false);
+        anzeigen();
+    }
+
     private void anzeigen() {
+        if (importHinweis != null) {
+            boolean fehlt = klausurOhneDatum.getAsBoolean();
+            importHinweis.setVisible(fehlt);
+            importHinweis.setManaged(fehlt);
+        }
         abschnittskopfText(kopf, kopfText(tag, heute));
         LocalDateTime jetzt = service.jetzt();
         List<TagesZeile> zeilen = service.tagesZeilen(studiengangId, tag);

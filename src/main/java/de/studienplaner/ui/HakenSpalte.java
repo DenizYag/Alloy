@@ -44,6 +44,12 @@ final class HakenSpalte<S> {
      */
     HakenSpalte(Predicate<S> angehakt, Predicate<S> gesperrt, Function<S, String> sperrGrund, BiConsumer<S, Boolean> setzen,
                 Consumer<Boolean> alleSetzen) {
+        this(LernplanText.HAKEN_KOPF, LernplanText.HAKEN_ALLE_TIPP, angehakt, gesperrt, sperrGrund, setzen, alleSetzen);
+    }
+
+    /** Wie oben mit eigenem Kopftext und Tooltip (zum Beispiel im Klausur-Termin-Import). */
+    HakenSpalte(String kopfText, String kopfTipp, Predicate<S> angehakt, Predicate<S> gesperrt, Function<S, String> sperrGrund,
+                BiConsumer<S, Boolean> setzen, Consumer<Boolean> alleSetzen) {
         this.angehakt = angehakt;
         this.gesperrt = gesperrt;
         this.sperrGrund = sperrGrund;
@@ -56,11 +62,11 @@ final class HakenSpalte<S> {
         spalte.setPrefWidth(BREITE);
         spalte.setMaxWidth(BREITE);
         // Der Kopftext ist der Schalter: alle wählbaren Zeilen an, oder alle aus, wenn schon alle an sind (Enter und Leertaste bei Fokus).
-        kopf = HilfeLink.aktion(LernplanText.HAKEN_KOPF, () -> {
+        kopf = HilfeLink.aktion(kopfText, () -> {
             alleSetzen.accept(!(wahlbar().allMatch(angehakt) && wahlbar().findAny().isPresent()));
             aktualisieren(zeilen);
         });
-        kopf.setTooltip(TooltipFabrik.neu(LernplanText.HAKEN_ALLE_TIPP));
+        kopf.setTooltip(TooltipFabrik.neu(kopfTipp));
         spalte.setGraphic(kopf);
         spalte.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(angehakt.test(z.getValue())));
         spalte.setCellFactory(s -> new TableCell<>() {

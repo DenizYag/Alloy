@@ -83,8 +83,8 @@ public class PlanerService {
                     }
                 }
             }
-            String name = n + ". Semester (" + studiengang.semesterlage(n).getKuerzel() + ")"
-                    + (n == studiengang.getAktuellesSemester() ? " · aktuell" : "");
+            String name = SemesterName.imBaum(SemesterName.name(n, studiengang.getAktuellesSemester(), modulService.heute()),
+                    n == studiengang.getAktuellesSemester());
             semesterKnoten.add(new PlanerKnoten(PlanerKnoten.Art.SEMESTER, n, name, eingeplant, bestanden,
                     warnungen));
             eingeplantGesamt += eingeplant;
