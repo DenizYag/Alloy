@@ -1,0 +1,103 @@
+package de.studienplaner.service;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** Pfadbestimmung nur mit Temp-Ordnern; die echte Datei unter data wird nie berührt. */
+class DatenPfadTest {
+
+    @TempDir
+    Path tmp;
+
+    private Path projekt() throws IOException {
+        Path projekt = Files.createDirectories(tmp.resolve("projekt"));
+        Files.writeString(projekt.resolve("pom.xml"), "<project/>");
+        return projekt;
+    }
+
+    @Test
+    void pomGefundenDannLiegtDataImProjektordner() throws IOException {
+        Path projekt = projekt();
+        Path klassen = Files.createDirectories(projekt.resolve("target").resolve("classes"));
+
+        DatenPfad.Ort ort = DatenPfad.bestimme(klassen, null);
+
+        assertThat(ort.datenordner()).isEqualTo(projekt.resolve("data").toAbsolutePath().normalize());
+        assertThat(ort.dbDatei()).isEqualTo(ort.datenordner().resolve("studienplaner.mv.db"));
+        assertThat(ort.sicherungsordner()).isEqualTo(ort.datenordner().resolve("sicherung"));
+    }
+
+    @Test
+    void auchEinJarOderEinNochNichtVorhandenerPfadFindetDiePom() throws IOException {
+        Path projekt = projekt();
+        Path jar = projekt.resolve("target").resolve("app.jar"); // gibt es nicht: wird als Datei gelesen, Ordner darüber zählt
+
+        assertThat(DatenPfad.bestimme(jar, "  ").datenordner()).isEqualTo(projekt.resolve("data").toAbsolutePath().normalize());
+    }
+
+    @Test
+    void derSchalterSchlaegtDenPomFund() throws IOException {
+        Path klassen = Files.createDirectories(projekt().resolve("target").resolve("classes"));
+        Path anders = tmp.resolve("anderer-ordner");
+
+        DatenPfad.Ort ort = DatenPfad.bestimme(klassen, anders.toString());
+
+        assertThat(ort.datenordner()).isEqualTo(anders.toAbsolutePath().normalize());
+    }
+
+    @Test
+    void ohnePomLiegtDataNebenDemProgramm() throws IOException {
+        Path lib = Files.createDirectories(tmp.resolve("programm").resolve("lib"));
+        Path jar = Files.createFile(lib.resolve("app.jar"));
+
+        assertThat(DatenPfad.bestimme(jar, null).datenordner()).isEqualTo(lib.resolve("data").toAbsolutePath().normalize());
+        assertThat(DatenPfad.bestimme(lib, null).datenordner()).isEqualTo(lib.resolve("data").toAbsolutePath().normalize());
+    }
+
+    @Test
+    void leerzeichenBleibenUndAlleStricheSindSchraegstriche() throws IOException {
+        Path projekt = Files.createDirectories(tmp.resolve("mit Leerzeichen").resolve("projekt"));
+        Files.writeString(projekt.resolve("pom.xml"), "<project/>");
+
+        String url = DatenPfad.bestimme(projekt.resolve("target"), null).jdbcUrl();
+
+        assertThat(url).startsWith(DatenPfad.URL_VORSATZ).endsWith("/projekt/data/" + DatenPfad.DB_NAME).contains("mit Leerzeichen")
+                .doesNotContain("\\");
+        assertThat(Path.of(url.substring(DatenPfad.URL_VORSATZ.length())).isAbsolute()).isTrue();
+    }
+
+    @Test
+    void backslashesWerdenZuSchraegstrichenUndEndstrichFaelltWeg() {
+        assertThat(DatenPfad.schraegstriche("C:\\Users\\Name mit Leerzeichen\\data")).isEqualTo("C:/Users/Name mit Leerzeichen/data");
+        assertThat(DatenPfad.schraegstriche("C:\\data\\")).isEqualTo("C:/data");
+        assertThat(DatenPfad.schraegstriche("/")).isEqualTo("/");
+    }
+
+    @Test
+    void einSemikolonImPfadWirdKlarAbgelehnt() {
+        assertThatThrownBy(() -> DatenPfad.jdbcUrl(tmp.resolve("a;b"))).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Semikolon");
+    }
+
+    @Test
+    void dieKlassenFassungLiestDenSchalterAusDenSystemeigenschaften() {
+        String vorher = System.getProperty(DatenPfad.SCHALTER);
+        try {
+            System.setProperty(DatenPfad.SCHALTER, tmp.resolve("schalter-ordner").toString());
+            assertThat(DatenPfad.bestimme(DatenPfadTest.class).datenordner()).isEqualTo(tmp.resolve("schalter-ordner").toAbsolutePath().normalize());
+        } finally {
+            if (vorher == null) {
+                System.clearProperty(DatenPfad.SCHALTER);
+            } else {
+                System.setProperty(DatenPfad.SCHALTER, vorher);
+            }
+        }
+    }
+}
