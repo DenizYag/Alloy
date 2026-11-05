@@ -21,7 +21,7 @@ class TestsBeruehrenKeineEchteDateiTest {
     private static final Path TEST = Path.of("src", "test", "java");
     // Der Quelltext dieser Datei enthält die Muster selbst; die Teile sind getrennt geschrieben.
     private static final List<String> VERBOTEN = List.of("jdbc:h2:" + "file", "./" + "data", "data/" + "studienplaner",
-            "data\\\\" + "studienplaner");
+            "data\\\\" + "studienplaner", "DatenStart." + "starten(");  // starten(Klasse, Uhr) benutzt den echten Pfad
     // DatenPfad.bestimme(Klasse.class) ohne Schalter gäbe den echten Pfad
     private static final Pattern OHNE_SCHALTER = Pattern.compile("DatenPfad\\.bestimme\\(\\s*[A-Za-z_.]+\\.class\\s*\\)");
 

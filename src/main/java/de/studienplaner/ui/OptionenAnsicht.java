@@ -46,6 +46,15 @@ final class OptionenAnsicht extends VBox {
         datenRaster.add(text, 0, 1);
         datenRaster.add(knopf, 1, 1);
     }
+
+    /** Im Bereich Daten: reine Anzeige von Datenordner und letzter Sicherung (kein Schalter). */
+    void datenOrdnerZeigen(String ordnerZeile, String letzteZeile) {
+        VBox text = new VBox(2, Formularbausteine.beschriftung(de.studienplaner.service.DatenSicherungText.ORDNER_TITEL),
+                grauerText(ordnerZeile), grauerText(letzteZeile));
+        GridPane.setValignment(text, VPos.TOP);
+        datenRaster.add(text, 0, 2);
+    }
+
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();
     private final Map<Option, javafx.scene.Node> titelBoxen = new LinkedHashMap<>();
     private final Formularbausteine.GrundKnopf zuruecksetzen;

@@ -113,6 +113,25 @@ public final class DatenSicherung {
         }
     }
 
+    /** Zeitpunkt der neuesten Sicherung (aus dem Dateinamen, normal oder winzig); leer, wenn es keine gibt oder der Ordner fehlt. */
+    public static java.util.Optional<LocalDateTime> letzte(Path datenordner) {
+        try {
+            return eintraege(datenordner.resolve("sicherung")).stream().map(Eintrag::zeit).max(Comparator.naturalOrder());
+        } catch (IOException | RuntimeException keinOrdner) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** Ist die vorhandene Datenbank unter der Winzig-Grenze? Nein, wenn es sie nicht gibt; bei unlesbarer Größe ja (vorsichtig). */
+    public static boolean quelleWinzig(Path datenordner) {
+        Path quelle = datenordner.resolve(DatenPfad.DB_NAME + ".mv.db");
+        try {
+            return Files.exists(quelle) && Files.size(quelle) < WINZIG_GRENZE;
+        } catch (IOException | RuntimeException unlesbar) {
+            return true;
+        }
+    }
+
     private static Ergebnis fehler(String grund) {
         return new Ergebnis(Status.FEHLER, null, grund, 0);
     }

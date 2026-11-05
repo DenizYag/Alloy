@@ -4,3 +4,4 @@ data/
 *.iml
 *.lnk
 docs/intern/
+data-*/

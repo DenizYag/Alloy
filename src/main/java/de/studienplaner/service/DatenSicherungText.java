@@ -11,6 +11,35 @@ public final class DatenSicherungText {
     /** Als WARNUNG im Statusband, wenn die Kopie nicht geklappt hat. */
     public static final String KOPIERFEHLER = "Die Sicherung der Daten beim Start hat nicht geklappt. Die App läuft trotzdem.";
 
+    /** Optionen, Block Daten: reine Anzeige, kein Schalter. */
+    public static final String ORDNER_TITEL = "Datenordner und Sicherung";
+    public static final String KEINE_SICHERUNG = "Letzte Sicherung: noch keine";
+
+    private static final java.time.format.DateTimeFormatter ANZEIGE =
+            java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm 'Uhr'");
+
+    public static String ordnerZeile(java.nio.file.Path datenordner) {
+        return "Datenordner: " + datenordner;
+    }
+
+    public static String letzteZeile(Optional<java.time.LocalDateTime> letzte) {
+        return letzte.map(zeit -> "Letzte Sicherung: " + ANZEIGE.format(zeit)).orElse(KEINE_SICHERUNG);
+    }
+
+    /** Verlust-Warnung beim Start (WARNUNG): die Teile kommen aus {@link #teilStatt} und {@link #profileFehlen}. */
+    public static String datenFehlen(java.util.List<String> teile) {
+        return "Es fehlen Daten: " + String.join(", ", teile) + ". Sicherungen liegen im Ordner data\\sicherung.";
+    }
+
+    public static String teilStatt(String name, int ist, int war) {
+        return name + " " + ist + " statt " + war;
+    }
+
+    /** Nur wenn die Zahl der Profile stimmt, aber ein gespeichertes Profil nicht mehr da ist (zum Beispiel ersetzt). */
+    public static String profileFehlen(int anzahl) {
+        return anzahl == 1 ? "ein Profil fehlt" : anzahl + " Profile fehlen";
+    }
+
     /** Die Meldung zum Ergebnis; leer, wenn es nichts zu sagen gibt (erstellt, übersprungen, erste Installation). */
     public static Optional<String> meldung(DatenSicherung.Ergebnis ergebnis) {
         return ergebnis.status() == DatenSicherung.Status.FEHLER ? Optional.of(KOPIERFEHLER) : Optional.empty();

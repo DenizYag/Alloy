@@ -76,9 +76,13 @@ public class StudienplanerFx extends Application {
     // Das gerade geöffnete Profil (null auf der Startseite).
     private Studiengang aktuellesProfil;
 
-    /** Läuft vor dem Fenster: startet Spring (und damit die Datenbank). */
+    // Ergebnis der Datensicherung beim Start: die Warnung kommt nach dem Aufbau des Statusbands, der Ordner in die Optionen.
+    private de.studienplaner.service.DatenStart.Ergebnis datenStart = de.studienplaner.service.DatenStart.LEER;
+
+    /** Läuft vor dem Fenster: setzt den Datenpfad und sichert die Datenbank, dann startet Spring (und damit die Datenbank). */
     @Override
     public void init() {
+        datenStart = de.studienplaner.service.DatenStart.starten(StudienplanerFx.class, java.time.LocalDateTime.now());
         spring = new SpringApplicationBuilder(StudienplanerApplication.class)
                 .web(WebApplicationType.NONE)
                 .run();
@@ -130,6 +134,12 @@ public class StudienplanerFx extends Application {
                 this::zeigeProfilmenue, this::zeigeImportAblaufVonProfilen);
 
         zeigeProfilauswahl();
+        // Sicherungs-Fehler und Verlust-Warnung (Stand vom letzten Beenden) in EINER Meldung; beides blockiert nichts.
+        String warnung = java.util.stream.Stream.of(datenStart.warnung(), verlustWarnung()).flatMap(java.util.Optional::stream)
+                .collect(java.util.stream.Collectors.joining(" "));
+        if (!warnung.isEmpty()) {
+            Statusband.zeigen(MeldungBox.Typ.WARNUNG, warnung);
+        }
 
         stage.setTitle("Studienplaner");
         // Feste Größe 1280 x 820: Das Fenster lässt sich weder ziehen noch maximieren,
@@ -352,6 +362,10 @@ public class StudienplanerFx extends Application {
         OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
                 navigationsleiste::tippsAktualisieren);
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+        datenStart.ort().ifPresent(ort -> ansicht.datenOrdnerZeigen(
+                de.studienplaner.service.DatenSicherungText.ordnerZeile(ort.datenordner()),
+                de.studienplaner.service.DatenSicherungText.letzteZeile(
+                        de.studienplaner.service.DatenSicherung.letzte(ort.datenordner()))));
         ansicht.reiterOeffnen(reiter);
         zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }
@@ -500,9 +514,28 @@ public class StudienplanerFx extends Application {
         });
     }
 
-    /** Läuft beim Schließen des Fensters: Spring und Datenbank sauber beenden. */
+    /** Vergleicht den echten Stand mit stand.txt vom letzten Beenden; leer bei Gleichstand, erster Installation und jedem Fehler. */
+    private java.util.Optional<String> verlustWarnung() {
+        try {
+            return datenStart.ort().flatMap(ort -> de.studienplaner.service.DatenStandPruefung.pruefen(
+                    de.studienplaner.service.DatenStandDatei.lesen(ort.datenordner()),
+                    spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell()));
+        } catch (RuntimeException keinVergleich) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** Läuft beim Schließen des Fensters: Stand nach stand.txt (still, nie blockierend), dann Spring und Datenbank sauber beenden. */
     @Override
     public void stop() {
+        try {
+            if (!datenStart.winzig()) { // eine winzige Datenbank beim Start: stand.txt bleibt, sonst wäre der Alarm weg
+                datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.schreiben(ort.datenordner(),
+                        spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell()));
+            }
+        } catch (RuntimeException ignorieren) {
+            // Das Beenden darf nie an der Stand-Datei scheitern.
+        }
         spring.close();
     }
 }

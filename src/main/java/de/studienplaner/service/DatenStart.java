@@ -1,0 +1,66 @@
+package de.studienplaner.service;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.Properties;
+
+/**
+ * Der Einbau der Datensicherung in den Start (reine Klasse, kein Spring, kein JavaFX): setzt die Datenbank-URL für Spring und
+ * sichert die Datei, BEVOR Spring die Datenbank öffnet. Läuft in {@code StudienplanerFx.init}. Nichts hier darf den Start
+ * blockieren oder abbrechen: Jeder Fehler wird zu einer Warnung, die nach dem Aufbau des Statusbands gezeigt wird.
+ */
+public final class DatenStart {
+
+    /** Die Eigenschaft, die Spring für die Datenbank-URL liest (Rückfall: {@code application.properties}). */
+    public static final String URL_EIGENSCHAFT = "spring.datasource.url";
+
+    /** Nichts vorbereitet (Standard, solange {@code init} nicht lief, zum Beispiel in Tests). */
+    public static final Ergebnis LEER = new Ergebnis(Optional.empty(), Optional.empty());
+
+    /**
+     * @param ort     der benutzte Datenordner; leer, wenn schon das Bestimmen scheiterte
+     * @param warnung Text für das Statusband (WARNUNG); leer, wenn alles gut ging oder es nichts zu sagen gibt
+     * @param winzig  die Datenbank war beim Start unter der Winzig-Grenze: dann bleibt {@code stand.txt} beim Beenden unverändert
+     */
+    public record Ergebnis(Optional<DatenPfad.Ort> ort, Optional<String> warnung, boolean winzig) {
+
+        public Ergebnis(Optional<DatenPfad.Ort> ort, Optional<String> warnung) {
+            this(ort, warnung, false);
+        }
+    }
+
+    private DatenStart() {
+    }
+
+    /** Der echte Start: Ort aus der Klasse {@code anker} und dem Schalter, Eigenschaften des laufenden Programms. Wirft nie. */
+    public static Ergebnis starten(Class<?> anker, LocalDateTime jetzt) {
+        try {
+            return vorbereiten(DatenPfad.bestimme(anker), jetzt, System.getProperties());
+        } catch (RuntimeException problem) {
+            return new Ergebnis(Optional.empty(), Optional.of(DatenSicherungText.KOPIERFEHLER));
+        }
+    }
+
+    /**
+     * Setzt die URL (nur wenn {@code eigenschaften} sie noch nicht kennt) und sichert danach. Wirft nie.
+     *
+     * @param eigenschaften beim Start {@code System.getProperties()}; in Tests ein eigenes Objekt
+     */
+    public static Ergebnis vorbereiten(DatenPfad.Ort ort, LocalDateTime jetzt, Properties eigenschaften) {
+        boolean fehler = false;
+        try {
+            if (eigenschaften.getProperty(URL_EIGENSCHAFT) == null) {
+                eigenschaften.setProperty(URL_EIGENSCHAFT, ort.jdbcUrl());
+            }
+        } catch (RuntimeException ungueltigerPfad) {
+            fehler = true; // z. B. Semikolon im Pfad: Spring nimmt dann den Rückfall aus application.properties
+        }
+        try {
+            fehler |= DatenSicherungText.meldung(DatenSicherung.sichern(ort.datenordner(), jetzt)).isPresent();
+        } catch (RuntimeException unerwartet) {
+            fehler = true;
+        }
+        boolean winzig = DatenSicherung.quelleWinzig(ort.datenordner());
+        return new Ergebnis(Optional.of(ort), fehler ? Optional.of(DatenSicherungText.KOPIERFEHLER) : Optional.empty(), winzig);
+    }
+}
