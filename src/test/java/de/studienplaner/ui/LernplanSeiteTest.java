@@ -1469,7 +1469,7 @@ class LernplanSeiteTest {
 
     // ---------------------------------------------------------------- Modul-Haken, Modul-Zelle, Verlassen-Frage
 
-    private static final List<Spez> DREI = List.of(new Spez(1, "Mathematik", 6, FERN, 60), new Spez(2, "Informatik", 6, FERN, 60),
+    private static final List<Spez> DREI = List.of(new Spez(1, "Beispielfach Zeta", 6, FERN, 60), new Spez(2, "Informatik", 6, FERN, 60),
             new Spez(3, "Recht", 6, FERN, 60));
 
     private static List<CheckBox> hakenZellen(LernplanAssistent a) {
@@ -1493,9 +1493,9 @@ class LernplanSeiteTest {
             hakenZellen(a).get(1).fire();
             rendern(a);
             assertThat(a.entwurfFuerTest().abgewaehlt()).containsExactly(2L);
-            assertThat(a.ergebnisFuerTest().module()).extracting(LernplanAnalyse.ModulErgebnis::name).containsExactly("Mathematik", "Recht");
+            assertThat(a.ergebnisFuerTest().module()).extracting(LernplanAnalyse.ModulErgebnis::name).containsExactly("Beispielfach Zeta", "Recht");
             assertThat(a.tabelleFuerTest().getItems()).extracting(LernplanAssistent.ModulZeile::name)
-                    .containsExactly("Mathematik", "Informatik", "Recht");
+                    .containsExactly("Beispielfach Zeta", "Informatik", "Recht");
             assertThat(hakenZellen(a)).extracting(CheckBox::isSelected).containsExactly(true, false, true);
             List<javafx.scene.Node> ziele = alle(a.tabelleFuerTest()).stream()
                     .filter(n -> n instanceof ComboBox<?> c && !c.getItems().isEmpty() && c.getItems().get(0) instanceof Lernstufe)
@@ -1543,7 +1543,7 @@ class LernplanSeiteTest {
                                 && z.getTableColumn().getText().equals("Modul") && !z.isEmpty())
                         .toList();
                 assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getText()).containsExactly("MAT", "Informatik", "Recht");
-                assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getTooltip().getText()).containsExactly("Mathematik", "Informatik", "Recht");
+                assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getTooltip().getText()).containsExactly("Beispielfach Zeta", "Informatik", "Recht");
             } finally {
                 kuerzel = java.util.Map.of();
             }

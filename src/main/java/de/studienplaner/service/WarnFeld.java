@@ -5,7 +5,7 @@ package de.studienplaner.service;
  * <p>
  * Zuordnung Warnung → Feld:
  * <ul>
- *   <li>Fall 1 "Semester ist vorbei, aber noch kein Ergebnis" → SEMESTER</li>
+ *   <li>Fall 1 "Semester ist vorbei, aber noch kein Ergebnis" → ERGEBNIS (das Ergebnis fehlt, nicht das Semester)</li>
  *   <li>Fall 2 "Ergebnis eingetragen, Semester hat noch nicht begonnen" → SEMESTER</li>
  *   <li>Fall 5 "geplant, aber späteres Semester hat schon ein Ergebnis" → ERGEBNIS</li>
  *   <li>Fall 6 "Modul wurde schon bestanden, Versuch nicht nötig" → VERSUCH</li>

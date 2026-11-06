@@ -88,6 +88,14 @@ public final class Studienverlauf {
      * das Fachsemester {@link #MAX_SEMESTER} ergibt. Ist das erreicht, fehlt "Ältere anzeigen".
      */
     public static List<Eintrag> beginnListe(int regelstudienzeit, int anzahlZusatz, LocalDate heute) {
+        return beginnListe(regelstudienzeit, anzahlZusatz, heute, null);
+    }
+
+    /**
+     * Wie oben; ein gewählter oder gespeicherter Beginn {@code mitgefuehrt} ("2019W"), der nicht in der Liste steht, steht als eigener
+     * Eintrag an seiner Stelle (neueste zuerst). null oder unlesbar = nur die Liste.
+     */
+    public static List<Eintrag> beginnListe(int regelstudienzeit, int anzahlZusatz, LocalDate heute, String mitgefuehrt) {
         int hoechstens = MAX_SEMESTER + 1;
         int anzahl = Math.min(hoechstens, Math.max(1, regelstudienzeit) + 1 + Math.max(0, anzahlZusatz));
         int heuteIndex = index(halbjahrHeute(heute));
@@ -96,6 +104,14 @@ public final class Studienverlauf {
         for (int i = 0; i < anzahl; i++) {
             SemesterDatum.Halbjahr h = halbjahr(heuteIndex + 1 - i);
             liste.add(new Eintrag(Art.BEGINN, beginnText(h), SemesterName.halbjahr(h)));
+        }
+        SemesterDatum.Halbjahr h = beginn(mitgefuehrt);
+        if (h != null && liste.stream().noneMatch(e -> beginnText(h).equals(e.wert()))) {
+            int stelle = 1;
+            while (stelle < liste.size() && liste.get(stelle).waehlbar() && index(beginn(liste.get(stelle).wert())) > index(h)) {
+                stelle++;
+            }
+            liste.add(stelle, new Eintrag(Art.BEGINN, beginnText(h), SemesterName.halbjahr(h)));
         }
         if (anzahl < hoechstens) {
             liste.add(new Eintrag(Art.AELTERE, null, ProfilText.AELTERE_ANZEIGEN));

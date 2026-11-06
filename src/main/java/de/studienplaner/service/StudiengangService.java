@@ -124,6 +124,72 @@ public class StudiengangService {
                 : angelegt;
     }
 
+    /**
+     * Ändert ein Profil samt der persönlichen Angaben in EINER Transaktion: Scheitert eines von beiden (z. B. ein Wert der Angaben
+     * ist ungültig), bleibt das Profil unverändert. Die Akzentfarbe kommt aus der Eingabe (der Aufrufer reicht die gespeicherte durch).
+     */
+    @Transactional
+    public Studiengang profilAendern(Long studiengangId, ProfilEingabe e) {
+        profilAendern(studiengangId, e.name(), e.abschluss(), e.aktuellesSemester(), e.gesamtCp(), e.regelstudienzeit(),
+                e.erreichteCp(), e.erlaubteVersuche(), e.ersteSemesterLage(), e.nutzerName());
+        return profilDetailsSetzen(studiengangId, e.hochschule(), e.studienbeginn(), e.angerechneteFachsemester(), e.wunschNote(),
+                e.avatarFarbe());
+    }
+
+    /**
+     * Was beim Speichern mit der neuen Lage des 1. Fachsemesters mit den Versuchen passiert (ändert nichts): nichts (leerer Plan),
+     * Versuche, die rücken, Anerkannt oder Semester fehlt bekommen, oder ein Fehler (ein geplanter Versuch lässt sich nicht
+     * verschieben). Das Formular zeigt bei einem nicht leeren Plan den Dialog und ruft dann {@link #profilAendernMitVerschieben}.
+     *
+     * @param neuesAktuellesSemester das aktuelle Semester, wie es nach dem Speichern gelten soll (für den neuen Semesternamen)
+     */
+    @Transactional(readOnly = true)
+    public LagenVerschiebung.Plan lagenwechselPlan(Long studiengangId, Semesterlage neueLage, int neuesAktuellesSemester) {
+        Studiengang s = profilLaden(studiengangId);
+        if (neueLage == s.getErsteSemesterLage()) {
+            return LagenVerschiebung.Plan.LEER;
+        }
+        return LagenVerschiebung.planen(s.getModule(), neueLage, s.getAktuellesSemester(), neuesAktuellesSemester, heute());
+    }
+
+    /**
+     * Wie {@link #profilAendern(Long, ProfilEingabe)}, ändert aber vorher die Versuche, die zur neuen Lage nicht mehr passen (Plan:
+     * {@link #lagenwechselPlan}): Sie rücken, werden Anerkannt oder bekommen Semester fehlt; das Datum eines verschobenen geplanten
+     * Versuchs fällt weg. Alles in EINER Transaktion: Scheitert irgendein Schritt, bleibt alles wie es war.
+     *
+     * @throws IllegalArgumentException bei einem Fehler im Plan oder wenn das Profil abgelehnt wird
+     */
+    @Transactional
+    public Studiengang profilAendernMitVerschieben(Long studiengangId, ProfilEingabe e) {
+        Studiengang s = profilLaden(studiengangId);
+        if (e.ersteSemesterLage() != s.getErsteSemesterLage()) {
+            LagenVerschiebung.Plan plan = LagenVerschiebung.planen(s.getModule(), e.ersteSemesterLage(), s.getAktuellesSemester(),
+                    e.aktuellesSemester(), heute());
+            if (plan.fehler() != null) {
+                throw new IllegalArgumentException(plan.fehler());
+            }
+            for (LagenVerschiebung.Eintrag eintrag : plan.eintraege()) {
+                Versuch versuch = s.getModule().stream().flatMap(m -> m.getVersuche().stream())
+                        .filter(v -> eintrag.versuchId().equals(v.getId())).findFirst().orElseThrow();
+                if (eintrag.art() != LagenVerschiebung.Art.RUECKT) { // Anerkannt oder fehlt: der Versuch behält sein Ergebnis
+                    versuch.setSemester(null);
+                    versuch.setTerminNr(null);
+                    versuch.setAenderungsvermerk(LagenText.vermerkOhneSemester(eintrag.von()));
+                    continue;
+                }
+                versuch.setSemester(eintrag.nach());
+                versuch.setTerminNr(eintrag.termin() == 2 ? 2 : null);
+                versuch.setAenderungsvermerk(eintrag.nach() == eintrag.von() ? LagenText.vermerkTermin(eintrag.terminAlt(), eintrag.termin())
+                        : LagenText.vermerk(eintrag.von(), eintrag.nach()));
+                if (eintrag.datumFaelltWeg()) {
+                    versuch.setPruefungsdatum(null);
+                    versuch.setPruefungsuhrzeit(null);
+                }
+            }
+        }
+        return profilAendern(studiengangId, e);
+    }
+
     // ---------- Persönliche Angaben und Studienverlauf (A2.1b) ----------
 
     /** Heute laut Uhr (ohne Uhr im Test: Systemzeit). */

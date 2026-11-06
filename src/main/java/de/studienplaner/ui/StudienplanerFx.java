@@ -481,10 +481,10 @@ public class StudienplanerFx extends Application {
         // Löschen: dieselbe Methode wie das ✕ in der Profilauswahl, danach zur Profilauswahl.
         ProfilFormular formular = new ProfilFormular(studiengangService, statistikService,
                 this::profilGeaendert, this::zeigeMenue,
-                profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl);
+                profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl, true);
         formular.bearbeiten(aktuellesProfil);
-        formular.setPadding(new Insets(15));
-        zeigeUnterseite(formular, Navigationsziel.PROFIL_BEARBEITEN);
+        // Eine Spalte (Klasse formular-spalte), mittig; die Seite selbst bleibt das Formular (Verlassbar, Schutz vor Datenverlust).
+        zeigeUnterseite(Formularbausteine.formularSeite(formular), Navigationsziel.PROFIL_BEARBEITEN);
     }
 
     /**

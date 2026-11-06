@@ -132,13 +132,26 @@ class SeitenRauchTest {
             seiten.put("Arbeit " + reiter, () -> new JobTrackerAnsicht(jobService, profil).reiterOeffnen(reiter));
         }
         seiten.put("Stundenkonto", () -> new StundenkontoAnsicht(jobService, id, () -> { }));
-        seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
+        seiten.put("Beispielfach Iota", () -> new OptionenAnsicht(einstellungService, id));
         seiten.put("Profil bearbeiten", () -> {
             ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true, () -> { });
             formular.bearbeiten(profil);
         });
         seiten.put("Profil neu", () -> new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
                 () -> { }));
+        seiten.put("Profil bearbeiten (breit, Spalte, Studienbeginn)", () -> {
+            studiengangService.profilDetailsSetzen(id, "Beispielfach Delta", "2024W", 1, new java.math.BigDecimal("2.3"), null);
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
+                    () -> { }, true);
+            formular.bearbeiten(studiengangService.alleProfile().stream().filter(p -> p.getId().equals(id)).findFirst().orElseThrow());
+            Formularbausteine.formularSeite(formular);
+        });
+        seiten.put("Profil neu (breit)", () -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
+                    () -> { }, true);
+            formular.neu();
+            Formularbausteine.formularSeite(formular);
+        });
         seiten.put("Klausur-Termin-Import", () -> new KlausurTerminImportAnsicht(importService, id, () -> { }));
 
         List<String> fehler = new ArrayList<>();

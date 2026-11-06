@@ -329,10 +329,10 @@ class KlausurUebersichtRegelnTest {
         assertThat(klausurService.klausurUebersicht(profilId, false).stream()
                 .filter(z -> z.versuchId().equals(ohneZeit)).findFirst().orElseThrow().markierungen())
                 .anyMatch(w -> w.feld() == WarnFeld.UHRZEIT && w.text().equals(KlausurService.KEINE_UHRZEIT));
-        // Fall 1: Semester vorbei, kein Ergebnis -> SEMESTER
+        // Fall 1: Semester vorbei, kein Ergebnis -> ERGEBNIS (das Ergebnis fehlt; früher SEMESTER, in der Klausurübersicht stand es beim Termin)
         Long semesterVorbei = versuch(modul("Vorbei2"), 1);
         studiengangService.aktuellesSemesterSetzen(profilId, 2);
-        assertThat(feldVon(semesterVorbei, "Semester 1 ist vorbei")).isEqualTo(WarnFeld.SEMESTER);
+        assertThat(feldVon(semesterVorbei, "Semester 1 ist vorbei")).isEqualTo(WarnFeld.ERGEBNIS);
     }
 
     @Test

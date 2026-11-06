@@ -1891,7 +1891,7 @@ public class ModulService {
         Integer semester = versuch.getSemester();
         boolean geplant = versuch.getErgebnis() == Versuchsergebnis.GEPLANT;
         if (geplant && semester != null && semester < aktuell) {
-            liste.add(new Warnung(WarnFeld.SEMESTER, "Semester " + semester + " ist vorbei, aber es fehlt das Ergebnis. "
+            liste.add(new Warnung(WarnFeld.ERGEBNIS, "Semester " + semester + " ist vorbei, aber es fehlt das Ergebnis. "
                     + "Trage es ein oder verschiebe den Termin."));
         }
         if (!geplant && semester != null && semester > aktuell) {

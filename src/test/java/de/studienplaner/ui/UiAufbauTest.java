@@ -999,7 +999,7 @@ class UiAufbauTest {
         // realistisch viele Daten: 50 weitere Module, davon 20 eingeplant (also 20 Zeilen in Planer und Klausurübersicht)
         Long bereichId = modulbereichService.modulbereicheVon(id).get(0).getId();
         for (int i = 0; i < 50; i++) {
-            ModulZeile z = modulService.modulAnlegen(id, "Zusatzmodul " + i, 3, 1 + i % 8, bereichId, Semesterlage.BEIDE, false, null);
+            ModulZeile z = modulService.modulAnlegen(id, "Beispielfach Tau " + i, 3, 1 + i % 8, bereichId, Semesterlage.BEIDE, false, null);
             if (i < 20) {
                 modulService.einplanen(z.id(), 1 + i % 8);
             }
@@ -1012,7 +1012,7 @@ class UiAufbauTest {
         seiten.put("Planer", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService,
                 profil, p -> { }));
         seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, profil));
-        seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
+        seiten.put("Beispielfach Iota", () -> new OptionenAnsicht(einstellungService, id));
         seiten.forEach((name, bauen) -> pruefe("Seite im Fensterrahmen: " + name, () -> SeitenPruefung.pruefe(name, bauen.get())));
         pruefe("Klausur-Planer 1280 x 820: Tabelle ohne Abschneiden, Modul als Kürzel, schmale Ergebnisspalte, Innenabstand", () -> {
             ModulZeile mitKuerzel = modulService.modulAnlegen(id, new de.studienplaner.service.ModulEingabe("Planer Langname Modul", 3, null,

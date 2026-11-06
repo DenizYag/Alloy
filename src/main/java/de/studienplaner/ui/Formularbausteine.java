@@ -518,15 +518,43 @@ final class Formularbausteine {
     }
 
     /**
-     * Feld "Bereits erreichte CP" im Profilformular: darunter eine graue Zeile für "Aus Modulen: … ·
-     * Gesamt: …" (nur im Bearbeiten-Modus gefüllt, sonst leer und ausgeblendet). Module zählt der
-     * StatistikService automatisch mit.
+     * Eine graue Zeile unter Feldern (Klasse {@code zusatz}, bricht um); zuerst ausgeblendet. Im Profilformular: "Aus Modulen: … ·
+     * Gesamt: …" (nur im Bearbeiten-Modus), das berechnete Fachsemester und der Hinweis zur Regelstudienzeit.
      */
-    static VBox startwertFeld(TextField feld, Label uebersicht) {
-        uebersicht.setStyle(GRAUER_TEXT);
-        uebersicht.setWrapText(true);
-        sichtbar(uebersicht, false);
-        return new VBox(3, feld, uebersicht);
+    static Label grauZeile() {
+        Label zeile = new Label();
+        zeile.getStyleClass().add("zusatz");
+        zeile.setWrapText(true);
+        sichtbar(zeile, false);
+        return zeile;
+    }
+
+    /**
+     * Macht ein Formular zur Seite mit einer Spalte: Das Formular bekommt die Klasse {@code formular-spalte} (bevorzugt und höchstens
+     * 560 px, in schmalen Feldern so breit wie der Platz) und steht mittig. Für alle voll breiten Formulare.
+     */
+    static <F extends Region & Verlassbar> VBox formularSeite(F formular) {
+        if (!formular.getStyleClass().contains("formular-spalte")) {
+            formular.getStyleClass().add("formular-spalte");
+        }
+        return new FormularSeite(formular, formular);
+    }
+
+    /** Die Seite um ein voll breites Formular: mittig, mit Rand; das Verlassen-Prüfen (Änderungen speichern?) geht ans Formular. */
+    private static final class FormularSeite extends VBox implements Verlassbar {
+        private final Verlassbar formular;
+
+        FormularSeite(Region inhalt, Verlassbar formular) {
+            super(inhalt);
+            this.formular = formular;
+            setAlignment(Pos.TOP_CENTER);
+            setPadding(new Insets(15));
+        }
+
+        @Override
+        public boolean verlassenErlaubt() {
+            return formular.verlassenErlaubt();
+        }
     }
 
     // Breite eines Notenfelds: Der graue Hinweis "leer = unbenotet bestanden" passt ganz hinein.

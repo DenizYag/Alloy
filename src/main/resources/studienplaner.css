@@ -868,6 +868,39 @@
     -fx-text-fill: -text-grau;
 }
 
+/* Dialog "Versuche passend verschieben?" (LagenDialog): feste Breite, die Liste scrollt erst ab neun Einträgen (Höhe für acht Zeilen). */
+.lagen-inhalt {
+    -fx-pref-width: 520px;
+}
+
+/* Tabelle im Dialog "Beim Speichern ändert sich": Zeilen und Kopf je 32 px (LagenDialog.ZEILE), keine Auswahl-Hervorhebung. */
+.lagen-tabelle {
+    -fx-fixed-cell-size: 32px;
+}
+
+.lagen-tabelle .column-header,
+.lagen-tabelle .filler {
+    -fx-size: 32px;
+}
+
+.lagen-tabelle .table-row-cell:filled:selected,
+.lagen-tabelle .table-row-cell:filled:selected .table-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -fx-text-background-color;
+}
+
+/* Eintrag "Ältere anzeigen" in der Studienbeginn-Liste: kein Wert, sondern eine Aktion (kursiv, grau). */
+.auswahl-mehr {
+    -fx-font-style: italic;
+    -fx-text-fill: -text-grau;
+}
+
+/* Voll breite Formulare (eigene Seite): eine Spalte, bevorzugt und höchstens 560 px, mittig (Formularbausteine.formularSeite). */
+.formular-spalte {
+    -fx-pref-width: 560px;
+    -fx-max-width: 560px;
+}
+
 /* Platzhalter in Textfeldern: dasselbe Grau wie in Auswahllisten (Kontrast mindestens 5 : 1 auch auf dem Verlauf am Feldrand; JavaFX-Standard #B2B2B2 hat 2,1 : 1) */
 .text-input {
     -fx-prompt-text-fill: -text-grau;
