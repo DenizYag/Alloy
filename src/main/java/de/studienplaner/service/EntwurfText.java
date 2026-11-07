@@ -15,6 +15,10 @@ public final class EntwurfText {
     public static final String NICHT_SPEICHERN = "Nicht speichern";
     public static final String ZURUECK = "Zurück";
 
+    // Option "Automatisch zwischenspeichern": die grüne Meldung und die rote, wenn das stille Speichern nicht ging
+    public static final String AUTO_GESPEICHERT = "Automatisch zwischengespeichert";
+    public static final String AUTO_FEHLER = "Automatisch speichern war nicht möglich. Prüfe die Eingaben.";
+
     // Beim Öffnen eines Ablaufs mit vorhandenem Entwurf
     public static final String FORTSETZEN_TITEL = "Weiter machen, wo du zuletzt aufgehört hast?";
     public static final String WEITERMACHEN = "Weitermachen";

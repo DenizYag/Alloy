@@ -422,7 +422,8 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     /** Verlassen mit geänderter Auswahl fragt wie überall; "Speichern" startet den Import (die Seite bleibt, bis er fertig ist). */
     @Override
     public boolean verlassenErlaubt() {
-        return FormularAuswahl.pruefen(() -> geaendert, () -> {
+        // "Speichern" startet hier den Import: nie still, auch bei "Automatisch zwischenspeichern" an
+        return FormularAuswahl.pruefenImmerFragen(geaendert, () -> {
             importStarten();
             return false;
         }, () -> geaendert = false).weiter();

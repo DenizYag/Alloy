@@ -25,9 +25,21 @@ public class EinstellungService {
         this.repository = repository;
     }
 
-    /** Der Wert, der für das Profil gilt (Standard, wenn nichts oder Unbrauchbares gespeichert ist). */
+    /** Platzhalter-Id der Optionen, die für die ganze App gelten (wie {@code EntwurfService.OHNE_PROFIL}); kein Profil hat sie. */
+    public static final Long GLOBAL_ID = 0L;
+
+    /** Der Wert einer App-weiten Option (Standard, wenn nichts oder Unbrauchbares gespeichert ist). */
+    @Transactional(readOnly = true)
+    public int global(Option option) {
+        return wert(GLOBAL_ID, option);
+    }
+
+    /** Der Wert, der für das Profil gilt (Standard, wenn nichts oder Unbrauchbares gespeichert ist); App-weite Optionen ignorieren das Profil. */
     @Transactional(readOnly = true)
     public int wert(Long studiengangId, Option option) {
+        if (option.istGlobal()) {
+            studiengangId = GLOBAL_ID;
+        }
         if (studiengangId == null) {
             return option.getStandard();
         }
@@ -71,6 +83,9 @@ public class EinstellungService {
      * @throws IllegalArgumentException wenn das Profil fehlt oder der Wert für die Option nicht erlaubt ist
      */
     public void setzen(Long studiengangId, Option option, int wert) {
+        if (option.istGlobal()) {
+            studiengangId = GLOBAL_ID;
+        }
         if (studiengangId == null) {
             throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
         }

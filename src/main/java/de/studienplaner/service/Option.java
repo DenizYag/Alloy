@@ -35,10 +35,12 @@ public enum Option {
     /** Lernplaner: lernfreie Wochentage als Maske (Bit 0 = Montag bis Bit 6 = Sonntag; 0 = keine). */
     LERN_FREIE_TAGE("lern_freie_tage", Gruppe.LERNPLANER, 0, java.util.stream.IntStream.range(0, 128).boxed().toList()),
     /** Lernplaner: Standard-Ziel-Stufe (0 Rookie, 1 Boss, 2 Nerd). */
-    LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2));
+    LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
+    /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
+    AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0));
 
-    /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). */
-    public enum Gruppe { ANZEIGE, LERNPLANER }
+    /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). ALLGEMEIN gilt für alle Profile. */
+    public enum Gruppe { ANZEIGE, LERNPLANER, ALLGEMEIN }
 
     private final String schluessel;
     private final Gruppe gruppe;
@@ -56,6 +58,11 @@ public enum Option {
     public Gruppe getGruppe() { return gruppe; }
     public int getStandard() { return standard; }
     public List<Integer> getErlaubt() { return erlaubt; }
+
+    /** Gilt die Option für die ganze App (gespeichert unter {@link EinstellungService#GLOBAL_ID}) statt je Profil? */
+    public boolean istGlobal() {
+        return gruppe == Gruppe.ALLGEMEIN;
+    }
 
     public boolean istErlaubt(int wert) {
         return erlaubt.contains(wert);

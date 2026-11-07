@@ -119,6 +119,42 @@ class EinstellungServiceTest {
     }
 
     @Test
+    void automatischZwischenspeichernIstImStandardAnAuchOhneProfil() {
+        assertThat(service.global(Option.AUTO_SPEICHERN)).isEqualTo(1);
+        assertThat(service.wert(null, Option.AUTO_SPEICHERN)).isEqualTo(1);
+        assertThat(service.wert(profilA, Option.AUTO_SPEICHERN)).isEqualTo(1);
+    }
+
+    @Test
+    void automatischZwischenspeichernGiltFuerAlleProfileUndWirdUnterDerPlatzhalterIdGespeichert() {
+        service.setzen(profilA, Option.AUTO_SPEICHERN, 0);
+
+        assertThat(service.global(Option.AUTO_SPEICHERN)).isZero();
+        assertThat(service.wert(profilB, Option.AUTO_SPEICHERN)).isZero();
+        assertThat(service.wert(null, Option.AUTO_SPEICHERN)).isZero();
+        assertThat(repository.findByStudiengangId(profilA)).isEmpty();
+        assertThat(repository.findByStudiengangId(EinstellungService.GLOBAL_ID)).hasSize(1);
+        // ohne Profil lässt sie sich auch setzen (Seite "Meine Profile")
+        service.setzen(null, Option.AUTO_SPEICHERN, 1);
+        assertThat(service.global(Option.AUTO_SPEICHERN)).isEqualTo(1);
+        assertThat(repository.findByStudiengangId(EinstellungService.GLOBAL_ID)).hasSize(1);
+        assertThatThrownBy(() -> service.setzen(profilA, Option.AUTO_SPEICHERN, 2)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void zuruecksetzenUndProfilLoeschenLassenDieAppOptionUnberuehrt() {
+        service.setzen(profilA, Option.AUTO_SPEICHERN, 0);
+        service.setzen(profilA, Option.EINHEITSDAUER, 90);
+
+        service.zuruecksetzen(profilA);
+        assertThat(service.global(Option.AUTO_SPEICHERN)).isZero();
+        assertThat(service.wert(profilA, Option.EINHEITSDAUER)).isEqualTo(120);
+
+        studiengangService.profilLoeschen(profilA);
+        assertThat(service.global(Option.AUTO_SPEICHERN)).isZero();
+    }
+
+    @Test
     void dieBezeichnungDerPunkteIstImStandardLpUndGiltJeProfil() {
         assertThat(service.einheit(profilA)).isEqualTo(Leistungseinheit.Bezeichnung.LP);
         assertThat(service.einheit(null)).isEqualTo(Leistungseinheit.Bezeichnung.LP);

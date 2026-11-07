@@ -1006,4 +1006,101 @@ class ProfilFormularTest {
             return null;
         });
     }
+
+    @Test
+    void auchDerNutzerNameKommtNieInDenImportEntwurf() throws Exception {
+        fx(() -> {
+            ProfilEingabe vorbelegung = new ProfilEingabe("Import", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER,
+                    "Beispielname Test");
+            ProfilFormular f = new ProfilFormular(e -> { }, vorbelegung, e -> { }, () -> { });
+            ProfilEingabe entwurf = f.entwurf();
+            assertThat(entwurf.nutzerName()).as("nur für die Begrüßung, nie in einem Import-Entwurf").isNullOrEmpty();
+            assertThat(entwurf.hochschule()).isNull();
+            return null;
+        });
+    }
+
+    // ---------- Automatisch zwischenspeichern: Auto-Speichern geht nur über speichernOk (mit Lagen-Dialog) ----------
+
+    private ProfilFormular formularMitMeldung() {
+        return new ProfilFormular(service, statistikService, pr -> Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Profil gespeichert"),
+                () -> { }, p -> true, () -> { }, true);
+    }
+
+    @Test
+    void beiAutoSpeichernErscheintDerLagenDialogAbbrechenBleibtUndZustimmenSpeichertMitNurEinerMeldung() throws Exception {
+        Studiengang p = profil("Lage auto");
+        Long modulId = soSeModul(p, 4);
+        List<LagenVerschiebung.Plan> gefragt = new ArrayList<>();
+        boolean[] weiter = {false};
+        ProfilFormular[] formular = new ProfilFormular[1];
+        AutoSpeichern.an = () -> true;
+        FormularAuswahl.standardFrage = () -> {
+            throw new AssertionError("Bei Auto-Speichern kommt keine Frage Änderungen speichern");
+        };
+        try {
+            boolean erster = fx(() -> {
+                FormularAuswahl.waechterZuruecksetzen();
+                formular[0] = formularMitMeldung();
+                formular[0].bearbeiten(geladen(p));
+                formular[0].lagenFrage(plan -> {
+                    gefragt.add(plan);
+                    return weiter[0];
+                });
+                ((RadioButton) finde(formular[0], "erste-lage-sommer")).setSelected(true);
+                return formular[0].verlassenErlaubt();
+            });
+
+            assertThat(erster).as("Abbrechen im Dialog: man bleibt").isFalse();
+            assertThat(gefragt).as("der Dialog wurde trotz Auto-Speichern gezeigt").hasSize(1);
+            assertThat(geladen(p).getErsteSemesterLage()).isEqualTo(Semesterlage.WINTER);
+            assertThat(modulService.versuche(modulId).get(0).semester()).isEqualTo(4);
+
+            weiter[0] = true;
+            boolean zweiter = fx(() -> formular[0].verlassenErlaubt());
+
+            assertThat(zweiter).isTrue();
+            assertThat(gefragt).hasSize(2);
+            assertThat(geladen(p).getErsteSemesterLage()).isEqualTo(Semesterlage.SOMMER);
+            assertThat(modulService.versuche(modulId).get(0).semester()).isEqualTo(5);
+            assertThat(Statusband.letzterTyp()).isEqualTo(MeldungBox.Typ.ERFOLG);
+            assertThat(Statusband.letzterText()).as("nur EINE Erfolgsmeldung, nicht auch Profil gespeichert")
+                    .isEqualTo(de.studienplaner.service.EntwurfText.AUTO_GESPEICHERT);
+        } finally {
+            AutoSpeichern.an = () -> false;
+            FormularAuswahl.standardFrage = AenderungenDialog::fragen;
+            fx(() -> {
+                FormularAuswahl.waechterZuruecksetzen();
+                return null;
+            });
+        }
+    }
+
+    @Test
+    void beiAutoSpeichernOhnePflichtfeldBleibtManMitRoterMeldungUndNichtsGehtVerloren() throws Exception {
+        Studiengang p = profil("Pflicht auto");
+        AutoSpeichern.an = () -> true;
+        try {
+            boolean weiter = fx(() -> {
+                FormularAuswahl.waechterZuruecksetzen();
+                ProfilFormular f = formularMitMeldung();
+                f.bearbeiten(geladen(p));
+                ((javafx.scene.control.TextField) finde(f, "studiengang-name")).setText("");
+                boolean ergebnis = f.verlassenErlaubt();
+                assertThat(f.hatAenderungen()).as("die Eingabe bleibt stehen").isTrue();
+                return ergebnis;
+            });
+
+            assertThat(weiter).isFalse();
+            assertThat(Statusband.letzterTyp()).isEqualTo(MeldungBox.Typ.FEHLER);
+            assertThat(Statusband.letzterText()).isEqualTo(de.studienplaner.service.EntwurfText.AUTO_FEHLER);
+            assertThat(geladen(p).getName()).isEqualTo("Pflicht auto");
+        } finally {
+            AutoSpeichern.an = () -> false;
+            fx(() -> {
+                FormularAuswahl.waechterZuruecksetzen();
+                return null;
+            });
+        }
+    }
 }

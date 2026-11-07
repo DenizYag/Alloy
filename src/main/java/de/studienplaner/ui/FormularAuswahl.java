@@ -1,5 +1,8 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.ZwischenspeicherRegel;
+import de.studienplaner.service.ZwischenspeicherRegel.Entscheidung;
+
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -86,7 +89,18 @@ final class FormularAuswahl {
      */
     static Ergebnis pruefen(boolean aenderungen, Supplier<Antwort> frage, BooleanSupplier speichern, Runnable verwerfen,
                             Aenderungswaechter waechter) {
-        if (!aenderungen) {
+        return pruefen(aenderungen ? Entscheidung.FRAGEN : Entscheidung.KEINE, frage, speichern, verwerfen, waechter, () -> { }, () -> { });
+    }
+
+    /**
+     * Wie oben, aber mit der Entscheidung der Regel {@link ZwischenspeicherRegel}: KEINE = nichts zu tun, FRAGEN = die Rückfrage,
+     * AUTO = still speichern ohne Dialog. AUTO: Gelingt {@code speichern}, läuft {@code beiAuto} (die grüne Meldung) und das Ergebnis ist
+     * GESPEICHERT; sonst läuft {@code beiAutoFehler} und der Nutzer BLEIBT (nichts geht verloren). Ein Dialog, den {@code speichern}
+     * selbst zeigt (zum Beispiel der Lagen-Dialog im Profil), bleibt erhalten; "Abbrechen" darin heißt: man bleibt.
+     */
+    static Ergebnis pruefen(Entscheidung entscheidung, Supplier<Antwort> frage, BooleanSupplier speichern, Runnable verwerfen,
+                            Aenderungswaechter waechter, Runnable beiAuto, Runnable beiAutoFehler) {
+        if (entscheidung == Entscheidung.KEINE) {
             return Ergebnis.KEINE_AENDERUNG;
         }
         if (waechter.dialogOffen()) {
@@ -94,6 +108,22 @@ final class FormularAuswahl {
         }
         if (waechter.freigegeben()) {
             return Ergebnis.KEINE_AENDERUNG;
+        }
+        if (entscheidung == Entscheidung.AUTO) {
+            boolean gelungen;
+            waechter.dialogBeginnt(); // auch hier nie zwei Dialoge zugleich (der Lagen-Dialog läuft in einer eigenen Ereignisschleife)
+            try {
+                gelungen = speichern.getAsBoolean();
+            } finally {
+                waechter.dialogEndet();
+            }
+            if (!gelungen) {
+                beiAutoFehler.run();
+                return Ergebnis.BLEIBEN;
+            }
+            waechter.freigeben();
+            beiAuto.run();
+            return Ergebnis.GESPEICHERT;
         }
         waechter.dialogBeginnt();
         Antwort antwort;
@@ -126,19 +156,52 @@ final class FormularAuswahl {
         WAECHTER.zuruecksetzen();
     }
 
-    /** Mit einer eigenen Frage (zum Beispiel "Zwischenspeichern?") und dem Wächter der App. */
+    /** Mit einer eigenen Frage (zum Beispiel "Zwischenspeichern?"), dem Wächter der App und der Option "Automatisch zwischenspeichern". */
     static Ergebnis pruefen(boolean aenderungen, Supplier<Antwort> frage, BooleanSupplier speichern, Runnable verwerfen) {
-        return pruefen(aenderungen, frage, speichern, verwerfen, WAECHTER);
+        return pruefen(aenderungen, false, frage, speichern, verwerfen, () -> true);
     }
 
-    /** Mit dem echten Dialog und dem Wächter der App. */
+    /**
+     * Die Prüfung der App: entscheidet über {@link AutoSpeichern} (Option an: still speichern und grün melden, sonst fragen).
+     *
+     * @param immerFragen fragt unabhängig von der Option (neuer Lernplan, Import)
+     * @param warGespeichert nach gelungenem stillem Speichern: wurde wirklich gespeichert? (nur dann kommt die Meldung)
+     */
+    static Ergebnis pruefen(boolean aenderungen, boolean immerFragen, Supplier<Antwort> frage, BooleanSupplier speichern,
+                            Runnable verwerfen, BooleanSupplier warGespeichert) {
+        Entscheidung entscheidung = AutoSpeichern.entscheide(aenderungen, immerFragen);
+        long[] vorher = new long[1];
+        return pruefen(entscheidung, frage, () -> {
+            if (entscheidung == Entscheidung.AUTO) {
+                vorher[0] = Statusband.gezaehlt();
+            }
+            return speichern.getAsBoolean();
+        }, verwerfen, WAECHTER, () -> {
+            if (warGespeichert.getAsBoolean()) {
+                AutoSpeichern.melden(vorher[0]);
+            }
+        }, () -> AutoSpeichern.fehlschlag(vorher[0]));
+    }
+
+    /** Die Frage "Änderungen speichern?"; Tests setzen sie (sonst zeigt sie den echten Dialog). */
+    static Supplier<Antwort> standardFrage = AenderungenDialog::fragen;
+
+    /** Mit dem Dialog "Änderungen speichern?" und dem Wächter der App. */
     static Ergebnis pruefen(boolean aenderungen, BooleanSupplier speichern, Runnable verwerfen) {
-        return pruefen(aenderungen, AenderungenDialog::fragen, speichern, verwerfen, WAECHTER);
+        return pruefen(aenderungen, standardFrage, speichern, verwerfen);
     }
 
     /** Wie oben für ein Formular mit {@code hatAenderungen()}. */
     static Ergebnis pruefen(BooleanSupplier hatAenderungen, BooleanSupplier speichern, Runnable verwerfen) {
         return pruefen(hatAenderungen.getAsBoolean(), speichern, verwerfen);
+    }
+
+    /**
+     * Wie {@link #pruefen(boolean, BooleanSupplier, Runnable)}, fragt aber IMMER (nie still speichern), auch wenn die Option an ist: für
+     * Stellen, an denen "Speichern" etwas anderes bedeutet als Zwischenspeichern (der Import startet).
+     */
+    static Ergebnis pruefenImmerFragen(boolean aenderungen, BooleanSupplier speichern, Runnable verwerfen) {
+        return pruefen(aenderungen, true, standardFrage, speichern, verwerfen, () -> true);
     }
 
     /**

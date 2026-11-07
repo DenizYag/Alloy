@@ -1149,10 +1149,10 @@ class UiAufbauTest {
     private void optionenSeite(Studiengang profil) {
         pruefe("OptionenAnsicht", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
-            // immer nur ein Reiter sichtbar: "Anzeige" (4 Auswahlfelder), "Lernplaner" (8 Auswahlfelder plus die Wochentage)
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(4);
+            // immer nur ein Reiter sichtbar: "Anzeige" (4 Auswahlfelder plus "Automatisch zwischenspeichern"), "Lernplaner" (8 plus die Wochentage)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(5);
             ansicht.reiterOeffnen("Lern-Planer");
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 4 - 1);
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 5 - 1);
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();

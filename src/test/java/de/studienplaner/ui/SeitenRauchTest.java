@@ -137,6 +137,13 @@ class SeitenRauchTest {
         }
         seiten.put("Stundenkonto", () -> new StundenkontoAnsicht(jobService, id, () -> { }));
         seiten.put("Beispielfach Iota", () -> new OptionenAnsicht(einstellungService, id));
+        // A3-1: Die App-weite Option "Automatisch zwischenspeichern" steht im Reiter Anzeige; die Seite scrollt nicht als Ganzes
+        seiten.put("Optionen (Reiter Anzeige, Automatisch zwischenspeichern)", () -> {
+            OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, id);
+            assertThat(ansicht.auswahlFuerTest(de.studienplaner.service.Option.AUTO_SPEICHERN).getValue()).isEqualTo(1);
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Optionen (Reiter Anzeige)", ansicht);
+            assertThat(mass.gekuerzt()).isEmpty();
+        });
         seiten.put("Profil bearbeiten", () -> {
             ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true, () -> { });
             formular.bearbeiten(profil);

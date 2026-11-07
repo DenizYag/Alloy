@@ -43,6 +43,9 @@ final class Statusband {
     // Die Aktion neben dem Text (nur bei zeigenMitAktion sichtbar), zum Beispiel "Stand übernehmen".
     private static final Hyperlink AKTION = new Hyperlink();
     private static Runnable aktionLauf;
+    private static long gezaehlt;
+    private static MeldungBox.Typ letzterTyp;
+    private static String letzterText;
     private static HBox karte;
     private static Timeline takt;
     private static Animation bewegung;
@@ -115,7 +118,25 @@ final class Statusband {
         zeigen(typ, text, aktionText, aktionTipp, aktion);
     }
 
+    /** Wie oft eine Meldung gezeigt wurde (auch ohne Fenster, etwa in Tests): Wer wissen will, ob ein Ablauf selbst gemeldet hat, vergleicht. */
+    static long gezaehlt() {
+        return gezaehlt;
+    }
+
+    /** Die Art der zuletzt gezeigten Meldung (null = noch keine). */
+    static MeldungBox.Typ letzterTyp() {
+        return letzterTyp;
+    }
+
+    /** Der Text der zuletzt gezeigten Meldung (null = noch keine). */
+    static String letzterText() {
+        return letzterText;
+    }
+
     private static void zeigen(MeldungBox.Typ typ, String text, String aktionText, String aktionTipp, Runnable aktion) {
+        gezaehlt++;
+        letzterTyp = typ;
+        letzterText = text;
         if (karte == null) {
             return;
         }

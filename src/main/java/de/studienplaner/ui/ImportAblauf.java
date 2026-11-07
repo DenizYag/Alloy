@@ -822,7 +822,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
             sitzungAbgleichen();
             weiter = entwurfSteuerung.verlassen(this, entwurfGeaendert(), () -> gespeicherterStand = entwurfAlsText(), () -> { });
         } else {
-            weiter = FormularAuswahl.pruefen(() -> true, () -> false, () -> { }).weiter();
+            // Ohne Entwurf gibt es nichts zu speichern: Hier wird nie still gespeichert, die Frage kommt immer
+            weiter = FormularAuswahl.pruefenImmerFragen(true, () -> false, () -> { }).weiter();
         }
         if (weiter) {
             sitzung.zuruecksetzen();

@@ -1081,7 +1081,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         if (entwurfSteuerung != null && entwurf.planId() == null) {
             // Neuer Plan: "Zwischenspeichern?" statt "Änderungen speichern?" (der Plan entsteht erst mit "Plan speichern")
             boolean nochNieGespeichert = entwurfSteuerung.geoeffnetId() == null;
-            return entwurfSteuerung.verlassen(this, nochNieGespeichert || datenGeaendert(), this::ausgangSetzen, this::ausgangSetzen);
+            // Noch nie zwischengespeichert: fragt IMMER, auch bei "Automatisch zwischenspeichern" an
+            return entwurfSteuerung.verlassen(this, nochNieGespeichert || datenGeaendert(), nochNieGespeichert, this::ausgangSetzen,
+                    this::ausgangSetzen);
         }
         return FormularAuswahl.pruefen(datenGeaendert(), aenderungenFrage, () -> {
             String grund = hatModulMitTermin() ? sperrGrund(2) : LernplanText.WEITER_GRUND;

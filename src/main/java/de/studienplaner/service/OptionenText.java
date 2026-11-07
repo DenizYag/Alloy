@@ -12,7 +12,8 @@ public final class OptionenText {
     public static final String SEITE = "Allgemeine Optionen";
     public static final String ZURUECKSETZEN = "Auf Standard zurücksetzen";
     public static final String GESPEICHERT = "Gespeichert.";
-    public static final String TIPP = "Die Optionen gelten nur für dieses Profil. Jede Änderung wird sofort gespeichert.";
+    public static final String TIPP = "Die Optionen gelten nur für dieses Profil, außer „Automatisch zwischenspeichern“ (gilt für alle). "
+            + "Jede Änderung wird sofort gespeichert.";
 
     public static final String RUECKFRAGE_TITEL = "Auf Standard zurücksetzen";
     public static final String RUECKFRAGE_TEXT = "Alle Optionen dieses Profils auf den Standard zurücksetzen?\n\n"
@@ -34,6 +35,7 @@ public final class OptionenText {
         return switch (gruppe) {
             case ANZEIGE -> "Anzeige";
             case LERNPLANER -> "Lern-Planer";
+            case ALLGEMEIN -> "Speichern";
         };
     }
 
@@ -56,6 +58,7 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Lernzeitfenster: Ende";
             case LERN_FREIE_TAGE -> "Lernfreie Wochentage";
             case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
+            case AUTO_SPEICHERN -> "Automatisch zwischenspeichern";
         };
     }
 
@@ -74,6 +77,8 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
+            case AUTO_SPEICHERN -> "Ein: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
+                    + "geändert hat. Aus: Die App fragt vorher. Ein neuer Lernplan fragt immer. Gilt für alle Profile.";
         });
     }
 
@@ -84,7 +89,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
-            case TIPPS_ANZEIGEN -> wert == 1 ? "Ein" : "Aus";
+            case TIPPS_ANZEIGEN, AUTO_SPEICHERN -> wert == 1 ? "Ein" : "Aus";
             case LERN_INTENSIV_WOCHEN -> wert + " Wochen";
             case LERN_TAGESLIMIT -> wert == 1 ? "1 Stunde" : wert + " Stunden";
             case LERN_MAX_MODULE -> wert == 1 ? "1 Modul" : wert + " Module";

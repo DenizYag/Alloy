@@ -85,12 +85,24 @@ final class EntwurfSteuerung {
      * @return true = der Ablauf darf verlassen werden
      */
     boolean verlassen(EntwurfAblauf ablauf, boolean aenderungen, Runnable gespeichert, Runnable verwerfen) {
-        return FormularAuswahl.pruefen(aenderungen, EntwurfDialoge.zwischenFrage, () -> {
-            if (speichern(ablauf)) {
+        return verlassen(ablauf, aenderungen, false, gespeichert, verwerfen);
+    }
+
+    /**
+     * Wie oben. Ist "Automatisch zwischenspeichern" an, wird still gespeichert (mit der grünen Meldung) und nicht gefragt; die Frage
+     * "Entwurf ersetzen?" bleibt dabei erhalten (kein stilles Überschreiben), "Behalten" verlässt den Ablauf ohne Speichern und ohne Meldung.
+     *
+     * @param immerFragen fragt unabhängig von der Option (neuer Lernplan, der noch nie zwischengespeichert wurde)
+     */
+    boolean verlassen(EntwurfAblauf ablauf, boolean aenderungen, boolean immerFragen, Runnable gespeichert, Runnable verwerfen) {
+        boolean[] wirklich = new boolean[1];
+        return FormularAuswahl.pruefen(aenderungen, immerFragen, EntwurfDialoge.zwischenFrage, () -> {
+            wirklich[0] = speichern(ablauf);
+            if (wirklich[0]) {
                 gespeichert.run();
             }
             return true;
-        }, verwerfen).weiter();
+        }, verwerfen, () -> wirklich[0]).weiter();
     }
 
     /** Setzt den Entwurf mit dieser Nummer ohne Rückfrage fort (Liste der Lernpläne); ein unlesbarer wird gelöscht, der Ablauf beginnt leer. */

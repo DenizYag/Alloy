@@ -150,6 +150,14 @@ public class StudienplanerFx extends Application {
         lernplanService = spring.getBean(de.studienplaner.service.LernplanService.class);
         entwurfService = spring.getBean(de.studienplaner.service.EntwurfService.class);
         einstellungService = spring.getBean(EinstellungService.class);
+        // "Automatisch zwischenspeichern" gilt für die ganze App und wird bei jedem Verlassen frisch gelesen; geht das Lesen schief, fragt die App.
+        AutoSpeichern.an = () -> {
+            try {
+                return einstellungService.global(de.studienplaner.service.Option.AUTO_SPEICHERN) == 1;
+            } catch (RuntimeException unlesbar) {
+                return false;
+            }
+        };
         importService = spring.getBean(ImportService.class);
         zitate = ZitatDesTages.ausDatei();
 

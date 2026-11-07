@@ -144,6 +144,10 @@ final class OptionenAnsicht extends VBox {
         return reiter;
     }
 
+    ComboBox<Integer> auswahlFuerTest(Option option) {
+        return auswahlen.get(option);
+    }
+
     private static GridPane rasterErzeugen() {
         GridPane raster = new GridPane();
         raster.setHgap(24);
@@ -280,7 +284,8 @@ final class OptionenAnsicht extends VBox {
             } else {
                 auswahlen.get(zeile.option()).setValue(zeile.wert());
             }
-            alleStandard &= zeile.istStandard();
+            // "Auf Standard zurücksetzen" gilt für das Profil; die App-weite Option (Automatisch zwischenspeichern) bleibt, wie sie ist.
+            alleStandard &= zeile.istStandard() || zeile.option().istGlobal();
         }
         zuruecksetzen.setGrund(alleStandard ? OptionenText.SCHON_STANDARD : null);
         laedt = false;
