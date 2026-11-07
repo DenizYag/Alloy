@@ -7,6 +7,7 @@ import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.KlausurGruppen.Eintrag;
 import de.studienplaner.service.KlausurService;
 import de.studienplaner.service.KlausurZeile;
+import de.studienplaner.service.LernplanText;
 import de.studienplaner.service.ModulAnzeige;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulZeile;
@@ -54,6 +55,10 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 public class KlausurAnsicht extends VBox implements Verlassbar {
 
     private static final double RECHTS_BREITE = 320;
+    /** "Modul" ist fest (gemessen vorher rund 280 px, jetzt die Hälfte): Kürzel genügen, der volle Name steht im Tooltip. */
+    static final double MODUL_BREITE = 140;
+    /** "Ort" ist die einzige wachsende Spalte (Räume sind oft lang). */
+    static final double ORT_MIN = 80;
 
     private final KlausurService klausurService;
     private final ModulService modulService;
@@ -75,6 +80,24 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private KlausurZeile bearbeiteteZeile;
     // true, solange das Programm selbst die Auswahl der Tabelle ändert (der Listener soll dann nichts tun).
     private boolean ignoriereAuswahl;
+    // Je Semester: Modul-ID → Name des Lernplans (Spalte "Lernplan"); der Setter kommt nach dem Konstruktor, gelesen wird erst beim Zeichnen.
+    private java.util.function.IntFunction<Map<Long, String>> lernplanNamen = nr -> Map.of();
+    private final Map<Integer, Map<Long, String>> planCache = new java.util.HashMap<>();
+
+    /** Liefert je Semester die Lernpläne der Module (Modul-ID → Plan-Name) für die Spalte "Lernplan". */
+    void lernplanNamenSetzen(java.util.function.IntFunction<Map<Long, String>> namen) {
+        this.lernplanNamen = namen;
+        planCache.clear();
+        tabelle.refresh();
+    }
+
+    /** Der Lernplan des Semesters der Zeile, in dem das Modul angehakt ist; null = keiner (Kopfzeile, ohne Semester). */
+    private String planNameVon(Eintrag e) {
+        if (e == null || e.istKopf() || e.zeile().semester() == null) {
+            return null;
+        }
+        return planCache.computeIfAbsent(e.zeile().semester(), lernplanNamen::apply).get(e.zeile().modulId());
+    }
 
     /** Der Knopf "Klausur-Termin-Import" im Kopf, rechts neben dem Schalter. */
     void importOeffnerSetzen(Runnable oeffnen) {
@@ -152,6 +175,9 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(Formularbausteine.<Eintrag>ergebnisSpalte(
                 e -> e.istKopf() ? null : e.zeile().ergebnis(),
                 e -> e.istKopf() ? null : e.zeile().note()));
+        // Nur Anzeige (wie im Klausur-Planer): Haken, wenn das Modul in einem Lernplan des Semesters der Zeile angehakt ist.
+        tabelle.getColumns().add(HakenSpalte.<Eintrag>anzeige(LernplanText.PLANER_SPALTE, e -> planNameVon(e) != null,
+                e -> LernplanText.imPlanTipp(planNameVon(e))));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
                 new TabellenAktion<Eintrag>("✎", "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
                         e -> formularOeffnen(e.zeile(), false), e -> !e.istKopf()),
@@ -159,21 +185,22 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                         e -> versuchLoeschen(e.zeile()), e -> !e.istKopf()))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
-        // Endgültige Breiten (px): ⚠ 36 | Modul flexibel (mindestens 150) | Termin 70 | Datum 105 | Uhrzeit 55 |
-        // Ort 80 | Verbleibend 90 | Versuch 60 | Ergebnis 75 | Aktionen 72. Fest: 643 px, bei 1280 px Fenster hat
-        // die Tabelle ca. 900 px, "Modul" bekommt also rund 250 px.
+        // Endgültige Breiten (px): ⚠ 36 | Modul 140 | Termin 70 | Datum 105 | Uhrzeit 55 | Ort flexibel (mindestens 80) |
+        // Verbleibend 90 | Versuch 60 | Ergebnis 72 | Lernplan 72 | Aktionen 72. Nur "Ort" wächst; Gemessenes steht in
+        // KlausurLernplanSpalteTest und docs/REGELN-DETAIL.md (A2-B4).
         for (TableColumn<Eintrag, ?> spalte : tabelle.getColumns()) {
             switch (String.valueOf(spalte.getText())) {
-                case "Modul" -> {
-                    spalte.setMinWidth(150);
-                    spalte.setPrefWidth(200);
-                }
+                case "Modul" -> fest(spalte, MODUL_BREITE);
                 case "Termin" -> fest(spalte, 70);
                 case "Datum" -> fest(spalte, 105);
                 case "Uhrzeit" -> fest(spalte, 55);
-                case "Ort" -> fest(spalte, 80);
+                case "Ort" -> {
+                    spalte.setMinWidth(ORT_MIN);
+                    spalte.setPrefWidth(ORT_MIN);
+                }
                 case "Verbleibend" -> fest(spalte, 90);
                 case "Versuch" -> fest(spalte, 60);
+                case LernplanText.PLANER_SPALTE -> fest(spalte, HakenSpalte.ANZEIGE_BREITE);
                 default -> { }
             }
         }
@@ -548,14 +575,27 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
-                setText(leer ? null : text);
                 Eintrag e = leer || getIndex() >= getTableView().getItems().size() ? null
                         : getTableView().getItems().get(getIndex());
                 boolean kopf = e != null && e.istKopf();
-                setStyle(!kopf ? "" : "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: "
-                        + (e.stand() == KlausurGruppen.Stand.AKTUELL ? "#0D47A1" : "#555555") + ";");
-                setTooltip(leer || kopf || text == null || text.isEmpty() || text.equals(e.zeile().modulName()) ? null
-                        : TooltipFabrik.neu(e.zeile().modulName())); // voller Name, nur wenn die Spalte das Kürzel zeigt
+                // Die Kopfzeile ("S2 SoSe 26 · abgeschlossen") ist länger als die schmale Spalte: sie läuft über die leeren Zellen
+                // der Zeile, wird also nie gekürzt (Label mit voller Breite statt Zellentext).
+                String stil = !kopf ? "" : "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: "
+                        + (e.stand() == KlausurGruppen.Stand.AKTUELL ? "#0D47A1" : "#555555") + ";";
+                if (kopf) {
+                    Label kopfText = new Label(text);
+                    kopfText.setMinWidth(Region.USE_PREF_SIZE);
+                    kopfText.setStyle(stil);
+                    setText(null);
+                    setGraphic(kopfText);
+                    setStyle("-fx-alignment: CENTER-LEFT;");
+                } else {
+                    setGraphic(null);
+                    setText(leer ? null : text);
+                    setStyle("");
+                }
+                // voller Name immer (die schmale Spalte kürzt lange Namen ohne Kürzel)
+                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : TooltipFabrik.neu(e.zeile().modulName()));
             }
         });
         return spalte;
@@ -666,6 +706,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     /** Lädt neu; danach ist die Zeile mit dieser Versuch-Id gewählt (null = nichts), solange es sie noch gibt. */
     private void laden(Long auswahlId) {
         List<Eintrag> eintraege = klausurService.klausurGruppen(studiengang.getId(), mitErgebnis.isSelected());
+        planCache.clear(); // Pläne können sich seit dem letzten Laden geändert haben
         ignoriereAuswahl = true;
         try {
             tabelle.getItems().setAll(eintraege);

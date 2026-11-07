@@ -28,6 +28,18 @@ public final class GeplantText {
                 + verbraucht + " von " + max + " verbraucht).";
     }
 
+    /** Ergebnis löschen (Import): Der Versuch ist danach wieder geplant, dadurch fällt der frühere geplante Termin durch. Orange Warnung. */
+    public static String loeschenFaelltDurch(int termin, LocalDate datum, int verbraucht, int max) {
+        return "Wenn das Ergebnis gelöscht wird, ist dieser Versuch wieder geplant. Dann wird der " + termin + ". Termin (" + TAG.format(datum)
+                + ") auf Nicht bestanden gesetzt. Das zählt als Fehlversuch (" + verbraucht + " von " + max + " verbraucht).";
+    }
+
+    /** Wie oben, aber alle Versuche wären verbraucht: Der Termin kann nicht durchfallen, die Zeile lässt sich so nicht übernehmen. */
+    public static String loeschenBlockiert(int termin, LocalDate datum, int max) {
+        return "Das Ergebnis lässt sich so nicht löschen: Der " + termin + ". Termin (" + TAG.format(datum) + ") müsste auf Nicht bestanden "
+                + "gesetzt werden, aber alle " + max + " Versuche wären verbraucht. Wähle ein anderes Datum oder nimm den Haken der Zeile weg.";
+    }
+
     public static final String NEUER_FEHLVERSUCH = "Neu als Fehlversuch";
     public static final String SPAETER_GEPLANT = "Später geplant";
 

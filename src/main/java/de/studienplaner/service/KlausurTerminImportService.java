@@ -182,6 +182,16 @@ public class KlausurTerminImportService {
             }
 
             @Override
+            public GeplantRegel.Folge geplantNachLoeschen(Long versuchId, LocalDate datum) {
+                return klausurService.geplantFolgeNachLoeschen(versuchId, datum);
+            }
+
+            @Override
+            public String voraussetzungsWarnung(Long modulId) {
+                return modulService.voraussetzungsWarnung(modulId, semester);
+            }
+
+            @Override
             public String datumFehler(LocalDate datum) {
                 try {
                     klausurService.datumPruefen(semester, aktuell, datum);

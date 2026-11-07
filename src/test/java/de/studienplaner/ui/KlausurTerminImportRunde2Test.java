@@ -303,10 +303,11 @@ class KlausurTerminImportRunde2Test {
         assertThat(e.vorhanden()).isTrue();
         assertThat(KlausurTerminPlan.uebernehmbar(zeilen, plan(profil, zeilen))).isTrue();
         z.termin = null;
-        z.versuchNr = 1; // gibt es schon
-        assertThat(plan(profil, zeilen).get(0).versuchFehler()).isEqualTo(KlausurTerminPlan.VERSUCH_DOPPELT);
+        // A2-B4: Bei einem vorhandenen Eintrag wird die Versuchsnummer nur angezeigt (berechnet), eine alte Eingabe ist ohne Wirkung
+        z.versuchNr = 1;
+        assertThat(plan(profil, zeilen).get(0).versuchFehler()).isNull();
         z.versuchNr = 5;
-        assertThat(plan(profil, zeilen).get(0).versuchFehler()).contains("Höchstens");
+        assertThat(plan(profil, zeilen).get(0).versuchFehler()).isNull();
     }
 
     // ---------- 4. Optionen ----------

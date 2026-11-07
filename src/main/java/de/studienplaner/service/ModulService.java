@@ -1192,6 +1192,18 @@ public class ModulService {
         return GeplantRegel.zweiGeplantText(modulLaden(modulId));
     }
 
+    /**
+     * Klausur-Termin-Import (Vorschau): Der Hinweis "Voraussetzung fehlt: A und (B oder C)." für das Modul, wenn es in {@code semester}
+     * eingeplant wird und seine verbindlichen Voraussetzungen dort nicht erfüllt sind; sonst null. Nur eine Warnung, sie sperrt nie. Ein
+     * Modul ohne angelegte Voraussetzungen hat nie eine (dieselbe Regel und derselbe Text wie die Warnung in den Tabellen).
+     */
+    @Transactional(readOnly = true)
+    public String voraussetzungsWarnung(Long modulId, int semester) {
+        Modul modul = modulLaden(modulId);
+        List<Voraussetzungen.Teil> fehlt = fehlendeVoraussetzungen(modul, semester);
+        return fehlt.isEmpty() ? null : VoraussetzungText.warnung(fehlt, voraussetzungsNamen(modul.getStudiengang()));
+    }
+
     /** Was ein neuer Termin am {@code datum} im {@code semester} mit dem geplanten Versuch des Moduls machen würde (für die Vorschau). */
     @Transactional(readOnly = true)
     public GeplantRegel.Folge geplantFolge(Long modulId, int semester, LocalDate datum) {

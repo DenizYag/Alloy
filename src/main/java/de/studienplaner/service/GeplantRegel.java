@@ -98,6 +98,28 @@ public final class GeplantRegel {
         return Folge.KEINE;
     }
 
+    /**
+     * Was das Löschen des Ergebnisses von {@code versuch} (er ist danach wieder geplant) mit einem Termin am {@code datum} mit einem anderen
+     * geplanten Versuch des Moduls macht, gerechnet "als wäre er schon geplant": Das Modul gilt nur als bestanden, wenn ein ANDERER Versuch
+     * bestanden ist, und ein Fehlversuch dieses Versuchs entfällt. Wie beim Speichern ({@code KlausurService#terminSetzen}) wird nur bei einem
+     * geänderten Datum geprüft. Es wird nichts geändert.
+     */
+    static Folge nachLoeschen(Modul modul, Versuch versuch, LocalDate datum) {
+        if (datum == null || Objects.equals(datum, versuch.getPruefungsdatum())
+                || modul.getVersuche().stream().anyMatch(v -> v != versuch && v.getErgebnis() == Versuchsergebnis.BESTANDEN)) {
+            return Folge.KEINE;
+        }
+        Versuch davor = modul.getVersuche().stream().filter(v -> v != versuch && v.getErgebnis() == Versuchsergebnis.GEPLANT
+                        && v.getPruefungsdatum() != null && v.getPruefungsdatum().isBefore(datum))
+                .max(Comparator.comparing(Versuch::getPruefungsdatum)).orElse(null);
+        if (davor == null) {
+            return Folge.KEINE;
+        }
+        int fehlversuche = modul.getFehlversuche() - (versuch.getErgebnis() == Versuchsergebnis.NICHT_BESTANDEN ? 1 : 0);
+        return new Folge(Aktion.DURCHFALLEN, davor.getId(), davor.getTermin(), davor.getPruefungsdatum(), fehlversuche + 1,
+                modul.getMaxVersuche(), davor);
+    }
+
     /** Bestandene Daten: Der Versuch hat ein Datum und ein späterer geplanter Termin steht schon da (⚠ und Knopf). */
     static Folge fruehererTermin(Modul modul, Versuch versuch) {
         if (versuch.getErgebnis() != Versuchsergebnis.GEPLANT || versuch.getPruefungsdatum() == null

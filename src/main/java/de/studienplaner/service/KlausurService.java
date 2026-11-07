@@ -107,6 +107,20 @@ public class KlausurService {
         return GeplantRegel.pruefen(versuch.getModul(), versuch, versuch.getSemester(), datum);
     }
 
+    /**
+     * Was das Löschen des Ergebnisses dieses Versuchs mit einem Termin am {@code datum} bedeutet, gerechnet "als wäre er geplant": fällt dadurch
+     * ein anderer geplanter Versuch des Moduls durch? Für die Vorschau des Klausur-Termin-Imports; es wird nichts geändert. Hat der Versuch kein
+     * Ergebnis oder lässt es sich nicht löschen, ist die Aktion KEINE.
+     */
+    @Transactional(readOnly = true)
+    public GeplantRegel.Folge geplantFolgeNachLoeschen(Long versuchId, LocalDate datum) {
+        Versuch versuch = versuchLaden(versuchId);
+        if (versuch.getErgebnis() == de.studienplaner.model.Versuchsergebnis.GEPLANT || ModulService.zuruecksetzenSperre(versuch) != null) {
+            return new GeplantRegel.Folge(GeplantRegel.Aktion.KEINE, null, 0, null, 0, 0, null);
+        }
+        return GeplantRegel.nachLoeschen(versuch.getModul(), versuch, datum);
+    }
+
     /** Die Statusleisten-Warnung "<Modul> hat 2 geplante Versuche" für das Modul dieses Versuchs; null = keine. */
     @Transactional(readOnly = true)
     public String zweiGeplantText(Long versuchId) {

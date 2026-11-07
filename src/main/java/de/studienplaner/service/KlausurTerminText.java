@@ -148,6 +148,7 @@ public final class KlausurTerminText {
     }
 
     public static final String VERSUCH_FEHLT = "Wähle die Nummer des Versuchs.";
+    public static final String VERSUCH_ANZEIGE_TIPP = "Nummer des vorhandenen Eintrags. Sie wird berechnet und nicht gespeichert.";
 
     public static String artName(Pruefungsform form) {
         return form == null ? Pruefungsform.KLAUSUR.getAnzeigename() : form.getAnzeigename();

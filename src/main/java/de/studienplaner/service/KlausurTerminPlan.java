@@ -52,10 +52,15 @@ public final class KlausurTerminPlan {
 
         /** Hat der Nutzer etwas an der Zeile geändert (gegenüber dem gelesenen Text und der ersten Zuordnung)? */
         public boolean geaendert() {
+            return geaendertOhneVersuchNr() || versuchNr != null;
+        }
+
+        /** Wie {@link #geaendert}, aber die Versuchsnummer zählt nicht: Bei einem vorhandenen Eintrag wird sie nur angezeigt, nie gespeichert. */
+        public boolean geaendertOhneVersuchNr() {
             return !java.util.Objects.equals(datum, quelle.datum()) || !java.util.Objects.equals(uhrzeit, quelle.uhrzeit())
                     || !java.util.Objects.equals(ort == null || ort.isBlank() ? null : ort.strip(),
                     quelle.ort() == null || quelle.ort().isBlank() ? null : quelle.ort().strip())
-                    || art != quelle.art() || termin != null || versuchNr != null || !java.util.Objects.equals(modulId, ursprungModulId);
+                    || art != quelle.art() || termin != null || !java.util.Objects.equals(modulId, ursprungModulId);
         }
 
         /** Gibt der Zeile ihre Ausgangswerte zurück (Text aus Stine, Modul der Zuordnung); die Wahl bleibt. */
@@ -123,6 +128,16 @@ public final class KlausurTerminPlan {
         default GeplantRegel.Folge geplantAendern(Long versuchId, LocalDate datum) {
             return new GeplantRegel.Folge(GeplantRegel.Aktion.KEINE, null, 0, null, 0, 0, null);
         }
+
+        /** Was das Löschen des Ergebnisses dieses Versuchs mit einem Termin am Datum macht, gerechnet "als wäre er geplant" (fällt ein anderer durch?). */
+        default GeplantRegel.Folge geplantNachLoeschen(Long versuchId, LocalDate datum) {
+            return new GeplantRegel.Folge(GeplantRegel.Aktion.KEINE, null, 0, null, 0, 0, null);
+        }
+
+        /** Der Hinweis "Voraussetzung fehlt: ...", wenn das Modul im gewählten Semester eingeplant würde und seine angelegten Voraussetzungen fehlen; sonst null. */
+        default String voraussetzungsWarnung(Long modulId) {
+            return null;
+        }
     }
 
     public enum Aktion { NEU, ERSETZEN, KEINE }
@@ -138,11 +153,21 @@ public final class KlausurTerminPlan {
      * @param neuFehlversuch Regel X: der neue Termin liegt vor einem späteren Termin mit Ergebnis und wird als Nicht bestanden gespeichert
      * @param hinweisText    Regel X: der spätere Termin ist noch geplant (nur ein Hinweis, nichts wird geändert)
      * @param datumAendert   der vorhandene Eintrag bekommt ein anderes Datum (Regel Y, ersetzen)
+     * @param voraussetzung  Warnung "Voraussetzung fehlt: ..." (orange, sperrt nie), null = keine oder nicht angelegt
      */
     public record Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
                            boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
                            boolean terminAendern, boolean verschiebt, String warnText, String loeschtErgebnis, boolean neuFehlversuch,
-                           String hinweisText, boolean datumAendert) {
+                           String hinweisText, boolean datumAendert, String voraussetzung) {
+
+        public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                        boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
+                        boolean terminAendern, boolean verschiebt, String warnText, String loeschtErgebnis, boolean neuFehlversuch,
+                        String hinweisText, boolean datumAendert) {
+            this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
+                    ersetzeVersuchId, versuchFehler, terminAendern, verschiebt, warnText, loeschtErgebnis, neuFehlversuch, hinweisText,
+                    datumAendert, null);
+        }
 
         public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
                         boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
@@ -204,6 +229,21 @@ public final class KlausurTerminPlan {
             }
             return teile.isEmpty() ? null : String.join("\n", teile);
         }
+
+        /**
+         * Die orangen Hinweise der Zeile (sie sperren nie) mit der Zelle, die sie verursacht: die fehlende Voraussetzung (Zelle Modul) und,
+         * wenn mit dem gelöschten Ergebnis ein anderer Termin durchfällt, dieser Hinweis (Zelle Status, dort steht "Ergebnis wird gelöscht").
+         */
+        public List<Warnung> warnungen() {
+            List<Warnung> liste = new ArrayList<>();
+            if (voraussetzung != null) {
+                liste.add(new Warnung(WarnFeld.MODUL, voraussetzung));
+            }
+            if (ergebnisWirdGeloescht() && warnText != null) {
+                liste.add(new Warnung(WarnFeld.STATUS, ErgebnisAendernText.wirdGeloescht(loeschtErgebnis) + " " + warnText));
+            }
+            return liste;
+        }
     }
 
     /** Grund für die rote Zelle "Modul" und unter "Übernehmen"; {@code kuerzel} ist das Kürzel (sonst die Nummer) aus dem Text. */
@@ -253,7 +293,8 @@ public final class KlausurTerminPlan {
             return e.sperre();
         }
         if (e.ergebnisWirdGeloescht()) {
-            return ErgebnisAendernText.wirdGeloescht(e.loeschtErgebnis());
+            String text = ErgebnisAendernText.wirdGeloescht(e.loeschtErgebnis());
+            return e.warnText() == null ? text : text + " " + e.warnText();
         }
         if (e.warnText() != null) {
             return e.warnText();
@@ -350,8 +391,10 @@ public final class KlausurTerminPlan {
         }
         String status = neuFehlversuch ? GeplantText.NEUER_FEHLVERSUCH : warnText != null ? GeplantText.WIRD_FEHLVERSUCH
                 : hinweisText != null ? GeplantText.SPAETER_GEPLANT : z.datum == null ? OHNE_TERMIN : null;
+        // Nur eine Warnung (sperrt nie) und nur, wenn die Voraussetzungen des Moduls in den Modulen angelegt sind (sonst liefert die Regel nichts)
+        String voraussetzung = terminFehler == null && datumFehler == null && versuchFehler == null ? regeln.voraussetzungsWarnung(m.id()) : null;
         return new Ergebnis(Aktion.NEU, null, null, datumFehler, terminFehler, art, false, status, termin, versuchNr, null, versuchFehler,
-                false, false, warnText, null, neuFehlversuch, hinweisText, false);
+                false, false, warnText, null, neuFehlversuch, hinweisText, false, voraussetzung);
     }
 
     /**
@@ -445,27 +488,40 @@ public final class KlausurTerminPlan {
                     || neu.getOrDefault(m.id(), List.of()).stream().anyMatch(o -> o.termin() == termin);
             terminFehler = belegt ? TERMIN_BELEGT : null;
         }
+        // Die Nummer eines vorhandenen Eintrags wird nur angezeigt (aus Semester und Id berechnet, siehe KlausurTerminImportService#stand): nie
+        // eingegeben, nie gespeichert, also auch kein Fehler und keine Änderung.
         int nr = v.nr() > 0 ? v.nr() : 1;
         String versuchFehler = null;
-        if (z.versuchNr != null && z.versuchNr != nr) {
-            versuchFehler = z.versuchNr > m.maxVersuche() ? "Höchstens " + m.maxVersuche() + " Versuche."
-                    : z.versuchNr <= m.versuche() ? VERSUCH_DOPPELT : null;
-            nr = z.versuchNr;
-        }
         String datumFehler = datumAnders ? datumFehlerNeu : null;
         // Mit Ergebnis gilt jede Änderung als gewollt (Rückfrage "Ergebnis ändern"); ein geplanter Eintrag ändert sich nur bei "Ersetzen?"
         // (ohne eigene Änderung bleibt ein Eintrag mit Ergebnis unberührt, auch wenn der Text andere Uhrzeit oder Ort nennt)
-        boolean aendert = mitErgebnis ? z.geaendert() || datumAnders : datumAnders || z.ersetzen && unterschied || terminAendern;
+        boolean aendert = mitErgebnis ? z.geaendertOhneVersuchNr() || datumAnders : datumAnders || z.ersetzen && unterschied || terminAendern;
         Aktion aktion = aendert ? Aktion.ERSETZEN : Aktion.KEINE;
         String loescht = mitErgebnis && aendert ? ErgebnisAendernText.ergebnis(v.ergebnis(), v.note()) : null;
         // Ändert sich das Datum eines geplanten Eintrags, kann ein anderer geplanter Termin durchfallen (Regel "ein geplanter Versuch je Modul")
         GeplantRegel.Folge folge = !mitErgebnis && datumAnders && datumFehler == null && v.id() != null
                 ? regeln.geplantAendern(v.id(), z.datum) : null;
         String warnText = folge != null && folge.aktion() == GeplantRegel.Aktion.DURCHFALLEN ? folge.text() : null;
+        // Mit gelöschtem Ergebnis ist der Versuch danach wieder geplant: Fällt dadurch ein anderer geplanter Termin durch, steht das VORHER in
+        // der Warnliste (orange). Sind alle Versuche verbraucht, kann der Termin nicht durchfallen: Das ist ein Grund, die Zeile nicht zu übernehmen.
+        if (loescht != null && datumAnders && datumFehler == null && z.datum != null && v.id() != null) {
+            GeplantRegel.Folge nachLoeschen = regeln.geplantNachLoeschen(v.id(), z.datum);
+            if (nachLoeschen.aktion() == GeplantRegel.Aktion.DURCHFALLEN) {
+                if (nachLoeschen.verbraucht() > nachLoeschen.max()) {
+                    versuchFehler = GeplantText.loeschenBlockiert(nachLoeschen.altTermin(), nachLoeschen.altDatum(), nachLoeschen.max());
+                } else {
+                    warnText = GeplantText.loeschenFaelltDurch(nachLoeschen.altTermin(), nachLoeschen.altDatum(), nachLoeschen.verbraucht(),
+                            nachLoeschen.max());
+                }
+            }
+        }
         boolean datumAendert = aendert && datumAnders;
         String status = loescht != null ? ErgebnisAendernText.STATUS_KURZ : datumAendert ? WIRD_ERSETZT : SCHON_EINGETRAGEN;
+        // Die Voraussetzung nur bei einer Zeile, die etwas tut und keinen Fehler hat (nur eine Warnung, sperrt nie)
+        String voraussetzung = aktion != Aktion.KEINE && datumFehler == null && terminFehler == null && versuchFehler == null
+                ? regeln.voraussetzungsWarnung(m.id()) : null;
         return new Ergebnis(aktion, null, null, datumFehler, terminFehler, art, unterschied && !mitErgebnis && !datumAnders, status, termin, nr,
-                v.id(), versuchFehler, terminAendern, false, warnText, loescht, false, null, datumAendert);
+                v.id(), versuchFehler, terminAendern, false, warnText, loescht, false, null, datumAendert, voraussetzung);
     }
 
     /**

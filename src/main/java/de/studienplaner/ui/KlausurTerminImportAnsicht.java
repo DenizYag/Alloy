@@ -568,7 +568,12 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
         TableColumn<Zeile, java.util.List<String>> warn = warnSpalte = Formularbausteine.warnSpalte(z -> {
             Ergebnis e = ergebnis(z);
             String text = e == null ? null : e.fehlerText(artText(z));
-            return text == null ? List.of() : List.of(text);
+            List<String> texte = new ArrayList<>();
+            if (text != null) {
+                texte.add(text);
+            }
+            warnungenDerZeile(z).forEach(w -> texte.add(w.text()));
+            return texte;
         });
         tabelle.getColumns().addAll(List.of(haken.spalte(), warn, modulSpalte(), artSpalte(),
                 datumSpalte(),
@@ -587,6 +592,14 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
             s.setSortable(false);
         }
         TabellenAufbau.ordnen(tabelle); // ⚠ steht wie in jeder Tabelle ganz links
+        // Orange Zellen (sperren nie): Modul bei fehlender Voraussetzung, Status wenn mit dem gelöschten Ergebnis ein anderer Termin durchfällt
+        Formularbausteine.warnFelder(tabelle, this::warnungenDerZeile);
+    }
+
+    /** Die orangen Hinweise einer GEWÄHLTEN Zeile (eine abgewählte wird nicht übernommen, also auch nicht gewarnt). */
+    private List<de.studienplaner.service.Warnung> warnungenDerZeile(Zeile z) {
+        Ergebnis e = ergebnis(z);
+        return e == null || !z.gewaehlt ? List.of() : e.warnungen();
     }
 
     private String artText(Zeile z) {
@@ -843,9 +856,19 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
             protected void updateItem(Zeile z, boolean leer) {
                 super.updateItem(z, leer);
                 Ergebnis e = leer || z == null ? null : ergebnis(z);
+                setText(null);
                 if (e == null || e.aktion() != KlausurTerminPlan.Aktion.NEU && !e.vorhanden() || e.sperre() != null) {
                     setGraphic(null);
                     FehlerZelle.setzen(this, null);
+                    return;
+                }
+                if (e.vorhanden()) {
+                    // Ein vorhandener Eintrag hat seine Nummer schon: nur Anzeige (berechnet, wird nicht gespeichert), keine Auswahl
+                    setGraphic(null);
+                    FehlerZelle.setzen(this, null);
+                    setText(String.valueOf(e.versuchNr()));
+                    setAlignment(javafx.geometry.Pos.CENTER);
+                    setTooltip(TooltipFabrik.neu(KlausurTerminText.VERSUCH_ANZEIGE_TIPP));
                     return;
                 }
                 fuellt = true;
@@ -939,7 +962,9 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                 // Nur das Stichwort steht in der Zelle (nie abgeschnitten, die Spalte ist breit genug); der volle Text im Tooltip
                 setText(KlausurTerminPlan.statusKurz(e));
                 String lang = KlausurTerminPlan.statusLang(e);
-                if (lang != null) {
+                // Mit einer Warnung in dieser Zelle zeigt die Warnmarkierung den vollen Text (kein zweiter Tooltip)
+                boolean markiert = warnungenDerZeile(z).stream().anyMatch(w -> w.feld() == de.studienplaner.service.WarnFeld.STATUS);
+                if (lang != null && !markiert) {
                     setTooltip(TooltipFabrik.neu(lang));
                 }
             }

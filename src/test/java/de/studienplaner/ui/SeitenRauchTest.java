@@ -168,6 +168,19 @@ class SeitenRauchTest {
             Formularbausteine.formularSeite(formular);
         });
         seiten.put("Klausur-Termin-Import", () -> new KlausurTerminImportAnsicht(importService, id, () -> { }));
+        // A2-B4: Spalte "Lernplan" in der Klausurübersicht (Plan je Semester der Zeile) und die Vorschau des Klausur-Termin-Imports mit
+        // vorhandenem Eintrag (Versuchsnummer nur Anzeige), Warnspalte und orangen Zellen
+        seiten.put("Klausurübersicht (Spalte Lernplan)", () -> {
+            KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, profil);
+            ansicht.lernplanNamenSetzen(nr -> Map.of(mathe.id(), "Mein Plan"));
+            SeitenPruefung.pruefeOhneGesamtScroll("Klausurübersicht (Spalte Lernplan)", ansicht);
+        });
+        seiten.put("Klausur-Termin-Import (Vorschau mit vorhandenem Eintrag)", () -> {
+            KlausurTerminImportAnsicht ansicht = new KlausurTerminImportAnsicht(importService, id, () -> { });
+            ansicht.textSetzen(String.join("\n", "99-1\t", "Mathe", "(Mat Mathe)", "Klausur\tMo, 15. Feb. 2027 09:00-10:30\t"));
+            ansicht.weiter();
+            SeitenPruefung.pruefe("Klausur-Termin-Import (Vorschau)", ansicht);
+        });
 
         List<String> fehler = new ArrayList<>();
         CompletableFuture<Void> fertig = new CompletableFuture<>();
