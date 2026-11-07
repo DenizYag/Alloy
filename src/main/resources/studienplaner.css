@@ -1019,6 +1019,7 @@
     -fx-font-weight: 500;
     -fx-text-fill: -token-text;
     -fx-padding: 4 12 4 12;
+    -fx-graphic-text-gap: 8;
     -fx-min-height: 31px;
     -fx-pref-height: 31px;
     -fx-max-height: 31px;
@@ -1488,6 +1489,98 @@
 .farbfeld:focused {
     -fx-border-color: -token-fokus;
     -fx-border-width: 2;
+}
+
+/* ---------- Initialen-Kreis des Profils (ProfilAvatar): weiße Initialen auf gedämpftem Ton; die Farbe gilt nur für den Kreis.
+   Standardgrau und sechs gedämpfte Töne (0 Blaugrau, 1 Rosenholz, 2 Sand, 3 Flieder, 4 Petrol, 5 Schiefer): Weiß mindestens 4,5 : 1,
+   untereinander mindestens ΔE 20, zu den Bedeutungsfarben mindestens ΔE 15 (AvatarFarbenCssTest). ---------- */
+.avatar-standard { -avatar-farbe: #616161; }
+.avatar-0 { -avatar-farbe: #4B6E8B; }
+.avatar-1 { -avatar-farbe: #75353F; }
+.avatar-2 { -avatar-farbe: #615029; }
+.avatar-3 { -avatar-farbe: #65407B; }
+.avatar-4 { -avatar-farbe: #1D4849; }
+.avatar-5 { -avatar-farbe: #3B3E5D; }
+
+.avatar {
+    -fx-background-color: -avatar-farbe;
+    -fx-background-insets: 0;
+    -fx-background-radius: 20;
+    -fx-alignment: center;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-flaeche;
+    -fx-padding: 0;
+}
+
+.avatar-gross {
+    -fx-min-width: 40px;
+    -fx-pref-width: 40px;
+    -fx-max-width: 40px;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-max-height: 40px;
+    -fx-font-size: 16px;
+}
+
+.avatar-klein {
+    -fx-background-radius: 12;
+    -fx-min-width: 24px;
+    -fx-pref-width: 24px;
+    -fx-max-width: 24px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-font-size: 11px;
+}
+
+/* Die kleinen Farbpunkte der Auswahl im Profil-Formular: runder Umschalter; der gewählte trägt Haken und Rand (nie nur Farbe). */
+.avatar-punkt {
+    -fx-background-color: -avatar-farbe;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12;
+    -fx-border-width: 2;
+    -fx-padding: 0;
+    -fx-min-width: 24px;
+    -fx-pref-width: 24px;
+    -fx-max-width: 24px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-flaeche;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-cursor: hand;
+}
+
+.avatar-punkt:hover,
+.avatar-punkt:armed {
+    -fx-opacity: 0.85;
+}
+
+.avatar-punkt:selected,
+.avatar-punkt:selected:hover {
+    -fx-background-color: -avatar-farbe;
+    -fx-border-color: -token-text;
+}
+
+.avatar-punkt:focused {
+    -fx-border-color: -token-fokus;
+}
+
+/* Begrüßung oben im Profil-Formular: Kreis, "Hallo, Name", darunter graue Zeilen. */
+.profil-kopf-hallo {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.profil-kopf-zeile {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
 }
 
 /* Legende der Bereichsfarben unter den Tabellen des Planers: leise graue Beschriftung, dann die Chips. */

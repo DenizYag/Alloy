@@ -86,6 +86,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private final ComboBox<Integer> aktuellesSemester = new ComboBox<>();
     // Während die Auswahl neu gefüllt wird, soll sie den Service nicht aufrufen.
     private boolean auswahlWirdGefuellt;
+    // Die Rückfrage "Dein Studienbeginn wird im Profil zurückgesetzt": wahr = Weiter (Tests setzen eine feste Antwort).
+    private java.util.function.BooleanSupplier beginnFrage = BeginnZurueckDialog::bestaetigen;
+
+    void beginnFrage(java.util.function.BooleanSupplier frage) {
+        this.beginnFrage = frage;
+    }
 
     // Baum mit Spalten: Warnungen | Name (Baumspalte) | Eingeplant | Bestanden.
     private final TreeTableView<PlanerKnoten> baum = new TreeTableView<>();
@@ -260,8 +266,16 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             semesterAuswahlFuellen();
             return;
         }
+        // Mit gesetztem Studienbeginn rechnet das Profil das Semester selbst: Die Änderung setzt den Beginn zurück, darum fragt der Dialog.
+        boolean beginnGesetzt = studiengang.getStudienbeginn() != null && !studiengang.getStudienbeginn().isBlank();
+        if (beginnGesetzt && !beginnFrage.getAsBoolean()) {
+            semesterAuswahlFuellen(); // Abbrechen: nichts ändert sich, die Auswahl springt zurück
+            return;
+        }
         try {
-            studiengang = studiengangService.aktuellesSemesterSetzen(studiengang.getId(), semester);
+            studiengang = beginnGesetzt
+                    ? studiengangService.studienbeginnZuruecksetzen(studiengang.getId(), semester)
+                    : studiengangService.aktuellesSemesterSetzen(studiengang.getId(), semester);
             profilGeaendert.accept(studiengang);
             neuLaden();
             zeigeMeldung(semesterName(semester) + " ist jetzt das aktuelle Semester.", Color.GREEN);

@@ -252,7 +252,8 @@ public class StudiengangService {
     }
 
     /** Die Notenstufe, die dem Wert entspricht (1,7 gleich 1.70), sonst null. */
-    private static BigDecimal stufeOderNull(BigDecimal wert) {
+    /** Die Notenstufe, auf der {@code wert} liegt, sonst null (auch für die Prognose). */
+    static BigDecimal stufeOderNull(BigDecimal wert) {
         return Notenrechnung.stufen().stream().filter(s -> s.compareTo(wert) == 0).findFirst().orElse(null);
     }
 

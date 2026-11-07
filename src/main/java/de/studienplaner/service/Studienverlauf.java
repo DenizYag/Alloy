@@ -1,6 +1,7 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Studiengang;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -25,15 +26,15 @@ public final class Studienverlauf {
     private Studienverlauf() {
     }
 
-    /** Ein Eintrag der Studienbeginn-Liste; {@code wert} ist nur bei {@link Art#BEGINN} gesetzt ("2024W"). */
+    /** Ein Eintrag einer Liste; {@code wert} ist bei {@link Art#BEGINN} der Beginn ("2024W"), bei {@link Art#SEMESTER} die Nummer ("3"). */
     public record Eintrag(Art art, String wert, String text) {
         public boolean waehlbar() {
-            return art == Art.BEGINN;
+            return art == Art.BEGINN || art == Art.SEMESTER;
         }
     }
 
-    /** Platzhalter und "Ältere anzeigen" sind eigene Einträge; nur ein Beginn ist wählbar. */
-    public enum Art { PLATZHALTER, BEGINN, AELTERE }
+    /** Platzhalter und der Eintrag "Ältere anzeigen" bzw. "Weitere anzeigen" (AELTERE) sind keine Auswahl; ein Beginn und ein Semester sind wählbar. */
+    public enum Art { PLATZHALTER, BEGINN, SEMESTER, AELTERE }
 
     /** Der Beginn als Text: "2024W" oder "2025S". */
     public static String beginnText(SemesterDatum.Halbjahr h) {
@@ -117,6 +118,40 @@ public final class Studienverlauf {
             liste.add(new Eintrag(Art.AELTERE, null, ProfilText.AELTERE_ANZEIGEN));
         }
         return liste;
+    }
+
+    /**
+     * Die Liste für das Dropdown "Aktuelles Semester" (ohne Platzhalter): S1 bis Regelstudienzeit plus 4 plus {@code anzahlZusatz},
+     * höchstens {@link #MAX_SEMESTER}, zuletzt "Weitere anzeigen" (fehlt bei der Obergrenze). Die Namen kommen aus der Lage des 1. Fachsemesters
+     * und dem heutigen Datum: Bezugspunkt ist das erste Fachsemester, das heute liegt (S1 bei passender Lage, sonst S2); es heißt "(aktuell)".
+     * Ein gewählter oder gespeicherter Wert {@code mitgefuehrt} ("15"), der nicht in der Liste steht, steht als eigener Eintrag an seiner Stelle.
+     */
+    public static List<Eintrag> semesterListe(Semesterlage ersteLage, int regelstudienzeit, int anzahlZusatz, LocalDate heute,
+                                              String mitgefuehrt) {
+        int anzahl = Math.min(MAX_SEMESTER, Math.max(1, regelstudienzeit) + 4 + Math.max(0, anzahlZusatz));
+        int bezug = Studiengang.semesterlage(ersteLage, 1) == lageHeute(heute) ? 1 : 2;
+        Integer extra = null;
+        try {
+            int n = mitgefuehrt == null ? 0 : Integer.parseInt(mitgefuehrt.strip());
+            extra = n > anzahl && n <= MAX_SEMESTER ? n : null;
+        } catch (NumberFormatException unlesbar) {
+            // kein Wert mitgeführt
+        }
+        List<Eintrag> liste = new ArrayList<>();
+        for (int n = 1; n <= anzahl; n++) {
+            liste.add(semesterEintrag(n, bezug, heute));
+        }
+        if (extra != null) {
+            liste.add(semesterEintrag(extra, bezug, heute));
+        }
+        if (anzahl < MAX_SEMESTER) {
+            liste.add(new Eintrag(Art.AELTERE, null, ProfilText.WEITERE_ANZEIGEN));
+        }
+        return liste;
+    }
+
+    private static Eintrag semesterEintrag(int nummer, int bezug, LocalDate heute) {
+        return new Eintrag(Art.SEMESTER, String.valueOf(nummer), SemesterName.mitAktuell(SemesterName.name(nummer, bezug, heute), nummer == bezug));
     }
 
     /** Der neutrale Hinweis, sobald das Fachsemester über der Regelstudienzeit liegt (erst ab Überschreitung); sonst leer. */

@@ -257,8 +257,13 @@ class ProfilFormularTest {
         }
     }
 
-    /** Öffnet die Liste im echten Fenster; {@code fenster[0]} zum Schließen. */
+    /** Öffnet die Liste des Studienbeginns im echten Fenster; {@code fenster[0]} zum Schließen. */
     private ComboBox<Studienverlauf.Eintrag> oeffne(Stage[] fenster) throws Exception {
+        return oeffne(fenster, "studienbeginn");
+    }
+
+    /** Öffnet die Liste des Felds mit dieser Id im echten Fenster. */
+    private ComboBox<Studienverlauf.Eintrag> oeffne(Stage[] fenster, String id) throws Exception {
         ComboBox<Studienverlauf.Eintrag> box = fx(() -> {
             ProfilFormular f = neuesFormular(true);
             f.neu();
@@ -267,7 +272,7 @@ class ProfilFormularTest {
             szene.getStylesheets().add(ProfilFormularTest.class.getResource("/studienplaner.css").toExternalForm());
             fenster[0].setScene(szene);
             fenster[0].show();
-            ComboBox<Studienverlauf.Eintrag> b = beginnBox(f);
+            ComboBox<Studienverlauf.Eintrag> b = finde(f, id);
             b.show();
             return b;
         });
@@ -290,7 +295,14 @@ class ProfilFormularTest {
             popupListe(box).scrollTo(box.getItems().size() - 1);
             return null;
         });
-        warteBis(() -> zelle(box, e -> !e.waehlbar()) != null, "Zelle Ältere anzeigen");
+        // Bei längeren Listen bleibt scrollTo knapp vor dem Ende stehen (JavaFX rechnet mit geschätzten Zellhöhen): ans Ende ziehen.
+        warteBis(() -> {
+            popupListe(box).scrollTo(box.getItems().size() - 1);
+            if (popupListe(box).lookup(".virtual-flow") instanceof javafx.scene.control.skin.VirtualFlow<?> fluss) {
+                fluss.setPosition(1.0); // wie das Ziehen der Bildlaufleiste ans Ende
+            }
+            return zelle(box, e -> !e.waehlbar()) != null;
+        }, "Zelle Ältere anzeigen");
         fx(() -> {
             klick(zelle(box, e -> !e.waehlbar()));
             return null;
@@ -410,6 +422,254 @@ class ProfilFormularTest {
             assertThat(box.getItems()).hasSize(10);
             return null;
         });
+    }
+
+    // ---------- Aktuelles Semester als Dropdown (ohne Studienbeginn) ----------
+
+    private static ComboBox<Studienverlauf.Eintrag> semesterBox(Node wurzel) {
+        return finde(wurzel, "aktuelles-semester");
+    }
+
+    @Test
+    void ohneStudienbeginnStehtEinDropdownMitDenSemesternStattDesZahlenfelds() throws Exception {
+        fx(() -> {
+            ProfilFormular f = neuesFormular(true);
+            f.neu();
+            ComboBox<Studienverlauf.Eintrag> box = semesterBox(f);
+            assertThat(box.getPromptText()).isEqualTo("Wähle dein aktuelles Semester");
+            assertThat(box.getValue().wert()).as("Startwert wie bisher: Semester 1").isEqualTo("1");
+            assertThat(box.getItems()).as("S1 bis Regelstudienzeit plus 4, dann Weitere anzeigen").hasSize(11);
+            assertThat(box.getItems().get(0).text()).isEqualTo("S1 WiSe 26/27 (aktuell)");
+            assertThat(box.getItems().get(1).text()).isEqualTo("S2 SoSe 27");
+            assertThat(box.getItems().get(10).text()).isEqualTo("Weitere anzeigen");
+            assertThat(((Node) finde(f, "alte-semester")).isVisible()).isTrue();
+            assertThat(f.lookupAll(".text-field").stream().map(Node::getId)).doesNotContain("aktuelles-semester");
+            ((TextField) finde(f, "regelstudienzeit")).setText("4");
+            assertThat(box.getItems()).as("Regelstudienzeit 4: S1 bis S8").hasSize(9);
+            assertThat(box.getValue().wert()).isEqualTo("1");
+            return null;
+        });
+    }
+
+    @Test
+    void einLagenwechselBautDieNamenSofortNeuUndDieAuswahlBleibt() throws Exception {
+        fx(() -> {
+            ProfilFormular f = neuesFormular(true);
+            f.neu();
+            ComboBox<Studienverlauf.Eintrag> box = semesterBox(f);
+            box.setValue(box.getItems().get(2));
+            assertThat(box.getValue().text()).isEqualTo("S3 WiSe 27/28");
+            ((RadioButton) finde(f, "erste-lage-sommer")).setSelected(true);
+            assertThat(box.getValue().wert()).as("die Nummer bleibt").isEqualTo("3");
+            assertThat(box.getValue().text()).isEqualTo("S3 SoSe 27");
+            assertThat(box.getItems().get(0).text()).isEqualTo("S1 SoSe 26");
+            assertThat(box.getItems().get(1).text()).isEqualTo("S2 WiSe 26/27 (aktuell)");
+            ((RadioButton) finde(f, "erste-lage-winter")).setSelected(true);
+            assertThat(box.getValue().text()).isEqualTo("S3 WiSe 27/28");
+            return null;
+        });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void dieAuswahlWirdAlsNummerGespeichert() throws Exception {
+        Studiengang[] angelegt = new Studiengang[1];
+        fx(() -> {
+            ProfilFormular f = new ProfilFormular(service, statistikService, p -> angelegt[0] = p, () -> { }, p -> true, () -> { }, true);
+            f.neu();
+            ((TextField) finde(f, "studiengang-name")).setText("Dropdown speichern");
+            ((ComboBox<Abschluss>) finde(f, "abschluss")).setValue(Abschluss.BACHELOR);
+            ComboBox<Studienverlauf.Eintrag> box = semesterBox(f);
+            box.setValue(box.getItems().get(3));
+            assertThat(f.speichernOk()).isTrue();
+            return null;
+        });
+        assertThat(angelegt[0].getAktuellesSemester()).isEqualTo(4);
+    }
+
+    @Test
+    void einGespeicherterWertAusserhalbDerListeBleibtAlsEintragErhalten() throws Exception {
+        Studiengang p = service.profilAnlegen("Semester weit", Abschluss.BACHELOR, 15, 180, 6, 0, 4, Semesterlage.WINTER);
+        fx(() -> {
+            ProfilFormular f = neuesFormular(true);
+            f.bearbeiten(p);
+            ComboBox<Studienverlauf.Eintrag> box = semesterBox(f);
+            assertThat(box.getValue().wert()).isEqualTo("15");
+            assertThat(box.getItems()).hasSize(12).contains(box.getValue());
+            assertThat(box.getItems().get(10).wert()).isEqualTo("15");
+            assertThat(box.getItems().get(11).waehlbar()).isFalse();
+            assertThat(f.hatAenderungen()).as("Laden ist keine Änderung").isFalse();
+            return null;
+        });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void ohneAuswahlIstDasPflichtfeldRotUndSpeichernGesperrt() throws Exception {
+        fx(() -> {
+            ProfilFormular f = neuesFormular(true);
+            f.neu();
+            ((TextField) finde(f, "studiengang-name")).setText("Beispielfach Kappa");
+            ((ComboBox<Abschluss>) finde(f, "abschluss")).setValue(Abschluss.BACHELOR);
+            ComboBox<Studienverlauf.Eintrag> box = semesterBox(f);
+            assertThat(f.importGrund()).isNull();
+            box.setValue(null);
+            assertThat(f.importGrund()).isEqualTo("Wähle zuerst ein aktuelles Semester.");
+            assertThat(f.speichernOk()).isFalse();
+            assertThat(FehlerZelle.hat(box)).isTrue();
+            box.setValue(box.getItems().get(0));
+            assertThat(FehlerZelle.hat(box)).isFalse();
+            assertThat(f.importGrund()).isNull();
+            return null;
+        });
+    }
+
+    @Test
+    void imImportGiltDasDropdownAuchUndGibtDieNummerWeiter() throws Exception {
+        fx(() -> {
+            ProfilEingabe vorbelegung = new ProfilEingabe("Import", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER, null);
+            ProfilFormular f = new ProfilFormular(e -> { }, vorbelegung, e -> { }, () -> { });
+            assertThat(semesterBox(f).getValue().wert()).isEqualTo("3");
+            assertThat(f.entwurf().aktuellesSemester()).isEqualTo(3);
+            return null;
+        });
+    }
+
+    @Test
+    void zweiKlicksAufWeitereAnzeigenHaengenVierSemesterAnUndDieListeBleibtOffen() throws Exception {
+        Stage[] fenster = new Stage[1];
+        ComboBox<Studienverlauf.Eintrag> box = oeffne(fenster, "aktuelles-semester");
+        try {
+            assertThat(fx(() -> box.getItems().size())).isEqualTo(11);
+            klickeAelterAnzeigen(box);
+            assertThat(fx(box::isShowing)).as("nach dem 1. Klick bleibt die Liste offen").isTrue();
+            assertThat(fx(() -> box.getItems().size())).isEqualTo(10 + 2 + 1);
+            klickeAelterAnzeigen(box);
+            assertThat(fx(box::isShowing)).as("nach dem 2. Klick bleibt die Liste offen").isTrue();
+            List<Studienverlauf.Eintrag> items = fx(() -> List.copyOf(box.getItems()));
+            assertThat(items).hasSize(10 + 4 + 1);
+            assertThat(items.get(13).wert()).isEqualTo("14");
+            assertThat(items.get(13).text()).isEqualTo("S14 SoSe 33");
+            assertThat(items.get(14).text()).isEqualTo("Weitere anzeigen");
+            assertThat(fx(() -> box.getValue().wert())).as("Weitere anzeigen ist nie eine Auswahl, S1 bleibt").isEqualTo("1");
+        } finally {
+            schliesse(fenster);
+        }
+    }
+
+    @Test
+    void wegklickenOderEscapeOhneAuswahlSetztDieSemesterListeZurueck() throws Exception {
+        Stage[] fenster = new Stage[1];
+        ComboBox<Studienverlauf.Eintrag> box = oeffne(fenster, "aktuelles-semester");
+        try {
+            klickeAelterAnzeigen(box);
+            assertThat(fx(() -> box.getItems().size())).isEqualTo(13);
+            fx(() -> {
+                Event.fireEvent(popupListe(box), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false));
+                return null;
+            });
+            warteBis(() -> !box.isShowing(), "Liste schließt mit Escape");
+            assertThat(fx(() -> box.getItems().size())).as("Escape ohne Auswahl: wieder die Grundliste").isEqualTo(11);
+            fx(() -> {
+                box.show();
+                return null;
+            });
+            warteBis(box::isShowing, "Liste wieder offen");
+            klickeAelterAnzeigen(box);
+            fx(() -> {
+                box.hide(); // Wegklicken
+                return null;
+            });
+            warteBis(() -> !box.isShowing(), "Liste schließt beim Wegklicken");
+            assertThat(fx(() -> box.getItems().size())).as("Wegklicken ohne Auswahl").isEqualTo(11);
+            assertThat(fx(() -> box.getValue().wert())).isEqualTo("1");
+        } finally {
+            schliesse(fenster);
+        }
+    }
+
+    @Test
+    void eineAuswahlAusDerErweitertenSemesterListeBleibtAlsEintragErhalten() throws Exception {
+        Stage[] fenster = new Stage[1];
+        ComboBox<Studienverlauf.Eintrag> box = oeffne(fenster, "aktuelles-semester");
+        try {
+            klickeAelterAnzeigen(box);
+            klickeAelterAnzeigen(box);
+            fx(() -> {
+                popupListe(box).scrollTo(box.getItems().size() - 1);
+                return null;
+            });
+            warteBis(() -> zelle(box, e -> "14".equals(e.wert())) != null, "Zelle S14");
+            fx(() -> {
+                klick(zelle(box, e -> "14".equals(e.wert())));
+                return null;
+            });
+            warteBis(() -> !box.isShowing(), "Liste schließt nach der Auswahl");
+            assertThat(fx(() -> box.getValue().wert())).isEqualTo("14");
+            List<Studienverlauf.Eintrag> items = fx(() -> List.copyOf(box.getItems()));
+            assertThat(items).as("Grundliste, S14 als eigener Eintrag, dann Weitere anzeigen").hasSize(12);
+            assertThat(items.get(10).wert()).isEqualTo("14");
+            assertThat(items.get(11).waehlbar()).isFalse();
+        } finally {
+            schliesse(fenster);
+        }
+    }
+
+    @Test
+    void beiSemesterZwanzigVerschwindetWeitereAnzeigen() throws Exception {
+        Stage[] fenster = new Stage[1];
+        ComboBox<Studienverlauf.Eintrag> box = oeffne(fenster, "aktuelles-semester");
+        try {
+            // 10 Semester + je Klick 2 = 20: nach 5 Klicks ist Schluss.
+            for (int i = 0; i < 5; i++) {
+                assertThat(fx(() -> box.getItems().stream().anyMatch(e -> !e.waehlbar()))).as("vor Klick " + (i + 1)).isTrue();
+                klickeAelterAnzeigen(box);
+            }
+            List<Studienverlauf.Eintrag> items = fx(() -> List.copyOf(box.getItems()));
+            assertThat(items).hasSize(Studienverlauf.MAX_SEMESTER).allMatch(Studienverlauf.Eintrag::waehlbar);
+            assertThat(fx(box::isShowing)).isTrue();
+        } finally {
+            schliesse(fenster);
+        }
+    }
+
+    @Test
+    void wirdWeitereAnzeigenPerTastaturGewaehltBleibtDieAuswahlUndDieListeWaechst() throws Exception {
+        fx(() -> {
+            ProfilFormular f = neuesFormular(true);
+            f.neu();
+            ComboBox<Studienverlauf.Eintrag> box = semesterBox(f);
+            box.setValue(box.getItems().get(4)); // S5
+            Studienverlauf.Eintrag mehr = box.getItems().get(box.getItems().size() - 1);
+            assertThat(mehr.waehlbar()).isFalse();
+            box.setValue(mehr);
+            assertThat(box.getValue().wert()).isEqualTo("5");
+            assertThat(box.getItems()).hasSize(13);
+            return null;
+        });
+    }
+
+    @Test
+    void dasDropdownPasstBei1280x820OhneScrollenUndOhneAbgeschnittenenText() throws Exception {
+        Studiengang ohne = profil("Beispielfach Beta");
+        double[] werte = fx(() -> {
+            ProfilFormular formular = neuesFormular(true);
+            formular.bearbeiten(ohne);
+            var seite = Formularbausteine.formularSeite(formular);
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefe("Profil bearbeiten Dropdown", seite);
+            ComboBox<Studienverlauf.Eintrag> box = semesterBox(formular);
+            double breitester = 0;
+            for (Studienverlauf.Eintrag e : List.copyOf(box.getItems())) {
+                if (e.waehlbar()) {
+                    javafx.scene.text.Text text = new javafx.scene.text.Text(e.text());
+                    text.setFont(box.getButtonCell().getFont());
+                    breitester = Math.max(breitester, text.getLayoutBounds().getWidth());
+                }
+            }
+            return new double[] {mass.inhaltMin(), mass.sichtbar(), breitester, box.getWidth()};
+        });
+        assertThat(werte[0]).as("Inhalt passt in die sichtbare Höhe").isLessThanOrEqualTo(werte[1] + 1);
+        assertThat(werte[2] + 40).as("der breiteste Eintrag passt in die Box (Pfeil und Rand eingerechnet)").isLessThanOrEqualTo(werte[3]);
     }
 
     // ---------- Ein- und Ausblenden, Hinweis ----------

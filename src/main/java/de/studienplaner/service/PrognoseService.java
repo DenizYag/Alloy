@@ -180,6 +180,7 @@ public class PrognoseService {
             hinweise.add(PrognoseText.MASTER_HINWEIS);
         }
         return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, Math.max(fehlend, 0),
-                aktuell, SemesterName.name(aktuell, aktuell, java.time.LocalDate.now()));
+                aktuell, SemesterName.name(aktuell, aktuell, java.time.LocalDate.now()),
+                studiengang.getWunschNote() == null ? null : StudiengangService.stufeOderNull(studiengang.getWunschNote()));
     }
 }

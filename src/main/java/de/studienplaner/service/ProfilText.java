@@ -8,6 +8,8 @@ public final class ProfilText {
 
     public static final String BEGINN_PLATZHALTER = "Wähle deinen Studienbeginn";
     public static final String AELTERE_ANZEIGEN = "Ältere anzeigen";
+    public static final String SEMESTER_PLATZHALTER = "Wähle dein aktuelles Semester";
+    public static final String WEITERE_ANZEIGEN = "Weitere anzeigen";
 
     public static final String HOCHSCHULE = "Hochschule";
     public static final String STUDIENBEGINN = "Studienbeginn";
@@ -21,6 +23,35 @@ public final class ProfilText {
             "Freiwillig. Fachsemester, die dir von früher angerechnet wurden. Sie zählen zum Fachsemester dazu.";
     public static final String WUNSCHNOTE_ERKLAERUNG =
             "Freiwillig. Deine Wunschnote für den Abschluss. Die Prognose nimmt sie als Startwert für die Zielnote.";
+
+    // ---------- Begrüßung und Initialen-Kreis ----------
+
+    public static final String AVATAR_FARBE = "Farbe des Kreises";
+    public static final String AVATAR_STANDARD = "Standardgrau";
+    private static final String[] AVATAR_NAMEN = {"Blaugrau", "Rosenholz", "Sand", "Flieder", "Petrol", "Schiefer"};
+
+    /** Name der Farbe für den Tooltip; null (oder außerhalb) ist das Standardgrau. */
+    public static String avatarFarbName(Integer farbe) {
+        return farbe == null || farbe < 0 || farbe >= AVATAR_NAMEN.length ? AVATAR_STANDARD : AVATAR_NAMEN[farbe];
+    }
+
+    /** "Hallo, Anna"; ohne Namen nur "Hallo". */
+    public static String hallo(String name) {
+        return name == null || name.isBlank() ? "Hallo" : "Hallo, " + name.strip();
+    }
+
+    /** "Studium seit WiSe 24/25"; ohne lesbaren Studienbeginn leer (die Zeile entfällt). */
+    public static String studiumSeit(String studienbeginn) {
+        var halbjahr = Studienverlauf.beginn(studienbeginn);
+        return halbjahr == null ? "" : "Studium seit " + SemesterName.halbjahr(halbjahr);
+    }
+
+    // ---------- "Aktuelles Semester ändern" bei gesetztem Studienbeginn ----------
+
+    public static final String BEGINN_ZURUECK_TITEL = "Aktuelles Semester ändern";
+    public static final String BEGINN_ZURUECK_FRAGE = "Dein Studienbeginn wird im Profil zurückgesetzt.";
+    public static final String BEGINN_ZURUECK_WEITER = "Weiter";
+    public static final String BEGINN_ZURUECK_ABBRECHEN = "Abbrechen";
 
     /** Die graue Zeile, die das berechnete Fachsemester zeigt: "Aktuelles Fachsemester: 5". */
     public static String aktuellesFachsemester(int fachsemester) {

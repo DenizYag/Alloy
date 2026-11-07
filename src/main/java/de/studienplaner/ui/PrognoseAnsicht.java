@@ -160,6 +160,7 @@ final class PrognoseAnsicht extends VBox {
         getChildren().addAll(new VBox(2, ueberschrift("Prognose"), untertitel), karte, leiste, inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, wennTabelle);
         aktualisieren();
+        zielStartwertSetzen();
         reiterKnoepfe[gemerkterReiter].setSelected(true);
         reiterZeigen(gemerkterReiter);
     }
@@ -299,6 +300,7 @@ final class PrognoseAnsicht extends VBox {
     private VBox zielReiter() {
         Label frage = new Label(PrognoseText.ZIEL_FRAGE);
         frage.getStyleClass().add("prognose-frage");
+        zielAuswahl.setId("ziel-auswahl"); // nur zum Wiederfinden (Tests)
         zielAuswahl.getItems().add(PLATZHALTER);
         Notenrechnung.stufen().forEach(s -> zielAuswahl.getItems().add(new ZielEintrag(s, PrognoseText.stufe(s))));
         zielAuswahl.setValue(PLATZHALTER);
@@ -314,6 +316,16 @@ final class PrognoseAnsicht extends VBox {
         VBox box = new VBox(8, inhaltBox, InfoHinweis.tippZeile(PrognoseText.ZIEL_TIPP));
         box.setPadding(new Insets(8, 0, 0, 0));
         return box;
+    }
+
+    /**
+     * Die Wunschnote des Profils ist der Startwert der Zielnote (nur wenn sie auf einer Stufe liegt; sonst bleibt der Platzhalter).
+     * Eine Änderung hier gilt nur auf dieser Seite und ändert das Profil nicht.
+     */
+    private void zielStartwertSetzen() {
+        BigDecimal wunsch = daten.wunschNote();
+        zielAuswahl.getItems().stream().filter(e -> e.waehlbar() && wunsch != null && e.stufe().compareTo(wunsch) == 0)
+                .findFirst().ifPresent(zielAuswahl::setValue);
     }
 
     /** Ohne gewählte Zielnote steht unter dem Dropdown nichts (keine zweite Aufforderung). */

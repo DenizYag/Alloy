@@ -14,10 +14,7 @@ import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.Statistik;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
-import javafx.application.Platform;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ListCell;
-import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
@@ -25,7 +22,6 @@ import javafx.scene.control.TextFormatter;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.Node;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -79,7 +75,9 @@ public class ProfilFormular extends VBox implements Verlassbar {
     // Optional, nur für die Begrüßung im Menü ("Hallo …!").
     private final TextField nutzerName = new TextField();
     private final ComboBox<Abschluss> abschluss = new ComboBox<>();
-    private final TextField aktuellesSemester = zahlenFeld(1);
+    // Das aktuelle Semester als Auswahl (gespeichert wird die Nummer); Liste und Technik wie beim Studienbeginn.
+    private final ComboBox<Studienverlauf.Eintrag> semesterBox = new ComboBox<>();
+    private MehrAuswahl semester;
     private final TextField gesamtCp = zahlenFeld(180);
     private final TextField regelstudienzeit = zahlenFeld(6);
     private final TextField erreichteCp = zahlenFeld(0);
@@ -96,12 +94,14 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private final Label hinweisZeile = Formularbausteine.grauZeile();
     // "Aktuelles Semester" und "1. Fachsemester": nur sichtbar, solange kein (erreichter) Studienbeginn gewählt ist.
     private Node alteSemesterZeile;
-    // Flag: Die Studienbeginn-Liste wird gerade umgebaut (kein Rückruf).
-    private boolean beginnUmbau;
-    // So viele Halbjahre hat "Ältere anzeigen" der Liste zusätzlich angehängt (je Klick 2); beim Schließen der Liste wieder 0.
-    private int beginnZusatz;
-    // Flag: Die Liste wird nach einer Auswahl von "Ältere anzeigen" (Tastatur) neu geöffnet; das Schließen setzt nichts zurück.
-    private boolean beginnHaeltOffen;
+    // Die Technik der Studienbeginn-Liste ("Ältere anzeigen"); nur mit persönlichen Angaben.
+    private MehrAuswahl beginn;
+    // Kopf mit Initialen-Kreis und Begrüßung (nur mit persönlichen Angaben, nicht im Import) und die Farbpunkte dazu.
+    private final AvatarKreis kopfKreis = AvatarKreis.gross();
+    private final AvatarFarbWahl farbWahl = new AvatarFarbWahl();
+    private final Label kopfHallo = new Label();
+    private final Label kopfSeit = new Label();
+    private final Label kopfSchule = new Label();
     // Die Rückfrage vor dem Verschieben von Versuchen: wahr = Weiter (Tests setzen eine feste Antwort).
     private Predicate<LagenVerschiebung.Plan> lagenFrage = LagenDialog::bestaetigen;
 
@@ -203,7 +203,8 @@ public class ProfilFormular extends VBox implements Verlassbar {
             zeilen.add(fachsemesterZeile);
             zeilen.add(hinweisZeile);
         }
-        alteSemesterZeile = paar(KalenderFormular.feld("Aktuelles Semester", aktuellesSemester),
+        semesterEinrichten();
+        alteSemesterZeile = paar(KalenderFormular.feld("Aktuelles Semester", semesterBox),
                 KalenderFormular.feld("1. Fachsemester", new HBox(10, winter, sommer)));
         zeilen.add(alteSemesterZeile);
         zeilen.add(paar(KalenderFormular.feld("Regelstudienzeit (Semester)", regelstudienzeit),
@@ -218,6 +219,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         }
         // Ids nur zum Wiederfinden (Tests); Farben und Maße kommen aus dem CSS.
         name.setId("studiengang-name");
+        nutzerName.setId("nutzer-name");
         winter.setId("erste-lage-winter");
         sommer.setId("erste-lage-sommer");
         abschluss.setId("abschluss");
@@ -227,23 +229,30 @@ public class ProfilFormular extends VBox implements Verlassbar {
         wunschNote.setId("wunschnote");
         fachsemesterZeile.setId("fachsemester-zeile");
         hinweisZeile.setId("regelstudienzeit-hinweis");
-        aktuellesSemester.setId("aktuelles-semester");
+        semesterBox.setId("aktuelles-semester");
         regelstudienzeit.setId("regelstudienzeit");
         alteSemesterZeile.setId("alte-semester");
         VBox raster = new VBox(8);
         raster.getChildren().addAll(zeilen);
 
         setSpacing(10);
-        getChildren().addAll(formularUeberschrift, raster, knopfBereich, meldung);
+        getChildren().add(formularUeberschrift);
+        if (mitDetails) {
+            getChildren().add(kopfBauen());
+        }
+        getChildren().addAll(raster, knopfBereich, meldung);
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         abschluss.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
-        for (TextField zahlenFeld : List.of(aktuellesSemester, gesamtCp, regelstudienzeit, erlaubteVersuche)) {
+        for (TextField zahlenFeld : List.of(gesamtCp, regelstudienzeit, erlaubteVersuche)) {
             zahlenFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         }
+        // Namen und Länge der Semester-Liste hängen an der Regelstudienzeit und an der Lage des 1. Fachsemesters; die Auswahl bleibt.
+        regelstudienzeit.textProperty().addListener((eigenschaft, vorher, jetzt) -> semesterListeNeu());
+        lageGruppe.selectedToggleProperty().addListener((eigenschaft, vorher, jetzt) -> semesterListeNeu());
         if (mitDetails) {
-            // Die graue Fachsemester-Zeile, die Sichtbarkeit der alten Felder und die Liste hängen an diesen Eingaben.
-            for (TextField feld : List.of(aktuellesSemester, regelstudienzeit, angerechnet)) {
+            // Die graue Fachsemester-Zeile und die Sichtbarkeit der alten Felder hängen an diesen Eingaben.
+            for (TextField feld : List.of(regelstudienzeit, angerechnet)) {
                 feld.textProperty().addListener((eigenschaft, vorher, jetzt) -> semesterAnzeigeAktualisieren());
             }
             beginnListeAufbauen(null);
@@ -254,6 +263,54 @@ public class ProfilFormular extends VBox implements Verlassbar {
             vorbelegen(vorbelegung);
         }
         zustand.merken(stand());
+    }
+
+    // ---------- Kopf: Initialen-Kreis und Begrüßung ----------
+
+    /**
+     * Oben im Formular: der Kreis, "Hallo, Name", "Studium seit …" und die Hochschule (die beiden Zeilen nur, wenn gesetzt) und die
+     * Farbpunkte. Breit stehen die Punkte rechts neben dem Text, im schmalen Feld darunter. Der Kopf folgt den Eingaben sofort.
+     */
+    private Node kopfBauen() {
+        kopfHallo.getStyleClass().add("profil-kopf-hallo");
+        kopfSeit.getStyleClass().add("profil-kopf-zeile");
+        kopfSchule.getStyleClass().add("profil-kopf-zeile");
+        for (Label zeile : List.of(kopfHallo, kopfSeit, kopfSchule)) {
+            zeile.setWrapText(true);
+            zeile.setMinHeight(Region.USE_PREF_SIZE);
+        }
+        VBox texte = new VBox(2, kopfHallo, kopfSeit, kopfSchule);
+        texte.setMinWidth(0);
+        HBox.setHgrow(texte, Priority.ALWAYS);
+        HBox zeile = new HBox(12, kopfKreis, texte);
+        zeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        kopfKreis.setId("profil-kreis");
+        farbWahl.setId("avatar-farbwahl");
+        Node kopf;
+        if (breit) {
+            farbWahl.setMinWidth(Region.USE_PREF_SIZE);
+            zeile.getChildren().add(farbWahl);
+            kopf = zeile;
+        } else {
+            kopf = new VBox(8, zeile, farbWahl);
+        }
+        farbWahl.beiWahl(farbe -> kopfAktualisieren());
+        nutzerName.textProperty().addListener((eigenschaft, vorher, jetzt) -> kopfAktualisieren());
+        hochschule.textProperty().addListener((eigenschaft, vorher, jetzt) -> kopfAktualisieren());
+        studienbeginn.valueProperty().addListener((eigenschaft, vorher, jetzt) -> kopfAktualisieren());
+        kopfAktualisieren();
+        return kopf;
+    }
+
+    private void kopfAktualisieren() {
+        kopfKreis.setzen(nutzerName.getText(), farbWahl.gewaehlt());
+        kopfHallo.setText(ProfilText.hallo(nutzerName.getText()));
+        String seit = ProfilText.studiumSeit(beginnWert());
+        kopfSeit.setText(seit);
+        sichtbar(kopfSeit, !seit.isEmpty());
+        String schule = hochschule.getText() == null ? "" : hochschule.getText().strip();
+        kopfSchule.setText(schule);
+        sichtbar(kopfSchule, !schule.isEmpty());
     }
 
     // ---------- Persönliche Angaben: Aufbau ----------
@@ -286,48 +343,11 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private void studienbeginnEinrichten() {
         Formularbausteine.optional(angerechnet);
         angerechnet.clear();
-        studienbeginn.setMaxWidth(Double.MAX_VALUE);
-        studienbeginn.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Studienverlauf.Eintrag eintrag) {
-                return eintrag == null ? "" : eintrag.text();
-            }
-
-            @Override
-            public Studienverlauf.Eintrag fromString(String text) {
-                return null;
-            }
-        });
-        Formularbausteine.platzhalterAuswahl(studienbeginn, ProfilText.BEGINN_PLATZHALTER);
-        studienbeginn.setCellFactory(liste -> beginnZelle());
-        studienbeginn.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
-            if (beginnUmbau) {
-                return;
-            }
-            if (jetzt != null && !jetzt.waehlbar()) {
-                // "Ältere anzeigen" ist keine Auswahl (etwa per Tastatur gewählt): der alte Wert bleibt, die Liste wächst.
-                beginnWertSetzen(vorher);
-                beginnErweitern();
-                beginnHaeltOffen = true;
-                Platform.runLater(() -> {
-                    if (!studienbeginn.isShowing()) {
-                        studienbeginn.show();
-                    }
-                    beginnHaeltOffen = false;
-                });
-                return;
-            }
-            semesterAnzeigeAktualisieren();
-        });
-        // Wegklicken, Esc oder eine Auswahl schließt die Liste: dann wieder nur die Halbjahre der Regelstudienzeit; ein gewählter
-        // älterer Beginn bleibt als eigener Eintrag stehen.
-        studienbeginn.setOnShown(ereignis -> beginnKlickFilterEinbauen());
-        studienbeginn.setOnHidden(ereignis -> {
-            if (!beginnHaeltOffen && beginnZusatz != 0) {
-                beginnZusatz = 0;
-                beginnListeAufbauen(beginnWert());
-            }
-        });
+        beginn = new MehrAuswahl(studienbeginn, ProfilText.BEGINN_PLATZHALTER, (zusatz, mitgefuehrt) -> {
+            Integer rsz = zahlLesen(regelstudienzeit);
+            return Studienverlauf.beginnListe(rsz == null ? 6 : rsz, zusatz, heute(), mitgefuehrt).stream()
+                    .filter(e -> e.art() != Studienverlauf.Art.PLATZHALTER).toList(); // der Platzhalter steht grau in der Box
+        }, this::semesterAnzeigeAktualisieren);
         regelstudienzeit.textProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (!studienbeginn.isShowing()) {
                 beginnListeAufbauen(beginnWert());
@@ -335,54 +355,48 @@ public class ProfilFormular extends VBox implements Verlassbar {
         });
     }
 
-    /**
-     * Die Zelle der Liste; "Ältere anzeigen" steht kursiv und grau, denn es ist kein Beginn, sondern eine Aktion.
-     */
-    private ListCell<Studienverlauf.Eintrag> beginnZelle() {
-        return new ListCell<>() {
-            @Override
-            protected void updateItem(Studienverlauf.Eintrag eintrag, boolean leer) {
-                super.updateItem(eintrag, leer);
-                setText(leer || eintrag == null ? null : eintrag.text());
-                getStyleClass().remove("auswahl-mehr");
-                if (!leer && eintrag != null && !eintrag.waehlbar()) {
-                    getStyleClass().add("auswahl-mehr");
-                }
-            }
-        };
+    /** Das Dropdown "Aktuelles Semester" (immer da, auch im Import); die Einträge liefert {@link Studienverlauf#semesterListe}. */
+    private void semesterEinrichten() {
+        semester = new MehrAuswahl(semesterBox, ProfilText.SEMESTER_PLATZHALTER, (zusatz, mitgefuehrt) -> {
+            Integer rsz = zahlLesen(regelstudienzeit);
+            return Studienverlauf.semesterListe(gewaehlteLage(), rsz == null ? 6 : rsz, zusatz, heute(), mitgefuehrt);
+        }, () -> {
+            FehlerZelle.setzen(semesterBox, false);
+            freigabeAktualisieren();
+            semesterAnzeigeAktualisieren();
+        });
+        semester.aufbauen("1");
     }
 
-    /**
-     * Ein Klick auf "Ältere anzeigen" hängt zwei Halbjahre an und schließt die Liste NICHT. Die ComboBox schließt sich sonst bei jedem Klick
-     * in ihrer Liste, noch bevor die Zelle das Ereignis sieht (Filter der Liste in ihrem Skin). Darum steht der Filter an der Wurzel des
-     * Popup-Fensters, die vor der Liste dran ist: Er verbraucht Drücken, Loslassen und Klick auf diesen Eintrag, dann sieht die Liste nichts.
-     */
-    private void beginnKlickFilterEinbauen() {
-        if (!(studienbeginn.getSkin() instanceof ComboBoxListViewSkin<?> skin) || skin.getPopupContent() == null
-                || skin.getPopupContent().getScene() == null) {
-            return;
+    /** Die Semester-Liste nach einer Änderung von Regelstudienzeit oder Lage neu: andere Namen und Länge, die Auswahl (Nummer) bleibt. */
+    private void semesterListeNeu() {
+        if (semester != null && !semesterBox.isShowing()) {
+            semester.aufbauen(semester.wert());
+            semesterAnzeigeAktualisieren();
         }
-        Node wurzel = skin.getPopupContent().getScene().getRoot();
-        if (Boolean.TRUE.equals(wurzel.getProperties().get("beginn-filter"))) {
-            return;
+    }
+
+    /** Das gewählte aktuelle Semester als Nummer; null, wenn nichts gewählt ist. */
+    private Integer semesterNummer() {
+        String wert = semester.wert();
+        return wert == null ? null : Integer.valueOf(wert);
+    }
+
+    /** Wie {@code zahl} bei den Zahlenfeldern: Das Pflichtfeld muss gewählt sein. */
+    private int semesterPflicht() {
+        Integer nummer = semesterNummer();
+        if (nummer == null) {
+            throw new IllegalArgumentException("Bitte alle Pflichtfelder ausfüllen.");
         }
-        wurzel.getProperties().put("beginn-filter", true);
-        wurzel.addEventFilter(MouseEvent.ANY, ereignis -> {
-            if (ereignis.getEventType() != MouseEvent.MOUSE_PRESSED && ereignis.getEventType() != MouseEvent.MOUSE_RELEASED
-                    && ereignis.getEventType() != MouseEvent.MOUSE_CLICKED) {
-                return;
-            }
-            Node knoten = ereignis.getTarget() instanceof Node n ? n : null;
-            while (knoten != null && !(knoten instanceof ListCell<?>)) {
-                knoten = knoten.getParent();
-            }
-            if (knoten instanceof ListCell<?> zelle && zelle.getItem() instanceof Studienverlauf.Eintrag eintrag && !eintrag.waehlbar()) {
-                ereignis.consume();
-                if (ereignis.getEventType() == MouseEvent.MOUSE_RELEASED) {
-                    beginnErweitern();
-                }
-            }
-        });
+        return nummer;
+    }
+
+    /** Wählt das Semester (Nummer); liegt sie außerhalb der Liste, steht sie als eigener Eintrag darin. Wie ein Setzen des Zahlenfelds. */
+    private void semesterSetzen(int nummer) {
+        semester.aufbauen(String.valueOf(nummer));
+        FehlerZelle.setzen(semesterBox, false);
+        freigabeAktualisieren();
+        semesterAnzeigeAktualisieren();
     }
 
     private void wunschnoteEinrichten() {
@@ -414,51 +428,10 @@ public class ProfilFormular extends VBox implements Verlassbar {
         return gewaehlt == null ? null : gewaehlt.wert();
     }
 
-    /** Die Einträge der Liste: Regelstudienzeit plus {@link #beginnZusatz} Halbjahre; {@code mitgefuehrt} steht, wenn nötig, als eigener Eintrag. */
-    private List<Studienverlauf.Eintrag> beginnEintraege(String mitgefuehrt) {
-        Integer rsz = zahlLesen(regelstudienzeit);
-        return Studienverlauf.beginnListe(rsz == null ? 6 : rsz, beginnZusatz, heute(), mitgefuehrt).stream()
-                .filter(e -> e.art() != Studienverlauf.Art.PLATZHALTER).toList(); // der Platzhalter steht grau in der Box
-    }
-
     /** Baut die Liste neu und wählt {@code waehle}; liegt er außerhalb der Liste, steht er als eigener Eintrag darin. */
     private void beginnListeAufbauen(String waehle) {
-        List<Studienverlauf.Eintrag> eintraege = beginnEintraege(waehle);
-        beginnUmbau = true;
-        try {
-            studienbeginn.getItems().setAll(eintraege);
-            studienbeginn.setValue(eintraege.stream().filter(e -> waehle != null && waehle.equals(e.wert())).findFirst().orElse(null));
-        } finally {
-            beginnUmbau = false;
-        }
+        beginn.aufbauen(waehle);
         semesterAnzeigeAktualisieren();
-    }
-
-    private void beginnWertSetzen(Studienverlauf.Eintrag eintrag) {
-        beginnUmbau = true;
-        try {
-            studienbeginn.setValue(eintrag);
-        } finally {
-            beginnUmbau = false;
-        }
-    }
-
-    /** "Ältere anzeigen": zwei Halbjahre mehr, nur angehängt (die offene Liste springt nicht), bis zur Obergrenze; dann fehlt der Eintrag. */
-    private void beginnErweitern() {
-        beginnZusatz += 2;
-        List<Studienverlauf.Eintrag> soll = beginnEintraege(beginnWert());
-        beginnUmbau = true;
-        try {
-            List<Studienverlauf.Eintrag> items = studienbeginn.getItems();
-            items.removeIf(e -> !e.waehlbar());
-            for (int i = 0; i < soll.size(); i++) {
-                if (!items.contains(soll.get(i))) {
-                    items.add(Math.min(i, items.size()), soll.get(i));
-                }
-            }
-        } finally {
-            beginnUmbau = false;
-        }
     }
 
     /**
@@ -474,10 +447,10 @@ public class ProfilFormular extends VBox implements Verlassbar {
         fachsemesterZeile.setText(berechnet == null ? "" : ProfilText.aktuellesFachsemester(berechnet));
         sichtbar(fachsemesterZeile, berechnet != null);
         sichtbar(alteSemesterZeile, berechnet == null);
-        Integer semester = berechnet != null ? berechnet : zahlLesen(aktuellesSemester);
+        Integer nummer = berechnet != null ? berechnet : semesterNummer();
         Integer rsz = zahlLesen(regelstudienzeit);
-        Optional<String> hinweis = semester == null || rsz == null ? Optional.empty()
-                : Studienverlauf.hinweisRegelstudienzeit(semester, rsz);
+        Optional<String> hinweis = nummer == null || rsz == null ? Optional.empty()
+                : Studienverlauf.hinweisRegelstudienzeit(nummer, rsz);
         hinweisZeile.setText(hinweis.orElse(""));
         sichtbar(hinweisZeile, hinweis.isPresent());
     }
@@ -496,7 +469,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
     private void vorbelegen(ProfilEingabe e) {
         name.setText(e.name() == null ? "" : e.name());
         abschluss.setValue(e.abschluss());
-        zahlSetzen(aktuellesSemester, e.aktuellesSemester());
+        semesterSetzen(e.aktuellesSemester());
         zahlSetzen(gesamtCp, e.gesamtCp());
         zahlSetzen(regelstudienzeit, e.regelstudienzeit());
         zahlSetzen(erreichteCp, e.erreichteCp());
@@ -511,7 +484,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
 
     private String pflichtGrund() {
         return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Studiengang", name.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe("Aktuelles Semester", aktuellesSemester.getText()),
+                Pflichtfelder.Pflichtfeld.auswahl("ein aktuelles Semester", semesterNummer() != null),
                 Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Gesamt-{LP}"), gesamtCp.getText()),
                 Pflichtfelder.Pflichtfeld.eingabe("Regelstudienzeit", regelstudienzeit.getText()),
                 Pflichtfelder.Pflichtfeld.eingabe("Erlaubte Versuche", erlaubteVersuche.getText()),
@@ -545,7 +518,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
     /** Import: die Angaben, wie sie jetzt im Formular stehen (auch ungeprüft); null, wenn sie sich nicht lesen lassen. */
     ProfilEingabe entwurf() {
         try {
-            return new ProfilEingabe(name.getText(), abschluss.getValue(), zahl(aktuellesSemester), zahl(gesamtCp),
+            return new ProfilEingabe(name.getText(), abschluss.getValue(), semesterPflicht(), zahl(gesamtCp),
                     zahl(regelstudienzeit), zahlOderNull(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
         } catch (RuntimeException unlesbar) {
             return null;
@@ -555,9 +528,10 @@ public class ProfilFormular extends VBox implements Verlassbar {
     /** Alle Eingaben als ein Text: Grundlage für "Änderungen speichern?" (Ausgangszustand nach dem Laden). */
     private String stand() {
         return String.join("|", name.getText(), nutzerName.getText(), String.valueOf(abschluss.getValue()),
-                String.valueOf(sommer.isSelected()), aktuellesSemester.getText(), gesamtCp.getText(),
+                String.valueOf(sommer.isSelected()), String.valueOf(semester.wert()), gesamtCp.getText(),
                 regelstudienzeit.getText(), erreichteCp.getText(), erlaubteVersuche.getText(), hochschule.getText(),
-                String.valueOf(beginnWert()), angerechnet.getText(), String.valueOf(wunschNote.getValue()));
+                String.valueOf(beginnWert()), angerechnet.getText(), String.valueOf(wunschNote.getValue()),
+                String.valueOf(farbWahl.gewaehlt()));
     }
 
     /** Hat der Nutzer seit dem Öffnen etwas geändert? */
@@ -579,16 +553,18 @@ public class ProfilFormular extends VBox implements Verlassbar {
         name.setText(profil.getName());
         nutzerName.setText(profil.getNutzerName() == null ? "" : profil.getNutzerName());
         abschluss.setValue(profil.getAbschluss());
-        zahlSetzen(aktuellesSemester, profil.getAktuellesSemester());
         zahlSetzen(gesamtCp, profil.getGesamtCp());
         zahlSetzen(regelstudienzeit, profil.getRegelstudienzeit());
         zahlSetzen(erreichteCp, profil.getErreichteCp());
         zahlSetzen(erlaubteVersuche, profil.getErlaubteVersuche());
         // Den gespeicherten Wert auswählen; die ToggleGroup wählt den anderen Knopf ab.
         (profil.getErsteSemesterLage() == Semesterlage.SOMMER ? sommer : winter).setSelected(true);
+        semesterSetzen(profil.getAktuellesSemester()); // nach Regelstudienzeit und Lage: davon hängen Länge und Namen der Liste ab
         hochschule.setText(profil.getHochschule() == null ? "" : profil.getHochschule());
         angerechnet.setText(profil.getAngerechneteFachsemester() == null ? "" : String.valueOf(profil.getAngerechneteFachsemester()));
         beginnListeAufbauen(profil.getStudienbeginn());
+        farbWahl.setzen(profil.getAvatarFarbe());
+        kopfAktualisieren();
         wunschNote.setValue(wunschNote.getItems().stream()
                 .filter(stufe -> profil.getWunschNote() != null && stufe.compareTo(profil.getWunschNote()) == 0)
                 .findFirst().orElse(null));
@@ -666,6 +642,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         if (grund != null) {
             meldung.setText(grund);
             meldung.setTextFill(Color.RED);
+            FehlerZelle.setzen(semesterBox, semesterNummer() == null);
             return false;
         }
         if (importBestaetigt != null) {
@@ -715,23 +692,23 @@ public class ProfilFormular extends VBox implements Verlassbar {
 
     /**
      * Alle Angaben für Anlegen und Ändern. Mit erreichtem Studienbeginn gelten das berechnete Fachsemester und die Lage dazu
-     * (die alten Felder sind dann ausgeblendet); die Akzentfarbe bleibt, wie sie ist.
+     * (die alten Felder sind dann ausgeblendet); die Farbe des Kreises kommt aus der Auswahl oben.
      */
     private ProfilEingabe alleAngaben() {
         String beginn = beginnWert();
         Integer berechnet = beginn == null ? null : Studienverlauf.fachsemester(beginn, zahlLesen(angerechnet), heute());
-        int semester = berechnet != null ? berechnet : zahl(aktuellesSemester);
+        int aktuell = berechnet != null ? berechnet : semesterPflicht();
         Semesterlage lage = berechnet != null ? Studienverlauf.lageErstesSemester(berechnet, heute()) : gewaehlteLage();
         String schule = hochschule.getText();
-        return new ProfilEingabe(name.getText(), abschluss.getValue(), semester, zahl(gesamtCp), zahl(regelstudienzeit),
+        return new ProfilEingabe(name.getText(), abschluss.getValue(), aktuell, zahl(gesamtCp), zahl(regelstudienzeit),
                 zahlOderNull(erreichteCp), zahl(erlaubteVersuche), lage, nutzerName.getText(),
                 schule == null || schule.isBlank() ? null : schule, beginn, zahlLesen(angerechnet), wunschNote.getValue(),
-                bearbeitetesProfil == null ? null : bearbeitetesProfil.getAvatarFarbe());
+                farbWahl.gewaehlt());
     }
 
     /** Import-Modus: prüft die Angaben im Service und gibt sie weiter; bei einem Fehler bleibt das Formular offen. */
     private boolean importAngabenWeitergeben() {
-        ProfilEingabe eingabe = new ProfilEingabe(name.getText(), abschluss.getValue(), zahl(aktuellesSemester), zahl(gesamtCp),
+        ProfilEingabe eingabe = new ProfilEingabe(name.getText(), abschluss.getValue(), semesterPflicht(), zahl(gesamtCp),
                 zahl(regelstudienzeit), zahlOderNull(erreichteCp), zahl(erlaubteVersuche), gewaehlteLage(), nutzerName.getText());
         try {
             importPruefen.accept(eingabe);
@@ -760,16 +737,18 @@ public class ProfilFormular extends VBox implements Verlassbar {
         // Im Neu-Modus gibt es noch keine Module: nur der Hilfetext, keine Übersichtszeile.
         cpUebersicht.setText("");
         sichtbar(cpUebersicht, false);
-        zahlSetzen(aktuellesSemester, 1);
         zahlSetzen(gesamtCp, 180);
         zahlSetzen(regelstudienzeit, 6);
+        semesterSetzen(1);
         zahlSetzen(erreichteCp, 0);
         zahlSetzen(erlaubteVersuche, 4);
         hochschule.clear();
         angerechnet.clear();
         wunschNote.setValue(null);
+        farbWahl.setzen(null);
         if (importBestaetigt == null) {
             beginnListeAufbauen(null);
+            kopfAktualisieren();
         }
         meldung.setText("");
         zustand.merken(stand());

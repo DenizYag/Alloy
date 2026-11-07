@@ -252,6 +252,7 @@ public class Navigationsleiste extends HBox {
         zeitgeber.stop();
         sofortSchliessen();
         profil().setText(profil.getProfilName() + NavigationText.PROFIL_PFEIL);
+        profil().setGraphic(AvatarKreis.klein().setzen(profil.getNutzerName(), profil.getAvatarFarbe()));
         boolean gruppenZeigen = NavigationsModell.zeigtGruppen(ziel);
         Formularbausteine.sichtbar(zumMenue, gruppenZeigen);
         NavigationsGruppe aktive = NavigationsModell.aktiveGruppe(ziel);

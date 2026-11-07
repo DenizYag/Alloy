@@ -157,4 +157,71 @@ class StudienverlaufTest {
         assertTrue(Studienverlauf.hinweisRegelstudienzeit(7, 0).isEmpty());
         assertFalse(ProfilText.regelstudienzeitUeberschritten(7, 6).contains("⚠"));
     }
+
+    // ---------- Semester-Liste (Dropdown "Aktuelles Semester") ----------
+
+    private static List<String> texte(List<Studienverlauf.Eintrag> liste) {
+        return liste.stream().map(Studienverlauf.Eintrag::text).toList();
+    }
+
+    @Test
+    void semesterListeMitWinterlageNenntS1DasHeutigeSemester() {
+        List<Studienverlauf.Eintrag> liste = Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 0, HEUTE, null);
+        // S1 bis Regelstudienzeit plus 4, zuletzt "Weitere anzeigen"
+        assertEquals(11, liste.size());
+        assertEquals("S1 WiSe 26/27 (aktuell)", liste.get(0).text());
+        assertEquals("S2 SoSe 27", liste.get(1).text());
+        assertEquals("S3 WiSe 27/28", liste.get(2).text());
+        assertEquals("1", liste.get(0).wert());
+        assertEquals("10", liste.get(9).wert());
+        assertEquals(1, texte(liste).stream().filter(s -> s.endsWith("(aktuell)")).count());
+        assertEquals(Studienverlauf.Art.AELTERE, liste.get(10).art());
+        assertEquals("Weitere anzeigen", liste.get(10).text());
+        assertFalse(liste.get(10).waehlbar());
+        assertTrue(liste.get(0).waehlbar());
+    }
+
+    @Test
+    void semesterListeMitSommerlageNenntS2DasHeutigeSemester() {
+        List<Studienverlauf.Eintrag> liste = Studienverlauf.semesterListe(Semesterlage.SOMMER, 6, 0, HEUTE, null);
+        assertEquals("S1 SoSe 26", liste.get(0).text());
+        assertEquals("S2 WiSe 26/27 (aktuell)", liste.get(1).text());
+        assertEquals("S3 SoSe 27", liste.get(2).text());
+        assertEquals(1, texte(liste).stream().filter(s -> s.endsWith("(aktuell)")).count());
+    }
+
+    @Test
+    void semesterListeImSommerFolgtDemHeutigenDatum() {
+        LocalDate sommer = LocalDate.of(2027, 5, 10); // SoSe 27
+        List<Studienverlauf.Eintrag> sommerLage = Studienverlauf.semesterListe(Semesterlage.SOMMER, 6, 0, sommer, null);
+        assertEquals("S1 SoSe 27 (aktuell)", sommerLage.get(0).text());
+        assertEquals("S2 WiSe 27/28", sommerLage.get(1).text());
+        List<Studienverlauf.Eintrag> winterLage = Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 0, sommer, null);
+        assertEquals("S1 WiSe 26/27", winterLage.get(0).text());
+        assertEquals("S2 SoSe 27 (aktuell)", winterLage.get(1).text());
+    }
+
+    @Test
+    void semesterListeWaechstUmDenZusatzBisZurObergrenze() {
+        assertEquals(6 + 4 + 4 + 1, Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 4, HEUTE, null).size());
+        List<Studienverlauf.Eintrag> voll = Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 20, HEUTE, null);
+        assertEquals(Studienverlauf.MAX_SEMESTER, voll.size());
+        assertTrue(voll.stream().allMatch(Studienverlauf.Eintrag::waehlbar), "bei der Obergrenze fehlt \"Weitere anzeigen\"");
+        assertEquals(Studienverlauf.MAX_SEMESTER, Studienverlauf.semesterListe(Semesterlage.WINTER, 20, 0, HEUTE, null).size());
+        assertEquals(5 + 1, Studienverlauf.semesterListe(Semesterlage.WINTER, 1, 0, HEUTE, null).size());
+        assertEquals(5 + 1, Studienverlauf.semesterListe(Semesterlage.WINTER, 0, 0, HEUTE, null).size());
+    }
+
+    @Test
+    void einMitgefuehrterWertAusserhalbDerListeStehtAlsEigenerEintrag() {
+        List<Studienverlauf.Eintrag> liste = Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 0, HEUTE, "15");
+        assertEquals(12, liste.size());
+        assertEquals("15", liste.get(10).wert());
+        assertEquals("S15 WiSe 33/34", liste.get(10).text());
+        assertEquals(Studienverlauf.Art.AELTERE, liste.get(11).art());
+        // in der Liste, unlesbar oder über der Obergrenze: kein zusätzlicher Eintrag
+        assertEquals(11, Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 0, HEUTE, "3").size());
+        assertEquals(11, Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 0, HEUTE, "abc").size());
+        assertEquals(11, Studienverlauf.semesterListe(Semesterlage.WINTER, 6, 0, HEUTE, "21").size());
+    }
 }

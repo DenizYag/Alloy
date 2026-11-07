@@ -110,6 +110,10 @@ class SeitenRauchTest {
         modulService.ergebnisAendern(modulService.versuche(info.id()).get(0).id(), Versuchsergebnis.BESTANDEN, 2.0);
         List<ModulZeile> module = modulService.alleModule(id);
 
+        // Hochschule, Studienbeginn, Wunschnote und Kreisfarbe stehen für alle Seiten darunter (Begrüßung, Prognose-Startwert, Planer-Rückfrage).
+        studiengangService.profilDetailsSetzen(id, "Beispielfach Delta", "2024W", 1, new java.math.BigDecimal("2.3"), 4);
+        Studiengang mitDetails = studiengangService.alleProfile().stream().filter(p -> p.getId().equals(id)).findFirst().orElseThrow();
+
         // Name der Seite -> Aufbau wie in StudienplanerFx.navigationen() bzw. im Formular
         Map<String, Runnable> seiten = new LinkedHashMap<>();
         seiten.put("Menü", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
@@ -139,8 +143,13 @@ class SeitenRauchTest {
         });
         seiten.put("Profil neu", () -> new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
                 () -> { }));
-        seiten.put("Profil bearbeiten (breit, Spalte, Studienbeginn)", () -> {
-            studiengangService.profilDetailsSetzen(id, "Beispielfach Delta", "2024W", 1, new java.math.BigDecimal("2.3"), null);
+        seiten.put("Prognose (Wunschnote als Startwert)", () -> new PrognoseAnsicht(prognoseService, modulService,
+                modulbereichService, id).reiterWaehlen(0));
+        seiten.put("Klausur-Planer (mit Studienbeginn, Rückfrage)", () -> new PlanerSeite(modulService, klausurService, statistikService,
+                studiengangService, planerService, mitDetails, p -> { }));
+        seiten.put("Navigationsleiste (Kreis neben dem Profil)", () -> new Navigationsleiste(z -> { }, () -> { }, () -> { }, () -> { })
+                .anzeigen(mitDetails, Navigationsziel.MENUE));
+        seiten.put("Profil bearbeiten (breit, Spalte, Studienbeginn, Kreis, Farbe)", () -> {
             ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
                     () -> { }, true);
             formular.bearbeiten(studiengangService.alleProfile().stream().filter(p -> p.getId().equals(id)).findFirst().orElseThrow());
@@ -150,6 +159,12 @@ class SeitenRauchTest {
             ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
                     () -> { }, true);
             formular.neu();
+            Formularbausteine.formularSeite(formular);
+        });
+        seiten.put("Profil bearbeiten (Dropdown Aktuelles Semester ohne Studienbeginn, Wert außerhalb der Liste)", () -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
+                    () -> { }, true);
+            formular.bearbeiten(studiengangService.profilAnlegen("Rauch weit", Abschluss.BACHELOR, 15, 180, 6, 0, 4, Semesterlage.SOMMER));
             Formularbausteine.formularSeite(formular);
         });
         seiten.put("Klausur-Termin-Import", () -> new KlausurTerminImportAnsicht(importService, id, () -> { }));
