@@ -495,6 +495,15 @@
     -fx-padding: 0 2 0 2;
 }
 
+/* Die Aktion in einer Meldung (zum Beispiel "Stand übernehmen"): Link in der Farbe des aktiven Zustands, unterstrichen (nie nur Farbe). */
+.meldung-karte .meldung-aktion {
+    -fx-font-size: 13px;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-underline: true;
+    -fx-padding: 0 2 0 2;
+    -fx-border-color: transparent;
+}
+
 .meldung-karte .meldung-schliessen:hover {
     -fx-text-fill: #212121;
 }

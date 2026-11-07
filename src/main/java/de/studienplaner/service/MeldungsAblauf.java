@@ -44,6 +44,13 @@ public final class MeldungsAblauf {
         return Optional.of(aktuell);
     }
 
+    /** Wie {@link #zeigen}, aber die Meldung bleibt stehen, bis der Nutzer sie schließt oder ihre Aktion wählt (zum Beispiel "Stand übernehmen"). */
+    public Optional<Meldung> zeigenDauerhaft(Art art, String text) {
+        Optional<Meldung> meldung = zeigen(art, text);
+        rest = Long.MAX_VALUE;
+        return meldung;
+    }
+
     /** Die Maus liegt über der Meldung: Die Zeit läuft nicht weiter. */
     public void pausieren() {
         pausiert = true;

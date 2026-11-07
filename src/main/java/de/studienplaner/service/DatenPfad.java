@@ -78,6 +78,29 @@ public final class DatenPfad {
         return URL_VORSATZ + pfad + "/" + DB_NAME;
     }
 
+    /**
+     * Der Ordner, in dem die Datei einer H2-URL liegt ("jdbc:h2:file:./data/studienplaner" ergibt {@code <Arbeitsordner>/data}); so
+     * zeigt die App den Ordner, den die Datenbank WIRKLICH öffnet. Leer bei allem, was keine Datei-URL ist (Speicher, Server).
+     */
+    public static java.util.Optional<Path> ordnerAusUrl(String url) {
+        if (url == null || !url.strip().startsWith(URL_VORSATZ)) {
+            return java.util.Optional.empty();
+        }
+        String rest = url.strip().substring(URL_VORSATZ.length());
+        int einstellungen = rest.indexOf(';');
+        if (einstellungen >= 0) {
+            rest = rest.substring(0, einstellungen);
+        }
+        try {
+            if (rest.startsWith("~/")) {
+                rest = System.getProperty("user.home") + "/" + rest.substring(2);
+            }
+            return java.util.Optional.ofNullable(absolut(Path.of(rest)).getParent());
+        } catch (RuntimeException ungueltig) {
+            return java.util.Optional.empty();
+        }
+    }
+
     /** Backslashes zu Schrägstrichen, ohne Endschrägstrich. */
     static String schraegstriche(String pfad) {
         String s = pfad.replace('\\', '/');

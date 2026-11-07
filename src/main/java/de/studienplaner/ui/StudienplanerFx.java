@@ -86,6 +86,50 @@ public class StudienplanerFx extends Application {
         spring = new SpringApplicationBuilder(StudienplanerApplication.class)
                 .web(WebApplicationType.NONE)
                 .run();
+        // Eine Logzeile mit dem Ordner, den die Datenbank wirklich geöffnet hat (und dem, der für die Sicherung ermittelt wurde).
+        LOG.info("Datenordner geöffnet: {} (gesichert wird: {})", geoeffneterOrdner().orElse(null),
+                datenStart.ort().map(de.studienplaner.service.DatenPfad.Ort::datenordner).orElse(null));
+    }
+
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(StudienplanerFx.class);
+
+    /** Der Ordner, den die Datenbank wirklich geöffnet hat (aus der URL, die Spring benutzt); sonst der für die Sicherung ermittelte. */
+    private java.util.Optional<java.nio.file.Path> geoeffneterOrdner() {
+        String url = spring == null ? null : spring.getEnvironment().getProperty(de.studienplaner.service.DatenStart.URL_EIGENSCHAFT);
+        return de.studienplaner.service.DatenPfad.ordnerAusUrl(url)
+                .or(() -> datenStart.ort().map(de.studienplaner.service.DatenPfad.Ort::datenordner));
+    }
+
+    /** "Stand übernehmen" in der Verlust-Warnung: der aktuelle Stand wird der neue Höchststand. */
+    private void standUebernehmen() {
+        datenStart.ort().ifPresent(ort -> {
+            de.studienplaner.service.DatenStandDatei.uebernehmen(ort.datenordner(),
+                    spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell());
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.DatenSicherungText.UEBERNOMMEN);
+        });
+    }
+
+    /** Alle Warnungen vom Start in einer Meldung; bei einer Verlust-Warnung mit dem Link "Stand übernehmen" (sie bleibt dann stehen). */
+    private void startWarnungZeigen() {
+        var sicherungOrt = datenStart.ort().map(de.studienplaner.service.DatenPfad.Ort::datenordner);
+        var offen = geoeffneterOrdner();
+        java.util.List<String> teile = new java.util.ArrayList<>();
+        datenStart.warnung().ifPresent(teile::add);
+        if (sicherungOrt.isPresent() && offen.isPresent() && !offen.get().equals(sicherungOrt.get())) {
+            teile.add(de.studienplaner.service.DatenSicherungText.andererOrdner(offen.get(), sicherungOrt.get()));
+        }
+        var verlust = verlustWarnung();
+        verlust.ifPresent(w -> teile.add(offen.map(o -> de.studienplaner.service.DatenSicherungText.mitOrdner(w, o)).orElse(w)));
+        String text = String.join(" ", teile);
+        if (text.isEmpty()) {
+            return;
+        }
+        if (verlust.isPresent()) {
+            Statusband.zeigenMitAktion(MeldungBox.Typ.WARNUNG, text, de.studienplaner.service.DatenSicherungText.UEBERNEHMEN,
+                    de.studienplaner.service.DatenSicherungText.UEBERNEHMEN_TIPP, this::standUebernehmen);
+        } else {
+            Statusband.zeigen(MeldungBox.Typ.WARNUNG, text);
+        }
     }
 
     /** Baut das Fenster auf und zeigt es an. */
@@ -132,14 +176,18 @@ public class StudienplanerFx extends Application {
         // ohne das Hauptfenster selbst zu kennen.
         profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren,
                 this::zeigeProfilmenue, this::zeigeImportAblaufVonProfilen);
+        // Löscht der Nutzer bewusst ein Profil, verschwindet es auch aus dem Höchststand (kein falscher Alarm beim nächsten Start).
+        profilAuswahl.loeschUmhuellung(loeschen -> {
+            var dienst = spring.getBean(de.studienplaner.service.DatenStandService.class);
+            var vorher = dienst.aktuell();
+            loeschen.run();
+            var nachher = dienst.aktuell();
+            datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.nachBewusstemLoeschen(ort.datenordner(), vorher, nachher));
+        });
 
         zeigeProfilauswahl();
         // Sicherungs-Fehler und Verlust-Warnung (Stand vom letzten Beenden) in EINER Meldung; beides blockiert nichts.
-        String warnung = java.util.stream.Stream.of(datenStart.warnung(), verlustWarnung()).flatMap(java.util.Optional::stream)
-                .collect(java.util.stream.Collectors.joining(" "));
-        if (!warnung.isEmpty()) {
-            Statusband.zeigen(MeldungBox.Typ.WARNUNG, warnung);
-        }
+        startWarnungZeigen();
 
         stage.setTitle("Studienplaner");
         // Feste Größe 1280 x 820: Das Fenster lässt sich weder ziehen noch maximieren,
@@ -363,7 +411,7 @@ public class StudienplanerFx extends Application {
                 navigationsleiste::tippsAktualisieren);
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
         datenStart.ort().ifPresent(ort -> ansicht.datenOrdnerZeigen(
-                de.studienplaner.service.DatenSicherungText.ordnerZeile(ort.datenordner()),
+                de.studienplaner.service.DatenSicherungText.ordnerZeile(geoeffneterOrdner().orElse(ort.datenordner())),
                 de.studienplaner.service.DatenSicherungText.letzteZeile(
                         de.studienplaner.service.DatenSicherung.letzte(ort.datenordner()))));
         ansicht.reiterOeffnen(reiter);
@@ -530,7 +578,8 @@ public class StudienplanerFx extends Application {
     public void stop() {
         try {
             if (!datenStart.winzig()) { // eine winzige Datenbank beim Start: stand.txt bleibt, sonst wäre der Alarm weg
-                datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.schreiben(ort.datenordner(),
+                // Der Stand beim Beenden wird immer notiert, der Höchststand nur, wenn nichts niedriger ist (ein Verlust überschreibt ihn nie).
+                datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.beimBeenden(ort.datenordner(),
                         spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell()));
             }
         } catch (RuntimeException ignorieren) {

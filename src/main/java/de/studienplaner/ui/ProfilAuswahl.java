@@ -154,6 +154,13 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         steuerung.zeigeFormular(panelFormular, null);
     }
 
+    // Umhüllt das bewusste Löschen eines Profils (das Hauptfenster passt dabei den Höchststand in stand.txt an); ohne Hüllen läuft es einfach.
+    private java.util.function.Consumer<Runnable> loeschUmhuellung = Runnable::run;
+
+    void loeschUmhuellung(java.util.function.Consumer<Runnable> umhuellung) {
+        this.loeschUmhuellung = umhuellung;
+    }
+
     /** ✕ in der Tabelle: löschen mit Rückfrage; einen Fehler des Services hier rot anzeigen. */
     private void profilLoeschen(Studiengang profil) {
         try {
@@ -180,7 +187,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         if (!bestaetigt) {
             return false;
         }
-        service.profilLoeschen(profil.getId());
+        loeschUmhuellung.accept(() -> service.profilLoeschen(profil.getId()));
         if (java.util.Objects.equals(steuerung.bearbeiteteId(), profil.getId())) {
             steuerung.beenden();
         }

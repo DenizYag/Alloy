@@ -40,6 +40,21 @@ public final class DatenSicherungText {
         return anzahl == 1 ? "ein Profil fehlt" : anzahl + " Profile fehlen";
     }
 
+    /** Der Knopf in der Verlust-Warnung: der aktuelle Stand gilt ab jetzt als der richtige. */
+    public static final String UEBERNEHMEN = "Stand übernehmen";
+    public static final String UEBERNEHMEN_TIPP = "Wenn die Daten so richtig sind: Der aktuelle Stand gilt dann als Vergleich für künftige Starts.";
+    public static final String UEBERNOMMEN = "Der aktuelle Stand gilt jetzt als Vergleich.";
+
+    /** Die Verlust-Warnung mit dem Ordner, den die Datenbank wirklich geöffnet hat. */
+    public static String mitOrdner(String warnung, java.nio.file.Path datenordner) {
+        return warnung + " Geöffneter Datenordner: " + datenordner + ".";
+    }
+
+    /** Wenn die Datenbank nicht dort liegt, wo gesichert wird (zum Beispiel durch eine von außen gesetzte URL). */
+    public static String andererOrdner(java.nio.file.Path geoeffnet, java.nio.file.Path gesichert) {
+        return "Die Datenbank liegt in " + geoeffnet + ", gesichert wird aber in " + gesichert + ".";
+    }
+
     /** Die Meldung zum Ergebnis; leer, wenn es nichts zu sagen gibt (erstellt, übersprungen, erste Installation). */
     public static Optional<String> meldung(DatenSicherung.Ergebnis ergebnis) {
         return ergebnis.status() == DatenSicherung.Status.FEHLER ? Optional.of(KOPIERFEHLER) : Optional.empty();

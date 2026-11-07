@@ -11,6 +11,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
@@ -39,6 +40,9 @@ final class Statusband {
     private static final MeldungsAblauf ABLAUF = new MeldungsAblauf();
     private static final Label SYMBOL = new Label();
     private static final Label TEXT = new Label();
+    // Die Aktion neben dem Text (nur bei zeigenMitAktion sichtbar), zum Beispiel "Stand übernehmen".
+    private static final Hyperlink AKTION = new Hyperlink();
+    private static Runnable aktionLauf;
     private static HBox karte;
     private static Timeline takt;
     private static Animation bewegung;
@@ -59,7 +63,17 @@ final class Statusband {
         schliessen.setTooltip(TooltipFabrik.neu("Schließen"));
         schliessen.setOnMouseClicked(event -> schliessen());
 
-        karte = new HBox(10, SYMBOL, TEXT, schliessen);
+        AKTION.getStyleClass().add("meldung-aktion");
+        AKTION.setOnAction(event -> {
+            Runnable lauf = aktionLauf;
+            schliessen();
+            if (lauf != null) {
+                lauf.run();
+            }
+        });
+        Formularbausteine.sichtbar(AKTION, false);
+
+        karte = new HBox(10, SYMBOL, TEXT, AKTION, schliessen);
         karte.getStyleClass().add("meldung-karte");
         karte.setAlignment(Pos.CENTER_LEFT);
         karte.setMaxWidth(MAX_BREITE);
@@ -90,10 +104,28 @@ final class Statusband {
 
     /** Zeigt eine Meldung und ersetzt die laufende. Ein leerer Text schließt sie. */
     static void zeigen(MeldungBox.Typ typ, String text) {
+        zeigen(typ, text, null, null, null);
+    }
+
+    /**
+     * Eine Meldung mit einer Aktion ({@code aktionText} als Link neben dem Text). Sie bleibt stehen, bis der Nutzer sie schließt oder die
+     * Aktion wählt; die Aktion läuft nach dem Schließen.
+     */
+    static void zeigenMitAktion(MeldungBox.Typ typ, String text, String aktionText, String aktionTipp, Runnable aktion) {
+        zeigen(typ, text, aktionText, aktionTipp, aktion);
+    }
+
+    private static void zeigen(MeldungBox.Typ typ, String text, String aktionText, String aktionTipp, Runnable aktion) {
         if (karte == null) {
             return;
         }
-        Optional<MeldungsAblauf.Meldung> meldung = ABLAUF.zeigen(MeldungsAblauf.Art.valueOf(typ.name()), text);
+        MeldungsAblauf.Art meldungsArt = MeldungsAblauf.Art.valueOf(typ.name());
+        Optional<MeldungsAblauf.Meldung> meldung = aktion == null ? ABLAUF.zeigen(meldungsArt, text)
+                : ABLAUF.zeigenDauerhaft(meldungsArt, text);
+        aktionLauf = meldung.isPresent() ? aktion : null;
+        AKTION.setText(aktionText == null ? "" : aktionText);
+        AKTION.setTooltip(aktionTipp == null ? null : TooltipFabrik.neu(aktionTipp));
+        Formularbausteine.sichtbar(AKTION, meldung.isPresent() && aktion != null);
         if (meldung.isEmpty()) {
             bewegen(false);
             return;
