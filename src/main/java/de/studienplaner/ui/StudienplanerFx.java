@@ -582,18 +582,18 @@ public class StudienplanerFx extends Application {
         }
     }
 
-    /** Läuft beim Schließen des Fensters: Stand nach stand.txt (still, nie blockierend), dann Spring und Datenbank sauber beenden. */
+    /**
+     * Läuft beim Schließen des Fensters (Fenster-X; ein hartes Beenden des Prozesses führt dies nicht aus): Stand nach stand.txt,
+     * CHECKPOINT SYNC, Spring und Datenbank schließen, danach die Kopie "-sauber" ({@code DatenBeenden}). Nie blockierend.
+     */
     @Override
     public void stop() {
-        try {
-            if (!datenStart.winzig()) { // eine winzige Datenbank beim Start: stand.txt bleibt, sonst wäre der Alarm weg
-                // Der Stand beim Beenden wird immer notiert, der Höchststand nur, wenn nichts niedriger ist (ein Verlust überschreibt ihn nie).
-                datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.beimBeenden(ort.datenordner(),
-                        spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell()));
-            }
-        } catch (RuntimeException ignorieren) {
-            // Das Beenden darf nie an der Stand-Datei scheitern.
+        if (spring == null) { // der Start ist gescheitert, bevor Spring stand: nichts zu beenden
+            return;
         }
-        spring.close();
+        de.studienplaner.service.DatenBeenden.beenden(datenStart.ort(), datenStart.winzig(),
+                () -> spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell(),
+                () -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class).execute("CHECKPOINT SYNC"),
+                spring::close, java.time.LocalDateTime.now());
     }
 }

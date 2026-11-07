@@ -48,6 +48,16 @@ public final class DatenStart {
      */
     public static Ergebnis vorbereiten(DatenPfad.Ort ort, LocalDateTime jetzt, Properties eigenschaften) {
         boolean fehler = false;
+        // Zuerst, vor jeder Sicherung und vor Spring: nur lesen. Die Datei ändert sich dadurch nicht.
+        Optional<String> rueckfall = Optional.empty();
+        try {
+            if (DatenKopf.zurueckgesetzt(ort.dbDatei())) {
+                rueckfall = Optional.of(DatenSicherungText.zurueckgesetzt(
+                        DatenSicherung.neuesteSaubere(ort.datenordner()).map(p -> p.getFileName().toString())));
+            }
+        } catch (RuntimeException unerwartet) {
+            // keine Prüfung, kein Alarm
+        }
         try {
             if (eigenschaften.getProperty(URL_EIGENSCHAFT) == null) {
                 eigenschaften.setProperty(URL_EIGENSCHAFT, ort.jdbcUrl());
@@ -61,6 +71,11 @@ public final class DatenStart {
             fehler = true;
         }
         boolean winzig = DatenSicherung.quelleWinzig(ort.datenordner());
-        return new Ergebnis(Optional.of(ort), fehler ? Optional.of(DatenSicherungText.KOPIERFEHLER) : Optional.empty(), winzig);
+        java.util.List<String> teile = new java.util.ArrayList<>();
+        if (fehler) {
+            teile.add(DatenSicherungText.KOPIERFEHLER);
+        }
+        rueckfall.ifPresent(teile::add);
+        return new Ergebnis(Optional.of(ort), teile.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", teile)), winzig);
     }
 }

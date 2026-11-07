@@ -34,6 +34,8 @@ import java.util.stream.Stream;
  *   <li>Aufbewahrung normal: die {@value #NORMAL_BEHALTEN} neuesten plus die erste und die größte Sicherung jedes Tages (bis
  *       {@value #TAGE} Tage zurück); winzig: die {@value #WINZIG_BEHALTEN} neuesten. Andere Dateien im Ordner bleiben unberührt.</li>
  *   <li>"-verdaechtig" ({@link #verdaechtig}): getrennt gezählt, die {@value #VERDAECHTIG_BEHALTEN} neuesten; sie verdrängt nie eine gute.</li>
+ *   <li>"-sauber" ({@link #sauberSichern}): Kopie nach dem Schließen der Datenbank beim Beenden; getrennt gezählt, die
+ *       {@value #SAUBER_BEHALTEN} neuesten.</li>
  * </ul>
  */
 public final class DatenSicherung {
@@ -46,20 +48,40 @@ public final class DatenSicherung {
 
     private static final DateTimeFormatter ZEIT = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
     private static final Pattern NAME = Pattern.compile(
-            "^studienplaner-(\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2})(-winzig|-verdaechtig)?\\.mv\\.db$");
+            "^studienplaner-(\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2})(-winzig|-verdaechtig|-sauber)?\\.mv\\.db$");
     /** Endung der Begleitdatei: der Stand beim letzten Beenden, kopiert zum Zeitpunkt der Sicherung. */
     public static final String BEGLEIT_ENDUNG = ".stand";
     public static final int VERDAECHTIG_BEHALTEN = 5;
+    public static final int SAUBER_BEHALTEN = 5;
 
     /** Die Klasse einer Sicherung; jede wird getrennt gezählt und verdrängt nie eine andere. */
-    private enum Art { NORMAL, WINZIG, VERDAECHTIG;
+    private enum Art { NORMAL, WINZIG, VERDAECHTIG, SAUBER;
 
         String zusatz() {
             return switch (this) {
                 case NORMAL -> "";
                 case WINZIG -> "-winzig";
                 case VERDAECHTIG -> "-verdaechtig";
+                case SAUBER -> "-sauber";
             };
+        }
+
+        int behalten() {
+            return switch (this) {
+                case NORMAL -> NORMAL_BEHALTEN;
+                case WINZIG -> WINZIG_BEHALTEN;
+                case VERDAECHTIG -> VERDAECHTIG_BEHALTEN;
+                case SAUBER -> SAUBER_BEHALTEN;
+            };
+        }
+
+        static Art ausZusatz(String zusatz) {
+            for (Art a : values()) {
+                if (a.zusatz().equals(zusatz == null ? "" : zusatz)) {
+                    return a;
+                }
+            }
+            return NORMAL;
         }
     }
 
@@ -91,8 +113,6 @@ public final class DatenSicherung {
     /** Sichert {@code <datenordner>/studienplaner.mv.db}; wirft nie. */
     public static Ergebnis sichern(Path datenordner, LocalDateTime jetzt) {
         Path quelle = datenordner.resolve(DatenPfad.DB_NAME + ".mv.db");
-        Path ordner = datenordner.resolve("sicherung");
-        Path tmp = null;
         try {
             if (!Files.exists(quelle)) {
                 return new Ergebnis(Status.KEINE_QUELLE, null, null, 0);
@@ -101,8 +121,48 @@ public final class DatenSicherung {
                 return fehler("Die Datenbank ist keine Datei");
             }
             Art art = Files.size(quelle) < WINZIG_GRENZE ? Art.WINZIG : verdaechtig(datenordner) ? Art.VERDAECHTIG : Art.NORMAL;
+            return kopieren(datenordner, quelle, art, jetzt);
+        } catch (IOException | RuntimeException problem) {
+            return fehler(problem.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Nach dem sauberen Schließen der Datenbank (App beendet): Kopie mit dem Zusatz {@code -sauber}. Eigene Zählung
+     * ({@value #SAUBER_BEHALTEN} neueste), ohne Mindestabstand; eine winzige Datei wird nicht als sauber gesichert. Wirft nie.
+     */
+    public static Ergebnis sauberSichern(Path datenordner, LocalDateTime jetzt) {
+        Path quelle = datenordner.resolve(DatenPfad.DB_NAME + ".mv.db");
+        try {
+            if (!Files.isRegularFile(quelle)) {
+                return new Ergebnis(Status.KEINE_QUELLE, null, null, 0);
+            }
+            if (Files.size(quelle) < WINZIG_GRENZE) {
+                return new Ergebnis(Status.UEBERSPRUNGEN, null, null, 0);
+            }
+            return kopieren(datenordner, quelle, Art.SAUBER, jetzt);
+        } catch (IOException | RuntimeException problem) {
+            return fehler(problem.getClass().getSimpleName());
+        }
+    }
+
+    /** Die neueste Sicherung mit Zusatz {@code -sauber}; leer, wenn es keine gibt. */
+    public static java.util.Optional<Path> neuesteSaubere(Path datenordner) {
+        try {
+            return eintraege(datenordner.resolve("sicherung")).stream().filter(e -> e.art() == Art.SAUBER)
+                    .max(Comparator.comparing(Eintrag::zeit)).map(Eintrag::datei);
+        } catch (IOException | RuntimeException keinOrdner) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** Gemeinsamer Teil: Kopie über {@code .tmp}, umbenennen, Begleitdatei, Aufbewahrung. */
+    private static Ergebnis kopieren(Path datenordner, Path quelle, Art art, LocalDateTime jetzt) {
+        Path ordner = datenordner.resolve("sicherung");
+        Path tmp = null;
+        try {
             Files.createDirectories(ordner);
-            if (zuNah(eintraege(ordner), art, jetzt)) {
+            if (art != Art.SAUBER && zuNah(eintraege(ordner), art, jetzt)) {
                 return new Ergebnis(Status.UEBERSPRUNGEN, null, null, 0);
             }
             Path ziel = ordner.resolve("studienplaner-" + ZEIT.format(jetzt) + art.zusatz() + ".mv.db");
@@ -199,8 +259,7 @@ public final class DatenSicherung {
             List<Eintrag> gruppe = alle.stream().filter(e -> e.art() == art)
                     .sorted(Comparator.comparing(Eintrag::zeit).reversed()).toList();
             Set<Path> behalten = new HashSet<>();
-            gruppe.stream().limit(art == Art.NORMAL ? NORMAL_BEHALTEN : art == Art.WINZIG ? WINZIG_BEHALTEN : VERDAECHTIG_BEHALTEN)
-                    .forEach(e -> behalten.add(e.datei()));
+            gruppe.stream().limit(art.behalten()).forEach(e -> behalten.add(e.datei()));
             if (art == Art.NORMAL) {
                 // Je Tag (bis TAGE zurück) bleiben die erste und die größte Sicherung; bei gleicher Größe gilt die frühere.
                 LocalDate grenze = jetzt.toLocalDate().minusDays(TAGE);
@@ -239,7 +298,7 @@ public final class DatenSicherung {
                 Matcher m = NAME.matcher(p.getFileName().toString());
                 if (m.matches() && Files.isRegularFile(p)) {
                     try {
-                        Art art = m.group(2) == null ? Art.NORMAL : m.group(2).equals("-winzig") ? Art.WINZIG : Art.VERDAECHTIG;
+                        Art art = Art.ausZusatz(m.group(2));
                         liste.add(new Eintrag(p, LocalDateTime.parse(m.group(1), ZEIT), art, Files.size(p)));
                     } catch (DateTimeParseException unlesbar) {
                         // gleicht dem Muster, ist aber kein Datum: fremd

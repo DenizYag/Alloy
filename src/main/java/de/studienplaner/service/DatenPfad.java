@@ -21,6 +21,8 @@ public final class DatenPfad {
     /** Anfang der URL für eine H2-Datei (damit Tests den Text nicht selbst schreiben). */
     public static final String URL_VORSATZ = "jdbc:h2:" + "file:";
     public static final String DB_NAME = "studienplaner";
+    /** Einzige Option der URL: H2 schließt die Datenbank nicht selbst beim Beenden der JVM, das macht {@code stop()} in der richtigen Reihenfolge. */
+    public static final String URL_OPTION = ";DB_CLOSE_ON_EXIT=FALSE";
 
     private DatenPfad() {
     }
@@ -37,7 +39,7 @@ public final class DatenPfad {
             return datenordner.resolve("sicherung");
         }
 
-        /** "jdbc:h2:file:C:/…/data/studienplaner": absolut, mit Schrägstrichen (Leerzeichen bleiben). */
+        /** "jdbc:h2:file:C:/…/data/studienplaner;DB_CLOSE_ON_EXIT=FALSE": absolut, mit Schrägstrichen (Leerzeichen bleiben). */
         public String jdbcUrl() {
             return DatenPfad.jdbcUrl(datenordner);
         }
@@ -75,7 +77,7 @@ public final class DatenPfad {
         if (pfad.contains(";")) {
             throw new IllegalArgumentException("Der Datenordner darf kein Semikolon im Pfad haben.");
         }
-        return URL_VORSATZ + pfad + "/" + DB_NAME;
+        return URL_VORSATZ + pfad + "/" + DB_NAME + URL_OPTION;
     }
 
     /**

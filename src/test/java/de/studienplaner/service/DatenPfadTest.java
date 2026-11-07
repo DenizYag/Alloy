@@ -68,9 +68,19 @@ class DatenPfadTest {
 
         String url = DatenPfad.bestimme(projekt.resolve("target"), null).jdbcUrl();
 
-        assertThat(url).startsWith(DatenPfad.URL_VORSATZ).endsWith("/projekt/data/" + DatenPfad.DB_NAME).contains("mit Leerzeichen")
-                .doesNotContain("\\");
-        assertThat(Path.of(url.substring(DatenPfad.URL_VORSATZ.length())).isAbsolute()).isTrue();
+        assertThat(url).startsWith(DatenPfad.URL_VORSATZ).endsWith("/projekt/data/" + DatenPfad.DB_NAME + DatenPfad.URL_OPTION)
+                .contains("mit Leerzeichen").doesNotContain("\\");
+        assertThat(Path.of(url.substring(DatenPfad.URL_VORSATZ.length(), url.indexOf(';'))).isAbsolute()).isTrue();
+    }
+
+    @Test
+    void dieUrlHatGenauDieOptionDbCloseOnExitFalseUndSonstKeine() {
+        String url = DatenPfad.jdbcUrl(tmp.resolve("daten"));
+
+        assertThat(DatenPfad.URL_OPTION).isEqualTo(";DB_CLOSE_ON_EXIT=FALSE");
+        assertThat(url).endsWith("/daten/" + DatenPfad.DB_NAME + ";DB_CLOSE_ON_EXIT=FALSE");
+        assertThat(url.chars().filter(z -> z == ';').count()).isEqualTo(1); // keine weitere Option
+        assertThat(DatenPfad.ordnerAusUrl(url)).contains(tmp.resolve("daten").toAbsolutePath().normalize()); // die Option stört die Ordner-Anzeige nicht
     }
 
     @Test

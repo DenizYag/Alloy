@@ -55,6 +55,13 @@ public final class DatenSicherungText {
         return "Die Datenbank liegt in " + geoeffnet + ", gesichert wird aber in " + gesichert + ".";
     }
 
+    /** WARNUNG beim Start: der Kopf der Datenbankdatei zeigt einen älteren Stand als zuletzt geschrieben; mit Verweis auf die neueste saubere Sicherung. */
+    public static String zurueckgesetzt(Optional<String> saubereSicherung) {
+        return "Die Datenbankdatei wirkt zurückgesetzt, die Daten sind womöglich älter als beim letzten Beenden. "
+                + saubereSicherung.map(name -> "Neueste saubere Sicherung: " + name + " (Ordner data\\sicherung).")
+                        .orElse("Eine saubere Sicherung gibt es noch nicht, Sicherungen liegen im Ordner data\\sicherung.");
+    }
+
     /** Die Meldung zum Ergebnis; leer, wenn es nichts zu sagen gibt (erstellt, übersprungen, erste Installation). */
     public static Optional<String> meldung(DatenSicherung.Ergebnis ergebnis) {
         return ergebnis.status() == DatenSicherung.Status.FEHLER ? Optional.of(KOPIERFEHLER) : Optional.empty();
