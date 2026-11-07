@@ -196,6 +196,8 @@ final class AufgabenPopup {
         }
         karte.setMinHeight(44);
         karte.setPrefWidth(230);
+        // Titel und Zeit können mit "…" gekürzt sein: der Tooltip zeigt alles.
+        javafx.scene.control.Tooltip.install(karte, TooltipFabrik.neu(de.studienplaner.service.KalenderText.tooltip(termin, null)));
 
         // Konstanter 2-px-Rand: Die Auswahl ändert die Größe nicht.
         String key = VorkommenAuswahl.schluessel(termin);

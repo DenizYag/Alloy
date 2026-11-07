@@ -652,6 +652,11 @@ class ModulServiceTest {
     // ---------- Warnungen (⚠, nur Anzeige) ----------
 
     /** Hilfsmethode: ALLE Warnungen des Versuchs in diesem Semester. */
+    /** Der Semestername in den Warnungen: aus der Nummer, dem aktuellen Semester des Profils und heute (SemesterName). */
+    private static String sem(int nummer, int aktuell) {
+        return SemesterName.name(nummer, aktuell, java.time.LocalDate.now());
+    }
+
     private List<String> warnungenIn(Long modulId, int semester) {
         return versuchZeileIn(modulId, semester).warnungen();
     }
@@ -669,12 +674,12 @@ class ModulServiceTest {
         service.einplanen(id, 3);
         studiengangService.aktuellesSemesterSetzen(profilId, 5);
 
-        assertThat(warnungenIn(id, 3)).containsExactly("Semester 3 ist vorbei, aber es fehlt das Ergebnis. "
+        assertThat(warnungenIn(id, 3)).containsExactly(sem(3, 5) + " ist vorbei, aber es fehlt das Ergebnis. "
                 + "Trage es ein oder verschiebe den Termin.");
         assertThat(service.versucheImSemester(profilId, 3).get(0).warnungen()).hasSize(1);
         // Im Baum steht der Modulname vor dem Text, die Wurzel sammelt alle Warnungen.
         assertThat(knoten(3).warnungen()).hasSize(1);
-        assertThat(knoten(3).warnungen().get(0)).startsWith("Mathe 1: Semester 3 ist vorbei");
+        assertThat(knoten(3).warnungen().get(0)).startsWith("Mathe 1: " + sem(3, 5) + " ist vorbei");
         assertThat(knoten(1).warnungen()).isEmpty();
     }
 
@@ -684,7 +689,7 @@ class ModulServiceTest {
         service.einplanen(id, 4);
         service.fehlversuchEintragen(versuchIn(id, 4), null); // aktuelles Semester ist 1
 
-        assertThat(warnungenIn(id, 4)).containsExactly("Für Semester 4 gibt es schon ein Ergebnis, aber das "
+        assertThat(warnungenIn(id, 4)).containsExactly("Für " + sem(4, 1) + " gibt es schon ein Ergebnis, aber das "
                 + "Semester hat noch nicht begonnen. Prüfe das Semester.");
     }
 
@@ -705,7 +710,7 @@ class ModulServiceTest {
         versuchAnhaengen(id, 3, Versuchsergebnis.GEPLANT);
         leeren();
 
-        String text = "Das Modul ist schon in Semester 1 bestanden. Du brauchst diesen Versuch nicht mehr.";
+        String text = "Das Modul ist schon in " + sem(1, 1) + " bestanden. Du brauchst diesen Versuch nicht mehr.";
         assertThat(warnungenIn(id, 1)).isEmpty();
         assertThat(warnungenIn(id, 2)).contains(text);
         assertThat(warnungenIn(id, 3)).contains(text);
@@ -724,11 +729,11 @@ class ModulServiceTest {
 
         // aktuelles Semester ist 1, also keine Warnung 1; nur Warnung 5 an V2.
         assertThat(warnungenIn(id, 2)).hasSize(1);
-        assertThat(warnungenIn(id, 2).get(0)).isEqualTo("Dieser Versuch ist noch geplant, aber für Semester 3 "
+        assertThat(warnungenIn(id, 2).get(0)).isEqualTo("Dieser Versuch ist noch geplant, aber für " + sem(3, 1) + " "
                 + "gibt es schon ein Ergebnis. Setze ihn auf 'Nicht bestanden' oder lösche ihn.");
         assertThat(warnungenIn(id, 1)).isEmpty();
         // Semester 3 liegt nach dem aktuellen Semester 1: nur die Zukunftswarnung (Fall 2), nicht 5 oder 6.
-        assertThat(warnungenIn(id, 3)).containsExactly("Für Semester 3 gibt es schon ein Ergebnis, aber das "
+        assertThat(warnungenIn(id, 3)).containsExactly("Für " + sem(3, 1) + " gibt es schon ein Ergebnis, aber das "
                 + "Semester hat noch nicht begonnen. Prüfe das Semester.");
     }
 
@@ -742,8 +747,8 @@ class ModulServiceTest {
         leeren();
 
         assertThat(warnungenIn(id, 1)).containsExactlyInAnyOrder("Dieser Versuch ist noch geplant, aber für "
-                + "Semester 2 gibt es schon ein Ergebnis. Setze ihn auf 'Nicht bestanden' oder lösche ihn.",
-                "Semester 1 ist vorbei, aber es fehlt das Ergebnis. "
+                + sem(2, 2) + " gibt es schon ein Ergebnis. Setze ihn auf 'Nicht bestanden' oder lösche ihn.",
+                sem(1, 2) + " ist vorbei, aber es fehlt das Ergebnis. "
                         + "Trage es ein oder verschiebe den Termin.");
         assertThat(warnungenIn(id, 2)).isEmpty();
     }
@@ -1855,7 +1860,7 @@ class ModulServiceTest {
 
         assertThat(service.versuche(id)).extracting(VersuchZeile::ergebnis)
                 .containsExactly(Versuchsergebnis.GEPLANT, Versuchsergebnis.NICHT_BESTANDEN);
-        assertThat(warnungenIn(id, 1)).anyMatch(w -> w.contains("für Semester 2 gibt es schon ein Ergebnis"));
+        assertThat(warnungenIn(id, 1)).anyMatch(w -> w.contains("für " + sem(2, 1) + " gibt es schon ein Ergebnis"));
     }
 
     @Test

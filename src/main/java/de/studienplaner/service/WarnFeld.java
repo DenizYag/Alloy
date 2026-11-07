@@ -12,7 +12,6 @@ package de.studienplaner.service;
  *   <li>Fall 4 "Alle Versuche verbraucht, Härtefallantrag" → VERSUCH</li>
  *   <li>Fall 7 "Termin vorbei, aber kein Ergebnis" → ERGEBNIS</li>
  *   <li>Fall 8 "Datum nicht in der Prüfungsphase" → DATUM</li>
- *   <li>"Keine Uhrzeit eingetragen" → UHRZEIT</li>
  *   <li>Pflichtbereich "erst x von y CP als Module angelegt" → CP</li>
  *   <li>"Voraussetzung fehlt: A und (B oder C)" bei einem eingeplanten Versuch → MODUL (Spalte "Modul")</li>
  *   <li>Arbeitstermin "Keine Uhrzeit, Stunden fehlen." → UHRZEIT, "Termin liegt außerhalb der Beschäftigung." → DATUM</li>

@@ -475,7 +475,7 @@ class VersuchFormular extends VBox {
                     boolean ausserhalb = !leer && tag != null && phase != null && !phase.enthaelt(tag);
                     setDisable(ausserhalb);
                     setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                    setTooltip(ausserhalb ? TooltipFabrik.neu("Außerhalb der Prüfungsphase von Semester " + phaseSemester
+                    setTooltip(ausserhalb ? TooltipFabrik.neu("Außerhalb der Prüfungsphase von " + semesterMitLage(studiengang, phaseSemester)
                             + " (" + phase.kurz() + ")") : null);
                 }
             };
@@ -528,7 +528,7 @@ class VersuchFormular extends VBox {
                 datumFeld.setValue(null);
                 datumFeld.getEditor().setText("");
                 datumHinweis.zeigen(MeldungBox.Typ.HINWEIS, "Das Datum wurde zurückgesetzt, weil es nicht in der "
-                        + "Prüfungsphase von Semester " + semester + " (" + phase.kurz() + ") lag. "
+                        + "Prüfungsphase von " + semesterMitLage(studiengang, semester) + " (" + phase.kurz() + ") lag. "
                         + "Bitte wähle ein neues Datum.");
             }
         }
@@ -1341,7 +1341,8 @@ class VersuchFormular extends VBox {
             if (v.semester() == null && termin == 2) {
                 modulService.versuchTerminAendern(v.id(), 2);
             }
-            meldungen.add("Versuch für Semester " + (semester != null ? semester : v.semester())
+            Integer nummer = semester != null ? semester : v.semester();
+            meldungen.add("Versuch für " + (nummer == null ? "das Semester" : semesterMitLage(studiengang, nummer))
                     + " auf 'Geplant' zurückgesetzt.");
         } else {
             neu = ergebnisSetzen(modulService, modul.id(), v, ziel, wert, folgen, neu, meldungen);

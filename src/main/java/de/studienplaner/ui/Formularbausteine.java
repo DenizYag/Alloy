@@ -1397,6 +1397,7 @@ final class Formularbausteine {
                 case "Termin" -> 80;
                 case "Prüfungsdatum" -> 110;
                 case "Semester" -> 120;
+                case "Angeboten" -> 120; // "Beide Semester" (Messung A2-B3: bei 90 px gekürzt)
                 case "Note" -> 50;
                 case "Datum" -> 105;
                 case "Uhrzeit" -> 70;
@@ -1414,9 +1415,26 @@ final class Formularbausteine {
         }
     }
 
+    /**
+     * Eine Spalte mit vom Programm erzeugtem Text wächst auf die Breite ihres längsten Textes, damit dort nie "…" steht; nur diese
+     * Spalte wird breiter (die Schrift kommt aus der Zelle, also aus der CSS).
+     */
+    static void spalteWaechstMit(TableCell<?, ?> zelle, String text) {
+        if (zelle.getTableColumn() == null || text == null) {
+            return;
+        }
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+        probe.setFont(zelle.getFont());
+        double noetig = Math.ceil(probe.getLayoutBounds().getWidth() + zelle.getPadding().getLeft() + zelle.getPadding().getRight()) + 4;
+        if (noetig > zelle.getTableColumn().getMinWidth()) {
+            zelle.getTableColumn().setMinWidth(noetig);
+            zelle.getTableColumn().setPrefWidth(noetig);
+        }
+    }
+
     /** Einfache Textspalte: "…" bei zu langem Text, der Tooltip zeigt ihn ganz. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void nutzerTextMitTooltip(TableColumn spalte) {
+    static void nutzerTextMitTooltip(TableColumn spalte) {
         if (spalte.getCellFactory() != TableColumn.DEFAULT_CELL_FACTORY) {
             return; // eigene Zelle (z. B. mit Farbe): nicht anfassen
         }

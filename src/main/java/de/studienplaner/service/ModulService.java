@@ -998,9 +998,9 @@ public class ModulService {
         return a.getTermin() < b.getTermin();
     }
 
-    /** Text für Hinweise und Warnungen: "Semester 3" bzw. "Semester 3, 2. Termin". */
-    static String semesterMitTermin(Versuch v) {
-        return "Semester " + v.getSemester() + (v.getTermin() == 2 ? ", 2. Termin" : "");
+    /** Text für Hinweise und Warnungen: "S3 WiSe 26/27" bzw. "S3 WiSe 26/27, 2. Termin" (Name über SemesterName). */
+    static String semesterMitTermin(Versuch v, int aktuell, LocalDate heute) {
+        return SemesterName.name(v.getSemester(), aktuell, heute) + (v.getTermin() == 2 ? ", 2. Termin" : "");
     }
 
     /** Eingeplante Versuche mit kleinerem Semester (bzw. Termin) als dieser (ohne Semester: keine), sortiert. */
@@ -1891,11 +1891,11 @@ public class ModulService {
         Integer semester = versuch.getSemester();
         boolean geplant = versuch.getErgebnis() == Versuchsergebnis.GEPLANT;
         if (geplant && semester != null && semester < aktuell) {
-            liste.add(new Warnung(WarnFeld.ERGEBNIS, "Semester " + semester + " ist vorbei, aber es fehlt das Ergebnis. "
+            liste.add(new Warnung(WarnFeld.ERGEBNIS, SemesterName.name(semester, aktuell, heute) + " ist vorbei, aber es fehlt das Ergebnis. "
                     + "Trage es ein oder verschiebe den Termin."));
         }
         if (!geplant && semester != null && semester > aktuell) {
-            liste.add(new Warnung(WarnFeld.SEMESTER, "Für Semester " + semester + " gibt es schon ein Ergebnis, "
+            liste.add(new Warnung(WarnFeld.SEMESTER, "Für " + SemesterName.name(semester, aktuell, heute) + " gibt es schon ein Ergebnis, "
                     + "aber das Semester hat noch nicht begonnen. Prüfe das Semester."));
         }
         if (geplant && semester != null) {
@@ -1913,7 +1913,7 @@ public class ModulService {
                             && v.getSemester() != null && vorher(versuch, v))
                     .min(VERSUCH_REIHENFOLGE)
                     .ifPresent(spaeter -> liste.add(new Warnung(WarnFeld.ERGEBNIS, "Dieser Versuch ist noch geplant, aber für "
-                            + semesterMitTermin(spaeter) + " gibt es schon ein Ergebnis. "
+                            + semesterMitTermin(spaeter, aktuell, heute) + " gibt es schon ein Ergebnis. "
                             + "Setze ihn auf 'Nicht bestanden' oder lösche ihn.")));
         }
         if (semester != null) {
@@ -1922,7 +1922,7 @@ public class ModulService {
                             && v.getSemester() != null && vorher(v, versuch))
                     .min(VERSUCH_REIHENFOLGE)
                     .ifPresent(bestanden -> liste.add(new Warnung(WarnFeld.VERSUCH, "Das Modul ist schon in "
-                            + semesterMitTermin(bestanden) + " bestanden. Du brauchst diesen Versuch nicht mehr.")));
+                            + semesterMitTermin(bestanden, aktuell, heute) + " bestanden. Du brauchst diesen Versuch nicht mehr.")));
         }
         if (modul.isVersucheAufgebraucht() && versuch == letzterVersuch(modul)) {
             liste.add(new Warnung(WarnFeld.VERSUCH, "Alle " + modul.getMaxVersuche()

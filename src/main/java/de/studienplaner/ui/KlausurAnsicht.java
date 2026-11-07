@@ -554,7 +554,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 boolean kopf = e != null && e.istKopf();
                 setStyle(!kopf ? "" : "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: "
                         + (e.stand() == KlausurGruppen.Stand.AKTUELL ? "#0D47A1" : "#555555") + ";");
-                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : TooltipFabrik.neu(e.zeile().modulName())); // voller Name, Spalte zeigt das Kürzel
+                setTooltip(leer || kopf || text == null || text.isEmpty() || text.equals(e.zeile().modulName()) ? null
+                        : TooltipFabrik.neu(e.zeile().modulName())); // voller Name, nur wenn die Spalte das Kürzel zeigt
             }
         });
         return spalte;

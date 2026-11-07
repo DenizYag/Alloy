@@ -130,11 +130,11 @@ class KlausurUebersichtRegelnTest {
     }
 
     @Test
-    void keineUhrzeitWarnungBleibtWieSie() {
+    void ohneUhrzeitGibtEsKeineWarnungInDerKlausurUebersicht() {
         Long v = versuch(modul("Mathe"), 1);
         klausurService.terminSetzen(v, LocalDate.of(2027, 3, 1), null, null);
         assertThat(klausurService.klausurUebersicht(profilId, false).get(0).warnungen())
-                .contains(KlausurService.KEINE_UHRZEIT);
+                .noneMatch(w -> w.contains("Uhrzeit"));
     }
 
     // ---------- B1) jeder Versuch erscheint ----------
@@ -323,16 +323,16 @@ class KlausurUebersichtRegelnTest {
         // Fall 8: Datum nicht in der Prüfungsphase -> DATUM
         Long alt = versuchMitAltemDatum("Alt");
         assertThat(feldVon(alt, "Das Datum liegt nicht")).isEqualTo(WarnFeld.DATUM);
-        // Keine Uhrzeit -> UHRZEIT
+        // Keine Uhrzeit: keine Warnung mehr (A2-B3)
         Long ohneZeit = versuch(modul("OhneZeit"), 1);
         klausurService.terminSetzen(ohneZeit, LocalDate.of(2027, 3, 1), null, null);
         assertThat(klausurService.klausurUebersicht(profilId, false).stream()
                 .filter(z -> z.versuchId().equals(ohneZeit)).findFirst().orElseThrow().markierungen())
-                .anyMatch(w -> w.feld() == WarnFeld.UHRZEIT && w.text().equals(KlausurService.KEINE_UHRZEIT));
+                .noneMatch(w -> w.feld() == WarnFeld.UHRZEIT);
         // Fall 1: Semester vorbei, kein Ergebnis -> ERGEBNIS (das Ergebnis fehlt; früher SEMESTER, in der Klausurübersicht stand es beim Termin)
         Long semesterVorbei = versuch(modul("Vorbei2"), 1);
         studiengangService.aktuellesSemesterSetzen(profilId, 2);
-        assertThat(feldVon(semesterVorbei, "Semester 1 ist vorbei")).isEqualTo(WarnFeld.ERGEBNIS);
+        assertThat(feldVon(semesterVorbei, SemesterName.name(1, 2, klausurService.heute()) + " ist vorbei")).isEqualTo(WarnFeld.ERGEBNIS);
     }
 
     @Test

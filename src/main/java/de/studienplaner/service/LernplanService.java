@@ -71,6 +71,14 @@ public class LernplanService {
         return LernplanSemester.optionen(vorkommend, klausurService.aktuellesSemester(profilId), heute());
     }
 
+    /**
+     * Der Name des Semesters aus der Nummer ("S3 WiSe 26/27"), immer neu berechnet: Gespeicherte Pläne zeigen so den aktuellen Namen,
+     * auch wenn sich die Semesterlage geändert hat; der in der Datenbank gespeicherte Text wird nicht mehr angezeigt.
+     */
+    public String semesterName(Long profilId, int nummer) {
+        return SemesterName.name(nummer, klausurService.aktuellesSemester(profilId), heute());
+    }
+
     /** Ein neuer Entwurf mit den Standards des Profils: aktuelles Semester, Planstart heute, Standard-Ziel-Stufe aus den Optionen. */
     public LernplanEntwurf neuerEntwurf(Long profilId) {
         List<LernplanSemester.Wahl> optionen = semesterOptionen(profilId);
@@ -378,7 +386,7 @@ public class LernplanService {
             try {
                 LernplanEntwurf.Daten daten = EntwurfJson.lesen(g.daten(), LernplanEntwurf.Daten.class);
                 name = daten.name() == null || daten.name().isBlank() ? name : daten.name().strip();
-                semester = daten.semesterText();
+                semester = semesterName(profilId, daten.semesterNummer()); // aus der Nummer berechnet, nicht der gespeicherte Text
                 module = modulIds(profilId, LernplanEntwurf.aus(daten)).size();
             } catch (RuntimeException unlesbar) {
                 // Zeile bleibt mit Beschreibung stehen; Weitermachen meldet den unlesbaren Stand
@@ -422,7 +430,8 @@ public class LernplanService {
             module.add(new LernplanPlan.ModulFortschritt(b.name(), Lernstufe.valueOf(lm.getZielStufe()),
                     Lernstufenbewertung.bewerte(imPlan, b.cp()), f.erledigtMin(), f.geplantMin(), f.bonusMin()));
         }
-        return new LernplanPlan(plan.getId(), plan.getName(), plan.getSemesterText(), plan.isAktiv(), offene, module);
+        return new LernplanPlan(plan.getId(), plan.getName(), semesterName(plan.getStudiengangId(), plan.getSemesterNummer()), plan.isAktiv(),
+                offene, module);
     }
 
     /** Gibt es schon einen Plan für dieses Semester (außer dem, der gerade bearbeitet wird)? */
@@ -439,7 +448,7 @@ public class LernplanService {
         LocalDate heute = heute();
         LernplanEntwurf entwurf = new LernplanEntwurf(plan.getPlanStart() == null || plan.getPlanStart().isBefore(heute) ? heute
                 : plan.getPlanStart(), Lernstufe.valueOf(plan.getZielStufe()),
-                new LernplanSemester.Wahl(plan.getSemesterNummer(), plan.getSemesterText()));
+                new LernplanSemester.Wahl(plan.getSemesterNummer(), semesterName(plan.getStudiengangId(), plan.getSemesterNummer())));
         entwurf.setName(plan.getName());
         entwurf.setPlanId(planId);
         entwurf.setLernfrei(lernfreiRepository.findByLernplanId(planId).stream()

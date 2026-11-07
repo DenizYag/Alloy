@@ -226,6 +226,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
+        // "Nicht bestanden" soll in der Spalte Status nie gekürzt werden (Messung A2-B3: bei 53 px gekürzt).
+        tabelle.getColumns().stream().filter(c -> "Status".equals(c.getText())).forEach(c -> {
+            c.setMinWidth(105); // "Nicht bestanden"
+            c.setPrefWidth(105);
+        });
         tabelle.setPlaceholder(new Label("Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'."));
 
         // Doppelklick auf eine Zeile bearbeitet das Modul im rechten Feld (wie ✎); die Versuchsseite öffnet der Link im Panel.
@@ -303,6 +308,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                     return;
                 }
                 setText(geplantText(zeile, false));
+                Formularbausteine.spalteWaechstMit(this, getText()); // mehrere Semester: nur diese Spalte wird breiter, nichts wird gekürzt
                 setTooltip(zeile.geplanteSemester().isEmpty() ? null : TooltipFabrik.neu(geplantText(zeile, true)));
             }
         });
@@ -310,7 +316,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         spalte.setComparator(Comparator.comparing(
                 (ModulZeile z) -> z.geplanteSemester().isEmpty() ? Integer.MAX_VALUE : z.geplanteSemester().get(0)));
         spalte.setGraphic(Formularbausteine.erklaert(new Label("Semester"), "Semester, in denen das Modul eingeplant ist."));
-        spalte.setMinWidth(150); // "S3 WiSe 26/27" ohne "…"; mehrere Semester stehen vollständig im Tooltip
+        spalte.setMinWidth(120); // "S3 WiSe 26/27"; bei mehreren Semestern wächst die Spalte (spalteWaechstMit), nichts wird gekürzt
         return spalte;
     }
 

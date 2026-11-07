@@ -380,12 +380,21 @@ public class StudienplanerFx extends Application {
 
     /** @param zurueckEntwurfId Entwurf, zu dem "Zurück zum vorherigen Lernplan" führt (null = kein Knopf) */
     private void zeigeLernplanAblauf(Long planId, Long entwurfId, Long zurueckEntwurfId) {
+        zeigeLernplanAblauf(planId, entwurfId, zurueckEntwurfId, null);
+    }
+
+    /** @param schritt Schritt, in dem ein gespeicherter Plan öffnet (null = Schritt 1) */
+    private void zeigeLernplanAblauf(Long planId, Long entwurfId, Long zurueckEntwurfId, Integer schritt) {
         Long profilId = aktuellesProfil.getId();
         LernplanAssistent assistent = new LernplanAssistent(lernplanService, profilId, planId,
                 this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
                 VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
         assistent.navigationMitKontextSetzen(nav::geheZu); // Links tragen Kontext (Semester, Reiter der Optionen)
         assistent.planOeffnerSetzen(this::zeigeLernplanAblauf);
+        assistent.planSchrittOeffnerSetzen((plan, schrittNr) -> zeigeLernplanAblauf(plan, null, null, schrittNr));
+        if (planId != null && schritt != null) {
+            assistent.schrittOeffnen(schritt);
+        }
         assistent.entwurfOeffnerSetzen(entwurf -> zeigeLernplanAblauf(null, entwurf));
         assistent.planVomEntwurfOeffnerSetzen((plan, entwurf) -> zeigeLernplanAblauf(plan, null, entwurf));
         if (planId != null && zurueckEntwurfId != null) {

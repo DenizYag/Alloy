@@ -107,7 +107,7 @@ class ImportAnsichtTest {
         return ImportVorschau.erstellen(konto, handbuch);
     }
 
-    private static ImportVorschauAnsicht ansicht(ImportVorschau vorschau, List<ImportPaket> importiert) {
+    static ImportVorschauAnsicht ansicht(ImportVorschau vorschau, List<ImportPaket> importiert) {
         ImportVorschauAnsicht ansicht = new ImportVorschauAnsicht(vorschau, importiert::add, () -> { });
         Scene szene = new Scene(ansicht, 1200, 700);
         szene.getStylesheets().add(ImportAnsichtTest.class.getResource("/studienplaner.css").toExternalForm());
@@ -122,7 +122,7 @@ class ImportAnsichtTest {
         }
     }
 
-    private static CheckBox haken(TitledPane zeile) {
+    static CheckBox haken(TitledPane zeile) {
         return (CheckBox) ((HBox) zeile.getGraphic()).getChildren().get(0);
     }
 

@@ -186,7 +186,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
             protected void updateItem(Wahl w, boolean leer) {
                 super.updateItem(w, leer);
                 boolean ohne = leer || w == null;
-                setText(ohne ? "Bitte auswählen …" : w.name());
+                setText(ohne ? "Bitte auswählen" : w.name());
                 setStyle(ohne ? "-fx-font-style: italic; -fx-text-fill: #757575;" : "");
             }
         });

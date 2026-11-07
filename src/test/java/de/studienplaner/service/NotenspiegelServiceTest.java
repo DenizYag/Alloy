@@ -137,7 +137,7 @@ class NotenspiegelServiceTest {
         klausurService.notenspiegelSetzen(versuchId, spiegel(10, 80));
         KlausurStatistik s = klausurService.klausurStatistik(versuchId);
         assertThat(s.hatNotenspiegel()).isTrue();
-        assertThat(s.semesterTermin()).isEqualTo("Semester 1 · 1. Termin");
+        assertThat(s.semesterTermin()).isEqualTo(SemesterName.name(1, 1, klausurService.heute()) + " · 1. Termin");
         assertThat(s.versuchText()).isEqualTo("Versuch 1 von 4");
         assertThat(s.datum()).isEqualTo(TAG);
         assertThat(s.eigeneNote()).isEqualTo("1,0");
@@ -257,23 +257,23 @@ class NotenspiegelServiceTest {
         assertThat(modulService.versuchDetail(alle.get(0).id()).nummer()).isEqualTo(1);
     }
 
-    // ---------- Warnung "Keine Uhrzeit" ----------
+    // ---------- Keine Warnung "Keine Uhrzeit" in der Klausurübersicht (A2-B3) ----------
 
     @Test
-    void ohneUhrzeitWarntInDerKlausurUebersicht() {
+    void ohneUhrzeitWarntNichtInDerKlausurUebersicht() {
         klausurService.terminSetzen(versuchId, TAG, null, null);
         assertThat(klausurService.klausurUebersicht(profilId, false).get(0).warnungen())
-                .contains(KlausurService.KEINE_UHRZEIT);
+                .noneMatch(w -> w.contains("Uhrzeit"));
 
         klausurService.terminSetzen(versuchId, TAG, LocalTime.MIDNIGHT, null); // 00:00 ist eine echte Uhrzeit
         assertThat(klausurService.klausurUebersicht(profilId, false).get(0).warnungen())
-                .doesNotContain(KlausurService.KEINE_UHRZEIT);
+                .noneMatch(w -> w.contains("Uhrzeit"));
     }
 
     @Test
     void ohneDatumKeineWarnungKeineUhrzeit() {
         assertThat(klausurService.klausurUebersicht(profilId, false).get(0).warnungen())
-                .doesNotContain(KlausurService.KEINE_UHRZEIT);
+                .noneMatch(w -> w.contains("Uhrzeit"));
     }
 
     @Test

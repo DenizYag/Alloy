@@ -27,9 +27,6 @@ import java.util.Map;
 @Transactional
 public class KlausurService {
 
-    /** Hinweis in der Warnspalte der Klausurübersicht. */
-    public static final String KEINE_UHRZEIT = "Keine Uhrzeit eingetragen. Klausuren dauern nicht den ganzen Tag.";
-
     private static final LocalDate FRUEHESTES_DATUM = LocalDate.of(2000, 1, 1);
     private static final LocalDate SPAETESTES_DATUM = LocalDate.of(2100, 12, 31);
 
@@ -242,10 +239,6 @@ public class KlausurService {
                 if (v.getErgebnis() == Versuchsergebnis.GEPLANT) {
                     // Die Prüfungsphasen-Warnung steckt in der zentralen Warnliste (Fall 8).
                     List<Warnung> warnungen = new ArrayList<>(ModulService.warnungenMitFeld(modul, v, heute));
-                    // Ein Termin ohne Uhrzeit erscheint im Kalender ganztägig, Klausuren dauern aber nicht den ganzen Tag.
-                    if (v.getPruefungsdatum() != null && v.getPruefungsuhrzeit() == null) {
-                        warnungen.add(new Warnung(WarnFeld.UHRZEIT, KEINE_UHRZEIT));
-                    }
                     geplant.add(zeile(modul, v, i + 1, heute, warnungen));
                 } else if (auchMitErgebnis) {
                     List<Warnung> warnungen = new ArrayList<>();
@@ -290,7 +283,7 @@ public class KlausurService {
         Modul modul = v.getModul();
         List<Versuch> reihenfolge = modul.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList();
         String semesterTermin = v.getSemester() == null ? "Ohne Semester"
-                : "Semester " + v.getSemester() + " · " + v.getTermin() + ". Termin";
+                : SemesterName.name(v.getSemester(), modul.getStudiengang().getAktuellesSemester(), heute()) + " · " + v.getTermin() + ". Termin";
         String versuchText = "Versuch " + (reihenfolge.indexOf(v) + 1) + " von " + modul.getMaxVersuche();
         Map<String, Integer> spiegel = new LinkedHashMap<>(v.getNotenspiegel());
         boolean hat = v.getErgebnis() != Versuchsergebnis.GEPLANT && Notenspiegel.teilnehmer(spiegel) > 0;

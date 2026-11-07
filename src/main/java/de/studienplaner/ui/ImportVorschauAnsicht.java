@@ -371,6 +371,9 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
                     case VORHANDEN -> ImportText.STATUS_VORHANDEN;
                     case ERGAENZT -> ImportText.statusErgaenzt(m.anzeigeFelder());
                 }, m.titelAbweicht()));
+                String tipp = m == null ? null
+                        : ImportText.statusTipp(m.status() == ImportErgaenzen.Status.ERGAENZT, m.anzeigeFelder(), m.titelAbweicht());
+                label.setTooltip(tipp == null ? null : TooltipFabrik.neu(tipp));
             }
         }
     }

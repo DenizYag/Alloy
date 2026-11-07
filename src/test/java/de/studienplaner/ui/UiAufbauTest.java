@@ -1014,6 +1014,61 @@ class UiAufbauTest {
         seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, profil));
         seiten.put("Beispielfach Iota", () -> new OptionenAnsicht(einstellungService, id));
         seiten.forEach((name, bauen) -> pruefe("Seite im Fensterrahmen: " + name, () -> SeitenPruefung.pruefe(name, bauen.get())));
+        // Messung A2-B3: Diese Seiten scrollen bei 1280 x 820 nie als Ganzes (Tabellen scrollen in sich); gekürzte Texte werden gemeldet.
+        java.util.Map<String, java.util.function.Supplier<javafx.scene.Node>> ohneGesamtScroll = new java.util.LinkedHashMap<>();
+        ohneGesamtScroll.put("Kalender", () -> new KalenderAnsicht(kalender, jobService, modulService, klausurService, einstellungService,
+                profil, () -> { }));
+        ohneGesamtScroll.put("Job-Profile", () -> {
+            JobTrackerAnsicht tracker = new JobTrackerAnsicht(jobService, profil);
+            tracker.reiterOeffnen(de.studienplaner.service.Navigationsziel.ARBEIT_JOBPROFILE);
+            return tracker;
+        });
+        ohneGesamtScroll.put("Stundenkonto", () -> new StundenkontoAnsicht(jobService, id, () -> { }));
+        ohneGesamtScroll.put("Profil bearbeiten", () -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true, () -> { }, true);
+            formular.bearbeiten(profil);
+            return Formularbausteine.formularSeite(formular);
+        });
+        ohneGesamtScroll.put("Module", seiten.get("Module"));
+        ohneGesamtScroll.put("Klausurübersicht", seiten.get("Klausurübersicht"));
+        ohneGesamtScroll.put("Prognose", seiten.get("Prognose"));
+        for (int reiter = 0; reiter < 3; reiter++) {
+            int r = reiter;
+            ohneGesamtScroll.put("Prognose Reiter " + r, () -> {
+                PrognoseAnsicht p = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, id);
+                p.reiterWaehlen(r);
+                return p;
+            });
+        }
+        ohneGesamtScroll.put("Planer", seiten.get("Planer"));
+        ohneGesamtScroll.put("Modulbereiche", seiten.get("Modulbereiche"));
+        ohneGesamtScroll.put("Beispielfach Iota", seiten.get("Beispielfach Iota"));
+        pruefe("Kalender-Formular 320 px: Jeder Eintrag der Art-Liste passt ganz in die Auswahl (nie mit Auslassungspunkten gekürzt)", () -> {
+            KalenderFormular formular = new KalenderFormular(kalender, jobService, id, modulService.alleModule(id),
+                    kalender.semesterOptionen(id), () -> { }, () -> { }, () -> 90);
+            javafx.scene.layout.StackPane huelle = new javafx.scene.layout.StackPane(formular);
+            TabellenBild.szene(huelle, 320, 820);
+            @SuppressWarnings("unchecked")
+            javafx.scene.control.ComboBox<Object> art = (javafx.scene.control.ComboBox<Object>) formular.lookupAll(".combo-box").stream()
+                    .filter(n -> n instanceof javafx.scene.control.ComboBox<?> c && c.getItems().size() > 5
+                            && ((javafx.scene.control.ComboBox<Object>) c).getConverter() != null && ((javafx.scene.control.ComboBox<Object>) c).getConverter().toString(c.getItems().get(0)).startsWith("Bitte auswählen"))
+                    .findFirst().orElseThrow();
+            for (Object eintrag : art.getItems()) {
+                String text = art.getConverter().toString(eintrag);
+                javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+                probe.setFont(javafx.scene.text.Font.font(null, javafx.scene.text.FontWeight.BOLD, 13));
+                assertThat(probe.getLayoutBounds().getWidth() + 19 + 14).as("Breite von " + text + " in " + art.getWidth())
+                        .isLessThanOrEqualTo(art.getWidth());
+            }
+        });
+        ohneGesamtScroll.forEach((name, bauen) -> pruefe("Seite ohne Gesamt-Scroll: " + name, () -> {
+            javafx.scene.Node seiteK = bauen.get();
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll(name, seiteK);
+            if (!name.equals("Kalender")) { // Kalender-Chips kürzen Titel des Nutzers mit "…", der Tooltip zeigt alles
+                // Namen des Nutzers (Testdaten "Beispielfach Tau n") dürfen mit "…" gekürzt sein, wenn ein Tooltip sie zeigt.
+                assertThat(mass.gekuerzt().stream().filter(t -> !t.startsWith("Beispielfach Tau")).toList()).as(name + ": gekürzte Texte").isEmpty();
+            }
+        }));
         pruefe("Klausur-Planer 1280 x 820: Tabelle ohne Abschneiden, Modul als Kürzel, schmale Ergebnisspalte, Innenabstand", () -> {
             ModulZeile mitKuerzel = modulService.modulAnlegen(id, new de.studienplaner.service.ModulEingabe("Planer Langname Modul", 3, null,
                     bereichId, Semesterlage.BEIDE, false, null, null, null,

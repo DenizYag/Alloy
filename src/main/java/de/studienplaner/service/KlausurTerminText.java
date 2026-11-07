@@ -95,7 +95,7 @@ public final class KlausurTerminText {
     }
 
     public static String alleInsAktuelle(String semester) {
-        return "Alles kommt ins Semester " + semester + ". Für andere Semester wähle oben ein anderes Semester.";
+        return "Alles kommt in " + semester + ". Für andere Semester wähle oben ein anderes Semester.";
     }
 
     public static final String SEMESTER_AUS_TEXT = "Aus dem Text übernommenes Semester";

@@ -64,6 +64,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private final Consumer<Navigationsziel> navigation;
     private final BiConsumer<Long, Runnable> versuchOeffner;
     private Consumer<Long> planOeffner = id -> { };
+    // Öffnet einen gespeicherten Plan im angegebenen Schritt (Rückweg aus dem Planer); ohne Verdrahtung wie planOeffner.
+    private BiConsumer<Long, Integer> planSchrittOeffner = (id, schritt) -> planOeffner.accept(id);
     /** Öffnet einen zwischengespeicherten Entwurf (Nummer). */
     private Consumer<Long> entwurfOeffner = id -> { };
     /** Öffnet einen Plan (Nummer) aus dem zwischengespeicherten Entwurf (Nummer, kann null sein). */
@@ -641,7 +643,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 }
                 if (z.gesperrt()) {
                     // Status als Text, "Plan öffnen" daneben als eigener Link
-                    setText(LernplanText.inPlan(z.sperre().plan()));
+                    setText(LernplanText.IN_PLAN);
+                    setTooltip(TooltipFabrik.neu(LernplanText.inPlanTipp(z.sperre().plan())));
                     setGraphic(HilfeLink.aktion(LernplanText.PLAN_OEFFNEN,
                             () -> VerweisText.spaeter.accept(() -> planAusEntwurfOeffnen(z.sperre().planId()))));
                     setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
@@ -898,7 +901,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 return;
             }
             Long planId = entwurf.planId();
-            rueckweg = () -> planOeffner.accept(planId);
+            int schritt = aktuell; // "Zurück zum Lern-Planer" führt in den zuletzt besuchten Schritt, wie beim Entwurf
+            rueckweg = () -> planSchrittOeffner.accept(planId, schritt);
         }
         ausgangSetzen();
         fertig = true; // gesichert: der Wechsel fragt nicht
@@ -1133,6 +1137,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     @Override
     public void entwurfLaden(String daten, int schritt) {
         LernplanEntwurf geladen = LernplanEntwurf.aus(de.studienplaner.service.EntwurfJson.lesen(daten, LernplanEntwurf.Daten.class));
+        // Der Name kommt aus der Nummer (Liste der Semester), nicht aus dem gespeicherten Text: Er folgt der heutigen Semesterlage.
+        semesterBox.getItems().stream().filter(w -> w.nummer() == geladen.semester().nummer()).findFirst().ifPresent(geladen::setSemester);
         entwurf.uebernehmenVon(geladen);
         laedt = true;
         nameVomNutzer = true;
@@ -1163,6 +1169,19 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     /** Womit "Bearbeiten" in der Rückfrage den vorhandenen Plan öffnet. */
     void navigationMitKontextSetzen(BiConsumer<Navigationsziel, Object> navigationKontext) {
         this.navigationKontext = navigationKontext;
+    }
+
+    void planSchrittOeffnerSetzen(BiConsumer<Long, Integer> oeffner) {
+        this.planSchrittOeffner = oeffner;
+    }
+
+    /** Geht in den Schritt (nur in einen erreichbaren: sonst in den letzten davor); für den Rückweg aus dem Planer. */
+    void schrittOeffnen(int schritt) {
+        int ziel = Math.max(0, Math.min(schritt, schritteGesamt() - 1));
+        while (ziel > 0 && sperrGrund(ziel) != null) {
+            ziel--;
+        }
+        zeigeSchritt(ziel);
     }
 
     void planOeffnerSetzen(Consumer<Long> planOeffner) {

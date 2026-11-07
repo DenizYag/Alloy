@@ -1232,6 +1232,7 @@ class LernplanSeiteTest {
         f.speichern(1L, EntwurfService.Art.LERNPLAN, "4", 0, "Kaputter Entwurf", "{kaputt");
         LernplanService dienst = new LernplanService(null, null, null, null, null, null, null, null) {
             @Override public LocalDate heute() { return HEUTE; }
+            @Override public String semesterName(Long profilId, int nummer) { return de.studienplaner.service.SemesterName.name(nummer, 1, HEUTE); }
             @Override public List<LernplanPlan> plaene(Long profilId) { return List.of(new LernplanPlan("Fertig", "SoSe 2026", false, List.of())); }
             @Override public List<Long> modulIds(Long profilId, LernplanEntwurf entwurf) { return List.of(1L, 2L); }
         };
@@ -1239,7 +1240,8 @@ class LernplanSeiteTest {
         assertThat(liste).hasSize(3);
         assertThat(liste.get(0).istEntwurf()).isFalse();
         LernplanPlan entwurf = liste.stream().filter(p -> "Mein Entwurf".equals(p.name())).findFirst().orElseThrow();
-        assertThat(entwurf.semester()).isEqualTo("WiSe 2026/27");
+        assertThat(entwurf.semester()).as("Name aus der Nummer, nicht der gespeicherte Text")
+                .isEqualTo(de.studienplaner.service.SemesterName.name(SEMESTER.get(1).nummer(), 1, HEUTE));
         assertThat(entwurf.aktiv()).isFalse();
         assertThat(entwurf.modulText()).isEqualTo("2");
         assertThat(entwurf.entwurf().status()).isEqualTo("Unvollständig, Schritt 2 von 3, zuletzt bearbeitet gestern.");
@@ -1543,7 +1545,8 @@ class LernplanSeiteTest {
                                 && z.getTableColumn().getText().equals("Modul") && !z.isEmpty())
                         .toList();
                 assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getText()).containsExactly("MAT", "Informatik", "Recht");
-                assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getTooltip().getText()).containsExactly("Beispielfach Zeta", "Informatik", "Recht");
+                assertThat(zellen).extracting(z -> ((javafx.scene.control.TableCell<?, ?>) z).getTooltip() == null ? null
+                        : ((javafx.scene.control.TableCell<?, ?>) z).getTooltip().getText()).as("Tooltip nur, wenn der Name nicht schon dasteht").containsExactly("Beispielfach Zeta", null, null);
             } finally {
                 kuerzel = java.util.Map.of();
             }
@@ -1897,7 +1900,9 @@ class LernplanSeiteTest {
                 rendern(a);
                 var zellen = alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.TableCell<?, ?>)
                         .map(n -> (javafx.scene.control.TableCell<?, ?>) n).toList();
-                assertThat(zellen).extracting(javafx.scene.control.Labeled::getText).contains("In Plan: Mein Plan").doesNotContain("Plan öffnen");
+                assertThat(zellen).extracting(javafx.scene.control.Labeled::getText).contains("Im Plan").doesNotContain("Plan öffnen", "In Plan: Mein Plan");
+                assertThat(zellen.stream().filter(c -> "Im Plan".equals(c.getText())).findFirst().orElseThrow().getTooltip().getText())
+                        .contains("Mein Plan");
                 assertThat(alle(a.tabelleFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h
                         && h.getText().equals("Plan öffnen"))).hasSize(1);
                 SeitenPruefung.pruefe("Lernplan Tabelle mit In Plan", a);
@@ -1950,6 +1955,33 @@ class LernplanSeiteTest {
             assertThat(ohne.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.KEIN_TERMIN_ANGEHAKT);
             assertThat(fussGruende(ohne).get(0).getText()).isEqualTo(LernplanText.KEIN_TERMIN_ANGEHAKT).contains("Klausurenübersicht", "Klausur-Planer");
             assertThat(fussGruende(ohne).get(0).isVisible()).isTrue();
+        });
+    }
+
+    @Test
+    void derRueckwegAusDemPlanerFuehrtBeiEinemGespeichertenPlanInDenZuletztBesuchtenSchritt() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            List<Object[]> aufrufe = new ArrayList<>();
+            List<Object[]> geoeffnet = new ArrayList<>();
+            LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 60))), 1L, 5L, () -> { }, z -> { });
+            a.navigationMitKontextSetzen((ziel, kontext) -> aufrufe.add(new Object[] {ziel, kontext}));
+            a.planSchrittOeffnerSetzen((id, schritt) -> geoeffnet.add(new Object[] {id, schritt}));
+            rendern(a);
+            a.schrittOeffnen(1);
+            assertThat(a.schritt()).as("Schritt 2 ist erreichbar").isEqualTo(1);
+            a.schrittOeffnen(7);
+            assertThat(a.schritt()).as("ein zu hoher Schritt geht in den letzten erreichbaren (Name fehlt)").isLessThanOrEqualTo(2);
+            a.schrittOeffnen(1);
+            a.tabelleFuerTest().getSelectionModel().select(0);
+            rendern(a);
+            alle(a.panelFuerTest()).stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h
+                    && LernplanText.NEU_EINPLANEN.equals(h.getText())).map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow()
+                    .fire();
+            assertThat(aufrufe).hasSize(1);
+            ((PlanerEinstieg) aufrufe.get(0)[1]).zurueck().run();
+            assertThat(geoeffnet).hasSize(1);
+            assertThat(geoeffnet.get(0)[0]).isEqualTo(5L);
+            assertThat(geoeffnet.get(0)[1]).as("Rückweg in den Schritt, in dem man war").isEqualTo(1);
         });
     }
 }

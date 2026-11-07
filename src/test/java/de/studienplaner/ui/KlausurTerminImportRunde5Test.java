@@ -133,7 +133,7 @@ class KlausurTerminImportRunde5Test {
             assertThat(ansicht.semesterFeldFuerTest().getValue().nr()).isEqualTo(2);
             assertThat(ansicht.ergebnisse().get(0).datumFehler()).as("15.02. liegt nicht in der Prüfungsphase des 2. Semesters").isNotNull();
             assertThat(ansicht.lookupAll(".optionen-erklaerung").stream().map(n -> ((Label) n).getText()))
-                    .anyMatch(t -> t.startsWith("Alles kommt ins Semester " + dienst.semester(p.getId()).get(1).text()));
+                    .anyMatch(t -> t.startsWith("Alles kommt in " + dienst.semester(p.getId()).get(1).text()));
             // der Entwurf merkt das Semester
             assertThat(ansicht.entwurfAlsText()).contains("\"zielSemester\":2");
         });

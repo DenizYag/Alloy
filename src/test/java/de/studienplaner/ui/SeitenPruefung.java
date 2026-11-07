@@ -26,7 +26,7 @@ final class SeitenPruefung {
 
     /** Wie viel Platz der Inhalt wirklich braucht und was sichtbar ist. */
     record Mass(double leisteY, double leisteHoehe, double seiteUnten, double statusOben, double inhaltMin, double sichtbar,
-                boolean leisteSichtbar) { }
+                boolean leisteSichtbar, boolean aussenScrollt, java.util.List<String> gekuerzt) { }
 
     static Mass pruefe(String name, Node seite) {
         Region leiste = new Region();
@@ -68,7 +68,37 @@ final class SeitenPruefung {
         long innen = rahmen.lookupAll(".scroll-bar").stream().filter(SeitenPruefung::senkrechtSichtbar).count() - aussen;
         assertThat(aussen == 0 || innen == 0).as(name + ": zwei verschachtelte senkrechte Leisten (außen " + aussen + ", innen " + innen + ")")
                 .isTrue();
-        return new Mass(l.getMinY(), l.getHeight(), m.getMaxY(), s.getMinY(), inhalt, sichtbar, true);
+        return new Mass(l.getMinY(), l.getHeight(), m.getMaxY(), s.getMinY(), inhalt, sichtbar, true, aussen > 0, gekuerzt(layout));
+    }
+
+    /** Wie {@link #pruefe}, aber die Seite darf als Ganzes nicht scrollen (nur Tabellen scrollen in sich). */
+    static Mass pruefeOhneGesamtScroll(String name, Node seite) {
+        Mass mass = pruefe(name, seite);
+        assertThat(mass.aussenScrollt()).as(name + ": Seite scrollt als Ganzes (Inhalt " + mass.inhaltMin() + " px, sichtbar "
+                + mass.sichtbar() + " px)").isFalse();
+        return mass;
+    }
+
+    /** Alle Beschriftungen, die gerade mit "…" gekürzt erscheinen: "voller Text -> gezeigter Text". */
+    static java.util.List<String> gekuerzt(Node wurzel) {
+        java.util.List<String> liste = new java.util.ArrayList<>();
+        for (Node n : wurzel.lookupAll(".text")) {
+            if (n instanceof javafx.scene.text.Text t && t.getParent() instanceof javafx.scene.control.Labeled l && l.getText() != null
+                    && !l.getText().equals(t.getText()) && t.getText() != null && t.getText().endsWith(l.getEllipsisString())
+                    && sichtbarBis(l)) {
+                liste.add(l.getText() + " -> " + t.getText());
+            }
+        }
+        return liste;
+    }
+
+    private static boolean sichtbarBis(Node n) {
+        for (Node k = n; k != null; k = k.getParent()) {
+            if (!k.isVisible()) {
+                return false;
+            }
+        }
+        return n.getLayoutBounds().getWidth() > 0;
     }
 
     private static boolean senkrechtSichtbar(Node n) {

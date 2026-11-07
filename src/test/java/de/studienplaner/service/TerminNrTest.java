@@ -327,7 +327,7 @@ class TerminNrTest {
         service.fehlversuchEintragen(versuchId(3, 2), null);
         service.ergebnisZuruecksetzen(versuchId(3, 1), null);
         assertThat(zeile(3, 1).warnungen()).anyMatch(w -> w.startsWith("Dieser Versuch ist noch geplant, "
-                + "aber für Semester 3, 2. Termin gibt es schon ein Ergebnis."));
+                + "aber für " + SemesterName.name(3, 1, java.time.LocalDate.now()) + ", 2. Termin gibt es schon ein Ergebnis."));
     }
 
     private void beideGeplantNeu() {

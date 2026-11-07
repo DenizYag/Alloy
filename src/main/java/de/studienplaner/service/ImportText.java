@@ -348,15 +348,32 @@ public final class ImportText {
 
     // Vorschau beim Ergänzen
     public static final String STATUS_NEU = "neu";
-    public static final String STATUS_VORHANDEN = "schon vorhanden";
+    public static final String STATUS_VORHANDEN = "vorhanden";
     public static final String BEREICH_NEU = "neu";
-    public static final String BEREICH_VORHANDEN = "schon vorhanden";
+    public static final String BEREICH_VORHANDEN = "vorhanden";
 
     public static final String STATUS_VERSUCH = "Stand aus dem Leistungskonto";
     public static final String FELD_VORAUSSETZUNGEN = "Voraussetzungen";
 
     public static String statusErgaenzt(List<String> felder) {
-        return "wird ergänzt: " + String.join(", ", felder);
+        return "wird ergänzt (" + felder.size() + (felder.size() == 1 ? " Feld)" : " Felder)");
+    }
+
+    /** Tooltip der Statuszelle: die Felder, die ergänzt werden, und der Hinweis zum Titel; null, wenn es nichts zu erklären gibt. */
+    public static String statusTipp(boolean ergaenzt, List<String> felder, boolean titelAbweicht) {
+        List<String> teile = new java.util.ArrayList<>();
+        if (ergaenzt) {
+            teile.add(statusErgaenztTipp(felder));
+        }
+        if (titelAbweicht) {
+            teile.add(STATUS_TITEL_TIPP);
+        }
+        return teile.isEmpty() ? null : String.join(" ", teile);
+    }
+
+    /** Die Felder, die ergänzt werden, für den Tooltip. */
+    public static String statusErgaenztTipp(List<String> felder) {
+        return "Wird ergänzt: " + String.join(", ", felder);
     }
 
     public static String zusammenfassungErgaenzen(long neu, long ergaenzt, long vorhanden) {
@@ -384,10 +401,11 @@ public final class ImportText {
                 + "“). Das Modul bleibt, wie es ist.";
     }
 
-    public static final String STATUS_TITEL_WEICHT_AB = "Titel weicht ab";
+    public static final String STATUS_TITEL_WEICHT_AB = "Titel anders";
+    public static final String STATUS_TITEL_TIPP = "Der Titel im Profil ist ein anderer als im Handbuch. Das Modul bleibt, wie es ist.";
 
     public static String statusMitTitel(String status, boolean titelWeichtAb) {
-        return titelWeichtAb ? status + " · " + STATUS_TITEL_WEICHT_AB : status;
+        return titelWeichtAb ? status + ", " + STATUS_TITEL_WEICHT_AB : status;
     }
 
     public static String nameDoppeltImProfil(String name, String neu) {

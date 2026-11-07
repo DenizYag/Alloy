@@ -147,7 +147,7 @@ class ImportZielAblaufTest {
             assertThat(u.ablauf.vorschauFuerTest().zusammenfassungFuerTest().getText())
                     .isEqualTo("0 neue Module, 1 wird ergänzt, 0 schon vorhanden");
             String alle = alleTexte(u.ablauf.vorschauFuerTest());
-            assertThat(alle).contains("wird ergänzt: ").contains(ImportText.BEREICH_NEU);
+            assertThat(alle).contains("wird ergänzt (").contains(ImportText.BEREICH_NEU);
         });
     }
 

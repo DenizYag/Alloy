@@ -68,7 +68,7 @@ class KalenderFormular extends VBox {
 
     private static final ModulWahl KEIN_MODUL = new ModulWahl(null, "kein Modul");
     private static final List<DayOfWeek> WOCHE = List.of(DayOfWeek.values());
-    private static final BisWahl BIS_DATUM = new BisWahl(BisWahl.Art.DATUM, null, "Datum wählen …");
+    private static final BisWahl BIS_DATUM = new BisWahl(BisWahl.Art.DATUM, null, "Datum wählen");
     private static final BisWahl BIS_OHNE = new BisWahl(BisWahl.Art.OHNE, null, "Ohne Ende");
 
     private final KalenderService service;
@@ -88,7 +88,7 @@ class KalenderFormular extends VBox {
     private record ArtWahl(KalenderArt art, String text, boolean ueberschrift) {
     }
 
-    private static final ArtWahl PLATZHALTER = new ArtWahl(null, "Bitte auswählen …", false);
+    private static final ArtWahl PLATZHALTER = new ArtWahl(null, "Bitte auswählen", false);
     private final ComboBox<ArtWahl> artAuswahl = new ComboBox<>();
     private final Label artHilfe = new Label();
     // Serien-Bearbeitung (wie im Einsatz-Formular): "Nur diesen …" / "Alle … der Serie" für jede wiederholende Art.
@@ -207,7 +207,7 @@ class KalenderFormular extends VBox {
 
         // Art: nur die Namen. Der Typ ergibt sich aus der Art und dem Haken "Wöchentlich".
         // KLAUSUR ist keine wählbare Art (Klausuren gehören der Klausurübersicht).
-        // Erster Eintrag: "Bitte auswählen …" (wählbar, setzt zurück auf "nichts gewählt"). Dazu zwei nicht wählbare
+        // Erster Eintrag: "Bitte auswählen" (wählbar, setzt zurück auf "nichts gewählt"). Dazu zwei nicht wählbare
         // Zwischenüberschriften: "Feste Termine" und "Aufgaben und Fristen".
         List<KalenderArt> waehlbar = java.util.Arrays.stream(KalenderArt.values())
                 .filter(KalenderArt::isWaehlbar).toList();
@@ -221,13 +221,13 @@ class KalenderFormular extends VBox {
                 .forEach(a -> eintraege.add(new ArtWahl(a, a.getAnzeigename(), false)));
         artAuswahl.getItems().setAll(eintraege);
         artAuswahl.setValue(PLATZHALTER);
-        // Zellen der aufgeklappten Liste: Breite nie größer als die ComboBox (prefWidth 0, lange Texte mit "…").
+        // Zellen der aufgeklappten Liste: Breite nie größer als die ComboBox (prefWidth 0); alle Namen passen ganz hinein.
         artAuswahl.setCellFactory(liste -> new ListCell<>() {
             @Override
             protected void updateItem(ArtWahl wahl, boolean leer) {
                 super.updateItem(wahl, leer);
                 setPrefWidth(0);
-                setTextOverrun(javafx.scene.control.OverrunStyle.ELLIPSIS);
+                setTextOverrun(javafx.scene.control.OverrunStyle.CLIP); // feste Namen: nie "…" (die Breite reicht, geprüft in UiAufbauTest)
                 getStyleClass().removeAll("art-eintrag", "art-gesperrt", "art-ueberschrift", "art-platzhalter", "auswahl-platzhalter");
                 setDisable(false);
                 if (leer || wahl == null) {
@@ -490,7 +490,7 @@ class KalenderFormular extends VBox {
         }
     }
 
-    /** Die gewählte Art; null, solange "Bitte auswählen …" gewählt ist. */
+    /** Die gewählte Art; null, solange "Bitte auswählen" gewählt ist. */
     private KalenderArt gewaehlteArt() {
         ArtWahl wahl = artAuswahl.getValue();
         return wahl == null ? null : wahl.art();
@@ -501,7 +501,7 @@ class KalenderFormular extends VBox {
         return gewaehlteArt() == KalenderArt.ARBEIT;
     }
 
-    /** Wählt die Art (null = "Bitte auswählen …"). */
+    /** Wählt die Art (null = "Bitte auswählen"). */
     private void artSetzen(KalenderArt art) {
         artAuswahl.setValue(art == null ? PLATZHALTER : artAuswahl.getItems().stream()
                 .filter(w -> w.art() == art).findFirst().orElse(PLATZHALTER));
@@ -585,7 +585,7 @@ class KalenderFormular extends VBox {
     }
 
     /**
-     * Füllt "Bis": Ende des aktuellen Semesters, Ende der folgenden Semester, "Datum wählen …", "Ohne Ende".
+     * Füllt "Bis": Ende des aktuellen Semesters, Ende der folgenden Semester, "Datum wählen", "Ohne Ende".
      * Frühere Semester als das aktuelle fehlen (ein Ende in der Vergangenheit wäre sinnlos).
      */
     private void bisAuswahlFuellen(List<SemesterDatum> semester) {

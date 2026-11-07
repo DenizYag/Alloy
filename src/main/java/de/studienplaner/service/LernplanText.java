@@ -324,8 +324,11 @@ public final class LernplanText {
     public static final String PLAN_OEFFNEN = "Plan öffnen";
 
     /** Status eines Moduls, das schon in einem anderen Plan desselben Semesters steht. */
-    public static String inPlan(String plan) {
-        return "In Plan: " + plan;
+    public static final String IN_PLAN = "Im Plan";
+
+    /** Tooltip dazu: in welchem Plan das Modul steht. */
+    public static String inPlanTipp(String plan) {
+        return "Das Modul steht schon im Plan „" + plan + "“ dieses Semesters.";
     }
     public static final String KEIN_MODUL_ANGEHAKT = "Wähle mindestens ein Modul für den Plan.";
     public static final String PANEL_ABGEWAEHLT = "Dieses Modul ist abgewählt. Es zählt in diesem Plan nirgends mit.";

@@ -566,6 +566,7 @@ final class PrognoseAnsicht extends VBox {
             }
         });
         wertungenTabelle.getStyleClass().addAll("wertungen-tabelle", "auswahl-tabelle");
+        Formularbausteine.nutzerTextMitTooltip(name); // lange Namen werden gekürzt, der Tooltip zeigt sie ganz
         wertungenTabelle.getColumns().addAll(List.of(name, cp, wertung));
         wertungenTabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         wertungenTabelle.setPlaceholder(new Label("Noch keine Module angelegt."));
