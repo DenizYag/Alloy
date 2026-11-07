@@ -10,7 +10,7 @@ public final class NavigationsModell {
 
     /** Wie ein Eintrag der Liste dargestellt wird. */
     public enum Eintragszustand {
-        /** Die Seite, auf der man gerade ist: fett mit Haken, ein Klick tut nichts. */
+        /** Die Seite, auf der man gerade ist: markiert, ein Klick öffnet sie neu. */
         AKTUELL,
         /** Ein Klick wechselt die Seite. */
         KLICKBAR,
@@ -47,6 +47,11 @@ public final class NavigationsModell {
     /** Wechselt ein Klick auf {@code ziel} die Seite? Nicht auf die aktuelle und nicht auf eine ungebaute Seite. */
     public static boolean wechselt(Navigationsziel aktuell, Navigationsziel ziel) {
         return ziel != null && ziel.istGebaut() && ziel != aktuell;
+    }
+
+    /** Öffnet ein Klick die Seite NEU? Ja auf die aktuelle gebaute Seite (wie Neuladen, frischer Zustand). */
+    public static boolean oeffnetNeu(Navigationsziel aktuell, Navigationsziel ziel) {
+        return ziel != null && ziel.istGebaut() && ziel == aktuell;
     }
 
     /**

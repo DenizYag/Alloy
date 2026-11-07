@@ -1362,6 +1362,42 @@ class LernplanSeiteTest {
     }
 
     @Test
+    void behaltenBeimEntwurfBrichtDasOeffnenDesPlansAbUndNichtsGehtVerloren() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            ausgeschlossen = List.of(new LernplanService.Ausschluss("Recht", 9L, "Mein Plan"));
+            try {
+                FakeEntwurfService f = new FakeEntwurfService();
+                LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Englisch", 6, FERN, 50))), 1L, null, () -> { },
+                        z -> { }, (v, d) -> { });
+                a.entwurfSteuerungSetzen(new EntwurfSteuerung(f, 1L));
+                List<Long[]> geoeffnet = new ArrayList<>();
+                a.planVomEntwurfOeffnerSetzen((plan, entwurf) -> geoeffnet.add(new Long[] {plan, entwurf}));
+                rendern(a);
+                // ein anderer Entwurf im selben Semester steht schon da: "Behalten" speichert nichts
+                f.speichern(1L, EntwurfService.Art.LERNPLAN, a.schluessel(), 0, "Alter Entwurf", "{}");
+                EntwurfDialoge.ersetzenFrage = () -> false;
+                a.nameFeldFuerTest().setText("Neue Eingabe");
+                javafx.scene.control.Hyperlink link = alle(a.tabelleFuerTest()).stream()
+                        .filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.getText().equals("Plan öffnen"))
+                        .map(n -> (javafx.scene.control.Hyperlink) n).findFirst().orElseThrow();
+                link.fire();
+                assertThat(geoeffnet).as("Behalten: der Plan öffnet nicht").isEmpty();
+                assertThat(a.hatAenderungen()).as("die Eingaben bleiben ungesichert, aber erhalten").isTrue();
+                assertThat(f.liste(1L, EntwurfService.Art.LERNPLAN)).extracting(EntwurfService.Gespeichert::beschreibung)
+                        .containsExactly("Alter Entwurf");
+
+                // Ersetzen: gespeichert, der Plan öffnet
+                EntwurfDialoge.ersetzenFrage = () -> true;
+                link.fire();
+                assertThat(geoeffnet).hasSize(1);
+            } finally {
+                ausgeschlossen = List.of();
+                EntwurfDialoge.ersetzenFrage = EntwurfDialoge::ersetzenFragenFuerTest;
+            }
+        });
+    }
+
+    @Test
     void dieStufenErklaerungIstEinLinkMitPfeilUndKeinInfoSymbol() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             LernplanAssistent a = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 60)));
@@ -1827,6 +1863,43 @@ class LernplanSeiteTest {
                     verlassenFragt(p, geaendert ? 1 : 0);
                 }
             } finally {
+                EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
+                FormularAuswahl.waechterZuruecksetzen();
+            }
+        });
+    }
+
+    @Test
+    void einGespeichertePlanFolgtDerOptionUndEinNeuerPlanFragtImmer() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            AutoSpeichern.an = () -> true;
+            try {
+                List<Spez> module = List.of(new Spez(1, "Mathe", 6, FERN, 60));
+                // gespeicherter Plan, Option an: still gespeichert mit grüner Meldung, keine Frage
+                LernplanAssistent p = new LernplanAssistent(dienst(module), 1L, 9L, () -> { }, z -> { });
+                rendern(p);
+                p.nameFeldFuerTest().setText("Anderer Name");
+                bearbeitenGefragt = 0;
+                GESPEICHERT.clear();
+                FormularAuswahl.waechterZuruecksetzen();
+                assertThat(p.verlassenErlaubt()).isTrue();
+                assertThat(bearbeitenGefragt).as("Option an: keine Frage").isZero();
+                assertThat(GESPEICHERT).hasSize(1);
+                assertThat(Statusband.letzterText()).isEqualTo(de.studienplaner.service.EntwurfText.AUTO_GESPEICHERT);
+
+                // ohne Änderung: nie eine Frage, nie ein Speichern
+                LernplanAssistent q = new LernplanAssistent(dienst(module), 1L, 9L, () -> { }, z -> { });
+                rendern(q);
+                GESPEICHERT.clear();
+                FormularAuswahl.waechterZuruecksetzen();
+                assertThat(q.verlassenErlaubt()).isTrue();
+                assertThat(bearbeitenGefragt).isZero();
+                assertThat(GESPEICHERT).isEmpty();
+
+                // neuer Plan, nie zwischengespeichert: fragt auch bei Option an
+                verlassenFragt(mitEntwurf(module, new FakeEntwurfService()), 1);
+            } finally {
+                AutoSpeichern.an = () -> false;
                 EntwurfDialoge.zwischenFrage = EntwurfDialoge::zwischenspeichernFragenFuerTest;
                 FormularAuswahl.waechterZuruecksetzen();
             }

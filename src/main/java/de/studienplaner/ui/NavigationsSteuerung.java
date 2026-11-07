@@ -11,8 +11,9 @@ import java.util.function.Consumer;
 /**
  * Der EINE Wechselweg der App (ohne Spring, testbar): Alles, was die Seite wechselt (Kacheln des Menüs, Schnellnavigation, Links
  * und das Profilmenü), ruft {@link #geheZu}. Die Steuerung weiß, wo der Nutzer ist, und fragt vor jedem Wechsel den Schutz
- * ({@code darfVerlassen}: "Änderungen speichern?" der aktuellen Seite). Ein Klick auf die aktuelle Seite tut nichts; bei Arbeit
- * springt er nur auf den Reiter (die Seite schützt den Reiterwechsel selbst).
+ * ({@code darfVerlassen}: "Änderungen speichern?" der aktuellen Seite). Ein Klick auf die aktuelle Seite öffnet sie neu (wie
+ * Neuladen, frischer Zustand); davor gilt dieselbe Verlassen-Regel wie bei jedem Wechsel, bei "Zurück" bleibt die Seite unverändert.
+ * Bei Arbeit springt ein Klick auf einen ANDEREN Reiter nur auf den Reiter (die Seite schützt den Reiterwechsel selbst).
  */
 final class NavigationsSteuerung {
 
@@ -55,7 +56,8 @@ final class NavigationsSteuerung {
     /**
      * Der Wechsel zu einem Ziel.
      *
-     * @return true, wenn eine Aktion angestoßen wurde (der Schutz kann sie noch verhindern, dann bleibt {@link #aktuell()})
+     * @return true, wenn eine Aktion angestoßen wurde (der Schutz kann sie noch verhindern, dann bleibt {@link #aktuell()} und die Seite
+     *         unverändert); auch die aktuelle Seite wird neu geöffnet
      */
     boolean geheZu(Navigationsziel ziel) {
         return geheZu(ziel, null);
@@ -63,7 +65,7 @@ final class NavigationsSteuerung {
 
     /** Wie {@link #geheZu(Navigationsziel)}; der Kontext (Reiter, Semester ...) geht an die Seite, die ihn kennt. */
     boolean geheZu(Navigationsziel ziel, Object kontext) {
-        if (!NavigationsModell.wechselt(aktuell, ziel)) {
+        if (!NavigationsModell.wechselt(aktuell, ziel) && !NavigationsModell.oeffnetNeu(aktuell, ziel)) {
             return false;
         }
         if (NavigationsModell.nurReiterWechsel(aktuell, ziel)) {

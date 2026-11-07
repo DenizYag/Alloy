@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.EntwurfText;
 import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.LernfreieZeit;
 import de.studienplaner.service.Leistungseinheit;
@@ -860,7 +861,16 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
      */
     private void planAusEntwurfOeffnen(Long planId) {
         if (entwurfSteuerung != null && entwurf.planId() == null) {
-            entwurfSteuerung.speichern(this);
+            boolean gesichert;
+            try {
+                gesichert = entwurfSteuerung.speichern(this);
+            } catch (RuntimeException fehler) {
+                gesichert = false;
+                Statusband.zeigen(MeldungBox.Typ.FEHLER, EntwurfText.AUTO_FEHLER);
+            }
+            if (!gesichert) {
+                return; // "Behalten" oder Fehler: nichts wurde gesichert, also bleibt der Nutzer (nichts geht verloren)
+            }
             fertig = true; // der Stand ist zwischengespeichert: keine Rückfrage beim Wechsel
             planVomEntwurfOeffner.accept(planId, entwurfSteuerung.geoeffnetId());
         } else if (verlassenErlaubt()) {

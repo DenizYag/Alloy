@@ -10,7 +10,7 @@ public final class NavigationText {
     public static final String MENUE_TOOLTIP = "Zurück zum Menü";
     public static final String BALD_VERFUEGBAR = "Bald verfügbar";
     /** Tooltip des gewählten Eintrags der Liste. */
-    public static final String AKTUELL = "Hier bist du gerade.";
+    public static final String AKTUELL = "Hier bist du gerade. Ein Klick öffnet die Seite neu.";
     /** Kleines Etikett rechts bei einer noch nicht gebauten Seite (der Tooltip sagt "Bald verfügbar"). */
     public static final String BALD_KURZ = "Bald";
 

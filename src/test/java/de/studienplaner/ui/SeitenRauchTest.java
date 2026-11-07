@@ -182,6 +182,15 @@ class SeitenRauchTest {
             ansicht.lernplanNamenSetzen(nr -> Map.of(mathe.id(), "Mein Plan"));
             SeitenPruefung.pruefeOhneGesamtScroll("Klausurübersicht (Spalte Lernplan)", ansicht);
         });
+        // A3-2: "Neu öffnen" (Klick auf die aktuelle Seite) baut die Seite ein zweites Mal mit denselben Diensten; der Aufbau muss wiederholbar sein
+        seiten.put("Neu öffnen (Seiten zweimal gebaut)", () -> {
+            for (int i = 0; i < 2; i++) {
+                new KlausurAnsicht(klausurService, modulService, profil);
+                new KalenderAnsicht(kalender, jobService, modulService, klausurService, einstellungService, profil, () -> { });
+                new LernplanAnsicht(List::of, () -> { }, p -> { }, p -> { }, p -> { });
+                new OptionenAnsicht(einstellungService, id);
+            }
+        });
         seiten.put("Klausur-Termin-Import (Vorschau mit vorhandenem Eintrag)", () -> {
             KlausurTerminImportAnsicht ansicht = new KlausurTerminImportAnsicht(importService, id, () -> { });
             ansicht.textSetzen(String.join("\n", "99-1\t", "Mathe", "(Mat Mathe)", "Klausur\tMo, 15. Feb. 2027 09:00-10:30\t"));

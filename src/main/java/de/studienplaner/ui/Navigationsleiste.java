@@ -355,10 +355,10 @@ public class Navigationsleiste extends HBox {
         planen();
     }
 
-    /** Ein Klick auf einen Eintrag der offenen Liste (auch für die Tests): schließt und wechselt, wenn es nötig ist. */
+    /** Ein Klick auf einen Eintrag der offenen Liste (auch für die Tests): schließt und wechselt (auf die aktuelle Seite: öffnet sie neu). */
     void eintragWaehlen(Navigationsziel ziel) {
         schliessen();
-        if (NavigationsModell.wechselt(aktuell, ziel)) {
+        if (NavigationsModell.wechselt(aktuell, ziel) || NavigationsModell.oeffnetNeu(aktuell, ziel)) {
             geheZu.accept(ziel);
         }
     }

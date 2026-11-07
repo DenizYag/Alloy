@@ -8,7 +8,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Der eine Wechselweg: Schutz vor dem Wechsel, aktuelle Seite tut nichts, bei Arbeit wechselt nur der Reiter. */
+/** Der eine Wechselweg: Schutz vor dem Wechsel, die aktuelle Seite öffnet neu, bei Arbeit wechselt auf einen anderen Reiter nur der Reiter. */
 class NavigationsSteuerungTest {
 
     private boolean darf = true;
@@ -30,14 +30,31 @@ class NavigationsSteuerungTest {
     }
 
     @Test
-    void einKlickAufDieAktuelleSeiteTutNichts() {
+    void einKlickAufDieAktuelleSeiteOeffnetSieNeu() {
         seite(Navigationsziel.MODULE);
         nav.geheZu(Navigationsziel.MODULE);
         protokoll.clear();
 
-        assertThat(nav.geheZu(Navigationsziel.MODULE)).isFalse();
+        assertThat(nav.geheZu(Navigationsziel.MODULE)).isTrue();
 
+        assertThat(protokoll).containsExactly("zeige MODULE");
+        assertThat(nav.aktuell()).isEqualTo(Navigationsziel.MODULE);
+    }
+
+    @Test
+    void dasNeuOeffnenFragtErstUndBeiAbbruchBleibtDieSeiteUnveraendert() {
+        seite(Navigationsziel.MODULE);
+        nav.geheZu(Navigationsziel.MODULE);
+        protokoll.clear();
+
+        darf = false; // "Zurück" im Dialog
+        nav.geheZu(Navigationsziel.MODULE);
         assertThat(protokoll).isEmpty();
+        assertThat(nav.aktuell()).isEqualTo(Navigationsziel.MODULE);
+
+        darf = true; // "Speichern" oder "Nicht speichern"
+        nav.geheZu(Navigationsziel.MODULE);
+        assertThat(protokoll).containsExactly("zeige MODULE");
     }
 
     @Test
@@ -80,7 +97,9 @@ class NavigationsSteuerungTest {
         assertThat(protokoll).containsExactly("reiter ARBEIT_STUNDENKONTO");
         // Die Seite meldet den Reiterwechsel zurück (erst dann gilt der neue Ort).
         nav.setzeAktuell(Navigationsziel.ARBEIT_STUNDENKONTO);
-        assertThat(nav.geheZu(Navigationsziel.ARBEIT_STUNDENKONTO)).isFalse();
+        protokoll.clear();
+        assertThat(nav.geheZu(Navigationsziel.ARBEIT_STUNDENKONTO)).as("derselbe Reiter: die Seite öffnet neu").isTrue();
+        assertThat(protokoll).containsExactly("zeige ARBEIT_STUNDENKONTO");
     }
 
     @Test

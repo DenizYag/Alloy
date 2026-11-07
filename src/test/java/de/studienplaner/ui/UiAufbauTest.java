@@ -820,11 +820,12 @@ class UiAufbauTest {
                 leiste.schliessen();
                 org.assertj.core.api.Assertions.assertThat(leiste.escInLeiste()).isTrue();
                 org.assertj.core.api.Assertions.assertThat(verlassen[0]).isTrue();
-                // Klick auf einen Eintrag: schließt und wechselt; die aktuelle und ungebaute Seiten wechseln nichts.
+                // Klick auf einen Eintrag: schließt und wechselt; die aktuelle Seite öffnet neu, ungebaute Seiten wechseln nichts.
                 leiste.anzeigen(profil, Navigationsziel.MODULE);
                 leiste.umschalten(de.studienplaner.service.NavigationsGruppe.STUDIUM);
                 leiste.eintragWaehlen(Navigationsziel.MODULE);
-                org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
+                org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.MODULE);
+                gewechselt.clear();
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
                 leiste.eintragWaehlen(Navigationsziel.SEMESTERPLANER);
                 org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
