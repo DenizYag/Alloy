@@ -37,4 +37,20 @@ public final class DatenHoechststand {
         return new DatenStand(profile, Math.max(0, hoechst.module() - Math.max(0, vorher.module() - nachher.module())),
                 Math.max(0, hoechst.versuche() - Math.max(0, vorher.versuche() - nachher.versuche())), ids);
     }
+
+    /**
+     * Der Höchststand nach einem bewussten Löschen EINZELNER Module oder Versuche: Bleiben danach noch mindestens {@value DatenStandPruefung#GRENZE_PROZENT} % des Stands VOR
+     * dem Löschen übrig (Module und Versuche je für sich), verschwindet genau das Gelöschte auch aus dem Höchststand ({@link #nachLoeschen}).
+     * Sonst (viel auf einmal weg) bleibt der Höchststand und die Warnung beim Start; ein schon vorhandener Verlust bleibt immer sichtbar.
+     *
+     * @return der neue Höchststand; leer = unverändert lassen
+     */
+    public static Optional<DatenStand> nachEinzelnemLoeschen(DatenStand hoechst, DatenStand vorher, DatenStand nachher) {
+        boolean wenigWeg = nachher.module() * 100L >= vorher.module() * (long) DatenStandPruefung.GRENZE_PROZENT
+                && nachher.versuche() * 100L >= vorher.versuche() * (long) DatenStandPruefung.GRENZE_PROZENT;
+        if (!wenigWeg || (nachher.module() == vorher.module() && nachher.versuche() == vorher.versuche())) {
+            return Optional.empty();
+        }
+        return Optional.of(nachLoeschen(hoechst, vorher, nachher));
+    }
 }

@@ -1070,7 +1070,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         }
         try {
             // Genau dieser Versuch (bei zwei Terminen im Semester nicht der andere): wirkt wie Rausnehmen.
-            modulService.versuchLoeschen(zeile.versuchId());
+            LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(zeile.versuchId()));
             neuLaden();
             zeigeMeldung("'" + zeile.name() + "': Versuch für " + semesterName(semester)
                     + (eingeplant ? " ausgeplant." : " gelöscht."), Color.GREEN);

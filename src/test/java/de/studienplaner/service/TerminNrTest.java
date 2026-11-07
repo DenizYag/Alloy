@@ -24,6 +24,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         ModulbereichService.class, StatistikService.class, PlanerService.class})
 class TerminNrTest {
 
+    /** Der Semestername in den Meldungen (SemesterName: Nummer, aktuelles Semester des Profils, heute). */
+    private static String sem(int nummer, int aktuell) {
+        return SemesterName.name(nummer, aktuell, java.time.LocalDate.now());
+    }
+
+
     @Autowired
     private ModulService service;
 
@@ -133,7 +139,7 @@ class TerminNrTest {
         service.einplanen(modulId, 3, 2);
         assertThatThrownBy(() -> service.einplanen(modulId, 3, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Für Semester 3 ist schon der 2. Termin eingetragen. "
+                .hasMessage("Für " + sem(3, 1) + " ist schon der 2. Termin eingetragen. "
                         + "Es kann kein weiterer Versuch hinzukommen.");
         service.einplanen(modulId, 3, 1);
         assertThat(service.freieTermine(modulId, 3)).isEmpty();
@@ -173,7 +179,7 @@ class TerminNrTest {
         service.fehlversuchEintragen(versuchId(3, 2), null);
         assertThatThrownBy(() -> service.einplanen(modulId, 3, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Für Semester 3 ist der 2. Termin schon abgeschlossen. "
+                .hasMessage("Für " + sem(3, 1) + " ist der 2. Termin schon abgeschlossen. "
                         + "Ein 1. Termin kann nicht mehr hinzukommen.");
         assertThat(service.einplanbareTermine(modulId, 3)).isEmpty();
     }
@@ -214,7 +220,7 @@ class TerminNrTest {
         ersterDurchgefallenZweiterGeplant();
         assertThatThrownBy(() -> service.einplanen(modulId, 3, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Für Semester 3 sind beide Termine belegt.");
+                .hasMessage("Für " + sem(3, 1) + " sind beide Termine belegt.");
     }
 
     // ---------- Ergebnis-Folgen ----------
@@ -237,7 +243,7 @@ class TerminNrTest {
         VersuchZeile erster = zeile(3, 1);
         assertThat(erster.ergebnis()).isEqualTo(Versuchsergebnis.NICHT_BESTANDEN);
         assertThat(erster.aenderungsvermerk()).isEqualTo("Automatisch auf 'Nicht bestanden' gesetzt, "
-                + "weil für Semester 3 (2. Termin) ein Ergebnis eingetragen wurde.");
+                + "weil für " + sem(3, 1) + " (2. Termin) ein Ergebnis eingetragen wurde.");
     }
 
     @Test
@@ -268,7 +274,7 @@ class TerminNrTest {
         Long erster = versuchId(3, 1);
         assertThatThrownBy(() -> service.versuchTerminAendern(erster, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("In Semester 3 gibt es für dieses Modul schon einen 2. Termin.");
+                .hasMessage("In " + sem(3, 1) + " gibt es für dieses Modul schon einen 2. Termin.");
     }
 
     @Test

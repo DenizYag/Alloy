@@ -750,7 +750,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
             return;
         }
         try {
-            modulService.versuchLoeschen(zeile.versuchId());
+            LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(zeile.versuchId()));
             nachAktion("Versuch von " + zeile.modulName() + " gelöscht.", Color.GREEN);
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);

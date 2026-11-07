@@ -33,8 +33,6 @@ public class KlausurTerminImportService {
     public record SemesterWahl(int nr, String text, boolean aktuell) {
     }
 
-    private static final int MAX_SEMESTER = 20;
-
     /** Ein Modul zur Auswahl in der Vorschau. */
     public record ModulWahl(Long id, String name, String kuerzel, Pruefungsform art) {
         /** Das Kürzel, sonst der Name (Tabelle und Auswahl; der volle Name steht im Tooltip). */
@@ -84,7 +82,7 @@ public class KlausurTerminImportService {
         int aktuell = klausurService.aktuellesSemester(profilId);
         int hoechstes = alle.stream().flatMap(m -> m.getVersuche().stream()).map(Versuch::getSemester).filter(java.util.Objects::nonNull)
                 .mapToInt(Integer::intValue).max().orElse(0);
-        int anzahl = Math.min(MAX_SEMESTER, Math.max(hoechstes, Math.max(profil == null ? 0 : profil.getRegelstudienzeit(), aktuell)));
+        int anzahl = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstes, Math.max(profil == null ? 0 : profil.getRegelstudienzeit(), aktuell)));
         List<SemesterWahl> liste = new ArrayList<>();
         for (int n = 1; n <= anzahl; n++) {
             liste.add(new SemesterWahl(n, SemesterName.name(n, aktuell, klausurService.heute()), n == aktuell));
@@ -189,6 +187,11 @@ public class KlausurTerminImportService {
             @Override
             public String voraussetzungsWarnung(Long modulId) {
                 return modulService.voraussetzungsWarnung(modulId, semester);
+            }
+
+            @Override
+            public String gleicherTermin(Long modulId, LocalDate datum, java.time.LocalTime uhrzeit) {
+                return modulService.gleicherTerminWarnung(modulId, semester, datum, uhrzeit);
             }
 
             @Override

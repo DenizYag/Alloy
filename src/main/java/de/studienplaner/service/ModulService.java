@@ -42,7 +42,6 @@ import java.util.Objects;
 @Transactional
 public class ModulService {
 
-    private static final int MAX_SEMESTER = 20;
     private static final java.time.format.DateTimeFormatter DATUM =
             java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
@@ -77,6 +76,11 @@ public class ModulService {
         this.kalenderRepository = kalenderRepository;
         this.fehlversuchService = fehlversuchService;
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
+    }
+
+    /** Der Name eines Fachsemesters des Moduls in Meldungen ("S3 WiSe 26/27"), aus dem aktuellen Semester des Profils und der Uhr. */
+    private String semName(Modul modul, int semester) {
+        return SemesterName.name(semester, modul.getStudiengang().getAktuellesSemester(), heute());
     }
 
     /** Das heutige Datum laut Clock. */
@@ -695,7 +699,7 @@ public class ModulService {
      * @param ausgenommen   der Versuch selbst beim Verschieben, sonst null
      * @param bereitsText   Meldung, wenn der gewünschte 1. Termin schon belegt ist
      */
-    private static void pruefeTermin(Modul modul, Versuch ausgenommen, int semester, int terminNr,
+    private void pruefeTermin(Modul modul, Versuch ausgenommen, int semester, int terminNr,
                                      String bereitsText) {
         pruefeTermin(modul, ausgenommen, semester, terminNr, bereitsText, false);
     }
@@ -704,7 +708,7 @@ public class ModulService {
      * @param ergebnisPrueftSemester true bei Einplanen und Verschieben: Hat der vorhandene 1. Termin schon
      *                               ein Ergebnis, meldet pruefeSemester ("Das Semester muss nach ... liegen")
      */
-    private static void pruefeTermin(Modul modul, Versuch ausgenommen, int semester, int terminNr,
+    private void pruefeTermin(Modul modul, Versuch ausgenommen, int semester, int terminNr,
                                      String bereitsText, boolean ergebnisPrueftSemester) {
         if (terminNr != 1 && terminNr != 2) {
             throw new IllegalArgumentException("Der Termin muss 1 oder 2 sein.");
@@ -714,15 +718,15 @@ public class ModulService {
         }
         List<Versuch> andere = versucheImSemester(modul, ausgenommen, semester);
         if (andere.size() >= 2) {
-            throw new IllegalArgumentException("Für Semester " + semester + " sind beide Termine belegt.");
+            throw new IllegalArgumentException("Für " + semName(modul, semester) + " sind beide Termine belegt.");
         }
         Versuch vorhanden = andere.get(0);
         if (vorhanden.getTermin() == 2) {
             if (terminNr == 2) {
-                throw new IllegalArgumentException("Für Semester " + semester
+                throw new IllegalArgumentException("Für " + semName(modul, semester)
                         + " ist schon der 2. Termin eingetragen. Es kann kein weiterer Versuch hinzukommen.");
             }
-            throw new IllegalArgumentException("Für Semester " + semester
+            throw new IllegalArgumentException("Für " + semName(modul, semester)
                     + " ist der 2. Termin schon abgeschlossen. Ein 1. Termin kann nicht mehr hinzukommen.");
         }
         if (terminNr == 1) {
@@ -731,7 +735,7 @@ public class ModulService {
             }
             throw new IllegalArgumentException(bereitsText);
         }
-        throw new IllegalArgumentException("Für Semester " + semester
+        throw new IllegalArgumentException("Für " + semName(modul, semester)
                 + " ist der 1. Termin schon bestanden. Ein 2. Termin ist nicht nötig.");
     }
 
@@ -758,14 +762,14 @@ public class ModulService {
      * anderes Semester bzw. anderer Termin, Termin im Zielsemester frei, nach dem letzten Versuch mit
      * Ergebnis und passend zur Semesterlage (pruefeSemester).
      */
-    private static void geplantVerschieben(Modul modul, Versuch geplant, int nachSemester, int terminNr) {
+    private void geplantVerschieben(Modul modul, Versuch geplant, int nachSemester, int terminNr) {
         pruefeVerschieben(modul, geplant, nachSemester, terminNr);
         geplant.setSemester(nachSemester);
         geplant.setTerminNr(terminNr == 2 ? 2 : null);
     }
 
     /** Die Regeln von geplantVerschieben ohne Änderung (auch für die Auswahllisten). */
-    private static void pruefeVerschieben(Modul modul, Versuch geplant, int nachSemester, int terminNr) {
+    private void pruefeVerschieben(Modul modul, Versuch geplant, int nachSemester, int terminNr) {
         if (geplant.getSemester() == nachSemester && geplant.getTermin() == terminNr) {
             throw new IllegalArgumentException(terminNr == 1 ? "Bitte ein anderes Semester wählen."
                     : "Bitte ein anderes Semester oder einen anderen Termin wählen.");
@@ -825,7 +829,7 @@ public class ModulService {
             versuch.setSemester(semester);
             versuch.setTerminNr(semester != null && terminNr == 2 ? 2 : null);
         }
-        versuch.setAenderungsvermerk("Semester von " + semesterAlsText(alt) + " auf " + semesterAlsText(semester)
+        versuch.setAenderungsvermerk("Semester von " + semesterAlsText(modul, alt) + " auf " + semesterAlsText(modul, semester)
                 + (terminNr == 2 && semester != null ? " (2. Termin)" : "") + " geändert.");
         return zeile(modul);
     }
@@ -851,7 +855,7 @@ public class ModulService {
         boolean belegt = versucheImSemester(modul, versuch, versuch.getSemester()).stream()
                 .anyMatch(v -> v.getTermin() == terminNr);
         if (belegt) {
-            throw new IllegalArgumentException("In Semester " + versuch.getSemester()
+            throw new IllegalArgumentException("In " + semName(modul, versuch.getSemester())
                     + " gibt es für dieses Modul schon einen " + terminNr + ". Termin.");
         }
         int alt = versuch.getTermin();
@@ -866,14 +870,14 @@ public class ModulService {
      *
      * @param ausgenommen der Versuch selbst (beim Ändern), beim Nachtragen null
      */
-    private static void pruefeFreiesSemester(Modul modul, Versuch ausgenommen, int semester, int terminNr) {
+    private void pruefeFreiesSemester(Modul modul, Versuch ausgenommen, int semester, int terminNr) {
         pruefeSemesterBereich(semester);
         pruefeSemesterlage(modul, semester);
         pruefeTermin(modul, ausgenommen, semester, terminNr, "In diesem Semester liegt schon ein Versuch des Moduls.");
     }
 
-    private static String semesterAlsText(Integer semester) {
-        return semester == null ? "unbekannt" : String.valueOf(semester);
+    private String semesterAlsText(Modul modul, Integer semester) {
+        return semester == null ? "unbekannt" : semName(modul, semester);
     }
 
     /**
@@ -1029,11 +1033,11 @@ public class ModulService {
     }
 
     /** Frühere eingeplante Versuche werden "nicht bestanden" (mit Vermerk). */
-    private static void fruehereAufNichtBestanden(Modul modul, Versuch versuch) {
+    private void fruehereAufNichtBestanden(Modul modul, Versuch versuch) {
         for (Versuch frueher : fruehereGeplante(modul, versuch)) {
             frueher.setErgebnis(Versuchsergebnis.NICHT_BESTANDEN);
-            frueher.setAenderungsvermerk("Automatisch auf 'Nicht bestanden' gesetzt, weil für Semester "
-                    + versuch.getSemester() + (versuch.getTermin() == 2 ? " (2. Termin)" : "")
+            frueher.setAenderungsvermerk("Automatisch auf 'Nicht bestanden' gesetzt, weil für "
+                    + semName(modul, versuch.getSemester()) + (versuch.getTermin() == 2 ? " (2. Termin)" : "")
                     + " ein Ergebnis eingetragen wurde.");
         }
     }
@@ -1202,6 +1206,18 @@ public class ModulService {
         Modul modul = modulLaden(modulId);
         List<Voraussetzungen.Teil> fehlt = fehlendeVoraussetzungen(modul, semester);
         return fehlt.isEmpty() ? null : VoraussetzungText.warnung(fehlt, voraussetzungsNamen(modul.getStudiengang()));
+    }
+
+    /**
+     * Klausur-Termin-Import (Vorschau): Der Hinweis, dass derselbe Termin (Datum, Uhrzeit) schon in einem ANDEREN Semester des Moduls steht
+     * ({@link GeplantRegel#gleicherTermin}); sonst null. Nur eine Warnung, sie sperrt nie.
+     */
+    @Transactional(readOnly = true)
+    public String gleicherTerminWarnung(Long modulId, int semester, LocalDate datum, java.time.LocalTime uhrzeit) {
+        Modul modul = modulLaden(modulId);
+        Versuch gleich = GeplantRegel.gleicherTermin(modul, null, semester, datum, uhrzeit);
+        return gleich == null ? null
+                : GeplantText.gleicherTermin(semesterMitTermin(gleich, modul.getStudiengang().getAktuellesSemester(), heute()));
     }
 
     /** Was ein neuer Termin am {@code datum} im {@code semester} mit dem geplanten Versuch des Moduls machen würde (für die Vorschau). */
@@ -1557,7 +1573,7 @@ public class ModulService {
                 versuch.getErgebnis() == Versuchsergebnis.GEPLANT);
     }
 
-    private static List<Integer> termineFuerVersuch(Modul modul, Versuch versuch, int semester, boolean geplant) {
+    private List<Integer> termineFuerVersuch(Modul modul, Versuch versuch, int semester, boolean geplant) {
         List<Integer> termine = new ArrayList<>();
         for (int t = 1; t <= 2; t++) {
             int termin = t;
@@ -1602,7 +1618,7 @@ public class ModulService {
                 .filter(Objects::nonNull)
                 .mapToInt(Integer::intValue)
                 .max().orElse(0);
-        int bis = Math.min(MAX_SEMESTER, Math.max(hoechstes,
+        int bis = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstes,
                 Math.max(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester())));
         List<Integer> semester = new ArrayList<>();
         for (int n = 1; n <= bis; n++) {
@@ -1681,9 +1697,9 @@ public class ModulService {
 
     /** Prüft den erlaubten Bereich 1 bis 20. Gemeinsam für Modul und Versuch. */
     private static void pruefeSemesterBereich(int semester) {
-        if (semester < 1 || semester > MAX_SEMESTER) {
+        if (semester < 1 || semester > Studienverlauf.MAX_SEMESTER) {
             throw new IllegalArgumentException(
-                    "Das Semester muss zwischen 1 und " + MAX_SEMESTER + " liegen, war aber " + semester + ".");
+                    "Das Semester muss zwischen 1 und " + Studienverlauf.MAX_SEMESTER + " liegen, war aber " + semester + ".");
         }
     }
 
@@ -1693,7 +1709,7 @@ public class ModulService {
      * Andere eingeplante Versuche zählen hier nicht: Mehrere Einplanungen dürfen in beliebiger
      * Reihenfolge entstehen (R1). Gilt für Einplanen und Verschieben.
      */
-    private static void pruefeSemester(Modul modul, int semester, int terminNr) {
+    private void pruefeSemester(Modul modul, int semester, int terminNr) {
         pruefeSemesterBereich(semester);
         // Versuche ohne Semester (nachgetragen) und eingeplante Versuche werden ignoriert.
         Versuch letztes = null;
@@ -1708,7 +1724,7 @@ public class ModulService {
         // Verglichen wird das Paar (Semester, Termin): Termin 2 darf auf einen nicht bestandenen 1. folgen.
         if (letztes != null && (semester < letztes.getSemester()
                 || (semester == letztes.getSemester() && terminNr <= letztes.getTermin()))) {
-            throw new IllegalArgumentException("Das Semester muss nach Semester " + letztes.getSemester()
+            throw new IllegalArgumentException("Das Semester muss nach " + semName(modul, letztes.getSemester())
                     + " liegen, dort ist schon ein Ergebnis eingetragen.");
         }
         pruefeSemesterlage(modul, semester);
@@ -1718,7 +1734,7 @@ public class ModulService {
      * Ein Nur-SoSe- bzw. Nur-WiSe-Modul darf nur in ein passendes Semester.
      * Die Lage des Ziel-Semesters berechnet der Studiengang aus dem 1. Fachsemester.
      */
-    private static void pruefeSemesterlage(Modul modul, int semester) {
+    private void pruefeSemesterlage(Modul modul, int semester) {
         Semesterlage modulLage = modul.getSemesterTyp();
         if (modulLage.istUneingeschraenkt()) {
             return; // in jedem Semester erlaubt (auch "Unbekannt")
@@ -1727,7 +1743,7 @@ public class ModulService {
         Semesterlage zielLage = modul.getStudiengang().semesterlage(semester);
         if (zielLage != modulLage) {
             throw new IllegalArgumentException("Das Modul wird nur im " + modulLage.getLangname()
-                    + " angeboten, Semester " + semester + " ist ein " + zielLage.getLangname() + ".");
+                    + " angeboten, " + semName(modul, semester) + " ist ein " + zielLage.getLangname() + ".");
         }
     }
 
@@ -1739,10 +1755,10 @@ public class ModulService {
                 .orElse(null);
     }
 
-    private static Versuch geplanterVersuchInOderFehler(Modul modul, int semester) {
+    private Versuch geplanterVersuchInOderFehler(Modul modul, int semester) {
         Versuch geplant = geplanterVersuchIn(modul, semester);
         if (geplant == null) {
-            throw new IllegalArgumentException("Das Modul ist im " + semester + ". Semester nicht eingeplant.");
+            throw new IllegalArgumentException("Das Modul ist in " + semName(modul, semester) + " nicht eingeplant.");
         }
         return geplant;
     }
@@ -1943,6 +1959,11 @@ public class ModulService {
         if (geplant && versuch.getPruefungsdatum() != null && versuch.getPruefungsdatum().isBefore(heute)) {
             liste.add(new Warnung(WarnFeld.ERGEBNIS, "Der Termin ist vorbei. "
                     + "Trage das Ergebnis ein oder verschiebe den Termin."));
+        }
+        // Derselbe Termin steht in einem anderen Semester desselben Moduls (nur Warnung, nichts wird geändert)
+        Versuch gleich = GeplantRegel.gleicherTermin(modul, versuch, semester, versuch.getPruefungsdatum(), versuch.getPruefungsuhrzeit());
+        if (gleich != null) {
+            liste.add(new Warnung(WarnFeld.DATUM, GeplantText.gleicherTermin(semesterMitTermin(gleich, aktuell, heute))));
         }
         // 10. Ein späterer Termin ist schon eingetragen, dieser steht noch auf Geplant (Regel "ein geplanter Versuch je Modul").
         if (GeplantRegel.fruehererTermin(modul, versuch).aktion() != GeplantRegel.Aktion.KEINE) {

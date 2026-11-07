@@ -664,7 +664,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                     VersuchLoeschenText.frage(versuch.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF)) {
                 return;
             }
-            modulService.versuchLoeschen(versuch.id());
+            LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(versuch.id()));
             nachAktion(geloeschtText(versuch));
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);

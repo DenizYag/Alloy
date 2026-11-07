@@ -645,7 +645,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         if (!bestaetigt) {
             return false;
         }
-        modulService.modulLoeschen(zeile.id());
+        LoeschSchutz.ausfuehren(() -> modulService.modulLoeschen(zeile.id()));
         return true;
     }
 

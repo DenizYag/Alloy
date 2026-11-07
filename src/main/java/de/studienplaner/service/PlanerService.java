@@ -20,8 +20,6 @@ import java.util.List;
 @Service
 public class PlanerService {
 
-    private static final int MAX_SEMESTER = 20;
-
     private final StudiengangRepository studiengangRepository;
     private final ModulRepository modulRepository;
     private final ModulService modulService;
@@ -42,13 +40,18 @@ public class PlanerService {
      * <ul>
      *   <li>Semester: Eingeplant = CP der Module mit einem GEPLANTEN Versuch dort, Bestanden = CP der
      *       Module mit einem BESTANDENEN Versuch dort. Nicht bestanden zählt nirgends.</li>
-     *   <li>Anerkannt: Bestanden = Startwert des Profils plus CP der anerkannten (nachgetragenen,
-     *       bestandenen) Module; Eingeplant leer.</li>
+     *   <li>Anerkannt: Bestanden = Startwert des Profils plus CP der anerkannten Module (bestanden und
+     *       nachgetragen oder ohne Semester beim bestandenen Versuch); Eingeplant leer.</li>
      *   <li>Nicht eingeplant: beide Spalten leer.</li>
      *   <li>Wurzel: Eingeplant = Summe aller Semester, Bestanden = erreichte CP laut Statistik,
      *       Warnungen = alle Warnungen aller Semester.</li>
      * </ul>
      */
+    /** Ein bestandener Versuch ohne Semester gehört in keinen Semesterknoten; sein Modul zählt unter "Anerkannt" (wie in der Statistik). */
+    private static boolean ohneSemester(Versuch bestanden) {
+        return bestanden == null || bestanden.getSemester() == null;
+    }
+
     @Transactional(readOnly = true)
     public List<PlanerKnoten> knoten(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
@@ -58,7 +61,7 @@ public class PlanerService {
         int hoechstes = module.stream().flatMap(m -> m.getVersuche().stream())
                 .map(Versuch::getSemester).filter(java.util.Objects::nonNull)
                 .mapToInt(Integer::intValue).max().orElse(0);
-        int anzahl = Math.min(MAX_SEMESTER, Math.max(hoechstes,
+        int anzahl = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstes,
                 Math.max(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester())));
 
         List<PlanerKnoten> semesterKnoten = new ArrayList<>();
@@ -92,7 +95,7 @@ public class PlanerService {
         }
 
         List<Modul> anerkannt = module.stream()
-                .filter(m -> m.isNachgetragen() && m.getStatus() == ModulStatus.BESTANDEN)
+                .filter(m -> m.getStatus() == ModulStatus.BESTANDEN && (m.isNachgetragen() || ohneSemester(m.getBestandenerVersuch())))
                 .toList();
         int anerkanntCp = studiengang.getErreichteCp()
                 + anerkannt.stream().mapToInt(Modul::getCreditPoints).sum();

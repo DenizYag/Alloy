@@ -100,4 +100,18 @@ public final class DatenStandDatei {
         }
         return schreiben(datenordner, DatenHoechststand.nachLoeschen(hoechst.get(), vorher, nachher));
     }
+
+    /**
+     * Nach einem bewussten Löschen einzelner Module oder Versuche in der App: Der Höchststand passt sich an, wenn danach noch mindestens
+     * 80 % des Stands davor übrig sind ({@link DatenHoechststand#nachEinzelnemLoeschen}); sonst bleibt die Warnung. Ohne gespeicherten
+     * Höchststand passiert nichts. @return ob der Höchststand neu geschrieben wurde
+     */
+    public static boolean nachBewusstemLoeschenEinzelner(Path datenordner, DatenStand vorher, DatenStand nachher) {
+        Optional<DatenStand> hoechst = lesen(datenordner);
+        if (hoechst.isEmpty()) {
+            return false;
+        }
+        Optional<DatenStand> neu = DatenHoechststand.nachEinzelnemLoeschen(hoechst.get(), vorher, nachher);
+        return neu.isPresent() && schreiben(datenordner, neu.get());
+    }
 }

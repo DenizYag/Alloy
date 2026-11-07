@@ -260,6 +260,11 @@ public class KlausurService {
                     if (phase != null) {
                         warnungen.add(new Warnung(WarnFeld.DATUM, phase));
                     }
+                    Versuch gleich = GeplantRegel.gleicherTermin(modul, v, v.getSemester(), v.getPruefungsdatum(), v.getPruefungsuhrzeit());
+                    if (gleich != null) {
+                        warnungen.add(new Warnung(WarnFeld.DATUM, GeplantText.gleicherTermin(ModulService.semesterMitTermin(gleich,
+                                modul.getStudiengang().getAktuellesSemester(), heute()))));
+                    }
                     vergangen.add(zeile(modul, v, i + 1, heute, warnungen));
                 }
             }

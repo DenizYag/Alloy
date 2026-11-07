@@ -139,6 +139,61 @@ class DatenHoechststandTest {
         assertThat(weg.profilIds()).isEmpty();
     }
 
+    // ---------- bewusstes Löschen einzelner Module und Versuche (80-Prozent-Regel) ----------
+
+    @Test
+    void einBewusstGeloeschtesModulSenktDenHoechststandWennNochNeunzigProzentDaSind() {
+        DatenStandDatei.schreiben(data, GUT);
+        DatenStand nachher = stand(5, 201, 74, 6L, 7L, 8L, 9L, 10L); // ein Modul mit drei Versuchen ist weg
+
+        assertThat(DatenStandDatei.nachBewusstemLoeschenEinzelner(data, GUT, nachher)).isTrue();
+
+        assertThat(DatenStandDatei.lesen(data)).contains(nachher);
+        assertThat(DatenStandPruefung.pruefen(DatenStandDatei.lesen(data), nachher)).isEmpty();
+    }
+
+    @Test
+    void einEinzelnerVersuchSenktNurDieVersuche() {
+        DatenStandDatei.schreiben(data, GUT);
+        DatenStand nachher = stand(5, 202, 76, 6L, 7L, 8L, 9L, 10L);
+        assertThat(DatenStandDatei.nachBewusstemLoeschenEinzelner(data, GUT, nachher)).isTrue();
+        assertThat(DatenStandDatei.lesen(data)).contains(nachher);
+    }
+
+    @Test
+    void wirdVielAufEinmalGeloeschtBleibtDerHoechststandUndDieWarnung() {
+        DatenStandDatei.schreiben(data, GUT);
+        DatenStand nachher = stand(5, 150, 60, 6L, 7L, 8L, 9L, 10L); // 52 Module weg: unter 80 Prozent
+        assertThat(DatenStandDatei.nachBewusstemLoeschenEinzelner(data, GUT, nachher)).isFalse();
+        assertThat(DatenStandDatei.lesen(data)).contains(GUT);
+        assertThat(DatenStandPruefung.pruefen(DatenStandDatei.lesen(data), nachher)).isPresent();
+    }
+
+    @Test
+    void dieGrenzeBeiAchtzigProzentGiltFuerModuleUndVersucheJeFuerSich() {
+        DatenStand vorher = stand(1, 100, 50, 1L);
+        assertThat(DatenHoechststand.nachEinzelnemLoeschen(vorher, vorher, stand(1, 80, 40, 1L))).as("genau 80 Prozent").isPresent();
+        assertThat(DatenHoechststand.nachEinzelnemLoeschen(vorher, vorher, stand(1, 79, 40, 1L))).as("Module darunter").isEmpty();
+        assertThat(DatenHoechststand.nachEinzelnemLoeschen(vorher, vorher, stand(1, 80, 39, 1L))).as("Versuche darunter").isEmpty();
+        assertThat(DatenHoechststand.nachEinzelnemLoeschen(vorher, vorher, vorher)).as("nichts gelöscht: unverändert").isEmpty();
+    }
+
+    @Test
+    void einSchonVorhandenerVerlustBleibtAuchNachEinemEinzelnenLoeschenSichtbar() {
+        DatenStandDatei.schreiben(data, GUT);
+        DatenStand vorher = stand(5, 150, 60, 6L, 7L, 8L, 9L, 10L); // schon verdächtig
+        DatenStand nachher = stand(5, 149, 59, 6L, 7L, 8L, 9L, 10L); // der Nutzer löscht bewusst ein Modul
+        DatenStandDatei.nachBewusstemLoeschenEinzelner(data, vorher, nachher);
+        assertThat(DatenStandDatei.lesen(data)).contains(stand(5, 201, 76, 6L, 7L, 8L, 9L, 10L));
+        assertThat(DatenStandPruefung.pruefen(DatenStandDatei.lesen(data), nachher)).isPresent();
+    }
+
+    @Test
+    void ohneHoechststandPassiertBeimEinzelnenLoeschenNichts() {
+        assertThat(DatenStandDatei.nachBewusstemLoeschenEinzelner(data, GUT, stand(5, 201, 76, 6L, 7L, 8L, 9L, 10L))).isFalse();
+        assertThat(DatenStandDatei.datei(data)).doesNotExist();
+    }
+
     @Test
     void esBleibtKeineTmpDateiLiegen() throws Exception {
         DatenStandDatei.beimBeenden(data, GUT);

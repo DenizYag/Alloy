@@ -193,6 +193,15 @@ public class StudienplanerFx extends Application {
             datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.nachBewusstemLoeschen(ort.datenordner(), vorher, nachher));
         });
 
+        // Löscht der Nutzer bewusst einzelne Module oder Versuche, passt sich der Höchststand an (bei höchstens 20 % weniger), sonst bleibt die Warnung.
+        LoeschSchutz.umhuellung = loeschen -> {
+            var dienst = spring.getBean(de.studienplaner.service.DatenStandService.class);
+            var vorher = dienst.aktuell();
+            loeschen.run();
+            var nachher = dienst.aktuell();
+            datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.nachBewusstemLoeschenEinzelner(ort.datenordner(), vorher, nachher));
+        };
+
         zeigeProfilauswahl();
         // Sicherungs-Fehler und Verlust-Warnung (Stand vom letzten Beenden) in EINER Meldung; beides blockiert nichts.
         startWarnungZeigen();

@@ -134,6 +134,11 @@ public final class KlausurTerminPlan {
             return new GeplantRegel.Folge(GeplantRegel.Aktion.KEINE, null, 0, null, 0, 0, null);
         }
 
+        /** Der Hinweis, dass derselbe Termin (Datum, Uhrzeit) schon in einem anderen Semester des Moduls steht (nur Warnung, sperrt nie); sonst null. */
+        default String gleicherTermin(Long modulId, LocalDate datum, LocalTime uhrzeit) {
+            return null;
+        }
+
         /** Der Hinweis "Voraussetzung fehlt: ...", wenn das Modul im gewählten Semester eingeplant würde und seine angelegten Voraussetzungen fehlen; sonst null. */
         default String voraussetzungsWarnung(Long modulId) {
             return null;
@@ -154,11 +159,21 @@ public final class KlausurTerminPlan {
      * @param hinweisText    Regel X: der spätere Termin ist noch geplant (nur ein Hinweis, nichts wird geändert)
      * @param datumAendert   der vorhandene Eintrag bekommt ein anderes Datum (Regel Y, ersetzen)
      * @param voraussetzung  Warnung "Voraussetzung fehlt: ..." (orange, sperrt nie), null = keine oder nicht angelegt
+     * @param gleicherTermin Warnung "Dieser Termin steht schon in ..." (Zelle Datum orange, sperrt nie), null = keine
      */
     public record Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
                            boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
                            boolean terminAendern, boolean verschiebt, String warnText, String loeschtErgebnis, boolean neuFehlversuch,
-                           String hinweisText, boolean datumAendert, String voraussetzung) {
+                           String hinweisText, boolean datumAendert, String voraussetzung, String gleicherTermin) {
+
+        public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
+                        boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
+                        boolean terminAendern, boolean verschiebt, String warnText, String loeschtErgebnis, boolean neuFehlversuch,
+                        String hinweisText, boolean datumAendert, String voraussetzung) {
+            this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
+                    ersetzeVersuchId, versuchFehler, terminAendern, verschiebt, warnText, loeschtErgebnis, neuFehlversuch, hinweisText,
+                    datumAendert, voraussetzung, null);
+        }
 
         public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
                         boolean frageErsetzen, String hinweis, int termin, int versuchNr, Long ersetzeVersuchId, String versuchFehler,
@@ -166,7 +181,7 @@ public final class KlausurTerminPlan {
                         String hinweisText, boolean datumAendert) {
             this(aktion, sperre, modulFehler, datumFehler, terminFehler, artAbweichung, frageErsetzen, hinweis, termin, versuchNr,
                     ersetzeVersuchId, versuchFehler, terminAendern, verschiebt, warnText, loeschtErgebnis, neuFehlversuch, hinweisText,
-                    datumAendert, null);
+                    datumAendert, null, null);
         }
 
         public Ergebnis(Aktion aktion, String sperre, String modulFehler, String datumFehler, String terminFehler, boolean artAbweichung,
@@ -238,6 +253,9 @@ public final class KlausurTerminPlan {
             List<Warnung> liste = new ArrayList<>();
             if (voraussetzung != null) {
                 liste.add(new Warnung(WarnFeld.MODUL, voraussetzung));
+            }
+            if (gleicherTermin != null) {
+                liste.add(new Warnung(WarnFeld.DATUM, gleicherTermin));
             }
             if (ergebnisWirdGeloescht() && warnText != null) {
                 liste.add(new Warnung(WarnFeld.STATUS, ErgebnisAendernText.wirdGeloescht(loeschtErgebnis) + " " + warnText));
@@ -393,8 +411,9 @@ public final class KlausurTerminPlan {
                 : hinweisText != null ? GeplantText.SPAETER_GEPLANT : z.datum == null ? OHNE_TERMIN : null;
         // Nur eine Warnung (sperrt nie) und nur, wenn die Voraussetzungen des Moduls in den Modulen angelegt sind (sonst liefert die Regel nichts)
         String voraussetzung = terminFehler == null && datumFehler == null && versuchFehler == null ? regeln.voraussetzungsWarnung(m.id()) : null;
+        String gleich = datumFehler == null && z.datum != null ? regeln.gleicherTermin(m.id(), z.datum, z.uhrzeit) : null;
         return new Ergebnis(Aktion.NEU, null, null, datumFehler, terminFehler, art, false, status, termin, versuchNr, null, versuchFehler,
-                false, false, warnText, null, neuFehlversuch, hinweisText, false, voraussetzung);
+                false, false, warnText, null, neuFehlversuch, hinweisText, false, voraussetzung, gleich);
     }
 
     /**
@@ -520,8 +539,9 @@ public final class KlausurTerminPlan {
         // Die Voraussetzung nur bei einer Zeile, die etwas tut und keinen Fehler hat (nur eine Warnung, sperrt nie)
         String voraussetzung = aktion != Aktion.KEINE && datumFehler == null && terminFehler == null && versuchFehler == null
                 ? regeln.voraussetzungsWarnung(m.id()) : null;
+        String gleich = datumFehler == null && z.datum != null ? regeln.gleicherTermin(m.id(), z.datum, z.uhrzeit) : null;
         return new Ergebnis(aktion, null, null, datumFehler, terminFehler, art, unterschied && !mitErgebnis && !datumAnders, status, termin, nr,
-                v.id(), versuchFehler, terminAendern, false, warnText, loescht, false, null, datumAendert, voraussetzung);
+                v.id(), versuchFehler, terminAendern, false, warnText, loescht, false, null, datumAendert, voraussetzung, gleich);
     }
 
     /**

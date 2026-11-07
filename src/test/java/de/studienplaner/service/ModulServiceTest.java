@@ -442,7 +442,7 @@ class ModulServiceTest {
         VersuchZeile eins = versuchZeileIn(id, 1);
         assertThat(eins.ergebnis()).isEqualTo(Versuchsergebnis.NICHT_BESTANDEN);
         assertThat(eins.aenderungsvermerk()).isEqualTo(
-                "Automatisch auf 'Nicht bestanden' gesetzt, weil für Semester 2 ein Ergebnis eingetragen wurde.");
+                "Automatisch auf 'Nicht bestanden' gesetzt, weil für " + sem(2, 1) + " ein Ergebnis eingetragen wurde.");
         assertThat(versuchZeileIn(id, 2).ergebnis()).isEqualTo(Versuchsergebnis.BESTANDEN);
         assertThat(versuchZeileIn(id, 3)).isNull(); // gelöscht
         assertThat(folgen.modul().status()).isEqualTo(ModulStatus.BESTANDEN);
@@ -522,7 +522,7 @@ class ModulServiceTest {
         service.versuchSemesterAendern(versuchIn(id, 2), 4);
 
         assertThat(frisch(id).geplanteSemester()).containsExactly(3, 4);
-        assertThat(versuchZeileIn(id, 4).aenderungsvermerk()).isEqualTo("Semester von 2 auf 4 geändert.");
+        assertThat(versuchZeileIn(id, 4).aenderungsvermerk()).isEqualTo("Semester von " + sem(2, 1) + " auf " + sem(4, 1) + " geändert.");
         // Belegtes Zielsemester abgelehnt.
         Long imDritten = versuchIn(id, 3);
         assertThatThrownBy(() -> service.versuchSemesterAendern(imDritten, 4))
@@ -552,13 +552,13 @@ class ModulServiceTest {
         Long versuchId = service.versuche(id).get(0).id();
 
         service.versuchSemesterAendern(versuchId, 1);
-        assertThat(versuchZeileIn(id, 1).aenderungsvermerk()).isEqualTo("Semester von unbekannt auf 1 geändert.");
+        assertThat(versuchZeileIn(id, 1).aenderungsvermerk()).isEqualTo("Semester von unbekannt auf " + sem(1, 1) + " geändert.");
 
         service.versuchSemesterAendern(versuchId, null);
         leeren();
         VersuchZeile zurueck = service.versuche(id).get(0);
         assertThat(zurueck.semester()).isNull();
-        assertThat(zurueck.aenderungsvermerk()).isEqualTo("Semester von 1 auf unbekannt geändert.");
+        assertThat(zurueck.aenderungsvermerk()).isEqualTo("Semester von " + sem(1, 1) + " auf unbekannt geändert.");
     }
 
     @Test
@@ -569,7 +569,7 @@ class ModulServiceTest {
 
         assertThatThrownBy(() -> service.einplanen(id, 3))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Semester muss nach Semester 4 liegen, dort ist schon ein Ergebnis eingetragen.");
+                .hasMessage("Das Semester muss nach " + sem(4, 1) + " liegen, dort ist schon ein Ergebnis eingetragen.");
     }
 
     // ---------- Planer: alle Versuche eines Semesters und "Nicht eingeplant" ----------
@@ -819,6 +819,34 @@ class ModulServiceTest {
     }
 
     @Test
+    void anerkanntZaehltAuchBestandeneVersucheOhneSemesterUndStimmtMitDerStatistikUeberein() {
+        profilId = studiengangService.profilAnlegen("Mit Start", Abschluss.BACHELOR, 1, 180, 6, 20, 4,
+                Semesterlage.WINTER).getId();
+        nachgetragenesModul("Alt", 6, 2.0);
+        Long ohneSemester = anlegen(profilId, "Ohne Semester", 1).id();
+        service.einplanen(ohneSemester, 1);
+        service.bestandenEintragen(geplant(ohneSemester), 2.0, null);
+        Long fest = anlegen(profilId, "Fest", 2).id();
+        service.einplanen(fest, 2);
+        service.bestandenEintragen(geplant(fest), 1.7, null);
+        leeren();
+        assertThat(planerService.knoten(profilId).get(1).name()).as("noch im Semester, nur das nachgetragene Modul").isEqualTo("Anerkannt (1)");
+
+        // Der bestandene Versuch verliert sein Semester (zum Beispiel nach dem Verschieben der Lagen): das Modul wird anerkannt.
+        service.versuchSemesterAendern(service.versuche(ohneSemester).get(0).id(), null);
+        leeren();
+
+        List<PlanerKnoten> knoten = planerService.knoten(profilId);
+        PlanerKnoten anerkannt = knoten.get(1);
+        assertThat(anerkannt.name()).isEqualTo("Anerkannt (2)");
+        assertThat(anerkannt.bestandeneCp()).isEqualTo(20 + 6 + 6);
+        int ueberSemester = knoten.stream().filter(k -> k.art() == PlanerKnoten.Art.SEMESTER)
+                .mapToInt(k -> k.bestandeneCp() == null ? 0 : k.bestandeneCp()).sum();
+        assertThat(knoten.get(0).bestandeneCp()).as("Wurzel = Statistik = Anerkannt plus alle Semester")
+                .isEqualTo(anerkannt.bestandeneCp() + ueberSemester).isEqualTo(20 + 18);
+    }
+
+    @Test
     void warnungAlleVersucheVerbraucht() {
         Long id = mathe();
         nachtragen(id, 3);
@@ -889,10 +917,10 @@ class ModulServiceTest {
         // Gleiches oder früheres Semester als der letzte Versuch: abgelehnt.
         assertThatThrownBy(() -> service.einplanen(id, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Semester muss nach Semester 2 liegen, dort ist schon ein Ergebnis eingetragen.");
+                .hasMessage("Das Semester muss nach " + sem(2, 1) + " liegen, dort ist schon ein Ergebnis eingetragen.");
         assertThatThrownBy(() -> service.einplanen(id, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("nach Semester 2");
+                .hasMessageContaining("nach " + sem(2, 1));
 
         service.einplanen(id, 3);
         assertThat(frisch(id).geplanteSemester()).containsExactly(3);
@@ -956,10 +984,10 @@ class ModulServiceTest {
         Long id = mathe();
         assertThatThrownBy(() -> service.planungVerschieben(id, 2, 3))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Modul ist im 2. Semester nicht eingeplant.");
+                .hasMessage("Das Modul ist in " + sem(2, 1) + " nicht eingeplant.");
         assertThatThrownBy(() -> service.ausplanen(id, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Modul ist im 2. Semester nicht eingeplant.");
+                .hasMessage("Das Modul ist in " + sem(2, 1) + " nicht eingeplant.");
 
         service.einplanen(id, 2);
         service.planungVerschieben(id, 2, 5);
@@ -1565,7 +1593,7 @@ class ModulServiceTest {
 
         assertThatThrownBy(() -> service.einplanen(id, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Modul wird nur im Sommersemester angeboten, Semester 1 ist ein Wintersemester.");
+                .hasMessage("Das Modul wird nur im Sommersemester angeboten, " + sem(1, 1) + " ist ein Wintersemester.");
 
         service.einplanen(id, 2);
         assertThat(frisch(id).geplanteSemester()).containsExactly(2);
@@ -1577,7 +1605,7 @@ class ModulServiceTest {
 
         assertThatThrownBy(() -> service.einplanen(id, 2))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Modul wird nur im Wintersemester angeboten, Semester 2 ist ein Sommersemester.");
+                .hasMessage("Das Modul wird nur im Wintersemester angeboten, " + sem(2, 1) + " ist ein Sommersemester.");
 
         service.einplanen(id, 3);
         assertThat(frisch(id).geplanteSemester()).containsExactly(3);
@@ -1617,7 +1645,7 @@ class ModulServiceTest {
         service.einplanen(soSe, 1); // Semester 1 ist jetzt ein Sommersemester
         assertThatThrownBy(() -> service.einplanen(wiSe, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Modul wird nur im Wintersemester angeboten, Semester 1 ist ein Sommersemester.");
+                .hasMessage("Das Modul wird nur im Wintersemester angeboten, " + sem(1, 1) + " ist ein Sommersemester.");
         service.einplanen(wiSe, 2);
 
         assertThat(frisch(soSe).geplanteSemester()).containsExactly(1);
@@ -1763,7 +1791,7 @@ class ModulServiceTest {
                         tuple(2, Versuchsergebnis.NICHT_BESTANDEN),
                         tuple(3, Versuchsergebnis.NICHT_BESTANDEN));
         assertThat(versuche.get(0).aenderungsvermerk()).isEqualTo(
-                "Automatisch auf 'Nicht bestanden' gesetzt, weil für Semester 2 ein Ergebnis eingetragen wurde.");
+                "Automatisch auf 'Nicht bestanden' gesetzt, weil für " + sem(2, 1) + " ein Ergebnis eingetragen wurde.");
         assertThat(versuche.get(1).aenderungsvermerk())
                 .isEqualTo("Ergebnis von Bestanden auf Nicht bestanden geändert");
         assertThat(versuche.get(1).note()).isNull();

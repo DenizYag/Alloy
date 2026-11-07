@@ -28,7 +28,7 @@ final class VersuchDialog {
             return false;
         }
         try {
-            modulService.versuchLoeschen(versuch.id());
+            LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(versuch.id()));
             return true;
         } catch (IllegalArgumentException fehler) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());

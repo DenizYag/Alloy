@@ -28,6 +28,11 @@ public final class GeplantText {
                 + verbraucht + " von " + max + " verbraucht).";
     }
 
+    /** Orange Warnung (sperrt nie): Derselbe Termin steht schon in einem anderen Semester desselben Moduls; {@code wo} ist zum Beispiel "S2 SoSe 27 · 1. Termin". */
+    public static String gleicherTermin(String wo) {
+        return "Dieser Termin steht schon in " + wo + ". Prüfe, ob ein Eintrag doppelt ist.";
+    }
+
     /** Ergebnis löschen (Import): Der Versuch ist danach wieder geplant, dadurch fällt der frühere geplante Termin durch. Orange Warnung. */
     public static String loeschenFaelltDurch(int termin, LocalDate datum, int verbraucht, int max) {
         return "Wenn das Ergebnis gelöscht wird, ist dieser Versuch wieder geplant. Dann wird der " + termin + ". Termin (" + TAG.format(datum)

@@ -135,6 +135,25 @@ public final class GeplantRegel {
                 modul.getFehlversuche() + 1, modul.getMaxVersuche(), versuch) : Folge.KEINE;
     }
 
+    /**
+     * Derselbe Termin (gleiches Datum, gleiche Uhrzeit oder eine davon unbekannt) steht bei einem ANDEREN Versuch des Moduls in einem
+     * anderen Semester: sehr wahrscheinlich ein doppelter Eintrag. Nur eine Warnung (sperrt und ändert nie etwas). Ein zweiter Termin
+     * im selben Semester gehört nicht hierher (dafür gelten Terminnummer und "ein geplanter Versuch je Modul").
+     *
+     * @param semester das Semester des Versuchs (null = ohne Semester: nie eine Warnung)
+     * @return der andere Versuch, sonst null
+     */
+    static Versuch gleicherTermin(Modul modul, Versuch ausgenommen, Integer semester, LocalDate datum, java.time.LocalTime uhrzeit) {
+        if (datum == null || semester == null) {
+            return null;
+        }
+        return modul.getVersuche().stream()
+                .filter(v -> v != ausgenommen && v.getSemester() != null && !v.getSemester().equals(semester)
+                        && datum.equals(v.getPruefungsdatum())
+                        && (uhrzeit == null || v.getPruefungsuhrzeit() == null || uhrzeit.equals(v.getPruefungsuhrzeit())))
+                .min(ModulService.VERSUCH_REIHENFOLGE).orElse(null);
+    }
+
     /** Wendet die Wahl an: beide lassen = nichts ändern, sonst wie {@link #durchfallen}. */
     static void anwenden(Modul modul, Versuch alt, Folge folge, Wahl wahl) {
         if (wahl != Wahl.BEIDE_LASSEN) {

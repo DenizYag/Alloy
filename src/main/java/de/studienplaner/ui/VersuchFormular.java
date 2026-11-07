@@ -1301,8 +1301,7 @@ class VersuchFormular extends VBox {
         // 1. Rückfrage zuerst.
         ErgebnisFolgen folgen = null;
         if (ziel != v.ergebnis() && ziel != Versuchsergebnis.GEPLANT) {
-            folgen = folgenBestaetigt(modulService, v, ziel == Versuchsergebnis.BESTANDEN,
-                    g -> semesterText(studiengang, g));
+            folgen = folgenBestaetigt(modulService, studiengang, v, ziel == Versuchsergebnis.BESTANDEN);
             if (folgen == null) {
                 throw new Abgebrochen();
             }
@@ -1325,7 +1324,7 @@ class VersuchFormular extends VBox {
                         + Formularbausteine.terminZusatz(termin) + " verschoben.");
             }
             if (ziel != Versuchsergebnis.GEPLANT) {
-                neu = ergebnisSetzen(modulService, modul.id(), v, ziel, wert, folgen, neu, meldungen);
+                neu = ergebnisSetzen(modulService, studiengang, modul.id(), v, ziel, wert, folgen, neu, meldungen);
             }
         } else if (ziel == Versuchsergebnis.GEPLANT) {
             if (v.semester() == null && semester == null) {
@@ -1345,7 +1344,7 @@ class VersuchFormular extends VBox {
             meldungen.add("Versuch für " + (nummer == null ? "das Semester" : semesterMitLage(studiengang, nummer))
                     + " auf 'Geplant' zurückgesetzt.");
         } else {
-            neu = ergebnisSetzen(modulService, modul.id(), v, ziel, wert, folgen, neu, meldungen);
+            neu = ergebnisSetzen(modulService, studiengang, modul.id(), v, ziel, wert, folgen, neu, meldungen);
             if (semesterAendert) {
                 modulService.versuchSemesterAendern(v.id(), semester, termin);
                 String ziel2 = semester == null ? "unbekannt" : semesterMitLage(studiengang, semester);
@@ -1403,10 +1402,10 @@ class VersuchFormular extends VBox {
      * Bringt den Versuch auf das Ziel-Ergebnis (Bestanden oder Nicht bestanden) und sammelt die Meldung.
      * Die Rückfrage zu den Folgen ist vorher schon beantwortet (folgen); null, wenn es nichts zu fragen gab.
      */
-    static ModulZeile ergebnisSetzen(ModulService modulService, Long modulId, VersuchZeile v, Versuchsergebnis ziel,
+    static ModulZeile ergebnisSetzen(ModulService modulService, Studiengang studiengang, Long modulId, VersuchZeile v, Versuchsergebnis ziel,
                                      Double wert, ErgebnisFolgen folgen, ModulZeile aktuell,
                                      List<String> meldungen) {
-        String wo = v.semester() == null ? "unbekanntes Semester" : "Semester " + v.semester();
+        String wo = v.semester() == null ? "unbekanntes Semester" : semesterMitLage(studiengang, v.semester());
         if (ziel == v.ergebnis()) {
             if (ziel == Versuchsergebnis.NICHT_BESTANDEN) {
                 meldungen.add("Der Versuch ist schon 'Nicht bestanden'.");
@@ -1422,7 +1421,7 @@ class VersuchFormular extends VBox {
         ModulZeile neu = modulService.ergebnisAendern(v.id(), ziel, wert);
         String anfang = "Ergebnis für " + wo + " gespeichert: " + ziel.getAnzeigename()
                 + (ziel == Versuchsergebnis.BESTANDEN ? " (" + Notenformat.anzeige(true, wert) + ")" : "");
-        meldungen.add(folgen == null ? anfang + "." : erfolgText(anfang, folgen));
+        meldungen.add(folgen == null ? anfang + "." : erfolgText(studiengang, anfang, folgen));
         return neu;
     }
 
@@ -1432,8 +1431,7 @@ class VersuchFormular extends VBox {
      *
      * @return die Vorschau, wenn eingetragen werden soll; null, wenn der Nutzer abgebrochen hat
      */
-    static ErgebnisFolgen folgenBestaetigt(ModulService modulService, VersuchZeile v, boolean bestanden,
-                                           java.util.function.Function<VersuchZeile, String> semesterText) {
+    static ErgebnisFolgen folgenBestaetigt(ModulService modulService, Studiengang studiengang, VersuchZeile v, boolean bestanden) {
         ErgebnisFolgen vorschau = modulService.ergebnisFolgen(v.id(), bestanden);
         boolean letzter = !bestanden && vorschau.letzterVersuch();
         if (!vorschau.hatFolgen() && !letzter) {
@@ -1442,12 +1440,12 @@ class VersuchFormular extends VBox {
         List<String> teile = new ArrayList<>();
         if (!vorschau.geloeschteVersuche().isEmpty()) {
             teile.add("Diese Versuche werden gelöscht:\n" + vorschau.geloeschteVersuche().stream()
-                    .map(g -> "  " + semesterText.apply(g) + " "
+                    .map(g -> "  " + semesterText(studiengang, g) + " "
                             + Notenformat.ergebnisAnzeigeLang(g.ergebnis(), g.note()))
                     .collect(Collectors.joining("\n")));
         }
         if (!vorschau.semesterAufNichtBestanden().isEmpty()) {
-            teile.add("Frühere eingeplante Versuche (Semester " + liste(vorschau.semesterAufNichtBestanden())
+            teile.add("Frühere eingeplante Versuche (" + liste(studiengang, vorschau.semesterAufNichtBestanden())
                     + ") werden auf 'Nicht bestanden' gesetzt.");
         }
         if (letzter) {
@@ -1459,21 +1457,21 @@ class VersuchFormular extends VBox {
         return ja ? vorschau : null;
     }
 
-    /** [1, 3] → "1, 3". */
-    static String liste(List<Integer> semester) {
-        return semester.stream().map(String::valueOf).collect(Collectors.joining(", "));
+    /** [1, 3] → "S1 WiSe 25/26, S3 WiSe 26/27" (Semester-Namen aus {@code SemesterName}). */
+    static String liste(Studiengang studiengang, List<Integer> semester) {
+        return semester.stream().map(n -> semesterMitLage(studiengang, n)).collect(Collectors.joining(", "));
     }
 
     /** Grüne Meldung nach dem Eintragen, z. B. "Ergebnis für Semester 2 gespeichert: Bestanden (1,7). …". */
-    static String erfolgText(String anfang, ErgebnisFolgen folgen) {
+    static String erfolgText(Studiengang studiengang, String anfang, ErgebnisFolgen folgen) {
         List<String> teile = new ArrayList<>();
         if (!folgen.semesterAufNichtBestanden().isEmpty()) {
-            teile.add("Semester " + liste(folgen.semesterAufNichtBestanden())
+            teile.add(liste(studiengang, folgen.semesterAufNichtBestanden())
                     + (folgen.semesterAufNichtBestanden().size() == 1 ? " wurde" : " wurden")
                     + " auf 'Nicht bestanden' gesetzt");
         }
         if (!folgen.geloeschteSemester().isEmpty()) {
-            teile.add("Semester " + liste(folgen.geloeschteSemester())
+            teile.add(liste(studiengang, folgen.geloeschteSemester())
                     + (folgen.geloeschteSemester().size() == 1 ? " wurde" : " wurden") + " gelöscht");
         }
         return anfang + "." + (teile.isEmpty() ? "" : " " + String.join(", ", teile) + ".");
