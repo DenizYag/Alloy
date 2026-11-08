@@ -40,6 +40,11 @@ public final class DatenSicherungText {
         return anzahl == 1 ? "ein Profil fehlt" : anzahl + " Profile fehlen";
     }
 
+    /** Die Verlust-Warnung mit dem Rückweg: dem neuesten SQL-Export (voller Pfad); ohne Export bleibt sie unverändert. */
+    public static String mitExport(String warnung, Optional<java.nio.file.Path> export) {
+        return export.map(datei -> warnung + " Rückweg: Der neueste SQL-Export liegt hier: " + datei + ".").orElse(warnung);
+    }
+
     /** Der Knopf in der Verlust-Warnung: der aktuelle Stand gilt ab jetzt als der richtige. */
     public static final String UEBERNEHMEN = "Stand übernehmen";
     public static final String UEBERNEHMEN_TIPP = "Wenn die Daten so richtig sind: Der aktuelle Stand gilt dann als Vergleich für künftige Starts.";

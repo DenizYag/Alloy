@@ -593,9 +593,12 @@ public class StudienplanerFx extends Application {
     /** Vergleicht den echten Stand mit stand.txt vom letzten Beenden; leer bei Gleichstand, erster Installation und jedem Fehler. */
     private java.util.Optional<String> verlustWarnung() {
         try {
+            // "Es fehlen Daten": mit dem Rückweg, dem neuesten SQL-Export (Pfad), wenn es einen gibt
             return datenStart.ort().flatMap(ort -> de.studienplaner.service.DatenStandPruefung.pruefen(
                     de.studienplaner.service.DatenStandDatei.lesen(ort),
-                    spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell()));
+                    spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell())
+                    .map(warnung -> de.studienplaner.service.DatenSicherungText.mitExport(warnung,
+                            de.studienplaner.service.DatenExport.neuester(ort))));
         } catch (RuntimeException keinVergleich) {
             return java.util.Optional.empty();
         }
@@ -613,6 +616,8 @@ public class StudienplanerFx extends Application {
         de.studienplaner.service.DatenBeenden.beenden(datenStart.ort(), datenStart.winzig(),
                 () -> spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell(),
                 () -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class).execute("CHECKPOINT SYNC"),
+                datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
+                        .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)), // SQL-Export, solange die Datenbank offen ist
                 spring::close, java.time.LocalDateTime.now());
     }
 }

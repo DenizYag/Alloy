@@ -7,3 +7,4 @@ studienplaner.properties
 docs/intern/
 data-*/
 Datensicherungen/
+studienplaner-*.sql
