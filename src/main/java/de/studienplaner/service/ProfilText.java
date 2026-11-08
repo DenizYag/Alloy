@@ -37,8 +37,6 @@ public final class ProfilText {
 
     /** Der Name im Profilformular ist Pflicht (Meldung des Dienstes, falls das Formular umgangen wird). */
     public static final String NAME_PFLICHT = "Bitte gib deinen Namen ein.";
-    /** Der Grund im Tooltip des gesperrten Knopfs Speichern (es gibt keinen Meldungstext). */
-    public static final String NAME_PFLICHT_TIPP = "Gib zuerst deinen Namen ein.";
     /** Die grüne Meldung nach dem Speichern des Profilformulars (beim Zwischenspeichern ersetzt sie "Automatisch zwischengespeichert"). */
     public static final String GESPEICHERT = "Profil gespeichert";
 

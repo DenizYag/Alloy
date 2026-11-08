@@ -1080,9 +1080,10 @@ class ProfilFormularTest {
     }
 
     @Test
-    void beiAutoSpeichernOhnePflichtfeldBleibtManMitRoterMeldungUndNichtsGehtVerloren() throws Exception {
+    void beiAutoSpeichernOhnePflichtfeldBleibtManOhneRoteMeldungUndNichtsGehtVerloren() throws Exception {
         Studiengang p = profil("Pflicht auto");
         AutoSpeichern.an = () -> true;
+        long vorherGezaehlt = fx(() -> Statusband.gezaehlt());
         try {
             boolean weiter = fx(() -> {
                 FormularAuswahl.waechterZuruecksetzen();
@@ -1095,8 +1096,7 @@ class ProfilFormularTest {
             });
 
             assertThat(weiter).isFalse();
-            assertThat(Statusband.letzterTyp()).isEqualTo(MeldungBox.Typ.FEHLER);
-            assertThat(Statusband.letzterText()).isEqualTo(de.studienplaner.service.EntwurfText.AUTO_FEHLER);
+            assertThat(fx(() -> Statusband.gezaehlt())).as("keine rote Meldung: der Grund steht als Blase am Feld").isEqualTo(vorherGezaehlt);
             assertThat(geladen(p).getName()).isEqualTo("Pflicht auto");
         } finally {
             AutoSpeichern.an = () -> false;
@@ -1128,7 +1128,7 @@ class ProfilFormularTest {
     }
 
     @Test
-    void einLeererOderNurAusLeerzeichenBestehenderNameSperrtSpeichernMitRotemRandOhneTextUndDialog() throws Exception {
+    void einLeererOderNurAusLeerzeichenBestehenderNameMachtSpeichernGrauMitRotemRandOhneTextUndDialog() throws Exception {
         for (String leer : new String[] {"", "   "}) {
             long vorher = fx(() -> Statusband.gezaehlt());
             String studiengang = "Pflicht Neu " + leer.length();
@@ -1138,8 +1138,10 @@ class ProfilFormularTest {
                 f.neu();
                 mitEingaben(f, studiengang, leer);
                 assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).as("roter Rand").isTrue();
-                assertThat(speichernKnopf(f).grund()).as("der Tooltip des gesperrten Knopfs nennt den Grund")
-                        .isEqualTo("Gib zuerst deinen Namen ein.");
+                assertThat(speichernKnopf(f).grund()).as("der Knopf ist nie gesperrt").isNull();
+                assertThat(speichernKnopf(f).knopf().getStyleClass()).as("grau, aber klickbar").contains("knopf-unvollstaendig")
+                        .doesNotContain("hauptknopf");
+                assertThat(speichernKnopf(f).knopf().isDisabled()).isFalse();
                 assertThat(f.speichernOk()).as("man bleibt im Formular").isFalse();
                 assertThat(irgendeinTextNenntDenNamen(f)).as("kein Meldungstext").isFalse();
                 return null;

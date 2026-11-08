@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.LagenText;
 import de.studienplaner.service.LagenVerschiebung;
 import de.studienplaner.service.Leistungseinheit;
@@ -506,12 +507,52 @@ public class ProfilFormular extends VBox implements Verlassbar {
         return importBestaetigt == null && nutzerName.getText() != null && nutzerName.getText().isBlank();
     }
 
-    private void freigabeAktualisieren() {
-        FehlerZelle.setzen(nutzerName, nameFehlt());
-        if (speichernKnopf != null) {
-            String grund = pflichtGrund();
-            speichernKnopf.setGrund(grund == null && nameFehlt() ? ProfilText.NAME_PFLICHT_TIPP : grund);
+    /**
+     * Was fehlt, in der Reihenfolge des Formulars (jeweils mit dem Feld und seinem Satz für die Sprechblase). Dieselbe Liste färbt die
+     * Ränder, macht den Knopf grau und füllt die Blasen: Fehlerkonzept.
+     */
+    private List<Sprechblase.Ziel> fehler() {
+        List<Sprechblase.Ziel> ziele = new ArrayList<>();
+        if (nameFehlt()) {
+            ziele.add(new Sprechblase.Ziel(nutzerName, FehlerText.PROFIL_NAME));
         }
+        if (name.getText() == null || name.getText().isBlank()) {
+            ziele.add(new Sprechblase.Ziel(name, FehlerText.PROFIL_STUDIENGANG));
+        }
+        if (abschluss.getValue() == null) {
+            ziele.add(new Sprechblase.Ziel(abschluss, FehlerText.PROFIL_ABSCHLUSS));
+        }
+        if (semester != null && semesterNummer() == null) {
+            ziele.add(new Sprechblase.Ziel(semesterBox, FehlerText.PROFIL_SEMESTER));
+        }
+        if (leer(regelstudienzeit)) {
+            ziele.add(new Sprechblase.Ziel(regelstudienzeit, FehlerText.PROFIL_REGELSTUDIENZEIT));
+        }
+        if (leer(gesamtCp)) {
+            ziele.add(new Sprechblase.Ziel(gesamtCp, FehlerText.profilGesamtpunkte()));
+        }
+        if (leer(erlaubteVersuche)) {
+            ziele.add(new Sprechblase.Ziel(erlaubteVersuche, FehlerText.PROFIL_VERSUCHE));
+        }
+        return ziele;
+    }
+
+    private static boolean leer(TextField feld) {
+        return feld.getText() == null || feld.getText().isBlank();
+    }
+
+    private void freigabeAktualisieren() {
+        List<Sprechblase.Ziel> fehler = fehler();
+        java.util.Set<Node> fehlerhaft = new java.util.HashSet<>();
+        fehler.forEach(ziel -> fehlerhaft.add(ziel.feld()));
+        for (Node feld : List.of(nutzerName, name, abschluss, semesterBox, regelstudienzeit, gesamtCp, erlaubteVersuche)) {
+            FehlerZelle.setzen(feld, fehlerhaft.contains(feld)); // der rote Rand steht immer, die Blase erst nach dem Klick
+        }
+        if (speichernKnopf != null) {
+            speichernKnopf.setGrund(null); // bleibt klickbar: Der Klick zeigt die Blasen
+            speichernKnopf.unvollstaendig(!fehler.isEmpty());
+        }
+        Sprechblase.abgleichen(fehler);
         beiFreigabe.run();
     }
 
@@ -653,18 +694,20 @@ public class ProfilFormular extends VBox implements Verlassbar {
      */
     boolean speichernOk() {
         Tooltip.uninstall(meldung, lagenDetail);
-        String grund = pflichtGrund();
-        if (grund != null) {
-            meldung.setText(grund);
-            meldung.setTextFill(Color.RED);
-            FehlerZelle.setzen(semesterBox, semesterNummer() == null);
-            return false;
-        }
-        if (importBestaetigt != null) {
+        if (importBestaetigt != null) { // der Import bekommt das Fehlerkonzept mit dem Fuß des Ablaufs
+            String grund = pflichtGrund();
+            if (grund != null) {
+                meldung.setText(grund);
+                meldung.setTextFill(Color.RED);
+                FehlerZelle.setzen(semesterBox, semesterNummer() == null);
+                return false;
+            }
             return importAngabenWeitergeben();
         }
-        if (nameFehlt()) { // roter Rand, kein Text, kein Dialog: man bleibt im Formular (auch beim Automatisch-Speichern)
-            FehlerZelle.setzen(nutzerName, true);
+        List<Sprechblase.Ziel> mangel = fehler();
+        if (!mangel.isEmpty()) { // Blase an jedem fehlerhaften Feld, Fokus ins erste; auch beim Automatisch-Speichern, dann ohne rote Meldung
+            freigabeAktualisieren();
+            Sprechblase.zeigen(mangel, speichernKnopf);
             AutoSpeichern.fehlerStumm();
             return false;
         }
@@ -751,6 +794,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
 
     /** Setzt alle Felder auf ihre Startwerte zurück, löscht die Meldung und schaltet auf "Neu". */
     private void zuruecksetzen() {
+        Sprechblase.schliessen();
         setzeModus(null);
         winter.setSelected(true);
         name.clear();
