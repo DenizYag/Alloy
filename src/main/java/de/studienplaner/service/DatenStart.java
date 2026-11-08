@@ -35,7 +35,21 @@ public final class DatenStart {
     /** Der echte Start: Ort aus der Klasse {@code anker} und dem Schalter, Eigenschaften des laufenden Programms. Wirft nie. */
     public static Ergebnis starten(Class<?> anker, LocalDateTime jetzt) {
         try {
-            return vorbereiten(DatenPfad.bestimme(anker), jetzt, System.getProperties());
+            DatenPfad.Ort ort = DatenPfad.bestimme(anker);
+            java.util.List<String> umzug = java.util.List.of();
+            String schalter = System.getProperty(DatenPfad.SCHALTER);
+            if (schalter == null || schalter.isBlank()) { // mit Schalter gilt die Einstellungsdatei nicht (Tests)
+                DatenUmzug.Ergebnis u = DatenUmzug.ausfuehren(DatenPfad.einstellungsdatei(anker), ort, DatenPfad.standardDatenordner(anker));
+                ort = u.ort();
+                umzug = u.hinweise();
+            }
+            Ergebnis ergebnis = vorbereiten(ort, jetzt, System.getProperties());
+            if (umzug.isEmpty()) {
+                return ergebnis;
+            }
+            java.util.List<String> teile = new java.util.ArrayList<>(umzug);
+            ergebnis.warnung().ifPresent(teile::add);
+            return new Ergebnis(ergebnis.ort(), Optional.of(String.join(" ", teile)), ergebnis.winzig());
         } catch (RuntimeException problem) {
             return new Ergebnis(Optional.empty(), Optional.of(DatenSicherungText.KOPIERFEHLER));
         }
@@ -53,7 +67,7 @@ public final class DatenStart {
         try {
             if (DatenKopf.zurueckgesetzt(ort.dbDatei())) {
                 rueckfall = Optional.of(DatenSicherungText.zurueckgesetzt(
-                        DatenSicherung.neuesteSaubere(ort.datenordner()).map(p -> p.getFileName().toString())));
+                        DatenSicherung.neuesteSaubere(ort).map(p -> p.getFileName().toString())));
             }
         } catch (RuntimeException unerwartet) {
             // keine Prüfung, kein Alarm
@@ -66,11 +80,11 @@ public final class DatenStart {
             fehler = true; // z. B. Semikolon im Pfad: Spring nimmt dann den Rückfall aus application.properties
         }
         try {
-            fehler |= DatenSicherungText.meldung(DatenSicherung.sichern(ort.datenordner(), jetzt)).isPresent();
+            fehler |= DatenSicherungText.meldung(DatenSicherung.sichern(ort, jetzt)).isPresent();
         } catch (RuntimeException unerwartet) {
             fehler = true;
         }
-        boolean winzig = DatenSicherung.quelleWinzig(ort.datenordner());
+        boolean winzig = DatenSicherung.quelleWinzig(ort);
         java.util.List<String> teile = new java.util.ArrayList<>();
         if (fehler) {
             teile.add(DatenSicherungText.KOPIERFEHLER);

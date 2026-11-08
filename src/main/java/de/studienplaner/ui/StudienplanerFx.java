@@ -103,7 +103,7 @@ public class StudienplanerFx extends Application {
     /** "Stand übernehmen" in der Verlust-Warnung: der aktuelle Stand wird der neue Höchststand. */
     private void standUebernehmen() {
         datenStart.ort().ifPresent(ort -> {
-            de.studienplaner.service.DatenStandDatei.uebernehmen(ort.datenordner(),
+            de.studienplaner.service.DatenStandDatei.uebernehmen(ort,
                     spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell());
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.DatenSicherungText.UEBERNOMMEN);
         });
@@ -190,7 +190,7 @@ public class StudienplanerFx extends Application {
             var vorher = dienst.aktuell();
             loeschen.run();
             var nachher = dienst.aktuell();
-            datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.nachBewusstemLoeschen(ort.datenordner(), vorher, nachher));
+            datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.nachBewusstemLoeschen(ort, vorher, nachher));
         });
 
         // Löscht der Nutzer bewusst einzelne Module oder Versuche, passt sich der Höchststand an (bei höchstens 20 % weniger), sonst bleibt die Warnung.
@@ -199,7 +199,7 @@ public class StudienplanerFx extends Application {
             var vorher = dienst.aktuell();
             loeschen.run();
             var nachher = dienst.aktuell();
-            datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.nachBewusstemLoeschenEinzelner(ort.datenordner(), vorher, nachher));
+            datenStart.ort().ifPresent(ort -> de.studienplaner.service.DatenStandDatei.nachBewusstemLoeschenEinzelner(ort, vorher, nachher));
         };
 
         zeigeProfilauswahl();
@@ -437,10 +437,11 @@ public class StudienplanerFx extends Application {
         OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
                 navigationsleiste::tippsAktualisieren);
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
-        datenStart.ort().ifPresent(ort -> ansicht.datenOrdnerZeigen(
-                de.studienplaner.service.DatenSicherungText.ordnerZeile(geoeffneterOrdner().orElse(ort.datenordner())),
-                de.studienplaner.service.DatenSicherungText.letzteZeile(
-                        de.studienplaner.service.DatenSicherung.letzte(ort.datenordner()))));
+        datenStart.ort().ifPresent(ort -> ansicht.datenOrteZeigen(
+                new DatenOrdnerDialog.Angaben(ort, de.studienplaner.service.DatenPfad.einstellungsdatei(StudienplanerFx.class),
+                        de.studienplaner.service.DatenPfad.standardDatenordner(StudienplanerFx.class)),
+                geoeffneterOrdner().orElse(ort.datenordner()),
+                de.studienplaner.service.DatenSicherungText.letzteZeile(de.studienplaner.service.DatenSicherung.letzte(ort))));
         ansicht.reiterOeffnen(reiter);
         zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }
@@ -593,7 +594,7 @@ public class StudienplanerFx extends Application {
     private java.util.Optional<String> verlustWarnung() {
         try {
             return datenStart.ort().flatMap(ort -> de.studienplaner.service.DatenStandPruefung.pruefen(
-                    de.studienplaner.service.DatenStandDatei.lesen(ort.datenordner()),
+                    de.studienplaner.service.DatenStandDatei.lesen(ort),
                     spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell()));
         } catch (RuntimeException keinVergleich) {
             return java.util.Optional.empty();

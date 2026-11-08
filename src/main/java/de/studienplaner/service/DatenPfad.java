@@ -5,19 +5,25 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Wo die Datenbank liegt, unabhängig vom Arbeitsverzeichnis (reine Klasse, kein Spring, kein JavaFX). Der Ordner {@code data} wird
- * so bestimmt:
+ * Wo die Datenbank liegt, unabhängig vom Arbeitsverzeichnis (reine Klasse, kein Spring, kein JavaFX). Der Datenordner wird so bestimmt:
  * <ol>
- *   <li>Die Systemeigenschaft {@value #SCHALTER} nennt den Ordner (Tests, später jpackage).</li>
+ *   <li>Die Systemeigenschaft {@value #SCHALTER} nennt den Ordner (Tests, später jpackage). Dann wird die Einstellungsdatei NICHT gelesen.</li>
+ *   <li>Sonst die Einstellungsdatei {@value #EINSTELLUNGSDATEI} neben dem Programm (Schlüssel {@code datenordner}, in den Optionen änderbar).</li>
  *   <li>Sonst: vom Ort der Klasse (z. B. {@code target/classes}) aufwärts bis zum Ordner mit {@code pom.xml}; dort liegt {@code data}.</li>
  *   <li>Sonst (installiertes Programm ohne {@code pom.xml}): {@code data} neben dem Programm.</li>
  * </ol>
- * Aus dem Ordner folgen die Datei, der Sicherungsordner und die URL für Spring ({@link #jdbcUrl}).
+ * Der Sicherungsordner folgt derselben Reihenfolge ({@value #SCHALTER_SICHERUNG}, Schlüssel {@code sicherungsordner}); ohne Angabe ist er
+ * {@code <Datenordner>/sicherung}. Aus dem Datenordner folgen die Datei und die URL für Spring ({@link #jdbcUrl}). Das Programm liegt im
+ * Ordner mit {@code pom.xml}, sonst dort, wo die Klassen liegen ({@link #programmOrdner}).
  */
 public final class DatenPfad {
 
     /** Systemeigenschaft: überschreibt den Datenordner. */
     public static final String SCHALTER = "studienplaner.datenordner";
+    /** Systemeigenschaft: überschreibt den Sicherungsordner. */
+    public static final String SCHALTER_SICHERUNG = "studienplaner.sicherungsordner";
+    /** Die Einstellungsdatei neben dem Programm ({@link DatenOrtDatei}). */
+    public static final String EINSTELLUNGSDATEI = "studienplaner.properties";
     /** Anfang der URL für eine H2-Datei (damit Tests den Text nicht selbst schreiben). */
     public static final String URL_VORSATZ = "jdbc:h2:" + "file:";
     public static final String DB_NAME = "studienplaner";
@@ -27,16 +33,29 @@ public final class DatenPfad {
     private DatenPfad() {
     }
 
-    /** Der Datenordner (absolut, ohne Endschrägstrich) und was daraus folgt. */
-    public record Ort(Path datenordner) {
+    /**
+     * Der Datenordner und der Sicherungsordner (absolut, ohne Endschrägstrich) und was daraus folgt. Ohne Sicherungsordner ist er
+     * {@code <Datenordner>/sicherung}.
+     */
+    public record Ort(Path datenordner, Path sicherungsordner) {
+
+        public Ort {
+            sicherungsordner = sicherungsordner == null ? datenordner.resolve("sicherung") : sicherungsordner;
+        }
+
+        /** Nur mit Datenordner: Der Sicherungsordner ist der Standard. */
+        public Ort(Path datenordner) {
+            this(datenordner, null);
+        }
 
         /** Die Datenbankdatei {@code studienplaner.mv.db}. */
         public Path dbDatei() {
             return datenordner.resolve(DB_NAME + ".mv.db");
         }
 
-        public Path sicherungsordner() {
-            return datenordner.resolve("sicherung");
+        /** Liegt der Sicherungsordner im Standard ({@code <Datenordner>/sicherung}), also zusammen mit den Daten? */
+        public boolean sicherungStandard() {
+            return sicherungsordner.equals(datenordner.resolve("sicherung"));
         }
 
         /** "jdbc:h2:file:C:/…/data/studienplaner;DB_CLOSE_ON_EXIT=FALSE": absolut, mit Schrägstrichen (Leerzeichen bleiben). */
@@ -47,7 +66,17 @@ public final class DatenPfad {
 
     /** Für den Start: Schalter aus den Systemeigenschaften, Ort aus der Klasse {@code anker} (z. B. dem Launcher). */
     public static Ort bestimme(Class<?> anker) {
-        return bestimme(codeOrt(anker), System.getProperty(SCHALTER));
+        return bestimme(codeOrt(anker), System.getProperty(SCHALTER), System.getProperty(SCHALTER_SICHERUNG));
+    }
+
+    /** Wo die Einstellungsdatei liegt (neben dem Programm), wenn das Programm aus der Klasse {@code anker} läuft. */
+    public static Path einstellungsdatei(Class<?> anker) {
+        return programmOrdner(codeOrt(anker)).resolve(EINSTELLUNGSDATEI);
+    }
+
+    /** Der Standard-Datenordner (ohne Schalter und ohne Datei) für das Programm aus der Klasse {@code anker}. */
+    public static Path standardDatenordner(Class<?> anker) {
+        return standardDatenordner(codeOrt(anker));
     }
 
     /**
@@ -55,16 +84,46 @@ public final class DatenPfad {
      * @param schalter Wert der Systemeigenschaft; leer oder null = nicht gesetzt
      */
     public static Ort bestimme(Path codeOrt, String schalter) {
-        if (schalter != null && !schalter.isBlank()) {
-            return new Ort(absolut(Path.of(schalter.strip())));
-        }
+        return bestimme(codeOrt, schalter, null);
+    }
+
+    /**
+     * Reihenfolge: Schalter vor Einstellungsdatei vor {@code pom.xml}-Ordner vor "neben dem Programm" (siehe Klassenbeschreibung). Ist der
+     * Schalter für den Datenordner gesetzt, wird die Datei nicht gelesen (Tests bleiben von der Einstellung des Nutzers unberührt).
+     *
+     * @param schalterSicherung Wert der Systemeigenschaft für den Sicherungsordner; leer oder null = nicht gesetzt
+     */
+    public static Ort bestimme(Path codeOrt, String schalter, String schalterSicherung) {
+        Path programm = programmOrdner(codeOrt);
+        boolean schalterGesetzt = schalter != null && !schalter.isBlank();
+        DatenOrtDatei.Einstellung datei = schalterGesetzt ? DatenOrtDatei.Einstellung.LEER
+                : DatenOrtDatei.lesen(programm.resolve(EINSTELLUNGSDATEI));
+        Path daten = schalterGesetzt ? absolut(Path.of(schalter.strip()))
+                : datei.datenordner().map(p -> aufgeloest(programm, p)).orElseGet(() -> standardDatenordner(codeOrt));
+        Path sicherung = schalterSicherung != null && !schalterSicherung.isBlank() ? absolut(Path.of(schalterSicherung.strip()))
+                : datei.sicherungsordner().map(p -> aufgeloest(programm, p)).orElse(null);
+        return new Ort(daten, sicherung);
+    }
+
+    /** Der Ordner mit {@code pom.xml} (Entwicklung), sonst der Ordner, in dem die Klassen oder das Jar liegen (installiertes Programm). */
+    public static Path programmOrdner(Path codeOrt) {
         Path ordner = Files.isDirectory(codeOrt) ? codeOrt : codeOrt.toAbsolutePath().getParent();
-        for (Path p = ordner == null ? null : ordner.toAbsolutePath(); p != null; p = p.getParent()) {
+        Path start = ordner == null ? Path.of("").toAbsolutePath() : ordner.toAbsolutePath();
+        for (Path p = start; p != null; p = p.getParent()) {
             if (Files.isRegularFile(p.resolve("pom.xml"))) {
-                return new Ort(absolut(p.resolve("data")));
+                return absolut(p);
             }
         }
-        return new Ort(absolut((ordner == null ? Path.of("") : ordner).resolve("data")));
+        return absolut(start);
+    }
+
+    private static Path standardDatenordner(Path codeOrt) {
+        return absolut(programmOrdner(codeOrt).resolve("data"));
+    }
+
+    /** Ein relativer Pfad in der Einstellungsdatei gilt ab dem Programmordner. */
+    private static Path aufgeloest(Path programm, Path p) {
+        return absolut(p.isAbsolute() ? p : programm.resolve(p));
     }
 
     /**

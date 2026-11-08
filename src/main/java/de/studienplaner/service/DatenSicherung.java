@@ -110,9 +110,14 @@ public final class DatenSicherung {
     private DatenSicherung() {
     }
 
-    /** Sichert {@code <datenordner>/studienplaner.mv.db}; wirft nie. */
+    /** Mit dem Standard-Sicherungsordner {@code <datenordner>/sicherung}. */
     public static Ergebnis sichern(Path datenordner, LocalDateTime jetzt) {
-        Path quelle = datenordner.resolve(DatenPfad.DB_NAME + ".mv.db");
+        return sichern(new DatenPfad.Ort(datenordner), jetzt);
+    }
+
+    /** Sichert die Datenbankdatei des Ortes in den Sicherungsordner des Ortes; wirft nie. */
+    public static Ergebnis sichern(DatenPfad.Ort ort, LocalDateTime jetzt) {
+        Path quelle = ort.dbDatei();
         try {
             if (!Files.exists(quelle)) {
                 return new Ergebnis(Status.KEINE_QUELLE, null, null, 0);
@@ -120,8 +125,8 @@ public final class DatenSicherung {
             if (!Files.isRegularFile(quelle)) {
                 return fehler("Die Datenbank ist keine Datei");
             }
-            Art art = Files.size(quelle) < WINZIG_GRENZE ? Art.WINZIG : verdaechtig(datenordner) ? Art.VERDAECHTIG : Art.NORMAL;
-            return kopieren(datenordner, quelle, art, jetzt);
+            Art art = Files.size(quelle) < WINZIG_GRENZE ? Art.WINZIG : verdaechtig(ort) ? Art.VERDAECHTIG : Art.NORMAL;
+            return kopieren(ort, quelle, art, jetzt);
         } catch (IOException | RuntimeException problem) {
             return fehler(problem.getClass().getSimpleName());
         }
@@ -132,7 +137,11 @@ public final class DatenSicherung {
      * ({@value #SAUBER_BEHALTEN} neueste), ohne Mindestabstand; eine winzige Datei wird nicht als sauber gesichert. Wirft nie.
      */
     public static Ergebnis sauberSichern(Path datenordner, LocalDateTime jetzt) {
-        Path quelle = datenordner.resolve(DatenPfad.DB_NAME + ".mv.db");
+        return sauberSichern(new DatenPfad.Ort(datenordner), jetzt);
+    }
+
+    public static Ergebnis sauberSichern(DatenPfad.Ort ort, LocalDateTime jetzt) {
+        Path quelle = ort.dbDatei();
         try {
             if (!Files.isRegularFile(quelle)) {
                 return new Ergebnis(Status.KEINE_QUELLE, null, null, 0);
@@ -140,7 +149,7 @@ public final class DatenSicherung {
             if (Files.size(quelle) < WINZIG_GRENZE) {
                 return new Ergebnis(Status.UEBERSPRUNGEN, null, null, 0);
             }
-            return kopieren(datenordner, quelle, Art.SAUBER, jetzt);
+            return kopieren(ort, quelle, Art.SAUBER, jetzt);
         } catch (IOException | RuntimeException problem) {
             return fehler(problem.getClass().getSimpleName());
         }
@@ -148,8 +157,12 @@ public final class DatenSicherung {
 
     /** Die neueste Sicherung mit Zusatz {@code -sauber}; leer, wenn es keine gibt. */
     public static java.util.Optional<Path> neuesteSaubere(Path datenordner) {
+        return neuesteSaubere(new DatenPfad.Ort(datenordner));
+    }
+
+    public static java.util.Optional<Path> neuesteSaubere(DatenPfad.Ort ort) {
         try {
-            return eintraege(datenordner.resolve("sicherung")).stream().filter(e -> e.art() == Art.SAUBER)
+            return eintraege(ort.sicherungsordner()).stream().filter(e -> e.art() == Art.SAUBER)
                     .max(Comparator.comparing(Eintrag::zeit)).map(Eintrag::datei);
         } catch (IOException | RuntimeException keinOrdner) {
             return java.util.Optional.empty();
@@ -157,8 +170,8 @@ public final class DatenSicherung {
     }
 
     /** Gemeinsamer Teil: Kopie über {@code .tmp}, umbenennen, Begleitdatei, Aufbewahrung. */
-    private static Ergebnis kopieren(Path datenordner, Path quelle, Art art, LocalDateTime jetzt) {
-        Path ordner = datenordner.resolve("sicherung");
+    private static Ergebnis kopieren(DatenPfad.Ort ort, Path quelle, Art art, LocalDateTime jetzt) {
+        Path ordner = ort.sicherungsordner();
         Path tmp = null;
         try {
             Files.createDirectories(ordner);
@@ -177,7 +190,7 @@ public final class DatenSicherung {
                 Files.move(tmp, ziel);
             }
             tmp = null;
-            begleitdateiKopieren(datenordner, ziel);
+            begleitdateiKopieren(ort, ziel);
             return new Ergebnis(Status.ERSTELLT, ziel, null, aufraeumen(ordner, jetzt));
         } catch (IOException | RuntimeException problem) {
             if (tmp != null) {
@@ -196,15 +209,15 @@ public final class DatenSicherung {
      * (gleiche Regel wie die Verlust-Warnung). Das gelingt ohne die Datenbank zu öffnen; fehlt eine der beiden Dateien, gilt die
      * Sicherung als normal. Eine reine Größenregel würde den Verlust vom 07.11. nicht erkennen (die kleinere Datei war nur 2 % kleiner).
      */
-    private static boolean verdaechtig(Path datenordner) {
-        var hoechst = DatenStandDatei.lesen(datenordner);
-        var letzter = DatenStandDatei.lesenLetzter(datenordner);
+    private static boolean verdaechtig(DatenPfad.Ort ort) {
+        var hoechst = DatenStandDatei.lesen(ort);
+        var letzter = DatenStandDatei.lesenLetzter(ort);
         return hoechst.isPresent() && letzter.isPresent() && DatenStandPruefung.pruefen(hoechst, letzter.get()).isPresent();
     }
 
     /** Kopiert den Stand beim letzten Beenden neben die Sicherung ({@code <Name>.stand}); ein Fehler ist hier nie schlimm. */
-    private static void begleitdateiKopieren(Path datenordner, Path sicherung) {
-        Path stand = DatenStandDatei.letzterDatei(datenordner);
+    private static void begleitdateiKopieren(DatenPfad.Ort ort, Path sicherung) {
+        Path stand = DatenStandDatei.letzterDatei(ort);
         try {
             if (Files.isRegularFile(stand)) {
                 Files.copy(stand, begleitdatei(sicherung), StandardCopyOption.REPLACE_EXISTING);
@@ -221,8 +234,12 @@ public final class DatenSicherung {
 
     /** Zeitpunkt der neuesten Sicherung (aus dem Dateinamen, jede Klasse); leer, wenn es keine gibt oder der Ordner fehlt. */
     public static java.util.Optional<LocalDateTime> letzte(Path datenordner) {
+        return letzte(new DatenPfad.Ort(datenordner));
+    }
+
+    public static java.util.Optional<LocalDateTime> letzte(DatenPfad.Ort ort) {
         try {
-            return eintraege(datenordner.resolve("sicherung")).stream().map(Eintrag::zeit).max(Comparator.naturalOrder());
+            return eintraege(ort.sicherungsordner()).stream().map(Eintrag::zeit).max(Comparator.naturalOrder());
         } catch (IOException | RuntimeException keinOrdner) {
             return java.util.Optional.empty();
         }
@@ -230,7 +247,11 @@ public final class DatenSicherung {
 
     /** Ist die vorhandene Datenbank unter der Winzig-Grenze? Nein, wenn es sie nicht gibt; bei unlesbarer Größe ja (vorsichtig). */
     public static boolean quelleWinzig(Path datenordner) {
-        Path quelle = datenordner.resolve(DatenPfad.DB_NAME + ".mv.db");
+        return quelleWinzig(new DatenPfad.Ort(datenordner));
+    }
+
+    public static boolean quelleWinzig(DatenPfad.Ort ort) {
+        Path quelle = ort.dbDatei();
         try {
             return Files.exists(quelle) && Files.size(quelle) < WINZIG_GRENZE;
         } catch (IOException | RuntimeException unlesbar) {

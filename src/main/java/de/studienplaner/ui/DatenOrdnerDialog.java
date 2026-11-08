@@ -1,0 +1,150 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.service.DatenOrdnerPruefung;
+import de.studienplaner.service.DatenOrtDatei;
+import de.studienplaner.service.DatenOrtText;
+import de.studienplaner.service.DatenPfad;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.stage.DirectoryChooser;
+import javafx.stage.Window;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+
+/**
+ * Die Dialoge zum Ändern von Datenordner und Sicherungsordner (Optionen, Bereich Daten). Sie prüfen den gewählten Ordner
+ * ({@link DatenOrdnerPruefung}), fragen beim Wechsel des Datenordners, ob die Datenbank KOPIERT werden soll (nie verschoben, nie gelöscht),
+ * und merken den Wunsch in der Einstellungsdatei vor; der Wechsel selbst läuft beim nächsten Start ({@link de.studienplaner.service.DatenUmzug}),
+ * "Gilt nach dem Neustart". Liegt im gewählten Ordner schon eine Datenbank, wird sie verwendet (Warnung mit der Zahl der Profile), nichts
+ * wird überschrieben.
+ */
+final class DatenOrdnerDialog {
+
+    /** Was die Dialoge wissen müssen: der Ort, den die App gerade benutzt, die Einstellungsdatei und der Standard-Datenordner. */
+    record Angaben(DatenPfad.Ort ort, Path datei, Path standardDaten) {
+    }
+
+    private DatenOrdnerDialog() {
+    }
+
+    /** "Ändern" beim Datenordner: Ordner wählen, prüfen, Kopierfrage, vormerken. @return ob etwas vorgemerkt wurde */
+    static boolean datenordnerAendern(Window fenster, Angaben a) {
+        Path ziel = ordnerWaehlen(fenster, DatenOrtText.WAHL_DATENORDNER, a.ort().datenordner());
+        return ziel != null && datenordnerVormerken(a, ziel, false);
+    }
+
+    /** "Auf Standard zurück" beim Datenordner. @return ob etwas vorgemerkt wurde */
+    static boolean datenordnerStandard(Angaben a) {
+        if (a.ort().datenordner().equals(a.standardDaten()) && !DatenOrtDatei.lesen(a.datei()).datenordnerNeu().vorhanden()) {
+            Statusband.zeigen(MeldungBox.Typ.HINWEIS, DatenOrtText.SCHON_STANDARD);
+            return false;
+        }
+        return datenordnerVormerken(a, a.standardDaten(), true);
+    }
+
+    private static boolean datenordnerVormerken(Angaben a, Path ziel, boolean standard) {
+        DatenOrdnerPruefung.Befund befund = standard && !Files.exists(ziel)
+                ? new DatenOrdnerPruefung.Befund(Optional.empty(), false, Optional.empty())
+                : DatenOrdnerPruefung.pruefen(ziel, a.ort().datenordner());
+        if (!befund.brauchbar()) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, befund.problem().orElse(""));
+            return false;
+        }
+        String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? " " + DatenOrtText.CLOUD_HINWEIS : "";
+        boolean kopieren = false;
+        ButtonType abbrechen = new ButtonType(DatenOrtText.ABBRECHEN, ButtonBar.ButtonData.CANCEL_CLOSE);
+        if (befund.datenbankVorhanden()) {
+            ButtonType verwenden = new ButtonType(DatenOrtText.VERWENDEN, ButtonBar.ButtonData.OK_DONE);
+            if (!frage(DatenOrtText.DIALOG_TITEL_DATEN, DatenOrtText.schonEineDatenbank(befund.profile().orElse(null)) + cloud, verwenden,
+                    abbrechen).filter(verwenden::equals).isPresent()) {
+                return false;
+            }
+        } else if (Files.isRegularFile(a.ort().dbDatei())) {
+            ButtonType kopierenKnopf = new ButtonType(DatenOrtText.KOPIEREN, ButtonBar.ButtonData.OK_DONE);
+            ButtonType nichtKopieren = new ButtonType(DatenOrtText.NICHT_KOPIEREN, ButtonBar.ButtonData.NO);
+            Optional<ButtonType> wahl = frage(DatenOrtText.DIALOG_TITEL_DATEN, DatenOrtText.KOPIEREN_FRAGE + cloud, kopierenKnopf,
+                    nichtKopieren, abbrechen);
+            if (wahl.isEmpty() || wahl.get() == abbrechen) {
+                return false;
+            }
+            kopieren = wahl.get() == kopierenKnopf;
+        } else if (!cloud.isEmpty()) {
+            ButtonType weiter = new ButtonType(DatenOrtText.AENDERN, ButtonBar.ButtonData.OK_DONE);
+            if (!frage(DatenOrtText.DIALOG_TITEL_DATEN, cloud.strip(), weiter, abbrechen).filter(weiter::equals).isPresent()) {
+                return false;
+            }
+        }
+        if (!DatenOrtDatei.datenordnerVormerken(a.datei(), standard ? null : ziel, kopieren)) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, DatenOrtText.NICHT_BESCHREIBBAR);
+            return false;
+        }
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, standard ? DatenOrtText.VORGEMERKT_STANDARD : DatenOrtText.vorgemerkt(ziel));
+        return true;
+    }
+
+    /** "Ändern" beim Sicherungsordner. @return ob etwas vorgemerkt wurde */
+    static boolean sicherungsordnerAendern(Window fenster, Angaben a) {
+        Path ziel = ordnerWaehlen(fenster, DatenOrtText.WAHL_SICHERUNGSORDNER, a.ort().sicherungsordner());
+        if (ziel == null) {
+            return false;
+        }
+        DatenOrdnerPruefung.Befund befund = DatenOrdnerPruefung.pruefen(ziel, null);
+        if (!befund.brauchbar()) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, befund.problem().orElse(""));
+            return false;
+        }
+        if (ziel.toAbsolutePath().normalize().equals(a.ort().sicherungsordner())) {
+            Statusband.zeigen(MeldungBox.Typ.HINWEIS, DatenOrtText.GLEICHER_ORDNER);
+            return false;
+        }
+        ButtonType aendern = new ButtonType(DatenOrtText.AENDERN, ButtonBar.ButtonData.OK_DONE);
+        ButtonType abbrechen = new ButtonType(DatenOrtText.ABBRECHEN, ButtonBar.ButtonData.CANCEL_CLOSE);
+        String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? " " + DatenOrtText.CLOUD_HINWEIS : "";
+        if (!frage(DatenOrtText.DIALOG_TITEL_SICHERUNG, DatenOrtText.SICHERUNG_FRAGE + cloud, aendern, abbrechen).filter(aendern::equals)
+                .isPresent()) {
+            return false;
+        }
+        if (!DatenOrtDatei.sicherungsordnerVormerken(a.datei(), ziel)) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, DatenOrtText.NICHT_BESCHREIBBAR);
+            return false;
+        }
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, DatenOrtText.vorgemerkt(ziel));
+        return true;
+    }
+
+    /** "Auf Standard zurück" beim Sicherungsordner. @return ob etwas vorgemerkt wurde */
+    static boolean sicherungsordnerStandard(Angaben a) {
+        if (a.ort().sicherungStandard() && !DatenOrtDatei.lesen(a.datei()).sicherungsordnerNeu().vorhanden()) {
+            Statusband.zeigen(MeldungBox.Typ.HINWEIS, DatenOrtText.SCHON_STANDARD);
+            return false;
+        }
+        if (!DatenOrtDatei.sicherungsordnerVormerken(a.datei(), null)) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, DatenOrtText.NICHT_BESCHREIBBAR);
+            return false;
+        }
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, DatenOrtText.VORGEMERKT_STANDARD);
+        return true;
+    }
+
+    private static Path ordnerWaehlen(Window fenster, String titel, Path start) {
+        DirectoryChooser wahl = new DirectoryChooser();
+        wahl.setTitle(titel);
+        if (start != null && Files.isDirectory(start)) {
+            wahl.setInitialDirectory(start.toFile());
+        }
+        File ordner = wahl.showDialog(fenster);
+        return ordner == null ? null : ordner.toPath();
+    }
+
+    private static Optional<ButtonType> frage(String titel, String text, ButtonType... knoepfe) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, text, knoepfe);
+        alert.setTitle(titel);
+        alert.setHeaderText(null);
+        alert.getDialogPane().getStylesheets().add(DatenOrdnerDialog.class.getResource("/studienplaner.css").toExternalForm());
+        return alert.showAndWait();
+    }
+}

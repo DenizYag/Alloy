@@ -28,7 +28,7 @@ public final class DatenBeenden {
         try {
             if (!winzig) { // eine winzige Datenbank beim Start: stand.txt bleibt, sonst wäre der Alarm weg
                 // Der Stand beim Beenden wird immer notiert, der Höchststand nur, wenn nichts niedriger ist (ein Verlust überschreibt ihn nie).
-                ort.ifPresent(o -> DatenStandDatei.beimBeenden(o.datenordner(), stand.get()));
+                ort.ifPresent(o -> DatenStandDatei.beimBeenden(o, stand.get()));
             }
         } catch (RuntimeException ignorieren) {
             // Das Beenden darf nie an der Stand-Datei scheitern.
@@ -44,7 +44,7 @@ public final class DatenBeenden {
             return false;
         }
         try {
-            return ort.map(o -> DatenSicherung.sauberSichern(o.datenordner(), jetzt).status() == DatenSicherung.Status.ERSTELLT).orElse(false);
+            return ort.map(o -> DatenSicherung.sauberSichern(o, jetzt).status() == DatenSicherung.Status.ERSTELLT).orElse(false);
         } catch (RuntimeException ignorieren) {
             return false;
         }

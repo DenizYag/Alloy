@@ -47,12 +47,59 @@ final class OptionenAnsicht extends VBox {
         datenRaster.add(knopf, 1, 1);
     }
 
-    /** Im Bereich Daten: reine Anzeige von Datenordner und letzter Sicherung (kein Schalter). */
-    void datenOrdnerZeigen(String ordnerZeile, String letzteZeile) {
-        VBox text = new VBox(2, Formularbausteine.beschriftung(de.studienplaner.service.DatenSicherungText.ORDNER_TITEL),
-                grauerText(ordnerZeile), grauerText(letzteZeile));
+    private final java.util.List<javafx.scene.Node> datenOrtKnoten = new java.util.ArrayList<>();
+
+    /**
+     * Im Bereich Daten: Datenordner und Sicherungsordner, je mit "Ändern" und "Auf Standard zurück", dazu die letzte Sicherung. Ein neuer
+     * Ordner wird nur vorgemerkt und gilt nach dem Neustart ({@link DatenOrdnerDialog}).
+     *
+     * @param geoeffnet der Ordner, den die Datenbank wirklich geöffnet hat
+     */
+    void datenOrteZeigen(DatenOrdnerDialog.Angaben angaben, java.nio.file.Path geoeffnet, String letzteZeile) {
+        datenRaster.getChildren().removeAll(datenOrtKnoten);
+        datenOrtKnoten.clear();
+        de.studienplaner.service.DatenOrtDatei.Einstellung vorgemerkt = de.studienplaner.service.DatenOrtDatei.lesen(angaben.datei());
+        Runnable neu = () -> datenOrteZeigen(angaben, geoeffnet, letzteZeile);
+        datenOrtZeile(2, de.studienplaner.service.DatenOrtText.DATENORDNER_TITEL,
+                de.studienplaner.service.DatenOrtText.zeile(geoeffnet, geoeffnet.equals(angaben.standardDaten())), vorgemerkt.datenordnerNeu(),
+                () -> DatenOrdnerDialog.datenordnerAendern(getScene().getWindow(), angaben),
+                () -> DatenOrdnerDialog.datenordnerStandard(angaben), neu);
+        datenOrtZeile(3, de.studienplaner.service.DatenOrtText.SICHERUNGSORDNER_TITEL,
+                de.studienplaner.service.DatenOrtText.zeile(angaben.ort().sicherungsordner(), angaben.ort().sicherungStandard()),
+                vorgemerkt.sicherungsordnerNeu(), () -> DatenOrdnerDialog.sicherungsordnerAendern(getScene().getWindow(), angaben),
+                () -> DatenOrdnerDialog.sicherungsordnerStandard(angaben), neu);
+        VBox letzte = new VBox(2, grauerText(letzteZeile));
+        GridPane.setValignment(letzte, VPos.TOP);
+        datenRaster.add(letzte, 0, 4);
+        datenOrtKnoten.add(letzte);
+    }
+
+    private void datenOrtZeile(int zeile, String titel, String wert, de.studienplaner.service.DatenOrtDatei.Wunsch wunsch,
+                               java.util.function.BooleanSupplier aendern, java.util.function.BooleanSupplier standard, Runnable neu) {
+        VBox text = new VBox(2, Formularbausteine.beschriftung(titel), grauerText(wert));
+        if (wunsch.vorhanden()) {
+            text.getChildren().add(grauerText(wunsch.standard() ? de.studienplaner.service.DatenOrtText.VORGEMERKT_STANDARD
+                    : de.studienplaner.service.DatenOrtText.vorgemerkt(wunsch.ordner().orElseThrow())));
+        }
         GridPane.setValignment(text, VPos.TOP);
-        datenRaster.add(text, 0, 2);
+        Button aendernKnopf = new Button(de.studienplaner.service.DatenOrtText.AENDERN);
+        aendernKnopf.setOnAction(event -> {
+            if (aendern.getAsBoolean()) {
+                neu.run();
+            }
+        });
+        Button standardKnopf = new Button(de.studienplaner.service.DatenOrtText.AUF_STANDARD);
+        standardKnopf.setOnAction(event -> {
+            if (standard.getAsBoolean()) {
+                neu.run();
+            }
+        });
+        javafx.scene.layout.HBox knoepfe = new javafx.scene.layout.HBox(8, aendernKnopf, standardKnopf);
+        GridPane.setValignment(knoepfe, VPos.TOP);
+        datenRaster.add(text, 0, zeile);
+        datenRaster.add(knoepfe, 1, zeile);
+        datenOrtKnoten.add(text);
+        datenOrtKnoten.add(knoepfe);
     }
 
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();

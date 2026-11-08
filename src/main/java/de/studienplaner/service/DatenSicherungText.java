@@ -28,7 +28,7 @@ public final class DatenSicherungText {
 
     /** Verlust-Warnung beim Start (WARNUNG): die Teile kommen aus {@link #teilStatt} und {@link #profileFehlen}. */
     public static String datenFehlen(java.util.List<String> teile) {
-        return "Es fehlen Daten: " + String.join(", ", teile) + ". Sicherungen liegen im Ordner data\\sicherung.";
+        return "Es fehlen Daten: " + String.join(", ", teile) + ". Sicherungen liegen im Sicherungsordner (Optionen, Bereich Daten).";
     }
 
     public static String teilStatt(String name, int ist, int war) {
@@ -58,8 +58,8 @@ public final class DatenSicherungText {
     /** WARNUNG beim Start: der Kopf der Datenbankdatei zeigt einen älteren Stand als zuletzt geschrieben; mit Verweis auf die neueste saubere Sicherung. */
     public static String zurueckgesetzt(Optional<String> saubereSicherung) {
         return "Die Datenbankdatei wirkt zurückgesetzt, die Daten sind womöglich älter als beim letzten Beenden. "
-                + saubereSicherung.map(name -> "Neueste saubere Sicherung: " + name + " (Ordner data\\sicherung).")
-                        .orElse("Eine saubere Sicherung gibt es noch nicht, Sicherungen liegen im Ordner data\\sicherung.");
+                + saubereSicherung.map(name -> "Neueste saubere Sicherung: " + name + " (im Sicherungsordner).")
+                        .orElse("Eine saubere Sicherung gibt es noch nicht, Sicherungen liegen im Sicherungsordner (Optionen, Bereich Daten).");
     }
 
     /** Die Meldung zum Ergebnis; leer, wenn es nichts zu sagen gibt (erstellt, übersprungen, erste Installation). */

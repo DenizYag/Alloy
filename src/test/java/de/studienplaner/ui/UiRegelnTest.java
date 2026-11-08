@@ -465,7 +465,7 @@ class UiRegelnTest {
     @Test
     void nurDieErlaubtenKlassenBauenEinenAlert() throws IOException {
         Set<String> erlaubt = Set.of("AenderungenDialog.java", "Formularbausteine.java", "EinsatzLoeschen.java", "EntwurfDialoge.java",
-                "LagenDialog.java", "BeginnZurueckDialog.java");
+                "LagenDialog.java", "BeginnZurueckDialog.java", "DatenOrdnerDialog.java");
         for (Path datei : dateien()) {
             if (!erlaubt.contains(datei.getFileName().toString())) {
                 assertThat(text(datei)).as(datei.getFileName().toString()).doesNotContain("new Alert(");
