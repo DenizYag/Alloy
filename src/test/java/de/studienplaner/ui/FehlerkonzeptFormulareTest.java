@@ -173,10 +173,12 @@ class FehlerkonzeptFormulareTest {
         return false;
     }
 
-    /** Der ganze Weg: Rand sofort, keine Blase, Klick, Blasen an allen Rändern, Fokus, Korrektur räumt auf. */
+    /**
+     * Der ganze Weg: neues Formular unberührt = neutral (kein Rand, keine Blase, Knopf grau), Klick, Rand und Blasen an allen Feldern mit
+     * Fehler, Fokus, Korrektur räumt auf.
+     */
     private static void durchspielen(Fenster f) {
-        List<Node> randen = f.randen();
-        assertThat(randen).as(f.name() + ": roter Rand sofort").isNotEmpty();
+        assertThat(f.randen()).as(f.name() + ": unberührt neutral, kein roter Rand beim Öffnen").isEmpty();
         assertThat(FehlerkonzeptHilfe.grau(f.speichern())).as(f.name() + ": Knopf grau und klickbar").isTrue();
         assertThat(f.blasen()).as(f.name() + ": vor dem Klick keine Blase").isEmpty();
         // Knopf-Basisform: Der graue Knopf ist so groß wie später die Hauptaktion und wie "Abbrechen" (gemessen, kein Sprung beim Wechsel)
@@ -189,6 +191,8 @@ class FehlerkonzeptFormulareTest {
         }
 
         f.speichern().fire();
+        List<Node> randen = f.randen();
+        assertThat(randen).as(f.name() + ": nach dem Klick roter Rand an den Feldern mit Fehler").isNotEmpty();
         assertThat(f.blasen()).as(f.name() + ": Blase an jedem Feld mit Rand").hasSize(randen.size()).allSatisfy(satz -> assertThat(satz).isNotBlank());
         Node fokus = f.formular().getScene().getFocusOwner();
         assertThat(randen).as(f.name() + ": Fokus im ersten fehlerhaften Feld").anySatisfy(r -> assertThat(imFeld(fokus, r)).isTrue());
@@ -264,8 +268,8 @@ class FehlerkonzeptFormulareTest {
             KalenderFormular formular = new KalenderFormular(kalender, jobService, p.getId(), List.of(), kalender.semesterOptionen(p.getId()),
                     () -> { }, () -> { }, () -> 90);
             Fenster f = fenster("Kalender", formular);
-            // Ohne Art gibt es noch keinen Speichern-Knopf; die Art selbst ist das erste Pflichtfeld und hat sofort den roten Rand
-            assertThat(f.randen()).as("Kalender: ohne Art roter Rand an der Art").isNotEmpty();
+            // Ohne Art gibt es noch keinen Speichern-Knopf; die Art selbst ist das erste Pflichtfeld: unberührt neutral, kein Rand
+            assertThat(f.randen()).as("Kalender: unberührt ohne Art kein roter Rand").isEmpty();
             formular.artWaehlenFuerTest(de.studienplaner.model.KalenderArt.VORLESUNG);
             f.huelle().applyCss();
             f.huelle().layout();
@@ -318,8 +322,9 @@ class FehlerkonzeptFormulareTest {
                     text -> { }, () -> { }, null);
             formular.neuMitKandidaten(modulService.einplanKandidaten(p.getId()), (Integer) null);
             Fenster f = fenster("Versuch", formular);
-            assertThat(f.randen()).as("Versuch: ohne Modul fehlt das Modul").isNotEmpty();
+            assertThat(f.randen()).as("Versuch: unberührt kein roter Rand").isEmpty();
             f.speichern().fire();
+            assertThat(f.randen()).as("Versuch: nach dem Klick fehlt das Modul (roter Rand)").isNotEmpty();
             assertThat(f.blasen()).contains(FehlerText.VERSUCH_MODUL);
             return null;
         });

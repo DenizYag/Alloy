@@ -690,6 +690,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         List<Sprechblase.Ziel> mangel = fehler();
         if (!mangel.isEmpty()) { // Blase an jedem fehlerhaften Feld, Fokus ins erste; auch beim Automatisch-Speichern, dann ohne rote Meldung
             freigabeAktualisieren();
+            FehlerKonzept.klickMerken(mangel, speichernKnopf); // der Klick: Ränder an allen Feldern mit Fehler (beim Verlassen nichts)
             Sprechblase.zeigen(mangel, speichernKnopf);
             AutoSpeichern.fehlerStumm();
             return false;

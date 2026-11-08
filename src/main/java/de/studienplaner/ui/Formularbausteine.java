@@ -436,7 +436,9 @@ final class Formularbausteine {
         abbrechenKnopf.setOnAction(event -> abbrechen.run());
 
         // Speichern ist ein GrundKnopf: Formulare können ihn mit Tooltip sperren (z. B. Versuch-Formular).
-        HBox zeile = new HBox(10, new GrundKnopf(speichernKnopf), abbrechenKnopf);
+        GrundKnopf speichernMitGrund = new GrundKnopf(speichernKnopf);
+        speichernMitGrund.bestehend(loeschenOderNull != null); // Löschen gibt es nur bei einem gespeicherten Datensatz
+        HBox zeile = new HBox(10, speichernMitGrund, abbrechenKnopf);
         zeile.setAlignment(Pos.CENTER_LEFT);
         // Nicht über die ganze Fensterbreite: Der Löschen-Knopf bleibt in der Nähe des Formulars.
         zeile.setMaxWidth(FORMULAR_KNOPF_BREITE);
@@ -743,6 +745,17 @@ final class Formularbausteine {
         private boolean gesperrt;
         // Fehlerkonzept: der Satz der Blase, die der Klick auf den grauen Knopf zeigt (null = kein Fehler)
         private String fehlerText;
+        // Fehlerkonzept: gehört der Knopf zu einem gespeicherten Datensatz (dann haben Felder mit Fehler sofort den Rand)?
+        private boolean bestehend;
+
+        /** Gehört der Knopf zu einem gespeicherten Datensatz (Modus "Bearbeiten")? Dann zeigen leere Pflichtfelder sofort den roten Rand. */
+        boolean bestehend() {
+            return bestehend;
+        }
+
+        void bestehend(boolean wert) {
+            bestehend = wert;
+        }
 
         GrundKnopf(Button knopf) {
             this.knopf = knopf;

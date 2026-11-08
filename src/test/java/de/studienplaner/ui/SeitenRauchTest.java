@@ -216,20 +216,30 @@ class SeitenRauchTest {
             SeitenPruefung.pruefe("Klausur-Termin-Import (Vorschau)", ansicht);
         });
 
-        // Fehlerkonzept: Formulare mit fehlenden Pflichtfeldern (roter Rand, grauer Knopf) bei 1280 x 820, nichts scrollt, nichts gekürzt
-        seiten.put("Fehlerkonzept: Formulare mit rotem Rand", () -> {
+        // Fehlerkonzept: Formulare mit fehlenden Pflichtfeldern bei 1280 x 820, nichts scrollt, nichts gekürzt. Unberührt neutral (kein roter Rand,
+        // grauer Knopf), nach dem Klick auf den Knopf roter Rand an den Feldern mit Fehler.
+        seiten.put("Fehlerkonzept: Formulare unberührt neutral, nach dem Klick mit rotem Rand", () -> {
             JobFormular job = new JobFormular(jobService, id, text -> { }, () -> { }, jobId -> { });
-            SeitenPruefung.pruefe("Job-Profil mit Fehlerrand", job);
-            assertThat(job.lookupAll("." + FehlerZelle.KLASSE)).isNotEmpty();
             BuchungFormular buchung = new BuchungFormular(jobService, 1L, "Beispieljob", null, LocalDate.of(2026, 10, 15), text -> { },
                     () -> { }, () -> { });
-            SeitenPruefung.pruefe("Buchung mit Fehlerrand", buchung);
             EinsatzFormular einsatz = new EinsatzFormular(jobService, id, List.of(), false, text -> { }, () -> { }, () -> { });
             einsatz.neu(null, LocalDate.of(2026, 10, 15));
-            SeitenPruefung.pruefe("Einsatz mit Fehlerrand", einsatz);
             ModulbereichAnsicht bereiche = new ModulbereichAnsicht(modulbereichService, statistikService, profil);
             bereiche.neuerBereichFuerTest();
-            SeitenPruefung.pruefe("Modulbereich mit Fehlerrand", bereiche);
+            ProfilFormular neuesProfil = new ProfilFormular(studiengangService, statistikService, p -> { }, () -> { }, p -> true,
+                    () -> { }, true);
+            neuesProfil.neu();
+            for (var eintrag : Map.<String, javafx.scene.Parent>of("Job-Profil", job, "Buchung", buchung, "Einsatz", einsatz,
+                    "Modulbereich", bereiche, "Profil", neuesProfil).entrySet()) {
+                javafx.scene.Parent formular = eintrag.getValue();
+                SeitenPruefung.pruefe(eintrag.getKey() + " unberührt (neutral)", formular);
+                assertThat(formular.lookupAll("." + FehlerZelle.KLASSE)).as(eintrag.getKey() + ": neutral, kein roter Rand").isEmpty();
+                formular.lookupAll(".button").stream().filter(n -> n instanceof javafx.scene.control.Button b
+                                && java.util.Set.of("Speichern", "Aktualisieren").contains(b.getText())).findFirst()
+                        .ifPresent(knopf -> ((javafx.scene.control.Button) knopf).fire());
+                SeitenPruefung.pruefe(eintrag.getKey() + " mit Fehlerrand", formular);
+                assertThat(formular.lookupAll("." + FehlerZelle.KLASSE)).as(eintrag.getKey() + ": nach dem Klick roter Rand").isNotEmpty();
+            }
         });
 
         List<String> fehler = new ArrayList<>();

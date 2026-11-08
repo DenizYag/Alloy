@@ -120,6 +120,8 @@ class SpeichermeldungFormulareTest {
 
     private static void fuellen(Parent formular) {
         int[] zaehler = {6}; // 6, 7, 8 ...: Beginn und Ende bekommen verschiedene Uhrzeiten, das Ende liegt nach dem Beginn
+        // Unberührt ist ein neues Formular neutral: Erst der Klick zeigt Rand und Blase an jedem Feld mit Fehler.
+        speichern(formular).fire();
         for (int runde = 0; runde < 6 && !randen(formular).isEmpty(); runde++) {
             for (Node feld : randen(formular)) {
                 if (feld instanceof TextField text && (text.getText() == null || text.getText().isBlank())) {

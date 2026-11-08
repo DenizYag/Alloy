@@ -118,6 +118,11 @@ class SeitenwechselFehlerTest {
             return FehlerkonzeptHilfe.blasen(huelle);
         }
 
+        /** Die sichtbaren Felder mit rotem Rand. */
+        List<Node> randen() {
+            return formular.lookupAll("." + FehlerZelle.KLASSE).stream().filter(SeitenwechselFehlerTest::sichtbar).toList();
+        }
+
         /** Eine Eingabe, die das Formular ändert, aber nicht gültig macht (letztes freies Textfeld: ein optionales). */
         void aendern() {
             if (name.equals("Modulbereich")) { // der Name ist das einzige freie Feld: ihn zu füllen machte das Formular gültig
@@ -372,6 +377,83 @@ class SeitenwechselFehlerTest {
                 assertThat(f.blasen()).as(f.name() + ": nach dem Klick Blasen").isNotEmpty();
                 zuruecksetzenFuerNaechstenWechsel();
             }
+            return null;
+        });
+    }
+
+    // ---------- Unberührt = neutral ----------
+
+    @Test
+    void neueFormulareSindUnberuehrtNeutralOhneRoterRand() throws Exception {
+        fx(() -> {
+            for (Fall f : alleFormulare()) {
+                assertThat(f.randen()).as(f.name() + ": beim Öffnen kein roter Rand").isEmpty();
+                assertThat(FehlerkonzeptHilfe.grau(f.speichern())).as(f.name() + ": Knopf trotzdem grau und klickbar").isTrue();
+                assertThat(f.blasen()).as(f.name() + ": keine Blase").isEmpty();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    void derRandErscheintErstNachBeruehrungOderKlickUndAmAnfangEinesNeuenFormularsIstErWeg() throws Exception {
+        Studiengang p = profil("Neutral Beruehrung");
+        fx(() -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, x -> { }, () -> { }, x -> true, () -> { }, true);
+            Fall f = fall("Profil", formular, formular::hatAenderungen, formular::verlassenErlaubt, formular::neu);
+            Node name = formular.lookup("#studiengang-name");
+            Node nutzer = formular.lookup("#nutzer-name");
+            assertThat(f.randen()).isEmpty();
+
+            // berührt und leer gelassen: nur dieses Feld bekommt den Rand
+            FehlerKonzept.beruehren(name);
+            assertThat(f.randen()).containsExactly(name);
+
+            // der Klick: alle Felder mit Fehler
+            f.speichern().fire();
+            assertThat(f.randen()).contains(name, nutzer).hasSizeGreaterThan(1);
+
+            // ein neues Formular beginnt wieder neutral
+            Sprechblase.schliessen();
+            formular.neu();
+            f.formular().applyCss();
+            assertThat(f.randen()).as("nach dem Neuöffnen wieder neutral").isEmpty();
+            return null;
+        });
+        assertThat(p).isNotNull();
+    }
+
+    /** Ein Feld, das das Formular selbst fokussiert, zählt nicht; erst wenn der Nutzer hineinklickt und es leer verlässt. */
+    @Test
+    void dasVerlassenEinesBedientenFeldesBerueht() throws Exception {
+        fx(() -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, x -> { }, () -> { }, x -> true, () -> { }, true);
+            Fall f = fall("Profil", formular, formular::hatAenderungen, formular::verlassenErlaubt, formular::neu);
+            Node name = formular.lookup("#studiengang-name");
+            Node nutzer = formular.lookup("#nutzer-name");
+
+            nutzer.requestFocus(); // Fokus vom Formular gesetzt
+            name.requestFocus();
+            assertThat(f.randen()).as("ohne Bedienung kein Rand").isEmpty();
+
+            javafx.event.Event.fireEvent(name, new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0,
+                    javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
+            nutzer.requestFocus(); // der Nutzer hat in "name" geklickt und es leer verlassen
+            assertThat(f.randen()).as("bedient und leer verlassen: Rand").containsExactly(name);
+            return null;
+        });
+    }
+
+    @Test
+    void einGespeicherterDatensatzMitLeeremPflichtfeldHatSofortDenRand() throws Exception {
+        Studiengang ohneName = studiengangService.profilAnlegen("Ohne Dein Name", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        fx(() -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, x -> { }, () -> { }, x -> true, () -> { }, true);
+            Fall f = fall("Profil bearbeiten", formular, formular::hatAenderungen, formular::verlassenErlaubt,
+                    () -> formular.bearbeiten(studiengangService.alleProfile().stream().filter(s -> s.getId().equals(ohneName.getId()))
+                            .findFirst().orElseThrow()));
+            assertThat(f.randen()).as("bestehend: Rand sofort").containsExactly(formular.lookup("#nutzer-name"));
+            assertThat(f.blasen()).as("aber keine Blase vor dem Klick").isEmpty();
             return null;
         });
     }

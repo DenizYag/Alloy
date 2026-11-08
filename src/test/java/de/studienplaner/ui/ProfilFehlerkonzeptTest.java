@@ -114,11 +114,11 @@ class ProfilFehlerkonzeptTest {
     }
 
     @Test
-    void fehltEtwasStehtDerRoteRandSofortUndDerKnopfIstGrauAberKlickbarOhneBlase() throws Exception {
+    void fehltEtwasIstDasNeueFormularNeutralUndDerKnopfGrauAberKlickbarOhneBlase() throws Exception {
         fx(() -> {
             Fenster f = neuesFenster();
             for (String id : List.of("nutzer-name", "studiengang-name", "abschluss")) {
-                assertThat(FehlerZelle.hat(f.feld(id))).as("roter Rand " + id).isTrue();
+                assertThat(FehlerZelle.hat(f.feld(id))).as("unberührt: kein roter Rand " + id).isFalse();
             }
             assertThat(FehlerZelle.hat(f.feld("regelstudienzeit"))).as("vorbelegt: kein Fehler").isFalse();
             assertThat(f.speichern().getStyleClass()).contains("knopf-unvollstaendig").doesNotContain("hauptknopf");

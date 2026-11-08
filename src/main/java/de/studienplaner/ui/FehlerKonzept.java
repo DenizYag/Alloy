@@ -4,9 +4,10 @@ import javafx.scene.Node;
 import javafx.scene.control.DatePicker;
 
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -83,19 +84,170 @@ final class FehlerKonzept {
         return true;
     }
 
+    // ---------- Unberührt = neutral ----------
+
     /**
-     * Roter Rand an jedem Feld mit Fehler (immer, auch vor dem Klick), Knopf grau oder Hauptaktion, offene Blasen an korrigierten Feldern weg.
+     * Der Zustand eines geöffneten Formulars: welche Felder der Nutzer schon berührt hat. Ein Feld mit Fehler hat den roten Rand erst, wenn
+     * der Nutzer es berührt und leer gelassen oder geändert hat oder auf den Knopf geklickt hat; in einem gespeicherten Datensatz
+     * ({@code bestehend}) sofort. Jedes Öffnen eines Formulars baut eine neue Knopfzeile ({@link Formularbausteine#formularKnoepfe}) und
+     * damit eine neue Sitzung: Der Zustand beginnt neutral. Alle Mengen sind schwach (kein Festhalten geschlossener Formulare).
+     */
+    private static final class Sitzung {
+        final boolean bestehend;
+        boolean geklickt;
+        final Set<Node> felder = schwach();
+        final Set<Node> fehlerhaft = schwach();
+        final Set<Node> beruehrt = schwach();
+        final Set<Node> warInOrdnung = schwach();
+
+        Sitzung(boolean bestehend) {
+            this.bestehend = bestehend;
+        }
+
+        boolean rand(Node feld) {
+            return fehlerhaft.contains(feld) && (bestehend || geklickt || beruehrt.contains(feld) || hatEingabe(feld));
+        }
+
+        void zeichnen() {
+            felder.forEach(feld -> FehlerZelle.setzen(feld, rand(feld)));
+        }
+    }
+
+    /** Steht etwas im Feld, das der Nutzer geschrieben hat (ein Text, der nicht passt, ist eine Eingabe: er bekommt sofort den Rand)? */
+    private static boolean hatEingabe(Node feld) {
+        if (feld instanceof javafx.scene.control.DatePicker datum) {
+            return datum.getEditor().getText() != null && !datum.getEditor().getText().isBlank();
+        }
+        return feld instanceof javafx.scene.control.TextInputControl text && text.getText() != null && !text.getText().isBlank();
+    }
+
+    private static Set<Node> schwach() {
+        return java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    }
+
+    private static final Map<Node, Sitzung> FELDER = new WeakHashMap<>();
+    private static final Map<Formularbausteine.GrundKnopf, Sitzung> KNOEPFE = new WeakHashMap<>();
+    private static final Set<Node> BEOBACHTET = schwach();
+
+    private static Sitzung sitzung(Collection<? extends Node> felder, Formularbausteine.GrundKnopf knopf) {
+        if (knopf != null) {
+            return KNOEPFE.computeIfAbsent(knopf, k -> new Sitzung(k.bestehend()));
+        }
+        // Ohne eigenen Knopf (Weiter im Import): Die Sitzung hängt am ersten Feld.
+        Node erstes = felder.stream().filter(f -> f != null).findFirst().orElse(null);
+        Sitzung vorhanden = erstes == null ? null : FELDER.get(erstes);
+        return vorhanden != null ? vorhanden : new Sitzung(false);
+    }
+
+    /** Felder, in denen der Nutzer geklickt oder eine Taste gedrückt hat (ein Fokus, den das Formular selbst setzt, zählt nicht). */
+    private static final Set<Node> BEDIENT = schwach();
+
+    /** Verlässt der Nutzer ein Feld mit Fehler, das er bedient hat, hat er es berührt und leer gelassen: Jetzt bekommt es den Rand. */
+    private static void beobachten(Node feld) {
+        if (!BEOBACHTET.add(feld)) {
+            return;
+        }
+        feld.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> BEDIENT.add(feld));
+        feld.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> BEDIENT.add(feld));
+        if (feld.getScene() != null) {
+            szeneBeobachten(feld.getScene());
+        }
+        feld.sceneProperty().addListener((o, alt, neu) -> {
+            if (neu != null) {
+                szeneBeobachten(neu);
+            }
+        });
+    }
+
+    private static final Set<javafx.scene.Scene> SZENEN = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** Je Fenster einmal: Wechselt der Fokus aus einem Feld hinaus, ist es (wenn bedient) berührt. */
+    private static void szeneBeobachten(javafx.scene.Scene szene) {
+        if (SZENEN.add(szene)) {
+            szene.focusOwnerProperty().addListener((o, alt, neu) -> {
+                for (Node n = alt; n != null; n = n.getParent()) {
+                    if (BEOBACHTET.contains(n)) {
+                        if (!enthaelt(n, neu) && BEDIENT.remove(n)) {
+                            beruehren(n);
+                        }
+                        return;
+                    }
+                }
+            });
+        }
+    }
+
+    /** Ist {@code knoten} das Feld selbst oder steckt es darin? */
+    private static boolean enthaelt(Node feld, Node knoten) {
+        for (Node n = knoten; n != null; n = n.getParent()) {
+            if (n == feld) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Der Nutzer hat dieses Feld berührt (Fokus verlassen, Wert geändert): Hat es einen Fehler, bekommt es jetzt den Rand. */
+    static void beruehren(Node feld) {
+        Sitzung sitzung = FELDER.get(feld);
+        if (sitzung != null && !still) {
+            sitzung.beruehrt.add(feld);
+            FehlerZelle.setzen(feld, sitzung.rand(feld));
+        }
+    }
+
+    /** Der Klick auf den Knopf zeigt alle Fehler: Ab jetzt haben alle Felder mit Fehler den Rand. */
+    static void klickMerken(List<Sprechblase.Ziel> fehler, Node knopf) {
+        if (still) {
+            return;
+        }
+        Set<Sitzung> sitzungen = new java.util.LinkedHashSet<>();
+        for (Sprechblase.Ziel ziel : fehler) {
+            Sitzung sitzung = ziel.feld() == null ? null : FELDER.get(ziel.feld());
+            if (sitzung != null) {
+                sitzungen.add(sitzung);
+            } else if (ziel.feld() != null) {
+                FehlerZelle.setzen(ziel.feld(), true);
+            }
+        }
+        if (knopf instanceof Formularbausteine.GrundKnopf grund && KNOEPFE.get(grund) != null) {
+            sitzungen.add(KNOEPFE.get(grund));
+        }
+        sitzungen.forEach(sitzung -> {
+            sitzung.geklickt = true;
+            sitzung.zeichnen();
+        });
+    }
+
+    /**
+     * Roter Rand an jedem Feld mit Fehler, das der Nutzer berührt hat (oder in einem gespeicherten Datensatz), Knopf grau oder Hauptaktion,
+     * offene Blasen an korrigierten Feldern weg.
      *
      * @param felder alle Felder des Formulars, die einen Fehler haben können (die ohne Fehler verlieren den Rand)
      * @param knopf  der Speichern-, Weiter- oder Übernehmen-Knopf; null, wenn es keinen eigenen gibt
      */
     static void anwenden(Collection<? extends Node> felder, List<Sprechblase.Ziel> fehler, Formularbausteine.GrundKnopf knopf) {
-        Set<Node> fehlerhaft = new HashSet<>();
-        fehler.forEach(ziel -> fehlerhaft.add(ziel.feld()));
-        for (Node feld : felder) {
-            if (feld != null) {
-                FehlerZelle.setzen(feld, fehlerhaft.contains(feld));
+        Sitzung sitzung = sitzung(felder, knopf);
+        sitzung.fehlerhaft.clear();
+        fehler.forEach(ziel -> {
+            if (ziel.feld() != null) {
+                sitzung.fehlerhaft.add(ziel.feld());
             }
+        });
+        for (Node feld : felder) {
+            if (feld == null) {
+                continue;
+            }
+            sitzung.felder.add(feld);
+            FELDER.put(feld, sitzung);
+            beobachten(feld);
+            if (!sitzung.fehlerhaft.contains(feld)) {
+                sitzung.warInOrdnung.add(feld);
+            } else if (sitzung.warInOrdnung.contains(feld) && BEDIENT.contains(feld) && feld.getScene() != null
+                    && enthaelt(feld, feld.getScene().getFocusOwner())) {
+                sitzung.beruehrt.add(feld); // der Nutzer tippt im Feld und macht es ungültig (zum Beispiel leert er es)
+            }
+            FehlerZelle.setzen(feld, sitzung.rand(feld));
         }
         if (knopf != null) {
             knopf.setGrund(null); // bleibt klickbar: Der Klick zeigt die Blasen
@@ -115,6 +267,7 @@ final class FehlerKonzept {
             abweisen();
             return true;
         }
+        klickMerken(fehler, knopf);
         Node probe = fehler.stream().map(Sprechblase.Ziel::feld).filter(feld -> feld != null).findFirst().orElse(knopf);
         if (!Sprechblase.moeglichAn(probe)) { // kein Fenster mit Blasenebene (zum Beispiel in einem Test): Der Fehler geht nie verloren
             Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.stream().map(Sprechblase.Ziel::text).collect(java.util.stream.Collectors.joining(" ")));

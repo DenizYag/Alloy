@@ -1143,12 +1143,13 @@ class ProfilFormularTest {
                 ProfilFormular f = formularMitMeldung();
                 f.neu();
                 mitEingaben(f, studiengang, leer);
-                assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).as("roter Rand").isTrue();
+                assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).as("Namen eingegeben ohne Dein Name: noch neutral").isFalse();
                 assertThat(speichernKnopf(f).grund()).as("der Knopf ist nie gesperrt").isNull();
                 assertThat(speichernKnopf(f).knopf().getStyleClass()).as("grau, aber klickbar").contains("knopf-unvollstaendig")
                         .doesNotContain("hauptknopf");
                 assertThat(speichernKnopf(f).knopf().isDisabled()).isFalse();
                 assertThat(f.speichernOk()).as("man bleibt im Formular").isFalse();
+                assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).as("nach dem Klick: roter Rand").isTrue();
                 assertThat(irgendeinTextNenntDenNamen(f)).as("kein Meldungstext").isFalse();
                 return null;
             });
