@@ -1973,3 +1973,32 @@
 .schalter-zelle:disabled .schalter-spur:an {
     -fx-background-color: -schalter-an-gesperrt;
 }
+
+/* ---------- Fehlerkonzept ----------
+   Ein Speichern-, Weiter- oder Übernehmen-Knopf, dem Angaben fehlen, ist grau, bleibt aber klickbar (Kontrast 4,6 : 1). Der Klick zeigt an jedem
+   fehlerhaften Feld eine Sprechblase (Sprechblase.java), eine Ebene über dem Inhalt. */
+.button.knopf-unvollstaendig {
+    -fx-background-color: -token-feld-rand, -knopf-grau-grund;
+    -fx-text-fill: -knopf-grau-text;
+}
+
+.button.knopf-unvollstaendig:hover,
+.button.knopf-unvollstaendig:armed,
+.button.knopf-unvollstaendig:focused {
+    -fx-background-color: -token-fokus, -knopf-grau-grund;
+}
+
+.sprechblase {
+    -fx-background-color: -sprechblase-grund;
+    -fx-background-radius: 8;
+    -fx-border-color: -sprechblase-rand;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 6 10 6 10;
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text;
+}
+
+.sprechblase-pfeil {
+    -fx-fill: -sprechblase-rand;
+}

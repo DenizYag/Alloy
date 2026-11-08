@@ -178,7 +178,7 @@ public class StudienplanerFx extends Application {
         navigationsleiste.fokusZumInhalt(this::seiteFokussieren);
         navigationsleiste.tippsAnSetzen(() -> aktuellesProfil != null && einstellungService.tippsAn(aktuellesProfil.getId()));
         navigationen();
-        StackPane wurzel = new StackPane(layout, navigationsleiste.overlay(), Statusband.installieren());
+        StackPane wurzel = new StackPane(layout, navigationsleiste.overlay(), Sprechblase.installieren(), Statusband.installieren());
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.

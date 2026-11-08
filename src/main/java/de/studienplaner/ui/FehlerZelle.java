@@ -15,9 +15,13 @@ final class FehlerZelle {
     }
 
     static void setzen(Node knoten, boolean fehler) {
-        knoten.getStyleClass().remove(KLASSE);
+        if (fehler == hat(knoten)) {
+            return; // nichts ändern: Jedes Umschalten der Klasse stößt ein neues Anwenden des CSS an (stört zum Beispiel offene Listen)
+        }
         if (fehler) {
             knoten.getStyleClass().add(KLASSE);
+        } else {
+            knoten.getStyleClass().remove(KLASSE);
         }
     }
 

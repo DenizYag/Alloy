@@ -777,6 +777,15 @@ final class Formularbausteine {
             label.setText(grund());
         }
 
+        /**
+         * Fehlerkonzept: Fehlen dem Formular Angaben, ist der Knopf grau und bleibt klickbar (der Klick zeigt die Sprechblasen), sonst die
+         * Hauptaktion in Hellblau. Ohne Sperre per {@link #setGrund}: der Knopf ist nie gesperrt.
+         */
+        void unvollstaendig(boolean grau) {
+            knopf.getStyleClass().removeAll("knopf-unvollstaendig", "hauptknopf");
+            knopf.getStyleClass().add(grau ? "knopf-unvollstaendig" : "hauptknopf");
+        }
+
         /** Der Grund der Sperre; null = Knopf aktiv. */
         String grund() {
             return gesperrt ? grundHinweis.getText() : null;
