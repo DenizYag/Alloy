@@ -95,6 +95,38 @@ class DatenOrteOptionenTest {
         });
     }
 
+    /** Gemessen: In "Daten" steht der Info-Text zum Import zwischen dem Klausur-Termin-Import und dem Datenordner, nicht darunter. */
+    @Test
+    void derInfoTextZumImportStehtZwischenKlausurTerminImportUndDatenordner() throws Exception {
+        Path standard = temp.resolve("standard");
+        DatenOrdnerDialog.Angaben a = angaben(standard, null, standard);
+        fx(() -> {
+            OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, 1L);
+            ansicht.klausurImportOeffnerSetzen(() -> { });
+            ansicht.datenOrteZeigen(a, standard, "Letzte Sicherung: noch keine");
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Optionen Daten mit Info zwischen den Zeilen", ansicht);
+            assertThat(mass.gekuerzt()).as("nichts gekürzt, kein Scrollen bei 1280 x 820").isEmpty();
+
+            double stine = oben(ansicht, de.studienplaner.service.OptionenText.STINE_TITEL);
+            double klausur = oben(ansicht, de.studienplaner.service.KlausurTerminText.TITEL);
+            double info = oben(ansicht, de.studienplaner.service.OptionenText.IMPORT_INFO);
+            double datenordner = oben(ansicht, DatenOrtText.DATENORDNER_TITEL);
+            double sicherungsordner = oben(ansicht, DatenOrtText.SICHERUNGSORDNER_TITEL);
+            double letzte = oben(ansicht, "Letzte Sicherung: noch keine");
+            assertThat(List.of(stine, klausur, info, datenordner, sicherungsordner, letzte))
+                    .as("Stine-Import, Klausur-Termin-Import, Info-Text, Datenordner, Sicherungsordner, letzte Sicherung von oben nach unten")
+                    .isSorted().doesNotHaveDuplicates();
+            return null;
+        });
+    }
+
+    /** Die Oberkante (in der Szene) des ersten Labels, dessen Text mit dem gesuchten beginnt oder ihn enthält. */
+    private static double oben(OptionenAnsicht ansicht, String text) {
+        return ansicht.lookupAll(".label").stream().filter(n -> n instanceof Label l && l.getText() != null && l.getText().contains(text))
+                .map(n -> n.localToScene(n.getBoundsInLocal()).getMinY()).findFirst()
+                .orElseThrow(() -> new AssertionError("kein Text " + text));
+    }
+
     @Test
     void aufStandardZurueckIstBeiSchonStandardNurEinHinweis() throws Exception {
         Path standard = temp.resolve("standard");

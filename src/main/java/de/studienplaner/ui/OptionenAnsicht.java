@@ -60,17 +60,17 @@ final class OptionenAnsicht extends VBox {
         datenOrtKnoten.clear();
         de.studienplaner.service.DatenOrtDatei.Einstellung vorgemerkt = de.studienplaner.service.DatenOrtDatei.lesen(angaben.datei());
         Runnable neu = () -> datenOrteZeigen(angaben, geoeffnet, letzteZeile);
-        datenOrtZeile(2, de.studienplaner.service.DatenOrtText.DATENORDNER_TITEL,
+        datenOrtZeile(3, de.studienplaner.service.DatenOrtText.DATENORDNER_TITEL,
                 de.studienplaner.service.DatenOrtText.zeile(geoeffnet, geoeffnet.equals(angaben.standardDaten())), vorgemerkt.datenordnerNeu(),
                 () -> DatenOrdnerDialog.datenordnerAendern(getScene().getWindow(), angaben),
                 () -> DatenOrdnerDialog.datenordnerStandard(angaben), neu);
-        datenOrtZeile(3, de.studienplaner.service.DatenOrtText.SICHERUNGSORDNER_TITEL,
+        datenOrtZeile(4, de.studienplaner.service.DatenOrtText.SICHERUNGSORDNER_TITEL,
                 de.studienplaner.service.DatenOrtText.zeile(angaben.ort().sicherungsordner(), angaben.ort().sicherungStandard()),
                 vorgemerkt.sicherungsordnerNeu(), () -> DatenOrdnerDialog.sicherungsordnerAendern(getScene().getWindow(), angaben),
                 () -> DatenOrdnerDialog.sicherungsordnerStandard(angaben), neu);
         VBox letzte = new VBox(2, grauerText(letzteZeile));
         GridPane.setValignment(letzte, VPos.TOP);
-        datenRaster.add(letzte, 0, 4);
+        datenRaster.add(letzte, 0, 5);
         datenOrtKnoten.add(letzte);
     }
 
@@ -168,7 +168,11 @@ final class OptionenAnsicht extends VBox {
         daten.add(stineText, 0, 0);
         daten.add(stine, 1, 0);
         datenRaster = daten;
-        anzeige.getChildren().addAll(daten, InfoHinweis.tippZeile(OptionenText.IMPORT_INFO));
+        // Der Info-Text zum Import steht zwischen den beiden Importen (Zeile 0 und 1) und den Ordnern (ab Zeile 3), über beide Spalten.
+        javafx.scene.Node importInfo = InfoHinweis.tippZeile(OptionenText.IMPORT_INFO);
+        GridPane.setColumnSpan(importInfo, 2);
+        daten.add(importInfo, 0, 2);
+        anzeige.getChildren().add(daten);
 
         VBox inhalt = new VBox(anzeige);
         reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(index == 0 ? anzeige : lernplaner),
