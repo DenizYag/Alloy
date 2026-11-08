@@ -74,12 +74,13 @@ class DatenPfadTest {
     }
 
     @Test
-    void dieUrlHatGenauDieOptionDbCloseOnExitFalseUndSonstKeine() {
+    void dieUrlHatGenauDieDreiOptionenUndSonstKeine() {
         String url = DatenPfad.jdbcUrl(tmp.resolve("daten"));
 
-        assertThat(DatenPfad.URL_OPTION).isEqualTo(";DB_CLOSE_ON_EXIT=FALSE");
-        assertThat(url).endsWith("/daten/" + DatenPfad.DB_NAME + ";DB_CLOSE_ON_EXIT=FALSE");
-        assertThat(url.chars().filter(z -> z == ';').count()).isEqualTo(1); // keine weitere Option
+        // DB_CLOSE_ON_EXIT=FALSE (stop() schließt selbst), keine Verdichtung im Betrieb und beim Schließen (Schutz vor dem Rückfall auf alte Chunks)
+        assertThat(DatenPfad.URL_OPTION).isEqualTo(";DB_CLOSE_ON_EXIT=FALSE;AUTO_COMPACT_FILL_RATE=0;MAX_COMPACT_TIME=0");
+        assertThat(url).endsWith("/daten/" + DatenPfad.DB_NAME + ";DB_CLOSE_ON_EXIT=FALSE;AUTO_COMPACT_FILL_RATE=0;MAX_COMPACT_TIME=0");
+        assertThat(url.chars().filter(z -> z == ';').count()).isEqualTo(3); // keine weitere Option
         assertThat(DatenPfad.ordnerAusUrl(url)).contains(tmp.resolve("daten").toAbsolutePath().normalize()); // die Option stört die Ordner-Anzeige nicht
     }
 

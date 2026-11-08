@@ -27,8 +27,14 @@ public final class DatenPfad {
     /** Anfang der URL für eine H2-Datei (damit Tests den Text nicht selbst schreiben). */
     public static final String URL_VORSATZ = "jdbc:h2:" + "file:";
     public static final String DB_NAME = "studienplaner";
-    /** Einzige Option der URL: H2 schließt die Datenbank nicht selbst beim Beenden der JVM, das macht {@code stop()} in der richtigen Reihenfolge. */
-    public static final String URL_OPTION = ";DB_CLOSE_ON_EXIT=FALSE";
+    /**
+     * Die Optionen der URL: {@code DB_CLOSE_ON_EXIT=FALSE}: H2 schließt die Datenbank nicht selbst beim Beenden der JVM, das macht {@code stop()}
+     * in der richtigen Reihenfolge. {@code AUTO_COMPACT_FILL_RATE=0} und {@code MAX_COMPACT_TIME=0}: H2 verdichtet die Datei weder im Betrieb noch
+     * beim Schließen (es schreibt Chunks nicht um und verschiebt sie nicht). Hintergrund: Mehrmals öffnete H2 eine sauber beendete Datei auf einem
+     * alten Stand (Chunk 2021) zurück, weil kein neuerer Chunk-Satz mehr vollständig gültig war; das Umschreiben beim Schließen ist der Verdacht
+     * (nicht belegt, im Versuch mit erfundenen Daten nicht reproduzierbar). Der Preis: Die Datei wächst schneller; sie ist klein (unter 1 MB).
+     */
+    public static final String URL_OPTION = ";DB_CLOSE_ON_EXIT=FALSE;AUTO_COMPACT_FILL_RATE=0;MAX_COMPACT_TIME=0";
 
     private DatenPfad() {
     }
