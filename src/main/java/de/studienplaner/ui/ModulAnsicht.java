@@ -308,7 +308,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 }
                 setText(geplantText(zeile, false));
                 Formularbausteine.spalteWaechstMit(this, getText()); // mehrere Semester: nur diese Spalte wird breiter, nichts wird gekürzt
-                setTooltip(zeile.geplanteSemester().isEmpty() ? null : TooltipFabrik.neu(geplantText(zeile, true)));
+                setTooltip(zeile.geplanteSemester().isEmpty() ? null : TooltipFabrik.geteilt(geplantText(zeile, true)));
             }
         });
         // Sortieren nach dem frühesten eingeplanten Semester (nicht eingeplant zuletzt).
@@ -360,7 +360,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 return null;
             }
         });
-        angeboten.setTooltip(TooltipFabrik.neu(ModulFeldText.TIPP_ANGEBOTEN));
+        angeboten.setTooltip(TooltipFabrik.geteilt(ModulFeldText.TIPP_ANGEBOTEN));
         angeboten.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(angeboten, Priority.ALWAYS);
         sichtbar(angebotenMarke, false);
@@ -866,20 +866,20 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 pruefungsformText.clear();
             }
         });
-        pruefungsdauer.setTooltip(TooltipFabrik.neu(ModulFeldText.TIPP_PRUEFUNGSDAUER));
+        pruefungsdauer.setTooltip(TooltipFabrik.geteilt(ModulFeldText.TIPP_PRUEFUNGSDAUER));
         muendlich.getItems().addAll(new Wahl<>(null, ModulFeldText.UNBEKANNT), new Wahl<>(Boolean.TRUE, ModulFeldText.JA),
                 new Wahl<>(Boolean.FALSE, ModulFeldText.NEIN));
         muendlich.setValue(muendlich.getItems().get(0));
         muendlich.setMaxWidth(Double.MAX_VALUE);
         Formularbausteine.optional(benotung, "Höchstens 300 Zeichen.");
-        uebungsCp.setTooltip(TooltipFabrik.neu(ModulFeldText.tippUebungsCp()));
-        praesenz.setTooltip(TooltipFabrik.neu(ModulFeldText.TIPP_PRAESENZ));
+        uebungsCp.setTooltip(TooltipFabrik.geteilt(ModulFeldText.tippUebungsCp()));
+        praesenz.setTooltip(TooltipFabrik.geteilt(ModulFeldText.TIPP_PRAESENZ));
         // Live-Anzeige der Stunden hinter dem Feld: "= 56 h" (Setzen über einen Listener, kein bind).
         praesenz.textProperty().addListener((eigenschaft, vorher, jetzt) -> praesenzStundenAnzeigen());
         HBox praesenzZeile = new HBox(8, praesenz, praesenzStunden);
         praesenzZeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        selbststudium.setTooltip(TooltipFabrik.neu(ModulFeldText.TIPP_SELBSTSTUDIUM));
-        lernaufwand.setTooltip(TooltipFabrik.neu(ModulFeldText.TIPP_EIGENER_LERNAUFWAND));
+        selbststudium.setTooltip(TooltipFabrik.geteilt(ModulFeldText.TIPP_SELBSTSTUDIUM));
+        lernaufwand.setTooltip(TooltipFabrik.geteilt(ModulFeldText.TIPP_EIGENER_LERNAUFWAND));
 
         VBox inhalt = new VBox(8, KalenderFormular.feld(ModulFeldText.STUDIENLEISTUNG, studienleistung),
                 KalenderFormular.feld(ModulFeldText.PRUEFUNGSFORM, pruefungsform), pruefungsformTextBox,

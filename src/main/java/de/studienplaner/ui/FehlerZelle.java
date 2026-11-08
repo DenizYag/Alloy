@@ -28,7 +28,7 @@ final class FehlerZelle {
     /** Roter Rand mit dem Grund als Tooltip; {@code grund == null} nimmt Rand und Tooltip weg. */
     static void setzen(Control knoten, String grund) {
         setzen(knoten, grund != null);
-        knoten.setTooltip(grund == null ? null : TooltipFabrik.neu(grund));
+        knoten.setTooltip(grund == null ? null : TooltipFabrik.geteilt(grund));
     }
 
     static boolean hat(Node knoten) {

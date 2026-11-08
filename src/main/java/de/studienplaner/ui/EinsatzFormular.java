@@ -251,7 +251,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                     boolean aus = !leerZelle && tag != null && einsatz != null && tag.isBefore(einsatz);
                     setDisable(aus);
                     setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                    setTooltip(aus ? TooltipFabrik.neu("Vor dem Tag des Einsatzes") : null);
+                    setTooltip(aus ? TooltipFabrik.geteilt("Vor dem Tag des Einsatzes") : null);
                 }
             });
         }

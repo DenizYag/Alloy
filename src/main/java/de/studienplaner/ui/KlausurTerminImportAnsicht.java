@@ -213,7 +213,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
             }
         });
         Button leeren = new Button(ImportText.ZURUECKSETZEN);
-        leeren.setTooltip(TooltipFabrik.neu(ImportText.ZURUECKSETZEN_TIPP));
+        leeren.setTooltip(TooltipFabrik.geteilt(ImportText.ZURUECKSETZEN_TIPP));
         leeren.setOnAction(event -> {
             eingabe.selectAll();
             eingabe.replaceSelection("");
@@ -357,7 +357,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
             }
         });
         box.setValue(liste.stream().filter(w -> w.nr() == semesterNr).findFirst().orElse(null));
-        box.setTooltip(TooltipFabrik.neu(KlausurTerminText.SEMESTER_TIPP));
+        box.setTooltip(TooltipFabrik.geteilt(KlausurTerminText.SEMESTER_TIPP));
         box.valueProperty().addListener((o, a, b) -> {
             if (b != null && b.nr() != semesterNr) {
                 semesterSetzen(b.nr());
@@ -698,7 +698,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                 fuellt = false;
                 Ergebnis e = ergebnis(z);
                 String grund = e == null ? null : e.modulFehler();
-                box.setTooltip(grund != null ? TooltipFabrik.neu(grund) : gewaehlt == null ? null : TooltipFabrik.neu(gewaehlt.name()));
+                box.setTooltip(grund != null ? TooltipFabrik.geteilt(grund) : gewaehlt == null ? null : TooltipFabrik.geteilt(gewaehlt.name()));
                 Formularbausteine.zellenAuswahl(this, box);
                 FehlerZelle.setzen(this, grund);
             }
@@ -709,7 +709,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
     /** Zelle der Modul-Auswahl: Kürzel, voller Name im Tooltip; der Platzhalter (id null) ist grau und in der Liste nicht wählbar. */
     private static ListCell<ModulWahl> modulZelle(boolean knopf) {
         ListCell<ModulWahl> zelle = Formularbausteine.platzhalterZelle(m -> m.id() == null ? KlausurTerminText.nichtAngelegt(m.kurz()) : m.kurz(), m -> m.id() == null, knopf);
-        zelle.itemProperty().addListener((o, a, m) -> zelle.setTooltip(m == null || m.id() == null ? null : TooltipFabrik.neu(m.name())));
+        zelle.itemProperty().addListener((o, a, m) -> zelle.setTooltip(m == null || m.id() == null ? null : TooltipFabrik.geteilt(m.name())));
         return zelle;
     }
 
@@ -734,7 +734,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                         }
                         boolean istModulArt = form == modulArt(getItem() == null ? null : zeileDerZelle());
                         setText(form.getKurzname() + (istModulArt ? " ✓" : ""));
-                        setTooltip(TooltipFabrik.neu(form.getAnzeigename() + (istModulArt ? " (" + KlausurTerminText.ART_DES_MODULS + ")" : "")));
+                        setTooltip(TooltipFabrik.geteilt(form.getAnzeigename() + (istModulArt ? " (" + KlausurTerminText.ART_DES_MODULS + ")" : "")));
                         if (istModulArt) {
                             getStyleClass().add("art-modul");
                         }
@@ -745,7 +745,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                     protected void updateItem(Pruefungsform form, boolean leer) {
                         super.updateItem(form, leer);
                         setText(leer || form == null ? null : form.getKurzname());
-                        setTooltip(leer || form == null ? null : TooltipFabrik.neu(form.getAnzeigename()));
+                        setTooltip(leer || form == null ? null : TooltipFabrik.geteilt(form.getAnzeigename()));
                     }
                 });
                 box.valueProperty().addListener((o, a, b) -> {
@@ -868,7 +868,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                     FehlerZelle.setzen(this, null);
                     setText(String.valueOf(e.versuchNr()));
                     setAlignment(javafx.geometry.Pos.CENTER);
-                    setTooltip(TooltipFabrik.neu(KlausurTerminText.VERSUCH_ANZEIGE_TIPP));
+                    setTooltip(TooltipFabrik.geteilt(KlausurTerminText.VERSUCH_ANZEIGE_TIPP));
                     return;
                 }
                 fuellt = true;
@@ -965,7 +965,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                 // Mit einer Warnung in dieser Zelle zeigt die Warnmarkierung den vollen Text (kein zweiter Tooltip)
                 boolean markiert = warnungenDerZeile(z).stream().anyMatch(w -> w.feld() == de.studienplaner.service.WarnFeld.STATUS);
                 if (lang != null && !markiert) {
-                    setTooltip(TooltipFabrik.neu(lang));
+                    setTooltip(TooltipFabrik.geteilt(lang));
                 }
             }
         });

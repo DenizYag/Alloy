@@ -334,7 +334,7 @@ class VersuchFormular extends VBox {
                 if (grund != null) {
                     getStyleClass().add("gesperrt-eintrag");
                 }
-                setTooltip(grund == null ? null : TooltipFabrik.neu(grund));
+                setTooltip(grund == null ? null : TooltipFabrik.geteilt(grund));
             }
         });
         // Neuer Versuch mit Modulauswahl: Nach der Wahl gelten Semester und Termine dieses Moduls.
@@ -426,11 +426,11 @@ class VersuchFormular extends VBox {
             protected void updateItem(de.studienplaner.model.Pruefungsform form, boolean leer) {
                 super.updateItem(form, leer);
                 setText(leer || form == null ? null : form.getKurzname());
-                setTooltip(leer || form == null ? null : TooltipFabrik.neu(form.getAnzeigename()));
+                setTooltip(leer || form == null ? null : TooltipFabrik.geteilt(form.getAnzeigename()));
             }
         });
-        artAuswahl.setTooltip(TooltipFabrik.neu("Art der Prüfung"));
-        artAuswahl.valueProperty().addListener((o, a, b) -> artAuswahl.setTooltip(TooltipFabrik.neu(b == null ? "Art der Prüfung" : b.getAnzeigename())));
+        artAuswahl.setTooltip(TooltipFabrik.geteilt("Art der Prüfung"));
+        artAuswahl.valueProperty().addListener((o, a, b) -> artAuswahl.setTooltip(TooltipFabrik.geteilt(b == null ? "Art der Prüfung" : b.getAnzeigename())));
         artAuswahl.getStyleClass().add("zellen-auswahl"); // kompakt (24 px), damit die Zeile mit Ergebnis nicht höher wird
 
         // Notenspiegel: einklappbar, standardmäßig zu, 11 kleine Zahlenfelder.
@@ -475,7 +475,7 @@ class VersuchFormular extends VBox {
                     boolean ausserhalb = !leer && tag != null && phase != null && !phase.enthaelt(tag);
                     setDisable(ausserhalb);
                     setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                    setTooltip(ausserhalb ? TooltipFabrik.neu("Außerhalb der Prüfungsphase von " + semesterMitLage(studiengang, phaseSemester)
+                    setTooltip(ausserhalb ? TooltipFabrik.geteilt("Außerhalb der Prüfungsphase von " + semesterMitLage(studiengang, phaseSemester)
                             + " (" + phase.kurz() + ")") : null);
                 }
             };

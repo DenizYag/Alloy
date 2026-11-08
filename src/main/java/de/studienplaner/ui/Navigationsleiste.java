@@ -105,7 +105,7 @@ public class Navigationsleiste extends HBox {
         profilAktionen.put(ProfilAktion.OPTIONEN, optionen);
         profilAktionen.put(ProfilAktion.WECHSELN, profilWechseln);
         zumMenue.getStyleClass().add("nav-knopf");
-        zumMenue.setTooltip(TooltipFabrik.neu(NavigationText.MENUE_TOOLTIP));
+        zumMenue.setTooltip(TooltipFabrik.geteilt(NavigationText.MENUE_TOOLTIP));
         fokusRahmen(zumMenue);
         zumMenue.setOnAction(event -> {
             schliessen();
@@ -543,7 +543,7 @@ public class Navigationsleiste extends HBox {
             default -> { }
         }
         if (tooltip != null) {
-            eintrag.setTooltip(TooltipFabrik.neu(tooltip));
+            eintrag.setTooltip(TooltipFabrik.geteilt(tooltip));
         }
         eintrag.setOnAction(event -> aktion.run());
         return eintrag;

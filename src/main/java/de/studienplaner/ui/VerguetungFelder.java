@@ -93,15 +93,15 @@ final class VerguetungFelder extends VBox {
         lohnBetrag.setPromptText("z. B. 25,00");
         Formularbausteine.optional(einheit);
         einheit.setPromptText("60");
-        einheit.setTooltip(TooltipFabrik.neu("Für wie viele Minuten gilt der Betrag? Leer = 60 Minuten (eine Stunde). "
+        einheit.setTooltip(TooltipFabrik.geteilt("Für wie viele Minuten gilt der Betrag? Leer = 60 Minuten (eine Stunde). "
                 + "Beispiel: Honorar 25 € je 45 Minuten."));
         berechnungEinrichten();
-        stunden.setTooltip(TooltipFabrik.neu("Mit vereinbarten Stunden führt das Job-Profil ein Stundenkonto: Du siehst pro "
+        stunden.setTooltip(TooltipFabrik.geteilt("Mit vereinbarten Stunden führt das Job-Profil ein Stundenkonto: Du siehst pro "
                 + "Monat Plus oder Minus. Das Gehalt wird dadurch nie gekürzt."));
         wochen.setPromptText("4,33");
-        wochen.setTooltip(TooltipFabrik.neu("Wie viele Wochen ein Monat zählt. Leer = 4,33."));
+        wochen.setTooltip(TooltipFabrik.geteilt("Wie viele Wochen ein Monat zählt. Leer = 4,33."));
         startsaldo.setPromptText("0");
-        startsaldo.setTooltip(TooltipFabrik.neu("Plus- oder Minusstunden aus der Zeit vor dem ersten Monat im Programm. "
+        startsaldo.setTooltip(TooltipFabrik.geteilt("Plus- oder Minusstunden aus der Zeit vor dem ersten Monat im Programm. "
                 + "Darf negativ sein. Leer = 0."));
         live.setStyle("-fx-font-weight: bold; -fx-text-fill: #2E7D32;");
         live.setWrapText(true);

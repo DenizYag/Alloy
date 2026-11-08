@@ -84,7 +84,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         zusammenfassung.getStyleClass().add("import-zusammenfassung");
         SchalterZelle ergebnisse = new SchalterZelle(ImportText.ERGEBNISSE_UEBERNEHMEN);
         ergebnisse.setSelected(auswahl.ergebnisseUebernehmen());
-        ergebnisse.setTooltip(TooltipFabrik.neu(ImportText.ERGEBNISSE_TIPP));
+        ergebnisse.setTooltip(TooltipFabrik.geteilt(ImportText.ERGEBNISSE_TIPP));
         ergebnisse.selectedProperty().addListener((o, alt, neu) -> {
             auswahl.ergebnisseUebernehmen(neu);
             geaendert = true;
@@ -121,11 +121,11 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     private TitledPane bereichZeile(ImportVorschau.Bereich bereich) {
         CheckBox dabei = new CheckBox();
         dabei.setSelected(auswahl.bereichGewaehlt(bereich.index()));
-        dabei.setTooltip(TooltipFabrik.neu(ImportText.BEREICH_AUS));
+        dabei.setTooltip(TooltipFabrik.geteilt(ImportText.BEREICH_AUS));
 
         Label chip = BereichsChip.neu(bereich.name(), auswahl.farbe(bereich.index(), bereich.farbe()).name());
         chip.getStyleClass().add("import-chip");
-        chip.setTooltip(TooltipFabrik.neu(ImportText.FARBE_TIPP));
+        chip.setTooltip(TooltipFabrik.geteilt(ImportText.FARBE_TIPP));
         farbwahlAn(chip, bereich);
 
         ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
@@ -227,7 +227,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         javafx.scene.Node kuerzel;
         if (aenderbar) {
             TextField feld = new TextField(auswahl.kuerzel(modul.id(), modul.kuerzel()));
-            feld.setTooltip(TooltipFabrik.neu(ImportText.KUERZEL_TIPP));
+            feld.setTooltip(TooltipFabrik.geteilt(ImportText.KUERZEL_TIPP));
             feld.setPrefWidth(100);
             feld.textProperty().addListener((o, alt, neu) -> {
                 auswahl.kuerzelSetzen(modul.id(), neu);
@@ -244,7 +244,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
 
         Label name = new Label(modul.titel());
         name.setMinWidth(0);
-        name.setTooltip(TooltipFabrik.neu(modul.titel()));
+        name.setTooltip(TooltipFabrik.geteilt(modul.titel()));
         HBox.setHgrow(name, Priority.ALWAYS);
         name.setMaxWidth(Double.MAX_VALUE);
 
@@ -305,7 +305,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         });
         wahl.setValue(vorschau.bereiche().get(auswahl.bereich(modul.id(), modul.bereichIndex())));
         wahl.setPrefWidth(230);
-        wahl.setTooltip(TooltipFabrik.neu(ImportText.BEREICH_FEHLT_TIPP));
+        wahl.setTooltip(TooltipFabrik.geteilt(ImportText.BEREICH_FEHLT_TIPP));
         wahl.valueProperty().addListener((o, alt, neu) -> {
             if (neu != null && alt != null && neu.index() != alt.index()) {
                 auswahl.modulBereichSetzen(modul.id(), neu.index());
@@ -317,7 +317,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         });
         Label marke = new Label(ImportText.BEREICH_FEHLT);
         marke.getStyleClass().add("import-bereich-fehlt");
-        marke.setTooltip(TooltipFabrik.neu(ImportText.BEREICH_FEHLT_TIPP));
+        marke.setTooltip(TooltipFabrik.geteilt(ImportText.BEREICH_FEHLT_TIPP));
         return new HBox(6, marke, wahl);
     }
 
@@ -338,7 +338,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
             Label punkte = bereichPunkte.get(bereich.index());
             int summe = vorschau.punkteVon(bereich.index(), auswahl);
             punkte.setText(ImportText.bereichNoetig(bereich.mindestAusModulen() ? summe : bereich.mindestCp()));
-            punkte.setTooltip(TooltipFabrik.neu(ImportText.bereichPunkteTipp(summe, bereich.mindestCp())));
+            punkte.setTooltip(TooltipFabrik.geteilt(ImportText.bereichPunkteTipp(summe, bereich.mindestCp())));
         }
         for (ImportVorschau.Modul modul : vorschau.module()) {
             modulStatus.get(modul.id()).setText(statusText(modul));
@@ -373,7 +373,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
                 }, m.titelAbweicht()));
                 String tipp = m == null ? null
                         : ImportText.statusTipp(m.status() == ImportErgaenzen.Status.ERGAENZT, m.anzeigeFelder(), m.titelAbweicht());
-                label.setTooltip(tipp == null ? null : TooltipFabrik.neu(tipp));
+                label.setTooltip(tipp == null ? null : TooltipFabrik.geteilt(tipp));
             }
         }
     }

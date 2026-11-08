@@ -30,7 +30,8 @@ final class AutoSpeichern {
 
     static Entscheidung entscheide(boolean aenderungen, boolean immerFragen) {
         stumm = false;
-        return ZwischenspeicherRegel.entscheide(aenderungen, an.getAsBoolean(), immerFragen);
+        // Die Option wird nur gelesen (Datenbankzugriff), wenn es etwas zu speichern gibt: Ohne Änderung ist die Entscheidung immer KEINE.
+        return ZwischenspeicherRegel.entscheide(aenderungen, aenderungen && an.getAsBoolean(), immerFragen);
     }
 
     /**

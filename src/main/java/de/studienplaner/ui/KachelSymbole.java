@@ -140,7 +140,7 @@ final class KachelSymbole {
         marke.setMinSize(groesse, groesse);
         marke.setPrefSize(groesse, groesse);
         marke.setMaxSize(groesse, groesse);
-        Tooltip.install(marke, TooltipFabrik.neu("Überfällig"));
+        Tooltip.install(marke, TooltipFabrik.geteilt("Überfällig"));
         return marke;
     }
 }

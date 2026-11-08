@@ -63,7 +63,7 @@ final class Statusband {
         Label schliessen = new Label("✕");
         schliessen.getStyleClass().add("meldung-schliessen");
         schliessen.setCursor(Cursor.HAND);
-        schliessen.setTooltip(TooltipFabrik.neu("Schließen"));
+        schliessen.setTooltip(TooltipFabrik.geteilt("Schließen"));
         schliessen.setOnMouseClicked(event -> schliessen());
 
         AKTION.getStyleClass().add("meldung-aktion");
@@ -145,7 +145,7 @@ final class Statusband {
                 : ABLAUF.zeigenDauerhaft(meldungsArt, text);
         aktionLauf = meldung.isPresent() ? aktion : null;
         AKTION.setText(aktionText == null ? "" : aktionText);
-        AKTION.setTooltip(aktionTipp == null ? null : TooltipFabrik.neu(aktionTipp));
+        AKTION.setTooltip(aktionTipp == null ? null : TooltipFabrik.geteilt(aktionTipp));
         Formularbausteine.sichtbar(AKTION, meldung.isPresent() && aktion != null);
         if (meldung.isEmpty()) {
             bewegen(false);

@@ -179,7 +179,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         if (importBestaetigt != null) { // im Import bleibt der Name optional
             Formularbausteine.optional(nutzerName, "Nur für die Begrüßung im Menü.");
         } else { // im Profilformular ist er Pflicht (roter Rand, kein Text)
-            nutzerName.setTooltip(TooltipFabrik.neu("Pflichtfeld. Der Name steht in der Begrüßung im Menü."));
+            nutzerName.setTooltip(TooltipFabrik.geteilt("Pflichtfeld. Der Name steht in der Begrüßung im Menü."));
         }
         abschluss.getItems().addAll(Abschluss.values());
         Formularbausteine.platzhalterAuswahl(abschluss, "Bitte wählen");

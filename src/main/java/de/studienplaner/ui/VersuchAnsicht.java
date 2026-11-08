@@ -425,7 +425,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                 super.updateItem(text, leer);
                 setText(leer ? null : text);
                 setTooltip(!leer && UNBEKANNT.equals(text)
-                        ? TooltipFabrik.neu("Früherer Versuch, das Semester wurde nicht erfasst.") : null);
+                        ? TooltipFabrik.geteilt("Früherer Versuch, das Semester wurde nicht erfasst.") : null);
             }
         });
         return spalte;
@@ -442,7 +442,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                 setText(leer ? null : text);
                 VersuchZeile v = leer || getIndex() >= getTableView().getItems().size() ? null
                         : getTableView().getItems().get(getIndex());
-                setTooltip(v == null || v.ort() == null ? null : TooltipFabrik.neu("Ort: " + v.ort()));
+                setTooltip(v == null || v.ort() == null ? null : TooltipFabrik.geteilt("Ort: " + v.ort()));
             }
         });
         return spalte;
@@ -470,7 +470,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                     boolean gekuerzt = ersteZeile.length() > KOMMENTAR_KURZ || !ersteZeile.equals(text);
                     setText(ersteZeile.length() > KOMMENTAR_KURZ ? ersteZeile.substring(0, KOMMENTAR_KURZ) + "…"
                             : gekuerzt ? ersteZeile + "…" : ersteZeile);
-                    setTooltip(gekuerzt ? TooltipFabrik.neu(text) : null);
+                    setTooltip(gekuerzt ? TooltipFabrik.geteilt(text) : null);
                 }
             }
         });

@@ -172,7 +172,7 @@ final class PanelInhalte {
         javafx.scene.layout.HBox box = TrackerRechts.zeileMitMarke(zeile.name(), zeile.wert(),
                 zeile.mitMarke() ? HerkunftMarke.vorschlag(zeile.herkunft()) : null);
         if (zeile.wertTooltip() != null) {
-            ((javafx.scene.control.Label) box.getChildren().get(1)).setTooltip(TooltipFabrik.neu(zeile.wertTooltip()));
+            ((javafx.scene.control.Label) box.getChildren().get(1)).setTooltip(TooltipFabrik.geteilt(zeile.wertTooltip()));
         }
         if (zeile.erklaerung() != null) {
             // Das "?" steht gleich hinter dem Namen und erklärt die Zeile in einfachen Worten.

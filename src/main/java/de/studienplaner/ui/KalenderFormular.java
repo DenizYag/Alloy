@@ -269,7 +269,7 @@ class KalenderFormular extends VBox {
         artAuswahl.setMaxWidth(Double.MAX_VALUE);
 
         titelFeld.setPromptText(TITEL_PLATZHALTER); // Pflicht: kein "optional"
-        titelFeld.setTooltip(TooltipFabrik.neu(TITEL_TIPP));
+        titelFeld.setTooltip(TooltipFabrik.geteilt(TITEL_TIPP));
         this.alleModule = module;
         modulAuswahl.setConverter(new StringConverter<>() {
             @Override
@@ -303,7 +303,7 @@ class KalenderFormular extends VBox {
         fristTag.setMaxWidth(Double.MAX_VALUE);
 
         datumFeldEinrichten(vonDatum);
-        vonDatum.setTooltip(TooltipFabrik.neu("Ab wann sich der Eintrag wiederholt. Vorbelegt mit heute."));
+        vonDatum.setTooltip(TooltipFabrik.geteilt("Ab wann sich der Eintrag wiederholt. Vorbelegt mit heute."));
         // Das Datum im Feld ist die Wahl des Nutzers; startdatumWert folgt ihm (ungültige Eingaben melden erst Speichern).
         vonDatum.getEditor().textProperty().addListener((o, alt, neu) -> {
             try {
@@ -372,7 +372,7 @@ class KalenderFormular extends VBox {
         dauerBox = feld(Bearbeitungszeit.BESCHRIFTUNG, dauerAuswahl);
         // Die Hilfe steht als Tooltip am Dropdown und an der Beschriftung, nicht als Dauerzeile.
         dauerBox.getChildren().set(0, Formularbausteine.erklaertesLabel(Bearbeitungszeit.BESCHRIFTUNG, Bearbeitungszeit.HILFE));
-        dauerAuswahl.setTooltip(TooltipFabrik.neu(Bearbeitungszeit.HILFE));
+        dauerAuswahl.setTooltip(TooltipFabrik.neu(Bearbeitungszeit.HILFE)); // eigener Tooltip: dauerFuellen setzt den Text später neu
 
         bisAuswahl.valueProperty().addListener((eigenschaft, vorher, jetzt) -> bisDatumAnpassen());
         titelFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
@@ -708,7 +708,7 @@ class KalenderFormular extends VBox {
         sichtbar(zeitraumKopf, !einzel);
         ((Label) vonBox.getChildren().get(0)).setText(einzel ? LernplanText.DATUM : "Von");
         titelFeld.setPromptText(einzel ? LernplanText.standardName(null, "") : TITEL_PLATZHALTER);
-        titelFeld.setTooltip(TooltipFabrik.neu(einzel ? LernplanText.TITEL_TIPP : TITEL_TIPP));
+        titelFeld.setTooltip(TooltipFabrik.geteilt(einzel ? LernplanText.TITEL_TIPP : TITEL_TIPP));
         sichtbar(fristBox, aufgabenArt && !woech);
         sichtbar(verfuegbarBox, aufgabenArt && !woech && mitVerfuegbarDatum.isSelected());
         // Bei der wöchentlichen Aufgabe kann (außer bei Folien) eine Frist angegeben werden.
@@ -1042,7 +1042,7 @@ class KalenderFormular extends VBox {
         sichtbar(ausnahmeFristBox, datumsModus);
         sichtbar(vorkommenDatumBox, nur && art != null && !datumsModus);
         if (art != null && serieModus) {
-            vorkommenDatumFeld.setTooltip(TooltipFabrik.neu(SerienBegriffe.verschiebenHinweis(art)));
+            vorkommenDatumFeld.setTooltip(TooltipFabrik.geteilt(SerienBegriffe.verschiebenHinweis(art)));
             umfangHinweis.setText(SerienBegriffe.hinweis(art, nur,
                     Datumsformat.datum(service.vorkommenDatum(bearbeitet.id(), vorkommen))));
         }

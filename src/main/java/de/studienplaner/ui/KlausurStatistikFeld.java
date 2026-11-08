@@ -149,7 +149,7 @@ class KlausurStatistikFeld extends VBox {
             saeule.setAlignment(Pos.BOTTOM_CENTER);
             saeule.setMinHeight(84);
             saeule.setPrefHeight(84);
-            Tooltip.install(saeule, TooltipFabrik.neu(stufe + ": " + anzahl + " Teilnehmer"));
+            Tooltip.install(saeule, TooltipFabrik.geteilt(stufe + ": " + anzahl + " Teilnehmer"));
             reihe.getChildren().add(saeule);
         }
         return reihe;

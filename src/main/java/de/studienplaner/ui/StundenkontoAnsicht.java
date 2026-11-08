@@ -183,7 +183,7 @@ final class StundenkontoAnsicht extends HBox {
                     case NULL -> "konto-null";
                 });
                 if (m.laufend()) {
-                    setTooltip(TooltipFabrik.neu(MONAT_LAEUFT));
+                    setTooltip(TooltipFabrik.geteilt(MONAT_LAEUFT));
                 }
             }
         });
@@ -213,7 +213,7 @@ final class StundenkontoAnsicht extends HBox {
                     setGraphic(zusatz);
                     setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
                     setGraphicTextGap(4);
-                    setTooltip(TooltipFabrik.neu(m.anteil().text()));
+                    setTooltip(TooltipFabrik.geteilt(m.anteil().text()));
                 } else {
                     setContentDisplay(javafx.scene.control.ContentDisplay.TEXT_ONLY);
                 }
@@ -243,7 +243,7 @@ final class StundenkontoAnsicht extends HBox {
                     return;
                 }
                 setText(Stundenkonto.stundenText(m.angerechnetMinuten()));
-                setTooltip(TooltipFabrik.neu(m.angerechnetText()));
+                setTooltip(TooltipFabrik.geteilt(m.angerechnetText()));
                 if (m.laufend()) {
                     Label zusatz = new Label("inkl. " + Stundenkonto.stundenText(m.geplantMinuten()) + " geplant");
                     zusatz.getStyleClass().add("zusatz");
@@ -281,7 +281,7 @@ final class StundenkontoAnsicht extends HBox {
                     getStyleClass().add("monat-laeuft");
                 }
                 if (m.laufend()) {
-                    setTooltip(TooltipFabrik.neu(MONAT_LAEUFT));
+                    setTooltip(TooltipFabrik.geteilt(MONAT_LAEUFT));
                 }
             }
         });

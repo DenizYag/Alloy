@@ -224,6 +224,7 @@ public class KlausurService {
     }
 
     /** Das heutige Datum laut Clock (Vorauswahl im Formular). */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS) // nur die Uhr lesen: keine Transaktion nötig
     public LocalDate heute() {
         return LocalDate.now(uhr);
     }

@@ -46,7 +46,7 @@ final class AvatarFarbWahl extends FlowPane {
         knopf.getStyleClass().addAll("avatar-punkt", ProfilAvatar.farbKlasse(farbe));
         knopf.setUserData(farbe);
         knopf.setToggleGroup(gruppe);
-        knopf.setTooltip(TooltipFabrik.neu(ProfilText.avatarFarbName(farbe)));
+        knopf.setTooltip(TooltipFabrik.geteilt(ProfilText.avatarFarbName(farbe)));
         knopf.setFocusTraversable(true);
         knopf.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> knopf.setText(jetzt ? "✓" : ""));
         punkte.add(knopf);

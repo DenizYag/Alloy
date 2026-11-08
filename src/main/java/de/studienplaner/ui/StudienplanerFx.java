@@ -223,6 +223,7 @@ public class StudienplanerFx extends Application {
             }
         });
         stage.show();
+        Vorwaermen.imLeerlauf(); // die erste Seite jeder Art soll nicht das Zehnfache der folgenden kosten
     }
 
     // ---------- Navigation ----------

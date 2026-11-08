@@ -249,7 +249,7 @@ import java.util.stream.Collectors;
             Label name = new Label(VoraussetzungText.zeile(zeile.stream().map(Ziel::name).toList()));
             Button weg = new Button("✕");
             weg.getStyleClass().add("voraussetzung-chip-x");
-            weg.setTooltip(TooltipFabrik.neu(VoraussetzungText.MODUL_ENTFERNEN));
+            weg.setTooltip(TooltipFabrik.geteilt(VoraussetzungText.MODUL_ENTFERNEN));
             weg.setOnAction(event -> {
                 zeilen.remove(zeile);
                 neuBauen();
@@ -276,7 +276,7 @@ import java.util.stream.Collectors;
         box.setDisable(box.getItems().isEmpty());
         box.setMaxWidth(Double.MAX_VALUE);
         if (tooltip != null) {
-            box.setTooltip(TooltipFabrik.neu(tooltip));
+            box.setTooltip(TooltipFabrik.geteilt(tooltip));
         }
         box.setConverter(new javafx.util.StringConverter<>() {
             @Override

@@ -32,6 +32,6 @@ final class ModulZelle<S> extends TableCell<S, ModulAnzeige> {
         // Der Tooltip nennt den vollen Namen, aber nur, wenn die Zelle ihn nicht schon zeigt (kein Tooltip bei "–" oder gleichem Text).
         boolean tipp = !leer && anzeige != null && anzeige.name() != null && !anzeige.name().isBlank()
                 && !anzeige.name().equals(anzeige.text()) && !"–".equals(anzeige.name());
-        setTooltip(tipp ? TooltipFabrik.neu(anzeige.name()) : null);
+        setTooltip(tipp ? TooltipFabrik.geteilt(anzeige.name()) : null);
     }
 }

@@ -90,7 +90,7 @@ final class JobsAnsicht extends HBox {
             protected void updateItem(JobZeile z, boolean leer) {
                 super.updateItem(z, leer);
                 setText(leer || z == null ? null : z.verguetungText());
-                setTooltip(leer || z == null ? null : TooltipFabrik.neu(z.verguetungVoll()));
+                setTooltip(leer || z == null ? null : TooltipFabrik.geteilt(z.verguetungVoll()));
             }
         });
         TableColumn<JobZeile, String> seit = spalte("Seit", z -> z.seit() == null ? "–" : Datumsformat.datum(z.seit()));

@@ -86,7 +86,7 @@ final class KalenderSymbole {
         feld.setMinSize(groesse, groesse);
         feld.setPrefSize(groesse, groesse);
         feld.setMaxSize(groesse, groesse);
-        Tooltip tipp = TooltipFabrik.neu(name(art));
+        Tooltip tipp = TooltipFabrik.geteilt(name(art));
         Tooltip.install(feld, tipp);
         return feld;
     }

@@ -102,7 +102,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     /** Der Knopf "Klausur-Termin-Import" im Kopf, rechts neben dem Schalter. */
     void importOeffnerSetzen(Runnable oeffnen) {
         Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
-        knopf.setTooltip(TooltipFabrik.neu(de.studienplaner.service.KlausurTerminText.KNOPF_TIPP));
+        knopf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.KlausurTerminText.KNOPF_TIPP));
         knopf.setOnAction(event -> oeffnen.run());
         kopf.getChildren().add(knopf);
         rechts.importOeffnerSetzen(oeffnen);
@@ -123,7 +123,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         // Standardmäßig an: Klausuren mit Ergebnis sind sichtbar und tragen ihren Notenspiegel.
         mitErgebnis.setSelected(true);
         mitErgebnis.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> laden());
-        Tooltip.install(mitErgebnis, TooltipFabrik.neu("Blendet Versuche mit Ergebnis (bestanden und nicht bestanden) "
+        Tooltip.install(mitErgebnis, TooltipFabrik.geteilt("Blendet Versuche mit Ergebnis (bestanden und nicht bestanden) "
                 + "ein oder aus, ganz unabhängig vom Datum."));
         tabelleEinrichten();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -595,7 +595,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                     setStyle("");
                 }
                 // voller Name immer (die schmale Spalte kürzt lange Namen ohne Kürzel)
-                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : TooltipFabrik.neu(e.zeile().modulName()));
+                setTooltip(leer || kopf || text == null || text.isEmpty() ? null : TooltipFabrik.geteilt(e.zeile().modulName()));
             }
         });
         return spalte;

@@ -20,7 +20,7 @@ final class BereichsFarbWahl extends FlowPane {
             feld.getStyleClass().addAll("farbfeld", farbe.cssKlasse());
             feld.setUserData(farbe.name());
             feld.setToggleGroup(gruppe);
-            feld.setTooltip(TooltipFabrik.neu(farbe.getAnzeigename()));
+            feld.setTooltip(TooltipFabrik.geteilt(farbe.getAnzeigename()));
             feld.setFocusTraversable(true);
             feld.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> feld.setText(jetzt ? "✓" : ""));
             getChildren().add(feld);

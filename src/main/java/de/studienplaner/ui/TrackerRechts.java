@@ -78,7 +78,7 @@ final class TrackerRechts extends ScrollPane {
         rechts.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
         rechts.setTextAlignment(javafx.scene.text.TextAlignment.RIGHT);
         if (tooltip != null) {
-            rechts.setTooltip(TooltipFabrik.neu(tooltip));
+            rechts.setTooltip(TooltipFabrik.geteilt(tooltip));
         }
         HBox.setHgrow(rechts, Priority.ALWAYS);
         HBox zeile = new HBox(6, links, rechts);

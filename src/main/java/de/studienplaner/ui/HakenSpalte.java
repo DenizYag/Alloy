@@ -66,7 +66,7 @@ final class HakenSpalte<S> {
             alleSetzen.accept(!(wahlbar().allMatch(angehakt) && wahlbar().findAny().isPresent()));
             aktualisieren(zeilen);
         });
-        kopf.setTooltip(TooltipFabrik.neu(kopfTipp));
+        kopf.setTooltip(TooltipFabrik.geteilt(kopfTipp));
         spalte.setGraphic(kopf);
         spalte.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(angehakt.test(z.getValue())));
         spalte.setCellFactory(s -> new TableCell<>() {
@@ -98,13 +98,13 @@ final class HakenSpalte<S> {
                 }
                 if (ohneHaken.test(zeile)) {
                     setGraphic(null);
-                    setTooltip(TooltipFabrik.neu(sperrGrund.apply(zeile)));
+                    setTooltip(TooltipFabrik.geteilt(sperrGrund.apply(zeile)));
                     return;
                 }
                 hakenBox.setSelected(angehakt.test(zeile));
                 hakenBox.setDisable(gesperrt.test(zeile));
                 // Der Tooltip hängt an der Zelle: Gesperrte Controls bekommen keine Mausereignisse.
-                setTooltip(gesperrt.test(zeile) ? TooltipFabrik.neu(sperrGrund.apply(zeile)) : null);
+                setTooltip(gesperrt.test(zeile) ? TooltipFabrik.geteilt(sperrGrund.apply(zeile)) : null);
                 setGraphic(hakenBox);
             }
         });
@@ -136,7 +136,7 @@ final class HakenSpalte<S> {
                 S zeile = leer || getTableRow() == null ? null : getTableRow().getItem();
                 boolean haken = zeile != null && an.test(zeile);
                 setGraphic(haken ? box : null);
-                setTooltip(haken ? TooltipFabrik.neu(tooltip.apply(zeile)) : null);
+                setTooltip(haken ? TooltipFabrik.geteilt(tooltip.apply(zeile)) : null);
             }
         });
         return spalte;

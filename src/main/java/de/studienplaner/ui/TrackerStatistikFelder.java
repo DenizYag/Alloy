@@ -164,7 +164,7 @@ final class TrackerStatistikFelder {
         zeile.setWrapText(true);
         zeile.setMinHeight(Region.USE_PREF_SIZE);
         if (tooltip != null) {
-            zeile.setTooltip(TooltipFabrik.neu(tooltip));
+            zeile.setTooltip(TooltipFabrik.geteilt(tooltip));
         }
         return zeile;
     }

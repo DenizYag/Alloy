@@ -344,7 +344,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 // Notbremse: nie "…". Der Text passt bei 320 px vollständig (geprüft).
                 setTextOverrun(javafx.scene.control.OverrunStyle.CLIP);
                 stylen();
-                setTooltip(leer || k == null ? null : TooltipFabrik.neu(k.name()
+                setTooltip(leer || k == null ? null : TooltipFabrik.geteilt(k.name()
                         + (k.art() == Art.SEMESTER ? "\nDoppelklick: als aktuelles Semester festlegen." : "")));
             }
 
@@ -439,7 +439,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         TreeTableColumn<PlanerKnoten, PlanerKnoten> spalte = baumSpalte("");
         // Kurze Überschrift mit Tooltip (eine Spalte hat selbst keinen Tooltip, deshalb ein Label als Grafik).
         Label kopf = new Label(titel);
-        kopf.setTooltip(TooltipFabrik.neu(hinweis));
+        kopf.setTooltip(TooltipFabrik.geteilt(hinweis));
         spalte.setGraphic(kopf);
         spalte.setSortable(false);
         spalte.setReorderable(false);
@@ -871,7 +871,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     /** Der Knopf mit dem Hinweis als Tooltip (kein Text-Link daneben). */
     private Button importKnopf() {
         Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
-        knopf.setTooltip(TooltipFabrik.neu(de.studienplaner.service.KlausurTerminText.KNOPF_TIPP));
+        knopf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.KlausurTerminText.KNOPF_TIPP));
         knopf.setOnAction(event -> importOeffner.run());
         return knopf;
     }
@@ -948,7 +948,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 setText(leer || z == null ? null : z.versuchText());
                 boolean letzter = !leer && z != null && z.warnstufe() == Warnstufe.LETZTER_VERSUCH;
                 setStyle(letzter ? "-fx-text-fill: #e65100; -fx-font-weight: bold;" : "");
-                setTooltip(letzter ? TooltipFabrik.neu("Letzter möglicher Versuch") : null);
+                setTooltip(letzter ? TooltipFabrik.geteilt("Letzter möglicher Versuch") : null);
             }
         });
         return spalte;

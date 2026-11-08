@@ -230,8 +230,8 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         mindestCp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
-        mindestModule.setTooltip(TooltipFabrik.neu("Leer = keine Vorgabe."));
-        maximalModule.setTooltip(TooltipFabrik.neu("Leer = keine Vorgabe."));
+        mindestModule.setTooltip(TooltipFabrik.geteilt("Leer = keine Vorgabe."));
+        maximalModule.setTooltip(TooltipFabrik.geteilt("Leer = keine Vorgabe."));
 
         // Raster mit begrenzter Feldbreite, damit das Formular kompakt bleibt.
         pflichtbereich.setWrapText(true);
@@ -241,7 +241,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         VBox erreichteBox = KalenderFormular.feld(Leistungseinheit.text("Bereits erreichte {LP}"), erreichteCp);
         VBox modulBox = new VBox(8, KalenderFormular.feld("Mindestanzahl Module", mindestModule),
                 KalenderFormular.feld("Höchstanzahl Module", maximalModule));
-        position.setTooltip(TooltipFabrik.neu(PanelTexte.BEREICH_POSITION_TIPP));
+        position.setTooltip(TooltipFabrik.geteilt(PanelTexte.BEREICH_POSITION_TIPP));
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(PanelTexte.BEREICH_POSITION, position),
                 KalenderFormular.feld(Leistungseinheit.text("Nötige {LP}"), mindestCp),
                 pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,

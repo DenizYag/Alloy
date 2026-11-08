@@ -27,7 +27,7 @@ final class BereichsChip {
         // Die Klasse liefert Grund und Rand; ohne bekannte Farbe das neutrale Grau.
         chip.getStyleClass().add((farbSchluessel == null ? BereichsFarbe.GRAU : BereichsFarbe.wirksam(farbSchluessel, 0)).cssKlasse());
         chip.setMinWidth(0);
-        chip.setTooltip(TooltipFabrik.neu(name));
+        chip.setTooltip(TooltipFabrik.geteilt(name));
         return chip;
     }
 
@@ -36,12 +36,26 @@ final class BereichsChip {
         TableColumn<S, S> spalte = Formularbausteine.spalte(titel, zeile -> zeile);
         spalte.setSortable(false);
         spalte.setCellFactory(s -> new TableCell<>() {
+            // Name und Farbe des Chips, der gerade in der Zelle steht: Ändert sich nichts, bleibt der Chip (kein neuer Knoten, kein neues CSS)
+            private String gezeigt;
+
             @Override
             protected void updateItem(S zeile, boolean leer) {
                 super.updateItem(zeile, leer);
                 setText(null);
                 setAlignment(Pos.CENTER_LEFT);
-                setGraphic(leer || zeile == null ? null : neu(name.apply(zeile), farbe.apply(zeile)));
+                if (leer || zeile == null) {
+                    gezeigt = null;
+                    setGraphic(null);
+                    return;
+                }
+                String chipName = name.apply(zeile);
+                String chipFarbe = farbe.apply(zeile);
+                String neu = chipName + '\u0000' + chipFarbe;
+                if (getGraphic() == null || !neu.equals(gezeigt)) {
+                    setGraphic(neu(chipName, chipFarbe));
+                    gezeigt = neu;
+                }
             }
         });
         return spalte;

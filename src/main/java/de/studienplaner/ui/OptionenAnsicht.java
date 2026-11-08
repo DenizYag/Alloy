@@ -231,7 +231,7 @@ final class OptionenAnsicht extends VBox {
         HBox box = (HBox) titelBoxen.get(Option.LERN_ZIEL_STUFE);
         if (box != null) {
             box.getChildren().setAll(new java.util.ArrayList<>(((HBox) titel(Option.LERN_ZIEL_STUFE)).getChildren()));
-            auswahlen.get(Option.LERN_ZIEL_STUFE).setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(Option.LERN_ZIEL_STUFE)));
+            auswahlen.get(Option.LERN_ZIEL_STUFE).setTooltip(TooltipFabrik.geteilt(OptionenText.erklaerung(Option.LERN_ZIEL_STUFE)));
         }
     }
 
@@ -252,7 +252,7 @@ final class OptionenAnsicht extends VBox {
             }
         });
         // Die Erklärung der Option steht auch als Tooltip am Schalter.
-        zelle.setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(option)));
+        zelle.setTooltip(TooltipFabrik.geteilt(OptionenText.erklaerung(option)));
         schalter.put(option, zelle);
         return zelle;
     }
@@ -278,7 +278,7 @@ final class OptionenAnsicht extends VBox {
             }
         });
         // Die Erklärung der Option steht auch als Tooltip am Dropdown.
-        box.setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(option)));
+        box.setTooltip(TooltipFabrik.geteilt(OptionenText.erklaerung(option)));
         auswahlen.put(option, box);
         return box;
     }
@@ -289,7 +289,7 @@ final class OptionenAnsicht extends VBox {
         for (int i = 0; i < 7; i++) {
             javafx.scene.control.ToggleButton knopf = new javafx.scene.control.ToggleButton(OptionenText.tagKurz(i));
             knopf.getStyleClass().addAll("reiter-knopf", "wochentag-knopf");
-            knopf.setTooltip(TooltipFabrik.neu(OptionenText.tagVoll(i)));
+            knopf.setTooltip(TooltipFabrik.geteilt(OptionenText.tagVoll(i)));
             knopf.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
                 if (!laedt) {
                     int maske = 0;

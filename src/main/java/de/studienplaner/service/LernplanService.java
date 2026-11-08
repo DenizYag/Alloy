@@ -61,6 +61,8 @@ public class LernplanService {
         this.lernfreiRepository = lernfreiRepository;
     }
 
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS) // nur die Uhr lesen: keine Transaktion nötig
+
     public LocalDate heute() {
         return kalenderService.heute();
     }

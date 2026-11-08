@@ -97,8 +97,8 @@ class KalenderKopf extends HBox {
             case MONAT -> "Monat";
         };
         String endung = ansicht == Ansicht.WOCHE ? "e" : "er";
-        zurueck.setTooltip(TooltipFabrik.neu("Vorherig" + endung + " " + einheit));
-        weiter.setTooltip(TooltipFabrik.neu("Nächst" + endung + " " + einheit));
+        zurueck.setTooltip(TooltipFabrik.geteilt("Vorherig" + endung + " " + einheit));
+        weiter.setTooltip(TooltipFabrik.geteilt("Nächst" + endung + " " + einheit));
         titel.setText(KalenderNavigation.titel(datum, ansicht));
         Formularbausteine.sichtbar(tagAuswahl, ansicht != Ansicht.MONAT);
         tagAuswahl.getItems().setAll(IntStream.rangeClosed(1, YearMonth.from(datum).lengthOfMonth()).boxed().toList());

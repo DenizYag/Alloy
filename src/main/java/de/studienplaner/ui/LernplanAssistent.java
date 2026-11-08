@@ -639,7 +639,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 if (z.gesperrt()) {
                     // Status als Text, "Plan öffnen" daneben als eigener Link
                     setText(LernplanText.IN_PLAN);
-                    setTooltip(TooltipFabrik.neu(LernplanText.inPlanTipp(z.sperre().plan())));
+                    setTooltip(TooltipFabrik.geteilt(LernplanText.inPlanTipp(z.sperre().plan())));
                     setGraphic(HilfeLink.aktion(LernplanText.PLAN_OEFFNEN,
                             () -> VerweisText.spaeter.accept(() -> planAusEntwurfOeffnen(z.sperre().planId()))));
                     setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
@@ -652,7 +652,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 }
                 setText(LernplanText.statusWort(st));
                 getStyleClass().add(statusKlasse(st));
-                setTooltip(TooltipFabrik.neu(LernplanText.moeglich(z.ergebnis().zielMin(), z.ergebnis().gesamtMin())));
+                setTooltip(TooltipFabrik.geteilt(LernplanText.moeglich(z.ergebnis().zielMin(), z.ergebnis().gesamtMin())));
             }
         });
         tabelle.getColumns().add(haken.spalte());
@@ -979,7 +979,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         if (info != null && info.datum() != null) {
         }
         Button bearbeiten = new Button(LernplanText.VERSUCH_BEARBEITEN);
-        bearbeiten.setTooltip(TooltipFabrik.neu(LernplanText.VERSUCH_BEARBEITEN_TIPP));
+        bearbeiten.setTooltip(TooltipFabrik.geteilt(LernplanText.VERSUCH_BEARBEITEN_TIPP));
         bearbeiten.setDisable(info == null);
         bearbeiten.setOnAction(event -> versuchBearbeiten(m));
         PanelFuss.setzen(box, bearbeiten);
@@ -1016,7 +1016,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         if (z != null) {
             Lernstufe tiefer = ziel == Lernstufe.NERD ? Lernstufe.BOSS : Lernstufe.ROOKIE;
             Button k = new Button(LernplanText.zielEmpfehlung(tiefer, z.nachher(), z.reicht()));
-            k.setTooltip(TooltipFabrik.neu(LernplanText.wirkung(z.vorher(), z.nachher())));
+            k.setTooltip(TooltipFabrik.geteilt(LernplanText.wirkung(z.vorher(), z.nachher())));
             k.setOnAction(event -> {
                 entwurf.setZiel(m.id(), tiefer);
                 neuBerechnen();
@@ -1026,7 +1026,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         LernplanService.Wirkung t = service.intensivWirkung(profilId, entwurf, m.id());
         if (t != null) {
             Button k = new Button(LernplanText.intensivEmpfehlung(t.nachher(), t.reicht()));
-            k.setTooltip(TooltipFabrik.neu(LernplanText.wirkung(t.vorher(), t.nachher())));
+            k.setTooltip(TooltipFabrik.geteilt(LernplanText.wirkung(t.vorher(), t.nachher())));
             k.setOnAction(event -> {
                 entwurf.intensivVerlaengern();
                 neuBerechnen();

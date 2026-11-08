@@ -1734,11 +1734,13 @@ public class JobService {
     }
 
     /** Heute laut Clock (für Formulare des Trackers). */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS) // nur die Uhr lesen: keine Transaktion nötig
     public LocalDate heute() {
         return kalender.heute();
     }
 
     /** Jetzt laut Clock. */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS) // nur die Uhr lesen: keine Transaktion nötig
     public LocalDateTime jetzt() {
         return kalender.jetzt();
     }

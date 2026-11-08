@@ -87,14 +87,14 @@ class TagesBox extends VBox {
 
         // Ein anderer Tag hat andere Zeilen: Die Auswahl endet.
         Button zurueck = flach("‹");
-        zurueck.setTooltip(TooltipFabrik.neu("Vorheriger Tag"));
+        zurueck.setTooltip(TooltipFabrik.geteilt("Vorheriger Tag"));
         zurueck.setOnAction(event -> {
             tag = tag.minusDays(1);
             gewaehlt = null;
             anzeigen();
         });
         Button vor = flach("›");
-        vor.setTooltip(TooltipFabrik.neu("Nächster Tag"));
+        vor.setTooltip(TooltipFabrik.geteilt("Nächster Tag"));
         vor.setOnAction(event -> {
             tag = tag.plusDays(1);
             gewaehlt = null;

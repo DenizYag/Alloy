@@ -54,7 +54,7 @@ final class SchrittAnzeige extends HBox {
             } else if (fertig.test(i)) {
                 knopf.getStyleClass().add("import-schritt-fertig");
             }
-            knopf.setTooltip(grund == null ? null : TooltipFabrik.neu(grund));
+            knopf.setTooltip(grund == null ? null : TooltipFabrik.geteilt(grund));
         }
     }
 }

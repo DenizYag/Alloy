@@ -98,8 +98,8 @@ final class LernplanWochenplanAnsicht extends HBox {
     private HBox kopf() {
         Button heuteKnopf = new Button(LernplanText.WOCHE_HEUTE);
         heuteKnopf.setOnAction(event -> wechsle(LernplanWochenplan.montag(heute.isBefore(erste) ? erste : heute)));
-        zurueck.setTooltip(TooltipFabrik.neu(LernplanText.WOCHE_ZURUECK));
-        weiter.setTooltip(TooltipFabrik.neu(LernplanText.WOCHE_VOR));
+        zurueck.setTooltip(TooltipFabrik.geteilt(LernplanText.WOCHE_ZURUECK));
+        weiter.setTooltip(TooltipFabrik.geteilt(LernplanText.WOCHE_VOR));
         zurueck.setOnAction(event -> wechsle(montag.minusWeeks(1)));
         weiter.setOnAction(event -> wechsle(montag.plusWeeks(1)));
         titel.getStyleClass().add("wochenplan-titel");
@@ -168,7 +168,7 @@ final class LernplanWochenplanAnsicht extends HBox {
                     pruefung.getStyleClass().add("wochenplan-pruefung");
                     pruefung.setMaxWidth(Double.MAX_VALUE);
                     pruefung.setAlignment(Pos.CENTER);
-                    pruefung.setTooltip(TooltipFabrik.neu(m.name()));
+                    pruefung.setTooltip(TooltipFabrik.geteilt(m.name()));
                     zelle.getChildren().add(pruefung);
                 }
             }
@@ -284,7 +284,7 @@ final class LernplanWochenplanAnsicht extends HBox {
         woche.setWrapText(true);
         woche.setMinHeight(Region.USE_PREF_SIZE);
         Button neu = new Button(LernplanText.NEU_BERECHNEN);
-        neu.setTooltip(TooltipFabrik.neu(LernplanText.NEU_BERECHNEN_TIPP));
+        neu.setTooltip(TooltipFabrik.geteilt(LernplanText.NEU_BERECHNEN_TIPP));
         neu.setOnAction(event -> neuBerechnen.run());
         rechts.getChildren().addAll(abstand, woche, neu);
     }
@@ -303,7 +303,7 @@ final class LernplanWochenplanAnsicht extends HBox {
     /** Kleine Hilfe: Tooltip über die Fabrik an einem Knoten (kein Label-Tooltip, Blöcke sind keine Titel). */
     private static final class Tooltips {
         static void setzen(Node knoten, String text) {
-            javafx.scene.control.Tooltip.install(knoten, TooltipFabrik.neu(text));
+            javafx.scene.control.Tooltip.install(knoten, TooltipFabrik.geteilt(text));
         }
     }
 }

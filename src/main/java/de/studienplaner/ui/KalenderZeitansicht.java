@@ -407,7 +407,7 @@ class KalenderZeitansicht extends VBox {
                             Consumer<Boolean> gewaehlt, Consumer<Boolean> hervorgehoben) {
         EintragZeile eintrag = eintraege.get(teil.termin().eintragId());
         FristDringlichkeit.Frist dringend = fristVon(teil);
-        Tooltip.install(knoten, TooltipFabrik.neu(KalenderText.tooltip(teil.termin(),
+        Tooltip.install(knoten, TooltipFabrik.geteilt(KalenderText.tooltip(teil.termin(),
                 eintrag == null ? null : eintrag.zeitplanText())
                 + (dringend != null && dringend.stufe() == FristDringlichkeit.Stufe.HEUTE ? " – Frist heute" : "")
                 + (dringend != null && dringend.ueberfaellig() ? " – überfällig" : "")));
@@ -532,7 +532,7 @@ class KalenderZeitansicht extends VBox {
                         symbole.fuer(block.termin(), KalenderMonatsansicht.textFarbe(block.art()), 14));
                 knoten = feste;
             }
-            Tooltip.install(knoten, TooltipFabrik.neu(KalenderText.tooltip(block.termin(),
+            Tooltip.install(knoten, TooltipFabrik.geteilt(KalenderText.tooltip(block.termin(),
                     eintrag == null ? null : eintrag.zeitplanText())));
             // Einfacher Klick wählt das Vorkommen, Doppelklick lädt den Eintrag ins Formular.
             auswahl.klick(knoten, key, () -> eintragBearbeiten.accept(block.eintragId()));

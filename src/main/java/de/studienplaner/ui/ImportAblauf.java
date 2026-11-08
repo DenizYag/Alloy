@@ -374,7 +374,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
             }
         });
         zuruecksetzen = new Button(ImportText.ZURUECKSETZEN);
-        zuruecksetzen.setTooltip(TooltipFabrik.neu(ImportText.ZURUECKSETZEN_TIPP));
+        zuruecksetzen.setTooltip(TooltipFabrik.geteilt(ImportText.ZURUECKSETZEN_TIPP));
         zuruecksetzen.setOnAction(event -> {
             kontoStatus.setText("");
             kontoText.selectAll();
@@ -423,7 +423,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         zielBestehendWahl.setToggleGroup(art);
         if (profile.isEmpty()) {
             zielBestehendWahl.setDisable(true);
-            zielBestehendWahl.setTooltip(TooltipFabrik.neu(ImportText.ZIEL_KEIN_PROFIL));
+            zielBestehendWahl.setTooltip(TooltipFabrik.geteilt(ImportText.ZIEL_KEIN_PROFIL));
         }
 
         VBox neuInhalt = new VBox(10, text(ImportText.PROFIL_ANLEITUNG, "optionen-erklaerung"), profilFormular);

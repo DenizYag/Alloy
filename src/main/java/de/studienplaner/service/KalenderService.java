@@ -851,6 +851,7 @@ public class KalenderService {
     }
 
     /** Jetzt (Datum und Uhrzeit) laut Clock, für "Anstehend". */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS) // nur die Uhr lesen: keine Transaktion nötig
     public LocalDateTime jetzt() {
         return LocalDateTime.now(uhr);
     }
@@ -874,6 +875,7 @@ public class KalenderService {
     }
 
     /** Das heutige Datum laut Clock (Startmonat und markierter Tag im Kalender). */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS) // nur die Uhr lesen: keine Transaktion nötig
     public LocalDate heute() {
         return LocalDate.now(uhr);
     }
