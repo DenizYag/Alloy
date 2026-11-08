@@ -213,4 +213,32 @@ class ProfilDetailsServiceTest {
         List<Studiengang> alle = service.alleProfile(HEUTE);
         assertThat(alle).isNotEmpty();
     }
+
+    @Test
+    void einPflichtNameWirdBeimAnlegenUndAendernVerlangtNurWennDasFormularEsFordert() {
+        for (String leer : new String[] {null, "", "   "}) {
+            ProfilEingabe mit = new ProfilEingabe("Beispielkunde", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER, leer,
+                    null, null, null, null, null, true);
+            assertThatThrownBy(() -> service.profilAnlegen(mit)).isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage(ProfilText.NAME_PFLICHT);
+        }
+        assertThat(service.alleProfile()).extracting(Studiengang::getName).doesNotContain("Beispielkunde");
+
+        // ohne Pflicht (Import, Entwürfe, bisherige Aufrufe) bleibt der Name optional
+        ProfilEingabe ohne = new ProfilEingabe("Beispielkunde", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER, null);
+        Studiengang s = service.profilAnlegen(ohne);
+        assertThat(s.getNutzerName()).isNull();
+
+        // ein bestehendes Profil ohne Namen wird nur beim Speichern geprüft und dabei nicht beschädigt
+        ProfilEingabe aendernLeer = new ProfilEingabe("Beispielkunde Neu", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER, " ",
+                null, null, null, null, null, true);
+        assertThatThrownBy(() -> service.profilAendern(s.getId(), aendernLeer)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage(ProfilText.NAME_PFLICHT);
+        assertThat(neuGeladen(s.getId()).getName()).isEqualTo("Beispielkunde");
+
+        ProfilEingabe aendernGut = new ProfilEingabe("Beispielkunde Neu", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER,
+                " Beispielname ", null, null, null, null, null, true);
+        service.profilAendern(s.getId(), aendernGut);
+        assertThat(neuGeladen(s.getId()).getNutzerName()).isEqualTo("Beispielname");
+    }
 }

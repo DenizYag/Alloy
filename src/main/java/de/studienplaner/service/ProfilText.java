@@ -36,6 +36,11 @@ public final class ProfilText {
     }
 
     /** "Hallo, Anna"; ohne Namen nur "Hallo". */
+    /** Der Name im Profilformular ist Pflicht (Meldung des Dienstes, falls das Formular umgangen wird). */
+    public static final String NAME_PFLICHT = "Bitte gib deinen Namen ein.";
+    /** Der Grund im Tooltip des gesperrten Knopfs Speichern (es gibt keinen Meldungstext). */
+    public static final String NAME_PFLICHT_TIPP = "Gib zuerst deinen Namen ein.";
+
     public static String hallo(String name) {
         return name == null || name.isBlank() ? "Hallo" : "Hallo, " + name.strip();
     }

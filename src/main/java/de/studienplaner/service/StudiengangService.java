@@ -112,6 +112,7 @@ public class StudiengangService {
     /** Legt ein Profil aus den Angaben des Formulars an (gleiche Prüfung wie oben). */
     @Transactional
     public Studiengang profilAnlegen(ProfilEingabe e) {
+        pruefeNamePflicht(e);
         // Neue Felder vorab prüfen: ein ungültiger Wert legt kein halbes Profil an.
         if (e.hatDetails()) {
             pruefeDetails(e.hochschule(), e.studienbeginn(), e.angerechneteFachsemester(), e.wunschNote(), e.avatarFarbe());
@@ -130,6 +131,7 @@ public class StudiengangService {
      */
     @Transactional
     public Studiengang profilAendern(Long studiengangId, ProfilEingabe e) {
+        pruefeNamePflicht(e);
         profilAendern(studiengangId, e.name(), e.abschluss(), e.aktuellesSemester(), e.gesamtCp(), e.regelstudienzeit(),
                 e.erreichteCp(), e.erlaubteVersuche(), e.ersteSemesterLage(), e.nutzerName());
         return profilDetailsSetzen(studiengangId, e.hochschule(), e.studienbeginn(), e.angerechneteFachsemester(), e.wunschNote(),
@@ -500,6 +502,16 @@ public class StudiengangService {
     private static void pruefeAktuellesSemester(int aktuellesSemester) {
         if (aktuellesSemester < 1) {
             throw new IllegalArgumentException("Das aktuelle Semester muss mindestens 1 sein.");
+        }
+    }
+
+    /**
+     * Verlangt das Profilformular den Namen ({@code nameErforderlich}), lehnt der Dienst einen leeren oder nur aus Leerzeichen bestehenden ab.
+     * Geprüft wird nur beim Speichern; ein vorhandenes Profil ohne Namen bleibt unverändert, solange es nicht gespeichert wird.
+     */
+    private static void pruefeNamePflicht(ProfilEingabe e) {
+        if (e.nameErforderlich() && (e.nutzerName() == null || e.nutzerName().isBlank())) {
+            throw new IllegalArgumentException(ProfilText.NAME_PFLICHT);
         }
     }
 

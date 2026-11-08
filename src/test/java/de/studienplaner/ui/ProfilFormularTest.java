@@ -110,7 +110,8 @@ class ProfilFormularTest {
     }
 
     private Studiengang profil(String name) {
-        return service.profilAnlegen(name, Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        // Mit Namen: "Dein Name" ist im Profilformular Pflicht, sonst ließe sich ein geöffnetes Profil nicht speichern.
+        return service.profilAnlegen(name, Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER, "Beispielname");
     }
 
     @SuppressWarnings("unchecked")
@@ -477,6 +478,7 @@ class ProfilFormularTest {
         fx(() -> {
             ProfilFormular f = new ProfilFormular(service, statistikService, p -> angelegt[0] = p, () -> { }, p -> true, () -> { }, true);
             f.neu();
+            ((TextField) finde(f, "nutzer-name")).setText("Beispielname"); // Pflichtfeld
             ((TextField) finde(f, "studiengang-name")).setText("Dropdown speichern");
             ((ComboBox<Abschluss>) finde(f, "abschluss")).setValue(Abschluss.BACHELOR);
             ComboBox<Studienverlauf.Eintrag> box = semesterBox(f);
@@ -832,6 +834,7 @@ class ProfilFormularTest {
         fx(() -> {
             ProfilFormular f = new ProfilFormular(service, statistikService, p -> angelegt[0] = p, () -> { }, p -> true, () -> { }, true);
             f.neu();
+            ((TextField) finde(f, "nutzer-name")).setText("Beispielname"); // Pflichtfeld
             ((TextField) finde(f, "studiengang-name")).setText("Neu mit Beginn");
             ((ComboBox<Abschluss>) finde(f, "abschluss")).setValue(Abschluss.BACHELOR);
             ((TextField) finde(f, "hochschule")).setText("Uni Beispiel");
@@ -1102,5 +1105,118 @@ class ProfilFormularTest {
                 return null;
             });
         }
+    }
+
+    // ---------- Pflicht-Name: "Dein Name" ist im Profilformular Pflicht (roter Rand, kein Text, kein Dialog) ----------
+
+    @SuppressWarnings("unchecked")
+    private static ProfilFormular mitEingaben(ProfilFormular f, String studiengang, String nutzer) {
+        ((TextField) finde(f, "studiengang-name")).setText(studiengang);
+        ((TextField) finde(f, "nutzer-name")).setText(nutzer);
+        ((ComboBox<Abschluss>) finde(f, "abschluss")).setValue(Abschluss.BACHELOR);
+        return f;
+    }
+
+    private static Formularbausteine.GrundKnopf speichernKnopf(ProfilFormular f) {
+        return f.lookupAll(".button").stream().filter(n -> n instanceof javafx.scene.control.Button b && "Speichern".equals(b.getText()))
+                .map(n -> (Formularbausteine.GrundKnopf) n.getParent()).findFirst().orElseThrow();
+    }
+
+    private static boolean irgendeinTextNenntDenNamen(Node wurzel) {
+        return wurzel.lookupAll("*").stream().anyMatch(n -> n instanceof javafx.scene.control.Label l && l.getText() != null
+                && l.getText().toLowerCase().contains("namen"));
+    }
+
+    @Test
+    void einLeererOderNurAusLeerzeichenBestehenderNameSperrtSpeichernMitRotemRandOhneTextUndDialog() throws Exception {
+        for (String leer : new String[] {"", "   "}) {
+            long vorher = fx(() -> Statusband.gezaehlt());
+            String studiengang = "Pflicht Neu " + leer.length();
+            fx(() -> {
+                FormularAuswahl.waechterZuruecksetzen();
+                ProfilFormular f = formularMitMeldung();
+                f.neu();
+                mitEingaben(f, studiengang, leer);
+                assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).as("roter Rand").isTrue();
+                assertThat(speichernKnopf(f).grund()).as("der Tooltip des gesperrten Knopfs nennt den Grund")
+                        .isEqualTo("Gib zuerst deinen Namen ein.");
+                assertThat(f.speichernOk()).as("man bleibt im Formular").isFalse();
+                assertThat(irgendeinTextNenntDenNamen(f)).as("kein Meldungstext").isFalse();
+                return null;
+            });
+            assertThat(fx(() -> Statusband.gezaehlt())).as("keine Meldung im Statusband").isEqualTo(vorher);
+            assertThat(service.alleProfile()).extracting(Studiengang::getName).doesNotContain(studiengang);
+        }
+    }
+
+    @Test
+    void mitEinemNamenSpeichertDasFormularUndDerRandVerschwindet() throws Exception {
+        fx(() -> {
+            FormularAuswahl.waechterZuruecksetzen();
+            ProfilFormular f = formularMitMeldung();
+            f.neu();
+            mitEingaben(f, "Pflicht Gueltig", "  Beispielname  ");
+            assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).isFalse();
+            assertThat(speichernKnopf(f).grund()).isNull();
+            assertThat(f.speichernOk()).isTrue();
+            return null;
+        });
+        Studiengang gespeichert = service.alleProfile().stream().filter(s -> s.getName().equals("Pflicht Gueltig")).findFirst().orElseThrow();
+        assertThat(gespeichert.getNutzerName()).isEqualTo("Beispielname");
+    }
+
+    @Test
+    void beimAutomatischSpeichernBleibtManMitLeeremNamenImFormularOhneMeldungUndNichtsGehtVerloren() throws Exception {
+        Studiengang bestehend = service.profilAnlegen("Ohne Namen", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER); // ohne Namen
+        AutoSpeichern.an = () -> true;
+        try {
+            long vorher = fx(() -> Statusband.gezaehlt());
+            fx(() -> {
+                FormularAuswahl.waechterZuruecksetzen();
+                ProfilFormular f = formularMitMeldung();
+                f.bearbeiten(geladen(bestehend));
+                assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).as("das Profil wird beim Öffnen nur markiert").isTrue();
+                assertThat(f.verlassenErlaubt()).as("ohne Änderung darf man gehen, nichts wird gespeichert").isTrue();
+                ((TextField) finde(f, "studiengang-name")).setText("Anderer Studiengang");
+                assertThat(f.verlassenErlaubt()).as("Auto-Speichern ist blockiert: man bleibt").isFalse();
+                assertThat(f.hatAenderungen()).as("die Eingabe bleibt stehen").isTrue();
+                assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).isTrue();
+                assertThat(irgendeinTextNenntDenNamen(f)).isFalse();
+                return null;
+            });
+            assertThat(fx(() -> Statusband.gezaehlt())).as("auch keine rote Meldung im Statusband").isEqualTo(vorher);
+            assertThat(geladen(bestehend).getName()).isEqualTo("Ohne Namen");
+            assertThat(geladen(bestehend).getNutzerName()).isNull();
+        } finally {
+            AutoSpeichern.an = () -> false;
+            fx(() -> {
+                FormularAuswahl.waechterZuruecksetzen();
+                return null;
+            });
+        }
+    }
+
+    @Test
+    void derInitialenKreisZeigtOhneNamenWeiterEinFragezeichen() throws Exception {
+        fx(() -> {
+            ProfilFormular f = neuesFormular(true);
+            f.neu();
+            assertThat(((javafx.scene.control.Label) finde(f, "profil-kreis")).getText()).isEqualTo("?");
+            return null;
+        });
+    }
+
+    @Test
+    void imImportBleibtDerNameOptionalUndDerEntwurfUnveraendert() throws Exception {
+        fx(() -> {
+            ProfilEingabe vorbelegung = new ProfilEingabe("Import", Abschluss.BACHELOR, 1, 180, 6, 0, 4, Semesterlage.WINTER, null);
+            ProfilFormular f = new ProfilFormular(e -> { }, vorbelegung, e -> { }, () -> { });
+            assertThat(FehlerZelle.hat(finde(f, "nutzer-name"))).as("im Import kein roter Rand").isFalse();
+            assertThat(f.importGrund()).as("Weiter ist frei ohne Namen").isNull();
+            ProfilEingabe entwurf = f.entwurf();
+            assertThat(entwurf.nutzerName()).isNullOrEmpty();
+            assertThat(entwurf.nameErforderlich()).isFalse();
+            return null;
+        });
     }
 }

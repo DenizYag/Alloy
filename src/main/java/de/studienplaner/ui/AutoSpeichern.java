@@ -17,10 +17,19 @@ final class AutoSpeichern {
     /** Ist "Automatisch zwischenspeichern" an? Vorgabe: aus. */
     static BooleanSupplier an = () -> false;
 
+    /** Das Formular hat selbst gezeigt, warum es nicht speichert (zum Beispiel roter Rand): dann keine rote Meldung dazu. */
+    private static boolean stumm;
+
     private AutoSpeichern() {
     }
 
+    /** Der nächste Fehlschlag meldet nichts (der Grund steht schon am Feld). Gilt genau einmal. */
+    static void fehlerStumm() {
+        stumm = true;
+    }
+
     static Entscheidung entscheide(boolean aenderungen, boolean immerFragen) {
+        stumm = false;
         return ZwischenspeicherRegel.entscheide(aenderungen, an.getAsBoolean(), immerFragen);
     }
 
@@ -38,7 +47,9 @@ final class AutoSpeichern {
 
     /** Die rote Meldung, wenn das stille Speichern nicht ging und der Nutzer bleibt (eine eigene Fehlermeldung des Formulars bleibt stehen). */
     static void fehlschlag(long vorher) {
-        if (Statusband.gezaehlt() == vorher) {
+        boolean still = stumm;
+        stumm = false;
+        if (!still && Statusband.gezaehlt() == vorher) {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, EntwurfText.AUTO_FEHLER);
         }
     }

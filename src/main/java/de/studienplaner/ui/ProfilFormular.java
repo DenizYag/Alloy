@@ -177,7 +177,11 @@ public class ProfilFormular extends VBox implements Verlassbar {
         this.geloescht = geloescht;
 
         name.setPromptText("z. B. Wirtschaftsinformatik");
-        Formularbausteine.optional(nutzerName, "Nur für die Begrüßung im Menü.");
+        if (importBestaetigt != null) { // im Import bleibt der Name optional
+            Formularbausteine.optional(nutzerName, "Nur für die Begrüßung im Menü.");
+        } else { // im Profilformular ist er Pflicht (roter Rand, kein Text)
+            nutzerName.setTooltip(TooltipFabrik.neu("Pflichtfeld. Der Name steht in der Begrüßung im Menü."));
+        }
         abschluss.getItems().addAll(Abschluss.values());
         Formularbausteine.platzhalterAuswahl(abschluss, "Bitte wählen");
         abschluss.setConverter(new AbschlussAnzeige());
@@ -243,6 +247,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         getChildren().addAll(raster, knopfBereich, meldung);
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        nutzerName.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         abschluss.valueProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         for (TextField zahlenFeld : List.of(gesamtCp, regelstudienzeit, erlaubteVersuche)) {
             zahlenFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
@@ -493,9 +498,19 @@ public class ProfilFormular extends VBox implements Verlassbar {
 
     private Runnable beiFreigabe = () -> { };
 
+    /**
+     * Im Profilformular (neu und bearbeiten) ist "Dein Name" Pflicht; im Import nicht. Der Grund steht NICHT als Text da: Das Feld bekommt den
+     * roten Rand ({@link FehlerZelle}), der gesperrte Knopf nennt ihn im Tooltip.
+     */
+    private boolean nameFehlt() {
+        return importBestaetigt == null && nutzerName.getText() != null && nutzerName.getText().isBlank();
+    }
+
     private void freigabeAktualisieren() {
+        FehlerZelle.setzen(nutzerName, nameFehlt());
         if (speichernKnopf != null) {
-            speichernKnopf.setGrund(pflichtGrund());
+            String grund = pflichtGrund();
+            speichernKnopf.setGrund(grund == null && nameFehlt() ? ProfilText.NAME_PFLICHT_TIPP : grund);
         }
         beiFreigabe.run();
     }
@@ -648,6 +663,11 @@ public class ProfilFormular extends VBox implements Verlassbar {
         if (importBestaetigt != null) {
             return importAngabenWeitergeben();
         }
+        if (nameFehlt()) { // roter Rand, kein Text, kein Dialog: man bleibt im Formular (auch beim Automatisch-Speichern)
+            FehlerZelle.setzen(nutzerName, true);
+            AutoSpeichern.fehlerStumm();
+            return false;
+        }
         try {
             ProfilEingabe eingabe = alleAngaben();
             Studiengang profil;
@@ -703,7 +723,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         return new ProfilEingabe(name.getText(), abschluss.getValue(), aktuell, zahl(gesamtCp), zahl(regelstudienzeit),
                 zahlOderNull(erreichteCp), zahl(erlaubteVersuche), lage, nutzerName.getText(),
                 schule == null || schule.isBlank() ? null : schule, beginn, zahlLesen(angerechnet), wunschNote.getValue(),
-                farbWahl.gewaehlt());
+                farbWahl.gewaehlt(), importBestaetigt == null);
     }
 
     /** Import-Modus: prüft die Angaben im Service und gibt sie weiter; bei einem Fehler bleibt das Formular offen. */
