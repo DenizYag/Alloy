@@ -146,10 +146,11 @@ class KlausurTerminImportAnsichtTest {
             assertThat(zelle(tabelle, "Art", 1).getStyleClass()).doesNotContain("fehlerfeld");
             assertThat(zelle(tabelle, "Art", 0).getTooltip()).isNotNull();
 
-            // Der rote Rand ist wirklich gezeichnet, in der Farbe aus der CSS-Datei, mit gutem Kontrast zum weißen Grund
+            // Der Fehlerrand ist wirklich gezeichnet (dezent, 1 px), in der Farbe des Tokens aus der CSS-Datei, mit mindestens 3 : 1 zum weißen Grund
             Color rand = (Color) zelle(tabelle, "Modul", 1).getBorder().getStrokes().get(0).getTopStroke();
-            assertThat(rand).isEqualTo(Color.web("#D32F2F"));
-            assertThat(de.studienplaner.ui.KontrastHilfe.kontrast("#D32F2F", "#FFFFFF")).isGreaterThanOrEqualTo(4.5);
+            assertThat(rand).isEqualTo(Color.web(FehlerRandOptikTest.token("-fehler-rand")));
+            assertThat(zelle(tabelle, "Modul", 1).getBorder().getStrokes().get(0).getWidths().getTop()).isEqualTo(1);
+            assertThat(de.studienplaner.ui.KontrastHilfe.kontrast(FehlerRandOptikTest.token("-fehler-rand"), "#FFFFFF")).isGreaterThanOrEqualTo(3.0);
 
             // Übernehmen ist gesperrt, solange die gewählte Zeile mit dem unbekannten Modul den Fehler hat; der Grund steht im Fuß
             assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).isTrue();

@@ -110,10 +110,18 @@
     -fx-text-fill: -token-hinweis;
 }
 
-/* Eingabefeld mit einem FEHLER: roter Rahmen, verschwindet bei der nächsten Eingabe. */
+/* Eingabefeld mit einem FEHLER: dezenter rosé Rahmen (1 px, Kontrast zum Grund mindestens 3 : 1) und leicht rosa Feldgrund (Text darauf
+   mehr als 4,5 : 1); verschwindet bei der Korrektur. Farben nur als Tokens in .root (-fehler-rand, -fehler-feld-grund). */
 .fehlerfeld {
-    -fx-border-color: #D32F2F;
-    -fx-border-width: 2;
+    -fx-border-color: -fehler-rand;
+    -fx-border-width: 1;
+    -fx-control-inner-background: -fehler-feld-grund;
+}
+
+/* Dieselbe Rundung wie die Eingabefelder, damit der Rahmen an den Ecken nicht übersteht. */
+.text-input.fehlerfeld,
+.combo-box-base.fehlerfeld {
+    -fx-border-radius: 8;
 }
 
 /* Auswahl in den Kalenderlisten (Tagesliste, Anstehend): hellblau mit dunklem Text, der Farbstreifen bleibt sichtbar. */
@@ -327,8 +335,11 @@
     -knopf-grau-grund: #ECEFF1;
     -knopf-grau-rand: #B0BEC5;
     -knopf-grau-text: #4A5A63;
-    -sprechblase-grund: #FDECEA;
-    -sprechblase-rand: #C62828;
+    -sprechblase-grund: #FFF1F1;
+    -sprechblase-rand: #D96666;
+    /* Fehlerrand der Felder (.fehlerfeld): Rand auf Weiß 3,5 : 1, Rand auf dem rosa Feldgrund 3,2 : 1, dunkler Text auf dem Feldgrund 15 : 1. */
+    -fehler-rand: #D96666;
+    -fehler-feld-grund: #FFF4F4;
     -schalter-aus: #757575;
     -schalter-an: #1565C0;
     -schalter-knopf: #FFFFFF;
