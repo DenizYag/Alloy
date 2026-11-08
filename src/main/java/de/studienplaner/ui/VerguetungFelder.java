@@ -3,7 +3,6 @@ package de.studienplaner.ui;
 import de.studienplaner.model.Gehaltsart;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
-import de.studienplaner.service.JobProfilPflicht;
 import de.studienplaner.service.Stundenkonto;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -299,12 +298,26 @@ final class VerguetungFelder extends VBox {
 
     // ---------- Pflichtfelder und Änderungen ----------
 
-    /** Was zum Speichern noch fehlt (Tooltip des gesperrten Knopfs); null, wenn nichts fehlt. */
-    String pflichtGrund(String name, String arbeitgeber) {
+    /** Fehlerkonzept: was zum Speichern noch fehlt, in der Reihenfolge des Formulars (Name und Arbeitgeber gehören dem Besitzer). */
+    List<Sprechblase.Ziel> fehlerZiele(TextField nameFeld, TextField arbeitgeberFeld) {
         boolean gehalt = verguetung.getValue() == Verguetung.GEHALT;
-        return JobProfilPflicht.grund(name, arbeitgeber, verguetung.getValue() != null,
-                gehalt ? gehaltBetrag.getText() : lohnBetrag.getText(),
-                gehalt && berechnung.getValue() == Gehaltsart.NACH_SOLL_STUNDEN, stunden.getText());
+        TextField betrag = gehalt ? gehaltBetrag : lohnBetrag;
+        List<Pflichtfelder.Pflichtfeld> felder = new java.util.ArrayList<>(List.of(
+                Pflichtfelder.Pflichtfeld.eingabe("Name", nameFeld.getText(), nameFeld),
+                Pflichtfelder.Pflichtfeld.eingabe("Arbeitgeber", arbeitgeberFeld.getText(), arbeitgeberFeld),
+                Pflichtfelder.Pflichtfeld.auswahl("die Vergütung", verguetung.getValue() != null, verguetung)));
+        if (verguetung.getValue() != null) {
+            felder.add(Pflichtfelder.Pflichtfeld.eingabe("Betrag", betrag.getText(), betrag));
+        }
+        if (gehalt && berechnung.getValue() == Gehaltsart.NACH_SOLL_STUNDEN) {
+            felder.add(Pflichtfelder.Pflichtfeld.eingabe("vereinbarte Stunden", stunden.getText(), stunden));
+        }
+        return Pflichtfelder.ziele(felder.toArray(new Pflichtfelder.Pflichtfeld[0]));
+    }
+
+    /** Alle Felder, die einen Fehler haben können (die ohne Fehler verlieren den roten Rand). */
+    List<javafx.scene.Node> fehlerFelder(TextField nameFeld, TextField arbeitgeberFeld) {
+        return List.of(nameFeld, arbeitgeberFeld, verguetung, lohnBetrag, gehaltBetrag, stunden);
     }
 
     /** Alle Eingaben als Text (für "Änderungen speichern?"). */

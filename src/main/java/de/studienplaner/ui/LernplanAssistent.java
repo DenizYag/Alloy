@@ -347,8 +347,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         try {
             service.speichern(profilId, entwurf, null);
         } catch (RuntimeException fehler) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage() == null ? "Der Lernplan konnte nicht gespeichert werden."
-                    : fehler.getMessage());
+            FehlerKonzept.amKnopf(fehler.getMessage() == null ? "Der Lernplan konnte nicht gespeichert werden."
+                    : fehler.getMessage(), fuss == null ? null : fuss.weiter());
             return false;
         }
         boolean bearbeitet = entwurf.planId() != null;
@@ -444,17 +444,14 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private final class LernfreiZeile {
         final DatePicker von = datum(null);
         final DatePicker bis = datum(null);
-        final Label fehler = new Label(LernplanText.LERNFREI_FEHLER);
         final HBox box;
 
         LernfreiZeile(LocalDate vonTag, LocalDate bisTag) {
             KalenderFormular.datumSetzen(von, vonTag);
             KalenderFormular.datumSetzen(bis, bisTag);
-            fehler.getStyleClass().add("plausi-fehler");
-            Formularbausteine.sichtbar(fehler, false);
             Button weg = Formularbausteine.symbolKnopf("✕", LernplanText.ENTFERNEN, Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(event -> entfernen(this));
-            box = new HBox(8, new Label(LernplanText.LERNFREI_VON), von, new Label(LernplanText.LERNFREI_BIS), bis, weg, fehler);
+            box = new HBox(8, new Label(LernplanText.LERNFREI_VON), von, new Label(LernplanText.LERNFREI_BIS), bis, weg);
             box.setAlignment(Pos.CENTER_LEFT);
             box.getStyleClass().add("lern-lernfrei-zeile");
             von.valueProperty().addListener((o, alt, neu) -> {
@@ -522,12 +519,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         List<LernfreieZeit.Zeitraum> gueltige = new ArrayList<>();
         for (LernfreiZeile z : lernfrei) {
             boolean ok = z.gueltig() || z.vonWert() == null || z.bisWert() == null;
-            FehlerZelle.setzen(z.bis, false);
-            if (!ok) {
-                FehlerZelle.setzen(z.bis, true);
-            }
-            z.fehler.setText(z.halb() ? LernplanText.LERNFREI_HALB : LernplanText.LERNFREI_FEHLER);
-            Formularbausteine.sichtbar(z.fehler, !ok || z.halb());
+            // roter Rand am Feld, das fehlt oder falsch ist; der Satz steht in der Blase von "Weiter" (sperrGrund)
+            FehlerZelle.setzen(z.bis, !ok || z.halb() && z.bisWert() == null);
+            FehlerZelle.setzen(z.von, z.halb() && z.vonWert() == null);
             if (z.gueltig()) {
                 gueltige.add(new LernfreieZeit.Zeitraum(z.vonWert(), z.bisWert()));
             }
@@ -904,7 +898,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         } else {
             String grund = sperrGrund(2);
             if (grund != null) {
-                Statusband.zeigen(MeldungBox.Typ.FEHLER, grund);
+                FehlerKonzept.amKnopf(grund, fuss == null ? null : fuss.weiter());
                 return;
             }
             if (!speichernAusfuehren()) {
@@ -1098,7 +1092,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         return FormularAuswahl.pruefen(datenGeaendert(), aenderungenFrage, () -> {
             String grund = hatModulMitTermin() ? sperrGrund(2) : LernplanText.WEITER_GRUND;
             if (grund != null) {
-                Statusband.zeigen(MeldungBox.Typ.FEHLER, grund);
+                FehlerKonzept.amKnopf(grund, fuss == null ? null : fuss.weiter()); // auch beim Zwischenspeichern: Blase am Weiter
                 return false;
             }
             return speichernAusfuehren();

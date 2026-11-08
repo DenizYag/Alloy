@@ -1,5 +1,8 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FehlerText;
+import javafx.scene.Node;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,16 +14,31 @@ import java.util.List;
 final class Pflichtfelder {
 
     /** Ein Pflichtfeld: {@code text} heißt "Name" (Eingabe) oder "einen Bereich" (Auswahl, mit Artikel). */
-    record Pflichtfeld(String text, boolean erledigt, boolean auswahl) {
+    record Pflichtfeld(String text, boolean erledigt, boolean auswahl, Node feld) {
+
+        /** Ohne Feld (nur für den Grund-Text). */
+        Pflichtfeld(String text, boolean erledigt, boolean auswahl) {
+            this(text, erledigt, auswahl, null);
+        }
 
         /** Ein Eingabefeld; erledigt, wenn etwas drinsteht (nicht nur Leerzeichen). */
         static Pflichtfeld eingabe(String name, String inhalt) {
-            return new Pflichtfeld(name, inhalt != null && !inhalt.isBlank(), false);
+            return eingabe(name, inhalt, null);
+        }
+
+        /** Wie {@link #eingabe(String, String)}, mit dem Feld, das den roten Rand und die Blase bekommt. */
+        static Pflichtfeld eingabe(String name, String inhalt, Node feld) {
+            return new Pflichtfeld(name, inhalt != null && !inhalt.isBlank(), false, feld);
         }
 
         /** Eine Auswahl; {@code was} mit Artikel, z. B. "einen Bereich". */
         static Pflichtfeld auswahl(String was, boolean gewaehlt) {
-            return new Pflichtfeld(was, gewaehlt, true);
+            return auswahl(was, gewaehlt, null);
+        }
+
+        /** Wie {@link #auswahl(String, boolean)}, mit dem Feld, das den roten Rand und die Blase bekommt. */
+        static Pflichtfeld auswahl(String was, boolean gewaehlt, Node feld) {
+            return new Pflichtfeld(was, gewaehlt, true, feld);
         }
     }
 
@@ -49,6 +67,17 @@ final class Pflichtfelder {
             return "Wähle zuerst " + aufzaehlung(auswahlen) + ".";
         }
         return "Gib zuerst " + aufzaehlung(eingaben) + " ein und wähle " + aufzaehlung(auswahlen) + ".";
+    }
+
+    /** Fehlerkonzept: eine Blase je fehlendem Pflichtfeld, in der Reihenfolge des Formulars (Felder ohne Knoten stehen am Knopf). */
+    static List<Sprechblase.Ziel> ziele(Pflichtfeld... felder) {
+        List<Sprechblase.Ziel> ziele = new ArrayList<>();
+        for (Pflichtfeld feld : felder) {
+            if (!feld.erledigt()) {
+                ziele.add(new Sprechblase.Ziel(feld.feld(), feld.auswahl() ? FehlerText.waehlen(feld.text()) : FehlerText.eingeben(feld.text())));
+            }
+        }
+        return ziele;
     }
 
     /** "A", "A und B", "A, B und C". */

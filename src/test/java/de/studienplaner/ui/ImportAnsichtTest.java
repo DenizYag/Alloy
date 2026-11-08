@@ -178,7 +178,7 @@ class ImportAnsichtTest {
             a.bereichZeilenFuerTest().forEach(z -> haken(z).setSelected(false));
 
             assertThat(a.importierenFuerTest().grund()).isEqualTo(ImportText.NICHTS_GEWAEHLT);
-            assertThat(a.importierenFuerTest().knopf().isDisabled()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(a.importierenFuerTest().knopf())).isTrue();
             assertThat(a.zusammenfassungFuerTest().getText()).startsWith("0 Bereiche · 0 Module · keine bestandenen Module");
             haken(a.bereichZeilenFuerTest().get(1)).setSelected(true);
             assertThat(a.importierenFuerTest().grund()).isNull();

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Herkunft;
 import de.studienplaner.model.ModulFeld;
@@ -151,7 +152,6 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     // true, wenn das Bearbeiten-Formular von der Versuchsseite aus geöffnet wurde.
     private boolean zurueckZuVersuchen;
 
-    private final MeldungBox meldung = Formularbausteine.meldung();
 
     public ModulAnsicht(ModulService modulService, KlausurService klausurService,
                         ModulbereichService modulbereichService, StatistikService statistikService, Studiengang studiengang) {
@@ -252,7 +252,6 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         offeneVersuche = new VersuchAnsicht(modulService, klausurService, studiengang, zeile, "Zurück zu den Modulen",
                 this::versucheSchliessen, this::modulAusVersuchenBearbeiten);
         sichtbar(inhalt, false);
-        meldung.setText("");
         getChildren().add(offeneVersuche);
     }
 
@@ -398,7 +397,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         });
 
         // Die Knopfzeile füllt setzeModus() (mit "Modul löschen" nur beim Bearbeiten).
-        VBox formular = new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
+        VBox formular = new VBox(10, formularUeberschrift, raster, knopfBereich);
         WertungsHilfeLink.untenAnhaengen(formular, true);
         return formular;
     }
@@ -408,33 +407,41 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final FormularZustand zustand = new FormularZustand();
     private Formularbausteine.GrundKnopf speichernKnopf;
 
-    private String pflichtGrund() {
+    /**
+     * Was fehlt oder unmöglich ist, in der Reihenfolge des Formulars (Feld und Satz für die Blase). Unmögliche Werte werden nicht gespeichert:
+     * Das Feld hat den roten Rand, der Klick auf den grauen Knopf zeigt die Blase.
+     */
+    private List<Sprechblase.Ziel> fehler() {
+        List<Sprechblase.Ziel> ziele = new java.util.ArrayList<>(Pflichtfelder.ziele(
+                Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText(), name),
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.name(), cp.getText(), cp),
+                Pflichtfelder.Pflichtfeld.auswahl("einen Bereich", bereich.getValue() != null, bereich)));
         if (bereich.getItems().isEmpty()) {
-            return "Lege zuerst einen Modulbereich an.";
+            ziele.replaceAll(ziel -> ziel.feld() == bereich ? new Sprechblase.Ziel(bereich, FehlerText.MODUL_KEIN_BEREICH) : ziel);
         }
-        String fehlt = Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.name(), cp.getText()),
-                Pflichtfelder.Pflichtfeld.auswahl("einen Bereich", bereich.getValue() != null));
-        // Unmögliche Werte werden nicht gespeichert: "Speichern" ist gesperrt, der Grund steht auch unter dem Feld.
-        if (fehlt != null) {
-            return fehlt;
-        }
-        return unmoeglichGrund != null ? unmoeglichGrund : voraussetzungen.fehler();
+        ziele.addAll(plausiFehler);
+        ziele.addAll(voraussetzungen.fehlerZiele());
+        return ziele;
+    }
+
+    private List<javafx.scene.Node> fehlerFelder() {
+        List<javafx.scene.Node> felder = new java.util.ArrayList<>(List.of(name, cp, bereich));
+        felder.addAll(plausiFelder.values());
+        felder.add(voraussetzungen.schwelleFeld());
+        return felder;
     }
 
     private void freigabeAktualisieren() {
         plausibilitaetZeigen();
-        if (speichernKnopf != null) {
-            speichernKnopf.setGrund(pflichtGrund());
-        }
+        FehlerKonzept.anwenden(fehlerFelder(), fehler(), speichernKnopf);
     }
 
     // ---------- Plausibilität (ModulPlausibilitaet: unmöglich = Fehler am Feld, ungewöhnlich = Hinweis) ----------
 
     private final Map<ModulPlausibilitaet.Feld, Label> plausiTexte = new EnumMap<>(ModulPlausibilitaet.Feld.class);
     private final Map<ModulPlausibilitaet.Feld, TextField> plausiFelder = new EnumMap<>(ModulPlausibilitaet.Feld.class);
-    // Der Grund des ersten unmöglichen Werts (null = alles möglich); gesetzt von plausibilitaetZeigen.
-    private String unmoeglichGrund;
+    // Die unmöglichen Werte (Feld und Satz für die Blase); gesetzt von plausibilitaetZeigen.
+    private final List<Sprechblase.Ziel> plausiFehler = new java.util.ArrayList<>();
 
     /** Das Feld mit einer Zeile darunter, in der der Grund oder der Hinweis steht (leer = unsichtbar). */
     private Node mitPlausibilitaet(ModulPlausibilitaet.Feld feld, TextField eingabe, Node anzeige) {
@@ -456,25 +463,22 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         } catch (RuntimeException unfertig) {
             befunde = List.of();
         }
-        unmoeglichGrund = null;
+        plausiFehler.clear();
         for (var eintrag : plausiTexte.entrySet()) {
             ModulPlausibilitaet.Feld feld = eintrag.getKey();
             ModulPlausibilitaet.Befund befund = befunde.stream().filter(b -> b.feld() == feld).findFirst().orElse(null);
             Label label = eintrag.getValue();
             boolean fehler = befund != null && befund.schwere() == ModulPlausibilitaet.Schwere.UNMOEGLICH;
-            label.setText(befund == null ? "" : befund.text());
-            sichtbar(label, befund != null);
+            // Ein Hinweis (ungewöhnlich) steht als Text unter dem Feld; ein Fehler (unmöglich) nur als roter Rand und Blase.
+            boolean hinweis = befund != null && !fehler;
+            label.setText(hinweis ? befund.text() : "");
+            sichtbar(label, hinweis);
             label.getStyleClass().removeAll("plausi-fehler", "plausi-hinweis");
-            if (befund != null) {
-                label.getStyleClass().add(fehler ? "plausi-fehler" : "plausi-hinweis");
+            if (hinweis) {
+                label.getStyleClass().add("plausi-hinweis");
             }
-            TextField eingabe = plausiFelder.get(feld);
-            FehlerZelle.setzen(eingabe, false);
             if (fehler) {
-                FehlerZelle.setzen(eingabe, true);
-                if (unmoeglichGrund == null) {
-                    unmoeglichGrund = befund.text();
-                }
+                plausiFehler.add(new Sprechblase.Ziel(plausiFelder.get(feld), befund.text()));
             }
         }
     }
@@ -656,10 +660,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     /** Speichert wie der Knopf; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
     private boolean speichernOk() {
-        // Die Pflichtfelder sperren "Speichern" schon; derselbe Grund gilt, wenn der Dialog "Speichern" ruft.
-        String grund = pflichtGrund();
-        if (grund != null) {
-            zeigeMeldung(grund, Color.RED);
+        // Fehlt etwas: Blase an jedem Feld (auch wenn der Dialog "Speichern" ruft), nichts wird gespeichert.
+        freigabeAktualisieren();
+        if (FehlerKonzept.zeigen(fehler(), speichernKnopf)) {
             return false;
         }
         BereichAuswahl gewaehlt = bereich.getValue();
@@ -732,16 +735,20 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     /** Der Text unter dem Feld (Fehler oder Hinweis), leer ohne Befund (für den Aufbau-Test). */
     String plausibilitaetTextFuerTest(ModulPlausibilitaet.Feld feld) {
-        return plausiTexte.get(feld).isVisible() ? plausiTexte.get(feld).getText() : "";
+        if (plausiTexte.get(feld).isVisible()) {
+            return plausiTexte.get(feld).getText();
+        }
+        return plausiFehler.stream().filter(ziel -> ziel.feld() == plausiFelder.get(feld)).map(Sprechblase.Ziel::text).findFirst().orElse("");
     }
 
     boolean feldMarkiertFuerTest(ModulPlausibilitaet.Feld feld) {
         return FehlerZelle.hat(plausiFelder.get(feld));
     }
 
-    /** Der Grund, warum "Speichern" gesperrt ist; null = möglich (für den Aufbau-Test). */
+    /** Der erste Fehler, der "Speichern" grau macht; null = möglich (für den Aufbau-Test). */
     String speichernGrundFuerTest() {
-        return pflichtGrund();
+        List<Sprechblase.Ziel> fehler = fehler();
+        return fehler.isEmpty() ? null : fehler.get(0).text();
     }
 
     /** Füllt Name und ersten Bereich, damit nur noch die Plausibilität über "Speichern" entscheidet (für den Aufbau-Test). */
@@ -931,12 +938,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         sichtbar(angebotenMarke, d.herkunftVon(ModulFeld.SEMESTERLAGE) == Herkunft.VORSCHLAG);
     }
 
-    /** Fehler bei offenem Formular stehen im Formular, alles andere im Statusband. */
+    /** Fehler bei offenem Formular stehen als Blase am Knopf, alles andere im Statusband. */
     private void zeigeMeldung(String text, Color farbe) {
         boolean fehler = farbe == Color.RED;
         if (fehler && steuerung.formularOffen()) {
-            meldung.setText(text);
-            meldung.setTextFill(farbe);
+            FehlerKonzept.amKnopf(text, knopfBereich);
         } else {
             Statusband.zeigen(fehler ? MeldungBox.Typ.FEHLER : MeldungBox.Typ.ERFOLG, text);
         }

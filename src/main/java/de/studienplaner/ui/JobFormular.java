@@ -61,7 +61,6 @@ final class JobFormular extends VBox implements TrackerFormular {
     private final TextField ort = new TextField();
     private final ComboBox<Integer> weg = new ComboBox<>();
     private final TextArea kommentar = new TextArea();
-    private final MeldungBox meldung = Formularbausteine.meldung();
     private final HBox knopfBereich = new HBox();
 
     private final VBox festeBox;
@@ -134,8 +133,7 @@ final class JobFormular extends VBox implements TrackerFormular {
 
         getChildren().addAll(kopf, feld("Name", name), feld("Arbeitgeber", arbeitgeber),
                 verguetung, feld("Beschäftigt seit", seit),
-                feld("Beschäftigt bis", bis), wegFeld(), festeZeiten, festeBox, feld("Kommentar", kommentar), knopfBereich,
-                meldung);
+                feld("Beschäftigt bis", bis), wegFeld(), festeZeiten, festeBox, feld("Kommentar", kommentar), knopfBereich);
         neu();
     }
 
@@ -160,7 +158,6 @@ final class JobFormular extends VBox implements TrackerFormular {
         ort.setText("");
         weg.setValue(null);
         kommentar.setText("");
-        meldung.setText("");
         laedt = false;
         festeZeitenAnzeigen();
         knoepfeSetzen();
@@ -190,7 +187,6 @@ final class JobFormular extends VBox implements TrackerFormular {
         ort.setText(e.ort() == null ? "" : e.ort());
         kommentar.setText(e.kommentar() == null ? "" : e.kommentar());
         weg.setValue(e.wegMinuten());
-        meldung.setText("");
         laedt = false;
         festeZeitenAnzeigen();
         knoepfeSetzen();
@@ -256,16 +252,15 @@ final class JobFormular extends VBox implements TrackerFormular {
                 "Job-Profil löschen", null);
         speichernKnopf = (Formularbausteine.GrundKnopf) knoepfe.getChildren().get(0);
         knopfBereich.getChildren().setAll(knoepfe);
+        freigabeAktualisieren();
     }
 
     /**
-     * Speichern erst mit den Pflichtfeldern Name, Arbeitgeber, Vergütung und Betrag (alles andere ist freiwillig);
-     * der Grund steht als Tooltip am Knopf.
+     * Pflichtfelder sind Name, Arbeitgeber, Vergütung und Betrag (alles andere ist freiwillig): Fehlt etwas, hat das Feld den roten Rand und
+     * der Knopf ist grau; der Klick zeigt die Blasen (Fehlerkonzept).
      */
     private void freigabeAktualisieren() {
-        if (speichernKnopf != null) {
-            speichernKnopf.setGrund(verguetung.pflichtGrund(name.getText(), arbeitgeber.getText()));
-        }
+        FehlerKonzept.anwenden(verguetung.fehlerFelder(name, arbeitgeber), verguetung.fehlerZiele(name, arbeitgeber), speichernKnopf);
     }
 
     /** Das Feld "Weg zur Arbeit" mit ?-Symbol; die Erklärung steht nur im Tooltip. */
@@ -337,6 +332,10 @@ final class JobFormular extends VBox implements TrackerFormular {
     @Override
     public boolean speichern() {
         datenMarkieren(false);
+        freigabeAktualisieren();
+        if (FehlerKonzept.zeigen(verguetung.fehlerZiele(name, arbeitgeber), speichernKnopf)) {
+            return false;
+        }
         try {
             JobEingabe eingabe = eingabeLesen();
             JobZeile gespeichert = bearbeiteteId == null ? service.jobAnlegen(studiengangId, eingabe)
@@ -347,8 +346,10 @@ final class JobFormular extends VBox implements TrackerFormular {
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
                 datenMarkieren(true);
+                FehlerKonzept.datumFehler(List.of(seit, bis), fehler.getMessage(), knopfBereich);
+            } else {
+                FehlerKonzept.amKnopf(fehler.getMessage(), knopfBereich);
             }
-            meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             return false;
         }
     }

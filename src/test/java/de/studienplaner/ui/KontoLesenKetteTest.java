@@ -90,7 +90,7 @@ class KontoLesenKetteTest {
             List<String> texte = new ArrayList<>();
             alleTexte(ablauf.kontoKarteFuerTest(), texte);
             assertThat(texte).contains(ImportText.ZU_LANGE, ImportText.ERNEUT_VERSUCHEN);
-            assertThat(ablauf.kontoWeiterFuerTest().knopf().isDisabled()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(ablauf.kontoWeiterFuerTest().knopf())).isTrue();
         });
     }
 

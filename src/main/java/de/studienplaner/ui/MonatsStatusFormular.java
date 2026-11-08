@@ -46,7 +46,7 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
     private final VBox statusBox;
     // true, solange das Programm selbst Felder setzt (laden, Wechsel des Status)
     private boolean ignoriere;
-    private final MeldungBox meldung = Formularbausteine.meldung();
+    private final javafx.scene.layout.HBox knopfZeile;
 
     private String geladenerZustand = "";
 
@@ -94,8 +94,9 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
         // "Fertig am" ≤ "Erhalten am": ein später gesetztes früheres Datum zieht das andere mit (Abgeschickt gibt es hier nicht)
         VonBisFelder.statusPaar(fertigAm, new DatePicker(), erhaltenAm);
 
+        knopfZeile = Formularbausteine.formularKnoepfe(this::speichern, beiAbbrechen, null, "");
         getChildren().addAll(Formularbausteine.ueberschrift("Gehalt " + ArbeitRechnung.monatText(monat)), grau, statusBox,
-                fertigBox, erhaltenBox, Formularbausteine.formularKnoepfe(this::speichern, beiAbbrechen, null, ""), meldung);
+                fertigBox, erhaltenBox, knopfZeile);
         laden();
     }
 
@@ -173,8 +174,10 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
                 FehlerZelle.setzen(aktuell, true);
+                FehlerKonzept.datumFehler(List.of(fertigAm, erhaltenAm), fehler.getMessage(), knopfZeile);
+            } else {
+                FehlerKonzept.amKnopf(fehler.getMessage(), knopfZeile);
             }
-            meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             return false;
         }
     }

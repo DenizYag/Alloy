@@ -69,7 +69,6 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             false, 0, java.util.Map.of(), java.util.Map.of()));
 
     private final Label info = new Label();
-    private final MeldungBox meldung = Formularbausteine.meldung();
 
     // --- Tabellenbereich ---
     private final TableView<Modulbereich> tabelle = new TableView<>();
@@ -260,7 +259,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
             }
         });
 
-        VBox formular = new VBox(10, formularUeberschrift, raster, knopfBereich, meldung);
+        VBox formular = new VBox(10, formularUeberschrift, raster, knopfBereich);
         WertungsHilfeLink.untenAnhaengen(formular, false);
         return formular;
     }
@@ -270,15 +269,14 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final FormularZustand zustand = new FormularZustand();
     private Formularbausteine.GrundKnopf speichernKnopf;
 
-    private String pflichtGrund() {
-        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText()),
-                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Nötige {LP}"), mindestCp.getText()));
+    /** Was fehlt, in der Reihenfolge des Formulars (Feld und Satz für die Blase). */
+    private List<Sprechblase.Ziel> fehler() {
+        return Pflichtfelder.ziele(Pflichtfelder.Pflichtfeld.eingabe("Name", name.getText(), name),
+                Pflichtfelder.Pflichtfeld.eingabe(Leistungseinheit.text("Nötige {LP}"), mindestCp.getText(), mindestCp));
     }
 
     private void freigabeAktualisieren() {
-        if (speichernKnopf != null) {
-            speichernKnopf.setGrund(pflichtGrund());
-        }
+        FehlerKonzept.anwenden(List.of(name, mindestCp), fehler(), speichernKnopf);
     }
 
     /** Alle Eingaben als ein Text (Ausgangszustand nach dem Laden, siehe FormularZustand). */
@@ -390,7 +388,6 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         // Im Neu-Modus gibt es keine Übersichtszeile.
         cpUebersicht.setText("");
         sichtbar(cpUebersicht, false);
-        meldung.setText("");
         // Abhaken blendet die Felder aus, der Listener leert sie.
         modulVorgabe.setSelected(false);
     }
@@ -405,9 +402,8 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
     /** Speichert wie der Knopf; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
     private boolean speichernOk() {
-        String grund = pflichtGrund();
-        if (grund != null) {
-            zeigeMeldung(grund, Color.RED);
+        freigabeAktualisieren();
+        if (FehlerKonzept.zeigen(fehler(), speichernKnopf)) {
             return false;
         }
         try {
@@ -479,12 +475,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         }
     }
 
-    /** Fehler bei offenem Formular stehen im Formular, alles andere im Statusband. */
+    /** Fehler bei offenem Formular stehen als Blase am Knopf, alles andere im Statusband. */
     private void zeigeMeldung(String text, Color farbe) {
         boolean fehler = farbe == Color.RED;
         if (fehler && steuerung.formularOffen()) {
-            meldung.setText(text);
-            meldung.setTextFill(farbe);
+            FehlerKonzept.amKnopf(text, knopfBereich);
         } else {
             Statusband.zeigen(fehler ? MeldungBox.Typ.FEHLER : MeldungBox.Typ.ERFOLG, text);
         }

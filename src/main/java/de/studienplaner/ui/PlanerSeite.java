@@ -1012,12 +1012,16 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
         Button verschieben = new Button("Verschieben");
         verschieben.getStyleClass().add("hauptknopf");
-        verschieben.setOnAction(event -> verschieben(modul, vonSemester, ziel.getValue(),
-                termin.getValue() == null ? 1 : termin.getValue()));
-        // Gesperrt mit Tooltip, bis ein Zielsemester gewählt ist (Pflichtfelder).
+        // Fehlerkonzept: Ohne Zielsemester ist der Knopf grau und das Feld rot; der Klick zeigt die Blase.
         Formularbausteine.GrundKnopf verschiebenKnopf = new Formularbausteine.GrundKnopf(verschieben);
-        Runnable verschiebenFreigabe = () -> verschiebenKnopf.setGrund(Pflichtfelder.grund(
-                Pflichtfelder.Pflichtfeld.auswahl("ein Semester", ziel.getValue() != null)));
+        java.util.function.Supplier<List<Sprechblase.Ziel>> verschiebenFehler = () -> Pflichtfelder.ziele(
+                Pflichtfelder.Pflichtfeld.auswahl("ein Semester", ziel.getValue() != null, ziel));
+        verschieben.setOnAction(event -> {
+            if (!FehlerKonzept.zeigen(verschiebenFehler.get(), verschiebenKnopf)) {
+                verschieben(modul, vonSemester, ziel.getValue(), termin.getValue() == null ? 1 : termin.getValue(), verschiebenKnopf);
+            }
+        });
+        Runnable verschiebenFreigabe = () -> FehlerKonzept.anwenden(List.of(ziel), verschiebenFehler.get(), verschiebenKnopf);
         ziel.valueProperty().addListener((eigenschaft, vorher, jetzt) -> verschiebenFreigabe.run());
         verschiebenFreigabe.run();
         Button abbrechen = new Button("Abbrechen");
@@ -1030,11 +1034,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     }
 
     /** R5: verschiebt genau den Versuch aus "vonSemester"; ein belegtes Ziel lehnt der Service ab. */
-    private void verschieben(PlanerZeile modul, int vonSemester, Integer zielSemester, int terminNr) {
-        if (zielSemester == null) {
-            zeigeMeldung("Wähle zuerst ein Semester.", Color.RED);
-            return;
-        }
+    private void verschieben(PlanerZeile modul, int vonSemester, Integer zielSemester, int terminNr, javafx.scene.Node knopf) {
         if (!mitteVerlassenOk()) {
             return;
         }
@@ -1045,7 +1045,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                             + Formularbausteine.terminZusatz(terminNr) + " verschoben.",
                     Color.GREEN);
         } catch (IllegalArgumentException fehler) {
-            zeigeMeldung(fehler.getMessage(), Color.RED);
+            FehlerKonzept.amKnopf(fehler.getMessage(), knopf);
         }
     }
 

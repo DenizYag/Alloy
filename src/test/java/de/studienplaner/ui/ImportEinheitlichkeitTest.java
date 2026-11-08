@@ -58,30 +58,36 @@ class ImportEinheitlichkeitTest {
                 new HandbuchErgebnis("Bachelor Beispielkunde", "01.01.2030", true, handbuch, List.of()));
     }
 
-    /** Der eine sichtbare rote Grund im Fuß: gleicher Text wie der Grund des Knopfs, unter den Knöpfen, ganz im Fenster. */
-    private static void grundSichtbar(Node wurzel, Formularbausteine.GrundKnopf weiter, String schritt) {
-        wurzel.applyCss();
-        ((javafx.scene.Parent) wurzel).layout();
-        assertThat(weiter.knopf().isDisabled()).as(schritt + ": Weiter gesperrt").isTrue();
+    /**
+     * Fehlerkonzept im Fuß: Weiter ist grau und klickbar, es steht keine Blase da; der Klick zeigt GENAU EINE Blase am Knopf mit dem Grund,
+     * ganz im Fenster; ein roter Text unter den Knöpfen gibt es nicht mehr.
+     */
+    private static void blaseNachKlick(Node wurzel, Formularbausteine.GrundKnopf weiter, String schritt) {
+        javafx.scene.layout.StackPane huelle = FehlerkonzeptHilfe.huelle(wurzel);
+        huelle.applyCss();
+        huelle.layout();
+        assertThat(FehlerkonzeptHilfe.grau(weiter.knopf())).as(schritt + ": Weiter grau und klickbar").isTrue();
         assertThat(weiter.grund()).as(schritt + ": Grund am Knopf").isNotBlank();
-        List<Label> sichtbar = wurzel.lookupAll(".fuss-grund").stream().map(n -> (Label) n).filter(l -> l.isVisible() && l.isManaged()
-                && l.getText() != null && !l.getText().isBlank()).toList();
-        assertThat(sichtbar).as(schritt + ": roter Grund unter dem Knopf").hasSize(1);
-        Label grund = sichtbar.get(0);
-        assertThat(grund.getText()).as(schritt).isEqualTo(weiter.grund());
-        double knopfUnten = weiter.localToScene(weiter.getLayoutBounds()).getMaxY();
-        assertThat(grund.localToScene(grund.getLayoutBounds()).getMinY()).as(schritt + ": Grund steht unter den Knöpfen")
-                .isGreaterThanOrEqualTo(knopfUnten - 1);
-        assertThat(grund.localToScene(grund.getLayoutBounds()).getMaxY()).as(schritt + ": Grund ganz im Fenster")
-                .isLessThanOrEqualTo(wurzel.getScene().getHeight());
-        assertThat(SeitenPruefung.gekuerzt(wurzel)).as(schritt + ": gekürzte Texte").isEmpty();
+        assertThat(huelle.lookupAll(".fuss-grund")).as(schritt + ": kein roter Grundtext mehr").isEmpty();
+        assertThat(FehlerkonzeptHilfe.blasen(huelle)).as(schritt + ": vor dem Klick keine Blase").isEmpty();
+        weiter.knopf().fire();
+        List<Label> blasen = huelle.lookupAll(".sprechblase").stream().map(n -> (Label) n).toList();
+        assertThat(blasen).as(schritt + ": Blase nach dem Klick").hasSize(1);
+        assertThat(blasen.get(0).getText()).as(schritt).isEqualTo(weiter.grund());
+        javafx.geometry.Bounds b = blasen.get(0).localToScene(blasen.get(0).getBoundsInLocal());
+        assertThat(b.getMinX()).as(schritt + ": Blase ganz im Fenster").isGreaterThanOrEqualTo(0);
+        assertThat(b.getMinY()).isGreaterThanOrEqualTo(0);
+        assertThat(b.getMaxX()).isLessThanOrEqualTo(huelle.getScene().getWidth());
+        assertThat(b.getMaxY()).isLessThanOrEqualTo(huelle.getScene().getHeight());
+        Sprechblase.schliessen();
+        assertThat(SeitenPruefung.gekuerzt(huelle)).as(schritt + ": gekürzte Texte").isEmpty();
     }
 
     @Test
-    void jederGesperrteWeiterKnopfNenntSeinenGrundSichtbar() throws Exception {
+    void jederGraueWeiterKnopfZeigtNachDemKlickEineBlaseMitSeinemGrund() throws Exception {
         ImportAblaufTest.Umgebung u = start(DIREKT);
         // Schritt 1 Modulhandbuch: noch keine Datei
-        imFx(() -> grundSichtbar(u.ablauf, u.ablauf.handbuchWeiterFuerTest(), "Modulhandbuch"));
+        imFx(() -> blaseNachKlick(u.ablauf, u.ablauf.handbuchWeiterFuerTest(), "Modulhandbuch"));
         ImportAblaufTest.bis(u, 1);
         // Schritt 2 Leistungskonto: Text, der sich nicht lesen lässt
         imFx(() -> u.ablauf.kontoTextFuerTest().setText("Das ist ein Satz.\nNoch ein Satz.\nUnd ein dritter Satz"));
@@ -90,7 +96,7 @@ class ImportEinheitlichkeitTest {
             Thread.sleep(20);
             imFx(() -> u.ablauf.kontoKarteFuerTest().aktualisieren());
         }
-        imFx(() -> grundSichtbar(u.ablauf, u.ablauf.kontoWeiterFuerTest(), "Leistungskonto"));
+        imFx(() -> blaseNachKlick(u.ablauf, u.ablauf.kontoWeiterFuerTest(), "Leistungskonto"));
         imFx(() -> u.ablauf.kontoTextFuerTest().clear());
         imFx(() -> u.ablauf.kontoWeiterFuerTest().knopf().fire());
         warten();
@@ -98,16 +104,16 @@ class ImportEinheitlichkeitTest {
         imFx(() -> {
             assertThat(u.ablauf.schrittFuerTest()).isEqualTo(2);
             u.ablauf.zielBestehendFuerTest().setSelected(true);
-            grundSichtbar(u.ablauf, u.ablauf.fussFuerTest().weiter(), "Ziel (kein Profil gewählt)");
+            blaseNachKlick(u.ablauf, u.ablauf.fussFuerTest().weiter(), "Ziel (kein Profil gewählt)");
             u.ablauf.zielNeuFuerTest().setSelected(true);
             u.ablauf.profilFormularFuerTest().lookupAll(".text-field").stream().map(n -> (javafx.scene.control.TextField) n)
                     .forEach(f -> f.setText(""));
-            grundSichtbar(u.ablauf, u.ablauf.fussFuerTest().weiter(), "Ziel (neues Profil ohne Namen)");
+            blaseNachKlick(u.ablauf, u.ablauf.fussFuerTest().weiter(), "Ziel (neues Profil ohne Namen)");
         });
         imFx(() -> {
             ImportVorschauAnsicht a = ImportAnsichtTest.ansicht(ImportAnsichtTest.vorschau(), new ArrayList<>());
             a.bereichZeilenFuerTest().forEach(z -> ImportAnsichtTest.haken(z).setSelected(false));
-            grundSichtbar(a, a.importierenFuerTest(), "Vorschau");
+            blaseNachKlick(a, a.importierenFuerTest(), "Vorschau");
         });
     }
 

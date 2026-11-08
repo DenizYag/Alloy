@@ -362,9 +362,12 @@ class KlausurTerminImportRunde3Test {
             ansicht[0] = new KlausurTerminImportAnsicht(dienst, p.getId(), () -> { });
             ansicht[0].textSetzen(text);
             ansicht[0].weiter();
-            assertThat(ansicht[0].fuss().weiter().knopf().isDisable()).isTrue();
-            var gruende = ansicht[0].lookupAll(".fuss-grund").stream().map(n -> ((javafx.scene.control.Label) n).getText()).toList();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht[0].fuss().weiter().knopf())).isTrue();
+            var gruende = List.of(ansicht[0].fuss().weiter().grund());
             assertThat(gruende).anySatisfy(g -> assertThat(g).startsWith(KlausurTerminPlan.keinModul("UN1")).endsWith("und 1 weiterer"));
+            // Der Klick auf den grauen Knopf zeigt den Grund (ohne Blasenebene im Statusband) und geht nicht weiter
+            ansicht[0].fuss().weiter().knopf().fire();
+            assertThat(Statusband.letzterText()).startsWith(KlausurTerminPlan.keinModul("UN1")).endsWith("und 1 weiterer");
         });
     }
 

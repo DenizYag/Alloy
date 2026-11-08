@@ -203,7 +203,7 @@ class KlausurTerminImportA2B4UiTest {
             assertThat(status.getText()).isEqualTo(de.studienplaner.service.ErgebnisAendernText.STATUS_KURZ);
             // das ⚠ der Zeile zählt den Hinweis (Fehler gibt es keinen)
             assertThat(warnText(ansicht, "Stat")).isEqualTo(Formularbausteine.warnZeichen(1));
-            assertThat(ansicht.fuss().weiter().knopf().isDisable()).as("nur eine Warnung, sie sperrt nicht").isFalse();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).as("nur eine Warnung, sie sperrt nicht").isFalse();
         });
     }
 
@@ -226,7 +226,7 @@ class KlausurTerminImportA2B4UiTest {
             assertThat(warnText(ansicht, "Aufb")).isEqualTo(Formularbausteine.warnZeichen(1));
             assertThat(warnText(ansicht, "Oh")).isNull();
             assertThat(ansicht.ergebnisse().get(0).voraussetzung()).startsWith("Voraussetzung fehlt");
-            assertThat(ansicht.fuss().weiter().knopf().isDisable()).as("Warnung, keine Sperre").isFalse();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).as("Warnung, keine Sperre").isFalse();
             // Abgewählt wird nicht übernommen, also auch nicht gewarnt
             ansicht.zeilenFuerTest().get(0).gewaehlt = false;
             ansicht.neuBerechnenFuerTest();

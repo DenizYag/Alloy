@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -213,6 +214,22 @@ class SeitenRauchTest {
             ansicht.textSetzen(String.join("\n", "99-1\t", "Mathe", "(Mat Mathe)", "Klausur\tMo, 15. Feb. 2027 09:00-10:30\t"));
             ansicht.weiter();
             SeitenPruefung.pruefe("Klausur-Termin-Import (Vorschau)", ansicht);
+        });
+
+        // Fehlerkonzept: Formulare mit fehlenden Pflichtfeldern (roter Rand, grauer Knopf) bei 1280 x 820, nichts scrollt, nichts gekürzt
+        seiten.put("Fehlerkonzept: Formulare mit rotem Rand", () -> {
+            JobFormular job = new JobFormular(jobService, id, text -> { }, () -> { }, jobId -> { });
+            SeitenPruefung.pruefe("Job-Profil mit Fehlerrand", job);
+            assertThat(job.lookupAll("." + FehlerZelle.KLASSE)).isNotEmpty();
+            BuchungFormular buchung = new BuchungFormular(jobService, 1L, "Beispieljob", null, LocalDate.of(2026, 10, 15), text -> { },
+                    () -> { }, () -> { });
+            SeitenPruefung.pruefe("Buchung mit Fehlerrand", buchung);
+            EinsatzFormular einsatz = new EinsatzFormular(jobService, id, List.of(), false, text -> { }, () -> { }, () -> { });
+            einsatz.neu(null, LocalDate.of(2026, 10, 15));
+            SeitenPruefung.pruefe("Einsatz mit Fehlerrand", einsatz);
+            ModulbereichAnsicht bereiche = new ModulbereichAnsicht(modulbereichService, statistikService, profil);
+            bereiche.neuerBereichFuerTest();
+            SeitenPruefung.pruefe("Modulbereich mit Fehlerrand", bereiche);
         });
 
         List<String> fehler = new ArrayList<>();

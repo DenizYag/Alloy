@@ -228,7 +228,7 @@ class ImportAblaufTest {
                     .containsExactly("1 Modulhandbuch", "2 Leistungskonto", "3 Ziel", "4 Vorschau");
             assertThat(ablauf.schrittKnoepfeFuerTest().get(0).getStyleClass()).contains("import-schritt-aktiv");
             assertThat(ablauf.handbuchWeiterFuerTest().grund()).isEqualTo(ImportText.HANDBUCH_WEITER_GRUND);
-            assertThat(ablauf.handbuchWeiterFuerTest().knopf().isDisabled()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(ablauf.handbuchWeiterFuerTest().knopf())).isTrue();
             for (Labeled l : texte(ablauf)) {
                 assertThat(l.getText()).doesNotContain("…").doesNotContain("...");
             }
@@ -319,7 +319,7 @@ class ImportAblaufTest {
             assertThat(ablauf.schrittFuerTest()).isEqualTo(1);
             assertThat(ablauf.schrittKnoepfeFuerTest().get(0).getText()).isEqualTo("✓ Modulhandbuch");
             assertThat(ablauf.schrittKnoepfeFuerTest().get(1).getStyleClass()).contains("import-schritt-aktiv");
-            assertThat(ablauf.kontoWeiterFuerTest().knopf().isDisabled()).isFalse(); // freiwillig: es geht auch ohne Text
+            assertThat(FehlerkonzeptHilfe.grau(ablauf.kontoWeiterFuerTest().knopf())).isFalse(); // freiwillig: es geht auch ohne Text
             assertThat(ablauf.kontoWeiterFuerTest().knopf().getText()).isEqualTo(ImportText.UEBERSPRINGEN);
             for (Labeled l : texte(ablauf)) {
                 assertThat(l.getText()).doesNotContain("…").doesNotContain("...");
@@ -552,9 +552,9 @@ class ImportAblaufTest {
             assertThat(u.dialoge.bestaetigt).isEmpty();
             // Weiter ist gesperrt, bis der Name da ist (Pflichtfeld); der Grund steht als Tooltip am Knopf
             javafx.scene.control.Button importieren = u.ablauf.fussFuerTest().weiter().knopf();
-            assertThat(importieren.isDisabled()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(importieren)).isTrue();
             profilName(u).setText("Mein Studium");
-            assertThat(importieren.isDisabled()).isFalse();
+            assertThat(FehlerkonzeptHilfe.grau(importieren)).isFalse();
         });
     }
 

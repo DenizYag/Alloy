@@ -619,10 +619,10 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
             int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
             zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
             zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Color.RED : Color.web("#444444"));
+            FehlerZelle.setzen(kommentar, laenge > Versuch.MAX_KOMMENTAR_LAENGE);
         };
         kommentar.textProperty().addListener((o, a, b) -> zaehlerAktualisieren.run());
         zaehlerAktualisieren.run();
-        MeldungBox fehler = Formularbausteine.meldung();
         Button eintragen = new Button("Eintragen");
         eintragen.getStyleClass().add("hauptknopf");
         eintragen.setOnAction(event -> {
@@ -630,7 +630,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                 modulService.fehlversuchNachtragen(modul.id(), null, 1, kommentar.getText());
                 nachAktion("Fehlversuch nachgetragen.");
             } catch (IllegalArgumentException e) {
-                fehler.zeigen(MeldungBox.Typ.FEHLER, e.getMessage());
+                FehlerKonzept.amFeld(kommentar, e.getMessage(), eintragen);
             }
         });
         Button abbrechenKnopf = new Button("Abbrechen");
@@ -638,7 +638,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         VBox box = new VBox(8, ueberschrift("Früheren Fehlversuch eintragen"),
                 Formularbausteine.grauerText("Für einen Versuch aus einem vorherigen Studiengang: Das Semester bleibt "
                         + "unbekannt, das Ergebnis ist 'Nicht bestanden'."),
-                Formularbausteine.beschriftung("Kommentar"), kommentar, zaehler, new HBox(10, eintragen, abbrechenKnopf), fehler);
+                Formularbausteine.beschriftung("Kommentar"), kommentar, zaehler, new HBox(10, eintragen, abbrechenKnopf));
         box.setPadding(new Insets(10));
         nachtragenKommentar = kommentar;
         rechts.zeigeInhalt(box);

@@ -439,7 +439,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                 Statusband.zeigen(MeldungBox.Typ.WARNUNG, zwei); // erlaubt, nur ein Hinweis
             }
         } catch (IllegalArgumentException fehler) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            FehlerKonzept.amKnopf(fehler.getMessage(), fuss == null ? null : fuss.weiter());
         }
     }
 

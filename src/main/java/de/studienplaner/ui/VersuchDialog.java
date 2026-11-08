@@ -63,7 +63,9 @@ final class VersuchDialog {
         BorderPane rahmen = new BorderPane(inhalt);
         rahmen.setPrefWidth(TrackerRechts.BREITE + 40);
         rahmen.setMinHeight(420);
-        dialog.getDialogPane().setContent(rahmen);
+        // Die Sprechblasen des Fehlerkonzepts brauchen in diesem eigenen Fenster ihre eigene Ebene (und das Aussehen der App)
+        dialog.getDialogPane().getStylesheets().add(VersuchDialog.class.getResource("/studienplaner.css").toExternalForm());
+        dialog.getDialogPane().setContent(new javafx.scene.layout.StackPane(rahmen, Sprechblase.installieren()));
         // Das Fenster hat keine eigenen Knöpfe: Das Formular bringt Speichern, Abbrechen und Löschen mit; das Kreuz schließt.
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         dialog.getDialogPane().lookupButton(ButtonType.CLOSE).setManaged(false);

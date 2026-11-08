@@ -111,11 +111,9 @@ public class ProfilFormular extends VBox implements Verlassbar {
     }
 
     // Die Module hinter der kurzen Zeile "N Module passen nicht zur neuen Lage." (nur bei diesem Fehler an der Meldung installiert).
-    private final Tooltip lagenDetail = TooltipFabrik.neu();
 
     // Breit = eigene Seite (Zahlenfelder in Reihen); sonst das schmale Feld rechts (alles untereinander).
     private final boolean breit;
-    private final MeldungBox meldung = Formularbausteine.meldung();
 
     // Teile, die sich je nach Modus (Neu / Bearbeiten) ändern.
     private final Label formularUeberschrift = ueberschrift("");
@@ -245,7 +243,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         if (mitDetails) {
             getChildren().add(kopfBauen());
         }
-        getChildren().addAll(raster, knopfBereich, meldung);
+        getChildren().addAll(raster, knopfBereich);
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         nutzerName.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
@@ -542,17 +540,9 @@ public class ProfilFormular extends VBox implements Verlassbar {
     }
 
     private void freigabeAktualisieren() {
-        List<Sprechblase.Ziel> fehler = fehler();
-        java.util.Set<Node> fehlerhaft = new java.util.HashSet<>();
-        fehler.forEach(ziel -> fehlerhaft.add(ziel.feld()));
-        for (Node feld : List.of(nutzerName, name, abschluss, semesterBox, regelstudienzeit, gesamtCp, erlaubteVersuche)) {
-            FehlerZelle.setzen(feld, fehlerhaft.contains(feld)); // der rote Rand steht immer, die Blase erst nach dem Klick
-        }
-        if (speichernKnopf != null) {
-            speichernKnopf.setGrund(null); // bleibt klickbar: Der Klick zeigt die Blasen
-            speichernKnopf.unvollstaendig(!fehler.isEmpty());
-        }
-        Sprechblase.abgleichen(fehler);
+        // der rote Rand steht immer, die Blase erst nach dem Klick
+        FehlerKonzept.anwenden(List.of(nutzerName, name, abschluss, semesterBox, regelstudienzeit, gesamtCp, erlaubteVersuche), fehler(),
+                speichernKnopf);
         beiFreigabe.run();
     }
 
@@ -627,8 +617,6 @@ public class ProfilFormular extends VBox implements Verlassbar {
         // Zahlen aus dem StatistikService (readOnly-Transaktion); das Formular rechnet nichts.
         Statistik statistik = statistikService.statistikVon(profil.getId());
         cpUebersichtZeigen(cpUebersicht, statistik.modulCp(), statistik.erreichteCp(), statistik.gesamtCp());
-        meldung.setText("");
-        Tooltip.uninstall(meldung, lagenDetail);
         setzeModus(profil);
         zustand.merken(stand()); // erst jetzt ist das Formular ganz geladen
     }
@@ -672,9 +660,8 @@ public class ProfilFormular extends VBox implements Verlassbar {
                 geloescht.run();
             }
         } catch (IllegalArgumentException fehler) {
-            // Der Service hat das Löschen verweigert: Meldung im Formular, Formular bleibt offen.
-            meldung.setText(fehler.getMessage());
-            meldung.setTextFill(Color.RED);
+            // Der Service hat das Löschen verweigert: Blase am Knopf, Formular bleibt offen.
+            FehlerKonzept.amKnopf(fehler.getMessage(), knopfBereich);
         }
     }
 
@@ -693,13 +680,9 @@ public class ProfilFormular extends VBox implements Verlassbar {
      * bleibt das Formular offen und zeigt die Meldung.
      */
     boolean speichernOk() {
-        Tooltip.uninstall(meldung, lagenDetail);
-        if (importBestaetigt != null) { // der Import bekommt das Fehlerkonzept mit dem Fuß des Ablaufs
-            String grund = pflichtGrund();
-            if (grund != null) {
-                meldung.setText(grund);
-                meldung.setTextFill(Color.RED);
-                FehlerZelle.setzen(semesterBox, semesterNummer() == null);
+        if (importBestaetigt != null) { // der Import: Der Fuß des Ablaufs ist grau, solange etwas fehlt; hier gilt dasselbe, falls es doch ankommt
+            freigabeAktualisieren();
+            if (FehlerKonzept.zeigen(fehler(), speichernKnopf)) {
                 return false;
             }
             return importAngabenWeitergeben();
@@ -724,10 +707,8 @@ public class ProfilFormular extends VBox implements Verlassbar {
                 LagenVerschiebung.Plan plan = service.lagenwechselPlan(bearbeitetesProfil.getId(), eingabe.ersteSemesterLage(),
                         eingabe.aktuellesSemester());
                 if (plan.fehler() != null) {
-                    meldung.setText(plan.fehler());
-                    meldung.setTextFill(Color.RED);
-                    Tooltip.install(meldung, lagenDetail);
-                    lagenDetail.setText(plan.detail());
+                    FehlerKonzept.amKnopf(plan.detail() == null || plan.detail().isBlank() ? plan.fehler()
+                            : plan.fehler() + "\n" + plan.detail(), speichernKnopf);
                     return false;
                 }
                 if (!plan.leer() && !lagenFrage.test(plan)) {
@@ -748,9 +729,8 @@ public class ProfilFormular extends VBox implements Verlassbar {
             }
             return true;
         } catch (IllegalArgumentException fehler) {
-            // Der Service hat die Eingabe abgelehnt: Meldung zeigen, Felder stehen lassen.
-            meldung.setText(fehler.getMessage());
-            meldung.setTextFill(Color.RED);
+            // Der Service hat die Eingabe abgelehnt: Blase am Knopf, Felder stehen lassen.
+            FehlerKonzept.amKnopf(fehler.getMessage(), speichernKnopf);
             return false;
         }
     }
@@ -778,11 +758,9 @@ public class ProfilFormular extends VBox implements Verlassbar {
         try {
             importPruefen.accept(eingabe);
         } catch (IllegalArgumentException fehler) {
-            meldung.setText(fehler.getMessage());
-            meldung.setTextFill(Color.RED);
+            FehlerKonzept.amKnopf(fehler.getMessage(), speichernKnopf); // im Import ohne eigenen Knopf: Statusband
             return false;
         }
-        meldung.setText("");
         importBestaetigt.accept(eingabe);
         return true;
     }
@@ -816,7 +794,6 @@ public class ProfilFormular extends VBox implements Verlassbar {
             beginnListeAufbauen(null);
             kopfAktualisieren();
         }
-        meldung.setText("");
         zustand.merken(stand());
     }
 

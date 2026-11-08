@@ -135,7 +135,7 @@ class KlausurTerminImportRunde4Test {
             KlausurTerminImportAnsicht ansicht = vorschau(p);
             var z = ansicht.zeilenFuerTest().get(0);
             assertThat(z.gewaehlt).as("schon eingetragen: nicht gewählt").isFalse();
-            assertThat(ansicht.fuss().weiter().knopf().isDisable()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).isTrue();
             assertThat(KlausurTerminPlan.sperrGruende(ansicht.zeilenFuerTest(), ansicht.ergebnisse())).containsExactly(KlausurTerminPlan.KEINE_ZEILE);
 
             ansicht.aendern(z, () -> {
@@ -144,7 +144,7 @@ class KlausurTerminImportRunde4Test {
             });
             assertThat(z.gewaehlt).as("die Änderung hakt die Zeile an").isTrue();
             assertThat(ansicht.ergebnisse().get(0).aktion()).isEqualTo(KlausurTerminPlan.Aktion.ERSETZEN);
-            assertThat(ansicht.fuss().weiter().knopf().isDisable()).isFalse();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).isFalse();
         });
     }
 
@@ -195,7 +195,7 @@ class KlausurTerminImportRunde4Test {
                 var e = ansicht.ergebnisse().get(0);
                 assertThat(KlausurTerminPlan.statusKurz(e)).isEqualTo("Alter Termin fällt durch");
                 assertThat(e.hatFehler()).as("nur ein Hinweis, kein Fehler").isFalse();
-                assertThat(ansicht.fuss().weiter().knopf().isDisable()).isFalse();
+                assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).isFalse();
                 ansicht.uebernehmenFuerTest();
                 assertThat(gefragt[0]).isEqualTo(1);
             });

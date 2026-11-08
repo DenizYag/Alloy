@@ -152,7 +152,7 @@ class KlausurTerminImportAnsichtTest {
             assertThat(de.studienplaner.ui.KontrastHilfe.kontrast("#D32F2F", "#FFFFFF")).isGreaterThanOrEqualTo(4.5);
 
             // Übernehmen ist gesperrt, solange die gewählte Zeile mit dem unbekannten Modul den Fehler hat; der Grund steht im Fuß
-            assertThat(ansicht.fuss().weiter().knopf().isDisable()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).isTrue();
             assertThat(ansicht.fuss().weiter().knopf().getStyleClass()).doesNotContain("hauptknopf");
 
             // Kein waagerechter Scroller in der Tabelle bei 1280 x 820
@@ -174,7 +174,7 @@ class KlausurTerminImportAnsichtTest {
             assertThat(texte).contains(de.studienplaner.service.KlausurTerminText.ANLEITUNG);
             assertThat(de.studienplaner.service.KlausurTerminText.ANLEITUNG).startsWith("So findest du deine Prüfungstermine: Fahre in Stine oben")
                     .contains("„Prüfungen“ auf „Meine Prüfungen“").contains("Strg + A und Strg + C");
-            assertThat(ansicht[0].fuss().weiter().knopf().isDisable()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht[0].fuss().weiter().knopf())).isTrue();
             ansicht[0].textSetzen("Das ist kein Prüfungstext");
             assertThat(ansicht[0].zustandFuerTest().art()).isEqualTo(de.studienplaner.service.EinleseZustand.Art.LAEDT);
             TabellenBild.speichern(ansicht[0].getScene().getRoot(), "klausur-termin-import-stufe1");
@@ -182,13 +182,13 @@ class KlausurTerminImportAnsichtTest {
         warteAufArt(ansicht[0], de.studienplaner.service.EinleseZustand.Art.FEHLER);
         imFx(() -> {
             assertThat(ansicht[0].zustandFuerTest().text()).isEqualTo(de.studienplaner.service.KlausurTerminText.KEINE_PRUEFUNG);
-            assertThat(ansicht[0].fuss().weiter().knopf().isDisable()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht[0].fuss().weiter().knopf())).isTrue();
             ansicht[0].textSetzen(TEXT);
         });
         warteAufArt(ansicht[0], de.studienplaner.service.EinleseZustand.Art.FERTIG);
         imFx(() -> {
             assertThat(ansicht[0].zustandFuerTest().text()).isEqualTo("Meine Prüfungen gelesen: 3 Prüfungen, 1 ohne Termin.");
-            assertThat(ansicht[0].fuss().weiter().knopf().isDisable()).isFalse();
+            assertThat(FehlerkonzeptHilfe.grau(ansicht[0].fuss().weiter().knopf())).isFalse();
         });
     }
 

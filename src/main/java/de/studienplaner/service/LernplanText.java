@@ -290,7 +290,6 @@ public final class LernplanText {
     public static final String LERNFREI_VON = "von";
     public static final String LERNFREI_BIS = "bis";
     public static final String ENTFERNEN = "Entfernen";
-    public static final String LERNFREI_FEHLER = "Das Ende liegt vor dem Beginn.";
     public static final String LERNFREI_SPERRE = "Eine lernfreie Zeit hat ihr Ende vor dem Beginn. Ändere sie oder entferne sie.";
     public static final String LERNFREI_BELEGT = "Lernfrei";
 

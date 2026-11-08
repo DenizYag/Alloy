@@ -15,6 +15,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
+import java.util.List;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -40,7 +41,6 @@ final class BuchungFormular extends VBox implements TrackerFormular {
     private final TextField stunden = new TextField();
     private final TextField kommentar = new TextField();
     private final Label grundHinweis = Formularbausteine.grauerText("");
-    private final MeldungBox meldung = Formularbausteine.meldung();
     private final Formularbausteine.GrundKnopf speichernKnopf;
     private String geladenerZustand = "";
     private YearMonth gespeicherterMonat;
@@ -81,7 +81,7 @@ final class BuchungFormular extends VBox implements TrackerFormular {
         speichernKnopf = Formularbausteine.speichernKnopf(knoepfe);
         getChildren().addAll(Formularbausteine.ueberschrift(bearbeitet == null ? "Buchung hinzufügen" : "Buchung bearbeiten"),
                 Formularbausteine.grauerText(jobName), feld("Datum", datum), feld("Grund", grund),
-                feld("Stunden", stunden), grundHinweis, feld("Kommentar", kommentar), knoepfe, meldung);
+                feld("Stunden", stunden), grundHinweis, feld("Kommentar", kommentar), knoepfe);
 
         if (bearbeitet == null) {
             KalenderFormular.datumSetzen(datum, vorschlag);
@@ -107,13 +107,20 @@ final class BuchungFormular extends VBox implements TrackerFormular {
                 : "Sonstiges: Plus erhöht, Minus senkt den Saldo des Monats (z. B. −2 für einen Abzug).");
     }
 
-    private String pflichtGrund() {
-        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.eingabe("Datum", datum.getEditor().getText()),
-                Pflichtfelder.Pflichtfeld.eingabe("Stunden", stunden.getText()));
+    /** Was fehlt oder kein Datum ist, in der Reihenfolge des Formulars (Feld und Satz für die Blase). */
+    private List<Sprechblase.Ziel> fehler() {
+        List<Sprechblase.Ziel> ziele = new java.util.ArrayList<>(Pflichtfelder.ziele(
+                Pflichtfelder.Pflichtfeld.eingabe("Datum", datum.getEditor().getText(), datum),
+                Pflichtfelder.Pflichtfeld.eingabe("Stunden", stunden.getText(), stunden)));
+        Sprechblase.Ziel ungueltig = FehlerKonzept.datumZiel(datum);
+        if (ungueltig != null) {
+            ziele.add(0, ungueltig);
+        }
+        return ziele;
     }
 
     private void freigabe() {
-        speichernKnopf.setGrund(pflichtGrund());
+        FehlerKonzept.anwenden(List.of(datum, stunden), fehler(), speichernKnopf);
     }
 
     private String zustand() {
@@ -142,10 +149,8 @@ final class BuchungFormular extends VBox implements TrackerFormular {
 
     @Override
     public boolean speichern() {
-        FehlerZelle.setzen(datum, false);
-        String pflicht = pflichtGrund();
-        if (pflicht != null) {
-            meldung.zeigen(MeldungBox.Typ.FEHLER, pflicht);
+        freigabe();
+        if (FehlerKonzept.zeigen(fehler(), speichernKnopf)) {
             return false;
         }
         try {
@@ -164,10 +169,7 @@ final class BuchungFormular extends VBox implements TrackerFormular {
                     + (bearbeitet == null ? " gespeichert." : " geändert."));
             return true;
         } catch (IllegalArgumentException fehler) {
-            if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
-                FehlerZelle.setzen(datum, true);
-            }
-            meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            FehlerKonzept.amKnopf(fehler.getMessage(), speichernKnopf);
             return false;
         }
     }

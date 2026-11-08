@@ -1797,12 +1797,6 @@
     -fx-font-size: 12px;
 }
 
-/* Grund, warum "Weiter" gesperrt ist: unter den Knöpfen sichtbar (rot), nicht nur im Tooltip. */
-.fuss-grund {
-    -fx-text-fill: -konto-minus;
-    -fx-font-size: 12px;
-}
-
 /* Semester-Auswahl: breit genug, dass "(aktuell)" ohne Aufklappen lesbar ist. */
 .semester-auswahl {
     -fx-min-width: 260px;

@@ -17,7 +17,9 @@ import javafx.scene.shape.Polyline;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -33,14 +35,15 @@ final class Sprechblase {
     record Ziel(Node feld, String text) {
     }
 
-    private record Offen(Node feld, Node blase) {
+    private record Offen(Node feld, Node blase, Pane ebene) {
     }
 
     private static final double MAX_BREITE = 280;
     private static final double PFEIL_BREITE = 12;
     private static final double PFEIL_HOEHE = 6;
 
-    private static Pane ebene;
+    // Jedes Fenster mit Blasen (das Hauptfenster, ein Dialog mit einem Formular) hat seine eigene Ebene.
+    private static final Map<Scene, Pane> EBENEN = new WeakHashMap<>();
     private static Scene szene;
     private static final List<Offen> OFFEN = new ArrayList<>();
     private static final EventHandler<MouseEvent> KLICK = event -> schliessen();
@@ -53,13 +56,33 @@ final class Sprechblase {
     private Sprechblase() {
     }
 
-    /** Wird einmal von StudienplanerFx aufgerufen: die Ebene, die über den Inhalt gelegt wird (unter dem Statusband). */
+    /**
+     * Die Ebene, die über den Inhalt eines Fensters gelegt wird (im Hauptfenster unter dem Statusband, in einem Dialog über dem Formular);
+     * StudienplanerFx und jeder Dialog mit Formular rufen es einmal auf.
+     */
     static Node installieren() {
-        ebene = new Pane();
+        Pane ebene = new Pane();
         ebene.getStyleClass().add("sprechblasen-ebene");
         ebene.setPickOnBounds(false);
         ebene.setMouseTransparent(true); // Klicks gehen durch: Die Blasen sind nur zum Lesen
+        ebene.sceneProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (vorher != null && EBENEN.get(vorher) == ebene) {
+                EBENEN.remove(vorher);
+            }
+            if (jetzt != null) {
+                EBENEN.put(jetzt, ebene);
+            }
+        });
         return ebene;
+    }
+
+    private static Pane ebeneVon(Node knoten) {
+        return knoten == null || knoten.getScene() == null ? null : EBENEN.get(knoten.getScene());
+    }
+
+    /** Kann an diesem Knoten eine Blase stehen (sein Fenster hat eine Ebene)? */
+    static boolean moeglichAn(Node knoten) {
+        return ebeneVon(knoten) != null;
     }
 
     /** Wie viele Blasen stehen gerade da? */
@@ -75,7 +98,9 @@ final class Sprechblase {
     static void zeigen(List<Ziel> ziele, Node knopf) {
         schliessen();
         ziele.stream().map(Ziel::feld).filter(feld -> feld != null).findFirst().ifPresent(Node::requestFocus);
-        if (ebene == null || ebene.getScene() == null || ziele.isEmpty()) {
+        Node probe = ziele.stream().map(Ziel::feld).filter(feld -> feld != null).findFirst().orElse(knopf);
+        Pane ebene = ebeneVon(probe);
+        if (ebene == null || ziele.isEmpty()) {
             return;
         }
         szene = ebene.getScene();
@@ -84,8 +109,8 @@ final class Sprechblase {
             if (anker == null || anker.getScene() != szene) {
                 continue;
             }
-            Node blase = blaseBauen(ziel.text(), anker);
-            OFFEN.add(new Offen(ziel.feld(), blase));
+            Node blase = blaseBauen(ziel.text(), anker, ebene);
+            OFFEN.add(new Offen(ziel.feld(), blase, ebene));
         }
         if (!OFFEN.isEmpty()) {
             szene.addEventFilter(MouseEvent.MOUSE_PRESSED, KLICK);
@@ -95,10 +120,8 @@ final class Sprechblase {
 
     /** Alle Blasen weg. */
     static void schliessen() {
-        if (ebene != null) {
-            for (Offen offen : OFFEN) {
-                ebene.getChildren().remove(offen.blase());
-            }
+        for (Offen offen : OFFEN) {
+            offen.ebene().getChildren().remove(offen.blase());
         }
         OFFEN.clear();
         if (szene != null) {
@@ -116,8 +139,8 @@ final class Sprechblase {
         Set<Node> nochFehler = aktuell.stream().map(Ziel::feld).filter(feld -> feld != null).collect(Collectors.toSet());
         OFFEN.removeIf(offen -> {
             boolean weg = aktuell.isEmpty() || offen.feld() != null && !nochFehler.contains(offen.feld());
-            if (weg && ebene != null) {
-                ebene.getChildren().remove(offen.blase());
+            if (weg) {
+                offen.ebene().getChildren().remove(offen.blase());
             }
             return weg;
         });
@@ -126,7 +149,7 @@ final class Sprechblase {
         }
     }
 
-    private static Node blaseBauen(String text, Node anker) {
+    private static Node blaseBauen(String text, Node anker, Pane ebene) {
         Label satz = new Label(text);
         satz.getStyleClass().add("sprechblase");
         satz.setWrapText(true);

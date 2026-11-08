@@ -39,7 +39,6 @@ import java.util.stream.Collectors;
     private final VBox neueZeileBox = new VBox();
     private final Label leer = new Label(VoraussetzungText.KEINE);
     private final TextField mindestLp = Formularbausteine.optionalesZahlenfeld();
-    private final Label fehlerText = new Label();
     private final Label kreisText = new Label(VoraussetzungText.KREIS);
     private final Runnable geaendert;
     private final Function<List<List<Long>>, Boolean> bildetKreis;
@@ -72,15 +71,12 @@ import java.util.stream.Collectors;
             hinweiseAktualisieren();
             melden();
         });
-        for (Label text : List.of(fehlerText, kreisText)) {
-            text.setWrapText(true);
-            text.setMinHeight(Region.USE_PREF_SIZE);
-        }
-        fehlerText.getStyleClass().add("plausi-fehler");
+        kreisText.setWrapText(true);
+        kreisText.setMinHeight(Region.USE_PREF_SIZE);
         kreisText.getStyleClass().add("plausi-hinweis");
 
         VBox inhalt = new VBox(8, erklaerung, leer, zeilenBox, neueZeileBox,
-                KalenderFormular.feld(VoraussetzungText.mindestCp(), mindestLp), fehlerText, kreisText);
+                KalenderFormular.feld(VoraussetzungText.mindestCp(), mindestLp), kreisText);
         abschnitt.setContent(inhalt);
         neuBauen();
         bereit = true;
@@ -128,6 +124,17 @@ import java.util.stream.Collectors;
         return schwelle != null && (schwelle < 1 || schwelle > Voraussetzungen.MAX_CP) ? VoraussetzungText.schwelleBereich() : null;
     }
 
+    /** Fehlerkonzept: der Fehler mit seinem Feld (roter Rand, Blase nach dem Klick); leer = möglich. */
+    List<Sprechblase.Ziel> fehlerZiele() {
+        String fehler = fehler();
+        return fehler == null ? List.of() : List.of(new Sprechblase.Ziel(mindestLp, fehler));
+    }
+
+    /** Das Feld für die Schwelle (bekommt den roten Rand bei einem Fehler). */
+    TextField schwelleFeld() {
+        return mindestLp;
+    }
+
     // ---------- für den Aufbau-Test ----------
 
     /** Wählt im Dropdown "Modul hinzufügen": das Modul wird eine eigene Voraussetzung. */
@@ -150,7 +157,8 @@ import java.util.stream.Collectors;
     }
 
     String fehlerTextFuerTest() {
-        return fehlerText.isVisible() ? fehlerText.getText() : "";
+        String fehler = fehler();
+        return fehler == null ? "" : fehler;
     }
 
     boolean kreisHinweisFuerTest() {
@@ -287,13 +295,6 @@ import java.util.stream.Collectors;
 
     /** Fehler (unmögliche Schwelle) und Hinweis (Kreis) unter den Feldern. */
     private void hinweiseAktualisieren() {
-        String fehler = fehler();
-        fehlerText.setText(fehler == null ? "" : fehler);
-        Formularbausteine.sichtbar(fehlerText, fehler != null);
-        FehlerZelle.setzen(mindestLp, false);
-        if (fehler != null) {
-            FehlerZelle.setzen(mindestLp, true);
-        }
         boolean kreis;
         try {
             kreis = Boolean.TRUE.equals(bildetKreis.apply(idListen()));

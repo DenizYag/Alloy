@@ -75,10 +75,11 @@ class MeldungBox extends VBox {
 
     /** Zeigt die Meldung in diesem Typ; leerer Text blendet sie aus. */
     void zeigen(Typ neuerTyp, String meldungstext) {
-        // Erfolgsmeldungen der ganzen App erscheinen als Overlay (Statusband); hier bleibt nichts zurück.
-        if (neuerTyp == Typ.ERFOLG && Statusband.aktiv()) {
+        // Erfolgs- und Fehlermeldungen der ganzen App erscheinen als Overlay (Statusband); hier bleibt nichts zurück. Fehler an einem
+        // Formular zeigt das Fehlerkonzept (Rand und Blase); was hier noch ankommt, ist ein Fehler der Seite.
+        if ((neuerTyp == Typ.ERFOLG || neuerTyp == Typ.FEHLER) && Statusband.aktiv()) {
             if (meldungstext != null && !meldungstext.isBlank()) {
-                Statusband.zeigen(Typ.ERFOLG, meldungstext);
+                Statusband.zeigen(neuerTyp, meldungstext);
             }
             typ = neuerTyp;
             text.setText("");
@@ -113,8 +114,8 @@ class MeldungBox extends VBox {
         String aktuell = text.getText();
         typ = neu;
         darstellen();
-        // Erst der Text, dann die Farbe (so setzen die Seiten ihre Meldungen): Erfolg wandert ins Statusband.
-        if (neu == Typ.ERFOLG) {
+        // Erst der Text, dann die Farbe (so setzen die Seiten ihre Meldungen): Erfolg und Fehler wandern ins Statusband.
+        if (neu == Typ.ERFOLG || neu == Typ.FEHLER) {
             zeigen(neu, aktuell);
         }
     }

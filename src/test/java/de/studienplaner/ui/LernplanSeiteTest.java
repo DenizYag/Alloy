@@ -485,8 +485,10 @@ class LernplanSeiteTest {
             // bis vor von: Fehler am Feld, Weiter gesperrt mit Grund
             picker.get(3).setValue(LocalDate.of(2026, 12, 2));
             assertThat(picker.get(3).getStyleClass()).contains("fehlerfeld");
-            assertThat(texte(a)).contains("Das Ende liegt vor dem Beginn.");
+            assertThat(texte(a)).as("kein roter Text im Formular").doesNotContain(LernplanText.LERNFREI_SPERRE);
             assertThat(a.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.LERNFREI_SPERRE);
+            a.fussFuerTest().weiter().knopf().fire(); // der Klick zeigt den Grund (ohne Blasenebene im Statusband)
+            assertThat(Statusband.letzterText()).isEqualTo(LernplanText.LERNFREI_SPERRE);
             // Entfernen
             alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof Button b && "✕".equals(b.getText())).map(n -> (Button) n)
                     .toList().forEach(Button::fire);
@@ -1636,10 +1638,12 @@ class LernplanSeiteTest {
             DatePicker bis = (DatePicker) alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof DatePicker).skip(1).findFirst().orElseThrow();
             bis.setValue(null);
             rendern(a);
-            Label hinweis = alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof Label l && LernplanText.LERNFREI_HALB.equals(l.getText()))
-                    .map(n -> (Label) n).findFirst().orElseThrow();
-            assertThat(hinweis.isVisible()).isTrue();
+            assertThat(FehlerZelle.hat(bis)).as("das fehlende Feld hat den roten Rand").isTrue();
+            assertThat(alle(a.lernfreiFuerTest()).stream().filter(n -> n instanceof Label l && LernplanText.LERNFREI_HALB.equals(l.getText())))
+                    .as("kein roter Text im Formular").isEmpty();
             assertThat(a.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.LERNFREI_HALB);
+            a.fussFuerTest().weiter().knopf().fire();
+            assertThat(Statusband.letzterText()).isEqualTo(LernplanText.LERNFREI_HALB);
             SeitenPruefung.pruefe("Lernplan halbe lernfreie Zeile", assistentMitHalberZeile());
         });
     }
@@ -1722,27 +1726,25 @@ class LernplanSeiteTest {
 
     // ---------------------------------------------------------------- Fixes nach Prüfung
 
-    private static List<javafx.scene.control.Label> fussGruende(LernplanAssistent a) {
-        return alle(a).stream().filter(n -> n instanceof javafx.scene.control.Label l && l.getStyleClass().contains("fuss-grund"))
-                .map(n -> (javafx.scene.control.Label) n).toList();
-    }
-
     @Test
-    void einGesperrtesWeiterNenntSeinenGrundSichtbarNebenDemKnopf() throws Exception {
+    void einGrauesWeiterNenntSeinenGrundInDerBlase() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             LernplanAssistent leer = assistent(List.of());
             rendern(leer);
-            assertThat(fussGruende(leer)).extracting(javafx.scene.control.Label::getText).containsExactly(LernplanText.WEITER_GRUND);
-            assertThat(fussGruende(leer).get(0).isVisible()).isTrue();
+            assertThat(FehlerkonzeptHilfe.grau(leer.fussFuerTest().weiter().knopf())).as("grau und klickbar").isTrue();
+            assertThat(leer.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.WEITER_GRUND);
+            assertThat(alle(leer).stream().filter(n -> n.getStyleClass().contains("fuss-grund"))).as("kein roter Grundtext mehr").isEmpty();
+            leer.fussFuerTest().weiter().knopf().fire();
+            assertThat(Statusband.letzterText()).isEqualTo(LernplanText.WEITER_GRUND);
 
             LernplanAssistent a = assistent(List.of(new Spez(1, "Mathe", 6, FERN, 60)));
             rendern(a);
-            assertThat(fussGruende(a).get(0).isVisible()).as("Weiter frei: kein Grund").isFalse();
+            assertThat(a.fussFuerTest().weiter().grund()).as("Weiter frei: kein Grund").isNull();
+            assertThat(a.fussFuerTest().weiter().knopf().getStyleClass()).contains("hauptknopf");
             hakenZellen(a).get(0).fire();
             assertThat(a.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.KEIN_MODUL_ANGEHAKT);
-            assertThat(fussGruende(a).get(0).getText()).isEqualTo(LernplanText.KEIN_MODUL_ANGEHAKT);
-            assertThat(fussGruende(a).get(0).isVisible()).isTrue();
-            SeitenPruefung.pruefe("Lernplan Weiter gesperrt mit Grund", a);
+            assertThat(FehlerkonzeptHilfe.grau(a.fussFuerTest().weiter().knopf())).isTrue();
+            SeitenPruefung.pruefe("Lernplan Weiter grau mit Grund", a);
         });
     }
 
@@ -1806,16 +1808,23 @@ class LernplanSeiteTest {
     }
 
     @Test
-    void derHinweisFuerEinGesperrtesWeiterStehtUnterDenKnoepfenInRot() throws Exception {
+    void dieBlaseFuerEinGrauesWeiterStehtNebenDemKnopfUndNichtAlsRoterText() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             LernplanAssistent a = assistent(List.of());
             rendern(a);
-            javafx.scene.control.Label grund = fussGruende(a).get(0);
-            var knoepfe = a.fussFuerTest().abbrechen();
-            assertThat(grund.getStyleClass()).contains("fuss-grund");
-            assertThat(grund.localToScene(grund.getBoundsInLocal()).getMinY())
-                    .isGreaterThanOrEqualTo(knoepfe.localToScene(knoepfe.getBoundsInLocal()).getMaxY());
-            assertThat(grund.getTextFill()).isEqualTo(javafx.scene.paint.Color.web("#B4534B"));
+            javafx.scene.layout.StackPane huelle = FehlerkonzeptHilfe.huelle(a);
+            assertThat(FehlerkonzeptHilfe.blasen(huelle)).as("vor dem Klick keine Blase").isEmpty();
+            var weiter = a.fussFuerTest().weiter();
+            weiter.knopf().fire();
+            assertThat(FehlerkonzeptHilfe.blasen(huelle)).containsExactly(LernplanText.WEITER_GRUND);
+            javafx.scene.Node blase = huelle.lookup(".sprechblase");
+            javafx.geometry.Bounds b = blase.localToScene(blase.getBoundsInLocal());
+            javafx.geometry.Bounds k = weiter.localToScene(weiter.getBoundsInLocal());
+            assertThat(Math.abs(b.getCenterX() - k.getCenterX()) < 260 || b.getMinX() <= k.getMaxX() && b.getMaxX() >= k.getMinX())
+                    .as("die Blase steht beim Knopf").isTrue();
+            assertThat(b.getMaxX()).isLessThanOrEqualTo(huelle.getScene().getWidth());
+            assertThat(b.getMaxY()).isLessThanOrEqualTo(huelle.getScene().getHeight());
+            Sprechblase.schliessen();
         });
     }
 
@@ -2026,8 +2035,8 @@ class LernplanSeiteTest {
             LernplanAssistent ohne = assistent(List.of(new Spez(2, "Recht", 6, null, 0)));
             rendern(ohne);
             assertThat(ohne.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.KEIN_TERMIN_ANGEHAKT);
-            assertThat(fussGruende(ohne).get(0).getText()).isEqualTo(LernplanText.KEIN_TERMIN_ANGEHAKT).contains("Klausurenübersicht", "Klausur-Planer");
-            assertThat(fussGruende(ohne).get(0).isVisible()).isTrue();
+            assertThat(ohne.fussFuerTest().weiter().grund()).isEqualTo(LernplanText.KEIN_TERMIN_ANGEHAKT).contains("Klausurenübersicht", "Klausur-Planer");
+            assertThat(FehlerkonzeptHilfe.grau(ohne.fussFuerTest().weiter().knopf())).isTrue();
         });
     }
 

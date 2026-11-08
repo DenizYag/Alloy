@@ -22,4 +22,34 @@ public final class FehlerText {
     public static String profilGesamtpunkte() {
         return Leistungseinheit.text("Trage die Gesamt-{LP} deines Studiums ein.");
     }
+
+    // ---------- Modul ----------
+
+    public static final String MODUL_KEIN_BEREICH = "Lege zuerst einen Modulbereich an.";
+
+    // ---------- Job und Einsatz ----------
+
+    public static final String JOB_WAEHLEN = "Wähle ein Job-Profil aus oder lege ein neues an.";
+    public static final String EINSATZ_WOCHENTAG = "Wähle mindestens einen Wochentag.";
+    public static final String EINSATZ_DATUM = "Wähle ein Datum.";
+    public static final String EINSATZ_BEGINN = "Trage den Beginn ein.";
+    public static final String EINSATZ_ENDE = "Trage das Ende ein.";
+
+    // ---------- Versuch ----------
+
+    public static final String VERSUCH_MODUL = "Wähle ein Modul.";
+    public static final String VERSUCH_SEMESTER = "Wähle ein Semester.";
+    public static final String VERSUCH_TERMIN = "Wähle einen Termin.";
+
+    // ---------- Allgemein (aus den Pflichtfeldern der Formulare) ----------
+
+    /** Der Satz für ein leeres Eingabefeld: "Gib Name ein." */
+    public static String eingeben(String feld) {
+        return "Gib " + feld + " ein.";
+    }
+
+    /** Der Satz für eine fehlende Auswahl: "Wähle einen Bereich." */
+    public static String waehlen(String was) {
+        return "Wähle " + was + ".";
+    }
 }

@@ -4,6 +4,7 @@ import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.EinsatzDatum;
+import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.StatusRegeln;
 import de.studienplaner.service.JobService.EinsatzDetail;
@@ -110,7 +111,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final List<ToggleButton> tage = WOCHE.stream().map(KalenderFormular::tagesKnopf).toList();
     private final DatePicker wiederholtVon = new DatePicker();
     private final DatePicker wiederholtBis = new DatePicker();
-    private final MeldungBox meldung = Formularbausteine.meldung();
+    private HBox tageZeile;
     private final HBox knopfBereich = new HBox();
 
     private final VBox umfangBox;
@@ -258,7 +259,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         abgeschicktBox = feld("Abgeschickt am", abgeschicktAm);
         erhaltenBox = feld("Erhalten am", erhaltenAm);
         statusDatenBox = new VBox(8, new HBox(10, fertigBox, abgeschicktBox), erhaltenBox);
-        HBox tageZeile = new HBox(3);
+        tageZeile = new HBox(3);
         tageZeile.getChildren().addAll(tage);
         wiederholKopf = new VBox(woechentlich);
         wiederholBox = new VBox(8, feld("Wochentage", tageZeile),
@@ -298,7 +299,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         }
         inhalt.addAll(List.of(warnBox, umfangBox, taetigkeitBox, neueBox, feld("Titel", titel), datumBox,
                 new HBox(10, beginnBox, endeBox), ortBox, statusBox, statusDatenBox, feld("Kommentar", kommentar), wiederholKopf,
-                wiederholBox, knopfBereich, meldung));
+                wiederholBox, knopfBereich));
         getChildren().addAll(inhalt);
         // Das Warn-Band gehört zu einem Knoten, den sektionenAktualisieren() ein- und ausblendet.
         getProperties().put("warnBox", warnBox);
@@ -337,7 +338,6 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         KalenderFormular.datumSetzen(wiederholtVon, tag);
         KalenderFormular.datumSetzen(wiederholtBis, null);
         umfangGruppe.selectToggle(nurDieser);
-        meldung.setText("");
         laedt = false;
         zeitenVonTaetigkeitVorbelegen(taetigkeit.getValue());
         statusAktualisieren();
@@ -370,7 +370,6 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         felderLaden(false);
         statusFuellenNachTag(d.status() == null ? ArbeitStatus.GEPLANT : d.status());
         statusDatenSetzen(d.statusDaten() == null ? StatusDaten.LEER : d.statusDaten());
-        meldung.setText("");
         laedt = false;
         knoepfeSetzen();
         sektionenAktualisieren();
@@ -433,6 +432,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 this::speichern, beiAbbrechen, bearbeitet == null ? null : this::loeschen, "Einsatz löschen", null);
         speichernKnopf = (Formularbausteine.GrundKnopf) knoepfe.getChildren().get(0);
         knopfBereich.getChildren().setAll(knoepfe);
+        freigabeAktualisieren();
     }
 
     // ---------- Verhalten der Felder ----------
@@ -766,18 +766,44 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         if (speichernKnopf == null) {
             return;
         }
-        String knopfGrund = null;
+        FehlerKonzept.anwenden(fehlerFelder(), fehler(), speichernKnopf);
+    }
+
+    /**
+     * Was zum Speichern fehlt, in der Reihenfolge des Formulars (Feld und Satz für die Blase): Job-Profil (oder die Pflichtfelder des neuen),
+     * Tag, Beginn und Ende. Beginn und Ende sind erst frei, wenn der Einsatz einen Tag hat, und stehen vorher nicht in der Liste.
+     */
+    private List<Sprechblase.Ziel> fehler() {
+        List<Sprechblase.Ziel> ziele = new java.util.ArrayList<>();
         boolean altbestandOhne = bearbeitet != null && bearbeitet.jobId() == null;
         if (taetigkeit.getValue() == null && !altbestandOhne) {
-            knopfGrund = "Wähle ein Job-Profil aus oder lege ein neues an.";
-        } else if (neueTaetigkeitGewaehlt() && neuesProfilGrund() != null) {
-            knopfGrund = neuesProfilGrund();
-        } else if (!hatTag) {
-            knopfGrund = grund;
-        } else if (leer(beginn) || leer(ende)) {
-            knopfGrund = "Trage Beginn und Ende ein.";
+            ziele.add(new Sprechblase.Ziel(taetigkeit, FehlerText.JOB_WAEHLEN));
+        } else if (neueTaetigkeitGewaehlt()) {
+            ziele.addAll(nVerguetung.fehlerZiele(nName, nArbeitgeber));
         }
-        speichernKnopf.setGrund(knopfGrund);
+        boolean hatTag = nurDieserTag() || (woechentlich.isSelected() ? tage.stream().anyMatch(ToggleButton::isSelected)
+                : tagOderNull() != null);
+        if (!hatTag) {
+            if (woechentlich.isSelected()) {
+                ziele.add(new Sprechblase.Ziel(tageZeile, FehlerText.EINSATZ_WOCHENTAG));
+            } else {
+                ziele.add(new Sprechblase.Ziel(datum, FehlerText.EINSATZ_DATUM));
+            }
+        } else {
+            if (leer(beginn)) {
+                ziele.add(new Sprechblase.Ziel(beginn, FehlerText.EINSATZ_BEGINN));
+            }
+            if (leer(ende)) {
+                ziele.add(new Sprechblase.Ziel(ende, FehlerText.EINSATZ_ENDE));
+            }
+        }
+        return ziele;
+    }
+
+    private List<javafx.scene.Node> fehlerFelder() {
+        List<javafx.scene.Node> felder = new java.util.ArrayList<>(List.of(taetigkeit, tageZeile, datum, beginn, ende));
+        felder.addAll(nVerguetung.fehlerFelder(nName, nArbeitgeber));
+        return felder;
     }
 
     // ---------- Änderungen ----------
@@ -840,11 +866,6 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 Datumsformat.datumLesen(wiederholtBis.getEditor().getText()), kommentar.getText());
     }
 
-    /** Was zum Anlegen des neuen Job-Profils noch fehlt (Pflichtfelder); null, wenn nichts fehlt. */
-    private String neuesProfilGrund() {
-        return nVerguetung.pflichtGrund(nName.getText(), nArbeitgeber.getText());
-    }
-
     /** Das Datum des Einsatzes wird (bis der Nutzer es ändert) auch als "Beschäftigt seit" des neuen Job-Profils vorbelegt. */
     private void nSeitNachfuehren() {
         if (nSeitFolgt && !laedt) {
@@ -886,6 +907,10 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     @Override
     public boolean speichern() {
         datenMarkieren(false);
+        freigabeAktualisieren();
+        if (FehlerKonzept.zeigen(fehler(), speichernKnopf)) {
+            return false;
+        }
         try {
             TerminEingabe eingabe = eingabeLesen();
             NeueTaetigkeit neueTaetigkeit = neueTaetigkeitLesen();
@@ -919,8 +944,11 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
                 datenMarkieren(true);
+                FehlerKonzept.datumFehler(List.of(datum, wiederholtVon, wiederholtBis, nSeit, fertigAm, abgeschicktAm, erhaltenAm),
+                        fehler.getMessage(), knopfBereich);
+            } else {
+                FehlerKonzept.amKnopf(fehler.getMessage(), knopfBereich);
             }
-            meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
             return false;
         }
     }
@@ -955,7 +983,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 nachSpeichern.accept(text);
             }
         } catch (IllegalArgumentException fehler) {
-            meldung.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            FehlerKonzept.amKnopf(fehler.getMessage(), knopfBereich);
         }
     }
 }

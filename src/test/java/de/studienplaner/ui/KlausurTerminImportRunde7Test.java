@@ -290,8 +290,10 @@ class KlausurTerminImportRunde7Test {
             assertThat(FehlerZelle.hat(zelle)).isTrue();
             assertThat(box.getTooltip().getText()).isEqualTo(grund);
             assertThat(ansicht[0].ergebnisse().get(0).modulFehler()).isEqualTo(grund);
-            assertThat(ansicht[0].fuss().weiter().knopf().isDisable()).isTrue();
-            assertThat(ansicht[0].lookupAll(".fuss-grund").stream().map(n -> ((Label) n).getText())).contains(grund);
+            assertThat(FehlerkonzeptHilfe.grau(ansicht[0].fuss().weiter().knopf())).isTrue();
+            assertThat(ansicht[0].fuss().weiter().grund()).contains(grund);
+            ansicht[0].fuss().weiter().knopf().fire(); // der Klick zeigt den Grund (ohne Blasenebene im Statusband)
+            assertThat(Statusband.letzterText()).contains(grund);
             // Wahl eines vorhandenen Moduls: wie ein Klick im Dropdown
             box.setValue(box.getItems().get(1));
         });
@@ -304,8 +306,7 @@ class KlausurTerminImportRunde7Test {
             assertThat(ansicht[0].ergebnisse().get(0).modulFehler()).isNull();
             assertThat(box(zelle).getItems()).extracting(ModulWahl::kurz).containsExactly("EM", "Neues Modul anlegen");
             assertThat(box(zelle).getValue().kurz()).isEqualTo("EM");
-            assertThat(ansicht[0].lookupAll(".fuss-grund").stream().map(n -> ((Label) n).getText()))
-                    .noneMatch(t -> t != null && t.contains("existiert nicht"));
+            assertThat(String.valueOf(ansicht[0].fuss().weiter().grund())).doesNotContain("existiert nicht");
         });
     }
 

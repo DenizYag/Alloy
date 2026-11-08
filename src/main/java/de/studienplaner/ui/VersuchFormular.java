@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.KlausurGruppen;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
@@ -115,7 +116,7 @@ class VersuchFormular extends VBox {
     private final StackPane ergebnisBox = new StackPane();
     private final Tooltip sperrTipp = TooltipFabrik.neu();
     private final java.util.Map<Node, Tooltip> sperrTipps = new java.util.HashMap<>();
-    private GrundKnopfRef speichernKnopf;
+    private Formularbausteine.GrundKnopf speichernKnopf;
     private final ToggleGroup ergebnisGruppe = new ToggleGroup();
     private final RadioButton geplantWahl = new RadioButton("Geplant");
     private final RadioButton nichtBestandenWahl = new RadioButton("Nicht bestanden");
@@ -128,7 +129,6 @@ class VersuchFormular extends VBox {
     private final Label notenspiegelZeile = new Label();
     private final MeldungBox notenspiegelWarnung = Formularbausteine.meldung();
     private final TitledPane notenspiegelPane = new TitledPane();
-    private final MeldungBox meldung = Formularbausteine.meldung();
     private final VBox knopfBereich = new VBox();
 
     // Beschriftungen und Zeilen, die je nach Modus und Ergebnis ein- oder ausgeblendet werden.
@@ -195,7 +195,7 @@ class VersuchFormular extends VBox {
         fruehererKnopf.setOnAction(event -> fruehereAbschliessen());
         fruehererBereich.getChildren().addAll(fruehererHinweis, fruehererKnopf);
         sichtbar(fruehererBereich, false);
-        getChildren().addAll(fruehererBereich, knopfBereich, meldung);
+        getChildren().addAll(fruehererBereich, knopfBereich);
     }
 
     // Regel "ein geplanter Versuch je Modul": steht ein späterer Termin schon da, zeigt der Versuch ⚠ und diesen Knopf
@@ -222,7 +222,7 @@ class VersuchFormular extends VBox {
             modulService.fruehereAbschliessen(bearbeitet.id());
             gespeichert.accept("Der " + fruehereFolge.altTermin() + ". Termin steht auf Nicht bestanden.");
         } catch (IllegalArgumentException fehler) {
-            meldung.setText(fehler.getMessage());
+            FehlerKonzept.amKnopf(fehler.getMessage(), knopfBereich);
         }
     }
 
@@ -568,10 +568,25 @@ class VersuchFormular extends VBox {
                 hatTermin, hatDatum);
         sperren(kommentarBox, kommentar, frei, FormularSchritte.Feld.KOMMENTAR, hatModul, hatSemester, hatTermin,
                 hatDatum);
-        if (speichernKnopf != null) {
-            speichernKnopf.setzen(FormularSchritte.grund(FormularSchritte.Feld.SPEICHERN, hatModul, hatSemester,
-                    hatTermin, hatDatum));
+        FehlerKonzept.anwenden(List.of(modulAuswahl, semesterAuswahl, terminAuswahl), fehler(), speichernKnopf);
+    }
+
+    /**
+     * Was zum Speichern noch fehlt: Die Felder werden nacheinander frei, darum steht nur das erste fehlende da (Modul, dann Semester, dann
+     * Termin); die späteren sind gesperrt. Ohne echtes Semester ("unbekannt") braucht es keinen Termin.
+     */
+    private List<Sprechblase.Ziel> fehler() {
+        Integer semesterWert = semesterAuswahl.getValue();
+        if (modul == null) {
+            return List.of(new Sprechblase.Ziel(modulAuswahl, FehlerText.VERSUCH_MODUL));
         }
+        if (semesterWert == null) {
+            return List.of(new Sprechblase.Ziel(semesterAuswahl, FehlerText.VERSUCH_SEMESTER));
+        }
+        if (terminAuswahl.getValue() == null && semesterWert != 0) {
+            return List.of(new Sprechblase.Ziel(terminAuswahl, FehlerText.VERSUCH_TERMIN));
+        }
+        return List.of();
     }
 
     private void sperren(Node box, Node feld, java.util.Set<FormularSchritte.Feld> frei, FormularSchritte.Feld art,
@@ -593,11 +608,6 @@ class VersuchFormular extends VBox {
             tipp.setText(grund);
             Tooltip.install(box, tipp);
         }
-    }
-
-    /** Verweis auf den Speichern-Knopf in der Knopfzeile (GrundKnopf). */
-    private interface GrundKnopfRef {
-        void setzen(String grund);
     }
 
     /** Baut die Felder je nach Layout zusammen. */
@@ -760,7 +770,7 @@ class VersuchFormular extends VBox {
         zusatzAnhaengen(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);
         if (knoepfe.getChildren().get(0) instanceof Formularbausteine.GrundKnopf grundKnopf) {
-            speichernKnopf = grund -> grundKnopf.setGrund(grund);
+            speichernKnopf = grundKnopf;
         }
         freigabeAktualisieren();
     }
@@ -841,7 +851,6 @@ class VersuchFormular extends VBox {
 
         ergebnisAbhaengigesAnpassen();
         zaehlerAktualisieren();
-        meldung.setText("");
         knoepfeSetzen("Aktualisieren",
                 loeschen == null ? null : () -> loeschen.accept(bearbeitet));
         zustandMerken();
@@ -965,7 +974,6 @@ class VersuchFormular extends VBox {
         ortFeld.setText("");
         artAuswahl.setValue(de.studienplaner.model.Pruefungsform.KLAUSUR);
         wirdGefuellt = false;
-        meldung.setText("");
         knoepfeSetzen("Einplanen", null);
     }
 
@@ -1183,6 +1191,10 @@ class VersuchFormular extends VBox {
     /** Speichert wie "Aktualisieren"/"Einplanen"; true = gelungen (bei einem Fehler steht die Meldung im Formular). */
     boolean speichern() {
         fehlerLoeschen();
+        freigabeAktualisieren();
+        if (FehlerKonzept.zeigen(fehler(), knopfBereich)) {
+            return false;
+        }
         try {
             // 1. Alles Eingegebene lesen und prüfen, bevor etwas gespeichert wird.
             LocalDate datum = Datumsformat.datumLesen(datumFeld.getEditor().getText());
@@ -1209,12 +1221,10 @@ class VersuchFormular extends VBox {
             }
             return true;
         } catch (Abgebrochen abbruch) {
-            meldung.setText(""); // Rückfrage mit "Abbrechen" beantwortet: nichts gespeichert
-            return false;
+            return false; // Rückfrage mit "Abbrechen" beantwortet: nichts gespeichert
         } catch (IllegalArgumentException fehler) {
-            meldung.setText(fehler.getMessage());
-            meldung.setTextFill(Color.RED);
             fehlerMarkieren(fehler.getMessage());
+            FehlerKonzept.amFeld(fehlerFeld, fehler.getMessage(), knopfBereich);
             return false;
         }
     }

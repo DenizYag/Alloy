@@ -1155,8 +1155,10 @@ class KalenderFormular extends VBox {
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
                 ungueltigeDatenMarkieren(true);
+                datumFehlerZeigen(fehler.getMessage());
+            } else {
+                zeigeMeldung(fehler.getMessage(), Color.RED);
             }
-            zeigeMeldung(fehler.getMessage(), Color.RED);
             return false;
         }
     }
@@ -1192,23 +1194,33 @@ class KalenderFormular extends VBox {
         if (speichernKnopf == null) {
             return;
         }
-        speichernKnopf.setGrund(pflichtGrund());
+        // Arbeit hat ihr eigenes Formular mit eigenem Knopf: Hier gibt es dann keine Fehler.
+        FehlerKonzept.anwenden(List.of(artAuswahl, modulAuswahl, titelFeld, wochentageZeile), fehler(), speichernKnopf);
     }
 
-    private String pflichtGrund() {
+    /** Die Pflichtfelder der gewählten Art (leer bei Arbeit: eigenes Formular). Eine Lerneinheit braucht ein Modul, aber keinen Titel und keinen Wochentag. */
+    private Pflichtfelder.Pflichtfeld[] pflichtfelder() {
         KalenderArt art = gewaehlteArt();
         if (art == KalenderArt.ARBEIT) {
-            return null;
+            return new Pflichtfelder.Pflichtfeld[0];
         }
         boolean fest = art != null && !art.hatWoechentlichHaken();
         boolean einzel = art != null && art.isEinzeltermin();
         boolean hatTag = tagesKnoepfe.stream().anyMatch(ToggleButton::isSelected);
-        // Eine Lerneinheit braucht ein Modul, aber keinen Titel (er entsteht aus dem Modul) und keinen Wochentag (sie hat ein Datum).
         ModulWahl modul = modulAuswahl.getValue();
-        return Pflichtfelder.grund(Pflichtfelder.Pflichtfeld.auswahl("eine Art", art != null),
-                einzel ? Pflichtfelder.Pflichtfeld.auswahl("ein Modul", modul != null && modul.id() != null)
-                        : Pflichtfelder.Pflichtfeld.eingabe("Titel", titelFeld.getText()),
-                Pflichtfelder.Pflichtfeld.auswahl("mindestens einen Wochentag", !fest || einzel || nurDiesenTag() || hatTag));
+        return new Pflichtfelder.Pflichtfeld[] {Pflichtfelder.Pflichtfeld.auswahl("eine Art", art != null, artAuswahl),
+                einzel ? Pflichtfelder.Pflichtfeld.auswahl("ein Modul", modul != null && modul.id() != null, modulAuswahl)
+                        : Pflichtfelder.Pflichtfeld.eingabe("Titel", titelFeld.getText(), titelFeld),
+                Pflichtfelder.Pflichtfeld.auswahl("mindestens einen Wochentag", !fest || einzel || nurDiesenTag() || hatTag, wochentageZeile)};
+    }
+
+    private List<Sprechblase.Ziel> fehler() {
+        return Pflichtfelder.ziele(pflichtfelder());
+    }
+
+    /** Der Grund als Satz (für den Test); null = alles da. */
+    private String pflichtGrund() {
+        return gewaehlteArt() == KalenderArt.ARBEIT ? null : Pflichtfelder.grund(pflichtfelder());
     }
 
     private void knoepfeSetzen() {
@@ -1327,9 +1339,8 @@ class KalenderFormular extends VBox {
         if (gewaehlteArt() == KalenderArt.ARBEIT) {
             return einsatz.speichern();
         }
-        String grund = pflichtGrund();
-        if (grund != null) {
-            zeigeMeldung(grund, Color.RED);
+        freigabeAktualisieren();
+        if (FehlerKonzept.zeigen(fehler(), speichernKnopf)) {
             return false;
         }
         if (nurDiesenTag()) {
@@ -1350,8 +1361,10 @@ class KalenderFormular extends VBox {
         } catch (IllegalArgumentException fehler) {
             if (Datumsformat.DATUM_UNGUELTIG.equals(fehler.getMessage())) {
                 ungueltigeDatenMarkieren(true);
+                datumFehlerZeigen(fehler.getMessage());
+            } else {
+                zeigeMeldung(fehler.getMessage(), Color.RED);
             }
-            zeigeMeldung(fehler.getMessage(), Color.RED);
             return false;
         }
     }
@@ -1448,8 +1461,18 @@ class KalenderFormular extends VBox {
         return eingabe.mitDauer(art == KalenderArt.UEBUNGSBLATT ? dauerSerie : null);
     }
 
+    /** Fehler stehen als Blase am Knopf (Fehlerkonzept), alles andere als Zeile im Formular. */
     private void zeigeMeldung(String text, Color farbe) {
+        if (farbe == Color.RED) {
+            FehlerKonzept.amKnopf(text, knopfBereich);
+            return;
+        }
         meldung.setText(text);
         meldung.setTextFill(farbe);
+    }
+
+    /** Ein Datum, das es nicht gibt: Blase an jedem Datumsfeld mit ungültigem Text (am Knopf, wenn keins zu finden ist). */
+    private void datumFehlerZeigen(String text) {
+        FehlerKonzept.datumFehler(List.of(vonDatum, bisDatum, faelligDatum, verfuegbarDatumFeld, vorkommenDatumFeld), text, knopfBereich);
     }
 }

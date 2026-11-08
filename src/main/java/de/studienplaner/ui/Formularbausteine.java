@@ -741,7 +741,8 @@ final class Formularbausteine {
         private final Tooltip grundHinweis = TooltipFabrik.neu();
         private final Tooltip dauerHinweis = TooltipFabrik.neu();
         private boolean gesperrt;
-        private Label sichtbarerGrund;
+        // Fehlerkonzept: der Satz der Blase, die der Klick auf den grauen Knopf zeigt (null = kein Fehler)
+        private String fehlerText;
 
         GrundKnopf(Button knopf) {
             this.knopf = knopf;
@@ -770,11 +771,22 @@ final class Formularbausteine {
             }
         }
 
-        /** Zeigt den Grund der Sperre zusätzlich als Text neben dem Knopf (nicht nur als Tooltip); ohne Sperre ist der Text weg. */
-        void grundSichtbarIn(Label label) {
-            sichtbarerGrund = label;
-            sichtbar(label, gesperrt);
-            label.setText(grund());
+        /**
+         * Fehlerkonzept für einen Knopf ohne einzelnes Feld (Weiter im Import): Mit Satz ist der Knopf grau und bleibt klickbar, der Klick
+         * zeigt den Satz als Blase am Knopf ({@link FehlerKonzept#amKnopf}); null = alles in Ordnung, die Hauptaktion.
+         */
+        void setFehler(String text) {
+            fehlerText = text;
+            setGrund(null);
+            unvollstaendig(text != null);
+            if (text == null) {
+                Sprechblase.abgleichen(java.util.List.of());
+            }
+        }
+
+        /** Der Satz, den der Klick als Blase zeigt; null = kein Fehler. */
+        String fehler() {
+            return fehlerText;
         }
 
         /**
@@ -786,9 +798,9 @@ final class Formularbausteine {
             knopf.getStyleClass().add(grau ? "knopf-unvollstaendig" : "hauptknopf");
         }
 
-        /** Der Grund der Sperre; null = Knopf aktiv. */
+        /** Der Grund der Sperre oder der Satz des Fehlers ({@link #setFehler}); null = Knopf aktiv. */
         String grund() {
-            return gesperrt ? grundHinweis.getText() : null;
+            return gesperrt ? grundHinweis.getText() : fehlerText;
         }
 
         /** null = Knopf aktiv; sonst gesperrt, der Text erscheint als Tooltip. */
@@ -797,10 +809,6 @@ final class Formularbausteine {
             knopf.setDisable(gesperrt);
             // Ein gesperrter Knopf gibt Mausereignisse an das StackPane weiter (dort hängt der Tooltip).
             knopf.setMouseTransparent(gesperrt);
-            if (sichtbarerGrund != null) {
-                sichtbarerGrund.setText(grund);
-                sichtbar(sichtbarerGrund, gesperrt);
-            }
             Tooltip.uninstall(this, grundHinweis);
             if (gesperrt) {
                 grundHinweis.setText(grund);

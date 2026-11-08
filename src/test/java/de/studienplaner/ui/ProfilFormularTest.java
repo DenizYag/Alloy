@@ -876,8 +876,12 @@ class ProfilFormularTest {
                 return weiter;
             });
             ((RadioButton) finde(f, "erste-lage-sommer")).setSelected(true);
+            long vorher = Statusband.gezaehlt();
             boolean ok = f.speichernOk();
-            f.getChildren().stream().filter(MeldungBox.class::isInstance).forEach(m -> meldungen.add(((MeldungBox) m).getText()));
+            // Der Fehler steht als Blase am Knopf (Fehlerkonzept); ohne Blasenebene im Statusband: erste Zeile = der Satz, danach die Modulnamen
+            if (Statusband.gezaehlt() > vorher && Statusband.letzterTyp() == MeldungBox.Typ.FEHLER) {
+                meldungen.add(Statusband.letzterText().lines().findFirst().orElse(""));
+            }
             return ok;
         });
     }
