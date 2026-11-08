@@ -216,6 +216,24 @@ public final class LagenVerschiebung {
         return null;
     }
 
+    /**
+     * Beim Laden eines Profils: Wie viele Module mit fester Lage (nur WiSe oder nur SoSe) haben einen Versuch in einem Semester, das nicht
+     * zur Lage des 1. Fachsemesters passt? Nur eine Zählung, es wird nichts geändert oder verschoben (Befund Profile laden).
+     */
+    public static int unpassende(List<Modul> module, Semesterlage ersteLage) {
+        int anzahl = 0;
+        for (Modul modul : module) {
+            Semesterlage lage = modul.getSemesterTyp();
+            if (lage == null || lage.istUneingeschraenkt()) {
+                continue;
+            }
+            if (modul.getVersuche().stream().anyMatch(v -> v.getSemester() != null && !passt(v, lage, ersteLage))) {
+                anzahl++;
+            }
+        }
+        return anzahl;
+    }
+
     private static boolean passt(Versuch v, Semesterlage lage, Semesterlage neueLage) {
         return Studiengang.semesterlage(neueLage, v.getSemester()) == lage;
     }

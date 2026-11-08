@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.LagenText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.StatistikService;
@@ -127,6 +128,36 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
             statistikJeProfil.put(profil.getId(), statistikService.statistikVon(profil.getId()));
         }
         steuerung.laden(profile);
+        lagenWarnen(profile);
+    }
+
+    // Profil -> Anzahl der Module, für die schon gewarnt wurde (einmal je Start und Profil, solange sich die Zahl nicht ändert)
+    private static final java.util.Map<Long, Integer> GEWARNT = new java.util.HashMap<>();
+
+    /** Für Tests: Es wurde noch für kein Profil gewarnt. */
+    static void gewarntZuruecksetzen() {
+        GEWARNT.clear();
+    }
+
+    /**
+     * Beim Laden: Passen Versuche eines Profils mit Studienbeginn nicht zur Lage des 1. Fachsemesters, steht eine orange Warnung im
+     * Statusband. Es wird nichts verschoben oder geändert; der Nutzer löst es unter "Profil bearbeiten".
+     */
+    private void lagenWarnen(List<Studiengang> profile) {
+        java.util.Map<String, Integer> neu = new java.util.LinkedHashMap<>();
+        for (Studiengang profil : profile) {
+            int anzahl = service.moduleOhneLagenpassung(profil.getId());
+            Integer vorher = GEWARNT.put(profil.getId(), anzahl);
+            if (anzahl > 0 && (vorher == null || vorher != anzahl)) {
+                neu.put(profil.getProfilName(), anzahl);
+            }
+        }
+        if (neu.size() == 1) {
+            Statusband.zeigen(MeldungBox.Typ.WARNUNG, LagenText.moduleOhneLage(neu.values().iterator().next()));
+        } else if (neu.size() > 1) {
+            Statusband.zeigen(MeldungBox.Typ.WARNUNG, neu.entrySet().stream()
+                    .map(e -> "'" + e.getKey() + "': " + LagenText.moduleOhneLage(e.getValue())).collect(java.util.stream.Collectors.joining(" ")));
+        }
     }
 
     private void profilGespeichert(Studiengang profil) {

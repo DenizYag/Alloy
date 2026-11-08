@@ -74,6 +74,11 @@ public final class LagenText {
         return (module == 1 ? "1 Modul passt" : module + " Module passen") + " nicht zur neuen Lage.";
     }
 
+    /** Die orange Warnung beim Laden eines Profils: Versuche passen nicht zur Lage des 1. Fachsemesters (es wird nichts geändert). */
+    public static String moduleOhneLage(int module) {
+        return (module == 1 ? "1 Modul passt" : module + " Module passen") + " nicht zur Lage. Prüfe sie unter Profil bearbeiten.";
+    }
+
     /** Fehler (nur Tooltip), wenn das Verschieben eines geplanten Versuchs ein Semester über die Obergrenze brächte. */
     public static String zuSpaet(String modul, int semester, int hoechstens) {
         return "'" + modul + "': Der geplante Versuch in Semester " + semester + " müsste über Semester " + hoechstens

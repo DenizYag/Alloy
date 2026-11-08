@@ -458,6 +458,19 @@ public class StudiengangService {
     }
 
     /**
+     * Beim Laden der Profile: Wie viele Module eines Profils mit Studienbeginn passen mit ihren Versuchen nicht zur Lage des 1. Fachsemesters
+     * ({@link LagenVerschiebung#unpassende})? Nur eine Zählung für eine Warnung: Es wird nichts verschoben oder geändert. 0 ohne Studienbeginn.
+     */
+    @Transactional(readOnly = true)
+    public int moduleOhneLagenpassung(Long studiengangId) {
+        Studiengang s = profilLaden(studiengangId);
+        if (s.getStudienbeginn() == null || s.getStudienbeginn().isBlank()) {
+            return 0;
+        }
+        return LagenVerschiebung.unpassende(s.getModule(), s.getErsteSemesterLage());
+    }
+
+    /**
      * Gemeinsame Eingabeprüfung für Anlegen und Ändern.
      * Wirft bei der ersten Verletzung eine IllegalArgumentException und gibt
      * sonst den bereinigten Namen zurück.
