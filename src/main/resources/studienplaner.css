@@ -323,6 +323,12 @@
     -token-text-grau: #757575;
     -token-hinweis: #7A4F00;
     -token-fehler: #C62828;
+    /* Fehlerkonzept: grauer, klickbarer Knopf (Text auf Grund 6,6 : 1) und Sprechblase (Text auf Grund 14 : 1). */
+    -knopf-grau-grund: #ECEFF1;
+    -knopf-grau-rand: #B0BEC5;
+    -knopf-grau-text: #4A5A63;
+    -sprechblase-grund: #FDECEA;
+    -sprechblase-rand: #C62828;
     -schalter-aus: #757575;
     -schalter-an: #1565C0;
     -schalter-knopf: #FFFFFF;
@@ -1975,10 +1981,11 @@
 }
 
 /* ---------- Fehlerkonzept ----------
-   Ein Speichern-, Weiter- oder Übernehmen-Knopf, dem Angaben fehlen, ist grau, bleibt aber klickbar (Kontrast 4,6 : 1). Der Klick zeigt an jedem
-   fehlerhaften Feld eine Sprechblase (Sprechblase.java), eine Ebene über dem Inhalt. */
+   Ein Speichern-, Weiter- oder Übernehmen-Knopf, dem Angaben fehlen, ist grau, bleibt aber klickbar. Aufbau, Rand, Rundung und Maße wie
+   .button.hauptknopf (nur die Farben sind grau). Der Klick zeigt an jedem fehlerhaften Feld eine Sprechblase (Sprechblase.java), eine Ebene
+   über dem Inhalt. Alle Farben stehen als Tokens in .root: Ein nicht definiertes Token lässt JavaFX die ganze Zeile weg. */
 .button.knopf-unvollstaendig {
-    -fx-background-color: -token-feld-rand, -knopf-grau-grund;
+    -fx-background-color: -knopf-grau-rand, -knopf-grau-grund;
     -fx-text-fill: -knopf-grau-text;
 }
 
@@ -1994,11 +2001,14 @@
     -fx-border-color: -sprechblase-rand;
     -fx-border-radius: 8;
     -fx-border-width: 1;
-    -fx-padding: 6 10 6 10;
+    -fx-padding: 8 12 8 12;
     -fx-font-size: 12px;
     -fx-text-fill: -token-text;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 8, 0.1, 0, 2);
 }
 
 .sprechblase-pfeil {
-    -fx-fill: -sprechblase-rand;
+    -fx-fill: -sprechblase-grund;
+    -fx-stroke: -sprechblase-rand;
+    -fx-stroke-width: 1;
 }

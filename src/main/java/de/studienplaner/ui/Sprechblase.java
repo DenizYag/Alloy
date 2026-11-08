@@ -13,7 +13,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Polygon;
+import javafx.scene.shape.Polyline;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -132,8 +132,10 @@ final class Sprechblase {
         satz.setWrapText(true);
         satz.setMaxWidth(MAX_BREITE);
         satz.setMinHeight(Region.USE_PREF_SIZE);
-        Polygon pfeil = new Polygon(0.0, 0.0, PFEIL_BREITE, 0.0, PFEIL_BREITE / 2, PFEIL_HOEHE); // zählt schon für die Höhe
+        // Offene Linie: Der Rand läuft nur an den zwei schrägen Seiten, die Füllung deckt den Rand des Satzes an der Nahtstelle ab.
+        Polyline pfeil = new Polyline(0.0, 0.0, PFEIL_BREITE / 2, PFEIL_HOEHE, PFEIL_BREITE, 0.0);
         pfeil.getStyleClass().add("sprechblase-pfeil");
+        pfeil.setViewOrder(-1); // über dem Satz gezeichnet, auch wenn er in der Reihenfolge darunter steht
         VBox blase = new VBox(satz, pfeil);
         blase.setAlignment(Pos.TOP_LEFT);
         blase.setManaged(false);
@@ -148,10 +150,14 @@ final class Sprechblase {
                 breite, hoehe, ebene.getScene().getWidth(), ebene.getScene().getHeight());
 
         // Der Pfeil sitzt unter dem Satz (Blase über dem Feld) oder darüber (Blase unter dem Feld) und zeigt zum Feld.
+        // 1 px Überlappung mit dem Satz (Rand), damit Pfeil und Blase ohne Naht ineinander übergehen.
+        double links = lage.pfeilX() - PFEIL_BREITE / 2;
         if (lage.unten()) {
-            pfeil.getPoints().setAll(0.0, PFEIL_HOEHE, PFEIL_BREITE, PFEIL_HOEHE, PFEIL_BREITE / 2, 0.0);
+            pfeil.getPoints().setAll(0.0, PFEIL_HOEHE, PFEIL_BREITE / 2, 0.0, PFEIL_BREITE, PFEIL_HOEHE);
+            VBox.setMargin(pfeil, new Insets(0, 0, -1, links));
+        } else {
+            VBox.setMargin(pfeil, new Insets(-1, 0, 0, links));
         }
-        VBox.setMargin(pfeil, new Insets(0, 0, 0, lage.pfeilX() - PFEIL_BREITE / 2));
         if (lage.unten()) {
             blase.getChildren().setAll(pfeil, satz);
         }
