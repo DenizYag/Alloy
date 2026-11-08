@@ -17,7 +17,26 @@ final class AenderungenDialog {
     static final String TITEL = "Änderungen speichern?";
     static final String TEXT = "Im Formular gibt es Änderungen, die noch nicht gespeichert sind.";
 
+    static final String VERWERFEN_TITEL = "Änderungen verwerfen?";
+    static final String VERWERFEN_TEXT = "Die Angaben sind noch nicht vollständig, deshalb lässt sich nichts speichern. Beim Wechsel gehen deine Änderungen verloren.";
+
     private AenderungenDialog() {
+    }
+
+    /**
+     * Die Frage für ein Formular, das sich nicht speichern lässt (Pflichtfelder fehlen): "Verwerfen" oder "Zurück" (Standard, Esc und
+     * Schließen-Kreuz). true = verwerfen.
+     */
+    static boolean verwerfenFragen() {
+        ButtonType verwerfen = new ButtonType("Verwerfen", ButtonBar.ButtonData.NO);
+        ButtonType zurueck = new ButtonType("Zurück", ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, VERWERFEN_TEXT, verwerfen, zurueck);
+        abfrage.setTitle(VERWERFEN_TITEL);
+        abfrage.setHeaderText(null);
+        ((Button) abfrage.getDialogPane().lookupButton(verwerfen)).setDefaultButton(false);
+        ((Button) abfrage.getDialogPane().lookupButton(zurueck)).setDefaultButton(true);
+        Optional<ButtonType> antwort = abfrage.showAndWait();
+        return antwort.isPresent() && antwort.get() == verwerfen;
     }
 
     static Antwort fragen() {

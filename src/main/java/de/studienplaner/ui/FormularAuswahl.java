@@ -100,6 +100,20 @@ final class FormularAuswahl {
      */
     static Ergebnis pruefen(Entscheidung entscheidung, Supplier<Antwort> frage, BooleanSupplier speichern, Runnable verwerfen,
                             Aenderungswaechter waechter, Runnable beiAuto, Runnable beiAutoFehler) {
+        return pruefen(entscheidung, frage, speichern, verwerfen, waechter, beiAuto, beiAutoFehler, () -> false, () -> false, () -> false);
+    }
+
+    /**
+     * Wie oben, mit der Regel für ein ungültiges Formular (Seitenwechsel bei fehlenden Pflichtfeldern): Es gibt nie Blasen und nie einen
+     * Wechsel ohne Ausweg. Ist das Formular geändert und ungültig, fragt {@code verwerfenFrage} ("Änderungen verwerfen?"): true = verwerfen
+     * (das Formular wird zurückgesetzt, die Aktion geht weiter), false = "Zurück", man bleibt.
+     *
+     * @param vorabUngueltig schon vor dem Speichern bekannt: dem Formular fehlen Angaben (dann entfällt die Frage "speichern?")
+     * @param abgewiesen     das Speichern eben hat ein ungültiges Formular abgewiesen (still, ohne Blase)
+     */
+    static Ergebnis pruefen(Entscheidung entscheidung, Supplier<Antwort> frage, BooleanSupplier speichern, Runnable verwerfen,
+                            Aenderungswaechter waechter, Runnable beiAuto, Runnable beiAutoFehler, BooleanSupplier vorabUngueltig,
+                            BooleanSupplier abgewiesen, BooleanSupplier verwerfenFrage) {
         if (entscheidung == Entscheidung.KEINE) {
             return Ergebnis.KEINE_AENDERUNG;
         }
@@ -108,6 +122,9 @@ final class FormularAuswahl {
         }
         if (waechter.freigegeben()) {
             return Ergebnis.KEINE_AENDERUNG;
+        }
+        if (entscheidung == Entscheidung.FRAGEN && vorabUngueltig.getAsBoolean()) {
+            return verwerfenFragen(verwerfenFrage, verwerfen, waechter);
         }
         if (entscheidung == Entscheidung.AUTO) {
             boolean gelungen;
@@ -118,6 +135,9 @@ final class FormularAuswahl {
                 waechter.dialogEndet();
             }
             if (!gelungen) {
+                if (abgewiesen.getAsBoolean()) {
+                    return verwerfenFragen(verwerfenFrage, verwerfen, waechter); // ungültig: kein Fehler, aber auch kein Gefängnis
+                }
                 beiAutoFehler.run();
                 return Ergebnis.BLEIBEN;
             }
@@ -135,7 +155,7 @@ final class FormularAuswahl {
         switch (antwort) {
             case SPEICHERN -> {
                 if (!speichern.getAsBoolean()) {
-                    return Ergebnis.BLEIBEN;
+                    return abgewiesen.getAsBoolean() ? verwerfenFragen(verwerfenFrage, verwerfen, waechter) : Ergebnis.BLEIBEN;
                 }
                 waechter.freigeben();
                 return Ergebnis.GESPEICHERT;
@@ -150,6 +170,26 @@ final class FormularAuswahl {
             }
         }
     }
+
+    /** Die Frage "Änderungen verwerfen?" (Verwerfen oder Zurück) für ein Formular, das sich nicht speichern lässt. */
+    private static Ergebnis verwerfenFragen(BooleanSupplier verwerfenFrage, Runnable verwerfen, Aenderungswaechter waechter) {
+        waechter.dialogBeginnt();
+        boolean verwerfenGewollt;
+        try {
+            verwerfenGewollt = verwerfenFrage.getAsBoolean();
+        } finally {
+            waechter.dialogEndet();
+        }
+        if (!verwerfenGewollt) {
+            return Ergebnis.BLEIBEN;
+        }
+        verwerfen.run();
+        waechter.freigeben();
+        return Ergebnis.VERWORFEN;
+    }
+
+    /** Die Frage "Änderungen verwerfen?"; Tests setzen sie (sonst zeigt sie den echten Dialog). true = verwerfen, false = Zurück. */
+    static BooleanSupplier verwerfenFrage = AenderungenDialog::verwerfenFragen;
 
     /** Für Tests: Eine frühere Antwort gilt nicht mehr für die nächste Prüfung. */
     static void waechterZuruecksetzen() {
@@ -171,16 +211,21 @@ final class FormularAuswahl {
                             Runnable verwerfen, BooleanSupplier warGespeichert) {
         Entscheidung entscheidung = AutoSpeichern.entscheide(aenderungen, immerFragen);
         long[] vorher = new long[1];
+        boolean[] abgewiesen = new boolean[1];
         return pruefen(entscheidung, frage, () -> {
             if (entscheidung == Entscheidung.AUTO) {
                 vorher[0] = Statusband.gezaehlt();
             }
-            return speichern.getAsBoolean();
+            // Beim Verlassen läuft das Speichern still: keine Blasen, keine roten Meldungen; ein ungültiges Formular wird nur gemerkt
+            FehlerKonzept.Versuch versuch = FehlerKonzept.still(speichern);
+            abgewiesen[0] = versuch.abgewiesen();
+            return versuch.gelungen();
         }, verwerfen, WAECHTER, () -> {
             if (warGespeichert.getAsBoolean()) {
                 AutoSpeichern.melden(vorher[0]);
             }
-        }, () -> AutoSpeichern.fehlschlag(vorher[0]));
+        }, () -> AutoSpeichern.fehlschlag(vorher[0]), () -> !immerFragen && FehlerKonzept.sichtbarUngueltig(), () -> abgewiesen[0],
+                () -> verwerfenFrage.getAsBoolean());
     }
 
     /** Die Frage "Änderungen speichern?"; Tests setzen sie (sonst zeigt sie den echten Dialog). */

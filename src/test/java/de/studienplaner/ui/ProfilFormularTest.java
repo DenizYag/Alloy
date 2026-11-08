@@ -1084,9 +1084,10 @@ class ProfilFormularTest {
     }
 
     @Test
-    void beiAutoSpeichernOhnePflichtfeldBleibtManOhneRoteMeldungUndNichtsGehtVerloren() throws Exception {
+    void beiAutoSpeichernOhnePflichtfeldFragtManVerwerfenOhneRoteMeldungUndNichtsGehtVerloren() throws Exception {
         Studiengang p = profil("Pflicht auto");
         AutoSpeichern.an = () -> true;
+        FormularAuswahl.verwerfenFrage = () -> false; // Zurück
         long vorherGezaehlt = fx(() -> Statusband.gezaehlt());
         try {
             boolean weiter = fx(() -> {
@@ -1104,6 +1105,7 @@ class ProfilFormularTest {
             assertThat(geladen(p).getName()).isEqualTo("Pflicht auto");
         } finally {
             AutoSpeichern.an = () -> false;
+            FormularAuswahl.verwerfenFrage = AenderungenDialog::verwerfenFragen;
             fx(() -> {
                 FormularAuswahl.waechterZuruecksetzen();
                 return null;
@@ -1175,6 +1177,7 @@ class ProfilFormularTest {
     void beimAutomatischSpeichernBleibtManMitLeeremNamenImFormularOhneMeldungUndNichtsGehtVerloren() throws Exception {
         Studiengang bestehend = service.profilAnlegen("Ohne Namen", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER); // ohne Namen
         AutoSpeichern.an = () -> true;
+        FormularAuswahl.verwerfenFrage = () -> false; // Zurück: Das Formular ist ungültig, der Nutzer entscheidet
         try {
             long vorher = fx(() -> Statusband.gezaehlt());
             fx(() -> {
@@ -1195,6 +1198,7 @@ class ProfilFormularTest {
             assertThat(geladen(bestehend).getNutzerName()).isNull();
         } finally {
             AutoSpeichern.an = () -> false;
+            FormularAuswahl.verwerfenFrage = AenderungenDialog::verwerfenFragen;
             fx(() -> {
                 FormularAuswahl.waechterZuruecksetzen();
                 return null;

@@ -96,6 +96,12 @@ final class Sprechblase {
      * @param knopf der Knopf, an dem Blasen ohne Feld stehen
      */
     static void zeigen(List<Ziel> ziele, Node knopf) {
+        if (FehlerKonzept.still()) { // Verlassen: keine Blase, kein Fokussprung (zentral, auch für Formulare, die direkt zeigen)
+            if (!ziele.isEmpty()) {
+                FehlerKonzept.abweisen();
+            }
+            return;
+        }
         schliessen();
         ziele.stream().map(Ziel::feld).filter(feld -> feld != null).findFirst().ifPresent(Node::requestFocus);
         Node probe = ziele.stream().map(Ziel::feld).filter(feld -> feld != null).findFirst().orElse(knopf);

@@ -176,20 +176,31 @@ class ProfilFehlerkonzeptTest {
         });
     }
 
+    /** Seitenwechsel bei ungültigem, geändertem Formular (Option an): keine Blase, keine Meldung; "Zurück" lässt alles stehen, nichts geht verloren. */
     @Test
-    void beimAutomatischSpeichernErscheinenDieBlasenAuchUndNichtsGehtVerloren() throws Exception {
+    void beimSeitenwechselMitOptionAnGibtEsKeineBlasenUndNichtsGehtVerloren() throws Exception {
         Studiengang p = service.profilAnlegen("Blase auto", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER, "Beispielname");
         AutoSpeichern.an = () -> true;
+        int[] gefragt = new int[1];
+        FormularAuswahl.verwerfenFrage = () -> {
+            gefragt[0]++;
+            return false; // Zurück
+        };
         long vorher = fx(() -> Statusband.gezaehlt());
-        fx(() -> {
-            Fenster f = neuesFenster();
-            f.formular().bearbeiten(service.alleProfile().stream().filter(s -> s.getId().equals(p.getId())).findFirst().orElseThrow());
-            ((TextField) f.feld("studiengang-name")).setText("");
-            assertThat(f.formular().verlassenErlaubt()).as("man bleibt").isFalse();
-            assertThat(f.blasen()).containsExactly(FehlerText.PROFIL_STUDIENGANG);
-            assertThat(f.formular().hatAenderungen()).isTrue();
-            return null;
-        });
+        try {
+            fx(() -> {
+                Fenster f = neuesFenster();
+                f.formular().bearbeiten(service.alleProfile().stream().filter(s -> s.getId().equals(p.getId())).findFirst().orElseThrow());
+                ((TextField) f.feld("studiengang-name")).setText("");
+                assertThat(f.formular().verlassenErlaubt()).as("Zurück: man bleibt").isFalse();
+                assertThat(gefragt[0]).as("Frage 'Änderungen verwerfen?'").isEqualTo(1);
+                assertThat(f.blasen()).as("beim Wechsel keine Blase").isEmpty();
+                assertThat(f.formular().hatAenderungen()).isTrue();
+                return null;
+            });
+        } finally {
+            FormularAuswahl.verwerfenFrage = AenderungenDialog::verwerfenFragen;
+        }
         assertThat(fx(() -> Statusband.gezaehlt())).as("keine rote Meldung zusätzlich").isEqualTo(vorher);
         assertThat(service.alleProfile().stream().filter(s -> s.getId().equals(p.getId())).findFirst().orElseThrow().getName())
                 .isEqualTo("Blase auto");

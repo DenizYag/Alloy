@@ -325,9 +325,12 @@ class FehlerkonzeptFormulareTest {
         });
     }
 
-    /** Beim Zwischenspeichern ruft die App speichern(): Die Blasen erscheinen auch dann, es kommt keine zweite rote Meldung dazu. */
+    /**
+     * Der Klick auf den Knopf ruft speichern() (auch bei "Automatisch zwischenspeichern" an): Die Blasen erscheinen, es kommt keine zweite
+     * rote Meldung dazu. Beim Seitenwechsel ist es anders (still, ohne Blasen): siehe {@link SeitenwechselFehlerTest}.
+     */
     @Test
-    void beimAutomatischSpeichernErscheinenDieBlasenAuchOhneZweiteRoteMeldung() throws Exception {
+    void beimKlickAufDenKnopfErscheinenDieBlasenAuchBeiOptionAnOhneZweiteRoteMeldung() throws Exception {
         Studiengang p = profil("Fehler Auto");
         AutoSpeichern.an = () -> true;
         List<Supplier<Parent>> formulare = List.of(
