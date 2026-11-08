@@ -45,6 +45,7 @@ final class VersuchDialog {
             formular[0] = new VersuchFormular(modulService, klausurService, studiengang, VersuchFormular.Layout.SEITENPANEL,
                     text -> {
                         geaendert[0] = true;
+                        Statusband.zeigen(MeldungBox.Typ.ERFOLG, text); // der Text des Formulars ging bisher verloren
                         dialog.close();
                     }, dialog::close, v -> {
                         if (loeschen(modulService, v, () -> Formularbausteine.bestaetigen(VersuchLoeschenText.TITEL,

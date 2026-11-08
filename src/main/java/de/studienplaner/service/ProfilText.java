@@ -35,12 +35,14 @@ public final class ProfilText {
         return farbe == null || farbe < 0 || farbe >= AVATAR_NAMEN.length ? AVATAR_STANDARD : AVATAR_NAMEN[farbe];
     }
 
-    /** "Hallo, Anna"; ohne Namen nur "Hallo". */
     /** Der Name im Profilformular ist Pflicht (Meldung des Dienstes, falls das Formular umgangen wird). */
     public static final String NAME_PFLICHT = "Bitte gib deinen Namen ein.";
     /** Der Grund im Tooltip des gesperrten Knopfs Speichern (es gibt keinen Meldungstext). */
     public static final String NAME_PFLICHT_TIPP = "Gib zuerst deinen Namen ein.";
+    /** Die grüne Meldung nach dem Speichern des Profilformulars (beim Zwischenspeichern ersetzt sie "Automatisch zwischengespeichert"). */
+    public static final String GESPEICHERT = "Profil gespeichert";
 
+    /** "Hallo, Anna"; ohne Namen nur "Hallo". */
     public static String hallo(String name) {
         return name == null || name.isBlank() ? "Hallo" : "Hallo, " + name.strip();
     }

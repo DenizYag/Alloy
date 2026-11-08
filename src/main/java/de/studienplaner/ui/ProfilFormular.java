@@ -696,6 +696,8 @@ public class ProfilFormular extends VBox implements Verlassbar {
             }
 
             zuruecksetzen();
+            // Erst die Meldung, dann der Rückruf: Der Besitzer wechselt dabei die Seite (Menü) und darf sie durch eine genauere ersetzen.
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, ProfilText.GESPEICHERT);
             // Das vom Service zurückgegebene Objekt ist der aktuelle Stand aus der Datenbank.
             gespeichert.accept(profil);
             if (!datumWeg.isEmpty()) {
