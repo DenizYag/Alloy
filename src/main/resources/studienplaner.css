@@ -952,6 +952,13 @@
     -fx-opacity: 1;
 }
 
+/* Die Knopfzelle mit Platzhalter liegt IN der Auswahl und deckt mit ihrem eckigen Grund die linken Ecken des Rahmens (auch des Fehlerrands) ab:
+   Sie rundet links wie das Feld (innen 7, 1 px Rand). */
+.combo-box-base > .list-cell.auswahl-platzhalter {
+    -fx-background-radius: 7 0 0 7;
+    -fx-background-insets: 1 0 1 1;
+}
+
 .leer-hinweis {
     -fx-font-size: 14px;
     -fx-text-fill: -text-grau;

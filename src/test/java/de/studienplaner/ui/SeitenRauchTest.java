@@ -242,6 +242,27 @@ class SeitenRauchTest {
             }
         });
 
+        // Fehlerrand-Fixes: Kalender-Formular mit Wochentage-Fehlerrand (sieben gleich breite Knöpfe, Rahmen schließt ab) bei 1280 x 820
+        seiten.put("Kalender-Formular: Wochentage mit Fehlerrand", () -> {
+            KalenderFormular kal = new KalenderFormular(kalender, jobService, id, List.of(), kalender.semesterOptionen(id), () -> { }, () -> { },
+                    () -> 90);
+            kal.artWaehlenFuerTest(de.studienplaner.model.KalenderArt.VORLESUNG);
+            kal.lookupAll(".button").stream().filter(n -> n instanceof javafx.scene.control.Button b && "Speichern".equals(b.getText())).findFirst()
+                    .ifPresent(n -> ((javafx.scene.control.Button) n).fire());
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Kalender-Formular mit Fehlerrand", kal);
+            assertThat(mass.gekuerzt()).isEmpty();
+            var tage = kal.lookupAll(".tages-knopf").stream().filter(n -> {
+                for (javafx.scene.Node k = n; k != null; k = k.getParent()) {
+                    if (!k.isVisible()) {
+                        return false; // die Zeile des Arbeit-Formulars im Kalender-Formular ist ausgeblendet
+                    }
+                }
+                return true;
+            }).toList();
+            assertThat(tage).hasSize(7);
+            assertThat(((javafx.scene.control.ButtonBase) tage.get(0)).getWidth()).isGreaterThan(36);
+        });
+
         List<String> fehler = new ArrayList<>();
         CompletableFuture<Void> fertig = new CompletableFuture<>();
         Platform.runLater(() -> {

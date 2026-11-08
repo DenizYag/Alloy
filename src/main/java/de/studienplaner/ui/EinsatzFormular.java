@@ -259,8 +259,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         abgeschicktBox = feld("Abgeschickt am", abgeschicktAm);
         erhaltenBox = feld("Erhalten am", erhaltenAm);
         statusDatenBox = new VBox(8, new HBox(10, fertigBox, abgeschicktBox), erhaltenBox);
-        tageZeile = new HBox(3);
-        tageZeile.getChildren().addAll(tage);
+        tageZeile = KalenderFormular.tageZeile(tage);
         wiederholKopf = new VBox(woechentlich);
         wiederholBox = new VBox(8, feld("Wochentage", tageZeile),
                 new HBox(10, feld("Wiederholt von", wiederholtVon), feld("bis", wiederholtBis)));

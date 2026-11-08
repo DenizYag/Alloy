@@ -147,8 +147,28 @@ final class FehlerKonzept {
         if (!BEOBACHTET.add(feld)) {
             return;
         }
-        feld.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> BEDIENT.add(feld));
-        feld.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> BEDIENT.add(feld));
+        if (feld instanceof javafx.scene.control.ComboBoxBase<?> auswahl) {
+            // Ein Dropdown aufklappen und ohne Auswahl wieder schließen ist keine Berührung: Es zählt nur eine Auswahl (Wertänderung, während
+            // der Fokus im Feld steht) oder Tippen im Textfeld eines editierbaren Dropdowns oder Datumsfelds.
+            auswahl.valueProperty().addListener((o, alt, neu) -> {
+                if (auswahl.getScene() != null && enthaelt(auswahl, auswahl.getScene().getFocusOwner())) {
+                    BEDIENT.add(auswahl);
+                }
+            });
+            auswahl.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> {
+                if (imTextfeld(event.getTarget())) {
+                    BEDIENT.add(feld);
+                }
+            });
+            auswahl.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+                if (imTextfeld(event.getTarget())) {
+                    BEDIENT.add(feld);
+                }
+            });
+        } else {
+            feld.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> BEDIENT.add(feld));
+            feld.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> BEDIENT.add(feld));
+        }
         if (feld.getScene() != null) {
             szeneBeobachten(feld.getScene());
         }
@@ -175,6 +195,16 @@ final class FehlerKonzept {
                 }
             });
         }
+    }
+
+    /** Ist das Ziel des Ereignisses ein Texteingabefeld (oder steckt darin), zum Beispiel der Editor eines Datumsfelds? */
+    private static boolean imTextfeld(Object ziel) {
+        for (Object n = ziel; n instanceof Node knoten; n = knoten.getParent()) {
+            if (knoten instanceof javafx.scene.control.TextInputControl) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Ist {@code knoten} das Feld selbst oder steckt es darin? */

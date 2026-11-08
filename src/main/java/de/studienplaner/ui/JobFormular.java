@@ -115,8 +115,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         kommentar.setPrefRowCount(3);
         kommentar.setWrapText(true);
 
-        HBox tageZeile = new HBox(3);
-        tageZeile.getChildren().addAll(tage);
+        HBox tageZeile = KalenderFormular.tageZeile(tage);
         festeBox = new VBox(8, feld("Wochentage", tageZeile), new HBox(10, feld("von", von), feld("bis", bisUhr)),
                 feld("Ort", ort));
 

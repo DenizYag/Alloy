@@ -315,8 +315,7 @@ class KalenderFormular extends VBox {
         bisAuswahlFuellen(semester);
 
         // Gruppen je Typ
-        HBox tage = new HBox(3);
-        tage.getChildren().addAll(tagesKnoepfe);
+        HBox tage = tageZeile(tagesKnoepfe);
         wochentageZeile = tage;
         wochentageBox = feld("Wochentage", tage);
         festerBox = new VBox(8, wochentageBox,
@@ -517,9 +516,20 @@ class KalenderFormular extends VBox {
         knopf.setUserData(tag);
         knopf.setMinWidth(36);
         knopf.setPrefWidth(36);
-        knopf.setMaxWidth(36);
+        knopf.setMaxWidth(Double.MAX_VALUE); // wächst mit der Zeile ({@link #tageZeile}); alle sieben gleich breit
         knopf.getStyleClass().add("tages-knopf");
         return knopf;
+    }
+
+    /**
+     * Die Zeile der Wochentage: Die sieben Knöpfe teilen sich die ganze Breite der Zeile gleichmäßig auf, damit ein Rahmen (Fehlerrand) genau
+     * mit dem letzten Knopf abschließt. Gilt für alle Formulare mit Wochentagen (Kalender, Job-Profil, Einsatz).
+     */
+    static HBox tageZeile(List<ToggleButton> knoepfe) {
+        HBox zeile = new HBox(3);
+        zeile.getChildren().addAll(knoepfe);
+        knoepfe.forEach(knopf -> HBox.setHgrow(knopf, Priority.ALWAYS));
+        return zeile;
     }
 
     private static ComboBox<DayOfWeek> tagAuswahl() {

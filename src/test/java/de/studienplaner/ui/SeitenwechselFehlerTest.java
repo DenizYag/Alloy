@@ -17,6 +17,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.StackPane;
@@ -440,6 +441,73 @@ class SeitenwechselFehlerTest {
                     javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
             nutzer.requestFocus(); // der Nutzer hat in "name" geklickt und es leer verlassen
             assertThat(f.randen()).as("bedient und leer verlassen: Rand").containsExactly(name);
+            return null;
+        });
+    }
+
+    /** Ein Dropdown aufklappen und ohne Auswahl wieder schließen ist keine Berührung; erst eine Auswahl, die danach geleert wird, oder der Klick. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void einDropdownAufklappenUndSchliessenOhneAuswahlBeruehrtNichtErstEineGeleerteAuswahlOderDerKlick() throws Exception {
+        fx(() -> {
+            ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, x -> { }, () -> { }, x -> true, () -> { }, true);
+            Fall f = fall("Profil", formular, formular::hatAenderungen, formular::verlassenErlaubt, formular::neu);
+            ComboBox<Abschluss> abschluss = (ComboBox<Abschluss>) formular.lookup("#abschluss");
+            Node nutzer = formular.lookup("#nutzer-name");
+
+            abschluss.requestFocus();
+            javafx.event.Event.fireEvent(abschluss, new javafx.scene.input.MouseEvent(javafx.scene.input.MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0,
+                    javafx.scene.input.MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false, null));
+            abschluss.show();
+            abschluss.hide();
+            nutzer.requestFocus(); // aufgeklappt, nichts gewählt, wieder verlassen
+            assertThat(f.randen()).as("Dropdown nur aufgeklappt: kein Rand").doesNotContain(abschluss);
+
+            abschluss.requestFocus();
+            abschluss.setValue(Abschluss.BACHELOR); // eine Auswahl
+            abschluss.setValue(null); // und wieder geleert
+            assertThat(f.randen()).as("gewählt und geleert: Rand").contains(abschluss);
+
+            // ein neues Formular: nur der Klick auf Speichern zeigt den Rand
+            formular.neu();
+            f.formular().applyCss();
+            assertThat(f.randen()).doesNotContain(abschluss);
+            f.speichern().fire();
+            assertThat(f.randen()).as("nach dem Klick: Rand").contains(abschluss);
+            return null;
+        });
+    }
+
+    /** Die sieben Knöpfe teilen sich die ganze Breite der Zeile, der Fehlerrahmen schließt genau mit dem letzten Knopf ab, nichts scrollt bei 1280 x 820. */
+    @Test
+    void dieWochentageZeileFuelltDieBreiteGleichmaessigUndDerRahmenSchliesstExaktAb() throws Exception {
+        Studiengang p = profil("Wochentage");
+        fx(() -> {
+            KalenderFormular kal = new KalenderFormular(kalender, jobService, p.getId(), List.of(), kalender.semesterOptionen(p.getId()),
+                    () -> { }, () -> { }, () -> 90);
+            kal.artWaehlenFuerTest(de.studienplaner.model.KalenderArt.VORLESUNG);
+            Fall f = fall("Kalender", kal, kal::hatAenderungen, () -> true);
+            f.speichern().fire(); // ohne Wochentag: Fehlerrand an der Zeile
+            Sprechblase.schliessen();
+            f.formular().applyCss();
+            ((Parent) f.formular()).layout();
+
+            List<Node> knoepfe = f.formular().lookupAll(".tages-knopf").stream().filter(SeitenwechselFehlerTest::sichtbar).toList();
+            assertThat(knoepfe).as("sieben Wochentage").hasSize(7);
+            javafx.scene.layout.HBox zeile = (javafx.scene.layout.HBox) knoepfe.get(0).getParent();
+            assertThat(f.randen()).as("die Zeile trägt den Fehlerrand").contains(zeile);
+            double erste = ((javafx.scene.control.ButtonBase) knoepfe.get(0)).getWidth();
+            for (Node k : knoepfe) {
+                assertThat(((javafx.scene.control.ButtonBase) k).getWidth()).as("gleich breit").isCloseTo(erste, org.assertj.core.data.Offset.offset(1.0));
+            }
+            assertThat(erste).as("breiter als vorher (36 px), die Zeile ist gefüllt").isGreaterThan(36);
+            Node letzter = knoepfe.get(6);
+            double rechts = letzter.getBoundsInParent().getMaxX() + zeile.getInsets().getRight();
+            assertThat(rechts).as("der Rahmen schließt exakt mit dem letzten Knopf ab").isCloseTo(zeile.getWidth(), org.assertj.core.data.Offset.offset(1.0));
+            double links = knoepfe.get(0).getBoundsInParent().getMinX() - zeile.getInsets().getLeft();
+            assertThat(links).as("links schließt der Rahmen auch exakt ab").isCloseTo(0.0, org.assertj.core.data.Offset.offset(1.0));
+            SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Kalender-Formular mit Wochentage-Fehlerrand", kal);
+            assertThat(mass.gekuerzt()).as("nichts gekürzt, kein Scrollen bei 1280 x 820").isEmpty();
             return null;
         });
     }
