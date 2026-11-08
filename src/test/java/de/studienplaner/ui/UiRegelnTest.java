@@ -94,6 +94,11 @@ class UiRegelnTest {
             if (name.equals("Statusband.java")) {
                 continue;
             }
+            // Der Schalter gleitet mit seinem Knopf (150 ms, zentral abschaltbar); mit Meldungen hat er nichts zu tun.
+            if (name.equals("SchalterZelle.java")) {
+                assertThat(code(datei)).as(name).doesNotContain("MeldungsAblauf").doesNotContain("Statusband");
+                continue;
+            }
             // Die Schnellnavigation hat ihre eigene kurze Animation der Liste (140/100 ms); Meldungen gibt es nur im Statusband.
             if (name.equals("Navigationsleiste.java")) {
                 assertThat(code(datei)).as(name).doesNotContain("MeldungsAblauf").doesNotContain("Statusband");
@@ -279,6 +284,35 @@ class UiRegelnTest {
     @Test
     void kalenderFormularHatKeinSetStyleUndKeinHex() throws IOException {
         assertThat(code(UI.resolve("KalenderFormular.java"))).doesNotContain("setStyle(").doesNotContainPattern("#[0-9A-Fa-f]{6}");
+    }
+
+    @Test
+    void reineEinAusEinstellungenSindSchalterKeineComboBoxUndKeinHaken() throws IOException {
+        // Jede Option mit nur 1 und 0 ist ein Schalter; die Optionen-Seite baut sie nur als SchalterZelle.
+        for (de.studienplaner.service.Option option : de.studienplaner.service.Option.values()) {
+            assertThat(option.istSchalter()).as(option.name()).isEqualTo(option.getErlaubt().equals(List.of(1, 0)));
+        }
+        String optionen = code(UI.resolve("OptionenAnsicht.java"));
+        assertThat(optionen).contains("option.istSchalter() ? schalterFuer(option)").contains("new SchalterZelle()");
+        // keine ComboBox, die nur Ein/Aus (An/Aus, Ja/Nein) anbietet
+        for (Path datei : dateien()) {
+            String code = code(datei);
+            assertThat(code).as(datei.getFileName().toString()).doesNotContain("ComboBox<Boolean>")
+                    .doesNotContainPattern("getItems\\(\\)\\.(setAll|addAll)\\(\\s*\"(Ein|An)\",\\s*\"Aus\"")
+                    .doesNotContainPattern("getItems\\(\\)\\.(setAll|addAll)\\(\\s*\"Ja\",\\s*\"Nein\"");
+        }
+        // Einstellungen und Formular-Schalter sind keine CheckBox mehr: Haken bleiben nur in Tabellen und Listen
+        Set<String> hakenErlaubt = Set.of("HakenSpalte.java", "ImportVorschauAnsicht.java", "KlausurTerminImportAnsicht.java",
+                "Formularbausteine.java", "Leerklick.java");
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            if (!hakenErlaubt.contains(name)) {
+                assertThat(code(datei)).as(name).doesNotContain("new CheckBox(");
+            }
+        }
+        // der Schalter selbst: Farben und Maße nur in der CSS-Datei
+        assertThat(code(UI.resolve("SchalterZelle.java"))).doesNotContain("setStyle(").doesNotContain("-fx-").doesNotContain("Color.")
+                .doesNotContain("new Tooltip(");
     }
 
     @Test

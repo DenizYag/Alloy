@@ -77,7 +77,7 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
-            case AUTO_SPEICHERN -> "Ein: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
+            case AUTO_SPEICHERN -> "An: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
                     + "geändert hat. Aus: Die App fragt vorher. Ein neuer Lernplan fragt immer. Gilt für alle Profile.";
         });
     }
@@ -89,7 +89,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
-            case TIPPS_ANZEIGEN, AUTO_SPEICHERN -> wert == 1 ? "Ein" : "Aus";
+            case TIPPS_ANZEIGEN, AUTO_SPEICHERN -> wert == 1 ? SchalterText.AN : SchalterText.AUS;
             case LERN_INTENSIV_WOCHEN -> wert + " Wochen";
             case LERN_TAGESLIMIT -> wert == 1 ? "1 Stunde" : wert + " Stunden";
             case LERN_MAX_MODULE -> wert == 1 ? "1 Modul" : wert + " Module";

@@ -65,7 +65,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private final Studiengang studiengang;
 
     private final Label naechste = new Label();
-    private final CheckBox mitErgebnis = new CheckBox("Vergangene abgeschlossene Termine anzeigen");
+    private final SchalterZelle mitErgebnis = new SchalterZelle("Vergangene abgeschlossene Termine anzeigen");
     private final TableView<Eintrag> tabelle = new TableView<>();
     private final HBox kopf;
     private final VBox tabellenSeite;

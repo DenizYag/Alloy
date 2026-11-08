@@ -73,12 +73,15 @@ class OptionenSeiteTest {
             OptionenAnsicht seite = seite();
             SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Optionen (Anzeige mit Automatisch zwischenspeichern)", seite);
             assertThat(mass.gekuerzt()).isEmpty();
-            var box = seite.auswahlFuerTest(Option.AUTO_SPEICHERN);
-            assertThat(box.getValue()).as("Standard: an").isEqualTo(1);
-            assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, box.getValue())).isEqualTo("Ein");
-            assertThat(OptionenText.standard(Option.AUTO_SPEICHERN)).isEqualTo("Standard: Ein");
+            var schalter = seite.schalterFuerTest(Option.AUTO_SPEICHERN);
+            assertThat(seite.auswahlFuerTest(Option.AUTO_SPEICHERN)).as("eine Ein/Aus-Option ist ein Schalter, keine Auswahl").isNull();
+            assertThat(schalter.isSelected()).as("Standard: an").isTrue();
+            assertThat(schalter.zustandText()).isEqualTo("An");
+            assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, 1)).isEqualTo("An");
+            assertThat(OptionenText.standard(Option.AUTO_SPEICHERN)).isEqualTo("Standard: An");
 
-            box.setValue(0);
+            schalter.fire();
+            assertThat(schalter.zustandText()).isEqualTo("Aus");
 
             assertThat(service.global(Option.AUTO_SPEICHERN)).isZero();
             assertThat(service.wert(zweitesProfil, Option.AUTO_SPEICHERN)).as("gilt für alle Profile").isZero();

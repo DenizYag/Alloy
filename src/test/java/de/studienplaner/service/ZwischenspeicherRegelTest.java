@@ -54,7 +54,7 @@ class ZwischenspeicherRegelTest {
         assertThat(Option.AUTO_SPEICHERN.getStandard()).isEqualTo(1);
         assertThat(Option.AUTO_SPEICHERN.getErlaubt()).containsExactlyInAnyOrder(0, 1);
         assertThat(OptionenText.bezeichnung(Option.AUTO_SPEICHERN)).isEqualTo("Automatisch zwischenspeichern");
-        assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, 1)).isEqualTo("Ein");
+        assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, 1)).isEqualTo("An");
         assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, 0)).isEqualTo("Aus");
         for (Option option : Option.values()) {
             if (option != Option.AUTO_SPEICHERN) {

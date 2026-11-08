@@ -131,8 +131,8 @@ class KalenderFormular extends VBox {
     // Wöchentliche Aufgabe
     private final ComboBox<DayOfWeek> verfuegbarTag = tagAuswahl();
     private final TextField verfuegbarUhr = new TextField();
-    private final CheckBox woechentlich = new CheckBox("Wöchentlich");
-    private final CheckBox mitFrist = new CheckBox("Mit Abgabefrist");
+    private final SchalterZelle woechentlich = new SchalterZelle("Wöchentlich");
+    private final SchalterZelle mitFrist = new SchalterZelle("Mit Abgabefrist");
     private final ComboBox<DayOfWeek> fristTag = tagAuswahl();
     private final TextField fristUhr = new TextField();
 
@@ -149,7 +149,7 @@ class KalenderFormular extends VBox {
 
     // Einmalige Frist
     private final DatePicker faelligDatum = new DatePicker();
-    private final CheckBox mitVerfuegbarDatum = new CheckBox("Verfügbar ab angeben");
+    private final SchalterZelle mitVerfuegbarDatum = new SchalterZelle("Verfügbar ab angeben");
     private final DatePicker verfuegbarDatumFeld = new DatePicker();
     private final TextField einmaligVerfuegbarUhr = new TextField();
     // true, solange bearbeiten() die Art setzt (dann soll der Standard des Hakens nicht greifen).

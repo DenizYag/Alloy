@@ -64,6 +64,11 @@ public enum Option {
         return gruppe == Gruppe.ALLGEMEIN;
     }
 
+    /** Eine reine Ein/Aus-Einstellung (erlaubt sind nur 1 = an und 0 = aus): Die Seite zeigt sie als Schalter statt als Auswahl. */
+    public boolean istSchalter() {
+        return erlaubt.equals(List.of(1, 0));
+    }
+
     public boolean istErlaubt(int wert) {
         return erlaubt.contains(wert);
     }

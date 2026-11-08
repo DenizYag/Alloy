@@ -82,7 +82,7 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
         satz.getStyleClass().add("optionen-erklaerung");
         satz.setWrapText(true);
         zusammenfassung.getStyleClass().add("import-zusammenfassung");
-        CheckBox ergebnisse = new CheckBox(ImportText.ERGEBNISSE_UEBERNEHMEN);
+        SchalterZelle ergebnisse = new SchalterZelle(ImportText.ERGEBNISSE_UEBERNEHMEN);
         ergebnisse.setSelected(auswahl.ergebnisseUebernehmen());
         ergebnisse.setTooltip(TooltipFabrik.neu(ImportText.ERGEBNISSE_TIPP));
         ergebnisse.selectedProperty().addListener((o, alt, neu) -> {

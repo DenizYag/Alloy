@@ -1150,8 +1150,9 @@ class UiAufbauTest {
     private void optionenSeite(Studiengang profil) {
         pruefe("OptionenAnsicht", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
-            // immer nur ein Reiter sichtbar: "Anzeige" (4 Auswahlfelder plus "Automatisch zwischenspeichern"), "Lernplaner" (8 plus die Wochentage)
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(5);
+            // immer nur ein Reiter sichtbar: "Anzeige" (3 Auswahlfelder und die 2 Schalter Tipps und Automatisch zwischenspeichern), "Lernplaner" (8 plus die Wochentage)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(3);
+            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter").hasSize(2);
             ansicht.reiterOeffnen("Lern-Planer");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 5 - 1);
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert

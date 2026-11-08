@@ -106,7 +106,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final TextField ort = new TextField();
     private final ComboBox<ArbeitStatus> status = new ComboBox<>();
     private final TextArea kommentar = new TextArea();
-    private final CheckBox woechentlich = new CheckBox("Wiederholt sich wöchentlich");
+    private final SchalterZelle woechentlich = new SchalterZelle("Wiederholt sich wöchentlich");
     private final List<ToggleButton> tage = WOCHE.stream().map(KalenderFormular::tagesKnopf).toList();
     private final DatePicker wiederholtVon = new DatePicker();
     private final DatePicker wiederholtBis = new DatePicker();

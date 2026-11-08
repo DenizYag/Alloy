@@ -104,14 +104,14 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     private final ComboBox<Integer> position = new ComboBox<>();
     // Die Bereiche in der Reihenfolge der Seite (wie der Service sie liefert).
     private List<Modulbereich> reihenfolge = List.of();
-    private final CheckBox pflichtbereich = new CheckBox("Pflichtbereich (alle Module müssen angelegt sein)");
+    private final SchalterZelle pflichtbereich = new SchalterZelle("Pflichtbereich (alle Module müssen angelegt sein)");
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
     private final BereichsFarbWahl farbWahl = new BereichsFarbWahl();
     // Schaltet das Feld "Bereits erreichte CP" ein und aus (gleiches Muster wie die Modulanzahl).
-    private final CheckBox cpVorgabe = new CheckBox(Leistungseinheit.text("Bereits erreichte {LP} angeben"));
+    private final SchalterZelle cpVorgabe = new SchalterZelle(Leistungseinheit.text("Bereits erreichte {LP} angeben"));
     private final TextField erreichteCp = zahlenFeld(0);
     // Schaltet die beiden Felder zur Modulanzahl ein und aus.
-    private final CheckBox modulVorgabe = new CheckBox("Vorgabe zur Modulanzahl?");
+    private final SchalterZelle modulVorgabe = new SchalterZelle("Vorgabe zur Modulanzahl?");
     private final TextField mindestModule = optionalesZahlenfeld();
     private final TextField maximalModule = optionalesZahlenfeld();
     // Platz für die Knopfzeile; setzeModus() baut sie je nach Modus neu (mit/ohne Löschen).

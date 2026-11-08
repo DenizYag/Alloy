@@ -56,6 +56,7 @@ final class OptionenAnsicht extends VBox {
     }
 
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();
+    private final Map<Option, SchalterZelle> schalter = new LinkedHashMap<>();
     private final Map<Option, javafx.scene.Node> titelBoxen = new LinkedHashMap<>();
     private final Formularbausteine.GrundKnopf zuruecksetzen;
     // true, solange die Werte nur angezeigt werden: Dann speichert eine Wertänderung nichts.
@@ -104,7 +105,7 @@ final class OptionenAnsicht extends VBox {
                     javafx.scene.Node titelBox = titel(option);
                     titelBoxen.put(option, titelBox);
                     raster.add(titelBox, 0, zeile);
-                    raster.add(option == Option.LERN_FREIE_TAGE ? tageFuer(option) : auswahlFuer(option), 1, zeile);
+                    raster.add(option == Option.LERN_FREIE_TAGE ? tageFuer(option) : option.istSchalter() ? schalterFuer(option) : auswahlFuer(option), 1, zeile);
                     zeile++;
                 }
             }
@@ -148,6 +149,11 @@ final class OptionenAnsicht extends VBox {
         return auswahlen.get(option);
     }
 
+    /** Der Schalter einer Ein/Aus-Option ({@link Option#istSchalter}). */
+    SchalterZelle schalterFuerTest(Option option) {
+        return schalter.get(option);
+    }
+
     private static GridPane rasterErzeugen() {
         GridPane raster = new GridPane();
         raster.setHgap(24);
@@ -184,6 +190,20 @@ final class OptionenAnsicht extends VBox {
         label.setWrapText(true);
         label.setMinHeight(Region.USE_PREF_SIZE);
         return label;
+    }
+
+    /** Eine Ein/Aus-Option als Schalter; gespeichert wird wie bisher 1 (an) oder 0 (aus). */
+    private SchalterZelle schalterFuer(Option option) {
+        SchalterZelle zelle = new SchalterZelle();
+        zelle.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            if (!laedt) {
+                speichern(option, jetzt ? 1 : 0);
+            }
+        });
+        // Die Erklärung der Option steht auch als Tooltip am Schalter.
+        zelle.setTooltip(TooltipFabrik.neu(OptionenText.erklaerung(option)));
+        schalter.put(option, zelle);
+        return zelle;
     }
 
     private ComboBox<Integer> auswahlFuer(Option option) {
@@ -282,7 +302,11 @@ final class OptionenAnsicht extends VBox {
                     tagKnoepfe.get(k).setSelected((zeile.wert() & (1 << k)) != 0);
                 }
             } else {
-                auswahlen.get(zeile.option()).setValue(zeile.wert());
+                if (zeile.option().istSchalter()) {
+                    schalter.get(zeile.option()).setSelected(zeile.wert() == 1);
+                } else {
+                    auswahlen.get(zeile.option()).setValue(zeile.wert());
+                }
             }
             // "Auf Standard zurücksetzen" gilt für das Profil; die App-weite Option (Automatisch zwischenspeichern) bleibt, wie sie ist.
             alleStandard &= zeile.istStandard() || zeile.option().istGlobal();

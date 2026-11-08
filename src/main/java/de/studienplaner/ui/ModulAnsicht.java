@@ -132,7 +132,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final VoraussetzungenFelder voraussetzungen = new VoraussetzungenFelder(this::freigabeAktualisieren,
             gruppen -> ModulAnsicht.this.modulService.voraussetzungsKreis(ModulAnsicht.this.studiengang.getId(),
                     ModulAnsicht.this.bearbeitet == null ? null : ModulAnsicht.this.bearbeitet.id(), gruppen));
-    private final CheckBox nachgetragen = new CheckBox("Bereits bestanden / anerkannt (nachgetragen)");
+    private final SchalterZelle nachgetragen = new SchalterZelle("Bereits bestanden / anerkannt (nachgetragen)");
     private final TextField note = new TextField();
     // Optionaler Kommentar am BESTANDEN-Versuch, nur bei "nachgetragen".
     private final TextArea kommentar = new TextArea();

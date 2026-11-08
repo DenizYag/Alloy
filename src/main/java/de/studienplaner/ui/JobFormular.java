@@ -54,7 +54,7 @@ final class JobFormular extends VBox implements TrackerFormular {
     private final VerguetungFelder verguetung = new VerguetungFelder(true, this::freigabeAktualisieren);
     private final DatePicker seit = new DatePicker();
     private final DatePicker bis = new DatePicker();
-    private final CheckBox festeZeiten = new CheckBox("Feste Zeiten");
+    private final SchalterZelle festeZeiten = new SchalterZelle("Feste Zeiten");
     private final List<ToggleButton> tage = WOCHE.stream().map(KalenderFormular::tagesKnopf).toList();
     private final TextField von = new TextField();
     private final TextField bisUhr = new TextField();

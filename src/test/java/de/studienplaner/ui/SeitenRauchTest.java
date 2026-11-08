@@ -140,7 +140,7 @@ class SeitenRauchTest {
         // A3-1: Die App-weite Option "Automatisch zwischenspeichern" steht im Reiter Anzeige; die Seite scrollt nicht als Ganzes
         seiten.put("Optionen (Reiter Anzeige, Automatisch zwischenspeichern)", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, id);
-            assertThat(ansicht.auswahlFuerTest(de.studienplaner.service.Option.AUTO_SPEICHERN).getValue()).isEqualTo(1);
+            assertThat(ansicht.schalterFuerTest(de.studienplaner.service.Option.AUTO_SPEICHERN).isSelected()).isTrue();
             SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Optionen (Reiter Anzeige)", ansicht);
             assertThat(mass.gekuerzt()).isEmpty();
         });
@@ -189,6 +189,23 @@ class SeitenRauchTest {
                 new KalenderAnsicht(kalender, jobService, modulService, klausurService, einstellungService, profil, () -> { });
                 new LernplanAnsicht(List::of, () -> { }, p -> { }, p -> { }, p -> { });
                 new OptionenAnsicht(einstellungService, id);
+            }
+        });
+        // Schalter: Ein/Aus-Einstellungen und Formular-Schalter rendern bei 1280 x 820 in voller Größe (40 x 24) und ohne Scrollen der Seite
+        seiten.put("Schalter (Optionen, Klausurübersicht, Modulbereiche, Module)", () -> {
+            OptionenAnsicht optionen = new OptionenAnsicht(einstellungService, id);
+            assertThat(SeitenPruefung.pruefeOhneGesamtScroll("Optionen (Schalter)", optionen).gekuerzt()).isEmpty();
+            assertThat(optionen.schalterFuerTest(de.studienplaner.service.Option.TIPPS_ANZEIGEN)).isNotNull();
+            ModulAnsicht modulSeite = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, profil);
+            modulSeite.neuesModul();
+            for (javafx.scene.Node knoten : List.<javafx.scene.Node>of(optionen,
+                    new ModulbereichAnsicht(modulbereichService, statistikService, profil), modulSeite)) {
+                SeitenPruefung.pruefe("Schalter", knoten);
+                knoten.lookupAll(".schalter-spur").forEach(spur -> {
+                    javafx.scene.layout.Region r = (javafx.scene.layout.Region) spur;
+                    assertThat(r.getWidth()).isEqualTo(40);
+                    assertThat(r.getHeight()).isEqualTo(24);
+                });
             }
         });
         seiten.put("Klausur-Termin-Import (Vorschau mit vorhandenem Eintrag)", () -> {

@@ -245,8 +245,8 @@ class ImportAnsichtTest {
     void ergebnisseAbwaehlenZeigtKeineBestandenenMehr() throws Exception {
         imFxThread(() -> {
             ImportVorschauAnsicht a = ansicht(vorschau(), new ArrayList<>());
-            CheckBox ergebnisse = (CheckBox) alleTexte(a).stream().filter(l -> l instanceof CheckBox c
-                    && c.getText().equals(ImportText.ERGEBNISSE_UEBERNEHMEN)).findFirst().orElseThrow();
+            SchalterZelle ergebnisse = a.lookupAll(".schalter-zelle").stream().map(n -> (SchalterZelle) n)
+                    .filter(c -> c.getText().equals(ImportText.ERGEBNISSE_UEBERNEHMEN)).findFirst().orElseThrow();
 
             ergebnisse.setSelected(false);
 
