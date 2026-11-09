@@ -11,7 +11,7 @@ import java.util.List;
  */
 public final class TippText {
 
-    public static final int MAX_ZEICHEN = 80;
+    public static final int MAX_ZEICHEN = 110;
     public static final String VORSATZ = "Tipp: ";
     private static final String PROFILMENUE = "PROFILMENUE";
 
@@ -28,14 +28,20 @@ public final class TippText {
     }
 
     /**
+     * @param id    feste Kennung (zum Beispiel MODUL_MATERIAL), damit andere Teile der App (Onboarding) einen Tipp wiederverwenden können
      * @param text  der ganze Text ohne Link-Zeichen
      * @param teile die Abschnitte in der Reihenfolge des Textes
      * @param seite die Seite, zu der der Tipp passt (null = passt überall)
      */
-    public record Tipp(String text, List<Teil> teile, Navigationsziel seite) {
+    public record Tipp(String id, String text, List<Teil> teile, Navigationsziel seite) {
+
+        /** Baut einen Tipp ohne eigene ID (Tests). */
+        public static Tipp aus(String markup, Navigationsziel seite) {
+            return aus("OHNE_ID", markup, seite);
+        }
 
         /** Baut einen Tipp aus dem Text mit {@code [Wort|ZIEL]}-Links. */
-        public static Tipp aus(String markup, Navigationsziel seite) {
+        public static Tipp aus(String id, String markup, Navigationsziel seite) {
             List<Teil> teile = new ArrayList<>();
             StringBuilder ganz = new StringBuilder();
             int pos = 0;
@@ -59,7 +65,7 @@ public final class TippText {
                 ganz.append(wort);
                 pos = zu + 1;
             }
-            return new Tipp(ganz.toString(), List.copyOf(teile), seite);
+            return new Tipp(id, ganz.toString(), List.copyOf(teile), seite);
         }
 
         public boolean hatLink() {
@@ -70,115 +76,165 @@ public final class TippText {
     private TippText() {
     }
 
-    private static Tipp t(String markup, Navigationsziel seite) {
-        return Tipp.aus(markup, seite);
+    private static Tipp t(String id, Navigationsziel seite, String markup) {
+        return Tipp.aus(id, markup, seite);
     }
 
+    /** Alle Tipps (Gruppen: Seiten, dann "Überall"). Jeder hat eine feste ID für das Onboarding ({@link #nachId}). */
     public static final List<Tipp> ALLE = List.of(
-            // Menü
-            t("Auf dem Menü zeigt „Heute“, was ansteht; ein Doppelklick öffnet den [Kalender|KALENDER].", Navigationsziel.MENUE),
-            t("Die Weisheit des Tages wechselt täglich, das ⓘ darunter erklärt sie.", Navigationsziel.MENUE),
-            t("Im Block „Heute“ blätterst du Tag für Tag vor und zurück.", Navigationsziel.MENUE),
-            t("Auf dem Menü öffnest du jede Seite mit einem Klick auf ihre Kachel.", Navigationsziel.MENUE),
-            // Modulbereiche
-            t("Jeder Bereich hat eine Farbe, die du im Formular ändern kannst.", Navigationsziel.MODULBEREICHE),
-            t("Die Wertung bestimmt, wie ein Bereich in deine Gesamtnote eingeht.", Navigationsziel.MODULBEREICHE),
-            t("Ein Doppelklick auf einen Bereich öffnet ihn zum Bearbeiten.", Navigationsziel.MODULBEREICHE),
-            t("Wähle einen Bereich, dann zeigt das rechte Feld seine Zahlen.", Navigationsziel.MODULBEREICHE),
-            t("Die Module eines Bereichs findest du auf der Seite [Module|MODULE].", Navigationsziel.MODULBEREICHE),
-            // Module
-            t("Beim Modul siehst du, wie viele Stunden du ungefähr lernen solltest.", Navigationsziel.MODULE),
-            t("Trage bei einem Modul Voraussetzungen ein, der [Klausur-Planer|PLANER] beachtet sie.", Navigationsziel.MODULE),
-            t("Unter „Weitere Angaben“ stehen Prüfungsform, Prüfungsdauer und mehr.", Navigationsziel.MODULE),
-            t("Der Link unter dem Modul führt dich zum Einplanen eines Versuchs.", Navigationsziel.MODULE),
-            t("Ein Kürzel darfst du pro Profil nur einmal vergeben.", Navigationsziel.MODULE),
-            t("Dein eigener Lernaufwand ersetzt die empfohlene Lernzeit eines Moduls.", Navigationsziel.MODULE),
-            t("Rookie, Boss und Nerd sind drei Lernrhythmen für dasselbe Modul.", Navigationsziel.MODULE),
-            t("Hat ein Modul mehrere Voraussetzungen, müssen alle erfüllt sein.", Navigationsziel.MODULE),
-            // Klausurübersicht
-            t("Doppelklick auf Datum, Uhrzeit oder Ort ändert den Wert direkt.", Navigationsziel.KLAUSUREN),
-            t("„Weiteren Versuch eintragen“ füllt das Formular schon für dich vor.", Navigationsziel.KLAUSUREN),
-            t("Mit dem Haken oben blendest du vergangene Klausuren mit Ergebnis aus.", Navigationsziel.KLAUSUREN),
-            t("Klausuren mit Datum erscheinen von selbst im [Kalender|KALENDER].", Navigationsziel.KLAUSUREN),
-            t("Hast du ein Ergebnis, zeigt der Notenspiegel, wie du im Vergleich stehst.", Navigationsziel.KLAUSUREN),
-            t("Bei einem bestandenen Modul ist „Weiteren Versuch eintragen“ gesperrt.", Navigationsziel.KLAUSUREN),
-            // Prognose
-            t("Mit „Was wäre wenn“ testest du Noten, ohne etwas zu speichern.", Navigationsziel.PROGNOSE),
-            t("Im Reiter Zielnote siehst du, welchen Schnitt du noch brauchst.", Navigationsziel.PROGNOSE),
-            t("Im Reiter Wertungen wird sofort gespeichert und neu gerechnet.", Navigationsziel.PROGNOSE),
-            t("Hinter „So wird gerechnet“ steht die Rechnung mit deinen Zahlen.", Navigationsziel.PROGNOSE),
-            t("Die große Note ist die Stufe, der genaue Schnitt steht klein darunter.", Navigationsziel.PROGNOSE),
-            // Planer
-            t("Im Klausur-Planer verschiebst du ein eingeplantes Modul mit dem Pfeil ↔.", Navigationsziel.PLANER),
-            t("Unter dem Klausur-Planer zeigt die Legende die Farbe jedes Bereichs.", Navigationsziel.PLANER),
-            t("Graue Module lassen sich nicht einplanen: Eine Voraussetzung fehlt noch.", Navigationsziel.PLANER),
-            t("Im Baum links wählst du ein Semester, in der Mitte stehen seine Module.", Navigationsziel.PLANER),
-            t("Die Termine deiner Klausuren findest du in der [Klausurübersicht|KLAUSUREN].", Navigationsziel.PLANER),
-            // Kalender
-            t("Die Liste „Anstehend“ zeigt dir die nächsten Fristen und Termine.", Navigationsziel.KALENDER),
-            t("Bei einem Übungsblatt planst du die Bearbeitungszeit gleich mit.", Navigationsziel.KALENDER),
-            t("Bei einer Serie änderst du nur einen Termin oder die ganze Serie.", Navigationsziel.KALENDER),
-            t("Mit einem Klick auf den Kreis markierst du eine Aufgabe als erledigt.", Navigationsziel.KALENDER),
-            t("Ein Doppelklick auf einen Eintrag öffnet ihn zum Bearbeiten.", Navigationsziel.KALENDER),
-            t("Deine Arbeitseinsätze ändern sich unter [Einsätze|ARBEIT_EINSAETZE] genauso.", Navigationsziel.KALENDER),
-            t("Die Zeit für neue Übungsblätter stellst du in den [Allgemeinen Optionen|OPTIONEN] ein.", Navigationsziel.KALENDER),
-            // Lernplaner
-            t("Im Lern-Planer siehst du, ob deine Zeit bis zur Klausur reicht.", Navigationsziel.LERNPLANER),
-            t("Die Ziel-Stufe Rookie, Boss oder Nerd stellst du je Modul ein.", Navigationsziel.LERNPLANER),
-            t("Jede Gegenmaßnahme zeigt vorher, wie viel mehr Abdeckung sie bringt.", Navigationsziel.LERNPLANER),
-            t("Lerneinheiten legst du im [Kalender|KALENDER] an und hakst sie mit dem Kreis ab.", Navigationsziel.LERNPLANER),
-            t("Tageslimit und Lernzeitfenster stellst du in den [Allgemeinen Optionen|OPTIONEN] ein.", Navigationsziel.LERNPLANER),
-            // Einsätze
-            t("Am Statussymbol eines Einsatzes änderst du seinen Status.", Navigationsziel.ARBEIT_EINSAETZE),
-            t("Ein Klick auf eine Monatsüberschrift wechselt zu diesem Monat.", Navigationsziel.ARBEIT_EINSAETZE),
-            t("Doppelklick auf Titel, Datum, Zeit oder Ort ändert den Einsatz direkt.", Navigationsziel.ARBEIT_EINSAETZE),
-            t("Ein ausgefallener Einsatz zählt in keiner Statistik.", Navigationsziel.ARBEIT_EINSAETZE),
-            t("Lohn und Gehalt legst du in den [Job-Profilen|ARBEIT_JOBPROFILE] fest.", Navigationsziel.ARBEIT_EINSAETZE),
-            // Job-Profile
-            t("Im Job-Profil wählst du Lohn oder Gehalt und den Betrag.", Navigationsziel.ARBEIT_JOBPROFILE),
-            t("Mit vereinbarten Stunden pro Woche bekommst du ein [Stundenkonto|ARBEIT_STUNDENKONTO].", Navigationsziel.ARBEIT_JOBPROFILE),
-            t("Beim Gehalt rechnest du mit Soll-Stunden oder mit Ist-Stunden.", Navigationsziel.ARBEIT_JOBPROFILE),
-            t("Mit „Beschäftigt bis“ beendest du ein Job-Profil, die Einsätze bleiben.", Navigationsziel.ARBEIT_JOBPROFILE),
-            // Stundenkonto
-            t("Das Konto zeigt, ob du mehr oder weniger gearbeitet hast als vereinbart.", Navigationsziel.ARBEIT_STUNDENKONTO),
-            t("Urlaub, Krank und Feiertag schreibst du als Buchung gut.", Navigationsziel.ARBEIT_STUNDENKONTO),
-            t("Minusstunden kürzen dein Gehalt nicht, das Konto zeigt sie nur an.", Navigationsziel.ARBEIT_STUNDENKONTO),
-            t("Die Balken zeigen die letzten Monate, der gestrichelte ist der laufende.", Navigationsziel.ARBEIT_STUNDENKONTO),
-            // Allgemeine Optionen
-            t("Jede Änderung in den Optionen wird sofort gespeichert.", Navigationsziel.OPTIONEN),
-            t("Hier wählst du, wie die Punkte für Module heißen.", Navigationsziel.OPTIONEN),
-            t("Mit „Auf Standard zurücksetzen“ gilt wieder alles wie am Anfang.", Navigationsziel.OPTIONEN),
-            t("Hier schaltest du diese Tipps aus und wieder ein.", Navigationsziel.OPTIONEN),
-            t("Mit „Module-Import (Stine)“ liest du Module und Stand ein.", Navigationsziel.OPTIONEN),
-            // Profil bearbeiten
-            t("Im Profil stehen die Gesamtpunkte, die Regelstudienzeit und die Versuche.", Navigationsziel.PROFIL_BEARBEITEN),
-            t("Die Punkte, die du schon hast, trägst du im Profil als Startwert ein.", Navigationsziel.PROFIL_BEARBEITEN),
-            t("Für jedes Studium kannst du ein eigenes Profil anlegen.", Navigationsziel.PROFIL_BEARBEITEN),
-            // Klausur-Termin-Import
-            t("Kopiere in Stine die ganze Seite Meine Prüfungen, mehr brauchst du nicht.", Navigationsziel.KLAUSUR_IMPORT),
-            t("Eine rot umrandete Zelle hat einen Fehler, der Grund steht beim ⚠.", Navigationsziel.KLAUSUR_IMPORT),
-            t("Alle Termine kommen ins aktuelle Semester, für andere importierst du erneut.", Navigationsziel.KLAUSUR_IMPORT),
-            t("Prüfungstermine aus Stine übernimmst du im [Klausur-Termin-Import (Stine)|KLAUSUR_IMPORT].", Navigationsziel.KLAUSUREN),
-            // Überall
-            t("Aus Stine importierst du Module in den [Allgemeinen Optionen|OPTIONEN].", null),
-            t("Mit Strg + Z machst du das Einfügen im Textfeld rückgängig.", null),
-            t("Fahre mit der Maus über Studium, Planung oder Arbeit, die Liste öffnet sich.", null),
-            t("Ein Klick auf Studium, Planung oder Arbeit hält die Liste offen.", null),
-            t("Mit Esc schließt du eine offene Liste in der Leiste.", null),
-            t("Mit den Pfeiltasten wechselst du in der Leiste zwischen den Listen.", null),
-            t("Im [Profilmenü|PROFILMENUE] wechselst du das Profil oder öffnest die Optionen.", null),
-            t("Ein zweites Studium? Lege es über das [Profilmenü|PROFILMENUE] als Profil an.", null),
-            t("Mit „Menü“ links oben kommst du jederzeit zurück zur Startseite.", null),
-            t("Bevor etwas verloren geht, fragt dich die App, ob sie speichern soll.", null),
-            t("Das ⚠ in der ersten Spalte sagt dir, was an der Zeile nicht stimmt.", null),
-            t("Mit ✕ löschst du einen Eintrag, vorher fragt die App noch einmal nach.", null),
-            t("Zahlen und Noten kannst du mit Komma oder Punkt eintippen.", null),
-            t("Das Leistungskonto darfst du im Import ganz kopieren: Strg + A, Strg + C.", null),
-            t("Beim Import wählst du zuerst das Modulhandbuch als PDF.", null),
-            t("In der Import-Vorschau wählst du Bereiche und Module ab, die du nicht willst.", null),
-            t("Der Import legt ein neues Profil an, dein altes bleibt unverändert.", null),
-            t("Bereichsfarben sehen in Modulliste, Klausur-Planer und Statistik gleich aus.", null),
-            t("Mit der Maus über Zeichen und Knöpfe erscheint eine kurze Erklärung.", null));
+            t("MENUE_HEUTE", Navigationsziel.MENUE,
+                    "Doppelklick auf einen Eintrag in „Heute“ öffnet ihn im [Kalender|KALENDER], dort änderst du ihn sofort."),
+            t("MENUE_FORTSCHRITT", Navigationsziel.MENUE,
+                    "Zeigt der Lernfortschritt Überfälliges, hole es im [Lern-Planer|LERNPLANER] mit „Neu verteilen“ nach."),
+            t("MENUE_WEISHEIT", Navigationsziel.MENUE,
+                    "Setze die Weisheit des Tages in deiner nächsten Einheit um; sie steht im [Lern-Planer|LERNPLANER]."),
+            t("MENUE_KACHEL", Navigationsziel.MENUE,
+                    "Klicke auf eine Kachel, dann springst du zu ihrer Seite, etwa zur [Klausurübersicht|KLAUSUREN]."),
+            t("BEREICH_FARBE", Navigationsziel.MODULBEREICHE,
+                    "Gib jedem Bereich eine eigene Farbe, dann erkennst du ihn im [Klausur-Planer|PLANER] auf einen Blick."),
+            t("BEREICH_WERTUNG", Navigationsziel.MODULBEREICHE,
+                    "Stelle die Wertung eines Bereichs ein, damit die [Prognose|PROGNOSE] deine Gesamtnote richtig rechnet."),
+            t("BEREICH_STAND", Navigationsziel.MODULBEREICHE,
+                    "Wähle einen Bereich und lies rechts den Stand; so weißt du, welche [Module|MODULE] noch fehlen."),
+            t("MODUL_MATERIAL", Navigationsziel.MODULE,
+                    "Klicke im Panel auf „Materialplan“, dann legt die App alle Folien und Blätter im [Kalender|KALENDER] an."),
+            t("MODUL_AUSFALL", Navigationsziel.MODULE,
+                    "Trage im Materialplan Ausfallwochen ein, dann überspringt die App Feiertage im [Kalender|KALENDER]."),
+            t("MODUL_VORAUSSETZUNG", Navigationsziel.MODULE,
+                    "Trage Voraussetzungen ein, dann sperrt der [Klausur-Planer|PLANER] ein zu frühes Einplanen für dich."),
+            t("MODUL_LERNZEIT", Navigationsziel.MODULE,
+                    "Lies die empfohlene Lernzeit eines Moduls und plane sie gleich im [Lern-Planer|LERNPLANER] ein."),
+            t("MODUL_VERSUCH", Navigationsziel.MODULE,
+                    "Wähle „Versuch für dieses Modul einplanen“, dann steht der Termin in der [Klausurübersicht|KLAUSUREN]."),
+            t("MODUL_AUFWAND", Navigationsziel.MODULE,
+                    "Trage deinen eigenen Lernaufwand ein, dann rechnet der [Lern-Planer|LERNPLANER] mit deinem Wert."),
+            t("MODUL_KUERZEL", Navigationsziel.MODULE,
+                    "Gib jedem Modul ein eigenes Kürzel, dann findest du es im [Klausur-Planer|PLANER] schneller."),
+            t("KLAUSUR_LERNPLAN", Navigationsziel.KLAUSUREN,
+                    "Hake das Modul im [Lern-Planer|LERNPLANER] an, dann zeigt die Spalte Lernplan hier den Haken."),
+            t("KLAUSUR_BILANZ", Navigationsziel.KLAUSUREN,
+                    "Beachte die orange Bilanz: Sie zeigt Rückstand, den du im [Lern-Planer|LERNPLANER] nachholst."),
+            t("KLAUSUR_DOPPELT", Navigationsziel.KLAUSUREN,
+                    "Öffne „Doppelte Versuche“ und prüfe die Vorschau; danach steht alles im [Kalender|KALENDER] nur einmal."),
+            t("KLAUSUR_BEARBEITEN", Navigationsziel.KLAUSUREN,
+                    "Doppelklick auf Datum, Uhrzeit oder Ort ändert den Wert, der Termin steht dann im [Kalender|KALENDER]."),
+            t("KLAUSUR_IMPORT", Navigationsziel.KLAUSUREN,
+                    "Übernimm Prüfungstermine per [Klausur-Termin-Import|KLAUSUR_IMPORT], statt sie einzeln zu tippen."),
+            t("KLAUSUR_NOTE", Navigationsziel.KLAUSUREN,
+                    "Trage eine Note ein, dann zeigt die [Prognose|PROGNOSE] sofort, wie sich dein Schnitt verändert."),
+            t("PROGNOSE_WENN", Navigationsziel.PROGNOSE,
+                    "Spiele in „Was wäre wenn“ Noten durch; echte Ergebnisse trägst du in der [Klausurübersicht|KLAUSUREN] ein."),
+            t("PROGNOSE_ZIEL", Navigationsziel.PROGNOSE,
+                    "Setze im Reiter Zielnote deinen Wunschschnitt, dann siehst du, was offene [Module|MODULE] brauchen."),
+            t("PROGNOSE_WERTUNG", Navigationsziel.PROGNOSE,
+                    "Ändere im Reiter Wertungen die Wertung, sie gilt sofort; Bereiche: [Modulbereiche|MODULBEREICHE]."),
+            t("PLANER_VERSCHIEBEN", Navigationsziel.PLANER,
+                    "Verschiebe ein Modul mit ↔ in ein anderes Semester; Termine prüfst du in der [Klausurübersicht|KLAUSUREN]."),
+            t("PLANER_GRAU", Navigationsziel.PLANER,
+                    "Graue Module haben eine fehlende Voraussetzung; trage sie bei den [Modulen|MODULE] nach."),
+            t("PLANER_LEGENDE", Navigationsziel.PLANER,
+                    "Erkenne Bereiche an der Farbe der Legende; ändern kannst du sie bei den [Modulbereichen|MODULBEREICHE]."),
+            t("KALENDER_ABHAKEN", Navigationsziel.KALENDER,
+                    "Hake Folien und Blätter hier ab, dann zeigt der Materialplan bei den [Modulen|MODULE] „x von n“."),
+            t("KALENDER_ANSTEHEND", Navigationsziel.KALENDER,
+                    "Lies die Liste „Anstehend“, um nahe Fristen zu sehen; ihre Länge stellst du in den [Optionen|OPTIONEN] ein."),
+            t("KALENDER_BEARBEITUNGSZEIT", Navigationsziel.KALENDER,
+                    "Plane beim Übungsblatt die Bearbeitungszeit mit; den Standard setzt du in den [Optionen|OPTIONEN]."),
+            t("KALENDER_SERIE", Navigationsziel.KALENDER,
+                    "Ändere in einer Serie nur einen Termin, der Rest bleibt; bei Arbeit geht das auch in den [Einsätzen|ARBEIT_EINSAETZE]."),
+            t("LERN_HEUTE", Navigationsziel.LERNPLANER,
+                    "Öffne den Reiter Heute, sieh Überfälliges und hole es vor der [Prüfung|KLAUSUREN] mit „Neu verteilen“ nach."),
+            t("LERN_VORSCHAU", Navigationsziel.LERNPLANER,
+                    "Prüfe bei „Neu verteilen“ die Vorschau; erst deine Bestätigung verschiebt Einheiten im [Kalender|KALENDER]."),
+            t("LERN_ZIEHEN", Navigationsziel.LERNPLANER,
+                    "Ziehe im Wochenplan eine Einheit auf eine andere Zeit; Warnungen folgen den [Optionen|OPTIONEN]."),
+            t("LERN_STUFE", Navigationsziel.LERNPLANER,
+                    "Wähle je Modul Rookie, Boss oder Nerd, dann passt die Lernzeit zu dir; Details: [Module|MODULE]."),
+            t("LERN_FREI", Navigationsziel.LERNPLANER,
+                    "Trage Urlaub als lernfreie Zeit ein, dann plant die App nicht hinein; Arbeit: [Einsätze|ARBEIT_EINSAETZE]."),
+            t("LERN_OPTIONEN", Navigationsziel.LERNPLANER,
+                    "Stelle Tageslimit und Lernzeitfenster in den [Optionen|OPTIONEN] ein, dann überlastet dich kein Tag."),
+            t("LERN_ABHAKEN", Navigationsziel.LERNPLANER,
+                    "Hake jede Einheit im [Kalender|KALENDER] ab, dann stimmen Fortschritt und Bilanz."),
+            t("EINSATZ_STATUS", Navigationsziel.ARBEIT_EINSAETZE,
+                    "Ändere den Status am Symbol eines Einsatzes, dann stimmen Monatszahlen und [Stundenkonto|ARBEIT_STUNDENKONTO]."),
+            t("EINSATZ_BEARBEITEN", Navigationsziel.ARBEIT_EINSAETZE,
+                    "Doppelklick auf Titel, Datum oder Zeit ändert einen Einsatz; den Lohn stellst du in [Job-Profilen|ARBEIT_JOBPROFILE] ein."),
+            t("EINSATZ_MONAT", Navigationsziel.ARBEIT_EINSAETZE,
+                    "Klicke auf eine Monatsüberschrift, springe zu diesem Monat und prüfe das [Stundenkonto|ARBEIT_STUNDENKONTO]."),
+            t("JOB_VERGUETUNG", Navigationsziel.ARBEIT_JOBPROFILE,
+                    "Wähle im Job-Profil Lohn oder Gehalt, dann rechnen die [Einsätze|ARBEIT_EINSAETZE] richtig ab."),
+            t("JOB_STUNDEN", Navigationsziel.ARBEIT_JOBPROFILE,
+                    "Trage vereinbarte Stunden ein, dann führt das [Stundenkonto|ARBEIT_STUNDENKONTO] dein Soll mit."),
+            t("JOB_ENDE", Navigationsziel.ARBEIT_JOBPROFILE,
+                    "Setze „Beschäftigt bis“, wenn ein Job endet; die [Einsätze|ARBEIT_EINSAETZE] bleiben erhalten."),
+            t("KONTO_BUCHUNG", Navigationsziel.ARBEIT_STUNDENKONTO,
+                    "Buche Urlaub, Krank und Feiertag im Konto; Einsätze trägst du bei den [Einsätzen|ARBEIT_EINSAETZE] ein."),
+            t("KONTO_BALKEN", Navigationsziel.ARBEIT_STUNDENKONTO,
+                    "Schau auf die Monatsbalken, um Trends zu sehen; die Ursachen findest du in den [Einsätzen|ARBEIT_EINSAETZE]."),
+            t("KONTO_MINUS", Navigationsziel.ARBEIT_STUNDENKONTO,
+                    "Minusstunden kürzen das Gehalt nicht; die Berechnung stellst du im [Job-Profil|ARBEIT_JOBPROFILE] ein."),
+            t("OPTION_EINHEIT", Navigationsziel.OPTIONEN,
+                    "Stelle hier die Einheitsdauer ein, dann rechnet der [Lern-Planer|LERNPLANER] mit deiner Länge."),
+            t("OPTION_PUNKTE", Navigationsziel.OPTIONEN,
+                    "Wähle, wie die Punkte heißen; dein [Profil|PROFIL_BEARBEITEN] und alle Seiten übernehmen es."),
+            t("OPTION_STANDARD", Navigationsziel.OPTIONEN,
+                    "Mit „Auf Standard zurücksetzen“ gilt wieder alles wie am Anfang; der [Kalender|KALENDER] zeigt es sofort."),
+            t("OPTION_ZWISCHEN", Navigationsziel.OPTIONEN,
+                    "Lass das Zwischenspeichern an, dann verlierst du beim Wechsel von den [Modulen|MODULE] nichts."),
+            t("OPTION_DATENORDNER", Navigationsziel.OPTIONEN,
+                    "Ändere den Datenordner und starte neu; die App kopiert vorher die Datenbank, dein [Profil|PROFIL_BEARBEITEN] bleibt."),
+            t("OPTION_STINE", Navigationsziel.OPTIONEN,
+                    "Lies Module und Stand mit dem Stine-Import ein und prüfe sie danach bei den [Modulen|MODULE]."),
+            t("PROFIL_PUNKTE", Navigationsziel.PROFIL_BEARBEITEN,
+                    "Trage Gesamtpunkte und Regelstudienzeit ein, dann stimmen Fortschritt und [Prognose|PROGNOSE]."),
+            t("PROFIL_BEGINN", Navigationsziel.PROFIL_BEARBEITEN,
+                    "Trage deinen Studienbeginn ein, dann stimmen die Semester im [Klausur-Planer|PLANER]."),
+            t("PROFIL_LAGE", Navigationsziel.PROFIL_BEARBEITEN,
+                    "Bestätige im Lage-Dialog das Verschieben, dann passen geplante Versuche in der [Klausurübersicht|KLAUSUREN]."),
+            t("PROFIL_FEHLT", Navigationsziel.PROFIL_BEARBEITEN,
+                    "Fehlt etwas, klicke auf den grauen Knopf, die Blase sagt was; weitere Profile im [Profilmenü|PROFILMENUE]."),
+            t("IMPORT_KOPIEREN", Navigationsziel.KLAUSUR_IMPORT,
+                    "Kopiere in Stine die ganze Seite Meine Prüfungen, dann findet die App alle Termine für die [Klausurübersicht|KLAUSUREN]."),
+            t("IMPORT_FEHLER", Navigationsziel.KLAUSUR_IMPORT,
+                    "Prüfe rot umrandete Zellen, der Grund steht beim ⚠; danach landen die Termine im [Kalender|KALENDER]."),
+            t("IMPORT_SEMESTER", Navigationsziel.KLAUSUR_IMPORT,
+                    "Importiere für ein anderes Semester erneut; das aktuelle stellst du im [Profil|PROFIL_BEARBEITEN] ein."),
+            t("IMPORT_DOPPELT", Navigationsziel.KLAUSUR_IMPORT,
+                    "Orange Termine stehen schon in einem anderen Semester; räume sie in der [Klausurübersicht|KLAUSUREN] auf."),
+            t("ALLE_NEULADEN", null,
+                    "Klicke in der Leiste auf die aktuelle Seite, dann lädt sie neu, zum Beispiel den [Kalender|KALENDER]."),
+            t("ALLE_BLASE", null,
+                    "Klicke einen grauen Knopf an, dann sagt eine Blase, was fehlt; Profile: [Profilmenü|PROFILMENUE]."),
+            t("ALLE_DATENORDNER", null,
+                    "Prüfe in den [Optionen|OPTIONEN] Datenordner und letzte Sicherung, dann weißt du, wo deine Daten liegen."),
+            t("ALLE_ZWISCHENSPEICHERN", null,
+                    "Schalte in den [Optionen|OPTIONEN] das Zwischenspeichern ein, dann fragt dich die App nie umsonst."),
+            t("ALLE_WIEDERHERSTELLEN", null,
+                    "Fragt die App beim Start nach dem SQL-Export, wähle Wiederherstellen; Ordner: [Optionen|OPTIONEN]."),
+            t("ALLE_SICHERUNG", null,
+                    "Warnt der Start vor fehlenden Daten, nimm in den [Optionen|OPTIONEN] die letzte Sicherung."),
+            t("ALLE_ZWEITER_START", null,
+                    "Starte die App nur einmal, ein zweiter Start bricht zum Schutz der Daten ab; Profile: [Profilmenü|PROFILMENUE]."),
+            t("ALLE_ABHAKEN", null,
+                    "Hake Lerneinheiten, Blätter und Folien im [Kalender|KALENDER] ab, dann zählen sie im Fortschritt."),
+            t("ALLE_MENUE", null,
+                    "Mit „Menü“ links oben erreichst du jede Seite; Profile wechselst du im [Profilmenü|PROFILMENUE]."),
+            t("ALLE_LISTEN", null,
+                    "Fahre mit der Maus über Studium, Planung oder Arbeit, dann öffnet sich die Liste, etwa [Module|MODULE]."),
+            t("ALLE_RUECKGAENGIG", null,
+                    "Mit Strg + Z machst du das Einfügen im Textfeld rückgängig; Import: [Optionen|OPTIONEN]."),
+            t("ALLE_LOESCHEN", null,
+                    "Klicke ✕ zum Löschen, die App fragt vorher nach; bei Serien im [Kalender|KALENDER] wählst du den Umfang."),
+            t("ALLE_ZWEITES_PROFIL", null,
+                    "Lege ein zweites Studium als eigenes Profil im [Profilmenü|PROFILMENUE] an, dann bleiben die Daten getrennt."),
+            t("ALLE_WARNUNG", null,
+                    "Suche das ⚠ in der ersten Spalte, es nennt den Grund; offene Warnungen siehst du in der [Klausurübersicht|KLAUSUREN]."));
+
+    /** Der Tipp mit dieser ID; leer, wenn es sie nicht gibt (zum Beispiel für das Onboarding). */
+    public static java.util.Optional<Tipp> nachId(String id) {
+        return ALLE.stream().filter(t -> t.id().equals(id)).findFirst();
+    }
 
     /** Der Text, wie die Leiste ihn zeigt: "Tipp: …" (Platzhalter für die Punkte ersetzt). */
     public static String anzeige(Tipp tipp) {
