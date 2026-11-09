@@ -942,11 +942,11 @@ class UiRegelnTest {
     }
 
     @Test
-    void dieWeisheitDesTagesIstEinBlockAusUeberschriftUndZitat() throws IOException {
+    void dieWeisheitDesTagesIstEinBlockAusUeberschriftUndSatz() throws IOException {
         String menue = code(UI.resolve("ProfilMenue.java"));
         // Überschrift groß und fett, im selben Block wie das Zitat; der ganze Block wird zusammen ein- und ausgeblendet.
         assertThat(menue).contains("\"Weisheit des Tages\"").contains("-fx-font-size: 20px; -fx-font-weight: bold;")
-                .contains("new VBox(3, ueberschrift, text, quelle)").contains("Formularbausteine.sichtbar(zitatBox, passt)");
+                .contains("new VBox(3, ueberschrift, text)").contains("Formularbausteine.sichtbar(zitatBox, passt)");
         assertThat(menue).doesNotContain("sichtbar(ueberschrift");
     }
 

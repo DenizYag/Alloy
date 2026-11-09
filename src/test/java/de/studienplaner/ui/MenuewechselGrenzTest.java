@@ -24,7 +24,6 @@ import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
-import de.studienplaner.service.Zitat;
 import jakarta.persistence.EntityManagerFactory;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -240,7 +239,7 @@ class MenuewechselGrenzTest {
             Map<String, Supplier<Node>> seiten = new LinkedHashMap<>();
             Map<String, int[]> grenzen = new LinkedHashMap<>();
             seiten.put("Menü", () -> new ProfilMenue(p, statistikService.statistikVon(id).erreichteCp(), () -> { }, () -> { }, () -> { }, () -> { },
-                    () -> { }, () -> { }, () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
+                    () -> { }, () -> { }, () -> { }, "Text",
                     new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
             grenzen.put("Menü", new int[] {60, 30});
             seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, p));

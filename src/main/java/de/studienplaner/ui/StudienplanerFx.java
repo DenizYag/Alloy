@@ -17,8 +17,6 @@ import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
-import de.studienplaner.service.Zitat;
-import de.studienplaner.service.ZitatDesTages;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
@@ -66,8 +64,6 @@ public class StudienplanerFx extends Application {
     private de.studienplaner.service.LernplanService lernplanService;
     private EinstellungService einstellungService;
     private ImportService importService;
-    // Zitate aus der mitgelieferten Datei zitate.txt (einmal beim Start gelesen).
-    private List<Zitat> zitate = List.of();
     private Runnable statusAktualisieren;
     private ProfilAuswahl profilAuswahl;
     private Navigationsleiste navigationsleiste;
@@ -170,7 +166,6 @@ public class StudienplanerFx extends Application {
             }
         };
         importService = spring.getBean(ImportService.class);
-        zitate = ZitatDesTages.ausDatei();
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
         Label status = new Label();
@@ -312,8 +307,8 @@ public class StudienplanerFx extends Application {
         // Das Lambda liest aktuellesProfil in diesem Moment, also immer den neuesten Stand.
         // Erreichte CP rechnet der StatistikService (Startwert + alle bestandenen Module).
         int erreichteCp = statistikService.statistikVon(aktuellesProfil.getId()).erreichteCp();
-        // Zitat des Tages: aus zitate.txt, deterministisch nach dem heutigen Datum (kein Internet).
-        Zitat zitat = ZitatDesTages.fuer(zitate, kalenderService.heute()).orElse(null);
+        // Weisheit des Tages: ein Lernsatz aus WeisheitText, deterministisch nach dem heutigen Datum (kein Internet).
+        String zitat = de.studienplaner.service.WeisheitText.fuer(kalenderService.heute());
         layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp,
                 () -> nav.geheZu(Navigationsziel.MODULBEREICHE),
                 () -> nav.geheZu(Navigationsziel.MODULE),

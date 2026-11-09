@@ -40,7 +40,6 @@ import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
-import de.studienplaner.service.Zitat;
 import javafx.application.Platform;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -303,7 +302,7 @@ class UiAufbauTest {
 
         imFxThread(() -> {
             pruefe("ProfilMenue", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
-                    () -> { }, () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
+                    () -> { }, () -> { }, "Text",
                     new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
             pruefe("Punkte heißen LP (Standard) und lassen sich in den Optionen umstellen: Dashboard, Tabellen, Formular", () -> {
                 java.util.function.Supplier<String> dashboard = () -> {

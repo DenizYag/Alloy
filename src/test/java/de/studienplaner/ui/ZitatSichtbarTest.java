@@ -1,7 +1,6 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.Studiengang;
-import de.studienplaner.service.Zitat;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
@@ -16,8 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @org.junit.jupiter.api.Tag("ui")
 class ZitatSichtbarTest {
 
-    private static final Zitat ZITAT = new Zitat("Ein erfundener Satz über das Lernen, der etwas länger ist als nur ein paar Worte.",
-            "Erfundene Person", "Erfundenes Werk", "Eine Erklärung.");
+    private static final String ZITAT = "Ein erfundener Satz über das Lernen, der etwas länger ist als nur ein paar Worte.";
 
     private static boolean sichtbar(Studiengang profil) {
         ProfilMenue menue = new ProfilMenue(profil, 63, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },

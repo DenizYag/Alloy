@@ -2,7 +2,6 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
-import de.studienplaner.service.Zitat;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -43,19 +42,19 @@ public class ProfilMenue extends StackPane {
     /**
      * @param erreichteCp erreichte CP laut StatistikService (Startwert + alle bestandenen Module);
      *                    das Menü rechnet nicht selbst
-     * @param zitat       das Zitat des Tages; null = der Bereich bleibt leer
+     * @param weisheit    die Weisheit des Tages (ein Lernsatz); null = der Bereich bleibt leer
      * @param infoBox     die Info-Box rechts (Heute)
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
-                       Runnable klausuren, Runnable kalender, Runnable planer, Runnable jobTracker, Runnable prognose, Zitat zitat,
+                       Runnable klausuren, Runnable kalender, Runnable planer, Runnable jobTracker, Runnable prognose, String weisheit,
                        Node infoBox) {
-        this(studiengang, erreichteCp, modulbereiche, module, klausuren, kalender, planer, null, jobTracker, prognose, zitat, infoBox);
+        this(studiengang, erreichteCp, modulbereiche, module, klausuren, kalender, planer, null, jobTracker, prognose, weisheit, infoBox);
     }
 
     /** Wie oben mit der Aktion der Kachel "Lernplaner" (null = grau mit "Bald verfügbar"). */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
                        Runnable klausuren, Runnable kalender, Runnable planer, Runnable lernplaner, Runnable jobTracker,
-                       Runnable prognose, Zitat zitat, Node infoBox) {
+                       Runnable prognose, String weisheit, Node infoBox) {
         setStyle("-fx-background-color: #F4F6F8;");
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
         // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
@@ -74,7 +73,7 @@ public class ProfilMenue extends StackPane {
         VBox kopfLinks = new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()));
         HBox kopf = new HBox(24, kopfLinks);
         kopf.setAlignment(Pos.TOP_LEFT);
-        VBox zitatBox = zitat == null ? null : zitatBox(zitat);
+        VBox zitatBox = weisheit == null ? null : zitatBox(weisheit);
         if (zitatBox != null) {
             // Immer gleich hoch, egal wie lang das Zitat ist: Begrüßung und Karten verschieben sich nicht.
             kopf.setMinHeight(KOPF_MIN_HOEHE);
@@ -146,13 +145,12 @@ public class ProfilMenue extends StackPane {
     }
 
     /**
-     * Der Block "Weisheit des Tages": große Überschrift (20 px fett, dunkel, zentriert), darunter das Zitat. Der ganze Block
-     * wird zusammen ein- und ausgeblendet, nie nur ein Teil. Das Zitat: Text kursiv (14 px, gedämpftes Dunkelgrau, zentriert, umbricht in bis zu drei Zeilen), darunter
-     * Autor und Werk klein, danach das ⓘ mit der einfachen Erklärung (nur wenn es eine gibt). Es steht mittig im freien
-     * Bereich auf Höhe der Begrüßung. Nur das ⓘ reagiert auf die Maus.
+     * Der Block "Weisheit des Tages": große Überschrift (20 px fett, dunkel, zentriert), darunter ein Lernsatz. Der ganze Block
+     * wird zusammen ein- und ausgeblendet, nie nur ein Teil. Der Satz: kursiv (14 px, gedämpftes Dunkelgrau, zentriert, umbricht in bis zu drei
+     * Zeilen), ohne Autor und ohne Erklärung. Er steht mittig im freien Bereich auf Höhe der Begrüßung und reagiert nicht auf die Maus.
      */
-    private static VBox zitatBox(Zitat zitat) {
-        Label text = new Label("„" + zitat.text() + "“");
+    private static VBox zitatBox(String weisheit) {
+        Label text = new Label(weisheit);
         text.setStyle("-fx-font-size: 14px; -fx-font-style: italic; -fx-text-fill: #616161;");
         text.setWrapText(true);
         text.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
@@ -162,18 +160,12 @@ public class ProfilMenue extends StackPane {
         text.setMaxHeight(60);
         text.setMaxWidth(ZITAT_BREITE);
         text.setMouseTransparent(true);
-        Label quelle = new Label(zitat.quelle());
-        quelle.setStyle("-fx-font-size: 11px; -fx-text-fill: #757575;");
-        quelle.setMouseTransparent(true);
         Label ueberschrift = new Label("Weisheit des Tages");
         ueberschrift.getStyleClass().add("ueberschrift");
         ueberschrift.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #212121;");
         ueberschrift.setMouseTransparent(true);
-        VBox box = new VBox(3, ueberschrift, text, quelle);
+        VBox box = new VBox(3, ueberschrift, text);
         box.getProperties().put("text", text);
-        if (zitat.hatErklaerung()) {
-            box.getChildren().add(InfoHinweis.symbol(zitat.erklaerung()));
-        }
         box.setAlignment(Pos.TOP_CENTER);
         box.setPickOnBounds(false);
         box.setPadding(new Insets(2, 0, 0, 0));

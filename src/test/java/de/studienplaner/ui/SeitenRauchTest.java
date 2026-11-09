@@ -18,7 +18,6 @@ import de.studienplaner.service.PlanerService;
 import de.studienplaner.service.PrognoseService;
 import de.studienplaner.service.StatistikService;
 import de.studienplaner.service.StudiengangService;
-import de.studienplaner.service.Zitat;
 import javafx.application.Platform;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -118,7 +117,7 @@ class SeitenRauchTest {
         // Name der Seite -> Aufbau wie in StudienplanerFx.navigationen() bzw. im Formular
         Map<String, Runnable> seiten = new LinkedHashMap<>();
         seiten.put("Menü", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
-                () -> { }, new Zitat("Text", "Autor", null, "Erklärung"),
+                () -> { }, "Text",
                 new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
         seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
         seiten.put("Module (neues Modul: VoraussetzungenFelder)", () -> new ModulAnsicht(modulService, klausurService,
