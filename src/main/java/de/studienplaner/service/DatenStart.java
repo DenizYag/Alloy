@@ -90,6 +90,7 @@ public final class DatenStart {
             teile.add(DatenSicherungText.KOPIERFEHLER);
         }
         rueckfall.ifPresent(teile::add);
+        DatenSauberWarnung.lesen(ort).ifPresent(teile::add); // die Prüfung nach dem letzten Beenden war nicht sauber
         return new Ergebnis(Optional.of(ort), teile.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", teile)), winzig);
     }
 }

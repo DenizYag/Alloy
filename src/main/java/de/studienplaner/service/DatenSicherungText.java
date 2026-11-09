@@ -67,6 +67,13 @@ public final class DatenSicherungText {
                         .orElse("Eine saubere Sicherung gibt es noch nicht, Sicherungen liegen im Sicherungsordner (Optionen, Bereich Daten).");
     }
 
+    /** WARNUNG beim Start: Die Prüfung der geschlossenen Datei nach dem letzten Beenden ergab andere Zahlen als davor (Format der Zahlen: Profile,Module,Versuche). */
+    public static String sauberAbweichung(String erwartet, String gefunden) {
+        return "Beim letzten Beenden wurde die Datenbank nicht vollständig gespeichert (Profile, Module, Versuche: erwartet " + erwartet
+                + ", gefunden " + (gefunden.equals("unlesbar") ? "nicht lesbar" : gefunden)
+                + "). Die Kopie liegt als verdächtig im Sicherungsordner, geprüfte Sicherungen heißen sauber.";
+    }
+
     /** Die Meldung zum Ergebnis; leer, wenn es nichts zu sagen gibt (erstellt, übersprungen, erste Installation). */
     public static Optional<String> meldung(DatenSicherung.Ergebnis ergebnis) {
         return ergebnis.status() == DatenSicherung.Status.FEHLER ? Optional.of(KOPIERFEHLER) : Optional.empty();

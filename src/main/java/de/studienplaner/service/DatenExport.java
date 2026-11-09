@@ -85,6 +85,19 @@ public final class DatenExport {
         }
     }
 
+    /** Die Begleitdatei eines Exports: {@code <Name>.stand} mit den Zahlen, die der Export enthalten muss (Grundlage der Vollständigkeitsprüfung). */
+    public static Path standDatei(Path export) {
+        return export.resolveSibling(export.getFileName() + ".stand");
+    }
+
+    public static void standNotieren(Path export, DatenStand stand) {
+        try {
+            Files.writeString(standDatei(export), stand.alsText());
+        } catch (IOException | RuntimeException ignorieren) {
+            // ohne Begleitdatei bietet die Wiederherstellung diesen Export nicht an
+        }
+    }
+
     /** Der neueste Export aus einem guten Stand (nicht {@code -verdaechtig}); leer, wenn es keinen gibt. */
     public static Optional<Path> neuester(DatenPfad.Ort ort) {
         try {
@@ -106,6 +119,7 @@ public final class DatenExport {
             int behalten = verdaechtig ? VERDAECHTIG_BEHALTEN : BEHALTEN;
             for (int i = behalten; i < gruppe.size(); i++) {
                 Files.deleteIfExists(gruppe.get(i).datei()); // nur eine Datei mit dem Namen eines Exports
+                Files.deleteIfExists(standDatei(gruppe.get(i).datei())); // und seine Begleitdatei
             }
         }
     }

@@ -619,6 +619,6 @@ public class StudienplanerFx extends Application {
                 () -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class).execute("CHECKPOINT SYNC"),
                 datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
                         .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)), // SQL-Export, solange die Datenbank offen ist
-                spring::close, java.time.LocalDateTime.now());
+                spring::close, java.time.LocalDateTime.now(), de.studienplaner.service.DatenZaehler::ausDatei);
     }
 }

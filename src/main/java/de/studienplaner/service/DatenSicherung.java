@@ -92,6 +92,8 @@ public final class DatenSicherung {
         UEBERSPRUNGEN,
         /** Es gibt noch keine Datenbank (erste Installation). */
         KEINE_QUELLE,
+        /** Nach dem Beenden geprüft: Die Zahlen der geschlossenen Datei weichen vom erwarteten Stand ab; Kopie liegt als -verdaechtig da. */
+        ABWEICHEND,
         /** Das Kopieren ging nicht; {@code grund} nennt die Art. */
         FEHLER
     }
@@ -155,6 +157,38 @@ public final class DatenSicherung {
         }
     }
 
+    /**
+     * Wie {@link #sauberSichern(DatenPfad.Ort, LocalDateTime)}, aber mit Prüfung: Die geschlossene Datei wird auf einer Kopie geöffnet und
+     * gezählt ({@code zaehler}); nur bei Übereinstimmung mit {@code erwartet} (dem Stand vor dem Schließen) entsteht {@code -sauber}.
+     * Sonst wird die Kopie als {@code -verdaechtig} abgelegt (eigene Zählung, verdrängt nie eine gute), die Zahlen stehen in der Datei
+     * {@value DatenSauberWarnung#NAME} und der nächste Start meldet sie. Eine bestandene Prüfung löscht diese Warnung. Wirft nie.
+     *
+     * @return ERSTELLT = geprüft und sauber; ABWEICHEND = abgelegt, aber nicht sauber
+     */
+    public static Ergebnis sauberSichern(DatenPfad.Ort ort, LocalDateTime jetzt, DatenStand erwartet,
+                                         java.util.function.Function<Path, java.util.Optional<DatenStand>> zaehler) {
+        Path quelle = ort.dbDatei();
+        try {
+            if (!Files.isRegularFile(quelle)) {
+                return new Ergebnis(Status.KEINE_QUELLE, null, null, 0);
+            }
+            if (Files.size(quelle) < WINZIG_GRENZE) {
+                return new Ergebnis(Status.UEBERSPRUNGEN, null, null, 0);
+            }
+            java.util.Optional<DatenStand> gefunden = zaehler.apply(quelle);
+            boolean passt = gefunden.isPresent() && gefunden.get().equals(erwartet);
+            Ergebnis kopie = passt ? kopieren(ort, quelle, Art.SAUBER, jetzt, false) : kopieren(ort, quelle, Art.VERDAECHTIG, jetzt, true);
+            if (passt) {
+                DatenSauberWarnung.loeschen(ort);
+                return kopie;
+            }
+            DatenSauberWarnung.schreiben(ort, erwartet, gefunden);
+            return new Ergebnis(Status.ABWEICHEND, kopie.datei(), kopie.grund(), kopie.geloescht());
+        } catch (IOException | RuntimeException problem) {
+            return fehler(problem.getClass().getSimpleName());
+        }
+    }
+
     /** Die neueste Sicherung mit Zusatz {@code -sauber}; leer, wenn es keine gibt. */
     public static java.util.Optional<Path> neuesteSaubere(Path datenordner) {
         return neuesteSaubere(new DatenPfad.Ort(datenordner));
@@ -171,11 +205,15 @@ public final class DatenSicherung {
 
     /** Gemeinsamer Teil: Kopie über {@code .tmp}, umbenennen, Begleitdatei, Aufbewahrung. */
     private static Ergebnis kopieren(DatenPfad.Ort ort, Path quelle, Art art, LocalDateTime jetzt) {
+        return kopieren(ort, quelle, art, jetzt, false);
+    }
+
+    private static Ergebnis kopieren(DatenPfad.Ort ort, Path quelle, Art art, LocalDateTime jetzt, boolean ohneAbstand) {
         Path ordner = ort.sicherungsordner();
         Path tmp = null;
         try {
             Files.createDirectories(ordner);
-            if (art != Art.SAUBER && zuNah(eintraege(ordner), art, jetzt)) {
+            if (art != Art.SAUBER && !ohneAbstand && zuNah(eintraege(ordner), art, jetzt)) {
                 return new Ergebnis(Status.UEBERSPRUNGEN, null, null, 0);
             }
             Path ziel = ordner.resolve("studienplaner-" + ZEIT.format(jetzt) + art.zusatz() + ".mv.db");
