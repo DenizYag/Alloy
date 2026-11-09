@@ -96,7 +96,19 @@ class PlatzhalterDropdownBildTest {
             fenster[0].show();
             box.show();
         });
-        Thread.sleep(800);
+        // Bedingung statt festem Warten: bis das Popup im Fenster steht und die erste Zelle ihren Text hat (höchstens 15 s).
+        java.util.concurrent.atomic.AtomicBoolean bereit = new java.util.concurrent.atomic.AtomicBoolean();
+        long ende = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+        while (!bereit.get() && System.nanoTime() < ende) {
+            imFx(() -> bereit.set(box.getSkin() instanceof ComboBoxListViewSkin<?> skin && skin.getPopupContent() != null
+                    && skin.getPopupContent().getScene() != null
+                    && skin.getPopupContent().lookupAll(".list-cell").stream()
+                            .anyMatch(n -> n instanceof ListCell<?> c && c.getIndex() == 0 && c.getText() != null)));
+            if (!bereit.get()) {
+                Thread.sleep(20);
+            }
+        }
+        assertThat(bereit.get()).as("Popup mit erster Zelle erschienen").isTrue();
         try {
             imFx(() -> {
                 Node inhalt = ((ComboBoxListViewSkin<?>) box.getSkin()).getPopupContent();
