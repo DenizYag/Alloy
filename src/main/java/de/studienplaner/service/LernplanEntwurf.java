@@ -53,6 +53,38 @@ public final class LernplanEntwurf {
         }
     }
 
+    /**
+     * Eine von Hand verschobene Einheit des Vorschlags: {@code original} ist der Platz, den die Analyse vorschlug, {@code neu} der gewählte. Nur im
+     * Speicher des Entwurfs (die Analyse legt sie danach über den Vorschlag, {@code LernplanService.analyse}); ein Neuberechnen mit anderen Zielen
+     * lässt Verschiebungen, deren Original es nicht mehr gibt, einfach liegen.
+     */
+    public record Verschiebung(LernplanAnalyse.Einheit original, LernplanAnalyse.Einheit neu) { }
+
+    private final java.util.List<Verschiebung> verschiebungen = new java.util.ArrayList<>();
+
+    public java.util.List<Verschiebung> verschiebungen() { return java.util.List.copyOf(verschiebungen); }
+
+    /**
+     * Merkt, dass die gezeigte Einheit {@code gezeigt} jetzt an {@code neu} liegt. Wurde sie schon einmal verschoben, bleibt das Original, nur das
+     * Ziel ändert sich; liegt sie wieder am Original, entfällt die Verschiebung.
+     */
+    public void verschiebungSetzen(LernplanAnalyse.Einheit gezeigt, LernplanAnalyse.Einheit neu) {
+        for (int i = 0; i < verschiebungen.size(); i++) {
+            Verschiebung v = verschiebungen.get(i);
+            if (v.neu().equals(gezeigt)) {
+                if (v.original().equals(neu)) {
+                    verschiebungen.remove(i);
+                } else {
+                    verschiebungen.set(i, new Verschiebung(v.original(), neu));
+                }
+                return;
+            }
+        }
+        verschiebungen.add(new Verschiebung(gezeigt, neu));
+    }
+
+    public void verschiebungenLeeren() { verschiebungen.clear(); }
+
     public boolean angehakt(long modulId) { return !abgewaehlt.contains(modulId); }
 
     public java.util.Set<Long> abgewaehlt() { return java.util.Set.copyOf(abgewaehlt); }

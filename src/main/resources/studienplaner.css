@@ -2037,3 +2037,9 @@
     -fx-text-fill: -meldung-warnung;
     -fx-font-weight: bold;
 }
+
+/* Lerneinheit im Wochenplan beim Ziehen (Esc bricht ab): leicht durchsichtig, ueber den anderen Bloecken. */
+.wochenplan-zieht {
+    -fx-opacity: 0.7;
+    -fx-cursor: closed-hand;
+}

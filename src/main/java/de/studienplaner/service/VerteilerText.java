@@ -33,4 +33,11 @@ public final class VerteilerText {
     public static String tageslimit(int stunden) {
         return "Mehr als " + stunden + " Stunden Lernen an einem Tag.";
     }
+
+    public static final String VERSCHOBEN = "Einheit verschoben.";
+
+    /** Meldung nach dem Ziehen, wenn Regeln verletzt sind: Die Einheit liegt trotzdem dort (orange Warnung, nichts blockiert). */
+    public static String verschobenMitWarnung(java.util.List<String> verstoesse) {
+        return "Einheit verschoben, aber: " + String.join(" ", verstoesse);
+    }
 }

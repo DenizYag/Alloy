@@ -36,7 +36,8 @@ import java.util.function.Supplier;
  * Schritt 2 "Wochenplan": der berechnete Vorschlag als Wochenansicht im Stil des Kalenders (dieselben Bausteine: Stundenspalte, Tagesspalte,
  * Blöcke mit Symbol und Zeit, gleiche Zeitachse). Lerneinheiten stehen in der Farbe der Art Lerneinheit, bestehende Termine und
  * Arbeitseinsätze als graue Blöcke (belegte Zeit, nicht änderbar), Prüfungstage sind im Kopf markiert. Rechts steht je Modul ein Balken
- * "geplant x von y h" und die Summe der Woche. Blöcke lassen sich in dieser Stufe nicht ändern; Tooltips nennen Modul, Uhrzeit und Dauer.
+ * "geplant x von y h" und die Summe der Woche. Lerneinheiten lassen sich mit der Maus auf einen anderen Tag oder eine andere Uhrzeit ziehen (15-Minuten-Raster, Esc bricht ab); die Regeln des
+ * Verteilers prüft der Aufrufer und meldet Verstöße nur als orange Warnung. Termine und Arbeit bleiben fest; Tooltips nennen Modul, Uhrzeit und Dauer.
  * Die Seite rechnet nichts: Einheiten und Texte kommen aus der Analyse, {@link LernplanWochenplan} und {@link LernplanText}.
  */
 final class LernplanWochenplanAnsicht extends HBox {
@@ -93,6 +94,116 @@ final class LernplanWochenplanAnsicht extends HBox {
 
     private final Runnable neuBerechnen;
 
+    // ---------------------------------------------------------------- Ziehen (Drag and Drop mit der Maus, Esc bricht ab)
+
+    /** Wird nach dem Loslassen gefragt: Die Einheit {@code gezeigt} soll an {@code datum} und {@code startMinute} liegen; liefert die verletzten Regeln. */
+    @FunctionalInterface
+    interface Verschieber {
+        java.util.List<String> verschiebe(Einheit gezeigt, LocalDate datum, int startMinute);
+    }
+
+    private Verschieber verschieber;
+    // Die Tagesspalten der gezeigten Woche (Tag -> Knoten), damit beim Loslassen der Tag unter der Maus gefunden wird.
+    private final Map<LocalDate, Node> spalten = new java.util.LinkedHashMap<>();
+    private Zug zug;
+    private final javafx.event.EventHandler<javafx.scene.input.KeyEvent> escapeFilter = event -> {
+        if (zug != null && event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+            abbrechen();
+            event.consume();
+        }
+    };
+
+    /** Der laufende Zug: der Block, die Einheit, der Griff (Minuten ab Blockbeginn) und die Startposition der Maus in der Szene. */
+    private static final class Zug {
+        final Node knoten;
+        final Einheit einheit;
+        final int griffMinuten;
+        final double startX;
+        final double startY;
+        boolean bewegt;
+
+        Zug(Node knoten, Einheit einheit, int griffMinuten, double startX, double startY) {
+            this.knoten = knoten;
+            this.einheit = einheit;
+            this.griffMinuten = griffMinuten;
+            this.startX = startX;
+            this.startY = startY;
+        }
+    }
+
+    /** Schaltet das Ziehen ein: Der Verschieber speichert die Verschiebung und meldet, welche Regeln sie verletzt (nur Warnung). */
+    void verschiebenSetzen(Verschieber verschieber) {
+        this.verschieber = verschieber;
+    }
+
+    private void ziehenEinrichten(Node knoten, Einheit einheit, Node spalte) {
+        knoten.setOnMousePressed(e -> {
+            if (verschieber == null || e.getButton() != javafx.scene.input.MouseButton.PRIMARY) {
+                return;
+            }
+            javafx.geometry.Point2D punkt = spalte.sceneToLocal(e.getSceneX(), e.getSceneY());
+            double hoehe = ((javafx.scene.layout.Region) spalte).getHeight();
+            int griff = (int) Math.round(punkt.getY() / hoehe * 24 * 60) - einheit.startMinute();
+            zug = new Zug(knoten, einheit, griff, e.getSceneX(), e.getSceneY());
+            knoten.setViewOrder(-1);
+            if (knoten.getScene() != null) {
+                knoten.getScene().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, escapeFilter);
+            }
+            e.consume();
+        });
+        knoten.setOnMouseDragged(e -> {
+            if (zug != null && zug.knoten == knoten) {
+                zug.bewegt = true;
+                knoten.getStyleClass().remove("wochenplan-zieht");
+                knoten.getStyleClass().add("wochenplan-zieht");
+                knoten.setTranslateX(e.getSceneX() - zug.startX);
+                knoten.setTranslateY(e.getSceneY() - zug.startY);
+                e.consume();
+            }
+        });
+        knoten.setOnMouseReleased(e -> {
+            if (zug == null || zug.knoten != knoten) {
+                return;
+            }
+            Zug dieser = zug;
+            abbrechen(); // räumt Zustand und Darstellung auf; die Verschiebung unten gilt nur, wenn der Zug nicht vorher abgebrochen wurde
+            if (dieser.bewegt) {
+                zielAnwenden(dieser, e.getSceneX(), e.getSceneY());
+            }
+            e.consume();
+        });
+    }
+
+    /** Beendet den Zug ohne Wirkung (Esc, oder nach dem Loslassen): Darstellung zurück, Esc-Filter weg. */
+    private void abbrechen() {
+        if (zug == null) {
+            return;
+        }
+        Node knoten = zug.knoten;
+        knoten.setTranslateX(0);
+        knoten.setTranslateY(0);
+        knoten.setViewOrder(0);
+        knoten.getStyleClass().remove("wochenplan-zieht");
+        if (knoten.getScene() != null) {
+            knoten.getScene().removeEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, escapeFilter);
+        }
+        zug = null;
+    }
+
+    /** Der Tag unter der Maus und die Uhrzeit dort; liegt die Maus über keiner Tagesspalte, passiert nichts. */
+    private void zielAnwenden(Zug z, double sceneX, double sceneY) {
+        for (Map.Entry<LocalDate, Node> eintrag : spalten.entrySet()) {
+            javafx.geometry.Bounds b = eintrag.getValue().localToScene(eintrag.getValue().getLayoutBounds());
+            if (sceneX >= b.getMinX() && sceneX < b.getMaxX() && sceneY >= b.getMinY() && sceneY <= b.getMaxY()) {
+                int start = LernplanWochenplan.zielStart(sceneY - b.getMinY(), b.getHeight(), z.griffMinuten, z.einheit.dauerMinuten());
+                if (!eintrag.getKey().equals(z.einheit.datum()) || start != z.einheit.startMinute()) {
+                    verschieber.verschiebe(z.einheit, eintrag.getKey(), start);
+                }
+                return;
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- Kopf
 
     private HBox kopf() {
@@ -122,6 +233,8 @@ final class LernplanWochenplanAnsicht extends HBox {
         titel.setText(LernplanWochenplan.titel(montag));
         zurueck.setDisable(!montag.isAfter(erste));
         weiter.setDisable(!montag.isBefore(letzte));
+        zug = null;
+        spalten.clear();
         // alles unter dem Kopf neu aufbauen
         while (links.getChildren().size() > 1) {
             links.getChildren().remove(links.getChildren().size() - 1);
@@ -252,7 +365,11 @@ final class LernplanWochenplanAnsicht extends HBox {
                 knoten = grau;
             }
             spalte.getChildren().add(knoten);
+            if (einheit != null) {
+                ziehenEinrichten(knoten, einheit, spalte);
+            }
         }
+        spalten.put(tag, spalte);
         return spalte;
     }
 
@@ -291,6 +408,8 @@ final class LernplanWochenplanAnsicht extends HBox {
 
     // ---------------------------------------------------------------- für Tests
 
+    Map<LocalDate, Node> spaltenFuerTest() { return spalten; }
+    boolean zugLaeuftFuerTest() { return zug != null; }
     LocalDate montagFuerTest() { return montag; }
     LocalDate ersteFuerTest() { return erste; }
     LocalDate letzteFuerTest() { return letzte; }

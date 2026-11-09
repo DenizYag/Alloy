@@ -74,4 +74,19 @@ public final class LernplanWochenplan {
     public static String stundenText(int minuten) {
         return stundenZahl(minuten) + " h";
     }
+
+    /** Raster beim Ziehen einer Einheit: 15 Minuten. */
+    public static final int ZIEH_SCHRITT = 15;
+
+    /**
+     * Der Beginn (Minuten seit Mitternacht) einer gezogenen Einheit: {@code y} ist die Mausposition im Tagesraster (0 = Mitternacht, {@code hoehe} = 24 Uhr),
+     * {@code griffMinuten} der Abstand des Griffs zum Beginn des Blocks (beim Anfassen). Gerundet auf {@value #ZIEH_SCHRITT} Minuten und so begrenzt,
+     * dass die Einheit am selben Tag endet.
+     */
+    public static int zielStart(double y, double hoehe, int griffMinuten, int dauerMinuten) {
+        double minute = hoehe <= 0 ? 0 : y / hoehe * 24 * 60 - griffMinuten;
+        int gerundet = (int) Math.round(minute / ZIEH_SCHRITT) * ZIEH_SCHRITT;
+        int letzter = Math.max(0, 24 * 60 - 1 - dauerMinuten) / ZIEH_SCHRITT * ZIEH_SCHRITT;
+        return Math.max(0, Math.min(gerundet, letzter));
+    }
 }

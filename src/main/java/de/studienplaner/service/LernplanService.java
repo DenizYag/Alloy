@@ -246,7 +246,41 @@ public class LernplanService {
     }
 
     public LernplanAnalyse.Ergebnis analyse(Long profilId, LernplanEntwurf entwurf) {
-        return LernplanAnalyse.analysiere(eingabe(profilId, entwurf));
+        LernplanAnalyse.Ergebnis ergebnis = LernplanAnalyse.analysiere(eingabe(profilId, entwurf));
+        if (entwurf.verschiebungen().isEmpty()) {
+            return ergebnis;
+        }
+        // Von Hand verschobene Einheiten (Ziehen im Wochenplan) liegen über dem Vorschlag; Speichern, Wochenplan und Übersicht sehen dasselbe.
+        List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>(ergebnis.einheiten());
+        for (LernplanEntwurf.Verschiebung v : entwurf.verschiebungen()) {
+            int index = einheiten.indexOf(v.original());
+            if (index >= 0) {
+                einheiten.set(index, v.neu());
+            }
+        }
+        return new LernplanAnalyse.Ergebnis(ergebnis.module(), ergebnis.bericht(), einheiten);
+    }
+
+    /**
+     * Die Regeln, die eine von Hand verschobene Einheit verletzt ({@link Verteilerregeln}); leer = alles in Ordnung. Verglichen wird mit den übrigen Einheiten
+     * des Vorschlags und den belegten Zeiten (Termine, Arbeit, lernfreie Tage des Entwurfs). Nur eine Warnung, sie sperrt nie.
+     *
+     * @param neu der neue Platz; {@code alt} ist der gezeigte, bisherige Platz (er zählt nicht mehr als belegt)
+     */
+    public List<String> verschiebenPruefen(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
+        LocalDate von = (alt.datum().isBefore(neu.datum()) ? alt.datum() : neu.datum()).minusDays(1);
+        LocalDate bis = (alt.datum().isAfter(neu.datum()) ? alt.datum() : neu.datum()).plusDays(1);
+        Platzkontext kontext = platzkontext(profilId, von, bis);
+        List<LernplanAnalyse.Belegt> belegt = new ArrayList<>(kontext.belegt());
+        for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
+            for (LocalDate tag = z.von(); !tag.isAfter(z.bis()); tag = tag.plusDays(1)) {
+                belegt.add(LernplanAnalyse.Belegt.ganzerTag(tag));
+            }
+        }
+        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(analyse(profilId, entwurf).einheiten());
+        andere.remove(alt);
+        andere.remove(neu); // die Analyse kennt die Verschiebung schon, wenn sie gespeichert ist
+        return Verteilerregeln.verstoesse(kontext.optionen(), belegt, andere, neu);
     }
 
     /** Leere Prüfungsform gilt als Klausur; Referat, Ausarbeitung, Praktikumsabschluss usw. sind keine. */

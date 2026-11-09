@@ -246,9 +246,24 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         LocalDate letzte = LernplanWochenplan.letzteWoche(erste, ergebnis.einheiten(), ergebnis.module());
         LernplanWochenplanAnsicht ansicht = new LernplanWochenplanAnsicht(ergebnis, service.anzeigeNamen(profilId),
                 service.belegteTermine(profilId, erste, letzte.plusDays(6)), entwurf.lernfrei(), service.heute(), entwurf.planStart(), () -> {
+                    entwurf.verschiebungenLeeren(); // "Neu berechnen" beginnt wieder mit dem Vorschlag der Analyse
                     neuBerechnen();
                     inhalt.getChildren().setAll(wochenplan());
                 });
+        // Ziehen: speichert die Verschiebung im Entwurf (gilt auch beim Speichern des Plans) und meldet verletzte Regeln nur als Warnung.
+        ansicht.verschiebenSetzen((gezeigt, datum, start) -> {
+            LernplanAnalyse.Einheit neu = new LernplanAnalyse.Einheit(gezeigt.modulId(), datum, start, gezeigt.dauerMinuten());
+            java.util.List<String> verstoesse = service.verschiebenPruefen(profilId, entwurf, gezeigt, neu);
+            entwurf.verschiebungSetzen(gezeigt, neu);
+            neuBerechnen();
+            inhalt.getChildren().setAll(wochenplan());
+            if (verstoesse.isEmpty()) {
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.VerteilerText.VERSCHOBEN);
+            } else {
+                Statusband.zeigen(MeldungBox.Typ.WARNUNG, de.studienplaner.service.VerteilerText.verschobenMitWarnung(verstoesse));
+            }
+            return verstoesse;
+        });
         ansicht.setPadding(new Insets(8, 15, 0, 15));
         wochenplanAnsicht = ansicht;
         VBox seite = new VBox(ansicht, optionenZeile());
