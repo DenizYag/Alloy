@@ -22,10 +22,14 @@ public final class DatenStart {
      * @param warnung Text für das Statusband (WARNUNG); leer, wenn alles gut ging oder es nichts zu sagen gibt
      * @param winzig  die Datenbank war beim Start unter der Winzig-Grenze: dann bleibt {@code stand.txt} beim Beenden unverändert
      */
-    public record Ergebnis(Optional<DatenPfad.Ort> ort, Optional<String> warnung, boolean winzig) {
+    public record Ergebnis(Optional<DatenPfad.Ort> ort, Optional<String> warnung, boolean winzig, boolean laeuftSchon) {
 
         public Ergebnis(Optional<DatenPfad.Ort> ort, Optional<String> warnung) {
-            this(ort, warnung, false);
+            this(ort, warnung, false, false);
+        }
+
+        public Ergebnis(Optional<DatenPfad.Ort> ort, Optional<String> warnung, boolean winzig) {
+            this(ort, warnung, winzig, false);
         }
     }
 
@@ -36,10 +40,18 @@ public final class DatenStart {
     public static Ergebnis starten(Class<?> anker, LocalDateTime jetzt) {
         try {
             DatenPfad.Ort ort = DatenPfad.bestimme(anker);
+            long nummer = ProcessHandle.current().pid();
+            DatenSperre.Ergebnis sperre = DatenSperre.belegen(ort.datenordner(), nummer);
+            if (!sperre.erhalten()) { // schon eine App auf diesem Ordner: nichts sichern, nichts öffnen
+                return new Ergebnis(Optional.empty(), Optional.of(DatenSicherungText.laeuftSchon(sperre.andereNummer())), false, true);
+            }
             java.util.List<String> umzug = java.util.List.of();
             String schalter = System.getProperty(DatenPfad.SCHALTER);
             if (schalter == null || schalter.isBlank()) { // mit Schalter gilt die Einstellungsdatei nicht (Tests)
                 DatenUmzug.Ergebnis u = DatenUmzug.ausfuehren(DatenPfad.einstellungsdatei(anker), ort, DatenPfad.standardDatenordner(anker));
+                if (!u.ort().datenordner().equals(ort.datenordner())) {
+                    DatenSperre.belegen(u.ort().datenordner(), nummer); // der neue Ordner wird ebenfalls gesperrt
+                }
                 ort = u.ort();
                 umzug = u.hinweise();
             }
@@ -49,7 +61,7 @@ public final class DatenStart {
             }
             java.util.List<String> teile = new java.util.ArrayList<>(umzug);
             ergebnis.warnung().ifPresent(teile::add);
-            return new Ergebnis(ergebnis.ort(), Optional.of(String.join(" ", teile)), ergebnis.winzig());
+            return new Ergebnis(ergebnis.ort(), Optional.of(String.join(" ", teile)), ergebnis.winzig(), false);
         } catch (RuntimeException problem) {
             return new Ergebnis(Optional.empty(), Optional.of(DatenSicherungText.KOPIERFEHLER));
         }

@@ -83,6 +83,12 @@ public class StudienplanerFx extends Application {
     @Override
     public void init() {
         datenStart = de.studienplaner.service.DatenStart.starten(StudienplanerFx.class, java.time.LocalDateTime.now());
+        LOG.info("Start: Prozess {}, Datenordner {}", ProcessHandle.current().pid(),
+                datenStart.ort().map(de.studienplaner.service.DatenPfad.Ort::datenordner).orElse(null)); // nur Nummer und Pfad
+        if (datenStart.laeuftSchon()) { // zweiter Start: Spring und die Datenbank bleiben unberührt, start() zeigt die Meldung
+            LOG.warn("Zweiter Start auf demselben Datenordner: {}", datenStart.warnung().orElse(""));
+            return;
+        }
         spring = new SpringApplicationBuilder(StudienplanerApplication.class)
                 .web(WebApplicationType.NONE)
                 .run();
@@ -135,6 +141,14 @@ public class StudienplanerFx extends Application {
     /** Baut das Fenster auf und zeigt es an. */
     @Override
     public void start(Stage stage) {
+        if (datenStart.laeuftSchon()) {
+            javafx.scene.control.Alert hinweis = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING,
+                    datenStart.warnung().orElse(""), javafx.scene.control.ButtonType.OK);
+            hinweis.setHeaderText(null);
+            hinweis.showAndWait();
+            javafx.application.Platform.exit();
+            return;
+        }
         // Ein Bean ist ein Objekt, das Spring für uns verwaltet. Wir lassen uns die Services geben.
         // Die Oberfläche spricht nur mit Services, nicht direkt mit Repositories.
         studiengangService = spring.getBean(StudiengangService.class);
@@ -620,5 +634,6 @@ public class StudienplanerFx extends Application {
                 datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
                         .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)), // SQL-Export, solange die Datenbank offen ist
                 spring::close, java.time.LocalDateTime.now(), de.studienplaner.service.DatenZaehler::ausDatei);
+        de.studienplaner.service.DatenSperre.freigeben(); // zuletzt: erst nach Schließen, Export und Prüfung darf ein neuer Start öffnen
     }
 }

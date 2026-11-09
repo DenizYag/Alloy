@@ -67,6 +67,12 @@ public final class DatenSicherungText {
                         .orElse("Eine saubere Sicherung gibt es noch nicht, Sicherungen liegen im Sicherungsordner (Optionen, Bereich Daten).");
     }
 
+    /** Beim zweiten Start auf demselben Datenordner (Hinweisfenster, danach beendet sich die App). */
+    public static String laeuftSchon(java.util.Optional<Long> nummer) {
+        return "Der Studienplaner läuft schon" + nummer.map(n -> " (Prozess " + n + ")").orElse("")
+                + ". Zwei Fenster auf denselben Daten können Daten zerstören. Schließe das andere Fenster und starte dann neu.";
+    }
+
     /** WARNUNG beim Start: Die Prüfung der geschlossenen Datei nach dem letzten Beenden ergab andere Zahlen als davor (Format der Zahlen: Profile,Module,Versuche). */
     public static String sauberAbweichung(String erwartet, String gefunden) {
         return "Beim letzten Beenden wurde die Datenbank nicht vollständig gespeichert (Profile, Module, Versuche: erwartet " + erwartet
