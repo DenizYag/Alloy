@@ -1190,6 +1190,52 @@ public class ModulService {
         return zeile(modul);
     }
 
+    /** Doppelte Versuche des Profils (Vorschau): gleiches Modul, gleicher Tag und Termin, anderes Semester. Ändert nichts. */
+    @Transactional(readOnly = true)
+    public List<DoppelteVersucheZeile> doppelteVersuche(Long studiengangId) {
+        List<DoppelteVersuche.Paar> paare = doppelteVersuchePaare(studiengangId);
+        if (paare.isEmpty()) {
+            return List.of();
+        }
+        int aktuell = studiengangRepository.findById(studiengangId).map(Studiengang::getAktuellesSemester).orElse(1);
+        LocalDate heute = heute();
+        return paare.stream().map(p -> new DoppelteVersucheZeile(p.doppelt().id(), p.behalten().modul(), DoppelteVersucheText.tag(p.behalten().datum()),
+                DoppelteVersucheText.versuch(SemesterName.name(p.behalten().semester(), aktuell, heute), p.behalten().termin(), p.behalten().ergebnis(), p.behalten().note()),
+                DoppelteVersucheText.versuch(SemesterName.name(p.doppelt().semester(), aktuell, heute), p.doppelt().termin(), p.doppelt().ergebnis(), p.doppelt().note()),
+                p.loeschbar(), p.loeschbar() ? DoppelteVersucheText.HINWEIS_LOESCHBAR : DoppelteVersucheText.HINWEIS_PRUEFEN)).toList();
+    }
+
+    /**
+     * Löscht die gewählten doppelten Versuche (nur Nummern, die jetzt noch als löschbarer Doppelter erkannt werden; alles andere bleibt).
+     * Die Sicherung vorher ist Sache des Aufrufers. @return wie viele gelöscht wurden
+     */
+    public int doppelteVersucheLoeschen(Long studiengangId, java.util.Collection<Long> versuchIds) {
+        int weg = 0;
+        for (DoppelteVersuche.Paar paar : doppelteVersuchePaare(studiengangId)) {
+            if (paar.loeschbar() && versuchIds.contains(paar.doppelt().id())) {
+                Versuch versuch = versuchLaden(paar.doppelt().id());
+                versuchEntfernen(versuch.getModul(), versuch);
+                weg++;
+            }
+        }
+        return weg;
+    }
+
+    private List<DoppelteVersuche.Paar> doppelteVersuchePaare(Long studiengangId) {
+        int aktuell = studiengangRepository.findById(studiengangId).map(Studiengang::getAktuellesSemester).orElse(1);
+        LocalDate heute = heute();
+        List<DoppelteVersuche.Eintrag> eintraege = new java.util.ArrayList<>();
+        for (Modul modul : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
+            String name = modul.getKuerzel() == null || modul.getKuerzel().isBlank() ? modul.getName() : modul.getKuerzel();
+            for (Versuch v : modul.getVersuche()) {
+                eintraege.add(new DoppelteVersuche.Eintrag(v.getId(), modul.getId(), name, v.getSemester(), v.getPruefungsdatum(),
+                        v.getPruefungsuhrzeit(), v.getTermin(), v.getErgebnis(), v.getNote(),
+                        v.getPruefungsdatum() == null ? null : SemesterDatum.nummerZuDatum(v.getPruefungsdatum(), aktuell, heute)));
+            }
+        }
+        return DoppelteVersuche.finden(eintraege);
+    }
+
     /** Die Statusleisten-Warnung "<Modul> hat 2 geplante Versuche"; null = höchstens ein geplanter Versuch. */
     @Transactional(readOnly = true)
     public String zweiGeplantText(Long modulId) {

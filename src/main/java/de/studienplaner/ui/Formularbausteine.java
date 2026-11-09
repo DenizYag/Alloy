@@ -78,6 +78,14 @@ final class Formularbausteine {
         return bestaetigen(titel, text, bestaetigenText, "Abbrechen");
     }
 
+    /** Ein reiner Hinweis mit "OK" (zum Beispiel beim zweiten Start); wartet, bis er geschlossen ist. */
+    static void hinweis(String titel, String text) {
+        Alert info = new Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK);
+        info.setTitle(titel);
+        info.setHeaderText(null);
+        info.showAndWait();
+    }
+
     /** Wie oben mit eigenem Text für den ablehnenden Knopf (zum Beispiel "Später"); er bleibt der Standard. */
     static boolean bestaetigen(String titel, String text, String bestaetigenText, String ablehnenText) {
         ButtonType ja = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);

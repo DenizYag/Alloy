@@ -93,6 +93,8 @@ public final class DatenSicherungText {
         return "Die Wiederherstellung wurde nicht ausgeführt (" + grund + "). Die Datenbank ist unverändert.";
     }
 
+    public static final String LAEUFT_SCHON_TITEL = "Studienplaner läuft schon";
+
     /** Beim zweiten Start auf demselben Datenordner (Hinweisfenster, danach beendet sich die App). */
     public static String laeuftSchon(java.util.Optional<Long> nummer) {
         return "Der Studienplaner läuft schon" + nummer.map(n -> " (Prozess " + n + ")").orElse("")

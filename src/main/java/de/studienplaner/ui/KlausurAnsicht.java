@@ -99,6 +99,33 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         return planCache.computeIfAbsent(e.zeile().semester(), lernplanNamen::apply).get(e.zeile().modulId());
     }
 
+    // Der Knopf "Doppelte Versuche (n)" im Kopf; nur sichtbar, wenn es Doppelte gibt (null, bis der Aufrufer die Sicherung setzt).
+    private Button doppelteKnopf;
+
+    /**
+     * Setzt den Knopf "Doppelte Versuche" in den Kopf; er erscheint nur, wenn Doppelte erkannt werden, und öffnet das Fenster mit Vorschau.
+     *
+     * @param sicherung schreibt die Sicherung vor dem Löschen und gibt ihren Namen zurück; leer = gescheitert
+     */
+    void doppelteOeffnerSetzen(java.util.function.Supplier<java.util.Optional<String>> sicherung) {
+        doppelteKnopf = new Button();
+        doppelteKnopf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.DoppelteVersucheText.KNOPF_TIPP));
+        doppelteKnopf.setOnAction(event -> DoppelteVersucheDialog.zeigen(getScene().getWindow(), modulService, studiengang.getId(), sicherung,
+                this::laden));
+        kopf.getChildren().add(doppelteKnopf);
+        doppelteAktualisieren();
+    }
+
+    private void doppelteAktualisieren() {
+        if (doppelteKnopf == null) {
+            return;
+        }
+        int anzahl = modulService.doppelteVersuche(studiengang.getId()).size();
+        doppelteKnopf.setText(de.studienplaner.service.DoppelteVersucheText.knopf(anzahl));
+        doppelteKnopf.setVisible(anzahl > 0);
+        doppelteKnopf.setManaged(anzahl > 0);
+    }
+
     /** Der Knopf "Klausur-Termin-Import" im Kopf, rechts neben dem Schalter. */
     void importOeffnerSetzen(Runnable oeffnen) {
         Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
@@ -707,6 +734,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private void laden(Long auswahlId) {
         List<Eintrag> eintraege = klausurService.klausurGruppen(studiengang.getId(), mitErgebnis.isSelected());
         planCache.clear(); // Pläne können sich seit dem letzten Laden geändert haben
+        doppelteAktualisieren();
         ignoriereAuswahl = true;
         try {
             tabelle.getItems().setAll(eintraege);

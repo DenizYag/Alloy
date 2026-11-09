@@ -85,6 +85,40 @@ public final class DatenExport {
         }
     }
 
+    /**
+     * Die Sicherung VOR einem bewussten Löschen (zum Beispiel doppelter Versuche): ein SQL-Skript {@code vor-loeschen-<Zeit>.sql} im
+     * Sicherungsordner. Der Name gehört nicht zu den Exporten des Beendens, die Aufbewahrung dort fasst es nie an. Nie überschreiben; leer bei jedem
+     * Fehler (dann darf nicht gelöscht werden).
+     */
+    public static Optional<Path> vorLoeschen(DatenPfad.Ort ort, LocalDateTime jetzt, Consumer<Path> schreiber) {
+        Path tmp = null;
+        try {
+            Files.createDirectories(ort.sicherungsordner());
+            Path ziel = ort.sicherungsordner().resolve("vor-loeschen-" + ZEIT.format(jetzt) + ".sql");
+            if (Files.exists(ziel)) {
+                return Optional.empty();
+            }
+            tmp = ort.sicherungsordner().resolve(ziel.getFileName() + ".tmp");
+            Files.deleteIfExists(tmp);
+            schreiber.accept(tmp);
+            if (!Files.isRegularFile(tmp) || Files.size(tmp) == 0) {
+                Files.deleteIfExists(tmp);
+                return Optional.empty();
+            }
+            Files.move(tmp, ziel);
+            return Optional.of(ziel);
+        } catch (IOException | RuntimeException problem) {
+            try {
+                if (tmp != null) {
+                    Files.deleteIfExists(tmp);
+                }
+            } catch (IOException | RuntimeException ignorieren) {
+                // die halbe Datei bleibt liegen, zählt aber nie als Sicherung (Endung .tmp)
+            }
+            return Optional.empty();
+        }
+    }
+
     /** Die Begleitdatei eines Exports: {@code <Name>.stand} mit den Zahlen, die der Export enthalten muss (Grundlage der Vollständigkeitsprüfung). */
     public static Path standDatei(Path export) {
         return export.resolveSibling(export.getFileName() + ".stand");

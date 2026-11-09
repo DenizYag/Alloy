@@ -142,10 +142,7 @@ public class StudienplanerFx extends Application {
     @Override
     public void start(Stage stage) {
         if (datenStart.laeuftSchon()) {
-            javafx.scene.control.Alert hinweis = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING,
-                    datenStart.warnung().orElse(""), javafx.scene.control.ButtonType.OK);
-            hinweis.setHeaderText(null);
-            hinweis.showAndWait();
+            Formularbausteine.hinweis(de.studienplaner.service.DatenSicherungText.LAEUFT_SCHON_TITEL, datenStart.warnung().orElse(""));
             javafx.application.Platform.exit();
             return;
         }
@@ -256,16 +253,10 @@ public class StudienplanerFx extends Application {
             if (angebot.isEmpty()) {
                 return;
             }
-            var ja = new javafx.scene.control.ButtonType(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_JA,
-                    javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-            var nein = new javafx.scene.control.ButtonType(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_NEIN,
-                    javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
-            var dialog = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
+            if (Formularbausteine.bestaetigen(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_TITEL,
                     de.studienplaner.service.DatenSicherungText.wiederherstellenFrage(angebot.get().export().getFileName().toString(),
-                            angebot.get().inhalt(), jetzt), ja, nein);
-            dialog.setTitle(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_TITEL);
-            dialog.setHeaderText(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_TITEL);
-            if (dialog.showAndWait().filter(ja::equals).isPresent()) {
+                            angebot.get().inhalt(), jetzt),
+                    de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_JA, de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_NEIN)) {
                 boolean ok = de.studienplaner.service.DatenWiederherstellung.vormerken(ort.get(), angebot.get());
                 Statusband.zeigen(ok ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.WARNUNG, ok
                         ? de.studienplaner.service.DatenSicherungText.VORGEMERKT : de.studienplaner.service.DatenSicherungText.VORMERKEN_FEHLER);
@@ -367,6 +358,10 @@ public class StudienplanerFx extends Application {
         nav.registrieren(Navigationsziel.KLAUSUREN, () -> {
             KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, aktuellesProfil);
             ansicht.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+            // Doppelte Versuche: vor dem Löschen schreibt die App ein SQL-Skript in den Sicherungsordner (ohne Sicherung wird nichts gelöscht).
+            ansicht.doppelteOeffnerSetzen(() -> datenStart.ort().flatMap(ort -> de.studienplaner.service.DatenExport.vorLoeschen(ort,
+                    java.time.LocalDateTime.now(), datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
+                            .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)))).map(datei -> datei.getFileName().toString()));
             ansicht.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
             zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
         });
