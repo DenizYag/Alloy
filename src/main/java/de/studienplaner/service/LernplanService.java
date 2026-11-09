@@ -365,6 +365,44 @@ public class LernplanService {
         return namen;
     }
 
+    /**
+     * Die Lernbilanz je Modul für das Semester: erledigte gegen Soll-Einheiten ({@link Lernbilanz}) der Module, die in einem Lernplan dieses
+     * Semesters stehen (Modul-Nummer → Bilanz; Module ohne Plan fehlen). Nur lesend, ändert nichts.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Lernbilanz> lernbilanz(Long profilId, int semesterNummer) {
+        Map<Long, Lernbilanz> ergebnis = new LinkedHashMap<>();
+        List<Lernplan> plaene = lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, semesterNummer);
+        if (plaene.isEmpty()) {
+            return ergebnis;
+        }
+        Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
+                .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
+        SemesterDatum.Zeitraum semester = semesterZeitraum(profilId, semesterNummer);
+        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
+        LocalDate heute = heute();
+        for (Lernplan plan : plaene) {
+            for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
+                ModulBestand b = bestand.get(lm.getModulId());
+                if (b == null || ergebnis.containsKey(lm.getModulId())) {
+                    continue; // das Modul gibt es nicht mehr, oder ein früherer Plan zählt schon
+                }
+                int erledigt = 0;
+                int faellig = 0;
+                for (KalenderTermin t : termine) {
+                    if (t.art() == KalenderArt.LERNEINHEIT && b.name().equals(t.modulName()) && t.ende() != null
+                            && semester.enthaelt(t.start().toLocalDate())) {
+                        int minuten = (int) Duration.between(t.start(), t.ende()).toMinutes();
+                        erledigt += t.aufgabeErledigt() ? minuten : 0;
+                        faellig += t.start().toLocalDate().isBefore(heute) ? minuten : 0;
+                    }
+                }
+                ergebnis.put(lm.getModulId(), new Lernbilanz(b.cp(), Lernstufe.valueOf(lm.getZielStufe()), erledigt, faellig));
+            }
+        }
+        return ergebnis;
+    }
+
     public List<LernplanPlan> plaene(Long profilId) {
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));

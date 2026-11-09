@@ -358,6 +358,7 @@ public class StudienplanerFx extends Application {
                     java.time.LocalDateTime.now(), datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
                             .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)))).map(datei -> datei.getFileName().toString()));
             ansicht.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
+            ansicht.lernbilanzSetzen(nr -> lernplanService.lernbilanz(aktuellesProfil.getId(), nr));
             zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
         });
         nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,

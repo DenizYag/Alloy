@@ -59,6 +59,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     static final double MODUL_BREITE = 140;
     /** "Ort" ist die einzige wachsende Spalte (Räume sind oft lang). */
     static final double ORT_MIN = 80;
+    /** "⚠ 12/28" in 13 px; mehr Platz hat die Tabelle bei 1280 px nicht (Summe aller Spalten höchstens 920). */
+    static final double BILANZ_BREITE = 64;
 
     private final KlausurService klausurService;
     private final ModulService modulService;
@@ -83,6 +85,53 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     // Je Semester: Modul-ID → Name des Lernplans (Spalte "Lernplan"); der Setter kommt nach dem Konstruktor, gelesen wird erst beim Zeichnen.
     private java.util.function.IntFunction<Map<Long, String>> lernplanNamen = nr -> Map.of();
     private final Map<Integer, Map<Long, String>> planCache = new java.util.HashMap<>();
+
+    // Je Semester: Modul-ID → Lernbilanz (Spalte "Lernbilanz"); der Setter kommt nach dem Konstruktor, gelesen wird erst beim Zeichnen.
+    private java.util.function.IntFunction<Map<Long, de.studienplaner.service.Lernbilanz>> lernbilanzen = nr -> Map.of();
+    private final Map<Integer, Map<Long, de.studienplaner.service.Lernbilanz>> bilanzCache = new java.util.HashMap<>();
+
+    /** Liefert je Semester die Lernbilanz der Module (Modul-ID → erledigt von Soll) für die Spalte "Lernbilanz". */
+    void lernbilanzSetzen(java.util.function.IntFunction<Map<Long, de.studienplaner.service.Lernbilanz>> bilanzen) {
+        this.lernbilanzen = bilanzen;
+        bilanzCache.clear();
+        tabelle.refresh();
+    }
+
+    private de.studienplaner.service.Lernbilanz bilanzVon(Eintrag e) {
+        if (e == null || e.istKopf() || e.zeile().semester() == null) {
+            return null;
+        }
+        return bilanzCache.computeIfAbsent(e.zeile().semester(), lernbilanzen::apply).get(e.zeile().modulId());
+    }
+
+    /** Die Spalte "Lernbilanz": erledigte von Soll-Einheiten; orange mit ⚠ bei Rückstand, solange die Prüfung aussteht (blockiert nichts). */
+    private TableColumn<Eintrag, Eintrag> bilanzSpalte() {
+        TableColumn<Eintrag, Eintrag> spalte = spalte(de.studienplaner.service.LernbilanzText.SPALTE, e -> e);
+        spalte.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(Eintrag e, boolean leer) {
+                super.updateItem(e, leer);
+                setText(null);
+                setTooltip(null);
+                pseudoClassStateChanged(Formularbausteine.WARNFELD, false);
+                if (leer || e == null || e.istKopf()) {
+                    return;
+                }
+                de.studienplaner.service.Lernbilanz b = bilanzVon(e);
+                if (b == null) {
+                    setText(de.studienplaner.service.LernbilanzText.KEIN_PLAN);
+                    setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.LernbilanzText.KEIN_PLAN_TIPP));
+                    return;
+                }
+                boolean pruefungOffen = e.zeile().ergebnis() == Versuchsergebnis.GEPLANT && (e.zeile().datum() == null || e.zeile().resttage() >= 0);
+                boolean rueckstand = pruefungOffen && b.rueckstand();
+                setText((rueckstand ? "⚠ " : "") + de.studienplaner.service.LernbilanzText.zelle(b));
+                setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.LernbilanzText.tipp(b, rueckstand)));
+                pseudoClassStateChanged(Formularbausteine.WARNFELD, rueckstand);
+            }
+        });
+        return spalte;
+    }
 
     /** Liefert je Semester die Lernpläne der Module (Modul-ID → Plan-Name) für die Spalte "Lernplan". */
     void lernplanNamenSetzen(java.util.function.IntFunction<Map<Long, String>> namen) {
@@ -203,6 +252,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 e -> e.istKopf() ? null : e.zeile().ergebnis(),
                 e -> e.istKopf() ? null : e.zeile().note()));
         // Nur Anzeige (wie im Klausur-Planer): Haken, wenn das Modul in einem Lernplan des Semesters der Zeile angehakt ist.
+        tabelle.getColumns().add(bilanzSpalte());
         tabelle.getColumns().add(HakenSpalte.<Eintrag>anzeige(LernplanText.PLANER_SPALTE, e -> planNameVon(e) != null,
                 e -> LernplanText.imPlanTipp(planNameVon(e))));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
@@ -228,6 +278,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 case "Verbleibend" -> fest(spalte, 90);
                 case "Versuch" -> fest(spalte, 60);
                 case LernplanText.PLANER_SPALTE -> fest(spalte, HakenSpalte.ANZEIGE_BREITE);
+                case de.studienplaner.service.LernbilanzText.SPALTE -> fest(spalte, BILANZ_BREITE);
                 default -> { }
             }
         }
