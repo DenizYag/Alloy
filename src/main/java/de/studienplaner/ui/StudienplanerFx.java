@@ -319,9 +319,21 @@ public class StudienplanerFx extends Application {
                 () -> nav.geheZu(Navigationsziel.ARBEIT_EINSAETZE),
                 () -> nav.geheZu(Navigationsziel.PROGNOSE),
                 zitat,
-                // Info-Box "Heute": zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht auf diesem Tag.
-                tagesBox()));
+                // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Lernfortschritt".
+                menueSeitenleiste()));
 
+    }
+
+    /** Die rechte Spalte des Menüs: oben die Box "Heute" (füllt den Platz), unten die Box "Lernfortschritt". */
+    private javafx.scene.layout.VBox menueSeitenleiste() {
+        TagesBox heute = tagesBox();
+        javafx.scene.layout.VBox.setVgrow(heute, javafx.scene.layout.Priority.ALWAYS);
+        javafx.scene.layout.VBox leiste = new javafx.scene.layout.VBox(12, heute, new LernfortschrittBox(
+                spring.getBean(de.studienplaner.service.NachholenService.class), aktuellesProfil.getId(), () -> nav.geheZu(Navigationsziel.LERNPLANER)));
+        leiste.setMinWidth(TagesBox.BREITE);
+        leiste.setPrefWidth(TagesBox.BREITE);
+        leiste.setMaxWidth(TagesBox.BREITE);
+        return leiste;
     }
 
     /** Die Info-Box "Heute"; fehlt bei einer aktuellen Klausur der Termin, zeigt sie den Hinweis auf den Klausur-Termin-Import. */
@@ -431,7 +443,9 @@ public class StudienplanerFx extends Application {
                         Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_GELOESCHT);
                     }
                 });
-        zeigeUnterseite(ansicht, Navigationsziel.LERNPLANER);
+        LernplanHeuteAnsicht heute = new LernplanHeuteAnsicht(spring.getBean(de.studienplaner.service.NachholenService.class), profilId,
+                kalenderService::heute, () -> layout.getScene().getWindow());
+        zeigeUnterseite(new LernplanSeite(ansicht, heute), Navigationsziel.LERNPLANER);
     }
 
     /** Ein gespeicherter Plan wird bearbeitet, sonst entsteht ein neuer; mit Entwurfsnummer geht es im gespeicherten Stand weiter. */

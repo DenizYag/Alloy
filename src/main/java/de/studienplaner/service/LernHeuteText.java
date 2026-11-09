@@ -1,0 +1,79 @@
+package de.studienplaner.service;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+
+/** Die Texte des Reiters "Heute" im Lern-Planer, des Nachholens und der Menü-Box "Lernfortschritt"; Texte mit Zahlen sind Methoden. */
+public final class LernHeuteText {
+
+    private LernHeuteText() {
+    }
+
+    public static final String REITER_PLAENE = "Pläne";
+    public static final String REITER_HEUTE = "Heute";
+    public static final String UEBERFAELLIG = "Überfällig";
+    public static final String UEBERFAELLIG_TIPP = "Lerneinheiten vor heute, die nicht abgehakt sind und deren Modul noch eine Prüfung vor sich hat.";
+    public static final String NICHTS_UEBERFAELLIG = "Nichts überfällig. Alle Einheiten vor heute sind erledigt oder gehören zu einer Prüfung, die vorbei ist.";
+    public static final String NACHHOLEN = "Neu verteilen";
+    public static final String NACHHOLEN_TIPP = "Zeigt einen Vorschlag, wo du die überfälligen Einheiten nachholen kannst. Es wird nichts verschoben, bis du bestätigst.";
+    public static final String NACHHOLEN_TITEL = "Überfälliges neu verteilen";
+    public static final String NACHHOLEN_ERKLAERUNG = "Die überfälligen Einheiten bekommen ab morgen einen neuen Platz vor der Prüfung. Die Regeln des Verteilers gelten "
+            + "(Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Gelöscht wird nichts.";
+    public static final String VERSCHIEBEN = "Verschieben";
+    public static final String SCHLIESSEN = "Schließen";
+    public static final String KEIN_PLATZ = "Kein Platz bis zur Prüfung";
+    public static final String NICHTS_ZU_VERSCHIEBEN = "Keine Einheit hat einen neuen Platz.";
+    public static final String SPALTE_MODUL = "Modul";
+    public static final String SPALTE_EINHEIT = "Einheit";
+    public static final String SPALTE_GEPLANT = "Geplant am";
+    public static final String SPALTE_TAGE = "Überfällig";
+    public static final String SPALTE_PRUEFUNG = "Prüfung";
+    public static final String SPALTE_NEU = "Neuer Platz";
+    public static final String FORTSCHRITT = "Fortschritt";
+    public static final String KEIN_PLAN = "Du hast noch keinen aktiven Lernplan. Lege im Reiter Pläne einen an.";
+    public static final String BOX_TITEL = "Lernfortschritt";
+    public static final String BOX_KEIN_PLAN = "Noch kein aktiver Lernplan.";
+    public static final String BOX_OEFFNEN = "Zum Lern-Planer ›";
+
+    private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter KURZ = DateTimeFormatter.ofPattern("dd.MM. HH:mm");
+
+    public static String tag(LocalDate datum) {
+        return datum.format(TAG);
+    }
+
+    /** Der neue Platz in der Vorschau: "12.11. 09:00 (60 Minuten Abstand ...)" ohne Warnung. */
+    public static String neuerPlatz(java.time.LocalDateTime beginn) {
+        return beginn.format(KURZ);
+    }
+
+    public static String tageUeberfaellig(long tage) {
+        return tage == 1 ? "1 Tag" : tage + " Tage";
+    }
+
+    public static String ueberfaelligZeile(int anzahl) {
+        return anzahl == 1 ? "1 Einheit überfällig" : anzahl + " Einheiten überfällig";
+    }
+
+    public static String frage(int anzahl) {
+        return anzahl == 1 ? "Eine Einheit an den neuen Platz verschieben?" : anzahl + " Einheiten an ihren neuen Platz verschieben?";
+    }
+
+    public static String verschoben(int anzahl) {
+        return anzahl == 1 ? "Eine Einheit verschoben." : anzahl + " Einheiten verschoben.";
+    }
+
+    /** Fortschritt des aktiven Plans: "34 % erledigt (12 von 35 Stunden)". */
+    public static String fortschritt(int prozent, int erledigtMin, int geplantMin) {
+        return prozent + " % erledigt (" + stunden(erledigtMin) + " von " + stunden(geplantMin) + " Stunden)";
+    }
+
+    public static String heuteZeile(int geplant, int erledigt) {
+        return geplant == 0 ? "Heute keine Lerneinheit geplant." : "Heute: " + erledigt + " von " + geplant + " Einheiten erledigt.";
+    }
+
+    private static String stunden(int minuten) {
+        double h = minuten / 60.0;
+        return h == Math.rint(h) ? String.valueOf((int) h) : String.format(java.util.Locale.GERMANY, "%.1f", h);
+    }
+}

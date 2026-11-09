@@ -2024,3 +2024,16 @@
     -fx-stroke: -sprechblase-rand;
     -fx-stroke-width: 1;
 }
+
+/* Menü-Box "Lernfortschritt" (unter der Box "Heute"): Karte wie die übrigen Boxen; überfällige Einheiten in Orange mit ⚠. */
+.lern-box {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 12;
+}
+
+.lern-ueberfaellig {
+    -fx-text-fill: -meldung-warnung;
+    -fx-font-weight: bold;
+}
