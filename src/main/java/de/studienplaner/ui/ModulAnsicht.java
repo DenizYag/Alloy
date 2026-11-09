@@ -86,6 +86,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     // Tabelle und rechtes Feld nebeneinander; die Versuchsseite ersetzt beide.
     private HBox inhalt;
     private final RechtspanelSteuerung<ModulZeile> steuerung;
+    // Öffnet das Fenster "Materialplan" des gewählten Moduls (null, solange es niemand setzt, zum Beispiel in Tests); gelesen wird beim Zeichnen des Panels.
+    private java.util.function.Consumer<ModulZeile> materialOeffner;
 
     // --- Formular ---
     private final VBox formular;
@@ -166,7 +168,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         steuerung = new RechtspanelSteuerung<>(tabelle, ModulZeile::id,
                 () -> PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(studiengang.getId()), this::neuesModul),
                 z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul,
-                        () -> versucheOeffnen(z)));
+                        () -> versucheOeffnen(z), materialOeffner == null ? null : () -> materialOeffner.accept(z)));
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);
@@ -246,6 +248,12 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     /** Ersetzt Tabelle und Formular durch die Versuchsseite des Moduls. */
+    /** Setzt den Öffner für den Link "Materialplan ›" im Modul-Panel. */
+    void materialplanOeffnerSetzen(java.util.function.Consumer<ModulZeile> oeffner) {
+        this.materialOeffner = oeffner;
+        steuerung.anzeigen();
+    }
+
     private void versucheOeffnen(ModulZeile zeile) {
         // Methodenverweise: versucheSchliessen läuft bei "Zurück zu den Modulen",
         // modulAusVersuchenBearbeiten beim Knopf "Modul bearbeiten" auf der Versuchsseite.

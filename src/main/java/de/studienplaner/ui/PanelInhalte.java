@@ -123,6 +123,11 @@ final class PanelInhalte {
 
     /** Wie oben; mit {@code detail} stehen das Kürzel und der Block "Weitere Angaben" dabei (nur gesetzte Felder). */
     static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche) {
+        return modul(z, detail, studiengang, neu, versuche, null);
+    }
+
+    /** Wie oben; mit {@code material} steht der Link "Materialplan ›" dabei (Folien und Übungsblätter des Moduls planen). */
+    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Modul");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -162,6 +167,9 @@ final class PanelInhalte {
         if (versuche != null) {
             // Die Versuchsseite des gewählten Moduls (der Doppelklick in der Tabelle bearbeitet das Modul).
             box.getChildren().add(HilfeLink.aktion(PanelTexte.LINK_VERSUCHE, versuche));
+        }
+        if (material != null) {
+            box.getChildren().add(HilfeLink.aktion(de.studienplaner.service.MaterialplanText.LINK, material));
         }
         hinzufuegen(box, "Modul hinzufügen", neu);
         return box;

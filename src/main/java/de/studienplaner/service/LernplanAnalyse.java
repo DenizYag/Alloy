@@ -205,7 +205,7 @@ public final class LernplanAnalyse {
     }
 
     /** Der Rang des Moduls unter den Modulen des Tages (1 = zuerst gelegt); ein neues Modul steht hinter allen. */
-    private static int rang(Tag tag, long modulId) {
+    static int rang(Tag tag, long modulId) {
         if (tag == null) {
             return 1;
         }
@@ -254,7 +254,7 @@ public final class LernplanAnalyse {
         return -1;
     }
 
-    private static boolean frei(int k, int einheit, long modulId, int meinRang, List<Belegt> heute, Tag tag) {
+    static boolean frei(int k, int einheit, long modulId, int meinRang, List<Belegt> heute, Tag tag) {
         int t = k + einheit;
         for (Belegt b : heute) {
             int ab = abstand(b);

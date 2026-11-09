@@ -348,8 +348,14 @@ public class StudienplanerFx extends Application {
         nav.registrieren(Navigationsziel.MENUE, this::zeigeMenue);
         nav.registrieren(Navigationsziel.MODULBEREICHE, () -> zeigeUnterseite(
                 new ModulbereichAnsicht(modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULBEREICHE));
-        nav.registrieren(Navigationsziel.MODULE, () -> zeigeUnterseite(new ModulAnsicht(modulService, klausurService,
-                modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULE));
+        nav.registrieren(Navigationsziel.MODULE, () -> {
+            ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, aktuellesProfil);
+            // Link "Materialplan ›" im Modul-Panel: Folien und Übungsblätter planen (Fenster neben dem Hauptfenster).
+            ansicht.materialplanOeffnerSetzen(z -> MaterialplanDialog.zeigen(layout.getScene().getWindow(),
+                    spring.getBean(de.studienplaner.service.MaterialplanService.class), aktuellesProfil.getId(), z.id(), z.name(),
+                    kalenderService.heute()));
+            zeigeUnterseite(ansicht, Navigationsziel.MODULE);
+        });
         nav.registrieren(Navigationsziel.KLAUSUREN, () -> {
             KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, aktuellesProfil);
             ansicht.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));

@@ -23,4 +23,6 @@ public interface KalendereintragRepository extends JpaRepository<Kalendereintrag
 
     /** Die Lerneinheiten eines Lernplans. */
     List<Kalendereintrag> findByLernplanId(Long lernplanId);
+
+    List<Kalendereintrag> findByMaterialplanId(Long materialplanId);
 }

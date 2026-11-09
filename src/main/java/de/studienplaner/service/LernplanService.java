@@ -207,6 +207,44 @@ public class LernplanService {
                 .toList();
     }
 
+    /**
+     * Die Umgebung für Platzsuche und Regelprüfung einzelner Lerneinheiten ({@link Verteilerregeln}) zwischen zwei Tagen: die Lernoptionen des
+     * Profils, die belegten Zeiten (feste Termine, Arbeit, Klausuren, lernfreie Tage aller Pläne) und die schon vorhandenen Lerneinheiten.
+     * Nur lesend.
+     */
+    public record Platzkontext(LernOptionen optionen, List<LernplanAnalyse.Belegt> belegt, List<LernplanAnalyse.Einheit> einheiten) { }
+
+    public Platzkontext platzkontext(Long profilId, LocalDate von, LocalDate bis) {
+        LernOptionen optionen = einstellungService.lernOptionen(profilId);
+        Map<String, Long> ids = modulService.bestandVon(profilId).stream().collect(Collectors.toMap(ModulBestand::name, ModulBestand::id, (a, b) -> a));
+        List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>();
+        List<LernplanAnalyse.Belegt> belegt = new ArrayList<>();
+        for (KalenderTermin t : kalenderService.termineImZeitraum(profilId, von, bis)) {
+            if (t.ende() == null || !t.start().toLocalDate().equals(t.ende().toLocalDate())) {
+                continue;
+            }
+            if (t.art() == KalenderArt.LERNEINHEIT) {
+                Long modulId = ids.get(t.modulName());
+                if (modulId != null) {
+                    einheiten.add(new LernplanAnalyse.Einheit(modulId, t.start().toLocalDate(), t.start().getHour() * 60 + t.start().getMinute(),
+                            (int) Duration.between(t.start(), t.ende()).toMinutes()));
+                }
+            } else if (t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT || (t.klausur() != null && !t.klausur().ganztaegig())) {
+                int weg = t.art() == KalenderArt.ARBEIT && t.arbeit() != null && t.arbeit().wegMinuten() != null ? t.arbeit().wegMinuten() : 0;
+                belegt.add(new LernplanAnalyse.Belegt(t.start().toLocalDate(), t.start().toLocalTime(), t.ende().toLocalTime(), weg,
+                        t.art() == KalenderArt.ARBEIT, t.art().zaehltAlsPause()));
+            }
+        }
+        for (Lernplan plan : lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId)) {
+            for (LernplanLernfrei z : lernfreiRepository.findByLernplanId(plan.getId())) {
+                for (LocalDate tag = z.getVon(); !tag.isAfter(z.getBis()); tag = tag.plusDays(1)) {
+                    belegt.add(LernplanAnalyse.Belegt.ganzerTag(tag));
+                }
+            }
+        }
+        return new Platzkontext(optionen, belegt, einheiten);
+    }
+
     public LernplanAnalyse.Ergebnis analyse(Long profilId, LernplanEntwurf entwurf) {
         return LernplanAnalyse.analysiere(eingabe(profilId, entwurf));
     }
