@@ -102,8 +102,9 @@ Vorstellungsgespräch gedacht.
 | Lauf L2b (Teil A) | Kalender: Standarddatum vom gewählten Tag (`StandardDatum`, `KalenderFormular.tagWaehlen`), Bearbeitungszeit je Termin als Ausnahme (`einsatz_abweichung.dauer_minuten`, `KalenderService.dauerAusnahmeSetzen/wirksameDauer`), Hilfetext als Tooltip, einheitliche Sperr-Regel für Serien-Ausnahmen. |
 | Lauf L2 (Teil A) | Übungsblatt: geplante Bearbeitungszeit (Dropdown im Kalender-Formular, Spalte `dauer_minuten`, reine Klasse `Bearbeitungszeit`, vorbelegt mit der Einheitsdauer, Altbestand „Nicht festgelegt“, gilt für die Serie). |
 | Lauf L1 (Teil A) | Allgemeine Optionen pro Profil: Menüpunkt im Dropdown des Profilnamens, Seite `OptionenAnsicht` (sofort gespeichert, „Auf Standard zurücksetzen“ mit Rückfrage), Entity `Einstellung` mit `EinstellungService` und der Liste `Option`; Optionen: Einheitsdauer und die beiden Werte der Liste „Anstehend“ im Kalender. |
+| Block B | Datenschutz (`DatenZaehler`, `DatenSperre`, `DatenWiederherstellung`), Doppelte Versuche (`DoppelteVersuche`), Weisheiten (`WeisheitText`), Spalte „Bilanz“ (`Lernbilanz`), Materialplan (`Materialplan`, `Materialtermine`, `MaterialplanService`), Verteilerregeln (`Verteilerregeln`), Heute und Nachholen (`NachholenService`, `LernplanSeite`, `LernfortschrittBox`), Ziehen im Wochenplan, Tipps mit IDs (`TippText`). Details: `docs/REGELN-DETAIL.md` (Block B). Tests: 2535. |
 
-Noch nicht gebaut: Lernplaner, Semesterplaner (die Kacheln sind gesperrt).
+Noch nicht gebaut: Semesterplaner (die Kachel ist gesperrt).
 
 ---
 
