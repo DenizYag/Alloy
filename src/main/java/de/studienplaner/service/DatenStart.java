@@ -55,11 +55,14 @@ public final class DatenStart {
                 ort = u.ort();
                 umzug = u.hinweise();
             }
+            // Eine vorgemerkte Wiederherstellung läuft zuerst, noch vor der Start-Sicherung und vor Spring.
+            Optional<String> wiederhergestellt = DatenWiederherstellung.ausfuehren(ort, jetzt);
             Ergebnis ergebnis = vorbereiten(ort, jetzt, System.getProperties());
-            if (umzug.isEmpty()) {
+            if (umzug.isEmpty() && wiederhergestellt.isEmpty()) {
                 return ergebnis;
             }
             java.util.List<String> teile = new java.util.ArrayList<>(umzug);
+            wiederhergestellt.ifPresent(teile::add);
             ergebnis.warnung().ifPresent(teile::add);
             return new Ergebnis(ergebnis.ort(), Optional.of(String.join(" ", teile)), ergebnis.winzig(), false);
         } catch (RuntimeException problem) {

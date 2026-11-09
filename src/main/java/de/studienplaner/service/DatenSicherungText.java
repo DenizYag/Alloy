@@ -67,6 +67,32 @@ public final class DatenSicherungText {
                         .orElse("Eine saubere Sicherung gibt es noch nicht, Sicherungen liegen im Sicherungsordner (Optionen, Bereich Daten).");
     }
 
+    /** Dialog beim Start, wenn Daten fehlen und ein vollständiger SQL-Export da ist (Zahlen: was im Export steht, was die Datenbank jetzt hat). */
+    public static final String WIEDERHERSTELLEN_TITEL = "Aus dem letzten SQL-Export wiederherstellen?";
+    public static final String WIEDERHERSTELLEN_JA = "Wiederherstellen";
+    public static final String WIEDERHERSTELLEN_NEIN = "Nicht jetzt";
+
+    public static String wiederherstellenFrage(String exportName, DatenStand export, DatenStand jetzt) {
+        return "Der Export " + exportName + " ist vollständig geprüft und enthält " + zusammen(export) + ". Die Datenbank hat jetzt " + zusammen(jetzt)
+                + ".\n\nVor dem Tausch wird die jetzige Datenbank kopiert und nichts gelöscht. Der Tausch geschieht beim nächsten Start; schließe die App danach selbst.";
+    }
+
+    public static String zusammen(DatenStand s) {
+        return s.profile() + " Profile, " + s.module() + " Module, " + s.versuche() + " Versuche";
+    }
+
+    public static final String VORGEMERKT = "Vorgemerkt: Beim nächsten Start wird aus dem Export wiederhergestellt. Schließe die App jetzt.";
+    public static final String VORMERKEN_FEHLER = "Das Vormerken hat nicht geklappt. Die Daten sind unverändert.";
+
+    public static String wiederhergestellt(String exportName, DatenStand stand, Optional<String> kopie) {
+        return "Wiederhergestellt aus " + exportName + ": " + zusammen(stand) + "."
+                + kopie.map(k -> " Die Datenbank davor liegt als " + k + " im Sicherungsordner.").orElse("");
+    }
+
+    public static String wiederherstellenFehler(String grund) {
+        return "Die Wiederherstellung wurde nicht ausgeführt (" + grund + "). Die Datenbank ist unverändert.";
+    }
+
     /** Beim zweiten Start auf demselben Datenordner (Hinweisfenster, danach beendet sich die App). */
     public static String laeuftSchon(java.util.Optional<Long> nummer) {
         return "Der Studienplaner läuft schon" + nummer.map(n -> " (Prozess " + n + ")").orElse("")

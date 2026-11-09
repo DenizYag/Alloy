@@ -238,6 +238,41 @@ public class StudienplanerFx extends Application {
         });
         stage.show();
         Vorwaermen.imLeerlauf(); // die erste Seite jeder Art soll nicht das Zehnfache der folgenden kosten
+        javafx.application.Platform.runLater(this::wiederherstellenAnbieten);
+    }
+
+    /**
+     * Fehlen Daten und gibt es einen nachweislich vollständigen SQL-Export, fragt ein Dialog, ob daraus wiederhergestellt werden soll
+     * ({@code DatenWiederherstellung}). Ja merkt es nur vor (der Tausch geschieht beim nächsten Start nach einer Kopie); nie automatisch.
+     */
+    private void wiederherstellenAnbieten() {
+        try {
+            var ort = datenStart.ort();
+            if (ort.isEmpty()) {
+                return;
+            }
+            var jetzt = spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell();
+            var angebot = de.studienplaner.service.DatenWiederherstellung.angebot(ort.get(), jetzt);
+            if (angebot.isEmpty()) {
+                return;
+            }
+            var ja = new javafx.scene.control.ButtonType(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_JA,
+                    javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+            var nein = new javafx.scene.control.ButtonType(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_NEIN,
+                    javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
+            var dialog = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                    de.studienplaner.service.DatenSicherungText.wiederherstellenFrage(angebot.get().export().getFileName().toString(),
+                            angebot.get().inhalt(), jetzt), ja, nein);
+            dialog.setTitle(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_TITEL);
+            dialog.setHeaderText(de.studienplaner.service.DatenSicherungText.WIEDERHERSTELLEN_TITEL);
+            if (dialog.showAndWait().filter(ja::equals).isPresent()) {
+                boolean ok = de.studienplaner.service.DatenWiederherstellung.vormerken(ort.get(), angebot.get());
+                Statusband.zeigen(ok ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.WARNUNG, ok
+                        ? de.studienplaner.service.DatenSicherungText.VORGEMERKT : de.studienplaner.service.DatenSicherungText.VORMERKEN_FEHLER);
+            }
+        } catch (RuntimeException keinAngebot) {
+            // Das Angebot ist nur eine Hilfe: Fehler hier dürfen den Start nie stören.
+        }
     }
 
     // ---------- Navigation ----------
