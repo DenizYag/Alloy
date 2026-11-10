@@ -101,7 +101,15 @@ class MaterialplanUiTest {
                 dialog.wurzelFuerTest().applyCss();
                 ((javafx.scene.layout.Region) dialog.wurzelFuerTest()).layout();
                 assertThat(SeitenPruefung.gekuerzt(dialog.wurzelFuerTest())).as("nichts mit … gekürzt").isEmpty();
+                assertThat(dialog.fristFeldFuerTest().getText()).as("Frist ist mit 7 Tagen vorbelegt").isEqualTo("7");
+                assertThat(dialog.wurzelFuerTest().lookupAll(".materialplan-hinweis").stream().map(n -> ((javafx.scene.control.Label) n).getText()))
+                        .as("Hinweis neben dem Feld").containsExactly("0 oder leer = keine Frist");
                 dialog.felderSetzenFuerTest(3, 2);
+                dialog.skriptSetzenFuerTest(1);
+                dialog.sonstigesSetzenFuerTest("Praktikum", 2);
+                dialog.wurzelFuerTest().applyCss();
+                ((javafx.scene.layout.Region) dialog.wurzelFuerTest()).layout();
+                assertThat(SeitenPruefung.gekuerzt(dialog.wurzelFuerTest())).as("auch mit eigener Zeile nichts gekürzt").isEmpty();
                 assertThat(dialog.speichernFuerTest()).isTrue();
             } finally {
                 dialog.fensterFuerTest().close();
@@ -109,9 +117,122 @@ class MaterialplanUiTest {
             return null;
         });
 
-        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 0 von 3, Blätter 0 von 2");
-        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.FOLIEN).count()).isEqualTo(3);
+        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 0 von 3, Skript 0 von 1, Blätter 0 von 2, Praktikum 0 von 2");
+        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.FOLIEN).count()).as("3 Folien, 1 Skript, 2 Praktikum").isEqualTo(6);
         assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.UEBUNGSBLATT).count()).isEqualTo(2);
+    }
+
+    @Test
+    void dieFristIstEinZahlenfeldNullOderLeerHeisstKeineFristUngueltigesIstEinFeldfehlerUndSpeichertNichts() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielfach Mu", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long modul = modulService.modulAnlegen(p.getId(), "Beispielmodul Frist", 6, null, null, Semesterlage.BEIDE, false, null).id();
+
+        fx(() -> {
+            MaterialplanDialog dialog = MaterialplanDialog.zeigen(null, material, p.getId(), modul, "Beispielmodul Frist", LocalDate.of(2027, 2, 15));
+            try {
+                dialog.felderSetzenFuerTest(1, 1);
+                javafx.scene.control.TextField feld = dialog.fristFeldFuerTest();
+                for (String falsch : new String[] {"abc", "-2", "91"}) {
+                    feld.setText(falsch);
+                    assertThat(dialog.speichernFuerTest()).as("ungültig: " + falsch).isFalse();
+                    assertThat(FehlerZelle.hat(feld)).as("roter Rand bei " + falsch).isTrue();
+                }
+                assertThat(material.laden(modul)).as("nichts gespeichert").isEmpty();
+                feld.setText("5");
+                assertThat(FehlerZelle.hat(feld)).as("der Rand verschwindet, sobald der Wert passt").isFalse();
+                assertThat(dialog.speichernFuerTest()).isTrue();
+                assertThat(material.laden(modul).orElseThrow().fristTage()).isEqualTo(5);
+
+                feld.setText("");
+                assertThat(dialog.speichernFuerTest()).as("leer = keine Frist").isTrue();
+                assertThat(material.laden(modul).orElseThrow().fristTage()).isNull();
+            } finally {
+                dialog.fensterFuerTest().close();
+            }
+            // Wieder öffnen: "Aus" steht als 0, eine Frist mit Tagen bleibt stehen.
+            MaterialplanDialog neu = MaterialplanDialog.zeigen(null, material, p.getId(), modul, "Beispielmodul Frist", LocalDate.of(2027, 2, 15));
+            try {
+                assertThat(neu.fristFeldFuerTest().getText()).isEqualTo("0");
+                neu.fristFeldFuerTest().setText("14");
+                assertThat(neu.speichernFuerTest()).isTrue();
+            } finally {
+                neu.fensterFuerTest().close();
+            }
+            MaterialplanDialog nochmal = MaterialplanDialog.zeigen(null, material, p.getId(), modul, "Beispielmodul Frist", LocalDate.of(2027, 2, 15));
+            try {
+                assertThat(nochmal.fristFeldFuerTest().getText()).isEqualTo("14");
+            } finally {
+                nochmal.fensterFuerTest().close();
+            }
+            return null;
+        });
+    }
+
+    /** Fehler beim Speichern: roter Rand am Feld und eine Blase im Formular; das Statusband bleibt still, nichts wird gespeichert. */
+    @Test
+    void fehlerStehenAmFeldUndInEinerBlaseNieImStatusband() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielfach Nu", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long modul = modulService.modulAnlegen(p.getId(), "Beispielmodul Fehler", 6, null, null, Semesterlage.BEIDE, false, null).id();
+
+        fx(() -> {
+            MaterialplanDialog dialog = MaterialplanDialog.zeigen(null, material, p.getId(), modul, "Beispielmodul Fehler", LocalDate.of(2027, 2, 15));
+            try {
+                long still = Statusband.gezaehlt();
+                // 1. Frist "abc": roter Rand an der Frist
+                dialog.felderSetzenFuerTest(1, 0);
+                dialog.fristFeldFuerTest().setText("abc");
+                fehlerAn(dialog, dialog.fristFeldFuerTest(), still);
+                dialog.fristFeldFuerTest().setText("7");
+                // 2. ein Datum, das es nicht gibt
+                dialog.ersteFuerTest().getEditor().setText("31.02.2027");
+                fehlerAn(dialog, dialog.ersteFuerTest(), still);
+                KalenderFormular.datumSetzen(dialog.ersteFuerTest(), LocalDate.of(2027, 2, 15));
+                // 3. Uhrzeit einer gefüllten Zeile unlesbar
+                dialog.folienUhrzeitFuerTest().setText("2599");
+                fehlerAn(dialog, dialog.folienUhrzeitFuerTest(), still);
+                dialog.folienUhrzeitFuerTest().setText("10:00");
+                // 4. keine Anzahl in irgendeiner Zeile
+                dialog.felderSetzenFuerTest(0, 0);
+                fehlerAn(dialog, dialog.folienAnzahlFuerTest(), still);
+                // 5. letztes Datum vor dem ersten
+                dialog.felderSetzenFuerTest(1, 0);
+                KalenderFormular.datumSetzen(dialog.letzteFuerTest(), LocalDate.of(2027, 2, 1));
+                fehlerAn(dialog, dialog.letzteFuerTest(), still);
+                // 6. zu wenige Termine bis zum letzten Datum: Anzahl und letztes Datum
+                KalenderFormular.datumSetzen(dialog.letzteFuerTest(), LocalDate.of(2027, 2, 16));
+                dialog.felderSetzenFuerTest(5, 0);
+                fehlerAn(dialog, dialog.folienAnzahlFuerTest(), still);
+                assertThat(FehlerZelle.hat(dialog.letzteFuerTest())).as("auch das letzte Datum hat den Rand").isTrue();
+                // 7. eigene Zeile ohne Namen
+                dialog.felderSetzenFuerTest(0, 0);
+                dialog.sonstigesSetzenFuerTest("", 1);
+                KalenderFormular.datumSetzen(dialog.letzteFuerTest(), LocalDate.of(2027, 6, 1));
+                fehlerAn(dialog, dialog.sonstigeNameFuerTest(0), still);
+                assertThat(material.laden(modul)).as("nichts gespeichert").isEmpty();
+
+                // Der Rand verschwindet bei der nächsten Änderung; richtige Werte speichern, die Bestätigung geht ins Statusband.
+                dialog.sonstigeNameFuerTest(0).setText("Praktikum");
+                assertThat(FehlerZelle.hat(dialog.sonstigeNameFuerTest(0))).isFalse();
+                assertThat(dialog.speichernFuerTest()).isTrue();
+                assertThat(Statusband.gezaehlt()).as("genau die grüne Bestätigung").isEqualTo(still + 1);
+                assertThat(Statusband.letzterTyp()).isNotEqualTo(MeldungBox.Typ.FEHLER);
+                assertThat(material.laden(modul)).isPresent();
+            } finally {
+                Sprechblase.schliessen();
+                dialog.fensterFuerTest().close();
+            }
+            return null;
+        });
+    }
+
+    /** Speichern abgewiesen: Rand am Feld, genau eine Blase (am Feld oder daneben), Statusband unverändert. */
+    private void fehlerAn(MaterialplanDialog dialog, javafx.scene.Node feld, long still) {
+        Sprechblase.schliessen();
+        assertThat(dialog.speichernFuerTest()).as("abgewiesen").isFalse();
+        assertThat(FehlerZelle.hat(feld)).as("roter Rand am betroffenen Feld").isTrue();
+        assertThat(Sprechblase.anzahl()).as("eine Blase im Formular").isEqualTo(1);
+        assertThat(Statusband.gezaehlt()).as("kein Fehler im Statusband").isEqualTo(still);
+        Sprechblase.schliessen();
     }
 
     @Test

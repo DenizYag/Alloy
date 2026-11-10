@@ -239,7 +239,7 @@ class MenuewechselGrenzTest {
             Map<String, Supplier<Node>> seiten = new LinkedHashMap<>();
             Map<String, int[]> grenzen = new LinkedHashMap<>();
             seiten.put("Menü", () -> new ProfilMenue(p, statistikService.statistikVon(id).erreichteCp(), () -> { }, () -> { }, () -> { }, () -> { },
-                    () -> { }, () -> { }, () -> { }, "Text",
+                    () -> { }, () -> { }, () -> { }, new de.studienplaner.service.WeisheitText.Zitat("Text.", "Name"),
                     new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
             grenzen.put("Menü", new int[] {60, 30});
             seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, p));

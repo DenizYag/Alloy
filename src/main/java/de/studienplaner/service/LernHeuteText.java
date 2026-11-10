@@ -14,15 +14,19 @@ public final class LernHeuteText {
     public static final String UEBERFAELLIG = "Überfällig";
     public static final String UEBERFAELLIG_TIPP = "Lerneinheiten vor heute, die nicht abgehakt sind und deren Modul noch eine Prüfung vor sich hat.";
     public static final String NICHTS_UEBERFAELLIG = "Nichts überfällig. Alle Einheiten vor heute sind erledigt oder gehören zu einer Prüfung, die vorbei ist.";
-    public static final String NACHHOLEN = "Neu verteilen";
+    /** Der Knopf (Karte "Heute" im Menü und Reiter "Heute" im Lern-Planer) und der Titel des Fensters: überall derselbe Name. */
+    public static final String NACHHOLEN = "Überfälliges nachholen";
+    /** Der Link in der Box "Lernfortschritt" neben der Zahl der überfälligen Einheiten. */
+    public static final String NACHHOLEN_LINK = "Nachholen ›";
     public static final String NACHHOLEN_TIPP = "Zeigt einen Vorschlag, wo du die überfälligen Einheiten nachholen kannst. Es wird nichts verschoben, bis du bestätigst.";
-    public static final String NACHHOLEN_TITEL = "Überfälliges neu verteilen";
+    public static final String NACHHOLEN_TITEL = NACHHOLEN;
     public static final String NACHHOLEN_ERKLAERUNG = "Die überfälligen Einheiten bekommen ab morgen einen neuen Platz vor der Prüfung. Die Regeln des Verteilers gelten "
             + "(Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Gelöscht wird nichts.";
     public static final String VERSCHIEBEN = "Verschieben";
     public static final String SCHLIESSEN = "Schließen";
     public static final String KEIN_PLATZ = "Kein Platz bis zur Prüfung";
     public static final String NICHTS_ZU_VERSCHIEBEN = "Keine Einheit hat einen neuen Platz.";
+    public static final String NICHTS_ZU_VERTEILEN = "Nichts zu verteilen.";
     public static final String SPALTE_MODUL = "Modul";
     public static final String SPALTE_EINHEIT = "Einheit";
     public static final String SPALTE_GEPLANT = "Geplant am";
@@ -61,6 +65,17 @@ public final class LernHeuteText {
 
     public static String verschoben(int anzahl) {
         return anzahl == 1 ? "Eine Einheit verschoben." : anzahl + " Einheiten verschoben.";
+    }
+
+    /** Orange Hinweis in der Vorschau: so viele Einheiten finden vor der Prüfung keinen Platz; sie bleiben, wo sie sind. */
+    public static String keinPlatzWarnung(int anzahl) {
+        return (anzahl == 1 ? "Für 1 Einheit gibt es" : "Für " + anzahl + " Einheiten gibt es") + " vor der Prüfung keinen Platz. "
+                + (anzahl == 1 ? "Sie bleibt liegen, wo sie ist." : "Sie bleiben liegen, wo sie sind.");
+    }
+
+    /** Meldung nach dem Verschieben, wenn ein Teil keinen Platz hatte (Warnung). */
+    public static String verschobenTeilweise(int verschoben, int ohnePlatz) {
+        return verschoben(verschoben) + " Für " + ohnePlatz + (ohnePlatz == 1 ? " Einheit" : " Einheiten") + " gab es keinen Platz, sie bleiben liegen.";
     }
 
     /** Fortschritt des aktiven Plans: "34 % erledigt (12 von 35 Stunden)". */

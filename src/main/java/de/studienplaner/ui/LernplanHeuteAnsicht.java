@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 
 /**
  * Der Reiter "Heute" im Lern-Planer: Fortschritt des aktiven Plans und der Lage von heute, darunter die überfälligen Einheiten mit dem Knopf
- * "Neu verteilen" (Vorschau und Bestätigung im {@link NachholenDialog}). Die Seite zeigt nur an und ruft den {@link NachholenService}; nichts
+ * "Überfälliges nachholen" (Vorschau und Bestätigung im {@link NachholenDialog}). Die Seite zeigt nur an und ruft den {@link NachholenService}; nichts
  * wird verschoben, ohne dass der Nutzer es bestätigt.
  */
 final class LernplanHeuteAnsicht extends VBox {
@@ -58,7 +58,8 @@ final class LernplanHeuteAnsicht extends VBox {
         VBox.setVgrow(tabelle, Priority.ALWAYS);
 
         nachholenGrund.setHinweis(LernHeuteText.NACHHOLEN_TIPP);
-        nachholen.setOnAction(event -> NachholenDialog.zeigen(this.fenster.get(), service, profilId, this::neuLaden));
+        nachholen.setOnAction(event -> NachholenDialog.zeigen(this.fenster.get(), service, profilId, Fortschrittsmelder::melden));
+        Fortschrittsmelder.binden(this, this::neuLaden); // Haken in Karte oder Kalender und das Nachholen rechnen den Reiter sofort neu
         Label ueberschrift = Formularbausteine.ueberschrift(LernHeuteText.REITER_HEUTE);
         HBox kopf = new HBox(10, Formularbausteine.erklaertesLabel(LernHeuteText.UEBERFAELLIG, LernHeuteText.UEBERFAELLIG_TIPP));
         getChildren().addAll(ueberschrift, fortschritt, heuteZeile, kopf, tabelle, nachholenGrund);
@@ -82,8 +83,7 @@ final class LernplanHeuteAnsicht extends VBox {
         fortschritt.setText(f.aktiverPlan() ? f.planName() + ": " + f.text() : LernHeuteText.KEIN_PLAN);
         heuteZeile.setText(LernHeuteText.heuteZeile(f.heuteGeplant(), f.heuteErledigt()));
         List<NachholenService.Ueberfaellig> offen = service.ueberfaellige(profilId);
-        tabelle.getItems().setAll(offen);
-        nachholenGrund.setGrund(offen.isEmpty() ? LernHeuteText.NICHTS_UEBERFAELLIG : null);
+        tabelle.getItems().setAll(offen); // "Überfälliges nachholen" bleibt klickbar: ohne Überfälliges sagt die Vorschau "Nichts zu verteilen."
     }
 
     // ---------- für Tests ----------

@@ -89,6 +89,12 @@ public record SemesterDatum(int nummer, String name, boolean winter, LocalDate s
                 : new Zeitraum(LocalDate.of(h.jahr(), 4, 1), LocalDate.of(h.jahr(), 9, 30));
     }
 
+    /** Das Kalenderhalbjahr, in dem dieser Tag liegt (unabhängig vom aktuellen Fachsemester des Profils). */
+    public static Zeitraum zeitraumZuDatum(LocalDate tag) {
+        int index = halbjahrIndex(tag);
+        return zeitraum(1, 1, LocalDate.of(Math.floorDiv(index, 2), Math.floorMod(index, 2) == 1 ? 10 : 4, 1));
+    }
+
     /** "WiSe" oder "SoSe". */
     public String lage() {
         return winter ? "WiSe" : "SoSe";

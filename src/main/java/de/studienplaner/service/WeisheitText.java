@@ -4,87 +4,77 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Die Weisheiten des Tages (zentrale Text-Klasse, reine Logik): 60 praktische Lernsätze, jeder höchstens {@value #MAX_LAENGE} Zeichen, ohne Autor
- * und ohne Erklärung. Das Menü zeigt täglich einen: {@link #fuer(LocalDate)} wählt deterministisch aus dem Datum ({@link ZitatReihenfolge}),
- * jeden Tag einen anderen, in gemischter Reihenfolge ohne Wiederholung, bis alle einmal dran waren.
+ * Die Weisheiten des Tages (zentrale Text-Klasse, reine Logik): 40 Zitate berühmter Philosophen, jedes mit dem Namen des Philosophen (nur der Name,
+ * kein Werk), Zitat und Name zusammen höchstens {@value #MAX_LAENGE} Zeichen, ohne Erklärzeile. Der Wortlaut ist eine eigene deutsche Fassung nach den
+ * alten, gemeinfreien Werken; Werk und Stelle jedes Zitats stehen nur in {@code docs/intern/ZITATE-QUELLEN.md}, nie in der App und nie im Quellcode.
+ * Das Menü zeigt täglich eines: {@link #fuer(LocalDate)} wählt deterministisch aus dem Datum ({@link ZitatReihenfolge}), jeden Tag ein anderes, in
+ * gemischter Reihenfolge ohne Wiederholung, bis alle einmal dran waren.
  */
 public final class WeisheitText {
 
-    public static final int ANZAHL = 60;
-    public static final int MAX_LAENGE = 90;
+    public static final int ANZAHL = 40;
+    public static final int MAX_LAENGE = 110;
 
-    private static final List<String> ALLE = List.of(
-            "Beginne mit der Aufgabe, vor der du dich am meisten drückst.",
-            "Lege vor jeder Einheit fest, was am Ende fertig sein soll.",
-            "Schreibe nach jeder Einheit einen Satz auf: Was kann ich jetzt, was vorher nicht?",
-            "Erkläre den Stoff laut, als würdest du ihn jemandem beibringen.",
-            "Löse zuerst die Aufgabe, dann schau in die Lösung, nicht umgekehrt.",
-            "Ein Fehler in der Übung kostet nichts, in der Klausur schon.",
-            "Wiederhole neuen Stoff nach einem Tag, nach einer Woche und vor der Klausur.",
-            "Lerne zur gleichen Uhrzeit, dann fällt der Start leichter.",
-            "Lege das Handy in einen anderen Raum, bevor du anfängst.",
-            "Arbeite 45 Minuten konzentriert, dann mach 10 Minuten echte Pause.",
-            "Stelle einen Timer, statt ständig auf die Uhr zu schauen.",
-            "Plane den schwersten Stoff in deine wachste Tageszeit.",
-            "Fange früh an: Alte Klausuren brauchen mehr Zeit als gedacht.",
-            "Rechne alte Klausuren unter Zeitdruck und ohne Hilfsmittel.",
-            "Markiere nicht den ganzen Text, schreibe lieber eine eigene Zusammenfassung.",
-            "Fasse ein Kapitel auf einer Seite zusammen, ohne ins Skript zu schauen.",
-            "Teile große Themen in Einheiten, die du an einem Tag schaffst.",
-            "Hake jede erledigte Einheit sofort ab, so siehst du deinen Fortschritt.",
-            "Wenn du nicht weiterkommst, schreibe die Frage genau auf und frage nach.",
-            "Frage in der Übung nach, bevor die Lücke bis zur Klausur wächst.",
-            "Bearbeite Übungsblätter selbst, bevor du fremde Lösungen ansiehst.",
-            "Schreibe Formeln aus dem Kopf auf, dann weißt du, ob du sie kannst.",
-            "Gehe jeden Abend kurz durch, was du heute gelernt hast.",
-            "Lege Karteikarten nur zu dem an, was du wirklich vergisst.",
-            "Mische beim Üben die Aufgabentypen, statt nur einen zu wiederholen.",
-            "Lerne in der Gruppe nur, wenn du vorher allein vorbereitet bist.",
-            "Schlafe vor der Klausur genug, ein wacher Kopf rechnet besser.",
-            "Packe am Vorabend alles ein: Ausweis, Stifte, Taschenrechner.",
-            "Lies in der Klausur zuerst alle Aufgaben und beginne mit der leichtesten.",
-            "Teile die Zeit in der Klausur nach den Punkten ein.",
-            "Mache nach der Klausur eine Pause, bevor das nächste Fach dran ist.",
-            "Trage Lerneinheiten in den Kalender ein, sonst verschwinden sie im Alltag.",
-            "Plane einen Puffertag pro Woche für alles, was liegen geblieben ist.",
-            "Verschiebe eine Einheit ehrlich im Plan, statt sie nur im Kopf aufzuschieben.",
-            "Beginne mit fünf Minuten, danach willst du meist weitermachen.",
-            "Schreibe am Ende auf, womit du morgen anfängst.",
-            "Räume den Tisch frei, nur das Nötige bleibt liegen.",
-            "Trinke beim Lernen Wasser und stehe zwischendurch kurz auf.",
-            "Lerne ein Modul pro Block, statt alle zwei Stunden zu wechseln.",
-            "Wechsle das Fach, wenn der Stoff nicht mehr hängen bleibt.",
-            "Lies die Modulbeschreibung: Sie sagt, was in der Klausur dran kommt.",
-            "Prüfe vor dem Lernen, welche Voraussetzungen für das Modul noch fehlen.",
-            "Trage Klausurtermine sofort ein, dann kannst du rückwärts planen.",
-            "Rechne vom Klausurtag zurück und lege fest, wann jedes Thema fertig ist.",
-            "Gib dem, was viele Punkte bringt, mehr Einheiten.",
-            "Beginne mit den Themen, die in alten Klausuren oft vorkamen.",
-            "Schreibe auf, was du nicht verstanden hast, und kläre es in der Sprechstunde.",
-            "Nutze die Sprechstunde: Ein Gespräch spart oft einen ganzen Abend.",
-            "Lies Aufgaben zweimal, bevor du anfängst zu rechnen.",
-            "Schreibe bei Rechenaufgaben den Lösungsweg auf, nicht nur das Ergebnis.",
-            "Prüfe Ergebnisse mit einer Überschlagsrechnung.",
-            "Lerne Definitionen mit einem Beispiel, dann bleiben sie hängen.",
-            "Zeichne Zusammenhänge als Skizze, statt sie nur zu lesen.",
-            "Übe mit Stift und Papier, wenn du das auch in der Klausur tust.",
-            "Lege nach jedem Modul fest, was du beim nächsten besser machst.",
-            "Ein schwaches Ergebnis ist ein Grund, den Plan anzupassen.",
-            "Gönne dir einen freien Tag pro Woche ohne schlechtes Gewissen.",
-            "Vergleiche deinen Stand mit deinem Plan, nicht mit dem anderer.",
-            "Beginne die Woche mit einem Blick auf deine Einheiten und Fristen.",
-            "Lege am Abend die nächste Einheit sichtbar bereit.");
+    /** Ein Zitat mit dem Namen seines Philosophen. */
+    public record Zitat(String text, String autor) {
+        /** Länge von Zitat und Name zusammen (so viel Platz braucht der Block im Menü). */
+        public int laenge() {
+            return text.length() + autor.length();
+        }
+    }
+
+    private static final List<Zitat> ALLE = List.of(
+            new Zitat("Der Anfang ist die Hälfte des Ganzen.", "Platon"),
+            new Zitat("Staunen ist der Anfang der Philosophie.", "Platon"),
+            new Zitat("Ein Leben ohne Prüfung ist nicht lebenswert.", "Sokrates"),
+            new Zitat("Ich weiß, dass ich nichts weiß.", "Sokrates"),
+            new Zitat("Alle Menschen streben von Natur nach Wissen.", "Aristoteles"),
+            new Zitat("Was man können muss, lernt man, indem man es tut.", "Aristoteles"),
+            new Zitat("Eine Schwalbe macht noch keinen Frühling.", "Aristoteles"),
+            new Zitat("Der Mensch ist von Natur ein Gemeinschaftswesen.", "Aristoteles"),
+            new Zitat("Wer in denselben Fluss steigt, dem strömt stets neues Wasser zu.", "Heraklit"),
+            new Zitat("Nicht weil es schwer ist, wagen wir es nicht; weil wir es nicht wagen, ist es schwer.", "Seneca"),
+            new Zitat("Wir haben nicht wenig Zeit, wir vergeuden nur viel davon.", "Seneca"),
+            new Zitat("Wer seinen Hafen nicht kennt, dem ist kein Wind günstig.", "Seneca"),
+            new Zitat("Das Hindernis auf dem Weg wird selbst zum Weg.", "Marc Aurel"),
+            new Zitat("Nicht die Dinge beunruhigen die Menschen, sondern ihre Urteile über die Dinge.", "Epiktet"),
+            new Zitat("Wer einen Garten und eine Bibliothek hat, dem fehlt nichts.", "Cicero"),
+            new Zitat("Was ist Zeit? Fragt mich keiner, weiß ich es; soll ich es erklären, weiß ich es nicht.", "Augustinus"),
+            new Zitat("Lernen ohne Nachdenken ist vergeblich, Nachdenken ohne Lernen ist gefährlich.", "Konfuzius"),
+            new Zitat("Auch die Reise von tausend Meilen beginnt mit dem ersten Schritt.", "Laozi"),
+            new Zitat("Wissen ist Macht.", "Francis Bacon"),
+            new Zitat("Ich denke, also bin ich.", "René Descartes"),
+            new Zitat("Es genügt nicht, einen guten Geist zu haben; man muss ihn gut anwenden.", "René Descartes"),
+            new Zitat("Das Herz hat Gründe, die der Verstand nicht kennt.", "Blaise Pascal"),
+            new Zitat("Alles Unglück der Menschen kommt daher, dass sie nicht ruhig in einem Zimmer bleiben können.", "Blaise Pascal"),
+            new Zitat("Nicht verlachen, nicht beklagen, nicht verabscheuen, sondern verstehen.", "Baruch de Spinoza"),
+            new Zitat("Die Gewohnheit ist der große Führer des menschlichen Lebens.", "David Hume"),
+            new Zitat("Der Mensch wird frei geboren, und überall liegt er in Ketten.", "Jean-Jacques Rousseau"),
+            new Zitat("Habe Mut, dich deines eigenen Verstandes zu bedienen.", "Immanuel Kant"),
+            new Zitat("Gedanken ohne Inhalt sind leer, Anschauungen ohne Begriffe sind blind.", "Immanuel Kant"),
+            new Zitat("Der Mensch kann nur durch Erziehung Mensch werden.", "Immanuel Kant"),
+            new Zitat("Der bestirnte Himmel über mir und das moralische Gesetz in mir.", "Immanuel Kant"),
+            new Zitat("Nichts Großes in der Welt ist ohne Leidenschaft vollbracht worden.", "G. W. F. Hegel"),
+            new Zitat("Die Eule der Minerva beginnt erst mit der einbrechenden Dämmerung ihren Flug.", "G. W. F. Hegel"),
+            new Zitat("Das Leben schwingt wie ein Pendel zwischen Schmerz und Langeweile.", "Arthur Schopenhauer"),
+            new Zitat("Das Leben wird vorwärts gelebt, aber nur rückwärts verstanden.", "Søren Kierkegaard"),
+            new Zitat("Wer ein Warum zum Leben hat, erträgt fast jedes Wie.", "Friedrich Nietzsche"),
+            new Zitat("Man muss noch Chaos in sich haben, um einen tanzenden Stern gebären zu können.", "Friedrich Nietzsche"),
+            new Zitat("Werde, der du bist.", "Friedrich Nietzsche"),
+            new Zitat("Besser ein unzufriedener Sokrates als ein zufriedener Narr.", "John Stuart Mill"),
+            new Zitat("Die Philosophen haben die Welt nur verschieden gedeutet; es kommt darauf an, sie zu verändern.", "Karl Marx"),
+            new Zitat("Die Grenzen meiner Sprache bedeuten die Grenzen meiner Welt.", "Ludwig Wittgenstein"));
 
     private WeisheitText() {
     }
 
-    /** Alle Weisheiten in fester Reihenfolge (unveränderlich). */
-    public static List<String> alle() {
+    /** Alle Zitate in fester Reihenfolge (unveränderlich). */
+    public static List<Zitat> alle() {
         return ALLE;
     }
 
-    /** Die Weisheit des Tages: gleicher Tag, gleicher Satz; jeden Tag ein anderer, bis alle einmal dran waren. */
-    public static String fuer(LocalDate tag) {
+    /** Das Zitat des Tages: gleicher Tag, gleiches Zitat; jeden Tag ein anderes, bis alle einmal dran waren. */
+    public static Zitat fuer(LocalDate tag) {
         return ALLE.get(ZitatReihenfolge.index(ALLE.size(), tag));
     }
 }

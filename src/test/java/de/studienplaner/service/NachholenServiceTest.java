@@ -160,6 +160,36 @@ class NachholenServiceTest {
     }
 
     @Test
+    void dieVorschlaegeBelegenDieErstenFreienTageAbMorgenUndNichtDieAltenPlanTage() {
+        heuteIst("2027-02-10");
+        LocalDate heute = lernplan.heute();
+        List<NachholenService.Vorschlag> vorschlaege = nachholen.vorschau(profil);
+        LernplanService.Platzkontext kontext = lernplan.platzkontext(profil, heute.minusDays(180), LocalDate.of(2027, 3, 12));
+        LernOptionen o = kontext.optionen();
+        List<LernplanAnalyse.Einheit> andere = new java.util.ArrayList<>(kontext.einheiten().stream().filter(e -> e.datum().isAfter(heute)).toList());
+        List<NachholenService.Vorschlag> geordnet = vorschlaege.stream().filter(v -> v.neu() != null)
+                .sorted(java.util.Comparator.comparing((NachholenService.Vorschlag v) -> v.einheit().pruefung())
+                        .thenComparing(v -> v.einheit().beginn())).toList();
+        assertThat(geordnet).isNotEmpty();
+        for (NachholenService.Vorschlag v : geordnet) {
+            LernplanAnalyse.Einheit neu = v.neu();
+            for (LocalDate tag = heute.plusDays(1); tag.isBefore(neu.datum()); tag = tag.plusDays(1)) {
+                for (int start = o.fensterBeginn() * 60; start + neu.dauerMinuten() <= o.fensterEnde() * 60; start += 15) {
+                    var frueher = new LernplanAnalyse.Einheit(neu.modulId(), tag, start, neu.dauerMinuten());
+                    assertThat(Verteilerregeln.verstoesse(o, kontext.belegt(), andere, frueher))
+                            .as("an einem früheren Tag war kein Platz: " + tag + " " + start + " für " + v.einheit().titel()).isNotEmpty();
+                }
+            }
+            andere.add(neu);
+        }
+    }
+
+    @Test
+    void ohneUeberfaelligesIstDieVorschauLeer() {
+        assertThat(nachholen.vorschau(profil)).isEmpty();
+    }
+
+    @Test
     void verschiebenSetztNurBestaetigteVorschlaegeUmUndBehaeltTitelModulUndPlan() {
         heuteIst("2027-02-10");
         List<NachholenService.Vorschlag> alle = nachholen.vorschau(profil);

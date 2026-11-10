@@ -158,13 +158,24 @@ class LernHeuteUiTest {
     }
 
     @Test
-    void ohneUeberfaelligesIstNeuVerteilenGesperrtMitGrund() throws Exception {
+    void ohneUeberfaelligesOeffnetNeuVerteilenDieVorschauMitNichtsZuVerteilen() throws Exception {
         Studiengang p = profilMitPlan(); // heute 25.1.: noch nichts überfällig
         fx(() -> {
             LernplanHeuteAnsicht ansicht = new LernplanHeuteAnsicht(nachholen, p.getId(), () -> LocalDate.of(2027, 1, 25), () -> null);
             SeitenPruefung.pruefeOhneGesamtScroll("Lern-Planer, Reiter Heute ohne Überfälliges", ansicht);
             assertThat(ansicht.tabelleFuerTest().getItems()).isEmpty();
-            assertThat(ansicht.nachholenGesperrtFuerTest()).isTrue();
+            assertThat(ansicht.nachholenGesperrtFuerTest()).as("Überfälliges nachholen bleibt klickbar").isFalse();
+
+            NachholenDialog dialog = NachholenDialog.zeigen(null, nachholen, p.getId(), () -> { });
+            try {
+                dialog.fensterFuerTest().getScene().getRoot().applyCss();
+                dialog.fensterFuerTest().getScene().getRoot().layout();
+                assertThat(dialog.zeilenFuerTest()).isEmpty();
+                assertThat(dialog.platzhalterFuerTest()).isEqualTo("Nichts zu verteilen.");
+                assertThat(dialog.verschiebenGesperrtFuerTest()).as("nichts zu verschieben").isTrue();
+            } finally {
+                dialog.fensterFuerTest().close();
+            }
             return null;
         });
     }
@@ -176,7 +187,7 @@ class LernHeuteUiTest {
         fx(() -> {
             Region heute = new Region(); // Platzhalter für die Box "Heute" (sie füllt den Rest und scrollt in sich)
             VBox.setVgrow(heute, Priority.ALWAYS);
-            LernfortschrittBox box = new LernfortschrittBox(nachholen, p.getId(), () -> { });
+            LernfortschrittBox box = new LernfortschrittBox(nachholen, p.getId(), () -> { }, () -> { });
             VBox leiste = new VBox(12, heute, box);
             leiste.setMinWidth(TagesBox.BREITE);
             leiste.setPrefWidth(TagesBox.BREITE);

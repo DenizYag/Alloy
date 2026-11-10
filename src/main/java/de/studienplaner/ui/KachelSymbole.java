@@ -110,6 +110,7 @@ final class KachelSymbole {
         } else {
             nachAenderung.run();
         }
+        Fortschrittsmelder.melden(); // Box "Lernfortschritt", Reiter "Heute", Bilanz und Materialplan rechnen sofort neu (überall, wo der Haken sitzt)
     }
 
     /** Legt fest, was nach dem Umschalten eines Vorkommens geschieht: Es bekommt den Termin mit neuem Zustand. */

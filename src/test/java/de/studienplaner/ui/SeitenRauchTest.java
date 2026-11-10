@@ -117,7 +117,7 @@ class SeitenRauchTest {
         // Name der Seite -> Aufbau wie in StudienplanerFx.navigationen() bzw. im Formular
         Map<String, Runnable> seiten = new LinkedHashMap<>();
         seiten.put("Menü", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
-                () -> { }, "Text",
+                () -> { }, new de.studienplaner.service.WeisheitText.Zitat("Text.", "Name"),
                 new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
         seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, profil));
         seiten.put("Module (neues Modul: VoraussetzungenFelder)", () -> new ModulAnsicht(modulService, klausurService,

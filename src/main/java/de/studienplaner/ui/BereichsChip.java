@@ -31,6 +31,24 @@ final class BereichsChip {
         return chip;
     }
 
+    // Ein eigenes, nie gezeigtes Fenster-Inhalt zum Messen: Der Chip bekommt darin die Schrift und den Innenabstand aus studienplaner.css.
+    private static javafx.scene.layout.StackPane messWurzel;
+
+    /** Die Breite, die der Chip mit diesem Namen braucht (Schrift, Innenabstand und Rand aus der CSS); nur im FX-Thread. */
+    static double breite(String name) {
+        if (messWurzel == null) {
+            messWurzel = new javafx.scene.layout.StackPane(); // die Wurzel (.root) gibt die Schrift der App weiter
+            javafx.scene.Scene szene = new javafx.scene.Scene(messWurzel);
+            szene.getStylesheets().add(BereichsChip.class.getResource("/studienplaner.css").toExternalForm());
+        }
+        Label chip = neu(name, null);
+        messWurzel.getChildren().setAll(chip);
+        chip.applyCss();
+        double breite = Math.ceil(chip.prefWidth(-1));
+        messWurzel.getChildren().clear();
+        return breite;
+    }
+
     /** Tabellenspalte, die Name und Farbe aus der Zeile liest und den Chip zeigt (linksbündig, nicht sortierbar). */
     static <S> TableColumn<S, S> spalte(String titel, Function<S, String> name, Function<S, String> farbe) {
         TableColumn<S, S> spalte = Formularbausteine.spalte(titel, zeile -> zeile);

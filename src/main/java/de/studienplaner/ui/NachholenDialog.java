@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Das Fenster "Überfälliges neu verteilen": die Vorschau (Tabelle alt, neu) aus {@link NachholenService#vorschau}. "Verschieben" fragt noch einmal
+ * Das Fenster "Überfälliges nachholen": die Vorschau (Tabelle alt, neu) aus {@link NachholenService#vorschau}. "Verschieben" fragt noch einmal
  * und verschiebt erst nach der Bestätigung; ohne Klick bleibt alles, wie es ist. Einheiten ohne Platz stehen orange da und bleiben liegen.
  */
 final class NachholenDialog {
@@ -37,6 +37,7 @@ final class NachholenDialog {
     private final TableView<NachholenService.Vorschlag> tabelle = new TableView<>();
     private final Button verschieben = new Button(LernHeuteText.VERSCHIEBEN);
     private final Formularbausteine.GrundKnopf verschiebenGrund = new Formularbausteine.GrundKnopf(verschieben);
+    private final Label keinPlatz = new Label();
     private final Stage fenster = new Stage();
 
     private NachholenDialog(NachholenService service, Long profilId, Runnable nachVerschieben) {
@@ -72,8 +73,11 @@ final class NachholenDialog {
         });
         tabelle.getColumns().add(neu);
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        tabelle.setPlaceholder(new Label(LernHeuteText.NICHTS_UEBERFAELLIG));
+        tabelle.setPlaceholder(new Label(LernHeuteText.NICHTS_ZU_VERTEILEN));
         VBox.setVgrow(tabelle, Priority.ALWAYS);
+        keinPlatz.getStyleClass().add("lern-ueberfaellig"); // orange, mit ⚠ (nie nur Farbe)
+        keinPlatz.setWrapText(true);
+        keinPlatz.setMinHeight(Region.USE_PREF_SIZE);
 
         verschiebenGrund.setHinweis(LernHeuteText.NACHHOLEN_TIPP);
         verschieben.setOnAction(event -> fragenUndVerschieben());
@@ -81,7 +85,7 @@ final class NachholenDialog {
         schliessen.setOnAction(event -> fenster.close());
         HBox knoepfe = new HBox(10, verschiebenGrund, schliessen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox wurzel = new VBox(10, erklaerung, tabelle, knoepfe);
+        VBox wurzel = new VBox(10, erklaerung, tabelle, keinPlatz, knoepfe);
         wurzel.setPadding(new Insets(15));
         Scene szene = new Scene(wurzel, 780, 420);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
@@ -106,7 +110,11 @@ final class NachholenDialog {
     private void neuLaden() {
         List<NachholenService.Vorschlag> vorschlaege = service.vorschau(profilId);
         tabelle.getItems().setAll(vorschlaege);
-        verschiebenGrund.setGrund(vorschlaege.stream().anyMatch(v -> v.neu() != null) ? null : LernHeuteText.NICHTS_ZU_VERSCHIEBEN);
+        int ohnePlatz = (int) vorschlaege.stream().filter(v -> v.neu() == null).count();
+        keinPlatz.setText(ohnePlatz == 0 ? "" : "⚠ " + LernHeuteText.keinPlatzWarnung(ohnePlatz));
+        Formularbausteine.sichtbar(keinPlatz, ohnePlatz > 0);
+        verschiebenGrund.setGrund(vorschlaege.isEmpty() ? LernHeuteText.NICHTS_ZU_VERTEILEN
+                : vorschlaege.stream().anyMatch(v -> v.neu() != null) ? null : LernHeuteText.NICHTS_ZU_VERSCHIEBEN);
     }
 
     private void fragenUndVerschieben() {
@@ -115,7 +123,12 @@ final class NachholenDialog {
             return;
         }
         int anzahl = service.verschieben(profilId, mitPlatz);
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, LernHeuteText.verschoben(anzahl));
+        int ohnePlatz = tabelle.getItems().size() - mitPlatz.size();
+        if (ohnePlatz > 0) {
+            Statusband.zeigen(MeldungBox.Typ.WARNUNG, LernHeuteText.verschobenTeilweise(anzahl, ohnePlatz));
+        } else {
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, LernHeuteText.verschoben(anzahl));
+        }
         neuLaden();
         nachVerschieben.run();
     }
@@ -124,6 +137,14 @@ final class NachholenDialog {
 
     List<NachholenService.Vorschlag> zeilenFuerTest() {
         return List.copyOf(tabelle.getItems());
+    }
+
+    String platzhalterFuerTest() {
+        return ((Label) tabelle.getPlaceholder()).getText();
+    }
+
+    String keinPlatzFuerTest() {
+        return keinPlatz.isVisible() ? keinPlatz.getText() : "";
     }
 
     boolean verschiebenGesperrtFuerTest() {

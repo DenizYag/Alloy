@@ -357,6 +357,16 @@ public class LernplanService {
         return SemesterDatum.zeitraum(semester, klausurService.aktuellesSemester(profilId), heute());
     }
 
+    /**
+     * Das Halbjahr eines gespeicherten Plans, in dem erledigte Einheiten zählen: das Halbjahr seiner letzten Einheit. Es hängt nur an den
+     * gespeicherten Terminen; die Rechnung über das aktuelle Fachsemester des Profils verschiebt sich, sobald sich dieses ändert, und dann
+     * lägen die abgehakten Einheiten plötzlich außerhalb (Fortschritt 0). Ohne Einheiten gilt die Rechnung über das Fachsemester.
+     */
+    private SemesterDatum.Zeitraum planZeitraum(Lernplan plan, List<Kalendereintrag> einheiten) {
+        return einheiten.stream().map(Kalendereintrag::getStartdatum).max(LocalDate::compareTo).map(SemesterDatum::zeitraumZuDatum)
+                .orElseGet(() -> semesterZeitraum(plan.getStudiengangId(), plan.getSemesterNummer()));
+    }
+
     /** Module mit Prüfung im Semester des Entwurfs, die im selben Semester schon in einem ANDEREN Lernplan stehen: Modul-Nummer → Plan. */
     private Map<Long, Lernplan> ausgeschlossene(java.util.Collection<Long> modulIds, LernplanEntwurf entwurf) {
         Map<Long, Lernplan> ergebnis = new LinkedHashMap<>();
@@ -450,10 +460,10 @@ public class LernplanService {
         }
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
-        SemesterDatum.Zeitraum semester = semesterZeitraum(profilId, semesterNummer);
-        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
         LocalDate heute = heute();
         for (Lernplan plan : plaene) {
+            SemesterDatum.Zeitraum semester = planZeitraum(plan, kalenderRepository.findByLernplanId(plan.getId()));
+            List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
             for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
                 ModulBestand b = bestand.get(lm.getModulId());
                 if (b == null || ergebnis.containsKey(lm.getModulId())) {
@@ -522,7 +532,7 @@ public class LernplanService {
             }
         }
         // Fortschritt = alle erledigten Lerneinheiten des Moduls im Semester des Plans, egal ob vom Plan oder von Hand.
-        SemesterDatum.Zeitraum semester = semesterZeitraum(plan.getStudiengangId(), plan.getSemesterNummer());
+        SemesterDatum.Zeitraum semester = planZeitraum(plan, einheiten);
         List<KalenderTermin> termine = kalenderService.termineImZeitraum(plan.getStudiengangId(), semester.von(), semester.bis());
         List<LernplanPlan.ModulFortschritt> module = new ArrayList<>();
         for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {

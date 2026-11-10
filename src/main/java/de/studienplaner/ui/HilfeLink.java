@@ -46,6 +46,17 @@ final class HilfeLink {
         return link;
     }
 
+    /**
+     * Der Link, der gerade nichts öffnet: grau, aber klickbar. Der Klick zeigt {@code grund} als Sprechblase am Link
+     * ({@link FehlerKonzept#amKnopf}); die Aktion läuft nicht.
+     */
+    static Hyperlink gesperrt(String text, String grund) {
+        Hyperlink link = new Hyperlink(text);
+        link.getStyleClass().addAll("text-link", "text-link-gesperrt");
+        link.setOnAction(event -> FehlerKonzept.amKnopf(grund, link));
+        return link;
+    }
+
     /** Ein umbrechender Satz für das Popover (Klasse {@code klasse}); nichts wird abgeschnitten. */
     static Label satz(String text, String klasse) {
         Label label = new Label(text);

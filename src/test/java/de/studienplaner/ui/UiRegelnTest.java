@@ -944,10 +944,18 @@ class UiRegelnTest {
     @Test
     void dieWeisheitDesTagesIstEinBlockAusUeberschriftUndSatz() throws IOException {
         String menue = code(UI.resolve("ProfilMenue.java"));
-        // Überschrift groß und fett, im selben Block wie das Zitat; der ganze Block wird zusammen ein- und ausgeblendet.
-        assertThat(menue).contains("\"Weisheit des Tages\"").contains("-fx-font-size: 20px; -fx-font-weight: bold;")
-                .contains("new VBox(3, ueberschrift, text)").contains("Formularbausteine.sichtbar(zitatBox, passt)");
+        // Überschrift, Zitat und Name im selben Block; der ganze Block wird zusammen ein- und ausgeblendet. Schrift und Farben nur über CSS-Klassen
+        // (kein setStyle an diesem Block) und Tokens aus dem .root.
+        assertThat(menue).contains("\"Weisheit des Tages\"").contains("new VBox(3, ueberschrift, text, autor)")
+                .contains("Formularbausteine.sichtbar(zitatBox, passt)").contains("\"weisheit-titel\"").contains("\"weisheit-zitat\"")
+                .contains("\"weisheit-autor\"");
         assertThat(menue).doesNotContain("sichtbar(ueberschrift");
+        int von = menue.indexOf("private static VBox zitatBox(");
+        String block = menue.substring(von, menue.indexOf("fortschrittsbalken(int erreicht", von));
+        assertThat(block).as("kein setStyle im Weisheit-Block").doesNotContain("setStyle");
+        String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css")).replace("\r\n", "\n");
+        assertThat(css).contains(".weisheit-titel {\n    -fx-font-size: 20px;").contains(".weisheit-zitat {\n    -fx-font-size: 17px;")
+                .contains(".weisheit-autor {\n    -fx-font-size: 12px;\n    -fx-text-fill: -text-grau;");
     }
 
     @Test

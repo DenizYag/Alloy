@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 /**
- * Der Materialplan eines Moduls: wie viele Foliensätze und Übungsblätter es gibt und wann sie freigegeben werden. Aus diesen Angaben berechnet
+ * Der Materialplan eines Moduls: wie viele Folien, Skripte, Übungsblätter und eigene Zeilen es gibt und wann sie freigegeben werden. Aus diesen Angaben berechnet
  * {@code Materialtermine} alle Termine; die erzeugten Kalendereinträge tragen die Nummer dieses Plans ({@code materialplan_id}). Neue Tabelle,
  * alle Felder außer den Pflichtangaben nullable; der Wochentag steht als Zahl (1 = Montag bis 7 = Sonntag), keine Enum-Spalte.
  */
@@ -59,6 +59,29 @@ public class Materialplan {
     @Column(length = 2000)
     private String ausfall;
 
+    // ---- Umbau "drei feste Zeilen + Sonstiges" (nur neue, nullable Spalten; ältere Pläne haben sie leer) ----
+    // Die alten Spalten folien/wochentag/uhrzeit gelten jetzt für die Zeile Folien. Fehlen Wochentag und Uhrzeit der Übungsblätter,
+    // gelten die alten (so wurden ältere Pläne gespeichert).
+
+    @Column(name = "skript_anzahl")
+    private Integer skriptAnzahl;
+
+    @Column(name = "skript_wochentag")
+    private Integer skriptWochentag;
+
+    @Column(name = "skript_uhrzeit")
+    private LocalTime skriptUhrzeit;
+
+    @Column(name = "blaetter_wochentag")
+    private Integer blaetterWochentag;
+
+    @Column(name = "blaetter_uhrzeit")
+    private LocalTime blaetterUhrzeit;
+
+    /** Eigene Zeilen als Text, eine Zeile je Eintrag: {@code Name<TAB>Anzahl<TAB>Wochentag<TAB>Uhrzeit}. */
+    @Column(length = 4000)
+    private String sonstiges;
+
     /** Für JPA. */
     protected Materialplan() {
     }
@@ -89,4 +112,16 @@ public class Materialplan {
     public void setFristTage(Integer fristTage) { this.fristTage = fristTage; }
     public String getAusfall() { return ausfall; }
     public void setAusfall(String ausfall) { this.ausfall = ausfall; }
+    public Integer getSkriptAnzahl() { return skriptAnzahl; }
+    public void setSkriptAnzahl(Integer skriptAnzahl) { this.skriptAnzahl = skriptAnzahl; }
+    public Integer getSkriptWochentag() { return skriptWochentag; }
+    public void setSkriptWochentag(Integer skriptWochentag) { this.skriptWochentag = skriptWochentag; }
+    public LocalTime getSkriptUhrzeit() { return skriptUhrzeit; }
+    public void setSkriptUhrzeit(LocalTime skriptUhrzeit) { this.skriptUhrzeit = skriptUhrzeit; }
+    public Integer getBlaetterWochentag() { return blaetterWochentag; }
+    public void setBlaetterWochentag(Integer blaetterWochentag) { this.blaetterWochentag = blaetterWochentag; }
+    public LocalTime getBlaetterUhrzeit() { return blaetterUhrzeit; }
+    public void setBlaetterUhrzeit(LocalTime blaetterUhrzeit) { this.blaetterUhrzeit = blaetterUhrzeit; }
+    public String getSonstiges() { return sonstiges; }
+    public void setSonstiges(String sonstiges) { this.sonstiges = sonstiges; }
 }

@@ -15,16 +15,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Der Materialplan eines Moduls: speichern (berechnet alle Termine, legt Foliensätze, Übungsblätter und die Lerneinheiten dazu im Kalender an,
- * alles in einer Transaktion), laden, löschen und der Fortschritt "x von n". Die Rechnung steht in {@link Materialtermine}, die Platzsuche der
- * Lerneinheiten in {@link Verteilerregeln}. Ein erneutes Speichern ersetzt nur Nicht-Abgehaktes; Abgehaktes bleibt stehen.
+ * Der Materialplan eines Moduls: speichern (berechnet alle Termine, legt Folien, Skript, Übungsblätter, eigene Zeilen und die Lerneinheiten dazu
+ * im Kalender an, alles in einer Transaktion), laden, löschen und der Fortschritt "x von n" je Zeile. Die Rechnung steht in {@link Materialtermine},
+ * die Platzsuche der Lerneinheiten in {@link Verteilerregeln}. Ein erneutes Speichern ersetzt nur Nicht-Abgehaktes; Abgehaktes bleibt stehen.
+ * Folien, Skript und eigene Zeilen sind im Kalender Einträge der Art Folien (der Titel nennt die Zeile), Übungsblätter Einträge der Art Übungsblatt.
  */
 @Service
 @Transactional
 public class MaterialplanService {
+
+    private static final DayOfWeek STANDARD_TAG = DayOfWeek.MONDAY;
+    private static final LocalTime STANDARD_ZEIT = LocalTime.of(10, 0);
 
     private final MaterialplanRepository repository;
     private final KalendereintragRepository kalenderRepository;
@@ -39,20 +44,34 @@ public class MaterialplanService {
         this.lernplanService = lernplanService;
     }
 
-    /** Der Materialplan als Eingabe; leer, wenn das Modul keinen hat. */
+    /** Der Materialplan als Eingabe; leer, wenn das Modul keinen hat. Ältere Pläne: Wochentag und Uhrzeit gelten für Folien und Übungsblätter. */
     @Transactional(readOnly = true)
     public Optional<Materialtermine.Eingabe> laden(Long modulId) {
-        return repository.findByModulId(modulId).map(p -> new Materialtermine.Eingabe(p.getFolien(), p.getBlaetter(), p.getErstesDatum(),
-                p.getLetztesDatum(), DayOfWeek.of(p.getWochentag()), p.getUhrzeit(), p.getRhythmusWochen(),
-                p.getFristTage() == null ? Materialtermine.STANDARD_FRIST_TAGE : p.getFristTage(), ausfallLesen(p.getAusfall())));
+        return repository.findByModulId(modulId).map(this::eingabeVon);
+    }
+
+    private Materialtermine.Eingabe eingabeVon(Materialplan p) {
+        DayOfWeek tag = DayOfWeek.of(p.getWochentag());
+        LocalTime zeit = p.getUhrzeit();
+        List<Materialtermine.Zeile> zeilen = new ArrayList<>();
+        zeilen.add(Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, p.getFolien(), tag, zeit));
+        zeilen.add(Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, p.getSkriptAnzahl() == null ? 0 : p.getSkriptAnzahl(),
+                p.getSkriptWochentag() == null ? tag : DayOfWeek.of(p.getSkriptWochentag()), p.getSkriptUhrzeit() == null ? zeit : p.getSkriptUhrzeit()));
+        zeilen.add(Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, p.getBlaetter(),
+                p.getBlaetterWochentag() == null ? tag : DayOfWeek.of(p.getBlaetterWochentag()),
+                p.getBlaetterUhrzeit() == null ? zeit : p.getBlaetterUhrzeit()));
+        zeilen.addAll(sonstigesLesen(p.getSonstiges()));
+        return new Materialtermine.Eingabe(p.getErstesDatum(), p.getLetztesDatum(), p.getRhythmusWochen(), p.getFristTage(), zeilen,
+                ausfallLesen(p.getAusfall()));
     }
 
     /**
      * Was das Speichern angelegt hat.
      *
+     * @param material  wie viele Termine (Folien, Skript, Blätter, eigene Zeilen) im Kalender stehen
      * @param ohnePlatz Lerneinheiten, für die es keinen freien Platz gab (sie fehlen; kein Fehler)
      */
-    public record Ergebnis(int folien, int blaetter, int einheiten, int ohnePlatz, String meldung) { }
+    public record Ergebnis(int material, int einheiten, int ohnePlatz, String meldung) { }
 
     /**
      * Speichert den Plan und legt alle Einträge an. Bei falscher Eingabe wird nichts gespeichert (Satz in der Ausnahme).
@@ -62,15 +81,7 @@ public class MaterialplanService {
     public Ergebnis speichern(Long profilId, Long modulId, Materialtermine.Eingabe eingabe) {
         List<Materialtermine.Termin> termine = Materialtermine.berechne(eingabe);
         Materialplan plan = repository.findByModulId(modulId).orElseGet(() -> new Materialplan(profilId, modulId));
-        plan.setFolien(eingabe.folien());
-        plan.setBlaetter(eingabe.blaetter());
-        plan.setErstesDatum(eingabe.erstes());
-        plan.setLetztesDatum(eingabe.letztes());
-        plan.setWochentag(eingabe.wochentag().getValue());
-        plan.setUhrzeit(eingabe.uhrzeit());
-        plan.setRhythmusWochen(eingabe.rhythmWochen());
-        plan.setFristTage(eingabe.fristTage());
-        plan.setAusfall(ausfallText(eingabe.ausfall()));
+        planFuellen(plan, eingabe);
         plan = repository.saveAndFlush(plan);
         Set<String> behalten = offeneEntfernen(plan.getId());
 
@@ -80,41 +91,57 @@ public class MaterialplanService {
         LernplanService.Platzkontext kontext = lernplanService.platzkontext(profilId, von.isBefore(heute) ? heute : von, bis);
         List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>(kontext.einheiten());
         int dauer = kontext.optionen().einheitMinuten();
-        int folien = 0;
-        int blaetter = 0;
         int eingetragen = 0;
         int ohnePlatz = 0;
         for (Materialtermine.Termin t : termine) {
+            boolean blatt = t.zeile().art() == Materialtermine.Art.BLAETTER;
             LocalDate naechste = t.freigabe().plusWeeks(eingabe.rhythmWochen());
-            if (t.folie()) {
-                folien += anlegen(profilId, modulId, plan.getId(), KalenderArt.FOLIEN, MaterialplanText.folie(t.nummer()), t.freigabe(), eingabe.uhrzeit(),
-                        naechste, behalten);
-                Optional<LernplanAnalyse.Einheit> platz = platz(kontext, einheiten, modulId, dauer, heute, t.freigabe().plusDays(1), naechste, false);
-                if (platz.isPresent()) {
-                    eintragen(profilId, plan.getId(), MaterialplanText.folieLernen(t.nummer()), platz.get());
-                    einheiten.add(platz.get());
-                    eingetragen++;
-                } else if (!naechste.isBefore(heute)) {
-                    ohnePlatz++;
-                }
-            }
-            if (t.blatt()) {
-                blaetter += anlegen(profilId, modulId, plan.getId(), KalenderArt.UEBUNGSBLATT, MaterialplanText.blatt(t.nummer()), t.freigabe(),
-                        eingabe.uhrzeit(), t.abgabe(), behalten);
-                Optional<LernplanAnalyse.Einheit> platz = platz(kontext, einheiten, modulId, dauer, heute, t.freigabe().plusDays(1),
-                        t.abgabe().minusDays(1), false);
-                if (platz.isPresent()) {
-                    eintragen(profilId, plan.getId(), MaterialplanText.blattLernen(t.nummer()), platz.get());
-                    einheiten.add(platz.get());
-                    eingetragen++;
-                } else if (!t.abgabe().isBefore(heute)) {
-                    ohnePlatz++;
-                }
+            LocalDate faellig = t.abgabe() != null ? t.abgabe() : naechste; // ohne Frist gilt der Eintrag bis zur nächsten Freigabe
+            LocalDate lernBis = t.abgabe() != null ? t.abgabe().minusDays(1) : naechste;
+            LocalTime uhrzeit = t.zeile().uhrzeit();
+            anlegen(profilId, modulId, plan.getId(), blatt ? KalenderArt.UEBUNGSBLATT : KalenderArt.FOLIEN, t.zeile().titel(t.nummer()), t.freigabe(),
+                    uhrzeit, faellig, behalten);
+            Optional<LernplanAnalyse.Einheit> platz = platz(kontext, einheiten, modulId, dauer, heute, t.freigabe().plusDays(1), lernBis, false);
+            if (platz.isPresent()) {
+                eintragen(profilId, plan.getId(), t.zeile().lernTitel(t.nummer()), platz.get());
+                einheiten.add(platz.get());
+                eingetragen++;
+            } else if (!faellig.isBefore(heute)) {
+                ohnePlatz++;
             }
         }
         kalenderRepository.flush();
-        return new Ergebnis(eingabe.folien(), eingabe.blaetter(), eingetragen, ohnePlatz,
-                MaterialplanText.gespeichert(eingabe.folien(), eingabe.blaetter(), eingetragen, ohnePlatz));
+        return new Ergebnis(termine.size(), eingetragen, ohnePlatz, MaterialplanText.gespeichert(termine.size(), eingetragen, ohnePlatz));
+    }
+
+    private void planFuellen(Materialplan plan, Materialtermine.Eingabe e) {
+        Materialtermine.Zeile folien = e.zeile(Materialtermine.Art.FOLIEN).orElseThrow();
+        Materialtermine.Zeile skript = e.zeile(Materialtermine.Art.SKRIPT).orElseThrow();
+        Materialtermine.Zeile blaetter = e.zeile(Materialtermine.Art.BLAETTER).orElseThrow();
+        plan.setFolien(folien.anzahl());
+        plan.setWochentag(tag(folien).getValue());
+        plan.setUhrzeit(zeit(folien));
+        plan.setSkriptAnzahl(skript.anzahl());
+        plan.setSkriptWochentag(tag(skript).getValue());
+        plan.setSkriptUhrzeit(zeit(skript));
+        plan.setBlaetter(blaetter.anzahl());
+        plan.setBlaetterWochentag(tag(blaetter).getValue());
+        plan.setBlaetterUhrzeit(zeit(blaetter));
+        plan.setSonstiges(sonstigesText(e.zeilen()));
+        plan.setErstesDatum(e.erstes());
+        plan.setLetztesDatum(e.letztes());
+        plan.setRhythmusWochen(e.rhythmWochen());
+        plan.setFristTage(e.fristTage());
+        plan.setAusfall(ausfallText(e.ausfall()));
+    }
+
+    /** Eine leere Zeile darf ohne Wochentag und Uhrzeit gespeichert werden (dann gelten Montag 10:00). */
+    private static DayOfWeek tag(Materialtermine.Zeile z) {
+        return z.wochentag() == null ? STANDARD_TAG : z.wochentag();
+    }
+
+    private static LocalTime zeit(Materialtermine.Zeile z) {
+        return z.uhrzeit() == null ? STANDARD_ZEIT : z.uhrzeit();
     }
 
     private Optional<LernplanAnalyse.Einheit> platz(LernplanService.Platzkontext kontext, List<LernplanAnalyse.Einheit> einheiten, long modulId, int dauer,
@@ -126,16 +153,15 @@ public class MaterialplanService {
         return Verteilerregeln.ersterPlatz(kontext.optionen(), kontext.belegt(), einheiten, modulId, dauer, start, bis, spaetZuerst);
     }
 
-    /** Legt Foliensatz oder Blatt an, außer ein abgehakter mit demselben Titel bleibt aus dem früheren Speichern stehen. @return 1 oder 0 */
-    private int anlegen(Long profilId, Long modulId, Long planId, KalenderArt art, String titel, LocalDate freigabe, LocalTime uhrzeit, LocalDate faellig,
-                        Set<String> behalten) {
+    /** Legt den Eintrag an, außer ein abgehakter mit demselben Titel bleibt aus dem früheren Speichern stehen. */
+    private void anlegen(Long profilId, Long modulId, Long planId, KalenderArt art, String titel, LocalDate freigabe, LocalTime uhrzeit, LocalDate faellig,
+                         Set<String> behalten) {
         if (behalten.contains(art + "|" + titel)) {
-            return 1;
+            return;
         }
         var zeile = kalenderService.eintragAnlegen(profilId, new KalenderEingabe(art, titel, modulId, null, null, null, null, null, null, null, null,
                 uhrzeit, null, null, faellig, uhrzeit, freigabe));
         kalenderRepository.findById(zeile.id()).orElseThrow().setMaterialplanId(planId);
-        return 1;
     }
 
     private void eintragen(Long profilId, Long planId, String titel, LernplanAnalyse.Einheit einheit) {
@@ -168,28 +194,66 @@ public class MaterialplanService {
         });
     }
 
-    /** Fortschritt eines Plans: abgehakte von allen Foliensätzen und Übungsblättern. */
-    public record Fortschritt(int foliengeschafft, int folien, int blaetterGeschafft, int blaetter) {
+    /**
+     * Fortschritt eines Plans: je Zeile mit Anzahl über 0 die abgehakten Einträge von allen.
+     *
+     * @param teile in der Reihenfolge Folien, Skript, Blätter, eigene Zeilen
+     */
+    public record Fortschritt(List<Teil> teile) {
+        public Fortschritt {
+            teile = List.copyOf(teile);
+        }
+
+        /** Eine Zeile: "Blätter 2 von 10". */
+        public record Teil(String name, int geschafft, int gesamt) {
+        }
+
         public String text() {
-            return MaterialplanText.fortschritt(foliengeschafft, folien, blaetterGeschafft, blaetter);
+            return teile.stream().map(t -> MaterialplanText.fortschrittTeil(t.name(), t.geschafft(), t.gesamt())).collect(Collectors.joining(", "));
         }
     }
 
     @Transactional(readOnly = true)
     public Optional<Fortschritt> fortschritt(Long modulId) {
         return repository.findByModulId(modulId).map(plan -> {
-            int fg = 0;
-            int bg = 0;
-            for (Kalendereintrag e : kalenderRepository.findByMaterialplanId(plan.getId())) {
-                boolean erledigt = !kalenderService.erledigteVorkommen(e.getId()).isEmpty();
-                if (e.getArt() == KalenderArt.FOLIEN && erledigt) {
-                    fg++;
-                } else if (e.getArt() == KalenderArt.UEBUNGSBLATT && erledigt) {
-                    bg++;
+            List<Kalendereintrag> abgehakt = kalenderRepository.findByMaterialplanId(plan.getId()).stream()
+                    .filter(e -> !kalenderService.erledigteVorkommen(e.getId()).isEmpty()).toList();
+            List<Fortschritt.Teil> teile = new ArrayList<>();
+            for (Materialtermine.Zeile z : eingabeVon(plan).zeilen()) {
+                if (z.anzahl() <= 0) {
+                    continue;
                 }
+                boolean blatt = z.art() == Materialtermine.Art.BLAETTER;
+                Pattern titel = Pattern.compile(Pattern.quote(blatt ? "Blatt" : z.name()) + " \\d+");
+                int geschafft = (int) abgehakt.stream().filter(e -> e.getArt() == (blatt ? KalenderArt.UEBUNGSBLATT : KalenderArt.FOLIEN)
+                        && e.getTitel() != null && titel.matcher(e.getTitel()).matches()).count();
+                teile.add(new Fortschritt.Teil(blatt ? "Blätter" : z.name(), geschafft, z.anzahl()));
             }
-            return new Fortschritt(fg, plan.getFolien(), bg, plan.getBlaetter());
+            return new Fortschritt(teile);
         });
+    }
+
+    // ---------- Eigene Zeilen als Text "Name<TAB>Anzahl<TAB>Wochentag<TAB>Uhrzeit", eine Zeile je Eintrag ----------
+
+    static String sonstigesText(List<Materialtermine.Zeile> zeilen) {
+        return zeilen.stream().filter(z -> z.art() == Materialtermine.Art.SONSTIGES)
+                .map(z -> z.name() + "\t" + z.anzahl() + "\t" + tag(z).getValue() + "\t" + zeit(z)).collect(Collectors.joining("\n"));
+    }
+
+    static List<Materialtermine.Zeile> sonstigesLesen(String text) {
+        List<Materialtermine.Zeile> liste = new ArrayList<>();
+        if (text == null || text.isBlank()) {
+            return liste;
+        }
+        for (String zeile : text.split("\n")) {
+            try {
+                String[] p = zeile.split("\t");
+                liste.add(Materialtermine.Zeile.sonstiges(p[0], Integer.parseInt(p[1]), DayOfWeek.of(Integer.parseInt(p[2])), LocalTime.parse(p[3])));
+            } catch (RuntimeException unlesbar) {
+                // eine beschädigte Zeile wird übersprungen
+            }
+        }
+        return liste;
     }
 
     // ---------- Ausfallzeiträume als Text "von/bis;von/bis" ----------

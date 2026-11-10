@@ -116,14 +116,16 @@ final class LernplanWochenplanAnsicht extends HBox {
     /** Der laufende Zug: der Block, die Einheit, der Griff (Minuten ab Blockbeginn) und die Startposition der Maus in der Szene. */
     private static final class Zug {
         final Node knoten;
+        final Node spalte;
         final Einheit einheit;
         final int griffMinuten;
         final double startX;
         final double startY;
         boolean bewegt;
 
-        Zug(Node knoten, Einheit einheit, int griffMinuten, double startX, double startY) {
+        Zug(Node knoten, Node spalte, Einheit einheit, int griffMinuten, double startX, double startY) {
             this.knoten = knoten;
+            this.spalte = spalte;
             this.einheit = einheit;
             this.griffMinuten = griffMinuten;
             this.startX = startX;
@@ -144,8 +146,12 @@ final class LernplanWochenplanAnsicht extends HBox {
             javafx.geometry.Point2D punkt = spalte.sceneToLocal(e.getSceneX(), e.getSceneY());
             double hoehe = ((javafx.scene.layout.Region) spalte).getHeight();
             int griff = (int) Math.round(punkt.getY() / hoehe * 24 * 60) - einheit.startMinute();
-            zug = new Zug(knoten, einheit, griff, e.getSceneX(), e.getSceneY());
+            zug = new Zug(knoten, spalte, einheit, griff, e.getSceneX(), e.getSceneY());
+            // Gemessen (Render-Test): Der Block wurde nur in seiner eigenen Spalte nach vorn gestellt; die Spalten rechts daneben und der rechte Bereich
+            // der Seite sind spätere Geschwister und werden darüber gemalt (beschnitten wird nichts). Darum kommen auch seine Spalte und die linke Seite nach vorn.
             knoten.setViewOrder(-1);
+            spalte.setViewOrder(-1);
+            links.setViewOrder(-1);
             if (knoten.getScene() != null) {
                 knoten.getScene().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, escapeFilter);
             }
@@ -183,6 +189,8 @@ final class LernplanWochenplanAnsicht extends HBox {
         knoten.setTranslateX(0);
         knoten.setTranslateY(0);
         knoten.setViewOrder(0);
+        zug.spalte.setViewOrder(0);
+        links.setViewOrder(0);
         knoten.getStyleClass().remove("wochenplan-zieht");
         if (knoten.getScene() != null) {
             knoten.getScene().removeEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, escapeFilter);

@@ -16,7 +16,7 @@ import java.util.Set;
  * Die Verteiler-Regeln für EINE Lerneinheit (reine Klasse, kein Spring, kein JavaFX): Lernzeitfenster, lernfreie Tage, Arbeitsabstand (mindestens
  * 60 Minuten oder der Weg), Pausen (gleiches Modul 30, 2. Modul 60, 3. Modul 180 Minuten), Module pro Tag, Einheiten pro Modul und Tag, Tageslimit.
  * Zwei Fragen: {@link #verstoesse} (hält diese Einheit die Regeln? für Ziehen im Wochenplan) und {@link #ersterPlatz} (wo ist der nächste freie
- * Platz? für Materialplan und "Neu verteilen"). Die Rechnung der Pausen steht in {@link LernplanAnalyse}; hier nur die Prüfung einer einzelnen Einheit.
+ * Platz? für Materialplan und "Überfälliges nachholen"). Die Rechnung der Pausen steht in {@link LernplanAnalyse}; hier nur die Prüfung einer einzelnen Einheit.
  */
 public final class Verteilerregeln {
 

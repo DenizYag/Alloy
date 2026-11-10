@@ -62,7 +62,7 @@ class TippListeTest {
     void dieNeuenFunktionenHabenTipps() {
         // Profil-Formular, Optionen (Zwischenspeichern, Datenordner), Lage-Dialog, Fehlerblasen, Spalte Lernplan, Neuladen, B1 bis B6
         for (String stichwort : List.of("Gesamtpunkte", "Zwischenspeichern", "Datenordner", "Lage-Dialog", "Blase", "Spalte Lernplan", "lädt sie neu",
-                "Sicherung", "SQL-Export", "zweiter Start", "Doppelte Versuche", "Weisheit", "Bilanz", "Materialplan", "Neu verteilen", "ziehe im Wochenplan")) {
+                "Sicherung", "SQL-Export", "zweiter Start", "Doppelte Versuche", "Weisheit", "Bilanz", "Materialplan", "Überfälliges nachholen", "ziehe im Wochenplan")) {
             assertThat(enthaelt(stichwort)).as("kein Tipp zu: " + stichwort).isTrue();
         }
         for (String id : List.of("PROFIL_PUNKTE", "PROFIL_LAGE", "OPTION_ZWISCHEN", "OPTION_DATENORDNER", "ALLE_BLASE", "KLAUSUR_LERNPLAN", "ALLE_NEULADEN",

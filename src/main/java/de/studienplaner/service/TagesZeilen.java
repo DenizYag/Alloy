@@ -181,6 +181,28 @@ public final class TagesZeilen {
         return new Gruppen(lernen, termine);
     }
 
+    /** "Heute: x von y": y Lernzeilen mit Erledigt-Haken, x davon abgehakt. */
+    public record Lernzaehlung(int geplant, int erledigt) {
+    }
+
+    /**
+     * Die Zählung für "Heute: x von y" und die Box "Lernfortschritt": Lerneinheit und Übungsblatt sind beide Lernen und zählen. Gezählt wird, was
+     * sich abhaken lässt; der START eines Übungsblatts ("ab 10:00", Klemmbrett ohne Haken) zählt nicht, der Haken sitzt an seinem ENDE (der Abgabe).
+     * Termine, Fristen, Klausuren und Arbeit zählen nie.
+     */
+    public static Lernzaehlung lernzaehlung(List<TagesZeile> zeilen) {
+        int geplant = 0;
+        int erledigt = 0;
+        for (TagesZeile z : gruppen(zeilen).lernen()) {
+            if (!z.termin().hatErledigtHaken() || z.teil() != null && z.teil().typ() == AufgabenTeile.Typ.START) {
+                continue;
+            }
+            geplant++;
+            erledigt += z.abgehakt() ? 1 : 0;
+        }
+        return new Lernzaehlung(geplant, erledigt);
+    }
+
     /** So viele Tage zurück sucht "Anstehend" nach überfälligen, noch offenen Aufgaben und Fristen. */
     public static final int UEBERFAELLIG_RUECKBLICK_TAGE = 30;
 

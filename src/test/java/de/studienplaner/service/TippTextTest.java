@@ -57,7 +57,10 @@ class TippTextTest {
                     assertThat(teil.text()).as(tipp.text()).isNotBlank();
                     if (teil.ziel() != null) {
                         assertThat(teil.ziel()).as("ein Link auf die eigene Seite wäre sinnlos: " + tipp.text()).isNotEqualTo(tipp.seite());
-                        assertThat(teil.ziel()).isNotEqualTo(Navigationsziel.MENUE);
+                        // Ein Link ins Menü ist nur erlaubt, wenn der Tipp eine Karte dort nennt (zum Beispiel „Heute“ mit „Überfälliges nachholen“).
+                        if (teil.ziel() == Navigationsziel.MENUE) {
+                            assertThat(tipp.text()).as("Link ins Menü braucht eine Karte: " + tipp.text()).contains("Karte");
+                        }
                     }
                 }
             }

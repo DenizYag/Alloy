@@ -148,10 +148,10 @@ public class NachholenService {
     /** Fortschritt des aktiven Plans, heute geplante und erledigte Einheiten und die Zahl überfälliger Einheiten. */
     public Fortschritt fortschritt(Long profilId) {
         LocalDate heute = lernplanService.heute();
-        List<KalenderTermin> heuteTermine = kalenderService.termineImZeitraum(profilId, heute, heute).stream()
-                .filter(t -> t.art() == KalenderArt.LERNEINHEIT).toList();
-        int geplant = heuteTermine.size();
-        int erledigt = (int) heuteTermine.stream().filter(KalenderTermin::aufgabeErledigt).count();
+        // Dieselben Zeilen wie die Karte "Heute": Lerneinheit und Übungsblatt zählen, sofern sie sich abhaken lassen (TagesZeilen.lernzaehlung).
+        TagesZeilen.Lernzaehlung heuteLernen = TagesZeilen.lernzaehlung(kalenderService.tagesZeilen(profilId, heute));
+        int geplant = heuteLernen.geplant();
+        int erledigt = heuteLernen.erledigt();
         int ueberfaellig = ueberfaellige(profilId).size();
         Optional<LernplanPlan> aktiv = lernplanService.plaene(profilId).stream().filter(LernplanPlan::aktiv).findFirst();
         if (aktiv.isEmpty()) {

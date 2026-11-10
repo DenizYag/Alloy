@@ -179,6 +179,50 @@ class WochenplanZiehenTest {
         });
     }
 
+    /**
+     * Render-Test bei 1280 x 820: Der gezogene Block liegt über ALLEN Spalten und dem rechten Bereich und ist vollständig sichtbar. Gemessen wird
+     * auf dem gerenderten Bild: Die Pixel an den vier Ecken und in der Mitte des gezogenen Blocks haben die Farbe des Blocks selbst, nicht die
+     * einer Spalte, die ihn überdeckt. (Ursache vor dem Fix: Die Spalten rechts sind spätere Geschwister im Gitter und werden über die frühere
+     * gemalt; kein Clip. Dasselbe gilt für den rechten Bereich der Seite.)
+     */
+    @Test
+    void derGezogeneBlockLiegtUeberAllenSpaltenUndDemRechtenBereichUndIstVollstaendigSichtbar() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanWochenplanAnsicht a = new LernplanWochenplanAnsicht(ergebnis(einheiten()), Map.of(1L, "MA"), List.of(), List.of(), HEUTE, HEUTE, () -> { });
+            a.verschiebenSetzen((gezeigt, datum, start) -> List.of());
+            Scene szene = rendern(a);
+            Node block = block(a, DIENSTAG);
+            Bounds ruhe = block.localToScene(block.getBoundsInLocal());
+            double[] von = mitte(block);
+            javafx.scene.paint.Color eigene = block.snapshot(null, null).getPixelReader().getColor(8, 8);
+
+            maus(block, MouseEvent.MOUSE_PRESSED, von[0], von[1]);
+            // Ziel 1: Sonntag (die letzte Spalte); Ziel 2: so weit rechts, dass der Block im rechten Bereich der Seite liegt
+            double rechterRand = szene.getWidth() - 20;
+            double[][] ziele = {ziel(a, DIENSTAG.plusDays(5), 9 * 60), {rechterRand - ruhe.getWidth() / 2, von[1]}};
+            for (double[] hin : ziele) {
+                maus(block, MouseEvent.MOUSE_DRAGGED, hin[0], hin[1]);
+                szene.getRoot().applyCss();
+                szene.getRoot().layout();
+                Bounds b = block.localToScene(block.getLayoutBounds()); // ohne den Schatten
+                javafx.scene.image.Image bild = szene.snapshot(null);
+                var leser = bild.getPixelReader();
+                double[][] punkte = {{b.getMinX() + 8, b.getMinY() + 8}, {b.getMaxX() - 8, b.getMinY() + 8}, {b.getMinX() + 8, b.getMaxY() - 8},
+                        {b.getMaxX() - 8, b.getMaxY() - 8}, {(b.getMinX() + b.getMaxX()) / 2, b.getMaxY() - 8}};
+                for (double[] p : punkte) {
+                    javafx.scene.paint.Color c = leser.getColor((int) p[0], (int) p[1]);
+                    assertThat(c.getRed()).as("Block bei x=" + (int) p[0] + " y=" + (int) p[1] + " von " + (int) b.getMinX() + ".." + (int) b.getMaxX())
+                            .isCloseTo(eigene.getRed(), org.assertj.core.data.Offset.offset(0.02));
+                    assertThat(c.getGreen()).isCloseTo(eigene.getGreen(), org.assertj.core.data.Offset.offset(0.02));
+                    assertThat(c.getBlue()).isCloseTo(eigene.getBlue(), org.assertj.core.data.Offset.offset(0.02));
+                }
+                assertThat(b.getMaxX()).as("liegt im Fenster").isLessThanOrEqualTo(szene.getWidth());
+            }
+            maus(block, MouseEvent.MOUSE_RELEASED, ziele[1][0], ziele[1][1]);
+            assertThat(block.getViewOrder()).as("nach dem Loslassen wieder normal").isZero();
+        });
+    }
+
     @Test
     void ohneVerschieberIstNichtsZiehbar() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {

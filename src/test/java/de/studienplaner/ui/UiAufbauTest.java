@@ -302,7 +302,7 @@ class UiAufbauTest {
 
         imFxThread(() -> {
             pruefe("ProfilMenue", () -> new ProfilMenue(profil, 6, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
-                    () -> { }, () -> { }, "Text",
+                    () -> { }, () -> { }, new de.studienplaner.service.WeisheitText.Zitat("Text.", "Name"),
                     new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
             pruefe("Punkte heißen LP (Standard) und lassen sich in den Optionen umstellen: Dashboard, Tabellen, Formular", () -> {
                 java.util.function.Supplier<String> dashboard = () -> {

@@ -95,7 +95,17 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         this.lernbilanzen = bilanzen;
         bilanzCache.clear();
         tabelle.refresh();
+        if (!bilanzGebunden) {
+            bilanzGebunden = true;
+            // Ein Haken irgendwo ändert die Bilanz: Spalte "Bilanz" rechnet sofort neu.
+            Fortschrittsmelder.binden(this, () -> {
+                bilanzCache.clear();
+                tabelle.refresh();
+            });
+        }
     }
+
+    private boolean bilanzGebunden;
 
     private de.studienplaner.service.Lernbilanz bilanzVon(Eintrag e) {
         if (e == null || e.istKopf() || e.zeile().semester() == null) {

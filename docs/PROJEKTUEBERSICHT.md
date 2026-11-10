@@ -103,6 +103,7 @@ Vorstellungsgespräch gedacht.
 | Lauf L2 (Teil A) | Übungsblatt: geplante Bearbeitungszeit (Dropdown im Kalender-Formular, Spalte `dauer_minuten`, reine Klasse `Bearbeitungszeit`, vorbelegt mit der Einheitsdauer, Altbestand „Nicht festgelegt“, gilt für die Serie). |
 | Lauf L1 (Teil A) | Allgemeine Optionen pro Profil: Menüpunkt im Dropdown des Profilnamens, Seite `OptionenAnsicht` (sofort gespeichert, „Auf Standard zurücksetzen“ mit Rückfrage), Entity `Einstellung` mit `EinstellungService` und der Liste `Option`; Optionen: Einheitsdauer und die beiden Werte der Liste „Anstehend“ im Kalender. |
 | Block B | Datenschutz (`DatenZaehler`, `DatenSperre`, `DatenWiederherstellung`), Doppelte Versuche (`DoppelteVersuche`), Weisheiten (`WeisheitText`), Spalte „Bilanz“ (`Lernbilanz`), Materialplan (`Materialplan`, `Materialtermine`, `MaterialplanService`), Verteilerregeln (`Verteilerregeln`), Heute und Nachholen (`NachholenService`, `LernplanSeite`, `LernfortschrittBox`), Ziehen im Wochenplan, Tipps mit IDs (`TippText`). Details: `docs/REGELN-DETAIL.md` (Block B). Tests: 2535. |
+| Fix-Runde 3 | Fehler im Materialplan-Fenster als Rand und Blase (`MaterialplanDialog`, `Materialtermine.fehlerStelle`), grauer Link bei bestandenem Modul (`HilfeLink.gesperrt`), berechnetes Modul-Kürzel (`ModulKuerzel`, geliefert von `ModulService.anzeigeNamen`), feste Spaltenbreiten der Tabelle Module (`ModulAnsicht.spaltenAnInhaltLegen`, `Formularbausteine.zellenBreite`, `BereichsChip.breite`). Details: `docs/REGELN-DETAIL.md` (Fix-Runde 3). |
 
 Noch nicht gebaut: Semesterplaner (die Kachel ist gesperrt).
 
@@ -176,7 +177,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Datum und Verschieben | `StandardDatum`, `KalenderService.vorkommenVerschieben`, `KalenderTermin.ursprung` | Reine Regeln, welches Datum ein neuer Eintrag bekommt (heute); ein Vorkommen steht am neuen Tag, seine Identität ist der ursprüngliche Tag. |
 | Prognose (ohne Spring) | `Notenrechnung`, `PrognoseService`, `PrognoseDaten`, `PrognoseText`, `Wertung` | `Notenrechnung`: einzige Stelle für Gesamtnote, Abschneiden, Stufen, Prädikat und Zielrechner. `PrognoseService`: Daten der Module, Ziel und Was-wäre-wenn. `PrognoseDaten`: bestandene und offene Module als Zahlen. `PrognoseText`: alle Sätze der Seite. `Wertung`: Faktor 1, 4 oder 0 je Bereich oder Modul. `WertungReparatur`: füllt beim Start Bereiche ohne Wertung mit NORMAL. `MeldungsAblauf`: Dauer, Ersetzen und Pausieren des Meldungs-Overlays. |
 | Rechtes Feld (Texte, ohne Spring) | `PanelTexte`, `ModulUebersicht` | Sätze und Zahlen der Statistik rechts bei Modulbereichen, Modulen und Profilen. |
-| Menü und Start | `Zitat`, `ZitatDesTages`, `ZitatReihenfolge`, `EnumSpaltenReparatur` | Zitat ohne Wiederholung; Schema-Reparatur beim Start (ENUM zu VARCHAR, CHECK-Regeln löschen). |
+| Menü und Start | `WeisheitText` (40 Philosophen-Zitate, `WeisheitText.Zitat`), `ZitatReihenfolge`, `EnumSpaltenReparatur` | Zitat des Tages ohne Wiederholung; Schema-Reparatur beim Start (ENUM zu VARCHAR, CHECK-Regeln löschen). |
 
 ### `ui` (JavaFX)
 | Gruppe | Dateien | Aufgabe |

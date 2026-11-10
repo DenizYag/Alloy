@@ -11,6 +11,7 @@ import de.studienplaner.model.Versuch;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Wertung;
 import de.studienplaner.service.KlausurService;
+import de.studienplaner.service.ModulAnzeige;
 import de.studienplaner.service.ModulDetail;
 import de.studienplaner.service.ModulEingabe;
 import de.studienplaner.service.ModulFeldText;
@@ -88,6 +89,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private final RechtspanelSteuerung<ModulZeile> steuerung;
     // Öffnet das Fenster "Materialplan" des gewählten Moduls (null, solange es niemand setzt, zum Beispiel in Tests); gelesen wird beim Zeichnen des Panels.
     private java.util.function.Consumer<ModulZeile> materialOeffner;
+    // Anzeigename je Modul-Id (Kürzel, sonst Name); wird bei jedem Neuladen der Tabelle frisch geholt.
+    private Map<Long, String> kuerzelNamen = Map.of();
 
     // --- Formular ---
     private final VBox formular;
@@ -210,15 +213,26 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     private void tabelleEinrichten() {
         // Nur Werte aus ModulZeile: Der Service hat alles schon in seiner Transaktion gelesen.
-        tabelle.getColumns().add(spalte("Modul", ModulZeile::name));
-        tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints));
-        tabelle.getColumns().add(BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe));
-        tabelle.getColumns().add(spalte("Angeboten", ModulAnsicht::angebotenText));
-        tabelle.getColumns().add(spalte("Status", ModulAnsicht::statusText));
-        tabelle.getColumns().add(noteSpalte());
+        // Das Kürzel (eigenes oder berechnet) statt des langen Namens; der Tooltip nennt den vollen Namen, sortiert wird nach dem Namen.
+        TableColumn<ModulZeile, ModulAnzeige> modulSpalte = ModulZelle.spalte("Modul", z -> ModulAnzeige.von(z.name(), kuerzelNamen.get(z.id())));
+        modulSpalte.setSortable(true);
+        modulSpalte.setComparator(Comparator.comparing(ModulAnzeige::name, String.CASE_INSENSITIVE_ORDER));
+        tabelle.getColumns().add(modulSpalte);
+        TableColumn<ModulZeile, Integer> cpSpalte = zahlenSpalte(Leistungseinheit.name(), ModulZeile::creditPoints);
+        tabelle.getColumns().add(cpSpalte);
+        bereichSpalte = BereichsChip.spalte("Bereich", ModulZeile::bereichName, ModulZeile::bereichFarbe);
+        tabelle.getColumns().add(bereichSpalte);
+        angebotenSpalte = spalte("Angeboten", ModulAnsicht::angebotenText);
+        tabelle.getColumns().add(angebotenSpalte);
+        statusSpalte = spalte("Status", ModulAnsicht::statusText);
+        tabelle.getColumns().add(statusSpalte);
+        TableColumn<ModulZeile, Double> noteSpalte = noteSpalte();
+        tabelle.getColumns().add(noteSpalte);
         // Versuch mit Warnfarbe (orange = letzter Versuch, rot = aufgebraucht).
-        tabelle.getColumns().add(versuchSpalte());
-        tabelle.getColumns().add(semesterSpalte());
+        versuchSpalte = versuchSpalte();
+        tabelle.getColumns().add(versuchSpalte);
+        semesterSpalte = semesterSpalte();
+        tabelle.getColumns().add(semesterSpalte);
         TableColumn<ModulZeile, String> kommentarSpalte = spalte("Kommentar", ModulAnsicht::kommentarText);
         // Nur ein Haken: mittig, obwohl die Spalte "Kommentar" heißt.
         kommentarSpalte.getProperties().put("ausrichtung", "mitte");
@@ -228,11 +242,15 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
-        // "Nicht bestanden" soll in der Spalte Status nie gekürzt werden (Messung A2-B3: bei 53 px gekürzt).
-        tabelle.getColumns().stream().filter(c -> "Status".equals(c.getText())).forEach(c -> {
-            c.setMinWidth(105); // "Nicht bestanden"
-            c.setPrefWidth(105);
-        });
+        // Bei 1280 x 820 ist nur "Modul" (zeigt das Kürzel) beweglich; alle anderen Spalten haben genau die Breite ihres Kopfes oder Inhalts
+        // (Bereich, Angeboten, Status, Versuch und Semester nach dem Inhalt, siehe spaltenAnInhaltLegen), nehmen nie mehr Platz und zeigen nie "…".
+        modulSpalte.setMinWidth(MODUL_MIN);
+        modulSpalte.setPrefWidth(MODUL_PREF);
+        modulSpalte.setMaxWidth(Double.MAX_VALUE);
+        festeBreite(cpSpalte, CP_MIN);
+        festeBreite(noteSpalte, NOTE_MIN);
+        festeBreite(kommentarSpalte, KOMMENTAR_MIN); // der Kopf "Kommentar"; der Inhalt ist nur ein Haken
+        spaltenAnInhaltLegen(List.of());
         tabelle.setPlaceholder(new Label("Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'."));
 
         // Doppelklick auf eine Zeile bearbeitet das Modul im rechten Feld (wie ✎); die Versuchsseite öffnet der Link im Panel.
@@ -285,7 +303,53 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     private void tabelleAktualisieren() {
-        steuerung.laden(modulService.modulListe(studiengang.getId()));
+        kuerzelNamen = modulService.anzeigeNamen(studiengang.getId()); // vor dem Laden: die Zellen lesen es beim Zeichnen
+        List<ModulZeile> zeilen = modulService.modulListe(studiengang.getId());
+        spaltenAnInhaltLegen(zeilen);
+        steuerung.laden(zeilen);
+    }
+
+    // Breiten der festen Spalten (Köpfe vollständig, gemessen bei 1280 x 820); "Modul" ist die einzige bewegliche Spalte.
+    private static final double MODUL_MIN = 64;
+    private static final double MODUL_PREF = 120;
+    private static final double CP_MIN = 40;
+    private static final double NOTE_MIN = 42;
+    private static final double KOMMENTAR_MIN = 80;
+    private static final double BEREICH_MIN = 72;
+    private static final double ANGEBOTEN_MIN = 92;
+    private static final double STATUS_MIN = 64;
+    private static final double VERSUCH_MIN = 70;
+    private static final double SEMESTER_MIN = 100;
+    /** Innenabstand der Zelle um den Chip des Bereichs (6 px links und rechts, der Chip bringt seinen eigenen mit) plus 2 px Luft für die Zellenränder. */
+    private static final double CHIP_LUFT = 14;
+
+    private TableColumn<ModulZeile, ?> bereichSpalte;
+    private TableColumn<ModulZeile, ?> angebotenSpalte;
+    private TableColumn<ModulZeile, ?> statusSpalte;
+    private TableColumn<ModulZeile, ?> versuchSpalte;
+    private TableColumn<ModulZeile, ?> semesterSpalte;
+
+    private static void festeBreite(TableColumn<?, ?> spalte, double breite) {
+        spalte.setMinWidth(breite);
+        spalte.setPrefWidth(breite);
+        spalte.setMaxWidth(breite);
+    }
+
+    /**
+     * Legt Bereich, Angeboten, Status, Versuch und Semester auf die Breite ihres längsten Inhalts (mindestens die Breite des Kopfes): kein
+     * "…", und weil jede dieser Spalten fest ist, wächst nur "Modul" mit dem Fenster.
+     */
+    private void spaltenAnInhaltLegen(List<ModulZeile> zeilen) {
+        festeBreite(bereichSpalte, Math.max(BEREICH_MIN, zeilen.stream().map(ModulZeile::bereichName).filter(n -> n != null && !n.isBlank()).distinct()
+                .mapToDouble(BereichsChip::breite).max().orElse(0) + CHIP_LUFT));
+        festeBreite(angebotenSpalte, Math.max(ANGEBOTEN_MIN, zeilen.stream()
+                .mapToDouble(z -> Formularbausteine.zellenBreite(angebotenText(z), false)).max().orElse(0)));
+        festeBreite(statusSpalte, Math.max(STATUS_MIN, zeilen.stream()
+                .mapToDouble(z -> Formularbausteine.zellenBreite(statusText(z), false)).max().orElse(0)));
+        festeBreite(versuchSpalte, Math.max(VERSUCH_MIN, zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(z.versuchText(),
+                z.warnstufe() != de.studienplaner.service.Warnstufe.KEINE)).max().orElse(0)));
+        festeBreite(semesterSpalte, Math.max(SEMESTER_MIN, zeilen.stream()
+                .mapToDouble(z -> Formularbausteine.zellenBreite(geplantText(z, false), false)).max().orElse(0)));
     }
 
     // Kleine Methoden für den Text der Spalten. "" statt null: Die Zelle bleibt einfach leer.

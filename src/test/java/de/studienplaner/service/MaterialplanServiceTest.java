@@ -69,8 +69,15 @@ class MaterialplanServiceTest {
         modul = modulService.modulAnlegen(profil, "Mathe", 6, 1, null, Semesterlage.BEIDE, false, null).id();
     }
 
+    private static List<Materialtermine.Zeile> zeilen(int folien, int skript, int blaetter) {
+        LocalTime zehn = LocalTime.of(10, 0);
+        return new java.util.ArrayList<>(List.of(Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, folien, DayOfWeek.MONDAY, zehn),
+                Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, skript, DayOfWeek.MONDAY, zehn),
+                Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, blaetter, DayOfWeek.MONDAY, zehn)));
+    }
+
     private Materialtermine.Eingabe eingabe(int folien, int blaetter) {
-        return new Materialtermine.Eingabe(folien, blaetter, MONTAG, LocalDate.of(2027, 3, 1), DayOfWeek.MONDAY, LocalTime.of(10, 0), 1, 7,
+        return new Materialtermine.Eingabe(MONTAG, LocalDate.of(2027, 3, 1), 1, 7, zeilen(folien, 0, blaetter),
                 List.of(new LernfreieZeit.Zeitraum(LocalDate.of(2027, 2, 8), LocalDate.of(2027, 2, 14))));
     }
 
@@ -91,7 +98,8 @@ class MaterialplanServiceTest {
         assertThat(titel(KalenderArt.UEBUNGSBLATT)).containsExactly("Blatt 1", "Blatt 2", "Blatt 3");
         assertThat(titel(KalenderArt.LERNEINHEIT)).hasSize(7).contains("Folien 1 durcharbeiten", "Blatt 3 bearbeiten");
         assertThat(ergebnis.einheiten() + ergebnis.ohnePlatz()).isEqualTo(7);
-        assertThat(ergebnis.meldung()).startsWith("Materialplan gespeichert: 4 Foliensätze, 3 Übungsblätter,");
+        assertThat(ergebnis.material()).isEqualTo(7);
+        assertThat(ergebnis.meldung()).startsWith("Materialplan gespeichert: 7 Termine,");
 
         // Ausfallwoche 8. bis 14.2. übersprungen: Blatt 2 wird am 15.2. freigegeben, Frist 7 Tage später
         Kalendereintrag blatt2 = eintraege().stream().filter(e -> "Blatt 2".equals(e.getTitel())).findFirst().orElseThrow();
@@ -157,7 +165,7 @@ class MaterialplanServiceTest {
                 .filter(t -> t.eintragId().equals(folie1.getId())).findFirst().orElseThrow().start();
         kalender.erledigtSetzen(folie1.getId(), beginn, true);
 
-        assertThat(material.fortschritt(modul).orElseThrow()).isEqualTo(new MaterialplanService.Fortschritt(1, 3, 0, 3));
+        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 1 von 3, Blätter 0 von 3");
         assertThat(material.fortschritt(-1L)).isEmpty();
     }
 
@@ -180,12 +188,99 @@ class MaterialplanServiceTest {
     @Test
     void vierzigFoliensaetzeUndVierzigBlaetterSpeichernSchnell() {
         long start = System.nanoTime();
-        material.speichern(profil, modul, new Materialtermine.Eingabe(40, 40, MONTAG, MONTAG.plusDays(7 * 45), DayOfWeek.MONDAY, LocalTime.of(10, 0), 1, 7, List.of()));
+        material.speichern(profil, modul, new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(7 * 45), 1, 7, zeilen(40, 0, 40), List.of()));
         long ms = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(titel(KalenderArt.FOLIEN)).hasSize(40);
         assertThat(titel(KalenderArt.UEBUNGSBLATT)).hasSize(40);
         assertThat(ms).as("Dauer in ms").isLessThan(15_000);
+    }
+
+    @Test
+    void skriptUndEigeneZeilenBekommenEintraegeUndLerneinheitenNachDerFreigabe() {
+        List<Materialtermine.Zeile> zeilen = zeilen(0, 2, 0);
+        zeilen.set(1, Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, 2, DayOfWeek.WEDNESDAY, LocalTime.of(14, 30)));
+        zeilen.add(Materialtermine.Zeile.sonstiges("Praktikum", 2, DayOfWeek.THURSDAY, LocalTime.of(9, 0)));
+        Materialtermine.Eingabe e = new Materialtermine.Eingabe(MONTAG, LocalDate.of(2027, 3, 1), 1, 7, zeilen, List.of());
+
+        MaterialplanService.Ergebnis ergebnis = material.speichern(profil, modul, e);
+
+        assertThat(ergebnis.material()).isEqualTo(4);
+        assertThat(titel(KalenderArt.FOLIEN)).containsExactly("Praktikum 1", "Praktikum 2", "Skript 1", "Skript 2");
+        assertThat(titel(KalenderArt.LERNEINHEIT)).containsExactly("Praktikum 1 durcharbeiten", "Praktikum 2 durcharbeiten", "Skript 1 durcharbeiten",
+                "Skript 2 durcharbeiten");
+        Kalendereintrag skript1 = eintraege().stream().filter(x -> "Skript 1".equals(x.getTitel())).findFirst().orElseThrow();
+        assertThat(skript1.getVerfuegbarDatum()).as("Mittwoch nach dem 1.2.").isEqualTo(LocalDate.of(2027, 2, 3));
+        assertThat(skript1.getVerfuegbarUhrzeit()).isEqualTo(LocalTime.of(14, 30));
+        Kalendereintrag lernen = eintraege().stream().filter(x -> "Skript 1 durcharbeiten".equals(x.getTitel())).findFirst().orElseThrow();
+        assertThat(lernen.getStartdatum()).as("nach der Freigabe").isAfter(skript1.getVerfuegbarDatum());
+        assertThat(material.laden(modul)).hasValue(e);
+        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Skript 0 von 2, Praktikum 0 von 2");
+    }
+
+    @Test
+    void derFortschrittZaehltJedeZeileFuerSich() {
+        List<Materialtermine.Zeile> zeilen = zeilen(2, 2, 2);
+        zeilen.add(Materialtermine.Zeile.sonstiges("Labor", 2, DayOfWeek.MONDAY, LocalTime.of(10, 0)));
+        material.speichern(profil, modul, new Materialtermine.Eingabe(MONTAG, LocalDate.of(2027, 3, 1), 1, 7, zeilen, List.of()));
+        for (String titel : List.of("Skript 1", "Labor 1", "Labor 2", "Blatt 1")) {
+            Kalendereintrag e = eintraege().stream().filter(x -> titel.equals(x.getTitel())).findFirst().orElseThrow();
+            LocalDateTime beginn = kalender.termineImZeitraum(profil, MONTAG, MONTAG.plusDays(30)).stream()
+                    .filter(t -> t.eintragId().equals(e.getId())).findFirst().orElseThrow().start();
+            kalender.erledigtSetzen(e.getId(), beginn, true);
+        }
+
+        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 0 von 2, Skript 1 von 2, Blätter 1 von 2, Labor 2 von 2");
+    }
+
+    @Test
+    void ohneFristGiltEinBlattBisZurNaechstenFreigabeUndNurBlaetterHabenEineFrist() {
+        List<Materialtermine.Zeile> zeilen = zeilen(1, 1, 1);
+        material.speichern(profil, modul, new Materialtermine.Eingabe(MONTAG, LocalDate.of(2027, 3, 1), 1, 3, zeilen, List.of()));
+        Kalendereintrag blatt = eintraege().stream().filter(x -> "Blatt 1".equals(x.getTitel())).findFirst().orElseThrow();
+        Kalendereintrag folie = eintraege().stream().filter(x -> "Folien 1".equals(x.getTitel())).findFirst().orElseThrow();
+        assertThat(blatt.getFaelligDatum()).as("Frist 3 Tage").isEqualTo(MONTAG.plusDays(3));
+        assertThat(folie.getFaelligDatum()).as("Folien: bis zur nächsten Freigabe").isEqualTo(MONTAG.plusDays(7));
+
+        material.speichern(profil, modul, new Materialtermine.Eingabe(MONTAG, LocalDate.of(2027, 3, 1), 1, null, zeilen, List.of()));
+        Kalendereintrag ohne = eintraege().stream().filter(x -> "Blatt 1".equals(x.getTitel())).findFirst().orElseThrow();
+        assertThat(ohne.getFaelligDatum()).as("ohne Frist: bis zur nächsten Freigabe").isEqualTo(MONTAG.plusDays(7));
+        assertThat(material.laden(modul).orElseThrow().fristTage()).isNull();
+    }
+
+    @Test
+    void einAelterGespeicherterPlanWirdUebernommenWochentagUndUhrzeitGeltenFuerFolienUndBlaetter() {
+        de.studienplaner.model.Materialplan alt = new de.studienplaner.model.Materialplan(profil, modul);
+        alt.setFolien(3);
+        alt.setBlaetter(2);
+        alt.setErstesDatum(MONTAG);
+        alt.setLetztesDatum(LocalDate.of(2027, 3, 1));
+        alt.setWochentag(DayOfWeek.TUESDAY.getValue());
+        alt.setUhrzeit(LocalTime.of(8, 15));
+        alt.setRhythmusWochen(2);
+        alt.setFristTage(5);
+        repository.saveAndFlush(alt);
+
+        Materialtermine.Eingabe e = material.laden(modul).orElseThrow();
+
+        assertThat(e.zeile(Materialtermine.Art.FOLIEN).orElseThrow()).isEqualTo(Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, 3, DayOfWeek.TUESDAY, LocalTime.of(8, 15)));
+        assertThat(e.zeile(Materialtermine.Art.BLAETTER).orElseThrow()).isEqualTo(Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, 2, DayOfWeek.TUESDAY, LocalTime.of(8, 15)));
+        assertThat(e.zeile(Materialtermine.Art.SKRIPT).orElseThrow().anzahl()).isZero();
+        assertThat(e.zeilen()).hasSize(3);
+        assertThat(e.rhythmWochen()).isEqualTo(2);
+        assertThat(e.fristTage()).isEqualTo(5);
+        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 0 von 3, Blätter 0 von 2");
+    }
+
+    @Test
+    void eigeneZeilenUeberstehenDasSpeichernAuchMitSonderzeichenImNamen() {
+        List<Materialtermine.Zeile> zeilen = zeilen(1, 0, 0);
+        zeilen.add(Materialtermine.Zeile.sonstiges("Übung; Labor/Gruppe", 1, DayOfWeek.FRIDAY, LocalTime.of(16, 45)));
+        Materialtermine.Eingabe e = new Materialtermine.Eingabe(MONTAG, LocalDate.of(2027, 3, 1), 1, 7, zeilen, List.of());
+
+        material.speichern(profil, modul, e);
+
+        assertThat(material.laden(modul)).hasValue(e);
     }
 
     @Test

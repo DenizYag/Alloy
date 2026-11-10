@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.Leistungseinheit;
+import de.studienplaner.service.WeisheitText;
 import de.studienplaner.model.Studiengang;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -42,11 +43,11 @@ public class ProfilMenue extends StackPane {
     /**
      * @param erreichteCp erreichte CP laut StatistikService (Startwert + alle bestandenen Module);
      *                    das Menü rechnet nicht selbst
-     * @param weisheit    die Weisheit des Tages (ein Lernsatz); null = der Bereich bleibt leer
+     * @param weisheit    die Weisheit des Tages (ein Zitat mit dem Namen seines Philosophen); null = der Bereich bleibt leer
      * @param infoBox     die Info-Box rechts (Heute)
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
-                       Runnable klausuren, Runnable kalender, Runnable planer, Runnable jobTracker, Runnable prognose, String weisheit,
+                       Runnable klausuren, Runnable kalender, Runnable planer, Runnable jobTracker, Runnable prognose, WeisheitText.Zitat weisheit,
                        Node infoBox) {
         this(studiengang, erreichteCp, modulbereiche, module, klausuren, kalender, planer, null, jobTracker, prognose, weisheit, infoBox);
     }
@@ -54,7 +55,7 @@ public class ProfilMenue extends StackPane {
     /** Wie oben mit der Aktion der Kachel "Lernplaner" (null = grau mit "Bald verfügbar"). */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
                        Runnable klausuren, Runnable kalender, Runnable planer, Runnable lernplaner, Runnable jobTracker,
-                       Runnable prognose, String weisheit, Node infoBox) {
+                       Runnable prognose, WeisheitText.Zitat weisheit, Node infoBox) {
         setStyle("-fx-background-color: #F4F6F8;");
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
         // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
@@ -128,6 +129,7 @@ public class ProfilMenue extends StackPane {
                 zitatBox.setMaxWidth(zitatBreite);
                 zitatBox.setPrefWidth(zitatBreite);
                 ((Label) zitatBox.getProperties().get("text")).setMaxWidth(zitatBreite);
+                ((Label) zitatBox.getProperties().get("autor")).setMaxWidth(zitatBreite);
                 // Der linke Block (Begrüßung, Studiengang) nimmt höchstens den Platz links vom Zitat und bricht sonst um: Ein langer
                 // Name oder Nutzername versteckt die Weisheit des Tages nie (Ursache früher: "Willkommen im Studienplaner" ohne Nutzername).
                 double maxLinks = Math.max(120, breite / 2 - zitatBreite / 2 - RAND - 24);
@@ -145,27 +147,35 @@ public class ProfilMenue extends StackPane {
     }
 
     /**
-     * Der Block "Weisheit des Tages": große Überschrift (20 px fett, dunkel, zentriert), darunter ein Lernsatz. Der ganze Block
-     * wird zusammen ein- und ausgeblendet, nie nur ein Teil. Der Satz: kursiv (14 px, gedämpftes Dunkelgrau, zentriert, umbricht in bis zu drei
-     * Zeilen), ohne Autor und ohne Erklärung. Er steht mittig im freien Bereich auf Höhe der Begrüßung und reagiert nicht auf die Maus.
+     * Der Block "Weisheit des Tages": große Überschrift, darunter das Zitat (größere Schrift, kursiv, zentriert, umbricht bei Bedarf) und
+     * darunter der Name des Philosophen (klein und dezent), ohne Erklärzeile. Der ganze Block wird zusammen ein- und ausgeblendet, nie nur ein
+     * Teil. Er steht mittig im freien Bereich auf Höhe der Begrüßung und reagiert nicht auf die Maus. Schrift und Farben nur über die
+     * CSS-Klassen {@code weisheit-titel}, {@code weisheit-zitat} und {@code weisheit-autor} (kein setStyle).
      */
-    private static VBox zitatBox(String weisheit) {
-        Label text = new Label(weisheit);
-        text.setStyle("-fx-font-size: 14px; -fx-font-style: italic; -fx-text-fill: #616161;");
+    private static VBox zitatBox(WeisheitText.Zitat weisheit) {
+        Label text = new Label(weisheit.text());
+        text.getStyleClass().add("weisheit-zitat");
         text.setWrapText(true);
         text.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         text.setAlignment(Pos.CENTER);
-        // Bis zu drei Zeilen (14 px kursiv ≈ 19 px je Zeile); nichts wird mit "…" abgeschnitten, solange es passt.
+        // Das Zitat steht immer ganz da (bis zu drei Zeilen), nichts wird mit "…" abgeschnitten.
         text.setMinHeight(Region.USE_PREF_SIZE);
-        text.setMaxHeight(60);
         text.setMaxWidth(ZITAT_BREITE);
         text.setMouseTransparent(true);
+        Label autor = new Label(weisheit.autor());
+        autor.getStyleClass().add("weisheit-autor");
+        autor.setWrapText(true);
+        autor.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        autor.setAlignment(Pos.CENTER);
+        autor.setMinHeight(Region.USE_PREF_SIZE);
+        autor.setMaxWidth(ZITAT_BREITE);
+        autor.setMouseTransparent(true);
         Label ueberschrift = new Label("Weisheit des Tages");
-        ueberschrift.getStyleClass().add("ueberschrift");
-        ueberschrift.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #212121;");
+        ueberschrift.getStyleClass().add("weisheit-titel");
         ueberschrift.setMouseTransparent(true);
-        VBox box = new VBox(3, ueberschrift, text);
+        VBox box = new VBox(3, ueberschrift, text, autor);
         box.getProperties().put("text", text);
+        box.getProperties().put("autor", autor);
         box.setAlignment(Pos.TOP_CENTER);
         box.setPickOnBounds(false);
         box.setPadding(new Insets(2, 0, 0, 0));

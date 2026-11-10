@@ -1467,7 +1467,32 @@ final class Formularbausteine {
         if (noetig > zelle.getTableColumn().getMinWidth()) {
             zelle.getTableColumn().setMinWidth(noetig);
             zelle.getTableColumn().setPrefWidth(noetig);
+            if (zelle.getTableColumn().getMaxWidth() < noetig) {
+                zelle.getTableColumn().setMaxWidth(noetig); // eine feste Spalte bleibt fest, nur eben breiter: Sie nimmt nie mehr Platz als ihr Inhalt
+            }
         }
+    }
+
+    // Eine nie gezeigte Tabellenzelle zum Messen: Sie hat Schrift und Innenabstand aus studienplaner.css.
+    private static TableCell<Object, Object> messZelle;
+
+    /**
+     * Die Breite, die ein Text in einer Tabellenzelle braucht (Schrift und Innenabstand der Zelle aus der CSS, mit 4 px Luft); {@code fett} für
+     * Zellen mit fetter Warnschrift. So lässt sich eine Spalte vor dem Zeichnen auf ihren längsten Text legen (nichts wird gekürzt).
+     */
+    static double zellenBreite(String text, boolean fett) {
+        if (messZelle == null) {
+            messZelle = new TableCell<>();
+            StackPane tabelle = new StackPane(messZelle);
+            tabelle.getStyleClass().add("table-view"); // die CSS gibt Zellen nur in einer Tabelle ihren Innenabstand ("2 6 2 6")
+            javafx.scene.Scene szene = new javafx.scene.Scene(tabelle);
+            szene.getStylesheets().add(Formularbausteine.class.getResource("/studienplaner.css").toExternalForm());
+        }
+        messZelle.applyCss();
+        javafx.scene.text.Font schrift = messZelle.getFont();
+        javafx.scene.text.Text probe = new javafx.scene.text.Text(text);
+        probe.setFont(fett ? javafx.scene.text.Font.font(schrift.getFamily(), javafx.scene.text.FontWeight.BOLD, schrift.getSize()) : schrift);
+        return Math.ceil(probe.getLayoutBounds().getWidth() + messZelle.getPadding().getLeft() + messZelle.getPadding().getRight()) + 4;
     }
 
     /** Einfache Textspalte: "…" bei zu langem Text, der Tooltip zeigt ihn ganz. */

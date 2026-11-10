@@ -4,6 +4,9 @@ import de.studienplaner.service.LernfreieZeit;
 import de.studienplaner.service.MaterialplanService;
 import de.studienplaner.service.MaterialplanText;
 import de.studienplaner.service.Materialtermine;
+import de.studienplaner.service.Materialtermine.Art;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -12,10 +15,15 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -29,25 +37,34 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
- * Das Fenster "Materialplan" eines Moduls (Link im Modul-Panel): Anzahl Foliensätze und Übungsblätter, erste und letzte Freigabe, Wochentag,
- * Uhrzeit, Rhythmus, Abgabe in Tagen und Ausfallwochen. "Speichern" berechnet alle Termine und legt sie im Kalender an ({@link MaterialplanService}),
- * Fehler stehen im Statusband. Die Rechnung und alle Regeln stehen im Service; hier ist nur die Oberfläche.
+ * Das Fenster "Materialplan" eines Moduls (Link im Modul-Panel). Drei feste Zeilen (Folien, Skript, Übungsblätter) und beliebig viele eigene
+ * ("Sonstiges hinzufügen", zum Beispiel Praktikum) mit je Anzahl, Wochentag und Uhrzeit; eine Zeile darf leer bleiben. Modulweit stehen darunter
+ * erstes und letztes Datum, Rhythmus, die Abgabefrist der Übungsblätter (Zahlenfeld in Tagen, 0 oder leer = keine Frist) und die Ausfallwochen. "Speichern" berechnet alle
+ * Termine und legt sie im Kalender an ({@link MaterialplanService}), Fehler stehen nie im Statusband, sondern als roter Rand und Blase in diesem Fenster; nur die grüne Bestätigung geht ins Statusband. Die Rechnung und alle Regeln stehen im
+ * Service; hier ist nur die Oberfläche.
  */
 final class MaterialplanDialog {
+
+    private static final double NAME_BREITE = 190;
 
     private final MaterialplanService service;
     private final Long profilId;
     private final Long modulId;
-    private final Spinner<Integer> folien = new Spinner<>(0, Materialtermine.MAX_ANZAHL, 0);
-    private final Spinner<Integer> blaetter = new Spinner<>(0, Materialtermine.MAX_ANZAHL, 0);
+    private final ZeilenFelder folien = new ZeilenFelder(Art.FOLIEN, null);
+    private final ZeilenFelder skript = new ZeilenFelder(Art.SKRIPT, null);
+    private final ZeilenFelder blaetter = new ZeilenFelder(Art.BLAETTER, null);
+    private final VBox sonstigeBox = new VBox(6);
+    private final List<ZeilenFelder> sonstige = new ArrayList<>();
+    private final Button sonstigesNeu = new Button(MaterialplanText.SONSTIGES_NEU);
     private final DatePicker erste = datum(null);
     private final DatePicker letzte = datum(null);
-    private final ComboBox<DayOfWeek> wochentag = new ComboBox<>();
-    private final TextField uhrzeit = new TextField();
     private final ComboBox<Integer> rhythmus = new ComboBox<>();
-    private final Spinner<Integer> frist = new Spinner<>(1, Materialtermine.MAX_FRIST_TAGE, Materialtermine.STANDARD_FRIST_TAGE);
+    // Zahlenfeld in Tagen: größer als 0 = Frist, 0 oder leer = keine (Ausnahme von der Schalter-Regel: Zahl mit der Bedeutung "0 oder leer = aus").
+    private final TextField frist = new TextField(String.valueOf(Materialtermine.STANDARD_FRIST_TAGE));
+    private final Button speichernKnopf = new Button(MaterialplanText.SPEICHERN);
     private final VBox ausfallZeilen = new VBox(6);
     private final List<AusfallZeile> ausfall = new ArrayList<>();
     private final Label fortschritt = new Label();
@@ -69,21 +86,12 @@ final class MaterialplanDialog {
     }
 
     private void aufbauen(Window besitzer, String modulName, LocalDate heute) {
-        folien.setEditable(true);
-        blaetter.setEditable(true);
-        frist.setEditable(true);
-        for (DayOfWeek tag : DayOfWeek.values()) {
-            wochentag.getItems().add(tag);
-        }
-        wochentag.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(DayOfWeek tag) {
-                return tag == null ? "" : tag.getDisplayName(TextStyle.FULL, Locale.GERMAN);
-            }
-
-            @Override
-            public DayOfWeek fromString(String text) {
-                return null;
+        frist.setPrefWidth(80);
+        frist.setMaxWidth(80);
+        // Der rote Rand verschwindet, sobald der Wert passt (er erscheint erst nach dem Klick auf "Speichern").
+        frist.textProperty().addListener((o, alt, neu) -> {
+            if (FehlerZelle.hat(frist) && Materialtermine.fristLesen(neu).fehler() == null) {
+                FehlerZelle.setzen(frist, false);
             }
         });
         rhythmus.getItems().addAll(1, 2);
@@ -98,25 +106,23 @@ final class MaterialplanDialog {
                 return null;
             }
         });
-        Formularbausteine.uhrzeitFeldEinrichten(uhrzeit);
 
         Optional<Materialtermine.Eingabe> vorhanden = service.laden(modulId);
         if (vorhanden.isPresent()) {
             Materialtermine.Eingabe e = vorhanden.get();
-            folien.getValueFactory().setValue(e.folien());
-            blaetter.getValueFactory().setValue(e.blaetter());
+            e.zeile(Art.FOLIEN).ifPresent(folien::setzen);
+            e.zeile(Art.SKRIPT).ifPresent(skript::setzen);
+            e.zeile(Art.BLAETTER).ifPresent(blaetter::setzen);
+            e.zeilen().stream().filter(z -> z.art() == Art.SONSTIGES).forEach(z -> sonstigesEinfuegen().setzen(z));
             KalenderFormular.datumSetzen(erste, e.erstes());
             KalenderFormular.datumSetzen(letzte, e.letztes());
-            wochentag.setValue(e.wochentag());
-            uhrzeit.setText(Datumsformat.uhrzeit(e.uhrzeit()));
             rhythmus.setValue(e.rhythmWochen());
-            frist.getValueFactory().setValue(e.fristTage());
+            // Alte Einstellung: "An" mit Tagen bleibt, "Aus" (keine Frist) steht als 0.
+            frist.setText(String.valueOf(e.fristTage() == null ? 0 : e.fristTage()));
             e.ausfall().forEach(z -> ausfallEinfuegen(z.von(), z.bis()));
         } else {
             KalenderFormular.datumSetzen(erste, heute);
             KalenderFormular.datumSetzen(letzte, heute.plusWeeks(14));
-            wochentag.setValue(DayOfWeek.MONDAY);
-            uhrzeit.setText("10:00");
             rhythmus.setValue(1);
         }
         loeschen.setVisible(vorhanden.isPresent());
@@ -124,27 +130,33 @@ final class MaterialplanDialog {
         loeschen.setOnAction(event -> planLoeschen());
         fortschrittAktualisieren();
 
-        GridPane raster = new GridPane();
-        raster.setHgap(12);
-        raster.setVgap(8);
+        Label erklaerung = new Label(MaterialplanText.ERKLAERUNG);
+        erklaerung.setWrapText(true);
+        erklaerung.setMinHeight(Region.USE_PREF_SIZE);
+
+        HBox kopf = new HBox(8, spaltenKopf("", NAME_BREITE), spaltenKopf(MaterialplanText.ANZAHL, ZeilenFelder.ANZAHL_BREITE),
+                spaltenKopf(MaterialplanText.WOCHENTAG, ZeilenFelder.TAG_BREITE), spaltenKopf(MaterialplanText.UHRZEIT, ZeilenFelder.ZEIT_BREITE));
+        sonstigesNeu.setOnAction(event -> sonstigesEinfuegen());
+        VBox zeilen = new VBox(6, kopf, folien.box, skript.box, blaetter.box, sonstigeBox, sonstigesNeu);
+
+        GridPane modulweit = new GridPane();
+        modulweit.setHgap(12);
+        modulweit.setVgap(8);
         int zeile = 0;
-        raster.addRow(zeile++, new Label(MaterialplanText.FOLIEN), folien);
-        raster.addRow(zeile++, new Label(MaterialplanText.BLAETTER), blaetter);
-        raster.addRow(zeile++, new Label(MaterialplanText.ERSTE), erste);
-        raster.addRow(zeile++, new Label(MaterialplanText.LETZTE), letzte);
-        raster.addRow(zeile++, new Label(MaterialplanText.WOCHENTAG), wochentag);
-        raster.addRow(zeile++, new Label(MaterialplanText.UHRZEIT), uhrzeit);
-        raster.addRow(zeile++, new Label(MaterialplanText.RHYTHMUS), rhythmus);
-        raster.addRow(zeile++, Formularbausteine.erklaertesLabel(MaterialplanText.FRIST, MaterialplanText.FRIST_TIPP), frist);
+        modulweit.addRow(zeile++, new Label(MaterialplanText.ERSTE), erste);
+        modulweit.addRow(zeile++, new Label(MaterialplanText.LETZTE), letzte);
+        modulweit.addRow(zeile++, new Label(MaterialplanText.RHYTHMUS), rhythmus);
+        Label fristHinweis = new Label(MaterialplanText.FRIST_HINWEIS);
+        fristHinweis.getStyleClass().add("materialplan-hinweis");
+        fristHinweis.setMinWidth(Region.USE_PREF_SIZE);
+        HBox fristZeile = new HBox(8, Formularbausteine.erklaertesLabel(MaterialplanText.FRIST, MaterialplanText.FRIST_TIPP), frist, fristHinweis);
+        fristZeile.setAlignment(Pos.CENTER_LEFT);
 
         Button neu = new Button(MaterialplanText.AUSFALL_NEU);
         neu.setOnAction(event -> ausfallEinfuegen(erste.getValue(), erste.getValue()));
         VBox ausfallBox = new VBox(6, Formularbausteine.erklaertesLabel(MaterialplanText.AUSFALL, MaterialplanText.AUSFALL_TIPP), ausfallZeilen, neu);
 
-        Label erklaerung = new Label(MaterialplanText.ERKLAERUNG);
-        erklaerung.setWrapText(true);
-        erklaerung.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
-        Button speichern = new Button(MaterialplanText.SPEICHERN);
+        Button speichern = speichernKnopf;
         speichern.getStyleClass().add("hauptknopf");
         speichern.setOnAction(event -> speichern());
         Button schliessen = new Button(MaterialplanText.SCHLIESSEN);
@@ -152,13 +164,26 @@ final class MaterialplanDialog {
         HBox knoepfe = new HBox(10, speichern, loeschen, schliessen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
 
-        VBox wurzel = new VBox(12, erklaerung, raster, ausfallBox, fortschritt, knoepfe);
+        fortschritt.setWrapText(true);
+        fortschritt.setMinHeight(Region.USE_PREF_SIZE);
+        Fortschrittsmelder.binden(fortschritt, this::fortschrittAktualisieren); // Haken im Hauptfenster: "x von n" rechnet sofort neu
+        VBox wurzel = new VBox(14, erklaerung, zeilen, modulweit, fristZeile, ausfallBox, fortschritt, knoepfe);
         wurzel.setPadding(new Insets(15));
-        Scene szene = new Scene(wurzel, 560, 620);
+        ScrollPane scroll = new ScrollPane(wurzel);
+        scroll.setFitToWidth(true);
+        // Eigene Blasenebene: Fehler stehen als roter Rand und Blase in diesem Fenster, nie im Statusband des Hauptfensters.
+        Scene szene = new Scene(new StackPane(scroll, Sprechblase.installieren()), 700, 760);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         fenster.setTitle(MaterialplanText.TITEL + ": " + modulName);
         fenster.initOwner(besitzer);
+    }
+
+    private static Label spaltenKopf(String text, double breite) {
+        Label label = Formularbausteine.beschriftung(text);
+        label.setMinWidth(breite);
+        label.setPrefWidth(breite);
+        return label;
     }
 
     private static DatePicker datum(LocalDate wert) {
@@ -169,6 +194,125 @@ final class MaterialplanDialog {
             KalenderFormular.datumSetzen(picker, wert);
         }
         return picker;
+    }
+
+    /** Die Felder einer Zeile: Name (fest als Text, bei Sonstiges ein Feld), Anzahl, Wochentag, Uhrzeit. */
+    private static final class ZeilenFelder {
+        static final double ANZAHL_BREITE = 90;
+        static final double TAG_BREITE = 140;
+        static final double ZEIT_BREITE = 80;
+
+        final Art art;
+        final TextField name; // nur bei Sonstiges
+        final Spinner<Integer> anzahl = new Spinner<>(0, Materialtermine.MAX_ANZAHL, 0);
+        final ComboBox<DayOfWeek> wochentag = new ComboBox<>();
+        final TextField uhrzeit = new TextField();
+        final HBox box;
+
+        ZeilenFelder(Art art, Button weg) {
+            this.art = art;
+            Node kopf;
+            if (art == Art.SONSTIGES) {
+                name = new TextField();
+                name.setPromptText(MaterialplanText.SONSTIGES_NAME);
+                name.setTextFormatter(new TextFormatter<String>(change ->
+                        change.getControlNewText().length() <= Materialtermine.MAX_NAME ? change : null));
+                kopf = name;
+            } else {
+                name = null;
+                Label label = new Label(art.festerName());
+                kopf = label;
+            }
+            ((Region) kopf).setMinWidth(NAME_BREITE);
+            ((Region) kopf).setPrefWidth(NAME_BREITE);
+            ((Region) kopf).setMaxWidth(NAME_BREITE);
+            anzahl.setEditable(true);
+            anzahl.setPrefWidth(ANZAHL_BREITE);
+            for (DayOfWeek tag : DayOfWeek.values()) {
+                wochentag.getItems().add(tag);
+            }
+            wochentag.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(DayOfWeek tag) {
+                    return tag == null ? "" : tag.getDisplayName(TextStyle.FULL, Locale.GERMAN);
+                }
+
+                @Override
+                public DayOfWeek fromString(String text) {
+                    return null;
+                }
+            });
+            wochentag.setValue(DayOfWeek.MONDAY);
+            wochentag.setPrefWidth(TAG_BREITE);
+            wochentag.setMinWidth(TAG_BREITE);
+            Formularbausteine.uhrzeitFeldEinrichten(uhrzeit);
+            uhrzeit.setText("10:00");
+            uhrzeit.setPrefWidth(ZEIT_BREITE);
+            uhrzeit.setMinWidth(ZEIT_BREITE);
+            box = new HBox(8, kopf, anzahl, wochentag, uhrzeit);
+            if (weg != null) {
+                box.getChildren().add(weg);
+            }
+            box.setAlignment(Pos.CENTER_LEFT);
+        }
+
+        void setzen(Materialtermine.Zeile zeile) {
+            if (name != null) {
+                name.setText(zeile.name());
+            }
+            anzahl.getValueFactory().setValue(zeile.anzahl());
+            wochentag.setValue(zeile.wochentag());
+            uhrzeit.setText(Datumsformat.uhrzeit(zeile.uhrzeit()));
+        }
+
+        /** Was an der Zeile nicht lesbar ist (Anzahl, bei gefüllter Zeile auch die Uhrzeit), mit dem Feld; null = lesbar. */
+        Sprechblase.Ziel fehler() {
+            try {
+                anzahl.commitValue();
+            } catch (RuntimeException ungueltig) {
+                return new Sprechblase.Ziel(anzahl, MaterialplanText.anzahlFalsch(Materialtermine.MAX_ANZAHL));
+            }
+            if (anzahl.getValue() == null) {
+                return new Sprechblase.Ziel(anzahl, MaterialplanText.anzahlFalsch(Materialtermine.MAX_ANZAHL));
+            }
+            if (anzahl.getValue() > 0) {
+                try {
+                    Datumsformat.uhrzeitLesen(uhrzeit.getText());
+                } catch (IllegalArgumentException ungueltig) {
+                    return new Sprechblase.Ziel(uhrzeit, ungueltig.getMessage());
+                }
+            }
+            return null;
+        }
+
+        /** Liest die Zeile; eine leere Zeile mit unlesbarer Uhrzeit bekommt 10:00 ({@link #fehler} meldet nur eine gefüllte). */
+        Materialtermine.Zeile lesen() {
+            anzahl.commitValue();
+            LocalTime zeit;
+            try {
+                zeit = Datumsformat.uhrzeitLesen(uhrzeit.getText());
+            } catch (IllegalArgumentException ungueltig) {
+                if (anzahl.getValue() > 0) {
+                    throw ungueltig;
+                }
+                zeit = LocalTime.of(10, 0);
+            }
+            return new Materialtermine.Zeile(art, name == null ? null : name.getText(), anzahl.getValue(), wochentag.getValue(), zeit);
+        }
+    }
+
+    private ZeilenFelder sonstigesEinfuegen() {
+        Button weg = Formularbausteine.symbolKnopf("✕", MaterialplanText.SONSTIGES_ENTFERNEN, Formularbausteine.SYMBOL_ROT);
+        ZeilenFelder[] neu = new ZeilenFelder[1];
+        weg.setOnAction(event -> {
+            sonstige.remove(neu[0]);
+            sonstigeBox.getChildren().remove(neu[0].box);
+        });
+        neu[0] = new ZeilenFelder(Art.SONSTIGES, weg);
+        sonstige.add(neu[0]);
+        sonstigeBox.getChildren().add(neu[0].box);
+        sonstigesNeu.setDisable(sonstige.size() >= Materialtermine.MAX_SONSTIGES);
+        return neu[0];
     }
 
     /** Eine Zeile "von ... bis ..." der Ausfallwochen. */
@@ -205,27 +349,112 @@ final class MaterialplanDialog {
         Formularbausteine.sichtbar(fortschritt, !fortschritt.getText().isEmpty());
     }
 
-    /** Liest die Felder; bei einer ungültigen Eingabe die Meldung im Statusband und null. */
+    /** Die Zeilen in der Reihenfolge von {@link Materialtermine.Eingabe#zeilen()}: Folien, Skript, Übungsblätter, dann die eigenen. */
+    private List<ZeilenFelder> alleZeilen() {
+        List<ZeilenFelder> alle = new ArrayList<>(List.of(folien, skript, blaetter));
+        alle.addAll(sonstige);
+        return alle;
+    }
+
+    /**
+     * Liest die Felder. Ein Fehler steht nie im Statusband: roter Rand an den betroffenen Feldern und eine Blase im Formular
+     * ({@link FehlerKonzept#zeigen}); gelesen wird dann nichts weiter, die Rückgabe ist null.
+     */
     private Materialtermine.Eingabe lesen() {
-        try {
-            folien.commitValue();
-            blaetter.commitValue();
-            frist.commitValue();
-            LocalTime zeit = Datumsformat.uhrzeitLesen(uhrzeit.getText());
-            List<LernfreieZeit.Zeitraum> zeitraeume = new ArrayList<>();
-            for (AusfallZeile z : ausfall) {
-                LocalDate von = VonBisFelder.datum(z.von);
-                LocalDate bis = VonBisFelder.datum(z.bis);
-                if (von != null && bis != null) {
-                    zeitraeume.add(new LernfreieZeit.Zeitraum(von, bis));
-                }
+        List<Sprechblase.Ziel> ziele = new ArrayList<>();
+        Materialtermine.Frist fristWert = Materialtermine.fristLesen(frist.getText());
+        if (fristWert.fehler() != null) {
+            ziele.add(new Sprechblase.Ziel(frist, fristWert.fehler()));
+        }
+        List<DatePicker> daten = new ArrayList<>(List.of(erste, letzte));
+        ausfall.forEach(z -> daten.addAll(List.of(z.von, z.bis)));
+        ziele.addAll(FehlerKonzept.datumZiele(daten)); // ein Text, den es als Datum nicht gibt, zählt nicht still als leer
+        alleZeilen().forEach(z -> {
+            Sprechblase.Ziel fehler = z.fehler();
+            if (fehler != null) {
+                ziele.add(fehler);
             }
-            return new Materialtermine.Eingabe(folien.getValue(), blaetter.getValue(), VonBisFelder.datum(erste), VonBisFelder.datum(letzte),
-                    wochentag.getValue(), zeit, rhythmus.getValue() == null ? 0 : rhythmus.getValue(), frist.getValue(), zeitraeume);
-        } catch (IllegalArgumentException ungueltig) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, ungueltig.getMessage());
+        });
+        if (zeigen(ziele, List.of())) {
             return null;
         }
+        List<Materialtermine.Zeile> zeilen = alleZeilen().stream().map(ZeilenFelder::lesen).toList();
+        List<LernfreieZeit.Zeitraum> zeitraeume = new ArrayList<>();
+        for (AusfallZeile z : ausfall) {
+            LocalDate von = VonBisFelder.datum(z.von);
+            LocalDate bis = VonBisFelder.datum(z.bis);
+            if (von != null && bis != null) {
+                zeitraeume.add(new LernfreieZeit.Zeitraum(von, bis));
+            }
+        }
+        Materialtermine.Eingabe eingabe = new Materialtermine.Eingabe(VonBisFelder.datum(erste), VonBisFelder.datum(letzte),
+                rhythmus.getValue() == null ? 0 : rhythmus.getValue(), fristWert.tage(), zeilen, zeitraeume);
+        return stelleZeigen(Materialtermine.fehlerStelle(eingabe)) ? null : eingabe;
+    }
+
+    /** Zeigt den Fehler der Regeln an dem Feld, zu dem er gehört; true = es gab einen Fehler. */
+    private boolean stelleZeigen(Optional<Materialtermine.Fehler> gefunden) {
+        if (gefunden.isEmpty()) {
+            return false;
+        }
+        Materialtermine.Fehler f = gefunden.get();
+        List<ZeilenFelder> alle = alleZeilen();
+        ZeilenFelder zeile = f.zeile() >= 0 && f.zeile() < alle.size() ? alle.get(f.zeile()) : null;
+        Node feld = switch (f.stelle()) {
+            case ANZAHL, ZU_WENIGE -> zeile == null ? null : zeile.anzahl;
+            case KEINE_ANZAHL -> folien.anzahl;
+            case DATEN -> VonBisFelder.datum(erste) == null ? erste : letzte;
+            case LETZTES -> letzte;
+            case RHYTHMUS -> rhythmus;
+            case NAME -> zeile == null ? null : zeile.name;
+            case WOCHENTAG -> zeile == null ? null : zeile.wochentag.getValue() == null ? zeile.wochentag : zeile.uhrzeit; // "Wochentag und Uhrzeit wählen"
+            case FRIST -> frist;
+            case ALLGEMEIN -> null;
+        };
+        List<Node> weitere = switch (f.stelle()) {
+            case ZU_WENIGE -> List.of(letzte);                                // zu wenige Termine bis zum letzten Datum
+            case KEINE_ANZAHL -> List.of(skript.anzahl, blaetter.anzahl);     // eine der Anzahlen muss größer als 0 sein
+            case DATEN -> Stream.of(erste, letzte).filter(tag -> VonBisFelder.datum(tag) == null).map(tag -> (Node) tag).toList();
+            default -> List.of();
+        };
+        return zeigen(feld == null ? List.of() : List.of(new Sprechblase.Ziel(feld, f.text())), weitere, f.text());
+    }
+
+    private boolean zeigen(List<Sprechblase.Ziel> ziele, List<Node> weitere) {
+        return zeigen(ziele, weitere, null);
+    }
+
+    /** Rand und Blase; ohne Ziel (kein einzelnes Feld) steht {@code ohneFeld} als Blase am Speichern-Knopf. true = es gab einen Fehler. */
+    private boolean zeigen(List<Sprechblase.Ziel> ziele, List<Node> weitere, String ohneFeld) {
+        if (ziele.isEmpty() && ohneFeld == null) {
+            return false;
+        }
+        if (ziele.isEmpty()) {
+            FehlerKonzept.amKnopf(ohneFeld, speichernKnopf);
+            return true;
+        }
+        FehlerKonzept.zeigen(ziele, speichernKnopf);
+        // Der Rand bleibt bis zur nächsten Änderung im Feld (die Frist behält ihre eigene Regel: weg, sobald der Wert passt).
+        Stream.concat(ziele.stream().map(Sprechblase.Ziel::feld), weitere.stream()).filter(f -> f != frist).forEach(MaterialplanDialog::randBisAenderung);
+        return true;
+    }
+
+    /** Roter Rand, der beim nächsten Ändern des Feldes wieder verschwindet. */
+    private static void randBisAenderung(Node feld) {
+        FehlerZelle.setzen(feld, true);
+        ObservableValue<?> wert = feld instanceof Spinner<?> zahl ? zahl.getEditor().textProperty()
+                : feld instanceof DatePicker tag ? tag.getEditor().textProperty()
+                : feld instanceof ComboBox<?> auswahl ? auswahl.valueProperty()
+                : feld instanceof TextInputControl text ? text.textProperty() : null;
+        if (wert == null) {
+            return;
+        }
+        ChangeListener<Object>[] hoerer = new ChangeListener[1];
+        hoerer[0] = (o, alt, neu) -> {
+            FehlerZelle.setzen(feld, false);
+            wert.removeListener(hoerer[0]);
+        };
+        ((ObservableValue<Object>) wert).addListener(hoerer[0]);
     }
 
     private void speichern() {
@@ -240,7 +469,7 @@ final class MaterialplanDialog {
             loeschen.setManaged(true);
             fortschrittAktualisieren();
         } catch (IllegalArgumentException abgelehnt) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, abgelehnt.getMessage());
+            FehlerKonzept.amKnopf(abgelehnt.getMessage(), speichernKnopf); // der Dienst lehnt ab: Blase im Formular, nie im Statusband
         }
     }
 
@@ -271,7 +500,60 @@ final class MaterialplanDialog {
     }
 
     void felderSetzenFuerTest(int f, int b) {
-        folien.getValueFactory().setValue(f);
-        blaetter.getValueFactory().setValue(b);
+        folien.anzahl.getValueFactory().setValue(f);
+        blaetter.anzahl.getValueFactory().setValue(b);
+    }
+
+    void skriptSetzenFuerTest(int anzahl) {
+        skript.anzahl.getValueFactory().setValue(anzahl);
+    }
+
+    /** Fügt eine eigene Zeile ein und gibt Name und Anzahl vor. */
+    void sonstigesSetzenFuerTest(String name, int anzahl) {
+        ZeilenFelder zeile = sonstigesEinfuegen();
+        zeile.name.setText(name);
+        zeile.anzahl.getValueFactory().setValue(anzahl);
+    }
+
+    DatePicker ersteFuerTest() {
+        return erste;
+    }
+
+    DatePicker letzteFuerTest() {
+        return letzte;
+    }
+
+    /** Das Feld "Uhrzeit" der Zeile Folien. */
+    TextField folienUhrzeitFuerTest() {
+        return folien.uhrzeit;
+    }
+
+    /** Das Feld "Anzahl" der Zeile Folien. */
+    Spinner<Integer> folienAnzahlFuerTest() {
+        return folien.anzahl;
+    }
+
+    /** Das Namensfeld der eigenen Zeile Nummer {@code i} (ab 0). */
+    TextField sonstigeNameFuerTest(int i) {
+        return sonstige.get(i).name;
+    }
+
+    /** Das Zahlenfeld der Frist. */
+    TextField fristFeldFuerTest() {
+        return frist;
+    }
+
+    /** Das Fortschrittsfeld "Folien 0 von 3, ..." (leer, solange es keinen Plan gibt). */
+    String fortschrittTextFuerTest() {
+        return fortschritt.getText();
+    }
+
+    /** Wie nach einer Meldung der Anzeigen: "x von n" neu rechnen. */
+    void fortschrittAktualisierenFuerTest() {
+        fortschrittAktualisieren();
+    }
+
+    int sonstigeZeilenFuerTest() {
+        return sonstige.size();
     }
 }

@@ -8,7 +8,10 @@ import javafx.scene.control.TableColumn;
 import java.util.Map;
 import java.util.function.Function;
 
-/** Die Zelle der Spalte "Modul": das Kürzel, wenn eines eingetragen ist, sonst der Name; der Tooltip nennt immer den vollen Namen. */
+/**
+ * Die Zelle der Spalte "Modul": das Kürzel (das eigene aus dem Modul-Formular, sonst das berechnete, {@link de.studienplaner.service.ModulKuerzel}),
+ * sonst der Name; der Tooltip nennt den vollen Namen.
+ */
 final class ModulZelle<S> extends TableCell<S, ModulAnzeige> {
 
     /** Eine fertige Spalte "Modul" (Titel aus {@code kopf}); {@code anzeige} liest Kürzel und Name der Zeile. */

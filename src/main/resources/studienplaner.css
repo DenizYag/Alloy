@@ -1273,6 +1273,12 @@
     -fx-underline: true;
 }
 
+/* Link, der gerade nichts öffnet (grau, aber klickbar): Der Klick zeigt den Grund als Sprechblase. */
+.text-link.text-link-gesperrt,
+.text-link.text-link-gesperrt:visited {
+    -fx-text-fill: -knopf-grau-text;
+}
+
 .rechnen-popover {
     -fx-background-color: white;
     -fx-background-radius: 8;
@@ -1815,6 +1821,18 @@
     -fx-font-size: 12px;
 }
 
+/* Materialplan: Hinweis neben dem Zahlenfeld der Frist (-text-grau hat mehr als 4,5 : 1 auf dem Fensterhintergrund). */
+.materialplan-hinweis {
+    -fx-text-fill: -text-grau;
+    -fx-font-size: 12px;
+}
+
+/* Knopf "Überfälliges nachholen" in der Karte "Heute": Beschriftung in dunklem Bernstein (-token-hinweis, über 7 : 1 auf Weiß), der Text sagt es schon (nie nur Farbe). */
+.nachholen-knopf {
+    -fx-text-fill: -token-hinweis;
+    -fx-font-weight: bold;
+}
+
 /* Semester-Auswahl: breit genug, dass "(aktuell)" ohne Aufklappen lesbar ist. */
 .semester-auswahl {
     -fx-min-width: 260px;
@@ -2038,8 +2056,27 @@
     -fx-font-weight: bold;
 }
 
-/* Lerneinheit im Wochenplan beim Ziehen (Esc bricht ab): leicht durchsichtig, ueber den anderen Bloecken. */
+/* Weisheit des Tages im Menü: Überschrift, Zitat (größer, kursiv) und der Name des Philosophen (klein, dezent; -text-grau hat 5,7 : 1 auf dem Menühintergrund). */
+.weisheit-titel {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.weisheit-zitat {
+    -fx-font-size: 17px;
+    -fx-font-style: italic;
+    -fx-text-fill: -token-text;
+}
+
+.weisheit-autor {
+    -fx-font-size: 12px;
+    -fx-text-fill: -text-grau;
+}
+
+/* Lerneinheit im Wochenplan beim Ziehen (Esc bricht ab): voll sichtbar ueber allen Spalten, mit Schatten abgehoben. */
 .wochenplan-zieht {
-    -fx-opacity: 0.7;
+    -fx-opacity: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0.2, 0, 2);
     -fx-cursor: closed-hand;
 }

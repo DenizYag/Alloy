@@ -308,7 +308,7 @@ public class StudienplanerFx extends Application {
         // Erreichte CP rechnet der StatistikService (Startwert + alle bestandenen Module).
         int erreichteCp = statistikService.statistikVon(aktuellesProfil.getId()).erreichteCp();
         // Weisheit des Tages: ein Lernsatz aus WeisheitText, deterministisch nach dem heutigen Datum (kein Internet).
-        String zitat = de.studienplaner.service.WeisheitText.fuer(kalenderService.heute());
+        de.studienplaner.service.WeisheitText.Zitat zitat = de.studienplaner.service.WeisheitText.fuer(kalenderService.heute());
         layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp,
                 () -> nav.geheZu(Navigationsziel.MODULBEREICHE),
                 () -> nav.geheZu(Navigationsziel.MODULE),
@@ -326,10 +326,15 @@ public class StudienplanerFx extends Application {
 
     /** Die rechte Spalte des Menüs: oben die Box "Heute" (füllt den Platz), unten die Box "Lernfortschritt". */
     private javafx.scene.layout.VBox menueSeitenleiste() {
+        de.studienplaner.service.NachholenService nachholen = spring.getBean(de.studienplaner.service.NachholenService.class);
+        Long profilId = aktuellesProfil.getId();
+        // Eine Vorschau "Überfälliges nachholen" für Karte "Heute", Box "Lernfortschritt" und Lern-Planer; danach rechnen alle Anzeigen neu.
+        Runnable nachholenOeffnen = () -> NachholenDialog.zeigen(layout.getScene().getWindow(), nachholen, profilId, Fortschrittsmelder::melden);
         TagesBox heute = tagesBox();
+        heute.nachholenSetzen(() -> nachholen.ueberfaellige(profilId).size(), nachholenOeffnen);
         javafx.scene.layout.VBox.setVgrow(heute, javafx.scene.layout.Priority.ALWAYS);
         javafx.scene.layout.VBox leiste = new javafx.scene.layout.VBox(12, heute, new LernfortschrittBox(
-                spring.getBean(de.studienplaner.service.NachholenService.class), aktuellesProfil.getId(), () -> nav.geheZu(Navigationsziel.LERNPLANER)));
+                nachholen, profilId, () -> nav.geheZu(Navigationsziel.LERNPLANER), nachholenOeffnen));
         leiste.setMinWidth(TagesBox.BREITE);
         leiste.setPrefWidth(TagesBox.BREITE);
         leiste.setMaxWidth(TagesBox.BREITE);

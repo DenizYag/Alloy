@@ -17,9 +17,22 @@ class MaterialtermineTest {
 
     private static final LocalDate MONTAG = LocalDate.of(2027, 2, 1);
 
+    private static final LocalTime ZEHN = LocalTime.of(10, 0);
+
+    /** Die drei festen Zeilen, alle montags um 10 Uhr. */
+    private static List<Materialtermine.Zeile> zeilen(int folien, int skript, int blaetter) {
+        return new java.util.ArrayList<>(List.of(Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, folien, DayOfWeek.MONDAY, ZEHN),
+                Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, skript, DayOfWeek.MONDAY, ZEHN),
+                Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, blaetter, DayOfWeek.MONDAY, ZEHN)));
+    }
+
     private static Materialtermine.Eingabe eingabe(int folien, int blaetter, LocalDate erstes, LocalDate letztes, int rhythmus,
                                                    List<LernfreieZeit.Zeitraum> ausfall) {
-        return new Materialtermine.Eingabe(folien, blaetter, erstes, letztes, DayOfWeek.MONDAY, LocalTime.of(10, 0), rhythmus, 7, ausfall);
+        return new Materialtermine.Eingabe(erstes, letztes, rhythmus, 7, zeilen(folien, 0, blaetter), ausfall);
+    }
+
+    private static List<Materialtermine.Termin> von(List<Materialtermine.Termin> termine, Materialtermine.Art art) {
+        return termine.stream().filter(t -> t.zeile().art() == art).toList();
     }
 
     // ---------- Materialtermine ----------
@@ -27,13 +40,13 @@ class MaterialtermineTest {
     @Test
     void jedeWocheAbDemErstenPassendenWochentag() {
         // 1.2.2027 ist ein Montag; "erstes" am Dienstag springt auf den nächsten Montag
-        assertThat(Materialtermine.freigaben(eingabe(3, 3, MONTAG.plusDays(1), MONTAG.plusDays(30), 1, List.of())))
+        assertThat(Materialtermine.freigaben(eingabe(3, 3, MONTAG.plusDays(1), MONTAG.plusDays(30), 1, List.of()), DayOfWeek.MONDAY))
                 .containsExactly(LocalDate.of(2027, 2, 8), LocalDate.of(2027, 2, 15), LocalDate.of(2027, 2, 22), LocalDate.of(2027, 3, 1));
     }
 
     @Test
     void alleZweiWochenUndDasLetzteDatumGehoertDazu() {
-        assertThat(Materialtermine.freigaben(eingabe(3, 0, MONTAG, LocalDate.of(2027, 3, 1), 2, List.of())))
+        assertThat(Materialtermine.freigaben(eingabe(3, 0, MONTAG, LocalDate.of(2027, 3, 1), 2, List.of()), DayOfWeek.MONDAY))
                 .containsExactly(MONTAG, LocalDate.of(2027, 2, 15), LocalDate.of(2027, 3, 1));
     }
 
@@ -42,25 +55,86 @@ class MaterialtermineTest {
         var ausfall = List.of(new LernfreieZeit.Zeitraum(LocalDate.of(2027, 2, 8), LocalDate.of(2027, 2, 14)));
         List<Materialtermine.Termin> termine = Materialtermine.berechne(eingabe(4, 3, MONTAG, LocalDate.of(2027, 3, 1), 1, ausfall));
 
-        assertThat(termine).extracting(Materialtermine.Termin::freigabe)
+        List<Materialtermine.Termin> folien = von(termine, Materialtermine.Art.FOLIEN);
+        assertThat(folien).extracting(Materialtermine.Termin::freigabe)
                 .containsExactly(MONTAG, LocalDate.of(2027, 2, 15), LocalDate.of(2027, 2, 22), LocalDate.of(2027, 3, 1));
-        assertThat(termine).extracting(Materialtermine.Termin::nummer).containsExactly(1, 2, 3, 4);
-        assertThat(termine).extracting(Materialtermine.Termin::folie).containsExactly(true, true, true, true);
-        assertThat(termine).extracting(Materialtermine.Termin::blatt).as("3 Blätter, das 4. Termin hat keins").containsExactly(true, true, true, false);
+        assertThat(folien).extracting(Materialtermine.Termin::nummer).containsExactly(1, 2, 3, 4);
+        assertThat(von(termine, Materialtermine.Art.BLAETTER)).extracting(Materialtermine.Termin::nummer).as("3 Blätter").containsExactly(1, 2, 3);
+        assertThat(termine).as("nach Freigabe sortiert").isSortedAccordingTo(java.util.Comparator.comparing(Materialtermine.Termin::freigabe));
     }
 
     @Test
-    void dieAbgabeIstStandardSiebenTageNachDerFreigabe() {
-        Materialtermine.Termin erster = Materialtermine.berechne(eingabe(1, 1, MONTAG, MONTAG.plusDays(7), 1, List.of())).get(0);
-        assertThat(erster.abgabe()).isEqualTo(MONTAG.plusDays(7));
-        var drei = new Materialtermine.Eingabe(1, 1, MONTAG, MONTAG.plusDays(7), DayOfWeek.MONDAY, LocalTime.of(10, 0), 1, 3, List.of());
-        assertThat(Materialtermine.berechne(drei).get(0).abgabe()).isEqualTo(MONTAG.plusDays(3));
+    void dieAbgabeGiltNurFuerBlaetterIstStandardSiebenTageUndLaesstSichAbschalten() {
+        List<Materialtermine.Termin> termine = Materialtermine.berechne(eingabe(1, 1, MONTAG, MONTAG.plusDays(7), 1, List.of()));
+        assertThat(von(termine, Materialtermine.Art.BLAETTER).get(0).abgabe()).isEqualTo(MONTAG.plusDays(7));
+        assertThat(von(termine, Materialtermine.Art.FOLIEN).get(0).abgabe()).as("Folien haben keine Frist").isNull();
+
+        var drei = new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(7), 1, 3, zeilen(1, 1, 1), List.of());
+        assertThat(von(Materialtermine.berechne(drei), Materialtermine.Art.BLAETTER).get(0).abgabe()).isEqualTo(MONTAG.plusDays(3));
+        assertThat(von(Materialtermine.berechne(drei), Materialtermine.Art.SKRIPT).get(0).abgabe()).as("Skript: keine Frist").isNull();
+
+        var ohne = new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(7), 1, null, zeilen(1, 1, 1), List.of());
+        assertThat(Materialtermine.berechne(ohne)).allSatisfy(t -> assertThat(t.abgabe()).isNull());
+    }
+
+    @Test
+    void dasZahlenfeldDerFristLeerOderNullIstKeineFristGroesserNullIstEineFristAllesAndereIstEinFeldfehler() {
+        assertThat(Materialtermine.fristLesen("7")).isEqualTo(new Materialtermine.Frist(7, null));
+        assertThat(Materialtermine.fristLesen(" 90 ")).isEqualTo(new Materialtermine.Frist(90, null));
+        assertThat(Materialtermine.fristLesen("1")).isEqualTo(new Materialtermine.Frist(1, null));
+        for (String keine : new String[] {"", "   ", null, "0", "00", " 0 "}) {
+            assertThat(Materialtermine.fristLesen(keine)).as("keine Frist: '" + keine + "'").isEqualTo(new Materialtermine.Frist(null, null));
+        }
+        for (String falsch : new String[] {"abc", "-3", "91", "1000", "7 Tage", "3,5", "1.5", "+4", "999999999999"}) {
+            Materialtermine.Frist f = Materialtermine.fristLesen(falsch);
+            assertThat(f.tage()).as(falsch).isNull();
+            assertThat(f.fehler()).as("Feldfehler: " + falsch).contains("1 und 90").contains("0 oder leer");
+        }
+    }
+
+    @Test
+    void nullTageSindDasselbeWieKeineFrist() {
+        var e = new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(7), 1, 0, zeilen(1, 1, 1), List.of());
+        assertThat(e.fristTage()).isNull();
+        assertThat(Materialtermine.berechne(e)).allSatisfy(t -> assertThat(t.abgabe()).isNull());
+    }
+
+    @Test
+    void jedeZeileHatIhrenEigenenWochentagUndIhreEigeneUhrzeit() {
+        List<Materialtermine.Zeile> zeilen = new java.util.ArrayList<>(List.of(
+                Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, 2, DayOfWeek.MONDAY, ZEHN),
+                Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, 2, DayOfWeek.WEDNESDAY, LocalTime.of(14, 30)),
+                Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, 0, DayOfWeek.FRIDAY, ZEHN)));
+        var e = new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(30), 1, 7, zeilen, List.of());
+
+        List<Materialtermine.Termin> termine = Materialtermine.berechne(e);
+
+        assertThat(von(termine, Materialtermine.Art.FOLIEN)).extracting(Materialtermine.Termin::freigabe).containsExactly(MONTAG, MONTAG.plusDays(7));
+        assertThat(von(termine, Materialtermine.Art.SKRIPT)).extracting(Materialtermine.Termin::freigabe)
+                .containsExactly(MONTAG.plusDays(2), MONTAG.plusDays(9));
+        assertThat(von(termine, Materialtermine.Art.SKRIPT).get(0).zeile().uhrzeit()).isEqualTo(LocalTime.of(14, 30));
+        assertThat(von(termine, Materialtermine.Art.BLAETTER)).as("leere Zeile bleibt leer").isEmpty();
+    }
+
+    @Test
+    void eigeneZeilenHabenIhrenNamenUndEineLerneinheitWieFolien() {
+        List<Materialtermine.Zeile> zeilen = zeilen(0, 0, 0);
+        zeilen.add(Materialtermine.Zeile.sonstiges("  Praktikum ", 2, DayOfWeek.THURSDAY, ZEHN));
+        var e = new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(30), 1, 7, zeilen, List.of());
+
+        List<Materialtermine.Termin> termine = Materialtermine.berechne(e);
+
+        assertThat(termine).extracting(t -> t.zeile().titel(t.nummer())).containsExactly("Praktikum 1", "Praktikum 2");
+        assertThat(termine.get(0).zeile().lernTitel(1)).isEqualTo("Praktikum 1 durcharbeiten");
+        assertThat(Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, 1, DayOfWeek.MONDAY, ZEHN).lernTitel(3)).isEqualTo("Skript 3 durcharbeiten");
+        assertThat(Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, 1, DayOfWeek.MONDAY, ZEHN).lernTitel(3)).isEqualTo("Blatt 3 bearbeiten");
+        assertThat(termine.get(0).abgabe()).as("keine Frist für eigene Zeilen").isNull();
     }
 
     @Test
     void zuWenigeTermineSindEinKlarerFehlerUndNichtsWirdBerechnet() {
         assertThat(Materialtermine.fehler(eingabe(12, 0, MONTAG, MONTAG.plusDays(30), 1, List.of()))).hasValueSatisfying(
-                satz -> assertThat(satz).contains("Nur 5 Freigabetermine möglich").contains("12"));
+                satz -> assertThat(satz).startsWith("Folien: ").contains("Nur 5 Freigabetermine möglich").contains("12"));
         assertThatThrownBy(() -> Materialtermine.berechne(eingabe(12, 0, MONTAG, MONTAG.plusDays(30), 1, List.of())))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -72,9 +146,38 @@ class MaterialtermineTest {
         assertThat(Materialtermine.fehler(eingabe(1, 0, null, MONTAG, 1, List.of()))).contains(MaterialplanText.DATUM_FEHLT);
         assertThat(Materialtermine.fehler(eingabe(1, 0, MONTAG.plusDays(3), MONTAG, 1, List.of()))).contains(MaterialplanText.LETZTES_VOR_ERSTEM);
         assertThat(Materialtermine.fehler(eingabe(1, 0, MONTAG, MONTAG, 3, List.of()))).contains(MaterialplanText.RHYTHMUS_FALSCH);
-        assertThat(Materialtermine.fehler(new Materialtermine.Eingabe(1, 0, MONTAG, MONTAG, DayOfWeek.MONDAY, LocalTime.NOON, 1, 0, List.of())))
-                .hasValueSatisfying(s -> assertThat(s).contains("1 und 60"));
+        assertThat(Materialtermine.fehler(new Materialtermine.Eingabe(MONTAG, MONTAG, 1, -1, zeilen(1, 0, 0), List.of())))
+                .hasValueSatisfying(s -> assertThat(s).contains("1 und 90"));
+        assertThat(Materialtermine.fehler(new Materialtermine.Eingabe(MONTAG, MONTAG, 1, 91, zeilen(1, 0, 0), List.of()))).isPresent();
+        assertThat(Materialtermine.fehler(new Materialtermine.Eingabe(MONTAG, MONTAG, 1, 90, zeilen(1, 0, 0), List.of()))).isEmpty();
+        assertThat(Materialtermine.fehler(new Materialtermine.Eingabe(MONTAG, MONTAG, 1, 0, zeilen(1, 0, 0), List.of()))).as("0 = keine Frist").isEmpty();
         assertThat(Materialtermine.fehler(eingabe(1, 1, MONTAG, MONTAG, 1, List.of()))).isEmpty();
+        List<Materialtermine.Zeile> ohneUhrzeit = zeilen(1, 0, 0);
+        ohneUhrzeit.set(0, Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, 1, null, null));
+        assertThat(Materialtermine.fehler(new Materialtermine.Eingabe(MONTAG, MONTAG, 1, 7, ohneUhrzeit, List.of())))
+                .hasValueSatisfying(s -> assertThat(s).startsWith("Folien: "));
+    }
+
+    @Test
+    void derNameEinerEigenenZeileIstPflichtHoechstensDreissigZeichenUndNieDoppelt() {
+        java.util.function.Function<String, java.util.Optional<String>> fehler = name -> {
+            List<Materialtermine.Zeile> z = zeilen(1, 0, 0);
+            z.add(Materialtermine.Zeile.sonstiges(name, 0, DayOfWeek.MONDAY, ZEHN));
+            return Materialtermine.fehler(new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(30), 1, 7, z, List.of()));
+        };
+        assertThat(fehler.apply("  ")).contains(MaterialplanText.NAME_FEHLT);
+        assertThat(fehler.apply("x".repeat(30))).isEmpty();
+        assertThat(fehler.apply("x".repeat(31))).hasValueSatisfying(s -> assertThat(s).contains("höchstens 30"));
+        assertThat(fehler.apply("Folien")).as("wie eine feste Zeile").hasValueSatisfying(s -> assertThat(s).contains("gibt es schon"));
+        assertThat(fehler.apply("skript")).hasValueSatisfying(s -> assertThat(s).contains("gibt es schon"));
+        assertThat(fehler.apply("Praktikum")).isEmpty();
+        assertThat(fehler.apply("a\tb")).contains(MaterialplanText.NAME_ZEICHEN);
+
+        List<Materialtermine.Zeile> doppelt = zeilen(1, 0, 0);
+        doppelt.add(Materialtermine.Zeile.sonstiges("Labor", 0, DayOfWeek.MONDAY, ZEHN));
+        doppelt.add(Materialtermine.Zeile.sonstiges("labor", 0, DayOfWeek.MONDAY, ZEHN));
+        assertThat(Materialtermine.fehler(new Materialtermine.Eingabe(MONTAG, MONTAG.plusDays(30), 1, 7, doppelt, List.of())))
+                .hasValueSatisfying(s -> assertThat(s).contains("gibt es schon"));
     }
 
     // ---------- Verteilerregeln ----------

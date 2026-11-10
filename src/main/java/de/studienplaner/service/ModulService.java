@@ -584,14 +584,14 @@ public class ModulService {
         return new Voraussetzungen.Planerstand(bestanden, frueh, cp, erreicht);
     }
 
-    /** Anzeigename je Modul in Tabellen (Spalte "Modul"): das Kürzel, sonst der Name. */
+    /**
+     * Anzeigename je Modul in Tabellen, Listen und Kalender: das eigene Kürzel, sonst das berechnete ({@link ModulKuerzel}), sonst der Name.
+     * Auswahlen und Dialogtexte nehmen weiter den vollen Namen.
+     */
     public Map<Long, String> anzeigeNamen(Long profilId) {
-        Map<Long, String> namen = new java.util.LinkedHashMap<>();
-        for (ModulBestand m : bestandVon(profilId)) {
-            String kuerzel = m.info() == null ? null : m.info().kuerzel();
-            namen.put(m.id(), kuerzel != null && !kuerzel.isBlank() ? kuerzel : m.name());
-        }
-        return namen;
+        return ModulKuerzel.anzeigeNamen(bestandVon(profilId).stream()
+                .map(m -> new ModulKuerzel.Modul(m.id(), m.name(), m.info() == null || m.info().kuerzel() == null ? m.kuerzel() : m.info().kuerzel()))
+                .toList());
     }
 
     /** Die Namen für die Texte: Kürzel, sonst Name. */

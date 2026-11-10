@@ -152,7 +152,36 @@ class TagesBox extends VBox {
     }
 
     private HBox unten;
+    private Button nachholenKnopf;
+    private java.util.function.IntSupplier ueberfaellige = () -> 0;
     private Hyperlink importHinweis;
+
+    /**
+     * Der Knopf "Überfälliges nachholen" über der Fußzeile der Karte: nur sichtbar, solange es überfällige Lerneinheiten gibt; er öffnet dieselbe
+     * Vorschau wie der Link in der Box "Lernfortschritt" und der Knopf im Lern-Planer (der Aufrufer baut sie einmal). Rechnet sich neu, sobald sich
+     * etwas ändert ({@link Fortschrittsmelder}).
+     */
+    void nachholenSetzen(java.util.function.IntSupplier ueberfaellig, Runnable oeffnen) {
+        this.ueberfaellige = ueberfaellig;
+        nachholenKnopf = new Button(de.studienplaner.service.LernHeuteText.NACHHOLEN);
+        nachholenKnopf.getStyleClass().add("nachholen-knopf");
+        nachholenKnopf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.LernHeuteText.NACHHOLEN_TIPP));
+        nachholenKnopf.setOnAction(event -> oeffnen.run());
+        getChildren().add(getChildren().indexOf(unten), nachholenKnopf);
+        nachholenAktualisieren();
+        Fortschrittsmelder.binden(this, this::nachholenAktualisieren);
+    }
+
+    private void nachholenAktualisieren() {
+        if (nachholenKnopf != null) {
+            Formularbausteine.sichtbar(nachholenKnopf, ueberfaellige.getAsInt() > 0);
+        }
+    }
+
+    /** Der Knopf "Überfälliges nachholen" (null, solange er nicht eingerichtet ist), für Tests. */
+    Button nachholenKnopfFuerTest() {
+        return nachholenKnopf;
+    }
     private java.util.function.BooleanSupplier klausurOhneDatum = () -> false;
 
     /** Hat eine aktuelle Klausur keinen Termin, steht unten der Hinweis mit Link zum Klausur-Termin-Import. */
