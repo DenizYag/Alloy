@@ -78,7 +78,7 @@ class KalenderArtVollstaendigTest {
         assertThat(test.isOrtErlaubt()).isEqualTo(blatt.isOrtErlaubt()).isFalse();
         assertThat(test.hatWoechentlichHaken()).isTrue();
         assertThat(test.isWaehlbar()).isTrue();
-        assertThat(KalenderMonatsansicht.farbe(test)).isEqualTo("#C2185B");
+        assertThat(KalenderMonatsansicht.farbe(test)).as("eigene Farbe, nicht die des Übungsblatts").isNotEqualToIgnoringCase(KalenderMonatsansicht.farbe(blatt));
         assertThat(SerienBegriffe.nurDieser(test)).isEqualTo("Nur diese Aufgabe");
     }
 

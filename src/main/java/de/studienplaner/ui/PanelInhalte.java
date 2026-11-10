@@ -169,10 +169,8 @@ final class PanelInhalte {
             box.getChildren().add(HilfeLink.aktion(PanelTexte.LINK_VERSUCHE, versuche));
         }
         if (material != null) {
-            // Ein bestandenes Modul braucht keinen Materialplan: Der Link ist grau, der Klick zeigt eine Blase und öffnet nichts.
-            box.getChildren().add(z.status() == ModulStatus.BESTANDEN
-                    ? HilfeLink.gesperrt(de.studienplaner.service.MaterialplanText.LINK, de.studienplaner.service.MaterialplanText.BESTANDEN)
-                    : HilfeLink.aktion(de.studienplaner.service.MaterialplanText.LINK, material));
+            // Nur ein offenes Modul bekommt einen Materialplan; sonst ist der Link grau, der Klick zeigt eine Blase und öffnet nichts.
+            box.getChildren().add(MaterialplanLink.neu(z.status(), material, versuche));
         }
         hinzufuegen(box, "Modul hinzufügen", neu);
         return box;

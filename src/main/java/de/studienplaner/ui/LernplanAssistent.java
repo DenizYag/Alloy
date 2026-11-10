@@ -16,6 +16,7 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import de.studienplaner.service.LernplanUebersicht;
 import de.studienplaner.service.LernplanWochenplan;
+import de.studienplaner.service.MaterialplanText;
 import de.studienplaner.service.ModulAnzeige;
 import de.studienplaner.service.Navigationsziel;
 import javafx.application.Platform;
@@ -102,6 +103,11 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private List<ModulZeile> zeilen = List.of();
     private Map<Long, String> anzeigeNamen = Map.of();
     private Map<Long, Integer> termine = Map.of();
+    // Materialplan je Modul (Schritt 1): null = nicht verdrahtet (die Spalte bleibt dann leer); Status und Kurzstatus werden beim Rechnen geholt
+    private MaterialZugriff material;
+    private Map<Long, de.studienplaner.model.ModulStatus> materialStati = Map.of();
+    private Map<Long, String> materialKurz = Map.of();
+    private TableColumn<ModulZeile, ModulZeile> materialSpalte;
     // die gewählte Zeile ohne Haken oder gesperrt (für das Panel); sonst null
     private ModulZeile andereZeile;
     private boolean nameVomNutzer;
@@ -676,12 +682,32 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         tabelle.getColumns().add(lp);
         tabelle.getColumns().add(pruefung);
         tabelle.getColumns().add(termin);
+        TableColumn<ModulZeile, ModulZeile> materialSp = new TableColumn<>(MaterialplanText.KOPF_MATERIAL);
+        materialSp.setSortable(false);
+        materialSp.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue()));
+        materialSp.setCellFactory(s -> new TableCell<>() {
+            @Override
+            protected void updateItem(ModulZeile z, boolean leer) {
+                super.updateItem(z, leer);
+                setText(null);
+                setGraphic(null);
+                if (leer || z == null || material == null || z.id() <= 0) {
+                    return;
+                }
+                setText(materialKurz.getOrDefault(z.id(), MaterialplanText.KEIN_MATERIAL));
+                // gleicher Link und gleiche Sperre wie im Modul-Panel
+                setGraphic(MaterialplanLink.neu(materialStati.get(z.id()), () -> material.oeffnen(z.id(), z.name()),
+                        () -> material.versuchPlanen(z.id())));
+                setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
+            }
+        });
+        materialSpalte = materialSp;
         tabelle.getColumns().add(ziel);
         tabelle.getColumns().add(status);
         Formularbausteine.spaltenBreiten(tabelle);
         modulSpalte = modul;
         fest(ziel, 125);
-        status.setMinWidth(280);
+        status.setMinWidth(135); // "Im Plan" mit dem Link "Plan öffnen" ist der breiteste Inhalt; Platz für die Spalte Material
         Formularbausteine.kopfTooltip(ziel, LernplanText.stufenErklaerung());
         tabelle.getStyleClass().add("auswahl-tabelle");
         // Nur die Spalte Status wächst; alle anderen haben feste Breite (Modul nach dem längsten Text, siehe neuBerechnen).
@@ -761,7 +787,14 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private void modulBreiteSetzen() {
         double breit = zeilen.stream().mapToDouble(z -> new javafx.scene.text.Text(ModulAnzeige.von(z.name(), anzeigeNamen.get(z.id())).text())
                 .getLayoutBounds().getWidth()).max().orElse(0);
-        fest(modulSpalte, Math.min(200, Math.max(80, Math.ceil(breit) + 40)));
+        double wunsch = Math.min(200, Math.max(80, Math.ceil(breit) + 40));
+        if (material == null) {
+            fest(modulSpalte, wunsch);
+        } else { // mit Spalte Material gibt Modul bei Platzmangel nach (bis 80 px; der Tooltip nennt den vollen Namen): nie ein Querscroller
+            modulSpalte.setMinWidth(80);
+            modulSpalte.setPrefWidth(wunsch);
+            modulSpalte.setMaxWidth(wunsch);
+        }
     }
 
     private static void fest(TableColumn<?, ?> spalte, double breite) {
@@ -792,6 +825,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         anzeigeNamen = service.anzeigeNamen(profilId);
         termine = service.terminNummern(profilId, entwurf);
         zeilen = zeilenBauen();
+        materialLaden();
         ((VBox) platzhalterOhneModule).getChildren().set(1, ohneModuleErklaerung()); // das Semester kann sich geändert haben
         boolean vorher = laedt;
         laedt = true;
@@ -825,6 +859,42 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         if (fuss != null) {
             schritteAktualisieren();
         }
+    }
+
+    /** Holt Status und Kurzstatus des Materialplans für die Zeilen und stellt die Breite der Spalte ein. */
+    private void materialLaden() {
+        if (material == null || materialSpalte == null) {
+            return;
+        }
+        materialStati = material.stati();
+        materialKurz = material.kurzstatus(zeilen.stream().map(ModulZeile::id).filter(id -> id > 0).toList());
+        // Text plus Link "Materialplan ›": nach dem längsten Kurzstatus, nie gekürzt
+        double text = materialKurz.values().stream().mapToDouble(t -> new javafx.scene.text.Text(t).getLayoutBounds().getWidth()).max().orElse(0);
+        double link = new javafx.scene.text.Text(MaterialplanText.LINK).getLayoutBounds().getWidth();
+        double breit = Math.max(Math.ceil(new javafx.scene.text.Text(MaterialplanText.KOPF_MATERIAL).getLayoutBounds().getWidth()) + 24,
+                Math.ceil(text + link) + 26);
+        fest(materialSpalte, breit);
+    }
+
+    /** Nach dem Speichern im Formular des Materialplans: Kurzstatus neu holen, die Tabelle zeichnet neu (die Auswahl bleibt). */
+    private void materialAktualisieren() {
+        if (material == null || tabelle.getScene() == null) {
+            return;
+        }
+        materialLaden();
+        tabelle.refresh();
+    }
+
+    /** Verdrahtet den Materialplan (Link und Kurzstatus je Modul in Schritt 1). */
+    void materialplanSetzen(MaterialZugriff zugriff) {
+        this.material = zugriff;
+        if (!tabelle.getColumns().contains(materialSpalte)) { // die Spalte gibt es nur mit verdrahtetem Materialplan, vor "Status"
+            tabelle.getColumns().add(tabelle.getColumns().size() - 1, materialSpalte);
+        }
+        Fortschrittsmelder.binden(tabelle, this::materialAktualisieren);
+        modulBreiteSetzen();
+        materialLaden();
+        tabelle.refresh();
     }
 
     /** Alle Module des Semesters mit Prüfung: die im Plan, die abgewählten und die in einem anderen Plan; früheste Prüfung zuerst. */

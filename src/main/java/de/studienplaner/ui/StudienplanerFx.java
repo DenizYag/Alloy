@@ -365,13 +365,17 @@ public class StudienplanerFx extends Application {
         nav.registrieren(Navigationsziel.MENUE, this::zeigeMenue);
         nav.registrieren(Navigationsziel.MODULBEREICHE, () -> zeigeUnterseite(
                 new ModulbereichAnsicht(modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULBEREICHE));
-        nav.registrieren(Navigationsziel.MODULE, () -> {
+        // Kontext: eine Modul-Nummer (Long) öffnet gleich die Versuchsseite dieses Moduls ("Versuch planen ›" im Materialplan-Link)
+        nav.registrierenMitKontext(Navigationsziel.MODULE, kontext -> {
             ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, aktuellesProfil);
             // Link "Materialplan ›" im Modul-Panel: Folien und Übungsblätter planen (Fenster neben dem Hauptfenster).
             ansicht.materialplanOeffnerSetzen(z -> MaterialplanDialog.zeigen(layout.getScene().getWindow(),
                     spring.getBean(de.studienplaner.service.MaterialplanService.class), aktuellesProfil.getId(), z.id(), z.name(),
                     kalenderService.heute()));
             zeigeUnterseite(ansicht, Navigationsziel.MODULE);
+            if (kontext instanceof Long modulId) {
+                ansicht.versucheFuerModulOeffnen(modulId);
+            }
         });
         nav.registrieren(Navigationsziel.KLAUSUREN, () -> {
             KlausurAnsicht ansicht = new KlausurAnsicht(klausurService, modulService, aktuellesProfil);
@@ -474,6 +478,7 @@ public class StudienplanerFx extends Application {
                 this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
                 VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
         assistent.navigationMitKontextSetzen(nav::geheZu); // Links tragen Kontext (Semester, Reiter der Optionen)
+        assistent.materialplanSetzen(materialZugriff());
         assistent.planOeffnerSetzen(this::zeigeLernplanAblauf);
         assistent.planSchrittOeffnerSetzen((plan, schrittNr) -> zeigeLernplanAblauf(plan, null, null, schrittNr));
         if (planId != null && schritt != null) {
@@ -492,6 +497,37 @@ public class StudienplanerFx extends Application {
             }
         }
         zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);
+    }
+
+    /** Der Materialplan im Lern-Planer: dasselbe Formular wie im Modul-Panel; "Versuch planen ›" führt zur Versuchsseite des Moduls. */
+    private MaterialZugriff materialZugriff() {
+        Long profilId = aktuellesProfil.getId();
+        de.studienplaner.service.MaterialplanService dienst = spring.getBean(de.studienplaner.service.MaterialplanService.class);
+        return new MaterialZugriff() {
+            @Override
+            public java.util.Map<Long, de.studienplaner.model.ModulStatus> stati() {
+                java.util.Map<Long, de.studienplaner.model.ModulStatus> karte = new java.util.HashMap<>();
+                modulService.alleModule(profilId).forEach(z -> karte.put(z.id(), z.status()));
+                return karte;
+            }
+
+            @Override
+            public java.util.Map<Long, String> kurzstatus(java.util.Collection<Long> modulIds) {
+                java.util.Map<Long, String> karte = new java.util.HashMap<>();
+                modulIds.forEach(id -> karte.put(id, dienst.kurzstatus(id)));
+                return karte;
+            }
+
+            @Override
+            public void oeffnen(long modulId, String modulName) {
+                MaterialplanDialog.zeigen(layout.getScene().getWindow(), dienst, profilId, modulId, modulName, kalenderService.heute());
+            }
+
+            @Override
+            public void versuchPlanen(long modulId) {
+                nav.geheZu(Navigationsziel.MODULE, modulId);
+            }
+        };
     }
 
     private void zeigeOptionen() {

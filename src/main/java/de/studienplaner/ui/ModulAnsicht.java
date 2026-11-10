@@ -272,6 +272,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         steuerung.anzeigen();
     }
 
+    /** Öffnet die Versuchsseite des Moduls mit dieser Nummer (Link "Versuch planen ›"); gibt es das Modul nicht, bleibt die Tabelle. */
+    void versucheFuerModulOeffnen(long modulId) {
+        modulService.modulListe(studiengang.getId()).stream().filter(z -> z.id() == modulId).findFirst().ifPresent(this::versucheOeffnen);
+    }
+
     private void versucheOeffnen(ModulZeile zeile) {
         // Methodenverweise: versucheSchliessen läuft bei "Zurück zu den Modulen",
         // modulAusVersuchenBearbeiten beim Knopf "Modul bearbeiten" auf der Versuchsseite.

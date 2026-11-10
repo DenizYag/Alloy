@@ -277,7 +277,10 @@ class ProfilFormularTest {
             b.show();
             return b;
         });
+        // Bedingungs-Warten: Die Liste steht da UND der Klick-Filter von "Ältere anzeigen" ist eingebaut (sonst klickt der Test zu früh)
         warteBis(() -> box.isShowing() && box.getSkin() instanceof ComboBoxListViewSkin<?> skin && skin.getPopupContent() != null
+                && skin.getPopupContent().getScene() != null
+                && Boolean.TRUE.equals(skin.getPopupContent().getScene().getRoot().getProperties().get("mehr-filter"))
                 && zelle(box, e -> true) != null, "Liste sichtbar");
         return box;
     }
@@ -303,7 +306,7 @@ class ProfilFormularTest {
                 fluss.setPosition(1.0); // wie das Ziehen der Bildlaufleiste ans Ende
             }
             return zelle(box, e -> !e.waehlbar()) != null;
-        }, "Zelle Ältere anzeigen");
+        }, "Zelle Ältere anzeigen (offen=" + fx(box::isShowing) + ", Einträge=" + fx(() -> box.getItems().size()) + ")");
         fx(() -> {
             klick(zelle(box, e -> !e.waehlbar()));
             return null;
@@ -351,7 +354,7 @@ class ProfilFormularTest {
                 box.show();
                 return null;
             });
-            warteBis(box::isShowing, "Liste wieder offen");
+            warteBis(() -> box.isShowing() && zelle(box, e -> true) != null, "Liste wieder offen");
             klickeAelterAnzeigen(box);
             fx(() -> {
                 box.hide(); // Wegklicken
@@ -576,7 +579,7 @@ class ProfilFormularTest {
                 box.show();
                 return null;
             });
-            warteBis(box::isShowing, "Liste wieder offen");
+            warteBis(() -> box.isShowing() && zelle(box, e -> true) != null, "Liste wieder offen");
             klickeAelterAnzeigen(box);
             fx(() -> {
                 box.hide(); // Wegklicken

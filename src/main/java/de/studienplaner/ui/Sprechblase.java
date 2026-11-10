@@ -6,6 +6,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -31,8 +33,14 @@ import java.util.stream.Collectors;
  */
 final class Sprechblase {
 
-    /** Eine Blase: {@code feld} ist das fehlerhafte Feld, null = die Blase steht am Knopf. */
-    record Ziel(Node feld, String text) {
+    /**
+     * Eine Blase: {@code feld} ist das fehlerhafte Feld, null = die Blase steht am Knopf. Mit {@code linkText} steht ein Link unter dem
+     * Satz: Der Klick schließt die Blase und führt {@code linkAktion} aus (nur die Blase am Knopf eines grauen Links nutzt das).
+     */
+    record Ziel(Node feld, String text, String linkText, Runnable linkAktion) {
+        Ziel(Node feld, String text) {
+            this(feld, text, null, null);
+        }
     }
 
     private record Offen(Node feld, Node blase, Pane ebene) {
@@ -46,7 +54,16 @@ final class Sprechblase {
     private static final Map<Scene, Pane> EBENEN = new WeakHashMap<>();
     private static Scene szene;
     private static final List<Offen> OFFEN = new ArrayList<>();
-    private static final EventHandler<MouseEvent> KLICK = event -> schliessen();
+    private static final String AKTIV = "sprechblase-aktiv";
+    // Ein Klick in eine Blase mit Link schließt sie nicht vorab (sonst käme der Link nie zum Zug).
+    private static final EventHandler<MouseEvent> KLICK = event -> {
+        for (javafx.event.EventTarget t = event.getTarget(); t instanceof Node n; t = n.getParent()) {
+            if (n.getStyleClass().contains(AKTIV)) {
+                return;
+            }
+        }
+        schliessen();
+    };
     private static final EventHandler<KeyEvent> TASTE = event -> {
         if (event.getCode() == KeyCode.ESCAPE) {
             schliessen();
@@ -64,7 +81,7 @@ final class Sprechblase {
         Pane ebene = new Pane();
         ebene.getStyleClass().add("sprechblasen-ebene");
         ebene.setPickOnBounds(false);
-        ebene.setMouseTransparent(true); // Klicks gehen durch: Die Blasen sind nur zum Lesen
+        // Klicks gehen durch (pickOnBounds aus, die Ebene selbst hat keine Fläche); nur eine Blase mit Link nimmt Klicks an.
         ebene.sceneProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (vorher != null && EBENEN.get(vorher) == ebene) {
                 EBENEN.remove(vorher);
@@ -115,7 +132,7 @@ final class Sprechblase {
             if (anker == null || anker.getScene() != szene) {
                 continue;
             }
-            Node blase = blaseBauen(ziel.text(), anker, ebene);
+            Node blase = blaseBauen(ziel, anker, ebene);
             OFFEN.add(new Offen(ziel.feld(), blase, ebene));
         }
         if (!OFFEN.isEmpty()) {
@@ -155,9 +172,22 @@ final class Sprechblase {
         }
     }
 
-    private static Node blaseBauen(String text, Node anker, Pane ebene) {
-        Label satz = new Label(text);
+    private static Node blaseBauen(Ziel ziel, Node anker, Pane ebene) {
+        Label satz = new Label(ziel.text());
         satz.getStyleClass().add("sprechblase");
+        boolean mitLink = ziel.linkText() != null && ziel.linkAktion() != null;
+        if (mitLink) {
+            Hyperlink link = new Hyperlink(ziel.linkText());
+            link.getStyleClass().add("text-link");
+            link.setOnAction(event -> {
+                schliessen();
+                ziel.linkAktion().run();
+            });
+            satz.setGraphic(link);
+            satz.setContentDisplay(ContentDisplay.BOTTOM);
+            satz.setGraphicTextGap(4);
+            satz.setAlignment(Pos.TOP_LEFT);
+        }
         satz.setWrapText(true);
         satz.setMaxWidth(MAX_BREITE);
         satz.setMinHeight(Region.USE_PREF_SIZE);
@@ -168,7 +198,10 @@ final class Sprechblase {
         VBox blase = new VBox(satz, pfeil);
         blase.setAlignment(Pos.TOP_LEFT);
         blase.setManaged(false);
-        blase.setMouseTransparent(true);
+        blase.setMouseTransparent(!mitLink);
+        if (mitLink) {
+            blase.getStyleClass().add(AKTIV);
+        }
         ebene.getChildren().add(blase);
         blase.applyCss();
 

@@ -12,7 +12,14 @@ public final class MaterialplanText {
     public static final String LINK = "Materialplan ›";
     public static final String TITEL = "Materialplan";
     /** Die Blase am grauen Link "Materialplan ›" eines bestandenen Moduls. */
-    public static final String BESTANDEN = "Modul ist bestanden";
+    public static final String BESTANDEN = "Modul ist schon bestanden.";
+    /** Die Blase am grauen Link bei einem nicht bestandenen Modul; der Link darin führt zur Versuchsseite des Moduls. */
+    public static final String NICHT_BESTANDEN = "Plane zuerst einen neuen Versuch.";
+    public static final String VERSUCH_PLANEN = "Versuch planen ›";
+    public static final String KOPF_MATERIAL = "Material";
+    public static final String KEIN_MATERIAL = "–";
+    /** Hinweis im Formular: Der Plan gehört zum Modul, nicht zu einem Lernplan-Entwurf. */
+    public static final String SOFORT = "Wird sofort gespeichert.";
     public static final String ERKLAERUNG = "Trage ein, wie viel Material es gibt und wann es erscheint. Eine Zeile darf leer bleiben. "
             + "Die App legt alle Termine im Kalender an und plant Lerneinheiten dazu. Vorlesungen werden nicht angelegt.";
     public static final String FOLIEN = "Folien";
@@ -47,6 +54,17 @@ public final class MaterialplanText {
     public static final String NAME_ZEICHEN = "Der Name enthält ein ungültiges Zeichen.";
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    /** Kurzstatus eines Plans für Listen, zum Beispiel "6 Folien, 5 Blätter"; ohne Material "–". */
+    public static String kurzstatus(java.util.List<Materialtermine.Zeile> zeilen) {
+        String text = zeilen.stream().filter(z -> z.anzahl() > 0).map(z -> z.anzahl() + " " + switch (z.art()) {
+            case FOLIEN -> z.anzahl() == 1 ? "Folie" : "Folien";
+            case SKRIPT -> "Skript";
+            case BLAETTER -> z.anzahl() == 1 ? "Blatt" : "Blätter";
+            case SONSTIGES -> z.name();
+        }).collect(java.util.stream.Collectors.joining(", "));
+        return text.isEmpty() ? KEIN_MATERIAL : text;
+    }
 
     public static String anzahlFalsch(int max) {
         return "Die Anzahl muss zwischen 0 und " + max + " liegen.";

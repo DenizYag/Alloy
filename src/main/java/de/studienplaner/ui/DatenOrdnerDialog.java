@@ -8,6 +8,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.stage.DirectoryChooser;
+import javafx.scene.Node;
 import javafx.stage.Window;
 
 import java.io.File;
@@ -31,27 +32,27 @@ final class DatenOrdnerDialog {
     private DatenOrdnerDialog() {
     }
 
-    /** "Ändern" beim Datenordner: Ordner wählen, prüfen, Kopierfrage, vormerken. @return ob etwas vorgemerkt wurde */
-    static boolean datenordnerAendern(Window fenster, Angaben a) {
+    /** "Ändern" beim Datenordner: Ordner wählen, prüfen, Kopierfrage, vormerken. Fehler stehen als Blase am {@code knopf}. @return ob etwas vorgemerkt wurde */
+    static boolean datenordnerAendern(Window fenster, Angaben a, Node knopf) {
         Path ziel = ordnerWaehlen(fenster, DatenOrtText.WAHL_DATENORDNER, a.ort().datenordner());
-        return ziel != null && datenordnerVormerken(a, ziel, false);
+        return ziel != null && datenordnerVormerken(a, ziel, false, knopf);
     }
 
     /** "Auf Standard zurück" beim Datenordner. @return ob etwas vorgemerkt wurde */
-    static boolean datenordnerStandard(Angaben a) {
+    static boolean datenordnerStandard(Angaben a, Node knopf) {
         if (a.ort().datenordner().equals(a.standardDaten()) && !DatenOrtDatei.lesen(a.datei()).datenordnerNeu().vorhanden()) {
             Statusband.zeigen(MeldungBox.Typ.HINWEIS, DatenOrtText.SCHON_STANDARD);
             return false;
         }
-        return datenordnerVormerken(a, a.standardDaten(), true);
+        return datenordnerVormerken(a, a.standardDaten(), true, knopf);
     }
 
-    private static boolean datenordnerVormerken(Angaben a, Path ziel, boolean standard) {
+    private static boolean datenordnerVormerken(Angaben a, Path ziel, boolean standard, Node knopf) {
         DatenOrdnerPruefung.Befund befund = standard && !Files.exists(ziel)
                 ? new DatenOrdnerPruefung.Befund(Optional.empty(), false, Optional.empty())
                 : DatenOrdnerPruefung.pruefen(ziel, a.ort().datenordner());
         if (!befund.brauchbar()) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, befund.problem().orElse(""));
+            FehlerKonzept.amKnopf(befund.problem().orElse(""), knopf);
             return false;
         }
         String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? " " + DatenOrtText.CLOUD_HINWEIS : "";
@@ -79,7 +80,7 @@ final class DatenOrdnerDialog {
             }
         }
         if (!DatenOrtDatei.datenordnerVormerken(a.datei(), standard ? null : ziel, kopieren)) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, DatenOrtText.NICHT_BESCHREIBBAR);
+            FehlerKonzept.amKnopf(DatenOrtText.NICHT_BESCHREIBBAR, knopf);
             return false;
         }
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, standard ? DatenOrtText.VORGEMERKT_STANDARD : DatenOrtText.vorgemerkt(ziel));
@@ -87,14 +88,14 @@ final class DatenOrdnerDialog {
     }
 
     /** "Ändern" beim Sicherungsordner. @return ob etwas vorgemerkt wurde */
-    static boolean sicherungsordnerAendern(Window fenster, Angaben a) {
+    static boolean sicherungsordnerAendern(Window fenster, Angaben a, Node knopf) {
         Path ziel = ordnerWaehlen(fenster, DatenOrtText.WAHL_SICHERUNGSORDNER, a.ort().sicherungsordner());
         if (ziel == null) {
             return false;
         }
         DatenOrdnerPruefung.Befund befund = DatenOrdnerPruefung.pruefen(ziel, null);
         if (!befund.brauchbar()) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, befund.problem().orElse(""));
+            FehlerKonzept.amKnopf(befund.problem().orElse(""), knopf);
             return false;
         }
         if (ziel.toAbsolutePath().normalize().equals(a.ort().sicherungsordner())) {
@@ -109,7 +110,7 @@ final class DatenOrdnerDialog {
             return false;
         }
         if (!DatenOrtDatei.sicherungsordnerVormerken(a.datei(), ziel)) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, DatenOrtText.NICHT_BESCHREIBBAR);
+            FehlerKonzept.amKnopf(DatenOrtText.NICHT_BESCHREIBBAR, knopf);
             return false;
         }
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, DatenOrtText.vorgemerkt(ziel));
@@ -117,13 +118,13 @@ final class DatenOrdnerDialog {
     }
 
     /** "Auf Standard zurück" beim Sicherungsordner. @return ob etwas vorgemerkt wurde */
-    static boolean sicherungsordnerStandard(Angaben a) {
+    static boolean sicherungsordnerStandard(Angaben a, Node knopf) {
         if (a.ort().sicherungStandard() && !DatenOrtDatei.lesen(a.datei()).sicherungsordnerNeu().vorhanden()) {
             Statusband.zeigen(MeldungBox.Typ.HINWEIS, DatenOrtText.SCHON_STANDARD);
             return false;
         }
         if (!DatenOrtDatei.sicherungsordnerVormerken(a.datei(), null)) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, DatenOrtText.NICHT_BESCHREIBBAR);
+            FehlerKonzept.amKnopf(DatenOrtText.NICHT_BESCHREIBBAR, knopf);
             return false;
         }
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, DatenOrtText.VORGEMERKT_STANDARD);

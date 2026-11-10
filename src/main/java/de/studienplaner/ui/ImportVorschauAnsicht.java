@@ -10,6 +10,7 @@ import de.studienplaner.service.ImportText;
 import de.studienplaner.service.ImportVorschau;
 import de.studienplaner.service.ImportWarnung;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.control.Button;
@@ -432,6 +433,9 @@ final class ImportVorschauAnsicht extends BorderPane implements Verlassbar {
     // ---------------------------------------------------------------- für Tests
 
     boolean hatAenderungen() { return geaendert; }
+    /** Der Knopf "Importieren" (Anker für die Blase, wenn der Import scheitert). */
+    Node importierenKnopf() { return importieren.knopf(); }
+
     ImportAuswahl auswahlFuerTest() { return auswahl; }
     Label zusammenfassungFuerTest() { return zusammenfassung; }
     TitledPane hinweiseFuerTest() { return hinweise; }

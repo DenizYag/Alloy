@@ -143,8 +143,33 @@ final class MehrAuswahl {
      * Popup-Fensters, die vor der Liste dran ist: Er verbraucht Drücken, Loslassen und Klick auf diesen Eintrag, dann sieht die Liste nichts.
      */
     private void klickFilterEinbauen() {
-        if (!(box.getSkin() instanceof ComboBoxListViewSkin<?> skin) || skin.getPopupContent() == null
-                || skin.getPopupContent().getScene() == null) {
+        if (!(box.getSkin() instanceof ComboBoxListViewSkin<?> skin) || skin.getPopupContent() == null) {
+            // Die Skin entsteht erst beim ersten Layout (Liste schon vor dem Layout geöffnet): einbauen, sobald sie da ist
+            box.skinProperty().addListener(new javafx.beans.value.ChangeListener<javafx.scene.control.Skin<?>>() {
+                @Override
+                public void changed(javafx.beans.value.ObservableValue<? extends javafx.scene.control.Skin<?>> o,
+                                    javafx.scene.control.Skin<?> alt, javafx.scene.control.Skin<?> neu) {
+                    if (neu != null) {
+                        box.skinProperty().removeListener(this);
+                        klickFilterEinbauen();
+                    }
+                }
+            });
+            return;
+        }
+        if (skin.getPopupContent().getScene() == null) {
+            // Das Popup-Fenster ist noch nicht aufgebaut: einbauen, sobald die Szene da ist (kein stiller Abbruch ohne zweiten Versuch)
+            Node inhalt = skin.getPopupContent();
+            inhalt.sceneProperty().addListener(new javafx.beans.value.ChangeListener<javafx.scene.Scene>() {
+                @Override
+                public void changed(javafx.beans.value.ObservableValue<? extends javafx.scene.Scene> o, javafx.scene.Scene alt,
+                                    javafx.scene.Scene neu) {
+                    if (neu != null) {
+                        inhalt.sceneProperty().removeListener(this);
+                        klickFilterEinbauen();
+                    }
+                }
+            });
             return;
         }
         Node wurzel = skin.getPopupContent().getScene().getRoot();

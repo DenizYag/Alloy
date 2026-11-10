@@ -58,8 +58,30 @@ class MaterialplanLinkTest {
             assertThat(Sprechblase.anzahl()).as("eine Blase am Link").isEqualTo(1);
             assertThat(Statusband.gezaehlt()).as("nichts im Statusband").isEqualTo(still);
             assertThat(panel.getScene().getRoot().lookupAll(".sprechblase").stream().map(n -> ((javafx.scene.control.Label) n).getText()))
-                    .containsExactly(MaterialplanText.BESTANDEN);
+                    .containsExactly("Modul ist schon bestanden.");
             Sprechblase.schliessen();
+        });
+    }
+
+    @Test
+    void beiEinemNichtBestandenenModulStehtInDerBlaseDerLinkVersuchPlanenUndDerKlickFuehrtDorthin() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            AtomicInteger geoeffnet = new AtomicInteger();
+            AtomicInteger versuche = new AtomicInteger();
+            VBox panel = imFenster(PanelInhalte.modul(zeile(ModulStatus.NICHT_BESTANDEN), null, new Studiengang("Beispielfach", 180, 6), () -> { },
+                    versuche::incrementAndGet, geoeffnet::incrementAndGet));
+            Hyperlink link = link(panel);
+            assertThat(link.getStyleClass()).contains("text-link", "text-link-gesperrt");
+            link.fire();
+            assertThat(geoeffnet.get()).as("das Formular öffnet nicht").isZero();
+            assertThat(panel.getScene().getRoot().lookupAll(".sprechblase").stream().map(n -> ((javafx.scene.control.Label) n).getText()))
+                    .containsExactly("Plane zuerst einen neuen Versuch.");
+            Hyperlink versuch = panel.getScene().getRoot().lookupAll(".hyperlink").stream()
+                    .filter(n -> n instanceof Hyperlink h && MaterialplanText.VERSUCH_PLANEN.equals(h.getText())).map(n -> (Hyperlink) n).findFirst().orElseThrow();
+            versuch.fire();
+            assertThat(versuche.get()).as("Versuchsseite des Moduls").isEqualTo(1);
+            assertThat(Sprechblase.anzahl()).as("Blase zu").isZero();
+            assertThat(geoeffnet.get()).isZero();
         });
     }
 

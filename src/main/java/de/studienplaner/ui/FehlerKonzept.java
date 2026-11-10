@@ -357,6 +357,25 @@ final class FehlerKonzept {
         AutoSpeichern.fehlerStumm();
     }
 
+    /** Wie {@link #amKnopf(String, Node)}, aber erst nach dem nächsten Layout (der Knopf steht gerade erst wieder in der Szene). */
+    static void amKnopfNachLayout(String text, Node knopf) {
+        javafx.application.Platform.runLater(() -> amKnopf(text, knopf));
+    }
+
+    /** Wie {@link #amKnopf(String, Node)}, mit einem Link unter dem Satz (Klick: Blase zu, {@code aktion} läuft). */
+    static void amKnopfMitLink(String text, String linkText, Runnable aktion, Node knopf) {
+        if (still) {
+            abweisen();
+            return;
+        }
+        if (!Sprechblase.moeglichAn(knopf)) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, text);
+            return;
+        }
+        Sprechblase.zeigen(List.of(new Sprechblase.Ziel(null, text, linkText, aktion)), knopf);
+        AutoSpeichern.fehlerStumm();
+    }
+
     /** Ein Fehler ohne einzelnes Feld (zum Beispiel die Ablehnung durch den Dienst): eine Blase am Knopf. */
     static void amKnopf(String text, Node knopf) {
         if (still) {

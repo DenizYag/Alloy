@@ -66,7 +66,7 @@ class BearbeitetMarkierungTest {
     }
 
     @Test
-    void arbeitHatEineEigeneFarbeMitLesbarerWeisserSchrift() {
+    void arbeitHatEineEigeneFarbeMitLesbarerDunklerSchrift() {
         String arbeit = KalenderMonatsansicht.farbe(KalenderArt.ARBEIT);
         assertThat(arbeit).isEqualTo(KalenderMonatsansicht.ARBEIT_FARBE);
         // kein anderer Eintragstyp nutzt dieselbe Farbe
@@ -75,13 +75,14 @@ class BearbeitetMarkierungTest {
                 assertThat(KalenderMonatsansicht.farbe(art)).as(art.name()).isNotEqualToIgnoringCase(arbeit);
             }
         }
-        assertThat(KalenderMonatsansicht.textFarbe(KalenderArt.ARBEIT)).isEqualTo("white");
-        assertThat(kontrast("#FFFFFF", arbeit)).isGreaterThanOrEqualTo(4.5);
+        assertThat(KalenderMonatsansicht.textFarbe(KalenderArt.ARBEIT)).isEqualTo("#212121");
+        assertThat(kontrast("#212121", arbeit)).isGreaterThanOrEqualTo(4.5);
         // Streifen in Listen: dunkler als die Kachel
         assertThat(KalenderMonatsansicht.streifenFarbe(KalenderArt.ARBEIT)).isEqualTo(KalenderMonatsansicht.ARBEIT_STREIFEN);
         assertThat(helligkeit(KalenderMonatsansicht.ARBEIT_STREIFEN)).isLessThan(helligkeit(arbeit));
-        assertThat(KalenderMonatsansicht.streifenFarbe(KalenderArt.VORLESUNG))
-                .isEqualTo(KalenderMonatsansicht.farbe(KalenderArt.VORLESUNG));
+        // seit den sanften Flächen hat jede Art einen kräftigeren Streifen (eigenes Token), nie hellere
+        assertThat(helligkeit(KalenderMonatsansicht.streifenFarbe(KalenderArt.VORLESUNG)))
+                .isLessThan(helligkeit(KalenderMonatsansicht.farbe(KalenderArt.VORLESUNG)));
     }
 
     @Test

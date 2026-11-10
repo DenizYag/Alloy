@@ -161,13 +161,13 @@ class LernplanSeiteTest {
     }
 
     /** Ein Modul des Dienstes: Prüfung (null = fehlt) und die Stunden, die der Plan insgesamt für Boss schafft. */
-    private record Spez(long id, String name, int lp, LocalDate pruefung, int moeglichStunden) { }
+    record Spez(long id, String name, int lp, LocalDate pruefung, int moeglichStunden) { }
 
     private static final List<LernplanSemester.Wahl> SEMESTER = List.of(new LernplanSemester.Wahl(2, "SoSe 2026"),
             new LernplanSemester.Wahl(3, "WiSe 2026/27", true), new LernplanSemester.Wahl(4, "SoSe 2027"));
 
     /** Ein Dienst mit festen Daten statt Datenbank: das Ergebnis je Modul ist von Hand gebaut (Zielzeit nach Stufe, feste Möglichkeit). */
-    private static LernplanService dienst(List<Spez> module) {
+    static LernplanService dienst(List<Spez> module) {
         return new LernplanService(null, null, null, null, null, null, null, null) {
             @Override
             public LocalDate heute() {
@@ -294,14 +294,14 @@ class LernplanSeiteTest {
         VerweisText.spaeter = Runnable::run;
     }
 
-    private static final LocalDate FERN = LocalDate.of(2027, 3, 1);
+    static final LocalDate FERN = LocalDate.of(2027, 3, 1);
     /** Was der Dienst beim Speichern bekam: {Name, ersetzePlanId, planId}. */
     private static final List<Object[]> GESPEICHERT = new ArrayList<>();
     private static java.util.Optional<LernplanPlan> vorhanden = java.util.Optional.empty();
     private static RuntimeException speicherFehler;
-    private static List<LernplanService.Ausschluss> ausgeschlossen = List.of();
+    static List<LernplanService.Ausschluss> ausgeschlossen = List.of();
     private static int erledigteAbgewaehlte;
-    private static java.util.Map<Long, String> kuerzel = java.util.Map.of();
+    static java.util.Map<Long, String> kuerzel = java.util.Map.of();
 
     // Beim Bearbeiten ohne Entwurf fragt "Änderungen speichern?" immer; im Test antwortet "Verwerfen" und zählt mit.
     private static int bearbeitenGefragt;

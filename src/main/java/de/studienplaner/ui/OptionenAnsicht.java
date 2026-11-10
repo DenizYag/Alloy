@@ -8,6 +8,7 @@ import de.studienplaner.service.OptionenText;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -62,12 +63,12 @@ final class OptionenAnsicht extends VBox {
         Runnable neu = () -> datenOrteZeigen(angaben, geoeffnet, letzteZeile);
         datenOrtZeile(3, de.studienplaner.service.DatenOrtText.DATENORDNER_TITEL,
                 de.studienplaner.service.DatenOrtText.zeile(geoeffnet, geoeffnet.equals(angaben.standardDaten())), vorgemerkt.datenordnerNeu(),
-                () -> DatenOrdnerDialog.datenordnerAendern(getScene().getWindow(), angaben),
-                () -> DatenOrdnerDialog.datenordnerStandard(angaben), neu);
+                knopf -> DatenOrdnerDialog.datenordnerAendern(getScene().getWindow(), angaben, knopf),
+                knopf -> DatenOrdnerDialog.datenordnerStandard(angaben, knopf), neu);
         datenOrtZeile(4, de.studienplaner.service.DatenOrtText.SICHERUNGSORDNER_TITEL,
                 de.studienplaner.service.DatenOrtText.zeile(angaben.ort().sicherungsordner(), angaben.ort().sicherungStandard()),
-                vorgemerkt.sicherungsordnerNeu(), () -> DatenOrdnerDialog.sicherungsordnerAendern(getScene().getWindow(), angaben),
-                () -> DatenOrdnerDialog.sicherungsordnerStandard(angaben), neu);
+                vorgemerkt.sicherungsordnerNeu(), knopf -> DatenOrdnerDialog.sicherungsordnerAendern(getScene().getWindow(), angaben, knopf),
+                knopf -> DatenOrdnerDialog.sicherungsordnerStandard(angaben, knopf), neu);
         VBox letzte = new VBox(2, grauerText(letzteZeile));
         GridPane.setValignment(letzte, VPos.TOP);
         datenRaster.add(letzte, 0, 5);
@@ -75,7 +76,7 @@ final class OptionenAnsicht extends VBox {
     }
 
     private void datenOrtZeile(int zeile, String titel, String wert, de.studienplaner.service.DatenOrtDatei.Wunsch wunsch,
-                               java.util.function.BooleanSupplier aendern, java.util.function.BooleanSupplier standard, Runnable neu) {
+                               java.util.function.Predicate<javafx.scene.Node> aendern, java.util.function.Predicate<javafx.scene.Node> standard, Runnable neu) {
         VBox text = new VBox(2, Formularbausteine.beschriftung(titel), grauerText(wert));
         if (wunsch.vorhanden()) {
             text.getChildren().add(grauerText(wunsch.standard() ? de.studienplaner.service.DatenOrtText.VORGEMERKT_STANDARD
@@ -84,13 +85,13 @@ final class OptionenAnsicht extends VBox {
         GridPane.setValignment(text, VPos.TOP);
         Button aendernKnopf = new Button(de.studienplaner.service.DatenOrtText.AENDERN);
         aendernKnopf.setOnAction(event -> {
-            if (aendern.getAsBoolean()) {
+            if (aendern.test(aendernKnopf)) {
                 neu.run();
             }
         });
         Button standardKnopf = new Button(de.studienplaner.service.DatenOrtText.AUF_STANDARD);
         standardKnopf.setOnAction(event -> {
-            if (standard.getAsBoolean()) {
+            if (standard.test(standardKnopf)) {
                 neu.run();
             }
         });
@@ -248,7 +249,7 @@ final class OptionenAnsicht extends VBox {
         SchalterZelle zelle = new SchalterZelle();
         zelle.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (!laedt) {
-                speichern(option, jetzt ? 1 : 0);
+                speichern(option, jetzt ? 1 : 0, zelle);
             }
         });
         // Die Erklärung der Option steht auch als Tooltip am Schalter.
@@ -274,7 +275,7 @@ final class OptionenAnsicht extends VBox {
         });
         box.valueProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (!laedt && jetzt != null) {
-                speichern(option, jetzt);
+                speichern(option, jetzt, box);
             }
         });
         // Die Erklärung der Option steht auch als Tooltip am Dropdown.
@@ -296,7 +297,7 @@ final class OptionenAnsicht extends VBox {
                     for (int k = 0; k < tagKnoepfe.size(); k++) {
                         maske |= tagKnoepfe.get(k).isSelected() ? 1 << k : 0;
                     }
-                    speichern(option, maske);
+                    speichern(option, maske, knopf);
                 }
             });
             tagKnoepfe.add(knopf);
@@ -305,7 +306,8 @@ final class OptionenAnsicht extends VBox {
         return reihe;
     }
 
-    private void speichern(Option option, int wert) {
+    /** @param anker das Bedienelement, an dem eine Ablehnung als Blase steht (nie im Statusband) */
+    private void speichern(Option option, int wert, Node anker) {
         // Ungewöhnliche Werte (z. B. Tageslimit über 10 Stunden) fragen vorher nach; unmögliche lehnt der Service ab.
         var regel = service.pruefen(profilId, option, wert);
         if (regel.art() == de.studienplaner.service.LernOptionenRegeln.Pruefung.Art.UNGEWOEHNLICH
@@ -319,7 +321,7 @@ final class OptionenAnsicht extends VBox {
             geaendert.run();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, OptionenText.GESPEICHERT);
         } catch (IllegalArgumentException e) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, e.getMessage());
+            FehlerKonzept.amFeld(anker, e.getMessage(), anker);
         }
         werteLaden();
     }

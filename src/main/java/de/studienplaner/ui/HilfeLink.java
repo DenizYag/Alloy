@@ -57,6 +57,17 @@ final class HilfeLink {
         return link;
     }
 
+    /** Wie {@link #gesperrt(String, String)}; unter dem Grund steht ein Link ({@code linkText}), der {@code linkAktion} ausführt. */
+    static Hyperlink gesperrt(String text, String grund, String linkText, Runnable linkAktion) {
+        if (linkAktion == null) {
+            return gesperrt(text, grund);
+        }
+        Hyperlink link = new Hyperlink(text);
+        link.getStyleClass().addAll("text-link", "text-link-gesperrt");
+        link.setOnAction(event -> FehlerKonzept.amKnopfMitLink(grund, linkText, linkAktion, link));
+        return link;
+    }
+
     /** Ein umbrechender Satz für das Popover (Klasse {@code klasse}); nichts wird abgeschnitten. */
     static Label satz(String text, String klasse) {
         Label label = new Label(text);

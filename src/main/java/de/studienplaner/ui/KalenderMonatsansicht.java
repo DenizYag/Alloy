@@ -315,7 +315,7 @@ class KalenderMonatsansicht extends VBox {
 
     /** Ein dunklerer Farbton zu "#RRGGBB" (Hover). */
     static String dunkler(String hex) {
-        javafx.scene.paint.Color c = javafx.scene.paint.Color.web(hex).darker();
+        javafx.scene.paint.Color c = javafx.scene.paint.Color.web(hex).deriveColor(0, 1, 0.88, 1); // Hover: sanft dunkler
         return String.format("#%02X%02X%02X", (int) Math.round(c.getRed() * 255), (int) Math.round(c.getGreen() * 255),
                 (int) Math.round(c.getBlue() * 255));
     }
@@ -354,46 +354,24 @@ class KalenderMonatsansicht extends VBox {
 
     // ---------- Farben ----------
 
+    /** Die Fläche der Art als #RRGGBB; der Wert steht als Token {@code -kal-<art>} in studienplaner.css ({@link KalenderFarben}). */
     static String farbe(KalenderArt art) {
-        return switch (art) {
-            case VORLESUNG -> "#1976D2";
-            case UEBUNG -> "#00796B";
-            case ARBEIT -> ARBEIT_FARBE;
-            case SONSTIGES_TERMIN -> "#7E57C2";
-            // Die Lerneinheit hat dieselbe Farbe wie das Übungsblatt (Entscheidung e), aber ein eigenes Symbol.
-            case UEBUNGSBLATT, LERNEINHEIT -> "#43A047";
-            // Magenta; #AD1457 hob sich nur mit 1,77 : 1 vom Indigo-Rand des bearbeiteten Eintrags ab (Test verlangt 1,8)
-            case ONLINE_TEST -> "#C2185B";
-            case FOLIEN -> "#7CB342";
-            case HAUSARBEIT -> "#FB8C00";
-            case PRAESENTATION -> "#F4511E";
-            case SONSTIGE_FRIST -> "#FDD835";
-            case KLAUSUR -> "#D32F2F";
-        };
+        return KalenderFarben.flaeche(art);
     }
 
-    /**
-     * Die Farbe der Art Arbeit: ein warmes Braun, das kein anderer Eintragstyp nutzt (das frühere Schiefergrau ließ die
-     * Kennzeichnung untergehen). Weiße Schrift darauf hat einen Kontrast von mindestens 4,5 : 1 (siehe Test).
-     */
-    static final String ARBEIT_FARBE = "#8D6E63";
-    /** Dunklere Variante für die Farbstreifen in Listen. */
-    static final String ARBEIT_STREIFEN = "#6D4C41";
+    /** Fläche der Arbeit (Token {@code -kal-arbeit}). */
+    static final String ARBEIT_FARBE = KalenderFarben.flaeche(KalenderArt.ARBEIT);
+    /** Der kräftigere Streifen der Arbeit für Listen (Token {@code -kal-arbeit-streifen}). */
+    static final String ARBEIT_STREIFEN = KalenderFarben.streifen(KalenderArt.ARBEIT);
 
-    /** Farbe des Streifens links in Listen (bei Arbeit die dunklere Variante, sonst die Kachelfarbe). */
+    /** Farbe des Streifens links in Listen und Karten: der kräftigere Ton der Art (Token {@code -kal-<art>-streifen}). */
     static String streifenFarbe(KalenderArt art) {
-        return art == KalenderArt.ARBEIT ? ARBEIT_STREIFEN : farbe(art);
+        return KalenderFarben.streifen(art);
     }
 
-    /**
-     * Weißer Text auf dunklen Farben, dunkler Text auf den helleren (Übungsblatt, Folien, Hausarbeit, Präsentation,
-     * Sonstige Frist). Mindestens 4,5 : 1 für jede Art (siehe KalenderArtVollstaendigTest).
-     */
+    /** Schrift auf den sanften Flächen: immer dunkel (mindestens 4,5 : 1 für jede Art, siehe KalenderArtVollstaendigTest). */
     static String textFarbe(KalenderArt art) {
-        return switch (art) {
-            case UEBUNGSBLATT, LERNEINHEIT, FOLIEN, HAUSARBEIT, PRAESENTATION, SONSTIGE_FRIST -> "#212121";
-            default -> "white";
-        };
+        return "#212121";
     }
 
     // ---------- Kacheln ----------

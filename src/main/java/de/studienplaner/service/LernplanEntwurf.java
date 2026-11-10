@@ -158,15 +158,27 @@ public final class LernplanEntwurf {
                 || !Objects.equals(planStart, ausgang.planStart) || zielStufe != ausgang.zielStufe
                 || !lernfrei.equals(ausgang.lernfrei)
                 || !zielJeModul.equals(ausgang.zielJeModul) || !abgewaehlt.equals(ausgang.abgewaehlt) || zusatzWochen != ausgang.zusatzWochen
-                || zusatzLimitStunden != ausgang.zusatzLimitStunden || langeEinheit != ausgang.langeEinheit;
+                || zusatzLimitStunden != ausgang.zusatzLimitStunden || langeEinheit != ausgang.langeEinheit
+                || !verschiebungen.equals(ausgang.verschiebungen);
     }
 
     /** Der Zustand für den Entwurf (nur Zahlen, Texte und Daten als Text). */
     public record Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe,
                         Map<Long, String> ziele, java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden,
-                        boolean langeEinheit, java.util.List<Long> abgewaehlt) {
+                        boolean langeEinheit, java.util.List<Long> abgewaehlt, java.util.List<Versch> verschiebungen) {
+        /** Entwürfe aus der Zeit vor den Verschiebungen kennen das Feld nicht (null). */
+        public Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe, Map<Long, String> ziele,
+                     java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden, boolean langeEinheit,
+                     java.util.List<Long> abgewaehlt) {
+            this(name, semesterNummer, semesterText, planStart, zielStufe, ziele, lernfrei, zusatzWochen, zusatzLimitStunden, langeEinheit,
+                    abgewaehlt, null);
+        }
+
         /** Ein lernfreier Zeitraum als Text (ISO-Daten). */
         public record Zeit(String von, String bis) { }
+
+        /** Eine von Hand verschobene Einheit: der Platz im Vorschlag der Analyse und der gewählte (Daten als ISO-Text, Zeiten in Minuten). */
+        public record Versch(long modulId, String vonDatum, int vonStart, int vonDauer, String nachDatum, int nachStart, int nachDauer) { }
     }
 
     public Daten alsDaten() {
@@ -174,7 +186,10 @@ public final class LernplanEntwurf {
         zielJeModul.forEach((id, stufe) -> ziele.put(id, stufe.name()));
         return new Daten(name, semester.nummer(), semester.text(), planStart.toString(), zielStufe.name(), ziele,
                 lernfrei.stream().map(z -> new Daten.Zeit(z.von().toString(), z.bis().toString())).toList(), zusatzWochen,
-                zusatzLimitStunden, langeEinheit, abgewaehlt.stream().sorted().toList());
+                zusatzLimitStunden, langeEinheit, abgewaehlt.stream().sorted().toList(),
+                verschiebungen.stream().map(v -> new Daten.Versch(v.original().modulId(), v.original().datum().toString(),
+                        v.original().startMinute(), v.original().dauerMinuten(), v.neu().datum().toString(), v.neu().startMinute(),
+                        v.neu().dauerMinuten())).toList());
     }
 
     /** Baut den Entwurf aus gespeicherten Daten; @throws EntwurfUnlesbar bei fehlenden oder falschen Werten */
@@ -191,6 +206,11 @@ public final class LernplanEntwurf {
             }
             if (d.abgewaehlt() != null) { // alte Entwürfe kennen das Feld nicht: alle angehakt
                 e.abgewaehlt.addAll(d.abgewaehlt());
+            }
+            if (d.verschiebungen() != null) { // alte Entwürfe kennen das Feld nicht: nichts verschoben
+                d.verschiebungen().forEach(v -> e.verschiebungen.add(new Verschiebung(
+                        new LernplanAnalyse.Einheit(v.modulId(), LocalDate.parse(v.vonDatum()), v.vonStart(), v.vonDauer()),
+                        new LernplanAnalyse.Einheit(v.modulId(), LocalDate.parse(v.nachDatum()), v.nachStart(), v.nachDauer()))));
             }
             e.zusatzWochen = Math.max(0, d.zusatzWochen());
             e.zusatzLimitStunden = Math.max(0, d.zusatzLimitStunden());
@@ -215,6 +235,8 @@ public final class LernplanEntwurf {
         zusatzWochen = anderer.zusatzWochen;
         zusatzLimitStunden = anderer.zusatzLimitStunden;
         langeEinheit = anderer.langeEinheit;
+        verschiebungen.clear();
+        verschiebungen.addAll(anderer.verschiebungen);
     }
 
     /** Eine unabhängige Kopie (Ausgangszustand für {@link #veraendert}). */
@@ -227,6 +249,7 @@ public final class LernplanEntwurf {
         k.zusatzWochen = zusatzWochen;
         k.zusatzLimitStunden = zusatzLimitStunden;
         k.langeEinheit = langeEinheit;
+        k.verschiebungen.addAll(verschiebungen);
         k.planId = planId;
         return k;
     }

@@ -96,7 +96,8 @@ final class DoppelteVersucheDialog {
 
         VBox wurzel = new VBox(10, erklaerung, tabelle, knoepfe);
         wurzel.setPadding(new Insets(15));
-        Scene szene = new Scene(wurzel, 1000, 420);
+        // eigene Blasenebene: Der Fehler "keine Sicherung" steht als Blase am Knopf, nie im Statusband des Hauptfensters
+        Scene szene = new Scene(new javafx.scene.layout.StackPane(wurzel, Sprechblase.installieren()), 1000, 420);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         fenster.setTitle(DoppelteVersucheText.TITEL);
@@ -133,7 +134,7 @@ final class DoppelteVersucheDialog {
         }
         Optional<String> gesichert = sicherung.get();
         if (gesichert.isEmpty()) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, DoppelteVersucheText.SICHERUNG_FEHLT);
+            FehlerKonzept.amKnopf(DoppelteVersucheText.SICHERUNG_FEHLT, loeschen);
             return;
         }
         int[] weg = new int[1];

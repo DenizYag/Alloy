@@ -366,7 +366,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         einfuegen.setOnAction(event -> {
             String inhalt = dialoge.zwischenablage();
             if (inhalt == null || inhalt.isBlank()) {
-                fehler(kontoStatus, ImportText.ZWISCHENABLAGE_LEER);
+                fehler(kontoStatus, ImportText.ZWISCHENABLAGE_LEER, einfuegen);
             } else {
                 kontoStatus.setText("");
                 kontoText.selectAll();
@@ -591,9 +591,10 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         }
     }
 
-    private void fehler(Label status, String text) {
+    /** Der Fehler steht am Text des Schritts und als Blase an dem Knopf, der ihn ausgelöst hat (ohne Anker, etwa ohne Fenster: im Statusband). */
+    private void fehler(Label status, String text, Node anker) {
         status.setText(text);
-        Statusband.zeigen(MeldungBox.Typ.FEHLER, text);
+        FehlerKonzept.amKnopf(text, anker);
     }
 
     /** Der Wachhund hat angeschlagen: Die Arbeit im Hintergrund wird abgebrochen (ihr Ergebnis zählt nicht mehr). */
@@ -670,7 +671,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
             danach.run();
         }, grund -> {
             beschaeftigt(false);
-            fehler(kontoStatus, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_NICHT_GELESEN);
+            fehler(kontoStatus, grund instanceof ImportFehler ? grund.getMessage() : ImportText.KONTO_NICHT_GELESEN,
+                    kontoWeiter == null ? null : kontoWeiter.knopf());
         });
     }
 
@@ -723,8 +725,11 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
             }
         }, grund -> {
             laeuft = false;
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, ImportText.importFehler(grund));
             setCenter(vorschauSeite);
+            // Der Fehler steht als Blase am Knopf "Importieren" der Vorschau, in die man zurückkehrt (erst nach dem Layout der Seite)
+            Node anker = vorschauSeite == null ? null : vorschauSeite.importierenKnopf();
+            String text = ImportText.importFehler(grund);
+            FehlerKonzept.amKnopfNachLayout(text, anker);
         });
     }
 

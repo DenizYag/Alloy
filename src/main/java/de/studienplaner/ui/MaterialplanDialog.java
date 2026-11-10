@@ -161,7 +161,9 @@ final class MaterialplanDialog {
         speichern.setOnAction(event -> speichern());
         Button schliessen = new Button(MaterialplanText.SCHLIESSEN);
         schliessen.setOnAction(event -> fenster.close());
-        HBox knoepfe = new HBox(10, speichern, loeschen, schliessen);
+        Label sofort = new Label(MaterialplanText.SOFORT);
+        sofort.getStyleClass().add("optionen-erklaerung");
+        HBox knoepfe = new HBox(10, speichern, loeschen, schliessen, sofort);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
 
         fortschritt.setWrapText(true);
@@ -468,6 +470,7 @@ final class MaterialplanDialog {
             loeschen.setVisible(true);
             loeschen.setManaged(true);
             fortschrittAktualisieren();
+            Fortschrittsmelder.melden(); // Kurzstatus im Lern-Planer und andere Anzeigen rechnen neu
         } catch (IllegalArgumentException abgelehnt) {
             FehlerKonzept.amKnopf(abgelehnt.getMessage(), speichernKnopf); // der Dienst lehnt ab: Blase im Formular, nie im Statusband
         }
@@ -477,6 +480,7 @@ final class MaterialplanDialog {
         if (Formularbausteine.bestaetigen(MaterialplanText.TITEL, MaterialplanText.LOESCHEN_FRAGE, MaterialplanText.LOESCHEN)) {
             service.loeschen(modulId);
             fenster.close();
+            Fortschrittsmelder.melden();
         }
     }
 

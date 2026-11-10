@@ -50,6 +50,12 @@ public class MaterialplanService {
         return repository.findByModulId(modulId).map(this::eingabeVon);
     }
 
+    /** Kurzstatus für Listen ("6 Folien, 5 Blätter"); "–", wenn das Modul keinen Plan hat. */
+    @Transactional(readOnly = true)
+    public String kurzstatus(Long modulId) {
+        return repository.findByModulId(modulId).map(p -> MaterialplanText.kurzstatus(eingabeVon(p).zeilen())).orElse(MaterialplanText.KEIN_MATERIAL);
+    }
+
     private Materialtermine.Eingabe eingabeVon(Materialplan p) {
         DayOfWeek tag = DayOfWeek.of(p.getWochentag());
         LocalTime zeit = p.getUhrzeit();

@@ -22,8 +22,13 @@ final class VersuchDialog {
     private VersuchDialog() {
     }
 
-    /** Löscht den Versuch nur nach Rückfrage; true, wenn er weg ist. Ein Fehler steht im Statusband. */
+    /** Löscht den Versuch nur nach Rückfrage; true, wenn er weg ist. Ein Fehler steht im Statusband (hier gibt es kein Formular). */
     static boolean loeschen(ModulService modulService, VersuchZeile versuch, BooleanSupplier bestaetigt) {
+        return loeschen(modulService, versuch, bestaetigt, null);
+    }
+
+    /** Wie oben; ein Fehler steht als Blase am {@code anker} (im Fenster mit dem Formular), nur ohne Anker im Statusband. */
+    static boolean loeschen(ModulService modulService, VersuchZeile versuch, BooleanSupplier bestaetigt, Node anker) {
         if (!bestaetigt.getAsBoolean()) {
             return false;
         }
@@ -31,7 +36,11 @@ final class VersuchDialog {
             LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(versuch.id()));
             return true;
         } catch (IllegalArgumentException fehler) {
-            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            if (anker == null) {
+                Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            } else {
+                FehlerKonzept.amKnopf(fehler.getMessage(), anker);
+            }
             return false;
         }
     }
@@ -49,7 +58,7 @@ final class VersuchDialog {
                         dialog.close();
                     }, dialog::close, v -> {
                         if (loeschen(modulService, v, () -> Formularbausteine.bestaetigen(VersuchLoeschenText.TITEL,
-                                VersuchLoeschenText.frage(v.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF))) {
+                                VersuchLoeschenText.frage(v.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF), formular[0])) {
                             geaendert[0] = true;
                             dialog.close();
                         }

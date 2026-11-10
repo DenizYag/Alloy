@@ -351,6 +351,30 @@
     -fx-selection-bar: -zeile-auswahl;
     -fx-focus-color: -token-fokus;
     -fx-faint-focus-color: rgba(144, 202, 249, 0.25);
+    /* Kalenderfarben, sanft: Fläche (Block, Balken, Kachel) und etwas kräftigerer Streifen je Art; KalenderFarben liest sie von hier.
+       Schrift auf den Flächen ist immer #212121 (Kontrast über 4,5 : 1). Die Lerneinheit nutzt die Farben des Übungsblatts. */
+    -kal-vorlesung: #9CC3EA;
+    -kal-vorlesung-streifen: #4F8BC9;
+    -kal-uebung: #A0DCD0;
+    -kal-uebung-streifen: #3E9C8E;
+    -kal-arbeit: #DACCC4;
+    -kal-arbeit-streifen: #9B8279;
+    -kal-sonstiges-termin: #C3B5E3;
+    -kal-sonstiges-termin-streifen: #8B72C4;
+    -kal-uebungsblatt: #B2DBB4;
+    -kal-uebungsblatt-streifen: #5DAB62;
+    -kal-online-test: #EBAFC9;
+    -kal-online-test-streifen: #CF6A98;
+    -kal-folien: #D3E5A3;
+    -kal-folien-streifen: #96B84F;
+    -kal-hausarbeit: #F9D77E;
+    -kal-hausarbeit-streifen: #E2A257;
+    -kal-praesentation: #F5B98E;
+    -kal-praesentation-streifen: #E58F5A;
+    -kal-sonstige-frist: #F5E7A0;
+    -kal-sonstige-frist-streifen: #D9C055;
+    -kal-klausur: #EDA9A9;
+    -kal-klausur-streifen: #D26565;
     -gruppe-frueher-grund: #FFE3B8;
     -gruppe-frueher-text: #7A4F00;
     -monat-frueher-grund: #FFEFD2;

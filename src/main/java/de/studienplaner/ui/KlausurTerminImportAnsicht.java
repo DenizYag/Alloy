@@ -206,7 +206,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
         einfuegen.setOnAction(event -> {
             String inhalt = Clipboard.getSystemClipboard().getString();
             if (inhalt == null || inhalt.isBlank()) {
-                Statusband.zeigen(MeldungBox.Typ.FEHLER, ImportText.ZWISCHENABLAGE_LEER);
+                FehlerKonzept.amKnopf(ImportText.ZWISCHENABLAGE_LEER, einfuegen);
             } else {
                 eingabe.selectAll(); // über die Editierung, damit Strg + Z den Text zurückholt
                 eingabe.replaceSelection(inhalt);
@@ -805,7 +805,7 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
                     } catch (IllegalArgumentException ungueltig) {
                         feld.setText(lesen.apply(z));
                         ZellBearbeitung.fehlerRahmen(this);
-                        Statusband.zeigen(MeldungBox.Typ.FEHLER, ungueltig.getMessage());
+                        FehlerKonzept.amFeld(feld, ungueltig.getMessage(), feld);
                     }
                 };
                 feld.setOnAction(event -> uebernehmen.run());
