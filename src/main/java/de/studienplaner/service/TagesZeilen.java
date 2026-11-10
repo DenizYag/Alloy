@@ -166,7 +166,7 @@ public final class TagesZeilen {
     }
 
     /**
-     * Die Heute-Ansicht in zwei Gruppen: oben die Lerneinheiten und Übungsblätter, darunter alle übrigen Zeilen (Termine, Fristen,
+     * Die Heute-Ansicht in zwei Gruppen: oben die Lerneinheiten und das Lernmaterial (Übungsblätter, Folien), darunter alle übrigen Zeilen (Termine, Fristen,
      * Klausuren, Arbeit). Jede Zeile steht in genau einer Gruppe, die Reihenfolge innerhalb bleibt wie übergeben.
      */
     public record Gruppen(List<TagesZeile> lernen, List<TagesZeile> termine) {
@@ -176,7 +176,7 @@ public final class TagesZeilen {
         List<TagesZeile> lernen = new ArrayList<>();
         List<TagesZeile> termine = new ArrayList<>();
         for (TagesZeile z : zeilen) {
-            (z.art() == KalenderArt.LERNEINHEIT || z.art() == KalenderArt.UEBUNGSBLATT ? lernen : termine).add(z);
+            (z.art() == KalenderArt.LERNEINHEIT || z.art() == KalenderArt.UEBUNGSBLATT || z.art() == KalenderArt.FOLIEN ? lernen : termine).add(z);
         }
         return new Gruppen(lernen, termine);
     }
@@ -186,7 +186,7 @@ public final class TagesZeilen {
     }
 
     /**
-     * Die Zählung für "Heute: x von y" und die Box "Lernfortschritt": Lerneinheit und Übungsblatt sind beide Lernen und zählen. Gezählt wird, was
+     * Die Zählung für "Heute: x von y" und die Box "Lernfortschritt": Lerneinheit, Übungsblatt und Folien (auch Skript und Sonstiges) sind Lernen und zählen. Gezählt wird, was
      * sich abhaken lässt; der START eines Übungsblatts ("ab 10:00", Klemmbrett ohne Haken) zählt nicht, der Haken sitzt an seinem ENDE (der Abgabe).
      * Termine, Fristen, Klausuren und Arbeit zählen nie.
      */

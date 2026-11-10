@@ -46,6 +46,10 @@ public class Lernplan {
     @Column(name = "erstellt_am")
     private LocalDate erstelltAm;
 
+    /** Option "Lernmaterial als Einheiten verwenden"; null = Standard (An, wenn ein Modul Material hat). Nur additiv, nullable. */
+    @Column(name = "material_als_einheiten")
+    private Boolean materialAlsEinheiten;
+
     /** Für JPA. */
     protected Lernplan() {
     }
@@ -76,4 +80,6 @@ public class Lernplan {
     public LocalDate getPlanStart() { return planStart; }
     public void setPlanStart(LocalDate planStart) { this.planStart = planStart; }
     public LocalDate getErstelltAm() { return erstelltAm; }
+    public Boolean getMaterialAlsEinheiten() { return materialAlsEinheiten; }
+    public void setMaterialAlsEinheiten(Boolean materialAlsEinheiten) { this.materialAlsEinheiten = materialAlsEinheiten; }
 }

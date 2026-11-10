@@ -108,6 +108,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private Map<Long, de.studienplaner.model.ModulStatus> materialStati = Map.of();
     private Map<Long, String> materialKurz = Map.of();
     private TableColumn<ModulZeile, ModulZeile> materialSpalte;
+    // Schalter "Lernmaterial als Einheiten verwenden" (Schritt 1); materialLaedt: Der Zustand wird nur angezeigt, der Entwurf bleibt unberührt
+    private SchalterZelle materialSchalter;
+    private boolean materialLaedt;
     // die gewählte Zeile ohne Haken oder gesperrt (für das Panel); sonst null
     private ModulZeile andereZeile;
     private boolean nameVomNutzer;
@@ -190,7 +193,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         HBox tabelleUndPanel = new HBox(12, links, panel);
         tabelleUndPanel.setAlignment(Pos.TOP_LEFT);
         HBox.setHgrow(links, Priority.ALWAYS);
-        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), tabelleUndPanel, new VBox(2, optionenZeile(), stufenInfo()));
+        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), materialOption(), tabelleUndPanel, new VBox(2, optionenZeile(), stufenInfo()));
         schritt1.setPadding(new Insets(8, 15, 15, 15));
         inhalt.getChildren().add(schritt1);
         setCenter(inhalt);
@@ -777,10 +780,13 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         if (m.pruefung() == null) {
             return List.of(LernplanText.TERMIN_FEHLT_HINWEIS);
         }
-        if (st == null || st == LernplanStatus.REICHT) {
-            return List.of();
+        List<String> liste = new ArrayList<>();
+        if (st != null && st != LernplanStatus.REICHT) {
+            liste.add(LernplanText.problemSatz(m.name(), m.zielMin(), m.gesamtMin(), entwurf.ziel(m.id()), st == LernplanStatus.REICHT_NICHT));
         }
-        return List.of(LernplanText.problemSatz(m.name(), m.zielMin(), m.gesamtMin(), entwurf.ziel(m.id()), st == LernplanStatus.REICHT_NICHT));
+        // Material-Stücke, für die der Verteiler keinen Platz fand (orange Warnung, nichts wird erzwungen)
+        m.warnungen().stream().filter(w -> w.startsWith(MaterialplanText.WARN_PREFIX)).forEach(liste::add);
+        return liste;
     }
 
     /** Modul nach dem längsten Kürzel bzw. Namen (Kopf "Modul" eingeschlossen), mindestens 80, höchstens 200. */
@@ -826,6 +832,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         termine = service.terminNummern(profilId, entwurf);
         zeilen = zeilenBauen();
         materialLaden();
+        materialSchalterAktualisieren();
         ((VBox) platzhalterOhneModule).getChildren().set(1, ohneModuleErklaerung()); // das Semester kann sich geändert haben
         boolean vorher = laedt;
         laedt = true;
@@ -927,6 +934,32 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private Node stufenInfo() {
         return HilfeLink.erstellen(LernplanText.STUFEN_FRAGE, 340,
                 () -> List.of(HilfeLink.satz(LernplanText.stufenErklaerung(), "rechnen-zeile")));
+    }
+
+    /** Der Schalter "Lernmaterial als Einheiten verwenden" (links = An): Standard An, wenn ein Modul Material hat; die Wahl gehört zu diesem Plan. */
+    private Node materialOption() {
+        materialSchalter = new SchalterZelle(MaterialplanText.OPTION);
+        materialSchalter.setTooltip(TooltipFabrik.geteilt(MaterialplanText.OPTION_TIPP));
+        materialSchalter.selectedProperty().addListener((o, alt, neu) -> {
+            if (!materialLaedt && !laedt) {
+                entwurf.setMaterialAlsEinheiten(neu);
+                neuBerechnen(); // zählt die Stücke auf das Ziel (oder nicht) und setzt sie im Wochenplan
+            }
+        });
+        return materialSchalter;
+    }
+
+    /** Zeigt den geltenden Zustand der Option (Wahl des Nutzers, sonst der Standard je nach Material der Module), ohne den Entwurf zu ändern. */
+    private void materialSchalterAktualisieren() {
+        if (materialSchalter == null) {
+            return;
+        }
+        materialLaedt = true;
+        try {
+            materialSchalter.setSelected(service.materialVerwenden(profilId, entwurf));
+        } finally {
+            materialLaedt = false;
+        }
     }
 
     private Node optionenZeile() {

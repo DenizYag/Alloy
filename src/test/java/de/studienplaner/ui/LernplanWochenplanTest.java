@@ -193,6 +193,11 @@ class LernplanWochenplanTest {
                 }
 
                 @Override
+                public boolean materialVerwenden(Long profilId, LernplanEntwurf entwurf) {
+                    return false;
+                }
+
+                @Override
                 public List<Ausschluss> ausschluesse(Long profilId, LernplanEntwurf entwurf) {
                     return List.of();
                 }

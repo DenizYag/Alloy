@@ -246,19 +246,58 @@ public class LernplanService {
     }
 
     public LernplanAnalyse.Ergebnis analyse(Long profilId, LernplanEntwurf entwurf) {
-        LernplanAnalyse.Ergebnis ergebnis = LernplanAnalyse.analysiere(eingabe(profilId, entwurf));
-        if (entwurf.verschiebungen().isEmpty()) {
-            return ergebnis;
+        return analyseDetail(profilId, entwurf).ergebnis();
+    }
+
+    /**
+     * Die Analyse samt Material: Die Stücke, die die Analyse schon auf das Ziel zählte, bekommen hier ihre Einheit ({@link MaterialPlatzierung}); {@code stueck}
+     * sagt, zu welchem Stück eine Einheit gehört (für den Titel beim Speichern und die Fenster-Warnungen beim Ziehen), {@code autoLoeschen} die offenen Einheiten
+     * des früheren automatischen Anlegens (Materialplan), die der Plan ersetzt.
+     */
+    record AnalyseDetail(LernplanAnalyse.Ergebnis ergebnis, Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stueck, List<Long> autoLoeschen) { }
+
+    AnalyseDetail analyseDetail(Long profilId, LernplanEntwurf entwurf) {
+        Vorbereitung vor = vorbereiten(profilId, entwurf);
+        LernplanAnalyse.Ergebnis ergebnis = LernplanAnalyse.analysiere(vor.eingabe());
+        List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>(ergebnis.einheiten());
+        List<LernplanAnalyse.ModulErgebnis> module = ergebnis.module();
+        Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stueck = new java.util.HashMap<>();
+        if (!vor.stuecke().isEmpty()) {
+            MaterialPlatzierung.Ergebnis material = MaterialPlatzierung.platziere(vor.eingabe().optionen(), vor.eingabe().belegt(), einheiten, vor.stuecke(),
+                    vor.eingabe().heute(), vor.eingabe().planStart());
+            material.gesetzt().forEach(g -> {
+                einheiten.add(g.einheit());
+                stueck.put(g.einheit(), g.stueck());
+            });
+            if (!material.ohnePlatz().isEmpty()) {
+                module = module.stream().map(m -> {
+                    List<String> extra = material.ohnePlatz().stream().filter(o -> o.stueck().modulId() == m.id()).map(MaterialPlatzierung.Ohne::warnung).toList();
+                    if (extra.isEmpty()) {
+                        return m;
+                    }
+                    List<String> alle = new ArrayList<>(m.warnungen());
+                    alle.addAll(extra);
+                    return new LernplanAnalyse.ModulErgebnis(m.id(), m.name(), m.lp(), m.pruefung(), m.wochenBisPruefung(), m.zielMin(), m.erledigtMin(),
+                            m.geplantMin(), m.planbarMin(), m.abdeckungProzent(), m.istStufe(), m.zustand(), List.copyOf(alle), m.tage());
+                }).toList();
+            }
         }
         // Von Hand verschobene Einheiten (Ziehen im Wochenplan) liegen über dem Vorschlag; Speichern, Wochenplan und Übersicht sehen dasselbe.
-        List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>(ergebnis.einheiten());
         for (LernplanEntwurf.Verschiebung v : entwurf.verschiebungen()) {
             int index = einheiten.indexOf(v.original());
             if (index >= 0) {
                 einheiten.set(index, v.neu());
+                if (stueck.containsKey(v.original())) {
+                    stueck.put(v.neu(), stueck.get(v.original()));
+                }
             }
         }
-        return new LernplanAnalyse.Ergebnis(ergebnis.module(), ergebnis.bericht(), einheiten);
+        return new AnalyseDetail(new LernplanAnalyse.Ergebnis(module, ergebnis.bericht(), einheiten), stueck, vor.autoLoeschen());
+    }
+
+    /** Gilt für diesen Entwurf die Option "Lernmaterial als Einheiten verwenden"? (Wahl des Nutzers, sonst An, wenn ein Modul Material hat.) */
+    public boolean materialVerwenden(Long profilId, LernplanEntwurf entwurf) {
+        return vorbereiten(profilId, entwurf).materialAn();
     }
 
     /**
@@ -277,10 +316,16 @@ public class LernplanService {
                 belegt.add(LernplanAnalyse.Belegt.ganzerTag(tag));
             }
         }
-        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(analyse(profilId, entwurf).einheiten());
+        AnalyseDetail detail = analyseDetail(profilId, entwurf);
+        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(detail.ergebnis().einheiten());
         andere.remove(alt);
         andere.remove(neu); // die Analyse kennt die Verschiebung schon, wenn sie gespeichert ist
-        return Verteilerregeln.verstoesse(kontext.optionen(), belegt, andere, neu);
+        List<String> verstoesse = new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), belegt, andere, neu));
+        MaterialPlatzierung.Stueck material = detail.stueck().get(alt) != null ? detail.stueck().get(alt) : detail.stueck().get(neu);
+        if (material != null) { // Einheit eines Material-Stücks: nicht vor der Freigabe, nicht nach Abgabe oder Prüfung (nur Warnung)
+            verstoesse.addAll(MaterialPlatzierung.fensterVerstoesse(material, neu.datum()));
+        }
+        return verstoesse;
     }
 
     /** Leere Prüfungsform gilt als Klausur; Referat, Ausarbeitung, Praktikumsabschluss usw. sind keine. */
@@ -289,6 +334,13 @@ public class LernplanService {
     }
 
     Eingabe eingabe(Long profilId, LernplanEntwurf entwurf) {
+        return vorbereiten(profilId, entwurf).eingabe();
+    }
+
+    /** Die Eingabe der Analyse mit dem, was das Material dazu beiträgt (Stücke ohne Einheit; die automatischen Einheiten, die der Plan ersetzt). */
+    record Vorbereitung(Eingabe eingabe, List<MaterialPlatzierung.Stueck> stuecke, boolean materialAn, List<Long> autoLoeschen) { }
+
+    Vorbereitung vorbereiten(Long profilId, LernplanEntwurf entwurf) {
         LocalDate heute = heute();
         LernOptionen optionen = entwurf.angewendet(einstellungService.lernOptionen(profilId));
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
@@ -307,8 +359,14 @@ public class LernplanService {
                 .map(Kalendereintrag::getId).collect(Collectors.toSet());
         LocalDate abTag = entwurf.planStart().minusMonths(6).isBefore(semester.von()) ? entwurf.planStart().minusMonths(6) : semester.von();
         LocalDate bisTag = letzte.isAfter(semester.bis()) ? letzte : semester.bis();
-        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, abTag, bisTag).stream()
+        List<KalenderTermin> alle = kalenderService.termineImZeitraum(profilId, abTag, bisTag).stream()
                 .filter(t -> !ersetzte.contains(t.eintragId())).toList();
+        // Material: Option des Nutzers, sonst An, wenn ein Modul des Entwurfs Stücke hat. Bei An ersetzt der Plan die offenen automatischen Einheiten des Materialplans.
+        boolean hatMaterial = pruefung.keySet().stream().map(bestand::get).anyMatch(m -> m != null && !MaterialZaehlung.stuecke(alle, m.name()).isEmpty());
+        boolean materialAn = entwurf.materialAlsEinheiten() != null ? entwurf.materialAlsEinheiten() : hatMaterial;
+        List<Long> autoLoeschen = materialAn ? automatischeEinheiten(profilId, pruefung.keySet(), heute) : List.of();
+        List<KalenderTermin> termine = autoLoeschen.isEmpty() ? alle : alle.stream().filter(t -> !autoLoeschen.contains(t.eintragId())).toList();
+        List<MaterialPlatzierung.Stueck> stuecke = new ArrayList<>();
 
         List<ModulEingabe> module = new ArrayList<>();
         pruefung.forEach((id, datum) -> {
@@ -327,11 +385,34 @@ public class LernplanService {
                     geplant += minuten;
                 }
             }
+            if (materialAn) { // jedes Stück ohne eigene Einheit zählt eine Einheit auf das Ziel; offene bekommen später ihren Platz
+                for (MaterialZaehlung.Stueck s : MaterialZaehlung.stuecke(termine, m.name())) {
+                    LocalDate faellig = s.faelligTag();
+                    if (s.arbeit() != null) {
+                        continue; // zählt über seine Einheit
+                    }
+                    if (s.termin().aufgabeErledigt()) {
+                        erledigt += semester.enthaelt(faellig) ? optionen.einheitMinuten() : 0;
+                    } else if (!faellig.isBefore(heute) && (termin == null || s.termin().start().toLocalDate().isBefore(termin))) {
+                        geplant += optionen.einheitMinuten();
+                        stuecke.add(new MaterialPlatzierung.Stueck(id, m.name(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
+                                s.termin().start().toLocalDate(), faellig, termin));
+                    }
+                }
+            }
             Pruefungsform form = m.info() == null ? null : m.info().pruefungsform();
             Integer eigen = m.info() == null ? null : m.info().eigenerLernaufwandStunden();
             module.add(new ModulEingabe(id, m.name(), m.cp(), termin, istKlausur(form), eigen, entwurf.ziel(id), erledigt, geplant));
         });
-        return new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen), optionen);
+        return new Vorbereitung(new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen), optionen), stuecke, materialAn, autoLoeschen);
+    }
+
+    /** Die offenen Einheiten ab heute, die der Materialplan früher automatisch anlegte (Lerneinheit mit Materialplan), für diese Module. */
+    private List<Long> automatischeEinheiten(Long profilId, java.util.Collection<Long> modulIds, LocalDate heute) {
+        return kalenderRepository.findByStudiengangIdAndArt(profilId, KalenderArt.LERNEINHEIT).stream()
+                .filter(e -> e.getMaterialplanId() != null && e.getModul() != null && modulIds.contains(e.getModul().getId())
+                        && !e.getStartdatum().isBefore(heute) && kalenderService.erledigteVorkommen(e.getId()).isEmpty())
+                .map(Kalendereintrag::getId).toList();
     }
 
     // ---------------------------------------------------------------- Pläne speichern, lesen, ändern
@@ -461,6 +542,7 @@ public class LernplanService {
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
         LocalDate heute = heute();
+        int einheitMin = einstellungService.lernOptionen(profilId).einheitMinuten();
         for (Lernplan plan : plaene) {
             SemesterDatum.Zeitraum semester = planZeitraum(plan, kalenderRepository.findByLernplanId(plan.getId()));
             List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
@@ -469,17 +551,8 @@ public class LernplanService {
                 if (b == null || ergebnis.containsKey(lm.getModulId())) {
                     continue; // das Modul gibt es nicht mehr, oder ein früherer Plan zählt schon
                 }
-                int erledigt = 0;
-                int faellig = 0;
-                for (KalenderTermin t : termine) {
-                    if (t.art() == KalenderArt.LERNEINHEIT && b.name().equals(t.modulName()) && t.ende() != null
-                            && semester.enthaelt(t.start().toLocalDate())) {
-                        int minuten = (int) Duration.between(t.start(), t.ende()).toMinutes();
-                        erledigt += t.aufgabeErledigt() ? minuten : 0;
-                        faellig += t.start().toLocalDate().isBefore(heute) ? minuten : 0;
-                    }
-                }
-                ergebnis.put(lm.getModulId(), new Lernbilanz(b.cp(), Lernstufe.valueOf(lm.getZielStufe()), erledigt, faellig));
+                MaterialZaehlung.Minuten zaehlung = MaterialZaehlung.zaehle(termine, b.name(), heute, semester::enthaelt, einheitMin);
+                ergebnis.put(lm.getModulId(), new Lernbilanz(b.cp(), Lernstufe.valueOf(lm.getZielStufe()), zaehlung.erledigt(), zaehlung.faellig()));
             }
         }
         return ergebnis;
@@ -540,13 +613,9 @@ public class LernplanService {
             if (b == null) {
                 continue; // das Modul gibt es nicht mehr
             }
-            int erledigt = 0;
-            for (KalenderTermin t : termine) {
-                if (t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt() && b.name().equals(t.modulName())
-                        && semester.enthaelt(t.start().toLocalDate())) {
-                    erledigt += t.ende() == null ? 0 : (int) Duration.between(t.start(), t.ende()).toMinutes();
-                }
-            }
+            // erledigt: Lerneinheiten und Material-Stücke des Moduls im Semester, jedes Stück einmal (MaterialZaehlung)
+            int erledigt = MaterialZaehlung.zaehle(termine, b.name(), heute(), semester::enthaelt,
+                    einstellungService.lernOptionen(plan.getStudiengangId()).einheitMinuten()).erledigt();
             int imPlan = geplant.getOrDefault(lm.getModulId(), 0);
             LernFortschritt f = LernFortschritt.von(imPlan, erledigt);
             module.add(new LernplanPlan.ModulFortschritt(b.name(), Lernstufe.valueOf(lm.getZielStufe()),
@@ -573,6 +642,7 @@ public class LernplanService {
                 new LernplanSemester.Wahl(plan.getSemesterNummer(), semesterName(plan.getStudiengangId(), plan.getSemesterNummer())));
         entwurf.setName(plan.getName());
         entwurf.setPlanId(planId);
+        entwurf.setMaterialAlsEinheiten(plan.getMaterialAlsEinheiten());
         entwurf.setLernfrei(lernfreiRepository.findByLernplanId(planId).stream()
                 .map(z -> new LernfreieZeit.Zeitraum(z.getVon(), z.getBis())).toList());
         for (LernplanModul lm : lernplanModulRepository.findByLernplanId(planId)) {
@@ -633,14 +703,18 @@ public class LernplanService {
         for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
             lernfreiRepository.save(new LernplanLernfrei(plan.getId(), z.von(), z.bis()));
         }
-        LernplanAnalyse.Ergebnis analyse = analyse(profilId, entwurf);
+        AnalyseDetail detail = analyseDetail(profilId, entwurf);
+        LernplanAnalyse.Ergebnis analyse = detail.ergebnis();
         for (LernplanAnalyse.ModulErgebnis m : analyse.module()) {
             if (LernplanStatus.von(m) != null) {
                 lernplanModulRepository.save(new LernplanModul(plan.getId(), m.id(), entwurf.ziel(m.id()).name()));
             }
         }
+        plan.setMaterialAlsEinheiten(entwurf.materialAlsEinheiten());
+        detail.autoLoeschen().forEach(kalenderService::eintragLoeschen); // der Plan übernimmt sie: nichts entsteht doppelt
         for (LernplanAnalyse.Einheit einheit : analyse.einheiten()) {
-            EintragZeile eintrag = kalenderService.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.LERNEINHEIT, null, einheit.modulId(),
+            MaterialPlatzierung.Stueck material = detail.stueck().get(einheit);
+            EintragZeile eintrag = kalenderService.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.LERNEINHEIT, material == null ? null : material.lernTitel(), einheit.modulId(),
                     null, null, Set.of(einheit.datum().getDayOfWeek()), einheit.beginn(), einheit.ende(), einheit.datum(), einheit.datum(),
                     null, null, null, null, null, null), true);
             kalenderRepository.findById(eintrag.id()).orElseThrow().setLernplanId(plan.getId());

@@ -209,6 +209,34 @@ class LernplanMaterialSpalteTest {
     }
 
     @Test
+    void derSchalterLernmaterialAlsEinheitenSteuertDieOptionDesPlansUndPasstInSchritt1() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = aufbauen(zugriff());
+            StackPane huelle = imFenster(a);
+            SchalterZelle schalter = alle(a).stream().filter(n -> n instanceof SchalterZelle).map(n -> (SchalterZelle) n).findFirst().orElseThrow();
+
+            assertThat(texte(huelle)).contains(MaterialplanText.OPTION);
+            assertThat(schalter.isSelected()).as("ohne Wahl und ohne Material: Aus (der Standard rechnet der Dienst)").isFalse();
+            assertThat(a.entwurfFuerTest().materialAlsEinheiten()).isNull();
+            String vorher = a.entwurfAlsText();
+
+            schalter.setSelected(true);
+
+            assertThat(a.entwurfFuerTest().materialAlsEinheiten()).as("die Wahl gehört zum Plan-Entwurf").isTrue();
+            assertThat(a.entwurfAlsText()).as("sie wird mit zwischengespeichert").isNotEqualTo(vorher).contains("\"materialAlsEinheiten\":true");
+            assertThat(a.hatAenderungen()).as("gewählt heißt geändert: das Verlassen fragt").isTrue();
+            assertThat(schalter.isSelected()).isTrue();
+            // der Zustand wird beim Fortsetzen wieder gezeigt
+            LernplanAssistent fortgesetzt = aufbauen(zugriff());
+            imFenster(fortgesetzt);
+            fortgesetzt.entwurfLaden(a.entwurfAlsText(), 0);
+            SchalterZelle schalter2 = alle(fortgesetzt).stream().filter(n -> n instanceof SchalterZelle).map(n -> (SchalterZelle) n).findFirst().orElseThrow();
+            assertThat(schalter2.isSelected()).isTrue();
+            SeitenPruefung.pruefe("Lernplan Module mit Schalter", a);
+        });
+    }
+
+    @Test
     void nachDemSpeichernImFormularStehtDerNeueKurzstatusSofortInDerTabelle() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             Zugriff zugriff = zugriff();

@@ -46,6 +46,17 @@ class MaterialplanSperreTest {
     }
 
     @Test
+    void dieTexteDerOptionUndDerWarnungenSindZentralOhneAuslassungspunkte() {
+        assertThat(MaterialplanText.OPTION).isEqualTo("Lernmaterial als Einheiten verwenden").doesNotContain("…");
+        assertThat(MaterialplanText.OPTION_TIPP).contains("Folien").contains("Übungsblätter").contains("Aus:").doesNotContain("…");
+        assertThat(MaterialplanText.keinPlatz("Beispielmodul Alpha", "Blatt 3")).startsWith(MaterialplanText.WARN_PREFIX).contains("Blatt 3").doesNotContain("…");
+        java.time.LocalDate tag = java.time.LocalDate.of(2026, 12, 1);
+        assertThat(MaterialplanText.vorFreigabe("Blatt 3", tag)).isEqualTo("„Blatt 3“ erscheint erst am 01.12.2026.");
+        assertThat(MaterialplanText.nachAbgabe("Blatt 3", tag)).contains("01.12.2026").contains("abzugeben");
+        assertThat(MaterialplanText.nachPruefung("Folien 2")).contains("Folien 2").contains("Prüfung");
+    }
+
+    @Test
     void derHinweisImFormularSagtDassSofortGespeichertWird() {
         assertThat(MaterialplanText.SOFORT).isEqualTo("Wird sofort gespeichert.");
     }

@@ -175,6 +175,11 @@ class LernplanSeiteTest {
             }
 
             @Override
+            public boolean materialVerwenden(Long profilId, LernplanEntwurf entwurf) {
+                return entwurf.materialAlsEinheiten() != null && entwurf.materialAlsEinheiten(); // ohne Material: Standard Aus
+            }
+
+            @Override
             public List<LernplanSemester.Wahl> semesterOptionen(Long profilId) {
                 return SEMESTER;
             }

@@ -66,6 +66,53 @@ public final class MaterialplanText {
         return text.isEmpty() ? KEIN_MATERIAL : text;
     }
 
+    /** Warnungen des Verteilers beginnen so, damit die Tabelle des Lern-Planers sie von anderen Hinweisen unterscheidet. */
+    public static final String WARN_PREFIX = "Material: ";
+    public static final String OPTION = "Lernmaterial als Einheiten verwenden";
+    public static final String OPTION_TIPP = "An: Folien, Skript, Sonstiges und Übungsblätter deiner Module zählen als Lerneinheiten auf dein Lernziel. "
+            + "Der Plan setzt jedes Stück zeitlich passend (nicht vor der Freigabe, bei Blättern vor der Abgabe, nie nach der Prüfung) und nur den Rest als freie "
+            + "Lerneinheiten. Aus: der Plan ignoriert das Material.";
+
+    public static String keinPlatz(String modul, String titel) {
+        return WARN_PREFIX + "Für „" + titel + "“ (" + modul + ") ist bis zur Frist kein Platz.";
+    }
+
+    public static String vorFreigabe(String titel, LocalDate freigabe) {
+        return "„" + titel + "“ erscheint erst am " + freigabe.format(TAG) + ".";
+    }
+
+    public static String nachAbgabe(String titel, LocalDate abgabe) {
+        return "„" + titel + "“ ist ab dem " + abgabe.format(TAG) + " abzugeben.";
+    }
+
+    public static String nachFrist(String titel, LocalDate faellig) {
+        return "Nach dem " + faellig.format(TAG) + " kommt schon das nächste Material zu „" + titel + "“.";
+    }
+
+    public static String nachPruefung(String titel) {
+        return "„" + titel + "“ liegt nicht mehr vor der Prüfung.";
+    }
+
+    private static final String[] ARBEIT = {" durcharbeiten", " bearbeiten"};
+
+    /** Titel der Arbeits-Einheit zu einem Stück: "Folien 3" wird "Folien 3 durcharbeiten", ein Übungsblatt "Blatt 4" wird "Blatt 4 bearbeiten". */
+    public static String arbeitTitel(String stueckTitel, boolean blatt) {
+        return stueckTitel + ARBEIT[blatt ? 1 : 0];
+    }
+
+    /** Der Titel des Stücks, zu dem ein Lerneinheit-Titel gehört ("Blatt 4 bearbeiten" gibt "Blatt 4"); leer, wenn er nicht so aussieht. */
+    public static java.util.Optional<String> stueckTitel(String lernTitel) {
+        if (lernTitel == null) {
+            return java.util.Optional.empty();
+        }
+        for (String ende : ARBEIT) {
+            if (lernTitel.endsWith(ende) && lernTitel.length() > ende.length()) {
+                return java.util.Optional.of(lernTitel.substring(0, lernTitel.length() - ende.length()));
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     public static String anzahlFalsch(int max) {
         return "Die Anzahl muss zwischen 0 und " + max + " liegen.";
     }

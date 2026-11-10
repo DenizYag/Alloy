@@ -45,8 +45,13 @@ public class NachholenService {
         this.kalenderRepository = kalenderRepository;
     }
 
-    /** Eine überfällige Einheit. */
-    public record Ueberfaellig(Long eintragId, Long modulId, String modul, String titel, LocalDateTime beginn, int dauerMin, LocalDate pruefung) {
+    /** Eine überfällige Einheit; {@code stueck} ist das Material-Stück, zu dem sie gehört (sonst null): Sein Fenster begrenzt den neuen Platz. */
+    public record Ueberfaellig(Long eintragId, Long modulId, String modul, String titel, LocalDateTime beginn, int dauerMin, LocalDate pruefung,
+                               MaterialPlatzierung.Stueck stueck) {
+        public Ueberfaellig(Long eintragId, Long modulId, String modul, String titel, LocalDateTime beginn, int dauerMin, LocalDate pruefung) {
+            this(eintragId, modulId, modul, titel, beginn, dauerMin, pruefung, null);
+        }
+
         public LocalDate datum() {
             return beginn.toLocalDate();
         }
@@ -87,11 +92,19 @@ public class NachholenService {
         }
         Map<String, Long> ids = modulService.bestandVon(profilId).stream().collect(Collectors.toMap(ModulBestand::name, ModulBestand::id, (a, b) -> a));
         List<Ueberfaellig> liste = new ArrayList<>();
-        for (KalenderTermin t : kalenderService.termineImZeitraum(profilId, heute.minusDays(RUECKBLICK_TAGE), heute.minusDays(1))) {
+        // Die Stücke des Materials (bis zur letzten Prüfung): Eine Einheit mit passendem Titel gehört zu ihrem Stück und darf nicht aus dessen Fenster hinaus.
+        LocalDate letztePruefung = pruefungen.values().stream().max(LocalDate::compareTo).orElse(heute);
+        List<KalenderTermin> mitMaterial = kalenderService.termineImZeitraum(profilId, heute.minusDays(RUECKBLICK_TAGE), letztePruefung);
+        for (KalenderTermin t : mitMaterial) {
             Long modulId = ids.get(t.modulName());
-            if (t.art() == KalenderArt.LERNEINHEIT && !t.aufgabeErledigt() && t.ende() != null && modulId != null && pruefungen.containsKey(modulId)) {
+            if (t.art() == KalenderArt.LERNEINHEIT && !t.aufgabeErledigt() && t.ende() != null && modulId != null && pruefungen.containsKey(modulId)
+                    && t.start().toLocalDate().isBefore(heute)) {
+                MaterialPlatzierung.Stueck stueck = MaterialZaehlung.stuecke(mitMaterial, t.modulName()).stream()
+                        .filter(s -> s.arbeit() != null && t.eintragId().equals(s.arbeit().eintragId())).findFirst()
+                        .map(s -> new MaterialPlatzierung.Stueck(modulId, t.modulName(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
+                                s.termin().start().toLocalDate(), s.faelligTag(), pruefungen.get(modulId))).orElse(null);
                 liste.add(new Ueberfaellig(t.eintragId(), modulId, t.modulName(), t.titel(), t.start(), (int) Duration.between(t.start(), t.ende()).toMinutes(),
-                        pruefungen.get(modulId)));
+                        pruefungen.get(modulId), stueck));
             }
         }
         liste.sort(Comparator.comparing(Ueberfaellig::beginn));
@@ -115,9 +128,11 @@ public class NachholenService {
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Ueberfaellig> geordnet = offen.stream().sorted(Comparator.comparing(Ueberfaellig::pruefung).thenComparing(Ueberfaellig::beginn)).toList();
         for (Ueberfaellig u : geordnet) {
-            Optional<LernplanAnalyse.Einheit> platz = u.pruefung().minusDays(1).isBefore(heute.plusDays(1)) ? Optional.empty()
-                    : Verteilerregeln.ersterPlatz(kontext.optionen(), kontext.belegt(), andere, u.modulId(), u.dauerMin(), heute.plusDays(1),
-                    u.pruefung().minusDays(1), false);
+            // das Fenster: ab morgen (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung (bei Material auch vor Abgabe bzw. Fälligkeit)
+            LocalDate ab = u.stueck() == null || u.stueck().freigabe().isBefore(heute.plusDays(1)) ? heute.plusDays(1) : u.stueck().freigabe();
+            LocalDate bisTag = u.stueck() == null ? u.pruefung().minusDays(1) : u.stueck().bis();
+            Optional<LernplanAnalyse.Einheit> platz = bisTag.isBefore(ab) ? Optional.empty()
+                    : Verteilerregeln.ersterPlatz(kontext.optionen(), kontext.belegt(), andere, u.modulId(), u.dauerMin(), ab, bisTag, false);
             platz.ifPresent(andere::add);
             vorschlaege.add(new Vorschlag(u, platz.orElse(null)));
         }
