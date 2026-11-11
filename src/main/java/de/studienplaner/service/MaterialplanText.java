@@ -68,10 +68,11 @@ public final class MaterialplanText {
 
     /** Warnungen des Verteilers beginnen so, damit die Tabelle des Lern-Planers sie von anderen Hinweisen unterscheidet. */
     public static final String WARN_PREFIX = "Material: ";
-    public static final String OPTION = "Lernmaterial als Einheiten verwenden";
-    public static final String OPTION_TIPP = "An: Folien, Skript, Sonstiges und Übungsblätter deiner Module zählen als Lerneinheiten auf dein Lernziel. "
-            + "Der Plan setzt jedes Stück zeitlich passend (nicht vor der Freigabe, bei Blättern vor der Abgabe, nie nach der Prüfung) und nur den Rest als freie "
-            + "Lerneinheiten. Aus: der Plan ignoriert das Material.";
+    /** Der Schalter je Modul in der Spalte "Material" des Lern-Planers (Knopf links = An). */
+    public static final String STOFF = "Stoff einplanen";
+    public static final String STOFF_TIPP = "Folien, Skripte und Blätter aus dem Materialplan werden eingeplant und zählen zum Lernfortschritt.";
+    /** Die Blase am grauen Schalter eines Moduls ohne Materialplan. */
+    public static final String STOFF_OHNE_MATERIAL = "Dieses Modul hat noch keinen Materialplan.";
 
     public static String keinPlatz(String modul, String titel) {
         return WARN_PREFIX + "Für „" + titel + "“ (" + modul + ") ist bis zur Frist kein Platz.";
@@ -142,10 +143,41 @@ public final class MaterialplanText {
                 + ". Wähle ein späteres letztes Datum, weniger Ausfallwochen oder jede Woche.";
     }
 
-    /** Meldung nach dem Speichern: was entstanden ist und was nicht gelegt werden konnte. */
-    public static String gespeichert(int material, int einheiten, int ohnePlatz) {
-        String text = "Materialplan gespeichert: " + material + " Termine, " + einheiten + " Lerneinheiten.";
-        return ohnePlatz == 0 ? text : text + " Für " + ohnePlatz + " Lerneinheiten gab es keinen freien Platz, sie fehlen.";
+    /** "1 Termin", "7 Termine", "0 Termine". */
+    public static String termine(int anzahl) {
+        return anzahl + (anzahl == 1 ? " Termin" : " Termine");
+    }
+
+    /** "1 Lerneinheit", "5 Lerneinheiten". */
+    public static String lerneinheiten(int anzahl) {
+        return anzahl + (anzahl == 1 ? " Lerneinheit" : " Lerneinheiten");
+    }
+
+    /** "1 Blatt", "3 Blätter". */
+    public static String blaetter(int anzahl) {
+        return anzahl + (anzahl == 1 ? " Blatt" : " Blätter");
+    }
+
+    /** "1 Stück", "2 Stücke". */
+    public static String stuecke(int anzahl) {
+        return anzahl + (anzahl == 1 ? " Stück" : " Stücke");
+    }
+
+    /**
+     * Meldung nach dem Speichern: was entstanden ist und für was kein Platz war. Blätter und übriges Material (Folien, Skript, Sonstiges) haben
+     * verschiedene Fristen und stehen deshalb getrennt; ohne fehlenden Platz steht nur der erste Satz.
+     */
+    public static String gespeichert(int material, int einheiten, int ohnePlatzBlaetter, int ohnePlatzSonstige) {
+        StringBuilder text = new StringBuilder("Materialplan gespeichert: ").append(termine(material)).append(", ").append(lerneinheiten(einheiten)).append('.');
+        if (ohnePlatzBlaetter > 0) {
+            text.append(" Für ").append(blaetter(ohnePlatzBlaetter)).append(" gab es vor der Abgabe keinen freien Platz. Verlängere die Frist oder ändere die lernfreie Zeit.");
+        }
+        if (ohnePlatzSonstige > 0) {
+            text.append(" Für ").append(ohnePlatzBlaetter > 0 ? ohnePlatzSonstige + (ohnePlatzSonstige == 1 ? " weiteres Stück" : " weitere Stücke")
+                            : stuecke(ohnePlatzSonstige))
+                    .append(" gab es vor dem nächsten Termin keinen freien Platz. Ändere die lernfreie Zeit.");
+        }
+        return text.toString();
     }
 
     /** Eine Fortschrittszeile: "Blätter 2 von 10". */

@@ -28,6 +28,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -59,6 +60,12 @@ import java.util.function.Consumer;
 final class LernplanAssistent extends BorderPane implements Verlassbar, de.studienplaner.service.EntwurfAblauf {
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    /** Die Breite der Spur eines Schalters (aus dem CSS, Raster 4/8), für die Breite der Spalte Material. */
+    private static final double SCHALTER_SPUR = 40;
+    /** Zeilenhöhe der Tabelle; mit der Spalte Material zwei Zeilen hoch (oben Text und Link, darunter der Schalter), Raster 4. */
+    private static final double ZEILE = 32;
+    private static final double ZEILE_MIT_MATERIAL = 56;
+    private double zeilenHoehe = ZEILE;
 
     private final LernplanService service;
     private final Long profilId;
@@ -108,8 +115,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private Map<Long, de.studienplaner.model.ModulStatus> materialStati = Map.of();
     private Map<Long, String> materialKurz = Map.of();
     private TableColumn<ModulZeile, ModulZeile> materialSpalte;
-    // Schalter "Lernmaterial als Einheiten verwenden" (Schritt 1); materialLaedt: Der Zustand wird nur angezeigt, der Entwurf bleibt unberührt
-    private SchalterZelle materialSchalter;
+    // Schalter "Stoff einplanen" je Modul in der Spalte Material: nur Module mit Material haben eine Wahl (An = true); materialLaedt: Der Zustand
+    // wird nur angezeigt, der Entwurf bleibt unberührt
+    private Map<Long, Boolean> materialModule = Map.of();
     private boolean materialLaedt;
     // die gewählte Zeile ohne Haken oder gesperrt (für das Panel); sonst null
     private ModulZeile andereZeile;
@@ -193,7 +201,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         HBox tabelleUndPanel = new HBox(12, links, panel);
         tabelleUndPanel.setAlignment(Pos.TOP_LEFT);
         HBox.setHgrow(links, Priority.ALWAYS);
-        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), materialOption(), tabelleUndPanel, new VBox(2, optionenZeile(), stufenInfo()));
+        schritt1.getChildren().addAll(einstellungen(), lernfreieZeit(), tabelleUndPanel, new VBox(2, optionenZeile(), stufenInfo()));
         schritt1.setPadding(new Insets(8, 15, 15, 15));
         inhalt.getChildren().add(schritt1);
         setCenter(inhalt);
@@ -689,19 +697,53 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         materialSp.setSortable(false);
         materialSp.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue()));
         materialSp.setCellFactory(s -> new TableCell<>() {
+            private final SchalterZelle schalter = new SchalterZelle(MaterialplanText.STOFF);
+            private ModulZeile aktuelleZeile;
+
+            {
+                schalter.setTooltip(TooltipFabrik.geteilt(MaterialplanText.STOFF_TIPP));
+                schalter.selectedProperty().addListener((o, alt, neu) -> {
+                    if (!materialLaedt && aktuelleZeile != null) {
+                        entwurf.setMaterialModul(aktuelleZeile.id(), neu);
+                        // nach dem Ereignis neu rechnen: Die Tabelle wird dabei neu gefüllt
+                        Platform.runLater(LernplanAssistent.this::neuBerechnen);
+                    }
+                });
+            }
+
             @Override
             protected void updateItem(ModulZeile z, boolean leer) {
                 super.updateItem(z, leer);
+                aktuelleZeile = leer ? null : z;
                 setText(null);
                 setGraphic(null);
                 if (leer || z == null || material == null || z.id() <= 0) {
                     return;
                 }
-                setText(materialKurz.getOrDefault(z.id(), MaterialplanText.KEIN_MATERIAL));
-                // gleicher Link und gleiche Sperre wie im Modul-Panel
-                setGraphic(MaterialplanLink.neu(materialStati.get(z.id()), () -> material.oeffnen(z.id(), z.name()),
-                        () -> material.versuchPlanen(z.id())));
-                setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
+                String kurz = materialKurz.getOrDefault(z.id(), MaterialplanText.KEIN_MATERIAL);
+                // Eine graue Zeile ist ganz grau: Link und Schalter zeigen beim Klick dieselbe Erklärung wie die Zeile, sonst nichts
+                String grund = z.angehakt() ? null : zeilenErklaerung(z);
+                Hyperlink link = grund != null ? HilfeLink.gesperrt(MaterialplanText.LINK, grund)
+                        // gleicher Link und gleiche Sperre wie im Modul-Panel
+                        : MaterialplanLink.neu(materialStati.get(z.id()), () -> material.oeffnen(z.id(), z.name()), () -> material.versuchPlanen(z.id()));
+                boolean hatMaterial = materialModule.containsKey(z.id()) || !MaterialplanText.KEIN_MATERIAL.equals(kurz);
+                boolean vorher = materialLaedt;
+                materialLaedt = true;
+                try {
+                    schalter.setSelected(hatMaterial && materialModule.getOrDefault(z.id(), entwurf.materialFuer(z.id())));
+                } finally {
+                    materialLaedt = vorher;
+                }
+                schalter.setGesperrt(grund != null ? grund : materialModule.containsKey(z.id()) ? null : MaterialplanText.STOFF_OHNE_MATERIAL);
+                // zwei Zeilen: Kurzstatus und Link, darunter der Schalter (neben dem Panel ist die Spalte höchstens etwa 200 px breit)
+                Label kurzLabel = new Label(kurz);
+                kurzLabel.setMinWidth(Region.USE_PREF_SIZE);
+                HBox oben = new HBox(8, kurzLabel, link);
+                oben.setAlignment(Pos.CENTER_LEFT);
+                VBox zweiZeilen = new VBox(0, oben, schalter);
+                zweiZeilen.setAlignment(Pos.CENTER_LEFT);
+                setGraphic(zweiZeilen);
+                setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
             }
         });
         materialSpalte = materialSp;
@@ -719,7 +761,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         leer.setAlignment(Pos.CENTER);
         platzhalterOhneModule = leer;
         tabelle.setPlaceholder(leer);
-        tabelle.setFixedCellSize(32);
+        tabelle.setFixedCellSize(zeilenHoehe);
         tabelle.getSelectionModel().selectedItemProperty().addListener((o, alt, neu) -> {
             if (neu != null && !laedt) {
                 boolean imPanel = neu.angehakt() || neu.ohneTermin(); // ohne Termin zeigt das Panel den Link zum Eintragen
@@ -748,6 +790,17 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
             return zeile;
         });
         return tabelle;
+    }
+
+    /** Warum diese Zeile grau ist (derselbe Satz wie im Tooltip des Hakens und im Panel); für Zeilen mit Haken {@code null}. */
+    private static String zeilenErklaerung(ModulZeile z) {
+        if (z.angehakt()) {
+            return null;
+        }
+        if (z.gesperrt()) {
+            return LernplanText.gesperrtTipp(z.sperre().plan());
+        }
+        return z.ohneTermin() ? LernplanText.OHNE_TERMIN_TIPP : LernplanText.PANEL_ABGEWAEHLT;
     }
 
     /** Haken einer Zeile gesetzt oder entfernt: Der Plan rechnet ohne die abgewählten Module neu. */
@@ -832,18 +885,16 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         termine = service.terminNummern(profilId, entwurf);
         zeilen = zeilenBauen();
         materialLaden();
-        materialSchalterAktualisieren();
         ((VBox) platzhalterOhneModule).getChildren().set(1, ohneModuleErklaerung()); // das Semester kann sich geändert haben
         boolean vorher = laedt;
         laedt = true;
         tabelle.setItems(FXCollections.observableArrayList(zeilen));
+        if (material != null) {
+            tabelle.refresh(); // gleiche Zeilen aktualisieren ihre Zellen sonst nicht: Der Schalter "Stoff einplanen" liest den Entwurf
+        }
         modulBreiteSetzen();
         // Die Tabelle zeigt alle Module ohne eigene Leiste: Der Seitenrahmen scrollt, nie beide.
-        double hoehe = 34 + 32 * Math.max(2, zeilen.size());
-        tabelle.setMinHeight(hoehe);
-        tabelle.setPrefHeight(hoehe);
-        tabelle.setMaxHeight(hoehe);
-        panel.setPrefHeight(Math.max(hoehe, 330));
+        tabellenHoeheSetzen();
         ModulErgebnis wahl = ergebnis.module().stream().filter(m -> gewaehltesModul != null && m.id() == gewaehltesModul).findFirst()
                 .orElseGet(() -> ergebnis.module().stream().filter(m -> {
                     LernplanStatus st = LernplanStatus.von(m);
@@ -868,6 +919,15 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         }
     }
 
+    /** Die Höhe der Tabelle: Kopf plus alle Zeilen (mindestens zwei); das Panel daneben mindestens so hoch. */
+    private void tabellenHoeheSetzen() {
+        double hoehe = 34 + zeilenHoehe * Math.max(2, zeilen.size());
+        tabelle.setMinHeight(hoehe);
+        tabelle.setPrefHeight(hoehe);
+        tabelle.setMaxHeight(hoehe);
+        panel.setPrefHeight(Math.max(hoehe, 330));
+    }
+
     /** Holt Status und Kurzstatus des Materialplans für die Zeilen und stellt die Breite der Spalte ein. */
     private void materialLaden() {
         if (material == null || materialSpalte == null) {
@@ -875,11 +935,14 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         }
         materialStati = material.stati();
         materialKurz = material.kurzstatus(zeilen.stream().map(ModulZeile::id).filter(id -> id > 0).toList());
-        // Text plus Link "Materialplan ›": nach dem längsten Kurzstatus, nie gekürzt
+        materialModule = service.materialModule(profilId, entwurf);
+        // Text, Link "Materialplan ›" und Schalter "Stoff einplanen": nach dem längsten Kurzstatus, nie gekürzt
         double text = materialKurz.values().stream().mapToDouble(t -> new javafx.scene.text.Text(t).getLayoutBounds().getWidth()).max().orElse(0);
         double link = new javafx.scene.text.Text(MaterialplanText.LINK).getLayoutBounds().getWidth();
+        double schalter = new javafx.scene.text.Text(MaterialplanText.STOFF).getLayoutBounds().getWidth() + 8 + SCHALTER_SPUR + 8
+                + new javafx.scene.text.Text(de.studienplaner.service.SchalterText.AUS).getLayoutBounds().getWidth();
         double breit = Math.max(Math.ceil(new javafx.scene.text.Text(MaterialplanText.KOPF_MATERIAL).getLayoutBounds().getWidth()) + 24,
-                Math.ceil(text + link) + 26);
+                Math.max(Math.ceil(text + 8 + link), Math.ceil(schalter)) + 26);
         fest(materialSpalte, breit);
     }
 
@@ -895,6 +958,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     /** Verdrahtet den Materialplan (Link und Kurzstatus je Modul in Schritt 1). */
     void materialplanSetzen(MaterialZugriff zugriff) {
         this.material = zugriff;
+        zeilenHoehe = ZEILE_MIT_MATERIAL;
+        tabelle.setFixedCellSize(zeilenHoehe);
+        tabellenHoeheSetzen();
         if (!tabelle.getColumns().contains(materialSpalte)) { // die Spalte gibt es nur mit verdrahtetem Materialplan, vor "Status"
             tabelle.getColumns().add(tabelle.getColumns().size() - 1, materialSpalte);
         }
@@ -934,32 +1000,6 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private Node stufenInfo() {
         return HilfeLink.erstellen(LernplanText.STUFEN_FRAGE, 340,
                 () -> List.of(HilfeLink.satz(LernplanText.stufenErklaerung(), "rechnen-zeile")));
-    }
-
-    /** Der Schalter "Lernmaterial als Einheiten verwenden" (links = An): Standard An, wenn ein Modul Material hat; die Wahl gehört zu diesem Plan. */
-    private Node materialOption() {
-        materialSchalter = new SchalterZelle(MaterialplanText.OPTION);
-        materialSchalter.setTooltip(TooltipFabrik.geteilt(MaterialplanText.OPTION_TIPP));
-        materialSchalter.selectedProperty().addListener((o, alt, neu) -> {
-            if (!materialLaedt && !laedt) {
-                entwurf.setMaterialAlsEinheiten(neu);
-                neuBerechnen(); // zählt die Stücke auf das Ziel (oder nicht) und setzt sie im Wochenplan
-            }
-        });
-        return materialSchalter;
-    }
-
-    /** Zeigt den geltenden Zustand der Option (Wahl des Nutzers, sonst der Standard je nach Material der Module), ohne den Entwurf zu ändern. */
-    private void materialSchalterAktualisieren() {
-        if (materialSchalter == null) {
-            return;
-        }
-        materialLaedt = true;
-        try {
-            materialSchalter.setSelected(service.materialVerwenden(profilId, entwurf));
-        } finally {
-            materialLaedt = false;
-        }
     }
 
     private Node optionenZeile() {

@@ -85,6 +85,14 @@ class LernplanMaterialSpalteTest {
                 .map(n -> (Hyperlink) n).toList();
     }
 
+    private static javafx.scene.control.TableCell<?, ?> zelleVon(Node knoten) {
+        Node n = knoten;
+        while (n != null && !(n instanceof javafx.scene.control.TableCell)) {
+            n = n.getParent();
+        }
+        return (javafx.scene.control.TableCell<?, ?>) n;
+    }
+
     private static List<String> texte(Node wurzel) {
         return alle(wurzel).stream().filter(n -> n instanceof Labeled).map(n -> ((Labeled) n).getText()).filter(t -> t != null).toList();
     }
@@ -150,6 +158,22 @@ class LernplanMaterialSpalteTest {
             double breite = a.tabelleFuerTest().getColumns().stream().mapToDouble(c -> c.getWidth()).sum();
             assertThat(breite).as("alle Spalten passen in die Tabelle " + a.tabelleFuerTest().getColumns().stream().map(c -> Formularbausteine.spaltenTitel(c) + "=" + c.getWidth() + "[" + c.getMinWidth() + "/" + c.getPrefWidth() + "/" + c.getMaxWidth() + "]").toList()).isLessThanOrEqualTo(a.tabelleFuerTest().getWidth());
             assertThat(texte(huelle)).as("graue Zeile: Status und Link bleiben ganz").contains("Im Plan", "Plan öffnen");
+            // Text, Link und Schalter liegen ganz in der Zelle der Spalte Material (nichts abgeschnitten, nichts ragt in die Nachbarspalte)
+            for (SchalterZelle s : schalter(a.tabelleFuerTest())) {
+                javafx.scene.control.TableCell<?, ?> zelle = zelleVon(s);
+                javafx.geometry.Bounds zb = zelle.localToScene(zelle.getBoundsInLocal());
+                javafx.geometry.Bounds sb = s.localToScene(s.getBoundsInLocal());
+                assertThat(sb.getMaxX()).as("Schalter rechts in der Zelle").isLessThanOrEqualTo(zb.getMaxX());
+                assertThat(sb.getMaxY()).as("Schalter unten in der Zelle").isLessThanOrEqualTo(zb.getMaxY());
+                assertThat(sb.getMinY()).as("Schalter oben in der Zelle").isGreaterThanOrEqualTo(zb.getMinY());
+            }
+            for (Hyperlink l : links(a.tabelleFuerTest())) {
+                javafx.scene.control.TableCell<?, ?> zelle = zelleVon(l);
+                javafx.geometry.Bounds zb = zelle.localToScene(zelle.getBoundsInLocal());
+                javafx.geometry.Bounds lb = l.localToScene(l.getBoundsInLocal());
+                assertThat(lb.getMaxX()).as("Link rechts in der Zelle").isLessThanOrEqualTo(zb.getMaxX());
+                assertThat(lb.getMinY()).as("Link oben in der Zelle").isGreaterThanOrEqualTo(zb.getMinY());
+            }
             SeitenPruefung.pruefe("Lernplan Module mit Material", a);
         });
     }
@@ -208,31 +232,113 @@ class LernplanMaterialSpalteTest {
         });
     }
 
+    private static List<SchalterZelle> schalter(Node wurzel) {
+        return alle(wurzel).stream().filter(n -> n instanceof SchalterZelle).map(n -> (SchalterZelle) n).toList();
+    }
+
     @Test
-    void derSchalterLernmaterialAlsEinheitenSteuertDieOptionDesPlansUndPasstInSchritt1() throws Exception {
+    void derSchalterStoffEinplanenSitztJeModulInDerSpalteMaterialUndGehoertZumEntwurf() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             LernplanAssistent a = aufbauen(zugriff());
             StackPane huelle = imFenster(a);
-            SchalterZelle schalter = alle(a).stream().filter(n -> n instanceof SchalterZelle).map(n -> (SchalterZelle) n).findFirst().orElseThrow();
+            List<SchalterZelle> schalter = schalter(a);
 
-            assertThat(texte(huelle)).contains(MaterialplanText.OPTION);
-            assertThat(schalter.isSelected()).as("ohne Wahl und ohne Material: Aus (der Standard rechnet der Dienst)").isFalse();
-            assertThat(a.entwurfFuerTest().materialAlsEinheiten()).isNull();
+            assertThat(schalter).as("ein Schalter je Modul, kein globaler über der Tabelle").hasSize(3);
+            assertThat(texte(huelle)).contains(MaterialplanText.STOFF).doesNotContain("Lernmaterial als Einheiten verwenden");
+            assertThat(schalter.get(0).isSelected()).as("Modul mit Material: Standard An").isTrue();
+            assertThat(schalter.get(0).istGesperrt()).isFalse();
+            assertThat(schalter.get(1).isSelected()).as("ohne Material: Aus und grau").isFalse();
+            assertThat(schalter.get(1).istGesperrt()).isTrue();
+            assertThat(schalter.get(2).istGesperrt()).isTrue();
+            assertThat(a.entwurfFuerTest().materialModul(1)).isNull();
             String vorher = a.entwurfAlsText();
 
-            schalter.setSelected(true);
+            schalter.get(0).setSelected(false);
 
-            assertThat(a.entwurfFuerTest().materialAlsEinheiten()).as("die Wahl gehört zum Plan-Entwurf").isTrue();
-            assertThat(a.entwurfAlsText()).as("sie wird mit zwischengespeichert").isNotEqualTo(vorher).contains("\"materialAlsEinheiten\":true");
+            assertThat(a.entwurfFuerTest().materialModul(1)).as("die Wahl gehört zum Plan-Entwurf").isFalse();
+            assertThat(a.entwurfFuerTest().materialFuer(1)).isFalse();
+            assertThat(a.entwurfAlsText()).as("sie wird mit zwischengespeichert").isNotEqualTo(vorher).contains("\"materialModule\":{\"1\":false}");
             assertThat(a.hatAenderungen()).as("gewählt heißt geändert: das Verlassen fragt").isTrue();
-            assertThat(schalter.isSelected()).isTrue();
             // der Zustand wird beim Fortsetzen wieder gezeigt
             LernplanAssistent fortgesetzt = aufbauen(zugriff());
-            imFenster(fortgesetzt);
+            StackPane huelle2 = imFenster(fortgesetzt);
             fortgesetzt.entwurfLaden(a.entwurfAlsText(), 0);
-            SchalterZelle schalter2 = alle(fortgesetzt).stream().filter(n -> n instanceof SchalterZelle).map(n -> (SchalterZelle) n).findFirst().orElseThrow();
-            assertThat(schalter2.isSelected()).isTrue();
-            SeitenPruefung.pruefe("Lernplan Module mit Schalter", a);
+            rendern(huelle2);
+            assertThat(fortgesetzt.entwurfFuerTest().materialModul(1)).isFalse();
+            assertThat(schalter(fortgesetzt).get(0).isSelected()).isFalse();
+            SeitenPruefung.pruefe("Lernplan Module mit Schalter je Modul", a);
+        });
+    }
+
+    @Test
+    void einSchalterOhneMaterialIstGrauUndZeigtBeimKlickEineBlaseOhneZuSchalten() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = aufbauen(zugriff());
+            StackPane huelle = imFenster(a);
+            SchalterZelle ohne = schalter(a).get(1);
+            String vorher = a.entwurfAlsText();
+
+            ohne.fire();
+
+            assertThat(blasen(huelle)).containsExactly(MaterialplanText.STOFF_OHNE_MATERIAL);
+            assertThat(ohne.isSelected()).isFalse();
+            assertThat(a.entwurfAlsText()).as("nichts geändert").isEqualTo(vorher);
+        });
+    }
+
+    @Test
+    void eineGraueZeileIstGanzGrauLinkUndSchalterZeigenNurDieErklaerungDerZeile() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            // Modul 4 steht schon in einem anderen Plan (graue Zeile) und hat Material
+            LernplanSeiteTest.ausgeschlossen = List.of(new de.studienplaner.service.LernplanService.Ausschluss("Beispielmodul Delta", 9L, "Mein Plan",
+                    new de.studienplaner.service.LernplanService.ModulKopf(4L, "Beispielmodul Delta", 6, LernplanSeiteTest.FERN)));
+            LernplanAssistent a;
+            StackPane huelle;
+            Zugriff zugriff = zugriff();
+            zugriff.stati.put(4L, ModulStatus.OFFEN);
+            zugriff.kurz.put(4L, "3 Folien");
+            try {
+                a = aufbauen(zugriff);
+                huelle = imFenster(a);
+            } finally {
+                LernplanSeiteTest.ausgeschlossen = List.of();
+            }
+            Hyperlink link = links(a).get(3);
+            SchalterZelle schalter = schalter(a).get(3);
+            String erklaerung = de.studienplaner.service.LernplanText.gesperrtTipp("Mein Plan");
+
+            assertThat(link.getStyleClass()).as("der Link ist grau").contains("text-link-gesperrt");
+            assertThat(schalter.istGesperrt()).as("der Schalter ist grau").isTrue();
+
+            link.fire();
+            assertThat(blasen(huelle)).as("Link: dieselbe Erklärung wie die Zeile, nicht die des Materialplans").containsExactly(erklaerung);
+            assertThat(zugriff.geoeffnet).as("der Materialplan öffnet nicht").isEmpty();
+
+            schalter.fire();
+            assertThat(blasen(huelle)).as("Schalter: dieselbe Erklärung, keine zweite Meldung").containsExactly(erklaerung);
+            assertThat(Sprechblase.anzahl()).isEqualTo(1);
+            assertThat(a.entwurfFuerTest().materialModul(4)).as("nichts geschaltet").isNull();
+        });
+    }
+
+    @Test
+    void auchEineZeileOhnePruefterminIstGrauMitDemTextDerZeile() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            LernplanAssistent a = new LernplanAssistent(LernplanSeiteTest.dienst(List.of(
+                    new Spez(1, "Beispielmodul Alpha", 6, LernplanSeiteTest.FERN, 60), new Spez(2, "Beispielmodul Beta", 6, null, 60))), 1L, () -> { }, z -> { });
+            Zugriff zugriff = zugriff();
+            a.materialplanSetzen(zugriff);
+            StackPane huelle = imFenster(a);
+            // Beta hat keinen Prüfungstermin: Die Zeile ist grau, also auch Link und Schalter
+            Hyperlink link = links(a).get(1);
+            SchalterZelle schalter = schalter(a).get(1);
+
+            assertThat(link.getStyleClass()).contains("text-link-gesperrt");
+            link.fire();
+            assertThat(blasen(huelle)).containsExactly(de.studienplaner.service.LernplanText.OHNE_TERMIN_TIPP);
+            schalter.fire();
+            assertThat(blasen(huelle)).containsExactly(de.studienplaner.service.LernplanText.OHNE_TERMIN_TIPP);
+            assertThat(zugriff.geoeffnet).isEmpty();
         });
     }
 

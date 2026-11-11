@@ -123,6 +123,58 @@ class MaterialplanUiTest {
     }
 
     @Test
+    void nachDemSpeichernSchliesstDasFensterBeiFehlernBleibtEsOffen() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielfach Kappa", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long modul = modulService.modulAnlegen(p.getId(), "Beispielmodul Schliessen", 6, null, null, Semesterlage.BEIDE, false, null).id();
+
+        fx(() -> {
+            MaterialplanDialog dialog = MaterialplanDialog.zeigen(null, material, p.getId(), modul, "Beispielmodul Schliessen", LocalDate.of(2027, 2, 15));
+            try {
+                dialog.felderSetzenFuerTest(2, 2);
+                dialog.fristFeldFuerTest().setText("abc");
+                assertThat(dialog.speichernFuerTest()).as("ungültige Frist: nichts gespeichert").isFalse();
+                assertThat(dialog.fensterFuerTest().isShowing()).as("bei einem Fehler bleibt das Fenster offen").isTrue();
+
+                dialog.fristFeldFuerTest().setText("7");
+                assertThat(dialog.speichernFuerTest()).isTrue();
+                assertThat(dialog.fensterFuerTest().isShowing()).as("nach dem Speichern schließt es").isFalse();
+            } finally {
+                dialog.fensterFuerTest().close();
+            }
+            return null;
+        });
+        assertThat(material.fortschritt(modul)).as("gespeichert").isPresent();
+    }
+
+    @Test
+    void dieHoeheDesFenstersPasstSichDemInhaltAnUndWaechstMit() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielfach Lambda", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long modul = modulService.modulAnlegen(p.getId(), "Beispielmodul Hoehe", 6, null, null, Semesterlage.BEIDE, false, null).id();
+
+        fx(() -> {
+            MaterialplanDialog dialog = MaterialplanDialog.zeigen(null, material, p.getId(), modul, "Beispielmodul Hoehe", LocalDate.of(2027, 2, 15));
+            try {
+                dialog.hoeheAnpassenFuerTest();
+                double vorher = dialog.fensterFuerTest().getScene().getHeight();
+                double fensterVorher = dialog.fensterFuerTest().getHeight();
+                assertThat(vorher).as("nicht mehr die feste Höhe mit leerer unterer Hälfte").isLessThan(760);
+                assertThat(vorher).as("der Inhalt hat ohne Scrollen Platz").isGreaterThanOrEqualTo(dialog.inhaltHoeheFuerTest());
+                assertThat(vorher - dialog.inhaltHoeheFuerTest()).as("kaum Leerraum darunter").isLessThan(8);
+
+                for (int i = 0; i < 3; i++) {
+                    dialog.sonstigesSetzenFuerTest("Praktikum " + i, 1);
+                }
+                dialog.hoeheAnpassenFuerTest();
+                assertThat(dialog.fensterFuerTest().getHeight()).as("mit dem Inhalt gewachsen").isGreaterThan(fensterVorher);
+                assertThat(dialog.fensterFuerTest().getHeight()).as("höchstens bis zur Bildschirmhöhe").isLessThanOrEqualTo(dialog.hoechsteHoeheFuerTest() + 1);
+            } finally {
+                dialog.fensterFuerTest().close();
+            }
+            return null;
+        });
+    }
+
+    @Test
     void dieFristIstEinZahlenfeldNullOderLeerHeisstKeineFristUngueltigesIstEinFeldfehlerUndSpeichertNichts() throws Exception {
         Studiengang p = studiengangService.profilAnlegen("Beispielfach Mu", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
         Long modul = modulService.modulAnlegen(p.getId(), "Beispielmodul Frist", 6, null, null, Semesterlage.BEIDE, false, null).id();

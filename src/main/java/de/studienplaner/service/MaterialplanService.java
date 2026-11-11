@@ -99,6 +99,7 @@ public class MaterialplanService {
         int dauer = kontext.optionen().einheitMinuten();
         int eingetragen = 0;
         int ohnePlatz = 0;
+        int ohnePlatzBlaetter = 0;
         for (Materialtermine.Termin t : termine) {
             boolean blatt = t.zeile().art() == Materialtermine.Art.BLAETTER;
             LocalDate naechste = t.freigabe().plusWeeks(eingabe.rhythmWochen());
@@ -114,10 +115,12 @@ public class MaterialplanService {
                 eingetragen++;
             } else if (!faellig.isBefore(heute)) {
                 ohnePlatz++;
+                ohnePlatzBlaetter += blatt ? 1 : 0;
             }
         }
         kalenderRepository.flush();
-        return new Ergebnis(termine.size(), eingetragen, ohnePlatz, MaterialplanText.gespeichert(termine.size(), eingetragen, ohnePlatz));
+        return new Ergebnis(termine.size(), eingetragen, ohnePlatz,
+                MaterialplanText.gespeichert(termine.size(), eingetragen, ohnePlatzBlaetter, ohnePlatz - ohnePlatzBlaetter));
     }
 
     private void planFuellen(Materialplan plan, Materialtermine.Eingabe e) {

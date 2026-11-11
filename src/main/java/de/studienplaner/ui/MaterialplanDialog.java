@@ -5,9 +5,11 @@ import de.studienplaner.service.MaterialplanService;
 import de.studienplaner.service.MaterialplanText;
 import de.studienplaner.service.Materialtermine;
 import de.studienplaner.service.Materialtermine.Art;
+import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -25,6 +27,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
@@ -49,6 +52,9 @@ import java.util.stream.Stream;
 final class MaterialplanDialog {
 
     private static final double NAME_BREITE = 190;
+    private static final double BREITE = 700;
+    /** Platz für Titelleiste und Fensterrand, den die Szene nicht hat (grob; die genaue Leiste kennt das Fenster erst nach dem Anzeigen). */
+    private static final double FENSTERLEISTE = 40;
 
     private final MaterialplanService service;
     private final Long profilId;
@@ -70,6 +76,8 @@ final class MaterialplanDialog {
     private final Label fortschritt = new Label();
     private final Button loeschen = new Button(MaterialplanText.LOESCHEN);
     private final Stage fenster = new Stage();
+    private VBox inhalt;
+    private ScrollPane scroll;
 
     private MaterialplanDialog(MaterialplanService service, Long profilId, Long modulId) {
         this.service = service;
@@ -173,12 +181,55 @@ final class MaterialplanDialog {
         wurzel.setPadding(new Insets(15));
         ScrollPane scroll = new ScrollPane(wurzel);
         scroll.setFitToWidth(true);
+        this.inhalt = wurzel;
+        this.scroll = scroll;
         // Eigene Blasenebene: Fehler stehen als roter Rand und Blase in diesem Fenster, nie im Statusband des Hauptfensters.
-        Scene szene = new Scene(new StackPane(scroll, Sprechblase.installieren()), 700, 760);
-        szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
+        StackPane huelle = new StackPane(scroll, Sprechblase.installieren());
+        String css = getClass().getResource("/studienplaner.css").toExternalForm();
+        // Die Höhe passt sich dem Inhalt an: erst messen, dann das Fenster in dieser Höhe bauen (höchstens bis zur Bildschirmhöhe, dann scrollt der Inhalt).
+        Scene messen = new Scene(huelle, BREITE, 760);
+        messen.getStylesheets().add(css);
+        huelle.applyCss();
+        huelle.layout();
+        double hoehe = Math.min(hoechsteHoehe(), gewuenschteSzenenHoehe());
+        messen.setRoot(new StackPane());
+        Scene szene = new Scene(huelle, BREITE, hoehe);
+        szene.getStylesheets().add(css);
         fenster.setScene(szene);
+        // Wächst oder schrumpft der Inhalt (zum Beispiel "Sonstiges hinzufügen"), geht das Fenster mit.
+        wurzel.heightProperty().addListener((o, vorher, jetzt) -> Platform.runLater(this::hoeheAnpassen));
         fenster.setTitle(MaterialplanText.TITEL + ": " + modulName);
         fenster.initOwner(besitzer);
+    }
+
+    /** Die Höhe der Szene, in der der ganze Inhalt ohne Scrollen Platz hat (Inhalt plus Rand des Scrollbereichs). */
+    private double gewuenschteSzenenHoehe() {
+        return inhalt.getHeight() + scroll.getHeight() - scroll.getViewportBounds().getHeight();
+    }
+
+    /** Die Höhe des Bildschirms, auf dem das Fenster steht, ohne Taskleiste, abzüglich der Fensterleiste (grob, damit nichts herausragt). */
+    private double hoechsteHoehe() {
+        Screen bildschirm = fenster.getWidth() > 0 && fenster.getHeight() > 0
+                ? Screen.getScreensForRectangle(fenster.getX(), fenster.getY(), fenster.getWidth(), fenster.getHeight()).stream().findFirst().orElse(Screen.getPrimary())
+                : Screen.getPrimary();
+        return bildschirm.getVisualBounds().getHeight() - FENSTERLEISTE;
+    }
+
+    /** Passt die Fensterhöhe dem Inhalt an (höchstens bis zur Bildschirmhöhe) und hält das Fenster auf dem Bildschirm. */
+    private void hoeheAnpassen() {
+        if (!fenster.isShowing() || fenster.getScene() == null) {
+            return;
+        }
+        double deko = fenster.getHeight() - fenster.getScene().getHeight();
+        double hoehe = Math.min(hoechsteHoehe() + FENSTERLEISTE, gewuenschteSzenenHoehe() + deko);
+        if (Math.abs(hoehe - fenster.getHeight()) > 1) {
+            fenster.setHeight(hoehe);
+        }
+        Rectangle2D rand = Screen.getScreensForRectangle(fenster.getX(), fenster.getY(), fenster.getWidth(), hoehe).stream().findFirst()
+                .orElse(Screen.getPrimary()).getVisualBounds();
+        if (fenster.getY() + hoehe > rand.getMaxY()) {
+            fenster.setY(Math.max(rand.getMinY(), rand.getMaxY() - hoehe));
+        }
     }
 
     private static Label spaltenKopf(String text, double breite) {
@@ -467,9 +518,7 @@ final class MaterialplanDialog {
         try {
             MaterialplanService.Ergebnis ergebnis = service.speichern(profilId, modulId, eingabe);
             Statusband.zeigen(ergebnis.ohnePlatz() == 0 ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.WARNUNG, ergebnis.meldung());
-            loeschen.setVisible(true);
-            loeschen.setManaged(true);
-            fortschrittAktualisieren();
+            fenster.close(); // gespeichert: Das Fenster schließt (bei einem Fehler bleibt es offen)
             Fortschrittsmelder.melden(); // Kurzstatus im Lern-Planer und andere Anzeigen rechnen neu
         } catch (IllegalArgumentException abgelehnt) {
             FehlerKonzept.amKnopf(abgelehnt.getMessage(), speichernKnopf); // der Dienst lehnt ab: Blase im Formular, nie im Statusband
@@ -492,6 +541,23 @@ final class MaterialplanDialog {
 
     Node wurzelFuerTest() {
         return fenster.getScene().getRoot();
+    }
+
+    /** Wie nach einer Änderung des Inhalts: die Fensterhöhe dem Inhalt anpassen (sonst geschieht das einen Takt später). */
+    void hoeheAnpassenFuerTest() {
+        fenster.getScene().getRoot().applyCss();
+        ((javafx.scene.Parent) fenster.getScene().getRoot()).layout();
+        hoeheAnpassen();
+        ((javafx.scene.Parent) fenster.getScene().getRoot()).layout();
+    }
+
+    /** Die Höhe des Inhalts ohne Scrollen. */
+    double inhaltHoeheFuerTest() {
+        return inhalt.getHeight();
+    }
+
+    double hoechsteHoeheFuerTest() {
+        return hoechsteHoehe() + FENSTERLEISTE;
     }
 
     boolean speichernFuerTest() {

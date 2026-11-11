@@ -33,6 +33,9 @@ final class SchalterZelle extends HBox {
     static boolean animation = true;
 
     private static final PseudoClass AN = PseudoClass.getPseudoClass("an");
+    private static final PseudoClass GESPERRT = PseudoClass.getPseudoClass("gesperrt");
+    /** Der Grund, warum der Schalter gerade nichts schaltet (Blase beim Klick); null = schaltbar. */
+    private String sperrGrund;
 
     private final BooleanProperty selected = new SimpleBooleanProperty(false);
     private final Label beschriftung = new Label();
@@ -151,7 +154,24 @@ final class SchalterZelle extends HBox {
         return spur;
     }
 
+    /**
+     * Grau, aber klickbar: Ein Klick (oder die Leertaste) schaltet nichts, sondern zeigt {@code grund} als Sprechblase am Schalter
+     * ({@link FehlerKonzept#amKnopf}); der Zustand bleibt, wie er ist. {@code null} oder leer = wieder ein normaler Schalter.
+     */
+    void setGesperrt(String grund) {
+        sperrGrund = grund == null || grund.isBlank() ? null : grund;
+        pseudoClassStateChanged(GESPERRT, sperrGrund != null);
+    }
+
+    boolean istGesperrt() {
+        return sperrGrund != null;
+    }
+
     private void umschalten() {
+        if (sperrGrund != null) {
+            FehlerKonzept.amKnopf(sperrGrund, this);
+            return;
+        }
         selected.set(!selected.get());
     }
 

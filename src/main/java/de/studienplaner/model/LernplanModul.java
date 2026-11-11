@@ -25,6 +25,10 @@ public class LernplanModul {
     @Column(name = "ziel_stufe", length = 20)
     private String zielStufe;
 
+    /** "Stoff einplanen" dieses Moduls; null = keine eigene Wahl (dann gilt die Wahl des Plans, {@link Lernplan#getMaterialAlsEinheiten()}). Nur additiv, nullable. */
+    @Column(name = "material_einheiten")
+    private Boolean materialEinheiten;
+
     /** Für JPA. */
     protected LernplanModul() {
     }
@@ -40,4 +44,6 @@ public class LernplanModul {
     public Long getModulId() { return modulId; }
     public String getZielStufe() { return zielStufe; }
     public void setZielStufe(String zielStufe) { this.zielStufe = zielStufe; }
+    public Boolean getMaterialEinheiten() { return materialEinheiten; }
+    public void setMaterialEinheiten(Boolean materialEinheiten) { this.materialEinheiten = materialEinheiten; }
 }

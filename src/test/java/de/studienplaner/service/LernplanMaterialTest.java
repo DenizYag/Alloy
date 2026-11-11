@@ -176,6 +176,80 @@ class LernplanMaterialTest {
         assertThat(termine(KalenderArt.LERNEINHEIT).stream().map(KalenderTermin::titel)).as("Aus: keine Einheit mit Stück-Titel").noneSatisfy(t -> assertThat(MaterialplanText.stueckTitel(t)).isPresent());
     }
 
+    /** Ein zweites Modul mit Prüfung am 17.02.2027 und zwei Blättern (Freigabe in 1 und 8 Tagen). */
+    private Long infoMitBlaettern() {
+        Long info = modulService.modulAnlegen(profil, "Info", 6, 3, null, Semesterlage.BEIDE, false, null).id();
+        modulService.einplanen(info, 3, 1, LocalDate.of(2027, 2, 17), LocalTime.of(9, 0), "H2");
+        for (int i = 0; i < 2; i++) {
+            kalender.eintragAnlegen(profil, new KalenderEingabe(KalenderArt.UEBUNGSBLATT, "Blatt " + (i + 1), info, null, null, null, null, null, null, null, null,
+                    LocalTime.of(10, 0), null, null, HEUTE.plusDays(8 + 7 * i), LocalTime.of(10, 0), HEUTE.plusDays(1 + 7 * i)));
+        }
+        return info;
+    }
+
+    @Test
+    void derSchalterGiltJeModulNurModuleMitMaterialHabenEineWahl() {
+        vierBlaetter();
+        Long info = infoMitBlaettern();
+        Long ohne = modulService.modulAnlegen(profil, "Recht", 6, 3, null, Semesterlage.BEIDE, false, null).id();
+        modulService.einplanen(ohne, 3, 1, LocalDate.of(2027, 2, 18), LocalTime.of(9, 0), "H3");
+        LernplanEntwurf e = entwurf(null);
+
+        assertThat(lernplan.materialModule(profil, e)).as("Standard: An bei jedem Modul mit Material, das Modul ohne Material hat keine Wahl")
+                .containsOnly(java.util.Map.entry(mathe, true), java.util.Map.entry(info, true));
+
+        e.setMaterialModul(mathe, false);
+
+        assertThat(lernplan.materialModule(profil, e)).containsOnly(java.util.Map.entry(mathe, false), java.util.Map.entry(info, true));
+        LernplanService.AnalyseDetail detail = lernplan.analyseDetail(profil, e);
+        assertThat(detail.stueck().values()).as("nur Info zählt und wird eingeplant").extracting(MaterialPlatzierung.Stueck::modulId).containsOnly(info).hasSize(2);
+        assertThat(lernplan.materialVerwenden(profil, e)).isTrue();
+        e.setMaterialModul(info, false);
+        assertThat(lernplan.materialVerwenden(profil, e)).as("beide Aus").isFalse();
+        assertThat(lernplan.analyseDetail(profil, e).stueck()).isEmpty();
+    }
+
+    @Test
+    void jedesModulBehaeltSeineWahlBeimSpeichernUndLadenUndAlteGlobaleWahlGiltOhneEigeneWahl() {
+        vierBlaetter();
+        Long info = infoMitBlaettern();
+
+        // alter Plan (vor dem Schalter je Modul): nur die Wahl des Plans, an den Modulen steht nichts
+        LernplanEntwurf alt = entwurf(false);
+        assertThat(alt.materialModule()).isEmpty();
+        assertThat(lernplan.materialModule(profil, alt)).as("Plan hatte Aus: alle Module Aus").containsOnly(java.util.Map.entry(mathe, false), java.util.Map.entry(info, false));
+        assertThat(lernplan.materialModule(profil, entwurf(true))).as("Plan hatte An: alle Module An").containsOnly(java.util.Map.entry(mathe, true), java.util.Map.entry(info, true));
+        alt.setMaterialModul(info, true);
+        assertThat(lernplan.materialModule(profil, alt)).as("die eigene Wahl geht der Wahl des Plans vor").containsOnly(java.util.Map.entry(mathe, false), java.util.Map.entry(info, true));
+
+        // neuer Plan mit eigener Wahl je Modul
+        LernplanEntwurf e = entwurf(null);
+        e.setMaterialModul(mathe, false);
+        LernplanPlan plan = lernplan.speichern(profil, e, null);
+        LernplanEntwurf geladen = lernplan.entwurfVon(plan.id());
+        assertThat(geladen.materialModul(mathe)).as("Mathe: gespeicherte Wahl Aus").isFalse();
+        assertThat(geladen.materialModul(info)).as("Info: keine eigene Wahl, Standard An").isNull();
+        assertThat(lernplan.materialModule(profil, geladen)).containsOnly(java.util.Map.entry(mathe, false), java.util.Map.entry(info, true));
+    }
+
+    @Test
+    void dieWahlJeModulBleibtImZwischengespeichertenEntwurfUndAlteEntwuerfeBleibenLesbar() {
+        LernplanEntwurf e = entwurf(null);
+        e.setMaterialModul(mathe, false);
+        e.setMaterialModul(7L, true);
+
+        LernplanEntwurf zurueck = LernplanEntwurf.aus(EntwurfJson.lesen(EntwurfJson.schreiben(e.alsDaten()), LernplanEntwurf.Daten.class));
+
+        assertThat(zurueck.materialModule()).containsOnly(java.util.Map.entry(mathe, false), java.util.Map.entry(7L, true));
+        assertThat(zurueck.veraendert(entwurf(null))).as("geändert gegenüber dem Ausgang").isTrue();
+        assertThat(zurueck.kopie().veraendert(zurueck)).isFalse();
+        LernplanEntwurf alt = LernplanEntwurf.aus(EntwurfJson.lesen(
+                "{\"name\":\"Alt\",\"semesterNummer\":3,\"semesterText\":\"WiSe\",\"planStart\":\"2026-11-09\",\"zielStufe\":\"BOSS\",\"materialAlsEinheiten\":false}",
+                LernplanEntwurf.Daten.class));
+        assertThat(alt.materialModule()).as("ein Entwurf aus der Zeit vor dem Schalter je Modul").isEmpty();
+        assertThat(alt.materialFuer(mathe)).as("die alte Wahl des Plans gilt").isFalse();
+    }
+
     @Test
     void ziehenVorDieFreigabeWarntNurUndSperrtNichts() {
         vierBlaetter();

@@ -180,6 +180,11 @@ class LernplanSeiteTest {
             }
 
             @Override
+            public java.util.Map<Long, Boolean> materialModule(Long profilId, LernplanEntwurf entwurf) {
+                return materialDerModule.stream().collect(java.util.stream.Collectors.toMap(id -> id, entwurf::materialFuer)); // nur diese Module haben Material
+            }
+
+            @Override
             public List<LernplanSemester.Wahl> semesterOptionen(Long profilId) {
                 return SEMESTER;
             }
@@ -305,6 +310,8 @@ class LernplanSeiteTest {
     private static java.util.Optional<LernplanPlan> vorhanden = java.util.Optional.empty();
     private static RuntimeException speicherFehler;
     static List<LernplanService.Ausschluss> ausgeschlossen = List.of();
+    /** Die Module, für die der Dienst Material kennt (nur sie haben einen Schalter "Stoff einplanen"); Tests setzen und räumen es selbst. */
+    static List<Long> materialDerModule = List.of(1L);
     private static int erledigteAbgewaehlte;
     static java.util.Map<Long, String> kuerzel = java.util.Map.of();
 

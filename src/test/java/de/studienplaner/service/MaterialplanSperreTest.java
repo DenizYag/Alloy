@@ -47,8 +47,10 @@ class MaterialplanSperreTest {
 
     @Test
     void dieTexteDerOptionUndDerWarnungenSindZentralOhneAuslassungspunkte() {
-        assertThat(MaterialplanText.OPTION).isEqualTo("Lernmaterial als Einheiten verwenden").doesNotContain("…");
-        assertThat(MaterialplanText.OPTION_TIPP).contains("Folien").contains("Übungsblätter").contains("Aus:").doesNotContain("…");
+        assertThat(MaterialplanText.STOFF).isEqualTo("Stoff einplanen").doesNotContain("…");
+        assertThat(MaterialplanText.STOFF_TIPP).isEqualTo("Folien, Skripte und Blätter aus dem Materialplan werden eingeplant und zählen zum Lernfortschritt.")
+                .doesNotContain("…");
+        assertThat(MaterialplanText.STOFF_OHNE_MATERIAL).doesNotContain("…");
         assertThat(MaterialplanText.keinPlatz("Beispielmodul Alpha", "Blatt 3")).startsWith(MaterialplanText.WARN_PREFIX).contains("Blatt 3").doesNotContain("…");
         java.time.LocalDate tag = java.time.LocalDate.of(2026, 12, 1);
         assertThat(MaterialplanText.vorFreigabe("Blatt 3", tag)).isEqualTo("„Blatt 3“ erscheint erst am 01.12.2026.");

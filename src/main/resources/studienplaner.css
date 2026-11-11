@@ -2026,12 +2026,20 @@
     -fx-cursor: default;
 }
 
-.schalter-zelle:disabled .schalter-spur {
+.schalter-zelle:disabled .schalter-spur,
+.schalter-zelle:gesperrt .schalter-spur {
     -fx-background-color: -schalter-aus-gesperrt;
 }
 
-.schalter-zelle:disabled .schalter-spur:an {
+.schalter-zelle:disabled .schalter-spur:an,
+.schalter-zelle:gesperrt .schalter-spur:an {
     -fx-background-color: -schalter-an-gesperrt;
+}
+
+/* Grauer, aber klickbarer Schalter (SchalterZelle.setGesperrt): Der Klick zeigt den Grund als Blase; Beschriftung und Zustand grau. */
+.schalter-zelle:gesperrt .schalter-beschriftung,
+.schalter-zelle:gesperrt .schalter-text {
+    -fx-text-fill: -knopf-grau-text;
 }
 
 /* ---------- Fehlerkonzept ----------

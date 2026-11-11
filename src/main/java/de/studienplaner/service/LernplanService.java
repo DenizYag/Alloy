@@ -295,9 +295,17 @@ public class LernplanService {
         return new AnalyseDetail(new LernplanAnalyse.Ergebnis(module, ergebnis.bericht(), einheiten), stueck, vor.autoLoeschen());
     }
 
-    /** Gilt für diesen Entwurf die Option "Lernmaterial als Einheiten verwenden"? (Wahl des Nutzers, sonst An, wenn ein Modul Material hat.) */
+    /**
+     * "Stoff einplanen" je Modul des Entwurfs: Nur Module mit Material stehen in der Karte (An = true); die übrigen haben keine Wahl und der Schalter
+     * bleibt grau.
+     */
+    public Map<Long, Boolean> materialModule(Long profilId, LernplanEntwurf entwurf) {
+        return vorbereiten(profilId, entwurf).materialJeModul();
+    }
+
+    /** Wird für mindestens ein Modul des Entwurfs der Stoff eingeplant? */
     public boolean materialVerwenden(Long profilId, LernplanEntwurf entwurf) {
-        return vorbereiten(profilId, entwurf).materialAn();
+        return materialModule(profilId, entwurf).containsValue(true);
     }
 
     /**
@@ -338,7 +346,7 @@ public class LernplanService {
     }
 
     /** Die Eingabe der Analyse mit dem, was das Material dazu beiträgt (Stücke ohne Einheit; die automatischen Einheiten, die der Plan ersetzt). */
-    record Vorbereitung(Eingabe eingabe, List<MaterialPlatzierung.Stueck> stuecke, boolean materialAn, List<Long> autoLoeschen) { }
+    record Vorbereitung(Eingabe eingabe, List<MaterialPlatzierung.Stueck> stuecke, Map<Long, Boolean> materialJeModul, List<Long> autoLoeschen) { }
 
     Vorbereitung vorbereiten(Long profilId, LernplanEntwurf entwurf) {
         LocalDate heute = heute();
@@ -361,10 +369,17 @@ public class LernplanService {
         LocalDate bisTag = letzte.isAfter(semester.bis()) ? letzte : semester.bis();
         List<KalenderTermin> alle = kalenderService.termineImZeitraum(profilId, abTag, bisTag).stream()
                 .filter(t -> !ersetzte.contains(t.eintragId())).toList();
-        // Material: Option des Nutzers, sonst An, wenn ein Modul des Entwurfs Stücke hat. Bei An ersetzt der Plan die offenen automatischen Einheiten des Materialplans.
-        boolean hatMaterial = pruefung.keySet().stream().map(bestand::get).anyMatch(m -> m != null && !MaterialZaehlung.stuecke(alle, m.name()).isEmpty());
-        boolean materialAn = entwurf.materialAlsEinheiten() != null ? entwurf.materialAlsEinheiten() : hatMaterial;
-        List<Long> autoLoeschen = materialAn ? automatischeEinheiten(profilId, pruefung.keySet(), heute) : List.of();
+        // Material je Modul ("Stoff einplanen"): nur Module mit Stücken haben eine Wahl (Wahl des Moduls, sonst die des Plans, sonst An).
+        // Bei An ersetzt der Plan die offenen automatischen Einheiten des Materialplans.
+        Map<Long, Boolean> materialJeModul = new LinkedHashMap<>();
+        for (Long id : pruefung.keySet()) {
+            ModulBestand m = bestand.get(id);
+            if (m != null && !MaterialZaehlung.stuecke(alle, m.name()).isEmpty()) {
+                materialJeModul.put(id, entwurf.materialFuer(id));
+            }
+        }
+        List<Long> materialAn = materialJeModul.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey).toList();
+        List<Long> autoLoeschen = materialAn.isEmpty() ? List.of() : automatischeEinheiten(profilId, materialAn, heute);
         List<KalenderTermin> termine = autoLoeschen.isEmpty() ? alle : alle.stream().filter(t -> !autoLoeschen.contains(t.eintragId())).toList();
         List<MaterialPlatzierung.Stueck> stuecke = new ArrayList<>();
 
@@ -385,7 +400,7 @@ public class LernplanService {
                     geplant += minuten;
                 }
             }
-            if (materialAn) { // jedes Stück ohne eigene Einheit zählt eine Einheit auf das Ziel; offene bekommen später ihren Platz
+            if (materialAn.contains(id)) { // jedes Stück ohne eigene Einheit zählt eine Einheit auf das Ziel; offene bekommen später ihren Platz
                 for (MaterialZaehlung.Stueck s : MaterialZaehlung.stuecke(termine, m.name())) {
                     LocalDate faellig = s.faelligTag();
                     if (s.arbeit() != null) {
@@ -404,7 +419,7 @@ public class LernplanService {
             Integer eigen = m.info() == null ? null : m.info().eigenerLernaufwandStunden();
             module.add(new ModulEingabe(id, m.name(), m.cp(), termin, istKlausur(form), eigen, entwurf.ziel(id), erledigt, geplant));
         });
-        return new Vorbereitung(new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen), optionen), stuecke, materialAn, autoLoeschen);
+        return new Vorbereitung(new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen), optionen), stuecke, materialJeModul, autoLoeschen);
     }
 
     /** Die offenen Einheiten ab heute, die der Materialplan früher automatisch anlegte (Lerneinheit mit Materialplan), für diese Module. */
@@ -647,6 +662,9 @@ public class LernplanService {
                 .map(z -> new LernfreieZeit.Zeitraum(z.getVon(), z.getBis())).toList());
         for (LernplanModul lm : lernplanModulRepository.findByLernplanId(planId)) {
             entwurf.setZiel(lm.getModulId(), Lernstufe.valueOf(lm.getZielStufe()));
+            if (lm.getMaterialEinheiten() != null) { // ohne eigene Wahl gilt die Wahl des Plans (Pläne aus der Zeit vor dem Schalter je Modul)
+                entwurf.setMaterialModul(lm.getModulId(), lm.getMaterialEinheiten());
+            }
         }
         return entwurf;
     }
@@ -707,7 +725,9 @@ public class LernplanService {
         LernplanAnalyse.Ergebnis analyse = detail.ergebnis();
         for (LernplanAnalyse.ModulErgebnis m : analyse.module()) {
             if (LernplanStatus.von(m) != null) {
-                lernplanModulRepository.save(new LernplanModul(plan.getId(), m.id(), entwurf.ziel(m.id()).name()));
+                LernplanModul lm = new LernplanModul(plan.getId(), m.id(), entwurf.ziel(m.id()).name());
+                lm.setMaterialEinheiten(entwurf.materialModul(m.id()));
+                lernplanModulRepository.save(lm);
             }
         }
         plan.setMaterialAlsEinheiten(entwurf.materialAlsEinheiten());

@@ -24,6 +24,8 @@ public final class LernplanEntwurf {
     private Long planId;
     /** Option "Lernmaterial als Einheiten verwenden": null = Standard (An, wenn ein Modul des Entwurfs Material hat), sonst die Wahl des Nutzers. */
     private Boolean materialAlsEinheiten;
+    /** "Stoff einplanen" je Modul (Schalter in Schritt 1); ein Modul ohne Eintrag folgt der Wahl des Plans, sonst gilt An. */
+    private final Map<Long, Boolean> materialJeModul = new HashMap<>();
     /** Module, deren Haken entfernt ist: Sie zählen im Plan nirgends mit. Leer = alle angehakt. */
     private final java.util.Set<Long> abgewaehlt = new java.util.HashSet<>();
 
@@ -49,6 +51,7 @@ public final class LernplanEntwurf {
             this.semester = semester;
             zielJeModul.clear();
             abgewaehlt.clear();
+            materialJeModul.clear();
             zusatzWochen = 0;
             zusatzLimitStunden = 0;
             langeEinheit = false;
@@ -90,6 +93,22 @@ public final class LernplanEntwurf {
     public Boolean materialAlsEinheiten() { return materialAlsEinheiten; }
 
     public void setMaterialAlsEinheiten(Boolean wahl) { this.materialAlsEinheiten = wahl; }
+
+    /** Die eigene Wahl "Stoff einplanen" dieses Moduls; null = keine. */
+    public Boolean materialModul(long modulId) { return materialJeModul.get(modulId); }
+
+    public Map<Long, Boolean> materialModule() { return Map.copyOf(materialJeModul); }
+
+    public void setMaterialModul(long modulId, boolean an) { materialJeModul.put(modulId, an); }
+
+    /**
+     * Wird der Stoff dieses Moduls eingeplant (nur sinnvoll bei einem Modul mit Material)? Eigene Wahl des Moduls, sonst die Wahl des Plans
+     * (Pläne aus der Zeit vor dem Schalter je Modul), sonst An.
+     */
+    public boolean materialFuer(long modulId) {
+        Boolean eigen = materialJeModul.get(modulId);
+        return eigen != null ? eigen : materialAlsEinheiten == null || materialAlsEinheiten;
+    }
 
     public boolean angehakt(long modulId) { return !abgewaehlt.contains(modulId); }
 
@@ -165,20 +184,29 @@ public final class LernplanEntwurf {
                 || !lernfrei.equals(ausgang.lernfrei)
                 || !zielJeModul.equals(ausgang.zielJeModul) || !abgewaehlt.equals(ausgang.abgewaehlt) || zusatzWochen != ausgang.zusatzWochen
                 || zusatzLimitStunden != ausgang.zusatzLimitStunden || langeEinheit != ausgang.langeEinheit
-                || !verschiebungen.equals(ausgang.verschiebungen) || !Objects.equals(materialAlsEinheiten, ausgang.materialAlsEinheiten);
+                || !verschiebungen.equals(ausgang.verschiebungen) || !Objects.equals(materialAlsEinheiten, ausgang.materialAlsEinheiten)
+                || !materialJeModul.equals(ausgang.materialJeModul);
     }
 
     /** Der Zustand für den Entwurf (nur Zahlen, Texte und Daten als Text). */
     public record Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe,
                         Map<Long, String> ziele, java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden,
                         boolean langeEinheit, java.util.List<Long> abgewaehlt, java.util.List<Versch> verschiebungen,
-                        Boolean materialAlsEinheiten) {
+                        Boolean materialAlsEinheiten, Map<Long, Boolean> materialModule) {
         /** Entwürfe aus der Zeit vor den Verschiebungen und der Material-Option kennen die Felder nicht (null). */
         public Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe, Map<Long, String> ziele,
                      java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden, boolean langeEinheit,
                      java.util.List<Long> abgewaehlt) {
             this(name, semesterNummer, semesterText, planStart, zielStufe, ziele, lernfrei, zusatzWochen, zusatzLimitStunden, langeEinheit,
-                    abgewaehlt, null, null);
+                    abgewaehlt, null, null, null);
+        }
+
+        /** Entwürfe aus der Zeit vor dem Schalter je Modul kennen {@code materialModule} nicht (null). */
+        public Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe, Map<Long, String> ziele,
+                     java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden, boolean langeEinheit,
+                     java.util.List<Long> abgewaehlt, java.util.List<Versch> verschiebungen, Boolean materialAlsEinheiten) {
+            this(name, semesterNummer, semesterText, planStart, zielStufe, ziele, lernfrei, zusatzWochen, zusatzLimitStunden, langeEinheit,
+                    abgewaehlt, verschiebungen, materialAlsEinheiten, null);
         }
 
         /** Ein lernfreier Zeitraum als Text (ISO-Daten). */
@@ -196,7 +224,7 @@ public final class LernplanEntwurf {
                 zusatzLimitStunden, langeEinheit, abgewaehlt.stream().sorted().toList(),
                 verschiebungen.stream().map(v -> new Daten.Versch(v.original().modulId(), v.original().datum().toString(),
                         v.original().startMinute(), v.original().dauerMinuten(), v.neu().datum().toString(), v.neu().startMinute(),
-                        v.neu().dauerMinuten())).toList(), materialAlsEinheiten);
+                        v.neu().dauerMinuten())).toList(), materialAlsEinheiten, new HashMap<>(materialJeModul));
     }
 
     /** Baut den Entwurf aus gespeicherten Daten; @throws EntwurfUnlesbar bei fehlenden oder falschen Werten */
@@ -220,6 +248,9 @@ public final class LernplanEntwurf {
                         new LernplanAnalyse.Einheit(v.modulId(), LocalDate.parse(v.nachDatum()), v.nachStart(), v.nachDauer()))));
             }
             e.materialAlsEinheiten = d.materialAlsEinheiten();
+            if (d.materialModule() != null) { // alte Entwürfe kennen den Schalter je Modul nicht
+                e.materialJeModul.putAll(d.materialModule());
+            }
             e.zusatzWochen = Math.max(0, d.zusatzWochen());
             e.zusatzLimitStunden = Math.max(0, d.zusatzLimitStunden());
             e.langeEinheit = d.langeEinheit();
@@ -246,6 +277,8 @@ public final class LernplanEntwurf {
         verschiebungen.clear();
         verschiebungen.addAll(anderer.verschiebungen);
         materialAlsEinheiten = anderer.materialAlsEinheiten;
+        materialJeModul.clear();
+        materialJeModul.putAll(anderer.materialJeModul);
     }
 
     /** Eine unabhängige Kopie (Ausgangszustand für {@link #veraendert}). */
@@ -260,6 +293,7 @@ public final class LernplanEntwurf {
         k.langeEinheit = langeEinheit;
         k.verschiebungen.addAll(verschiebungen);
         k.materialAlsEinheiten = materialAlsEinheiten;
+        k.materialJeModul.putAll(materialJeModul);
         k.planId = planId;
         return k;
     }
