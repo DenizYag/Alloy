@@ -138,11 +138,18 @@ final class LernplanWochenplanAnsicht extends HBox {
 
     private Sperre sperre;
     private Map<Einheit, MaterialPlatzierung.Stueck> stuecke = Map.of();
+    private List<MaterialPlatzierung.Stueck> ohnePlatz = List.of();
 
     /** Die Material-Stücke je Einheit (Titel und Tooltip der Blöcke) und die harte Sperre des Fensters; die Woche wird neu gezeichnet. */
     void materialSetzen(Map<Einheit, MaterialPlatzierung.Stueck> stuecke, Sperre sperre) {
+        materialSetzen(stuecke, sperre, List.of());
+    }
+
+    /** Wie oben; {@code ohnePlatz} sind die Stücke ohne gefundenen Platz (Zeile „kein Platz“ im Abschnitt Material). */
+    void materialSetzen(Map<Einheit, MaterialPlatzierung.Stueck> stuecke, Sperre sperre, List<MaterialPlatzierung.Stueck> ohnePlatz) {
         this.stuecke = stuecke;
         this.sperre = sperre;
+        this.ohnePlatz = ohnePlatz;
         zeigeWoche();
     }
 
@@ -454,6 +461,10 @@ final class LernplanWochenplanAnsicht extends HBox {
                     LernplanText.stundenVon((int) m.gesamtMin(), (int) m.zielMin()), m.name()));
             rechts.getChildren().add(TrackerRechts.balken(prozent));
         }
+        Node material = materialAbschnitt();
+        if (material != null) {
+            rechts.getChildren().add(material);
+        }
         Region abstand = new Region();
         VBox.setVgrow(abstand, Priority.ALWAYS);
         int minuten = LernplanWochenplan.minutenInWoche(ergebnis.einheiten(), montag);
@@ -487,6 +498,57 @@ final class LernplanWochenplanAnsicht extends HBox {
         rechts.getChildren().addAll(abstand, woche, knoepfe);
     }
 
+    /** Höhe einer Zeile der Materialliste (CSS: lern-material-zeile); die Liste zeigt höchstens {@link MaterialplanText#MATERIAL_ZEILEN} Zeilen, dann scrollt sie. */
+    static final double MATERIAL_ZEILE_HOEHE = 38;
+
+    /**
+     * Der Abschnitt "Material": eine Zeile je Stück (Titel, geplanter Termin, Abgabe); ein Klick springt in die Woche des Termins. Ein Stück ohne Platz steht mit
+     * "kein Platz" da. Hat die gezeigte Woche kein Material, nennt ein Hinweis die Woche, ab der es welches gibt. Null, wenn der Plan kein Material hat.
+     */
+    private Node materialAbschnitt() {
+        if (stuecke.isEmpty() && ohnePlatz.isEmpty()) {
+            return null;
+        }
+        List<Map.Entry<Einheit, MaterialPlatzierung.Stueck>> geordnet = stuecke.entrySet().stream()
+                .sorted(java.util.Comparator.comparing((Map.Entry<Einheit, MaterialPlatzierung.Stueck> e) -> e.getKey().datum()).thenComparingInt(e -> e.getKey().startMinute())).toList();
+        VBox liste = new VBox();
+        liste.getStyleClass().add("lern-material-inhalt");
+        int zeilen = 0;
+        for (Map.Entry<Einheit, MaterialPlatzierung.Stueck> e : geordnet) {
+            Button zeile = new Button(MaterialplanText.materialZeile(e.getValue(), e.getKey().datum(), e.getKey().beginn()));
+            zeile.getStyleClass().add("lern-material-zeile");
+            zeile.setWrapText(true);
+            zeile.setMaxWidth(Double.MAX_VALUE);
+            LocalDate tag = e.getKey().datum();
+            zeile.setOnAction(event -> wechsle(LernplanWochenplan.montag(tag)));
+            liste.getChildren().add(zeile);
+            zeilen++;
+        }
+        for (MaterialPlatzierung.Stueck s : ohnePlatz) {
+            Label zeile = new Label(MaterialplanText.materialOhnePlatz(s.titel()));
+            zeile.getStyleClass().addAll("lern-material-zeile", "lern-material-ohne");
+            zeile.setMaxWidth(Double.MAX_VALUE);
+            liste.getChildren().add(zeile);
+            zeilen++;
+        }
+        javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(liste);
+        scroll.getStyleClass().add("lern-material-liste");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setPrefViewportHeight(Math.min(zeilen, MaterialplanText.MATERIAL_ZEILEN) * MATERIAL_ZEILE_HOEHE);
+        scroll.setMinViewportHeight(scroll.getPrefViewportHeight());
+        scroll.setMaxHeight(scroll.getPrefViewportHeight() + 4);
+        VBox abschnitt = new VBox(4, Formularbausteine.ueberschrift(MaterialplanText.MATERIAL_TITEL));
+        LocalDate sonntag = montag.plusDays(6);
+        boolean inWoche = geordnet.stream().anyMatch(e -> !e.getKey().datum().isBefore(montag) && !e.getKey().datum().isAfter(sonntag));
+        if (!inWoche) {
+            geordnet.stream().map(e -> e.getKey().datum()).filter(d -> d.isAfter(sonntag)).min(LocalDate::compareTo)
+                    .ifPresent(d -> abschnitt.getChildren().add(TrackerRechts.hinweis(MaterialplanText.materialAbKw(d.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR)))));
+        }
+        abschnitt.getChildren().add(scroll);
+        return abschnitt;
+    }
+
     // ---------------------------------------------------------------- für Tests
 
     Map<LocalDate, Node> spaltenFuerTest() { return spalten; }
@@ -498,6 +560,11 @@ final class LernplanWochenplanAnsicht extends HBox {
     Button weiterFuerTest() { return weiter; }
     Label titelFuerTest() { return titel; }
     VBox rechtsFuerTest() { return rechts; }
+    List<Node> materialZeilenFuerTest() {
+        List<Node> zeilen = new ArrayList<>();
+        rechts.lookupAll(".lern-material-zeile").forEach(zeilen::add);
+        return zeilen;
+    }
     VBox linksFuerTest() { return links; }
 
     /** Kleine Hilfe: Tooltip über die Fabrik an einem Knoten (kein Label-Tooltip, Blöcke sind keine Titel). */

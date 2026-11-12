@@ -92,6 +92,12 @@ final class SchalterZelle extends HBox {
         aktualisieren(false);
     }
 
+    /** Die kompakte Form für Tabellenzellen (CSS-Klasse schalter-klein): kleinere Spur und Schrift, kein Innenabstand. */
+    SchalterZelle klein() {
+        getStyleClass().add("schalter-klein");
+        return this;
+    }
+
     BooleanProperty selectedProperty() {
         return selected;
     }

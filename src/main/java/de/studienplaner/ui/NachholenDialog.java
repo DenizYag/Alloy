@@ -5,6 +5,7 @@ import de.studienplaner.service.NachholenService;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -39,6 +40,10 @@ final class NachholenDialog {
     private final Formularbausteine.GrundKnopf verschiebenGrund = new Formularbausteine.GrundKnopf(verschieben);
     private final Label keinPlatz = new Label();
     private final Label blaetter = new Label();
+    private final javafx.scene.control.ComboBox<NachholenService.Ab> abWahl = new javafx.scene.control.ComboBox<>();
+    private final SchalterZelle limit = new SchalterZelle(LernHeuteText.LIMIT_SCHALTER);
+    private final Label grundZeile = new Label();
+    private final Label limitZeile = new Label();
     private final Stage fenster = new Stage();
 
     private NachholenDialog(NachholenService service, Long profilId, Runnable nachVerschieben) {
@@ -62,14 +67,15 @@ final class NachholenDialog {
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_EINHEIT, 220, v -> v.einheit().titel()));
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_GEPLANT, 130, v -> v.einheit().beginn().format(ALT)));
         TableColumn<NachholenService.Vorschlag, String> neu = spalte(LernHeuteText.SPALTE_NEU, 190,
-                v -> v.neu() == null ? LernHeuteText.KEIN_PLATZ : v.neuBeginn().format(ALT));
+                v -> v.neu() == null ? LernHeuteText.KEIN_PLATZ : v.neuBeginn().format(ALT) + (v.limitUeberschritten() ? " ⚠" : ""));
         neu.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 setText(leer ? null : text);
                 NachholenService.Vorschlag v = leer || getTableRow() == null ? null : getTableRow().getItem();
-                pseudoClassStateChanged(Formularbausteine.WARNFELD, v != null && v.neu() == null); // orange: bleibt liegen
+                // orange: bleibt liegen (kein Platz) oder liegt über dem Tageslimit; bei leerer Zelle wird alles zurückgesetzt
+                pseudoClassStateChanged(Formularbausteine.WARNFELD, v != null && (v.neu() == null || v.limitUeberschritten()));
             }
         });
         tabelle.getColumns().add(neu);
@@ -89,9 +95,41 @@ final class NachholenDialog {
         blaetter.getStyleClass().add("lern-ueberfaellig"); // Blätter werden nie verschoben: nur der Hinweis "Frist vorbei"
         blaetter.setWrapText(true);
         blaetter.setMinHeight(Region.USE_PREF_SIZE);
-        VBox wurzel = new VBox(10, erklaerung, tabelle, keinPlatz, blaetter, knoepfe);
+        // Nachholen ab (Heute, Morgen, In 3 Tagen, In 1 Woche) und der Schalter "Tageslimit heute überschreiten" (nur bei Heute, Standard aus)
+        abWahl.getItems().setAll(NachholenService.Ab.values());
+        abWahl.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(NachholenService.Ab ab) {
+                return ab == null ? "" : LernHeuteText.abText(ab);
+            }
+
+            @Override
+            public NachholenService.Ab fromString(String text) {
+                return null;
+            }
+        });
+        abWahl.setValue(NachholenService.Ab.HEUTE);
+        abWahl.valueProperty().addListener((o, alt, neuAb) -> {
+            limit.setGesperrt(neuAb == NachholenService.Ab.HEUTE ? null : LernHeuteText.LIMIT_TIPP);
+            if (neuAb != NachholenService.Ab.HEUTE) {
+                limit.setSelected(false);
+            }
+            neuLaden();
+        });
+        limit.setGesperrt(null);
+        limit.selectedProperty().addListener((o, alt, an) -> neuLaden());
+        Label abBeschriftung = Formularbausteine.beschriftung(LernHeuteText.AB_TITEL);
+        HBox auswahl = new HBox(10, abBeschriftung, abWahl, limit);
+        auswahl.setAlignment(Pos.CENTER_LEFT);
+        grundZeile.getStyleClass().add("lern-ueberfaellig"); // orange, mit ⚠ (nie nur Farbe)
+        grundZeile.setWrapText(true);
+        grundZeile.setMinHeight(Region.USE_PREF_SIZE);
+        limitZeile.getStyleClass().add("lern-ueberfaellig");
+        limitZeile.setWrapText(true);
+        limitZeile.setMinHeight(Region.USE_PREF_SIZE);
+        VBox wurzel = new VBox(10, erklaerung, auswahl, tabelle, grundZeile, limitZeile, keinPlatz, blaetter, knoepfe);
         wurzel.setPadding(new Insets(15));
-        Scene szene = new Scene(wurzel, 780, 420);
+        Scene szene = new Scene(wurzel, 780, 480);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         fenster.setTitle(LernHeuteText.NACHHOLEN_TITEL);
@@ -112,8 +150,15 @@ final class NachholenDialog {
     }
 
     private void neuLaden() {
-        List<NachholenService.Vorschlag> vorschlaege = service.vorschau(profilId);
+        NachholenService.Ab ab = abWahl.getValue() == null ? NachholenService.Ab.HEUTE : abWahl.getValue();
+        NachholenService.Vorschau vorschau = service.vorschau(profilId, ab, limit.isSelected());
+        List<NachholenService.Vorschlag> vorschlaege = vorschau.vorschlaege();
         tabelle.getItems().setAll(vorschlaege);
+        grundZeile.setText(vorschau.heuteGrund() == null ? "" : "⚠ " + LernHeuteText.heuteKeinPlatz(vorschau.heuteGrund()));
+        Formularbausteine.sichtbar(grundZeile, vorschau.heuteGrund() != null);
+        int ueber = (int) vorschlaege.stream().filter(NachholenService.Vorschlag::limitUeberschritten).count();
+        limitZeile.setText(ueber == 0 ? "" : "⚠ " + LernHeuteText.limitWarnung(ueber));
+        Formularbausteine.sichtbar(limitZeile, ueber > 0);
         int ohnePlatz = (int) vorschlaege.stream().filter(v -> v.neu() == null).count();
         keinPlatz.setText(ohnePlatz == 0 ? "" : "⚠ " + LernHeuteText.keinPlatzWarnung(ohnePlatz));
         Formularbausteine.sichtbar(keinPlatz, ohnePlatz > 0);
@@ -156,6 +201,26 @@ final class NachholenDialog {
 
     String keinPlatzFuerTest() {
         return keinPlatz.isVisible() ? keinPlatz.getText() : "";
+    }
+
+    javafx.scene.control.ComboBox<NachholenService.Ab> abWahlFuerTest() {
+        return abWahl;
+    }
+
+    SchalterZelle limitFuerTest() {
+        return limit;
+    }
+
+    String grundFuerTest() {
+        return grundZeile.isVisible() ? grundZeile.getText() : "";
+    }
+
+    String limitWarnungFuerTest() {
+        return limitZeile.isVisible() ? limitZeile.getText() : "";
+    }
+
+    Parent wurzelFuerTest() {
+        return fenster.getScene().getRoot();
     }
 
     boolean verschiebenGesperrtFuerTest() {

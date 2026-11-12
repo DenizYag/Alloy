@@ -27,27 +27,46 @@ public final class MaterialPlatzierung {
      * @param faellig die Abgabe (Blatt) bzw. die nächste Freigabe (Ende des Kalendereintrags)
      * @param pruefung der Prüfungstag des Moduls (null = unbekannt)
      * @param freigabeZeit die Uhrzeit der Freigabe: Am Freigabetag liegt die Einheit nicht davor (null = ohne Uhrzeit)
+     * @param faelligZeit die Uhrzeit der Abgabe bzw. Fälligkeit: Am Fälligkeitstag endet die Einheit nicht danach (null = ohne Uhrzeit)
      */
     public record Stueck(long modulId, String modul, String titel, boolean blatt, LocalDate freigabe, LocalDate faellig, LocalDate pruefung,
-                         LocalTime freigabeZeit) {
+                         LocalTime freigabeZeit, LocalTime faelligZeit) {
 
         public Stueck(long modulId, String modul, String titel, boolean blatt, LocalDate freigabe, LocalDate faellig, LocalDate pruefung) {
-            this(modulId, modul, titel, blatt, freigabe, faellig, pruefung, null);
+            this(modulId, modul, titel, blatt, freigabe, faellig, pruefung, null, null);
         }
 
-        /** Die belegten Zeiten samt der Zeit vor der Freigabe am Freigabetag (dort darf die Einheit dieses Stücks nicht liegen). */
+        public Stueck(long modulId, String modul, String titel, boolean blatt, LocalDate freigabe, LocalDate faellig, LocalDate pruefung, LocalTime freigabeZeit) {
+            this(modulId, modul, titel, blatt, freigabe, faellig, pruefung, freigabeZeit, null);
+        }
+
+        /** Hat die Abgabe bzw. Fälligkeit eine Uhrzeit (nach 0:00)? Dann liegt das Fenster bis zu diesem Zeitpunkt, sonst bis zum Vortag (Blatt) bzw. Tagesende. */
+        public boolean mitFaelligZeit() {
+            return faelligZeit != null && faelligZeit.isAfter(LocalTime.MIN);
+        }
+
+        /**
+         * Die belegten Zeiten samt dem Rest des Fensters: vor der Freigabe-Uhrzeit am Freigabetag und ab der Abgabe-Uhrzeit am Abgabetag darf die Einheit dieses Stücks
+         * nicht liegen. So ist das Fenster [Freigabe-Zeitpunkt, Abgabe-Zeitpunkt].
+         */
         public List<Belegt> mitFreigabeSperre(List<Belegt> belegt) {
-            if (freigabeZeit == null || !freigabeZeit.isAfter(LocalTime.MIN)) {
+            boolean vorn = freigabeZeit != null && freigabeZeit.isAfter(LocalTime.MIN);
+            if (!vorn && !mitFaelligZeit()) {
                 return belegt;
             }
             List<Belegt> liste = new ArrayList<>(belegt);
-            liste.add(new Belegt(freigabe, LocalTime.MIN, freigabeZeit));
+            if (vorn) {
+                liste.add(new Belegt(freigabe, LocalTime.MIN, freigabeZeit));
+            }
+            if (mitFaelligZeit()) {
+                liste.add(new Belegt(faellig, faelligZeit, LocalTime.of(23, 59)));
+            }
             return liste;
         }
 
-        /** Der letzte Tag, an dem die Einheit liegen darf. */
+        /** Der letzte Tag, an dem die Einheit liegen darf (der Abgabetag selbst nur, wenn die Abgabe eine Uhrzeit hat: dann bis zu ihr). */
         public LocalDate bis() {
-            LocalDate bis = blatt ? faellig.minusDays(1) : faellig;
+            LocalDate bis = blatt && !mitFaelligZeit() ? faellig.minusDays(1) : faellig;
             return pruefung != null && !bis.isBefore(pruefung) ? pruefung.minusDays(1) : bis;
         }
 
@@ -106,14 +125,22 @@ public final class MaterialPlatzierung {
      * Prüfungstag. Alle anderen Regeln des Verteilers bleiben Warnungen ({@link Verteilerregeln}).
      */
     public static Optional<String> fensterSperre(Stueck s, LocalDate tag, LocalTime beginn) {
+        return fensterSperre(s, tag, beginn, 0);
+    }
+
+    /**
+     * Wie oben mit der Dauer: Hat die Abgabe bzw. Fälligkeit eine Uhrzeit, darf die Einheit am Abgabetag nur liegen, wenn sie davor endet; ohne Uhrzeit ist der
+     * Abgabetag eines Blatts ganz gesperrt.
+     */
+    public static Optional<String> fensterSperre(Stueck s, LocalDate tag, LocalTime beginn, int dauerMinuten) {
         if (tag.isBefore(s.freigabe()) || tag.equals(s.freigabe()) && s.freigabeZeit() != null && beginn != null && beginn.isBefore(s.freigabeZeit())) {
             return Optional.of(MaterialplanText.sperreVorFreigabe(s.titel(), s.freigabe(), s.freigabeZeit()));
         }
-        if (s.blatt() && !tag.isBefore(s.faellig())) {
-            return Optional.of(MaterialplanText.sperreNachAbgabe(s.titel(), s.faellig()));
-        }
-        if (!s.blatt() && tag.isAfter(s.faellig())) {
-            return Optional.of(MaterialplanText.sperreNachFrist(s.titel(), s.faellig()));
+        boolean amTag = tag.equals(s.faellig());
+        boolean zuSpaet = tag.isAfter(s.faellig()) || amTag
+                && (s.mitFaelligZeit() ? beginn != null && beginn.toSecondOfDay() / 60 + dauerMinuten > s.faelligZeit().toSecondOfDay() / 60 : s.blatt());
+        if (zuSpaet) {
+            return Optional.of(s.blatt() ? MaterialplanText.sperreNachAbgabe(s.titel(), s.faellig(), s.faelligZeit()) : MaterialplanText.sperreNachFrist(s.titel(), s.faellig(), s.faelligZeit()));
         }
         if (s.pruefung() != null && !tag.isBefore(s.pruefung())) {
             return Optional.of(MaterialplanText.sperreNachPruefung(s.titel()));

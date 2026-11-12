@@ -2112,3 +2112,57 @@
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0.2, 0, 2);
     -fx-cursor: closed-hand;
 }
+
+/* Wochenplan (Schritt 2): Abschnitt "Material" im Panel; eine Zeile je Stück, feste Höhe, höchstens acht Zeilen sichtbar, dann scrollt nur die Liste. */
+.lern-material-liste {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.lern-material-liste > .viewport {
+    -fx-background-color: transparent;
+}
+
+.lern-material-inhalt {
+    -fx-spacing: 0px;
+}
+
+.lern-material-zeile {
+    -fx-alignment: center-left;
+    -fx-text-alignment: left;
+    -fx-font-size: 12px;
+    -fx-min-height: 38px;
+    -fx-pref-height: 38px;
+    -fx-max-height: 38px;
+    -fx-padding: 2px 6px 2px 6px;
+    -fx-background-radius: 6;
+}
+
+.lern-material-ohne {
+    -fx-text-fill: #8a4b00;
+}
+
+/* Schalter in Tabellen (kompakt, Klasse schalter-klein): Spur 28 x 16, Knopf 12 x 12, kein Innenabstand oben und unten (Raster 4). */
+.schalter-zelle.schalter-klein {
+    -fx-spacing: 6;
+    -fx-padding: 0;
+}
+
+.schalter-zelle.schalter-klein .schalter-beschriftung,
+.schalter-zelle.schalter-klein .schalter-text {
+    -fx-font-size: 12px;
+}
+
+.schalter-zelle.schalter-klein .schalter-spur {
+    -fx-pref-width: 28;
+    -fx-pref-height: 16;
+    -fx-padding: 2;
+    -fx-background-radius: 8;
+}
+
+.schalter-zelle.schalter-klein .schalter-knopf {
+    -fx-pref-width: 12;
+    -fx-pref-height: 12;
+    -fx-background-radius: 6;
+}

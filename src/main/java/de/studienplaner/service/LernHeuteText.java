@@ -25,6 +25,28 @@ public final class LernHeuteText {
     public static final String NACHHOLEN_ERKLAERUNG = NACHHOLEN_WARUM + " Sie kommen zuerst auf freie Zeit heute ab jetzt, was nicht passt auf die ersten freien Tage "
             + "danach vor der Prüfung. Die Regeln des Verteilers gelten (Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Für ein überfälliges Blatt "
             + "entsteht eine Einheit „Blatt n nachholen“; seine Frist wird nicht mehr geprüft. Gelöscht wird nichts.";
+    public static final String AB_TITEL = "Nachholen ab";
+    public static final String LIMIT_SCHALTER = "Tageslimit heute überschreiten";
+    public static final String LIMIT_TIPP = "Die Einheiten dürfen heute über dem Tageslimit liegen (orange Warnung). Arbeitsabstand und Pausen gelten weiter. Nur bei „Heute“.";
+
+    public static String abText(NachholenService.Ab ab) {
+        return switch (ab) {
+            case HEUTE -> "Heute";
+            case MORGEN -> "Morgen";
+            case IN_3_TAGEN -> "In 3 Tagen";
+            case IN_1_WOCHE -> "In 1 Woche";
+        };
+    }
+
+    /** Die Zeile, wenn bei "Heute" nicht alles heute Platz findet. */
+    public static String heuteKeinPlatz(String grund) {
+        return "Heute ist kein Platz mehr: " + grund;
+    }
+
+    public static String limitWarnung(int anzahl) {
+        return anzahl == 1 ? "1 Einheit liegt heute über dem Tageslimit." : anzahl + " Einheiten liegen heute über dem Tageslimit.";
+    }
+
     public static final String VERSCHIEBEN = "Verschieben";
     public static final String SCHLIESSEN = "Schließen";
     public static final String KEIN_PLATZ = "Kein Platz bis zur Prüfung";

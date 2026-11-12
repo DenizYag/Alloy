@@ -119,6 +119,12 @@ public final class Verteilerregeln {
      */
     public static Optional<Einheit> ersterPlatz(LernOptionen o, List<Belegt> belegt, List<Einheit> andere, long modulId, int dauer,
                                                 LocalDate ab, LocalDate bis, boolean spaetZuerst) {
+        return ersterPlatz(o, belegt, andere, modulId, dauer, ab, bis, spaetZuerst, null);
+    }
+
+    /** Wie oben; an dem Tag {@code limitFreiAm} gilt das Tageslimit nicht (null = nie): Die Einheit darf dort darüber hinaus liegen. Alle anderen Regeln gelten. */
+    public static Optional<Einheit> ersterPlatz(LernOptionen o, List<Belegt> belegt, List<Einheit> andere, long modulId, int dauer,
+                                                LocalDate ab, LocalDate bis, boolean spaetZuerst, LocalDate limitFreiAm) {
         List<LocalDate> tage = new ArrayList<>(ab.datesUntil(bis.plusDays(1)).toList());
         if (spaetZuerst) {
             java.util.Collections.reverse(tage);
@@ -133,7 +139,7 @@ public final class Verteilerregeln {
             module.add(modulId);
             if (module.size() > o.maxModuleProTag()
                     || heute.stream().filter(e -> e.modulId() == modulId).count() + 1 > o.einheitenProModulTag()
-                    || heute.stream().mapToInt(Einheit::dauerMinuten).sum() + dauer > o.tageslimitMinuten()) {
+                    || !datum.equals(limitFreiAm) && heute.stream().mapToInt(Einheit::dauerMinuten).sum() + dauer > o.tageslimitMinuten()) {
                 continue;
             }
             int slot = LernplanAnalyse.slot(datum, o, belegt, tagVon(heute), dauer, modulId);
@@ -142,5 +148,28 @@ public final class Verteilerregeln {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Warum liegt an diesem Tag kein Platz für eine Einheit des Moduls? Der erste Grund in der Reihenfolge des Verteilers als kurzer Satz (leer, wenn doch einer da ist).
+     */
+    public static Optional<String> grundKeinPlatz(LernOptionen o, List<Belegt> belegt, List<Einheit> andere, long modulId, int dauer, LocalDate datum) {
+        if (lernfrei(o, belegt, datum)) {
+            return Optional.of(VerteilerText.GRUND_LERNFREI);
+        }
+        List<Einheit> heute = amTag(andere, datum);
+        Set<Long> module = new HashSet<>();
+        heute.forEach(e -> module.add(e.modulId()));
+        module.add(modulId);
+        if (module.size() > o.maxModuleProTag()) {
+            return Optional.of(VerteilerText.GRUND_MODULE);
+        }
+        if (heute.stream().filter(e -> e.modulId() == modulId).count() + 1 > o.einheitenProModulTag()) {
+            return Optional.of(VerteilerText.GRUND_EINHEITEN_MODUL);
+        }
+        if (heute.stream().mapToInt(Einheit::dauerMinuten).sum() + dauer > o.tageslimitMinuten()) {
+            return Optional.of(VerteilerText.GRUND_TAGESLIMIT);
+        }
+        return LernplanAnalyse.slot(datum, o, belegt, tagVon(heute), dauer, modulId) >= 0 ? Optional.empty() : Optional.of(VerteilerText.GRUND_ZEIT);
     }
 }

@@ -73,6 +73,12 @@ public final class MaterialplanText {
         return text.isEmpty() ? KEIN_MATERIAL : text;
     }
 
+    /** Die Summe für die Spalte "Material" im Lern-Planer: "14 Stück"; ohne Material "–" (die Aufschlüsselung steht im Tooltip, siehe {@link #kurzstatus}). */
+    public static String summe(java.util.List<Materialtermine.Zeile> zeilen) {
+        int anzahl = zeilen.stream().mapToInt(Materialtermine.Zeile::anzahl).sum();
+        return anzahl <= 0 ? KEIN_MATERIAL : anzahl + " Stück";
+    }
+
     /** Warnungen des Verteilers beginnen so, damit die Tabelle des Lern-Planers sie von anderen Hinweisen unterscheidet. */
     public static final String WARN_PREFIX = "Material: ";
     /** Der Schalter je Modul in der Spalte "Material" des Lern-Planers (Knopf links = An). */
@@ -125,17 +131,50 @@ public final class MaterialplanText {
                 + (s.blatt() ? "Abgabe bis " : "Fällig bis ") + tagKurz(s.faellig()) + ".";
     }
 
+    // Der Abschnitt "Material" im Panel des Wochenplans (Schritt 2): eine Zeile je Stück.
+
+    public static final String MATERIAL_TITEL = "Material";
+    /** So viele Zeilen sind sichtbar, dann scrollt nur die Liste. */
+    public static final int MATERIAL_ZEILEN = 8;
+
+    /** "Blatt 1 · Mo 16.11. 10:30 · Abgabe Di 17.11. 10:00" (übriges Material: "Fällig"). */
+    public static String materialZeile(MaterialPlatzierung.Stueck s, LocalDate tag, java.time.LocalTime beginn) {
+        return s.titel() + " · " + tagKurz(tag) + " " + beginn + " · " + (s.blatt() ? "Abgabe " : "Fällig ") + tagKurz(s.faellig()) + zeitAnhang(s.faelligZeit());
+    }
+
+    public static String materialOhnePlatz(String titel) {
+        return titel + " · kein Platz";
+    }
+
+    /** Hinweis, wenn die gezeigte Woche kein Material hat: das nächste liegt in dieser Kalenderwoche. */
+    public static String materialAbKw(int kalenderwoche) {
+        return "Material liegt ab KW " + kalenderwoche + ".";
+    }
+
     public static String sperreVorFreigabe(String titel, LocalDate freigabe, java.time.LocalTime zeit) {
         boolean mitZeit = zeit != null && zeit.isAfter(java.time.LocalTime.MIN);
         return titel + " ist erst ab " + tagKurz(freigabe) + (mitZeit ? " um " + zeit + " Uhr" : "") + " verfügbar.";
     }
 
     public static String sperreNachAbgabe(String titel, LocalDate abgabe) {
-        return titel + " muss bis " + tagKurz(abgabe) + " abgegeben sein.";
+        return sperreNachAbgabe(titel, abgabe, null);
+    }
+
+    /** Mit Uhrzeit der Abgabe: "Blatt 3 muss bis Mi 25.11. 10:00 abgegeben sein." */
+    public static String sperreNachAbgabe(String titel, LocalDate abgabe, java.time.LocalTime zeit) {
+        return titel + " muss bis " + tagKurz(abgabe) + zeitAnhang(zeit) + " abgegeben sein.";
     }
 
     public static String sperreNachFrist(String titel, LocalDate faellig) {
-        return titel + " muss bis " + tagKurz(faellig) + " durchgearbeitet sein.";
+        return sperreNachFrist(titel, faellig, null);
+    }
+
+    public static String sperreNachFrist(String titel, LocalDate faellig, java.time.LocalTime zeit) {
+        return titel + " muss bis " + tagKurz(faellig) + zeitAnhang(zeit) + " durchgearbeitet sein.";
+    }
+
+    private static String zeitAnhang(java.time.LocalTime zeit) {
+        return zeit != null && zeit.isAfter(java.time.LocalTime.MIN) ? " " + zeit : "";
     }
 
     public static String sperreNachPruefung(String titel) {

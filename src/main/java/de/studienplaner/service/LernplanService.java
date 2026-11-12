@@ -254,7 +254,8 @@ public class LernplanService {
      * sagt, zu welchem Stück eine Einheit gehört (für den Titel beim Speichern und die Fenster-Warnungen beim Ziehen), {@code autoLoeschen} die offenen Einheiten
      * des früheren automatischen Anlegens (Materialplan), die der Plan ersetzt.
      */
-    record AnalyseDetail(LernplanAnalyse.Ergebnis ergebnis, Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stueck, List<Long> autoLoeschen) { }
+    record AnalyseDetail(LernplanAnalyse.Ergebnis ergebnis, Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stueck, List<Long> autoLoeschen,
+                         List<MaterialPlatzierung.Stueck> ohnePlatz) { }
 
     AnalyseDetail analyseDetail(Long profilId, LernplanEntwurf entwurf) {
         return aufbauen(vorbereiten(profilId, entwurf), entwurf, entwurf.mischStart());
@@ -310,6 +311,7 @@ public class LernplanService {
         List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>(ergebnis.einheiten());
         List<LernplanAnalyse.ModulErgebnis> module = ergebnis.module();
         Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stueck = new java.util.HashMap<>();
+        List<MaterialPlatzierung.Stueck> ohneStuecke = new ArrayList<>();
         if (!vor.stuecke().isEmpty()) {
             MaterialPlatzierung.Ergebnis material = MaterialPlatzierung.platziere(vor.eingabe().optionen(), vor.eingabe().belegt(), einheiten, vor.stuecke(),
                     vor.eingabe().heute(), vor.eingabe().planStart());
@@ -332,6 +334,7 @@ public class LernplanService {
                 stueck.put(g.einheit(), g.stueck());
             }
             final List<MaterialPlatzierung.Ohne> ohne = material.ohnePlatz();
+            ohne.forEach(o -> ohneStuecke.add(o.stueck()));
             if (!ohne.isEmpty()) {
                 module = module.stream().map(m -> {
                     List<String> extra = ohne.stream().filter(o -> o.stueck().modulId() == m.id()).map(MaterialPlatzierung.Ohne::warnung).toList();
@@ -365,7 +368,7 @@ public class LernplanService {
                 }
             }
         }
-        return new AnalyseDetail(new LernplanAnalyse.Ergebnis(module, ergebnis.bericht(), einheiten), stueck, vor.autoLoeschen());
+        return new AnalyseDetail(new LernplanAnalyse.Ergebnis(module, ergebnis.bericht(), einheiten), stueck, vor.autoLoeschen(), ohneStuecke);
     }
 
     /**
@@ -414,6 +417,11 @@ public class LernplanService {
         return analyseDetail(profilId, entwurf).stueck();
     }
 
+    /** Die Material-Stücke, für die der Verteiler keinen Platz fand (Zeile „kein Platz“ im Material-Abschnitt des Wochenplans). */
+    public List<MaterialPlatzierung.Stueck> materialOhnePlatz(Long profilId, LernplanEntwurf entwurf) {
+        return analyseDetail(profilId, entwurf).ohnePlatz();
+    }
+
     /**
      * Die HARTE Sperre beim Ziehen im Wochenplan: Eine Einheit eines Material-Stücks darf nicht vor die Freigabe, nicht hinter Abgabe oder Frist und nicht an
      * den Prüfungstag oder danach ({@link MaterialPlatzierung#fensterSperre}); der Grund als Satz, leer = erlaubt. Die übrigen Regeln bleiben Warnungen
@@ -422,7 +430,12 @@ public class LernplanService {
     public java.util.Optional<String> verschiebenSperre(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
         Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stuecke = materialStuecke(profilId, entwurf);
         MaterialPlatzierung.Stueck stueck = stuecke.get(alt) != null ? stuecke.get(alt) : stuecke.get(neu);
-        return stueck == null ? java.util.Optional.empty() : MaterialPlatzierung.fensterSperre(stueck, neu.datum(), neu.beginn());
+        return stueck == null ? java.util.Optional.empty() : MaterialPlatzierung.fensterSperre(stueck, neu.datum(), neu.beginn(), neu.dauerMinuten());
+    }
+
+    /** Die Uhrzeit der Abgabe bzw. Fälligkeit eines Stücks (das Ende seines Kalendereintrags); null ohne Ende. */
+    static java.time.LocalTime faelligZeit(KalenderTermin t) {
+        return t.ende() == null ? null : t.ende().toLocalTime();
     }
 
     /** Leere Prüfungsform gilt als Klausur; Referat, Ausarbeitung, Praktikumsabschluss usw. sind keine. */
@@ -500,7 +513,7 @@ public class LernplanService {
                     } else if (!faellig.isBefore(heute) && (termin == null || s.termin().start().toLocalDate().isBefore(termin))) {
                         geplant += optionen.einheitMinuten();
                         stuecke.add(new MaterialPlatzierung.Stueck(id, m.name(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
-                                s.termin().start().toLocalDate(), faellig, termin, s.termin().start().toLocalTime()));
+                                s.termin().start().toLocalDate(), faellig, termin, s.termin().start().toLocalTime(), faelligZeit(s.termin())));
                     }
                 }
             }

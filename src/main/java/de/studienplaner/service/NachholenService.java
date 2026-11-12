@@ -96,7 +96,11 @@ public class NachholenService {
     }
 
     /** Ein Vorschlag: der neue Platz der Einheit; {@code neu} ist null, wenn es bis zur Prüfung keinen gibt. */
-    public record Vorschlag(Ueberfaellig einheit, LernplanAnalyse.Einheit neu) {
+    public record Vorschlag(Ueberfaellig einheit, LernplanAnalyse.Einheit neu, boolean limitUeberschritten) {
+        public Vorschlag(Ueberfaellig einheit, LernplanAnalyse.Einheit neu) {
+            this(einheit, neu, false);
+        }
+
         public LocalDateTime neuBeginn() {
             return neu == null ? null : LocalDateTime.of(neu.datum(), neu.beginn());
         }
@@ -155,7 +159,8 @@ public class NachholenService {
                 MaterialPlatzierung.Stueck stueck = MaterialZaehlung.stuecke(mitMaterial, t.modulName()).stream()
                         .filter(s -> s.arbeit() != null && t.eintragId().equals(s.arbeit().eintragId())).findFirst()
                         .map(s -> new MaterialPlatzierung.Stueck(modulId, t.modulName(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
-                                s.termin().start().toLocalDate(), s.faelligTag(), pruefungen.get(modulId), s.termin().start().toLocalTime())).orElse(null);
+                                s.termin().start().toLocalDate(), s.faelligTag(), pruefungen.get(modulId), s.termin().start().toLocalTime(),
+                                LernplanService.faelligZeit(s.termin()))).orElse(null);
                 liste.add(new Ueberfaellig(t.eintragId(), modulId, t.modulName(), t.titel(), t.start(), (int) Duration.between(t.start(), t.ende()).toMinutes(),
                         pruefungen.get(modulId), stueck));
             }
@@ -165,16 +170,44 @@ public class NachholenService {
     }
 
     /**
-     * Der Vorschlag für alle überfälligen Einheiten (ändert nichts): ab morgen bis einen Tag vor die Prüfung der erste Platz, der die Regeln der
-     * {@link Verteilerregeln} hält; früheste Prüfung zuerst. Jeder gefundene Platz zählt für die nächsten Einheiten als belegt.
+     * Der Vorschlag ab heute ohne Überschreiten des Tageslimits (Standard), siehe {@link #vorschau(Long, Ab, boolean)}.
      */
     public List<Vorschlag> vorschau(Long profilId) {
+        return vorschau(profilId, Ab.HEUTE, false).vorschlaege();
+    }
+
+    /** Ab wann nachgeholt wird (Auswahl im Fenster "Überfälliges nachholen"); Standard ist Heute. */
+    public enum Ab {
+        HEUTE(0), MORGEN(1), IN_3_TAGEN(3), IN_1_WOCHE(7);
+
+        private final int tage;
+
+        Ab(int tage) {
+            this.tage = tage;
+        }
+
+        public int tage() {
+            return tage;
+        }
+    }
+
+    /** Die Vorschau mit dem Grund, warum heute nicht alles passt (null, wenn alles heute Platz findet oder nicht ab heute nachgeholt wird). */
+    public record Vorschau(List<Vorschlag> vorschlaege, String heuteGrund) { }
+
+    /**
+     * Der Vorschlag für alle überfälligen Einheiten (ändert nichts): ab {@code ab} bis einen Tag vor die Prüfung der erste Platz, der die Regeln der
+     * {@link Verteilerregeln} hält; früheste Prüfung zuerst. Jeder gefundene Platz zählt für die nächsten Einheiten als belegt. Bei "Heute" zählt nur die Zeit
+     * ab jetzt; was heute nicht passt, kommt auf die ersten freien Tage danach, und {@code heuteGrund} nennt den ersten Grund. Mit {@code limitHeute} darf heute
+     * das Tageslimit überschritten werden (Warnung am Vorschlag); Arbeitsabstand, Pausen und alle anderen Regeln gelten weiter.
+     */
+    public Vorschau vorschau(Long profilId, Ab ab, boolean limitHeute) {
         List<Ueberfaellig> offen = new ArrayList<>(ueberfaellige(profilId));
         offen.addAll(blaetterOhneEinheit(profilId)); // überfällige Blätter ohne Einheit: Es entsteht eine Einheit "Blatt n nachholen"
         if (offen.isEmpty()) {
-            return List.of();
+            return new Vorschau(List.of(), null);
         }
         LocalDate heute = lernplanService.heute();
+        LocalDate startTag = heute.plusDays(ab.tage());
         LocalDate bis = offen.stream().map(Ueberfaellig::pruefung).max(LocalDate::compareTo).orElse(heute).minusDays(1);
         LernplanService.Platzkontext kontext = lernplanService.platzkontext(profilId, heute.minusDays(RUECKBLICK_TAGE), bis.isBefore(heute) ? heute : bis);
         // Die überfälligen Einheiten liegen in der Vergangenheit und stören keinen künftigen Tag; als belegt zählt, was ab heute steht.
@@ -182,26 +215,33 @@ public class NachholenService {
         // Heute zählt nur die Zeit ab jetzt (auf Viertelstunden aufgerundet): Davor ist der Tag vorbei.
         List<LernplanAnalyse.Belegt> belegt = new ArrayList<>(kontext.belegt());
         int jetztMinute = (int) Math.ceil((kalenderService.jetzt().toLocalTime().toSecondOfDay() / 60.0) / 15) * 15;
-        if (jetztMinute > 0) {
+        if (jetztMinute > 0 && ab == Ab.HEUTE) {
             belegt.add(new LernplanAnalyse.Belegt(heute, java.time.LocalTime.MIN, java.time.LocalTime.of(Math.min(jetztMinute, 24 * 60 - 1) / 60, Math.min(jetztMinute, 24 * 60 - 1) % 60)));
         }
+        LocalDate limitFrei = limitHeute && ab == Ab.HEUTE ? heute : null;
+        String heuteGrund = null;
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Ueberfaellig> geordnet = offen.stream().sorted(Comparator.comparing(Ueberfaellig::pruefung).thenComparing(Ueberfaellig::beginn)).toList();
         for (Ueberfaellig u : geordnet) {
-            // das Fenster: ab heute (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung; solange die Frist des Stücks (Abgabe bzw. Fälligkeit) noch
-            // nicht vorbei ist, auch vor ihr. Ist sie vorbei, wird sie nicht mehr geprüft: Das Nachholen gilt bis zur Prüfung.
-            LocalDate ab = u.stueck() == null || u.stueck().freigabe().isBefore(heute) ? heute : u.stueck().freigabe();
+            // das Fenster: ab dem gewählten Tag (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung; solange die Frist des Stücks noch nicht vorbei ist,
+            // auch nur bis zu ihr (Abgabe-Zeitpunkt). Ist sie vorbei, wird sie nicht mehr geprüft: Das Nachholen gilt bis zur Prüfung.
+            LocalDate ersterTag = u.stueck() == null || u.stueck().freigabe().isBefore(startTag) ? startTag : u.stueck().freigabe();
             boolean fristVorbei = u.stueck() != null && !u.stueck().faellig().isAfter(heute);
             LocalDate bisTag = u.stueck() == null || fristVorbei ? u.pruefung().minusDays(1) : u.stueck().bis();
-            List<LernplanAnalyse.Belegt> sperren = u.stueck() == null ? belegt : u.stueck().mitFreigabeSperre(belegt);
+            List<LernplanAnalyse.Belegt> sperren = u.stueck() == null || fristVorbei ? belegt : u.stueck().mitFreigabeSperre(belegt);
             int dauer = u.blatt() ? kontext.optionen().einheitMinuten() : u.dauerMin(); // eine Einheit "Blatt n nachholen" dauert wie eine Lerneinheit
-            Optional<LernplanAnalyse.Einheit> platz = bisTag.isBefore(ab) ? Optional.empty()
-                    : Verteilerregeln.ersterPlatz(kontext.optionen(), sperren, andere, u.modulId(), dauer, ab, bisTag, false);
+            Optional<LernplanAnalyse.Einheit> platz = bisTag.isBefore(ersterTag) ? Optional.empty()
+                    : Verteilerregeln.ersterPlatz(kontext.optionen(), sperren, andere, u.modulId(), dauer, ersterTag, bisTag, false, limitFrei);
+            if (ab == Ab.HEUTE && heuteGrund == null && (platz.isEmpty() || !platz.get().datum().equals(heute))) {
+                heuteGrund = Verteilerregeln.grundKeinPlatz(kontext.optionen(), sperren, andere, u.modulId(), dauer, heute).orElse(null);
+            }
+            boolean ueber = platz.isPresent() && platz.get().datum().equals(limitFrei) && andere.stream().filter(e -> e.datum().equals(limitFrei))
+                    .mapToInt(LernplanAnalyse.Einheit::dauerMinuten).sum() + dauer > kontext.optionen().tageslimitMinuten();
             platz.ifPresent(andere::add);
-            vorschlaege.add(new Vorschlag(u, platz.orElse(null)));
+            vorschlaege.add(new Vorschlag(u, platz.orElse(null), ueber));
         }
         vorschlaege.sort(Comparator.comparing(v -> v.einheit().beginn()));
-        return vorschlaege;
+        return new Vorschau(vorschlaege, heuteGrund);
     }
 
     /**

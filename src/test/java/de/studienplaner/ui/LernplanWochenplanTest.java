@@ -198,6 +198,11 @@ class LernplanWochenplanTest {
                 }
 
                 @Override
+                public List<de.studienplaner.service.MaterialPlatzierung.Stueck> materialOhnePlatz(Long profilId, LernplanEntwurf entwurf) {
+                    return List.of();
+                }
+
+                @Override
                 public java.util.Map<LernplanAnalyse.Einheit, de.studienplaner.service.MaterialPlatzierung.Stueck> materialStuecke(Long profilId, LernplanEntwurf entwurf) {
                     return java.util.Map.of(); // kein Material in diesem Aufbau (der Dienst hat hier keine Datenbank)
                 }

@@ -7,6 +7,12 @@ public final class VerteilerText {
     }
 
     public static final String LERNFREI = "Dieser Tag ist lernfrei.";
+    // Die Gründe, warum an einem Tag kein Platz mehr ist (Zeile im Fenster "Überfälliges nachholen").
+    public static final String GRUND_LERNFREI = "Der Tag ist lernfrei.";
+    public static final String GRUND_MODULE = "Module pro Tag erreicht.";
+    public static final String GRUND_EINHEITEN_MODUL = "Einheiten pro Modul und Tag erreicht.";
+    public static final String GRUND_TAGESLIMIT = "Tageslimit erreicht.";
+    public static final String GRUND_ZEIT = "Keine freie Zeit mehr im Lernfenster (Pausen, Arbeit, Termine).";
     public static final String TERMIN = "Dort liegt schon ein Termin.";
     public static final String EINHEIT = "Dort liegt schon eine andere Lerneinheit.";
 

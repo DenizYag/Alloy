@@ -190,6 +190,11 @@ class LernplanSeiteTest {
             }
 
             @Override
+            public List<de.studienplaner.service.MaterialPlatzierung.Stueck> materialOhnePlatz(Long profilId, LernplanEntwurf entwurf) {
+                return ohnePlatzStuecke;
+            }
+
+            @Override
             public java.util.Optional<String> verschiebenSperre(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
                 return java.util.Optional.ofNullable(stuecke.get(alt)).flatMap(s -> de.studienplaner.service.MaterialPlatzierung.fensterSperre(s, neu.datum(), neu.beginn()));
             }
@@ -342,6 +347,8 @@ class LernplanSeiteTest {
     static boolean mischenAntwort = true;
     /** Die Material-Stücke je Einheit, die der Dienst-Stub liefert (Tests der Sperre im Wochenplan; sonst leer). */
     static java.util.Map<LernplanAnalyse.Einheit, de.studienplaner.service.MaterialPlatzierung.Stueck> stuecke = java.util.Map.of();
+    /** Die Stücke ohne Platz, die der Dienst-Stub liefert (Abschnitt Material im Wochenplan; sonst leer). */
+    static List<de.studienplaner.service.MaterialPlatzierung.Stueck> ohnePlatzStuecke = List.of();
     /** Was der Dienst beim Ziehen als verletzte Regeln meldet (leer = alles in Ordnung). */
     static List<String> verschiebenVerstoesse = List.of();
     static final List<Long> MISCH_AUFRUFE = new ArrayList<>();

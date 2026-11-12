@@ -56,6 +56,12 @@ public class MaterialplanService {
         return repository.findByModulId(modulId).map(p -> MaterialplanText.kurzstatus(eingabeVon(p).zeilen())).orElse(MaterialplanText.KEIN_MATERIAL);
     }
 
+    /** Die Summe für die Spalte "Material" („14 Stück“); "–", wenn das Modul keinen Plan hat. */
+    @Transactional(readOnly = true)
+    public String kurzSumme(Long modulId) {
+        return repository.findByModulId(modulId).map(p -> MaterialplanText.summe(eingabeVon(p).zeilen())).orElse(MaterialplanText.KEIN_MATERIAL);
+    }
+
     private Materialtermine.Eingabe eingabeVon(Materialplan p) {
         DayOfWeek tag = DayOfWeek.of(p.getWochentag());
         LocalTime zeit = p.getUhrzeit();

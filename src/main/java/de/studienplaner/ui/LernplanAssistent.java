@@ -61,10 +61,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     /** Die Breite der Spur eines Schalters (aus dem CSS, Raster 4/8), für die Breite der Spalte Material. */
-    private static final double SCHALTER_SPUR = 40;
+    private static final double SCHALTER_SPUR = 28; // kompakter Schalter in der Tabelle (schalter-klein)
     /** Zeilenhöhe der Tabelle; mit der Spalte Material zwei Zeilen hoch (oben Text und Link, darunter der Schalter), Raster 4. */
     private static final double ZEILE = 32;
-    private static final double ZEILE_MIT_MATERIAL = 56;
+    private static final double ZEILE_MIT_MATERIAL = 44;
     private double zeilenHoehe = ZEILE;
 
     private final LernplanService service;
@@ -114,6 +114,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private MaterialZugriff material;
     private Map<Long, de.studienplaner.model.ModulStatus> materialStati = Map.of();
     private Map<Long, String> materialKurz = Map.of();
+    // Die Summe je Modul ("14 Stück") für die Zelle; die Aufschlüsselung (materialKurz) steht im Tooltip.
+    private Map<Long, String> materialSumme = Map.of();
     private TableColumn<ModulZeile, ModulZeile> materialSpalte;
     // Schalter "Stoff einplanen" je Modul in der Spalte Material: nur Module mit Material haben eine Wahl (An = true); materialLaedt: Der Zustand
     // wird nur angezeigt, der Entwurf bleibt unberührt
@@ -289,7 +291,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         ansicht.neuMischenSetzen(() -> neuMischen(ansicht));
         // Material-Einheiten tragen den Titel ihres Stücks und lassen sich nur innerhalb ihres Fensters ziehen (Freigabe bis Abgabe, vor der Prüfung).
         ansicht.materialSetzen(service.materialStuecke(profilId, entwurf), (gezeigt, datum, start) ->
-                service.verschiebenSperre(profilId, entwurf, gezeigt, new LernplanAnalyse.Einheit(gezeigt.modulId(), datum, start, gezeigt.dauerMinuten())));
+                service.verschiebenSperre(profilId, entwurf, gezeigt, new LernplanAnalyse.Einheit(gezeigt.modulId(), datum, start, gezeigt.dauerMinuten())),
+                service.materialOhnePlatz(profilId, entwurf));
         if (woche != null) {
             ansicht.wocheOeffnen(woche);
         }
@@ -769,7 +772,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         materialSp.setSortable(false);
         materialSp.setCellValueFactory(z -> new ReadOnlyObjectWrapper<>(z.getValue()));
         materialSp.setCellFactory(s -> new TableCell<>() {
-            private final SchalterZelle schalter = new SchalterZelle(MaterialplanText.STOFF);
+            private final SchalterZelle schalter = new SchalterZelle(MaterialplanText.STOFF).klein();
             private ModulZeile aktuelleZeile;
 
             {
@@ -808,8 +811,12 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 }
                 schalter.setGesperrt(grund != null ? grund : materialModule.containsKey(z.id()) ? null : MaterialplanText.STOFF_OHNE_MATERIAL);
                 // zwei Zeilen: Kurzstatus und Link, darunter der Schalter (neben dem Panel ist die Spalte höchstens etwa 200 px breit)
-                Label kurzLabel = new Label(kurz);
+                Label kurzLabel = new Label(materialSumme.getOrDefault(z.id(), kurz));
                 kurzLabel.setMinWidth(Region.USE_PREF_SIZE);
+                if (!MaterialplanText.KEIN_MATERIAL.equals(kurz)) {
+                    kurzLabel.setTooltip(TooltipFabrik.geteilt(kurz)); // die Aufschlüsselung: "4 Folien, 2 Skript, 6 Blätter"
+                }
+                link.setMinWidth(Region.USE_PREF_SIZE); // "Materialplan ›" ist immer ganz sichtbar
                 HBox oben = new HBox(8, kurzLabel, link);
                 oben.setAlignment(Pos.CENTER_LEFT);
                 VBox zweiZeilen = new VBox(0, oben, schalter);
@@ -1006,10 +1013,12 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
             return;
         }
         materialStati = material.stati();
-        materialKurz = material.kurzstatus(zeilen.stream().map(ModulZeile::id).filter(id -> id > 0).toList());
+        List<Long> modulIds = zeilen.stream().map(ModulZeile::id).filter(id -> id > 0).toList();
+        materialKurz = material.kurzstatus(modulIds);
+        materialSumme = material.kurzsumme(modulIds);
         materialModule = service.materialModule(profilId, entwurf);
         // Text, Link "Materialplan ›" und Schalter "Stoff einplanen": nach dem längsten Kurzstatus, nie gekürzt
-        double text = materialKurz.values().stream().mapToDouble(t -> new javafx.scene.text.Text(t).getLayoutBounds().getWidth()).max().orElse(0);
+        double text = materialSumme.values().stream().mapToDouble(t -> new javafx.scene.text.Text(t).getLayoutBounds().getWidth()).max().orElse(0);
         double link = new javafx.scene.text.Text(MaterialplanText.LINK).getLayoutBounds().getWidth();
         double schalter = new javafx.scene.text.Text(MaterialplanText.STOFF).getLayoutBounds().getWidth() + 8 + SCHALTER_SPUR + 8
                 + new javafx.scene.text.Text(de.studienplaner.service.SchalterText.AUS).getLayoutBounds().getWidth();

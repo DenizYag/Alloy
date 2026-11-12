@@ -16,6 +16,11 @@ interface MaterialZugriff {
     /** Kurzstatus ("6 Folien, 5 Blätter" oder "–") je Modul-Nummer der angefragten Module. */
     Map<Long, String> kurzstatus(java.util.Collection<Long> modulIds);
 
+    /** Die Summe je Modul für die Spalte Material ("14 Stück"; ohne Material "–"); ohne eigene Umsetzung gilt der Kurzstatus. */
+    default Map<Long, String> kurzsumme(java.util.Collection<Long> modulIds) {
+        return kurzstatus(modulIds);
+    }
+
     /** Öffnet das Formular des Materialplans. */
     void oeffnen(long modulId, String modulName);
 
