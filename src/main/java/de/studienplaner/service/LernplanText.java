@@ -221,6 +221,8 @@ public final class LernplanText {
     public static final String NEU_BERECHNEN_TIPP = "Rechnet den Wochenplan mit den aktuellen Zielen neu und bringt die Standard-Verteilung zurück.";
     public static final String NEU_MISCHEN = "Neu mischen";
     public static final String NEU_MISCHEN_TIPP = "Gefällt dir nicht?";
+    /** Der Text des Knopfes, solange die Maus darüber steht. */
+    public static final String NEU_MISCHEN_HOVER = "Gefällt dir nicht?";
     public static final String NEU_MISCHEN_UNMOEGLICH = "Keine andere Verteilung möglich.";
     public static final String ENTWURF_ERSETZEN_TITEL = "Entwurf ersetzen?";
     public static final String ENTWURF_ERSETZEN_FRAGE = "Du hast Einheiten von Hand verschoben. Diese Verschiebungen gehen verloren, wenn der Entwurf ersetzt wird. Entwurf ersetzen?";

@@ -438,9 +438,13 @@ final class LernplanWochenplanAnsicht extends HBox {
                 neuMischen.run();
             }
         });
-        neuMischenKnopf.setMinWidth(KNOPF_MISCHEN);
-        neuMischenKnopf.setPrefWidth(KNOPF_MISCHEN);
-        neuMischenKnopf.setMaxWidth(KNOPF_MISCHEN);
+        // Beim Darüberfahren steht "Gefällt dir nicht?" statt "Neu mischen"; die Breite bleibt fest (der breitere der beiden Texte).
+        neuMischenKnopf.hoverProperty().addListener((o, alt, jetzt) -> neuMischenKnopf.setText(jetzt ? LernplanText.NEU_MISCHEN_HOVER : LernplanText.NEU_MISCHEN));
+        double mischenBreite = Math.max(KNOPF_MISCHEN, Math.ceil(Math.max(new javafx.scene.text.Text(LernplanText.NEU_MISCHEN_HOVER).getLayoutBounds().getWidth(),
+                new javafx.scene.text.Text(LernplanText.NEU_MISCHEN).getLayoutBounds().getWidth())) + 40);
+        neuMischenKnopf.setMinWidth(mischenBreite);
+        neuMischenKnopf.setPrefWidth(mischenBreite);
+        neuMischenKnopf.setMaxWidth(mischenBreite);
         HBox knoepfe = new HBox(8, neu, neuMischenKnopf);
         rechts.getChildren().addAll(abstand, woche, knoepfe);
     }

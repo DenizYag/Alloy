@@ -203,6 +203,20 @@ public final class TagesZeilen {
         return new Lernzaehlung(geplant, erledigt);
     }
 
+    /**
+     * Die überfälligen, noch offenen Lerneinheiten und Übungsblätter (Frist vorbei, nicht abgehakt) der letzten {@value #UEBERFAELLIG_RUECKBLICK_TAGE} Tage für die
+     * Karte "Heute", die älteste zuerst. Andere Aufgaben erscheinen weiterhin nur im Kalender.
+     */
+    public static List<TagesZeile> ueberfaellige(List<KalenderTermin> termine, LocalDateTime jetzt) {
+        LocalDate von = jetzt.toLocalDate().minusDays(UEBERFAELLIG_RUECKBLICK_TAGE);
+        return zeilen(termine, von, jetzt.toLocalDate()).stream()
+                .filter(z -> z.termin().art() == de.studienplaner.model.KalenderArt.UEBUNGSBLATT ? z.ueberfaellig(jetzt)
+                        : z.termin().art() == de.studienplaner.model.KalenderArt.LERNEINHEIT && !z.termin().aufgabeErledigt() && z.termin().ende() != null
+                        && z.termin().start().toLocalDate().isBefore(jetzt.toLocalDate()))
+                .sorted(Comparator.comparing((TagesZeile z) -> z.termin().ende()).thenComparing(TagesZeile::titel, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     /** So viele Tage zurück sucht "Anstehend" nach überfälligen, noch offenen Aufgaben und Fristen. */
     public static final int UEBERFAELLIG_RUECKBLICK_TAGE = 30;
 

@@ -862,6 +862,14 @@ public class KalenderService {
         return TagesZeilen.fuerTag(termineImZeitraum(studiengangId, tag, tag), tag, jetzt());
     }
 
+    /** Die überfälligen Lerneinheiten und Übungsblätter für die Karte "Heute" ({@link TagesZeilen#ueberfaellige}). */
+    @Transactional(readOnly = true)
+    public List<TagesZeilen.TagesZeile> ueberfaelligeZeilen(Long studiengangId) {
+        LocalDateTime jetzt = jetzt();
+        return TagesZeilen.ueberfaellige(termineImZeitraum(studiengangId, jetzt.toLocalDate().minusDays(TagesZeilen.UEBERFAELLIG_RUECKBLICK_TAGE),
+                jetzt.toLocalDate()), jetzt);
+    }
+
     /**
      * "Anstehend": die kommenden Einträge ab {@code ab} (heute ab der Uhrzeit, ganztägige von heute zählen mit),
      * höchstens {@code tage} Tage voraus und {@code limit} Einträge, nach Datum und Uhrzeit sortiert.

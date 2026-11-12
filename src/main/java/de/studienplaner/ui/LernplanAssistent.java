@@ -225,6 +225,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
             return;
         }
         beruehrt |= ziel > aktuell; // vorwärts gilt als Bedienung, allein zurückblättern nicht
+        if (ziel == 1 && ergebnis != null && !service.analyse(profilId, entwurf).equals(ergebnis)) {
+            materialplanGeaendert(); // seit der letzten Rechnung hat sich etwas geändert (zum Beispiel der Materialplan): erst neu rechnen, dann den Wochenplan zeigen
+        }
         zeigeSchritt(ziel);
     }
 
@@ -776,7 +779,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 String grund = z.angehakt() ? null : zeilenErklaerung(z);
                 Hyperlink link = grund != null ? HilfeLink.gesperrt(MaterialplanText.LINK, grund)
                         // gleicher Link und gleiche Sperre wie im Modul-Panel
-                        : MaterialplanLink.neu(materialStati.get(z.id()), () -> material.oeffnen(z.id(), z.name()), () -> material.versuchPlanen(z.id()));
+                        : MaterialplanLink.neu(materialStati.get(z.id()), () -> material.oeffnen(z.id(), z.name()), () -> neuEinplanen(z.id()));
                 boolean hatMaterial = materialModule.containsKey(z.id()) || !MaterialplanText.KEIN_MATERIAL.equals(kurz);
                 boolean vorher = materialLaedt;
                 materialLaedt = true;
@@ -1123,20 +1126,27 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
      * Planer öffnet im Semester des Plans, und sein Knopf "Zurück zum Lernplaner" führt zu diesem Stand zurück.
      */
     private void neuEinplanen() {
+        neuEinplanen(null);
+    }
+
+    /** Wie oben; mit {@code modulId} ist im Planer dieses Modul vorgewählt ("Versuch planen ›" in Schritt 1), und "Abbrechen" dort führt hierher zurück. */
+    private void neuEinplanen(Long modulId) {
         Runnable rueckweg;
         if (entwurf.planId() == null) {
-            if (entwurfSteuerung == null || !entwurfSteuerung.speichern(this)) {
+            boolean gesichert = entwurfSteuerung != null && entwurfSteuerung.speichern(this);
+            if (!gesichert && modulId == null) {
                 return;
             }
-            Long entwurfId = entwurfSteuerung.geoeffnetId();
-            rueckweg = () -> entwurfOeffner.accept(entwurfId);
+            Long entwurfId = gesichert ? entwurfSteuerung.geoeffnetId() : null;
+            rueckweg = entwurfId == null ? null : () -> entwurfOeffner.accept(entwurfId);
         } else {
             String grund = sperrGrund(2);
-            if (grund != null) {
+            if (grund != null && modulId == null) {
                 FehlerKonzept.amKnopf(grund, fuss == null ? null : fuss.weiter());
                 return;
             }
-            if (!speichernAusfuehren()) {
+            // Mit Modul ("Versuch planen ›") blockiert der Wechsel nie: Ist der Plan nicht speicherbar, bleibt er, wie er gespeichert ist.
+            if (grund == null && !speichernAusfuehren() && modulId == null) {
                 return;
             }
             Long planId = entwurf.planId();
@@ -1145,7 +1155,11 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         }
         ausgangSetzen();
         fertig = true; // gesichert: der Wechsel fragt nicht
-        navigationKontext.accept(Navigationsziel.PLANER, new PlanerEinstieg(entwurf.semester().nummer(), rueckweg));
+        if (modulId != null && material != null) {
+            material.klausurPlanerOeffnen(modulId, rueckweg, entwurf.semester().nummer());
+        } else {
+            navigationKontext.accept(Navigationsziel.PLANER, new PlanerEinstieg(entwurf.semester().nummer(), rueckweg, modulId, true));
+        }
     }
 
     void entwurfOeffnerSetzen(Consumer<Long> oeffner) {
@@ -1201,6 +1215,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
             box.getChildren().add(TrackerRechts.zeile(LernplanText.PANEL_STATUS, LernplanText.statusWort(st), null, statusKlasse(st), false));
             if (st == LernplanStatus.REICHT) {
                 box.getChildren().add(TrackerRechts.hinweis(LernplanText.PANEL_REICHT));
+            } else if (m.gesamtMin() >= m.zielMin()) { // die Zeit reicht, nur für Material fehlt der Platz: Hinweis statt "Reicht"
+                m.warnungen().stream().filter(w -> w.startsWith(MaterialplanText.WARN_PREFIX)).forEach(w -> box.getChildren().add(HilfeLink.satz(w, "lern-hinweis")));
             } else {
                 box.getChildren().add(HilfeLink.satz(LernplanText.fehltSatz(m.zielMin(), m.gesamtMin(), ziel, st == LernplanStatus.REICHT_NICHT),
                         st == LernplanStatus.REICHT_NICHT ? "lern-danger" : "lern-hinweis"));

@@ -53,12 +53,23 @@ public final class LernHeuteText {
         return beginn.format(KURZ);
     }
 
+    /** Der Abschnitt über den überfälligen Lerneinheiten und Blättern in der Karte "Heute". */
+    public static final String UEBERFAELLIG_TITEL = "Überfällig";
+
+    /** Der Hinweis bei überfälligen Blättern: Sie lassen sich nicht nachholen, ihre Frist ist vorbei. */
+    public static final String BLATT_FRIST_VORBEI = "Frist vorbei";
+
+    /** Im Fenster "Überfälliges nachholen": Blätter bleiben liegen, nur Lerneinheiten werden verschoben. */
+    public static String blaetterHinweis(int anzahl) {
+        return (anzahl == 1 ? "1 Blatt" : anzahl + " Blätter") + ": " + BLATT_FRIST_VORBEI + ", es wird nicht verschoben.";
+    }
+
     public static String tageUeberfaellig(long tage) {
         return tage == 1 ? "1 Tag" : tage + " Tage";
     }
 
     public static String ueberfaelligZeile(int anzahl) {
-        return anzahl == 1 ? "1 Einheit überfällig" : anzahl + " Einheiten überfällig";
+        return anzahl + " überfällig";
     }
 
     public static String frage(int anzahl) {

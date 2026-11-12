@@ -38,6 +38,7 @@ final class NachholenDialog {
     private final Button verschieben = new Button(LernHeuteText.VERSCHIEBEN);
     private final Formularbausteine.GrundKnopf verschiebenGrund = new Formularbausteine.GrundKnopf(verschieben);
     private final Label keinPlatz = new Label();
+    private final Label blaetter = new Label();
     private final Stage fenster = new Stage();
 
     private NachholenDialog(NachholenService service, Long profilId, Runnable nachVerschieben) {
@@ -85,7 +86,10 @@ final class NachholenDialog {
         schliessen.setOnAction(event -> fenster.close());
         HBox knoepfe = new HBox(10, verschiebenGrund, schliessen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox wurzel = new VBox(10, erklaerung, tabelle, keinPlatz, knoepfe);
+        blaetter.getStyleClass().add("lern-ueberfaellig"); // Blätter werden nie verschoben: nur der Hinweis "Frist vorbei"
+        blaetter.setWrapText(true);
+        blaetter.setMinHeight(Region.USE_PREF_SIZE);
+        VBox wurzel = new VBox(10, erklaerung, tabelle, keinPlatz, blaetter, knoepfe);
         wurzel.setPadding(new Insets(15));
         Scene szene = new Scene(wurzel, 780, 420);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
@@ -113,6 +117,9 @@ final class NachholenDialog {
         int ohnePlatz = (int) vorschlaege.stream().filter(v -> v.neu() == null).count();
         keinPlatz.setText(ohnePlatz == 0 ? "" : "⚠ " + LernHeuteText.keinPlatzWarnung(ohnePlatz));
         Formularbausteine.sichtbar(keinPlatz, ohnePlatz > 0);
+        int blatt = service.ueberfaelligeBlaetter(profilId);
+        blaetter.setText(blatt == 0 ? "" : "⚠ " + LernHeuteText.blaetterHinweis(blatt));
+        Formularbausteine.sichtbar(blaetter, blatt > 0);
         verschiebenGrund.setGrund(vorschlaege.isEmpty() ? LernHeuteText.NICHTS_ZU_VERTEILEN
                 : vorschlaege.stream().anyMatch(v -> v.neu() != null) ? null : LernHeuteText.NICHTS_ZU_VERSCHIEBEN);
     }
@@ -141,6 +148,10 @@ final class NachholenDialog {
 
     String platzhalterFuerTest() {
         return ((Label) tabelle.getPlaceholder()).getText();
+    }
+
+    String blaetterFuerTest() {
+        return blaetter.isVisible() ? blaetter.getText() : "";
     }
 
     String keinPlatzFuerTest() {

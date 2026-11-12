@@ -285,13 +285,28 @@ public class LernplanService {
         if (!vor.stuecke().isEmpty()) {
             MaterialPlatzierung.Ergebnis material = MaterialPlatzierung.platziere(vor.eingabe().optionen(), vor.eingabe().belegt(), einheiten, vor.stuecke(),
                     vor.eingabe().heute(), vor.eingabe().planStart());
-            material.gesetzt().forEach(g -> {
+            // Ein Stück ohne Platz zählt nicht aufs Lernziel: Die Minuten kommen vom Modul weg und der Verteiler rechnet neu (höchstens zweimal nachgerechnet).
+            for (int lauf = 0; lauf < 2 && !material.ohnePlatz().isEmpty(); lauf++) {
+                Map<Long, Integer> abzug = new java.util.HashMap<>();
+                material.ohnePlatz().forEach(o -> abzug.merge(o.stueck().modulId(), vor.eingabe().optionen().einheitMinuten(), Integer::sum));
+                LernplanAnalyse.Eingabe kleiner = new LernplanAnalyse.Eingabe(vor.eingabe().heute(), vor.eingabe().planStart(), vor.eingabe().module().stream()
+                        .map(m -> new LernplanAnalyse.ModulEingabe(m.id(), m.name(), m.lp(), m.pruefung(), m.klausur(), m.eigenerStunden(), m.ziel(), m.erledigtMin(),
+                                Math.max(0, m.geplantMin() - abzug.getOrDefault(m.id(), 0)))).toList(), vor.eingabe().belegt(), vor.eingabe().optionen());
+                ergebnis = LernplanAnalyse.analysiere(kleiner);
+                einheiten.clear();
+                einheiten.addAll(ergebnis.einheiten());
+                module = ergebnis.module();
+                material = MaterialPlatzierung.platziere(vor.eingabe().optionen(), vor.eingabe().belegt(), einheiten, vor.stuecke(),
+                        vor.eingabe().heute(), vor.eingabe().planStart());
+            }
+            for (MaterialPlatzierung.Gesetzt g : material.gesetzt()) {
                 einheiten.add(g.einheit());
                 stueck.put(g.einheit(), g.stueck());
-            });
-            if (!material.ohnePlatz().isEmpty()) {
+            }
+            final List<MaterialPlatzierung.Ohne> ohne = material.ohnePlatz();
+            if (!ohne.isEmpty()) {
                 module = module.stream().map(m -> {
-                    List<String> extra = material.ohnePlatz().stream().filter(o -> o.stueck().modulId() == m.id()).map(MaterialPlatzierung.Ohne::warnung).toList();
+                    List<String> extra = ohne.stream().filter(o -> o.stueck().modulId() == m.id()).map(MaterialPlatzierung.Ohne::warnung).toList();
                     if (extra.isEmpty()) {
                         return m;
                     }

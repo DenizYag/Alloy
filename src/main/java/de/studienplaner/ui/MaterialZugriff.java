@@ -21,4 +21,12 @@ interface MaterialZugriff {
 
     /** Öffnet die Versuchsseite des Moduls. */
     void versuchPlanen(long modulId);
+
+    /**
+     * Öffnet den Klausur-Planer im Semester des Lern-Planers mit diesem Modul vorgewählt; "Abbrechen" dort führt über {@code rueckweg} zum Lern-Planer zurück.
+     * Ohne eigene Umsetzung gilt die Versuchsseite des Moduls.
+     */
+    default void klausurPlanerOeffnen(long modulId, Runnable rueckweg, int semester) {
+        versuchPlanen(modulId);
+    }
 }

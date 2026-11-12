@@ -796,13 +796,19 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         formular[0] = new VersuchFormular(modulService, klausurService, studiengang,
                 VersuchFormular.Layout.EINGEBETTET,
                 text -> {
+                    abbrechenRueckweg = null;
                     neuLaden();
                     zeigeMeldung(text, Color.GREEN);
                 },
                 () -> {
-                    // Abbrechen: wieder im Erstellen-Modus, nichts mehr als bearbeitet gekennzeichnet.
+                    // Abbrechen: wieder im Erstellen-Modus, nichts mehr als bearbeitet gekennzeichnet; kam man von woanders, geht es dorthin zurück.
                     tabelle.getSelectionModel().clearSelection();
                     erstellenModus.run();
+                    if (abbrechenRueckweg != null) {
+                        Runnable zurueck = abbrechenRueckweg;
+                        abbrechenRueckweg = null;
+                        zurueck.run();
+                    }
                 },
                 v -> tabelle.getItems().stream().filter(z -> z.versuchId().equals(v.id())).findFirst()
                         .ifPresent(z -> entfernen(z, semester)));
@@ -853,6 +859,22 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         obenZeigen();
     }
 
+    private Runnable abbrechenRueckweg;
+
+    /**
+     * Der Weg zurück, den "Abbrechen" im Formular "Versuch einplanen" geht (der Ort, von dem man kam); nach dem ersten Speichern oder Abbrechen entfällt er.
+     */
+    void abbrechenRueckwegSetzen(Runnable zurueck) {
+        this.abbrechenRueckweg = zurueck;
+    }
+
+    /** Wählt das Modul im Formular "Versuch einplanen" vor (Semester wie beim Öffnen gewählt); die Vorwahl zählt nicht als Änderung. */
+    void modulVorwaehlen(long modulId) {
+        if (aktuellesFormular != null) {
+            aktuellesFormular.modulVorwaehlen(modulId);
+        }
+    }
+
     private Runnable importOeffner;
 
     /** Der Knopf "Klausur-Termin-Import" steht ganz rechts in der Knopfzeile des Formulars (neben Einplanen und Abbrechen). */
@@ -883,6 +905,10 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     javafx.scene.Node zurueckZeileFuerTest() {
         return getTop();
+    }
+
+    VersuchFormular formularFuerTest() {
+        return aktuellesFormular;
     }
 
     int gewaehltesSemesterFuerTest() {

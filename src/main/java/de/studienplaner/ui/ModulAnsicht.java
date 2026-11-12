@@ -171,7 +171,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         steuerung = new RechtspanelSteuerung<>(tabelle, ModulZeile::id,
                 () -> PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(studiengang.getId()), this::neuesModul),
                 z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul,
-                        () -> versucheOeffnen(z), materialOeffner == null ? null : () -> materialOeffner.accept(z)));
+                        () -> versucheOeffnen(z), materialOeffner == null ? null : () -> materialOeffner.accept(z),
+                        planerOeffner == null ? null : () -> planerOeffner.accept(z)));
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);
@@ -266,6 +267,14 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     /** Ersetzt Tabelle und Formular durch die Versuchsseite des Moduls. */
+    /** Setzt den Öffner für "Versuch planen ›": der Klausur-Planer mit diesem Modul und dem passenden Semester; "Abbrechen" führt hierher zurück. */
+    void planerOeffnerSetzen(java.util.function.Consumer<ModulZeile> oeffner) {
+        this.planerOeffner = oeffner;
+        steuerung.anzeigen();
+    }
+
+    private java.util.function.Consumer<ModulZeile> planerOeffner;
+
     /** Setzt den Öffner für den Link "Materialplan ›" im Modul-Panel. */
     void materialplanOeffnerSetzen(java.util.function.Consumer<ModulZeile> oeffner) {
         this.materialOeffner = oeffner;

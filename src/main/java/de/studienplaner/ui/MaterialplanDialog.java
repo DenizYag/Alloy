@@ -69,7 +69,22 @@ final class MaterialplanDialog {
     private final DatePicker letzte = datum(null);
     private final ComboBox<Integer> rhythmus = new ComboBox<>();
     // Zahlenfeld in Tagen: größer als 0 = Frist, 0 oder leer = keine (Ausnahme von der Schalter-Regel: Zahl mit der Bedeutung "0 oder leer = aus").
-    private final TextField frist = new TextField(String.valueOf(Materialtermine.STANDARD_FRIST_TAGE));
+    // Tippen und Einfügen nehmen nur Ziffern (höchstens drei) an; Buchstaben, Minus und Komma werden nicht eingetragen. Ein Wert über 90 bleibt ein Feldfehler.
+    private final TextField frist = new TextField(String.valueOf(Materialtermine.STANDARD_FRIST_TAGE)) {
+        @Override
+        public void replaceText(int von, int bis, String text) {
+            if (text.matches("\\d*") && (getText().length() - (bis - von) + text.length()) <= 3) {
+                super.replaceText(von, bis, text);
+            }
+        }
+
+        @Override
+        public void replaceSelection(String text) {
+            if (text.matches("\\d*") && (getText().length() - (getSelection().getLength()) + text.length()) <= 3) {
+                super.replaceSelection(text);
+            }
+        }
+    };
     private final Button speichernKnopf = new Button(MaterialplanText.SPEICHERN);
     private final VBox ausfallZeilen = new VBox(6);
     private final List<AusfallZeile> ausfall = new ArrayList<>();

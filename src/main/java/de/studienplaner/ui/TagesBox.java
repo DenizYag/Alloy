@@ -74,6 +74,7 @@ class TagesBox extends VBox {
         this.service = service;
         this.studiengangId = studiengangId;
         this.heute = service.heute();
+        this.ueberfaelligQuelle = () -> List.of(); // ohne Quelle kein Abschnitt "Überfällig" (StudienplanerFx setzt sie)
         this.symbole = symbole;
         this.eintragOeffnen = eintragOeffnen;
         this.symbole.nachAenderung(this::anzeigen);
@@ -132,6 +133,7 @@ class TagesBox extends VBox {
             }
         });
         anzeigen();
+        Fortschrittsmelder.binden(this, this::anzeigen); // ein Haken in Kalender oder Lern-Planer und das Nachholen ändern auch den Abschnitt "Überfällig"
     }
 
     /** Kleiner, flacher Knopf ohne grauen Standardhintergrund. */
@@ -152,6 +154,8 @@ class TagesBox extends VBox {
     }
 
     private HBox unten;
+    // Woher der Abschnitt "Überfällig" seine Zeilen holt; Standard: keine (StudienplanerFx setzt die überfälligen Lerneinheiten und Blätter)
+    private java.util.function.Supplier<List<TagesZeile>> ueberfaelligQuelle;
     private Button nachholenKnopf;
     private java.util.function.IntSupplier ueberfaellige = () -> 0;
     private Hyperlink importHinweis;
@@ -170,6 +174,12 @@ class TagesBox extends VBox {
         getChildren().add(getChildren().indexOf(unten), nachholenKnopf);
         nachholenAktualisieren();
         Fortschrittsmelder.binden(this, this::nachholenAktualisieren);
+    }
+
+    /** Die Quelle des Abschnitts "Überfällig" (überfällige Lerneinheiten und Blätter, abhakbar); die Karte zeigt sie sofort. */
+    void ueberfaelligSetzen(java.util.function.Supplier<List<TagesZeile>> quelle) {
+        this.ueberfaelligQuelle = quelle;
+        anzeigen();
     }
 
     private void nachholenAktualisieren() {
@@ -206,6 +216,10 @@ class TagesBox extends VBox {
         eintraege.getChildren().clear();
         angezeigt.clear();
         zeilenKnoten.clear();
+        // Überfällig (nur am heutigen Tag): Lerneinheiten und Übungsblätter mit vorbeigegangener Frist, abhakbar; steht über allem anderen.
+        if (tag.equals(heute)) {
+            gruppeZeigen(de.studienplaner.service.LernHeuteText.UEBERFAELLIG_TITEL, ueberfaelligQuelle.get(), jetzt);
+        }
         if (zeilen.isEmpty()) {
             Label leer = new Label("Für diesen Tag ist nichts geplant.");
             leer.setStyle(Formularbausteine.GRAUER_TEXT);

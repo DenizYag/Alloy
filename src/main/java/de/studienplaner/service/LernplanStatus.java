@@ -14,6 +14,11 @@ public enum LernplanStatus {
     /** Unter diesem Anteil des Ziels (in Prozent) reicht die Zeit nicht. */
     public static final int KNAPP_AB_PROZENT = Lernstufenbewertung.DANGER_SCHWELLE_PROZENT;
 
+    /** Hat der Verteiler für mindestens ein Material-Stück des Moduls keinen Platz gefunden (Warnung mit {@link MaterialplanText#WARN_PREFIX})? */
+    public static boolean materialFehlt(ModulErgebnis m) {
+        return m.warnungen().stream().anyMatch(w -> w.startsWith(MaterialplanText.WARN_PREFIX));
+    }
+
     /** @return null, wenn das Modul nicht im Plan steht (kein Termin oder keine Punkte) */
     public static LernplanStatus von(ModulErgebnis m) {
         if (m.zustand() == Zustand.OHNE_TERMIN || m.zustand() == Zustand.OHNE_LP || m.zielMin() <= 0) {
@@ -21,7 +26,7 @@ public enum LernplanStatus {
         }
         long gesamt = m.gesamtMin() * 100;
         if (gesamt >= m.zielMin() * 100) {
-            return REICHT;
+            return materialFehlt(m) ? KNAPP : REICHT; // fehlt für ein Material-Stück der Platz, steht nie "Reicht"
         }
         return gesamt >= m.zielMin() * KNAPP_AB_PROZENT ? KNAPP : REICHT_NICHT;
     }

@@ -83,6 +83,21 @@ public class NachholenService {
         return pruefungen;
     }
 
+    /** Wie viele Übungsblätter überfällig sind (Frist vorbei, nicht abgehakt); sie werden nie verschoben, nur gezählt und angezeigt. */
+    public int ueberfaelligeBlaetter(Long profilId) {
+        return (int) kalenderService.ueberfaelligeZeilen(profilId).stream().filter(z -> z.termin().art() == KalenderArt.UEBUNGSBLATT).count();
+    }
+
+    /**
+     * Die Zeilen für den Abschnitt "Überfällig" der Karte "Heute": dieselben überfälligen Lerneinheiten wie {@link #ueberfaellige} (die Zahl in der Box stimmt so
+     * mit der Karte überein) und die überfälligen Übungsblätter; die älteste Frist zuerst.
+     */
+    public List<TagesZeilen.TagesZeile> ueberfaelligeZeilen(Long profilId) {
+        java.util.Set<Long> einheiten = ueberfaellige(profilId).stream().map(Ueberfaellig::eintragId).collect(Collectors.toSet());
+        return kalenderService.ueberfaelligeZeilen(profilId).stream()
+                .filter(z -> z.termin().art() == KalenderArt.UEBUNGSBLATT || einheiten.contains(z.termin().eintragId())).toList();
+    }
+
     /** Die überfälligen Einheiten, die ältesten zuerst. */
     public List<Ueberfaellig> ueberfaellige(Long profilId) {
         LocalDate heute = lernplanService.heute();
@@ -174,7 +189,7 @@ public class NachholenService {
         TagesZeilen.Lernzaehlung heuteLernen = TagesZeilen.lernzaehlung(kalenderService.tagesZeilen(profilId, heute));
         int geplant = heuteLernen.geplant();
         int erledigt = heuteLernen.erledigt();
-        int ueberfaellig = ueberfaellige(profilId).size();
+        int ueberfaellig = ueberfaellige(profilId).size() + ueberfaelligeBlaetter(profilId);
         Optional<LernplanPlan> aktiv = lernplanService.plaene(profilId).stream().filter(LernplanPlan::aktiv).findFirst();
         if (aktiv.isEmpty()) {
             return new Fortschritt(false, null, 0, 0, 0, ueberfaellig, geplant, erledigt);

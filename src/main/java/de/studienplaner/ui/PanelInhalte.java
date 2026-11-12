@@ -128,6 +128,11 @@ final class PanelInhalte {
 
     /** Wie oben; mit {@code material} steht der Link "Materialplan ›" dabei (Folien und Übungsblätter des Moduls planen). */
     static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material) {
+        return modul(z, detail, studiengang, neu, versuche, material, null);
+    }
+
+    /** Wie oben; {@code planen} öffnet den Klausur-Planer mit diesem Modul ("Versuch planen ›" in der Blase des Materialplan-Links); ohne gilt die Versuchsseite. */
+    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material, Runnable planen) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Modul");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -170,7 +175,7 @@ final class PanelInhalte {
         }
         if (material != null) {
             // Nur ein offenes Modul bekommt einen Materialplan; sonst ist der Link grau, der Klick zeigt eine Blase und öffnet nichts.
-            box.getChildren().add(MaterialplanLink.neu(z.status(), material, versuche));
+            box.getChildren().add(MaterialplanLink.neu(z.status(), material, planen != null ? planen : versuche));
         }
         hinzufuegen(box, "Modul hinzufügen", neu);
         return box;

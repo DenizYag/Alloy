@@ -950,6 +950,12 @@ class VersuchFormular extends VBox {
         zustandMerken();
     }
 
+    /** Wählt das Modul in der Liste vor (nur beim Einplanen); die Vorwahl zählt nicht als Änderung. Gibt es das Modul dort nicht, bleibt alles leer. */
+    void modulVorwaehlen(long modulId) {
+        modulAuswahl.getItems().stream().filter(m -> m.id() == modulId).findFirst().ifPresent(modulAuswahl::setValue);
+        zustandMerken();
+    }
+
     /** Gemeinsame Vorbereitung beider Modi für einen neuen Versuch. */
     private void neuVorbereiten(Modus neuerModus, String titelText) {
         modus = neuerModus;

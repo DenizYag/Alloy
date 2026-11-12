@@ -352,6 +352,7 @@ public class StudienplanerFx extends Application {
                                 Navigationsziel.KALENDER),
                         new KachelSymbole(kalenderService, jobService));
         Long profilId = aktuellesProfil.getId();
+        box.ueberfaelligSetzen(() -> spring.getBean(de.studienplaner.service.NachholenService.class).ueberfaelligeZeilen(profilId));
         box.importHinweisSetzen(() -> klausurService.aktuelleKlausuren(profilId).stream().anyMatch(z -> z.datum() == null),
                 () -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
         return box;
@@ -372,6 +373,9 @@ public class StudienplanerFx extends Application {
             ansicht.materialplanOeffnerSetzen(z -> MaterialplanDialog.zeigen(layout.getScene().getWindow(),
                     spring.getBean(de.studienplaner.service.MaterialplanService.class), aktuellesProfil.getId(), z.id(), z.name(),
                     kalenderService.heute()));
+            // "Versuch planen ›": der Klausur-Planer mit diesem Modul und seinem Semester; "Abbrechen" führt zurück zum Modul-Panel.
+            ansicht.planerOeffnerSetzen(z -> nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(
+                    Math.max(1, aktuellesProfil.getAktuellesSemester()), () -> nav.geheZu(Navigationsziel.MODULE), z.id(), false)));
             zeigeUnterseite(ansicht, Navigationsziel.MODULE);
             if (kontext instanceof Long modulId) {
                 ansicht.versucheFuerModulOeffnen(modulId);
@@ -409,7 +413,13 @@ public class StudienplanerFx extends Application {
             planer.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
             planer.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
             if (semester instanceof PlanerEinstieg e && e.zurueck() != null) {
-                planer.zurueckZumLernplanerSetzen(e.zurueck());
+                if (e.zurueckKnopf()) {
+                    planer.zurueckZumLernplanerSetzen(e.zurueck());
+                }
+                planer.abbrechenRueckwegSetzen(e.zurueck());
+            }
+            if (semester instanceof PlanerEinstieg e && e.modulId() != null) {
+                planer.modulVorwaehlen(e.modulId());
             }
             zeigeUnterseite(planer, Navigationsziel.PLANER);
         });
@@ -526,6 +536,11 @@ public class StudienplanerFx extends Application {
             @Override
             public void versuchPlanen(long modulId) {
                 nav.geheZu(Navigationsziel.MODULE, modulId);
+            }
+
+            @Override
+            public void klausurPlanerOeffnen(long modulId, Runnable rueckweg, int semester) {
+                nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(semester, rueckweg, modulId, true));
             }
         };
     }

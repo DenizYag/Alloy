@@ -15,7 +15,7 @@ import java.util.Set;
 
 /**
  * "Neu mischen" im Wochenplan (reine Klasse, kein Spring, kein JavaFX): Die Lerneinheiten eines Vorschlags kommen mit einem Zufall (Startwert) auf andere
- * Tage, die Anzahl je Modul und die Dauer bleiben. Jede neue Lage hält alle Regeln der {@link Verteilerregeln} (Lernzeit, lernfreie Tage, Arbeitsabstand,
+ * Tage <b>derselben Woche</b> (Montag bis Sonntag, ab Planstart), die Anzahl je Modul und die Dauer bleiben, die Stunden jeder Woche auch. Jede neue Lage hält alle Regeln der {@link Verteilerregeln} (Lernzeit, lernfreie Tage, Arbeitsabstand,
  * Pausen, Module und Einheiten pro Tag, Tageslimit) und liegt vor der Prüfung ihres Moduls. Feste Einheiten (zum Beispiel Material-Stücke mit ihrem
  * Fenster) bleiben liegen. Gleicher Startwert gibt dieselbe Verteilung.
  */
@@ -51,7 +51,7 @@ public final class LernplanMischer {
             boolean alleGesetzt = true;
             for (Einheit alt : reihenfolge) {
                 LocalDate bis = pruefung.containsKey(alt.modulId()) && pruefung.get(alt.modulId()) != null ? pruefung.get(alt.modulId()).minusDays(1) : letzter;
-                List<LocalDate> tage = new ArrayList<>(ab.datesUntil(bis.plusDays(1)).toList());
+                List<LocalDate> tage = new ArrayList<>(wochentage(alt.datum(), ab, bis));
                 Collections.shuffle(tage, zufall);
                 Optional<Einheit> platz = Optional.empty();
                 for (LocalDate tag : tage) {
@@ -71,6 +71,18 @@ public final class LernplanMischer {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Die Tage, auf die eine Einheit wechseln darf: nur die ihrer eigenen Woche (Montag bis Sonntag), nicht vor {@code ab} (Planstart) und nicht nach {@code bis}.
+     * So bleiben die Stunden jeder Woche gleich und nichts wandert in eine andere Woche. Liegt kein Tag der Woche im Bereich, bleibt der eigene Tag.
+     */
+    static List<LocalDate> wochentage(LocalDate datum, LocalDate ab, LocalDate bis) {
+        LocalDate montag = datum.minusDays(datum.getDayOfWeek().getValue() - 1L);
+        LocalDate von = montag.isBefore(ab) ? ab : montag;
+        LocalDate letzter = montag.plusDays(6).isAfter(bis) ? bis : montag.plusDays(6);
+        List<LocalDate> tage = von.isAfter(letzter) ? List.of() : von.datesUntil(letzter.plusDays(1)).toList();
+        return tage.isEmpty() ? List.of(datum) : tage;
     }
 
     /** Hat sich mindestens ein Teil der Einheiten auf einen anderen Tag verlegt (verglichen wird je Modul und Tag die Zahl der Einheiten)? */
