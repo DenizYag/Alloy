@@ -529,6 +529,13 @@ public class StudienplanerFx extends Application {
             }
 
             @Override
+            public java.util.Map<Long, String> kurzsumme(java.util.Collection<Long> modulIds) {
+                java.util.Map<Long, String> karte = new java.util.HashMap<>();
+                modulIds.forEach(id -> karte.put(id, dienst.kurzSumme(id)));
+                return karte;
+            }
+
+            @Override
             public java.util.Map<Long, String> kurzstatus(java.util.Collection<Long> modulIds) {
                 java.util.Map<Long, String> karte = new java.util.HashMap<>();
                 modulIds.forEach(id -> karte.put(id, dienst.kurzstatus(id)));
@@ -572,7 +579,7 @@ public class StudienplanerFx extends Application {
                         de.studienplaner.service.DatenPfad.standardDatenordner(StudienplanerFx.class)),
                 geoeffneterOrdner().orElse(ort.datenordner()),
                 de.studienplaner.service.DatenSicherungText.letzteZeile(de.studienplaner.service.DatenSicherung.letzte(ort))));
-        ansicht.beispielSetzen(beispielAktion());
+        ansicht.beispielSetzen(beispielAktion(), statusAktualisieren); // der Profilzähler unten zählt das neue Beispielprofil gleich mit
         ansicht.reiterOeffnen(reiter);
         zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }
@@ -598,6 +605,7 @@ public class StudienplanerFx extends Application {
                     return java.util.Optional.of(de.studienplaner.service.BeispielProfilText.SICHERUNG_FEHLT);
                 }
                 dienst.anlegen();
+                statusAktualisieren.run(); // der Profilzähler unten zählt das neue Beispielprofil gleich mit
                 return java.util.Optional.empty();
             }
 

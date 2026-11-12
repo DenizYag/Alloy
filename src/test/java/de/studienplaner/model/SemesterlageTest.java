@@ -17,7 +17,7 @@ class SemesterlageTest {
     @Test
     void dasDropdownHatVierEintraegeInDieserReihenfolge() {
         assertThat(java.util.Arrays.stream(Semesterlage.values()).map(Semesterlage::getAuswahlname))
-                .containsExactly("Wintersemester", "Sommersemester", "Jedes Semester", "Unbekannt");
+                .containsExactly("Nur WiSe", "Nur SoSe", "Jedes Semester", "Unbekannt");
     }
 
     @Test

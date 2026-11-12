@@ -339,7 +339,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     /** Innenabstand der Zelle um den Chip des Bereichs (6 px links und rechts, der Chip bringt seinen eigenen mit) plus 2 px Luft für die Zellenränder. */
     private static final double CHIP_LUFT = 14;
 
-    /** Das letzte Semester des Studienverlaufs (für "Jedes Semester" in der Spalte Semester). */
+    /** Das letzte Semester des Studienverlaufs (für "Alle Semester" in der Spalte Semester). */
     private int letztesSemester;
     private TableColumn<ModulZeile, ?> bereichSpalte;
     private TableColumn<ModulZeile, ?> angebotenSpalte;
@@ -417,9 +417,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         if (zeile.geplanteSemester().isEmpty()) {
             return "–";
         }
-        // In jedem Semester des Studienverlaufs geplant: kurz "Jedes Semester" (der Tooltip schreibt alle aus).
+        // In jedem Semester des Studienverlaufs geplant: kurz "Alle Semester" (der Tooltip schreibt alle aus).
         if (!lang && de.studienplaner.service.SemesterListeText.jedes(zeile.geplanteSemester(), letztesSemester)) {
-            return de.studienplaner.service.SemesterListeText.JEDES;
+            return de.studienplaner.service.SemesterListeText.ALLE;
         }
         return zeile.geplanteSemester().stream()
                 .map(n -> Formularbausteine.semesterMitLage(studiengang, n))

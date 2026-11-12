@@ -220,8 +220,16 @@ final class OptionenAnsicht extends VBox {
     private BeispielAktion beispiel;
 
     void beispielSetzen(BeispielAktion beispiel) {
-        this.beispiel = beispiel;
+        beispielSetzen(beispiel, () -> { });
     }
+
+    /** @param nachAenderung läuft nach jedem gelungenen Anlegen oder Löschen (der Profilzähler unten im Fenster wird neu gezählt) */
+    void beispielSetzen(BeispielAktion beispiel, Runnable nachAenderung) {
+        this.beispiel = beispiel;
+        this.beispielGeaendert = nachAenderung;
+    }
+
+    private Runnable beispielGeaendert = () -> { };
 
     Button beispielAnlegenFuerTest() {
         return beispielAnlegen;
@@ -254,6 +262,7 @@ final class OptionenAnsicht extends VBox {
         if (fehler.isPresent()) {
             FehlerKonzept.amKnopf(fehler.get(), beispielAnlegen);
         } else {
+            beispielGeaendert.run();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, BeispielProfilText.ANGELEGT);
         }
     }
@@ -273,6 +282,7 @@ final class OptionenAnsicht extends VBox {
         if (fehler.isPresent()) {
             FehlerKonzept.amKnopf(fehler.get(), beispielLoeschen);
         } else {
+            beispielGeaendert.run();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, BeispielProfilText.GELOESCHT);
         }
     }

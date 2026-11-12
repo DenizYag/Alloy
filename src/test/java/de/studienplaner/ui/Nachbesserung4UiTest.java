@@ -241,7 +241,7 @@ class Nachbesserung4UiTest {
                     zellen.add(z.getText());
                 }
             }
-            assertThat(zellen).as("Zellen: " + zellen).contains("Jedes Semester");
+            assertThat(zellen).as("Zellen: " + zellen).contains("Alle Semester");
             assertThat(zellen).anySatisfy(t -> assertThat(t).startsWith("S2").doesNotContain(","));
             assertThat(zellen).allSatisfy(t -> assertThat(t).doesNotContain("…"));
             return null;

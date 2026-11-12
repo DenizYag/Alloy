@@ -5,10 +5,11 @@ package de.studienplaner.model;
  * Winter- oder Sommersemester ist.
  */
 public enum Semesterlage {
-    // Anzeigename für Tabellenspalten, Langname für Meldungen, Kürzel z. B. für "Semester 3 (WiSe)", Auswahlname im Dropdown.
-    WINTER("Nur WiSe", "Wintersemester", "WiSe", "Wintersemester"),
-    SOMMER("Nur SoSe", "Sommersemester", "SoSe", "Sommersemester"),
-    BEIDE("Beide Semester", "Winter- und Sommersemester", "WiSe/SoSe", "Jedes Semester"),
+    // Anzeigename (EINE zentrale Bezeichnung für Spalte, Formular, Panel und Dropdown: "Nur WiSe", "Nur SoSe", "Jedes Semester"), Langname für Meldungen,
+    // Kürzel z. B. für "Semester 3 (WiSe)", Auswahlname = Anzeigename.
+    WINTER("Nur WiSe", "Wintersemester", "WiSe", "Nur WiSe"),
+    SOMMER("Nur SoSe", "Sommersemester", "SoSe", "Nur SoSe"),
+    BEIDE("Jedes Semester", "Winter- und Sommersemester", "WiSe/SoSe", "Jedes Semester"),
     // Das Handbuch sagt nichts dazu: Im Planer gilt das wie "keine Einschränkung" (wie BEIDE).
     UNBEKANNT("Unbekannt", "unbekannt", "?", "Unbekannt");
 
@@ -38,7 +39,7 @@ public enum Semesterlage {
         return langname;
     }
 
-    /** Der Eintrag im Dropdown "Angeboten": Wintersemester, Sommersemester, Jedes Semester, Unbekannt. */
+    /** Der Eintrag im Dropdown "Angeboten": dieselbe Bezeichnung wie die Anzeige (Nur WiSe, Nur SoSe, Jedes Semester, Unbekannt). */
     public String getAuswahlname() {
         return auswahlname;
     }

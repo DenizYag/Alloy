@@ -318,9 +318,12 @@ final class Formularbausteine {
             protected void updateItem(ModulZeile modul, boolean leer) {
                 super.updateItem(modul, leer);
                 if (leer || modul == null) {
+                    // Eine leere (wiederverwendete) Zelle behält nichts von der Zeile davor: auch die orange Markierung geht zurück.
                     setText(null);
+                    setGraphic(null);
                     setStyle("");
                     setTooltip(null);
+                    pseudoClassStateChanged(WARNFELD, false);
                     return;
                 }
                 setText(modul.versuchText());

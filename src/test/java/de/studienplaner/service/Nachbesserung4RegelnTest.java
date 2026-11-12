@@ -102,7 +102,7 @@ class Nachbesserung4RegelnTest {
         assertThat(SemesterListeText.jedes(List.of(2, 3, 4, 5, 6), 6)).as("S1 fehlt").isFalse();
         assertThat(SemesterListeText.jedes(List.of(1), 1)).as("ein einziges Semester ist kein Jedes").isFalse();
         assertThat(SemesterListeText.jedes(List.of(1, 2, 3, 4, 5, 6, 7), 6)).as("mehr als der Verlauf: gilt trotzdem").isTrue();
-        assertThat(SemesterListeText.JEDES).isEqualTo("Jedes Semester").doesNotContain("…");
+        assertThat(SemesterListeText.ALLE).isEqualTo("Alle Semester").doesNotContain("…");
         assertThat(SemesterListeText.letztes(6, 3, 8)).as("das höchste geplante Semester zählt").isEqualTo(8);
         assertThat(SemesterListeText.letztes(6, 7, 2)).isEqualTo(7);
         assertThat(SemesterListeText.letztes(6, 3, 99)).as("höchstens 20").isEqualTo(Studienverlauf.MAX_SEMESTER);

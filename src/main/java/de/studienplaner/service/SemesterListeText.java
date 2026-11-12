@@ -5,12 +5,13 @@ import java.util.stream.IntStream;
 
 /**
  * Die Spalte "Semester" der Tabelle Module (reine Klasse, kein Spring, kein JavaFX): Steht ein Modul in jedem Semester des Studienverlaufs (S1 bis zum letzten),
- * steht dort "Jedes Semester" statt einer langen Liste. Das letzte Semester ist wie im Semesterbaum des Planers die größte der Zahlen Regelstudienzeit,
- * aktuelles Semester und höchstes geplantes Semester (höchstens {@link Studienverlauf#MAX_SEMESTER}); "Jedes Semester" gilt erst ab zwei Semestern.
+ * steht dort "Alle Semester" statt einer langen Liste. Das letzte Semester ist wie im Semesterbaum des Planers die größte der Zahlen Regelstudienzeit,
+ * aktuelles Semester und höchstes geplantes Semester (höchstens {@link Studienverlauf#MAX_SEMESTER}); "Alle Semester" gilt erst ab zwei Semestern.
  */
 public final class SemesterListeText {
 
-    public static final String JEDES = "Jedes Semester";
+    /** In der Spalte "Semester" (Plan): "Alle Semester"; "Jedes Semester" heißt dagegen das Angebot des Moduls (Spalte "Angeboten"). */
+    public static final String ALLE = "Alle Semester";
 
     private SemesterListeText() {
     }
