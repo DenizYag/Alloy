@@ -218,8 +218,13 @@ public final class LernplanText {
     public static final String WOCHE_VOR = "Nächste Woche";
     public static final String WOCHE_HEUTE = "Heute";
     public static final String NEU_BERECHNEN = "Neu berechnen";
-    public static final String NEU_BERECHNEN_TIPP = "Rechnet den Wochenplan mit den aktuellen Zielen neu.";
-    public static final String RECHTS_TITEL = "Dein Wochenplan";
+    public static final String NEU_BERECHNEN_TIPP = "Rechnet den Wochenplan mit den aktuellen Zielen neu und bringt die Standard-Verteilung zurück.";
+    public static final String NEU_MISCHEN = "Neu mischen";
+    public static final String NEU_MISCHEN_TIPP = "Gefällt dir nicht?";
+    public static final String NEU_MISCHEN_UNMOEGLICH = "Keine andere Verteilung möglich.";
+    public static final String ENTWURF_ERSETZEN_TITEL = "Entwurf ersetzen?";
+    public static final String ENTWURF_ERSETZEN_FRAGE = "Du hast Einheiten von Hand verschoben. Diese Verschiebungen gehen verloren, wenn der Entwurf ersetzt wird. Entwurf ersetzen?";
+    public static final String ENTWURF_ERSETZEN_JA = "Ersetzen";    public static final String RECHTS_TITEL = "Dein Wochenplan";
     public static final String RECHTS_ERKLAERUNG = "So viele Stunden sind für jedes Modul geplant.";
     public static final String KEINE_EINHEITEN = "Keine Lerneinheiten in dieser Woche.";
     public static final String BELEGT = "Belegt";

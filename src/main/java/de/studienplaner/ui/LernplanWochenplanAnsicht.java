@@ -93,6 +93,22 @@ final class LernplanWochenplanAnsicht extends HBox {
     }
 
     private final Runnable neuBerechnen;
+    private Runnable neuMischen;
+    private Button neuMischenKnopf;
+    private static final double KNOPF_BERECHNEN = 120;
+    private static final double KNOPF_MISCHEN = 108;
+
+    /** Verdrahtet "Neu mischen" (rechts neben "Neu berechnen"); ohne Aktion tut der Knopf nichts. */
+    void neuMischenSetzen(Runnable neuMischen) {
+        this.neuMischen = neuMischen;
+    }
+
+    Button neuMischenKnopf() { return neuMischenKnopf; }
+
+    /** Wie nach dem Loslassen eines Blocks: meldet die Verschiebung dem Verschieber (für Tests ohne Mausereignisse). */
+    java.util.List<String> verschiebeFuerTest(Einheit gezeigt, LocalDate datum, int startMinute) {
+        return verschieber.verschiebe(gezeigt, datum, startMinute);
+    }
 
     // ---------------------------------------------------------------- Ziehen (Drag and Drop mit der Maus, Esc bricht ab)
 
@@ -411,7 +427,22 @@ final class LernplanWochenplanAnsicht extends HBox {
         Button neu = new Button(LernplanText.NEU_BERECHNEN);
         neu.setTooltip(TooltipFabrik.geteilt(LernplanText.NEU_BERECHNEN_TIPP));
         neu.setOnAction(event -> neuBerechnen.run());
-        rechts.getChildren().addAll(abstand, woche, neu);
+        // feste Breiten: Nichts springt, wenn sich Texte ändern
+        neu.setMinWidth(KNOPF_BERECHNEN);
+        neu.setPrefWidth(KNOPF_BERECHNEN);
+        neu.setMaxWidth(KNOPF_BERECHNEN);
+        neuMischenKnopf = new Button(LernplanText.NEU_MISCHEN);
+        neuMischenKnopf.setTooltip(TooltipFabrik.geteilt(LernplanText.NEU_MISCHEN_TIPP));
+        neuMischenKnopf.setOnAction(event -> {
+            if (neuMischen != null) {
+                neuMischen.run();
+            }
+        });
+        neuMischenKnopf.setMinWidth(KNOPF_MISCHEN);
+        neuMischenKnopf.setPrefWidth(KNOPF_MISCHEN);
+        neuMischenKnopf.setMaxWidth(KNOPF_MISCHEN);
+        HBox knoepfe = new HBox(8, neu, neuMischenKnopf);
+        rechts.getChildren().addAll(abstand, woche, knoepfe);
     }
 
     // ---------------------------------------------------------------- für Tests

@@ -4,6 +4,7 @@ import de.studienplaner.service.LernplanAnalyse.Belegt;
 import de.studienplaner.service.LernplanAnalyse.Einheit;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -25,8 +26,24 @@ public final class MaterialPlatzierung {
      *
      * @param faellig die Abgabe (Blatt) bzw. die nächste Freigabe (Ende des Kalendereintrags)
      * @param pruefung der Prüfungstag des Moduls (null = unbekannt)
+     * @param freigabeZeit die Uhrzeit der Freigabe: Am Freigabetag liegt die Einheit nicht davor (null = ohne Uhrzeit)
      */
-    public record Stueck(long modulId, String modul, String titel, boolean blatt, LocalDate freigabe, LocalDate faellig, LocalDate pruefung) {
+    public record Stueck(long modulId, String modul, String titel, boolean blatt, LocalDate freigabe, LocalDate faellig, LocalDate pruefung,
+                         LocalTime freigabeZeit) {
+
+        public Stueck(long modulId, String modul, String titel, boolean blatt, LocalDate freigabe, LocalDate faellig, LocalDate pruefung) {
+            this(modulId, modul, titel, blatt, freigabe, faellig, pruefung, null);
+        }
+
+        /** Die belegten Zeiten samt der Zeit vor der Freigabe am Freigabetag (dort darf die Einheit dieses Stücks nicht liegen). */
+        public List<Belegt> mitFreigabeSperre(List<Belegt> belegt) {
+            if (freigabeZeit == null || !freigabeZeit.isAfter(LocalTime.MIN)) {
+                return belegt;
+            }
+            List<Belegt> liste = new ArrayList<>(belegt);
+            liste.add(new Belegt(freigabe, LocalTime.MIN, freigabeZeit));
+            return liste;
+        }
 
         /** Der letzte Tag, an dem die Einheit liegen darf. */
         public LocalDate bis() {
@@ -72,7 +89,7 @@ public final class MaterialPlatzierung {
             LocalDate ab = s.ab(heute, planStart);
             LocalDate bis = s.bis();
             Optional<Einheit> platz = bis.isBefore(ab) ? Optional.empty()
-                    : Verteilerregeln.ersterPlatz(optionen, belegt, andere, s.modulId(), optionen.einheitMinuten(), ab, bis, false);
+                    : Verteilerregeln.ersterPlatz(optionen, s.mitFreigabeSperre(belegt), andere, s.modulId(), optionen.einheitMinuten(), ab, bis, false);
             if (platz.isPresent()) {
                 andere.add(platz.get());
                 gesetzt.add(new Gesetzt(s, platz.get()));

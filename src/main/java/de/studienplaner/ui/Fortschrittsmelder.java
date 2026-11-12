@@ -14,6 +14,8 @@ import java.util.List;
 final class Fortschrittsmelder {
 
     private static final List<Runnable> HOERER = new ArrayList<>();
+    /** Eigener Kanal: Der Materialplan eines Moduls wurde gespeichert oder gelöscht (der Lern-Planer rechnet seinen Entwurf neu). */
+    private static final List<Runnable> MATERIALPLAN = new ArrayList<>();
 
     private Fortschrittsmelder() {
     }
@@ -27,15 +29,36 @@ final class Fortschrittsmelder {
 
     /** Meldet die Aktion an, solange der Knoten in einer Szene hängt. */
     static void binden(Node knoten, Runnable aktion) {
+        binden(HOERER, knoten, aktion);
+    }
+
+    /** Der Materialplan eines Moduls hat sich geändert (gespeichert oder gelöscht). */
+    static void materialplanMelden() {
+        for (Runnable hoerer : List.copyOf(MATERIALPLAN)) {
+            hoerer.run();
+        }
+    }
+
+    /** Meldet die Aktion für Änderungen am Materialplan an, solange der Knoten in einer Szene hängt. */
+    static void materialplanBinden(Node knoten, Runnable aktion) {
+        binden(MATERIALPLAN, knoten, aktion);
+    }
+
+    private static void binden(List<Runnable> liste, Node knoten, Runnable aktion) {
         knoten.sceneProperty().addListener((o, alt, neu) -> {
-            HOERER.remove(aktion);
+            liste.remove(aktion);
             if (neu != null) {
-                HOERER.add(aktion);
+                liste.add(aktion);
             }
         });
         if (knoten.getScene() != null) {
-            HOERER.add(aktion);
+            liste.add(aktion);
         }
+    }
+
+    /** Meldet alle Hörer für Änderungen am Materialplan ab (Tests räumen so offene Seiten anderer Tests weg). */
+    static void materialplanZuruecksetzenFuerTest() {
+        MATERIALPLAN.clear();
     }
 
     /** Wie viele Anzeigen gerade angemeldet sind (für Tests). */

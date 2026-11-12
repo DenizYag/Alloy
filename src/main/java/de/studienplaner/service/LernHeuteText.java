@@ -20,8 +20,10 @@ public final class LernHeuteText {
     public static final String NACHHOLEN_LINK = "Nachholen ›";
     public static final String NACHHOLEN_TIPP = "Zeigt einen Vorschlag, wo du die überfälligen Einheiten nachholen kannst. Es wird nichts verschoben, bis du bestätigst.";
     public static final String NACHHOLEN_TITEL = NACHHOLEN;
-    public static final String NACHHOLEN_ERKLAERUNG = "Die überfälligen Einheiten bekommen ab morgen einen neuen Platz vor der Prüfung. Die Regeln des Verteilers gelten "
-            + "(Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Gelöscht wird nichts.";
+    /** Der erste Satz sagt, warum verschoben wird. */
+    public static final String NACHHOLEN_WARUM = "Diese Einheiten waren fällig und sind nicht abgehakt. Neue Termine siehst du unten.";
+    public static final String NACHHOLEN_ERKLAERUNG = NACHHOLEN_WARUM + " Sie kommen zuerst auf freie Zeit heute ab jetzt, was nicht passt auf die ersten freien Tage "
+            + "danach vor der Prüfung. Die Regeln des Verteilers gelten (Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Gelöscht wird nichts.";
     public static final String VERSCHIEBEN = "Verschieben";
     public static final String SCHLIESSEN = "Schließen";
     public static final String KEIN_PLATZ = "Kein Platz bis zur Prüfung";

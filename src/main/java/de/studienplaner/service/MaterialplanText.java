@@ -74,6 +74,16 @@ public final class MaterialplanText {
     /** Die Blase am grauen Schalter eines Moduls ohne Materialplan. */
     public static final String STOFF_OHNE_MATERIAL = "Dieses Modul hat noch keinen Materialplan.";
 
+    /** Wie viele Material-Stücke in den Warnungen der Module ohne Platz geblieben sind (Warnungen mit {@link #WARN_PREFIX}). */
+    public static int keinPlatzAnzahl(java.util.List<LernplanAnalyse.ModulErgebnis> module) {
+        return (int) module.stream().flatMap(m -> m.warnungen().stream()).filter(w -> w.startsWith(WARN_PREFIX)).count();
+    }
+
+    /** Die orange Zeile im Wochenplan und im Planer: Zahl der Stücke ohne Platz und der Rat; ohne fehlende Stücke {@code null}. */
+    public static String keinPlatzHinweis(int stuecke) {
+        return stuecke <= 0 ? null : "Für " + stuecke(stuecke) + " Lernmaterial ist vor der Frist kein Platz frei. Verlängere die Frist oder ändere die lernfreie Zeit.";
+    }
+
     public static String keinPlatz(String modul, String titel) {
         return WARN_PREFIX + "Für „" + titel + "“ (" + modul + ") ist bis zur Frist kein Platz.";
     }

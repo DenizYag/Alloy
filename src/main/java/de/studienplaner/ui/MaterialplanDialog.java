@@ -520,6 +520,7 @@ final class MaterialplanDialog {
             Statusband.zeigen(ergebnis.ohnePlatz() == 0 ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.WARNUNG, ergebnis.meldung());
             fenster.close(); // gespeichert: Das Fenster schließt (bei einem Fehler bleibt es offen)
             Fortschrittsmelder.melden(); // Kurzstatus im Lern-Planer und andere Anzeigen rechnen neu
+            Fortschrittsmelder.materialplanMelden(); // der Entwurf im Lern-Planer rechnet neu
         } catch (IllegalArgumentException abgelehnt) {
             FehlerKonzept.amKnopf(abgelehnt.getMessage(), speichernKnopf); // der Dienst lehnt ab: Blase im Formular, nie im Statusband
         }
@@ -530,6 +531,7 @@ final class MaterialplanDialog {
             service.loeschen(modulId);
             fenster.close();
             Fortschrittsmelder.melden();
+            Fortschrittsmelder.materialplanMelden();
         }
     }
 

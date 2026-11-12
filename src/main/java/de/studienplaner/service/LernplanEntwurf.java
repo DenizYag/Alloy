@@ -26,6 +26,8 @@ public final class LernplanEntwurf {
     private Boolean materialAlsEinheiten;
     /** "Stoff einplanen" je Modul (Schalter in Schritt 1); ein Modul ohne Eintrag folgt der Wahl des Plans, sonst gilt An. */
     private final Map<Long, Boolean> materialJeModul = new HashMap<>();
+    /** Startwert des Zufalls von "Neu mischen"; null = Standard-Verteilung. */
+    private Long mischStart;
     /** Module, deren Haken entfernt ist: Sie zählen im Plan nirgends mit. Leer = alle angehakt. */
     private final java.util.Set<Long> abgewaehlt = new java.util.HashSet<>();
 
@@ -52,6 +54,7 @@ public final class LernplanEntwurf {
             zielJeModul.clear();
             abgewaehlt.clear();
             materialJeModul.clear();
+            mischStart = null;
             zusatzWochen = 0;
             zusatzLimitStunden = 0;
             langeEinheit = false;
@@ -99,6 +102,11 @@ public final class LernplanEntwurf {
 
     public Map<Long, Boolean> materialModule() { return Map.copyOf(materialJeModul); }
 
+
+    /** Der gespeicherte Startwert von "Neu mischen"; null = die Standard-Verteilung. */
+    public Long mischStart() { return mischStart; }
+
+    public void setMischStart(Long startwert) { this.mischStart = startwert; }
     public void setMaterialModul(long modulId, boolean an) { materialJeModul.put(modulId, an); }
 
     /**
@@ -185,20 +193,21 @@ public final class LernplanEntwurf {
                 || !zielJeModul.equals(ausgang.zielJeModul) || !abgewaehlt.equals(ausgang.abgewaehlt) || zusatzWochen != ausgang.zusatzWochen
                 || zusatzLimitStunden != ausgang.zusatzLimitStunden || langeEinheit != ausgang.langeEinheit
                 || !verschiebungen.equals(ausgang.verschiebungen) || !Objects.equals(materialAlsEinheiten, ausgang.materialAlsEinheiten)
-                || !materialJeModul.equals(ausgang.materialJeModul);
+                || !materialJeModul.equals(ausgang.materialJeModul)
+                || !Objects.equals(mischStart, ausgang.mischStart);
     }
 
     /** Der Zustand für den Entwurf (nur Zahlen, Texte und Daten als Text). */
     public record Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe,
                         Map<Long, String> ziele, java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden,
                         boolean langeEinheit, java.util.List<Long> abgewaehlt, java.util.List<Versch> verschiebungen,
-                        Boolean materialAlsEinheiten, Map<Long, Boolean> materialModule) {
+                        Boolean materialAlsEinheiten, Map<Long, Boolean> materialModule, Long mischStart) {
         /** Entwürfe aus der Zeit vor den Verschiebungen und der Material-Option kennen die Felder nicht (null). */
         public Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe, Map<Long, String> ziele,
                      java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden, boolean langeEinheit,
                      java.util.List<Long> abgewaehlt) {
             this(name, semesterNummer, semesterText, planStart, zielStufe, ziele, lernfrei, zusatzWochen, zusatzLimitStunden, langeEinheit,
-                    abgewaehlt, null, null, null);
+                    abgewaehlt, null, null, null, null);
         }
 
         /** Entwürfe aus der Zeit vor dem Schalter je Modul kennen {@code materialModule} nicht (null). */
@@ -206,7 +215,16 @@ public final class LernplanEntwurf {
                      java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden, boolean langeEinheit,
                      java.util.List<Long> abgewaehlt, java.util.List<Versch> verschiebungen, Boolean materialAlsEinheiten) {
             this(name, semesterNummer, semesterText, planStart, zielStufe, ziele, lernfrei, zusatzWochen, zusatzLimitStunden, langeEinheit,
-                    abgewaehlt, verschiebungen, materialAlsEinheiten, null);
+                    abgewaehlt, verschiebungen, materialAlsEinheiten, null, null);
+        }
+
+        /** Entwürfe aus der Zeit vor "Neu mischen" kennen {@code mischStart} nicht (null). */
+        public Daten(String name, int semesterNummer, String semesterText, String planStart, String zielStufe, Map<Long, String> ziele,
+                     java.util.List<Zeit> lernfrei, int zusatzWochen, int zusatzLimitStunden, boolean langeEinheit,
+                     java.util.List<Long> abgewaehlt, java.util.List<Versch> verschiebungen, Boolean materialAlsEinheiten,
+                     Map<Long, Boolean> materialModule) {
+            this(name, semesterNummer, semesterText, planStart, zielStufe, ziele, lernfrei, zusatzWochen, zusatzLimitStunden, langeEinheit,
+                    abgewaehlt, verschiebungen, materialAlsEinheiten, materialModule, null);
         }
 
         /** Ein lernfreier Zeitraum als Text (ISO-Daten). */
@@ -224,7 +242,7 @@ public final class LernplanEntwurf {
                 zusatzLimitStunden, langeEinheit, abgewaehlt.stream().sorted().toList(),
                 verschiebungen.stream().map(v -> new Daten.Versch(v.original().modulId(), v.original().datum().toString(),
                         v.original().startMinute(), v.original().dauerMinuten(), v.neu().datum().toString(), v.neu().startMinute(),
-                        v.neu().dauerMinuten())).toList(), materialAlsEinheiten, new HashMap<>(materialJeModul));
+                        v.neu().dauerMinuten())).toList(), materialAlsEinheiten, new HashMap<>(materialJeModul), mischStart);
     }
 
     /** Baut den Entwurf aus gespeicherten Daten; @throws EntwurfUnlesbar bei fehlenden oder falschen Werten */
@@ -248,6 +266,7 @@ public final class LernplanEntwurf {
                         new LernplanAnalyse.Einheit(v.modulId(), LocalDate.parse(v.nachDatum()), v.nachStart(), v.nachDauer()))));
             }
             e.materialAlsEinheiten = d.materialAlsEinheiten();
+            e.mischStart = d.mischStart();
             if (d.materialModule() != null) { // alte Entwürfe kennen den Schalter je Modul nicht
                 e.materialJeModul.putAll(d.materialModule());
             }
@@ -279,6 +298,7 @@ public final class LernplanEntwurf {
         materialAlsEinheiten = anderer.materialAlsEinheiten;
         materialJeModul.clear();
         materialJeModul.putAll(anderer.materialJeModul);
+        mischStart = anderer.mischStart;
     }
 
     /** Eine unabhängige Kopie (Ausgangszustand für {@link #veraendert}). */
@@ -294,6 +314,7 @@ public final class LernplanEntwurf {
         k.verschiebungen.addAll(verschiebungen);
         k.materialAlsEinheiten = materialAlsEinheiten;
         k.materialJeModul.putAll(materialJeModul);
+        k.mischStart = mischStart;
         k.planId = planId;
         return k;
     }

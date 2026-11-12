@@ -147,12 +147,15 @@ class NachholenServiceTest {
                 .as("nichts wurde verschoben").isEqualTo(vorher);
         LocalDate heute = lernplan.heute();
         LernplanService.Platzkontext kontext = lernplan.platzkontext(profil, heute.minusDays(180), LocalDate.of(2027, 3, 12));
-        List<LernplanAnalyse.Einheit> andere = new java.util.ArrayList<>(kontext.einheiten().stream().filter(e -> e.datum().isAfter(heute)).toList());
+        List<LernplanAnalyse.Einheit> andere = new java.util.ArrayList<>(kontext.einheiten().stream().filter(e -> !e.datum().isBefore(heute)).toList());
         for (NachholenService.Vorschlag v : vorschlaege) {
             if (v.neu() == null) {
                 continue;
             }
-            assertThat(v.neu().datum()).as("ab morgen").isAfter(heute);
+            assertThat(v.neu().datum()).as("ab heute").isAfterOrEqualTo(heute);
+            if (v.neu().datum().equals(heute)) {
+                assertThat(v.neu().startMinute()).as("heute nur ab jetzt (12:00)").isGreaterThanOrEqualTo(12 * 60);
+            }
             assertThat(v.neu().datum()).as("vor der Prüfung").isBefore(v.einheit().pruefung());
             assertThat(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, v.neu())).as(v.neu().toString()).isEmpty();
             andere.add(v.neu());
@@ -160,21 +163,24 @@ class NachholenServiceTest {
     }
 
     @Test
-    void dieVorschlaegeBelegenDieErstenFreienTageAbMorgenUndNichtDieAltenPlanTage() {
+    void dieVorschlaegeBelegenDieErstenFreienZeitenAbJetztUndNichtDieAltenPlanTage() {
         heuteIst("2027-02-10");
         LocalDate heute = lernplan.heute();
         List<NachholenService.Vorschlag> vorschlaege = nachholen.vorschau(profil);
         LernplanService.Platzkontext kontext = lernplan.platzkontext(profil, heute.minusDays(180), LocalDate.of(2027, 3, 12));
         LernOptionen o = kontext.optionen();
-        List<LernplanAnalyse.Einheit> andere = new java.util.ArrayList<>(kontext.einheiten().stream().filter(e -> e.datum().isAfter(heute)).toList());
+        List<LernplanAnalyse.Einheit> andere = new java.util.ArrayList<>(kontext.einheiten().stream().filter(e -> !e.datum().isBefore(heute)).toList());
         List<NachholenService.Vorschlag> geordnet = vorschlaege.stream().filter(v -> v.neu() != null)
                 .sorted(java.util.Comparator.comparing((NachholenService.Vorschlag v) -> v.einheit().pruefung())
                         .thenComparing(v -> v.einheit().beginn())).toList();
         assertThat(geordnet).isNotEmpty();
         for (NachholenService.Vorschlag v : geordnet) {
             LernplanAnalyse.Einheit neu = v.neu();
-            for (LocalDate tag = heute.plusDays(1); tag.isBefore(neu.datum()); tag = tag.plusDays(1)) {
-                for (int start = o.fensterBeginn() * 60; start + neu.dauerMinuten() <= o.fensterEnde() * 60; start += 15) {
+            for (LocalDate tag = heute; !tag.isAfter(neu.datum()); tag = tag.plusDays(1)) {
+                for (int start = Math.max(o.fensterBeginn() * 60, tag.equals(heute) ? 12 * 60 : 0); start + neu.dauerMinuten() <= o.fensterEnde() * 60; start += 15) {
+                    if (tag.equals(neu.datum()) && start >= neu.startMinute()) {
+                        break;
+                    }
                     var frueher = new LernplanAnalyse.Einheit(neu.modulId(), tag, start, neu.dauerMinuten());
                     assertThat(Verteilerregeln.verstoesse(o, kontext.belegt(), andere, frueher))
                             .as("an einem früheren Tag war kein Platz: " + tag + " " + start + " für " + v.einheit().titel()).isNotEmpty();
@@ -182,6 +188,31 @@ class NachholenServiceTest {
             }
             andere.add(neu);
         }
+    }
+
+    @Test
+    void ueberfaelligesKommtZuerstAufFreieZeitHeuteAbJetztUndSonstAufDieErstenFreienTage() {
+        heuteIst("2027-02-10");
+        LocalDate heute = lernplan.heute();
+
+        List<NachholenService.Vorschlag> vorschlaege = nachholen.vorschau(profil);
+
+        List<LernplanAnalyse.Einheit> neu = vorschlaege.stream().map(NachholenService.Vorschlag::neu).filter(java.util.Objects::nonNull).toList();
+        assertThat(neu).anySatisfy(e -> assertThat(e.datum()).as("mindestens eine Einheit kommt auf heute").isEqualTo(heute));
+        assertThat(neu.stream().filter(e -> e.datum().equals(heute))).allSatisfy(e -> assertThat(e.startMinute()).as("heute nur ab jetzt (12:00)").isGreaterThanOrEqualTo(12 * 60));
+        assertThat(neu).as("alle liegen ab heute").allSatisfy(e -> assertThat(e.datum()).isAfterOrEqualTo(heute));
+    }
+
+    @Test
+    void istDerTagSchonVorbeiKommtNichtsAufHeuteSondernAufDieNaechstenTage() {
+        BeweglicheUhr.jetzt = Instant.parse("2027-02-10T21:30:00Z"); // nach dem Lernfenster (bis 20 Uhr)
+        LocalDate heute = lernplan.heute();
+
+        List<NachholenService.Vorschlag> vorschlaege = nachholen.vorschau(profil);
+
+        assertThat(vorschlaege).isNotEmpty();
+        assertThat(vorschlaege.stream().map(NachholenService.Vorschlag::neu).filter(java.util.Objects::nonNull))
+                .allSatisfy(e -> assertThat(e.datum()).as("heute ist schon vorbei").isAfter(heute));
     }
 
     @Test

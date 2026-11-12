@@ -180,6 +180,20 @@ class LernplanSeiteTest {
             }
 
             @Override
+            public List<String> verschiebenPruefen(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
+                return verschiebenVerstoesse;
+            }
+
+            @Override
+            public boolean mischen(Long profilId, LernplanEntwurf entwurf, long startwert) {
+                MISCH_AUFRUFE.add(startwert);
+                if (mischenAntwort) {
+                    entwurf.setMischStart(startwert);
+                }
+                return mischenAntwort;
+            }
+
+            @Override
             public java.util.Map<Long, Boolean> materialModule(Long profilId, LernplanEntwurf entwurf) {
                 return materialDerModule.stream().collect(java.util.stream.Collectors.toMap(id -> id, entwurf::materialFuer)); // nur diese Module haben Material
             }
@@ -227,7 +241,7 @@ class LernplanSeiteTest {
                     long g = Math.min(z, s.moeglichStunden() * 60L + (entwurf.zusatzWochen() > 0 ? 90 : 0));
                     liste.add(new LernplanAnalyse.ModulErgebnis(s.id(), s.name(), s.lp(), s.pruefung(), 10, z, 0, 0, (int) g,
                             z == 0 ? 0 : (int) Math.round(g * 100.0 / z), Lernstufenbewertung.bewerte(g, s.lp()),
-                            LernplanAnalyse.Zustand.LUECKE, List.of(), new java.util.TreeMap<>()));
+                            LernplanAnalyse.Zustand.LUECKE, s.id() == 1 ? warnungenModul1 : List.of(), new java.util.TreeMap<>()));
                     ziel += z;
                     gesamt += g;
                 }
@@ -312,6 +326,13 @@ class LernplanSeiteTest {
     static List<LernplanService.Ausschluss> ausgeschlossen = List.of();
     /** Die Module, für die der Dienst Material kennt (nur sie haben einen Schalter "Stoff einplanen"); Tests setzen und räumen es selbst. */
     static List<Long> materialDerModule = List.of(1L);
+    /** Warnungen des Dienstes zu Modul 1 (zum Beispiel "Material: ..." ohne Platz); Tests setzen und räumen es selbst. */
+    static List<String> warnungenModul1 = List.of();
+    /** Antwort des Dienstes auf "Neu mischen" und die Startwerte, mit denen er gefragt wurde. */
+    static boolean mischenAntwort = true;
+    /** Was der Dienst beim Ziehen als verletzte Regeln meldet (leer = alles in Ordnung). */
+    static List<String> verschiebenVerstoesse = List.of();
+    static final List<Long> MISCH_AUFRUFE = new ArrayList<>();
     private static int erledigteAbgewaehlte;
     static java.util.Map<Long, String> kuerzel = java.util.Map.of();
 

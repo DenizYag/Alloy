@@ -119,6 +119,11 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     // wird nur angezeigt, der Entwurf bleibt unberührt
     private Map<Long, Boolean> materialModule = Map.of();
     private boolean materialLaedt;
+    // die orange Hinweiszeile in Schritt 2: Stücke ohne Platz (null = keine)
+    private MeldungBox materialHinweis;
+    // die letzte Warnung nach dem Ziehen einer Einheit (orange Zeile über dem Wochenplan, nicht nur im Statusband); null = keine
+    private String ziehWarnung;
+    private MeldungBox ziehHinweis;
     // die gewählte Zeile ohne Haken oder gesperrt (für das Panel); sonst null
     private ModulZeile andereZeile;
     private boolean nameVomNutzer;
@@ -264,14 +269,18 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         LernplanWochenplanAnsicht ansicht = new LernplanWochenplanAnsicht(ergebnis, service.anzeigeNamen(profilId),
                 service.belegteTermine(profilId, erste, letzte.plusDays(6)), entwurf.lernfrei(), service.heute(), entwurf.planStart(), () -> {
                     entwurf.verschiebungenLeeren(); // "Neu berechnen" beginnt wieder mit dem Vorschlag der Analyse
+                    entwurf.setMischStart(null); // und mit der Standard-Verteilung
+                    ziehWarnung = null;
                     neuBerechnen();
                     inhalt.getChildren().setAll(wochenplan());
                 });
+        ansicht.neuMischenSetzen(() -> neuMischen(ansicht));
         // Ziehen: speichert die Verschiebung im Entwurf (gilt auch beim Speichern des Plans) und meldet verletzte Regeln nur als Warnung.
         ansicht.verschiebenSetzen((gezeigt, datum, start) -> {
             LernplanAnalyse.Einheit neu = new LernplanAnalyse.Einheit(gezeigt.modulId(), datum, start, gezeigt.dauerMinuten());
             java.util.List<String> verstoesse = service.verschiebenPruefen(profilId, entwurf, gezeigt, neu);
             entwurf.verschiebungSetzen(gezeigt, neu);
+            ziehWarnung = verstoesse.isEmpty() ? null : de.studienplaner.service.VerteilerText.verschobenMitWarnung(verstoesse); // bleibt als orange Zeile stehen
             neuBerechnen();
             inhalt.getChildren().setAll(wochenplan());
             if (verstoesse.isEmpty()) {
@@ -284,8 +293,50 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         ansicht.setPadding(new Insets(8, 15, 0, 15));
         wochenplanAnsicht = ansicht;
         VBox seite = new VBox(ansicht, optionenZeile());
+        // Stücke ohne Platz: orange Hinweiszeile über dem Wochenplan (nichts wird erzwungen)
+        String ohnePlatz = MaterialplanText.keinPlatzHinweis(MaterialplanText.keinPlatzAnzahl(ergebnis.module()));
+        if (ohnePlatz != null) {
+            MeldungBox hinweis = Formularbausteine.meldung(MeldungBox.Typ.WARNUNG, ohnePlatz);
+            VBox.setMargin(hinweis, new Insets(8, 15, 0, 0));
+            seite.getChildren().add(0, hinweis);
+            materialHinweis = hinweis;
+        } else {
+            materialHinweis = null;
+        }
+        if (ziehWarnung != null) { // die Regeln, die das letzte Ziehen verletzt hat: Die Einheit liegt trotzdem dort
+            ziehHinweis = Formularbausteine.meldung(MeldungBox.Typ.WARNUNG, ziehWarnung);
+            VBox.setMargin(ziehHinweis, new Insets(8, 15, 0, 0));
+            seite.getChildren().add(0, ziehHinweis);
+        } else {
+            ziehHinweis = null;
+        }
         seite.setPadding(new Insets(0, 0, 15, 15));
         return seite;
+    }
+
+    /** Der Zufallsstartwert von "Neu mischen"; Tests setzen einen festen. */
+    static java.util.function.LongSupplier mischStartwert = () -> new java.util.Random().nextLong();
+
+    /**
+     * "Neu mischen": Die Lerneinheiten kommen zufällig auf andere Tage (alle Regeln gelten). Ist keine andere Verteilung möglich, steht die Blase am
+     * Knopf (nie im Statusband). Hat der Entwurf von Hand verschobene Einheiten, fragt die App vorher "Entwurf ersetzen?".
+     */
+    private void neuMischen(LernplanWochenplanAnsicht ansicht) {
+        long startwert = mischStartwert.getAsLong();
+        LernplanEntwurf probe = entwurf.kopie();
+        probe.verschiebungenLeeren();
+        if (!service.mischen(profilId, probe, startwert)) {
+            FehlerKonzept.amKnopf(LernplanText.NEU_MISCHEN_UNMOEGLICH, ansicht.neuMischenKnopf());
+            return;
+        }
+        if (!entwurf.verschiebungen().isEmpty() && !ersetzenFrage.get()) {
+            return;
+        }
+        entwurf.verschiebungenLeeren();
+        entwurf.setMischStart(probe.mischStart());
+        ziehWarnung = null;
+        neuBerechnen();
+        inhalt.getChildren().setAll(wochenplan());
     }
 
     /** Eine Zeile der Tabelle "Dein Plan". */
@@ -955,6 +1006,31 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         tabelle.refresh();
     }
 
+    /** Die Rückfrage, wenn der Entwurf verschobene Einheiten hat und neu gerechnet werden soll; Tests ersetzen sie. */
+    static java.util.function.Supplier<Boolean> ersetzenFrage = () -> Formularbausteine.bestaetigen(LernplanText.ENTWURF_ERSETZEN_TITEL,
+            LernplanText.ENTWURF_ERSETZEN_FRAGE, LernplanText.ENTWURF_ERSETZEN_JA);
+
+    /**
+     * Der Materialplan eines Moduls wurde gespeichert oder gelöscht: Der Entwurf rechnet neu, sobald man in Schritt 2 kommt (oder dort ist). Hat er von Hand
+     * verschobene Einheiten, fragt die App "Entwurf ersetzen?"; bei Nein bleibt alles, wie es ist.
+     */
+    private void materialplanGeaendert() {
+        if (getScene() == null) {
+            return;
+        }
+        if (!entwurf.verschiebungen().isEmpty()) {
+            if (!ersetzenFrage.get()) {
+                return;
+            }
+            entwurf.verschiebungenLeeren();
+            ziehWarnung = null;
+        }
+        neuBerechnen();
+        if (aktuell == 1) {
+            inhalt.getChildren().setAll(wochenplan());
+        }
+    }
+
     /** Verdrahtet den Materialplan (Link und Kurzstatus je Modul in Schritt 1). */
     void materialplanSetzen(MaterialZugriff zugriff) {
         this.material = zugriff;
@@ -965,6 +1041,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
             tabelle.getColumns().add(tabelle.getColumns().size() - 1, materialSpalte);
         }
         Fortschrittsmelder.binden(tabelle, this::materialAktualisieren);
+        Fortschrittsmelder.materialplanBinden(this, this::materialplanGeaendert);
         modulBreiteSetzen();
         materialLaden();
         tabelle.refresh();
@@ -1368,6 +1445,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     LernplanAnalyse.Ergebnis ergebnisFuerTest() { return ergebnis; }
     ImportFuss.Knoepfe fussFuerTest() { return fuss; }
     int schrittFuerTest() { return aktuell; }
+    MeldungBox materialHinweisFuerTest() { return materialHinweis; }
+    MeldungBox ziehHinweisFuerTest() { return ziehHinweis; }
     LernplanWochenplanAnsicht wochenplanFuerTest() { return wochenplanAnsicht; }
     TextField nameFeldFuerTest() { return nameFeld; }
     ComboBox<Lernstufe> zielAlleFuerTest() { return zielAlle; }

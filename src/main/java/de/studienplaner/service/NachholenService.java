@@ -102,7 +102,7 @@ public class NachholenService {
                 MaterialPlatzierung.Stueck stueck = MaterialZaehlung.stuecke(mitMaterial, t.modulName()).stream()
                         .filter(s -> s.arbeit() != null && t.eintragId().equals(s.arbeit().eintragId())).findFirst()
                         .map(s -> new MaterialPlatzierung.Stueck(modulId, t.modulName(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
-                                s.termin().start().toLocalDate(), s.faelligTag(), pruefungen.get(modulId))).orElse(null);
+                                s.termin().start().toLocalDate(), s.faelligTag(), pruefungen.get(modulId), s.termin().start().toLocalTime())).orElse(null);
                 liste.add(new Ueberfaellig(t.eintragId(), modulId, t.modulName(), t.titel(), t.start(), (int) Duration.between(t.start(), t.ende()).toMinutes(),
                         pruefungen.get(modulId), stueck));
             }
@@ -123,16 +123,23 @@ public class NachholenService {
         LocalDate heute = lernplanService.heute();
         LocalDate bis = offen.stream().map(Ueberfaellig::pruefung).max(LocalDate::compareTo).orElse(heute).minusDays(1);
         LernplanService.Platzkontext kontext = lernplanService.platzkontext(profilId, heute.minusDays(RUECKBLICK_TAGE), bis.isBefore(heute) ? heute : bis);
-        // Die überfälligen Einheiten liegen in der Vergangenheit und stören keinen künftigen Tag; als belegt zählt nur, was ab morgen steht.
-        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(kontext.einheiten().stream().filter(e -> e.datum().isAfter(heute)).toList());
+        // Die überfälligen Einheiten liegen in der Vergangenheit und stören keinen künftigen Tag; als belegt zählt, was ab heute steht.
+        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(kontext.einheiten().stream().filter(e -> !e.datum().isBefore(heute)).toList());
+        // Heute zählt nur die Zeit ab jetzt (auf Viertelstunden aufgerundet): Davor ist der Tag vorbei.
+        List<LernplanAnalyse.Belegt> belegt = new ArrayList<>(kontext.belegt());
+        int jetztMinute = (int) Math.ceil((kalenderService.jetzt().toLocalTime().toSecondOfDay() / 60.0) / 15) * 15;
+        if (jetztMinute > 0) {
+            belegt.add(new LernplanAnalyse.Belegt(heute, java.time.LocalTime.MIN, java.time.LocalTime.of(Math.min(jetztMinute, 24 * 60 - 1) / 60, Math.min(jetztMinute, 24 * 60 - 1) % 60)));
+        }
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Ueberfaellig> geordnet = offen.stream().sorted(Comparator.comparing(Ueberfaellig::pruefung).thenComparing(Ueberfaellig::beginn)).toList();
         for (Ueberfaellig u : geordnet) {
-            // das Fenster: ab morgen (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung (bei Material auch vor Abgabe bzw. Fälligkeit)
-            LocalDate ab = u.stueck() == null || u.stueck().freigabe().isBefore(heute.plusDays(1)) ? heute.plusDays(1) : u.stueck().freigabe();
+            // das Fenster: ab heute (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung (bei Material auch vor Abgabe bzw. Fälligkeit)
+            LocalDate ab = u.stueck() == null || u.stueck().freigabe().isBefore(heute) ? heute : u.stueck().freigabe();
             LocalDate bisTag = u.stueck() == null ? u.pruefung().minusDays(1) : u.stueck().bis();
+            List<LernplanAnalyse.Belegt> sperren = u.stueck() == null ? belegt : u.stueck().mitFreigabeSperre(belegt);
             Optional<LernplanAnalyse.Einheit> platz = bisTag.isBefore(ab) ? Optional.empty()
-                    : Verteilerregeln.ersterPlatz(kontext.optionen(), kontext.belegt(), andere, u.modulId(), u.dauerMin(), ab, bisTag, false);
+                    : Verteilerregeln.ersterPlatz(kontext.optionen(), sperren, andere, u.modulId(), u.dauerMin(), ab, bisTag, false);
             platz.ifPresent(andere::add);
             vorschlaege.add(new Vorschlag(u, platz.orElse(null)));
         }

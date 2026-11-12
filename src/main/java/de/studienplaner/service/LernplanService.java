@@ -257,7 +257,27 @@ public class LernplanService {
     record AnalyseDetail(LernplanAnalyse.Ergebnis ergebnis, Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stueck, List<Long> autoLoeschen) { }
 
     AnalyseDetail analyseDetail(Long profilId, LernplanEntwurf entwurf) {
+        return aufbauen(vorbereiten(profilId, entwurf), entwurf, entwurf.mischStart());
+    }
+
+    /**
+     * "Neu mischen": Legt die Lerneinheiten mit diesem Startwert auf andere Tage ({@link LernplanMischer}) und merkt ihn im Entwurf; Material-Stücke
+     * bleiben in ihrem Fenster. Gibt es keine andere Verteilung, bleibt der Entwurf unverändert.
+     *
+     * @return true, wenn sich mindestens ein Teil der Einheiten auf einen anderen Tag verlegt hat
+     */
+    public boolean mischen(Long profilId, LernplanEntwurf entwurf, long startwert) {
         Vorbereitung vor = vorbereiten(profilId, entwurf);
+        List<LernplanAnalyse.Einheit> aktuell = aufbauen(vor, entwurf, entwurf.mischStart()).ergebnis().einheiten();
+        List<LernplanAnalyse.Einheit> neu = aufbauen(vor, entwurf, startwert).ergebnis().einheiten();
+        if (!LernplanMischer.andereTage(aktuell, neu)) {
+            return false;
+        }
+        entwurf.setMischStart(startwert);
+        return true;
+    }
+
+    private AnalyseDetail aufbauen(Vorbereitung vor, LernplanEntwurf entwurf, Long mischStart) {
         LernplanAnalyse.Ergebnis ergebnis = LernplanAnalyse.analysiere(vor.eingabe());
         List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>(ergebnis.einheiten());
         List<LernplanAnalyse.ModulErgebnis> module = ergebnis.module();
@@ -281,6 +301,16 @@ public class LernplanService {
                             m.geplantMin(), m.planbarMin(), m.abdeckungProzent(), m.istStufe(), m.zustand(), List.copyOf(alle), m.tage());
                 }).toList();
             }
+        }
+        // "Neu mischen": die freien Einheiten auf andere Tage (Material-Stücke bleiben in ihrem Fenster liegen)
+        if (mischStart != null) {
+            Map<Long, LocalDate> pruefung = vor.eingabe().module().stream().filter(m -> m.pruefung() != null)
+                    .collect(Collectors.toMap(LernplanAnalyse.ModulEingabe::id, LernplanAnalyse.ModulEingabe::pruefung, (a, b) -> a));
+            LocalDate ab = vor.eingabe().planStart().isAfter(vor.eingabe().heute()) ? vor.eingabe().planStart() : vor.eingabe().heute();
+            LernplanMischer.mische(vor.eingabe().optionen(), vor.eingabe().belegt(), einheiten, stueck.keySet(), pruefung, ab, mischStart).ifPresent(gemischt -> {
+                einheiten.clear();
+                einheiten.addAll(gemischt);
+            });
         }
         // Von Hand verschobene Einheiten (Ziehen im Wochenplan) liegen über dem Vorschlag; Speichern, Wochenplan und Übersicht sehen dasselbe.
         for (LernplanEntwurf.Verschiebung v : entwurf.verschiebungen()) {
@@ -411,7 +441,7 @@ public class LernplanService {
                     } else if (!faellig.isBefore(heute) && (termin == null || s.termin().start().toLocalDate().isBefore(termin))) {
                         geplant += optionen.einheitMinuten();
                         stuecke.add(new MaterialPlatzierung.Stueck(id, m.name(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
-                                s.termin().start().toLocalDate(), faellig, termin));
+                                s.termin().start().toLocalDate(), faellig, termin, s.termin().start().toLocalTime()));
                     }
                 }
             }
