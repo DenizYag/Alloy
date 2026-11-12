@@ -38,6 +38,13 @@ public final class MaterialplanText {
     public static final String ALLE_ZWEI = "Alle 2 Wochen";
     public static final String FRIST = "Abgabefrist der Übungsblätter in Tagen";
     public static final String FRIST_HINWEIS = "0 oder leer = keine Frist";
+    /** Grauer Platzhalter im leeren Feld der Frist (die Zahl 90 ist {@link Materialtermine#MAX_FRIST_TAGE}). */
+    public static String fristPlatzhalter() {
+        return "Tage, 0–" + Materialtermine.MAX_FRIST_TAGE;
+    }
+
+    /** Der Rat, wenn für Lernmaterial vor der Frist kein Platz frei ist (steht an der orangen Zeile im Wochenplan und an der Warnung im Panel). */
+    public static final String RAT_KEIN_PLATZ = "Verlängere die Frist oder ändere die lernfreie Zeit.";
     public static final String FRIST_TIPP = "So viele Tage nach der Freigabe ist ein Übungsblatt fällig. Standard: 7 Tage. 0 oder leer: keine Frist, dann gilt ein Blatt bis zur nächsten Freigabe.";
     public static final String AUSFALL = "Ausfallwochen";
     public static final String AUSFALL_TIPP = "Zeiträume ohne Freigabe, zum Beispiel Feiertage oder vorlesungsfreie Zeit. Ein Termin darin entfällt, die Zählung geht danach weiter.";
@@ -81,11 +88,11 @@ public final class MaterialplanText {
 
     /** Die orange Zeile im Wochenplan und im Planer: Zahl der Stücke ohne Platz und der Rat; ohne fehlende Stücke {@code null}. */
     public static String keinPlatzHinweis(int stuecke) {
-        return stuecke <= 0 ? null : "Für " + stuecke(stuecke) + " Lernmaterial ist vor der Frist kein Platz frei. Verlängere die Frist oder ändere die lernfreie Zeit.";
+        return stuecke <= 0 ? null : "Für " + stuecke(stuecke) + " Lernmaterial ist vor der Frist kein Platz frei. " + RAT_KEIN_PLATZ;
     }
 
     public static String keinPlatz(String modul, String titel) {
-        return WARN_PREFIX + "Für „" + titel + "“ (" + modul + ") ist bis zur Frist kein Platz.";
+        return WARN_PREFIX + "Für „" + titel + "“ (" + modul + ") ist bis zur Frist kein Platz. " + RAT_KEIN_PLATZ;
     }
 
     public static String vorFreigabe(String titel, LocalDate freigabe) {
@@ -104,6 +111,37 @@ public final class MaterialplanText {
         return "„" + titel + "“ liegt nicht mehr vor der Prüfung.";
     }
 
+    /** Der Tag kurz mit Wochentag, zum Beispiel "Do 19.11.". */
+    public static String tagKurz(LocalDate tag) {
+        return tag.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.GERMAN).replace(".", "") + " "
+                + String.format("%02d.%02d.", tag.getDayOfMonth(), tag.getMonthValue());
+    }
+
+    // Gründe, warum eine Einheit eines Stücks im Wochenplan nicht dorthin gezogen werden kann (der Zug wird blockiert, die Einheit springt zurück).
+
+    /** Tooltip einer Einheit zu einem Stück im Wochenplan: Stück, Modul, Zeit, Dauer, ab wann es verfügbar ist und bis wann es abgegeben bzw. durchgearbeitet sein muss. */
+    public static String einheitTooltip(MaterialPlatzierung.Stueck s, String modul, String zeit, int dauerMinuten) {
+        return s.titel() + " · " + modul + " · " + zeit + " · " + LernplanWochenplan.stundenText(dauerMinuten) + ". Verfügbar ab " + tagKurz(s.freigabe()) + " · "
+                + (s.blatt() ? "Abgabe bis " : "Fällig bis ") + tagKurz(s.faellig()) + ".";
+    }
+
+    public static String sperreVorFreigabe(String titel, LocalDate freigabe, java.time.LocalTime zeit) {
+        boolean mitZeit = zeit != null && zeit.isAfter(java.time.LocalTime.MIN);
+        return titel + " ist erst ab " + tagKurz(freigabe) + (mitZeit ? " um " + zeit + " Uhr" : "") + " verfügbar.";
+    }
+
+    public static String sperreNachAbgabe(String titel, LocalDate abgabe) {
+        return titel + " muss bis " + tagKurz(abgabe) + " abgegeben sein.";
+    }
+
+    public static String sperreNachFrist(String titel, LocalDate faellig) {
+        return titel + " muss bis " + tagKurz(faellig) + " durchgearbeitet sein.";
+    }
+
+    public static String sperreNachPruefung(String titel) {
+        return titel + " muss vor der Prüfung liegen.";
+    }
+
     private static final String[] ARBEIT = {" durcharbeiten", " bearbeiten"};
 
     /** Titel der Arbeits-Einheit zu einem Stück: "Folien 3" wird "Folien 3 durcharbeiten", ein Übungsblatt "Blatt 4" wird "Blatt 4 bearbeiten". */
@@ -116,12 +154,19 @@ public final class MaterialplanText {
         if (lernTitel == null) {
             return java.util.Optional.empty();
         }
-        for (String ende : ARBEIT) {
+        for (String ende : new String[] {ARBEIT[0], ARBEIT[1], NACHHOLEN}) {
             if (lernTitel.endsWith(ende) && lernTitel.length() > ende.length()) {
                 return java.util.Optional.of(lernTitel.substring(0, lernTitel.length() - ende.length()));
             }
         }
         return java.util.Optional.empty();
+    }
+
+    private static final String NACHHOLEN = " nachholen";
+
+    /** Titel der Einheit, die ein überfälliges Stück nachholt: "Blatt 4" wird "Blatt 4 nachholen" (gehört wie die Arbeits-Einheit zum Stück und zählt nie zusätzlich). */
+    public static String nachholTitel(String stueckTitel) {
+        return stueckTitel + NACHHOLEN;
     }
 
     public static String anzahlFalsch(int max) {

@@ -224,6 +224,8 @@ public final class LernplanText {
     /** Der Text des Knopfes, solange die Maus darüber steht. */
     public static final String NEU_MISCHEN_HOVER = "Gefällt dir nicht?";
     public static final String NEU_MISCHEN_UNMOEGLICH = "Keine andere Verteilung möglich.";
+    /** Kurze Rückmeldung nach einem Klick auf "Neu mischen" (Blase am Knopf). */
+    public static final String NEU_GEMISCHT = "Neu gemischt";
     public static final String ENTWURF_ERSETZEN_TITEL = "Entwurf ersetzen?";
     public static final String ENTWURF_ERSETZEN_FRAGE = "Du hast Einheiten von Hand verschoben. Diese Verschiebungen gehen verloren, wenn der Entwurf ersetzt wird. Entwurf ersetzen?";
     public static final String ENTWURF_ERSETZEN_JA = "Ersetzen";    public static final String RECHTS_TITEL = "Dein Wochenplan";

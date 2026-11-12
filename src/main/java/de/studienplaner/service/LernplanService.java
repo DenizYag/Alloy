@@ -267,14 +267,42 @@ public class LernplanService {
      * @return true, wenn sich mindestens ein Teil der Einheiten auf einen anderen Tag verlegt hat
      */
     public boolean mischen(Long profilId, LernplanEntwurf entwurf, long startwert) {
+        return mischen(profilId, entwurf, startwert, null);
+    }
+
+    /** Wie oft "Neu mischen" andere Startwerte probiert, bis die Verteilung sich ändert. */
+    static final int MISCH_VERSUCHE = 20;
+
+    /**
+     * Wie oben; ein Klick ergibt sichtbar eine andere Verteilung: Der Dienst probiert bis zu {@value #MISCH_VERSUCHE} Startwerte (der gegebene zuerst) und nimmt den
+     * ersten, der sich von der jetzigen Verteilung unterscheidet, am liebsten in der angezeigten {@code woche} (Montag; null = egal). Gibt es keinen, bleibt
+     * der Entwurf unverändert.
+     */
+    public boolean mischen(Long profilId, LernplanEntwurf entwurf, long startwert, LocalDate woche) {
         Vorbereitung vor = vorbereiten(profilId, entwurf);
         List<LernplanAnalyse.Einheit> aktuell = aufbauen(vor, entwurf, entwurf.mischStart()).ergebnis().einheiten();
-        List<LernplanAnalyse.Einheit> neu = aufbauen(vor, entwurf, startwert).ergebnis().einheiten();
-        if (!LernplanMischer.andereTage(aktuell, neu)) {
+        Long irgendeine = null;
+        for (int versuch = 0; versuch < MISCH_VERSUCHE; versuch++) {
+            long wert = startwert + 104_729L * versuch;
+            List<LernplanAnalyse.Einheit> neu = aufbauen(vor, entwurf, wert).ergebnis().einheiten();
+            if (!LernplanMischer.andereTage(aktuell, neu)) {
+                continue;
+            }
+            if (woche == null || LernplanMischer.andereTage(inWoche(aktuell, woche), inWoche(neu, woche))) {
+                entwurf.setMischStart(wert);
+                return true;
+            }
+            irgendeine = irgendeine == null ? wert : irgendeine;
+        }
+        if (irgendeine == null) {
             return false;
         }
-        entwurf.setMischStart(startwert);
+        entwurf.setMischStart(irgendeine);
         return true;
+    }
+
+    private static List<LernplanAnalyse.Einheit> inWoche(List<LernplanAnalyse.Einheit> einheiten, LocalDate montag) {
+        return einheiten.stream().filter(e -> !e.datum().isBefore(montag) && e.datum().isBefore(montag.plusDays(7))).toList();
     }
 
     private AnalyseDetail aufbauen(Vorbereitung vor, LernplanEntwurf entwurf, Long mischStart) {
@@ -379,6 +407,22 @@ public class LernplanService {
             verstoesse.addAll(MaterialPlatzierung.fensterVerstoesse(material, neu.datum()));
         }
         return verstoesse;
+    }
+
+    /** Die Material-Stücke des Plans je Einheit, die zu einem Stück gehört (Titel und Tooltip der Blöcke im Wochenplan). */
+    public Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> materialStuecke(Long profilId, LernplanEntwurf entwurf) {
+        return analyseDetail(profilId, entwurf).stueck();
+    }
+
+    /**
+     * Die HARTE Sperre beim Ziehen im Wochenplan: Eine Einheit eines Material-Stücks darf nicht vor die Freigabe, nicht hinter Abgabe oder Frist und nicht an
+     * den Prüfungstag oder danach ({@link MaterialPlatzierung#fensterSperre}); der Grund als Satz, leer = erlaubt. Die übrigen Regeln bleiben Warnungen
+     * ({@link #verschiebenPruefen}).
+     */
+    public java.util.Optional<String> verschiebenSperre(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
+        Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stuecke = materialStuecke(profilId, entwurf);
+        MaterialPlatzierung.Stueck stueck = stuecke.get(alt) != null ? stuecke.get(alt) : stuecke.get(neu);
+        return stueck == null ? java.util.Optional.empty() : MaterialPlatzierung.fensterSperre(stueck, neu.datum(), neu.beginn());
     }
 
     /** Leere Prüfungsform gilt als Klausur; Referat, Ausarbeitung, Praktikumsabschluss usw. sind keine. */

@@ -83,8 +83,8 @@ class UeberfaelligeBlaetterTest {
         assertThat(f.ueberfaellig()).as("die Box zählt beide").isEqualTo(2);
         assertThat(LernHeuteText.ueberfaelligZeile(f.ueberfaellig())).isEqualTo("2 überfällig");
         assertThat(nachholen.ueberfaellige(profil)).as("Nachholen: nur die Lerneinheit").extracting(NachholenService.Ueberfaellig::titel).containsExactly("Wiederholung A");
-        assertThat(nachholen.vorschau(profil)).hasSize(1);
-        assertThat(LernHeuteText.blaetterHinweis(1)).isEqualTo("1 Blatt: Frist vorbei, es wird nicht verschoben.");
+        assertThat(nachholen.vorschau(profil)).as("Nachbesserung 4: die Einheit und eine neue Einheit für das Blatt").hasSize(2);
+        assertThat(LernHeuteText.blaetterHinweis(1)).isEqualTo("1 Blatt: Frist vorbei, das Blatt bleibt am Datum liegen.");
         assertThat(LernHeuteText.blaetterHinweis(3)).startsWith("3 Blätter: Frist vorbei");
     }
 

@@ -8,6 +8,8 @@ import de.studienplaner.service.LernplanAnalyse.Einheit;
 import de.studienplaner.service.LernplanAnalyse.ModulErgebnis;
 import de.studienplaner.service.LernplanText;
 import de.studienplaner.service.LernplanWochenplan;
+import de.studienplaner.service.MaterialPlatzierung;
+import de.studienplaner.service.MaterialplanText;
 import de.studienplaner.service.TagesLayout;
 import de.studienplaner.service.TagesLayout.Block;
 import javafx.geometry.Insets;
@@ -105,6 +107,14 @@ final class LernplanWochenplanAnsicht extends HBox {
 
     Button neuMischenKnopf() { return neuMischenKnopf; }
 
+    /** Der Montag der gezeigten Woche. */
+    LocalDate montag() { return montag; }
+
+    /** Zeigt die Woche mit diesem Montag (begrenzt auf die erste und letzte Woche des Plans). */
+    void wocheOeffnen(LocalDate woche) {
+        wechsle(LernplanWochenplan.montag(woche));
+    }
+
     /** Wie nach dem Loslassen eines Blocks: meldet die Verschiebung dem Verschieber (für Tests ohne Mausereignisse). */
     java.util.List<String> verschiebeFuerTest(Einheit gezeigt, LocalDate datum, int startMinute) {
         return verschieber.verschiebe(gezeigt, datum, startMinute);
@@ -119,6 +129,23 @@ final class LernplanWochenplanAnsicht extends HBox {
     }
 
     private Verschieber verschieber;
+
+    /** Fragt beim Loslassen, ob die Einheit dort liegen darf: der Grund, wenn nicht (der Zug wird dann blockiert). */
+    @FunctionalInterface
+    interface Sperre {
+        java.util.Optional<String> grund(Einheit gezeigt, LocalDate datum, int startMinute);
+    }
+
+    private Sperre sperre;
+    private Map<Einheit, MaterialPlatzierung.Stueck> stuecke = Map.of();
+
+    /** Die Material-Stücke je Einheit (Titel und Tooltip der Blöcke) und die harte Sperre des Fensters; die Woche wird neu gezeichnet. */
+    void materialSetzen(Map<Einheit, MaterialPlatzierung.Stueck> stuecke, Sperre sperre) {
+        this.stuecke = stuecke;
+        this.sperre = sperre;
+        zeigeWoche();
+    }
+
     // Die Tagesspalten der gezeigten Woche (Tag -> Knoten), damit beim Loslassen der Tag unter der Maus gefunden wird.
     private final Map<LocalDate, Node> spalten = new java.util.LinkedHashMap<>();
     private Zug zug;
@@ -221,6 +248,12 @@ final class LernplanWochenplanAnsicht extends HBox {
             if (sceneX >= b.getMinX() && sceneX < b.getMaxX() && sceneY >= b.getMinY() && sceneY <= b.getMaxY()) {
                 int start = LernplanWochenplan.zielStart(sceneY - b.getMinY(), b.getHeight(), z.griffMinuten, z.einheit.dauerMinuten());
                 if (!eintrag.getKey().equals(z.einheit.datum()) || start != z.einheit.startMinute()) {
+                    // Material-Einheiten: außerhalb ihres Fensters (Freigabe, Abgabe, Prüfung) geht es nicht; der Block ist schon zurückgesprungen, die Blase sagt warum.
+                    java.util.Optional<String> grund = sperre == null ? java.util.Optional.empty() : sperre.grund(z.einheit, eintrag.getKey(), start);
+                    if (grund.isPresent()) {
+                        FehlerKonzept.amFeld(z.knoten, grund.get(), z.knoten);
+                        return;
+                    }
                     verschieber.verschiebe(z.einheit, eintrag.getKey(), start);
                 }
                 return;
@@ -364,7 +397,10 @@ final class LernplanWochenplanAnsicht extends HBox {
             long nummer = -(bekannt.size() + 1L);
             bekannt.put(nummer, e);
             String name = namen.getOrDefault(e.modulId(), "");
-            termine.add(new KalenderTermin(nummer, name, KalenderArt.LERNEINHEIT, KalenderArt.LERNEINHEIT.getAnzeigename(),
+            // Eine Einheit eines Material-Stücks trägt den Titel des Stücks ("Blatt 3"), damit man sie erkennt; die anderen den Namen des Moduls.
+            MaterialPlatzierung.Stueck stueck = stuecke.get(e);
+            String titel = stueck == null ? name : stueck.titel();
+            termine.add(new KalenderTermin(nummer, titel, KalenderArt.LERNEINHEIT, KalenderArt.LERNEINHEIT.getAnzeigename(),
                     KalenderArt.LERNEINHEIT.getTyp(), name, null, LocalDateTime.of(tag, e.beginn()), LocalDateTime.of(tag, e.ende()), false,
                     nummer, ""));
         }
@@ -375,8 +411,10 @@ final class LernplanWochenplanAnsicht extends HBox {
             if (einheit != null) {
                 KalenderZeitansicht.BlockKnoten lern = new KalenderZeitansicht.BlockKnoten(block, ohneAuswahl,
                         VorkommenAuswahl.schluessel(block.termin()), null);
-                Tooltips.setzen(lern, LernplanText.einheitTooltip(modulName(einheit.modulId()), KalenderText.blockZeit(block.termin()),
-                        einheit.dauerMinuten()));
+                MaterialPlatzierung.Stueck stueck = stuecke.get(einheit);
+                Tooltips.setzen(lern, stueck == null
+                        ? LernplanText.einheitTooltip(modulName(einheit.modulId()), KalenderText.blockZeit(block.termin()), einheit.dauerMinuten())
+                        : MaterialplanText.einheitTooltip(stueck, modulName(einheit.modulId()), KalenderText.blockZeit(block.termin()), einheit.dauerMinuten()));
                 knoten = lern;
             } else {
                 Label grau = new Label(block.text());

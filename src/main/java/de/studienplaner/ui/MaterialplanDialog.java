@@ -109,8 +109,9 @@ final class MaterialplanDialog {
     }
 
     private void aufbauen(Window besitzer, String modulName, LocalDate heute) {
-        frist.setPrefWidth(80);
-        frist.setMaxWidth(80);
+        frist.setPrefWidth(96); // der Platzhalter "Tage, 0–90" steht ganz im Feld
+        frist.setMaxWidth(96);
+        frist.setPromptText(MaterialplanText.fristPlatzhalter()); // grau wie "optional" in anderen Feldern, nur solange das Feld leer ist
         // Der rote Rand verschwindet, sobald der Wert passt (er erscheint erst nach dem Klick auf "Speichern").
         frist.textProperty().addListener((o, alt, neu) -> {
             if (FehlerZelle.hat(frist) && Materialtermine.fristLesen(neu).fehler() == null) {

@@ -100,7 +100,28 @@ public final class MaterialPlatzierung {
         return new Ergebnis(gesetzt, ohne);
     }
 
-    /** Die Regeln des Fensters, die eine Einheit des Stücks an diesem Platz verletzt (für Ziehen und Nachholen; nur Warnung, sie sperrt nie). */
+    /**
+     * Die harte Sperre beim Ziehen im Wochenplan: der Grund (ein Satz), warum eine Einheit des Stücks nicht an diesem Tag und Beginn liegen darf; leer, wenn es geht.
+     * Gesperrt sind: vor der Freigabe (am Freigabetag vor ihrer Uhrzeit), ab dem Abgabetag (Blatt) bzw. nach der Fälligkeit (übriges Material) und ab dem
+     * Prüfungstag. Alle anderen Regeln des Verteilers bleiben Warnungen ({@link Verteilerregeln}).
+     */
+    public static Optional<String> fensterSperre(Stueck s, LocalDate tag, LocalTime beginn) {
+        if (tag.isBefore(s.freigabe()) || tag.equals(s.freigabe()) && s.freigabeZeit() != null && beginn != null && beginn.isBefore(s.freigabeZeit())) {
+            return Optional.of(MaterialplanText.sperreVorFreigabe(s.titel(), s.freigabe(), s.freigabeZeit()));
+        }
+        if (s.blatt() && !tag.isBefore(s.faellig())) {
+            return Optional.of(MaterialplanText.sperreNachAbgabe(s.titel(), s.faellig()));
+        }
+        if (!s.blatt() && tag.isAfter(s.faellig())) {
+            return Optional.of(MaterialplanText.sperreNachFrist(s.titel(), s.faellig()));
+        }
+        if (s.pruefung() != null && !tag.isBefore(s.pruefung())) {
+            return Optional.of(MaterialplanText.sperreNachPruefung(s.titel()));
+        }
+        return Optional.empty();
+    }
+
+    /** Die Regeln des Fensters, die eine Einheit des Stücks an diesem Platz verletzt (für Nachholen; nur Warnung, sie sperrt nie). */
     public static List<String> fensterVerstoesse(Stueck s, LocalDate tag) {
         List<String> liste = new ArrayList<>();
         if (tag.isBefore(s.freigabe())) {

@@ -29,4 +29,9 @@ interface MaterialZugriff {
     default void klausurPlanerOeffnen(long modulId, Runnable rueckweg, int semester) {
         versuchPlanen(modulId);
     }
+
+    /** Wie oben; mit {@code versuchId} öffnet der Planer gleich das Formular "Versuch bearbeiten" für diesen Versuch (null = "Versuch hinzufügen"). */
+    default void klausurPlanerOeffnen(long modulId, Runnable rueckweg, int semester, Long versuchId) {
+        klausurPlanerOeffnen(modulId, rueckweg, semester);
+    }
 }

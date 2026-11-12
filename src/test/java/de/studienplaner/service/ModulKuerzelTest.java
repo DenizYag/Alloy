@@ -18,7 +18,7 @@ class ModulKuerzelTest {
     void einHauptwortGibtDieErstenDreiBuchstabenMitGrossemAnfang() {
         assertThat(ModulKuerzel.vorschlag("Physik")).isEqualTo("Phy-1");
         assertThat(ModulKuerzel.vorschlag("PHYSIK")).as("der Rest klein").isEqualTo("Phy-1");
-        assertThat(ModulKuerzel.vorschlag("Ki")).as("kürzer als drei Buchstaben").isEqualTo("Ki-1");
+        assertThat(ModulKuerzel.vorschlag("Ki")).as("Nachbesserung 4: ein kurzer Name (höchstens 5 Zeichen) ist selbst das Kürzel").isEqualTo("Ki");
     }
 
     @Test
@@ -86,9 +86,9 @@ class ModulKuerzelTest {
     void gleicheKuerzelBekommenBCDDasErsteNachNameBleibt() {
         // Alle vier ergeben "Rin-1"; es zählt der Name, nicht die Reihenfolge der Eingabe
         List<KuerzelFall> faelle = List.of(new KuerzelFall(1, "Rindenlehre"), new KuerzelFall(2, "Ringkunde"), new KuerzelFall(3, "Rindfleisch"),
-                new KuerzelFall(4, "Ringe"));
+                new KuerzelFall(4, "Ringelnatter")); // (ein Name mit höchstens 5 Zeichen wäre selbst das Kürzel)
         Map<Long, String> namen = ModulKuerzel.anzeigeNamen(faelle.stream().map(f -> modul(f.id(), f.name(), null)).toList());
-        // alphabetisch: Rindenlehre, Rindfleisch, Ringe, Ringkunde
+        // alphabetisch: Rindenlehre, Rindfleisch, Ringelnatter, Ringkunde
         assertThat(namen).containsEntry(1L, "Rin-1").containsEntry(3L, "Rin-1b").containsEntry(4L, "Rin-1c").containsEntry(2L, "Rin-1d");
         assertThat(namen.values()).doesNotHaveDuplicates();
     }

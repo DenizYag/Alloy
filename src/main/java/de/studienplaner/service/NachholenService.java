@@ -47,14 +47,52 @@ public class NachholenService {
 
     /** Eine überfällige Einheit; {@code stueck} ist das Material-Stück, zu dem sie gehört (sonst null): Sein Fenster begrenzt den neuen Platz. */
     public record Ueberfaellig(Long eintragId, Long modulId, String modul, String titel, LocalDateTime beginn, int dauerMin, LocalDate pruefung,
-                               MaterialPlatzierung.Stueck stueck) {
+                               MaterialPlatzierung.Stueck stueck, boolean blatt) {
         public Ueberfaellig(Long eintragId, Long modulId, String modul, String titel, LocalDateTime beginn, int dauerMin, LocalDate pruefung) {
-            this(eintragId, modulId, modul, titel, beginn, dauerMin, pruefung, null);
+            this(eintragId, modulId, modul, titel, beginn, dauerMin, pruefung, null, false);
+        }
+
+        public Ueberfaellig(Long eintragId, Long modulId, String modul, String titel, LocalDateTime beginn, int dauerMin, LocalDate pruefung,
+                            MaterialPlatzierung.Stueck stueck) {
+            this(eintragId, modulId, modul, titel, beginn, dauerMin, pruefung, stueck, false);
         }
 
         public LocalDate datum() {
             return beginn.toLocalDate();
         }
+    }
+
+    /**
+     * Die überfälligen Übungsblätter, für die eine Einheit "Blatt n nachholen" entstehen kann: Frist vorbei, nicht abgehakt, das Modul hat noch eine Prüfung und
+     * das Blatt hat keine Arbeits-Einheit (eine vorhandene wird als Einheit nachgeholt oder liegt noch vor ihr). {@code titel} ist schon der Titel der neuen
+     * Einheit, {@code beginn} die Abgabe des Blatts; die Dauer setzt die Vorschau (Lerneinheit des Profils).
+     */
+    List<Ueberfaellig> blaetterOhneEinheit(Long profilId) {
+        LocalDate heute = lernplanService.heute();
+        Map<Long, LocalDate> pruefungen = offenePruefungen(profilId, heute);
+        if (pruefungen.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Long> ids = modulService.bestandVon(profilId).stream().collect(Collectors.toMap(ModulBestand::name, ModulBestand::id, (a, b) -> a));
+        LocalDate letztePruefung = pruefungen.values().stream().max(LocalDate::compareTo).orElse(heute);
+        List<KalenderTermin> mitMaterial = kalenderService.termineImZeitraum(profilId, heute.minusDays(RUECKBLICK_TAGE), letztePruefung);
+        List<Ueberfaellig> liste = new ArrayList<>();
+        for (TagesZeilen.TagesZeile zeile : kalenderService.ueberfaelligeZeilen(profilId)) {
+            KalenderTermin t = zeile.termin();
+            Long modulId = ids.get(t.modulName());
+            if (t.art() != KalenderArt.UEBUNGSBLATT || modulId == null || !pruefungen.containsKey(modulId) || t.titel() == null) {
+                continue;
+            }
+            boolean hatEinheit = MaterialZaehlung.stuecke(mitMaterial, t.modulName()).stream()
+                    .anyMatch(s -> t.eintragId().equals(s.termin().eintragId()) && java.util.Objects.equals(t.ursprung(), s.termin().ursprung()) && (s.erledigt() || s.arbeit() != null));
+            if (!hatEinheit) {
+                LocalDateTime abgabe = t.ende() != null ? t.ende() : t.start();
+                liste.add(new Ueberfaellig(t.eintragId(), modulId, t.modulName(), MaterialplanText.nachholTitel(t.titel()), abgabe, 0, pruefungen.get(modulId), null,
+                        true));
+            }
+        }
+        liste.sort(Comparator.comparing(Ueberfaellig::beginn));
+        return liste;
     }
 
     /** Ein Vorschlag: der neue Platz der Einheit; {@code neu} ist null, wenn es bis zur Prüfung keinen gibt. */
@@ -131,7 +169,8 @@ public class NachholenService {
      * {@link Verteilerregeln} hält; früheste Prüfung zuerst. Jeder gefundene Platz zählt für die nächsten Einheiten als belegt.
      */
     public List<Vorschlag> vorschau(Long profilId) {
-        List<Ueberfaellig> offen = ueberfaellige(profilId);
+        List<Ueberfaellig> offen = new ArrayList<>(ueberfaellige(profilId));
+        offen.addAll(blaetterOhneEinheit(profilId)); // überfällige Blätter ohne Einheit: Es entsteht eine Einheit "Blatt n nachholen"
         if (offen.isEmpty()) {
             return List.of();
         }
@@ -149,12 +188,15 @@ public class NachholenService {
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Ueberfaellig> geordnet = offen.stream().sorted(Comparator.comparing(Ueberfaellig::pruefung).thenComparing(Ueberfaellig::beginn)).toList();
         for (Ueberfaellig u : geordnet) {
-            // das Fenster: ab heute (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung (bei Material auch vor Abgabe bzw. Fälligkeit)
+            // das Fenster: ab heute (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung; solange die Frist des Stücks (Abgabe bzw. Fälligkeit) noch
+            // nicht vorbei ist, auch vor ihr. Ist sie vorbei, wird sie nicht mehr geprüft: Das Nachholen gilt bis zur Prüfung.
             LocalDate ab = u.stueck() == null || u.stueck().freigabe().isBefore(heute) ? heute : u.stueck().freigabe();
-            LocalDate bisTag = u.stueck() == null ? u.pruefung().minusDays(1) : u.stueck().bis();
+            boolean fristVorbei = u.stueck() != null && !u.stueck().faellig().isAfter(heute);
+            LocalDate bisTag = u.stueck() == null || fristVorbei ? u.pruefung().minusDays(1) : u.stueck().bis();
             List<LernplanAnalyse.Belegt> sperren = u.stueck() == null ? belegt : u.stueck().mitFreigabeSperre(belegt);
+            int dauer = u.blatt() ? kontext.optionen().einheitMinuten() : u.dauerMin(); // eine Einheit "Blatt n nachholen" dauert wie eine Lerneinheit
             Optional<LernplanAnalyse.Einheit> platz = bisTag.isBefore(ab) ? Optional.empty()
-                    : Verteilerregeln.ersterPlatz(kontext.optionen(), sperren, andere, u.modulId(), u.dauerMin(), ab, bisTag, false);
+                    : Verteilerregeln.ersterPlatz(kontext.optionen(), sperren, andere, u.modulId(), dauer, ab, bisTag, false);
             platz.ifPresent(andere::add);
             vorschlaege.add(new Vorschlag(u, platz.orElse(null)));
         }
@@ -173,8 +215,14 @@ public class NachholenService {
             if (v.neu() == null) {
                 continue;
             }
-            Kalendereintrag e = kalenderRepository.findById(v.einheit().eintragId()).orElseThrow();
             LernplanAnalyse.Einheit n = v.neu();
+            if (v.einheit().blatt()) { // das Blatt bleibt am Datum; für das Nachholen entsteht eine neue Einheit (zählt über ihren Titel nie zusätzlich)
+                kalenderService.eintragAnlegen(profilId, new KalenderEingabe(KalenderArt.LERNEINHEIT, v.einheit().titel(), v.einheit().modulId(), null, null,
+                        Set.of(n.datum().getDayOfWeek()), n.beginn(), n.ende(), n.datum(), n.datum(), null, null, null, null, null, null), true);
+                anzahl++;
+                continue;
+            }
+            Kalendereintrag e = kalenderRepository.findById(v.einheit().eintragId()).orElseThrow();
             kalenderService.eintragAendern(e.getId(), new KalenderEingabe(KalenderArt.LERNEINHEIT, e.getTitel(), e.getModul() == null ? null : e.getModul().getId(),
                     e.getKommentar(), null, Set.of(n.datum().getDayOfWeek()), n.beginn(), n.ende(), n.datum(), n.datum(), null, null, null, null, null, null), true);
             anzahl++;

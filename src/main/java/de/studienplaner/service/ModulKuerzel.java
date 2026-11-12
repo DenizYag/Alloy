@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
  * Das Kürzel eines Moduls für Tabellen, Listen und Kalender (berechnet, nie gespeichert; reine Logik ohne JavaFX und Spring).
  * <ul>
  *   <li>Ein eigenes Kürzel (Modul-Formular) hat immer Vorrang.</li>
+ *   <li>Ist der Name ohne Leerzeichen höchstens 5 Zeichen lang, ist der Name selbst das Kürzel ("DM", "Se1", "Bach").</li>
  *   <li>Sonst: ein Hauptwort im Namen gibt dessen ersten 3 Buchstaben ("Physik" wird "Phy-1"), mehrere Hauptwörter geben ihre
  *       Anfangsbuchstaben in Großbuchstaben, höchstens 4 ("Einführung in die Beispieltheorie Informatik" wird "EBI-1"). Füllwörter,
  *       Zahlen und Zeichen ohne Buchstaben zählen nicht.</li>
@@ -62,7 +63,7 @@ public final class ModulKuerzel {
                 .thenComparing(m -> m.name() == null ? "" : m.name()).thenComparing(Modul::id, Comparator.nullsFirst(Comparator.naturalOrder()));
         Map<Long, String> berechnet = new LinkedHashMap<>();
         for (Modul m : ohneEigenes.stream().sorted(nachName).toList()) {
-            String basis = vorschlag(m.name());
+            String basis = kurzerName(m.name()) ? m.name().strip() : vorschlag(m.name());
             if (basis == null) {
                 berechnet.put(m.id(), m.name());
                 continue;
@@ -80,10 +81,25 @@ public final class ModulKuerzel {
         return inReihenfolge;
     }
 
-    /** Das berechnete Kürzel eines Namens ohne Prüfung auf Gleiche ("Phy-1"); null, wenn sich keines bilden lässt. */
+    /** Höchstens so viele Zeichen (ohne Leerzeichen) hat ein Name, der selbst das Kürzel ist ("DM", "Se1", "Bach"). */
+    static final int KURZER_NAME = 5;
+
+    /** Ist der Name ohne Leerzeichen höchstens {@value #KURZER_NAME} Zeichen lang (und nicht leer)? Dann ist er selbst das Kürzel. */
+    static boolean kurzerName(String name) {
+        if (name == null) {
+            return false;
+        }
+        int laenge = name.replaceAll("\\s", "").length();
+        return laenge <= KURZER_NAME && name.codePoints().anyMatch(Character::isLetter); // ohne Buchstaben ("2026", "(--)") gibt es kein Kürzel
+    }
+
+    /** Das berechnete Kürzel eines Namens ohne Prüfung auf Gleiche ("Phy-1"; ein kurzer Name ist selbst das Kürzel); null, wenn sich keines bilden lässt. */
     public static String vorschlag(String name) {
         if (name == null) {
             return null;
+        }
+        if (kurzerName(name)) {
+            return name.strip();
         }
         List<String> teile = new ArrayList<>();
         Matcher treffer = TEIL.matcher(name);

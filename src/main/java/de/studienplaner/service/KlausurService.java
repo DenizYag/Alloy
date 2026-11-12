@@ -234,6 +234,12 @@ public class KlausurService {
         terminLoeschen(versuchLaden(versuchId));
     }
 
+    /** Der geplante Versuch des Moduls ohne Prüfungstermin ({@link PlanerEinstiegWahl}); leer, wenn es keinen gibt. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<KlausurZeile> geplanterVersuchOhneTermin(Long studiengangId, long modulId) {
+        return PlanerEinstiegWahl.offenerVersuch(klausurUebersicht(studiengangId, false), modulId);
+    }
+
     /**
      * JEDER Versuch ist eine eigene Zeile, auch ohne Datum: alle GEPLANTEN Versuche (auch mehrere desselben Moduls,
      * auch zwei Termine im selben Semester) und - nur bei auchMitErgebnis - ALLE Versuche mit Ergebnis (bestanden und

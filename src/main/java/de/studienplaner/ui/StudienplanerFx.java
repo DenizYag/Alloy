@@ -374,8 +374,13 @@ public class StudienplanerFx extends Application {
                     spring.getBean(de.studienplaner.service.MaterialplanService.class), aktuellesProfil.getId(), z.id(), z.name(),
                     kalenderService.heute()));
             // "Versuch planen ›": der Klausur-Planer mit diesem Modul und seinem Semester; "Abbrechen" führt zurück zum Modul-Panel.
-            ansicht.planerOeffnerSetzen(z -> nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(
-                    Math.max(1, aktuellesProfil.getAktuellesSemester()), () -> nav.geheZu(Navigationsziel.MODULE), z.id(), false)));
+            ansicht.planerOeffnerSetzen(z -> {
+                // Ein geplanter Versuch ohne Termin öffnet gleich zum Bearbeiten (in seinem Semester), sonst "Versuch hinzufügen" mit diesem Modul.
+                java.util.Optional<de.studienplaner.service.KlausurZeile> versuch = klausurService.geplanterVersuchOhneTermin(aktuellesProfil.getId(), z.id());
+                nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(
+                        versuch.map(v -> v.semester()).orElse(Math.max(1, aktuellesProfil.getAktuellesSemester())),
+                        () -> nav.geheZu(Navigationsziel.MODULE), z.id(), false, versuch.map(v -> v.versuchId()).orElse(null)));
+            });
             zeigeUnterseite(ansicht, Navigationsziel.MODULE);
             if (kontext instanceof Long modulId) {
                 ansicht.versucheFuerModulOeffnen(modulId);
@@ -418,7 +423,9 @@ public class StudienplanerFx extends Application {
                 }
                 planer.abbrechenRueckwegSetzen(e.zurueck());
             }
-            if (semester instanceof PlanerEinstieg e && e.modulId() != null) {
+            if (semester instanceof PlanerEinstieg e && e.versuchId() != null) {
+                planer.versuchBearbeiten(e.versuchId());
+            } else if (semester instanceof PlanerEinstieg e && e.modulId() != null) {
                 planer.modulVorwaehlen(e.modulId());
             }
             zeigeUnterseite(planer, Navigationsziel.PLANER);
@@ -540,7 +547,13 @@ public class StudienplanerFx extends Application {
 
             @Override
             public void klausurPlanerOeffnen(long modulId, Runnable rueckweg, int semester) {
-                nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(semester, rueckweg, modulId, true));
+                java.util.Optional<de.studienplaner.service.KlausurZeile> versuch = klausurService.geplanterVersuchOhneTermin(profilId, modulId);
+                klausurPlanerOeffnen(modulId, rueckweg, versuch.map(v -> v.semester()).orElse(semester), versuch.map(v -> v.versuchId()).orElse(null));
+            }
+
+            @Override
+            public void klausurPlanerOeffnen(long modulId, Runnable rueckweg, int semester, Long versuchId) {
+                nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(semester, rueckweg, modulId, true, versuchId));
             }
         };
     }
@@ -559,11 +572,222 @@ public class StudienplanerFx extends Application {
                         de.studienplaner.service.DatenPfad.standardDatenordner(StudienplanerFx.class)),
                 geoeffneterOrdner().orElse(ort.datenordner()),
                 de.studienplaner.service.DatenSicherungText.letzteZeile(de.studienplaner.service.DatenSicherung.letzte(ort))));
+        ansicht.beispielSetzen(beispielAktion());
         ansicht.reiterOeffnen(reiter);
         zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }
 
+    /**
+     * Das Beispielprofil in den Optionen: Anlegen und Löschen schreiben vorher ein SQL-Skript in den Sicherungsordner (wie vor dem Löschen doppelter Versuche);
+     * ohne Sicherung wird nichts geändert.
+     */
+    private OptionenAnsicht.BeispielAktion beispielAktion() {
+        de.studienplaner.service.BeispielProfil dienst = spring.getBean(de.studienplaner.service.BeispielProfil.class);
+        java.util.function.Supplier<java.util.Optional<String>> sicherung = () -> datenStart.ort().flatMap(ort -> de.studienplaner.service.DatenExport.vorLoeschen(ort,
+                java.time.LocalDateTime.now(), datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
+                        .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)))).map(datei -> datei.getFileName().toString());
+        return new OptionenAnsicht.BeispielAktion() {
+            @Override
+            public java.util.Optional<Long> vorhanden() {
+                return dienst.vorhandenes();
+            }
+
+            @Override
+            public java.util.Optional<String> anlegen() {
+                if (sicherung.get().isEmpty()) {
+                    return java.util.Optional.of(de.studienplaner.service.BeispielProfilText.SICHERUNG_FEHLT);
+                }
+                dienst.anlegen();
+                return java.util.Optional.empty();
+            }
+
+            @Override
+            public java.util.Optional<String> loeschen() {
+                if (sicherung.get().isEmpty()) {
+                    return java.util.Optional.of(de.studienplaner.service.BeispielProfilText.SICHERUNG_FEHLT);
+                }
+                dienst.loeschen();
+                return java.util.Optional.empty();
+            }
+        };
+    }
+
     private void zeigeImportAblauf() {
+        ImportAblauf ablauf = neuerImportAblauf(this::zeigeOptionen, true);
+        if (importEntwurfOeffnen(ablauf)) {
+            zeigeUnterseite(ablauf, Navigationsziel.OPTIONEN);
+        }
+    }
+
+    /** Verbindet den Import mit seinem Entwurf; besteht einer, fragt der Dialog. @return false = Abbrechen (der Import wird nicht geöffnet) */
+    private boolean importEntwurfOeffnen(ImportAblauf ablauf) {
+        EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, aktuellesProfil == null ? null : aktuellesProfil.getId());
+        ablauf.entwurfSteuerungSetzen(steuerung);
+        return steuerung.beimOeffnen(ablauf) != EntwurfSteuerung.Start.ABGEBROCHEN;
+    }
+
+    /** Der Import aus "Meine Profile" (ohne geöffnetes Profil, ohne Leiste); "Abbrechen" führt dorthin zurück. */
+    private void zeigeImportAblaufVonProfilen() {
+        if (!darfVerlassen()) {
+            return;
+        }
+        ImportAblauf ablauf = neuerImportAblauf(this::zeigeProfilauswahl, false);
+        if (!importEntwurfOeffnen(ablauf)) {
+            return;
+        }
+        layout.setTop(null);
+        layout.setCenter(ablauf);
+    }
+
+    /** @param ausOptionen true: gestartet in den Allgemeinen Optionen (Standardziel: das aktuelle Profil), sonst aus "Meine Profile" */
+    private ImportAblauf neuerImportAblauf(Runnable zurueck, boolean ausOptionen) {
+        ImportAblauf ablauf = new ImportAblauf(importService::importieren, this::importiertesProfilOeffnen, zurueck,
+                HintergrundArbeit.THREAD, ImportAblauf.echteDialoge(), studiengangService::profilPruefen);
+        ablauf.zielSetzen(new ImportAblauf.Ziele() {
+            @Override
+            public java.util.List<de.studienplaner.service.ProfilKurz> profile() {
+                return importService.profile();
+            }
+
+            @Override
+            public de.studienplaner.service.ImportErgebnis importieren(de.studienplaner.service.ImportPaket paket,
+                                                                       de.studienplaner.service.ImportZiel ziel) {
+                return importService.importieren(paket, ziel);
+            }
+
+            @Override
+            public de.studienplaner.service.ImportErgaenzen.Plan plan(de.studienplaner.service.ImportPaket paket, Long profilId) {
+                return importService.ergaenzenPlan(paket, profilId);
+            }
+
+            @Override
+            public de.studienplaner.service.ErsetzenFolgen folgen(Long profilId) {
+                return importService.ersetzenFolgen(profilId);
+            }
+
+            @Override
+            public boolean hatBereichsLp(Long profilId) {
+                return importService.bestand(profilId).bereiche().stream().anyMatch(b -> b.mindestCp() > 0);
+            }
+        }, ausOptionen && aktuellesProfil != null ? aktuellesProfil.getId() : null, ausOptionen);
+        return ablauf;
+    }
+
+    /** Nach dem Import: das neue Profil öffnen (derselbe Weg wie der Profilwechsel). */
+    private void importiertesProfilOeffnen(Long profilId) {
+        statusAktualisieren.run();
+        studiengangService.alleProfile().stream().filter(p -> p.getId().equals(profilId)).findFirst()
+                .ifPresent(this::zeigeProfilmenue);
+    }
+
+    /** Die Seite Arbeit auf dem gewählten Reiter; die Leiste folgt jedem Reiterwechsel der Seite. */
+    private void zeigeArbeit(Navigationsziel ziel) {
+        JobTrackerAnsicht tracker = new JobTrackerAnsicht(jobService, aktuellesProfil);
+        tracker.beiReiterwechsel(reiter -> {
+            nav.setzeAktuell(reiter);
+            navigationsleiste.anzeigen(aktuellesProfil, reiter);
+        });
+        if (nav.seiteZeigen(ziel, () -> {
+            navigationsleiste.anzeigen(aktuellesProfil, ziel);
+            layout.setCenter(SeitenRahmen.umhuellen(tracker));
+        })) {
+            tracker.reiterOeffnen(ziel);
+        }
+    }
+
+    /** Esc verlässt die Leiste: Der Fokus geht an das erste bedienbare Element der Seite (sonst an die Seite selbst). */
+    private void seiteFokussieren() {
+        Node mitte = SeitenRahmen.seite(layout.getCenter());
+        if (mitte == null) {
+            return;
+        }
+        mitte.lookupAll("*").stream().filter(n -> n.isFocusTraversable() && n.isVisible() && !n.isDisabled())
+                .findFirst().ifPresentOrElse(Node::requestFocus, mitte::requestFocus);
+    }
+
+    /** Liegt man schon auf Arbeit, wechselt nur der Reiter (Schutz und Rückfrage macht die Seite). */
+    private void arbeitReiterWechseln(Navigationsziel ziel) {
+        if (SeitenRahmen.seite(layout.getCenter()) instanceof JobTrackerAnsicht tracker) {
+            tracker.reiterOeffnen(ziel);
+        }
+    }
+
+    /** Link "Zu den Job-Profilen ›" im Einsatz-Formular des Kalenders: die Arbeit im Reiter "Job-Profile". */
+    private void zeigeTaetigkeiten() {
+        nav.geheZu(Navigationsziel.ARBEIT_JOBPROFILE);
+    }
+
+    /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */
+    private void zeigeProfilBearbeiten() {
+        // Nach dem Speichern: geändertes Profil übernehmen. Abbrechen: einfach zurück zum Menü.
+        // Löschen: dieselbe Methode wie das ✕ in der Profilauswahl, danach zur Profilauswahl.
+        ProfilFormular formular = new ProfilFormular(studiengangService, statistikService,
+                this::profilGeaendert, this::zeigeMenue,
+                profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl, true);
+        formular.bearbeiten(aktuellesProfil);
+        // Eine Spalte (Klasse formular-spalte), mittig; die Seite selbst bleibt das Formular (Verlassbar, Schutz vor Datenverlust).
+        zeigeUnterseite(Formularbausteine.formularSeite(formular), Navigationsziel.PROFIL_BEARBEITEN);
+    }
+
+    /**
+     * Ersetzt das alte Profil-Objekt durch das gespeicherte. Danach werden Menü,
+     * Navigationsleiste und alle Unterseiten mit dem neuen Objekt gebaut.
+     */
+    /**
+     * Übernimmt ein geändertes Profil, ohne die Seite zu wechseln (z. B. aktuelles Semester im
+     * Planer). Menü und Unterseiten, die danach gebaut werden, sehen den neuen Stand.
+     */
+    private void profilAktualisieren(Studiengang geaendert) {
+        aktuellesProfil = geaendert;
+        navigationsleiste.anzeigen(aktuellesProfil, nav.aktuell());
+    }
+
+    private void profilGeaendert(Studiengang geaendert) {
+        aktuellesProfil = geaendert;
+        statusAktualisieren.run();
+        zeigeMenue();
+    }
+
+    /** Ebene 3: eine Unterseite; "Menü" und die Gruppen der Leiste sind hier aktiv. Fragt zuerst den Schutz. */
+    private void zeigeUnterseite(Node seite, Navigationsziel ziel) {
+        nav.seiteZeigen(ziel, () -> {
+            navigationsleiste.anzeigen(aktuellesProfil, ziel);
+            layout.setCenter(SeitenRahmen.umhuellen(seite));
+        });
+    }
+
+    /** Vergleicht den echten Stand mit stand.txt vom letzten Beenden; leer bei Gleichstand, erster Installation und jedem Fehler. */
+    private java.util.Optional<String> verlustWarnung() {
+        try {
+            // "Es fehlen Daten": mit dem Rückweg, dem neuesten SQL-Export (Pfad), wenn es einen gibt
+            return datenStart.ort().flatMap(ort -> de.studienplaner.service.DatenStandPruefung.pruefen(
+                    de.studienplaner.service.DatenStandDatei.lesen(ort),
+                    spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell())
+                    .map(warnung -> de.studienplaner.service.DatenSicherungText.mitExport(warnung,
+                            de.studienplaner.service.DatenExport.neuester(ort))));
+        } catch (RuntimeException keinVergleich) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    /**
+     * Läuft beim Schließen des Fensters (Fenster-X; ein hartes Beenden des Prozesses führt dies nicht aus): Stand nach stand.txt,
+     * CHECKPOINT SYNC, Spring und Datenbank schließen, danach die Kopie "-sauber" ({@code DatenBeenden}). Nie blockierend.
+     */
+    @Override
+    public void stop() {
+        if (spring == null) { // der Start ist gescheitert, bevor Spring stand: nichts zu beenden
+            return;
+        }
+        de.studienplaner.service.DatenBeenden.beenden(datenStart.ort(), datenStart.winzig(),
+                () -> spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell(),
+                () -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class).execute("CHECKPOINT SYNC"),
+                datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
+                        .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)), // SQL-Export, solange die Datenbank offen ist
+                spring::close, java.time.LocalDateTime.now(), de.studienplaner.service.DatenZaehler::ausDatei);
+        de.studienplaner.service.DatenSperre.freigeben(); // zuletzt: erst nach Schließen, Export und Prüfung darf ein neuer Start öffnen
+    }
+}    private void zeigeImportAblauf() {
         ImportAblauf ablauf = neuerImportAblauf(this::zeigeOptionen, true);
         if (importEntwurfOeffnen(ablauf)) {
             zeigeUnterseite(ablauf, Navigationsziel.OPTIONEN);

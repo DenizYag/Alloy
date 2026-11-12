@@ -792,6 +792,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             tabelle.refresh();
         });
         tabelle.getItems().setAll(modulService.versucheImSemester(studiengang.getId(), semester));
+        spaltenAnInhaltLegen(tabelle);
 
         formular[0] = new VersuchFormular(modulService, klausurService, studiengang,
                 VersuchFormular.Layout.EINGEBETTET,
@@ -814,6 +815,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                         .ifPresent(z -> entfernen(z, semester)));
         formular[0].neuMitKandidaten(einplanbarIn(semester), semester);
         aktuellesFormular = formular[0];
+        semesterTabelle = tabelle;
         formularZuruecksetzen = erstellenModus;
         // Leerklick beendet den Bearbeiten-Modus (bei ungespeicherten Änderungen erst "Änderungen speichern?").
         tabelle.getProperties().put(Leerklick.AKTION, (Runnable) () -> {
@@ -837,6 +839,30 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         }
         mitte.getChildren().addAll(titelZeile(semesterName(semester)), formular[0],
                 tabelle, ZellBearbeitung.tippZeile(tabelle), verschiebenFormular);
+    }
+
+    /**
+     * Legt Bereich, Termin, Versuch und Datum auf die Breite ihres längsten Inhalts (mindestens die feste Breite der Spalte): kein "…", und weil jede dieser
+     * Spalten fest ist, wächst nur "Modul" mit dem Fenster (wie in der Tabelle Module).
+     */
+    private static void spaltenAnInhaltLegen(TableView<PlanerZeile> tabelle) {
+        List<PlanerZeile> zeilen = tabelle.getItems();
+        for (TableColumn<PlanerZeile, ?> spalte : tabelle.getColumns()) {
+            double noetig = switch (String.valueOf(spalte.getText())) {
+                case "Bereich" -> zeilen.stream().map(PlanerZeile::bereichName).filter(n -> n != null && !n.isBlank()).distinct()
+                        .mapToDouble(BereichsChip::breite).max().orElse(0) + 14; // 6 px Innenabstand links und rechts plus 2 px Luft
+                case "Termin" -> zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(Formularbausteine.terminText(z.terminNr()), false)).max().orElse(0);
+                case "Versuch" -> zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(String.valueOf(z.versuchText()),
+                        z.warnstufe() != de.studienplaner.service.Warnstufe.KEINE)).max().orElse(0);
+                case "Datum" -> zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(z.datum() == null ? "–" : Datumsformat.datum(z.datum()), false)).max().orElse(0);
+                default -> 0;
+            };
+            if (noetig > spalte.getMinWidth()) {
+                spalte.setMinWidth(noetig);
+                spalte.setPrefWidth(noetig);
+                spalte.setMaxWidth(noetig);
+            }
+        }
     }
 
     /** Liefert je Semester die Lernpläne der Module (Modul-ID → Plan-Name) für die Spalte "Lernplan". */
@@ -873,6 +899,23 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         if (aktuellesFormular != null) {
             aktuellesFormular.modulVorwaehlen(modulId);
         }
+    }
+
+    private TableView<PlanerZeile> semesterTabelle;
+
+    /**
+     * Öffnet das Formular "Versuch bearbeiten · Modul" für diesen Versuch, genau als hätte man ihn in der Tabelle zum Bearbeiten angeklickt (Zeile gewählt);
+     * "Abbrechen" führt danach über den Rückweg zum Ausgangsort. Gibt es den Versuch im gezeigten Semester nicht, bleibt alles leer.
+     */
+    void versuchBearbeiten(long versuchId) {
+        if (semesterTabelle == null || aktuellesBearbeiten == null) {
+            return;
+        }
+        semesterTabelle.getItems().stream().filter(z -> z.versuchId() != null && z.versuchId() == versuchId).findFirst().ifPresent(z -> {
+            aktuellesBearbeiten.accept(versuchId);
+            semesterTabelle.getSelectionModel().select(z);
+            semesterTabelle.scrollTo(z);
+        });
     }
 
     private Runnable importOeffner;

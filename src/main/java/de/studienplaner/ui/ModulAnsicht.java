@@ -319,6 +319,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private void tabelleAktualisieren() {
         kuerzelNamen = modulService.anzeigeNamen(studiengang.getId()); // vor dem Laden: die Zellen lesen es beim Zeichnen
         List<ModulZeile> zeilen = modulService.modulListe(studiengang.getId());
+        letztesSemester = de.studienplaner.service.SemesterListeText.letztes(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester(),
+                zeilen.stream().flatMap(z -> z.geplanteSemester().stream()).mapToInt(Integer::intValue).max().orElse(0));
         spaltenAnInhaltLegen(zeilen);
         steuerung.laden(zeilen);
     }
@@ -337,6 +339,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     /** Innenabstand der Zelle um den Chip des Bereichs (6 px links und rechts, der Chip bringt seinen eigenen mit) plus 2 px Luft für die Zellenränder. */
     private static final double CHIP_LUFT = 14;
 
+    /** Das letzte Semester des Studienverlaufs (für "Jedes Semester" in der Spalte Semester). */
+    private int letztesSemester;
     private TableColumn<ModulZeile, ?> bereichSpalte;
     private TableColumn<ModulZeile, ?> angebotenSpalte;
     private TableColumn<ModulZeile, ?> statusSpalte;
@@ -412,6 +416,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     private String geplantText(ModulZeile zeile, boolean lang) {
         if (zeile.geplanteSemester().isEmpty()) {
             return "–";
+        }
+        // In jedem Semester des Studienverlaufs geplant: kurz "Jedes Semester" (der Tooltip schreibt alle aus).
+        if (!lang && de.studienplaner.service.SemesterListeText.jedes(zeile.geplanteSemester(), letztesSemester)) {
+            return de.studienplaner.service.SemesterListeText.JEDES;
         }
         return zeile.geplanteSemester().stream()
                 .map(n -> Formularbausteine.semesterMitLage(studiengang, n))

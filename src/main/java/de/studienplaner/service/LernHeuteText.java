@@ -23,7 +23,8 @@ public final class LernHeuteText {
     /** Der erste Satz sagt, warum verschoben wird. */
     public static final String NACHHOLEN_WARUM = "Diese Einheiten waren fällig und sind nicht abgehakt. Neue Termine siehst du unten.";
     public static final String NACHHOLEN_ERKLAERUNG = NACHHOLEN_WARUM + " Sie kommen zuerst auf freie Zeit heute ab jetzt, was nicht passt auf die ersten freien Tage "
-            + "danach vor der Prüfung. Die Regeln des Verteilers gelten (Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Gelöscht wird nichts.";
+            + "danach vor der Prüfung. Die Regeln des Verteilers gelten (Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Für ein überfälliges Blatt "
+            + "entsteht eine Einheit „Blatt n nachholen“; seine Frist wird nicht mehr geprüft. Gelöscht wird nichts.";
     public static final String VERSCHIEBEN = "Verschieben";
     public static final String SCHLIESSEN = "Schließen";
     public static final String KEIN_PLATZ = "Kein Platz bis zur Prüfung";
@@ -59,9 +60,9 @@ public final class LernHeuteText {
     /** Der Hinweis bei überfälligen Blättern: Sie lassen sich nicht nachholen, ihre Frist ist vorbei. */
     public static final String BLATT_FRIST_VORBEI = "Frist vorbei";
 
-    /** Im Fenster "Überfälliges nachholen": Blätter bleiben liegen, nur Lerneinheiten werden verschoben. */
+    /** Im Fenster "Überfälliges nachholen": Das Blatt bleibt am Datum liegen; zum Nachholen entsteht eine eigene Einheit. */
     public static String blaetterHinweis(int anzahl) {
-        return (anzahl == 1 ? "1 Blatt" : anzahl + " Blätter") + ": " + BLATT_FRIST_VORBEI + ", es wird nicht verschoben.";
+        return (anzahl == 1 ? "1 Blatt" : anzahl + " Blätter") + ": " + BLATT_FRIST_VORBEI + ", das Blatt bleibt am Datum liegen.";
     }
 
     public static String tageUeberfaellig(long tage) {

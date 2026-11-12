@@ -185,7 +185,17 @@ class LernplanSeiteTest {
             }
 
             @Override
-            public boolean mischen(Long profilId, LernplanEntwurf entwurf, long startwert) {
+            public java.util.Map<LernplanAnalyse.Einheit, de.studienplaner.service.MaterialPlatzierung.Stueck> materialStuecke(Long profilId, LernplanEntwurf entwurf) {
+                return stuecke;
+            }
+
+            @Override
+            public java.util.Optional<String> verschiebenSperre(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
+                return java.util.Optional.ofNullable(stuecke.get(alt)).flatMap(s -> de.studienplaner.service.MaterialPlatzierung.fensterSperre(s, neu.datum(), neu.beginn()));
+            }
+
+            @Override
+            public boolean mischen(Long profilId, LernplanEntwurf entwurf, long startwert, LocalDate woche) {
                 MISCH_AUFRUFE.add(startwert);
                 if (mischenAntwort) {
                     entwurf.setMischStart(startwert);
@@ -330,6 +340,8 @@ class LernplanSeiteTest {
     static List<String> warnungenModul1 = List.of();
     /** Antwort des Dienstes auf "Neu mischen" und die Startwerte, mit denen er gefragt wurde. */
     static boolean mischenAntwort = true;
+    /** Die Material-Stücke je Einheit, die der Dienst-Stub liefert (Tests der Sperre im Wochenplan; sonst leer). */
+    static java.util.Map<LernplanAnalyse.Einheit, de.studienplaner.service.MaterialPlatzierung.Stueck> stuecke = java.util.Map.of();
     /** Was der Dienst beim Ziehen als verletzte Regeln meldet (leer = alles in Ordnung). */
     static List<String> verschiebenVerstoesse = List.of();
     static final List<Long> MISCH_AUFRUFE = new ArrayList<>();
@@ -466,9 +478,15 @@ class LernplanSeiteTest {
     @Test
     void einDoppelklickAufEineZeileOeffnetDenVersuchUndDerKnopfDasselbe() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
+            // Nachbesserung 4: Doppelklick und Knopf öffnen den Klausur-Planer mit diesem Versuch im Formular (kein eigenes Fenster mehr)
             List<Long> geoeffnet = new ArrayList<>();
             LernplanAssistent a = new LernplanAssistent(dienst(List.of(new Spez(1, "Mathe", 6, FERN, 60))), 1L, null, () -> { }, z -> { },
-                    (versuch, danach) -> geoeffnet.add(versuch));
+                    (versuch, danach) -> { });
+            a.navigationMitKontextSetzen((ziel, kontext) -> {
+                if (ziel == de.studienplaner.service.Navigationsziel.PLANER && kontext instanceof PlanerEinstieg e) {
+                    geoeffnet.add(e.versuchId());
+                }
+            });
             rendern(a);
             a.doppelklickFuerTest(a.ergebnisFuerTest().module().get(0));
             alle(a.panelFuerTest()).stream().filter(n -> n instanceof Button b && b.getText().equals("Prüfungsversuch bearbeiten"))

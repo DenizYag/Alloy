@@ -267,6 +267,15 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
 
     /** Schritt 2: der Vorschlag als Wochenplan im Kalenderstil (nichts ist änderbar, "Neu berechnen" rechnet mit den aktuellen Zielen). */
     private Node wochenplan() {
+        return wochenplan(null);
+    }
+
+    /** Der Wochenplan neu gebaut in derselben Woche wie der jetzige (nach Ziehen, Mischen und Neu berechnen springt die Ansicht nicht auf die erste Woche). */
+    private Node wochenplanBehalten() {
+        return wochenplan(wochenplanAnsicht == null ? null : wochenplanAnsicht.montag());
+    }
+
+    private Node wochenplan(LocalDate woche) {
         LocalDate erste = LernplanWochenplan.ersteWoche(entwurf.planStart(), service.heute());
         LocalDate letzte = LernplanWochenplan.letzteWoche(erste, ergebnis.einheiten(), ergebnis.module());
         LernplanWochenplanAnsicht ansicht = new LernplanWochenplanAnsicht(ergebnis, service.anzeigeNamen(profilId),
@@ -275,9 +284,15 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                     entwurf.setMischStart(null); // und mit der Standard-Verteilung
                     ziehWarnung = null;
                     neuBerechnen();
-                    inhalt.getChildren().setAll(wochenplan());
+                    inhalt.getChildren().setAll(wochenplanBehalten());
                 });
         ansicht.neuMischenSetzen(() -> neuMischen(ansicht));
+        // Material-Einheiten tragen den Titel ihres Stücks und lassen sich nur innerhalb ihres Fensters ziehen (Freigabe bis Abgabe, vor der Prüfung).
+        ansicht.materialSetzen(service.materialStuecke(profilId, entwurf), (gezeigt, datum, start) ->
+                service.verschiebenSperre(profilId, entwurf, gezeigt, new LernplanAnalyse.Einheit(gezeigt.modulId(), datum, start, gezeigt.dauerMinuten())));
+        if (woche != null) {
+            ansicht.wocheOeffnen(woche);
+        }
         // Ziehen: speichert die Verschiebung im Entwurf (gilt auch beim Speichern des Plans) und meldet verletzte Regeln nur als Warnung.
         ansicht.verschiebenSetzen((gezeigt, datum, start) -> {
             LernplanAnalyse.Einheit neu = new LernplanAnalyse.Einheit(gezeigt.modulId(), datum, start, gezeigt.dauerMinuten());
@@ -285,7 +300,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
             entwurf.verschiebungSetzen(gezeigt, neu);
             ziehWarnung = verstoesse.isEmpty() ? null : de.studienplaner.service.VerteilerText.verschobenMitWarnung(verstoesse); // bleibt als orange Zeile stehen
             neuBerechnen();
-            inhalt.getChildren().setAll(wochenplan());
+            inhalt.getChildren().setAll(wochenplanBehalten());
             if (verstoesse.isEmpty()) {
                 Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.VerteilerText.VERSCHOBEN);
             } else {
@@ -328,7 +343,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         long startwert = mischStartwert.getAsLong();
         LernplanEntwurf probe = entwurf.kopie();
         probe.verschiebungenLeeren();
-        if (!service.mischen(profilId, probe, startwert)) {
+        // Der Dienst probiert bis zu 20 Startwerte (am liebsten eine Änderung in der gezeigten Woche): Ein Klick ergibt eine andere Verteilung oder die Blase.
+        if (!service.mischen(profilId, probe, startwert, ansicht.montag())) {
             FehlerKonzept.amKnopf(LernplanText.NEU_MISCHEN_UNMOEGLICH, ansicht.neuMischenKnopf());
             return;
         }
@@ -339,7 +355,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         entwurf.setMischStart(probe.mischStart());
         ziehWarnung = null;
         neuBerechnen();
-        inhalt.getChildren().setAll(wochenplan());
+        inhalt.getChildren().setAll(wochenplanBehalten());
+        // Die Ansicht ist neu gebaut: die kurze Rückmeldung steht am neuen Knopf (Blase, nie im Statusband).
+        FehlerKonzept.amKnopfNachLayout(LernplanText.NEU_GEMISCHT, wochenplanAnsicht.neuMischenKnopf());
     }
 
     /** Eine Zeile der Tabelle "Dein Plan". */
@@ -923,10 +941,10 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         return spalte;
     }
 
+    /** "Prüfungsversuch bearbeiten": der Klausur-Planer mit diesem Versuch im Formular, derselbe Weg und Rückweg wie bei "Versuch planen ›". */
     private void versuchBearbeiten(ModulErgebnis m) {
-        LernplanService.PruefungInfo info = service.pruefungsInfo(profilId, entwurf, m.id());
-        if (info != null) {
-            versuchOeffner.accept(info.versuchId(), this::neuBerechnen);
+        if (service.pruefungsInfo(profilId, entwurf, m.id()) != null) {
+            neuEinplanen(m.id());
         }
     }
 
@@ -1155,10 +1173,13 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         }
         ausgangSetzen();
         fertig = true; // gesichert: der Wechsel fragt nicht
+        // Hat das Modul im Semester einen Versuch (den, den der Plan zählt), öffnet der Planer gleich "Versuch bearbeiten" dafür; sonst "Versuch hinzufügen".
+        LernplanService.PruefungInfo info = modulId == null ? null : service.pruefungsInfo(profilId, entwurf, modulId);
+        Long versuchId = info == null ? null : info.versuchId();
         if (modulId != null && material != null) {
-            material.klausurPlanerOeffnen(modulId, rueckweg, entwurf.semester().nummer());
+            material.klausurPlanerOeffnen(modulId, rueckweg, entwurf.semester().nummer(), versuchId);
         } else {
-            navigationKontext.accept(Navigationsziel.PLANER, new PlanerEinstieg(entwurf.semester().nummer(), rueckweg, modulId, true));
+            navigationKontext.accept(Navigationsziel.PLANER, new PlanerEinstieg(entwurf.semester().nummer(), rueckweg, modulId, true, versuchId));
         }
     }
 
@@ -1206,7 +1227,14 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                     LernplanText.pruefungText(info.datum(), info.versuchNr(), info.resttage())));
         }
         if (st == null) {
-            box.getChildren().add(VerweisText.bauen(LernplanText.TERMIN_FEHLT_LINK, "lern-hinweis", navigation));
+            // Der Link "Klausur-Planer" wirkt wie "Versuch planen ›": mit diesem Modul, dem Versuch und dem Rückweg hierher (ein Klick auf "Abbrechen" genügt).
+            box.getChildren().add(VerweisText.bauenMitKontext(LernplanText.TERMIN_FEHLT_LINK, "lern-hinweis", (ziel, kontext) -> {
+                if (ziel == Navigationsziel.PLANER) {
+                    neuEinplanen(m.id());
+                } else {
+                    navigationKontext.accept(ziel, kontext);
+                }
+            }));
         } else {
             Lernstufe ziel = entwurf.ziel(m.id());
             box.getChildren().add(zielZeile(ziel));
