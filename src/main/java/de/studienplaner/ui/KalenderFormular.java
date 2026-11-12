@@ -149,6 +149,8 @@ class KalenderFormular extends VBox {
 
     // Einmalige Frist
     private final DatePicker faelligDatum = new DatePicker();
+    // Lauf Material-Wochen: bei einem Blatt aus dem Materialplan der Satz, dass eine geänderte Frist nur für dieses Blatt gilt.
+    private final Label blattFristHinweis = new Label(de.studienplaner.service.MaterialplanText.BLATT_FRIST_NUR_DIESES);
     private final SchalterZelle mitVerfuegbarDatum = new SchalterZelle("Verfügbar ab angeben");
     private final DatePicker verfuegbarDatumFeld = new DatePicker();
     private final TextField einmaligVerfuegbarUhr = new TextField();
@@ -347,8 +349,10 @@ class KalenderFormular extends VBox {
         verfuegbarBox = new VBox(8, new HBox(10, feld("Verfügbar ab (Datum)", verfuegbarDatumFeld),
                 feld("Uhrzeit", einmaligVerfuegbarUhr)));
         faelligDatumBox = feld("Abgabe bis (Datum)", faelligDatum);
+        blattFristHinweis.getStyleClass().add("materialplan-hinweis");
+        sichtbar(blattFristHinweis, false);
         fristBox = new VBox(8, mitVerfuegbarDatum, verfuegbarBox,
-                new HBox(10, faelligDatumBox, feld("Uhrzeit", faelligUhr)));
+                new HBox(10, faelligDatumBox, feld("Uhrzeit", faelligUhr)), blattFristHinweis);
         titelBox = feld("Titel", titelFeld);
         modulBox = feld("Modul", new VBox(2, modulAuswahl, modulHinweis, lernplanHinweis));
         modulAuswahlFuellen(null);
@@ -772,6 +776,7 @@ class KalenderFormular extends VBox {
     /** Einzige Stelle, die die Felder leert: Modus "Neu" mit den Vorgaben. */
     void zuruecksetzen() {
         bearbeitet = null;
+        sichtbar(blattFristHinweis, false);
         serieModus = false;
         vorkommen = null;
         arbeitGesperrt = false;
@@ -872,6 +877,7 @@ class KalenderFormular extends VBox {
         bearbeitet = zeile;
         KalenderEingabe e = zeile.eingabe();
         kopf.setText("Eintrag bearbeiten");
+        sichtbar(blattFristHinweis, service.istMaterialBlatt(zeile.id()));
         arbeitGesperrt = e.art() != KalenderArt.ARBEIT;
         laedt = true;
         artSetzen(e.art());

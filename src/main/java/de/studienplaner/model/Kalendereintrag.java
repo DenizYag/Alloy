@@ -102,6 +102,10 @@ public class Kalendereintrag {
     @Column(name = "lernplan_id")
     private Long lernplanId;
 
+    // Nur Übungsblatt aus einem Materialplan: eigene Abgabe nur dieses Blatts (null = die Frist des Materialplans gilt). Neue Spalte, nullable.
+    @Column(name = "frist_abweichung")
+    private LocalDate fristAbweichung;
+
     // Nur Einträge, die ein Materialplan erzeugt hat (Folien, Blätter, Lerneinheiten dazu): dessen Nummer (null = von Hand angelegt). Neue Spalte, nullable.
     @Column(name = "materialplan_id")
     private Long materialplanId;
@@ -170,6 +174,10 @@ public class Kalendereintrag {
     public void setVerfuegbarDatum(LocalDate d) { this.verfuegbarDatum = d; }
     public LocalDate getFaelligDatum() { return faelligDatum; }
     public void setFaelligDatum(LocalDate d) { this.faelligDatum = d; }
+    public LocalDate getFristAbweichung() { return fristAbweichung; }
+    public void setFristAbweichung(LocalDate d) { this.fristAbweichung = d; }
+    /** Die Abgabe der einmaligen Frist: die eigene Abweichung dieses Blatts, sonst das Datum aus dem Materialplan. Einzige Stelle dieser Rechnung. */
+    public LocalDate abgabeDatum() { return fristAbweichung != null ? fristAbweichung : faelligDatum; }
     public LocalTime getFaelligUhrzeit() { return faelligUhrzeit; }
     public void setFaelligUhrzeit(LocalTime u) { this.faelligUhrzeit = u; }
     public Long getLernplanId() { return lernplanId; }

@@ -62,6 +62,7 @@ final class MaterialplanDialog {
     private final ZeilenFelder folien = new ZeilenFelder(Art.FOLIEN, null);
     private final ZeilenFelder skript = new ZeilenFelder(Art.SKRIPT, null);
     private final ZeilenFelder blaetter = new ZeilenFelder(Art.BLAETTER, null);
+    private final Label blaetterHinweis = new Label();
     private final VBox sonstigeBox = new VBox(6);
     private final List<ZeilenFelder> sonstige = new ArrayList<>();
     private final Button sonstigesNeu = new Button(MaterialplanText.SONSTIGES_NEU);
@@ -161,7 +162,14 @@ final class MaterialplanDialog {
         HBox kopf = new HBox(8, spaltenKopf("", NAME_BREITE), spaltenKopf(MaterialplanText.ANZAHL, ZeilenFelder.ANZAHL_BREITE),
                 spaltenKopf(MaterialplanText.WOCHENTAG, ZeilenFelder.TAG_BREITE), spaltenKopf(MaterialplanText.UHRZEIT, ZeilenFelder.ZEIT_BREITE));
         sonstigesNeu.setOnAction(event -> sonstigesEinfuegen());
-        VBox zeilen = new VBox(6, kopf, folien.box, skript.box, blaetter.box, sonstigeBox, sonstigesNeu);
+        blaetterHinweis.getStyleClass().add("materialplan-hinweis");
+        blaetterHinweis.setMinHeight(Region.USE_PREF_SIZE);
+        VBox zeilen = new VBox(6, kopf, folien.box, skript.box, blaetter.box, blaetterHinweis, sonstigeBox, sonstigesNeu);
+        for (javafx.beans.value.ObservableValue<?> wert : List.of(blaetter.anzahl.getEditor().textProperty(), erste.valueProperty(), letzte.valueProperty(),
+                erste.getEditor().textProperty(), letzte.getEditor().textProperty(), rhythmus.valueProperty(), blaetter.wochentag.valueProperty())) {
+            wert.addListener((o, alt, neu) -> blaetterHinweisAktualisieren());
+        }
+        blaetterHinweisAktualisieren();
 
         GridPane modulweit = new GridPane();
         modulweit.setHgap(12);
@@ -334,17 +342,33 @@ final class MaterialplanDialog {
             uhrzeit.setText(Datumsformat.uhrzeit(zeile.uhrzeit()));
         }
 
+        /** Ist das Feld Anzahl leer? Dann gilt {@link Materialtermine#ALLE} (Lauf Material-Wochen). */
+        boolean leer() {
+            return anzahl.getEditor().getText() == null || anzahl.getEditor().getText().isBlank();
+        }
+
+        /** Die Anzahl wie eingegeben: {@link Materialtermine#ALLE}, wenn das Feld leer ist. */
+        int anzahlWert() {
+            if (leer()) {
+                return Materialtermine.ALLE;
+            }
+            anzahl.commitValue();
+            return anzahl.getValue();
+        }
+
         /** Was an der Zeile nicht lesbar ist (Anzahl, bei gefüllter Zeile auch die Uhrzeit), mit dem Feld; null = lesbar. */
         Sprechblase.Ziel fehler() {
-            try {
-                anzahl.commitValue();
-            } catch (RuntimeException ungueltig) {
-                return new Sprechblase.Ziel(anzahl, MaterialplanText.anzahlFalsch(Materialtermine.MAX_ANZAHL));
+            if (!leer()) {
+                try {
+                    anzahl.commitValue();
+                } catch (RuntimeException ungueltig) {
+                    return new Sprechblase.Ziel(anzahl, MaterialplanText.anzahlFalsch(Materialtermine.MAX_ANZAHL));
+                }
+                if (anzahl.getValue() == null) {
+                    return new Sprechblase.Ziel(anzahl, MaterialplanText.anzahlFalsch(Materialtermine.MAX_ANZAHL));
+                }
             }
-            if (anzahl.getValue() == null) {
-                return new Sprechblase.Ziel(anzahl, MaterialplanText.anzahlFalsch(Materialtermine.MAX_ANZAHL));
-            }
-            if (anzahl.getValue() > 0) {
+            if (leer() || anzahl.getValue() > 0) {
                 try {
                     Datumsformat.uhrzeitLesen(uhrzeit.getText());
                 } catch (IllegalArgumentException ungueltig) {
@@ -356,18 +380,43 @@ final class MaterialplanDialog {
 
         /** Liest die Zeile; eine leere Zeile mit unlesbarer Uhrzeit bekommt 10:00 ({@link #fehler} meldet nur eine gefüllte). */
         Materialtermine.Zeile lesen() {
-            anzahl.commitValue();
+            int menge = anzahlWert();
             LocalTime zeit;
             try {
                 zeit = Datumsformat.uhrzeitLesen(uhrzeit.getText());
             } catch (IllegalArgumentException ungueltig) {
-                if (anzahl.getValue() > 0) {
+                if (menge != 0) {
                     throw ungueltig;
                 }
                 zeit = LocalTime.of(10, 0);
             }
-            return new Materialtermine.Zeile(art, name == null ? null : name.getText(), anzahl.getValue(), wochentag.getValue(), zeit);
+            return new Materialtermine.Zeile(art, name == null ? null : name.getText(), menge, wochentag.getValue(), zeit);
         }
+    }
+
+    /** Die Zeile unter den Übungsblättern: wie viele Termine möglich sind (dieselbe Rechnung wie beim Speichern, {@link Materialtermine#freigaben}). */
+    private void blaetterHinweisAktualisieren() {
+        String text = "";
+        try {
+            List<LernfreieZeit.Zeitraum> zeitraeume = new ArrayList<>();
+            for (AusfallZeile z : ausfall) {
+                LocalDate von = VonBisFelder.datum(z.von);
+                LocalDate bis = VonBisFelder.datum(z.bis);
+                if (von != null && bis != null) {
+                    zeitraeume.add(new LernfreieZeit.Zeitraum(von, bis));
+                }
+            }
+            Materialtermine.Eingabe e = new Materialtermine.Eingabe(VonBisFelder.datum(erste), VonBisFelder.datum(letzte),
+                    rhythmus.getValue() == null ? 0 : rhythmus.getValue(), null, List.of(), zeitraeume);
+            int moeglich = Materialtermine.freigaben(e, blaetter.wochentag.getValue()).size();
+            String eingabe = blaetter.anzahl.getEditor().getText();
+            int menge = eingabe == null || eingabe.isBlank() ? Materialtermine.ALLE : Integer.parseInt(eingabe.strip());
+            text = MaterialplanText.anzahlHinweis(menge, moeglich);
+        } catch (RuntimeException unlesbar) {
+            // unlesbare Eingabe: keine Zeile, der Fehler kommt beim Speichern
+        }
+        blaetterHinweis.setText(text);
+        Formularbausteine.sichtbar(blaetterHinweis, !text.isEmpty());
     }
 
     private ZeilenFelder sonstigesEinfuegen() {
@@ -411,6 +460,10 @@ final class MaterialplanDialog {
         AusfallZeile zeile = new AusfallZeile(von, bis);
         ausfall.add(zeile);
         ausfallZeilen.getChildren().add(zeile.box);
+        for (DatePicker feld : List.of(zeile.von, zeile.bis)) {
+            feld.getEditor().textProperty().addListener((o, alt, neu) -> blaetterHinweisAktualisieren());
+        }
+        blaetterHinweisAktualisieren();
     }
 
     private void fortschrittAktualisieren() {

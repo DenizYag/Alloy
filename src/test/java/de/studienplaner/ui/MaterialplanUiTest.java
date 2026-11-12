@@ -102,7 +102,8 @@ class MaterialplanUiTest {
                 ((javafx.scene.layout.Region) dialog.wurzelFuerTest()).layout();
                 assertThat(SeitenPruefung.gekuerzt(dialog.wurzelFuerTest())).as("nichts mit … gekürzt").isEmpty();
                 assertThat(dialog.fristFeldFuerTest().getText()).as("Frist ist mit 7 Tagen vorbelegt").isEqualTo("7");
-                assertThat(dialog.wurzelFuerTest().lookupAll(".materialplan-hinweis").stream().map(n -> ((javafx.scene.control.Label) n).getText()))
+                assertThat(dialog.wurzelFuerTest().lookupAll(".materialplan-hinweis").stream().map(n -> ((javafx.scene.control.Label) n).getText())
+                        .filter(t -> !t.isEmpty())) // Lauf Material-Wochen: die Zeile unter den Blättern ist bei Anzahl 0 leer
                         .as("Hinweis neben dem Feld").containsExactly("0 oder leer = keine Frist");
                 dialog.felderSetzenFuerTest(3, 2);
                 dialog.skriptSetzenFuerTest(1);

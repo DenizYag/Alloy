@@ -198,7 +198,13 @@ public class KalenderService {
         // Die Art darf wechseln, auch über Typen hinweg; uebernehmen() überschreibt alle Felder.
         eintrag.setArt(eingabe.art());
         eintrag.setTitel(eingabe.titel() == null ? "" : eingabe.titel().strip());
+        LocalDate abgabeVorher = eintrag.abgabeDatum();
         uebernehmen(eintrag, eingabe);
+        // Lauf Material-Wochen: Ändert man die Abgabe eines Blatts aus dem Materialplan, gilt das nur für dieses Blatt (die Spalte merkt es sich).
+        if (eintrag.getMaterialplanId() != null && eingabe.art() == KalenderArt.UEBUNGSBLATT && eintrag.getFaelligDatum() != null
+                && !eintrag.getFaelligDatum().equals(abgabeVorher)) {
+            eintrag.setFristAbweichung(eintrag.getFaelligDatum());
+        }
         // Nur Arbeitstermine haben einen Job; wechselt die Art, fällt der Job weg.
         if (eingabe.art() != KalenderArt.ARBEIT) {
             eintrag.setJob(null);
@@ -495,6 +501,13 @@ public class KalenderService {
             abweichungRepository.save(zeile);
         }
         return hinweise;
+    }
+
+    /** Ist der Eintrag ein Übungsblatt aus einem Materialplan (dann gilt eine geänderte Frist nur für dieses Blatt)? */
+    @Transactional(readOnly = true)
+    public boolean istMaterialBlatt(Long eintragId) {
+        Kalendereintrag e = laden(eintragId);
+        return e.getMaterialplanId() != null && e.getArt() == KalenderArt.UEBUNGSBLATT;
     }
 
     /** Das Datum von "Abgabe bis" dieses Vorkommens (Ausnahme, sonst Serie, mit Verschiebung); null ohne Frist. */
@@ -1141,7 +1154,7 @@ public class KalenderService {
 
     private void fristTermin(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
                              Zusatz zusatz) {
-        LocalDateTime frist = LocalDateTime.of(e.getFaelligDatum(), e.getFaelligUhrzeit());
+        LocalDateTime frist = LocalDateTime.of(e.abgabeDatum(), e.getFaelligUhrzeit());
         // Mit "Verfügbar ab" dauert die Aufgabe vom Start bis zur Frist, sonst ist nur die Frist ein Zeitpunkt.
         LocalDateTime start = e.getVerfuegbarDatum() == null ? frist
                 : LocalDateTime.of(e.getVerfuegbarDatum(), e.getVerfuegbarUhrzeit());
@@ -1198,7 +1211,7 @@ public class KalenderService {
         KalenderEingabe eingabe = new KalenderEingabe(e.getArt(), e.getTitel(),
                 e.getModul() == null ? null : e.getModul().getId(), e.getKommentar(), e.getOrt(), tage,
                 e.getBeginn(), e.getEnde(), e.getStartdatum(), e.getEnddatum(), e.getVerfuegbarWochentag(),
-                e.getVerfuegbarUhrzeit(), e.getFristWochentag(), e.getFristUhrzeit(), e.getFaelligDatum(),
+                e.getVerfuegbarUhrzeit(), e.getFristWochentag(), e.getFristUhrzeit(), e.abgabeDatum(),
                 e.getFaelligUhrzeit(), e.getVerfuegbarDatum(), e.getDauerMinuten());
         return new EintragZeile(e.getId(), anzeigeTitel(e), e.getArt(), e.getArt().getAnzeigename(),
                 e.getTyp().getAnzeigename(), eingabe.modulId(), e.getModul() == null ? null : e.getModul().getName(),
@@ -1220,9 +1233,9 @@ public class KalenderService {
                     + UHRZEIT.format(e.getFristUhrzeit()))
                     + ", wöchentlich " + zeitraumText(e);
             case EINMALIGE_FRIST -> e.getVerfuegbarDatum() == null
-                    ? "Fällig " + DATUM.format(e.getFaelligDatum()) + " " + UHRZEIT.format(e.getFaelligUhrzeit())
+                    ? "Fällig " + DATUM.format(e.abgabeDatum()) + " " + UHRZEIT.format(e.getFaelligUhrzeit())
                     : "Verfügbar ab " + DATUM.format(e.getVerfuegbarDatum()) + " "
-                    + UHRZEIT.format(e.getVerfuegbarUhrzeit()) + ", Frist " + DATUM.format(e.getFaelligDatum())
+                    + UHRZEIT.format(e.getVerfuegbarUhrzeit()) + ", Frist " + DATUM.format(e.abgabeDatum())
                     + " " + UHRZEIT.format(e.getFaelligUhrzeit());
         };
     }
@@ -1255,7 +1268,7 @@ public class KalenderService {
             case FESTER_TERMIN -> "–";
             case WOECHENTLICHE_AUFGABE -> e.getFristWochentag() == null ? "–"
                     : kurz(e.getFristWochentag()) + " " + UHRZEIT.format(e.getFristUhrzeit());
-            case EINMALIGE_FRIST -> DATUM.format(e.getFaelligDatum());
+            case EINMALIGE_FRIST -> DATUM.format(e.abgabeDatum());
         };
     }
 

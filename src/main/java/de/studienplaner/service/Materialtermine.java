@@ -24,6 +24,8 @@ public final class Materialtermine {
     public static final int MAX_ANZAHL = 60;
     public static final int STANDARD_FRIST_TAGE = 7;
     public static final int MAX_FRIST_TAGE = 90;
+    /** Anzahl "leer" im Formular: so viele Termine, wie bis zum letzten Datum passen (Lauf Material-Wochen). */
+    public static final int ALLE = -1;
     public static final int MAX_NAME = 30;
     public static final int MAX_SONSTIGES = 10;
 
@@ -90,6 +92,18 @@ public final class Materialtermine {
             fristTage = fristTage != null && fristTage == 0 ? null : fristTage;
             zeilen = List.copyOf(zeilen);
             ausfall = List.copyOf(ausfall);
+        }
+
+        /** Wie diese Eingabe, aber mit der tatsächlichen Zahl statt {@link #ALLE} (höchstens {@value #MAX_ANZAHL}); die einzige Stelle dieser Rechnung. */
+        public Eingabe aufgeloest() {
+            if (zeilen.stream().noneMatch(z -> z.anzahl() == ALLE)) {
+                return this;
+            }
+            List<Zeile> neu = new ArrayList<>();
+            for (Zeile z : zeilen) {
+                neu.add(z.anzahl() == ALLE ? new Zeile(z.art(), z.name(), Math.min(MAX_ANZAHL, freigaben(this, z.wochentag()).size()), z.wochentag(), z.uhrzeit()) : z);
+            }
+            return new Eingabe(erstes, letztes, rhythmWochen, fristTage, neu, ausfall);
         }
 
         /** Die Zeile dieser festen Art, falls vorhanden. */
@@ -160,6 +174,7 @@ public final class Materialtermine {
 
     /** Wie {@link #fehler}, aber mit der Stelle, an der die Oberfläche den Fehler zeigt (roter Rand und Blase am Feld). */
     public static Optional<Fehler> fehlerStelle(Eingabe e) {
+        e = e.aufgeloest();
         for (int i = 0; i < e.zeilen().size(); i++) {
             Zeile z = e.zeilen().get(i);
             if (z.anzahl() < 0 || z.anzahl() > MAX_ANZAHL) {
@@ -238,7 +253,8 @@ public final class Materialtermine {
      * Die Termine aller nicht leeren Zeilen, nach Freigabe und dann nach Reihenfolge der Zeilen sortiert; wirft
      * {@link IllegalArgumentException} mit dem Satz von {@link #fehler}, wenn die Eingabe nicht passt.
      */
-    public static List<Termin> berechne(Eingabe e) {
+    public static List<Termin> berechne(Eingabe eingabe) {
+        Eingabe e = eingabe.aufgeloest();
         fehler(e).ifPresent(satz -> {
             throw new IllegalArgumentException(satz);
         });

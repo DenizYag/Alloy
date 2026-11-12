@@ -12,7 +12,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -90,12 +92,16 @@ public class MaterialplanService {
      *
      * @throws IllegalArgumentException wenn die Eingabe nicht passt (zu wenige Termine und Ähnliches)
      */
-    public Ergebnis speichern(Long profilId, Long modulId, Materialtermine.Eingabe eingabe) {
+    public Ergebnis speichern(Long profilId, Long modulId, Materialtermine.Eingabe roh) {
+        Materialtermine.Eingabe eingabe = roh.aufgeloest(); // Anzahl leer = so viele Termine, wie passen; gespeichert wird die tatsächliche Zahl
         List<Materialtermine.Termin> termine = Materialtermine.berechne(eingabe);
         Materialplan plan = repository.findByModulId(modulId).orElseGet(() -> new Materialplan(profilId, modulId));
         planFuellen(plan, eingabe);
         plan = repository.saveAndFlush(plan);
-        Set<String> behalten = offeneEntfernen(plan.getId());
+        Set<String> gueltig = termine.stream().map(t -> (t.zeile().art() == Materialtermine.Art.BLAETTER ? KalenderArt.UEBUNGSBLATT : KalenderArt.FOLIEN) + "|"
+                + t.zeile().titel(t.nummer())).collect(Collectors.toSet());
+        Map<String, Kalendereintrag> eigene = new HashMap<>(); // Blätter mit eigener Frist bleiben unverändert stehen
+        Set<String> behalten = offeneEntfernen(plan.getId(), gueltig, eigene);
 
         LocalDate heute = lernplanService.heute();
         LocalDate von = termine.get(0).freigabe();
@@ -109,10 +115,19 @@ public class MaterialplanService {
             LocalTime uhrzeit = t.zeile().uhrzeit();
             String titel = t.zeile().titel(t.nummer());
             KalenderArt art = blatt ? KalenderArt.UEBUNGSBLATT : KalenderArt.FOLIEN;
-            anlegen(profilId, modulId, plan.getId(), art, titel, t.freigabe(), uhrzeit, faellig, behalten);
+            Kalendereintrag eigen = eigene.get(art + "|" + titel);
+            LocalDate freigabe = t.freigabe();
+            if (eigen != null) { // das Blatt gilt mit seinen eigenen Werten (Abgabe über abgabeDatum, die einzige Stelle)
+                faellig = eigen.abgabeDatum();
+                freigabe = eigen.getVerfuegbarDatum() == null ? freigabe : eigen.getVerfuegbarDatum();
+                uhrzeit = eigen.getVerfuegbarUhrzeit() == null ? uhrzeit : eigen.getVerfuegbarUhrzeit();
+            } else {
+                anlegen(profilId, modulId, plan.getId(), art, titel, freigabe, uhrzeit, faellig, behalten);
+            }
             if (!behalten.contains(art + "|" + titel) && !faellig.isBefore(heute)) { // Abgehaktes und Vergangenes braucht keine Einheit
                 // dasselbe Stück wie im Lern-Planer (Kalendereintrag: Beginn = Freigabe, Ende = Abgabe, beide mit der Uhrzeit der Zeile)
-                stuecke.add(new MaterialPlatzierung.Stueck(modulId, modul, titel, blatt, t.freigabe(), faellig, null, uhrzeit, uhrzeit));
+                LocalTime faelligZeit = eigen != null && eigen.getFaelligUhrzeit() != null ? eigen.getFaelligUhrzeit() : uhrzeit;
+                stuecke.add(new MaterialPlatzierung.Stueck(modulId, modul, titel, blatt, freigabe, faellig, null, uhrzeit, faelligZeit));
             }
         }
         // Dieselbe Platzsuche wie Schritt 2 des Lern-Planers (Fenster [Freigabe-Zeitpunkt, Abgabe-Zeitpunkt]): Zeigt der Wochenplan einen Platz, gibt es ihn hier auch.
@@ -173,11 +188,22 @@ public class MaterialplanService {
         kalenderRepository.findById(zeile.id()).orElseThrow().setMaterialplanId(planId);
     }
 
-    /** Löscht die erzeugten Einträge ohne Haken; die mit Haken bleiben. @return Schlüssel "Art|Titel" der bleibenden Folien und Blätter */
     private Set<String> offeneEntfernen(Long planId) {
+        return offeneEntfernen(planId, null, new HashMap<>());
+    }
+
+    /**
+     * Löscht die erzeugten Einträge ohne Haken; die mit Haken bleiben. Ein Blatt mit eigener Frist bleibt ebenfalls (in {@code eigene}), solange der Plan es noch
+     * kennt ({@code gueltig}, null = jedes). @return Schlüssel "Art|Titel" der bleibenden abgehakten Folien und Blätter
+     */
+    private Set<String> offeneEntfernen(Long planId, Set<String> gueltig, Map<String, Kalendereintrag> eigene) {
         Set<String> behalten = new java.util.HashSet<>();
         for (Kalendereintrag e : kalenderRepository.findByMaterialplanId(planId)) {
-            if (kalenderService.erledigteVorkommen(e.getId()).isEmpty()) {
+            String schluessel = e.getArt() + "|" + e.getTitel();
+            if (kalenderService.erledigteVorkommen(e.getId()).isEmpty() && e.getArt() == KalenderArt.UEBUNGSBLATT && e.getFristAbweichung() != null
+                    && gueltig != null && gueltig.contains(schluessel)) {
+                eigene.put(schluessel, e);
+            } else if (kalenderService.erledigteVorkommen(e.getId()).isEmpty()) {
                 kalenderService.eintragLoeschen(e.getId());
             } else if (e.getArt() == KalenderArt.FOLIEN || e.getArt() == KalenderArt.UEBUNGSBLATT) {
                 behalten.add(e.getArt() + "|" + e.getTitel());
