@@ -123,7 +123,8 @@ class MaterialplanServiceTest {
             assertThat(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, e)).as(e.toString()).isEmpty();
         }
         Kalendereintrag folie1 = eintraege().stream().filter(x -> "Folien 1 durcharbeiten".equals(x.getTitel())).findFirst().orElseThrow();
-        assertThat(folie1.getStartdatum()).as("nach der Freigabe am 1.2.").isAfter(MONTAG);
+        // Lauf Wiederkehr: Das Fenster beginnt mit dem Freigabe-Zeitpunkt (1.2. 10:00), wie im Lern-Planer; vorher erst am Folgetag.
+        assertThat(folie1.getStartdatum().atTime(folie1.getBeginn())).as("nicht vor der Freigabe am 1.2. 10:00").isAfterOrEqualTo(MONTAG.atTime(10, 0));
     }
 
     @Test
@@ -213,7 +214,8 @@ class MaterialplanServiceTest {
         assertThat(skript1.getVerfuegbarDatum()).as("Mittwoch nach dem 1.2.").isEqualTo(LocalDate.of(2027, 2, 3));
         assertThat(skript1.getVerfuegbarUhrzeit()).isEqualTo(LocalTime.of(14, 30));
         Kalendereintrag lernen = eintraege().stream().filter(x -> "Skript 1 durcharbeiten".equals(x.getTitel())).findFirst().orElseThrow();
-        assertThat(lernen.getStartdatum()).as("nach der Freigabe").isAfter(skript1.getVerfuegbarDatum());
+        assertThat(lernen.getStartdatum().atTime(lernen.getBeginn())).as("nicht vor der Freigabe (Zeitpunkt)")
+                .isAfterOrEqualTo(skript1.getVerfuegbarDatum().atTime(skript1.getVerfuegbarUhrzeit()));
         assertThat(material.laden(modul)).hasValue(e);
         assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Skript 0 von 2, Praktikum 0 von 2");
     }

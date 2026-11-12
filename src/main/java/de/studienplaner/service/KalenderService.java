@@ -153,6 +153,30 @@ public class KalenderService {
         return zeile(repository.save(eintrag));
     }
 
+    /**
+     * Die Fensterregel des Materials ({@link MaterialPlatzierung#fensterSperre}) für Kalender-Formular, „Nur dieser Tag“ und Nachholen: Die Arbeits-Einheit eines
+     * Stücks („Blatt 1 bearbeiten“) bleibt in [Freigabe, Abgabe], bis die Frist vorbei ist. Sonst ein Fehler mit dem Grund (Blase am Knopf); nichts wird geändert.
+     */
+    private void materialSperre(Kalendereintrag eintrag, LocalDate tag, LocalTime beginn, LocalTime ende) {
+        if (eintrag.getArt() != KalenderArt.LERNEINHEIT || eintrag.getModul() == null || tag == null || eintrag.getStartdatum() == null
+                || MaterialplanText.stueckTitel(eintrag.getTitel()).isEmpty()) {
+            return;
+        }
+        LocalDate alt = eintrag.getStartdatum();
+        List<KalenderTermin> termine = termineImZeitraum(eintrag.getStudiengang().getId(), (alt.isBefore(tag) ? alt : tag).minusDays(MATERIAL_UMKREIS_TAGE),
+                (alt.isAfter(tag) ? alt : tag).plusDays(MATERIAL_UMKREIS_TAGE));
+        int dauer = beginn == null || ende == null ? 0 : (int) java.time.Duration.between(beginn, ende).toMinutes();
+        MaterialZaehlung.stuecke(termine, eintrag.getModul().getName()).stream()
+                .filter(s -> s.arbeit() != null && eintrag.getId().equals(s.arbeit().eintragId())).findFirst()
+                .flatMap(s -> MaterialPlatzierung.fensterSperre(MaterialPlatzierung.Stueck.aus(s, eintrag.getModul().getId(), null), tag, beginn, dauer, jetzt()))
+                .ifPresent(grund -> {
+                    throw new IllegalArgumentException(grund);
+                });
+    }
+
+    /** Wie weit um die Einheit herum nach ihrem Material-Stück gesucht wird. */
+    private static final int MATERIAL_UMKREIS_TAGE = 180;
+
     /** Ändert einen Eintrag (auch die Art); Felder, die die neue Art nicht hat, werden null. */
     public EintragZeile eintragAendern(Long id, KalenderEingabe eingabe) {
         return eintragAendern(id, eingabe, false);
@@ -167,6 +191,9 @@ public class KalenderService {
         // Wer zur Art Arbeit wechselt, braucht eine Job-Profil; bestehende Arbeits-Einträge ohne Job-Profil bleiben änderbar.
         if (eingabe.art() == KalenderArt.ARBEIT && eintrag.getArt() != KalenderArt.ARBEIT) {
             throw new IllegalArgumentException(TAETIGKEIT_FEHLT);
+        }
+        if (eingabe.art() == KalenderArt.LERNEINHEIT) {
+            materialSperre(eintrag, eingabe.startdatum(), eingabe.beginn(), eingabe.ende());
         }
         // Die Art darf wechseln, auch über Typen hinweg; uebernehmen() überschreibt alle Felder.
         eintrag.setArt(eingabe.art());
@@ -268,6 +295,9 @@ public class KalenderService {
             if (!gewuenscht.ende().isAfter(gewuenscht.beginn())) {
                 throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
             }
+            LocalDate tag = abweichungRepository.findByEintragIdAndDatum(eintragId, datum).filter(EinsatzAbweichung::istVerschoben)
+                    .map(EinsatzAbweichung::getNeuesDatum).orElse(datum);
+            materialSperre(eintrag, tag, gewuenscht.beginn(), gewuenscht.ende());
         } else {
             // Aufgabe: Uhrzeit von "Verfügbar ab" und (falls es eine Frist gibt) der Frist.
             if (gewuenscht.beginn() == null) {
@@ -360,6 +390,7 @@ public class KalenderService {
             return;
         }
         pruefenDatum(ziel);
+        materialSperre(eintrag, ziel, eintrag.getBeginn(), eintrag.getEnde());
         if (!ziel.equals(ursprung)) {
             List<KalenderTermin> amZiel = new ArrayList<>();
             zeitraumTermine(eintrag, ziel, ziel, amZiel, zusatzFuer(List.of(eintrag)), true);

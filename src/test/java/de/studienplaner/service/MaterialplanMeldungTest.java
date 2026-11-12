@@ -24,19 +24,19 @@ class MaterialplanMeldungTest {
 
     @Test
     void ohneFehlendenPlatzStehtNurDerErsteSatz() {
-        assertThat(MaterialplanText.gespeichert(1, 1, 0, 0)).isEqualTo("Materialplan gespeichert: 1 Termin, 1 Lerneinheit.");
-        assertThat(MaterialplanText.gespeichert(7, 5, 0, 0)).isEqualTo("Materialplan gespeichert: 7 Termine, 5 Lerneinheiten.");
-        assertThat(MaterialplanText.gespeichert(0, 0, 0, 0)).isEqualTo("Materialplan gespeichert: 0 Termine, 0 Lerneinheiten.");
+        assertThat(MaterialplanText.gespeichert(1, 1, 0, null, null)).isEqualTo("Materialplan gespeichert: 1 Termin, 1 Lerneinheit.");
+        assertThat(MaterialplanText.gespeichert(7, 5, 0, null, null)).isEqualTo("Materialplan gespeichert: 7 Termine, 5 Lerneinheiten.");
+        assertThat(MaterialplanText.gespeichert(0, 0, 0, null, null)).isEqualTo("Materialplan gespeichert: 0 Termine, 0 Lerneinheiten.");
+        // Lauf Wiederkehr: "0 Lerneinheiten" nie ohne Erklärung
+        assertThat(MaterialplanText.gespeichert(3, 0, 0, null, null)).endsWith(" " + MaterialplanText.ALLES_VORBEI);
     }
 
     @Test
-    void fehlenderPlatzNenntDieZahlDenGrundUndDenRat() {
-        assertThat(MaterialplanText.gespeichert(11, 8, 3, 0)).isEqualTo("Materialplan gespeichert: 11 Termine, 8 Lerneinheiten. "
-                + "Für 3 Blätter gab es vor der Abgabe keinen freien Platz. Verlängere die Frist oder ändere die lernfreie Zeit.");
-        assertThat(MaterialplanText.gespeichert(2, 1, 1, 0)).contains("Für 1 Blatt gab es vor der Abgabe keinen freien Platz.");
-        assertThat(MaterialplanText.gespeichert(4, 3, 0, 1)).endsWith("Für 1 Stück gab es vor dem nächsten Termin keinen freien Platz. Ändere die lernfreie Zeit.");
-        assertThat(MaterialplanText.gespeichert(6, 3, 2, 1)).contains("Für 2 Blätter gab es").contains("Für 1 weiteres Stück gab es");
-        assertThat(MaterialplanText.gespeichert(6, 3, 1, 2)).contains("Für 2 weitere Stücke gab es");
-        assertThat(MaterialplanText.gespeichert(6, 3, 1, 2)).doesNotContain("…");
+    void fehlenderPlatzNenntDieZahlUndDenKonkretenGrund() {
+        // Lauf Wiederkehr: statt eines allgemeinen Rats der konkrete Grund des ersten Stücks ohne Platz in einem kurzen Satz
+        assertThat(MaterialplanText.gespeichert(11, 8, 3, "Blatt 2", VerteilerText.GRUND_TAGESLIMIT)).isEqualTo("Materialplan gespeichert: 11 Termine, 8 Lerneinheiten. "
+                + "Kein Platz für 3 Stücke, zuerst Blatt 2: Tageslimit erreicht.");
+        assertThat(MaterialplanText.gespeichert(2, 1, 1, "Blatt 1", MaterialplanText.GRUND_FENSTER_LEER)).endsWith("Kein Platz für Blatt 1: " + MaterialplanText.GRUND_FENSTER_LEER);
+        assertThat(MaterialplanText.gespeichert(6, 3, 3, "Folien 1", VerteilerText.GRUND_LERNFREI)).doesNotContain("…");
     }
 }

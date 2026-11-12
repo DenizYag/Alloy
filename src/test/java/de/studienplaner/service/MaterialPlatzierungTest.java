@@ -44,7 +44,7 @@ class MaterialPlatzierungTest {
             assertThat(g.einheit().datum()).as(s.titel() + ": vor der Prüfung").isBefore(pruefung);
             assertThat(g.einheit().modulId()).isEqualTo(s.modulId());
             assertThat(g.einheit().dauerMinuten()).as("Dauer einer Lerneinheit").isEqualTo(120);
-            assertThat(MaterialPlatzierung.fensterVerstoesse(s, g.einheit().datum())).as(s.titel()).isEmpty();
+            assertThat(MaterialPlatzierung.fensterSperre(s, g.einheit().datum(), g.einheit().beginn(), g.einheit().dauerMinuten())).as(s.titel()).isEmpty();
         }
         Einheit blatt = e.gesetzt().stream().filter(g -> g.stueck().blatt()).findFirst().orElseThrow().einheit();
         assertThat(blatt.datum()).as("das Blatt vor seiner Abgabe (Tag 9)").isBefore(HEUTE.plusDays(9));
@@ -98,15 +98,16 @@ class MaterialPlatzierungTest {
     }
 
     @Test
-    void dieFensterWarnungenFuerZiehenUndNachholenNennenFreigabeAbgabeUndPruefung() {
+    void dieFensterregelFuerZiehenUndNachholenNenntFreigabeAbgabeUndPruefung() {
+        // Lauf Wiederkehr: Die Fensterregel steht nur noch in fensterSperre (die Warnungen nach Datum, fensterVerstoesse, sind entfallen).
         LocalDate pruefung = HEUTE.plusDays(20);
         Stueck blatt = blatt(1, "Blatt 2", 3, 9, pruefung);
-        assertThat(MaterialPlatzierung.fensterVerstoesse(blatt, HEUTE.plusDays(5))).isEmpty();
-        assertThat(MaterialPlatzierung.fensterVerstoesse(blatt, HEUTE.plusDays(1))).hasSize(1).first().asString().contains("Blatt 2").contains("erscheint erst am");
-        assertThat(MaterialPlatzierung.fensterVerstoesse(blatt, HEUTE.plusDays(9))).hasSize(1).first().asString().contains("abzugeben");
-        assertThat(MaterialPlatzierung.fensterVerstoesse(blatt, HEUTE.plusDays(21))).hasSize(2); // nach Abgabe und nach der Prüfung
+        assertThat(MaterialPlatzierung.fensterSperre(blatt, HEUTE.plusDays(5), null)).isEmpty();
+        assertThat(MaterialPlatzierung.fensterSperre(blatt, HEUTE.plusDays(1), null)).get().asString().contains("Blatt 2").contains("verfügbar");
+        assertThat(MaterialPlatzierung.fensterSperre(blatt, HEUTE.plusDays(9), null)).get().asString().contains("abgegeben");
+        assertThat(MaterialPlatzierung.fensterSperre(blatt, HEUTE.plusDays(21), null)).isPresent(); // nach Abgabe und nach der Prüfung
         Stueck folien = folien(1, "Folien 2", 3, 9, pruefung);
-        assertThat(MaterialPlatzierung.fensterVerstoesse(folien, HEUTE.plusDays(9))).isEmpty();
-        assertThat(MaterialPlatzierung.fensterVerstoesse(folien, HEUTE.plusDays(10))).hasSize(1).first().asString().contains("nächste Material");
+        assertThat(MaterialPlatzierung.fensterSperre(folien, HEUTE.plusDays(9), null)).isEmpty();
+        assertThat(MaterialPlatzierung.fensterSperre(folien, HEUTE.plusDays(10), null)).isPresent();
     }
 }

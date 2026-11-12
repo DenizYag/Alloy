@@ -101,32 +101,28 @@ public class MaterialplanService {
         LocalDate von = termine.get(0).freigabe();
         LocalDate bis = termine.get(termine.size() - 1).freigabe().plusWeeks(eingabe.rhythmWochen() + 1L);
         LernplanService.Platzkontext kontext = lernplanService.platzkontext(profilId, von.isBefore(heute) ? heute : von, bis);
-        List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>(kontext.einheiten());
-        int dauer = kontext.optionen().einheitMinuten();
-        int eingetragen = 0;
-        int ohnePlatz = 0;
-        int ohnePlatzBlaetter = 0;
+        String modul = lernplanService.anzeigeNamen(profilId).getOrDefault(modulId, "");
+        List<MaterialPlatzierung.Stueck> stuecke = new ArrayList<>();
         for (Materialtermine.Termin t : termine) {
             boolean blatt = t.zeile().art() == Materialtermine.Art.BLAETTER;
-            LocalDate naechste = t.freigabe().plusWeeks(eingabe.rhythmWochen());
-            LocalDate faellig = t.abgabe() != null ? t.abgabe() : naechste; // ohne Frist gilt der Eintrag bis zur nächsten Freigabe
-            LocalDate lernBis = t.abgabe() != null ? t.abgabe().minusDays(1) : naechste;
+            LocalDate faellig = t.abgabe() != null ? t.abgabe() : t.freigabe().plusWeeks(eingabe.rhythmWochen()); // ohne Frist: bis zur nächsten Freigabe
             LocalTime uhrzeit = t.zeile().uhrzeit();
-            anlegen(profilId, modulId, plan.getId(), blatt ? KalenderArt.UEBUNGSBLATT : KalenderArt.FOLIEN, t.zeile().titel(t.nummer()), t.freigabe(),
-                    uhrzeit, faellig, behalten);
-            Optional<LernplanAnalyse.Einheit> platz = platz(kontext, einheiten, modulId, dauer, heute, t.freigabe().plusDays(1), lernBis, false);
-            if (platz.isPresent()) {
-                eintragen(profilId, plan.getId(), t.zeile().lernTitel(t.nummer()), platz.get());
-                einheiten.add(platz.get());
-                eingetragen++;
-            } else if (!faellig.isBefore(heute)) {
-                ohnePlatz++;
-                ohnePlatzBlaetter += blatt ? 1 : 0;
+            String titel = t.zeile().titel(t.nummer());
+            KalenderArt art = blatt ? KalenderArt.UEBUNGSBLATT : KalenderArt.FOLIEN;
+            anlegen(profilId, modulId, plan.getId(), art, titel, t.freigabe(), uhrzeit, faellig, behalten);
+            if (!behalten.contains(art + "|" + titel) && !faellig.isBefore(heute)) { // Abgehaktes und Vergangenes braucht keine Einheit
+                // dasselbe Stück wie im Lern-Planer (Kalendereintrag: Beginn = Freigabe, Ende = Abgabe, beide mit der Uhrzeit der Zeile)
+                stuecke.add(new MaterialPlatzierung.Stueck(modulId, modul, titel, blatt, t.freigabe(), faellig, null, uhrzeit, uhrzeit));
             }
         }
+        // Dieselbe Platzsuche wie Schritt 2 des Lern-Planers (Fenster [Freigabe-Zeitpunkt, Abgabe-Zeitpunkt]): Zeigt der Wochenplan einen Platz, gibt es ihn hier auch.
+        MaterialPlatzierung.Ergebnis gesetzt = MaterialPlatzierung.platziere(kontext.optionen(), kontext.belegt(), kontext.einheiten(), stuecke, heute, null);
+        Long planId = plan.getId();
+        gesetzt.gesetzt().forEach(g -> eintragen(profilId, planId, g.stueck().lernTitel(), g.einheit()));
         kalenderRepository.flush();
-        return new Ergebnis(termine.size(), eingetragen, ohnePlatz,
-                MaterialplanText.gespeichert(termine.size(), eingetragen, ohnePlatzBlaetter, ohnePlatz - ohnePlatzBlaetter));
+        List<MaterialPlatzierung.Ohne> ohne = gesetzt.ohnePlatz();
+        return new Ergebnis(termine.size(), gesetzt.gesetzt().size(), ohne.size(), MaterialplanText.gespeichert(termine.size(), gesetzt.gesetzt().size(), ohne.size(),
+                ohne.isEmpty() ? null : ohne.get(0).stueck().titel(), ohne.isEmpty() ? null : ohne.get(0).grund()));
     }
 
     private void planFuellen(Materialplan plan, Materialtermine.Eingabe e) {
@@ -157,15 +153,6 @@ public class MaterialplanService {
 
     private static LocalTime zeit(Materialtermine.Zeile z) {
         return z.uhrzeit() == null ? STANDARD_ZEIT : z.uhrzeit();
-    }
-
-    private Optional<LernplanAnalyse.Einheit> platz(LernplanService.Platzkontext kontext, List<LernplanAnalyse.Einheit> einheiten, long modulId, int dauer,
-                                                    LocalDate heute, LocalDate ab, LocalDate bis, boolean spaetZuerst) {
-        LocalDate start = ab.isBefore(heute) ? heute : ab; // vergangene Tage bekommen keine neuen Lerneinheiten
-        if (bis.isBefore(start)) {
-            return Optional.empty();
-        }
-        return Verteilerregeln.ersterPlatz(kontext.optionen(), kontext.belegt(), einheiten, modulId, dauer, start, bis, spaetZuerst);
     }
 
     /** Legt den Eintrag an, außer ein abgehakter mit demselben Titel bleibt aus dem früheren Speichern stehen. */

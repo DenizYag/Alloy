@@ -20,7 +20,8 @@ import java.util.stream.Collectors;
 
 /**
  * Heute und Nachholen im Lern-Planer: Was ist überfällig, wohin ließe es sich verschieben, wie weit ist der aktive Plan? Überfällig ist eine
- * Lerneinheit mit Datum vor heute, die nicht abgehakt ist und deren Modul noch eine Prüfung (geplanter Versuch mit Datum ab heute) vor sich hat.
+ * Lerneinheit mit Datum vor heute oder ein Übungsblatt nach seiner Abgabe, nicht abgehakt, dessen Modul noch eine Prüfung (geplanter Versuch mit Datum ab heute)
+ * vor sich hat; die eine Liste liefert {@link #ueberfaellige}.
  * {@link #vorschau} liest nur; {@link #verschieben} ändert nur, was der Nutzer bestätigt hat (Datum und Uhrzeit der Einheit, sonst nichts).
  */
 @Service
@@ -62,12 +63,16 @@ public class NachholenService {
         }
     }
 
+    /** Ein Eintrag der Überfällig-Liste mit seiner Zeile für die Karte "Heute". */
+    private record Treffer(TagesZeilen.TagesZeile zeile, Ueberfaellig einheit) { }
+
     /**
-     * Die überfälligen Übungsblätter, für die eine Einheit "Blatt n nachholen" entstehen kann: Frist vorbei, nicht abgehakt, das Modul hat noch eine Prüfung und
-     * das Blatt hat keine Arbeits-Einheit (eine vorhandene wird als Einheit nachgeholt oder liegt noch vor ihr). {@code titel} ist schon der Titel der neuen
-     * Einheit, {@code beginn} die Abgabe des Blatts; die Dauer setzt die Vorschau (Lerneinheit des Profils).
+     * DIE Überfällig-Liste (einzige Stelle): Karte "Heute", Box "Lernfortschritt", Knopf, Reiter "Heute" und das Fenster "Überfälliges nachholen" leiten sich nur
+     * hieraus ab. Grundlage sind die überfälligen Zeilen der Karte ({@link TagesZeilen#ueberfaellige}); dazu muss das Modul noch eine Prüfung (geplanter Versuch
+     * ab heute) haben. Ein Übungsblatt steht hier als Einheit "Blatt n nachholen" (Titel der neuen Einheit, {@code beginn} = Abgabe), außer eine Einheit des
+     * Blatts ist abgehakt, liegt noch vor uns oder steht selbst als überfällige Einheit in der Liste.
      */
-    List<Ueberfaellig> blaetterOhneEinheit(Long profilId) {
+    private List<Treffer> treffer(Long profilId) {
         LocalDate heute = lernplanService.heute();
         Map<Long, LocalDate> pruefungen = offenePruefungen(profilId, heute);
         if (pruefungen.isEmpty()) {
@@ -76,29 +81,43 @@ public class NachholenService {
         Map<String, Long> ids = modulService.bestandVon(profilId).stream().collect(Collectors.toMap(ModulBestand::name, ModulBestand::id, (a, b) -> a));
         LocalDate letztePruefung = pruefungen.values().stream().max(LocalDate::compareTo).orElse(heute);
         List<KalenderTermin> mitMaterial = kalenderService.termineImZeitraum(profilId, heute.minusDays(RUECKBLICK_TAGE), letztePruefung);
-        List<Ueberfaellig> liste = new ArrayList<>();
-        for (TagesZeilen.TagesZeile zeile : kalenderService.ueberfaelligeZeilen(profilId)) {
+        LocalDateTime jetzt = kalenderService.jetzt();
+        List<Treffer> liste = new ArrayList<>();
+        for (TagesZeilen.TagesZeile zeile : TagesZeilen.ueberfaellige(mitMaterial, jetzt)) {
             KalenderTermin t = zeile.termin();
             Long modulId = ids.get(t.modulName());
-            if (t.art() != KalenderArt.UEBUNGSBLATT || modulId == null || !pruefungen.containsKey(modulId) || t.titel() == null) {
+            if (modulId == null || !pruefungen.containsKey(modulId) || t.titel() == null) {
                 continue;
             }
-            boolean hatEinheit = MaterialZaehlung.stuecke(mitMaterial, t.modulName()).stream()
-                    .anyMatch(s -> t.eintragId().equals(s.termin().eintragId()) && java.util.Objects.equals(t.ursprung(), s.termin().ursprung()) && (s.erledigt() || s.arbeit() != null));
-            if (!hatEinheit) {
-                LocalDateTime abgabe = t.ende() != null ? t.ende() : t.start();
-                liste.add(new Ueberfaellig(t.eintragId(), modulId, t.modulName(), MaterialplanText.nachholTitel(t.titel()), abgabe, 0, pruefungen.get(modulId), null,
-                        true));
+            LocalDate pruefung = pruefungen.get(modulId);
+            if (t.art() == KalenderArt.LERNEINHEIT) {
+                // Eine Einheit mit passendem Titel gehört zu ihrem Stück und darf nicht aus dessen Fenster hinaus (solange die Frist läuft).
+                MaterialPlatzierung.Stueck stueck = MaterialZaehlung.stuecke(mitMaterial, t.modulName()).stream()
+                        .filter(s -> s.arbeit() != null && t.eintragId().equals(s.arbeit().eintragId())).findFirst()
+                        .map(s -> MaterialPlatzierung.Stueck.aus(s, modulId, pruefung)).orElse(null);
+                liste.add(new Treffer(zeile, new Ueberfaellig(t.eintragId(), modulId, t.modulName(), t.titel(), t.start(),
+                        (int) Duration.between(t.start(), t.ende()).toMinutes(), pruefung, stueck)));
+                continue;
+            }
+            boolean inArbeit = mitMaterial.stream().anyMatch(a -> MaterialZaehlung.istArbeit(a) && t.modulName().equals(a.modulName())
+                    && MaterialplanText.stueckTitel(a.titel()).filter(t.titel()::equals).isPresent()
+                    && (a.aufgabeErledigt() || !a.start().isBefore(jetzt) || a.start().toLocalDate().isBefore(heute)));
+            if (!inArbeit) {
+                liste.add(new Treffer(zeile, new Ueberfaellig(t.eintragId(), modulId, t.modulName(), MaterialplanText.nachholTitel(t.titel()),
+                        t.ende() != null ? t.ende() : t.start(), 0, pruefung, null, true)));
             }
         }
-        liste.sort(Comparator.comparing(Ueberfaellig::beginn));
         return liste;
     }
 
-    /** Ein Vorschlag: der neue Platz der Einheit; {@code neu} ist null, wenn es bis zur Prüfung keinen gibt. */
-    public record Vorschlag(Ueberfaellig einheit, LernplanAnalyse.Einheit neu, boolean limitUeberschritten) {
+    /** Ein Vorschlag: der neue Platz der Einheit; {@code neu} ist null, wenn es bis zur Prüfung keinen gibt, dann nennt {@code grund} warum (ein kurzer Satz). */
+    public record Vorschlag(Ueberfaellig einheit, LernplanAnalyse.Einheit neu, boolean limitUeberschritten, String grund) {
         public Vorschlag(Ueberfaellig einheit, LernplanAnalyse.Einheit neu) {
-            this(einheit, neu, false);
+            this(einheit, neu, false, null);
+        }
+
+        public Vorschlag(Ueberfaellig einheit, LernplanAnalyse.Einheit neu, boolean limitUeberschritten) {
+            this(einheit, neu, limitUeberschritten, null);
         }
 
         public LocalDateTime neuBeginn() {
@@ -125,48 +144,19 @@ public class NachholenService {
         return pruefungen;
     }
 
-    /** Wie viele Übungsblätter überfällig sind (Frist vorbei, nicht abgehakt); sie werden nie verschoben, nur gezählt und angezeigt. */
+    /** Wie viele der überfälligen Einträge Übungsblätter sind ({@link #ueberfaellige}). */
     public int ueberfaelligeBlaetter(Long profilId) {
-        return (int) kalenderService.ueberfaelligeZeilen(profilId).stream().filter(z -> z.termin().art() == KalenderArt.UEBUNGSBLATT).count();
+        return (int) ueberfaellige(profilId).stream().filter(Ueberfaellig::blatt).count();
     }
 
-    /**
-     * Die Zeilen für den Abschnitt "Überfällig" der Karte "Heute": dieselben überfälligen Lerneinheiten wie {@link #ueberfaellige} (die Zahl in der Box stimmt so
-     * mit der Karte überein) und die überfälligen Übungsblätter; die älteste Frist zuerst.
-     */
+    /** Die Zeilen für den Abschnitt "Überfällig" der Karte "Heute": genau die Einträge von {@link #ueberfaellige}, die älteste Frist zuerst. */
     public List<TagesZeilen.TagesZeile> ueberfaelligeZeilen(Long profilId) {
-        java.util.Set<Long> einheiten = ueberfaellige(profilId).stream().map(Ueberfaellig::eintragId).collect(Collectors.toSet());
-        return kalenderService.ueberfaelligeZeilen(profilId).stream()
-                .filter(z -> z.termin().art() == KalenderArt.UEBUNGSBLATT || einheiten.contains(z.termin().eintragId())).toList();
+        return treffer(profilId).stream().map(Treffer::zeile).toList();
     }
 
-    /** Die überfälligen Einheiten, die ältesten zuerst. */
+    /** Die überfälligen Einheiten und Blätter (als "Blatt n nachholen"), die ältesten zuerst: dieselbe Liste wie Karte, Box und Fenster. */
     public List<Ueberfaellig> ueberfaellige(Long profilId) {
-        LocalDate heute = lernplanService.heute();
-        Map<Long, LocalDate> pruefungen = offenePruefungen(profilId, heute);
-        if (pruefungen.isEmpty()) {
-            return List.of();
-        }
-        Map<String, Long> ids = modulService.bestandVon(profilId).stream().collect(Collectors.toMap(ModulBestand::name, ModulBestand::id, (a, b) -> a));
-        List<Ueberfaellig> liste = new ArrayList<>();
-        // Die Stücke des Materials (bis zur letzten Prüfung): Eine Einheit mit passendem Titel gehört zu ihrem Stück und darf nicht aus dessen Fenster hinaus.
-        LocalDate letztePruefung = pruefungen.values().stream().max(LocalDate::compareTo).orElse(heute);
-        List<KalenderTermin> mitMaterial = kalenderService.termineImZeitraum(profilId, heute.minusDays(RUECKBLICK_TAGE), letztePruefung);
-        for (KalenderTermin t : mitMaterial) {
-            Long modulId = ids.get(t.modulName());
-            if (t.art() == KalenderArt.LERNEINHEIT && !t.aufgabeErledigt() && t.ende() != null && modulId != null && pruefungen.containsKey(modulId)
-                    && t.start().toLocalDate().isBefore(heute)) {
-                MaterialPlatzierung.Stueck stueck = MaterialZaehlung.stuecke(mitMaterial, t.modulName()).stream()
-                        .filter(s -> s.arbeit() != null && t.eintragId().equals(s.arbeit().eintragId())).findFirst()
-                        .map(s -> new MaterialPlatzierung.Stueck(modulId, t.modulName(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
-                                s.termin().start().toLocalDate(), s.faelligTag(), pruefungen.get(modulId), s.termin().start().toLocalTime(),
-                                LernplanService.faelligZeit(s.termin()))).orElse(null);
-                liste.add(new Ueberfaellig(t.eintragId(), modulId, t.modulName(), t.titel(), t.start(), (int) Duration.between(t.start(), t.ende()).toMinutes(),
-                        pruefungen.get(modulId), stueck));
-            }
-        }
-        liste.sort(Comparator.comparing(Ueberfaellig::beginn));
-        return liste;
+        return treffer(profilId).stream().map(Treffer::einheit).sorted(Comparator.comparing(Ueberfaellig::beginn)).toList();
     }
 
     /**
@@ -201,8 +191,7 @@ public class NachholenService {
      * das Tageslimit überschritten werden (Warnung am Vorschlag); Arbeitsabstand, Pausen und alle anderen Regeln gelten weiter.
      */
     public Vorschau vorschau(Long profilId, Ab ab, boolean limitHeute) {
-        List<Ueberfaellig> offen = new ArrayList<>(ueberfaellige(profilId));
-        offen.addAll(blaetterOhneEinheit(profilId)); // überfällige Blätter ohne Einheit: Es entsteht eine Einheit "Blatt n nachholen"
+        List<Ueberfaellig> offen = ueberfaellige(profilId); // dieselbe Liste wie Karte und Box: Blätter stehen als "Blatt n nachholen" darin
         if (offen.isEmpty()) {
             return new Vorschau(List.of(), null);
         }
@@ -214,7 +203,8 @@ public class NachholenService {
         List<LernplanAnalyse.Einheit> andere = new ArrayList<>(kontext.einheiten().stream().filter(e -> !e.datum().isBefore(heute)).toList());
         // Heute zählt nur die Zeit ab jetzt (auf Viertelstunden aufgerundet): Davor ist der Tag vorbei.
         List<LernplanAnalyse.Belegt> belegt = new ArrayList<>(kontext.belegt());
-        int jetztMinute = (int) Math.ceil((kalenderService.jetzt().toLocalTime().toSecondOfDay() / 60.0) / 15) * 15;
+        LocalDateTime jetzt = kalenderService.jetzt();
+        int jetztMinute = (int) Math.ceil((jetzt.toLocalTime().toSecondOfDay() / 60.0) / 15) * 15;
         if (jetztMinute > 0 && ab == Ab.HEUTE) {
             belegt.add(new LernplanAnalyse.Belegt(heute, java.time.LocalTime.MIN, java.time.LocalTime.of(Math.min(jetztMinute, 24 * 60 - 1) / 60, Math.min(jetztMinute, 24 * 60 - 1) % 60)));
         }
@@ -226,7 +216,7 @@ public class NachholenService {
             // das Fenster: ab dem gewählten Tag (nie vor der Freigabe des Stücks) bis einen Tag vor die Prüfung; solange die Frist des Stücks noch nicht vorbei ist,
             // auch nur bis zu ihr (Abgabe-Zeitpunkt). Ist sie vorbei, wird sie nicht mehr geprüft: Das Nachholen gilt bis zur Prüfung.
             LocalDate ersterTag = u.stueck() == null || u.stueck().freigabe().isBefore(startTag) ? startTag : u.stueck().freigabe();
-            boolean fristVorbei = u.stueck() != null && !u.stueck().faellig().isAfter(heute);
+            boolean fristVorbei = u.stueck() != null && u.stueck().fristVorbei(jetzt);
             LocalDate bisTag = u.stueck() == null || fristVorbei ? u.pruefung().minusDays(1) : u.stueck().bis();
             List<LernplanAnalyse.Belegt> sperren = u.stueck() == null || fristVorbei ? belegt : u.stueck().mitFreigabeSperre(belegt);
             int dauer = u.blatt() ? kontext.optionen().einheitMinuten() : u.dauerMin(); // eine Einheit "Blatt n nachholen" dauert wie eine Lerneinheit
@@ -238,7 +228,9 @@ public class NachholenService {
             boolean ueber = platz.isPresent() && platz.get().datum().equals(limitFrei) && andere.stream().filter(e -> e.datum().equals(limitFrei))
                     .mapToInt(LernplanAnalyse.Einheit::dauerMinuten).sum() + dauer > kontext.optionen().tageslimitMinuten();
             platz.ifPresent(andere::add);
-            vorschlaege.add(new Vorschlag(u, platz.orElse(null), ueber));
+            String grund = platz.isPresent() ? null : bisTag.isBefore(ersterTag) ? LernHeuteText.GRUND_KEIN_TAG
+                    : Verteilerregeln.grundKeinPlatz(kontext.optionen(), sperren, andere, u.modulId(), dauer, ersterTag).orElse(VerteilerText.GRUND_ZEIT);
+            vorschlaege.add(new Vorschlag(u, platz.orElse(null), ueber, grund));
         }
         vorschlaege.sort(Comparator.comparing(v -> v.einheit().beginn()));
         return new Vorschau(vorschlaege, heuteGrund);
@@ -277,7 +269,7 @@ public class NachholenService {
         TagesZeilen.Lernzaehlung heuteLernen = TagesZeilen.lernzaehlung(kalenderService.tagesZeilen(profilId, heute));
         int geplant = heuteLernen.geplant();
         int erledigt = heuteLernen.erledigt();
-        int ueberfaellig = ueberfaellige(profilId).size() + ueberfaelligeBlaetter(profilId);
+        int ueberfaellig = ueberfaellige(profilId).size(); // Einheiten und Blätter: dieselbe Liste wie Karte und Fenster
         Optional<LernplanPlan> aktiv = lernplanService.plaene(profilId).stream().filter(LernplanPlan::aktiv).findFirst();
         if (aktiv.isEmpty()) {
             return new Fortschritt(false, null, 0, 0, 0, ueberfaellig, geplant, erledigt);

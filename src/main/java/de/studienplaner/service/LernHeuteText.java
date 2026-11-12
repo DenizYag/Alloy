@@ -12,7 +12,7 @@ public final class LernHeuteText {
     public static final String REITER_PLAENE = "Pläne";
     public static final String REITER_HEUTE = "Heute";
     public static final String UEBERFAELLIG = "Überfällig";
-    public static final String UEBERFAELLIG_TIPP = "Lerneinheiten vor heute, die nicht abgehakt sind und deren Modul noch eine Prüfung vor sich hat.";
+    public static final String UEBERFAELLIG_TIPP = "Lerneinheiten vor heute und Blätter nach der Abgabe, nicht abgehakt, mit einer Prüfung vor dir.";
     public static final String NICHTS_UEBERFAELLIG = "Nichts überfällig. Alle Einheiten vor heute sind erledigt oder gehören zu einer Prüfung, die vorbei ist.";
     /** Der Knopf (Karte "Heute" im Menü und Reiter "Heute" im Lern-Planer) und der Titel des Fensters: überall derselbe Name. */
     public static final String NACHHOLEN = "Überfälliges nachholen";
@@ -20,11 +20,10 @@ public final class LernHeuteText {
     public static final String NACHHOLEN_LINK = "Nachholen ›";
     public static final String NACHHOLEN_TIPP = "Zeigt einen Vorschlag, wo du die überfälligen Einheiten nachholen kannst. Es wird nichts verschoben, bis du bestätigst.";
     public static final String NACHHOLEN_TITEL = NACHHOLEN;
-    /** Der erste Satz sagt, warum verschoben wird. */
-    public static final String NACHHOLEN_WARUM = "Diese Einheiten waren fällig und sind nicht abgehakt. Neue Termine siehst du unten.";
-    public static final String NACHHOLEN_ERKLAERUNG = NACHHOLEN_WARUM + " Sie kommen zuerst auf freie Zeit heute ab jetzt, was nicht passt auf die ersten freien Tage "
-            + "danach vor der Prüfung. Die Regeln des Verteilers gelten (Lernzeit, Abstand zur Arbeit, Pausen, Module und Einheiten pro Tag). Für ein überfälliges Blatt "
-            + "entsteht eine Einheit „Blatt n nachholen“; seine Frist wird nicht mehr geprüft. Gelöscht wird nichts.";
+    /** Höchstens zwei kurze Sätze; die Regeln des Verteilers stehen nicht hier (sie gelten ohnehin). */
+    public static final String NACHHOLEN_ERKLAERUNG = "Überfällige Einheiten bekommen neue Termine. Es wird nichts gelöscht.";
+    /** Grund in der Zeile, wenn zwischen dem gewählten Tag und der Prüfung kein Tag liegt. */
+    public static final String GRUND_KEIN_TAG = "Bis zur Prüfung bleibt kein Tag.";
     public static final String AB_TITEL = "Nachholen ab";
     public static final String LIMIT_SCHALTER = "Tageslimit heute überschreiten";
     public static final String LIMIT_TIPP = "Die Einheiten dürfen heute über dem Tageslimit liegen (orange Warnung). Arbeitsabstand und Pausen gelten weiter. Nur bei „Heute“.";
@@ -79,16 +78,8 @@ public final class LernHeuteText {
     /** Der Abschnitt über den überfälligen Lerneinheiten und Blättern in der Karte "Heute". */
     public static final String UEBERFAELLIG_TITEL = "Überfällig";
 
-    /** Der Hinweis bei überfälligen Blättern: Sie lassen sich nicht nachholen, ihre Frist ist vorbei. */
-    public static final String BLATT_FRIST_VORBEI = "Frist vorbei";
-
-    /** Im Fenster "Überfälliges nachholen": Das Blatt bleibt am Datum liegen; zum Nachholen entsteht eine eigene Einheit. */
-    public static String blaetterHinweis(int anzahl) {
-        return (anzahl == 1 ? "1 Blatt" : anzahl + " Blätter") + ": " + BLATT_FRIST_VORBEI + ", das Blatt bleibt am Datum liegen.";
-    }
-
     public static String tageUeberfaellig(long tage) {
-        return tage == 1 ? "1 Tag" : tage + " Tage";
+        return tage <= 0 ? "Seit heute" : tage == 1 ? "1 Tag" : tage + " Tage"; // ein Blatt ist schon am Abgabetag überfällig
     }
 
     public static String ueberfaelligZeile(int anzahl) {
@@ -103,15 +94,14 @@ public final class LernHeuteText {
         return anzahl == 1 ? "Eine Einheit verschoben." : anzahl + " Einheiten verschoben.";
     }
 
-    /** Orange Hinweis in der Vorschau: so viele Einheiten finden vor der Prüfung keinen Platz; sie bleiben, wo sie sind. */
+    /** Orange Zeile in der Vorschau (ein Satz): so viele Einheiten finden vor der Prüfung keinen Platz; der Grund steht in ihrer Zeile. */
     public static String keinPlatzWarnung(int anzahl) {
-        return (anzahl == 1 ? "Für 1 Einheit gibt es" : "Für " + anzahl + " Einheiten gibt es") + " vor der Prüfung keinen Platz. "
-                + (anzahl == 1 ? "Sie bleibt liegen, wo sie ist." : "Sie bleiben liegen, wo sie sind.");
+        return anzahl == 1 ? "1 Einheit hat keinen Platz." : anzahl + " Einheiten haben keinen Platz.";
     }
 
     /** Meldung nach dem Verschieben, wenn ein Teil keinen Platz hatte (Warnung). */
     public static String verschobenTeilweise(int verschoben, int ohnePlatz) {
-        return verschoben(verschoben) + " Für " + ohnePlatz + (ohnePlatz == 1 ? " Einheit" : " Einheiten") + " gab es keinen Platz, sie bleiben liegen.";
+        return verschoben(verschoben) + " " + keinPlatzWarnung(ohnePlatz);
     }
 
     /** Fortschritt des aktiven Plans: "34 % erledigt (12 von 35 Stunden)". */

@@ -4,6 +4,7 @@ import de.studienplaner.service.LernplanAnalyse.Belegt;
 import de.studienplaner.service.LernplanAnalyse.Einheit;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -12,9 +13,9 @@ import java.util.Optional;
 
 /**
  * Der Verteiler für Material-Stücke (reine Klasse, kein Spring, kein JavaFX): Jedes offene Stück eines Moduls bekommt eine Einheit zeitlich passend, nach allen
- * Regeln der {@link Verteilerregeln}. Das Fenster eines Stücks: nicht vor der Freigabe (und nicht vor heute und dem Planstart), ein Übungsblatt bis einen Tag vor
- * der Abgabe, Folien, Skript und Sonstiges bis zur Fälligkeit, nie am oder nach dem Prüfungstag. Es muss nicht am Freigabetag liegen. Passt etwas nicht hinein,
- * steht es in {@link Ergebnis#ohnePlatz()} (Warnung, nichts wird erzwungen).
+ * Regeln der {@link Verteilerregeln}. Das Fenster eines Stücks: [Freigabe-Zeitpunkt, Abgabe-Zeitpunkt] (nicht vor heute und dem Planstart), nie am oder nach dem
+ * Prüfungstag. Passt etwas nicht hinein, steht es mit Grund in {@link Ergebnis#ohnePlatz()} (Warnung, nichts wird erzwungen). Einzige Stelle für Platzsuche und
+ * Fensterregel des Materials: Lern-Planer und Materialplan setzen hier, Wochenplan, Kalender und Nachholen sperren über {@link #fensterSperre}.
  */
 public final class MaterialPlatzierung {
 
@@ -38,6 +39,16 @@ public final class MaterialPlatzierung {
 
         public Stueck(long modulId, String modul, String titel, boolean blatt, LocalDate freigabe, LocalDate faellig, LocalDate pruefung, LocalTime freigabeZeit) {
             this(modulId, modul, titel, blatt, freigabe, faellig, pruefung, freigabeZeit, null);
+        }
+
+        /**
+         * Das Stück eines Kalendereintrags (Folien oder Übungsblatt): Freigabe = Beginn, Abgabe bzw. Fälligkeit = Ende, beide mit Uhrzeit. Die einzige Stelle,
+         * die aus dem Kalender ein Stück baut (Lern-Planer, Nachholen, Kalender-Sperre).
+         */
+        public static Stueck aus(MaterialZaehlung.Stueck s, long modulId, LocalDate pruefung) {
+            KalenderTermin t = s.termin();
+            return new Stueck(modulId, t.modulName(), t.titel(), t.art() == de.studienplaner.model.KalenderArt.UEBUNGSBLATT, t.start().toLocalDate(),
+                    s.faelligTag(), pruefung, t.start().toLocalTime(), t.ende() == null ? null : t.ende().toLocalTime());
         }
 
         /** Hat die Abgabe bzw. Fälligkeit eine Uhrzeit (nach 0:00)? Dann liegt das Fenster bis zu diesem Zeitpunkt, sonst bis zum Vortag (Blatt) bzw. Tagesende. */
@@ -76,6 +87,12 @@ public final class MaterialPlatzierung {
             return planStart != null && ab.isBefore(planStart) ? planStart : ab;
         }
 
+        /** Ist die Abgabe bzw. Fälligkeit vorbei? Dann gilt Nachholen: Das Fenster sperrt nicht mehr, nur der Prüfungstag. */
+        public boolean fristVorbei(LocalDateTime jetzt) {
+            LocalDateTime ende = mitFaelligZeit() ? faellig.atTime(faelligZeit) : blatt ? faellig.atStartOfDay() : faellig.plusDays(1).atStartOfDay();
+            return jetzt != null && !ende.isAfter(jetzt);
+        }
+
         /** Der Titel der Einheit im Kalender ({@link MaterialplanText#arbeitTitel}); über ihn gehören Stück und Einheit zusammen. */
         public String lernTitel() {
             return MaterialplanText.arbeitTitel(titel, blatt);
@@ -85,7 +102,8 @@ public final class MaterialPlatzierung {
     public record Gesetzt(Stueck stueck, Einheit einheit) {
     }
 
-    public record Ohne(Stueck stueck, String warnung) {
+    /** Ein Stück ohne Platz: die Warnung im Lern-Planer und der Grund als kurzer Satz (für die Meldung beim Speichern des Materialplans). */
+    public record Ohne(Stueck stueck, String warnung, String grund) {
     }
 
     public record Ergebnis(List<Gesetzt> gesetzt, List<Ohne> ohnePlatz) {
@@ -113,7 +131,9 @@ public final class MaterialPlatzierung {
                 andere.add(platz.get());
                 gesetzt.add(new Gesetzt(s, platz.get()));
             } else {
-                ohne.add(new Ohne(s, MaterialplanText.keinPlatz(s.modul(), s.titel())));
+                String grund = bis.isBefore(ab) ? MaterialplanText.GRUND_FENSTER_LEER
+                        : Verteilerregeln.grundKeinPlatz(optionen, s.mitFreigabeSperre(belegt), andere, s.modulId(), optionen.einheitMinuten(), ab).orElse(VerteilerText.GRUND_ZEIT);
+                ohne.add(new Ohne(s, MaterialplanText.keinPlatz(s.modul(), s.titel()), grund));
             }
         }
         return new Ergebnis(gesetzt, ohne);
@@ -133,6 +153,17 @@ public final class MaterialPlatzierung {
      * Abgabetag eines Blatts ganz gesperrt.
      */
     public static Optional<String> fensterSperre(Stueck s, LocalDate tag, LocalTime beginn, int dauerMinuten) {
+        return fensterSperre(s, tag, beginn, dauerMinuten, null);
+    }
+
+    /**
+     * Die EINE Fensterregel für alle Einstiege (Wochenplan, Kalender, Nachholen): wie oben; ist die Frist zu {@code jetzt} schon vorbei, wird nachgeholt und nur
+     * noch der Prüfungstag sperrt (null = nie vorbei).
+     */
+    public static Optional<String> fensterSperre(Stueck s, LocalDate tag, LocalTime beginn, int dauerMinuten, LocalDateTime jetzt) {
+        if (s.fristVorbei(jetzt)) {
+            return s.pruefung() != null && !tag.isBefore(s.pruefung()) ? Optional.of(MaterialplanText.sperreNachPruefung(s.titel())) : Optional.empty();
+        }
         if (tag.isBefore(s.freigabe()) || tag.equals(s.freigabe()) && s.freigabeZeit() != null && beginn != null && beginn.isBefore(s.freigabeZeit())) {
             return Optional.of(MaterialplanText.sperreVorFreigabe(s.titel(), s.freigabe(), s.freigabeZeit()));
         }
@@ -146,22 +177,5 @@ public final class MaterialPlatzierung {
             return Optional.of(MaterialplanText.sperreNachPruefung(s.titel()));
         }
         return Optional.empty();
-    }
-
-    /** Die Regeln des Fensters, die eine Einheit des Stücks an diesem Platz verletzt (für Nachholen; nur Warnung, sie sperrt nie). */
-    public static List<String> fensterVerstoesse(Stueck s, LocalDate tag) {
-        List<String> liste = new ArrayList<>();
-        if (tag.isBefore(s.freigabe())) {
-            liste.add(MaterialplanText.vorFreigabe(s.titel(), s.freigabe()));
-        }
-        if (s.blatt() && !tag.isBefore(s.faellig())) {
-            liste.add(MaterialplanText.nachAbgabe(s.titel(), s.faellig()));
-        } else if (!s.blatt() && tag.isAfter(s.faellig())) {
-            liste.add(MaterialplanText.nachFrist(s.titel(), s.faellig()));
-        }
-        if (s.pruefung() != null && !tag.isBefore(s.pruefung())) {
-            liste.add(MaterialplanText.nachPruefung(s.titel()));
-        }
-        return liste;
     }
 }

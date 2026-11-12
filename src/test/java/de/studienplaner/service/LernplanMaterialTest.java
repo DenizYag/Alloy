@@ -251,18 +251,17 @@ class LernplanMaterialTest {
     }
 
     @Test
-    void ziehenVorDieFreigabeWarntNurUndSperrtNichts() {
+    void ziehenVorDieFreigabeSperrtUeberDieEineFensterregel() {
+        // Lauf Wiederkehr: Das Fenster prüft nur noch die Sperre (Nachbesserung 4: harte Sperre); die zweite Regel als Warnung nach Datum ist entfallen.
         vierBlaetter();
         LernplanEntwurf e = entwurf(true);
         LernplanService.AnalyseDetail an = lernplan.analyseDetail(profil, e);
         LernplanAnalyse.Einheit blatt3 = an.stueck().entrySet().stream().filter(x -> "Blatt 3".equals(x.getValue().titel())).findFirst().orElseThrow().getKey();
         LernplanAnalyse.Einheit zuFrueh = new LernplanAnalyse.Einheit(blatt3.modulId(), HEUTE.plusDays(3), 9 * 60, 120);
 
-        List<String> warnungen = lernplan.verschiebenPruefen(profil, e, blatt3, zuFrueh);
-
-        assertThat(warnungen).anySatisfy(w -> assertThat(w).contains("Blatt 3").contains("erscheint erst am"));
+        assertThat(lernplan.verschiebenSperre(profil, e, blatt3, zuFrueh)).get().asString().contains("Blatt 3").contains("verfügbar");
         LernplanAnalyse.Einheit frei = new LernplanAnalyse.Einheit(blatt3.modulId(), blatt3.datum(), blatt3.startMinute(), 120);
-        assertThat(lernplan.verschiebenPruefen(profil, e, blatt3, frei)).as("am eigenen Platz: kein Material-Verstoß").noneSatisfy(w -> assertThat(w).contains("erscheint"));
+        assertThat(lernplan.verschiebenSperre(profil, e, blatt3, frei)).as("am eigenen Platz: kein Material-Verstoß").isEmpty();
     }
 
     @Test

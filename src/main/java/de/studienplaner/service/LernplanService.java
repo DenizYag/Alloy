@@ -404,12 +404,8 @@ public class LernplanService {
         List<LernplanAnalyse.Einheit> andere = new ArrayList<>(detail.ergebnis().einheiten());
         andere.remove(alt);
         andere.remove(neu); // die Analyse kennt die Verschiebung schon, wenn sie gespeichert ist
-        List<String> verstoesse = new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), belegt, andere, neu));
-        MaterialPlatzierung.Stueck material = detail.stueck().get(alt) != null ? detail.stueck().get(alt) : detail.stueck().get(neu);
-        if (material != null) { // Einheit eines Material-Stücks: nicht vor der Freigabe, nicht nach Abgabe oder Prüfung (nur Warnung)
-            verstoesse.addAll(MaterialPlatzierung.fensterVerstoesse(material, neu.datum()));
-        }
-        return verstoesse;
+        // Das Fenster eines Material-Stücks prüft nur die Sperre (verschiebenSperre, MaterialPlatzierung.fensterSperre); hier stehen die weichen Regeln.
+        return new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), belegt, andere, neu));
     }
 
     /** Die Material-Stücke des Plans je Einheit, die zu einem Stück gehört (Titel und Tooltip der Blöcke im Wochenplan). */
@@ -430,12 +426,7 @@ public class LernplanService {
     public java.util.Optional<String> verschiebenSperre(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
         Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stuecke = materialStuecke(profilId, entwurf);
         MaterialPlatzierung.Stueck stueck = stuecke.get(alt) != null ? stuecke.get(alt) : stuecke.get(neu);
-        return stueck == null ? java.util.Optional.empty() : MaterialPlatzierung.fensterSperre(stueck, neu.datum(), neu.beginn(), neu.dauerMinuten());
-    }
-
-    /** Die Uhrzeit der Abgabe bzw. Fälligkeit eines Stücks (das Ende seines Kalendereintrags); null ohne Ende. */
-    static java.time.LocalTime faelligZeit(KalenderTermin t) {
-        return t.ende() == null ? null : t.ende().toLocalTime();
+        return stueck == null ? java.util.Optional.empty() : MaterialPlatzierung.fensterSperre(stueck, neu.datum(), neu.beginn(), neu.dauerMinuten(), kalenderService.jetzt());
     }
 
     /** Leere Prüfungsform gilt als Klausur; Referat, Ausarbeitung, Praktikumsabschluss usw. sind keine. */
@@ -512,8 +503,7 @@ public class LernplanService {
                         erledigt += semester.enthaelt(faellig) ? optionen.einheitMinuten() : 0;
                     } else if (!faellig.isBefore(heute) && (termin == null || s.termin().start().toLocalDate().isBefore(termin))) {
                         geplant += optionen.einheitMinuten();
-                        stuecke.add(new MaterialPlatzierung.Stueck(id, m.name(), s.termin().titel(), s.termin().art() == KalenderArt.UEBUNGSBLATT,
-                                s.termin().start().toLocalDate(), faellig, termin, s.termin().start().toLocalTime(), faelligZeit(s.termin())));
+                        stuecke.add(MaterialPlatzierung.Stueck.aus(s, id, termin));
                     }
                 }
             }

@@ -39,7 +39,6 @@ final class NachholenDialog {
     private final Button verschieben = new Button(LernHeuteText.VERSCHIEBEN);
     private final Formularbausteine.GrundKnopf verschiebenGrund = new Formularbausteine.GrundKnopf(verschieben);
     private final Label keinPlatz = new Label();
-    private final Label blaetter = new Label();
     private final javafx.scene.control.ComboBox<NachholenService.Ab> abWahl = new javafx.scene.control.ComboBox<>();
     private final SchalterZelle limit = new SchalterZelle(LernHeuteText.LIMIT_SCHALTER);
     private final Label grundZeile = new Label();
@@ -66,14 +65,16 @@ final class NachholenDialog {
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_MODUL, 150, v -> v.einheit().modul()));
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_EINHEIT, 220, v -> v.einheit().titel()));
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_GEPLANT, 130, v -> v.einheit().beginn().format(ALT)));
+        // ohne Platz steht in der Zeile der Grund (ein kurzer Satz; ganz im Tooltip, falls die Spalte schmal ist)
         TableColumn<NachholenService.Vorschlag, String> neu = spalte(LernHeuteText.SPALTE_NEU, 190,
-                v -> v.neu() == null ? LernHeuteText.KEIN_PLATZ : v.neuBeginn().format(ALT) + (v.limitUeberschritten() ? " ⚠" : ""));
+                v -> v.neu() == null ? (v.grund() == null ? LernHeuteText.KEIN_PLATZ : "⚠ " + v.grund()) : v.neuBeginn().format(ALT) + (v.limitUeberschritten() ? " ⚠" : ""));
         neu.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 setText(leer ? null : text);
                 NachholenService.Vorschlag v = leer || getTableRow() == null ? null : getTableRow().getItem();
+                setTooltip(v == null || v.neu() != null ? null : TooltipFabrik.neu(text));
                 // orange: bleibt liegen (kein Platz) oder liegt über dem Tageslimit; bei leerer Zelle wird alles zurückgesetzt
                 pseudoClassStateChanged(Formularbausteine.WARNFELD, v != null && (v.neu() == null || v.limitUeberschritten()));
             }
@@ -92,9 +93,6 @@ final class NachholenDialog {
         schliessen.setOnAction(event -> fenster.close());
         HBox knoepfe = new HBox(10, verschiebenGrund, schliessen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        blaetter.getStyleClass().add("lern-ueberfaellig"); // Blätter werden nie verschoben: nur der Hinweis "Frist vorbei"
-        blaetter.setWrapText(true);
-        blaetter.setMinHeight(Region.USE_PREF_SIZE);
         // Nachholen ab (Heute, Morgen, In 3 Tagen, In 1 Woche) und der Schalter "Tageslimit heute überschreiten" (nur bei Heute, Standard aus)
         abWahl.getItems().setAll(NachholenService.Ab.values());
         abWahl.setConverter(new javafx.util.StringConverter<>() {
@@ -127,7 +125,7 @@ final class NachholenDialog {
         limitZeile.getStyleClass().add("lern-ueberfaellig");
         limitZeile.setWrapText(true);
         limitZeile.setMinHeight(Region.USE_PREF_SIZE);
-        VBox wurzel = new VBox(10, erklaerung, auswahl, tabelle, grundZeile, limitZeile, keinPlatz, blaetter, knoepfe);
+        VBox wurzel = new VBox(10, erklaerung, auswahl, tabelle, grundZeile, limitZeile, keinPlatz, knoepfe);
         wurzel.setPadding(new Insets(15));
         Scene szene = new Scene(wurzel, 780, 480);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
@@ -162,9 +160,6 @@ final class NachholenDialog {
         int ohnePlatz = (int) vorschlaege.stream().filter(v -> v.neu() == null).count();
         keinPlatz.setText(ohnePlatz == 0 ? "" : "⚠ " + LernHeuteText.keinPlatzWarnung(ohnePlatz));
         Formularbausteine.sichtbar(keinPlatz, ohnePlatz > 0);
-        int blatt = service.ueberfaelligeBlaetter(profilId);
-        blaetter.setText(blatt == 0 ? "" : "⚠ " + LernHeuteText.blaetterHinweis(blatt));
-        Formularbausteine.sichtbar(blaetter, blatt > 0);
         verschiebenGrund.setGrund(vorschlaege.isEmpty() ? LernHeuteText.NICHTS_ZU_VERTEILEN
                 : vorschlaege.stream().anyMatch(v -> v.neu() != null) ? null : LernHeuteText.NICHTS_ZU_VERSCHIEBEN);
     }
@@ -174,7 +169,13 @@ final class NachholenDialog {
         if (mitPlatz.isEmpty() || !Formularbausteine.bestaetigen(LernHeuteText.NACHHOLEN_TITEL, LernHeuteText.frage(mitPlatz.size()), LernHeuteText.VERSCHIEBEN)) {
             return;
         }
-        int anzahl = service.verschieben(profilId, mitPlatz);
+        int anzahl;
+        try {
+            anzahl = service.verschieben(profilId, mitPlatz);
+        } catch (IllegalArgumentException gesperrt) { // Fenster eines Material-Stücks (Kalender-Sperre): nichts verschoben, Blase am Knopf
+            FehlerKonzept.amKnopf(gesperrt.getMessage(), verschieben);
+            return;
+        }
         int ohnePlatz = tabelle.getItems().size() - mitPlatz.size();
         if (ohnePlatz > 0) {
             Statusband.zeigen(MeldungBox.Typ.WARNUNG, LernHeuteText.verschobenTeilweise(anzahl, ohnePlatz));
@@ -193,10 +194,6 @@ final class NachholenDialog {
 
     String platzhalterFuerTest() {
         return ((Label) tabelle.getPlaceholder()).getText();
-    }
-
-    String blaetterFuerTest() {
-        return blaetter.isVisible() ? blaetter.getText() : "";
     }
 
     String keinPlatzFuerTest() {

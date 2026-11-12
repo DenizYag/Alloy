@@ -257,21 +257,23 @@ public final class MaterialplanText {
         return anzahl + (anzahl == 1 ? " Stück" : " Stücke");
     }
 
+    /** Der Grund, wenn zwischen Freigabe und Abgabe (bzw. nächstem Termin) gar keine Zeit liegt. */
+    public static final String GRUND_FENSTER_LEER = "Zwischen Freigabe und Abgabe bleibt keine Zeit.";
+    /** Erklärung zu „0 Lerneinheiten“, wenn alle Termine schon vorbei oder abgehakt sind. */
+    public static final String ALLES_VORBEI = "Alle Termine sind vorbei oder abgehakt.";
+
     /**
-     * Meldung nach dem Speichern: was entstanden ist und für was kein Platz war. Blätter und übriges Material (Folien, Skript, Sonstiges) haben
-     * verschiedene Fristen und stehen deshalb getrennt; ohne fehlenden Platz steht nur der erste Satz.
+     * Meldung nach dem Speichern: Termine, neu gesetzte Lerneinheiten und, wenn etwas keinen Platz fand, der Grund in einem kurzen Satz
+     * („Kein Platz für Blatt 1: Der Tag ist lernfrei.“). „0 Lerneinheiten“ steht nie ohne Erklärung.
+     *
+     * @param ersterTitel das erste Stück ohne Platz, {@code grund} sein Grund (beide nur bei {@code ohnePlatz > 0})
      */
-    public static String gespeichert(int material, int einheiten, int ohnePlatzBlaetter, int ohnePlatzSonstige) {
-        StringBuilder text = new StringBuilder("Materialplan gespeichert: ").append(termine(material)).append(", ").append(lerneinheiten(einheiten)).append('.');
-        if (ohnePlatzBlaetter > 0) {
-            text.append(" Für ").append(blaetter(ohnePlatzBlaetter)).append(" gab es vor der Abgabe keinen freien Platz. Verlängere die Frist oder ändere die lernfreie Zeit.");
+    public static String gespeichert(int material, int einheiten, int ohnePlatz, String ersterTitel, String grund) {
+        String text = "Materialplan gespeichert: " + termine(material) + ", " + lerneinheiten(einheiten) + ".";
+        if (ohnePlatz > 0) {
+            return text + " Kein Platz für " + (ohnePlatz == 1 ? ersterTitel : stuecke(ohnePlatz) + ", zuerst " + ersterTitel) + ": " + grund;
         }
-        if (ohnePlatzSonstige > 0) {
-            text.append(" Für ").append(ohnePlatzBlaetter > 0 ? ohnePlatzSonstige + (ohnePlatzSonstige == 1 ? " weiteres Stück" : " weitere Stücke")
-                            : stuecke(ohnePlatzSonstige))
-                    .append(" gab es vor dem nächsten Termin keinen freien Platz. Ändere die lernfreie Zeit.");
-        }
-        return text.toString();
+        return einheiten == 0 && material > 0 ? text + " " + ALLES_VORBEI : text;
     }
 
     /** Eine Fortschrittszeile: "Blätter 2 von 10". */

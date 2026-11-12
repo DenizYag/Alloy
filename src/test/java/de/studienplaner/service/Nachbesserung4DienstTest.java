@@ -117,9 +117,10 @@ class Nachbesserung4DienstTest {
         assertThat(einheit.titel()).isEqualTo("Blatt 1 nachholen");
         assertThat(einheit.modulName()).isEqualTo("Beispielmathe");
         assertThat(termine.stream().filter(t -> t.art() == KalenderArt.UEBUNGSBLATT)).as("das Blatt bleibt am Datum").hasSize(1);
-        assertThat(nachholen.ueberfaelligeBlaetter(profil)).as("das Blatt ist weiter überfällig").isEqualTo(1);
+        // Lauf Wiederkehr: Das Blatt wird nachgeholt (Einheit ab heute) und steht darum weder in Karte noch Box noch Fenster (vorher: Karte 1, Fenster leer).
+        assertThat(nachholen.ueberfaelligeBlaetter(profil)).as("das Blatt wird nachgeholt").isZero();
         assertThat(nachholen.vorschau(profil)).as("keine zweite Einheit für dasselbe Blatt").isEmpty();
-        assertThat(nachholen.fortschritt(profil).ueberfaellig()).as("die Box zählt das Blatt einmal").isEqualTo(1);
+        assertThat(nachholen.fortschritt(profil).ueberfaellig()).as("die Box zählt wie das Fenster").isZero();
 
         MaterialZaehlung.Minuten vorher = MaterialZaehlung.zaehle(termine, "Beispielmathe", HEUTE, d -> true, 120);
         assertThat(vorher.faellig()).as("Blatt und Einheit zusammen: eine Einheit fällig").isEqualTo(120);

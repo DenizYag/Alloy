@@ -99,8 +99,10 @@ class MaterialNachbesserung3Test {
 
     @Test
     void keinPlatzImFensterDasStueckLiegtNieDanebenZaehltNichtAufsZielUndDerStatusIstNieReicht() {
-        blaetter(1); // Frist 1 Tag: Das Fenster eines Blattes ist nur sein Montag
+        // Lauf Wiederkehr: erst die freien Tage, dann der Materialplan. Seit das Speichern denselben Verteiler nutzt, legt es sonst am Montag eine Einheit an
+        // (vorher fand es bei Frist 1 Tag nie Platz), und die zählt bei Stoff Aus als geplant.
         freieTage(DayOfWeek.MONDAY, DayOfWeek.TUESDAY); // Montag und Dienstag sind belegt
+        blaetter(1); // Frist 1 Tag: Das Fenster eines Blattes ist nur sein Montag
         int ohneStoff = lernplan.analyse(profil, entwurf(false)).einheiten().size();
 
         LernplanService.AnalyseDetail an = lernplan.analyseDetail(profil, entwurf(true));
@@ -119,7 +121,7 @@ class MaterialNachbesserung3Test {
         LernplanService.AnalyseDetail an = lernplan.analyseDetail(profil, entwurf(true));
 
         assertThat(an.stueck()).hasSize(11);
-        an.stueck().forEach((einheit, stueck) -> assertThat(MaterialPlatzierung.fensterVerstoesse(stueck, einheit.datum())).as(stueck.titel()).isEmpty());
+        an.stueck().forEach((einheit, stueck) -> assertThat(MaterialPlatzierung.fensterSperre(stueck, einheit.datum(), einheit.beginn(), einheit.dauerMinuten())).as(stueck.titel()).isEmpty());
         assertThat(LernplanStatus.materialFehlt(an.ergebnis().module().get(0))).isFalse();
     }
 
@@ -137,7 +139,8 @@ class MaterialNachbesserung3Test {
     }
 
     @Test
-    void einMaterialStueckVorDieFreigabeOderHinterDieFristZiehenWarntImmer() {
+    void einMaterialStueckVorDieFreigabeOderHinterDieFristZiehenSperrtImmer() {
+        // Lauf Wiederkehr: das Fenster prüft nur noch die Sperre (eine Regel, ein Ort); die Warnung nach Datum ist entfallen.
         blaetter(2);
         LernplanEntwurf e = entwurf(true);
         LernplanService.AnalyseDetail an = lernplan.analyseDetail(profil, e);
@@ -145,13 +148,9 @@ class MaterialNachbesserung3Test {
         MaterialPlatzierung.Stueck stueck = an.stueck().get(alt);
 
         LernplanAnalyse.Einheit davor = new LernplanAnalyse.Einheit(alt.modulId(), stueck.freigabe().minusDays(3), alt.startMinute(), alt.dauerMinuten());
-        List<String> vor = lernplan.verschiebenPruefen(profil, e, alt, davor);
-        e.verschiebungSetzen(alt, davor);
+        assertThat(lernplan.verschiebenSperre(profil, e, alt, davor)).as("vor der Freigabe").get().asString().contains("verfügbar");
         LernplanAnalyse.Einheit dahinter = new LernplanAnalyse.Einheit(alt.modulId(), stueck.faellig().plusDays(2), alt.startMinute(), alt.dauerMinuten());
-        List<String> nach = lernplan.verschiebenPruefen(profil, e, davor, dahinter);
-
-        assertThat(vor).as("vor der Freigabe").anyMatch(s -> s.contains("erscheint erst am"));
-        assertThat(nach).as("hinter der Frist, zweites Ziehen derselben Einheit").anyMatch(s -> s.contains("abzugeben"));
+        assertThat(lernplan.verschiebenSperre(profil, e, alt, dahinter)).as("hinter der Frist").get().asString().contains("abgegeben");
     }
 
     @Test

@@ -304,7 +304,8 @@ class LernplanNachbesserungTest {
         assertThat(LernplanText.NEU_MISCHEN_TIPP).isEqualTo("Gefällt dir nicht?");
         assertThat(LernplanText.NEU_MISCHEN_UNMOEGLICH).isEqualTo("Keine andere Verteilung möglich.");
         assertThat(LernplanText.ENTWURF_ERSETZEN_FRAGE).doesNotContain("…");
-        assertThat(de.studienplaner.service.LernHeuteText.NACHHOLEN_ERKLAERUNG).startsWith("Diese Einheiten waren fällig und sind nicht abgehakt. Neue Termine siehst du unten.")
+        // Lauf Wiederkehr (D): höchstens zwei kurze Sätze
+        assertThat(de.studienplaner.service.LernHeuteText.NACHHOLEN_ERKLAERUNG).isEqualTo("Überfällige Einheiten bekommen neue Termine. Es wird nichts gelöscht.")
                 .doesNotContain("…");
     }
 }
