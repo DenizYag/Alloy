@@ -1,0 +1,359 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.BuchungsGrund;
+import de.studienplaner.model.Gehaltsart;
+import de.studienplaner.model.KalenderArt;
+import de.studienplaner.model.Modul;
+import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Studiengang;
+import de.studienplaner.model.Verguetung;
+import de.studienplaner.model.Versuch;
+import de.studienplaner.model.Versuchsergebnis;
+import de.studienplaner.model.Wertung;
+import de.studienplaner.repository.ModulRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Das Beispielprofil: ein NEUES Profil „Erika Beispiel“ mit ausschließlich erfundenen Daten in jedem Bereich der App (Profil, Module, Versuche, Kalender,
+ * Materialpläne, Lern-Plan, Arbeit, Prognose), damit sich alles ausprobieren lässt. Alle Datumsangaben sind relativ zu heute. Das Profil trägt zwei Merkmale
+ * (Nutzername und Hochschule); nur ein Profil mit beiden gilt als Beispielprofil. Anlegen ersetzt höchstens dieses eine Profil, kein anderes wird je berührt.
+ * Alles geschieht in einer Transaktion: Scheitert etwas, bleibt nichts zurück. Die Sicherung vorher ist Sache des Aufrufers.
+ */
+@Service
+public class BeispielProfil {
+
+    public static final String NUTZER = "Erika Beispiel";
+    public static final String HOCHSCHULE = "Beispielhochschule";
+    public static final String PROFILNAME = "Beispielstudium Informatik";
+
+    /** Das aktuelle Fachsemester des Beispielprofils. */
+    static final int AKTUELL = 4;
+
+    /** Was angelegt wurde (für Meldung und Tests). */
+    public record Ergebnis(Long profilId, int bereiche, int module, int versuche, int kalenderEintraege, int plaene, int jobs) {
+    }
+
+    private final StudiengangService studiengangService;
+    private final ModulbereichService bereichService;
+    private final ModulService modulService;
+    private final KalenderService kalender;
+    private final MaterialplanService material;
+    private final LernplanService lernplan;
+    private final JobService jobService;
+    private final EinstellungService einstellung;
+    private final ModulRepository modulRepository;
+
+    public BeispielProfil(StudiengangService studiengangService, ModulbereichService bereichService, ModulService modulService, KalenderService kalender,
+                          MaterialplanService material, LernplanService lernplan, JobService jobService, EinstellungService einstellung,
+                          ModulRepository modulRepository) {
+        this.studiengangService = studiengangService;
+        this.bereichService = bereichService;
+        this.modulService = modulService;
+        this.kalender = kalender;
+        this.material = material;
+        this.lernplan = lernplan;
+        this.jobService = jobService;
+        this.einstellung = einstellung;
+        this.modulRepository = modulRepository;
+    }
+
+    /** Ist dieses Profil das Beispielprofil (beide Merkmale)? */
+    static boolean istBeispiel(Studiengang s) {
+        return NUTZER.equals(s.getNutzerName()) && HOCHSCHULE.equals(s.getHochschule());
+    }
+
+    /** Die Nummer des Beispielprofils, wenn es eines gibt. */
+    @Transactional(readOnly = true)
+    public Optional<Long> vorhandenes() {
+        return studiengangService.alleProfile().stream().filter(BeispielProfil::istBeispiel).map(Studiengang::getId).findFirst();
+    }
+
+    /** Löscht das Beispielprofil (nur dieses); false, wenn es keines gibt. */
+    @Transactional
+    public boolean loeschen() {
+        Optional<Long> id = vorhandenes();
+        id.ifPresent(studiengangService::profilLoeschen);
+        return id.isPresent();
+    }
+
+    // ---------------------------------------------------------------- Aufbau
+
+    private LocalDate heute;
+    private Long pid;
+
+    /** Legt das Beispielprofil an (ein vorhandenes wird vorher gelöscht). */
+    @Transactional
+    public synchronized Ergebnis anlegen() {
+        loeschen();
+        heute = kalender.heute();
+        Studiengang profil = profilAnlegen();
+        pid = profil.getId();
+        einstellung.setzen(pid, Option.EINHEITSDAUER, 90);
+
+        Long grund = bereich("Beispiel Grundlagen", 27, true, Wertung.NORMAL);
+        Long vertiefung = bereich("Beispiel Vertiefung", 33, true, Wertung.NORMAL);
+        Long wahl = bereich("Beispiel Wahlbereich", 12, false, Wertung.OHNE);
+        Long schluessel = bereich("Beispiel Schlüsselkompetenzen", 12, false, Wertung.NORMAL);
+        Long arbeit = bereich("Beispiel Abschluss", 12, true, Wertung.VIERFACH);
+
+        // ---- Module und Versuche: bestanden (mit Note und ohne), anerkannt
+        Long m1 = modul("Beispielmathematik Eins", 9, grund, Semesterlage.BEIDE, "BM1", 1);
+        Long m2 = modul("Beispielmathematik Zwei", 9, grund, semesterlageVon(2), null, 2);
+        Long m3 = modul("Beispielprogrammierung", 9, grund, Semesterlage.BEIDE, "BP", 1);
+        Long m4 = modul("Beispiellogik", 6, grund, semesterlageVon(1), null, 1);
+        bestanden(m1, 1, 1.7);
+        bestanden(m2, 2, 2.3);
+        bestanden(m3, 2, null); // „B“: bestanden ohne Note
+        bestanden(m4, 1, 3.0);
+
+        Long w1 = modulNachgetragen("Beispielethik", 3, wahl, 2.0); // anerkannt
+        Long w2 = modul("Beispielkunst", 3, wahl, Semesterlage.BEIDE, null, 3);
+        Long s1 = modul("Beispielschreiben", 3, schluessel, Semesterlage.BEIDE, "BS", 3);
+        bestanden(w2, 3, 1.3);
+        bestanden(s1, 3, 2.0);
+
+        // ---- nicht bestanden: 2 von 4 und 4 von 4
+        Long v1 = modul("Beispielalgorithmen", 9, vertiefung, Semesterlage.BEIDE, null, 3);
+        durchgefallen(v1, 2);
+        durchgefallen(v1, 3);
+        Long v2 = modul("Beispielnetze", 6, vertiefung, Semesterlage.BEIDE, "BN", 2);
+        for (int semester = 1; semester <= 4; semester++) {
+            durchgefallen(v2, semester);
+        }
+
+        // ---- geplant: ohne Termin, mit Termin in 10 Tagen bzw. in Monaten, ein Lage-Regel-Fall, ein doppelter Versuch, eine Voraussetzung
+        Long a = modul("Beispielsysteme", 6, vertiefung, Semesterlage.BEIDE, "BSY", 4);   // Stoff An
+        Long b = modul("Beispieldatenbanken", 9, vertiefung, Semesterlage.BEIDE, null, 4);  // Stoff Aus
+        Long c = modul("Beispielrobotik", 6, vertiefung, Semesterlage.BEIDE, "BR", 5);
+        Long d = modul("Beispielgrafik", 3, wahl, Semesterlage.BEIDE, null, 4);             // offen
+        Long e = modul("Beispielwinterkurs", 6, wahl, Semesterlage.WINTER, null, 5);        // Lage-Regel-Fall
+        Long f = modul("Beispielduplikat", 6, wahl, Semesterlage.BEIDE, null, 4);           // doppelter Versuch
+        Long g = modul("Beispielrhetorik", 6, schluessel, Semesterlage.BEIDE, null, 4);     // Voraussetzung fehlt
+        Long h = modul("Beispielabschlussarbeit", 12, arbeit, Semesterlage.BEIDE, "BA", 6);
+        Long h2 = modul("Beispielkolloquium", 3, arbeit, Semesterlage.BEIDE, null, 6);
+        Long i = modul("Beispielpraktikum", 6, vertiefung, Semesterlage.BEIDE, null, 4);
+
+        LocalDate imSemester = termin(AKTUELL, 10);
+        einplanen(a, AKTUELL, imSemester, LocalTime.of(9, 0), "Raum B1");
+        einplanen(b, AKTUELL, termin(AKTUELL, 40), LocalTime.of(14, 0), "Raum B2");
+        einplanen(c, AKTUELL + 2, termin(AKTUELL + 2, 0), LocalTime.of(10, 0), "Raum B3");
+        einplanen(i, AKTUELL, null, null, null); // ohne Termin
+        // Lage-Regel-Fall: Das Modul ist im Winter eingeplant und wird dann als Sommer-Modul angeboten: Der Planer warnt (eine Warnung sperrt nie).
+        einplanen(e, semesterMit(Semesterlage.WINTER, AKTUELL), null, null, null);
+        modulService.modulAendern(e, new ModulEingabe("Beispielwinterkurs", 6, 5, wahl, Semesterlage.SOMMER, false, null, null, null, null, null));
+        LocalDate doppelt = termin(AKTUELL, 20);
+        einplanen(f, AKTUELL, doppelt, LocalTime.of(11, 0), "Raum B4");
+        modulService.einplanen(f, AKTUELL + 1, 1, null, null, null, GeplantRegel.Wahl.BEIDE_LASSEN);
+        doppelterVersuch(f, AKTUELL + 1, doppelt);
+        einplanen(g, AKTUELL, null, null, null);
+        modulService.modulAendern(g, new ModulEingabe("Beispielrhetorik", 6, 4, schluessel, Semesterlage.BEIDE, false, null, null, null, null, null,
+                new VoraussetzungenEingabe(List.of(List.of(d)), null))); // Voraussetzung (Beispielgrafik) ist noch offen: Warnung
+        einplanen(h, AKTUELL + 2, null, null, null);
+        einplanen(h2, AKTUELL + 2, null, null, null);
+
+        kalenderAnlegen(a, b, c, d);
+        materialplaene(a, b, imSemester);
+        arbeit();
+        planAnlegen(a, b);
+
+        int versuche = modulService.alleModule(pid).stream().mapToInt(z -> modulService.versuche(z.id()).size()).sum();
+        return new Ergebnis(pid, 5, modulService.alleModule(pid).size(), versuche, kalender.termineImZeitraum(pid, heute.minusDays(200), heute.plusDays(400)).size(),
+                lernplan.plaene(pid).size(), 2);
+    }
+
+    // ---------------------------------------------------------------- Profil, Bereiche, Module
+
+    private Studiengang profilAnlegen() {
+        // Studienbeginn: Das Halbjahr von Fachsemester 2, mit einem angerechneten Fachsemester ergibt das aktuelle Fachsemester 4.
+        String beginn = Studienverlauf.beginnText(SemesterDatum.halbjahr(2, AKTUELL, heute));
+        Semesterlage erste = winter(1) ? Semesterlage.WINTER : Semesterlage.SOMMER;
+        return studiengangService.profilAnlegen(new ProfilEingabe(PROFILNAME, Abschluss.BACHELOR, AKTUELL, 180, 6, 0, 4, erste, NUTZER, HOCHSCHULE, beginn, 1,
+                new BigDecimal("2.0"), 3, false));
+    }
+
+    private Long bereich(String name, int mindestCp, boolean pflicht, Wertung wertung) {
+        return bereichService.modulbereichAnlegen(pid, name, mindestCp, pflicht, null, null, 0, wertung).getId();
+    }
+
+    private Long modul(String name, int lp, Long bereich, Semesterlage lage, String kuerzel, int regelsemester) {
+        ModulInfo info = kuerzel == null ? null : new ModulInfo(kuerzel, null, null, null, null, null, null, null, null, null, null);
+        return modulService.modulAnlegen(pid, new ModulEingabe(name, lp, regelsemester, bereich, lage, false, null, null, null, info, null)).id();
+    }
+
+    private Long modulNachgetragen(String name, int lp, Long bereich, double note) {
+        return modulService.modulAnlegen(pid, name, lp, null, bereich, Semesterlage.BEIDE, true, note).id();
+    }
+
+    // ---------------------------------------------------------------- Semester relativ zu heute
+
+    /** Ist dieses Fachsemester ein Wintersemester? (Das aktuelle richtet sich nach heute, die anderen wechseln ab.) */
+    boolean winter(int semester) {
+        boolean heuteWinter = Studienverlauf.lageHeute(heute) == Semesterlage.WINTER;
+        return (Math.abs(AKTUELL - semester) % 2 == 0) == heuteWinter;
+    }
+
+    private Semesterlage semesterlageVon(int semester) {
+        return winter(semester) ? Semesterlage.WINTER : Semesterlage.SOMMER;
+    }
+
+    /** Das erste Semester ab {@code ab} mit dieser Lage. */
+    private int semesterMit(Semesterlage lage, int ab) {
+        int semester = ab;
+        while (semesterlageVon(semester) != lage) {
+            semester++;
+        }
+        return semester;
+    }
+
+    /** Ein Prüfungstag im Semester: frühestens in {@code tageAb} Tagen, immer in der Prüfungsphase des Semesters. */
+    LocalDate termin(int semester, int tageAb) {
+        SemesterDatum.Pruefungsphase phase = SemesterDatum.pruefungsphase(semester, AKTUELL, heute);
+        LocalDate tag = heute.plusDays(tageAb).isBefore(phase.von()) ? phase.von() : heute.plusDays(tageAb);
+        return tag.isAfter(phase.bis()) ? phase.bis() : tag;
+    }
+
+    // ---------------------------------------------------------------- Versuche
+
+    private Long letzterVersuch(Long modul) {
+        modulRepository.flush(); // ein neuer Versuch bekommt seine Nummer erst beim Schreiben
+        return modulService.versuche(modul).stream().mapToLong(VersuchZeile::id).max().orElseThrow();
+    }
+
+    private void einplanen(Long modul, int semester, LocalDate tag, LocalTime uhrzeit, String ort) {
+        modulService.einplanen(modul, semester, 1, tag, uhrzeit, ort);
+    }
+
+    private void bestanden(Long modul, int semester, Double note) {
+        modulService.einplanen(modul, semester, 1);
+        modulService.ergebnisAendern(letzterVersuch(modul), Versuchsergebnis.BESTANDEN, note);
+    }
+
+    private void durchgefallen(Long modul, int semester) {
+        modulService.einplanen(modul, semester, 1);
+        modulService.ergebnisAendern(letzterVersuch(modul), Versuchsergebnis.NICHT_BESTANDEN, null);
+    }
+
+    /** Gibt dem Versuch im Semester dasselbe Datum wie dem ersten (gleicher Tag und Termin in zwei Semestern: der Fall für den Dialog „Doppelte Versuche“). */
+    private void doppelterVersuch(Long modulId, int semester, LocalDate tag) {
+        Modul modul = modulRepository.findById(modulId).orElseThrow();
+        for (Versuch v : modul.getVersuche()) {
+            if (v.getSemester() != null && v.getSemester() == semester) {
+                v.setPruefungsdatum(tag);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- Kalender
+
+    private void termine(KalenderArt art, String titel, Long modul, DayOfWeek tag, LocalTime von, LocalTime bis, LocalDate ab, LocalDate bisDatum, String ort) {
+        kalender.eintragAnlegen(pid, new KalenderEingabe(art, titel, modul, null, ort, Set.of(tag), von, bis, ab, bisDatum, null, null, null, null, null, null), true);
+    }
+
+    private void einmalig(KalenderArt art, String titel, Long modul, LocalDate tag, LocalTime von, LocalTime bis, String ort) {
+        kalender.eintragAnlegen(pid, new KalenderEingabe(art, titel, modul, null, ort, Set.of(tag.getDayOfWeek()), von, bis, tag, tag, null, null, null, null, null, null), true);
+    }
+
+    private void aufgabe(KalenderArt art, String titel, Long modul, LocalDate verfuegbar, LocalDate faellig) {
+        kalender.eintragAnlegen(pid, new KalenderEingabe(art, titel, modul, null, null, null, null, null, null, null, null, LocalTime.of(10, 0), null, null, faellig,
+                LocalTime.of(18, 0), verfuegbar), false);
+    }
+
+    private void frist(KalenderArt art, String titel, Long modul, LocalDate faellig) {
+        kalender.eintragAnlegen(pid, new KalenderEingabe(art, titel, modul, null, null, null, null, null, null, null, null, null, null, null, faellig,
+                LocalTime.of(12, 0), null), false);
+    }
+
+    private void abhaken(String titel) {
+        kalender.termineImZeitraum(pid, heute.minusDays(120), heute.plusDays(120)).stream().filter(t -> titel.equals(t.titel())).findFirst()
+                .ifPresent(t -> kalender.erledigtSetzen(t.eintragId(), t.ursprungStart(), true));
+    }
+
+    private void kalenderAnlegen(Long a, Long b, Long c, Long d) {
+        LocalDate montag = heute.minusDays(heute.getDayOfWeek().getValue() - 1L);
+        // Serien und Einzeltermine (Vorlesung, Übung, Sonstiger Termin)
+        termine(KalenderArt.VORLESUNG, "Beispielvorlesung Systeme", a, DayOfWeek.MONDAY, LocalTime.of(10, 0), LocalTime.of(12, 0), montag.minusWeeks(4), montag.plusWeeks(10),
+                "Hörsaal A");
+        termine(KalenderArt.UEBUNG, "Beispielübung Systeme", a, DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(16, 0), montag.minusWeeks(4), montag.plusWeeks(10),
+                "Raum Ü1");
+        termine(KalenderArt.VORLESUNG, "Beispielvorlesung Datenbanken", b, DayOfWeek.THURSDAY, LocalTime.of(8, 30), LocalTime.of(10, 0), montag.minusWeeks(4),
+                montag.plusWeeks(10), "Hörsaal B");
+        einmalig(KalenderArt.SONSTIGES_TERMIN, "Beispielsprechstunde", null, heute, LocalTime.of(15, 0), LocalTime.of(16, 0), "Büro 12");
+        einmalig(KalenderArt.SONSTIGES_TERMIN, "Beispieltreffen Lerngruppe", null, heute.plusDays(3), LocalTime.of(17, 0), LocalTime.of(18, 30), "Bibliothek");
+        // Aufgaben mit Frist: abgehakt, überfällig, heute, anstehend
+        aufgabe(KalenderArt.ONLINE_TEST, "Beispieltest Eins", a, heute.minusDays(20), heute.minusDays(12));
+        aufgabe(KalenderArt.ONLINE_TEST, "Beispieltest Zwei", b, heute.minusDays(6), heute.minusDays(1));
+        aufgabe(KalenderArt.ONLINE_TEST, "Beispieltest Drei", b, heute.minusDays(1), heute.plusDays(6));
+        aufgabe(KalenderArt.UEBUNGSBLATT, "Beispielblatt Heute", c, heute.minusDays(6), heute);
+        frist(KalenderArt.HAUSARBEIT, "Beispielhausarbeit", d, heute.plusDays(30));
+        frist(KalenderArt.PRAESENTATION, "Beispielpräsentation", d, heute.plusDays(14));
+        frist(KalenderArt.SONSTIGE_FRIST, "Beispielanmeldung", null, heute.plusDays(5));
+        abhaken("Beispieltest Eins");
+        // Lerneinheiten: heute, überfällig, abgehakt
+        einmalig(KalenderArt.LERNEINHEIT, "Beispielwiederholung Heute", a, heute, LocalTime.of(19, 0), LocalTime.of(20, 30), null);
+        einmalig(KalenderArt.LERNEINHEIT, "Beispielwiederholung Gestern", b, heute.minusDays(1), LocalTime.of(19, 0), LocalTime.of(20, 30), null);
+        einmalig(KalenderArt.LERNEINHEIT, "Beispielwiederholung Vorgestern", a, heute.minusDays(2), LocalTime.of(19, 0), LocalTime.of(20, 30), null);
+        einmalig(KalenderArt.LERNEINHEIT, "Beispielwiederholung Erledigt", b, heute.minusDays(4), LocalTime.of(19, 0), LocalTime.of(20, 30), null);
+        abhaken("Beispielwiederholung Erledigt");
+    }
+
+    // ---------------------------------------------------------------- Materialpläne
+
+    private void materialplaene(Long a, Long b, LocalDate pruefungA) {
+        LocalDate montag = heute.minusDays(heute.getDayOfWeek().getValue() - 1L);
+        LocalDate erstes = montag.minusWeeks(3);
+        // Modul A (Stoff An): Folien, Skript, Blätter, Sonstiges; einige Stücke abgehakt, einige überfällig, einige offen
+        material.speichern(pid, a, new Materialtermine.Eingabe(erstes, pruefungA.minusDays(3), 1, 7,
+                List.of(Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, 4, DayOfWeek.MONDAY, LocalTime.of(8, 0)),
+                        Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, 2, DayOfWeek.MONDAY, LocalTime.of(8, 0)),
+                        Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, 6, DayOfWeek.WEDNESDAY, LocalTime.of(10, 0)),
+                        Materialtermine.Zeile.sonstiges("Beispielpraktikum", 2, DayOfWeek.FRIDAY, LocalTime.of(10, 0))), List.of()));
+        abhaken("Folien 1");
+        abhaken("Skript 1");
+        abhaken("Blatt 1");
+        // Modul B (Stoff Aus): nur Folien
+        material.speichern(pid, b, new Materialtermine.Eingabe(erstes, heute.plusDays(60), 1, 7,
+                List.of(Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, 5, DayOfWeek.THURSDAY, LocalTime.of(8, 0)),
+                        Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, 0, DayOfWeek.THURSDAY, LocalTime.of(8, 0)),
+                        Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, 0, DayOfWeek.THURSDAY, LocalTime.of(8, 0))), List.of()));
+    }
+
+    // ---------------------------------------------------------------- Arbeit
+
+    private void arbeit() {
+        LocalDate seit = heute.minusDays(150);
+        LocalDate bis = heute.plusDays(60);
+        Long lohn = jobService.jobAnlegen(pid, new JobService.JobEingabe("Beispielcafé", "Café Beispiel", Verguetung.LOHN, new BigDecimal("13.50"), null, seit, null,
+                Set.of(), null, null, null, null)).id();
+        jobService.terminAnlegen(pid, new JobService.TerminEingabe(lohn, null, seit.plusDays(2), LocalTime.of(17, 0), LocalTime.of(21, 0), "Café Beispiel", true,
+                Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), seit.plusDays(2), bis, null));
+        Long gehalt = jobService.jobAnlegen(pid, new JobService.JobEingabe("Beispielhilfskraft", "Beispielinstitut", Verguetung.GEHALT, null, new BigDecimal("20"), seit,
+                null, Set.of(), null, null, null, null, null, Gehaltsart.NACH_SOLL_STUNDEN, new BigDecimal("16"), null, null)).id();
+        jobService.terminAnlegen(pid, new JobService.TerminEingabe(gehalt, null, seit.plusDays(3), LocalTime.of(9, 0), LocalTime.of(13, 0), "Institut", true,
+                Set.of(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY), seit.plusDays(3), bis, null));
+        jobService.buchungAnlegen(gehalt, new JobService.BuchungEingabe(heute.minusDays(40), BuchungsGrund.URLAUB, new BigDecimal("8"), "Beispielurlaub"));
+        jobService.buchungAnlegen(gehalt, new JobService.BuchungEingabe(heute.minusDays(20), BuchungsGrund.KRANK, new BigDecimal("4"), "Beispielkrankheit"));
+        jobService.buchungAnlegen(gehalt, new JobService.BuchungEingabe(heute.minusDays(60), BuchungsGrund.FEIERTAG, new BigDecimal("8"), "Beispielfeiertag"));
+    }
+
+    // ---------------------------------------------------------------- Lern-Plan
+
+    private void planAnlegen(Long a, Long b) {
+        LernplanEntwurf entwurf = lernplan.neuerEntwurf(pid);
+        entwurf.setName("Beispiel-Lernplan");
+        entwurf.setLernfrei(List.of(new LernfreieZeit.Zeitraum(heute.plusDays(10), heute.plusDays(13))));
+        entwurf.setMaterialModul(a, true);  // Stoff einplanen: An
+        entwurf.setMaterialModul(b, false); // Stoff einplanen: Aus
+        LernplanPlan plan = lernplan.speichern(pid, entwurf, null);
+        lernplan.aktivSetzen(plan.id());
+    }
+}

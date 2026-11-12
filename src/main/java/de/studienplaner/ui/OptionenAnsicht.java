@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.BeispielProfilText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.EinstellungService;
 import de.studienplaner.service.EinstellungService.OptionsZeile;
@@ -136,7 +137,13 @@ final class OptionenAnsicht extends VBox {
 
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox kopf = new HBox(10, Formularbausteine.ueberschrift(OptionenText.SEITE), abstand, zuruecksetzen);
+        // Beispielprofil: ein neues Profil mit erfundenen Daten zum Ausprobieren (nie ein anderes Profil wird angefasst); die Knöpfe stehen oben neben "Auf Standard
+        // zurücksetzen", weil die Seite bei 1280 x 820 keine Zeile mehr frei hat; die Erklärung steht im Tooltip.
+        beispielAnlegen.setTooltip(TooltipFabrik.geteilt(BeispielProfilText.ANLEGEN_TIPP + " " + BeispielProfilText.ERKLAERUNG));
+        beispielAnlegen.setOnAction(event -> beispielAnlegen());
+        beispielLoeschen.setTooltip(TooltipFabrik.geteilt(BeispielProfilText.LOESCHEN_TIPP));
+        beispielLoeschen.setOnAction(event -> beispielLoeschen());
+        HBox kopf = new HBox(10, Formularbausteine.ueberschrift(OptionenText.SEITE), abstand, beispielAnlegen, beispielLoeschen, zuruecksetzen);
         kopf.setAlignment(Pos.CENTER_LEFT);
         getChildren().add(kopf);
 
@@ -186,6 +193,88 @@ final class OptionenAnsicht extends VBox {
         getChildren().addAll(fuellung, InfoHinweis.tippZeile(OptionenText.TIPP));
 
         werteLaden();
+    }
+
+    // ---------- Beispielprofil
+
+    /** Was die Knöpfe „Beispielprofil anlegen/löschen“ tun (die Sicherung vorher gehört dazu); {@code Optional<String>} = leer: gelungen, sonst der Fehlersatz. */
+    interface BeispielAktion {
+        /** Die Nummer des vorhandenen Beispielprofils, sonst leer. */
+        java.util.Optional<Long> vorhanden();
+
+        java.util.Optional<String> anlegen();
+
+        java.util.Optional<String> loeschen();
+    }
+
+    /** Die Rückfrage (Titel, Text, Ja-Knopf); Tests ersetzen sie. */
+    @FunctionalInterface
+    interface Frage {
+        boolean stellen(String titel, String text, String ja);
+    }
+
+    static Frage frage = Formularbausteine::bestaetigen;
+
+    private final Button beispielAnlegen = new Button(BeispielProfilText.ANLEGEN);
+    private final Button beispielLoeschen = new Button(BeispielProfilText.LOESCHEN);
+    private BeispielAktion beispiel;
+
+    void beispielSetzen(BeispielAktion beispiel) {
+        this.beispiel = beispiel;
+    }
+
+    Button beispielAnlegenFuerTest() {
+        return beispielAnlegen;
+    }
+
+    Button beispielLoeschenFuerTest() {
+        return beispielLoeschen;
+    }
+
+    /** Das Beispielprofil darf nie gelöscht oder ersetzt werden, solange man es gerade benutzt (diese Seite gehört zu ihm). */
+    private boolean beispielIstAktuell(Button knopf) {
+        if (beispiel.vorhanden().filter(id -> id.equals(profilId)).isPresent()) {
+            FehlerKonzept.amKnopf(BeispielProfilText.ZUERST_WECHSELN, knopf);
+            return true;
+        }
+        return false;
+    }
+
+    private void beispielAnlegen() {
+        if (beispiel == null || beispielIstAktuell(beispielAnlegen)) {
+            return;
+        }
+        boolean ersetzen = beispiel.vorhanden().isPresent();
+        if (!frage.stellen(ersetzen ? BeispielProfilText.ERSETZEN_TITEL : BeispielProfilText.ANLEGEN_TITEL,
+                ersetzen ? BeispielProfilText.ERSETZEN_FRAGE : BeispielProfilText.ANLEGEN_FRAGE,
+                ersetzen ? BeispielProfilText.ERSETZEN_JA : BeispielProfilText.ANLEGEN_JA)) {
+            return;
+        }
+        java.util.Optional<String> fehler = beispiel.anlegen();
+        if (fehler.isPresent()) {
+            FehlerKonzept.amKnopf(fehler.get(), beispielAnlegen);
+        } else {
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, BeispielProfilText.ANGELEGT);
+        }
+    }
+
+    private void beispielLoeschen() {
+        if (beispiel == null || beispielIstAktuell(beispielLoeschen)) {
+            return;
+        }
+        if (beispiel.vorhanden().isEmpty()) {
+            FehlerKonzept.amKnopf(BeispielProfilText.KEIN_BEISPIEL, beispielLoeschen);
+            return;
+        }
+        if (!frage.stellen(BeispielProfilText.LOESCHEN_TITEL, BeispielProfilText.LOESCHEN_FRAGE, BeispielProfilText.LOESCHEN_JA)) {
+            return;
+        }
+        java.util.Optional<String> fehler = beispiel.loeschen();
+        if (fehler.isPresent()) {
+            FehlerKonzept.amKnopf(fehler.get(), beispielLoeschen);
+        } else {
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, BeispielProfilText.GELOESCHT);
+        }
     }
 
     /** Öffnet einen Reiter über seinen Namen (Kontext eines Links, zum Beispiel "Lernplaner"); unbekannt = "Anzeige". */
