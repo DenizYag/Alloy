@@ -67,6 +67,11 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     private final KalenderZeitansicht tagesansicht;
     private final KalenderZeitansicht wochenansicht;
     private final KalenderTagesliste tagesliste;
+    // Suche: Feld oben, Trefferliste in der rechten Seitenleiste (statt der Tagesliste, solange gesucht wird)
+    private final javafx.scene.control.TextField sucheFeld = new javafx.scene.control.TextField();
+    private final javafx.scene.control.Button sucheLeeren = new javafx.scene.control.Button("✕");
+    private KalenderSuchliste suchliste;
+    private java.util.List<de.studienplaner.service.KalenderTermin> sucheBestand;
     private final VBox tabellenSeite;
     private final VBox inhalt = new VBox();
     private final MeldungBox meldung = Formularbausteine.meldung();
@@ -170,6 +175,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             knoepfe.put(name, knopf);
             leiste.getChildren().add(knopf);
         }
+        sucheEinrichten(leiste);
         // Eine Ansicht bleibt immer gewählt: Ein Klick auf den aktiven Knopf macht nichts.
         gruppe.selectedToggleProperty().addListener((eigenschaft, vorher, jetzt) -> {
             if (jetzt == null) {
@@ -186,7 +192,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
         setSpacing(15);
         setPadding(new Insets(15));
-        getChildren().addAll(links, mitte, tagesliste);
+        getChildren().addAll(links, mitte, tagesliste, suchliste);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
         // Bearbeiten-Modus wie im Planer (BearbeitenZustand): Auswahl (blau) und bearbeiteter Eintrag (Bernstein) sind
         // unabhängig. Ein Klick ins Leere außerhalb des Kalenderbereichs beendet den Modus (Leerklick-Hook).
@@ -228,7 +234,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         inhalt.getChildren().setAll(seite);
         VBox.setVgrow(seite, Priority.ALWAYS);
         // Die Tagesliste gehört nur zur Monatsansicht, die Kopfzeile nicht zur Tabelle.
-        Formularbausteine.sichtbar(tagesliste, ANSICHT_MONAT.equals(name));
+        Formularbausteine.sichtbar(tagesliste, ANSICHT_MONAT.equals(name) && !sucheAktiv());
         Formularbausteine.sichtbar(kopf, !ANSICHT_EINTRAEGE.equals(name));
         anzeigen();
     }
@@ -438,6 +444,86 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     private void alleNeuLaden() {
         laden();
         anzeigen();
+        sucheBestand = null; // Einträge haben sich geändert: Die Suche liest neu
+        sucheAktualisieren();
+    }
+
+    // ---------- Suche ----------
+
+    private boolean sucheAktiv() {
+        return !sucheFeld.getText().isBlank();
+    }
+
+    /** Das Suchfeld rechts neben den Ansichten: Suche beim Tippen, ✕ und Esc leeren es (dann kommt die Tagesliste zurück). */
+    private void sucheEinrichten(HBox leiste) {
+        suchliste = new KalenderSuchliste(this::sucheSpringen);
+        Formularbausteine.sichtbar(suchliste, false);
+        sucheFeld.setPromptText(de.studienplaner.service.KalenderText.SUCHE_PLATZHALTER);
+        sucheFeld.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.KalenderText.SUCHE_TIPP));
+        sucheFeld.setPrefWidth(200);
+        sucheFeld.setMaxWidth(200);
+        sucheLeeren.getStyleClass().add("symbol-knopf");
+        sucheLeeren.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.KalenderText.SUCHE_LEEREN_TIPP));
+        sucheLeeren.setOnAction(event -> sucheFeld.clear());
+        Formularbausteine.sichtbar(sucheLeeren, false);
+        sucheFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> {
+            Formularbausteine.sichtbar(sucheLeeren, !jetzt.isBlank());
+            sucheAktualisieren();
+        });
+        sucheFeld.setOnKeyPressed(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE && !sucheFeld.getText().isEmpty()) {
+                sucheFeld.clear();
+                event.consume();
+            }
+        });
+        javafx.scene.layout.Region abstand = new javafx.scene.layout.Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox suche = new HBox(2, sucheFeld, sucheLeeren);
+        suche.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        leiste.getChildren().addAll(abstand, suche);
+    }
+
+    /** Rechnet die Trefferliste neu (leeres Feld: Liste weg, Tagesliste zurück). */
+    private void sucheAktualisieren() {
+        boolean aktiv = sucheAktiv();
+        Formularbausteine.sichtbar(suchliste, aktiv);
+        Formularbausteine.sichtbar(tagesliste, !aktiv && ANSICHT_MONAT.equals(ansicht));
+        if (!aktiv) {
+            sucheBestand = null;
+            return;
+        }
+        if (sucheBestand == null) {
+            java.time.LocalDate heute = kalenderService.heute();
+            sucheBestand = kalenderService.termineImZeitraum(studiengang.getId(), heute.minusDays(de.studienplaner.service.KalenderSuche.RUECKBLICK_TAGE),
+                    heute.plusDays(de.studienplaner.service.KalenderSuche.VORAUS_TAGE));
+        }
+        java.util.Map<String, String> kuerzel = new java.util.HashMap<>();
+        java.util.Map<Long, String> namen = modulService.anzeigeNamen(studiengang.getId());
+        modulService.alleModule(studiengang.getId()).forEach(z -> kuerzel.put(z.name(), namen.getOrDefault(z.id(), z.name())));
+        suchliste.zeigen(de.studienplaner.service.KalenderSuche.suche(sucheBestand, sucheFeld.getText(), kuerzel));
+    }
+
+    /** Klick auf einen Treffer: Der Kalender springt zu seinem Tag (aus der Tabelle "Einträge" in den Monat). */
+    private void sucheSpringen(java.time.LocalDate datum) {
+        if (ANSICHT_EINTRAEGE.equals(ansicht)) {
+            gruppe.selectToggle(knoepfe.get(ANSICHT_MONAT));
+        }
+        anstehendTagWaehlen(datum);
+    }
+
+    /** Das Suchfeld (für Tests). */
+    javafx.scene.control.TextField sucheFeldFuerTest() {
+        return sucheFeld;
+    }
+
+    /** Die Trefferliste (für Tests). */
+    KalenderSuchliste suchlisteFuerTest() {
+        return suchliste;
+    }
+
+    /** Das Datum des gewählten Tages (für Tests). */
+    java.time.LocalDate gewaehlterTagFuerTest() {
+        return tag;
     }
 
     // ---------- Bearbeiten und Löschen ----------

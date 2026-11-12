@@ -23,6 +23,22 @@ public final class KalenderText {
     private KalenderText() {
     }
 
+    /** Das Suchfeld oben im Kalender. */
+    public static final String SUCHE_PLATZHALTER = "Suchen";
+    public static final String SUCHE_TIPP = "Sucht in Titel, Modul, Ort und Art aller Einträge. Esc leert das Feld.";
+    public static final String SUCHE_LEEREN_TIPP = "Suche leeren";
+    public static final String SUCHE_KEIN_TREFFER = "Keine Einträge gefunden.";
+
+    /** Der Hinweis, wenn es mehr als die erlaubten Treffer gibt. */
+    public static String sucheGekuerzt(int hoechstens) {
+        return "Es werden nur die ersten " + hoechstens + " Treffer gezeigt. Suche genauer, um weniger zu finden.";
+    }
+
+    /** Die Überschrift eines Tages in der Trefferliste: "Fr 16.10.2026". */
+    public static String sucheTag(java.time.LocalDate tag) {
+        return kurz(tag.getDayOfWeek()) + " " + tag.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+    }
+
     /** "Mo", "Di", ... */
     public static String kurz(DayOfWeek tag) {
         return switch (tag) {
