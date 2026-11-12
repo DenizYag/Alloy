@@ -417,9 +417,9 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         if (zeile.geplanteSemester().isEmpty()) {
             return "–";
         }
-        // In jedem Semester des Studienverlaufs geplant: kurz "Alle Semester" (der Tooltip schreibt alle aus).
-        if (!lang && de.studienplaner.service.SemesterListeText.jedes(zeile.geplanteSemester(), letztesSemester)) {
-            return de.studienplaner.service.SemesterListeText.ALLE;
+        // Kurz nur "S4, S5" oder "Alle Semester"; der Tooltip schreibt Semester mit Halbjahr aus.
+        if (!lang) {
+            return de.studienplaner.service.SemesterListeText.kurz(zeile.geplanteSemester(), letztesSemester);
         }
         return zeile.geplanteSemester().stream()
                 .map(n -> Formularbausteine.semesterMitLage(studiengang, n))
