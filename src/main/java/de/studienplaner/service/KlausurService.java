@@ -302,6 +302,15 @@ public class KlausurService {
                 v.getErgebnis() == Versuchsergebnis.BESTANDEN ? v.getNote() : null, markierungen);
     }
 
+    /** Wo ein Versuch hingehört: Profil, Modul, Semester und Prüfungstag (für die Lernbilanz im Seitenpanel). */
+    public record VersuchKopf(Long profilId, Long modulId, Integer semester, LocalDate datum) { }
+
+    @Transactional(readOnly = true)
+    public VersuchKopf versuchKopf(Long versuchId) {
+        Versuch v = versuchLaden(versuchId);
+        return new VersuchKopf(v.getModul().getStudiengang().getId(), v.getModul().getId(), v.getSemester(), v.getPruefungsdatum());
+    }
+
     /** Werte für das Statistik-Feld rechts in der Klausurübersicht (rechnet der Service, die UI zeigt nur an). */
     @Transactional(readOnly = true)
     public KlausurStatistik klausurStatistik(Long versuchId) {

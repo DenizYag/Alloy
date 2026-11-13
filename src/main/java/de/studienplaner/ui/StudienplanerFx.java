@@ -395,6 +395,7 @@ public class StudienplanerFx extends Application {
                             .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)))).map(datei -> datei.getFileName().toString()));
             ansicht.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
             ansicht.lernbilanzSetzen(nr -> lernplanService.lernbilanz(aktuellesProfil.getId(), nr));
+            ansicht.lernbilanzPanelSetzen(lernplanService::lernbilanzPanel, () -> nav.geheZu(Navigationsziel.LERNPLANER));
             zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
         });
         nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,

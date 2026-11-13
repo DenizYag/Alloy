@@ -186,6 +186,10 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     }
 
     /** Der Knopf "Klausur-Termin-Import" im Kopf, rechts neben dem Schalter. */
+    void lernbilanzPanelSetzen(java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> quelle, Runnable lernplanOeffnen) {
+        rechts.lernbilanzSetzen(quelle, lernplanOeffnen);
+    }
+
     void importOeffnerSetzen(Runnable oeffnen) {
         Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
         knopf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.KlausurTerminText.KNOPF_TIPP));

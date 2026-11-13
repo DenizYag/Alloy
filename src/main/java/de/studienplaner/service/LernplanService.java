@@ -665,6 +665,42 @@ public class LernplanService {
         return ergebnis;
     }
 
+    /**
+     * Die Lernbilanz fürs Seitenpanel der Klausurübersicht: Zustand (kein Plan, bestanden, Daten), die Bilanz des Moduls ({@link #lernbilanz}) und was das Panel
+     * sonst zeigt (Blätter, Lerntage, Tage bis zur Klausur). Nur lesend.
+     */
+    @Transactional(readOnly = true)
+    public LernbilanzPanel lernbilanzPanel(Long versuchId) {
+        KlausurService.VersuchKopf kopf = klausurService.versuchKopf(versuchId);
+        Long profilId = kopf.profilId();
+        ModulBestand modul = modulService.bestandVon(profilId).stream().filter(b -> b.id().equals(kopf.modulId())).findFirst().orElse(null);
+        if (modul == null) {
+            return LernbilanzPanel.keinPlan();
+        }
+        if (modul.bestandene() > 0) {
+            return LernbilanzPanel.bestanden();
+        }
+        if (kopf.semester() == null) {
+            return LernbilanzPanel.keinPlan();
+        }
+        Lernbilanz bilanz = lernbilanz(profilId, kopf.semester()).get(kopf.modulId());
+        if (bilanz == null) {
+            return LernbilanzPanel.keinPlan();
+        }
+        Lernplan plan = lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, kopf.semester()).stream()
+                .filter(p -> lernplanModulRepository.findByLernplanId(p.getId()).stream().anyMatch(lm -> lm.getModulId().equals(kopf.modulId()))).findFirst().orElseThrow();
+        SemesterDatum.Zeitraum semester = planZeitraum(plan, kalenderRepository.findByLernplanId(plan.getId()));
+        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
+        LocalDate heute = heute();
+        long lerntage = termine.stream().filter(t -> t.art() == KalenderArt.LERNEINHEIT && modul.name().equals(t.modulName()) && t.aufgabeErledigt()
+                && !t.start().toLocalDate().isAfter(heute) && semester.enthaelt(t.start().toLocalDate())).map(t -> t.start().toLocalDate()).distinct().count();
+        List<MaterialZaehlung.Stueck> blaetter = MaterialZaehlung.stuecke(termine, modul.name()).stream().filter(s -> s.termin().art() == KalenderArt.UEBUNGSBLATT).toList();
+        Integer blattGesamt = blaetter.isEmpty() ? null : blaetter.size();
+        Integer blattErledigt = blaetter.isEmpty() ? null : (int) blaetter.stream().filter(MaterialZaehlung.Stueck::erledigt).count();
+        Long tage = kopf.datum() == null || kopf.datum().isBefore(heute) ? null : java.time.temporal.ChronoUnit.DAYS.between(heute, kopf.datum());
+        return new LernbilanzPanel(LernbilanzPanel.Zustand.DATEN, bilanz, blattErledigt, blattGesamt, (int) lerntage, tage);
+    }
+
     public List<LernplanPlan> plaene(Long profilId) {
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));

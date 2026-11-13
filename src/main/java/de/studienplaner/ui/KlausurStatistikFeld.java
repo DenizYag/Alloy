@@ -49,7 +49,7 @@ class KlausurStatistikFeld extends VBox {
         getChildren().setAll(umbruch("Wähle einen Versuch aus."));
     }
 
-    void zeigen(KlausurStatistik s) {
+    void zeigen(KlausurStatistik s, Long versuchId) {
         // Kein Titel: Das Feld beginnt direkt mit dem ersten Abschnittskopf (ohne den 14-px-Abstand darüber).
         VBox erster = abschnittskopf("Klausur");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -76,10 +76,43 @@ class KlausurStatistikFeld extends VBox {
             }
         }
         // Immer da, auch bei GEPLANT: Platz für die spätere Lernstatistik aus dem Lernplaner.
-        Label lern = umbruch("Noch keine Lerndaten. Der Lern-Planer liefert hier später Lernstunden, Aufwand und "
-                + "Lerntage pro Woche.");
-        lern.setStyle(Formularbausteine.GRAUER_TEXT);
-        getChildren().addAll(abschnittskopf("Lernbilanz"), lern);
+        getChildren().add(abschnittskopf("Lernbilanz"));
+        lernbilanzZeigen(bilanzQuelle == null ? null : bilanzQuelle.apply(versuchId));
+    }
+
+    private java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> bilanzQuelle;
+    private Runnable lernplanOeffner;
+
+    /** Woher die Lernbilanz kommt (nur der Dienst rechnet) und wohin der Link "Zum Lern-Planer" führt. */
+    void lernbilanzSetzen(java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> quelle, Runnable lernplanOeffnen) {
+        this.bilanzQuelle = quelle;
+        this.lernplanOeffner = lernplanOeffnen;
+    }
+
+    private void lernbilanzZeigen(de.studienplaner.service.LernbilanzPanel p) {
+        if (p == null || p.zustand() == de.studienplaner.service.LernbilanzPanel.Zustand.KEIN_PLAN) {
+            Label text = umbruch(de.studienplaner.service.LernbilanzText.PANEL_KEIN_PLAN);
+            text.getStyleClass().add("materialplan-hinweis");
+            getChildren().add(text);
+            if (lernplanOeffner != null) {
+                getChildren().add(HilfeLink.aktion(de.studienplaner.service.LernbilanzText.PANEL_LINK, lernplanOeffner));
+            }
+            return;
+        }
+        if (p.zustand() == de.studienplaner.service.LernbilanzPanel.Zustand.BESTANDEN) {
+            getChildren().add(umbruch(de.studienplaner.service.LernbilanzText.PANEL_BESTANDEN));
+            return;
+        }
+        getChildren().add(umbruch(de.studienplaner.service.LernbilanzText.zeile1(p.bilanz())));
+        javafx.scene.layout.GridPane tabelle = new javafx.scene.layout.GridPane();
+        tabelle.setHgap(10);
+        tabelle.setVgap(2);
+        int zeile = 0;
+        for (de.studienplaner.service.LernbilanzText.Stufenzeile s : de.studienplaner.service.LernbilanzText.tabelle(p.bilanz())) {
+            tabelle.addRow(zeile++, new Label(s.name()), new Label(s.ziel()), new Label(s.prozent()));
+        }
+        getChildren().add(tabelle);
+        de.studienplaner.service.LernbilanzText.weitereZeilen(p).forEach(t -> getChildren().add(umbruch(t)));
     }
 
     private void notenspiegelZeigen(KlausurStatistik s) {

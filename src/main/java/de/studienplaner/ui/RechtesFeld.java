@@ -29,6 +29,10 @@ class RechtesFeld extends ScrollPane {
     private VersuchFormular formular;
     private Long formularVersuchId;
 
+    void lernbilanzSetzen(java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> quelle, Runnable lernplanOeffnen) {
+        statistik.lernbilanzSetzen(quelle, lernplanOeffnen);
+    }
+
     void importOeffnerSetzen(Runnable oeffnen) {
         statistik.importOeffnerSetzen(oeffnen);
     }
@@ -71,7 +75,7 @@ class RechtesFeld extends ScrollPane {
         formular = null;
         formularVersuchId = null;
         try {
-            statistik.zeigen(klausurService.klausurStatistik(versuchId));
+            statistik.zeigen(klausurService.klausurStatistik(versuchId), versuchId);
         } catch (IllegalArgumentException fehler) {
             statistik.leer();
         }
