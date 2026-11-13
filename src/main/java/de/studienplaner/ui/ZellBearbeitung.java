@@ -367,20 +367,7 @@ final class ZellBearbeitung {
             datumFeld = ZellBearbeitung.datumFeld(quelle.datum(zeile));
             kalender = PhasenWahl.einrichten(datumFeld, () -> phase); // öffnet im ersten erlaubten Monat (eine Stelle für alle Prüfungstermine)
             // Nur die Prüfungsphase ist wählbar.
-            datumFeld.setDayCellFactory(p -> {
-                DateCell tag = new DateCell() {
-                    @Override
-                    public void updateItem(LocalDate datum, boolean leer) {
-                        super.updateItem(datum, leer);
-                        boolean ausserhalb = !leer && datum != null && phase != null && !phase.enthaelt(datum);
-                        setDisable(ausserhalb);
-                        setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                        setTooltip(ausserhalb ? TooltipFabrik.geteilt("Außerhalb der Prüfungsphase von Semester "
-                                + quelle.semester(zeile) + " (" + phase.kurz() + ")") : null);
-                    }
-                };
-                return kalender.tagMerken(tag);
-            });
+            kalender.tage(() -> "Semester " + quelle.semester(zeile));
             datumFeld.getEditor().setOnAction(event -> speichern(datumFeld.getEditor().getText()));
             datumFeld.setOnKeyPressed(event -> {
                 if (event.getCode() == KeyCode.ESCAPE && !datumFeld.isShowing()) {

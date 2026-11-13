@@ -85,10 +85,10 @@ final class TerminDialog {
             semesterAuswahl.setValue(semester);
             felder.addRow(zeile++, Formularbausteine.beschriftung(LernplanText.TERMIN_SEMESTER), semesterAuswahl);
         }
-        datumFeld.setEditable(true);
-        datumFeld.setPromptText("TT.MM.JJJJ");
-        // derselbe Auswahlkalender wie im Klausur-Planer: Tage außerhalb der Prüfungsphase des Semesters sind nicht wählbar
-        PhasenWahl.einrichten(datumFeld, () -> klausurService.pruefungsphase(gewaehltesSemester(semester), studiengang.getAktuellesSemester()));
+        KalenderFormular.datumFeldEinrichten(datumFeld); // Format TT.MM.JJJJ wie überall
+        // derselbe Auswahlkalender wie im Klausur-Planer: Tage außerhalb der Prüfungsphase des Semesters sind nicht wählbar, der Klick zählt
+        PhasenWahl.einrichten(datumFeld, () -> klausurService.pruefungsphase(gewaehltesSemester(semester), studiengang.getAktuellesSemester()))
+                .tage(() -> "Semester " + gewaehltesSemester(semester));
         Formularbausteine.optional(uhrzeitFeld, "Format HH:MM. Leer = keine Uhrzeit.");
         Formularbausteine.optional(ortFeld, "Leer = kein Ort.");
         felder.addRow(zeile++, Formularbausteine.beschriftung(LernplanText.TERMIN_DATUM), datumFeld);

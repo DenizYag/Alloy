@@ -467,20 +467,7 @@ class VersuchFormular extends VBox {
      */
     private void datumEinrichten() {
         kalender = PhasenWahl.einrichten(datumFeld, () -> phase);
-        datumFeld.setDayCellFactory(picker -> {
-            DateCell zelle = new DateCell() {
-                @Override
-                public void updateItem(LocalDate tag, boolean leer) {
-                    super.updateItem(tag, leer);
-                    boolean ausserhalb = !leer && tag != null && phase != null && !phase.enthaelt(tag);
-                    setDisable(ausserhalb);
-                    setStyle(ausserhalb ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
-                    setTooltip(ausserhalb ? TooltipFabrik.geteilt("Außerhalb der Prüfungsphase von " + semesterMitLage(studiengang, phaseSemester)
-                            + " (" + phase.kurz() + ")") : null);
-                }
-            };
-            return kalender.tagMerken(zelle);
-        });
+        kalender.tage(() -> semesterMitLage(studiengang, phaseSemester));
         // Wird das Datum geleert (oder wegen eines Semesterwechsels zurückgesetzt), verschwinden Uhrzeit und Ort; ein
         // Hinweis sagt das nur, wenn wirklich etwas entfernt wurde. Uhrzeit und Ort gibt es nie ohne Datum.
         Runnable leerPruefen = () -> {

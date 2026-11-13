@@ -22,8 +22,11 @@ final class PhasenWahl {
     private boolean tagGeklickt;
     private LocalDate vorherigerWert;
 
+    private final Supplier<SemesterDatum.Pruefungsphase> phase;
+
     private PhasenWahl(DatePicker feld, Supplier<SemesterDatum.Pruefungsphase> phase) {
         this.feld = feld;
+        this.phase = phase;
         feld.showingProperty().addListener((o, vorher, jetzt) -> {
             if (jetzt) {
                 tagGeklickt = false;
@@ -47,6 +50,24 @@ final class PhasenWahl {
 
     static PhasenWahl einrichten(DatePicker feld, Supplier<SemesterDatum.Pruefungsphase> phase) {
         return new PhasenWahl(feld, phase);
+    }
+
+    /**
+     * Die Tageszellen des Auswahlkalenders (die EINE Stelle): Tage außerhalb der Prüfungsphase sind nicht wählbar (Tooltip nennt die Phase,
+     * {@code ort} z. B. "Semester 3"), jeder Klick auf einen Tag wird gemerkt. Ohne diese Zellen setzt das Schließen den Wert zurück.
+     */
+    PhasenWahl tage(Supplier<String> ort) {
+        feld.setDayCellFactory(p -> tagMerken(new DateCell() {
+            @Override
+            public void updateItem(LocalDate tag, boolean leer) {
+                super.updateItem(tag, leer);
+                SemesterDatum.Pruefungsphase ph = phase.get();
+                boolean ausserhalb = !leer && tag != null && ph != null && !ph.enthaelt(tag);
+                setDisable(ausserhalb);
+                setTooltip(ausserhalb ? TooltipFabrik.geteilt("Außerhalb der Prüfungsphase von " + ort.get() + " (" + ph.kurz() + ")") : null);
+            }
+        }));
+        return this;
     }
 
     /** Merkt den Klick auf einen Tag (damit das Schließen den Wert behält); für jede Tageszelle des Kalenders. */
