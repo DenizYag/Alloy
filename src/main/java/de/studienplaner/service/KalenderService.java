@@ -174,6 +174,44 @@ public class KalenderService {
                 });
     }
 
+    /**
+     * Verschiebt ein Vorkommen mit der Maus (Wochen- und Tagesansicht) auf ein anderes Datum und einen anderen Beginn; die Dauer bleibt. Die Regeln stehen in
+     * {@link KalenderZiehen}: nicht jede Art ist verschiebbar, Lerneinheiten dürfen sich nie überlappen, die Fenster-Sperre des Materials gilt wie im Formular
+     * ({@link #materialSperre}). Weiche Regeln (Tageslimit, Pausen) prüft {@link LernplanService#kalenderVerschieben}.
+     *
+     * @throws IllegalArgumentException mit dem Grund, wenn der Zug nicht erlaubt ist; dann ändert sich nichts
+     */
+    public void zeitVerschieben(Long eintragId, LocalDate ursprung, LocalDate neuesDatum, LocalTime neuerBeginn, int dauerMinuten) {
+        Kalendereintrag e = laden(eintragId);
+        KalenderZiehen.grundNichtVerschiebbar(e.getArt()).ifPresent(grund -> {
+            throw new IllegalArgumentException(grund);
+        });
+        if (neuerBeginn.toSecondOfDay() / 60 + dauerMinuten > 24 * 60 - 1) {
+            throw new IllegalArgumentException(KalenderZiehen.GRUND_TAGESENDE);
+        }
+        LocalTime neuesEnde = neuerBeginn.plusMinutes(dauerMinuten);
+        if (e.getArt() == KalenderArt.LERNEINHEIT) {
+            boolean belegt = termineImZeitraum(e.getStudiengang().getId(), neuesDatum, neuesDatum).stream()
+                    .filter(t -> t.art() == KalenderArt.LERNEINHEIT && t.ende() != null && !(t.eintragId().equals(eintragId) && t.ursprungStart().toLocalDate().equals(ursprung)))
+                    .anyMatch(t -> KalenderZiehen.ueberlappt(neuerBeginn, neuesEnde, t.start().toLocalTime(), t.ende().toLocalTime()));
+            if (belegt) {
+                throw new IllegalArgumentException(KalenderZiehen.GRUND_UEBERLAPPT);
+            }
+        }
+        if (!istSerie(eintragId)) {
+            KalenderEingabe alt = zeile(e).eingabe();
+            eintragAendern(eintragId, new KalenderEingabe(alt.art(), alt.titel(), alt.modulId(), alt.kommentar(), alt.ort(), Set.of(neuesDatum.getDayOfWeek()),
+                    neuerBeginn, neuesEnde, neuesDatum, neuesDatum, alt.verfuegbarWochentag(), alt.verfuegbarUhrzeit(), alt.fristWochentag(), alt.fristUhrzeit(),
+                    alt.faelligDatum(), alt.faelligUhrzeit(), alt.verfuegbarDatum(), alt.dauerMinuten()));
+            return;
+        }
+        if (!neuesDatum.equals(ursprung)) {
+            vorkommenVerschieben(eintragId, ursprung, neuesDatum);
+        }
+        VorkommenZusammenbau.Werte serie = serienWerte(e);
+        abweichungSetzen(eintragId, ursprung, new VorkommenZusammenbau.Werte(serie.titel(), neuerBeginn, neuesEnde, serie.ort(), serie.kommentar()));
+    }
+
     /** Wie weit um die Einheit herum nach ihrem Material-Stück gesucht wird. */
     private static final int MATERIAL_UMKREIS_TAGE = 180;
 

@@ -10,6 +10,9 @@ import de.studienplaner.service.AufgabenTeile.Teil;
 import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.KalenderService;
+import de.studienplaner.service.KalenderZiehen;
+import de.studienplaner.service.LernplanWochenplan;
+import de.studienplaner.service.VerteilerText;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderText;
@@ -84,6 +87,142 @@ class KalenderZeitansicht extends VBox {
     // Die Chips "+n" je Tag und die ausgeblendeten Teile: Hover auf einem Marker lässt den passenden Chip leuchten.
     private final Map<LocalDate, Label> chipsJeTag = new HashMap<>();
     private final Set<Teil> versteckteTeile = new HashSet<>();
+    // Ziehen (Lauf Kalender-Bilanz): Tagesspalten der gezeigten Woche bzw. des Tages, der laufende Zug und der Rückruf, der die Verschiebung speichert.
+    private final Map<LocalDate, TagesSpalte> spaltenJeTag = new java.util.LinkedHashMap<>();
+    private LocalDate gezeigterTag;
+    private Zug zug;
+    private Verschieber verschieber;
+    private final javafx.event.EventHandler<javafx.scene.input.KeyEvent> escapeFilter = event -> {
+        if (zug != null && event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+            zugAbbrechen();
+            event.consume();
+        }
+    };
+
+    /** Speichert die Verschiebung und liefert die weichen Regeln, die sie verletzt (nur Warnung); wirft {@link IllegalArgumentException} mit dem Grund, wenn sie gesperrt ist. */
+    @FunctionalInterface
+    interface Verschieber {
+        java.util.List<String> verschiebe(KalenderTermin termin, LocalDate datum, java.time.LocalTime beginn);
+    }
+
+    void verschiebenSetzen(Verschieber verschieber) {
+        this.verschieber = verschieber;
+    }
+
+    /** Der laufende Zug: Block, Spalte, Termin, Griff (Minuten ab Blockbeginn) und Startposition der Maus. */
+    private static final class Zug {
+        final Node knoten;
+        final TagesSpalte spalte;
+        final KalenderTermin termin;
+        final int griffMinuten;
+        final double startX;
+        final double startY;
+        boolean bewegt;
+
+        Zug(Node knoten, TagesSpalte spalte, KalenderTermin termin, int griffMinuten, double startX, double startY) {
+            this.knoten = knoten;
+            this.spalte = spalte;
+            this.termin = termin;
+            this.griffMinuten = griffMinuten;
+            this.startX = startX;
+            this.startY = startY;
+        }
+    }
+
+    boolean zugLaeuftFuerTest() {
+        return zug != null;
+    }
+
+    Map<LocalDate, TagesSpalte> spaltenFuerTest() {
+        return spaltenJeTag;
+    }
+
+    private void ziehenEinrichten(Node knoten, KalenderTermin termin, TagesSpalte spalte) {
+        int beginn = termin.start().getHour() * 60 + termin.start().getMinute();
+        int dauer = termin.ende() == null ? 0 : (int) java.time.Duration.between(termin.start(), termin.ende()).toMinutes();
+        knoten.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
+            if (e.getButton() != javafx.scene.input.MouseButton.PRIMARY || termin.ende() == null) {
+                return;
+            }
+            javafx.geometry.Point2D punkt = spalte.sceneToLocal(e.getSceneX(), e.getSceneY());
+            int griff = (int) Math.round(punkt.getY() / spalte.getHeight() * 24 * 60) - beginn;
+            zug = new Zug(knoten, spalte, termin, griff, e.getSceneX(), e.getSceneY());
+            if (knoten.getScene() != null) {
+                knoten.getScene().addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, escapeFilter);
+            }
+        });
+        knoten.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_DRAGGED, e -> {
+            if (zug == null || zug.knoten != knoten) {
+                return;
+            }
+            zug.bewegt = true;
+            if (KalenderZiehen.grundNichtVerschiebbar(termin.art()).isEmpty()) {
+                knoten.setViewOrder(-1);
+                spalte.setViewOrder(-1);
+                knoten.getStyleClass().remove("wochenplan-zieht");
+                knoten.getStyleClass().add("wochenplan-zieht");
+                knoten.setTranslateX(e.getSceneX() - zug.startX);
+                knoten.setTranslateY(e.getSceneY() - zug.startY);
+            }
+            e.consume();
+        });
+        knoten.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
+            if (zug == null || zug.knoten != knoten) {
+                return;
+            }
+            Zug dieser = zug;
+            zugAbbrechen(); // räumt auf; die Verschiebung gilt nur, wenn der Zug nicht vorher abgebrochen wurde
+            if (dieser.bewegt) {
+                zielAnwenden(dieser, e.getSceneX(), e.getSceneY(), dauer);
+                e.consume();
+            }
+        });
+    }
+
+    /** Beendet den Zug ohne Wirkung (Esc oder nach dem Loslassen): Darstellung zurück, Esc-Filter weg. */
+    private void zugAbbrechen() {
+        if (zug == null) {
+            return;
+        }
+        zug.knoten.setTranslateX(0);
+        zug.knoten.setTranslateY(0);
+        zug.knoten.setViewOrder(0);
+        zug.spalte.setViewOrder(0);
+        zug.knoten.getStyleClass().remove("wochenplan-zieht");
+        if (zug.knoten.getScene() != null) {
+            zug.knoten.getScene().removeEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, escapeFilter);
+        }
+        zug = null;
+    }
+
+    /** Der Tag unter der Maus und der Beginn dort (Raster wie im Wochenplan); die Sperre sagt eine Blase am Block. */
+    private void zielAnwenden(Zug z, double sceneX, double sceneY, int dauer) {
+        java.util.Optional<String> nicht = KalenderZiehen.grundNichtVerschiebbar(z.termin.art());
+        if (nicht.isPresent()) {
+            FehlerKonzept.amFeld(z.knoten, nicht.get(), z.knoten);
+            return;
+        }
+        for (Map.Entry<LocalDate, TagesSpalte> eintrag : spaltenJeTag.entrySet()) {
+            javafx.geometry.Bounds b = eintrag.getValue().localToScene(eintrag.getValue().getLayoutBounds());
+            if (sceneX >= b.getMinX() && sceneX < b.getMaxX() && sceneY >= b.getMinY() && sceneY <= b.getMaxY()) {
+                int start = LernplanWochenplan.zielStart(sceneY - b.getMinY(), b.getHeight(), z.griffMinuten, dauer);
+                LocalDate datum = eintrag.getKey();
+                if (datum.equals(z.termin.start().toLocalDate()) && start == z.termin.start().getHour() * 60 + z.termin.start().getMinute()) {
+                    return;
+                }
+                try {
+                    java.util.List<String> warnungen = verschieber.verschiebe(z.termin, datum, java.time.LocalTime.of(start / 60, start % 60));
+                    zeigen(gezeigterTag);
+                    if (!warnungen.isEmpty()) {
+                        Statusband.zeigen(MeldungBox.Typ.WARNUNG, VerteilerText.verschobenMitWarnung(warnungen));
+                    }
+                } catch (IllegalArgumentException grund) {
+                    FehlerKonzept.amFeld(z.knoten, grund.getMessage(), z.knoten);
+                }
+                return;
+            }
+        }
+    }
 
     /**
      * @param tage        1 (Tagesansicht) oder 7 (Wochenansicht)
@@ -102,6 +241,11 @@ class KalenderZeitansicht extends VBox {
         this.tagOeffnen = tagOeffnen;
         this.eintragBearbeiten = eintragBearbeiten;
         this.auswahl = auswahl;
+        this.verschieber = (termin, datum, beginn) -> {
+            service.zeitVerschieben(termin.eintragId(), termin.ursprungStart().toLocalDate(), datum, beginn,
+                    (int) java.time.Duration.between(termin.start(), termin.ende()).toMinutes());
+            return java.util.List.of();
+        };
 
         // Der Inhalt füllt die Höhe; nur wenn sie unter 24 x 18 px fällt, erscheint ein Bildlauf.
         bildlauf.setFitToWidth(true);
@@ -134,6 +278,8 @@ class KalenderZeitansicht extends VBox {
 
     /** Zeigt die Woche bzw. den Tag; {@code tag} ist der gewählte Tag. */
     void zeigen(LocalDate tag) {
+        gezeigterTag = tag;
+        spaltenJeTag.clear();
         auswahl.leeren();
         chipsJeTag.clear();
         versteckteTeile.clear();
@@ -504,6 +650,7 @@ class KalenderZeitansicht extends VBox {
     private Node tagesSpalte(LocalDate datum, LocalDate heute, List<KalenderTermin> termine,
                              Map<Long, EintragZeile> eintraege) {
         TagesSpalte spalte = new TagesSpalte();
+        spaltenJeTag.put(datum, spalte);
         spalte.setStyle("-fx-background-color: " + (datum.equals(heute) ? "#EAF3FC" : "white")
                 + "; -fx-border-color: #E0E0E0; -fx-border-width: 0 0 0 1;");
         for (int stunde = 0; stunde < 24; stunde++) {
@@ -531,6 +678,9 @@ class KalenderZeitansicht extends VBox {
                 BlockKnoten feste = new BlockKnoten(block, auswahl, key,
                         symbole.fuer(block.termin(), KalenderMonatsansicht.textFarbe(block.art()), 14));
                 knoten = feste;
+                if (block.termin().ende() != null) {
+                    ziehenEinrichten(knoten, block.termin(), spalte);
+                }
             }
             Tooltip.install(knoten, TooltipFabrik.geteilt(KalenderText.tooltip(block.termin(),
                     eintrag == null ? null : eintrag.zeitplanText())));

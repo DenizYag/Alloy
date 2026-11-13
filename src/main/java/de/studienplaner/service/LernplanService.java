@@ -701,6 +701,30 @@ public class LernplanService {
         return new LernbilanzPanel(LernbilanzPanel.Zustand.DATEN, bilanz, blattErledigt, blattGesamt, (int) lerntage, tage);
     }
 
+    /**
+     * Verschiebt einen Eintrag im Kalender mit der Maus ({@link KalenderService#zeitVerschieben}, speichert sofort) und liefert die weichen Regeln, die eine
+     * verschobene Lerneinheit verletzt ({@link Verteilerregeln}: Tageslimit, Pausen und Ähnliches); leer = alles in Ordnung. Warnungen sperren nie.
+     *
+     * @throws IllegalArgumentException mit dem Grund, wenn der Zug hart gesperrt ist
+     */
+    @Transactional // schreibend, auch wenn der Dienst sonst nur liest
+    public List<String> kalenderVerschieben(Long profilId, KalenderTermin termin, LocalDate neuesDatum, java.time.LocalTime neuerBeginn) {
+        int dauer = (int) Duration.between(termin.start(), termin.ende()).toMinutes();
+        kalenderService.zeitVerschieben(termin.eintragId(), termin.ursprungStart().toLocalDate(), neuesDatum, neuerBeginn, dauer);
+        if (termin.art() != KalenderArt.LERNEINHEIT) {
+            return List.of();
+        }
+        Long modulId = modulService.bestandVon(profilId).stream().filter(b -> b.name().equals(termin.modulName())).map(ModulBestand::id).findFirst().orElse(null);
+        if (modulId == null) {
+            return List.of();
+        }
+        Platzkontext kontext = platzkontext(profilId, neuesDatum.minusDays(1), neuesDatum.plusDays(1));
+        LernplanAnalyse.Einheit neu = new LernplanAnalyse.Einheit(modulId, neuesDatum, neuerBeginn.getHour() * 60 + neuerBeginn.getMinute(), dauer);
+        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(kontext.einheiten());
+        andere.remove(neu); // die gespeicherte Einheit ist die verschobene selbst
+        return new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, neu));
+    }
+
     public List<LernplanPlan> plaene(Long profilId) {
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));

@@ -341,14 +341,20 @@ public class StudienplanerFx extends Application {
         return leiste;
     }
 
+    /** Das Ziehen im Kalender speichert über den Lern-Planer-Dienst (er liefert auch die weichen Warnungen der Lerneinheiten). */
+    private KalenderAnsicht kalenderVerdrahtet(KalenderAnsicht ansicht) {
+        ansicht.verschiebenSetzen((termin, datum, beginn) -> lernplanService.kalenderVerschieben(aktuellesProfil.getId(), termin, datum, beginn));
+        return ansicht;
+    }
+
     /** Die Info-Box "Heute"; fehlt bei einer aktuellen Klausur der Termin, zeigt sie den Hinweis auf den Klausur-Termin-Import. */
     private TagesBox tagesBox() {
         TagesBox box = new TagesBox(kalenderService, aktuellesProfil.getId(),
-                        tag -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, tag),
+                        tag -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService, modulService,
+                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, tag)),
                                 Navigationsziel.KALENDER),
-                        termin -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, termin),
+                        termin -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService, modulService,
+                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, termin)),
                                 Navigationsziel.KALENDER),
                         new KachelSymbole(kalenderService, jobService));
         Long profilId = aktuellesProfil.getId();
@@ -431,8 +437,8 @@ public class StudienplanerFx extends Application {
             }
             zeigeUnterseite(planer, Navigationsziel.PLANER);
         });
-        nav.registrieren(Navigationsziel.KALENDER, () -> zeigeUnterseite(new KalenderAnsicht(kalenderService, jobService,
-                modulService, klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten),
+        nav.registrieren(Navigationsziel.KALENDER, () -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService,
+                modulService, klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten)),
                 Navigationsziel.KALENDER));
         for (Navigationsziel reiter : new Navigationsziel[] {Navigationsziel.ARBEIT_EINSAETZE,
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO}) {

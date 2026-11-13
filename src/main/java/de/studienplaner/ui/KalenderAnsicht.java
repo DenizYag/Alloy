@@ -240,6 +240,12 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     }
 
     /** Baut die aktuelle Ansicht mit dem gemeinsamen Zustand neu auf (Monat, Woche oder Tag bleiben). */
+    /** Schaltet die Warnungen beim Ziehen ein (weiche Regeln der Lerneinheiten); ohne Aufruf speichert das Ziehen ohne sie. */
+    void verschiebenSetzen(KalenderZeitansicht.Verschieber verschieber) {
+        tagesansicht.verschiebenSetzen(verschieber);
+        wochenansicht.verschiebenSetzen(verschieber);
+    }
+
     private void anzeigen() {
         // Ein neuer Eintrag nimmt das Datum des gewählten Tages (Standarddatum).
         formular.tagWaehlen(tag);
