@@ -11,6 +11,7 @@ import de.studienplaner.service.EintragZeile;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderZiehen;
+import de.studienplaner.service.BlockTitel;
 import de.studienplaner.service.LernplanWochenplan;
 import de.studienplaner.service.VerteilerText;
 import de.studienplaner.service.KalenderTermin;
@@ -680,8 +681,10 @@ class KalenderZeitansicht extends VBox {
                 knoten = marker;
             } else {
                 // Arbeit: Das Statussymbol steht ganz rechts in der Titelzeile des Blocks (nicht bei Gehalt-Jobs).
+                // Woche: schmale Spalten, darum der kurze Titel (voll im Tooltip); Tag: voller Titel
                 BlockKnoten feste = new BlockKnoten(block, auswahl, key,
-                        symbole.fuer(block.termin(), KalenderMonatsansicht.textFarbe(block.art()), 14));
+                        symbole.fuer(block.termin(), KalenderMonatsansicht.textFarbe(block.art()), 14),
+                        tage == 7 ? BlockTitel.kurz(block.text(), null) : block.text());
                 knoten = feste;
                 if (block.termin().ende() != null) {
                     ziehenEinrichten(knoten, block.termin(), spalte);
@@ -710,10 +713,15 @@ class KalenderZeitansicht extends VBox {
         private final Label ort;
 
         BlockKnoten(Block block, VorkommenAuswahl auswahl, String key, Node symbol) {
+            this(block, auswahl, key, symbol, block.text());
+        }
+
+        /** {@code titelText}: der Text der Titelzeile (in den Wochenansichten der kurze aus {@link BlockTitel}). */
+        BlockKnoten(Block block, VorkommenAuswahl auswahl, String key, Node symbol, String titelText) {
             super(0);
             this.block = block;
             String farbe = KalenderMonatsansicht.textFarbe(block.art());
-            Label titel = new Label(block.text());
+            Label titel = new Label(titelText);
             titel.setFont(Font.font(null, FontWeight.BOLD, 11));
             titel.setTextFill(Color.web(farbe));
             titel.setEllipsisString("…");

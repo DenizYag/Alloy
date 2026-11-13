@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.KalenderArt;
+import de.studienplaner.service.BlockTitel;
 import de.studienplaner.service.KalenderText;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.LernplanAnalyse;
@@ -416,11 +417,13 @@ final class LernplanWochenplanAnsicht extends HBox {
             Einheit einheit = block.eintragId() != null ? bekannt.get(block.eintragId()) : null;
             Node knoten;
             if (einheit != null) {
-                KalenderZeitansicht.BlockKnoten lern = new KalenderZeitansicht.BlockKnoten(block, ohneAuswahl,
-                        VorkommenAuswahl.schluessel(block.termin()), null);
                 MaterialPlatzierung.Stueck stueck = stuecke.get(einheit);
+                // schmale Spalte: "LE <Kürzel>", "B3" (BlockTitel); der volle Titel steht im Tooltip
+                String voll = stueck == null ? LernplanText.NAME_VORSATZ + " " + block.text() : stueck.titel();
+                KalenderZeitansicht.BlockKnoten lern = new KalenderZeitansicht.BlockKnoten(block, ohneAuswahl,
+                        VorkommenAuswahl.schluessel(block.termin()), null, BlockTitel.kurz(voll, namen.getOrDefault(einheit.modulId(), "")));
                 Tooltips.setzen(lern, stueck == null
-                        ? LernplanText.einheitTooltip(modulName(einheit.modulId()), KalenderText.blockZeit(block.termin()), einheit.dauerMinuten())
+                        ? voll + " · " + LernplanText.einheitTooltip(modulName(einheit.modulId()), KalenderText.blockZeit(block.termin()), einheit.dauerMinuten())
                         : MaterialplanText.einheitTooltip(stueck, modulName(einheit.modulId()), KalenderText.blockZeit(block.termin()), einheit.dauerMinuten()));
                 knoten = lern;
             } else {

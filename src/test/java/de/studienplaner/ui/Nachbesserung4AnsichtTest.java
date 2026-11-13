@@ -147,7 +147,7 @@ class Nachbesserung4AnsichtTest {
             rendern(huelle);
 
             Node knoten = block(a, FR);
-            assertThat(texte(knoten)).as("die Material-Einheit trägt den Titel des Stücks").contains("Blatt 3");
+            assertThat(texte(knoten)).as("die Material-Einheit trägt den kurzen Titel des Stücks (Nachbesserung 7)").contains("B3");
 
             // vor der Freigabe (Mittwoch): blockiert, der Block springt zurück, die Blase nennt den Grund
             ziehen(a, FR, MI, 10 * 60);
@@ -194,7 +194,7 @@ class Nachbesserung4AnsichtTest {
             StackPane huelle = new StackPane(a, Sprechblase.installieren());
             rendern(huelle);
 
-            assertThat(texte(block(a, FR))).as("ohne Stück steht der Modulname").contains("Mathematik");
+            assertThat(texte(block(a, FR))).as("ohne Stück steht LE und der Modulname (Nachbesserung 7)").contains("LE Mathematik");
             ziehen(a, FR, MI, 10 * 60);
             assertThat(aufrufe).containsExactly(MI);
             assertThat(Sprechblase.anzahl()).isZero();

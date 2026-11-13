@@ -1853,6 +1853,8 @@
 
 /* Knopf "Überfälliges nachholen" in der Karte "Heute": Beschriftung in dunklem Bernstein (-token-hinweis, über 7 : 1 auf Weiß), der Text sagt es schon (nie nur Farbe). */
 .nachholen-knopf {
+    -fx-background-color: transparent;
+    -fx-padding: 2 8 2 8;
     -fx-text-fill: -token-hinweis;
     -fx-font-weight: bold;
 }

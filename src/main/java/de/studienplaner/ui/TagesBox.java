@@ -121,8 +121,10 @@ class TagesBox extends VBox {
         Button oeffnen = flach("Im Kalender öffnen ›");
         oeffnen.setStyle(oeffnen.getStyle() + " -fx-text-fill: #1976D2;");
         oeffnen.setOnAction(event -> imKalenderOeffnen.accept(tag));
-        unten = new HBox(8, oeffnen);
-        unten.setAlignment(Pos.CENTER_RIGHT);
+        Region platz = new Region(); // schiebt "Im Kalender öffnen" nach rechts; links stehen Hinweis und "Überfälliges nachholen"
+        HBox.setHgrow(platz, Priority.ALWAYS);
+        unten = new HBox(8, platz, oeffnen);
+        unten.setAlignment(Pos.CENTER_LEFT);
         getChildren().addAll(titelZeile, kopf, bildlauf, unten);
         // Klick ins Leere: außerhalb der Box über die zentrale Leerklick-Regel, innerhalb über diesen Filter
         // (die Box zählt sonst als Inhaltsfeld). Zeilen und Knöpfe zählen nie als leer.
@@ -171,7 +173,7 @@ class TagesBox extends VBox {
         nachholenKnopf.getStyleClass().add("nachholen-knopf");
         nachholenKnopf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.LernHeuteText.NACHHOLEN_TIPP));
         nachholenKnopf.setOnAction(event -> oeffnen.run());
-        getChildren().add(getChildren().indexOf(unten), nachholenKnopf);
+        unten.getChildren().add(0, nachholenKnopf); // in der Zeile von "Im Kalender öffnen", links
         nachholenAktualisieren();
         Fortschrittsmelder.binden(this, this::nachholenAktualisieren);
     }
