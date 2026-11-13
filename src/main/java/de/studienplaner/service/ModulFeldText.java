@@ -16,6 +16,10 @@ import java.util.List;
  */
 public final class ModulFeldText {
 
+    /** Spalte Versuch, alle Versuche aufgebraucht: kurz in Rot; der Tooltip beginnt mit {@link #ENDGUELTIG_VOLL}. */
+    public static final String ENDGUELTIG = "Endgültig";
+    public static final String ENDGUELTIG_VOLL = "Endgültig nicht bestanden.";
+
     /** 1 SWS (Semesterwochenstunde) sind 14 Stunden im Semester. */
     public static final int STUNDEN_PRO_SWS = 14;
 

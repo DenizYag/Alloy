@@ -22,19 +22,13 @@ public final class MaterialplanText {
     public static final String SOFORT = "Wird sofort gespeichert.";
     public static final String ERKLAERUNG = "Trage ein, wie viel Material es gibt und wann es erscheint. Eine Zeile darf leer bleiben. "
             + "Die App legt alle Termine im Kalender an und plant Lerneinheiten dazu. Vorlesungen werden nicht angelegt.";
-    /** Hinweis unter der Anzahl der Übungsblätter (Lauf Material-Wochen): Anzahl leer = alle Termine, die bis zum letzten Datum passen. */
-    public static final String ANZAHL_LEER_TIPP = "Anzahl leer: so viele Termine, wie bis zum letzten Datum passen.";
-
-    /** Die Zeile unter der Anzahl: {@code anzahl} {@link Materialtermine#ALLE} (leer) oder die Zahl; leer, wenn die Zeile keine Termine hat. */
-    public static String anzahlHinweis(int anzahl, int moeglich) {
-        if (anzahl == 0) {
-            return "";
-        }
-        if (anzahl == Materialtermine.ALLE || anzahl == moeglich) {
-            return moeglich + (moeglich == 1 ? " Termin möglich." : " Termine möglich.");
-        }
-        return anzahl < moeglich ? "Nur die ersten " + anzahl + " von " + moeglich + "." : "Nur " + moeglich + (moeglich == 1 ? " Termin" : " Termine") + " möglich.";
+    /** Die Zeile unter der Anzahl der Übungsblätter: die Gesamtzahl aus Anzahl je Runde, Zeitraum, Rhythmus und Ausfall; leer bei 0. */
+    public static String insgesamtBlaetter(int gesamt) {
+        return gesamt <= 0 ? "" : "Insgesamt " + gesamt + (gesamt == 1 ? " Übungsblatt." : " Übungsblätter.");
     }
+
+    /** Tipp an der Spalte Anzahl: Sie gilt je Termin-Runde. */
+    public static final String ANZAHL_TIPP = "So viele erscheinen an jedem Termin (jede Woche bzw. alle 2 Wochen). 0 = keine.";
 
     /** Hinweis im Kalender-Formular bei einem Blatt aus dem Materialplan. */
     public static final String BLATT_FRIST_NUR_DIESES = "Gilt nur für dieses Blatt.";

@@ -21,12 +21,25 @@ public final class SemesterListeText {
         return Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstesGeplant, Math.max(regelstudienzeit, aktuellesSemester)));
     }
 
-    /** Die Spalte "Semester" kurz (Lauf Material-Wochen): "S4, S5", bei jedem Semester des Verlaufs "Alle Semester", ohne Semester "–". Das Halbjahr steht im Tooltip. */
-    public static String kurz(List<Integer> geplant, int letztes) {
-        if (geplant.isEmpty()) {
+    /**
+     * Die Zelle der Spalte "Semester" (Lauf Regeln-Anzeigen): der volle Text wie überall ("S4 WiSe 26/27"), bei mehreren der erste und " +n"; alle stehen im
+     * Tooltip ({@link #tooltip}). Jedes Semester des Verlaufs: "Alle Semester"; keines: "–".
+     *
+     * @param mitLage die Semester mit Halbjahr in ihrer Reihenfolge
+     */
+    public static String zelle(List<String> mitLage, boolean jedes) {
+        if (mitLage.isEmpty()) {
             return "–";
         }
-        return jedes(geplant, letztes) ? ALLE : geplant.stream().map(n -> "S" + n).collect(java.util.stream.Collectors.joining(", "));
+        if (jedes) {
+            return ALLE;
+        }
+        return mitLage.get(0) + (mitLage.size() > 1 ? " +" + (mitLage.size() - 1) : "");
+    }
+
+    /** Der Tooltip der Zelle: alle Semester mit Halbjahr. */
+    public static String tooltip(List<String> mitLage) {
+        return String.join(", ", mitLage);
     }
 
     /** Deckt die Liste jedes Semester von 1 bis {@code letztes} ab (und sind es mindestens zwei)? */

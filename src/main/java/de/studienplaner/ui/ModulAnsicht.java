@@ -381,8 +381,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     /**
-     * Spalte "Semester": alle Semester, in denen das Modul eingeplant ist, ("S3 WiSe 26/27, S4 SoSe 27"),
-     * "–" wenn keines. Der Tooltip der Zelle schreibt sie aus (gleicher Text).
+     * Spalte "Semester": das erste Semester, in dem das Modul eingeplant ist, mit Halbjahr ("S3 WiSe 26/27"), bei mehreren " +n";
+     * "–" wenn keines. Der Tooltip der Zelle nennt alle.
      * Die Überschrift ist ein Label als Grafik, weil nur ein Control einen Tooltip haben kann.
      */
     private TableColumn<ModulZeile, ModulZeile> semesterSpalte() {
@@ -405,7 +405,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         spalte.setComparator(Comparator.comparing(
                 (ModulZeile z) -> z.geplanteSemester().isEmpty() ? Integer.MAX_VALUE : z.geplanteSemester().get(0)));
         spalte.setGraphic(Formularbausteine.erklaert(new Label("Semester"), "Semester, in denen das Modul eingeplant ist."));
-        spalte.setMinWidth(120); // "S3 WiSe 26/27"; bei mehreren Semestern wächst die Spalte (spalteWaechstMit), nichts wird gekürzt
+        spalte.getStyleClass().add("spalte-kopf-klein"); // Kopf zentriert und kleiner (CSS)
+        spalte.setMinWidth(SEMESTER_MIN); // "S3 WiSe 26/27 +1"; nichts wird gekürzt
         return spalte;
     }
 
@@ -414,16 +415,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
      * (Kurz und lang gleich); "–" wenn nicht eingeplant. Das Halbjahr berechnet der Studiengang; braucht ihn, deshalb nicht static.
      */
     private String geplantText(ModulZeile zeile, boolean lang) {
-        if (zeile.geplanteSemester().isEmpty()) {
-            return "–";
-        }
-        // Kurz nur "S4, S5" oder "Alle Semester"; der Tooltip schreibt Semester mit Halbjahr aus.
-        if (!lang) {
-            return de.studienplaner.service.SemesterListeText.kurz(zeile.geplanteSemester(), letztesSemester);
-        }
-        return zeile.geplanteSemester().stream()
-                .map(n -> Formularbausteine.semesterMitLage(studiengang, n))
-                .collect(Collectors.joining(", "));
+        List<String> mitLage = zeile.geplanteSemester().stream().map(n -> Formularbausteine.semesterMitLage(studiengang, n)).toList();
+        // Zelle: "S4 WiSe 26/27", bei mehreren "+n"; der Tooltip nennt alle (Texte aus SemesterListeText)
+        return lang ? de.studienplaner.service.SemesterListeText.tooltip(mitLage)
+                : de.studienplaner.service.SemesterListeText.zelle(mitLage, de.studienplaner.service.SemesterListeText.jedes(zeile.geplanteSemester(), letztesSemester));
     }
 
     private static String kommentarText(ModulZeile zeile) {

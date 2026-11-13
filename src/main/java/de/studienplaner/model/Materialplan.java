@@ -55,6 +55,13 @@ public class Materialplan {
     @Column(name = "frist_tage")
     private Integer fristTage;
 
+    /** Lauf Regeln-Anzeigen: true = die Anzahlen gelten je Termin-Runde; null = Gesamtzahl (ältere Pläne). Neue Spalte, nullable. */
+    @Column(name = "anzahl_je_runde")
+    private Boolean anzahlJeRunde;
+
+    public Boolean getAnzahlJeRunde() { return anzahlJeRunde; }
+    public void setAnzahlJeRunde(Boolean jeRunde) { this.anzahlJeRunde = jeRunde; }
+
     /** Ausfallzeiträume als Text {@code von/bis;von/bis} (Tage einschließlich), leer = keine. */
     @Column(length = 2000)
     private String ausfall;

@@ -55,13 +55,13 @@ public class MaterialplanService {
     /** Kurzstatus für Listen ("6 Folien, 5 Blätter"); "–", wenn das Modul keinen Plan hat. */
     @Transactional(readOnly = true)
     public String kurzstatus(Long modulId) {
-        return repository.findByModulId(modulId).map(p -> MaterialplanText.kurzstatus(eingabeVon(p).zeilen())).orElse(MaterialplanText.KEIN_MATERIAL);
+        return repository.findByModulId(modulId).map(p -> MaterialplanText.kurzstatus(Materialtermine.mitGesamtzahl(eingabeVon(p)))).orElse(MaterialplanText.KEIN_MATERIAL);
     }
 
     /** Die Summe für die Spalte "Material" („14 Stück“); "–", wenn das Modul keinen Plan hat. */
     @Transactional(readOnly = true)
     public String kurzSumme(Long modulId) {
-        return repository.findByModulId(modulId).map(p -> MaterialplanText.summe(eingabeVon(p).zeilen())).orElse(MaterialplanText.KEIN_MATERIAL);
+        return repository.findByModulId(modulId).map(p -> MaterialplanText.summe(Materialtermine.mitGesamtzahl(eingabeVon(p)))).orElse(MaterialplanText.KEIN_MATERIAL);
     }
 
     private Materialtermine.Eingabe eingabeVon(Materialplan p) {
@@ -76,7 +76,7 @@ public class MaterialplanService {
                 p.getBlaetterUhrzeit() == null ? zeit : p.getBlaetterUhrzeit()));
         zeilen.addAll(sonstigesLesen(p.getSonstiges()));
         return new Materialtermine.Eingabe(p.getErstesDatum(), p.getLetztesDatum(), p.getRhythmusWochen(), p.getFristTage(), zeilen,
-                ausfallLesen(p.getAusfall()));
+                ausfallLesen(p.getAusfall()), Boolean.TRUE.equals(p.getAnzahlJeRunde()));
     }
 
     /**
@@ -92,8 +92,7 @@ public class MaterialplanService {
      *
      * @throws IllegalArgumentException wenn die Eingabe nicht passt (zu wenige Termine und Ähnliches)
      */
-    public Ergebnis speichern(Long profilId, Long modulId, Materialtermine.Eingabe roh) {
-        Materialtermine.Eingabe eingabe = roh.aufgeloest(); // Anzahl leer = so viele Termine, wie passen; gespeichert wird die tatsächliche Zahl
+    public Ergebnis speichern(Long profilId, Long modulId, Materialtermine.Eingabe eingabe) {
         List<Materialtermine.Termin> termine = Materialtermine.berechne(eingabe);
         Materialplan plan = repository.findByModulId(modulId).orElseGet(() -> new Materialplan(profilId, modulId));
         planFuellen(plan, eingabe);
@@ -159,6 +158,7 @@ public class MaterialplanService {
         plan.setRhythmusWochen(e.rhythmWochen());
         plan.setFristTage(e.fristTage());
         plan.setAusfall(ausfallText(e.ausfall()));
+        plan.setAnzahlJeRunde(e.jeRunde() ? Boolean.TRUE : null);
     }
 
     /** Eine leere Zeile darf ohne Wochentag und Uhrzeit gespeichert werden (dann gelten Montag 10:00). */
@@ -247,15 +247,17 @@ public class MaterialplanService {
             List<Kalendereintrag> abgehakt = kalenderRepository.findByMaterialplanId(plan.getId()).stream()
                     .filter(e -> !kalenderService.erledigteVorkommen(e.getId()).isEmpty()).toList();
             List<Fortschritt.Teil> teile = new ArrayList<>();
-            for (Materialtermine.Zeile z : eingabeVon(plan).zeilen()) {
-                if (z.anzahl() <= 0) {
+            Materialtermine.Eingabe eingabe = eingabeVon(plan);
+            for (Materialtermine.Zeile z : eingabe.zeilen()) {
+                int gesamt = Materialtermine.gesamt(eingabe, z); // die echte Zahl der Stücke, auch wenn die Anzahl je Runde gilt
+                if (gesamt <= 0) {
                     continue;
                 }
                 boolean blatt = z.art() == Materialtermine.Art.BLAETTER;
                 Pattern titel = Pattern.compile(Pattern.quote(blatt ? "Blatt" : z.name()) + " \\d+");
                 int geschafft = (int) abgehakt.stream().filter(e -> e.getArt() == (blatt ? KalenderArt.UEBUNGSBLATT : KalenderArt.FOLIEN)
                         && e.getTitel() != null && titel.matcher(e.getTitel()).matches()).count();
-                teile.add(new Fortschritt.Teil(blatt ? "Blätter" : z.name(), geschafft, z.anzahl()));
+                teile.add(new Fortschritt.Teil(blatt ? "Blätter" : z.name(), geschafft, gesamt));
             }
             return new Fortschritt(teile);
         });

@@ -9,47 +9,46 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Lauf Material-Wochen: Anzahl leer = alle Termine, Hinweiszeilen und die Spalte "Semester" (reine Logik, ohne Spring und JavaFX). */
+/**
+ * Lauf Material-Wochen, angepasst im Lauf Regeln-Anzeigen: „Anzahl leer = alle“ und „Nur die ersten x von y“ sind ersetzt durch die Anzahl je Termin-Runde mit
+ * der Zeile „Insgesamt n Übungsblätter.“; die Spalte „Semester“ zeigt wieder den vollen Text (erster Wert und „+n“). Reine Logik.
+ */
 class MaterialWochenTextTest {
 
-    private static Materialtermine.Eingabe eingabe(int blaetter) {
+    private static Materialtermine.Eingabe eingabe(int blaetter, boolean jeRunde) {
         LocalTime zehn = LocalTime.of(10, 0);
         return new Materialtermine.Eingabe(LocalDate.of(2026, 11, 12), LocalDate.of(2027, 2, 18), 1, 1,
                 List.of(Materialtermine.Zeile.fest(Materialtermine.Art.FOLIEN, 0, DayOfWeek.MONDAY, zehn),
                         Materialtermine.Zeile.fest(Materialtermine.Art.SKRIPT, 0, DayOfWeek.MONDAY, zehn),
-                        Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, blaetter, DayOfWeek.MONDAY, zehn)), List.of());
+                        Materialtermine.Zeile.fest(Materialtermine.Art.BLAETTER, blaetter, DayOfWeek.MONDAY, zehn)), List.of(), jeRunde);
     }
 
     @Test
-    void anzahlLeerGibtAlleMoeglichenTermine() {
-        assertThat(Materialtermine.berechne(eingabe(Materialtermine.ALLE))).hasSize(14);
-        assertThat(Materialtermine.freigaben(eingabe(Materialtermine.ALLE), DayOfWeek.MONDAY)).hasSize(14);
-        assertThat(Materialtermine.fehler(eingabe(Materialtermine.ALLE))).isEmpty();
+    void anzahlEinsJeRundeGibtAlleTermine() {
+        assertThat(Materialtermine.berechne(eingabe(1, true))).hasSize(14);
+        assertThat(Materialtermine.fehler(eingabe(1, true))).isEmpty();
     }
 
     @Test
-    void anzahlDreiGibtDreiTermineUndDieHinweiszeileSagtEs() {
-        assertThat(Materialtermine.berechne(eingabe(3))).hasSize(3);
-        int moeglich = Materialtermine.freigaben(eingabe(3), DayOfWeek.MONDAY).size();
-        assertThat(MaterialplanText.anzahlHinweis(3, moeglich)).isEqualTo("Nur die ersten 3 von 14.");
+    void gesamtzahlAltBleibtGueltig() {
+        assertThat(Materialtermine.berechne(eingabe(3, false))).as("ältere Pläne: Anzahl ist die Gesamtzahl").hasSize(3);
     }
 
     @Test
     void hinweiszeilenSindKurzOhnePunkte() {
-        assertThat(MaterialplanText.anzahlHinweis(Materialtermine.ALLE, 14)).isEqualTo("14 Termine möglich.");
-        assertThat(MaterialplanText.anzahlHinweis(14, 14)).isEqualTo("14 Termine möglich.");
-        assertThat(MaterialplanText.anzahlHinweis(1, 1)).isEqualTo("1 Termin möglich.");
-        assertThat(MaterialplanText.anzahlHinweis(20, 14)).isEqualTo("Nur 14 Termine möglich.");
-        assertThat(MaterialplanText.anzahlHinweis(0, 14)).isEmpty();
+        assertThat(MaterialplanText.insgesamtBlaetter(14)).isEqualTo("Insgesamt 14 Übungsblätter.");
+        assertThat(MaterialplanText.insgesamtBlaetter(1)).isEqualTo("Insgesamt 1 Übungsblatt.");
+        assertThat(MaterialplanText.insgesamtBlaetter(0)).isEmpty();
         assertThat(MaterialplanText.BLATT_FRIST_NUR_DIESES).isEqualTo("Gilt nur für dieses Blatt.").doesNotContain("…");
     }
 
     @Test
-    void semesterSpalteIstKurz() {
-        assertThat(SemesterListeText.kurz(List.of(4, 5), 6)).isEqualTo("S4, S5");
-        assertThat(SemesterListeText.kurz(List.of(3), 6)).isEqualTo("S3");
-        assertThat(SemesterListeText.kurz(List.of(1, 2, 3, 4, 5, 6), 6)).isEqualTo("Alle Semester");
-        assertThat(SemesterListeText.kurz(List.of(), 6)).isEqualTo("–");
-        assertThat(SemesterListeText.kurz(List.of(4, 5), 6)).doesNotContain("WiSe").doesNotContain("SoSe").doesNotContain("…");
+    void semesterSpalteErsterWertPlusRest() {
+        assertThat(SemesterListeText.zelle(List.of("S4 WiSe 26/27", "S5 SoSe 27"), false)).isEqualTo("S4 WiSe 26/27 +1");
+        assertThat(SemesterListeText.zelle(List.of("S3 WiSe 26/27"), false)).isEqualTo("S3 WiSe 26/27");
+        assertThat(SemesterListeText.zelle(List.of("S1", "S2"), true)).isEqualTo("Alle Semester");
+        assertThat(SemesterListeText.zelle(List.of(), false)).isEqualTo("–");
+        assertThat(SemesterListeText.tooltip(List.of("S4 WiSe 26/27", "S5 SoSe 27"))).isEqualTo("S4 WiSe 26/27, S5 SoSe 27");
+        assertThat(SemesterListeText.zelle(List.of("S4 WiSe 26/27", "S5 SoSe 27", "S6 WiSe 27/28"), false)).isEqualTo("S4 WiSe 26/27 +2").doesNotContain("…");
     }
 }

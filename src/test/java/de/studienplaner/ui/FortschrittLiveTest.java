@@ -469,14 +469,14 @@ class FortschrittLiveTest {
             try {
                 dialog.felderSetzenFuerTest(2, 0);
                 assertThat(dialog.speichernFuerTest()).isTrue();
-                assertThat(dialog.fortschrittTextFuerTest()).isEqualTo("Folien 0 von 2");
+                assertThat(dialog.fortschrittTextFuerTest()).isEqualTo("Folien 0 von 30"); // Lauf Regeln-Anzeigen: 2 je Runde, 15 Runden
 
                 var eintrag = kalender.termineImZeitraum(p.getId(), LocalDate.of(2027, 1, 20), LocalDate.of(2027, 2, 20)).stream()
                         .filter(t -> "Folien 1".equals(t.titel())).findFirst().orElseThrow();
                 kalender.erledigtSetzen(eintrag.eintragId(), eintrag.ursprungStart(), true);
                 Fortschrittsmelder.melden();
 
-                assertThat(dialog.fortschrittTextFuerTest()).isEqualTo("Folien 1 von 2");
+                assertThat(dialog.fortschrittTextFuerTest()).isEqualTo("Folien 1 von 30");
             } finally {
                 dialog.fensterFuerTest().close();
             }

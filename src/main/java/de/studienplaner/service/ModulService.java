@@ -2122,7 +2122,7 @@ public class ModulService {
         String text = info.versuchNummer() + " von " + info.maxVersuche();
         // switch-Ausdruck: liefert je nach Warnstufe einen Wert zurück.
         return switch (info.warnung()) {
-            case AUFGEBRAUCHT -> "endgültig nicht bestanden";
+            case AUFGEBRAUCHT -> ModulFeldText.ENDGUELTIG; // kurz und rot; der Tooltip zeigt den vollen Text
             case LETZTER_VERSUCH -> text + " (letzter)";
             case KEINE -> text;
         };

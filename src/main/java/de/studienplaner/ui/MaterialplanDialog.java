@@ -134,7 +134,7 @@ final class MaterialplanDialog {
 
         Optional<Materialtermine.Eingabe> vorhanden = service.laden(modulId);
         if (vorhanden.isPresent()) {
-            Materialtermine.Eingabe e = vorhanden.get();
+            Materialtermine.Eingabe e = vorhanden.get().alsJeRunde(); // das Feld Anzahl gilt je Runde (ältere Pläne: umgerechnet)
             e.zeile(Art.FOLIEN).ifPresent(folien::setzen);
             e.zeile(Art.SKRIPT).ifPresent(skript::setzen);
             e.zeile(Art.BLAETTER).ifPresent(blaetter::setzen);
@@ -159,7 +159,7 @@ final class MaterialplanDialog {
         erklaerung.setWrapText(true);
         erklaerung.setMinHeight(Region.USE_PREF_SIZE);
 
-        HBox kopf = new HBox(8, spaltenKopf("", NAME_BREITE), spaltenKopf(MaterialplanText.ANZAHL, ZeilenFelder.ANZAHL_BREITE),
+        HBox kopf = new HBox(8, spaltenKopf("", NAME_BREITE), anzahlKopf(),
                 spaltenKopf(MaterialplanText.WOCHENTAG, ZeilenFelder.TAG_BREITE), spaltenKopf(MaterialplanText.UHRZEIT, ZeilenFelder.ZEIT_BREITE));
         sonstigesNeu.setOnAction(event -> sonstigesEinfuegen());
         blaetterHinweis.getStyleClass().add("materialplan-hinweis");
@@ -256,6 +256,14 @@ final class MaterialplanDialog {
         }
     }
 
+    /** Der Kopf der Spalte Anzahl mit Erklärung: Sie gilt je Termin-Runde. */
+    private static Node anzahlKopf() {
+        Node kopf = Formularbausteine.erklaertesLabel(MaterialplanText.ANZAHL, MaterialplanText.ANZAHL_TIPP);
+        ((Region) kopf).setMinWidth(ZeilenFelder.ANZAHL_BREITE);
+        ((Region) kopf).setPrefWidth(ZeilenFelder.ANZAHL_BREITE);
+        return kopf;
+    }
+
     private static Label spaltenKopf(String text, double breite) {
         Label label = Formularbausteine.beschriftung(text);
         label.setMinWidth(breite);
@@ -342,15 +350,15 @@ final class MaterialplanDialog {
             uhrzeit.setText(Datumsformat.uhrzeit(zeile.uhrzeit()));
         }
 
-        /** Ist das Feld Anzahl leer? Dann gilt {@link Materialtermine#ALLE} (Lauf Material-Wochen). */
+        /** Ist das Feld Anzahl leer? Dann gilt 0 (keine). */
         boolean leer() {
             return anzahl.getEditor().getText() == null || anzahl.getEditor().getText().isBlank();
         }
 
-        /** Die Anzahl wie eingegeben: {@link Materialtermine#ALLE}, wenn das Feld leer ist. */
+        /** Die Anzahl je Runde wie eingegeben; leer = 0. */
         int anzahlWert() {
             if (leer()) {
-                return Materialtermine.ALLE;
+                return 0;
             }
             anzahl.commitValue();
             return anzahl.getValue();
@@ -368,7 +376,7 @@ final class MaterialplanDialog {
                     return new Sprechblase.Ziel(anzahl, MaterialplanText.anzahlFalsch(Materialtermine.MAX_ANZAHL));
                 }
             }
-            if (leer() || anzahl.getValue() > 0) {
+            if (!leer() && anzahl.getValue() > 0) {
                 try {
                     Datumsformat.uhrzeitLesen(uhrzeit.getText());
                 } catch (IllegalArgumentException ungueltig) {
@@ -394,7 +402,7 @@ final class MaterialplanDialog {
         }
     }
 
-    /** Die Zeile unter den Übungsblättern: wie viele Termine möglich sind (dieselbe Rechnung wie beim Speichern, {@link Materialtermine#freigaben}). */
+    /** Die Zeile unter den Übungsblättern: die Gesamtzahl (dieselbe Rechnung wie beim Speichern, {@link Materialtermine#gesamt}). */
     private void blaetterHinweisAktualisieren() {
         String text = "";
         try {
@@ -406,12 +414,12 @@ final class MaterialplanDialog {
                     zeitraeume.add(new LernfreieZeit.Zeitraum(von, bis));
                 }
             }
-            Materialtermine.Eingabe e = new Materialtermine.Eingabe(VonBisFelder.datum(erste), VonBisFelder.datum(letzte),
-                    rhythmus.getValue() == null ? 0 : rhythmus.getValue(), null, List.of(), zeitraeume);
-            int moeglich = Materialtermine.freigaben(e, blaetter.wochentag.getValue()).size();
             String eingabe = blaetter.anzahl.getEditor().getText();
-            int menge = eingabe == null || eingabe.isBlank() ? Materialtermine.ALLE : Integer.parseInt(eingabe.strip());
-            text = MaterialplanText.anzahlHinweis(menge, moeglich);
+            int menge = eingabe == null || eingabe.isBlank() ? 0 : Integer.parseInt(eingabe.strip());
+            Materialtermine.Zeile zeile = Materialtermine.Zeile.fest(Art.BLAETTER, menge, blaetter.wochentag.getValue(), LocalTime.of(10, 0));
+            Materialtermine.Eingabe e = new Materialtermine.Eingabe(VonBisFelder.datum(erste), VonBisFelder.datum(letzte),
+                    rhythmus.getValue() == null ? 0 : rhythmus.getValue(), null, List.of(zeile), zeitraeume, true);
+            text = MaterialplanText.insgesamtBlaetter(Materialtermine.gesamt(e, zeile)); // dieselbe Rechnung wie beim Speichern
         } catch (RuntimeException unlesbar) {
             // unlesbare Eingabe: keine Zeile, der Fehler kommt beim Speichern
         }
@@ -510,7 +518,7 @@ final class MaterialplanDialog {
             }
         }
         Materialtermine.Eingabe eingabe = new Materialtermine.Eingabe(VonBisFelder.datum(erste), VonBisFelder.datum(letzte),
-                rhythmus.getValue() == null ? 0 : rhythmus.getValue(), fristWert.tage(), zeilen, zeitraeume);
+                rhythmus.getValue() == null ? 0 : rhythmus.getValue(), fristWert.tage(), zeilen, zeitraeume, true); // Anzahl je Runde
         return stelleZeigen(Materialtermine.fehlerStelle(eingabe)) ? null : eingabe;
     }
 

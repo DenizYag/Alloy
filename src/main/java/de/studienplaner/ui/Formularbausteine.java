@@ -334,7 +334,7 @@ final class Formularbausteine {
                 if (modul.status() == ModulStatus.BESTANDEN) {
                     setTooltip(TooltipFabrik.geteilt("Bestanden im " + modul.versuchNummer() + ". Versuch"));
                 } else if (modul.haertefallHinweis() != null) {
-                    setTooltip(TooltipFabrik.geteilt(modul.haertefallHinweis()));
+                    setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.ModulFeldText.ENDGUELTIG_VOLL + " " + modul.haertefallHinweis()));
                 } else {
                     setTooltip(null);
                 }

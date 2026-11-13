@@ -118,9 +118,10 @@ class MaterialplanUiTest {
             return null;
         });
 
-        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 0 von 3, Skript 0 von 1, Blätter 0 von 2, Praktikum 0 von 2");
-        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.FOLIEN).count()).as("3 Folien, 1 Skript, 2 Praktikum").isEqualTo(6);
-        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.UEBUNGSBLATT).count()).isEqualTo(2);
+        // Lauf Regeln-Anzeigen: Die Anzahl gilt je Runde; der Zeitraum des Formulars (heute bis in 14 Wochen, jede Woche) hat 15 Runden.
+        assertThat(material.fortschritt(modul).orElseThrow().text()).isEqualTo("Folien 0 von 45, Skript 0 von 15, Blätter 0 von 30, Praktikum 0 von 30");
+        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.FOLIEN).count()).as("je Runde 3 Folien, 1 Skript, 2 Praktikum").isEqualTo(90);
+        assertThat(kalenderRepository.findAll().stream().filter(e -> e.getArt() == KalenderArt.UEBUNGSBLATT).count()).isEqualTo(30);
     }
 
     @Test
@@ -251,7 +252,8 @@ class MaterialplanUiTest {
                 dialog.felderSetzenFuerTest(1, 0);
                 KalenderFormular.datumSetzen(dialog.letzteFuerTest(), LocalDate.of(2027, 2, 1));
                 fehlerAn(dialog, dialog.letzteFuerTest(), still);
-                // 6. zu wenige Termine bis zum letzten Datum: Anzahl und letztes Datum
+                // 6. kein Termin bis zum letzten Datum: Anzahl und letztes Datum (Lauf Regeln-Anzeigen: die Anzahl gilt je Runde, also nur ohne jeden Montag)
+                KalenderFormular.datumSetzen(dialog.ersteFuerTest(), LocalDate.of(2027, 2, 16));
                 KalenderFormular.datumSetzen(dialog.letzteFuerTest(), LocalDate.of(2027, 2, 16));
                 dialog.felderSetzenFuerTest(5, 0);
                 fehlerAn(dialog, dialog.folienAnzahlFuerTest(), still);

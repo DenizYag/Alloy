@@ -2166,3 +2166,11 @@
     -fx-pref-height: 12;
     -fx-background-radius: 6;
 }
+
+/* Lauf Regeln-Anzeigen: Spaltenkopf zentriert und kleiner (Modul-Tabelle, Spalte Semester). */
+.table-view .column-header.spalte-kopf-klein > .label {
+    -fx-alignment: center;
+}
+.table-view .column-header.spalte-kopf-klein .label {
+    -fx-font-size: 11px;
+}

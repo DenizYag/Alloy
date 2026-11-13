@@ -298,7 +298,7 @@ class ModulServiceTest {
         ModulZeile zeile = modulMitFehlversuchen(4);
 
         assertThat(zeile.warnstufe()).isEqualTo(Warnstufe.AUFGEBRAUCHT);
-        assertThat(zeile.versuchText()).isEqualTo("endgültig nicht bestanden");
+        assertThat(zeile.versuchText()).isEqualTo("Endgültig"); // Lauf Regeln-Anzeigen: kurz in Rot, der volle Text steht im Tooltip
         // y = erlaubte Versuche des Profils (hier 4), vom Service ins DTO geschrieben.
         assertThat(zeile.haertefallHinweis()).isEqualTo("Alle 4 Versuche sind aufgebraucht. "
                 + "Möglich ist nur noch ein Härtefallantrag (siehe Prüfungsordnung).");

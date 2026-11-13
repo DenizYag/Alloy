@@ -24,8 +24,6 @@ public final class Materialtermine {
     public static final int MAX_ANZAHL = 60;
     public static final int STANDARD_FRIST_TAGE = 7;
     public static final int MAX_FRIST_TAGE = 90;
-    /** Anzahl "leer" im Formular: so viele Termine, wie bis zum letzten Datum passen (Lauf Material-Wochen). */
-    public static final int ALLE = -1;
     public static final int MAX_NAME = 30;
     public static final int MAX_SONSTIGES = 10;
 
@@ -85,25 +83,37 @@ public final class Materialtermine {
      *                     Blatt bis zur nächsten Freigabe; 0 wird zu null)
      * @param zeilen       Folien, Skript, Übungsblätter und die eigenen Zeilen
      * @param ausfall      Zeiträume ohne Freigabe
+     * @param jeRunde      true = die Anzahl einer Zeile gilt je Termin-Runde (jede Woche bzw. alle 2 Wochen; so speichert das Formular seit dem Lauf
+     *                     Regeln-Anzeigen); false = die Anzahl ist die Gesamtzahl (ältere Pläne, sie bleiben so gültig)
      */
     public record Eingabe(LocalDate erstes, LocalDate letztes, int rhythmWochen, Integer fristTage, List<Zeile> zeilen,
-                          List<LernfreieZeit.Zeitraum> ausfall) {
+                          List<LernfreieZeit.Zeitraum> ausfall, boolean jeRunde) {
         public Eingabe {
             fristTage = fristTage != null && fristTage == 0 ? null : fristTage;
             zeilen = List.copyOf(zeilen);
             ausfall = List.copyOf(ausfall);
         }
 
-        /** Wie diese Eingabe, aber mit der tatsächlichen Zahl statt {@link #ALLE} (höchstens {@value #MAX_ANZAHL}); die einzige Stelle dieser Rechnung. */
-        public Eingabe aufgeloest() {
-            if (zeilen.stream().noneMatch(z -> z.anzahl() == ALLE)) {
+        /**
+         * Dieselbe Eingabe mit der Anzahl je Runde (für das Formular). Ein älterer Plan (Gesamtzahl) wird umgerechnet: Gesamtzahl geteilt durch die Zahl der Runden,
+         * gerundet, mindestens 1 (0 bleibt 0). Gespeichert wird erst, wenn man den Plan im Formular speichert; bis dahin gilt er unverändert.
+         */
+        public Eingabe alsJeRunde() {
+            if (jeRunde) {
                 return this;
             }
             List<Zeile> neu = new ArrayList<>();
             for (Zeile z : zeilen) {
-                neu.add(z.anzahl() == ALLE ? new Zeile(z.art(), z.name(), Math.min(MAX_ANZAHL, freigaben(this, z.wochentag()).size()), z.wochentag(), z.uhrzeit()) : z);
+                int runden = freigaben(this, z.wochentag()).size();
+                int jeRunde = z.anzahl() <= 0 ? 0 : runden == 0 ? z.anzahl() : Math.max(1, Math.round((float) z.anzahl() / runden));
+                neu.add(new Zeile(z.art(), z.name(), jeRunde, z.wochentag(), z.uhrzeit()));
             }
-            return new Eingabe(erstes, letztes, rhythmWochen, fristTage, neu, ausfall);
+            return new Eingabe(erstes, letztes, rhythmWochen, fristTage, neu, ausfall, true);
+        }
+
+        /** Eine Eingabe mit Gesamtzahlen (ältere Pläne). */
+        public Eingabe(LocalDate erstes, LocalDate letztes, int rhythmWochen, Integer fristTage, List<Zeile> zeilen, List<LernfreieZeit.Zeitraum> ausfall) {
+            this(erstes, letztes, rhythmWochen, fristTage, zeilen, ausfall, false);
         }
 
         /** Die Zeile dieser festen Art, falls vorhanden. */
@@ -174,7 +184,6 @@ public final class Materialtermine {
 
     /** Wie {@link #fehler}, aber mit der Stelle, an der die Oberfläche den Fehler zeigt (roter Rand und Blase am Feld). */
     public static Optional<Fehler> fehlerStelle(Eingabe e) {
-        e = e.aufgeloest();
         for (int i = 0; i < e.zeilen().size(); i++) {
             Zeile z = e.zeilen().get(i);
             if (z.anzahl() < 0 || z.anzahl() > MAX_ANZAHL) {
@@ -209,8 +218,8 @@ public final class Materialtermine {
         for (int i = 0; i < e.zeilen().size(); i++) {
             Zeile z = e.zeilen().get(i);
             int moeglich = freigaben(e, z.wochentag()).size();
-            if (z.anzahl() > 0 && moeglich < z.anzahl()) {
-                return Optional.of(new Fehler(Stelle.ZU_WENIGE, i, MaterialplanText.zuWenigeTermine(z.name(), moeglich, z.anzahl())));
+            if (z.anzahl() > 0 && (e.jeRunde() ? moeglich == 0 : moeglich < z.anzahl())) {
+                return Optional.of(new Fehler(Stelle.ZU_WENIGE, i, MaterialplanText.zuWenigeTermine(z.name(), moeglich, e.jeRunde() ? 1 : z.anzahl())));
             }
         }
         return Optional.empty();
@@ -253,20 +262,52 @@ public final class Materialtermine {
      * Die Termine aller nicht leeren Zeilen, nach Freigabe und dann nach Reihenfolge der Zeilen sortiert; wirft
      * {@link IllegalArgumentException} mit dem Satz von {@link #fehler}, wenn die Eingabe nicht passt.
      */
-    public static List<Termin> berechne(Eingabe eingabe) {
-        Eingabe e = eingabe.aufgeloest();
+    public static List<Termin> berechne(Eingabe e) {
         fehler(e).ifPresent(satz -> {
             throw new IllegalArgumentException(satz);
         });
         List<Termin> termine = new ArrayList<>();
         for (Zeile z : e.zeilen()) {
-            List<LocalDate> tage = freigaben(e, z.wochentag());
-            for (int i = 0; i < z.anzahl(); i++) {
-                LocalDate abgabe = z.art() == Art.BLAETTER && e.fristTage() != null ? tage.get(i).plusDays(e.fristTage()) : null;
-                termine.add(new Termin(z, i + 1, tage.get(i), abgabe));
-            }
+            termine.addAll(termineDerZeile(e, z));
         }
         termine.sort(Comparator.comparing(Termin::freigabe));
         return termine;
+    }
+
+    /**
+     * Die Termine einer Zeile, die einzige Rechnung der Anzahl: je Runde {@code anzahl} Stück an jedem gültigen Freigabetag (Rhythmus und Ausfall beachtet),
+     * bei älteren Plänen die ersten {@code anzahl} Freigabetage. Die Nummern laufen durch (Blatt 1, 2, 3 ...).
+     */
+    static List<Termin> termineDerZeile(Eingabe e, Zeile z) {
+        List<LocalDate> tage = freigaben(e, z.wochentag());
+        List<LocalDate> folge = new ArrayList<>();
+        if (e.jeRunde()) {
+            tage.forEach(tag -> {
+                for (int j = 0; j < z.anzahl(); j++) {
+                    folge.add(tag);
+                }
+            });
+        } else {
+            folge.addAll(tage.subList(0, Math.max(0, Math.min(z.anzahl(), tage.size()))));
+        }
+        List<Termin> liste = new ArrayList<>();
+        for (int i = 0; i < folge.size(); i++) {
+            LocalDate abgabe = z.art() == Art.BLAETTER && e.fristTage() != null ? folge.get(i).plusDays(e.fristTage()) : null;
+            liste.add(new Termin(z, i + 1, folge.get(i), abgabe));
+        }
+        return liste;
+    }
+
+    /** Wie viele Stück die Zeile insgesamt hat (Hinweis im Formular, Fortschritt "x von n", Listen): dieselbe Rechnung wie beim Speichern. */
+    public static int gesamt(Eingabe e, Zeile z) {
+        if (z.anzahl() <= 0) {
+            return 0;
+        }
+        return e.jeRunde() ? termineDerZeile(e, z).size() : z.anzahl(); // ältere Pläne: die gespeicherte Gesamtzahl, wie bisher
+    }
+
+    /** Die Zeilen mit ihrer Gesamtzahl statt der Anzahl je Runde (für Kurzstatus und Summe). */
+    public static List<Zeile> mitGesamtzahl(Eingabe e) {
+        return e.zeilen().stream().map(z -> new Zeile(z.art(), z.name(), gesamt(e, z), z.wochentag(), z.uhrzeit())).toList();
     }
 }
