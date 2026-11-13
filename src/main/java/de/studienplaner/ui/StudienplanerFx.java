@@ -433,6 +433,9 @@ public class StudienplanerFx extends Application {
             }
             if (semester instanceof PlanerEinstieg e && e.versuchId() != null) {
                 planer.versuchBearbeiten(e.versuchId());
+                if (e.zurueckKnopf()) { // aus dem Lern-Planer: fehlt das Datum, ist das Feld markiert, mit Blase
+                    planer.datumFehltZeigen(de.studienplaner.service.LernplanText.TERMIN_DATUM_FEHLT);
+                }
             } else if (semester instanceof PlanerEinstieg e && e.modulId() != null) {
                 planer.modulVorwaehlen(e.modulId());
             }
@@ -507,6 +510,8 @@ public class StudienplanerFx extends Application {
                 this::zeigeLernplaner, nav::geheZu, (versuchId, danach) ->
                 VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
         assistent.navigationMitKontextSetzen(nav::geheZu); // Links tragen Kontext (Semester, Reiter der Optionen)
+        assistent.terminOeffnerSetzen((modulId, name, versuchId, semester, danach) -> TerminDialog.zeigen(layout.getScene().getWindow(), modulService,
+                klausurService, aktuellesProfil, modulId, name, versuchId, semester, danach));
         assistent.materialplanSetzen(materialZugriff());
         assistent.planOeffnerSetzen(this::zeigeLernplanAblauf);
         assistent.planSchrittOeffnerSetzen((plan, schrittNr) -> zeigeLernplanAblauf(plan, null, null, schrittNr));
@@ -525,8 +530,15 @@ public class StudienplanerFx extends Application {
                 steuerung.fortsetzen(assistent, entwurfId);
             }
         }
+        if (modulNachRueckkehr != null) { // zurück aus dem Klausur-Planer: das Modul, mit dem man ihn geöffnet hat, bleibt gewählt
+            assistent.modulWaehlen(modulNachRueckkehr);
+            modulNachRueckkehr = null;
+        }
         zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);
     }
+
+    /** Das Modul, mit dem der Klausur-Planer aus dem Lern-Planer geöffnet wurde; der Rückweg wählt es dort wieder (null = keins). */
+    private Long modulNachRueckkehr;
 
     /** Der Materialplan im Lern-Planer: dasselbe Formular wie im Modul-Panel; "Versuch planen ›" führt zur Versuchsseite des Moduls. */
     private MaterialZugriff materialZugriff() {
@@ -572,7 +584,11 @@ public class StudienplanerFx extends Application {
 
             @Override
             public void klausurPlanerOeffnen(long modulId, Runnable rueckweg, int semester, Long versuchId) {
-                nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(semester, rueckweg, modulId, true, versuchId));
+                Runnable mitModul = rueckweg == null ? null : () -> {
+                    modulNachRueckkehr = modulId;
+                    rueckweg.run();
+                };
+                nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(semester, mitModul, modulId, true, versuchId));
             }
         };
     }

@@ -316,6 +316,22 @@ public final class LernplanText {
     public static final String PANEL_STATUS = "Status";
     public static final String PANEL_REICHT = "Reicht für dein Ziel.";
     public static final String NEU_EINPLANEN = "Prüfungsversuche neu einplanen";
+    /** Knopf im Modul-Panel des Lern-Planers, wenn die Prüfung kein Datum hat: öffnet das Fenster "Termin eintragen". */
+    public static final String TERMIN_EINTRAGEN = "Termin eintragen";
+    public static final String TERMIN_EINTRAGEN_TIPP = "Datum, Uhrzeit und Ort der Prüfung eintragen. Danach kannst du das Modul wählen.";
+    /** Blase am leeren Datum (Fenster "Termin eintragen" und Klausur-Planer, aus dem Lern-Planer geöffnet). */
+    public static final String TERMIN_DATUM_FEHLT = "Trage ein Datum ein, dann kannst du das Modul im Lern-Plan wählen.";
+    public static final String TERMIN_DATUM = "Datum";
+    public static final String TERMIN_UHRZEIT = "Uhrzeit";
+    public static final String TERMIN_ORT = "Ort";
+    public static final String TERMIN_SEMESTER = "Semester";
+    public static final String TERMIN_SPEICHERN = "Speichern";
+    public static final String TERMIN_ABBRECHEN = "Abbrechen";
+
+    public static String terminGespeichert(String modul) {
+        return "Termin für " + modul + " gespeichert.";
+    }
+
     public static final String VERSUCH_BEARBEITEN = "Prüfungsversuch bearbeiten";
     public static final String VERSUCH_BEARBEITEN_TIPP = "Hier änderst du Datum, Uhrzeit und Ort der Prüfung.";
     public static final String KEINE_HILFE = "Bis zur Prüfung bleibt nicht genug Zeit. Prüfe den Prüfungstermin oder den Planstart.";

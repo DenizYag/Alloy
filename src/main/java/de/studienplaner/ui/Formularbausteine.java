@@ -1477,6 +1477,22 @@ final class Formularbausteine {
     }
 
     // Eine nie gezeigte Tabellenzelle zum Messen: Sie hat Schrift und Innenabstand aus studienplaner.css.
+    /** Höchstbreite der Modul-Spalte nach Kürzel; ein längerer Anzeigename (Modul ohne Kürzel) wird gekürzt, der Tooltip zeigt den vollen Namen. */
+    static final double MODUL_KUERZEL_MAX = 140;
+
+    /**
+     * Die Modul-Spalte ist fest so breit wie ihr längster Anzeigename (Kürzel, gemessen wie die Zelle), mindestens wie der Kopf "Modul", höchstens
+     * {@link #MODUL_KUERZEL_MAX}: Sie wächst nie (Klausur-Planer und Klausurübersicht, eine Regel). {@code anzeigen} sind alle Anzeigenamen des Profils, damit die
+     * Breite in jedem Semester gleich ist.
+     */
+    static void modulSpalteNachKuerzel(TableColumn<?, ?> spalte, java.util.Collection<String> anzeigen) {
+        double breite = Math.max(zellenBreite("Modul", true), anzeigen.stream().filter(t -> t != null).mapToDouble(t -> zellenBreite(t, false)).max().orElse(0));
+        breite = Math.min(MODUL_KUERZEL_MAX, breite);
+        spalte.setMinWidth(breite);
+        spalte.setPrefWidth(breite);
+        spalte.setMaxWidth(breite);
+    }
+
     private static TableCell<Object, Object> messZelle;
 
     /**

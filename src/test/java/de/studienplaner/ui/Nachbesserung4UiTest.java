@@ -273,7 +273,7 @@ class Nachbesserung4UiTest {
                     assertThat(chip.getWidth()).as("der Chip ist nicht beschnitten").isLessThanOrEqualTo(z.getWidth() + 0.5);
                     for (Node t : chip.lookupAll(".text")) {
                         if (t instanceof javafx.scene.text.Text text && !text.getText().isEmpty()) {
-                            assertThat(text.getText()).doesNotContain("…");
+                            assertThat(text.getText()).doesNotContain("…"); // Nachbesserung 6: ein langer Name bricht um
                         }
                     }
                 }
@@ -285,7 +285,7 @@ class Nachbesserung4UiTest {
                     beweglich.add(c.getText());
                 }
             }
-            assertThat(beweglich).as("nur eine Spalte wächst").containsExactly("Modul");
+            assertThat(beweglich).as("nur eine Spalte wächst (Nachbesserung 6: nicht Modul)").containsExactly("Bereich");
             assertThat(tabelle.lookupAll(".scroll-bar").stream()
                     .filter(n -> n instanceof ScrollBar b && b.getOrientation() == javafx.geometry.Orientation.HORIZONTAL && b.isVisible()).count())
                     .as("kein Querscroller").isZero();

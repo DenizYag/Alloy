@@ -1192,6 +1192,27 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         }
     }
 
+    /** Öffnet das Fenster "Termin eintragen": Modul, Name, geplanter Versuch (null = keiner), Semester des Plans, Rückruf nach dem Speichern. */
+    interface TerminOeffner {
+        void oeffnen(long modulId, String modulName, Long versuchId, int semester, Runnable danach);
+    }
+
+    private TerminOeffner terminOeffner;
+
+    void terminOeffnerSetzen(TerminOeffner oeffner) {
+        this.terminOeffner = oeffner;
+        if (ergebnis != null) { // die Seite steht schon (Aufbau im Konstruktor): das Panel bekommt den Knopf
+            panelZeigen();
+        }
+    }
+
+    /** Nach der Rückkehr aus dem Klausur-Planer: das Modul, mit dem man ihn geöffnet hat, ist wieder gewählt. */
+    void modulWaehlen(long modulId) {
+        gewaehltesModul = modulId;
+        andereZeile = null;
+        neuBerechnen();
+    }
+
     void entwurfOeffnerSetzen(Consumer<Long> oeffner) {
         this.entwurfOeffner = oeffner;
     }
@@ -1264,13 +1285,21 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 }
             }
         }
-        if (info != null && info.datum() != null) {
+        if (st == null && terminOeffner != null) {
+            // ohne Prüfungsdatum: das kleine Fenster "Termin eintragen" (der Link zum Klausur-Planer oben bleibt die kleinere Alternative)
+            Button termin = new Button(LernplanText.TERMIN_EINTRAGEN);
+            termin.getStyleClass().add("hauptknopf");
+            termin.setTooltip(TooltipFabrik.geteilt(LernplanText.TERMIN_EINTRAGEN_TIPP));
+            termin.setOnAction(event -> terminOeffner.oeffnen(m.id(), m.name(), info == null ? null : info.versuchId(), entwurf.semester().nummer(),
+                    this::neuBerechnen));
+            PanelFuss.setzen(box, termin);
+        } else {
+            Button bearbeiten = new Button(LernplanText.VERSUCH_BEARBEITEN);
+            bearbeiten.setTooltip(TooltipFabrik.geteilt(LernplanText.VERSUCH_BEARBEITEN_TIPP));
+            bearbeiten.setDisable(info == null);
+            bearbeiten.setOnAction(event -> versuchBearbeiten(m));
+            PanelFuss.setzen(box, bearbeiten);
         }
-        Button bearbeiten = new Button(LernplanText.VERSUCH_BEARBEITEN);
-        bearbeiten.setTooltip(TooltipFabrik.geteilt(LernplanText.VERSUCH_BEARBEITEN_TIPP));
-        bearbeiten.setDisable(info == null);
-        bearbeiten.setOnAction(event -> versuchBearbeiten(m));
-        PanelFuss.setzen(box, bearbeiten);
         if (info != null && info.datum() != null) { // unten, direkt über der Trennlinie
             PanelFuss.linkSetzen(box, HilfeLink.aktion(LernplanText.NEU_EINPLANEN, () -> VerweisText.spaeter.accept(this::neuEinplanen)));
         }

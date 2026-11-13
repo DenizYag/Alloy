@@ -152,7 +152,8 @@ class KlausurLernplanSpalteTest {
             assertThat(waagerecht).as("kein Scrollen nach rechts").isFalse();
             double modul = tabelle.getColumns().stream().filter(s -> "Modul".equals(Formularbausteine.spaltenTitel(s))).findFirst().orElseThrow()
                     .getWidth();
-            assertThat(modul).as("Modul ist etwa halb so breit wie vorher (rund 280 px)").isEqualTo(KlausurAnsicht.MODUL_BREITE);
+            // Nachbesserung 6: Modul fest nach Kürzel-Länge, höchstens MODUL_BREITE (vorher genau 140)
+            assertThat(modul).as("Modul fest nach Kürzel, höchstens 140").isLessThanOrEqualTo(KlausurAnsicht.MODUL_BREITE);
             double ort = tabelle.getColumns().stream().filter(s -> "Ort".equals(Formularbausteine.spaltenTitel(s))).findFirst().orElseThrow()
                     .getWidth();
             assertThat(ort).as("Ort bekommt den freien Platz").isGreaterThan(KlausurAnsicht.ORT_MIN);

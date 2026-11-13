@@ -763,9 +763,36 @@ class VersuchFormular extends VBox {
         zeile.getChildren().add(zusatzRechts);
     }
 
+    /** Beschriftung des zweiten Knopfs ("Abbrechen"; nach dem Speichern im Klausur-Planer aus dem Lern-Planer "Zurück zum Lern-Planer"). */
+    private String abbrechenText = "Abbrechen";
+    private javafx.scene.control.Button abbrechenKnopf;
+
+    /** Setzt die Beschriftung des zweiten Knopfs, auch am schon gezeigten Knopf; die Wirkung bleibt der Rückruf {@code abbrechen}. */
+    void abbrechenTextSetzen(String text) {
+        abbrechenText = text;
+        if (abbrechenKnopf != null) {
+            abbrechenKnopf.setText(text);
+        }
+    }
+
+    /**
+     * Aus dem Lern-Planer mit einem Versuch ohne Datum (Nachbesserung 6): Das Feld "Datum" ist gleich rot markiert, die Blase erscheint nach dem Anzeigen. Bewusste
+     * Ausnahme von "Rand erst nach Berührung": Der Nutzer kommt genau wegen des fehlenden Datums.
+     */
+    void datumFehltZeigen(String text) {
+        if (bearbeitet == null || bearbeitet.datum() != null) {
+            return;
+        }
+        FehlerZelle.setzen(datumFeld, true);
+        fehlerFeld = datumFeld;
+        javafx.application.Platform.runLater(() -> FehlerKonzept.amFeld(datumFeld, text, knopfBereich));
+    }
+
     private void knoepfeSetzen(String speichernText, Runnable loeschenAktion) {
-        javafx.scene.layout.HBox knoepfe = formularKnoepfe(speichernText, this::speichern, abgebrochen, loeschenAktion,
+        javafx.scene.layout.HBox knoepfe = formularKnoepfe(speichernText, abbrechenText, this::speichern, abgebrochen, loeschenAktion,
                 "Versuch löschen", null);
+        abbrechenKnopf = knoepfe.getChildren().stream().filter(n -> n instanceof javafx.scene.control.Button b && abbrechenText.equals(b.getText()))
+                .map(n -> (javafx.scene.control.Button) n).findFirst().orElse(null);
         mitLoeschenKnopf = loeschenAktion != null;
         zusatzAnhaengen(knoepfe);
         knopfBereich.getChildren().setAll(knoepfe);

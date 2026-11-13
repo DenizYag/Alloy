@@ -640,11 +640,11 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Ganz links: ⚠ mit sofortigem Tooltip (Warnung vom Service, nur ein Hinweis).
         tabelle.getColumns().add(Formularbausteine.warnSpalteMitFeld(PlanerZeile::markierungen));
         // Spalten wie überall: ⚠ | Modul | CP | Bereich | Ergebnis | Termin | Versuch | Datum | Aktionen.
-        // Nur "Modul" wächst; alle anderen sind fest und schmal (Summe ohne Modul ca. 535 px, damit die
-        // Aktionsspalte in der Mitte nie abgeschnitten wird).
+        // Nur "Bereich" wächst; Modul ist fest nach Kürzel, alle anderen sind fest und schmal, damit die
+        // Aktionsspalte in der Mitte nie abgeschnitten wird (Nachbesserung 6).
         tabelle.getColumns().add(ModulZelle.spalte("Modul", modulNamen(), PlanerZeile::modulId, PlanerZeile::name));
         tabelle.getColumns().add(zahlenSpalte(Leistungseinheit.name(), PlanerZeile::creditPoints));
-        tabelle.getColumns().add(BereichsChip.spalte("Bereich", PlanerZeile::bereichName, PlanerZeile::bereichFarbe));
+        tabelle.getColumns().add(BereichsChip.spalte("Bereich", PlanerZeile::bereichName, PlanerZeile::bereichFarbe, true));
         tabelle.getColumns().add(Formularbausteine.ergebnisSpalte(PlanerZeile::ergebnis, PlanerZeile::note));
         tabelle.getColumns().add(spalte("Termin", z -> Formularbausteine.terminText(z.terminNr())));
         TableColumn<PlanerZeile, PlanerZeile> versuchSpalte = planerVersuchSpalte();
@@ -728,6 +728,11 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 spalte.setPrefWidth(breite);
                 spalte.setMaxWidth(breite);
             }
+            if ("Modul".equals(spalte.getText())) { // Nachbesserung 6: Modul fest nach Kürzel, es wächst nur "Bereich"
+                Formularbausteine.modulSpalteNachKuerzel(spalte, modulNamen().values());
+            } else if ("Bereich".equals(spalte.getText())) {
+                spalte.setMaxWidth(Double.MAX_VALUE);
+            }
         }
         // Mindestens 8 Zeilen bleiben sichtbar, auch wenn der Abschnitt darüber Platz braucht.
         tabelle.setMinHeight(8 * 24 + 30);
@@ -799,6 +804,11 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 text -> {
                     abbrechenRueckweg = null;
                     neuLaden();
+                    if (lernplanRueckweg != null) {
+                        // aus dem Lern-Planer geöffnet: Nach dem Speichern heißt der Knopf "Zurück zum Lern-Planer" und führt dorthin (Modul bleibt gewählt)
+                        abbrechenRueckweg = lernplanRueckweg;
+                        aktuellesFormular.abbrechenTextSetzen(de.studienplaner.service.LernplanText.ZURUECK_ZUM_LERNPLANER);
+                    }
                     zeigeMeldung(text, Color.GREEN);
                 },
                 () -> {
@@ -842,8 +852,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     }
 
     /**
-     * Legt Bereich, Termin, Versuch und Datum auf die Breite ihres längsten Inhalts (mindestens die feste Breite der Spalte): kein "…", und weil jede dieser
-     * Spalten fest ist, wächst nur "Modul" mit dem Fenster (wie in der Tabelle Module).
+     * Legt Termin, Versuch und Datum auf die Breite ihres längsten Inhalts (mindestens die feste Breite der Spalte): kein "…". "Bereich" ist die einzige
+     * wachsende Spalte (Nachbesserung 6): Sie wünscht sich den längsten Chip, bekommt aber nur den freien Platz, damit bei 1280 × 820 alle Spalten sichtbar
+     * bleiben; ein zu langer Bereich wird gekürzt, der Tooltip des Chips zeigt ihn ganz.
      */
     private static void spaltenAnInhaltLegen(TableView<PlanerZeile> tabelle) {
         List<PlanerZeile> zeilen = tabelle.getItems();
@@ -857,10 +868,19 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 case "Datum" -> zeilen.stream().mapToDouble(z -> Formularbausteine.zellenBreite(z.datum() == null ? "–" : Datumsformat.datum(z.datum()), false)).max().orElse(0);
                 default -> 0;
             };
-            if (noetig > spalte.getMinWidth()) {
-                spalte.setMinWidth(noetig);
-                spalte.setPrefWidth(noetig);
-                spalte.setMaxWidth(noetig);
+            if ("Bereich".equals(spalte.getText())) {
+                // die einzige wachsende Spalte: sie möchte den längsten Chip zeigen, nimmt aber nur den freien Platz; ein langer Name bricht im Chip um
+                // (nie "…"), deshalb ist sie mindestens so breit wie das längste Wort
+                double wort = zeilen.stream().map(PlanerZeile::bereichName).filter(n -> n != null && !n.isBlank()).distinct()
+                        .mapToDouble(BereichsChip::wortBreite).max().orElse(0) + 14;
+                spalte.setMinWidth(Math.max(spalte.getMinWidth(), wort));
+                spalte.setPrefWidth(Math.max(spalte.getMinWidth(), noetig));
+            } else if (noetig > 0) {
+                // genau der Inhalt, mindestens der Kopf (Nachbesserung 6: kein Platz für feste Reserven, damit alle Spalten sichtbar bleiben)
+                double breite = Math.max(noetig, Formularbausteine.zellenBreite(String.valueOf(spalte.getText()), true));
+                spalte.setMinWidth(breite);
+                spalte.setPrefWidth(breite);
+                spalte.setMaxWidth(breite);
             }
         }
     }
@@ -875,6 +895,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /** Oben der Knopf "Zurück zum Lern-Planer" (nur nach dem Link aus dem Lernplan); der Rückweg ist der Lernplan mit seinem Stand. */
     void zurueckZumLernplanerSetzen(Runnable zurueck) {
+        lernplanRueckweg = zurueck;
         zurueckKnopf = new Button(de.studienplaner.service.LernplanText.ZURUECK_ZUM_LERNPLANER);
         zurueckKnopf.setOnAction(event -> {
             if (verlassenErlaubt()) {
@@ -886,9 +907,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     }
 
     private Runnable abbrechenRueckweg;
+    /** Der Rückweg zum Lern-Planer (nur nach dem Einstieg von dort); er bleibt auch nach dem Speichern. */
+    private Runnable lernplanRueckweg;
 
     /**
-     * Der Weg zurück, den "Abbrechen" im Formular "Versuch einplanen" geht (der Ort, von dem man kam); nach dem ersten Speichern oder Abbrechen entfällt er.
+     * Der Weg zurück, den "Abbrechen" im Formular "Versuch einplanen" geht (der Ort, von dem man kam); nach dem ersten Speichern oder Abbrechen entfällt er,
+     * außer beim Einstieg aus dem Lern-Planer: Dann heißt der Knopf nach dem Speichern "Zurück zum Lern-Planer" und führt dorthin.
      */
     void abbrechenRueckwegSetzen(Runnable zurueck) {
         this.abbrechenRueckweg = zurueck;
@@ -916,6 +940,13 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             semesterTabelle.getSelectionModel().select(z);
             semesterTabelle.scrollTo(z);
         });
+    }
+
+    /** Aus dem Lern-Planer mit einem Versuch ohne Datum: das Feld "Datum" ist markiert, mit Blase {@code text} (nach dem Anzeigen). */
+    void datumFehltZeigen(String text) {
+        if (aktuellesFormular != null) {
+            aktuellesFormular.datumFehltZeigen(text);
+        }
     }
 
     private Runnable importOeffner;

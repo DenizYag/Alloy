@@ -56,7 +56,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
     private static final double RECHTS_BREITE = 320;
     /** "Modul" ist fest (gemessen vorher rund 280 px, jetzt die Hälfte): Kürzel genügen, der volle Name steht im Tooltip. */
-    static final double MODUL_BREITE = 140;
+    /** Höchstbreite der Spalte Modul; fest ist sie so breit wie das längste Kürzel (Formularbausteine.modulSpalteNachKuerzel). */
+    static final double MODUL_BREITE = Formularbausteine.MODUL_KUERZEL_MAX;
     /** "Ort" ist die einzige wachsende Spalte (Räume sind oft lang). */
     static final double ORT_MIN = 80;
     /** "⚠ 12/28" in 13 px; mehr Platz hat die Tabelle bei 1280 px nicht (Summe aller Spalten höchstens 920). */
@@ -277,12 +278,12 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                         e -> versuchLoeschen(e.zeile()), e -> !e.istKopf()))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
-        // Endgültige Breiten (px): ⚠ 36 | Modul 140 | Termin 70 | Datum 105 | Uhrzeit 55 | Ort flexibel (mindestens 80) |
+        // Endgültige Breiten (px): ⚠ 36 | Modul fest nach Kürzel (höchstens 140) | Termin 70 | Datum 105 | Uhrzeit 55 | Ort flexibel (mindestens 80) |
         // Verbleibend 90 | Versuch 60 | Ergebnis 72 | Lernplan 72 | Aktionen 72. Nur "Ort" wächst; Gemessenes steht in
         // KlausurLernplanSpalteTest und docs/REGELN-DETAIL.md (A2-B4).
         for (TableColumn<Eintrag, ?> spalte : tabelle.getColumns()) {
             switch (String.valueOf(spalte.getText())) {
-                case "Modul" -> fest(spalte, MODUL_BREITE);
+                case "Modul" -> Formularbausteine.modulSpalteNachKuerzel(spalte, modulService.anzeigeNamen(studiengang.getId()).values());
                 case "Termin" -> fest(spalte, 70);
                 case "Datum" -> fest(spalte, 105);
                 case "Uhrzeit" -> fest(spalte, 55);

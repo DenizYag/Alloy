@@ -49,8 +49,21 @@ final class BereichsChip {
         return breite;
     }
 
+    /** Die Breite des Chips für das längste Wort des Namens: so schmal darf eine Spalte mit umbrechendem Chip werden, ohne dass etwas gekürzt wird. */
+    static double wortBreite(String name) {
+        return name == null ? 0 : java.util.Arrays.stream(name.split("\\s+")).mapToDouble(BereichsChip::breite).max().orElse(0);
+    }
+
     /** Tabellenspalte, die Name und Farbe aus der Zeile liest und den Chip zeigt (linksbündig, nicht sortierbar). */
     static <S> TableColumn<S, S> spalte(String titel, Function<S, String> name, Function<S, String> farbe) {
+        return spalte(titel, name, farbe, false);
+    }
+
+    /**
+     * Wie oben; mit {@code umbrechen} bricht ein langer Name im Chip um (die Zeile wird höher), statt gekürzt zu werden: für die wachsende Spalte "Bereich" im
+     * Klausur-Planer (Nachbesserung 6), deren Breite mindestens {@link #wortBreite} ist.
+     */
+    static <S> TableColumn<S, S> spalte(String titel, Function<S, String> name, Function<S, String> farbe, boolean umbrechen) {
         TableColumn<S, S> spalte = Formularbausteine.spalte(titel, zeile -> zeile);
         spalte.setSortable(false);
         spalte.setCellFactory(s -> new TableCell<>() {
@@ -71,7 +84,12 @@ final class BereichsChip {
                 String chipFarbe = farbe.apply(zeile);
                 String neu = chipName + '\u0000' + chipFarbe;
                 if (getGraphic() == null || !neu.equals(gezeigt)) {
-                    setGraphic(neu(chipName, chipFarbe));
+                    Label chip = neu(chipName, chipFarbe);
+                    if (umbrechen) {
+                        chip.setWrapText(true);
+                        chip.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE); // die Zeile wächst mit, statt die zweite Zeile zu kürzen
+                    }
+                    setGraphic(chip);
                     gezeigt = neu;
                 }
             }
