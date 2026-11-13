@@ -29,8 +29,9 @@ class RechtesFeld extends ScrollPane {
     private VersuchFormular formular;
     private Long formularVersuchId;
 
-    void lernbilanzSetzen(java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> quelle, Runnable lernplanOeffnen) {
-        statistik.lernbilanzSetzen(quelle, lernplanOeffnen);
+    void lernbilanzSetzen(java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> quelle, Runnable lernplanOeffnen,
+                          java.util.function.Consumer<de.studienplaner.service.LernplanService.BestandenImPlan> ausPlanNehmen) {
+        statistik.lernbilanzSetzen(quelle, lernplanOeffnen, ausPlanNehmen);
     }
 
     void importOeffnerSetzen(Runnable oeffnen) {

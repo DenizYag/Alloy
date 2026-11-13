@@ -89,4 +89,21 @@ public final class LernplanWochenplan {
         int letzter = Math.max(0, 24 * 60 - 1 - dauerMinuten) / ZIEH_SCHRITT * ZIEH_SCHRITT;
         return Math.max(0, Math.min(gerundet, letzter));
     }
+
+    /** Eine Zeile der Liste „Material“ im Wochenplan: das Stück und seine Einheit (null = kein Platz). */
+    public record MaterialZeile(MaterialPlatzierung.Stueck stueck, LernplanAnalyse.Einheit einheit) { }
+
+    /**
+     * Die Liste „Material“ (Lauf Regeln-Anzeigen): alle Stücke chronologisch nach ihrer Freigabe (dann Abgabe und Titel), ein Stück ohne Platz steht an seiner Stelle,
+     * nicht unten.
+     */
+    public static java.util.List<MaterialZeile> materialZeilen(java.util.Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stuecke,
+                                                                java.util.List<MaterialPlatzierung.Stueck> ohnePlatz) {
+        java.util.List<MaterialZeile> zeilen = new java.util.ArrayList<>();
+        stuecke.forEach((einheit, stueck) -> zeilen.add(new MaterialZeile(stueck, einheit)));
+        ohnePlatz.forEach(stueck -> zeilen.add(new MaterialZeile(stueck, null)));
+        zeilen.sort(java.util.Comparator.comparing((MaterialZeile z) -> z.stueck().freigabe()).thenComparing(z -> z.stueck().faellig())
+                .thenComparing(z -> z.stueck().titel(), java.util.Comparator.comparingInt(String::length).thenComparing(java.util.Comparator.naturalOrder())));
+        return zeilen;
+    }
 }

@@ -187,6 +187,12 @@ class LernplanWochenplanTest {
     void imAblaufFuehrtWeiterZumWochenplanMitDerEchtenAnalyseOhneVerdraengteLeiste() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             LernplanService dienst = new LernplanService(null, null, null, null, null, null, null, null) {
+            @Override // Lauf Regeln-Anzeigen: Schritt 2 zeigt die Termine ohne die ersetzten Einheiten; der Stub hat keine Datenbank
+            public java.util.List<de.studienplaner.service.KalenderTermin> belegteTermine(Long profilId, de.studienplaner.service.LernplanEntwurf entwurf,
+                                                                                   java.time.LocalDate von, java.time.LocalDate bis) {
+                return belegteTermine(profilId, von, bis);
+            }
+
                 @Override
                 public LocalDate heute() {
                     return HEUTE;

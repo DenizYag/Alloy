@@ -166,11 +166,11 @@ class Nachbesserung5UiTest {
                 dialog.limitFuerTest().fire(); // Tageslimit heute überschreiten: An
                 assertThat(dialog.zeilenFuerTest().get(0).neu().datum()).as("jetzt heute").isEqualTo(HEUTE);
                 assertThat(dialog.zeilenFuerTest().get(0).limitUeberschritten()).isTrue();
-                assertThat(dialog.limitWarnungFuerTest()).isEqualTo("⚠ 1 Einheit liegt heute über dem Tageslimit.");
+                assertThat(dialog.limitWarnungFuerTest()).isEqualTo("⚠ 1 Einheit liegt über dem Tageslimit." /* Lauf Regeln-Anzeigen: gilt für jede Wahl */);
                 assertThat(dialog.grundFuerTest()).as("alles liegt heute").isEmpty();
 
                 dialog.abWahlFuerTest().setValue(NachholenService.Ab.MORGEN);
-                assertThat(dialog.limitFuerTest().isSelected()).as("bei Morgen ist der Schalter aus und gesperrt").isFalse();
+                assertThat(dialog.limitFuerTest().isSelected()).as("Lauf Regeln-Anzeigen: der Schalter bleibt an, er gilt für jede Wahl").isTrue();
                 assertThat(dialog.zeilenFuerTest().get(0).neu().datum()).isAfterOrEqualTo(HEUTE.plusDays(1));
                 assertThat(dialog.grundFuerTest()).isEmpty();
                 assertThat(dialog.limitWarnungFuerTest()).isEmpty();

@@ -98,6 +98,8 @@ class KalenderZiehenTest {
     private JobService jobService;
     @Autowired
     private LernplanService lernplan;
+    @Autowired
+    private EinstellungService einstellung;
 
     private Long profil;
     private Long modul;
@@ -255,8 +257,10 @@ class KalenderZiehenTest {
             return null;
         });
         assertThat(termine(DI)).as("B bleibt am alten Platz").anyMatch(t -> "Lerneinheit B".equals(t.titel()) && t.start().toLocalTime().equals(LocalTime.of(18, 0)));
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> kalender.zeitVerschieben(termine(DI).get(0).eintragId(), DI, MO, LocalTime.of(20, 30), 60))
-                .hasMessage(KalenderZiehen.GRUND_UEBERLAPPT);
+        // Lauf Regeln-Anzeigen: die Prüfung kommt aus Verteilerregeln.abstandsverstoss (eine Funktion für alle Wege), nicht mehr aus KalenderZiehen
+        KalenderTermin b = termine(DI).get(0);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> lernplan.kalenderVerschieben(profil, b, MO, LocalTime.of(20, 30)))
+                .hasMessage(de.studienplaner.service.VerteilerText.EINHEIT);
     }
 
     @Test
@@ -285,19 +289,23 @@ class KalenderZiehenTest {
         for (KalenderArt art : List.of(KalenderArt.LERNEINHEIT, KalenderArt.VORLESUNG, KalenderArt.UEBUNG, KalenderArt.SONSTIGES_TERMIN)) {
             assertThat(KalenderZiehen.grundNichtVerschiebbar(art)).isEmpty();
         }
-        assertThat(KalenderZiehen.ueberlappt(LocalTime.of(8, 0), LocalTime.of(9, 0), LocalTime.of(9, 0), LocalTime.of(10, 0))).as("Aneinanderstoßen ist keine Überlappung").isFalse();
-        assertThat(KalenderZiehen.ueberlappt(LocalTime.of(8, 0), LocalTime.of(9, 30), LocalTime.of(9, 0), LocalTime.of(10, 0))).isTrue();
     }
 
+    /** Lauf Regeln-Anzeigen: Pausen sperren jetzt hart (eine Prüfung für alle Wege); weich bleibt das Tageslimit. */
     @Test
-    void weicheRegelnWarnenAberSperrenNie() {
+    void pauseOhneAbstandIstGesperrtTageslimitWarntNur() {
+        einstellung.setzen(profil, de.studienplaner.service.Option.LERN_TAGESLIMIT, 2);
         einheit("Lerneinheit A", MO, LocalTime.of(20, 0), LocalTime.of(21, 30));
-        Long b = einheit("Lerneinheit B", DI, LocalTime.of(18, 0), LocalTime.of(19, 30));
+        Long b = einheit("Lerneinheit B", DI, LocalTime.of(15, 0), LocalTime.of(16, 30));
         KalenderTermin t = termine(DI).stream().filter(x -> x.eintragId().equals(b)).findFirst().orElseThrow();
 
-        List<String> warnungen = lernplan.kalenderVerschieben(profil, t, MO, LocalTime.of(21, 30)); // direkt nach A, ohne Pause
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> lernplan.kalenderVerschieben(profil, t, MO, LocalTime.of(21, 30))) // direkt nach A, ohne Pause
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Pause");
+        assertThat(termine(DI)).as("gesperrt: nichts gespeichert").anyMatch(x -> x.eintragId().equals(b));
 
-        assertThat(warnungen).as("orange Warnung, gespeichert wird trotzdem").isNotEmpty();
-        assertThat(termine(MO)).anyMatch(x -> x.eintragId().equals(b) && x.start().toLocalTime().equals(LocalTime.of(21, 30)));
+        List<String> warnungen = lernplan.kalenderVerschieben(profil, t, MO, LocalTime.of(17, 0)); // mit Pause, aber über dem Tageslimit von 2 Stunden
+
+        assertThat(warnungen).as("orange Warnung, gespeichert wird trotzdem").contains(de.studienplaner.service.VerteilerText.tageslimit(2));
+        assertThat(termine(MO)).anyMatch(x -> x.eintragId().equals(b) && x.start().toLocalTime().equals(LocalTime.of(17, 0)));
     }
 }

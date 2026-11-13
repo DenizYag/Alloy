@@ -514,21 +514,22 @@ final class LernplanWochenplanAnsicht extends HBox {
         VBox liste = new VBox();
         liste.getStyleClass().add("lern-material-inhalt");
         int zeilen = 0;
-        for (Map.Entry<Einheit, MaterialPlatzierung.Stueck> e : geordnet) {
-            Button zeile = new Button(MaterialplanText.materialZeile(e.getValue(), e.getKey().datum(), e.getKey().beginn()));
-            zeile.getStyleClass().add("lern-material-zeile");
-            zeile.setWrapText(true);
-            zeile.setMaxWidth(Double.MAX_VALUE);
-            LocalDate tag = e.getKey().datum();
-            zeile.setOnAction(event -> wechsle(LernplanWochenplan.montag(tag)));
-            liste.getChildren().add(zeile);
-            zeilen++;
-        }
-        for (MaterialPlatzierung.Stueck s : ohnePlatz) {
-            Label zeile = new Label(MaterialplanText.materialOhnePlatz(s.titel()));
-            zeile.getStyleClass().addAll("lern-material-zeile", "lern-material-ohne");
-            zeile.setMaxWidth(Double.MAX_VALUE);
-            liste.getChildren().add(zeile);
+        // chronologisch; ein Stück ohne Platz steht an seiner Stelle (LernplanWochenplan.materialZeilen)
+        for (LernplanWochenplan.MaterialZeile z : LernplanWochenplan.materialZeilen(stuecke, ohnePlatz)) {
+            if (z.einheit() == null) {
+                Label zeile = new Label(MaterialplanText.materialOhnePlatz(z.stueck().titel()));
+                zeile.getStyleClass().addAll("lern-material-zeile", "lern-material-ohne");
+                zeile.setMaxWidth(Double.MAX_VALUE);
+                liste.getChildren().add(zeile);
+            } else {
+                Button zeile = new Button(MaterialplanText.materialZeile(z.stueck(), z.einheit().datum(), z.einheit().beginn()));
+                zeile.getStyleClass().add("lern-material-zeile");
+                zeile.setWrapText(true);
+                zeile.setMaxWidth(Double.MAX_VALUE);
+                LocalDate tag = z.einheit().datum();
+                zeile.setOnAction(event -> wechsle(LernplanWochenplan.montag(tag)));
+                liste.getChildren().add(zeile);
+            }
             zeilen++;
         }
         javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(liste);

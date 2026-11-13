@@ -132,7 +132,7 @@ class Nachbesserung5RegelnTest {
         assertThat(NachholenService.Ab.values()).extracting(NachholenService.Ab::tage).containsExactly(0, 1, 3, 7);
         assertThat(java.util.Arrays.stream(NachholenService.Ab.values()).map(LernHeuteText::abText)).containsExactly("Heute", "Morgen", "In 3 Tagen", "In 1 Woche");
         assertThat(LernHeuteText.AB_TITEL).isEqualTo("Nachholen ab");
-        assertThat(LernHeuteText.LIMIT_SCHALTER).isEqualTo("Tageslimit heute überschreiten");
+        assertThat(LernHeuteText.LIMIT_SCHALTER).isEqualTo("Tageslimit überschreiten"); // Lauf Regeln-Anzeigen: gilt für jede Wahl, nicht nur Heute
         assertThat(LernHeuteText.limitWarnung(1)).doesNotContain("…");
     }
 

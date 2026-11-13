@@ -175,9 +175,9 @@ public class KalenderService {
     }
 
     /**
-     * Verschiebt ein Vorkommen mit der Maus (Wochen- und Tagesansicht) auf ein anderes Datum und einen anderen Beginn; die Dauer bleibt. Die Regeln stehen in
-     * {@link KalenderZiehen}: nicht jede Art ist verschiebbar, Lerneinheiten dürfen sich nie überlappen, die Fenster-Sperre des Materials gilt wie im Formular
-     * ({@link #materialSperre}). Weiche Regeln (Tageslimit, Pausen) prüft {@link LernplanService#kalenderVerschieben}.
+     * Verschiebt ein Vorkommen mit der Maus (Wochen- und Tagesansicht) auf ein anderes Datum und einen anderen Beginn; die Dauer bleibt. Nicht jede Art ist
+     * verschiebbar ({@link KalenderZiehen}), die Fenster-Sperre des Materials gilt wie im Formular ({@link #materialSperre}). Überlappung und Abstand prüft vorher
+     * {@link LernplanService#kalenderVerschieben} mit {@link Verteilerregeln#abstandsverstoss}.
      *
      * @throws IllegalArgumentException mit dem Grund, wenn der Zug nicht erlaubt ist; dann ändert sich nichts
      */
@@ -190,14 +190,6 @@ public class KalenderService {
             throw new IllegalArgumentException(KalenderZiehen.GRUND_TAGESENDE);
         }
         LocalTime neuesEnde = neuerBeginn.plusMinutes(dauerMinuten);
-        if (e.getArt() == KalenderArt.LERNEINHEIT) {
-            boolean belegt = termineImZeitraum(e.getStudiengang().getId(), neuesDatum, neuesDatum).stream()
-                    .filter(t -> t.art() == KalenderArt.LERNEINHEIT && t.ende() != null && !(t.eintragId().equals(eintragId) && t.ursprungStart().toLocalDate().equals(ursprung)))
-                    .anyMatch(t -> KalenderZiehen.ueberlappt(neuerBeginn, neuesEnde, t.start().toLocalTime(), t.ende().toLocalTime()));
-            if (belegt) {
-                throw new IllegalArgumentException(KalenderZiehen.GRUND_UEBERLAPPT);
-            }
-        }
         if (!istSerie(eintragId)) {
             KalenderEingabe alt = zeile(e).eingabe();
             eintragAendern(eintragId, new KalenderEingabe(alt.art(), alt.titel(), alt.modulId(), alt.kommentar(), alt.ort(), Set.of(neuesDatum.getDayOfWeek()),

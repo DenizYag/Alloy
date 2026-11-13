@@ -169,6 +169,12 @@ class LernplanSeiteTest {
     /** Ein Dienst mit festen Daten statt Datenbank: das Ergebnis je Modul ist von Hand gebaut (Zielzeit nach Stufe, feste Möglichkeit). */
     static LernplanService dienst(List<Spez> module) {
         return new LernplanService(null, null, null, null, null, null, null, null) {
+            @Override // Lauf Regeln-Anzeigen: Schritt 2 zeigt die Termine ohne die ersetzten Einheiten; der Stub hat keine Datenbank
+            public java.util.List<de.studienplaner.service.KalenderTermin> belegteTermine(Long profilId, de.studienplaner.service.LernplanEntwurf entwurf,
+                                                                                   java.time.LocalDate von, java.time.LocalDate bis) {
+                return belegteTermine(profilId, von, bis);
+            }
+
             @Override
             public LocalDate heute() {
                 return HEUTE;
@@ -1291,6 +1297,12 @@ class LernplanSeiteTest {
         f.speichern(1L, EntwurfService.Art.LERNPLAN, "3", 1, "Mein Entwurf", de.studienplaner.service.EntwurfJson.schreiben(e.alsDaten()));
         f.speichern(1L, EntwurfService.Art.LERNPLAN, "4", 0, "Kaputter Entwurf", "{kaputt");
         LernplanService dienst = new LernplanService(null, null, null, null, null, null, null, null) {
+            @Override // Lauf Regeln-Anzeigen: Schritt 2 zeigt die Termine ohne die ersetzten Einheiten; der Stub hat keine Datenbank
+            public java.util.List<de.studienplaner.service.KalenderTermin> belegteTermine(Long profilId, de.studienplaner.service.LernplanEntwurf entwurf,
+                                                                                   java.time.LocalDate von, java.time.LocalDate bis) {
+                return belegteTermine(profilId, von, bis);
+            }
+
             @Override public LocalDate heute() { return HEUTE; }
             @Override public String semesterName(Long profilId, int nummer) { return de.studienplaner.service.SemesterName.name(nummer, 1, HEUTE); }
             @Override public List<LernplanPlan> plaene(Long profilId) { return List.of(new LernplanPlan("Fertig", "SoSe 2026", false, List.of())); }
@@ -1548,6 +1560,12 @@ class LernplanSeiteTest {
                 assertThat(h.nav().geheZu(Navigationsziel.KALENDER)).isTrue();
                 assertThat(h.gezeigt()).contains("Kalender");
                 LernplanService dienst = new LernplanService(null, null, null, null, null, null, null, null) {
+            @Override // Lauf Regeln-Anzeigen: Schritt 2 zeigt die Termine ohne die ersetzten Einheiten; der Stub hat keine Datenbank
+            public java.util.List<de.studienplaner.service.KalenderTermin> belegteTermine(Long profilId, de.studienplaner.service.LernplanEntwurf entwurf,
+                                                                                   java.time.LocalDate von, java.time.LocalDate bis) {
+                return belegteTermine(profilId, von, bis);
+            }
+
                     @Override public LocalDate heute() { return HEUTE; }
                     @Override public List<LernplanPlan> plaene(Long profilId) { return List.of(); }
                     @Override public List<Long> modulIds(Long profilId, LernplanEntwurf entwurf) { return List.of(1L); }

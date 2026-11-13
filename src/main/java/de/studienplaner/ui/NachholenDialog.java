@@ -41,6 +41,7 @@ final class NachholenDialog {
     private final Label keinPlatz = new Label();
     private final javafx.scene.control.ComboBox<NachholenService.Ab> abWahl = new javafx.scene.control.ComboBox<>();
     private final SchalterZelle limit = new SchalterZelle(LernHeuteText.LIMIT_SCHALTER);
+    private final Label limitHinweis = new Label(LernHeuteText.LIMIT_HINWEIS);
     private final Label grundZeile = new Label();
     private final Label limitZeile = new Label();
     private final Stage fenster = new Stage();
@@ -93,7 +94,7 @@ final class NachholenDialog {
         schliessen.setOnAction(event -> fenster.close());
         HBox knoepfe = new HBox(10, verschiebenGrund, schliessen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        // Nachholen ab (Heute, Morgen, In 3 Tagen, In 1 Woche) und der Schalter "Tageslimit heute überschreiten" (nur bei Heute, Standard aus)
+        // Nachholen ab (Heute, Morgen, In 3 Tagen, In 1 Woche) und der Schalter "Tageslimit überschreiten" (für jede Wahl, Standard aus)
         abWahl.getItems().setAll(NachholenService.Ab.values());
         abWahl.setConverter(new javafx.util.StringConverter<>() {
             @Override
@@ -107,17 +108,13 @@ final class NachholenDialog {
             }
         });
         abWahl.setValue(NachholenService.Ab.HEUTE);
-        abWahl.valueProperty().addListener((o, alt, neuAb) -> {
-            limit.setGesperrt(neuAb == NachholenService.Ab.HEUTE ? null : LernHeuteText.LIMIT_TIPP);
-            if (neuAb != NachholenService.Ab.HEUTE) {
-                limit.setSelected(false);
-            }
-            neuLaden();
-        });
+        abWahl.valueProperty().addListener((o, alt, neuAb) -> neuLaden());
         limit.setGesperrt(null);
+        limitHinweis.getStyleClass().add("materialplan-hinweis");
+        limitHinweis.setMinWidth(Region.USE_PREF_SIZE);
         limit.selectedProperty().addListener((o, alt, an) -> neuLaden());
         Label abBeschriftung = Formularbausteine.beschriftung(LernHeuteText.AB_TITEL);
-        HBox auswahl = new HBox(10, abBeschriftung, abWahl, limit);
+        HBox auswahl = new HBox(10, abBeschriftung, abWahl, limit, limitHinweis);
         auswahl.setAlignment(Pos.CENTER_LEFT);
         grundZeile.getStyleClass().add("lern-ueberfaellig"); // orange, mit ⚠ (nie nur Farbe)
         grundZeile.setWrapText(true);
@@ -157,6 +154,7 @@ final class NachholenDialog {
         int ueber = (int) vorschlaege.stream().filter(NachholenService.Vorschlag::limitUeberschritten).count();
         limitZeile.setText(ueber == 0 ? "" : "⚠ " + LernHeuteText.limitWarnung(ueber));
         Formularbausteine.sichtbar(limitZeile, ueber > 0);
+        Formularbausteine.sichtbar(limitHinweis, limit.isSelected());
         int ohnePlatz = (int) vorschlaege.stream().filter(v -> v.neu() == null).count();
         keinPlatz.setText(ohnePlatz == 0 ? "" : "⚠ " + LernHeuteText.keinPlatzWarnung(ohnePlatz));
         Formularbausteine.sichtbar(keinPlatz, ohnePlatz > 0);

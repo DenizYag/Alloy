@@ -281,7 +281,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         LocalDate erste = LernplanWochenplan.ersteWoche(entwurf.planStart(), service.heute());
         LocalDate letzte = LernplanWochenplan.letzteWoche(erste, ergebnis.einheiten(), ergebnis.module());
         LernplanWochenplanAnsicht ansicht = new LernplanWochenplanAnsicht(ergebnis, service.anzeigeNamen(profilId),
-                service.belegteTermine(profilId, erste, letzte.plusDays(6)), entwurf.lernfrei(), service.heute(), entwurf.planStart(), () -> {
+                service.belegteTermine(profilId, entwurf, erste, letzte.plusDays(6)), entwurf.lernfrei(), service.heute(), entwurf.planStart(), () -> {
                     entwurf.verschiebungenLeeren(); // "Neu berechnen" beginnt wieder mit dem Vorschlag der Analyse
                     entwurf.setMischStart(null); // und mit der Standard-Verteilung
                     ziehWarnung = null;

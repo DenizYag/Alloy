@@ -16,7 +16,10 @@ public final class LernbilanzText {
 
     public static final String PANEL_KEIN_PLAN = "Noch kein Lern-Plan für dieses Modul.";
     public static final String PANEL_LINK = "Zum Lern-Planer";
+    /** Orange Warnung in Lern-Planer und Klausur-Planer (eine Stelle für beide), dazu der Knopf {@link #AUS_PLAN_NEHMEN}. */
     public static final String PANEL_BESTANDEN = "Modul ist schon bestanden.";
+    public static final String AUS_PLAN_NEHMEN = "Aus Lern-Plan nehmen";
+    public static final String AUS_PLAN_GENOMMEN = "Das Modul ist aus dem Lern-Plan genommen.";
 
     /** Stunden kurz: "12 h", bei Bruchteilen mit einer Stelle ("12,5 h"). */
     public static String stunden(long minuten) {

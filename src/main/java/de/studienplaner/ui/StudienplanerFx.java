@@ -401,7 +401,8 @@ public class StudienplanerFx extends Application {
                             .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)))).map(datei -> datei.getFileName().toString()));
             ansicht.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
             ansicht.lernbilanzSetzen(nr -> lernplanService.lernbilanz(aktuellesProfil.getId(), nr));
-            ansicht.lernbilanzPanelSetzen(lernplanService::lernbilanzPanel, () -> nav.geheZu(Navigationsziel.LERNPLANER));
+            ansicht.lernbilanzPanelSetzen(lernplanService::lernbilanzPanel, () -> nav.geheZu(Navigationsziel.LERNPLANER),
+                    b -> lernplanService.ausPlanNehmen(b.planId(), b.modulId()));
             zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
         });
         nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,
@@ -476,6 +477,10 @@ public class StudienplanerFx extends Application {
                         Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernplanText.ERFOLG_GELOESCHT);
                     }
                 });
+        ansicht.bestandenSetzen(() -> lernplanService.bestandeneImPlan(profilId), b -> {
+            lernplanService.ausPlanNehmen(b.planId(), b.modulId());
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernbilanzText.AUS_PLAN_GENOMMEN);
+        });
         LernplanHeuteAnsicht heute = new LernplanHeuteAnsicht(spring.getBean(de.studienplaner.service.NachholenService.class), profilId,
                 kalenderService::heute, () -> layout.getScene().getWindow());
         zeigeUnterseite(new LernplanSeite(ansicht, heute), Navigationsziel.LERNPLANER);

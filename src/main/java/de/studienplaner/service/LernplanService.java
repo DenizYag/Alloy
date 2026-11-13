@@ -208,6 +208,24 @@ public class LernplanService {
     }
 
     /**
+     * Wie oben für Schritt 2 des Entwurfs: ohne die offenen Einheiten, die das Speichern ersetzt (dieselbe Menge wie beim Speichern und in der Analyse,
+     * {@link #ersetzte}, dazu die automatischen Einheiten des Materialplans, die der Plan übernimmt). So zeigt der Wochenplan genau, was nach dem Speichern steht.
+     */
+    public List<KalenderTermin> belegteTermine(Long profilId, LernplanEntwurf entwurf, LocalDate von, LocalDate bis) {
+        Set<Long> weg = new java.util.HashSet<>(ersetzte(entwurf));
+        weg.addAll(vorbereiten(profilId, entwurf).autoLoeschen());
+        return belegteTermine(profilId, von, bis).stream().filter(t -> !weg.contains(t.eintragId())).toList();
+    }
+
+    /** Die offenen Einheiten ab heute des bearbeiteten Plans: Speichern ersetzt sie, darum zählen sie weder als geplant noch als belegt. */
+    private Set<Long> ersetzte(LernplanEntwurf entwurf) {
+        LocalDate heute = heute();
+        return entwurf.planId() == null ? Set.of() : kalenderRepository.findByLernplanId(entwurf.planId()).stream()
+                .filter(e -> !e.getStartdatum().isBefore(heute) && kalenderService.erledigteVorkommen(e.getId()).isEmpty())
+                .map(Kalendereintrag::getId).collect(Collectors.toSet());
+    }
+
+    /**
      * Die Umgebung für Platzsuche und Regelprüfung einzelner Lerneinheiten ({@link Verteilerregeln}) zwischen zwei Tagen: die Lernoptionen des
      * Profils, die belegten Zeiten (feste Termine, Arbeit, Klausuren, lernfreie Tage aller Pläne) und die schon vorhandenen Lerneinheiten.
      * Nur lesend.
@@ -290,6 +308,7 @@ public class LernplanService {
                 continue;
             }
             if (woche == null || LernplanMischer.andereTage(inWoche(aktuell, woche), inWoche(neu, woche))) {
+                entwurf.verschiebungenLeeren(); // wie "Neu berechnen": die neue Verteilung beginnt ohne Verschiebungen von Hand
                 entwurf.setMischStart(wert);
                 return true;
             }
@@ -298,6 +317,7 @@ public class LernplanService {
         if (irgendeine == null) {
             return false;
         }
+        entwurf.verschiebungenLeeren();
         entwurf.setMischStart(irgendeine);
         return true;
     }
@@ -361,7 +381,10 @@ public class LernplanService {
         // Von Hand verschobene Einheiten (Ziehen im Wochenplan) liegen über dem Vorschlag; Speichern, Wochenplan und Übersicht sehen dasselbe.
         for (LernplanEntwurf.Verschiebung v : entwurf.verschiebungen()) {
             int index = einheiten.indexOf(v.original());
-            if (index >= 0) {
+            List<LernplanAnalyse.Einheit> ohne = new ArrayList<>(einheiten);
+            ohne.remove(v.original());
+            // Eine Verschiebung von Hand, die nach "Neu mischen" auf eine andere Einheit fiele, gilt nicht (dieselbe Prüfung wie überall)
+            if (index >= 0 && Verteilerregeln.abstandsverstoss(vor.eingabe().belegt(), ohne, v.neu()).isEmpty()) {
                 einheiten.set(index, v.neu());
                 if (stueck.containsKey(v.original())) {
                     stueck.put(v.neu(), stueck.get(v.original()));
@@ -391,19 +414,9 @@ public class LernplanService {
      * @param neu der neue Platz; {@code alt} ist der gezeigte, bisherige Platz (er zählt nicht mehr als belegt)
      */
     public List<String> verschiebenPruefen(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
-        LocalDate von = (alt.datum().isBefore(neu.datum()) ? alt.datum() : neu.datum()).minusDays(1);
-        LocalDate bis = (alt.datum().isAfter(neu.datum()) ? alt.datum() : neu.datum()).plusDays(1);
-        Platzkontext kontext = platzkontext(profilId, von, bis);
-        List<LernplanAnalyse.Belegt> belegt = new ArrayList<>(kontext.belegt());
-        for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
-            for (LocalDate tag = z.von(); !tag.isAfter(z.bis()); tag = tag.plusDays(1)) {
-                belegt.add(LernplanAnalyse.Belegt.ganzerTag(tag));
-            }
-        }
-        AnalyseDetail detail = analyseDetail(profilId, entwurf);
-        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(detail.ergebnis().einheiten());
-        andere.remove(alt);
-        andere.remove(neu); // die Analyse kennt die Verschiebung schon, wenn sie gespeichert ist
+        Platzkontext kontext = platzkontext(profilId, neu.datum(), neu.datum());
+        List<LernplanAnalyse.Belegt> belegt = verschiebenBelegt(profilId, entwurf, alt, neu);
+        List<LernplanAnalyse.Einheit> andere = ohneGezogene(analyseDetail(profilId, entwurf), alt, neu);
         // Das Fenster eines Material-Stücks prüft nur die Sperre (verschiebenSperre, MaterialPlatzierung.fensterSperre); hier stehen die weichen Regeln.
         return new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), belegt, andere, neu));
     }
@@ -424,9 +437,40 @@ public class LernplanService {
      * ({@link #verschiebenPruefen}).
      */
     public java.util.Optional<String> verschiebenSperre(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
-        Map<LernplanAnalyse.Einheit, MaterialPlatzierung.Stueck> stuecke = materialStuecke(profilId, entwurf);
-        MaterialPlatzierung.Stueck stueck = stuecke.get(alt) != null ? stuecke.get(alt) : stuecke.get(neu);
-        return stueck == null ? java.util.Optional.empty() : MaterialPlatzierung.fensterSperre(stueck, neu.datum(), neu.beginn(), neu.dauerMinuten(), kalenderService.jetzt());
+        AnalyseDetail detail = analyseDetail(profilId, entwurf);
+        MaterialPlatzierung.Stueck stueck = detail.stueck().get(alt) != null ? detail.stueck().get(alt) : detail.stueck().get(neu);
+        java.util.Optional<String> fenster = stueck == null ? java.util.Optional.empty()
+                : MaterialPlatzierung.fensterSperre(stueck, neu.datum(), neu.beginn(), neu.dauerMinuten(), kalenderService.jetzt());
+        if (fenster.isPresent()) {
+            return fenster;
+        }
+        // Überlappung und Abstand sperren hart (dieselbe Prüfung wie Verteiler und Kalender); Tageslimit und Ähnliches bleiben Warnungen
+        return Verteilerregeln.abstandsverstoss(verschiebenBelegt(profilId, entwurf, alt, neu), ohneGezogene(detail, alt, neu), neu);
+    }
+
+    /**
+     * Die übrigen Einheiten bei einem Zug: ohne die gezogene. Steht die Verschiebung schon im Entwurf, liegt sie an ihrem neuen Platz und nur dieser fällt weg; eine
+     * andere Einheit, die zufällig genau dort liegt, bleibt in der Liste (sonst sähe die Prüfung die Überlappung nicht).
+     */
+    private static List<LernplanAnalyse.Einheit> ohneGezogene(AnalyseDetail detail, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
+        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(detail.ergebnis().einheiten());
+        if (!andere.remove(alt)) {
+            andere.remove(neu);
+        }
+        return andere;
+    }
+
+    /** Die belegten Zeiten um einen Zug im Wochenplan: Termine, Arbeit, lernfreie Tage aller Pläne und die des Entwurfs. */
+    private List<LernplanAnalyse.Belegt> verschiebenBelegt(Long profilId, LernplanEntwurf entwurf, LernplanAnalyse.Einheit alt, LernplanAnalyse.Einheit neu) {
+        LocalDate von = (alt.datum().isBefore(neu.datum()) ? alt.datum() : neu.datum()).minusDays(1);
+        LocalDate bis = (alt.datum().isAfter(neu.datum()) ? alt.datum() : neu.datum()).plusDays(1);
+        List<LernplanAnalyse.Belegt> belegt = new ArrayList<>(platzkontext(profilId, von, bis).belegt());
+        for (LernfreieZeit.Zeitraum z : entwurf.lernfrei()) {
+            for (LocalDate tag = z.von(); !tag.isAfter(z.bis()); tag = tag.plusDays(1)) {
+                belegt.add(LernplanAnalyse.Belegt.ganzerTag(tag));
+            }
+        }
+        return belegt;
     }
 
     /** Leere Prüfungsform gilt als Klausur; Referat, Ausarbeitung, Praktikumsabschluss usw. sind keine. */
@@ -455,9 +499,7 @@ public class LernplanService {
         // Datumsregel: erledigt zählt nur im Zeitraum des Semesters des Plans.
         SemesterDatum.Zeitraum semester = semesterZeitraum(profilId, entwurf.semester().nummer());
         // Beim Bearbeiten ersetzen die neuen Einheiten die offenen ab heute: Sie zählen weder als geplant noch als belegt.
-        Set<Long> ersetzte = entwurf.planId() == null ? Set.of() : kalenderRepository.findByLernplanId(entwurf.planId()).stream()
-                .filter(e -> !e.getStartdatum().isBefore(heute) && kalenderService.erledigteVorkommen(e.getId()).isEmpty())
-                .map(Kalendereintrag::getId).collect(Collectors.toSet());
+        Set<Long> ersetzte = ersetzte(entwurf);
         LocalDate abTag = entwurf.planStart().minusMonths(6).isBefore(semester.von()) ? entwurf.planStart().minusMonths(6) : semester.von();
         LocalDate bisTag = letzte.isAfter(semester.bis()) ? letzte : semester.bis();
         List<KalenderTermin> alle = kalenderService.termineImZeitraum(profilId, abTag, bisTag).stream()
@@ -678,7 +720,7 @@ public class LernplanService {
             return LernbilanzPanel.keinPlan();
         }
         if (modul.bestandene() > 0) {
-            return LernbilanzPanel.bestanden();
+            return LernbilanzPanel.bestanden(bestandeneImPlan(profilId).stream().filter(b -> b.modulId() == kopf.modulId()).findFirst().orElse(null));
         }
         if (kopf.semester() == null) {
             return LernbilanzPanel.keinPlan();
@@ -710,19 +752,65 @@ public class LernplanService {
     @Transactional // schreibend, auch wenn der Dienst sonst nur liest
     public List<String> kalenderVerschieben(Long profilId, KalenderTermin termin, LocalDate neuesDatum, java.time.LocalTime neuerBeginn) {
         int dauer = (int) Duration.between(termin.start(), termin.ende()).toMinutes();
+        Long modulId = termin.art() != KalenderArt.LERNEINHEIT ? null
+                : modulService.bestandVon(profilId).stream().filter(b -> b.name().equals(termin.modulName())).map(ModulBestand::id).findFirst().orElse(null);
+        LernplanAnalyse.Einheit neu = modulId == null ? null
+                : new LernplanAnalyse.Einheit(modulId, neuesDatum, neuerBeginn.getHour() * 60 + neuerBeginn.getMinute(), dauer);
+        List<LernplanAnalyse.Einheit> andere = new ArrayList<>();
+        Platzkontext kontext = null;
+        if (neu != null) {
+            // Überlappung und Abstand: dieselbe Prüfung wie alle anderen Wege; die Einheit selbst (alter Platz) zählt nicht mit
+            kontext = platzkontext(profilId, neuesDatum.minusDays(1), neuesDatum.plusDays(1));
+            LernplanAnalyse.Einheit alt = new LernplanAnalyse.Einheit(modulId, termin.start().toLocalDate(), termin.start().getHour() * 60 + termin.start().getMinute(), dauer);
+            andere.addAll(kontext.einheiten());
+            andere.remove(alt);
+            Verteilerregeln.abstandsverstoss(kontext.belegt(), andere, neu).ifPresent(grund -> {
+                throw new IllegalArgumentException(grund);
+            });
+        }
         kalenderService.zeitVerschieben(termin.eintragId(), termin.ursprungStart().toLocalDate(), neuesDatum, neuerBeginn, dauer);
-        if (termin.art() != KalenderArt.LERNEINHEIT) {
-            return List.of();
+        return neu == null ? List.of() : new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, neu));
+    }
+
+    /** Ein bestandenes Modul (Note oder Status Bestanden), das noch in einem Lern-Plan steht; {@code offene} = seine offenen Einheiten ab heute. */
+    public record BestandenImPlan(Long planId, long modulId, String modul, int offene) { }
+
+    /** Alle bestandenen Module, die noch in einem Lern-Plan des Profils stehen (für die orange Warnung in Lern-Planer und Klausur-Planer). Nur lesend. */
+    @Transactional(readOnly = true)
+    public List<BestandenImPlan> bestandeneImPlan(Long profilId) {
+        Map<Long, String> bestanden = modulService.modulListe(profilId).stream().filter(z -> z.status() == de.studienplaner.model.ModulStatus.BESTANDEN)
+                .collect(Collectors.toMap(ModulZeile::id, ModulZeile::name, (a, b) -> a));
+        List<BestandenImPlan> liste = new ArrayList<>();
+        for (Lernplan plan : lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId)) {
+            for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
+                if (bestanden.containsKey(lm.getModulId())) {
+                    liste.add(new BestandenImPlan(plan.getId(), lm.getModulId(), bestanden.get(lm.getModulId()), offeneDesModuls(plan.getId(), lm.getModulId()).size()));
+                }
+            }
         }
-        Long modulId = modulService.bestandVon(profilId).stream().filter(b -> b.name().equals(termin.modulName())).map(ModulBestand::id).findFirst().orElse(null);
-        if (modulId == null) {
-            return List.of();
-        }
-        Platzkontext kontext = platzkontext(profilId, neuesDatum.minusDays(1), neuesDatum.plusDays(1));
-        LernplanAnalyse.Einheit neu = new LernplanAnalyse.Einheit(modulId, neuesDatum, neuerBeginn.getHour() * 60 + neuerBeginn.getMinute(), dauer);
-        List<LernplanAnalyse.Einheit> andere = new ArrayList<>(kontext.einheiten());
-        andere.remove(neu); // die gespeicherte Einheit ist die verschobene selbst
-        return new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, neu));
+        return liste;
+    }
+
+    /**
+     * „Aus Lern-Plan nehmen“: Nur nach dem Klick entfernt; die offenen Einheiten des Moduls ab heute gehen aus dem Kalender, das Modul aus dem Plan. Abgehakte und
+     * vergangene Einheiten bleiben. Nichts geschieht automatisch.
+     *
+     * @return wie viele Einheiten entfernt wurden
+     */
+    @Transactional
+    public int ausPlanNehmen(Long planId, long modulId) {
+        List<Kalendereintrag> offene = offeneDesModuls(planId, modulId);
+        offene.forEach(e -> kalenderService.eintragLoeschen(e.getId()));
+        lernplanModulRepository.findByLernplanId(planId).stream().filter(lm -> lm.getModulId() == modulId).forEach(lernplanModulRepository::delete);
+        kalenderRepository.flush();
+        return offene.size();
+    }
+
+    private List<Kalendereintrag> offeneDesModuls(Long planId, long modulId) {
+        LocalDate heute = heute();
+        return kalenderRepository.findByLernplanId(planId).stream()
+                .filter(e -> e.getModul() != null && e.getModul().getId() == modulId && !e.getStartdatum().isBefore(heute)
+                        && kalenderService.erledigteVorkommen(e.getId()).isEmpty()).toList();
     }
 
     public List<LernplanPlan> plaene(Long profilId) {
@@ -941,13 +1029,26 @@ public class LernplanService {
         return lernplanRepository.findById(planId).orElseThrow(() -> new IllegalArgumentException("Diesen Lernplan gibt es nicht mehr."));
     }
 
+    /**
+     * Eine Lerneinheit im Kalender, die nicht zum Vorschlag gehört (von Hand, anderer Plan, Vergangenes von heute): Sie blockiert ihre Zeit und davor und danach
+     * die Pause zum 2. Modul ({@value LernplanAnalyse#PAUSE_ZWEITES_MODUL} Minuten), weil der Verteiler ihr Modul nicht als gelegt kennt. So liegt nie eine neue
+     * Einheit ohne Mindestabstand daneben.
+     */
+    private static Belegt lerneinheitMitPause(KalenderTermin t) {
+        int von = Math.max(0, t.start().getHour() * 60 + t.start().getMinute() - LernplanAnalyse.PAUSE_ZWEITES_MODUL);
+        int bis = Math.min(24 * 60 - 1, t.ende().getHour() * 60 + t.ende().getMinute() + LernplanAnalyse.PAUSE_ZWEITES_MODUL);
+        return new Belegt(t.start().toLocalDate(), java.time.LocalTime.of(von / 60, von % 60), java.time.LocalTime.of(bis / 60, bis % 60), 0, false, false);
+    }
+
     /** Alle Kalendereinträge mit Uhrzeit blockieren die Lernzeit (ohne Sonderregel), dazu die lernfreien Zeiten des Entwurfs. */
     private static List<Belegt> belegt(List<KalenderTermin> termine, LernplanEntwurf entwurf, LernOptionen optionen) {
         List<Belegt> belegt = new ArrayList<>();
         for (KalenderTermin t : termine) {
             boolean mitUhrzeit = t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT
                     || (t.klausur() != null && !t.klausur().ganztaegig());
-            if (mitUhrzeit && t.ende() != null && t.start().toLocalDate().equals(t.ende().toLocalDate())) {
+            if (mitUhrzeit && t.ende() != null && t.start().toLocalDate().equals(t.ende().toLocalDate()) && t.art() == KalenderArt.LERNEINHEIT) {
+                belegt.add(lerneinheitMitPause(t));
+            } else if (mitUhrzeit && t.ende() != null && t.start().toLocalDate().equals(t.ende().toLocalDate())) {
                 // bei der Arbeit gilt davor und danach max(60 Minuten, Weg) (Annahme: Hin- und Rückweg gleich lang)
                 int weg = t.art() == KalenderArt.ARBEIT && t.arbeit() != null && t.arbeit().wegMinuten() != null ? t.arbeit().wegMinuten() : 0;
                 belegt.add(new Belegt(t.start().toLocalDate(), t.start().toLocalTime(), t.ende().toLocalTime(), weg,

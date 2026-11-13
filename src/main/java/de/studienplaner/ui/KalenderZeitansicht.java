@@ -141,7 +141,7 @@ class KalenderZeitansicht extends VBox {
         int beginn = termin.start().getHour() * 60 + termin.start().getMinute();
         int dauer = termin.ende() == null ? 0 : (int) java.time.Duration.between(termin.start(), termin.ende()).toMinutes();
         knoten.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_PRESSED, e -> {
-            if (e.getButton() != javafx.scene.input.MouseButton.PRIMARY || termin.ende() == null) {
+            if (verschieber == null || e.getButton() != javafx.scene.input.MouseButton.PRIMARY || termin.ende() == null) {
                 return;
             }
             javafx.geometry.Point2D punkt = spalte.sceneToLocal(e.getSceneX(), e.getSceneY());
@@ -241,11 +241,6 @@ class KalenderZeitansicht extends VBox {
         this.tagOeffnen = tagOeffnen;
         this.eintragBearbeiten = eintragBearbeiten;
         this.auswahl = auswahl;
-        this.verschieber = (termin, datum, beginn) -> {
-            service.zeitVerschieben(termin.eintragId(), termin.ursprungStart().toLocalDate(), datum, beginn,
-                    (int) java.time.Duration.between(termin.start(), termin.ende()).toMinutes());
-            return java.util.List.of();
-        };
 
         // Der Inhalt füllt die Höhe; nur wenn sie unter 24 x 18 px fällt, erscheint ein Bildlauf.
         bildlauf.setFitToWidth(true);

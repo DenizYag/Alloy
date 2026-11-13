@@ -220,10 +220,35 @@ final class LernplanAnsicht extends BorderPane {
         if (plan.module().isEmpty()) {
             knoten.add(TrackerRechts.hinweis(LernplanText.PLAN_OHNE_MODULE));
         }
+        List<de.studienplaner.service.LernplanService.BestandenImPlan> bestanden = bestandenQuelle == null ? List.of() : bestandenQuelle.get();
         for (ModulFortschritt m : plan.module()) {
             knoten.add(modulBlock(m));
+            bestanden.stream().filter(b -> b.planId().equals(plan.id()) && b.modul().equals(m.modul())).findFirst()
+                    .ifPresent(b -> knoten.add(bestandenZeile(b)));
         }
         return knoten;
+    }
+
+    private java.util.function.Supplier<List<de.studienplaner.service.LernplanService.BestandenImPlan>> bestandenQuelle;
+    private java.util.function.Consumer<de.studienplaner.service.LernplanService.BestandenImPlan> ausPlanNehmen;
+
+    /** Bestandene Module im Plan: orange Warnung mit Knopf; erst der Klick nimmt das Modul aus dem Plan. */
+    void bestandenSetzen(java.util.function.Supplier<List<de.studienplaner.service.LernplanService.BestandenImPlan>> quelle,
+                         java.util.function.Consumer<de.studienplaner.service.LernplanService.BestandenImPlan> ausPlanNehmen) {
+        this.bestandenQuelle = quelle;
+        this.ausPlanNehmen = ausPlanNehmen;
+    }
+
+    private Node bestandenZeile(de.studienplaner.service.LernplanService.BestandenImPlan b) {
+        Label warnung = new Label("⚠ " + de.studienplaner.service.LernbilanzText.PANEL_BESTANDEN);
+        warnung.getStyleClass().add("lern-ueberfaellig"); // orange, mit ⚠ (nie nur Farbe)
+        warnung.setWrapText(true);
+        Button knopf = new Button(de.studienplaner.service.LernbilanzText.AUS_PLAN_NEHMEN);
+        knopf.setOnAction(event -> {
+            ausPlanNehmen.accept(b);
+            neuLaden();
+        });
+        return new VBox(4, warnung, knopf);
     }
 
     /**

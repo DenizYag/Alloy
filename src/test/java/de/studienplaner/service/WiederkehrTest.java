@@ -142,7 +142,8 @@ class WiederkehrTest {
         assertThat(lernplan.verschiebenSperre(profil, e, gezeigt, new LernplanAnalyse.Einheit(duplikat, MI, 14 * 60, gezeigt.dauerMinuten()))).isPresent();
         assertThat(lernplan.verschiebenSperre(profil, e, gezeigt, new LernplanAnalyse.Einheit(duplikat, MO, 8 * 60, gezeigt.dauerMinuten()))).isPresent();
         LernplanAnalyse.Einheit amAbgabetag = new LernplanAnalyse.Einheit(duplikat, DI, 8 * 60, gezeigt.dauerMinuten());
-        assertThat(lernplan.verschiebenSperre(profil, e, gezeigt, amAbgabetag)).as("endet um 10:00: erlaubt").isEmpty();
+        // Lauf Regeln-Anzeigen: Die Abgabe sperrt nicht (endet um 10:00); der Termin, der dort ab 8:00 liegt, sperrt jetzt hart (eine Prüfung für alle Wege).
+        assertThat(lernplan.verschiebenSperre(profil, e, gezeigt, amAbgabetag)).as("endet um 10:00: die Abgabe sperrt nicht").contains(VerteilerText.TERMIN);
         assertThat(lernplan.verschiebenPruefen(profil, e, gezeigt, amAbgabetag)).as("keine falsche Warnung zur Abgabe").noneMatch(w -> w.contains("abzugeben"));
     }
 

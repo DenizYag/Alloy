@@ -85,17 +85,8 @@ public final class Verteilerregeln {
         if (lernfrei(o, belegt, neu.datum())) {
             liste.add(VerteilerText.LERNFREI);
         }
-        termine(belegt, neu, start, ende, liste);
+        liste.addAll(abstandsverstoesse(belegt, andere, neu));
         List<Einheit> heute = amTag(andere, neu.datum());
-        if (heute.stream().anyMatch(e -> start < e.startMinute() + e.dauerMinuten() && ende > e.startMinute())) {
-            liste.add(VerteilerText.EINHEIT);
-        } else if (!heute.isEmpty()) {
-            LernplanAnalyse.Tag tag = tagVon(heute);
-            if (!LernplanAnalyse.frei(start, neu.dauerMinuten(), neu.modulId(), LernplanAnalyse.rang(tag, neu.modulId()), List.of(), tag)) {
-                liste.add(VerteilerText.pausen(LernplanAnalyse.PAUSE_GLEICHES_MODUL, LernplanAnalyse.PAUSE_ZWEITES_MODUL,
-                        LernplanAnalyse.PAUSE_DRITTES_MODUL));
-            }
-        }
         Set<Long> module = new HashSet<>();
         heute.forEach(e -> module.add(e.modulId()));
         module.add(neu.modulId());
@@ -112,6 +103,33 @@ public final class Verteilerregeln {
     }
 
     /**
+     * Die EINE Prüfung von Überlappung und Abstand für alle Wege (Verteiler, Neu mischen, Neu berechnen, Nachholen, Material-Platzierung, Ziehen im Wochenplan und
+     * im Kalender): Überschneidung mit einem Termin, Überlappung mit einer Lerneinheit, Arbeitsabstand und Pausen (gleiches Modul 30, 2. Modul 60, 3. Modul
+     * 180 Minuten). Die Rechnung der Pausen ist {@link LernplanAnalyse#frei}, dieselbe wie bei der Platzsuche. Der erste Verstoß als kurzer Satz; leer = eingehalten.
+     */
+    public static Optional<String> abstandsverstoss(List<Belegt> belegt, List<Einheit> andere, Einheit neu) {
+        return abstandsverstoesse(belegt, andere, neu).stream().findFirst();
+    }
+
+    private static List<String> abstandsverstoesse(List<Belegt> belegt, List<Einheit> andere, Einheit neu) {
+        List<String> liste = new ArrayList<>();
+        int start = neu.startMinute();
+        int ende = start + neu.dauerMinuten();
+        termine(belegt, neu, start, ende, liste);
+        List<Einheit> heute = amTag(andere, neu.datum());
+        if (heute.stream().anyMatch(e -> start < e.startMinute() + e.dauerMinuten() && ende > e.startMinute())) {
+            liste.add(VerteilerText.EINHEIT);
+        } else if (!heute.isEmpty()) {
+            LernplanAnalyse.Tag tag = tagVon(heute);
+            if (!LernplanAnalyse.frei(start, neu.dauerMinuten(), neu.modulId(), LernplanAnalyse.rang(tag, neu.modulId()), List.of(), tag)) {
+                liste.add(VerteilerText.pausen(LernplanAnalyse.PAUSE_GLEICHES_MODUL, LernplanAnalyse.PAUSE_ZWEITES_MODUL,
+                        LernplanAnalyse.PAUSE_DRITTES_MODUL));
+            }
+        }
+        return liste;
+    }
+
+    /**
      * Der erste freie Platz für eine Einheit des Moduls zwischen zwei Tagen (einschließlich), der alle Regeln hält.
      *
      * @param spaetZuerst true = vom letzten Tag rückwärts suchen (zum Beispiel für "vor der Frist")
@@ -122,9 +140,12 @@ public final class Verteilerregeln {
         return ersterPlatz(o, belegt, andere, modulId, dauer, ab, bis, spaetZuerst, null);
     }
 
-    /** Wie oben; an dem Tag {@code limitFreiAm} gilt das Tageslimit nicht (null = nie): Die Einheit darf dort darüber hinaus liegen. Alle anderen Regeln gelten. */
+    /**
+     * Wie oben; ab dem Tag {@code limitFreiAb} gilt das Tageslimit nicht (null = nie): Die Einheit darf dort darüber hinaus liegen, die freien Zeiten des ersten Tages
+     * werden zuerst genutzt. Alle anderen Regeln gelten.
+     */
     public static Optional<Einheit> ersterPlatz(LernOptionen o, List<Belegt> belegt, List<Einheit> andere, long modulId, int dauer,
-                                                LocalDate ab, LocalDate bis, boolean spaetZuerst, LocalDate limitFreiAm) {
+                                                LocalDate ab, LocalDate bis, boolean spaetZuerst, LocalDate limitFreiAb) {
         List<LocalDate> tage = new ArrayList<>(ab.datesUntil(bis.plusDays(1)).toList());
         if (spaetZuerst) {
             java.util.Collections.reverse(tage);
@@ -139,11 +160,12 @@ public final class Verteilerregeln {
             module.add(modulId);
             if (module.size() > o.maxModuleProTag()
                     || heute.stream().filter(e -> e.modulId() == modulId).count() + 1 > o.einheitenProModulTag()
-                    || !datum.equals(limitFreiAm) && heute.stream().mapToInt(Einheit::dauerMinuten).sum() + dauer > o.tageslimitMinuten()) {
+                    || (limitFreiAb == null || datum.isBefore(limitFreiAb)) && heute.stream().mapToInt(Einheit::dauerMinuten).sum() + dauer > o.tageslimitMinuten()) {
                 continue;
             }
             int slot = LernplanAnalyse.slot(datum, o, belegt, tagVon(heute), dauer, modulId);
-            if (slot >= 0) {
+            // dieselbe Prüfung wie überall (abstandsverstoss): ein Platz, der sie nicht hält, wird nie vorgeschlagen
+            if (slot >= 0 && abstandsverstoss(belegt, andere, new Einheit(modulId, datum, slot, dauer)).isEmpty()) {
                 return Optional.of(new Einheit(modulId, datum, slot, dauer));
             }
         }

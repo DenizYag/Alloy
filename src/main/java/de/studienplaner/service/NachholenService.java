@@ -187,10 +187,11 @@ public class NachholenService {
     /**
      * Der Vorschlag für alle überfälligen Einheiten (ändert nichts): ab {@code ab} bis einen Tag vor die Prüfung der erste Platz, der die Regeln der
      * {@link Verteilerregeln} hält; früheste Prüfung zuerst. Jeder gefundene Platz zählt für die nächsten Einheiten als belegt. Bei "Heute" zählt nur die Zeit
-     * ab jetzt; was heute nicht passt, kommt auf die ersten freien Tage danach, und {@code heuteGrund} nennt den ersten Grund. Mit {@code limitHeute} darf heute
-     * das Tageslimit überschritten werden (Warnung am Vorschlag); Arbeitsabstand, Pausen und alle anderen Regeln gelten weiter.
+     * ab jetzt; was heute nicht passt, kommt auf die ersten freien Tage danach, und {@code heuteGrund} nennt den ersten Grund. Mit {@code limitUeberschreiten} darf ab dem
+     * ersten Tag der Wahl (Heute, Morgen, In 3 Tagen, In 1 Woche) das Tageslimit überschritten werden: Die freien Zeiten des ersten Tages werden zuerst genutzt
+     * (Warnung am Vorschlag); Überlappung, Arbeitsabstand, Pausen und Einheiten pro Modul und Tag gelten weiter.
      */
-    public Vorschau vorschau(Long profilId, Ab ab, boolean limitHeute) {
+    public Vorschau vorschau(Long profilId, Ab ab, boolean limitUeberschreiten) {
         List<Ueberfaellig> offen = ueberfaellige(profilId); // dieselbe Liste wie Karte und Box: Blätter stehen als "Blatt n nachholen" darin
         if (offen.isEmpty()) {
             return new Vorschau(List.of(), null);
@@ -208,7 +209,7 @@ public class NachholenService {
         if (jetztMinute > 0 && ab == Ab.HEUTE) {
             belegt.add(new LernplanAnalyse.Belegt(heute, java.time.LocalTime.MIN, java.time.LocalTime.of(Math.min(jetztMinute, 24 * 60 - 1) / 60, Math.min(jetztMinute, 24 * 60 - 1) % 60)));
         }
-        LocalDate limitFrei = limitHeute && ab == Ab.HEUTE ? heute : null;
+        LocalDate limitFrei = limitUeberschreiten ? startTag : null;
         String heuteGrund = null;
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Ueberfaellig> geordnet = offen.stream().sorted(Comparator.comparing(Ueberfaellig::pruefung).thenComparing(Ueberfaellig::beginn)).toList();
@@ -225,7 +226,7 @@ public class NachholenService {
             if (ab == Ab.HEUTE && heuteGrund == null && (platz.isEmpty() || !platz.get().datum().equals(heute))) {
                 heuteGrund = Verteilerregeln.grundKeinPlatz(kontext.optionen(), sperren, andere, u.modulId(), dauer, heute).orElse(null);
             }
-            boolean ueber = platz.isPresent() && platz.get().datum().equals(limitFrei) && andere.stream().filter(e -> e.datum().equals(limitFrei))
+            boolean ueber = platz.isPresent() && limitFrei != null && andere.stream().filter(e -> e.datum().equals(platz.get().datum()))
                     .mapToInt(LernplanAnalyse.Einheit::dauerMinuten).sum() + dauer > kontext.optionen().tageslimitMinuten();
             platz.ifPresent(andere::add);
             String grund = platz.isPresent() ? null : bisTag.isBefore(ersterTag) ? LernHeuteText.GRUND_KEIN_TAG

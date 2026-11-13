@@ -25,8 +25,9 @@ public final class LernHeuteText {
     /** Grund in der Zeile, wenn zwischen dem gewählten Tag und der Prüfung kein Tag liegt. */
     public static final String GRUND_KEIN_TAG = "Bis zur Prüfung bleibt kein Tag.";
     public static final String AB_TITEL = "Nachholen ab";
-    public static final String LIMIT_SCHALTER = "Tageslimit heute überschreiten";
-    public static final String LIMIT_TIPP = "Die Einheiten dürfen heute über dem Tageslimit liegen (orange Warnung). Arbeitsabstand und Pausen gelten weiter. Nur bei „Heute“.";
+    public static final String LIMIT_SCHALTER = "Tageslimit überschreiten";
+    /** Der Hinweis zum Schalter, ein kurzer Satz (gilt für jede Wahl bei „Nachholen ab“). */
+    public static final String LIMIT_HINWEIS = "Das Tageslimit darf überschritten werden.";
 
     public static String abText(NachholenService.Ab ab) {
         return switch (ab) {
@@ -43,7 +44,7 @@ public final class LernHeuteText {
     }
 
     public static String limitWarnung(int anzahl) {
-        return anzahl == 1 ? "1 Einheit liegt heute über dem Tageslimit." : anzahl + " Einheiten liegen heute über dem Tageslimit.";
+        return anzahl == 1 ? "1 Einheit liegt über dem Tageslimit." : anzahl + " Einheiten liegen über dem Tageslimit.";
     }
 
     public static final String VERSCHIEBEN = "Verschieben";

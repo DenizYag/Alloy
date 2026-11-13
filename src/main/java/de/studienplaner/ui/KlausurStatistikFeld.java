@@ -84,10 +84,14 @@ class KlausurStatistikFeld extends VBox {
     private Runnable lernplanOeffner;
 
     /** Woher die Lernbilanz kommt (nur der Dienst rechnet) und wohin der Link "Zum Lern-Planer" führt. */
-    void lernbilanzSetzen(java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> quelle, Runnable lernplanOeffnen) {
+    void lernbilanzSetzen(java.util.function.Function<Long, de.studienplaner.service.LernbilanzPanel> quelle, Runnable lernplanOeffnen,
+                          java.util.function.Consumer<de.studienplaner.service.LernplanService.BestandenImPlan> ausPlanNehmen) {
         this.bilanzQuelle = quelle;
         this.lernplanOeffner = lernplanOeffnen;
+        this.ausPlanNehmen = ausPlanNehmen;
     }
+
+    private java.util.function.Consumer<de.studienplaner.service.LernplanService.BestandenImPlan> ausPlanNehmen;
 
     private void lernbilanzZeigen(de.studienplaner.service.LernbilanzPanel p) {
         if (p == null || p.zustand() == de.studienplaner.service.LernbilanzPanel.Zustand.KEIN_PLAN) {
@@ -100,7 +104,18 @@ class KlausurStatistikFeld extends VBox {
             return;
         }
         if (p.zustand() == de.studienplaner.service.LernbilanzPanel.Zustand.BESTANDEN) {
-            getChildren().add(umbruch(de.studienplaner.service.LernbilanzText.PANEL_BESTANDEN));
+            Label warnung = umbruch("⚠ " + de.studienplaner.service.LernbilanzText.PANEL_BESTANDEN);
+            warnung.getStyleClass().add("lern-ueberfaellig"); // orange, mit ⚠ (nie nur Farbe)
+            getChildren().add(warnung);
+            if (p.imPlan() != null && ausPlanNehmen != null) {
+                javafx.scene.control.Button knopf = new javafx.scene.control.Button(de.studienplaner.service.LernbilanzText.AUS_PLAN_NEHMEN);
+                knopf.setOnAction(event -> {
+                    ausPlanNehmen.accept(p.imPlan());
+                    getChildren().remove(knopf);
+                    Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.LernbilanzText.AUS_PLAN_GENOMMEN);
+                });
+                getChildren().add(knopf);
+            }
             return;
         }
         getChildren().add(umbruch(de.studienplaner.service.LernbilanzText.zeile1(p.bilanz())));
