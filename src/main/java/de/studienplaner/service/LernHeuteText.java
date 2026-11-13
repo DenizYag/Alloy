@@ -23,7 +23,38 @@ public final class LernHeuteText {
     /** Höchstens zwei kurze Sätze; die Regeln des Verteilers stehen nicht hier (sie gelten ohnehin). */
     public static final String NACHHOLEN_ERKLAERUNG = "Überfällige Einheiten bekommen neue Termine. Es wird nichts gelöscht.";
     /** Grund in der Zeile, wenn zwischen dem gewählten Tag und der Prüfung kein Tag liegt. */
-    public static final String GRUND_KEIN_TAG = "Bis zur Prüfung bleibt kein Tag.";
+    public static String grundKeinTag(LocalDate pruefung) {
+        return "Bis zur Prüfung am " + tag(pruefung) + " bleibt kein Tag.";
+    }
+
+    /** Grund in der Zeile: gesucht wurde bis einen Tag vor die Prüfung, kein Tag hatte Platz. */
+    public static String grundBisPruefung(LocalDate pruefung) {
+        return "Bis zur Prüfung am " + tag(pruefung) + " ist kein Platz frei.";
+    }
+
+    /** Grund in der Zeile bei Material mit laufender Frist: gesucht wurde bis zur Abgabe, kein Tag hatte Platz. */
+    public static String grundBisAbgabe(LocalDate abgabe) {
+        return "Bis zur Abgabe am " + tag(abgabe) + " ist kein Platz frei.";
+    }
+
+    /** Grund in der Zeile bei Material mit laufender Frist, wenn der gewählte Tag nach der Abgabe liegt. */
+    public static String grundAbgabeVorbei(LocalDate abgabe) {
+        return "Die Abgabe am " + tag(abgabe) + " liegt vor dem gewählten Tag.";
+    }
+
+    /**
+     * Die eine Sammelzeile unter der Tabelle (null = keine): Einheiten ohne Platz zuerst, dann Einheiten über dem Tageslimit, sonst der Grund, warum heute kein
+     * Platz mehr ist. Der Grund je Einheit steht in ihrer Zeile.
+     */
+    public static String sammelzeile(int ohnePlatz, int ueberLimit, String heuteGrund) {
+        if (ohnePlatz > 0) {
+            return "⚠ " + keinPlatzWarnung(ohnePlatz);
+        }
+        if (ueberLimit > 0) {
+            return "⚠ " + limitWarnung(ueberLimit);
+        }
+        return heuteGrund == null ? null : "⚠ " + heuteKeinPlatz(heuteGrund);
+    }
     public static final String AB_TITEL = "Nachholen ab";
     public static final String LIMIT_SCHALTER = "Tageslimit überschreiten";
     /** Der Hinweis zum Schalter, ein kurzer Satz (gilt für jede Wahl bei „Nachholen ab“). */

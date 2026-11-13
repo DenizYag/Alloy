@@ -40,6 +40,27 @@ public final class VerteilerText {
         return "Mehr als " + stunden + " Stunden Lernen an einem Tag.";
     }
 
+    /** Der konkrete Satz bei Überlappung mit einer Lerneinheit (Kalender: Sperre für Lerneinheiten, orange Warnung für Termine). */
+    public static String ueberschneidetEinheit(String kuerzel, java.time.LocalTime um) {
+        return "Überschneidet Lerneinheit " + kuerzel + " um " + um + ".";
+    }
+
+    /** Der konkrete Satz bei zu wenig Pause zu einer Lerneinheit (die nächste am Tag). */
+    public static String zuNahAnEinheit(String kuerzel, java.time.LocalTime um) {
+        return "Zu nah an Lerneinheit " + kuerzel + " um " + um + " (Pause mindestens " + LernplanAnalyse.PAUSE_GLEICHES_MODUL + " Minuten im selben Modul, "
+                + LernplanAnalyse.PAUSE_ZWEITES_MODUL + " beim 2. und " + LernplanAnalyse.PAUSE_DRITTES_MODUL + " beim 3. Modul).";
+    }
+
+    /** Hinweis unten, wenn ein Zug im Kalender gesperrt ist; nichts hat sich geändert. */
+    public static String nichtVerschoben(String grund) {
+        return "Nicht verschoben: " + grund;
+    }
+
+    /** Meldung nach dem Ziehen eines Termins (Vorlesung, Übung, sonstiger Termin) mit Warnungen; gespeichert ist er trotzdem. */
+    public static String terminVerschobenMitWarnung(java.util.List<String> warnungen) {
+        return "Termin verschoben, aber: " + String.join(" ", warnungen);
+    }
+
     public static final String VERSCHOBEN = "Einheit verschoben.";
 
     /** Meldung nach dem Ziehen, wenn Regeln verletzt sind: Die Einheit liegt trotzdem dort (orange Warnung, nichts blockiert). */

@@ -229,12 +229,21 @@ public class NachholenService {
             boolean ueber = platz.isPresent() && limitFrei != null && andere.stream().filter(e -> e.datum().equals(platz.get().datum()))
                     .mapToInt(LernplanAnalyse.Einheit::dauerMinuten).sum() + dauer > kontext.optionen().tageslimitMinuten();
             platz.ifPresent(andere::add);
-            String grund = platz.isPresent() ? null : bisTag.isBefore(ersterTag) ? LernHeuteText.GRUND_KEIN_TAG
-                    : Verteilerregeln.grundKeinPlatz(kontext.optionen(), sperren, andere, u.modulId(), dauer, ersterTag).orElse(VerteilerText.GRUND_ZEIT);
+            // ein Grund für das ganze gesuchte Fenster (nicht nur den ersten Tag), mit der Grenze, die wirklich gilt: Abgabe (Frist läuft) oder Prüfung
+            String grund = platz.isPresent() ? null : grundOhnePlatz(u, bisTag, ersterTag, fristVorbei);
             vorschlaege.add(new Vorschlag(u, platz.orElse(null), ueber, grund));
         }
         vorschlaege.sort(Comparator.comparing(v -> v.einheit().beginn()));
         return new Vorschau(vorschlaege, heuteGrund);
+    }
+
+    /** Warum eine Einheit keinen Platz hat: Gesucht wurde vom ersten Tag bis {@code bisTag}; die Grenze ist die Abgabe, solange die Frist läuft, sonst die Prüfung. */
+    private static String grundOhnePlatz(Ueberfaellig u, LocalDate bisTag, LocalDate ersterTag, boolean fristVorbei) {
+        boolean leer = bisTag.isBefore(ersterTag);
+        if (u.stueck() != null && !fristVorbei && bisTag.isBefore(u.pruefung().minusDays(1))) {
+            return leer ? LernHeuteText.grundAbgabeVorbei(u.stueck().faellig()) : LernHeuteText.grundBisAbgabe(u.stueck().faellig());
+        }
+        return leer ? LernHeuteText.grundKeinTag(u.pruefung()) : LernHeuteText.grundBisPruefung(u.pruefung());
     }
 
     /**

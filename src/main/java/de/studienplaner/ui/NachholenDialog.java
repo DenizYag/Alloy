@@ -66,14 +66,16 @@ final class NachholenDialog {
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_MODUL, 150, v -> v.einheit().modul()));
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_EINHEIT, 220, v -> v.einheit().titel()));
         tabelle.getColumns().add(spalte(LernHeuteText.SPALTE_GEPLANT, 130, v -> v.einheit().beginn().format(ALT)));
-        // ohne Platz steht in der Zeile der Grund (ein kurzer Satz; ganz im Tooltip, falls die Spalte schmal ist)
-        TableColumn<NachholenService.Vorschlag, String> neu = spalte(LernHeuteText.SPALTE_NEU, 190,
+        // ohne Platz steht in der Zeile genau ein Grund (ein Satz mit Datum), vollständig: die Spalte nimmt den Rest der Breite, die Zelle bricht um, der Tooltip
+        // zeigt den Volltext
+        TableColumn<NachholenService.Vorschlag, String> neu = spalte(LernHeuteText.SPALTE_NEU, 330,
                 v -> v.neu() == null ? (v.grund() == null ? LernHeuteText.KEIN_PLATZ : "⚠ " + v.grund()) : v.neuBeginn().format(ALT) + (v.limitUeberschritten() ? " ⚠" : ""));
         neu.setCellFactory(s -> new TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 setText(leer ? null : text);
+                setWrapText(true);
                 NachholenService.Vorschlag v = leer || getTableRow() == null ? null : getTableRow().getItem();
                 setTooltip(v == null || v.neu() != null ? null : TooltipFabrik.neu(text));
                 // orange: bleibt liegen (kein Platz) oder liegt über dem Tageslimit; bei leerer Zelle wird alles zurückgesetzt
@@ -124,7 +126,7 @@ final class NachholenDialog {
         limitZeile.setMinHeight(Region.USE_PREF_SIZE);
         VBox wurzel = new VBox(10, erklaerung, auswahl, tabelle, grundZeile, limitZeile, keinPlatz, knoepfe);
         wurzel.setPadding(new Insets(15));
-        Scene szene = new Scene(wurzel, 780, 480);
+        Scene szene = new Scene(wurzel, 920, 480); // Platz für die Spalte "Neuer Platz" mit dem Grund (330) neben den festen Spalten (500)
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
         fenster.setTitle(LernHeuteText.NACHHOLEN_TITEL);
@@ -149,15 +151,16 @@ final class NachholenDialog {
         NachholenService.Vorschau vorschau = service.vorschau(profilId, ab, limit.isSelected());
         List<NachholenService.Vorschlag> vorschlaege = vorschau.vorschlaege();
         tabelle.getItems().setAll(vorschlaege);
-        grundZeile.setText(vorschau.heuteGrund() == null ? "" : "⚠ " + LernHeuteText.heuteKeinPlatz(vorschau.heuteGrund()));
-        Formularbausteine.sichtbar(grundZeile, vorschau.heuteGrund() != null);
+        // unten höchstens eine Sammelzeile (LernHeuteText.sammelzeile); der Grund je Einheit steht in ihrer Zeile
         int ueber = (int) vorschlaege.stream().filter(NachholenService.Vorschlag::limitUeberschritten).count();
-        limitZeile.setText(ueber == 0 ? "" : "⚠ " + LernHeuteText.limitWarnung(ueber));
-        Formularbausteine.sichtbar(limitZeile, ueber > 0);
-        Formularbausteine.sichtbar(limitHinweis, limit.isSelected());
         int ohnePlatz = (int) vorschlaege.stream().filter(v -> v.neu() == null).count();
-        keinPlatz.setText(ohnePlatz == 0 ? "" : "⚠ " + LernHeuteText.keinPlatzWarnung(ohnePlatz));
-        Formularbausteine.sichtbar(keinPlatz, ohnePlatz > 0);
+        String sammel = LernHeuteText.sammelzeile(ohnePlatz, ueber, vorschau.heuteGrund());
+        Label gezeigt = ohnePlatz > 0 ? keinPlatz : ueber > 0 ? limitZeile : grundZeile;
+        for (Label zeile : List.of(keinPlatz, limitZeile, grundZeile)) {
+            zeile.setText(zeile == gezeigt && sammel != null ? sammel : "");
+            Formularbausteine.sichtbar(zeile, zeile == gezeigt && sammel != null);
+        }
+        Formularbausteine.sichtbar(limitHinweis, limit.isSelected());
         verschiebenGrund.setGrund(vorschlaege.isEmpty() ? LernHeuteText.NICHTS_ZU_VERTEILEN
                 : vorschlaege.stream().anyMatch(v -> v.neu() != null) ? null : LernHeuteText.NICHTS_ZU_VERSCHIEBEN);
     }

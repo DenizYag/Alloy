@@ -197,9 +197,7 @@ public class KalenderService {
                     alt.faelligDatum(), alt.faelligUhrzeit(), alt.verfuegbarDatum(), alt.dauerMinuten()));
             return;
         }
-        if (!neuesDatum.equals(ursprung)) {
-            vorkommenVerschieben(eintragId, ursprung, neuesDatum);
-        }
+        vorkommenVerschieben(eintragId, ursprung, neuesDatum); // auch zurück auf den Ursprungstag: dann entfällt die gemerkte Verschiebung
         VorkommenZusammenbau.Werte serie = serienWerte(e);
         abweichungSetzen(eintragId, ursprung, new VorkommenZusammenbau.Werte(serie.titel(), neuerBeginn, neuesEnde, serie.ort(), serie.kommentar()));
     }

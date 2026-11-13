@@ -745,7 +745,8 @@ public class LernplanService {
 
     /**
      * Verschiebt einen Eintrag im Kalender mit der Maus ({@link KalenderService#zeitVerschieben}, speichert sofort) und liefert die weichen Regeln, die eine
-     * verschobene Lerneinheit verletzt ({@link Verteilerregeln}: Tageslimit, Pausen und Ähnliches); leer = alles in Ordnung. Warnungen sperren nie.
+     * verschobene Lerneinheit verletzt ({@link Verteilerregeln}: Tageslimit, Pausen und Ähnliches); leer = alles in Ordnung. Warnungen sperren nie. Vorlesung, Übung
+     * und sonstige Termine werden nie gesperrt; ihre Warnungen nennen die Lerneinheiten, die sie überschneiden (Nachbesserung 6).
      *
      * @throws IllegalArgumentException mit dem Grund, wenn der Zug hart gesperrt ist
      */
@@ -764,12 +765,20 @@ public class LernplanService {
             LernplanAnalyse.Einheit alt = new LernplanAnalyse.Einheit(modulId, termin.start().toLocalDate(), termin.start().getHour() * 60 + termin.start().getMinute(), dauer);
             andere.addAll(kontext.einheiten());
             andere.remove(alt);
-            Verteilerregeln.abstandsverstoss(kontext.belegt(), andere, neu).ifPresent(grund -> {
+            Map<Long, String> namen = modulService.anzeigeNamen(profilId);
+            Verteilerregeln.abstandsverstoss(kontext.belegt(), andere, neu, namen::get).ifPresent(grund -> {
                 throw new IllegalArgumentException(grund);
             });
         }
         kalenderService.zeitVerschieben(termin.eintragId(), termin.ursprungStart().toLocalDate(), neuesDatum, neuerBeginn, dauer);
-        return neu == null ? List.of() : new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, neu));
+        if (neu != null) {
+            return new ArrayList<>(Verteilerregeln.verstoesse(kontext.optionen(), kontext.belegt(), andere, neu));
+        }
+        // Vorlesung, Übung, sonstiger Termin: nie gesperrt, nur orange Warnungen (überschnittene Lerneinheiten)
+        int start = neuerBeginn.getHour() * 60 + neuerBeginn.getMinute();
+        Map<Long, String> namen = modulService.anzeigeNamen(profilId);
+        return Verteilerregeln.ueberschnitten(platzkontext(profilId, neuesDatum, neuesDatum).einheiten(), neuesDatum, start, start + dauer).stream()
+                .map(e -> VerteilerText.ueberschneidetEinheit(namen.get(e.modulId()), e.beginn())).toList();
     }
 
     /** Ein bestandenes Modul (Note oder Status Bestanden), das noch in einem Lern-Plan steht; {@code offene} = seine offenen Einheiten ab heute. */

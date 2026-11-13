@@ -199,7 +199,7 @@ class KalenderZeitansicht extends VBox {
     private void zielAnwenden(Zug z, double sceneX, double sceneY, int dauer) {
         java.util.Optional<String> nicht = KalenderZiehen.grundNichtVerschiebbar(z.termin.art());
         if (nicht.isPresent()) {
-            FehlerKonzept.amFeld(z.knoten, nicht.get(), z.knoten);
+            gesperrt(z, nicht.get());
             return;
         }
         for (Map.Entry<LocalDate, TagesSpalte> eintrag : spaltenJeTag.entrySet()) {
@@ -214,14 +214,24 @@ class KalenderZeitansicht extends VBox {
                     java.util.List<String> warnungen = verschieber.verschiebe(z.termin, datum, java.time.LocalTime.of(start / 60, start % 60));
                     zeigen(gezeigterTag);
                     if (!warnungen.isEmpty()) {
-                        Statusband.zeigen(MeldungBox.Typ.WARNUNG, VerteilerText.verschobenMitWarnung(warnungen));
+                        Statusband.zeigen(MeldungBox.Typ.WARNUNG, z.termin.art() == de.studienplaner.model.KalenderArt.LERNEINHEIT
+                                ? VerteilerText.verschobenMitWarnung(warnungen) : VerteilerText.terminVerschobenMitWarnung(warnungen));
                     }
                 } catch (IllegalArgumentException grund) {
-                    FehlerKonzept.amFeld(z.knoten, grund.getMessage(), z.knoten);
+                    gesperrt(z, grund.getMessage());
                 }
                 return;
             }
         }
+    }
+
+    /**
+     * Ein gesperrter Zug: die Blase am Block und derselbe Grund unten im Hinweisbalken (Nachbesserung 6: jeder Sperrgrund steht unten, als Hinweis, nicht als
+     * Fehler; nichts hat sich geändert).
+     */
+    private static void gesperrt(Zug z, String grund) {
+        FehlerKonzept.amFeld(z.knoten, grund, z.knoten);
+        Statusband.zeigen(MeldungBox.Typ.HINWEIS, VerteilerText.nichtVerschoben(grund));
     }
 
     /**

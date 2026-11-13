@@ -85,7 +85,7 @@ public final class Verteilerregeln {
         if (lernfrei(o, belegt, neu.datum())) {
             liste.add(VerteilerText.LERNFREI);
         }
-        liste.addAll(abstandsverstoesse(belegt, andere, neu));
+        liste.addAll(abstandsverstoesse(belegt, andere, neu, null));
         List<Einheit> heute = amTag(andere, neu.datum());
         Set<Long> module = new HashSet<>();
         heute.forEach(e -> module.add(e.modulId()));
@@ -108,22 +108,47 @@ public final class Verteilerregeln {
      * 180 Minuten). Die Rechnung der Pausen ist {@link LernplanAnalyse#frei}, dieselbe wie bei der Platzsuche. Der erste Verstoß als kurzer Satz; leer = eingehalten.
      */
     public static Optional<String> abstandsverstoss(List<Belegt> belegt, List<Einheit> andere, Einheit neu) {
-        return abstandsverstoesse(belegt, andere, neu).stream().findFirst();
+        return abstandsverstoesse(belegt, andere, neu, null).stream().findFirst();
     }
 
-    private static List<String> abstandsverstoesse(List<Belegt> belegt, List<Einheit> andere, Einheit neu) {
+    /**
+     * Wie oben, der Satz nennt aber die Lerneinheit, die ihn auslöst (Kürzel aus {@code name}, Beginn), z. B. "Zu nah an Lerneinheit Bei-1k um 10:00 (...)."; für
+     * den Hinweis beim Ziehen im Kalender. Dieselbe Prüfung, nur der Text ist konkret.
+     */
+    public static Optional<String> abstandsverstoss(List<Belegt> belegt, List<Einheit> andere, Einheit neu, java.util.function.LongFunction<String> name) {
+        return abstandsverstoesse(belegt, andere, neu, name).stream().findFirst();
+    }
+
+    /** Die Lerneinheit am Tag von {@code neu}, die ihr am nächsten liegt (Abstand zwischen Ende und Beginn): sie verursacht eine zu kurze Pause. */
+    private static Optional<Einheit> naechste(List<Einheit> andere, Einheit neu) {
+        int ende = neu.startMinute() + neu.dauerMinuten();
+        return amTag(andere, neu.datum()).stream()
+                .min(Comparator.comparingInt(e -> Math.max(e.startMinute() - ende, neu.startMinute() - (e.startMinute() + e.dauerMinuten()))));
+    }
+
+    /** Die Lerneinheiten, die ein Termin ({@code start} bis {@code ende} in Minuten am {@code datum}) überschneidet, früheste zuerst. */
+    public static List<Einheit> ueberschnitten(List<Einheit> andere, LocalDate datum, int start, int ende) {
+        return amTag(andere, datum).stream().filter(e -> start < e.startMinute() + e.dauerMinuten() && ende > e.startMinute())
+                .sorted(Comparator.comparingInt(Einheit::startMinute)).toList();
+    }
+
+    /** @param name Kürzel je Modul-ID für den konkreten Satz; null = der allgemeine Satz */
+    private static List<String> abstandsverstoesse(List<Belegt> belegt, List<Einheit> andere, Einheit neu, java.util.function.LongFunction<String> name) {
         List<String> liste = new ArrayList<>();
         int start = neu.startMinute();
         int ende = start + neu.dauerMinuten();
         termine(belegt, neu, start, ende, liste);
         List<Einheit> heute = amTag(andere, neu.datum());
-        if (heute.stream().anyMatch(e -> start < e.startMinute() + e.dauerMinuten() && ende > e.startMinute())) {
-            liste.add(VerteilerText.EINHEIT);
+        List<Einheit> ueberlappt = ueberschnitten(andere, neu.datum(), start, ende);
+        if (!ueberlappt.isEmpty()) {
+            Einheit e = ueberlappt.get(0);
+            liste.add(name == null ? VerteilerText.EINHEIT : VerteilerText.ueberschneidetEinheit(name.apply(e.modulId()), e.beginn()));
         } else if (!heute.isEmpty()) {
             LernplanAnalyse.Tag tag = tagVon(heute);
             if (!LernplanAnalyse.frei(start, neu.dauerMinuten(), neu.modulId(), LernplanAnalyse.rang(tag, neu.modulId()), List.of(), tag)) {
-                liste.add(VerteilerText.pausen(LernplanAnalyse.PAUSE_GLEICHES_MODUL, LernplanAnalyse.PAUSE_ZWEITES_MODUL,
-                        LernplanAnalyse.PAUSE_DRITTES_MODUL));
+                Optional<Einheit> nah = name == null ? Optional.empty() : naechste(andere, neu);
+                liste.add(nah.isPresent() ? VerteilerText.zuNahAnEinheit(name.apply(nah.get().modulId()), nah.get().beginn())
+                        : VerteilerText.pausen(LernplanAnalyse.PAUSE_GLEICHES_MODUL, LernplanAnalyse.PAUSE_ZWEITES_MODUL, LernplanAnalyse.PAUSE_DRITTES_MODUL));
             }
         }
         return liste;
