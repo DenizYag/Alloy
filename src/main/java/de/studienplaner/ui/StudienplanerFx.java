@@ -359,8 +359,6 @@ public class StudienplanerFx extends Application {
                         new KachelSymbole(kalenderService, jobService));
         Long profilId = aktuellesProfil.getId();
         box.ueberfaelligSetzen(() -> spring.getBean(de.studienplaner.service.NachholenService.class).ueberfaelligeZeilen(profilId));
-        box.importHinweisSetzen(() -> klausurService.aktuelleKlausuren(profilId).stream().anyMatch(z -> z.datum() == null),
-                () -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
         return box;
     }
 

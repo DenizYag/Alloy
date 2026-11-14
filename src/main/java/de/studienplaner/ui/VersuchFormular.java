@@ -810,6 +810,23 @@ class VersuchFormular extends VBox {
         return false;
     }
 
+    /**
+     * Wählt das Feld vor, das in der Tabelle angeklickt wurde ("Datum", "Uhrzeit", "Ort"; sonst null = nichts): Fokus und alles markiert,
+     * damit man sofort tippen kann.
+     */
+    void feldVorwaehlen(String spalte) {
+        Node feld = vorwahlFeldFuerTest(spalte);
+        if (spalte == null || !List.of("Datum", "Uhrzeit", "Ort").contains(spalte) || feld.getScene() == null) {
+            return;
+        }
+        feld.requestFocus(); // beim Datumsfeld liegt der Fokus beim Picker selbst
+        if (feld instanceof javafx.scene.control.TextInputControl text) {
+            text.selectAll();
+        } else if (feld instanceof DatePicker picker) {
+            picker.getEditor().selectAll();
+        }
+    }
+
     /** Bearbeitet einen vorhandenen Versuch; alle Werte werden frisch aus dem Service geladen. */
     void bearbeiten(Long versuchId) {
         ergebnisBestaetigt = false;
@@ -1165,6 +1182,11 @@ class VersuchFormular extends VBox {
             FehlerZelle.setzen(feld, true);
             fehlerFeld = feld;
         }
+    }
+
+    /** Das Feld, das {@link #feldVorwaehlen} fokussiert. */
+    Node vorwahlFeldFuerTest(String spalte) {
+        return "Datum".equals(spalte) ? datumFeld : "Uhrzeit".equals(spalte) ? uhrzeitFeld : ortFeld; // der Fokus des Datumsfeldes liegt beim Picker selbst
     }
 
     void datumSetzenFuerTest(String text) {

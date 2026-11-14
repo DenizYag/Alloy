@@ -98,6 +98,11 @@ class RechtesFeld extends ScrollPane {
         setContent(inhalt);
     }
 
+    /** Das offene Formular (null = keins). */
+    VersuchFormular formular() {
+        return formular;
+    }
+
     boolean formularOffen() {
         return formular != null;
     }

@@ -56,12 +56,5 @@ class FormularSchritteTest {
     void uhrzeitUndOrtGibtEsNieOhneDatum() {
         assertThat(FormularSchritte.freigegeben(true, true, false, true)).doesNotContain(Feld.UHRZEIT, Feld.ORT);
     }
-
-    @Test
-    void zellbearbeitungUhrzeitUndOrtNurMitDatum() {
-        assertThat(ZellBearbeitung.bearbeitbar("Datum", false)).isTrue();
-        assertThat(ZellBearbeitung.bearbeitbar("Uhrzeit", false)).isFalse();
-        assertThat(ZellBearbeitung.bearbeitbar("Ort", false)).isFalse();
-        assertThat(ZellBearbeitung.bearbeitbar("Uhrzeit", true)).isTrue();
-    }
+    // Lauf Nachbesserung 8: ZellBearbeitung.bearbeitbar entfiel mit der Zell-Bearbeitung; das Formular sperrt Uhrzeit und Ort ohne Datum (oben getestet).
 }

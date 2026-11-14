@@ -10,6 +10,9 @@ public final class KlausurTerminText {
     private KlausurTerminText() {
     }
 
+    /** Die Tipp-Zeile unter Klausur-Planer, Klausurübersicht und Versuchstabelle: Datum, Uhrzeit und Ort ändert man nur im Formular. */
+    public static final String TABELLE_TIPP = "Doppelklick auf eine Zeile öffnet alle Angaben.";
+
     public static final String ART = "Art";
     public static final String TITEL = "Klausur-Termin-Import (Stine)";
     public static final String KNOPF = "Klausur-Termin-Import (Stine)";

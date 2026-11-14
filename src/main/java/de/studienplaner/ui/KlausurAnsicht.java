@@ -226,7 +226,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         rechts.fussSetzen(PanelFuss.fuss(eintragenGrund));
 
         // Rechts ein festes Feld (320 px) in allen Zuständen.
-        tabellenSeite = new VBox(10, naechste, tabelle, ZellBearbeitung.tippZeile(tabelle));
+        tabellenSeite = new VBox(10, naechste, tabelle, InfoHinweis.tippZeile(de.studienplaner.service.KlausurTerminText.TABELLE_TIPP));
         HBox.setHgrow(tabellenSeite, Priority.ALWAYS);
         HBox mitte = new HBox(10, tabellenSeite, rechts);
         VBox.setVgrow(mitte, Priority.ALWAYS);
@@ -300,38 +300,6 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         }
         Formularbausteine.warnFelder(tabelle,
                 (Eintrag e) -> e.istKopf() ? List.<de.studienplaner.service.Warnung>of() : e.zeile().markierungen());
-        // Doppelklick auf Datum, Uhrzeit oder Ort bearbeitet in der Tabelle; Kopfzeilen sind nicht bearbeitbar.
-        ZellBearbeitung.installieren(tabelle, new ZellBearbeitung.Quelle<Eintrag>() {
-            public Long versuchId(Eintrag e) {
-                return e.istKopf() ? null : e.zeile().versuchId();
-            }
-
-            public java.time.LocalDate datum(Eintrag e) {
-                return e.zeile().datum();
-            }
-
-            public java.time.LocalTime uhrzeit(Eintrag e) {
-                return e.zeile().uhrzeit();
-            }
-
-            public String ort(Eintrag e) {
-                return e.zeile().ort();
-            }
-
-            public Integer semester(Eintrag e) {
-                return e.zeile().semester();
-            }
-
-            public String ergebnis(Eintrag e) {
-                return e.istKopf() ? null : de.studienplaner.service.ErgebnisAendernText.ergebnis(e.zeile().ergebnis(), e.zeile().note());
-            }
-        }, klausurService, studiengang, id -> {
-            laden(id); // die bearbeitete Zeile bleibt (oder wird) gewählt, es öffnet sich kein Formular
-            KlausurZeile z = gewaehlteZeile();
-            if (z != null && formular == null) {
-                zustandStatistik(z);
-            }
-        });
         tabelle.setPlaceholder(new Label("Noch keine Klausuren geplant. Klicke unten auf 'Versuch eintragen' "
                 + "oder plane ein Modul im Klausur-Planer ein."));
 
@@ -356,6 +324,9 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
             zeile.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !zeile.isEmpty() && !zeile.getItem().istKopf()) {
                     formularOeffnen(zeile.getItem().zeile(), false);
+                    if (formular != null) {
+                        formular.feldVorwaehlen(KlickSpalte.von(event.getTarget()));
+                    }
                 }
             });
             return zeile;

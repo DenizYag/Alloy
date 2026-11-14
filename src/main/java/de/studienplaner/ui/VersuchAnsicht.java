@@ -157,7 +157,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                 "Für Versuche, die vor diesem Studiengang liegen, zum Beispiel aus einem früheren Studium.");
         HBox knoepfe = new HBox(8, einplanenKnopf, nachtragenKnopf);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        VBox links = new VBox(10, tabelle, ZellBearbeitung.tippZeile(tabelle), knoepfe);
+        VBox links = new VBox(10, tabelle, InfoHinweis.tippZeile(de.studienplaner.service.KlausurTerminText.TABELLE_TIPP), knoepfe);
         VBox.setVgrow(links, Priority.ALWAYS);
 
         Node inhalt;
@@ -370,45 +370,18 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
             }
         }
         Formularbausteine.warnFelder(tabelle, VersuchZeile::markierungen);
-        // Doppelklick auf Datum oder Uhrzeit bearbeitet in der Tabelle, sonst öffnet das Formular.
-        ZellBearbeitung.installieren(tabelle, new ZellBearbeitung.Quelle<VersuchZeile>() {
-            public Long versuchId(VersuchZeile v) {
-                return v.id();
-            }
-
-            public LocalDate datum(VersuchZeile v) {
-                return v.datum();
-            }
-
-            public java.time.LocalTime uhrzeit(VersuchZeile v) {
-                return v.uhrzeit();
-            }
-
-            public String ort(VersuchZeile v) {
-                return v.ort();
-            }
-
-            public Integer semester(VersuchZeile v) {
-                return v.semester();
-            }
-
-            public String ergebnis(VersuchZeile v) {
-                return de.studienplaner.service.ErgebnisAendernText.ergebnis(v.ergebnis(), v.note());
-            }
-        }, klausurService, studiengang, id -> {
-            gewaehlteVersuchId = id;
-            aktualisieren(frischesModul());
-            onGeaendert.run();
-        });
         tabelle.setPlaceholder(new Label("Noch keine Versuche. Plane das Modul im Klausur-Planer ein oder trage "
                 + "einen Versuch ein."));
 
-        // Doppelklick auf eine Versuchszeile: dieselbe Methode wie ✎ (Datum und Uhrzeit bearbeiten in der Zelle).
+        // Doppelklick auf eine Versuchszeile: dieselbe Methode wie ✎; das angeklickte Feld (Datum, Uhrzeit, Ort) ist vorgewählt.
         tabelle.setRowFactory(t -> {
             TableRow<VersuchZeile> zeile = new TableRow<>();
             zeile.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !zeile.isEmpty()) {
                     versuchBearbeiten(zeile.getItem());
+                    if (rechts.formular() != null) {
+                        rechts.formular().feldVorwaehlen(KlickSpalte.von(event.getTarget()));
+                    }
                 }
             });
             Formularbausteine.warnZeile(zeile, VersuchZeile::warnungen);

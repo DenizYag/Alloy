@@ -11,7 +11,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
@@ -121,7 +120,7 @@ class TagesBox extends VBox {
         Button oeffnen = flach("Im Kalender öffnen ›");
         oeffnen.setStyle(oeffnen.getStyle() + " -fx-text-fill: #1976D2;");
         oeffnen.setOnAction(event -> imKalenderOeffnen.accept(tag));
-        Region platz = new Region(); // schiebt "Im Kalender öffnen" nach rechts; links stehen Hinweis und "Überfälliges nachholen"
+        Region platz = new Region(); // schiebt "Im Kalender öffnen" nach rechts; links steht "Überfälliges nachholen"
         HBox.setHgrow(platz, Priority.ALWAYS);
         unten = new HBox(8, platz, oeffnen);
         unten.setAlignment(Pos.CENTER_LEFT);
@@ -160,7 +159,6 @@ class TagesBox extends VBox {
     private java.util.function.Supplier<List<TagesZeile>> ueberfaelligQuelle;
     private Button nachholenKnopf;
     private java.util.function.IntSupplier ueberfaellige = () -> 0;
-    private Hyperlink importHinweis;
 
     /**
      * Der Knopf "Überfälliges nachholen" über der Fußzeile der Karte: nur sichtbar, solange es überfällige Lerneinheiten gibt; er öffnet dieselbe
@@ -194,24 +192,7 @@ class TagesBox extends VBox {
     Button nachholenKnopfFuerTest() {
         return nachholenKnopf;
     }
-    private java.util.function.BooleanSupplier klausurOhneDatum = () -> false;
-
-    /** Hat eine aktuelle Klausur keinen Termin, steht unten der Hinweis mit Link zum Klausur-Termin-Import. */
-    void importHinweisSetzen(java.util.function.BooleanSupplier fehlt, Runnable oeffnen) {
-        this.klausurOhneDatum = fehlt;
-        importHinweis = HilfeLink.aktion(de.studienplaner.service.KlausurTerminText.HINWEIS_TERMINE, oeffnen);
-        unten.getChildren().add(0, importHinweis);
-        importHinweis.setVisible(false);
-        importHinweis.setManaged(false);
-        anzeigen();
-    }
-
     private void anzeigen() {
-        if (importHinweis != null) {
-            boolean fehlt = klausurOhneDatum.getAsBoolean();
-            importHinweis.setVisible(fehlt);
-            importHinweis.setManaged(fehlt);
-        }
         abschnittskopfText(kopf, kopfText(tag, heute));
         LocalDateTime jetzt = service.jetzt();
         List<TagesZeile> zeilen = service.tagesZeilen(studiengangId, tag);

@@ -47,11 +47,5 @@ class DatumStrengTest {
         ungueltig("15.13.2027");
         ungueltig("morgen");
     }
-
-    @Test
-    void zellbearbeitungLehntEinNichtVorhandenesDatumAb() {
-        assertThatThrownBy(() -> ZellBearbeitung.neueWerte("Datum", "31.02.2027", null, null, null))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Dieses Datum gibt es nicht. Bitte prüfe Tag und Monat.");
-    }
+    // Lauf Nachbesserung 8: Die Zell-Bearbeitung der Prüfungstermine entfiel (neueWerte); das Formular nutzt Datumsformat.datumLesen (oben getestet).
 }

@@ -758,44 +758,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             zeile.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !zeile.isEmpty()) {
                     bearbeiten.accept(zeile.getItem().versuchId());
+                    formular[0].feldVorwaehlen(KlickSpalte.von(event.getTarget())); // shortcut: bei Rückfrage mit Neuaufbau der Seite bleibt die Vorwahl aus
                 }
             });
             return zeile;
         });
         Formularbausteine.warnFelder(tabelle, PlanerZeile::markierungen);
-        // Doppelklick auf das Datum bearbeitet es in der Tabelle (die Semestertabelle hat nur diese Spalte).
-        ZellBearbeitung.installieren(tabelle, new ZellBearbeitung.Quelle<PlanerZeile>() {
-            public Long versuchId(PlanerZeile z) {
-                return z.versuchId();
-            }
-
-            public java.time.LocalDate datum(PlanerZeile z) {
-                return z.datum();
-            }
-
-            public java.time.LocalTime uhrzeit(PlanerZeile z) {
-                return z.uhrzeit();
-            }
-
-            public String ort(PlanerZeile z) {
-                return z.ort();
-            }
-
-            public Integer semester(PlanerZeile z) {
-                return semester;
-            }
-        }, klausurService, studiengang, id -> {
-            // Nach dem Speichern bleibt die bearbeitete Zeile gewählt (Auswahl über die Versuch-Id); kein Formular öffnet.
-            // Die bearbeitete Zeile bleibt über die Versuch-ID gekennzeichnet (BearbeitenZustand).
-            datenLaden();
-            semesterStatistikAnzeigen();
-            tabelle.getItems().setAll(modulService.versucheImSemester(studiengang.getId(), semester));
-            tabelle.getItems().stream().filter(z -> id.equals(z.versuchId())).findFirst().ifPresent(z -> {
-                tabelle.getSelectionModel().select(z);
-                tabelle.scrollTo(z);
-            });
-            tabelle.refresh();
-        });
         tabelle.getItems().setAll(modulService.versucheImSemester(studiengang.getId(), semester));
         spaltenAnInhaltLegen(tabelle);
 
@@ -848,7 +816,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             formular[0].zusatzKnopfRechtsSetzen(importKnopf());
         }
         mitte.getChildren().addAll(titelZeile(semesterName(semester)), formular[0],
-                tabelle, ZellBearbeitung.tippZeile(tabelle), verschiebenFormular);
+                tabelle, InfoHinweis.tippZeile(de.studienplaner.service.KlausurTerminText.TABELLE_TIPP), verschiebenFormular);
     }
 
     /**
