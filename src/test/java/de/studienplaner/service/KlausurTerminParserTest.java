@@ -18,7 +18,7 @@ class KlausurTerminParserTest {
             Nr.<TAB>Veranstaltung/Modul<TAB>Name<TAB>Datum
             99-138<TAB>
             Proseminar Beispielthema
-            (INF-PROS Proseminar, INF_PROS Proseminar Informatik)
+            (INF-PROS Proseminar, INF_PROS Proseminar Beispiel)
 
             Referat und schriftliche Ausarbeitung<TAB>k.Terminbuchung<TAB>Ausgewählt
             99-002.2<TAB>
