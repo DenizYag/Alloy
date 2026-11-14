@@ -223,6 +223,8 @@ class ProfilFormularTest {
 
     // ---------- "Ältere anzeigen": echte Auswahlliste in einem Fenster ----------
 
+
+
     private static void warteBis(BooleanSupplier bedingung, String was) throws Exception {
         long ende = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (!fx(bedingung::getAsBoolean)) {
@@ -250,7 +252,34 @@ class ProfilFormularTest {
     }
 
     /** Ein Klick in die Mitte des Knotens (Koordinaten im Popup-Fenster, wie bei der Maus): Drücken, Loslassen, Klick. */
+    /** Wahr nur, solange {@link #klick} feuert: Alles andere, was im Testfenster ankommt, ist echte Mauseingabe des Rechners. */
+    private static boolean eigenerKlick;
+
+    /**
+     * Ursache des gelegentlichen Fehlschlags: Das Testfenster liegt auf dem echten Bildschirm. Ein echtes Loslassen der Maus
+     * (Aufrufkette WinApplication.runLoop, View.notifyMouse) schloss die Liste ({@code ComboBoxListViewSkin} blendet beim Loslassen
+     * über einer Zelle aus), mitten im Test. Der Test klickt nur synthetisch; echte Mausereignisse werden hier verworfen.
+     */
+    private static void fremdeMausSperren(Node wurzel) {
+        wurzel.addEventFilter(MouseEvent.ANY, e -> {
+            if (!eigenerKlick && e.getEventType() != MouseEvent.MOUSE_MOVED && e.getEventType() != MouseEvent.MOUSE_ENTERED
+                    && e.getEventType() != MouseEvent.MOUSE_EXITED && e.getEventType() != MouseEvent.MOUSE_ENTERED_TARGET
+                    && e.getEventType() != MouseEvent.MOUSE_EXITED_TARGET) {
+                e.consume();
+            }
+        });
+    }
+
     private static void klick(Node knoten) {
+        eigenerKlick = true;
+        try {
+            klickFeuern(knoten);
+        } finally {
+            eigenerKlick = false;
+        }
+    }
+
+    private static void klickFeuern(Node knoten) {
         javafx.geometry.Point2D mitte = knoten.localToScene(knoten.getLayoutBounds().getWidth() / 2, knoten.getLayoutBounds().getHeight() / 2);
         for (EventType<MouseEvent> typ : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
             Event.fireEvent(knoten, new MouseEvent(typ, mitte.getX(), mitte.getY(), mitte.getX(), mitte.getY(), MouseButton.PRIMARY, 1,
@@ -282,6 +311,15 @@ class ProfilFormularTest {
                 && skin.getPopupContent().getScene() != null
                 && Boolean.TRUE.equals(skin.getPopupContent().getScene().getRoot().getProperties().get("mehr-filter"))
                 && zelle(box, e -> true) != null, "Liste sichtbar");
+        fx(() -> {
+            fremdeMausSperren(fenster[0].getScene().getRoot());
+            fremdeMausSperren(popupListe(box).getScene().getRoot());
+            // Kein Ausblenden von selbst (Fokus- oder Mauseingriff von außen): Der Test schließt die Liste ausdrücklich (hide, Esc).
+            if (popupListe(box).getScene().getWindow() instanceof javafx.stage.PopupWindow popup) {
+                popup.setAutoHide(false);
+            }
+            return null;
+        });
         return box;
     }
 
