@@ -68,6 +68,12 @@ public class Navigationsleiste extends HBox {
     private static final double OEFFNEN_GLEITEN_PX = -6;
 
     private final Consumer<Navigationsziel> geheZu;
+    private java.util.function.BiConsumer<Navigationsziel, Object> kontextNavigation;
+
+    /** Links mit Kontext ({@code [Optionen|OPTIONEN:Anzeige]}) öffnen die Seite mit diesem Kontext (Reiter). */
+    public void kontextNavigationSetzen(java.util.function.BiConsumer<Navigationsziel, Object> navigation) {
+        this.kontextNavigation = navigation;
+    }
     private final Map<ProfilAktion, Runnable> profilAktionen = new EnumMap<>(ProfilAktion.class);
     private final Button zumMenue = new Button(NavigationText.MENUE);
     // Die Pillen aller Listen: Studium, Planung, Arbeit und Profil (gleiche Komponente, gleiche Regeln).
@@ -130,7 +136,11 @@ public class Navigationsleiste extends HBox {
                 }
             } else {
                 schliessen();
-                this.geheZu.accept(teil.ziel());
+                if (teil.kontext() != null && kontextNavigation != null) {
+                    kontextNavigation.accept(teil.ziel(), teil.kontext()); // zum Beispiel der richtige Reiter der Optionen
+                } else {
+                    this.geheZu.accept(teil.ziel());
+                }
             }
         });
         // Solange die Maus über dem Tipp steht, pausiert die Diashow; danach läuft sie mit voller Anzeigedauer weiter.

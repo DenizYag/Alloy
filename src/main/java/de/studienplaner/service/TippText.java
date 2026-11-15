@@ -20,8 +20,13 @@ public final class TippText {
      *
      * @param ziel        wohin der Klick springt (null = kein Seitenlink)
      * @param profilmenue true: der Klick öffnet die Profil-Liste der Leiste
+     * @param kontext     der Teil hinter dem Doppelpunkt ({@code [Optionen|OPTIONEN:Anzeige]}: der Reiter), sonst null
      */
-    public record Teil(String text, Navigationsziel ziel, boolean profilmenue) {
+    public record Teil(String text, Navigationsziel ziel, boolean profilmenue, String kontext) {
+        public Teil(String text, Navigationsziel ziel, boolean profilmenue) {
+            this(text, ziel, profilmenue, null);
+        }
+
         public boolean istLink() {
             return ziel != null || profilmenue;
         }
@@ -60,8 +65,11 @@ public final class TippText {
                 }
                 String wort = markup.substring(auf + 1, strich);
                 String ziel = markup.substring(strich + 1, zu);
+                int doppelpunkt = ziel.indexOf(':');
+                String kontext = doppelpunkt < 0 ? null : ziel.substring(doppelpunkt + 1);
+                ziel = doppelpunkt < 0 ? ziel : ziel.substring(0, doppelpunkt);
                 boolean menue = PROFILMENUE.equals(ziel);
-                teile.add(new Teil(wort, menue ? null : Navigationsziel.valueOf(ziel), menue));
+                teile.add(new Teil(wort, menue ? null : Navigationsziel.valueOf(ziel), menue, kontext));
                 ganz.append(wort);
                 pos = zu + 1;
             }
@@ -137,9 +145,9 @@ public final class TippText {
             t("KALENDER_ABHAKEN", Navigationsziel.KALENDER,
                     "Hake Folien und Blätter hier ab, dann zeigt der Materialplan bei den [Modulen|MODULE] „x von n“."),
             t("KALENDER_ANSTEHEND", Navigationsziel.KALENDER,
-                    "Lies die Liste „Anstehend“, um nahe Fristen zu sehen; ihre Länge stellst du in den [Optionen|OPTIONEN] ein."),
+                    "Lies die Liste „Anstehend“, um nahe Fristen zu sehen; ihre Länge stellst du in den [Optionen|OPTIONEN:Anzeige] ein."),
             t("KALENDER_BEARBEITUNGSZEIT", Navigationsziel.KALENDER,
-                    "Plane beim Übungsblatt die Bearbeitungszeit mit; den Standard setzt du in den [Optionen|OPTIONEN]."),
+                    "Plane beim Übungsblatt die Bearbeitungszeit mit; den Standard setzt du in den [Optionen|OPTIONEN:Lern-Planer]."),
             t("KALENDER_SERIE", Navigationsziel.KALENDER,
                     "Ändere in einer Serie nur einen Termin, der Rest bleibt; bei Arbeit geht das auch in den [Einsätzen|ARBEIT_EINSAETZE]."),
             t("LERN_HEUTE", Navigationsziel.LERNPLANER,
@@ -147,13 +155,13 @@ public final class TippText {
             t("LERN_VORSCHAU", Navigationsziel.LERNPLANER,
                     "Prüfe in der Vorschau alt und neu; erst deine Bestätigung verschiebt Einheiten im [Kalender|KALENDER]."),
             t("LERN_ZIEHEN", Navigationsziel.LERNPLANER,
-                    "Ziehe im Wochenplan eine Einheit auf eine andere Zeit; Warnungen folgen den [Optionen|OPTIONEN]."),
+                    "Ziehe im Wochenplan eine Einheit auf eine andere Zeit; Warnungen folgen den [Optionen|OPTIONEN:Lern-Planer]."),
             t("LERN_STUFE", Navigationsziel.LERNPLANER,
                     "Wähle je Modul Rookie, Boss oder Nerd, dann passt die Lernzeit zu dir; Details: [Module|MODULE]."),
             t("LERN_FREI", Navigationsziel.LERNPLANER,
                     "Trage Urlaub als lernfreie Zeit ein, dann plant die App nicht hinein; Arbeit: [Einsätze|ARBEIT_EINSAETZE]."),
             t("LERN_OPTIONEN", Navigationsziel.LERNPLANER,
-                    "Stelle Tageslimit und Lernzeitfenster in den [Optionen|OPTIONEN] ein, dann überlastet dich kein Tag."),
+                    "Stelle Tageslimit und Lernzeitfenster in den [Optionen|OPTIONEN:Lern-Planer] ein, dann überlastet dich kein Tag."),
             t("LERN_ABHAKEN", Navigationsziel.LERNPLANER,
                     "Hake jede Einheit im [Kalender|KALENDER] ab, dann stimmen Fortschritt und Bilanz."),
             t("EINSATZ_STATUS", Navigationsziel.ARBEIT_EINSAETZE,
@@ -202,6 +210,12 @@ public final class TippText {
                     "Importiere für ein anderes Semester erneut; das aktuelle stellst du im [Profil|PROFIL_BEARBEITEN] ein."),
             t("IMPORT_DOPPELT", Navigationsziel.KLAUSUR_IMPORT,
                     "Orange Termine stehen schon in einem anderen Semester; räume sie in der [Klausurübersicht|KLAUSUREN] auf."),
+            t("ICS_DATEI", Navigationsziel.ICS_IMPORT,
+                    "Wähle die .ics-Datei aus Stine oder Moodle, dann zeigt die Vorschau alle Termine für den [Kalender|KALENDER]."),
+            t("ICS_NEU_ALT", Navigationsziel.ICS_IMPORT,
+                    "Importiere dieselbe Datei später noch einmal, dann entsteht nichts doppelt im [Kalender|KALENDER]."),
+            t("ICS_LERNZEIT", Navigationsziel.ICS_IMPORT,
+                    "Hake Anwesenheitspflicht an, wenn du hingehen musst; sonst legt der [Lern-Planer|LERNPLANER] Lerneinheiten in den Termin."),
             t("ALLE_NEULADEN", null,
                     "Klicke in der Leiste auf die aktuelle Seite, dann lädt sie neu, zum Beispiel den [Kalender|KALENDER]."),
             t("ALLE_BLASE", null,

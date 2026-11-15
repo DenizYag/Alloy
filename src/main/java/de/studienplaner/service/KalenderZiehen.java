@@ -25,6 +25,7 @@ public final class KalenderZiehen {
             case LERNEINHEIT, VORLESUNG, UEBUNG, SONSTIGES_TERMIN -> Optional.empty();
             case KLAUSUR -> Optional.of(GRUND_KLAUSUR);
             case ARBEIT -> Optional.of(GRUND_ARBEIT);
+            case LEHRVERANSTALTUNG, MOODLE_FRIST -> Optional.of(IcsText.IMPORT_GRUND_VERSCHIEBEN);
             default -> Optional.of(GRUND_ANDERE);
         };
     }

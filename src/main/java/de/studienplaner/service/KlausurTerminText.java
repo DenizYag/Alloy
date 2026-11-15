@@ -21,7 +21,7 @@ public final class KlausurTerminText {
     public static final String KNOPF_TIPP = HINWEIS_TERMINE;
     /** Der Satz als Link für Texte mit {@code VerweisText}. */
     public static final String HINWEIS_LINK = "[" + HINWEIS_TERMINE + "|KLAUSUR_IMPORT]";
-    public static final String OPTIONEN_ERKLAERUNG = "Übernimmt Prüfungstermine aus „Meine Prüfungen“ in Stine in das aktuelle Semester.";
+    public static final String OPTIONEN_ERKLAERUNG = "Prüfungstermine aus „Meine Prüfungen“ in Stine.";
     public static final String LINK = "Zum Klausur-Termin-Import";
 
     public static final String SCHRITT_TEXT = "1 Text";

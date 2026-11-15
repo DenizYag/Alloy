@@ -384,8 +384,10 @@ class KlausurTerminImportRunde3Test {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, p.getId(), () -> { });
             ansicht.klausurImportOeffnerSetzen(() -> { });
             SeitenPruefung.pruefe("Optionen", ansicht);
-            var knoepfe = ansicht.lookupAll(".button").stream().filter(n -> n instanceof Button).map(n -> ((Button) n).getText()).toList();
-            assertThat(knoepfe).contains("Module-Import (Stine)", "Klausur-Termin-Import (Stine)");
+            // F1 (Block C2): der Name steht als Titel der Karte, der Knopf heißt "Öffnen"
+            var titel = ansicht.lookupAll(".label").stream().map(n -> ((javafx.scene.control.Label) n).getText()).toList();
+            assertThat(titel).contains("Module-Import (Stine)", "Klausur-Termin-Import (Stine)");
+            assertThat(ansicht.importKnopf("Klausur-Termin-Import (Stine)")).isNotNull();
         });
         // der alte Name steht nirgends mehr in den Texten
         for (String datei : List.of("OptionenText", "EntwurfText", "TippText", "KlausurTerminText", "ImportText")) {

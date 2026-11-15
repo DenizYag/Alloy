@@ -273,6 +273,14 @@ public class BeispielProfil {
                 LocalTime.of(12, 0), null), false);
     }
 
+    /** Ein Eintrag wie aus dem Kalender-Import (ICS): Quelle gesetzt, ohne UID, "Anwesenheitspflicht" aus. */
+    private void importiert(KalenderArt art, String titel, Long modul, LocalDate tag, LocalTime von, LocalTime bis, IcsVorschau.Quelle quelle) {
+        KalenderEingabe eingabe = art == KalenderArt.MOODLE_FRIST
+                ? new KalenderEingabe(art, titel, modul, null, null, null, null, null, null, null, null, null, null, null, tag, von)
+                : new KalenderEingabe(art, titel, modul, null, "Raum 7", Set.of(tag.getDayOfWeek()), von, bis, tag, tag, null, null, null, null, null, null);
+        kalender.importAnlegen(pid, eingabe, quelle.name(), null, tag, false);
+    }
+
     private void abhaken(String titel) {
         kalender.termineImZeitraum(pid, heute.minusDays(120), heute.plusDays(120)).stream().filter(t -> titel.equals(t.titel())).findFirst()
                 .ifPresent(t -> kalender.erledigtSetzen(t.eintragId(), t.ursprungStart(), true));
@@ -299,6 +307,8 @@ public class BeispielProfil {
         frist(KalenderArt.SONSTIGE_FRIST, "Beispielanmeldung", null, heute.plusDays(5));
         abhaken("Beispieltest Eins");
         // Lerneinheiten: heute, überfällig, abgehakt
+        importiert(KalenderArt.LEHRVERANSTALTUNG, "Beispielimport Vorlesung", a, heute.plusDays(2), LocalTime.of(9, 0), LocalTime.of(10, 30), IcsVorschau.Quelle.STINE);
+        importiert(KalenderArt.MOODLE_FRIST, "Beispielimport Abgabe", b, heute.plusDays(4), LocalTime.of(23, 59), null, IcsVorschau.Quelle.MOODLE);
         einmalig(KalenderArt.LERNEINHEIT, "Beispielwiederholung Heute", a, heute, LocalTime.of(19, 0), LocalTime.of(20, 30), null);
         einmalig(KalenderArt.LERNEINHEIT, "Beispielwiederholung Gestern", b, heute.minusDays(1), LocalTime.of(19, 0), LocalTime.of(20, 30), null);
         einmalig(KalenderArt.LERNEINHEIT, "Beispielwiederholung Vorgestern", a, heute.minusDays(2), LocalTime.of(19, 0), LocalTime.of(20, 30), null);

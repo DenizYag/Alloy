@@ -181,6 +181,7 @@ public class StudienplanerFx extends Application {
         // Die Leiste und ihre Liste (Overlay, kein Popup) entstehen vor dem Fenster: Die Liste liegt über dem Inhalt, unter dem Statusband.
         navigationsleiste = new Navigationsleiste(nav::geheZu, () -> nav.geheZu(Navigationsziel.PROFIL_BEARBEITEN),
                 () -> nav.geheZu(Navigationsziel.OPTIONEN), this::zeigeProfilauswahl);
+        navigationsleiste.kontextNavigationSetzen(nav::geheZu);
         navigationsleiste.fokusZumInhalt(this::seiteFokussieren);
         navigationsleiste.tippsAnSetzen(() -> aktuellesProfil != null && einstellungService.tippsAn(aktuellesProfil.getId()));
         navigationen();
@@ -344,6 +345,20 @@ public class StudienplanerFx extends Application {
     /** Das Ziehen im Kalender speichert über den Lern-Planer-Dienst (er liefert auch die weichen Warnungen der Lerneinheiten). */
     private KalenderAnsicht kalenderVerdrahtet(KalenderAnsicht ansicht) {
         ansicht.verschiebenSetzen((termin, datum, beginn) -> lernplanService.kalenderVerschieben(aktuellesProfil.getId(), termin, datum, beginn));
+        ansicht.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.ICS_IMPORT));
+        de.studienplaner.service.IcsImportService ics = spring.getBean(de.studienplaner.service.IcsImportService.class);
+        Long profil = aktuellesProfil.getId();
+        ansicht.importAlleSetzen(new ImportTerminPanel.AlleZuordnen() {
+            @Override
+            public List<Long> gleiche(Long eintragId) {
+                return ics.gleicheTermine(profil, eintragId);
+            }
+
+            @Override
+            public void zuordnen(Long eintragId, Long modulId) {
+                ics.alleZuordnen(profil, eintragId, modulId);
+            }
+        });
         return ansicht;
     }
 
@@ -412,6 +427,16 @@ public class StudienplanerFx extends Application {
             ansicht.entwurfSteuerungSetzen(steuerung);
             if (steuerung.beimOeffnen(ansicht) != EntwurfSteuerung.Start.ABGEBROCHEN) {
                 zeigeUnterseite(ansicht, Navigationsziel.KLAUSUR_IMPORT);
+            }
+        });
+        nav.registrieren(Navigationsziel.ICS_IMPORT, () -> {
+            IcsImportAnsicht ansicht = new IcsImportAnsicht(spring.getBean(de.studienplaner.service.IcsImportService.class), aktuellesProfil.getId(),
+                    () -> nav.geheZu(Navigationsziel.KALENDER));
+            ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+            EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, aktuellesProfil.getId());
+            ansicht.entwurfSteuerungSetzen(steuerung);
+            if (steuerung.beimOeffnen(ansicht) != EntwurfSteuerung.Start.ABGEBROCHEN) {
+                zeigeUnterseite(ansicht, Navigationsziel.ICS_IMPORT);
             }
         });
         // Kontext der Planer-Seite: das Semester (Zahl), das dort vorausgewählt wird; ohne Kontext das aktuelle
@@ -595,11 +620,25 @@ public class StudienplanerFx extends Application {
         zeigeOptionen(null);
     }
 
-    /** @param reiter Name des Reiters (zum Beispiel "Lernplaner"); null = "Anzeige" */
+    /** @param reiter Name des Reiters (zum Beispiel "Lern-Planer"); null = "Allgemein" */
     private void zeigeOptionen(Object reiter) {
         OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
                 navigationsleiste::tippsAktualisieren);
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+        ansicht.icsImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.ICS_IMPORT));
+        de.studienplaner.service.IcsImportService ics = spring.getBean(de.studienplaner.service.IcsImportService.class);
+        Long profil = aktuellesProfil.getId();
+        ansicht.zuordnungenSetzen(new OptionenAnsicht.ZuordnungenAktion() {
+            @Override
+            public int anzahl() {
+                return ics.regelnAnzahl(profil);
+            }
+
+            @Override
+            public void zuruecksetzen() {
+                ics.regelnZuruecksetzen(profil);
+            }
+        });
         datenStart.ort().ifPresent(ort -> ansicht.datenOrteZeigen(
                 new DatenOrdnerDialog.Angaben(ort, de.studienplaner.service.DatenPfad.einstellungsdatei(StudienplanerFx.class),
                         de.studienplaner.service.DatenPfad.standardDatenordner(StudienplanerFx.class)),

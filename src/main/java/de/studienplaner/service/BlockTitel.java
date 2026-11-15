@@ -17,6 +17,14 @@ public final class BlockTitel {
     }
 
     /**
+     * Wie {@link #kurz(String, String)}, aber für Einträge des Kalender-Imports (Lehrveranstaltung, Moodle-Frist) bleibt der Titel immer stehen: Ein importierter Titel
+     * wie "Blatt 4" oder "Lerneinheit Bei" darf nie wie ein eigenes Blatt (B4) oder eine Lerneinheit (LE) aussehen.
+     */
+    public static String kurz(de.studienplaner.model.KalenderArt art, String titel, String kuerzel) {
+        return art != null && art.istImportArt() ? (titel == null ? "" : titel.strip()) : kurz(titel, kuerzel);
+    }
+
+    /**
      * @param titel   der volle Titel des Blocks
      * @param kuerzel das Modulkürzel ({@link ModulKuerzel}); null oder leer = Rest des Titels bleibt stehen
      */

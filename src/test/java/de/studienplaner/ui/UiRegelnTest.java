@@ -302,8 +302,9 @@ class UiRegelnTest {
                     .doesNotContainPattern("getItems\\(\\)\\.(setAll|addAll)\\(\\s*\"Ja\",\\s*\"Nein\"");
         }
         // Einstellungen und Formular-Schalter sind keine CheckBox mehr: Haken bleiben nur in Tabellen und Listen
+        // IcsImportAnsicht: Haken der Tabellenspalte "Anwesenheitspflicht" (Block C4)
         Set<String> hakenErlaubt = Set.of("HakenSpalte.java", "ImportVorschauAnsicht.java", "KlausurTerminImportAnsicht.java",
-                "Formularbausteine.java", "Leerklick.java");
+                "Formularbausteine.java", "Leerklick.java", "IcsImportAnsicht.java");
         for (Path datei : dateien()) {
             String name = datei.getFileName().toString();
             if (!hakenErlaubt.contains(name)) {

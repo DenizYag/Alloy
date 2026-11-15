@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Die Seite "Allgemeine Optionen": Einstellungen pro Profil in den Blöcken Kalender, Anzeige und Daten. Jede Änderung wird
+ * Die Seite "Allgemeine Optionen" mit drei Reitern: "Allgemein" (Speichern, Daten mit drei Import-Karten, Ordner; Standard), "Anzeige" und "Lern-Planer". Jede Änderung wird
  * sofort gespeichert (Meldung "Gespeichert."), es gibt keinen Speichern-Knopf und deshalb keine offene Eingabe, die man
  * beim Verlassen retten müsste. Alle Werte, Standardwerte und Texte kommen aus {@link Option}, {@link EinstellungService} und
  * {@link OptionenText}; Farben und Größen stehen in studienplaner.css.
@@ -36,54 +36,116 @@ final class OptionenAnsicht extends VBox {
     private final EinstellungService service;
     private final Long profilId;
     private final Runnable geaendert;
-    private GridPane datenRaster;
 
-    /** Im Bereich Daten: die Zeile für den Klausur-Termin-Import (Beschreibung links, Knopf rechts, wie beim Stine-Import). */
-    void klausurImportOeffnerSetzen(Runnable oeffnen) {
-        Button knopf = new Button(de.studienplaner.service.KlausurTerminText.KNOPF);
-        knopf.setOnAction(event -> oeffnen.run());
-        VBox text = new VBox(2, Formularbausteine.beschriftung(de.studienplaner.service.KlausurTerminText.TITEL),
-                grauerText(de.studienplaner.service.KlausurTerminText.OPTIONEN_ERKLAERUNG));
-        GridPane.setValignment(text, VPos.TOP);
-        datenRaster.add(text, 0, 1);
-        datenRaster.add(knopf, 1, 1);
+    /** Die drei Import-Karten im Bereich Daten (Titel, eine Zeile, Knopf "Öffnen"); die Knöpfe führen erst nach dem Setzen irgendwohin. */
+    private final Map<String, Button> importKnoepfe = new LinkedHashMap<>();
+    private Runnable klausurImport = () -> { };
+    private Runnable icsImport = () -> { };
+    private ZuordnungenAktion zuordnungen;
+    private final javafx.scene.control.Hyperlink zuordnungenZuruecksetzen = new javafx.scene.control.Hyperlink();
+
+    /** Die gelernten Modul-Zuordnungen des Kalender-Imports: Anzahl und Zurücksetzen (mit Rückfrage hier). */
+    interface ZuordnungenAktion {
+        int anzahl();
+
+        void zuruecksetzen();
     }
 
-    private final java.util.List<javafx.scene.Node> datenOrtKnoten = new java.util.ArrayList<>();
+    /** Die Karte Klausur-Termin-Import öffnet den Import. */
+    void klausurImportOeffnerSetzen(Runnable oeffnen) {
+        this.klausurImport = oeffnen;
+    }
+
+    /** Die Karte Kalender-Import öffnet den Import. */
+    void icsImportOeffnerSetzen(Runnable oeffnen) {
+        this.icsImport = oeffnen;
+    }
+
+    /** Der kleine Textknopf "Gelernte Zuordnungen (n) zurücksetzen" in der Karte Kalender-Import (nur sichtbar bei n > 0). */
+    void zuordnungenSetzen(ZuordnungenAktion aktion) {
+        this.zuordnungen = aktion;
+        zuordnungenAktualisieren();
+    }
+
+    private void zuordnungenAktualisieren() {
+        int n = zuordnungen == null ? 0 : zuordnungen.anzahl();
+        zuordnungenZuruecksetzen.setText(de.studienplaner.service.IcsText.regelnZuruecksetzen(n));
+        zuordnungenZuruecksetzen.setVisible(n > 0);
+        zuordnungenZuruecksetzen.setManaged(n > 0);
+    }
+
+    private void zuordnungenZuruecksetzen() {
+        if (zuordnungen == null || !frage.stellen(de.studienplaner.service.IcsText.REGELN_FRAGE_TITEL, de.studienplaner.service.IcsText.REGELN_FRAGE,
+                de.studienplaner.service.IcsText.REGELN_JA)) {
+            return;
+        }
+        zuordnungen.zuruecksetzen();
+        zuordnungenAktualisieren();
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.IcsText.REGELN_ZURUECKGESETZT);
+    }
+
+    /** Der Knopf "Öffnen" der Karte mit diesem Titel (Tests). */
+    Button importKnopf(String titel) {
+        return importKnoepfe.get(titel);
+    }
+
+    javafx.scene.control.Hyperlink zuordnungenKnopfFuerTest() {
+        return zuordnungenZuruecksetzen;
+    }
+
+    private VBox karte(String titel, String zeile, Runnable oeffnen) {
+        Button knopf = new Button(OptionenText.KARTE_KNOPF);
+        knopf.setOnAction(event -> oeffnen.run());
+        knopf.setTooltip(TooltipFabrik.geteilt(titel));
+        importKnoepfe.put(titel, knopf);
+        Region luecke = new Region();
+        VBox.setVgrow(luecke, Priority.ALWAYS);
+        VBox karte = new VBox(8, Formularbausteine.beschriftung(titel), grauerText(zeile), luecke, knopf);
+        karte.getStyleClass().addAll("karte", "daten-karte");
+        karte.setMaxWidth(Double.MAX_VALUE);
+        return karte;
+    }
+
+    private final VBox ordner = new VBox(8);
+    private final VBox ordnerKopf = new VBox();
 
     /**
-     * Im Bereich Daten: Datenordner und Sicherungsordner, je mit "Ändern" und "Auf Standard zurück", dazu die letzte Sicherung. Ein neuer
-     * Ordner wird nur vorgemerkt und gilt nach dem Neustart ({@link DatenOrdnerDialog}).
+     * Im Bereich Ordner: Datenordner und Sicherungsordner je in einer kompakten Zeile (Name, Pfad, "Ändern", "Auf Standard zurück"), darunter die letzte
+     * Sicherung. Ein neuer Ordner wird nur vorgemerkt und gilt nach dem Neustart ({@link DatenOrdnerDialog}).
      *
      * @param geoeffnet der Ordner, den die Datenbank wirklich geöffnet hat
      */
     void datenOrteZeigen(DatenOrdnerDialog.Angaben angaben, java.nio.file.Path geoeffnet, String letzteZeile) {
-        datenRaster.getChildren().removeAll(datenOrtKnoten);
-        datenOrtKnoten.clear();
+        ordner.getChildren().clear();
+        ordnerKopf.setVisible(true);
+        ordnerKopf.setManaged(true);
         de.studienplaner.service.DatenOrtDatei.Einstellung vorgemerkt = de.studienplaner.service.DatenOrtDatei.lesen(angaben.datei());
         Runnable neu = () -> datenOrteZeigen(angaben, geoeffnet, letzteZeile);
-        datenOrtZeile(3, de.studienplaner.service.DatenOrtText.DATENORDNER_TITEL,
+        datenOrtZeile(de.studienplaner.service.DatenOrtText.DATENORDNER_TITEL,
                 de.studienplaner.service.DatenOrtText.zeile(geoeffnet, geoeffnet.equals(angaben.standardDaten())), vorgemerkt.datenordnerNeu(),
                 knopf -> DatenOrdnerDialog.datenordnerAendern(getScene().getWindow(), angaben, knopf),
                 knopf -> DatenOrdnerDialog.datenordnerStandard(angaben, knopf), neu);
-        datenOrtZeile(4, de.studienplaner.service.DatenOrtText.SICHERUNGSORDNER_TITEL,
+        datenOrtZeile(de.studienplaner.service.DatenOrtText.SICHERUNGSORDNER_TITEL,
                 de.studienplaner.service.DatenOrtText.zeile(angaben.ort().sicherungsordner(), angaben.ort().sicherungStandard()),
                 vorgemerkt.sicherungsordnerNeu(), knopf -> DatenOrdnerDialog.sicherungsordnerAendern(getScene().getWindow(), angaben, knopf),
                 knopf -> DatenOrdnerDialog.sicherungsordnerStandard(angaben, knopf), neu);
-        VBox letzte = new VBox(2, grauerText(letzteZeile));
-        GridPane.setValignment(letzte, VPos.TOP);
-        datenRaster.add(letzte, 0, 5);
-        datenOrtKnoten.add(letzte);
+        ordner.getChildren().add(grauerText(letzteZeile));
     }
 
-    private void datenOrtZeile(int zeile, String titel, String wert, de.studienplaner.service.DatenOrtDatei.Wunsch wunsch,
+    private void datenOrtZeile(String titel, String wert, de.studienplaner.service.DatenOrtDatei.Wunsch wunsch,
                                java.util.function.Predicate<javafx.scene.Node> aendern, java.util.function.Predicate<javafx.scene.Node> standard, Runnable neu) {
-        VBox text = new VBox(2, Formularbausteine.beschriftung(titel), grauerText(wert));
+        Label name = Formularbausteine.beschriftung(titel);
+        name.setMinWidth(ORDNER_NAME_BREITE);
+        name.setPrefWidth(ORDNER_NAME_BREITE);
+        Label pfad = grauerText(wert);
+        pfad.setTooltip(TooltipFabrik.neu(wert));
+        VBox text = new VBox(2, pfad);
         if (wunsch.vorhanden()) {
             text.getChildren().add(grauerText(wunsch.standard() ? de.studienplaner.service.DatenOrtText.VORGEMERKT_STANDARD
                     : de.studienplaner.service.DatenOrtText.vorgemerkt(wunsch.ordner().orElseThrow())));
         }
-        GridPane.setValignment(text, VPos.TOP);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        text.setMaxWidth(Double.MAX_VALUE);
         Button aendernKnopf = new Button(de.studienplaner.service.DatenOrtText.AENDERN);
         aendernKnopf.setOnAction(event -> {
             if (aendern.test(aendernKnopf)) {
@@ -96,13 +158,13 @@ final class OptionenAnsicht extends VBox {
                 neu.run();
             }
         });
-        javafx.scene.layout.HBox knoepfe = new javafx.scene.layout.HBox(8, aendernKnopf, standardKnopf);
-        GridPane.setValignment(knoepfe, VPos.TOP);
-        datenRaster.add(text, 0, zeile);
-        datenRaster.add(knoepfe, 1, zeile);
-        datenOrtKnoten.add(text);
-        datenOrtKnoten.add(knoepfe);
+        HBox zeile = new HBox(12, name, text, aendernKnopf, standardKnopf);
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        zeile.setFillHeight(false); // Name, Pfad und Knöpfe mittig auf einer Linie
+        ordner.getChildren().add(zeile);
     }
+
+    private static final double ORDNER_NAME_BREITE = 160;
 
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();
     private final Map<Option, SchalterZelle> schalter = new LinkedHashMap<>();
@@ -147,11 +209,12 @@ final class OptionenAnsicht extends VBox {
         kopf.setAlignment(Pos.CENTER_LEFT);
         getChildren().add(kopf);
 
-        // Zwei Reiter, immer nur einer sichtbar: "Anzeige" (Kalender, Anzeige, Daten) und "Lernplaner".
+        // Drei Reiter, immer nur einer sichtbar: "Allgemein" (Speichern, Daten, Ordner; Standard), "Anzeige" und "Lern-Planer".
+        VBox allgemein = new VBox(4);
         VBox anzeige = new VBox(4);
         VBox lernplaner = new VBox(4);
-        for (Option.Gruppe gruppe : Option.Gruppe.values()) {
-            VBox ziel = gruppe == Option.Gruppe.LERNPLANER ? lernplaner : anzeige;
+        for (Option.Gruppe gruppe : List.of(Option.Gruppe.ALLGEMEIN, Option.Gruppe.ANZEIGE, Option.Gruppe.LERNPLANER)) {
+            VBox ziel = gruppe == Option.Gruppe.LERNPLANER ? lernplaner : gruppe == Option.Gruppe.ANZEIGE ? anzeige : allgemein;
             ziel.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.gruppe(gruppe)));
             GridPane raster = rasterErzeugen();
             int zeile = 0;
@@ -167,24 +230,43 @@ final class OptionenAnsicht extends VBox {
             ziel.getChildren().add(raster);
         }
 
-        anzeige.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_DATEN));
-        GridPane daten = rasterErzeugen();
-        Button stine = new Button(OptionenText.STINE_KNOPF);
-        stine.setOnAction(event -> stineImport.run());
-        VBox stineText = new VBox(2, Formularbausteine.beschriftung(OptionenText.STINE_TITEL), grauerText(OptionenText.STINE_ERKLAERUNG));
-        GridPane.setValignment(stineText, VPos.TOP);
-        daten.add(stineText, 0, 0);
-        daten.add(stine, 1, 0);
-        datenRaster = daten;
-        // Der Info-Text zum Import steht zwischen den beiden Importen (Zeile 0 und 1) und den Ordnern (ab Zeile 3), über beide Spalten.
-        javafx.scene.Node importInfo = InfoHinweis.tippZeile(OptionenText.IMPORT_INFO);
-        GridPane.setColumnSpan(importInfo, 2);
-        daten.add(importInfo, 0, 2);
-        anzeige.getChildren().add(daten);
+        // Bereich Daten: drei gleich gebaute Karten nebeneinander (gleiche Breite über drei Spalten zu je einem Drittel), darunter EINE Zeile Datenschutz.
+        allgemein.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_DATEN));
+        GridPane karten = new GridPane();
+        karten.setHgap(16);
+        for (int i = 0; i < 3; i++) {
+            ColumnConstraints drittel = new ColumnConstraints();
+            drittel.setPercentWidth(100.0 / 3);
+            karten.getColumnConstraints().add(drittel);
+        }
+        VBox ics = karte(de.studienplaner.service.IcsText.TITEL, de.studienplaner.service.IcsText.OPTIONEN_ERKLAERUNG, () -> icsImport.run());
+        zuordnungenZuruecksetzen.setOnAction(event -> zuordnungenZuruecksetzen());
+        zuordnungenZuruecksetzen.setFocusTraversable(true);
+        // der Textknopf steht neben "Öffnen": So liegen die Knöpfe aller drei Karten auf einer Höhe
+        Button oeffnen = importKnoepfe.get(de.studienplaner.service.IcsText.TITEL);
+        int stelle = ics.getChildren().indexOf(oeffnen); // vor dem Umhängen: ein Knoten hat nur einen Elternteil
+        ics.getChildren().remove(oeffnen);
+        HBox knopfZeile = new HBox(8, oeffnen, zuordnungenZuruecksetzen);
+        knopfZeile.setAlignment(Pos.CENTER_LEFT);
+        ics.getChildren().add(stelle, knopfZeile);
+        zuordnungenAktualisieren();
+        karten.addRow(0, karte(OptionenText.STINE_TITEL, OptionenText.STINE_ERKLAERUNG, stineImport),
+                karte(de.studienplaner.service.KlausurTerminText.TITEL, de.studienplaner.service.KlausurTerminText.OPTIONEN_ERKLAERUNG, () -> klausurImport.run()),
+                ics);
+        for (javafx.scene.Node k : karten.getChildren()) {
+            GridPane.setFillHeight(k, true);
+            GridPane.setValignment(k, VPos.TOP);
+        }
+        allgemein.getChildren().addAll(karten, grauerText(OptionenText.IMPORT_INFO));
+        ordnerKopf.getChildren().setAll(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_ORDNER));
+        ordnerKopf.setVisible(false); // erst mit den Ordnerzeilen sichtbar
+        ordnerKopf.setManaged(false);
+        allgemein.getChildren().addAll(ordnerKopf, ordner);
 
-        VBox inhalt = new VBox(anzeige);
-        reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(index == 0 ? anzeige : lernplaner),
-                OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER);
+        VBox inhalt = new VBox(allgemein);
+        List<VBox> seiten = List.of(allgemein, anzeige, lernplaner);
+        reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(seiten.get(index)),
+                OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER);
         getChildren().add(1, reiter);
         getChildren().add(inhalt);
 
@@ -287,9 +369,9 @@ final class OptionenAnsicht extends VBox {
         }
     }
 
-    /** Öffnet einen Reiter über seinen Namen (Kontext eines Links, zum Beispiel "Lernplaner"); unbekannt = "Anzeige". */
+    /** Öffnet einen Reiter über seinen Namen (Kontext eines Links, zum Beispiel "Lern-Planer"); unbekannt oder null = "Allgemein". */
     void reiterOeffnen(Object name) {
-        reiter.waehlen(OptionenText.REITER_LERNPLANER.equals(name) ? 1 : 0);
+        reiter.waehlen(OptionenText.REITER_LERNPLANER.equals(name) ? 2 : OptionenText.REITER_ANZEIGE.equals(name) ? 1 : 0);
     }
 
     ReiterLeiste reiterFuerTest() {

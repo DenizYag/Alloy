@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Optionen, Bereich Daten: Datenordner und Sicherungsordner mit "Ändern" und "Auf Standard zurück", Hinweis "Gilt nach dem Neustart". Gewählt
+ * Optionen, Reiter Allgemein, Ordner: Datenordner und Sicherungsordner mit "Ändern" und "Auf Standard zurück", Hinweis "Gilt nach dem Neustart". Gewählt
  * wird nur in einem Ordner-Dialog des Betriebssystems (nicht testbar); getestet sind die Anzeige bei 1280 x 820 ohne Scrollen und ohne
  * Kürzung, "Auf Standard zurück" (schon Standard: nur ein Hinweis, sonst wird der Wunsch vorgemerkt, nie etwas kopiert oder geändert) und die
  * Zeile "Vorgemerkt". Nur Ordner unter {@code @TempDir}.
@@ -95,9 +95,9 @@ class DatenOrteOptionenTest {
         });
     }
 
-    /** Gemessen: In "Daten" steht der Info-Text zum Import zwischen dem Klausur-Termin-Import und dem Datenordner, nicht darunter. */
+    /** F1 (Block C2): Im Reiter Allgemein stehen die Import-Karten nebeneinander, darunter EINE Zeile Datenschutz, darunter die Ordner. */
     @Test
-    void derInfoTextZumImportStehtZwischenKlausurTerminImportUndDatenordner() throws Exception {
+    void dieDatenschutzzeileStehtZwischenDenKartenUndDenOrdnern() throws Exception {
         Path standard = temp.resolve("standard");
         DatenOrdnerDialog.Angaben a = angaben(standard, null, standard);
         fx(() -> {
@@ -113,8 +113,9 @@ class DatenOrteOptionenTest {
             double datenordner = oben(ansicht, DatenOrtText.DATENORDNER_TITEL);
             double sicherungsordner = oben(ansicht, DatenOrtText.SICHERUNGSORDNER_TITEL);
             double letzte = oben(ansicht, "Letzte Sicherung: noch keine");
-            assertThat(List.of(stine, klausur, info, datenordner, sicherungsordner, letzte))
-                    .as("Stine-Import, Klausur-Termin-Import, Info-Text, Datenordner, Sicherungsordner, letzte Sicherung von oben nach unten")
+            assertThat(klausur).as("Karten nebeneinander").isEqualTo(stine);
+            assertThat(List.of(stine, info, datenordner, sicherungsordner, letzte))
+                    .as("Karten, Datenschutzzeile, Datenordner, Sicherungsordner, letzte Sicherung von oben nach unten")
                     .isSorted().doesNotHaveDuplicates();
             return null;
         });

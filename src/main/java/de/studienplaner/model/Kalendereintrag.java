@@ -115,6 +115,17 @@ public class Kalendereintrag {
     @JoinColumn(name = "job_id")
     private Job job;
 
+    // Nur Einträge aus dem Kalender-Import (ICS): Quelle (STINE oder MOODLE), UID der Quelle (nie angezeigt), ursprüngliches Datum des
+    // Vorkommens und "Anwesenheitspflicht" (null/false = blockiert nie). Neue Spalten, nullable.
+    @Column(name = "import_quelle", length = 20)
+    private String importQuelle;
+    @Column(name = "import_uid", length = 255)
+    private String importUid;
+    @Column(name = "import_vorkommen")
+    private LocalDate importVorkommen;
+    @Column(name = "blockiert_lernzeit")
+    private Boolean blockiertLernzeit;
+
     /** Für JPA. */
     protected Kalendereintrag() {
     }
@@ -186,6 +197,18 @@ public class Kalendereintrag {
     public void setMaterialplanId(Long materialplanId) { this.materialplanId = materialplanId; }
     public Integer getDauerMinuten() { return dauerMinuten; }
     public void setDauerMinuten(Integer dauerMinuten) { this.dauerMinuten = dauerMinuten; }
+    public String getImportQuelle() { return importQuelle; }
+    public String getImportUid() { return importUid; }
+    public LocalDate getImportVorkommen() { return importVorkommen; }
+    public boolean isBlockiertLernzeit() { return Boolean.TRUE.equals(blockiertLernzeit); }
+    public void setBlockiertLernzeit(boolean b) { this.blockiertLernzeit = b; }
+    /** Kam der Eintrag aus dem Kalender-Import? */
+    public boolean istImportiert() { return importQuelle != null; }
+    public void importMarkieren(String quelle, String uid, LocalDate vorkommen) {
+        this.importQuelle = quelle;
+        this.importUid = uid;
+        this.importVorkommen = vorkommen;
+    }
     public Job getJob() { return job; }
     public void setJob(Job job) { this.job = job; }
 }

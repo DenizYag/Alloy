@@ -198,7 +198,7 @@ class DatenExportTest {
         DatenExport.exportieren(ort, JETZT, false, datei -> schreibe(datei, "alt"));
         DatenExport.exportieren(ort, JETZT.plusDays(1), false, datei -> schreibe(datei, "neu"));
         DatenExport.exportieren(ort, JETZT.plusDays(2), true, datei -> schreibe(datei, "klein"));
-        String warnung = "Es fehlen Daten: Module 8 statt 202. Sicherungen liegen im Sicherungsordner (Optionen, Bereich Daten).";
+        String warnung = "Es fehlen Daten: Module 8 statt 202. Sicherungen liegen im Sicherungsordner (Optionen, Reiter Allgemein, Ordner).";
 
         String text = DatenSicherungText.mitExport(warnung, DatenExport.neuester(ort));
 

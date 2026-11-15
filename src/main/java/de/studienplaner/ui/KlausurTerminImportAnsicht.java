@@ -1120,53 +1120,11 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
 
     /** Kleines Fenster: Name und Kürzel aus dem Text, nur die Punkte fehlen. @return die Id des neuen Moduls, null bei Abbruch */
     private Long schnellAnlegen(Zeile z) {
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle(KlausurTerminText.QUICK_TITEL);
-        TextField name = new TextField(z.quelle.name());
-        TextField kuerzel = new TextField(z.quelle.kuerzel() == null ? "" : z.quelle.kuerzel());
-        TextField punkte = new TextField();
-        Label fehler = new Label();
-        fehler.getStyleClass().add("plausi-fehler");
-        fehler.setWrapText(true);
-        GridPane raster = new GridPane();
-        raster.setHgap(8);
-        raster.setVgap(8);
-        raster.setPadding(new Insets(12));
-        raster.addRow(0, Formularbausteine.beschriftung(KlausurTerminText.QUICK_NAME), name);
-        raster.addRow(1, Formularbausteine.beschriftung(KlausurTerminText.QUICK_KUERZEL), kuerzel);
-        raster.addRow(2, Formularbausteine.beschriftung(KlausurTerminText.QUICK_PUNKTE), punkte);
-        raster.add(text(KlausurTerminText.QUICK_HINWEIS), 0, 3, 2, 1);
-        raster.add(fehler, 0, 4, 2, 1);
-        dialog.getDialogPane().setContent(raster);
-        ButtonType anlegen = new ButtonType(KlausurTerminText.QUICK_ANLEGEN, javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(anlegen, ButtonType.CANCEL);
-        Long[] neu = {null};
-        dialog.getDialogPane().lookupButton(anlegen).addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
-            for (TextField f : List.of(name, kuerzel, punkte)) {
-                FehlerZelle.setzen(f, false);
-            }
-            try {
-                if (!punkte.getText().strip().matches("\\d{1,3}")) {
-                    FehlerZelle.setzen(punkte, true);
-                    throw new IllegalArgumentException(KlausurTerminText.QUICK_PUNKTE_FEHLT);
-                }
-                neu[0] = dienst.modulAnlegen(profilId, name.getText(), kuerzel.getText(), Integer.parseInt(punkte.getText().strip()));
-            } catch (IllegalArgumentException ungueltig) {
-                fehler.setText(ungueltig.getMessage());
-                if (ungueltig.getMessage().toLowerCase().contains("name")) {
-                    FehlerZelle.setzen(name, true);
-                }
-                if (ungueltig.getMessage().toLowerCase().contains("kürzel")) {
-                    FehlerZelle.setzen(kuerzel, true);
-                }
-                event.consume(); // das Fenster bleibt offen, der Grund steht darin
-            }
-        });
-        dialog.showAndWait();
-        if (neu[0] != null) {
+        Long id = ModulSchnellAnlegen.zeigen(z.quelle.name(), z.quelle.kuerzel(), (name, kuerzel, punkte) -> dienst.modulAnlegen(profilId, name, kuerzel, punkte));
+        if (id != null) {
             moduleNeuLaden();
         }
-        return neu[0];
+        return id;
     }
 
     /** Nach einem neuen Modul: Auswahl und Stand (im gewählten Semester) neu lesen. */

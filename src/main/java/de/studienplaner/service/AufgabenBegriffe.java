@@ -40,6 +40,8 @@ public final class AufgabenBegriffe {
             case HAUSARBEIT -> "Eine Abgabe mit Frist.";
             case PRAESENTATION -> "Ein Vortrag mit Frist.";
             case SONSTIGE_FRIST -> "Eine Frist, die zu keiner anderen Art passt.";
+            case LEHRVERANSTALTUNG -> "Ein Termin aus dem Kalender-Import (ICS).";
+            case MOODLE_FRIST -> "Eine Frist aus dem Kalender-Import (ICS).";
             case KLAUSUR -> "";
         };
     }

@@ -51,6 +51,9 @@ final class KalenderSymbole {
             // Folien (Aufgabe): Checkliste
             case FOLIEN -> "M4 6.5l1.8 1.8L9 5 M4 13.5l1.8 1.8L9 12 M12 7h8 M12 14h8 M4 20h5";
             case HAUSARBEIT, PRAESENTATION, SONSTIGE_FRIST -> "M5 21V4 M5 4h12l-2.5 4 2.5 4H5";
+            // Lehrveranstaltung (Import): Gebäude mit Tür; Moodle-Frist (Import): Sanduhr
+            case LEHRVERANSTALTUNG -> "M4 20V9l8-5 8 5v11z M9.5 20v-6h5v6";
+            case MOODLE_FRIST -> "M6 3h12 M6 21h12 M7 3v4l5 5-5 5v4 M17 3v4l-5 5 5 5v4";
             case KLAUSUR -> "M6 2h9l5 5v5 M14 2v6h6 M6 2v20h6 M9 12h6 M14 21l1-3 6-6 2 2-6 6z";
         };
     }

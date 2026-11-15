@@ -317,7 +317,7 @@ class UiAufbauTest {
                     org.assertj.core.api.Assertions.assertThat(Leistungseinheit.name()).isEqualTo("LP");
                     org.assertj.core.api.Assertions.assertThat(dashboard.get()).contains("LP 12 von 180").doesNotContain("CP");
                     // Die Optionsseite: Dropdown "Punkte heißen:" mit den vier Werten; die Wahl speichert und gilt sofort.
-                    OptionenAnsicht optionen = new OptionenAnsicht(einstellungService, profil.getId());
+                    OptionenAnsicht optionen = openAnzeige(new OptionenAnsicht(einstellungService, profil.getId()));
                     @SuppressWarnings("unchecked")
                     ComboBox<Integer> punkte = optionen.lookupAll(".optionen-auswahl").stream()
                             .map(n -> (ComboBox<Integer>) n)
@@ -1149,9 +1149,13 @@ class UiAufbauTest {
     private void optionenSeite(Studiengang profil) {
         pruefe("OptionenAnsicht", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());
-            // immer nur ein Reiter sichtbar: "Anzeige" (3 Auswahlfelder und die 2 Schalter Tipps und Automatisch zwischenspeichern), "Lernplaner" (8 plus die Wochentage)
+            // immer nur ein Reiter sichtbar: "Allgemein" (Schalter Automatisch zwischenspeichern, Standard), "Anzeige" (3 Auswahlfelder und der Schalter Tipps),
+            // "Lernplaner" (8 plus die Wochentage)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Allgemein").isEmpty();
+            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(1);
+            ansicht.reiterOeffnen("Anzeige");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(3);
-            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter").hasSize(2);
+            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter").hasSize(1);
             ansicht.reiterOeffnen("Lern-Planer");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 5 - 1);
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
@@ -1178,21 +1182,19 @@ class UiAufbauTest {
             einstellungService.zuruecksetzen(profil.getId());
             assertThat(einstellungService.wert(profil.getId(), Option.EINHEITSDAUER)).isEqualTo(120);
         });
-        pruefe("OptionenAnsicht: Zeile \"Module-Import (Stine)\" mit Beschreibung und dem Knopf, Info-Block unten", () -> {
+        pruefe("OptionenAnsicht: Karte \"Module-Import (Stine)\" mit Beschreibung und dem Knopf, Datenschutzzeile darunter", () -> {
             int[] aufrufe = {0};
             OptionenAnsicht mitImport = new OptionenAnsicht(einstellungService, profil.getId(), () -> aufrufe[0]++);
-            javafx.scene.control.Button knopf = (javafx.scene.control.Button) mitImport.lookupAll(".button").stream()
-                    .filter(n -> n instanceof javafx.scene.control.Button b && de.studienplaner.service.OptionenText.STINE_KNOPF.equals(b.getText()))
-                    .findFirst().orElseThrow();
+            javafx.scene.control.Button knopf = mitImport.importKnopf(de.studienplaner.service.OptionenText.STINE_TITEL);
             assertThat(knopf.isDisabled()).isFalse();
             knopf.fire();
             assertThat(aufrufe[0]).isEqualTo(1);
             StringBuilder texte = new StringBuilder();
             sammle(mitImport, texte);
             assertThat(texte.toString()).contains("Module-Import (Stine)")
-                    .contains("Übernimmt Modulhandbuch und Leistungskonto aus dem Studien-Infonetz der Universität Hamburg (Stine).")
+                    .contains(de.studienplaner.service.OptionenText.STINE_ERKLAERUNG)
                     .doesNotContain("So kommen die Daten in die App");
-            // Kein Info-Symbol neben dem Knopf; unten steht der Info-Block im Stil der Zeile "Die Optionen gelten nur für dieses Profil"
+            // Kein Info-Symbol neben dem Knopf; unter den Karten steht EINE Zeile Datenschutz
             assertThat(mitImport.lookup(".optionen-stine-beschreibung")).isNull();
             assertThat(texte.toString()).contains(de.studienplaner.service.OptionenText.IMPORT_INFO);
         });

@@ -373,6 +373,10 @@
     -kal-praesentation-streifen: #E58F5A;
     -kal-sonstige-frist: #F5E7A0;
     -kal-sonstige-frist-streifen: #D9C055;
+    -kal-lehrveranstaltung: #CFE3EC;
+    -kal-lehrveranstaltung-streifen: #5E9AB5;
+    -kal-moodle-frist: #E6C6EC;
+    -kal-moodle-frist-streifen: #B070C0;
     -kal-klausur: #EDA9A9;
     -kal-klausur-streifen: #D26565;
     -gruppe-frueher-grund: #FFE3B8;
@@ -997,6 +1001,30 @@
 
 .optionen-auswahl {
     -fx-pref-width: 200px;
+}
+
+/* Kalender-Import: Quelle einer Datei als Chip, Modul mit mehreren Treffern (oranger Rand), Anleitung zum Einklappen. */
+.ics-quelle-chip {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-background-radius: 12;
+    -fx-padding: 2 10 2 10;
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-aktiv-text;
+}
+
+.combo-box.ics-mehrdeutig {
+    -fx-border-color: #F57C00;
+    -fx-border-radius: 4;
+}
+
+.ics-anleitung > .title {
+    -fx-font-size: 13px;
+}
+
+/* Bereich Daten: drei gleich gebaute Import-Karten (Titel, eine Zeile, Knopf). */
+.daten-karte {
+    -fx-padding: 12 16 12 16;
+    -fx-effect: null;
 }
 
 /* ---------- Prognose: Untertitel, Antwort, Reiter, Tabelle der Wertungen ---------- */

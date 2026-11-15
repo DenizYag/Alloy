@@ -17,6 +17,9 @@ public enum KalenderArt {
     HAUSARBEIT("Hausarbeit", KalenderTyp.EINMALIGE_FRIST, true, false),
     PRAESENTATION("Präsentation", KalenderTyp.EINMALIGE_FRIST, true, true),
     SONSTIGE_FRIST("Sonstige Frist", KalenderTyp.EINMALIGE_FRIST, false, true),
+    // Nur durch den Kalender-Import (ICS): nie im Formular wählbar, Zeit und Titel ändern sich nur durch einen neuen Import.
+    LEHRVERANSTALTUNG("Lehrveranstaltung", KalenderTyp.FESTER_TERMIN, true, true),
+    MOODLE_FRIST("Moodle-Frist", KalenderTyp.EINMALIGE_FRIST, true, false),
     // Nur Anzeige-Art: Klausuren kommen aus den Versuchen, es gibt nie einen Kalendereintrag dieser Art.
     KLAUSUR("Klausur", KalenderTyp.FESTER_TERMIN, true, true);
 
@@ -44,9 +47,14 @@ public enum KalenderArt {
         return typ;
     }
 
-    /** Nur echte Arten sind im Formular wählbar; KLAUSUR gehört der Klausurübersicht. */
+    /** Nur echte Arten sind im Formular wählbar; KLAUSUR gehört der Klausurübersicht, die Import-Arten dem Kalender-Import. */
     public boolean isWaehlbar() {
-        return this != KLAUSUR;
+        return this != KLAUSUR && !istImportArt();
+    }
+
+    /** Arten, die nur der Kalender-Import (ICS) anlegt. */
+    public boolean istImportArt() {
+        return this == LEHRVERANSTALTUNG || this == MOODLE_FRIST;
     }
 
     /** Eine Lerneinheit ist ein Einzeltermin: genau ein Tag, kein Wochentag und kein Zeitraum im Formular. */

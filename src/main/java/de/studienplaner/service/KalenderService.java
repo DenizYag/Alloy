@@ -212,7 +212,18 @@ public class KalenderService {
 
     /** Wie oben; mit {@code titelOptional} darf der Titel leer sein (nur Arbeitseinsätze). */
     public EintragZeile eintragAendern(Long id, KalenderEingabe eingabe, boolean titelOptional) {
+        return eintragAendern(id, eingabe, titelOptional, false);
+    }
+
+    /**
+     * Die EINE Regel für importierte Einträge (Kalender-Import ICS): Titel, Zeit und Ort ändert nur der Import ({@code vomImport}); sonst bleiben
+     * nur Modul und Kommentar änderbar, jede andere Änderung wird abgelehnt.
+     */
+    private EintragZeile eintragAendern(Long id, KalenderEingabe eingabe, boolean titelOptional, boolean vomImport) {
         Kalendereintrag eintrag = laden(id);
+        if (eintrag.istImportiert() && !vomImport && !ImportSchutz.gleich(zeile(eintrag).eingabe(), eingabe)) {
+            throw new IllegalArgumentException(IcsText.IMPORT_GRUND_AENDERN);
+        }
         eingabe = mitStandardTitel(eingabe);
         pruefen(eintrag.getStudiengang().getId(), eingabe, titelOptional,
                 eintrag.getModul() == null ? null : eintrag.getModul().getId());
@@ -262,6 +273,76 @@ public class KalenderService {
         }
         return modulRepository.findById(e.modulId())
                 .map(m -> e.mitTitel(LernplanText.standardName(m.getKuerzel(), m.getName()))).orElse(e);
+    }
+
+    // ---------- Kalender-Import (ICS) ----------
+
+    /** Alle Einträge des Imports eines Profils (für den Abgleich der Vorschau). */
+    @Transactional(readOnly = true)
+    public List<IcsVorschau.Vorhanden> importBestand(Long studiengangId) {
+        List<Kalendereintrag> liste = repository.findByStudiengangIdAndImportQuelleIsNotNull(studiengangId);
+        Set<Long> erledigt = liste.isEmpty() ? Set.of() : erledigtRepository.findByEintragIdIn(liste.stream().map(Kalendereintrag::getId).toList()).stream()
+                .map(AufgabeErledigt::getEintragId).collect(Collectors.toSet());
+        List<IcsVorschau.Vorhanden> aus = new ArrayList<>();
+        for (Kalendereintrag e : liste) {
+            boolean frist = e.getTyp() == KalenderTyp.EINMALIGE_FRIST;
+            LocalDateTime beginn = frist ? LocalDateTime.of(e.getFaelligDatum(), e.getFaelligUhrzeit()) : LocalDateTime.of(e.getStartdatum(), e.getBeginn());
+            LocalDateTime ende = frist ? null : LocalDateTime.of(e.getStartdatum(), e.getEnde());
+            aus.add(new IcsVorschau.Vorhanden(e.getId(), e.getImportQuelle(), e.getImportUid(), e.getImportVorkommen(), e.getTitel(), beginn, ende, e.getOrt(),
+                    erledigt.contains(e.getId()), e.getModul() == null ? null : e.getModul().getId(), e.isBlockiertLernzeit()));
+        }
+        return aus;
+    }
+
+    /** Legt einen Eintrag des Imports an (Art, Titel, Zeit, Ort, Modul) und markiert ihn mit Quelle, UID und Vorkommen. */
+    public Long importAnlegen(Long studiengangId, KalenderEingabe eingabe, String quelle, String uid, LocalDate vorkommen, boolean blockiert) {
+        EintragZeile zeile = eintragAnlegen(studiengangId, eingabe);
+        Kalendereintrag e = laden(zeile.id());
+        e.importMarkieren(quelle, uid, vorkommen);
+        e.setBlockiertLernzeit(blockiert);
+        return e.getId();
+    }
+
+    /** Aktualisiert einen Eintrag des Imports mit neuen Werten aus der Datei (der einzige Weg, Titel, Zeit und Ort zu ändern). */
+    public void importAktualisieren(Long id, KalenderEingabe eingabe, boolean blockiert) {
+        // der Kommentar gehört dem Nutzer, nicht der Datei
+        String kommentar = zeile(laden(id)).eingabe().kommentar();
+        eintragAendern(id, new KalenderEingabe(eingabe.art(), eingabe.titel(), eingabe.modulId(), kommentar, eingabe.ort(), eingabe.wochentage(), eingabe.beginn(),
+                eingabe.ende(), eingabe.startdatum(), eingabe.enddatum(), eingabe.verfuegbarWochentag(), eingabe.verfuegbarUhrzeit(), eingabe.fristWochentag(),
+                eingabe.fristUhrzeit(), eingabe.faelligDatum(), eingabe.faelligUhrzeit(), eingabe.verfuegbarDatum(), eingabe.dauerMinuten()), false, true);
+        laden(id).setBlockiertLernzeit(blockiert);
+    }
+
+    /** Ändert nur Modul und "Anwesenheitspflicht" eines importierten Eintrags. */
+    public void importZuordnen(Long id, Long modulId, boolean blockiert) {
+        Kalendereintrag e = laden(id);
+        if (!e.istImportiert()) {
+            throw new IllegalArgumentException("Der Eintrag stammt nicht aus dem Kalender-Import.");
+        }
+        KalenderEingabe alt = zeile(e).eingabe();
+        eintragAendern(id, new KalenderEingabe(alt.art(), alt.titel(), modulId, alt.kommentar(), alt.ort(), alt.wochentage(), alt.beginn(), alt.ende(),
+                alt.startdatum(), alt.enddatum(), alt.verfuegbarWochentag(), alt.verfuegbarUhrzeit(), alt.fristWochentag(), alt.fristUhrzeit(), alt.faelligDatum(),
+                alt.faelligUhrzeit(), alt.verfuegbarDatum(), alt.dauerMinuten()), false, true);
+        e.setBlockiertLernzeit(blockiert);
+    }
+
+    /** Die Quelle eines importierten Eintrags (STINE oder MOODLE); leer bei einem Eintrag von Hand. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> importQuelle(Long id) {
+        return id == null || id < 0 ? java.util.Optional.empty() : repository.findById(id).map(Kalendereintrag::getImportQuelle);
+    }
+
+    /** Die Einträge (Ids), die der Lern-Planer NICHT als belegt zählt: importierte Einträge ohne "Anwesenheitspflicht". */
+    @Transactional(readOnly = true)
+    public Set<Long> nichtBlockierendeIds(Long studiengangId) {
+        return repository.findByStudiengangIdAndImportQuelleIsNotNull(studiengangId).stream().filter(e -> !e.isBlockiertLernzeit())
+                .map(Kalendereintrag::getId).collect(Collectors.toSet());
+    }
+
+    /** Hat der importierte Eintrag "Anwesenheitspflicht"? */
+    @Transactional(readOnly = true)
+    public boolean blockiertLernzeit(Long id) {
+        return repository.findById(id).map(Kalendereintrag::isBlockiertLernzeit).orElse(false);
     }
 
     /** Löscht den Eintrag mit allen Wiederholungen, seinen Erledigt-Markierungen, seinem Arbeitsstatus und seinen Ausnahmen. */

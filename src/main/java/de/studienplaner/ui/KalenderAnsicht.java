@@ -15,6 +15,7 @@ import de.studienplaner.service.ModulService;
 import de.studienplaner.service.Option;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
@@ -51,6 +52,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     private static final String ANSICHT_WOCHE = "Woche";
     private static final String ANSICHT_MONAT = "Monat";
     private static final String ANSICHT_EINTRAEGE = "Einträge";
+    private static final List<String> ANSICHTEN = List.of(ANSICHT_TAG, ANSICHT_WOCHE, ANSICHT_MONAT, ANSICHT_EINTRAEGE);
 
     private final KalenderService kalenderService;
     private final JobService jobService;
@@ -167,7 +169,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
         // Ansichtsleiste: Tag | Woche | Monat | Einträge.
         HBox leiste = new HBox(6);
-        for (String name : List.of(ANSICHT_TAG, ANSICHT_WOCHE, ANSICHT_MONAT, ANSICHT_EINTRAEGE)) {
+        for (String name : ANSICHTEN) {
             ToggleButton knopf = new ToggleButton(name);
             knopf.getStyleClass().add("reiter-knopf"); // Pille wie die Schnellnavigation (CSS)
             knopf.setToggleGroup(gruppe);
@@ -175,6 +177,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             knoepfe.put(name, knopf);
             leiste.getChildren().add(knopf);
         }
+        ansichtsLeiste = leiste;
         sucheEinrichten(leiste);
         // Eine Ansicht bleibt immer gewählt: Ein Klick auf den aktiven Knopf macht nichts.
         gruppe.selectedToggleProperty().addListener((eigenschaft, vorher, jetzt) -> {
@@ -241,6 +244,14 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     /** Baut die aktuelle Ansicht mit dem gemeinsamen Zustand neu auf (Monat, Woche oder Tag bleiben). */
     /** Schaltet die Warnungen beim Ziehen ein (weiche Regeln der Lerneinheiten); ohne Aufruf speichert das Ziehen ohne sie. */
+    /** Der Knopf "Kalender-Import (ICS)" in der Ansichtsleiste (vorhandene Zeile, kein Zusatzplatz). */
+    void importOeffnerSetzen(Runnable oeffnen) {
+        Button knopf = new Button(de.studienplaner.service.IcsText.KNOPF);
+        knopf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.IcsText.KNOPF_TIPP));
+        knopf.setOnAction(event -> oeffnen.run());
+        ansichtsLeiste.getChildren().add(ANSICHTEN.size(), knopf);
+    }
+
     void verschiebenSetzen(KalenderZeitansicht.Verschieber verschieber) {
         tagesansicht.verschiebenSetzen(verschieber);
         wochenansicht.verschiebenSetzen(verschieber);
@@ -538,8 +549,20 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     private final BearbeitenZustand<String> zustand = new BearbeitenZustand<>();
     // Gesetzt, solange links das Versuch-Formular einer Klausur steht.
     private VersuchFormular klausurFormular;
+    // Gesetzt, solange links das Panel eines importierten Termins steht (Kalender-Import ICS).
+    private ImportTerminPanel importPanel;
+    private ImportTerminPanel.AlleZuordnen importAlle;
+
+    /** "Zuordnung ändern" bei einem importierten Termin gilt auf Wunsch für alle Termine dieses Typs (Kalender-Import-Service). */
+    void importAlleSetzen(ImportTerminPanel.AlleZuordnen alle) {
+        this.importAlle = alle;
+    }
+    private HBox ansichtsLeiste;
 
     private boolean formularHatAenderungen() {
+        if (importPanel != null) {
+            return importPanel.hatAenderungen();
+        }
         if (klausurFormular != null) {
             return klausurFormular.hatAenderungen();
         }
@@ -565,7 +588,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     }
 
     private boolean formularSpeichern() {
-        return klausurFormular != null ? klausurFormular.speichern() : formular.speichern();
+        return importPanel != null ? importPanel.speichern() : klausurFormular != null ? klausurFormular.speichern() : formular.speichern();
     }
 
     /** Kennzeichnet den bearbeiteten Eintrag in allen Darstellungen (oder hebt die Kennzeichnung auf). */
@@ -588,6 +611,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     private void beenden(boolean formularLeeren) {
         zustand.beendet();
         klausurFormular = null;
+        importPanel = null;
         links.setContent(formular);
         if (formularLeeren) {
             formular.zuruecksetzen(); // nach dem Speichern hat das Formular sich selbst geleert (und meldet "gespeichert")
@@ -639,6 +663,15 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         laden(String.valueOf(zeile.id()), tag, () -> {
             meldung.setText("");
             klausurFormular = null;
+            importPanel = null;
+            java.util.Optional<String> quelle = kalenderService.importQuelle(zeile.id());
+            if (quelle.isPresent()) { // importierter Termin: nur Modul und "Anwesenheitspflicht", Zeit und Titel kommen aus der Datei
+                importPanel = new ImportTerminPanel(kalenderService, modulService.alleModule(studiengang.getId()), zeile,
+                        de.studienplaner.service.IcsVorschau.Quelle.von(quelle.get()).anzeige(), this::formularFertig, this::beenden);
+                importPanel.alleSetzen(importAlle);
+                links.setContent(importPanel);
+                return true;
+            }
             links.setContent(formular);
             formular.bearbeiten(zeile, tag);
             return true;

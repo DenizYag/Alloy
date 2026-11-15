@@ -39,7 +39,7 @@ class DatenStandPruefungTest {
     @Test
     void textMitZahlenUndOrdner() {
         assertThat(pruefen(new DatenStand(3, 56, 100, Set.of(1L, 2L, 3L)))).contains(
-                "Es fehlen Daten: Module 56 statt 200. Sicherungen liegen im Sicherungsordner (Optionen, Bereich Daten).");
+                "Es fehlen Daten: Module 56 statt 200. Sicherungen liegen im Sicherungsordner (Optionen, Reiter Allgemein, Ordner).");
     }
 
     @Test

@@ -320,16 +320,15 @@ class KlausurTerminImportRunde2Test {
             boolean[] geoeffnet = {false};
             ansicht.klausurImportOeffnerSetzen(() -> geoeffnet[0] = true);
             SeitenPruefung.pruefe("Optionen", ansicht);
-            var knoepfe = ansicht.lookupAll(".button").stream().filter(n -> n instanceof Button).map(n -> (Button) n).toList();
-            Button stine = knoepfe.stream().filter(b -> de.studienplaner.service.OptionenText.STINE_KNOPF.equals(b.getText())).findFirst().orElseThrow();
-            Button termine = knoepfe.stream().filter(b -> KlausurTerminText.KNOPF.equals(b.getText())).findFirst()
-                    .orElseThrow(() -> new AssertionError("Knopf fehlt: " + knoepfe.stream().map(Button::getText).toList()));
+            Button stine = ansicht.importKnopf(de.studienplaner.service.OptionenText.STINE_TITEL);
+            Button termine = ansicht.importKnopf(KlausurTerminText.TITEL);
             assertThat(termine.isVisible()).isTrue();
             assertThat(termine.getStyleClass()).isEqualTo(stine.getStyleClass()); // gleicher Stil
             var s = stine.localToScene(stine.getBoundsInLocal());
             var t = termine.localToScene(termine.getBoundsInLocal());
-            assertThat(t.getMinX()).isEqualTo(s.getMinX()); // direkt darunter, gleiche Spalte
-            assertThat(t.getMinY()).isGreaterThan(s.getMaxY() - 1);
+            // F1 (Block C2): Karten nebeneinander, gleiche Höhe der Knöpfe, Klausur-Termin-Import rechts neben dem Module-Import
+            assertThat(t.getMinY()).isEqualTo(s.getMinY());
+            assertThat(t.getMinX()).isGreaterThan(s.getMaxX() - 1);
             termine.fire();
             assertThat(geoeffnet[0]).isTrue();
         });
@@ -382,5 +381,37 @@ class KlausurTerminImportRunde2Test {
         assertThat(rahmen.lookupAll(".scroll-bar").stream().anyMatch(n -> n instanceof javafx.scene.control.ScrollBar bar
                 && bar.getOrientation() == javafx.geometry.Orientation.VERTICAL && bar.isVisible() && bar.getParent() == rahmen))
                 .as(name + ": die Seite scrollt nicht als Ganzes").isFalse();
+    }
+
+    /** Block C2 (F7): Das gemeinsame Fenster "Neues Modul anlegen" bleibt im Klausur-Termin-Import mit Name und Kürzel aus Stine vorbelegt. */
+    @Test
+    void neuesModulAnlegenBleibtImKlausurTerminImportVorbelegt() throws Exception {
+        Long profil = profil("Quick Klausur");
+        String[] vorbelegt = new String[2];
+        var vorher = ModulSchnellAnlegen.fenster;
+        try {
+            ModulSchnellAnlegen.fenster = (name, kuerzel, anleger) -> {
+                vorbelegt[0] = name;
+                vorbelegt[1] = kuerzel;
+                return null; // abgebrochen
+            };
+            imFx(() -> {
+                KlausurTerminImportAnsicht ansicht = new KlausurTerminImportAnsicht(dienst, profil, () -> { });
+                ansicht.textSetzen(BLOCK);
+                ansicht.weiter();
+                var z = ansicht.zeilenFuerTest().get(0);
+                try {
+                    var m = KlausurTerminImportAnsicht.class.getDeclaredMethod("schnellAnlegen", de.studienplaner.service.KlausurTerminPlan.Zeile.class);
+                    m.setAccessible(true);
+                    m.invoke(ansicht, z);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                assertThat(vorbelegt[0]).isEqualTo(z.quelle.name()).isNotBlank();
+                assertThat(vorbelegt[1]).isEqualTo(z.quelle.kuerzel());
+            });
+        } finally {
+            ModulSchnellAnlegen.fenster = vorher;
+        }
     }
 }

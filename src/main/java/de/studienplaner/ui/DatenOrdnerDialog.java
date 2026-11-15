@@ -17,7 +17,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * Die Dialoge zum Ändern von Datenordner und Sicherungsordner (Optionen, Bereich Daten). Sie prüfen den gewählten Ordner
+ * Die Dialoge zum Ändern von Datenordner und Sicherungsordner (Optionen, Reiter Allgemein, Ordner). Sie prüfen den gewählten Ordner
  * ({@link DatenOrdnerPruefung}), fragen beim Wechsel des Datenordners, ob die Datenbank KOPIERT werden soll (nie verschoben, nie gelöscht),
  * und merken den Wunsch in der Einstellungsdatei vor; der Wechsel selbst läuft beim nächsten Start ({@link de.studienplaner.service.DatenUmzug}),
  * "Gilt nach dem Neustart". Liegt im gewählten Ordner schon eine Datenbank, wird sie verwendet (Warnung mit der Zahl der Profile), nichts

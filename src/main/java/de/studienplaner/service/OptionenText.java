@@ -26,10 +26,11 @@ public final class OptionenText {
 
     public static final String STINE_TITEL = "Module-Import (Stine)";
     public static final String STINE_KNOPF = "Module-Import (Stine)";
-    /** Info-Block unter den Import-Zeilen (gleicher Baustein wie {@link #TIPP}). */
-    public static final String IMPORT_INFO = "Module-Import: übernimmt Modulhandbuch und Leistungskonto. Klausur-Termin-Import: übernimmt "
-            + "Prüfungstermine für das aktuelle Semester. Die Daten werden nur eingefügt, die App stellt keine Verbindung her.";
-    public static final String STINE_ERKLAERUNG = "Übernimmt Modulhandbuch und Leistungskonto aus dem Studien-Infonetz der Universität Hamburg (Stine).";
+    /** Die eine Zeile unter den drei Import-Karten im Bereich Daten. */
+    public static final String IMPORT_INFO = "Die App liest nur Dateien oder eingefügte Daten und verbindet sich nie mit Stine oder Moodle.";
+    public static final String STINE_ERKLAERUNG = "Modulhandbuch und Leistungskonto aus Stine.";
+    /** Der Knopf jeder Import-Karte (der Name steht als Titel darüber). */
+    public static final String KARTE_KNOPF = "Öffnen";
 
     public static String gruppe(Option.Gruppe gruppe) {
         return switch (gruppe) {
@@ -40,6 +41,8 @@ public final class OptionenText {
     }
 
     public static final String GRUPPE_DATEN = "Daten";
+    public static final String GRUPPE_ORDNER = "Ordner";
+    public static final String REITER_ALLGEMEIN = "Allgemein";
     public static final String REITER_ANZEIGE = "Anzeige";
     public static final String REITER_LERNPLANER = "Lern-Planer";
 

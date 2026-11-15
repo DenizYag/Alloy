@@ -25,4 +25,7 @@ public interface KalendereintragRepository extends JpaRepository<Kalendereintrag
     List<Kalendereintrag> findByLernplanId(Long lernplanId);
 
     List<Kalendereintrag> findByMaterialplanId(Long materialplanId);
+
+    /** Die Einträge, die der Kalender-Import (ICS) angelegt hat. */
+    List<Kalendereintrag> findByStudiengangIdAndImportQuelleIsNotNull(Long studiengangId);
 }

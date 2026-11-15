@@ -202,8 +202,9 @@ public class LernplanService {
 
     /** Die belegten Termine zwischen zwei Tagen für die Wochenansicht (fester Termin mit Uhrzeit, Arbeit, Klausur mit Uhrzeit). */
     public List<KalenderTermin> belegteTermine(Long profilId, LocalDate von, LocalDate bis) {
+        Set<Long> frei = kalenderService.nichtBlockierendeIds(profilId);
         return kalenderService.termineImZeitraum(profilId, von, bis).stream()
-                .filter(t -> t.ende() != null && !t.ganztaegig() && (t.typ() == KalenderTyp.FESTER_TERMIN))
+                .filter(t -> t.ende() != null && !t.ganztaegig() && (t.typ() == KalenderTyp.FESTER_TERMIN) && blockiert(t, frei))
                 .toList();
     }
 
@@ -237,6 +238,7 @@ public class LernplanService {
         Map<String, Long> ids = modulService.bestandVon(profilId).stream().collect(Collectors.toMap(ModulBestand::name, ModulBestand::id, (a, b) -> a));
         List<LernplanAnalyse.Einheit> einheiten = new ArrayList<>();
         List<LernplanAnalyse.Belegt> belegt = new ArrayList<>();
+        Set<Long> frei = kalenderService.nichtBlockierendeIds(profilId);
         for (KalenderTermin t : kalenderService.termineImZeitraum(profilId, von, bis)) {
             if (t.ende() == null || !t.start().toLocalDate().equals(t.ende().toLocalDate())) {
                 continue;
@@ -247,7 +249,7 @@ public class LernplanService {
                     einheiten.add(new LernplanAnalyse.Einheit(modulId, t.start().toLocalDate(), t.start().getHour() * 60 + t.start().getMinute(),
                             (int) Duration.between(t.start(), t.ende()).toMinutes()));
                 }
-            } else if (t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT || (t.klausur() != null && !t.klausur().ganztaegig())) {
+            } else if (blockiert(t, frei) && (t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT || (t.klausur() != null && !t.klausur().ganztaegig()))) {
                 int weg = t.art() == KalenderArt.ARBEIT && t.arbeit() != null && t.arbeit().wegMinuten() != null ? t.arbeit().wegMinuten() : 0;
                 belegt.add(new LernplanAnalyse.Belegt(t.start().toLocalDate(), t.start().toLocalTime(), t.ende().toLocalTime(), weg,
                         t.art() == KalenderArt.ARBEIT, t.art().zaehltAlsPause()));
@@ -553,7 +555,7 @@ public class LernplanService {
             Integer eigen = m.info() == null ? null : m.info().eigenerLernaufwandStunden();
             module.add(new ModulEingabe(id, m.name(), m.cp(), termin, istKlausur(form), eigen, entwurf.ziel(id), erledigt, geplant));
         });
-        return new Vorbereitung(new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen), optionen), stuecke, materialJeModul, autoLoeschen);
+        return new Vorbereitung(new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen, kalenderService.nichtBlockierendeIds(profilId)), optionen), stuecke, materialJeModul, autoLoeschen);
     }
 
     /** Die offenen Einheiten ab heute, die der Materialplan früher automatisch anlegte (Lerneinheit mit Materialplan), für diese Module. */
@@ -1049,10 +1051,23 @@ public class LernplanService {
         return new Belegt(t.start().toLocalDate(), java.time.LocalTime.of(von / 60, von % 60), java.time.LocalTime.of(bis / 60, bis % 60), 0, false, false);
     }
 
+    /**
+     * Die EINE Regel, ob ein Termin die Lernzeit blockiert: Importierte Termine (Kalender-Import ICS) nur mit "Anwesenheitspflicht" (alle anderen immer).
+     * Wenn sie blockieren, gilt nur die Überlappung ({@link Verteilerregeln#abstandsverstoss}), kein Zusatzabstand.
+     *
+     * @param frei die Ids der importierten Einträge ohne "Anwesenheitspflicht" ({@link KalenderService#nichtBlockierendeIds})
+     */
+    static boolean blockiert(KalenderTermin t, Set<Long> frei) {
+        return t.eintragId() == null || !frei.contains(t.eintragId());
+    }
+
     /** Alle Kalendereinträge mit Uhrzeit blockieren die Lernzeit (ohne Sonderregel), dazu die lernfreien Zeiten des Entwurfs. */
-    private static List<Belegt> belegt(List<KalenderTermin> termine, LernplanEntwurf entwurf, LernOptionen optionen) {
+    private static List<Belegt> belegt(List<KalenderTermin> termine, LernplanEntwurf entwurf, LernOptionen optionen, Set<Long> frei) {
         List<Belegt> belegt = new ArrayList<>();
         for (KalenderTermin t : termine) {
+            if (!blockiert(t, frei)) {
+                continue;
+            }
             boolean mitUhrzeit = t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT
                     || (t.klausur() != null && !t.klausur().ganztaegig());
             if (mitUhrzeit && t.ende() != null && t.start().toLocalDate().equals(t.ende().toLocalDate()) && t.art() == KalenderArt.LERNEINHEIT) {

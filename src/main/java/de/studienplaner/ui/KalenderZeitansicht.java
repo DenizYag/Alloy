@@ -684,7 +684,7 @@ class KalenderZeitansicht extends VBox {
                 // Woche: schmale Spalten, darum der kurze Titel (voll im Tooltip); Tag: voller Titel
                 BlockKnoten feste = new BlockKnoten(block, auswahl, key,
                         symbole.fuer(block.termin(), KalenderMonatsansicht.textFarbe(block.art()), 14),
-                        tage == 7 ? BlockTitel.kurz(block.text(), null) : block.text());
+                        tage == 7 ? BlockTitel.kurz(block.art(), block.text(), null) : block.text());
                 knoten = feste;
                 if (block.termin().ende() != null) {
                     ziehenEinrichten(knoten, block.termin(), spalte);

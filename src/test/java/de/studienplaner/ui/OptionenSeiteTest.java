@@ -130,7 +130,7 @@ class OptionenSeiteTest {
                 seite.layout();
             }
             for (Option option : Option.values()) {
-                seite.reiterOeffnen(option.getGruppe() == Option.Gruppe.LERNPLANER ? "Lern-Planer" : "Anzeige");
+                seite.reiterOeffnen(option.getGruppe() == Option.Gruppe.LERNPLANER ? "Lern-Planer" : option.getGruppe() == Option.Gruppe.ANZEIGE ? "Anzeige" : "Allgemein");
                 seite.applyCss();
                 seite.layout();
                 Label titel = alle(seite).stream().filter(n -> n instanceof Label l && OptionenText.bezeichnung(option).equals(l.getText()))
@@ -152,10 +152,10 @@ class OptionenSeiteTest {
             seite.reiterOeffnen("Anzeige");
             seite.applyCss();
             seite.layout();
-            // unter den Titeln steht kein Erklärtext mehr: der einzige graue Text ist die Beschreibung der Stine-Zeile
+            // unter den Titeln steht kein Erklärtext: der Reiter Anzeige enthält nur Anzeige-Optionen, also keinen grauen Text (F1, Block C2)
             List<Label> grau = alle(seite).stream().filter(n -> n.getStyleClass().contains("optionen-erklaerung") && n instanceof Label)
                     .map(n -> (Label) n).toList();
-            assertThat(grau).extracting(Label::getText).containsExactly(OptionenText.STINE_ERKLAERUNG);
+            assertThat(grau).isEmpty();
             Label titel = alle(seite).stream().filter(n -> n instanceof Label l && "Anstehend: Zeitraum".equals(l.getText()))
                     .map(n -> (Label) n).findFirst().orElseThrow();
             assertThat(titel.getTooltip().getText()).endsWith("\nStandard: 30 Tage");
@@ -171,7 +171,7 @@ class OptionenSeiteTest {
     }
 
     @Test
-    void dieOptionenHabenZweiReiterEinerSichtbarStartAufAnzeigeUndEinLinkOeffnetDenLernplanerReiter() throws Exception {
+    void dieOptionenHabenDreiReiterEinerSichtbarStartAufAllgemeinUndEinLinkOeffnetDenRichtigenReiter() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {
             OptionenAnsicht seite = seite();
             Scene szene = new Scene(seite, SeitenPruefung.BREITE, SeitenPruefung.HOEHE);
@@ -179,27 +179,43 @@ class OptionenSeiteTest {
             seite.applyCss();
             seite.layout();
             List<ToggleButton> reiter = seite.reiterFuerTest().knoepfeFuerTest();
-            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Anzeige", "Lern-Planer");
-            assertThat(seite.reiterFuerTest().gewaehlt()).as("immer Anzeige, außer ein Link nennt einen anderen").isZero();
+            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Allgemein", "Anzeige", "Lern-Planer");
+            assertThat(seite.reiterFuerTest().gewaehlt()).as("immer Allgemein, außer ein Link nennt einen anderen").isZero();
+            // Anzeige enthält NUR die Anzeige-Optionen; Speichern, Daten und Ordner stehen in Allgemein
+            seite.reiterOeffnen("Anzeige");
+            seite.applyCss();
+            seite.layout();
+            List<String> anzeigeTexte = alle(seite).stream().filter(n -> n instanceof Label).map(n -> ((Label) n).getText()).toList();
+            assertThat(anzeigeTexte).contains("Punkte heißen:", "Anstehend: Zeitraum", "Anstehend: Anzahl", "Tipps anzeigen")
+                    .doesNotContain("Automatisch zwischenspeichern", OptionenText.GRUPPE_DATEN.toUpperCase(java.util.Locale.GERMAN), OptionenText.GRUPPE_ORDNER.toUpperCase(java.util.Locale.GERMAN), OptionenText.STINE_TITEL);
+            seite.reiterOeffnen("Allgemein");
+            seite.applyCss();
+            seite.layout();
+            assertThat(alle(seite).stream().filter(n -> n instanceof Label).map(n -> ((Label) n).getText()).toList())
+                    .contains("Automatisch zwischenspeichern", OptionenText.GRUPPE_DATEN.toUpperCase(java.util.Locale.GERMAN), OptionenText.GRUPPE_ORDNER.toUpperCase(java.util.Locale.GERMAN), OptionenText.STINE_TITEL,
+                            OptionenText.IMPORT_INFO);
             assertThat(alle(seite).stream().filter(n -> n instanceof Label l && "Lern-Planer".equals(l.getText()))).isEmpty();
             // ein Klick wählt den Reiter, der gewählte lässt sich nicht abwählen
             reiter.get(1).fire();
             assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
             reiter.get(1).fire();
             assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
+            assertThat(alle(seite).stream().filter(n -> n instanceof Label l && "Lern-Planer".equals(l.getText()))).isEmpty();
             // Tastatur: ← wählt den Nachbarn (Umlauf)
             javafx.event.Event.fireEvent(reiter.get(1), new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "",
                     javafx.scene.input.KeyCode.LEFT, false, false, false, false));
             assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
             // Kontext eines Links
             seite.reiterOeffnen("Lern-Planer");
+            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(2);
+            seite.reiterOeffnen("Anzeige");
             assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
             seite.reiterOeffnen(null);
             assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
-            // bei 1280 x 820 ohne Scrollen, in beiden Reitern
-            for (int i = 0; i < 2; i++) {
+            // bei 1280 x 820 ohne Scrollen, in allen drei Reitern
+            for (int i = 0; i < 3; i++) {
                 OptionenAnsicht frisch = seite();
-                frisch.reiterOeffnen(i == 0 ? "Anzeige" : "Lern-Planer");
+                frisch.reiterOeffnen(new String[] {"Allgemein", "Anzeige", "Lern-Planer"}[i]);
                 SeitenPruefung.Mass mass = SeitenPruefung.pruefe("Optionen Reiter " + i, frisch);
                 assertThat(mass.inhaltMin()).isLessThanOrEqualTo(mass.sichtbar());
             }

@@ -140,6 +140,10 @@ public final class KalenderText {
         if (t.abgehakt()) {
             text += "\nErledigt";
         }
+        // Importierte Termine nennen ihre Quelle (Lehrveranstaltung = Stine, Moodle-Frist = Moodle).
+        if (t.art() != null && t.art().istImportArt()) {
+            text += "\n" + IcsText.quelleImTooltip(t.art() == KalenderArt.MOODLE_FRIST ? "Moodle" : "Stine");
+        }
         // Ein verschobenes Vorkommen sagt, wo es ursprünglich stand.
         if (t.verschoben()) {
             text += "\n" + t.verschobenText();

@@ -66,6 +66,7 @@ public class StudiengangService {
                               de.studienplaner.repository.LernplanModulRepository lernplanModulRepository,
                               de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository,
                               de.studienplaner.repository.EntwurfRepository entwurfRepository,
+                              de.studienplaner.repository.ImportRegelRepository importRegelRepository,
                               ObjectProvider<Clock> uhr) {
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
         this.repository = repository;
@@ -81,7 +82,10 @@ public class StudiengangService {
         this.lernplanModulRepository = lernplanModulRepository;
         this.lernplanLernfreiRepository = lernplanLernfreiRepository;
         this.entwurfRepository = entwurfRepository;
+        this.importRegelRepository = importRegelRepository;
     }
+
+    private final de.studienplaner.repository.ImportRegelRepository importRegelRepository;
 
     /**
      * Prüft die Eingaben, legt einen Studiengang an und speichert ihn.
@@ -432,6 +436,7 @@ public class StudiengangService {
         // Die Optionen des Profils gehen mit (sie verweisen nur über die Profil-ID).
         einstellungRepository.deleteByStudiengangId(studiengangId);
         entwurfRepository.deleteByStudiengangId(studiengangId); // zwischengespeicherte Abläufe des Profils
+        importRegelRepository.deleteByStudiengangId(studiengangId); // gelernte Zuordnungen des Kalender-Imports
         repository.delete(studiengang);
     }
 

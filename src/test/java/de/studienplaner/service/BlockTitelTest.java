@@ -37,4 +37,12 @@ class BlockTitelTest {
         assertThat(BlockTitel.kurz(null, null)).isEmpty();
         assertThat(BlockTitel.kurz("Lerneinheit Bei-1k", null)).doesNotContain("…");
     }
+
+    @org.junit.jupiter.api.Test
+    void importierteTitelBleibenImmerStehenNieLeOderBlatt() {
+        assertThat(BlockTitel.kurz(de.studienplaner.model.KalenderArt.LEHRVERANSTALTUNG, "Blatt 4", "PRG")).isEqualTo("Blatt 4");
+        assertThat(BlockTitel.kurz(de.studienplaner.model.KalenderArt.MOODLE_FRIST, "Lerneinheit Bei", "PRG")).isEqualTo("Lerneinheit Bei");
+        assertThat(BlockTitel.kurz(de.studienplaner.model.KalenderArt.LERNEINHEIT, "Lerneinheit Bei", "Bei")).isEqualTo("LE Bei");
+        assertThat(BlockTitel.kurz(de.studienplaner.model.KalenderArt.UEBUNGSBLATT, "Blatt 4", null)).isEqualTo("B4");
+    }
 }

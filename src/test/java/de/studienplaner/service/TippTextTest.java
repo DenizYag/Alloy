@@ -104,4 +104,28 @@ class TippTextTest {
             assertThat(TippText.anzeigeTeile(tipp).get(0).istLink()).isFalse();
         }
     }
+
+    /** F1 (Block C2): Jeder Link auf die Optionen nennt einen Reiter, den es gibt (oder keinen: dann Allgemein); "Anstehend" führt zu Anzeige. */
+    @Test
+    void linksAufDieOptionenNennenNurVorhandeneReiter() {
+        List<String> reiter = List.of(OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER);
+        int mitReiter = 0;
+        for (Tipp tipp : TippText.ALLE) {
+            for (Teil teil : tipp.teile()) {
+                if (teil.ziel() == Navigationsziel.OPTIONEN && teil.kontext() != null) {
+                    assertThat(reiter).as(tipp.text()).contains(teil.kontext());
+                    mitReiter++;
+                }
+                if (teil.ziel() != Navigationsziel.OPTIONEN) {
+                    assertThat(teil.kontext()).as("nur die Optionen kennen Reiter: " + tipp.text()).isNull();
+                }
+            }
+        }
+        assertThat(mitReiter).isGreaterThanOrEqualTo(4);
+        Tipp anstehend = TippText.ALLE.stream().filter(t -> t.text().contains("„Anstehend“")).findFirst().orElseThrow();
+        assertThat(anstehend.teile()).anySatisfy(t -> assertThat(t.kontext()).isEqualTo(OptionenText.REITER_ANZEIGE));
+        java.util.regex.Matcher m = Pattern.compile("\\|OPTIONEN:([^\\]]+)]").matcher(LernplanText.OPTIONEN_HINWEIS);
+        assertThat(m.find()).isTrue();
+        assertThat(reiter).contains(m.group(1));
+    }
 }
