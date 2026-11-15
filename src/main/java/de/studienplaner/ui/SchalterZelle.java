@@ -19,8 +19,8 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 
 /**
- * Der EINE Schalter der App für reine Ein/Aus-Einstellungen (Optionen und Schalter in Formularen): ein Schieber, Knopf links = AN,
- * Knopf rechts = AUS, mit "An" oder "Aus" daneben und optional einer Beschriftung davor. Bedienung per Klick und Leertaste, der Fokus
+ * Der EINE Schalter der App für reine Ein/Aus-Einstellungen (Optionen und Schalter in Formularen): ein Schieber, Knopf rechts = AN,
+ * Knopf links = AUS, mit "An" oder "Aus" daneben und optional einer Beschriftung davor. Bedienung per Klick und Leertaste, der Fokus
  * ist sichtbar. Farben und Maße stehen nur in {@code studienplaner.css} (Klassen {@code schalter-*}); hier liegt nur das Verhalten.
  * Tabellen-Haken ({@link HakenSpalte}) und Auswahl in Listen bleiben Haken. Die Schnittstelle ähnelt der einer CheckBox
  * ({@link #isSelected}, {@link #setSelected}, {@link #selectedProperty}), damit Formulare einfach umsteigen.
@@ -190,10 +190,10 @@ final class SchalterZelle extends HBox {
         positionieren(animiert);
     }
 
-    /** Knopf links = AN, rechts = AUS. */
+    /** Knopf rechts = AN, links = AUS. */
     private void positionieren(boolean animiert) {
         double strecke = strecke();
-        double ziel = selected.get() ? 0 : strecke;
+        double ziel = selected.get() ? strecke : 0;
         if (gleiten != null) {
             gleiten.stop();
         }

@@ -16,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Speichern, Lesen und Zurücksetzen der Allgemeinen Optionen, getrennt je Profil. */
+/** Speichern, Lesen und Zurücksetzen der Einstellungen, getrennt je Profil. */
 @DataJpaTest
 @Import({EinstellungService.class, StudiengangService.class})
 class EinstellungServiceTest {

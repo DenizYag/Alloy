@@ -23,7 +23,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * "Anstehend" im Kalender liest Zeitraum und Anzahl aus den Allgemeinen Optionen des Profils. Mit den Standardwerten
+ * "Anstehend" im Kalender liest Zeitraum und Anzahl aus den Einstellungen des Profils. Mit den Standardwerten
  * (30 Tage, 20 Einträge) ändert sich nichts gegenüber dem bisherigen festen Verhalten; mit anderen Werten ändert sich die Liste.
  */
 @DataJpaTest

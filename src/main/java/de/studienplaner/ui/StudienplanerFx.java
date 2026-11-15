@@ -712,7 +712,7 @@ public class StudienplanerFx extends Application {
         layout.setCenter(ablauf);
     }
 
-    /** @param ausOptionen true: gestartet in den Allgemeinen Optionen (Standardziel: das aktuelle Profil), sonst aus "Meine Profile" */
+    /** @param ausOptionen true: gestartet in den Einstellungen (Standardziel: das aktuelle Profil), sonst aus "Meine Profile" */
     private ImportAblauf neuerImportAblauf(Runnable zurueck, boolean ausOptionen) {
         ImportAblauf ablauf = new ImportAblauf(importService::importieren, this::importiertesProfilOeffnen, zurueck,
                 HintergrundArbeit.THREAD, ImportAblauf.echteDialoge(), studiengangService::profilPruefen);

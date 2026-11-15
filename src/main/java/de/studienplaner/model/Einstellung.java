@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 /**
- * Eine gespeicherte Option eines Profils (Allgemeine Optionen). Es gibt nur eine Zeile, wenn der Nutzer vom Standard
+ * Eine gespeicherte Option eines Profils (Einstellungen). Es gibt nur eine Zeile, wenn der Nutzer vom Standard
  * abweicht; eine fehlende Zeile bedeutet Standardwert. Die Profil-ID ist bewusst keine Verknüpfung (wie bei
  * {@link AufgabeErledigt}): Der StudiengangService löscht die Zeilen mit dem Profil. Der Wert ist Text, damit es keine
  * Enum-Spalte und keine CHECK-Regel gibt.

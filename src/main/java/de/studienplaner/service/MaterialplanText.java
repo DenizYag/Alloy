@@ -92,7 +92,7 @@ public final class MaterialplanText {
 
     /** Warnungen des Verteilers beginnen so, damit die Tabelle des Lern-Planers sie von anderen Hinweisen unterscheidet. */
     public static final String WARN_PREFIX = "Material: ";
-    /** Der Schalter je Modul in der Spalte "Material" des Lern-Planers (Knopf links = An). */
+    /** Der Schalter je Modul in der Spalte "Material" des Lern-Planers (Knopf rechts = An). */
     public static final String STOFF = "Stoff einplanen";
     public static final String STOFF_TIPP = "Folien, Skripte und Blätter aus dem Materialplan werden eingeplant und zählen zum Lernfortschritt.";
     /** Die Blase am grauen Schalter eines Moduls ohne Materialplan. */

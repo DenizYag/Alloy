@@ -414,7 +414,7 @@ class KalenderFormular extends VBox {
             }
             felderAnpassen();
             lernplanHinweisAktualisieren();
-            // Neue Lerneinheit: Das Ende ergibt sich aus dem Beginn und der Einheitsdauer (Allgemeine Optionen).
+            // Neue Lerneinheit: Das Ende ergibt sich aus dem Beginn und der Einheitsdauer (Einstellungen).
             if (!laedt && jetzt == KalenderArt.LERNEINHEIT && vorher != KalenderArt.LERNEINHEIT) {
                 try {
                     uhrSetzen(endeFeld, uhrLesen(beginnFeld).plusMinutes(einheitsdauer.getAsInt()), "10:00");
@@ -816,7 +816,7 @@ class KalenderFormular extends VBox {
         mitVerfuegbarDatum.setSelected(true);
         datumSetzen(verfuegbarDatumFeld, StandardDatum.aufgabe(gewaehlterTag, service.heute()));
         uhrSetzen(einmaligVerfuegbarUhr, null, "08:00");
-        // Neu: die Einheitsdauer aus den Allgemeinen Optionen (der nächste Listeneintrag, falls sie nicht darin steht).
+        // Neu: die Einheitsdauer aus den Einstellungen (der nächste Listeneintrag, falls sie nicht darin steht).
         dauerSerie = Bearbeitungszeit.naechsterEintrag(einheitsdauer.getAsInt());
         dauerAusnahme = null;
         dauerFuellen();
@@ -1103,7 +1103,7 @@ class KalenderFormular extends VBox {
      */
     private void dauerFuellen() {
         boolean nur = nurDiesenTag();
-        // Der Tooltip nennt die aktuelle Einheitsdauer (live aus den Allgemeinen Optionen).
+        // Der Tooltip nennt die aktuelle Einheitsdauer (live aus den Einstellungen).
         javafx.scene.control.Tooltip hilfe = dauerAuswahl.getTooltip();
         if (hilfe != null) {
             hilfe.setText(Bearbeitungszeit.tooltip(einheitsdauer.getAsInt()));

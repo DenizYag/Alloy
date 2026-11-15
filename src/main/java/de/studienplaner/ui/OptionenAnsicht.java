@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Die Seite "Allgemeine Optionen" mit drei Reitern: "Allgemein" (Speichern, Daten mit drei Import-Karten, Ordner; Standard), "Anzeige" und "Lern-Planer". Jede Änderung wird
+ * Die Seite "Einstellungen" mit drei Reitern: "Allgemein" (Speichern, Daten mit drei Import-Karten, Ordner; Standard), "Anzeige" und "Lern-Planer". Jede Änderung wird
  * sofort gespeichert (Meldung "Gespeichert."), es gibt keinen Speichern-Knopf und deshalb keine offene Eingabe, die man
  * beim Verlassen retten müsste. Alle Werte, Standardwerte und Texte kommen aus {@link Option}, {@link EinstellungService} und
  * {@link OptionenText}; Farben und Größen stehen in studienplaner.css.

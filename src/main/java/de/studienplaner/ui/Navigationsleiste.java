@@ -54,7 +54,7 @@ import java.util.function.Consumer;
 
 /**
  * Leiste oben im Fenster, sobald ein Profil geöffnet ist: links "Menü" und die Gruppen der Schnellnavigation (Studium, Planung,
- * Arbeit), rechts das Profil. Das Profil ist eine Pille wie die Gruppen; seine Liste ("Profil bearbeiten", "Allgemeine Optionen",
+ * Arbeit), rechts das Profil. Das Profil ist eine Pille wie die Gruppen; seine Liste ("Profil bearbeiten", "Einstellungen",
  * "Profil wechseln") öffnet im selben Overlay und folgt denselben Hover-, Fokus-, Tastatur- und Animationsregeln. Auf dem Menü
  * selbst bleibt nur das Profil. Eine Liste öffnet beim Darüberfahren (Zeiten in {@link HoverIntent}) oder per Klick als Overlay
  * (eine Ebene im StackPane des Fensters, kein eigenes Fenster, kein Layoutsprung) mit kurzer Animation (Einblenden mit leichtem
@@ -101,7 +101,7 @@ public class Navigationsleiste extends HBox {
     /**
      * @param geheZu           der zentrale Wechselweg (alle Klicks auf "Menü" und auf Einträge der Listen)
      * @param profilBearbeiten Eintrag "Profil bearbeiten" (nach dem Speichern landet man im Menü)
-     * @param optionen         Eintrag "Allgemeine Optionen" (Seite mit den Optionen dieses Profils)
+     * @param optionen         Eintrag "Einstellungen" (Seite mit den Optionen dieses Profils)
      * @param profilWechseln   Eintrag "Profil wechseln" (Profilauswahl, danach das Menü des gewählten Profils)
      */
     public Navigationsleiste(Consumer<Navigationsziel> geheZu, Runnable profilBearbeiten, Runnable optionen,

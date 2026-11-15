@@ -101,7 +101,7 @@ Vorstellungsgespräch gedacht.
 | Lauf L2c (Teil A) | Serien-Ausnahmen: Formular-Schlüssel Eintrag + Vorkommen (`BearbeitenZustand`), „Verfügbar ab“ und „Abgabe bis“ je Termin mit eigenem Datum (`einsatz_abweichung.frist_datum`, `neues_datum`, `AufgabenTerminRegeln`, `KalenderService.aufgabeTerminSetzen/fristDatum`), Dropdown-Texte der Bearbeitungszeit. |
 | Lauf L2b (Teil A) | Kalender: Standarddatum vom gewählten Tag (`StandardDatum`, `KalenderFormular.tagWaehlen`), Bearbeitungszeit je Termin als Ausnahme (`einsatz_abweichung.dauer_minuten`, `KalenderService.dauerAusnahmeSetzen/wirksameDauer`), Hilfetext als Tooltip, einheitliche Sperr-Regel für Serien-Ausnahmen. |
 | Lauf L2 (Teil A) | Übungsblatt: geplante Bearbeitungszeit (Dropdown im Kalender-Formular, Spalte `dauer_minuten`, reine Klasse `Bearbeitungszeit`, vorbelegt mit der Einheitsdauer, Altbestand „Nicht festgelegt“, gilt für die Serie). |
-| Lauf L1 (Teil A) | Allgemeine Optionen pro Profil: Menüpunkt im Dropdown des Profilnamens, Seite `OptionenAnsicht` (sofort gespeichert, „Auf Standard zurücksetzen“ mit Rückfrage), Entity `Einstellung` mit `EinstellungService` und der Liste `Option`; Optionen: Einheitsdauer und die beiden Werte der Liste „Anstehend“ im Kalender. |
+| Lauf L1 (Teil A) | Einstellungen pro Profil: Menüpunkt im Dropdown des Profilnamens, Seite `OptionenAnsicht` (sofort gespeichert, „Auf Standard zurücksetzen“ mit Rückfrage), Entity `Einstellung` mit `EinstellungService` und der Liste `Option`; Optionen: Einheitsdauer und die beiden Werte der Liste „Anstehend“ im Kalender. |
 | Block B | Datenschutz (`DatenZaehler`, `DatenSperre`, `DatenWiederherstellung`), Doppelte Versuche (`DoppelteVersuche`), Weisheiten (`WeisheitText`), Spalte „Bilanz“ (`Lernbilanz`), Materialplan (`Materialplan`, `Materialtermine`, `MaterialplanService`), Verteilerregeln (`Verteilerregeln`), Heute und Nachholen (`NachholenService`, `LernplanSeite`, `LernfortschrittBox`), Ziehen im Wochenplan, Tipps mit IDs (`TippText`). Details: `docs/REGELN-DETAIL.md` (Block B). Tests: 2535. |
 | Fix-Runde 3 | Fehler im Materialplan-Fenster als Rand und Blase (`MaterialplanDialog`, `Materialtermine.fehlerStelle`), grauer Link bei bestandenem Modul (`HilfeLink.gesperrt`), berechnetes Modul-Kürzel (`ModulKuerzel`, geliefert von `ModulService.anzeigeNamen`), feste Spaltenbreiten der Tabelle Module (`ModulAnsicht.spaltenAnInhaltLegen`, `Formularbausteine.zellenBreite`, `BereichsChip.breite`). Details: `docs/REGELN-DETAIL.md` (Fix-Runde 3). |
 | Abschluss Block B | Materialplan-Sperre (`MaterialplanSperre`, `MaterialplanLink`, Sprechblase mit Link), Spalte „Material“ im Lern-Planer, Kalenderfarben als CSS-Tokens (`KalenderFarben`), Fehler als Blasen, Verschiebungen im Entwurf, Material im Fortschritt (`MaterialZaehlung`) und im Verteiler (`MaterialPlatzierung`, Option „Lernmaterial als Einheiten verwenden“, `LernplanService.analyseDetail`). Details: `docs/REGELN-DETAIL.md` (Abschluss Block B). |
@@ -163,7 +163,7 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
 | Profil und Bereiche | `StudiengangService`, `ModulbereichService` | Anlegen, Ändern, Löschen mit allen Eingaberegeln. |
-| Allgemeine Optionen | `Option` (rein), `EinstellungService`, `OptionenText` (rein) | `Option`: die einzige Liste der Optionen mit Standardwert und erlaubten Werten. `EinstellungService`: liest und schreibt sie je Profil (unbrauchbarer Wert = Standard). `OptionenText`: alle Texte der Seite. |
+| Einstellungen | `Option` (rein), `EinstellungService`, `OptionenText` (rein) | `Option`: die einzige Liste der Optionen mit Standardwert und erlaubten Werten. `EinstellungService`: liest und schreibt sie je Profil (unbrauchbarer Wert = Standard). `OptionenText`: alle Texte der Seite. |
 | Module und Versuche | `ModulService`, `FehlversuchService`, `ModulZeile`, `VersuchZeile`, `PlanerZeile`, `ErgebnisFolgen` | Einplanen, Verschieben, Ergebnisse, Auswahllisten, Sperrgründe, Warnungen. |
 | Aufwand (ohne Spring) | `Aufwandsrechnung`, `Lernstufe`, `AufwandText` | Einzige Stelle für Gesamt- und Lernaufwand je Stufe; Texte des Blocks „Aufwand“. |
 | Weitere Modulangaben (ohne Spring) | `ModulEingabe`, `ModulInfo`, `ModulDetail`, `ModulInfoRegeln`, `ModulHerkunft`, `ModulFeldText`, `Kuerzel` | `ModulEingabe` bündelt alle Eingaben, `ModulInfo` die weiteren Angaben, `ModulDetail` liest sie samt Herkunft. `ModulInfoRegeln`: bereinigen, prüfen, warnen. `ModulHerkunft`: Herkunft je Feld. `ModulFeldText`: Texte, SWS ↔ Stunden, Zeilen der Detailansicht. `Kuerzel`: Eindeutigkeit. |
@@ -187,9 +187,9 @@ Je Entity ein Interface (`ModulRepository`, `VersuchRepository`, `Kalendereintra
 | Gruppe | Dateien | Aufgabe |
 |--------|---------|---------|
 | Prognose | `PrognoseAnsicht` | Seite der Menükarte Prognose: Notenkarte und drei Reiter (Zielnote, Was wäre wenn, Wertungen). |
-| Optionen | `OptionenAnsicht` | Seite „Allgemeine Optionen“ (Dropdown des Profilnamens): Auswahlfelder, die sofort speichern, „Auf Standard zurücksetzen“, gesperrter Stine-Knopf. |
+| Optionen | `OptionenAnsicht` | Seite „Einstellungen“ (Dropdown des Profilnamens): Auswahlfelder, die sofort speichern, „Auf Standard zurücksetzen“, gesperrter Stine-Knopf. |
 | Rechtspanel | `RechtspanelSteuerung`, `PanelInhalte`, `WertungAuswahl` | Muster Statistik ↔ Formular für Tabellen mit rechtem Feld; Inhalte der Statistik; Dropdown „Wertung“. |
-| Rahmen | `StudienplanerFx`, `Navigationsleiste` (Dropdown: Profil bearbeiten, Allgemeine Optionen, Profil wechseln), `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
+| Rahmen | `StudienplanerFx`, `Navigationsleiste` (Dropdown: Profil bearbeiten, Einstellungen, Profil wechseln), `ProfilAuswahl`, `ProfilFormular`, `ProfilMenue`, `TagesBox` | Hauptfenster, Navigation, Profile, Menü mit „Heute“. |
 | Seiten | `ModulbereichAnsicht`, `ModulAnsicht`, `VersuchAnsicht`, `PlanerSeite`, `KlausurAnsicht`, `KalenderAnsicht`, `JobTrackerAnsicht` | Eine Seite je Kachel; sie rufen nur Services. |
 | Arbeit | `TermineAnsicht`, `JobsAnsicht`, `TrackerFormular`, `TrackerRechts`, `TrackerStatistikFelder`, `StatusSymbol`, `EinsatzLoeschen`, `MonatsStatusFormular` | Einsatz-Tabelle, Job-Profil-Tabelle, rechtes Feld mit Statistik, Statussymbole und -menü. |
 | Formulare | `VersuchFormular`, `KalenderFormular`, `EinsatzFormular`, `JobFormular`, `MonatsStatusFormular`, `BuchungFormular` | Eingabeformulare; jedes meldet `hatAenderungen()`. |
@@ -276,7 +276,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 | Von-Bis-Paare (Datum, Uhrzeit, Status-Daten) | `VonBisAbgleich` (Regeln), `VonBisFelder` (Felder) |
 | Freigabe der Felder, Bearbeiten-Modus, Rückfrage | `FormularSchritte`, `BearbeitenZustand`, `FormularAuswahl`, `Pflichtfelder`, `AenderungenDialog` |
 | Streng geprüftes Datum, Uhrzeit-Maske | `Datumsformat` |
-| Allgemeine Optionen (Standardwerte, erlaubte Werte, Lesen und Speichern je Profil) | `Option`, `EinstellungService` |
+| Einstellungen (Standardwerte, erlaubte Werte, Lesen und Speichern je Profil) | `Option`, `EinstellungService` |
 
 ---
 
@@ -314,3 +314,4 @@ Der Ordner `data/` wird bei Tests nie angefasst. Die Oberfläche wird nicht auto
 | App starten | In IntelliJ `Launcher.java` öffnen, grüner Pfeil. |
 | Alle Tests | Im Terminal `mvn test` (Maven liegt im IntelliJ-Ordner). |
 
+| Block D | Arbeitsstunden als PDF: `ArbeitsstundenPdf` (PDFBox), `ArbeitsstundenSummen`, `ArbeitsstundenZeitraum`, `JobService.arbeitsstundenEinsaetze`, Dialog `ArbeitsstundenDialog` (Knopf in `TermineAnsicht`). |

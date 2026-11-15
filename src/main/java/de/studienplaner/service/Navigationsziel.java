@@ -19,7 +19,7 @@ public enum Navigationsziel {
     ARBEIT_EINSAETZE("Einsätze", NavigationsGruppe.ARBEIT, true),
     ARBEIT_JOBPROFILE("Job-Profile", NavigationsGruppe.ARBEIT, true),
     ARBEIT_STUNDENKONTO("Stundenkonto", NavigationsGruppe.ARBEIT, true),
-    OPTIONEN("Allgemeine Optionen", null, true),
+    OPTIONEN("Einstellungen", null, true),
     PROFIL_BEARBEITEN("Profil bearbeiten", null, true),
     KLAUSUR_IMPORT("Klausur-Termin-Import", null, true),
     ICS_IMPORT("Kalender-Import (ICS)", null, true);

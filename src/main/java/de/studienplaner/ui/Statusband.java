@@ -26,7 +26,7 @@ import java.util.Optional;
  * Die EINE Meldung der ganzen App (Speichern, Löschen, Hinweise, Fehler der Tabellenbearbeitung): eine Karte als Overlay über
  * dem Inhalt am unteren Rand. Sie liegt in einer eigenen Ebene des Fensters, verschiebt also nichts und ändert die Fensterhöhe
  * nie; der feste Platz unten gehört dem Profilzähler. Sie gleitet in 200 ms von unten ein (mit Einblenden), bleibt stehen
- * (Erfolg 3 s, sonst 6 s, Dauer in {@link MeldungsAblauf}) und gleitet wieder hinaus. Eine neue Meldung ersetzt die laufende,
+ * (Erfolg 3 s, sonst 6 s, mit Aktion bis zum Schließen oder eigene Dauer; Dauer in {@link MeldungsAblauf}) und gleitet wieder hinaus. Eine neue Meldung ersetzt die laufende,
  * die Maus darüber hält die Zeit an, das ✕ schließt sie. Sie nimmt nie den Fokus. Farben und Maße stehen in studienplaner.css.
  */
 final class Statusband {
@@ -36,6 +36,8 @@ final class Statusband {
     private static final double WEG = 28;        // so weit unter ihrem Platz startet und endet die Bewegung
     private static final Duration BEWEGUNG = Duration.millis(200);
     private static final long TAKT_MS = 100;
+    /** Die Meldung nach dem PDF-Speichern mit "Ordner öffnen" (die Dauer selbst steht in {@link MeldungsAblauf}). */
+    static final long DAUER_PDF_GESPEICHERT_MS = MeldungsAblauf.DAUER_PDF_GESPEICHERT_MS;
 
     private static final MeldungsAblauf ABLAUF = new MeldungsAblauf();
     private static final Label SYMBOL = new Label();
@@ -46,6 +48,7 @@ final class Statusband {
     private static long gezaehlt;
     private static MeldungBox.Typ letzterTyp;
     private static String letzterText;
+    private static long letzteDauerMs;
     private static HBox karte;
     private static Timeline takt;
     private static Animation bewegung;
@@ -107,7 +110,7 @@ final class Statusband {
 
     /** Zeigt eine Meldung und ersetzt die laufende. Ein leerer Text schließt sie. */
     static void zeigen(MeldungBox.Typ typ, String text) {
-        zeigen(typ, text, null, null, null);
+        zeigen(typ, text, null, null, null, MeldungsAblauf.dauer(MeldungsAblauf.Art.valueOf(typ.name())));
     }
 
     /**
@@ -115,7 +118,17 @@ final class Statusband {
      * Aktion wählt; die Aktion läuft nach dem Schließen.
      */
     static void zeigenMitAktion(MeldungBox.Typ typ, String text, String aktionText, String aktionTipp, Runnable aktion) {
-        zeigen(typ, text, aktionText, aktionTipp, aktion);
+        zeigen(typ, text, aktionText, aktionTipp, aktion, MeldungsAblauf.DAUERHAFT);
+    }
+
+    /** Wie {@link #zeigenMitAktion(MeldungBox.Typ, String, String, String, Runnable)}, aber sie geht nach {@code dauerMs} von selbst. */
+    static void zeigenMitAktion(MeldungBox.Typ typ, String text, String aktionText, String aktionTipp, Runnable aktion, long dauerMs) {
+        zeigen(typ, text, aktionText, aktionTipp, aktion, dauerMs);
+    }
+
+    /** Die Dauer der zuletzt gezeigten Meldung in Millisekunden (auch ohne Fenster, für Tests). */
+    static long letzteDauerMs() {
+        return letzteDauerMs;
     }
 
     /** Wie oft eine Meldung gezeigt wurde (auch ohne Fenster, etwa in Tests): Wer wissen will, ob ein Ablauf selbst gemeldet hat, vergleicht. */
@@ -133,16 +146,15 @@ final class Statusband {
         return letzterText;
     }
 
-    private static void zeigen(MeldungBox.Typ typ, String text, String aktionText, String aktionTipp, Runnable aktion) {
+    private static void zeigen(MeldungBox.Typ typ, String text, String aktionText, String aktionTipp, Runnable aktion, long dauerMs) {
         gezaehlt++;
         letzterTyp = typ;
         letzterText = text;
+        letzteDauerMs = dauerMs;
         if (karte == null) {
             return;
         }
-        MeldungsAblauf.Art meldungsArt = MeldungsAblauf.Art.valueOf(typ.name());
-        Optional<MeldungsAblauf.Meldung> meldung = aktion == null ? ABLAUF.zeigen(meldungsArt, text)
-                : ABLAUF.zeigenDauerhaft(meldungsArt, text);
+        Optional<MeldungsAblauf.Meldung> meldung = ABLAUF.zeigen(MeldungsAblauf.Art.valueOf(typ.name()), text, dauerMs);
         aktionLauf = meldung.isPresent() ? aktion : null;
         AKTION.setText(aktionText == null ? "" : aktionText);
         AKTION.setTooltip(aktionTipp == null ? null : TooltipFabrik.geteilt(aktionTipp));

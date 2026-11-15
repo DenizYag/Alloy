@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Allgemeine Optionen pro Profil. Die EINZIGE Stelle, die Optionen liest oder schreibt; die Standardwerte stehen in
+ * Einstellungen pro Profil. Die EINZIGE Stelle, die Optionen liest oder schreibt; die Standardwerte stehen in
  * {@link Option}. Die Oberfläche ruft nur diesen Service auf.
  */
 @Service

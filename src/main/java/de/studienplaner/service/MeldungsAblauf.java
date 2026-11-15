@@ -17,6 +17,10 @@ public final class MeldungsAblauf {
 
     public static final long DAUER_ERFOLG_MS = 3000;
     public static final long DAUER_SONST_MS = 6000;
+    /** Die Meldung nach dem PDF-Speichern mit "Ordner öffnen": lang genug, um den Link in Ruhe zu finden. */
+    public static final long DAUER_PDF_GESPEICHERT_MS = 15_000;
+    /** Dauer einer Meldung, die erst der Nutzer schließt. */
+    public static final long DAUERHAFT = Long.MAX_VALUE;
 
     private Meldung aktuell;
     private long rest;
@@ -34,21 +38,24 @@ public final class MeldungsAblauf {
      * @return die neue Meldung, leer bei leerem Text
      */
     public Optional<Meldung> zeigen(Art art, String text) {
+        return zeigen(art, text, dauer(art));
+    }
+
+    /** Wie {@link #zeigen(Art, String)}, aber mit eigener Dauer (zum Beispiel {@link #DAUER_PDF_GESPEICHERT_MS}). */
+    public Optional<Meldung> zeigen(Art art, String text, long dauerMs) {
         pausiert = false;
         if (text == null || text.isBlank()) {
             aktuell = null;
             return Optional.empty();
         }
         aktuell = new Meldung(art, text, ++zaehler);
-        rest = dauer(art);
+        rest = dauerMs;
         return Optional.of(aktuell);
     }
 
     /** Wie {@link #zeigen}, aber die Meldung bleibt stehen, bis der Nutzer sie schließt oder ihre Aktion wählt (zum Beispiel "Stand übernehmen"). */
     public Optional<Meldung> zeigenDauerhaft(Art art, String text) {
-        Optional<Meldung> meldung = zeigen(art, text);
-        rest = Long.MAX_VALUE;
-        return meldung;
+        return zeigen(art, text, DAUERHAFT);
     }
 
     /** Die Maus liegt über der Meldung: Die Zeit läuft nicht weiter. */

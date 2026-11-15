@@ -104,7 +104,10 @@ final class TermineAnsicht extends HBox {
         neu.setOnAction(event -> neuerTermin(null));
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox filterZeile = new HBox(8, new Label("Job-Profil"), filterAuswahl, abstand, neu);
+        Button pdf = new Button(de.studienplaner.service.ArbeitsstundenText.KNOPF);
+        pdf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.ArbeitsstundenText.KNOPF_TIPP));
+        pdf.setOnAction(event -> ArbeitsstundenDialog.zeigen(pdf, service, studiengangId));
+        HBox filterZeile = new HBox(8, new Label("Job-Profil"), filterAuswahl, abstand, pdf, neu);
         filterZeile.setAlignment(Pos.CENTER_LEFT);
 
         VBox.setVgrow(tabelle, Priority.ALWAYS);

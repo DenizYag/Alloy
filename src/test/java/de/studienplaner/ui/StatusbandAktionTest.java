@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.MeldungsAblauf;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.Hyperlink;
@@ -44,6 +45,29 @@ class StatusbandAktionTest {
                 assertThat(link.isVisible()).isFalse();
                 link.fire();
                 assertThat(aufrufe).hasValue(1);
+                fertig.complete(null);
+            } catch (Throwable fehler) {
+                fertig.completeExceptionally(fehler);
+            }
+        });
+        fertig.get(30, TimeUnit.SECONDS);
+    }
+
+    /** Eigene Dauer nur, wer sie angibt: die anderen Meldungen behalten 3 s, 6 s und "bis zum Schließen". */
+    @Test
+    void eigeneDauerAendertDieAnderenMeldungenNicht() throws Exception {
+        CompletableFuture<Void> fertig = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                Statusband.zeigenMitAktion(MeldungBox.Typ.ERFOLG, "PDF gespeichert", "Ordner öffnen", "Tipp", () -> { },
+                        MeldungsAblauf.DAUER_PDF_GESPEICHERT_MS);
+                assertThat(Statusband.letzteDauerMs()).isEqualTo(15_000);
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Gespeichert");
+                assertThat(Statusband.letzteDauerMs()).isEqualTo(3000);
+                Statusband.zeigen(MeldungBox.Typ.FEHLER, "Fehler");
+                assertThat(Statusband.letzteDauerMs()).isEqualTo(6000);
+                Statusband.zeigenMitAktion(MeldungBox.Typ.WARNUNG, "Es fehlen Daten", "Stand übernehmen", "Tipp", () -> { });
+                assertThat(Statusband.letzteDauerMs()).isEqualTo(MeldungsAblauf.DAUERHAFT);
                 fertig.complete(null);
             } catch (Throwable fehler) {
                 fertig.completeExceptionally(fehler);

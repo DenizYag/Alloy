@@ -704,7 +704,7 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(leiste.offeneGruppe())
                         .isEqualTo(de.studienplaner.service.NavigationsGruppe.ARBEIT);
                 leiste.schliessen();
-                // Tastatur: Fokus auf der Pille, Pfeil runter öffnet und geht hinein, Pfeil runter weiter, Enter wählt "Allgemeine Optionen".
+                // Tastatur: Fokus auf der Pille, Pfeil runter öffnet und geht hinein, Pfeil runter weiter, Enter wählt "Einstellungen".
                 new javafx.scene.Scene(new javafx.scene.layout.StackPane(leiste, leiste.overlay())); // wie im Fenster
                 leiste.fokusFuerTest(new de.studienplaner.service.NavigationsTastatur.LeistenFokus(
                         de.studienplaner.service.NavigationsTastatur.Element.PROFIL, 0));
@@ -1145,7 +1145,7 @@ class UiAufbauTest {
         return ansicht;
     }
 
-    /** Die Seite Allgemeine Optionen: Aufbau, Ändern einer Option und Zurücksetzen (ohne Dialog über den Service). */
+    /** Die Seite Einstellungen: Aufbau, Ändern einer Option und Zurücksetzen (ohne Dialog über den Service). */
     private void optionenSeite(Studiengang profil) {
         pruefe("OptionenAnsicht", () -> {
             OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, profil.getId());

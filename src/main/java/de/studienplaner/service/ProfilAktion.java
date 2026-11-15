@@ -3,7 +3,7 @@ package de.studienplaner.service;
 /** Die Einträge der Profil-Liste in der Leiste, von oben nach unten (alle immer klickbar). */
 public enum ProfilAktion {
     BEARBEITEN("Profil bearbeiten"),
-    OPTIONEN("Allgemeine Optionen"),
+    OPTIONEN("Einstellungen"),
     WECHSELN("Profil wechseln");
 
     private final String titel;

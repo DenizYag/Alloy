@@ -744,6 +744,31 @@ public class JobService {
                 .toList();
     }
 
+    /** Semester und Name des Profils für den Dialog "Arbeitsstunden als PDF". */
+    @Transactional(readOnly = true)
+    public ArbeitsstundenAngaben arbeitsstundenAngaben(Long studiengangId) {
+        de.studienplaner.model.Studiengang s = studiengangRepository.findById(studiengangId).orElseThrow();
+        return new ArbeitsstundenAngaben(s.getAktuellesSemester(), s.getRegelstudienzeit(), s.getNutzerName());
+    }
+
+    /**
+     * Die Einsätze für das Arbeitsstunden-PDF in einem freien Zeitraum (von bis bis einschließlich), nach Datum und Beginn.
+     * Gleiche Quelle und gleiche Minuten-Regel wie die Arbeitsseite ({@link ArbeitRechnung#minuten}); Ausgefallene fehlen,
+     * weil sie nirgends zählen. Die Wegzeit ist der Wert des Job-Profils (ohne Angabe 0).
+     */
+    @Transactional(readOnly = true)
+    public List<ArbeitsstundenEinsatz> arbeitsstundenEinsaetze(Long studiengangId, LocalDate von, LocalDate bis,
+                                                              JobFilter filter) {
+        return kalender.arbeitTermine(studiengangId, von, bis).stream()
+                .filter(t -> filter.passt(t.arbeit().jobId()) && !t.arbeit().ausgefallen()
+                        && !t.start().toLocalDate().isBefore(von) && !t.start().toLocalDate().isAfter(bis))
+                .map(t -> new ArbeitsstundenEinsatz(t.start().toLocalDate(), t.start().toLocalTime(),
+                        t.ende() == null ? null : t.ende().toLocalTime(),
+                        ArbeitRechnung.minuten(t.start().toLocalTime(), t.ende() == null ? null : t.ende().toLocalTime()),
+                        t.arbeit().jobName(), t.arbeit().wegMinuten() == null ? 0 : t.arbeit().wegMinuten()))
+                .toList();
+    }
+
     private TerminZeile terminZeile(KalenderTermin t, Map<Long, Job> jobs) {
         Job job = t.arbeit().jobId() == null ? null : jobs.get(t.arbeit().jobId());
         int minuten = ArbeitRechnung.minuten(t.start().toLocalTime(), t.ende() == null ? null : t.ende().toLocalTime());

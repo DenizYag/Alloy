@@ -7,7 +7,7 @@ import java.lang.reflect.Modifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Texte der Allgemeinen Optionen: vollständig, ohne Auslassungspunkte, ohne doppelte Bezeichnungen. */
+/** Texte der Einstellungen: vollständig, ohne Auslassungspunkte, ohne doppelte Bezeichnungen. */
 class OptionenTextTest {
 
     @Test
@@ -15,6 +15,20 @@ class OptionenTextTest {
         for (Field feld : OptionenText.class.getDeclaredFields()) {
             if (Modifier.isStatic(feld.getModifiers()) && feld.getType() == String.class) {
                 assertThat((String) feld.get(null)).as(feld.getName()).doesNotContain("…").doesNotContain("...");
+            }
+        }
+    }
+
+    /** Die Seite heißt nur noch "Einstellungen": der alte Name steht nirgends mehr im Quelltext (Texte, Navigation, Tooltips, CSS). */
+    @Test
+    void derAlteNameAllgemeineOptionenIstUeberallErsetzt() throws java.io.IOException {
+        assertThat(OptionenText.SEITE).isEqualTo("Einstellungen");
+        assertThat(Navigationsziel.OPTIONEN.getTitel()).isEqualTo("Einstellungen");
+        assertThat(ProfilAktion.OPTIONEN.getTitel()).isEqualTo("Einstellungen");
+        try (java.util.stream.Stream<java.nio.file.Path> dateien = java.nio.file.Files.walk(java.nio.file.Path.of("src/main"))) {
+            for (java.nio.file.Path datei : dateien.filter(java.nio.file.Files::isRegularFile).toList()) {
+                assertThat(java.nio.file.Files.readString(datei)).as(datei.toString())
+                        .doesNotContain("Allgemeine Optionen").doesNotContain("Allgemeinen Optionen");
             }
         }
     }

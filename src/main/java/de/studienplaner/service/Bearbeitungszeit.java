@@ -50,9 +50,9 @@ public final class Bearbeitungszeit {
         return serieMinuten == null ? NICHT_FESTGELEGT : "Wie die Serie (" + text(serieMinuten) + ")";
     }
 
-    /** Was "Nicht festgelegt" bedeutet; die Einheitsdauer kommt live aus den Allgemeinen Optionen. */
+    /** Was "Nicht festgelegt" bedeutet; die Einheitsdauer kommt live aus den Einstellungen. */
     public static String nichtFestgelegtHinweis(int einheitsdauerMinuten) {
-        return NICHT_FESTGELEGT + ": Es gilt die Einheitsdauer aus den Allgemeinen Optionen (aktuell "
+        return NICHT_FESTGELEGT + ": Es gilt die Einheitsdauer aus den Einstellungen (aktuell "
                 + text(einheitsdauerMinuten) + ").";
     }
 

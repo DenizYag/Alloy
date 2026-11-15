@@ -114,20 +114,20 @@ class SchalterZelleTest {
     }
 
     @Test
-    void derKnopfSitztBeiAnLinksUndBeiAusRechtsInnerhalbDerSpur() throws Exception {
+    void derKnopfSitztBeiAnRechtsUndBeiAusLinksInnerhalbDerSpur() throws Exception {
         imFx(() -> {
             SchalterZelle.animation = false;
             SchalterZelle zelle = new SchalterZelle();
             zelle.setSelected(true);
             szene(zelle);
-            double links = zelle.knopfFuerTest().localToScene(zelle.knopfFuerTest().getBoundsInLocal()).getMinX();
+            double rechts = zelle.knopfFuerTest().localToScene(zelle.knopfFuerTest().getBoundsInLocal()).getMaxX();
             double spurLinks = zelle.spurFuerTest().localToScene(zelle.spurFuerTest().getBoundsInLocal()).getMinX();
             double spurRechts = zelle.spurFuerTest().localToScene(zelle.spurFuerTest().getBoundsInLocal()).getMaxX();
-            assertThat(links - spurLinks).as("An: Knopf links, 4 px Rand").isEqualTo(4, org.assertj.core.data.Offset.offset(0.6));
+            assertThat(spurRechts - rechts).as("An: Knopf rechts, 4 px Rand").isEqualTo(4, org.assertj.core.data.Offset.offset(0.6));
 
             zelle.setSelected(false);
-            double rechts = zelle.knopfFuerTest().localToScene(zelle.knopfFuerTest().getBoundsInLocal()).getMaxX();
-            assertThat(spurRechts - rechts).as("Aus: Knopf rechts, 4 px Rand").isEqualTo(4, org.assertj.core.data.Offset.offset(0.6));
+            double links = zelle.knopfFuerTest().localToScene(zelle.knopfFuerTest().getBoundsInLocal()).getMinX();
+            assertThat(links - spurLinks).as("Aus: Knopf links, 4 px Rand").isEqualTo(4, org.assertj.core.data.Offset.offset(0.6));
             assertThat(zelle.spurFuerTest().getWidth()).isEqualTo(40);
             assertThat(zelle.spurFuerTest().getHeight()).isEqualTo(24);
             assertThat(zelle.knopfFuerTest().getWidth()).isEqualTo(16);
@@ -147,13 +147,13 @@ class SchalterZelleTest {
 
             SchalterZelle.animation = false;
             zelle.setSelected(false);
-            assertThat(zelle.knopfFuerTest().getTranslateX()).as("ohne Animation springt der Knopf sofort").isEqualTo(strecke);
+            assertThat(zelle.knopfFuerTest().getTranslateX()).as("ohne Animation springt der Knopf sofort").isZero();
             zelle.setSelected(true);
-            assertThat(zelle.knopfFuerTest().getTranslateX()).isZero();
+            assertThat(zelle.knopfFuerTest().getTranslateX()).isEqualTo(strecke);
 
             SchalterZelle.animation = true;
             zelle.setSelected(false);
-            assertThat(zelle.knopfFuerTest().getTranslateX()).as("mit Animation startet er noch am alten Ort").isLessThan(strecke);
+            assertThat(zelle.knopfFuerTest().getTranslateX()).as("mit Animation startet er noch am alten Ort").isGreaterThan(0);
         });
         Thread.sleep(500);
         imFx(() -> { });

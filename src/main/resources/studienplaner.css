@@ -993,7 +993,7 @@
     -fx-text-alignment: center;
 }
 
-/* ---------- Allgemeine Optionen: Erklärungen in Grau, Auswahl in fester Breite ---------- */
+/* ---------- Einstellungen: Erklärungen in Grau, Auswahl in fester Breite ---------- */
 .optionen-erklaerung {
     -fx-font-size: 12px;
     -fx-text-fill: -text-grau;
@@ -2014,7 +2014,7 @@
     -fx-padding: 4 10 4 10;
 }
 
-/* ---------- Schalter (SchalterZelle): Knopf links = An, rechts = Aus; Spur 40 x 24, Knopf 16 x 16 (Raster 4/8); Kontrast Schalter mindestens 3:1 ---------- */
+/* ---------- Schalter (SchalterZelle): Knopf rechts = An, links = Aus; Spur 40 x 24, Knopf 16 x 16 (Raster 4/8); Kontrast Schalter mindestens 3:1 ---------- */
 .schalter-zelle {
     -fx-spacing: 8;
     -fx-padding: 4 0 4 0;

@@ -6,7 +6,7 @@ import javafx.scene.control.ScrollPane;
 /**
  * Jede Unterseite scrollt in sich: Sie liegt in einer ScrollPane (ohne waagerechte Leiste, senkrechte nur bei Bedarf), die Leiste oben
  * und die Statuszeile unten bleiben immer sichtbar. Ist der Inhalt höher als das Fenster, scrollt nur er. Ursache früher: Die Seite
- * Allgemeine Optionen lag ohne Rahmen direkt in der Mitte; ihre Mindesthöhe schob das Layout über das Fenster hinaus.
+ * Die Seite Einstellungen lag ohne Rahmen direkt in der Mitte; ihre Mindesthöhe schob das Layout über das Fenster hinaus.
  */
 final class SeitenRahmen {
 

@@ -53,6 +53,22 @@ class MeldungsAblaufTest {
     }
 
     @Test
+    void eigeneDauerFuenfzehnSekundenUndAnsehenStartetDieZeitNichtNeu() {
+        assertThat(MeldungsAblauf.DAUER_PDF_GESPEICHERT_MS).isEqualTo(15_000);
+        MeldungsAblauf ablauf = new MeldungsAblauf();
+        ablauf.zeigen(Art.ERFOLG, "PDF gespeichert", MeldungsAblauf.DAUER_PDF_GESPEICHERT_MS);
+        assertThat(ablauf.tick(10_000)).as("nach 10 s noch da (Erfolg sonst 3 s)").isFalse();
+        ablauf.pausieren();
+        ablauf.tick(60_000);
+        ablauf.fortsetzen();
+        assertThat(ablauf.tick(4900)).isFalse();
+        assertThat(ablauf.tick(100)).as("Restzeit 5 s, kein Neustart nach dem Ansehen").isTrue();
+
+        ablauf.zeigen(Art.ERFOLG, "Gespeichert.");
+        assertThat(ablauf.tick(3000)).as("andere Erfolgsmeldungen bleiben bei 3 s").isTrue();
+    }
+
+    @Test
     void eineNeueMeldungHebtDiePauseAufUndLeererTextSchliesst() {
         MeldungsAblauf ablauf = new MeldungsAblauf();
         ablauf.zeigen(Art.HINWEIS, "Eins");

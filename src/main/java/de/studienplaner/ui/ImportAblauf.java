@@ -48,7 +48,7 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
- * Der Ablauf "Aus Stine importieren" (eigene Seite unter den Allgemeinen Optionen): 1 Modulhandbuch (Pflicht), 2 Leistungskonto
+ * Der Ablauf "Aus Stine importieren" (eigene Seite unter den Einstellungen): 1 Modulhandbuch (Pflicht), 2 Leistungskonto
  * (freiwillig), 3 Ziel, 4 Vorschau ({@link ImportVorschauAnsicht}) mit der Aktion "Importieren". Alles, was der Nutzer eingibt und
  * was gelesen wurde, hält die {@link ImportSitzung} im Speicher; die Schritte oben sind klickbar, sobald sie erreichbar sind, und
  * jeder Fuß hat "Zurück" links und "Weiter" rechts. Text und PDF werden im Hintergrund gelesen ({@link HintergrundArbeit}), Fehler
@@ -159,7 +159,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
     /**
      * @param importieren         legt das Profil mit den bestätigten Angaben an (ImportService, läuft im Hintergrund)
      * @param profilOeffnen       wechselt zum neuen Profil (Profilmenü)
-     * @param zurueck             dorthin, woher der Ablauf gestartet wurde (Meine Profile oder die Allgemeinen Optionen)
+     * @param zurueck             dorthin, woher der Ablauf gestartet wurde (Meine Profile oder die Einstellungen)
      * @param profilPruefen        prüft die Angaben im Schritt "Ziel" mit den Regeln des Profilservices (wirft mit Klartext)
      */
     ImportAblauf(BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren, Consumer<Long> profilOeffnen,
@@ -256,7 +256,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
     }
 
     /**
-     * Setzt die Dienste für das Ziel und die Standardwahl je Einstieg: Aus den Allgemeinen Optionen gilt "In ein bestehendes Profil
+     * Setzt die Dienste für das Ziel und die Standardwahl je Einstieg: Aus den Einstellungen gilt "In ein bestehendes Profil
      * importieren" mit dem aktuellen Profil, aus "Meine Profile" gilt "Neues Profil anlegen".
      */
     void zielSetzen(Ziele ziele, Long aktuellesProfilId, boolean ausOptionen) {

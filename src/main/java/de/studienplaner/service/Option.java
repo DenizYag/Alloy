@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.util.List;
 
 /**
- * Die zentrale Liste aller Allgemeinen Optionen mit Schlüssel, Standardwert und erlaubten Werten. Rein (ohne
+ * Die zentrale Liste aller Einstellungen mit Schlüssel, Standardwert und erlaubten Werten. Rein (ohne
  * Datenbank). Neue Optionen werden NUR hier ergänzt; Bezeichnungen und Erklärungen stehen in {@link OptionenText}.
  * Alle Werte sind ganze Zahlen aus einer festen Liste. Ein fehlender oder unbrauchbarer gespeicherter Wert ergibt den
  * Standardwert, nie einen Fehler.

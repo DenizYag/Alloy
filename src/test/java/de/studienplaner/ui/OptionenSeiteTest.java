@@ -21,7 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Die Seite Allgemeine Optionen im echten Fensterlayout bei 1280 x 820: Leiste bleibt sichtbar, Wochentage und Texte sind lesbar. */
+/** Die Seite Einstellungen im echten Fensterlayout bei 1280 x 820: Leiste bleibt sichtbar, Wochentage und Texte sind lesbar. */
 @DataJpaTest
 @Import({EinstellungService.class, StudiengangService.class})
 @org.junit.jupiter.api.Tag("ui")

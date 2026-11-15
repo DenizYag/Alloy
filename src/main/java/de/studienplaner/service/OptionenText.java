@@ -1,7 +1,7 @@
 package de.studienplaner.service;
 
 /**
- * Alle Texte der Seite "Allgemeine Optionen" an einer Stelle (rein, mit Test gegen Auslassungspunkte und Kopien).
+ * Alle Texte der Seite "Einstellungen" an einer Stelle (rein, mit Test gegen Auslassungspunkte und Kopien).
  * Klartext, kurze Sätze, keine Fachwörter.
  */
 public final class OptionenText {
@@ -9,7 +9,7 @@ public final class OptionenText {
     private OptionenText() {
     }
 
-    public static final String SEITE = "Allgemeine Optionen";
+    public static final String SEITE = "Einstellungen";
     public static final String ZURUECKSETZEN = "Auf Standard zurücksetzen";
     public static final String GESPEICHERT = "Gespeichert.";
     public static final String TIPP = "Die Optionen gelten nur für dieses Profil, außer „Automatisch zwischenspeichern“ (gilt für alle). "
