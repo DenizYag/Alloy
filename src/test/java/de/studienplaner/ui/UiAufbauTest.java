@@ -738,8 +738,7 @@ class UiAufbauTest {
                 leiste.anzeigen(profil, Navigationsziel.MODULE);
                 stapel.applyCss();
                 stapel.layout();
-                java.util.List<de.studienplaner.service.LeistenListe> alle = java.util.List.of(
-                        de.studienplaner.service.LeistenListe.values());
+                java.util.List<de.studienplaner.service.LeistenListe> alle = de.studienplaner.service.LeistenListe.values();
                 for (var art : alle) {
                     leiste.umschalten(art);
                     stapel.applyCss();
@@ -850,13 +849,13 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(leiste.tasteDruecken(
                         de.studienplaner.service.NavigationsTastatur.Taste.ESC,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 2, 0, false))).isFalse();
-                // Enter in der Liste wählt den Eintrag: Kalender ist der zweite Eintrag der Planung.
+                // Enter in der Liste wählt den Eintrag: Kalender ist (seit Block E) der erste Eintrag der Planung.
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 1, 0, false));
                 gewechselt.clear();
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.ENTER,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(
-                                de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 1, true));
+                                de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 0, true));
                 org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.KALENDER);
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
                 // "anzeigen" schließt eine offene Liste (jeder Seitenwechsel).
@@ -1155,7 +1154,9 @@ class UiAufbauTest {
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(1);
             ansicht.reiterOeffnen("Anzeige");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(3);
-            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter").hasSize(1);
+            // Block E Nachtrag: dazu der Abschnitt "Bereiche" mit einem Schalter je abschaltbarem Bereich des Registers
+            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter")
+                    .hasSize(1 + de.studienplaner.service.AppBereiche.abschaltbare().size());
             ansicht.reiterOeffnen("Lern-Planer");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 5 - 1);
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert

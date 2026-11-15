@@ -21,9 +21,9 @@ public final class NavigationsModell {
     private NavigationsModell() {
     }
 
-    /** Die Gruppen, in der Reihenfolge der Leiste. */
+    /** Die sichtbaren Gruppen, in der Reihenfolge der Leiste (aus dem Bereich-Register). */
     public static List<NavigationsGruppe> gruppen() {
-        return List.of(NavigationsGruppe.values());
+        return AppBereiche.gruppen();
     }
 
     /** Die Gruppe, die in der Leiste unterstrichen ist; null auf Menü, Optionen und Profil bearbeiten. */
@@ -44,14 +44,21 @@ public final class NavigationsModell {
         return eintrag == aktuell ? Eintragszustand.AKTUELL : Eintragszustand.KLICKBAR;
     }
 
-    /** Wechselt ein Klick auf {@code ziel} die Seite? Nicht auf die aktuelle und nicht auf eine ungebaute Seite. */
+    /**
+     * Wechselt ein Klick auf {@code ziel} die Seite? Nicht auf die aktuelle, nicht auf eine ungebaute Seite und nicht auf eine Seite
+     * eines ausgeschalteten Bereichs (Schutz für jeden Weg: Links, Tastatur, alte Rückwege).
+     */
     public static boolean wechselt(Navigationsziel aktuell, Navigationsziel ziel) {
-        return ziel != null && ziel.istGebaut() && ziel != aktuell;
+        return erreichbar(ziel) && ziel != aktuell;
     }
 
-    /** Öffnet ein Klick die Seite NEU? Ja auf die aktuelle gebaute Seite (wie Neuladen, frischer Zustand). */
+    /** Öffnet ein Klick die Seite NEU? Ja auf die aktuelle gebaute, sichtbare Seite (wie Neuladen, frischer Zustand). */
     public static boolean oeffnetNeu(Navigationsziel aktuell, Navigationsziel ziel) {
-        return ziel != null && ziel.istGebaut() && ziel == aktuell;
+        return erreichbar(ziel) && ziel == aktuell;
+    }
+
+    private static boolean erreichbar(Navigationsziel ziel) {
+        return ziel != null && ziel.istGebaut() && AppBereiche.sichtbar(ziel);
     }
 
     /**

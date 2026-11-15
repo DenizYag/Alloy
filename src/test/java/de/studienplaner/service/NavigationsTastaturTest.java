@@ -65,23 +65,24 @@ class NavigationsTastaturTest {
 
     @Test
     void inDerListeBewegenPfeilHochUndRunterMitUmlauf() {
-        assertThat(taste(Taste.RUNTER, liste(0, 0)).zustand()).isEqualTo(liste(0, 1));
-        assertThat(taste(Taste.RUNTER, liste(0, 3)).zustand()).isEqualTo(liste(0, 0));
-        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 3));
+        // Block E: Planung hat Kalender (0) und Lern-Planer (1)
+        assertThat(taste(Taste.RUNTER, liste(1, 0)).zustand()).isEqualTo(liste(1, 1));
+        assertThat(taste(Taste.RUNTER, liste(1, 1)).zustand()).isEqualTo(liste(1, 0));
+        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 1));
         assertThat(taste(Taste.HOCH, liste(0, 2)).zustand()).isEqualTo(liste(0, 1));
     }
 
     @Test
     void gesperrteEintraegeWerdenUebersprungen() {
-        // Planung: Planer (0), Kalender (1), Lernplaner (2), Semesterplaner (3, gesperrt).
-        assertThat(taste(Taste.RUNTER, liste(1, 2)).zustand()).isEqualTo(liste(1, 0));
-        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 2));
+        // Block E: Studium: Modulbereiche (0), Module, Klausuren, Klausur-Planer, Prognose (4), Semester-Planer (5, gesperrt).
+        assertThat(taste(Taste.RUNTER, liste(0, 4)).zustand()).isEqualTo(liste(0, 0));
+        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 4));
     }
 
     @Test
     void enterUndLeertasteWaehlenDenEintragUndSchliessen() {
         for (Taste t : new Taste[] {Taste.ENTER, Taste.LEERTASTE}) {
-            Ergebnis e = taste(t, liste(1, 1));
+            Ergebnis e = taste(t, liste(1, 0)); // Block E: Kalender steht in Planung an erster Stelle
             assertThat(e.waehlen()).as(t.name()).isEqualTo(Navigationsziel.KALENDER);
             assertThat(e.zustand()).isEqualTo(leiste(1, false));
         }

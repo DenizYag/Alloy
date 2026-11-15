@@ -1141,7 +1141,10 @@ class UiRegelnTest {
         String fenster = text(UI.resolve("StudienplanerFx.java"));
         assertThat(fenster).contains("nav.registrieren(Navigationsziel.LERNPLANER, this::zeigeLernplaner)")
                 .contains("() -> nav.geheZu(Navigationsziel.LERNPLANER)");
-        assertThat(text(UI.resolve("ProfilMenue.java"))).contains("ICON_LERNEN, lernplaner)");
+        // Block E: die Kachel kommt aus dem Bereich-Register (Bereich Lernen), das Menü baut sie aus AppBereiche.kacheln()
+        assertThat(text(UI.resolve("ProfilMenue.java"))).contains("AppBereiche.kacheln()");
+        assertThat(text(Path.of("src", "main", "java", "de", "studienplaner", "service", "AppBereiche.java")))
+                .contains("new Kachel(LERNPLANER, \"Lern-Planer\", \"Lernzeit planen\", MenueSymbol.LERNEN)");
         String ansicht = text(UI.resolve("LernplanAnsicht.java"));
         assertThat(ansicht).contains("PanelFuss.setzen(").contains("TrackerRechts").contains("GrundKnopf").contains("Formularbausteine.spaltenBreiten(")
                 .contains("aktionsSpalte(").contains("rueckfrage.fragen(").doesNotContain("setStyle(");

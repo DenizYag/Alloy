@@ -76,8 +76,11 @@ public class Navigationsleiste extends HBox {
     }
     private final Map<ProfilAktion, Runnable> profilAktionen = new EnumMap<>(ProfilAktion.class);
     private final Button zumMenue = new Button(NavigationText.MENUE);
-    // Die Pillen aller Listen: Studium, Planung, Arbeit und Profil (gleiche Komponente, gleiche Regeln).
-    private final Map<LeistenListe, Button> knoepfe = new EnumMap<>(LeistenListe.class);
+    // Die Pillen aller Listen: die Gruppen der eingeschalteten Bereiche und das Profil (gleiche Komponente, gleiche Regeln).
+    private final Map<LeistenListe, Button> knoepfe = new java.util.HashMap<>();
+    // Die Gruppen-Pillen; sie werden neu gebaut, sobald sich die sichtbaren Gruppen ändern (Bereich aus oder an, Profilwechsel).
+    private final HBox gruppenBox = new HBox(2);
+    private List<NavigationsGruppe> gebauteGruppen = List.of();
     // Die Ebene für die Liste: nur ihre Kinder fangen Klicks ab, sonst geht alles durch.
     private final Pane overlay = new Pane();
     private final VBox liste = new VBox();
@@ -111,6 +114,7 @@ public class Navigationsleiste extends HBox {
         profilAktionen.put(ProfilAktion.OPTIONEN, optionen);
         profilAktionen.put(ProfilAktion.WECHSELN, profilWechseln);
         zumMenue.getStyleClass().add("nav-knopf");
+        zumMenue.setMinWidth(Region.USE_PREF_SIZE);
         zumMenue.setTooltip(TooltipFabrik.geteilt(NavigationText.MENUE_TOOLTIP));
         fokusRahmen(zumMenue);
         zumMenue.setOnAction(event -> {
@@ -118,12 +122,9 @@ public class Navigationsleiste extends HBox {
             geheZu.accept(Navigationsziel.MENUE);
         });
 
-        HBox gruppen = new HBox(2);
-        gruppen.setAlignment(Pos.CENTER_LEFT);
-        for (NavigationsGruppe gruppe : NavigationsModell.gruppen()) {
-            Button knopf = listenKnopf(LeistenListe.von(gruppe), gruppe.getTitel());
-            gruppen.getChildren().add(knopf);
-        }
+        gruppenBox.setAlignment(Pos.CENTER_LEFT);
+        gruppenBox.setMinWidth(Region.USE_PREF_SIZE);
+        gruppenAufbauen();
         Button profil = listenKnopf(LeistenListe.PROFIL, "");
 
         // Die freie Fläche nimmt allen übrigen Platz ein (schiebt das Profil nach rechts) und zeigt den Tipp.
@@ -131,7 +132,7 @@ public class Navigationsleiste extends HBox {
         tippAnzeige.beiLink(teil -> {
             if (teil.profilmenue()) {
                 // wie ein Klick auf das Profil: öffnet die Liste und hält sie offen
-                if (offen != LeistenListe.PROFIL) {
+                if (!LeistenListe.PROFIL.equals(offen)) {
                     umschalten(LeistenListe.PROFIL);
                 }
             } else {
@@ -163,7 +164,7 @@ public class Navigationsleiste extends HBox {
         getStyleClass().addAll("nav-leiste", Leerklick.INHALTSFELD);
         setAlignment(Pos.CENTER_LEFT);
         setFillHeight(false); // sonst werden die Knöpfe auf die ganze Leistenhöhe gezogen und Rand und Fokusring oben abgeschnitten
-        getChildren().addAll(zumMenue, gruppen, tippAnzeige, profil);
+        getChildren().addAll(zumMenue, gruppenBox, tippAnzeige, profil);
 
         liste.getStyleClass().addAll("nav-liste", Leerklick.INHALTSFELD);
         liste.setVisible(false);
@@ -200,10 +201,30 @@ public class Navigationsleiste extends HBox {
         sceneProperty().addListener((eigenschaft, alt, neu) -> filterInstallieren(neu));
     }
 
+    /**
+     * Baut die Gruppen-Pillen nach dem Bereich-Register, wenn sich die sichtbaren Gruppen geändert haben. Platz (gemessen, Plan Block E):
+     * heute 219 px für drei Gruppen, mit drei weiteren 492 px; die Tipp-Zeile nimmt den Rest und zeigt nur einen Tipp, der ganz passt.
+     */
+    private void gruppenAufbauen() {
+        List<NavigationsGruppe> gruppen = NavigationsModell.gruppen();
+        if (gruppen.equals(gebauteGruppen)) {
+            return;
+        }
+        gebauteGruppen.forEach(alt -> knoepfe.remove(LeistenListe.von(alt)));
+        gruppenBox.getChildren().clear();
+        for (NavigationsGruppe gruppe : gruppen) {
+            gruppenBox.getChildren().add(listenKnopf(LeistenListe.von(gruppe), gruppe.getTitel()));
+        }
+        gebauteGruppen = gruppen;
+    }
+
     /** Eine Pille der Leiste (Gruppe oder Profil) mit Klick und Hover; alle sind dieselbe Komponente. */
     private Button listenKnopf(LeistenListe art, String text) {
         Button knopf = new Button(text);
         knopf.getStyleClass().add("nav-knopf");
+        if (!art.istProfil()) {
+            knopf.setMinWidth(Region.USE_PREF_SIZE); // Gruppen nie schmaler als der Text: kein "…", auch nicht bei vielen Gruppen
+        }
         knopf.setOnAction(event -> umschalten(art));
         knopf.setOnMouseEntered(event -> {
             hover.betritt(art, jetzt());
@@ -261,6 +282,7 @@ public class Navigationsleiste extends HBox {
         hover.schliessen();
         zeitgeber.stop();
         sofortSchliessen();
+        gruppenAufbauen(); // die Bereiche des Profils können sich geändert haben
         profil().setText(profil.getProfilName() + NavigationText.PROFIL_PFEIL);
         profil().setGraphic(AvatarKreis.klein().setzen(profil.getNutzerName(), profil.getAvatarFarbe()));
         boolean gruppenZeigen = NavigationsModell.zeigtGruppen(ziel);
@@ -270,7 +292,7 @@ public class Navigationsleiste extends HBox {
             Button knopf = knoepfe.get(LeistenListe.von(gruppe));
             Formularbausteine.sichtbar(knopf, gruppenZeigen);
             knopf.getStyleClass().remove("nav-gruppe-aktiv");
-            if (gruppe == aktive) {
+            if (gruppe.equals(aktive)) {
                 knopf.getStyleClass().add("nav-gruppe-aktiv");
             }
         }
@@ -293,8 +315,9 @@ public class Navigationsleiste extends HBox {
         tippAnzeigen(neu ? tipps.seitenwechsel(aktuell, this::tippPasst) : tipps.aktualisieren(this::tippPasst));
     }
 
+    /** Ein Tipp kommt nur, wenn sein Bereich an ist (keine Tipps zu ausgeschalteten Seiten, kein toter Link) und er ganz passt. */
     private boolean tippPasst(TippText.Tipp tipp) {
-        return tippAnzeige.passt(TippText.anzeigeTeile(tipp));
+        return de.studienplaner.service.AppBereiche.tippSichtbar(tipp) && tippAnzeige.passt(TippText.anzeigeTeile(tipp));
     }
 
     private void tippAnzeigen(TippText.Tipp tipp) {
@@ -413,7 +436,7 @@ public class Navigationsleiste extends HBox {
     /** Gleicht die sichtbare Liste an den Stand des HoverIntent an. */
     private void synchronisieren() {
         LeistenListe soll = hover.offen();
-        if (soll == offen) {
+        if (java.util.Objects.equals(soll, offen)) {
             return;
         }
         if (soll == null) {
@@ -645,7 +668,7 @@ public class Navigationsleiste extends HBox {
         if (fokus != null && liegtIn(fokus, profil())) {
             return true;
         }
-        return offen == LeistenListe.PROFIL && (taste == Taste.ESC || (fokus != null && liegtIn(fokus, liste)));
+        return LeistenListe.PROFIL.equals(offen) && (taste == Taste.ESC || (fokus != null && liegtIn(fokus, liste)));
     }
 
     /** Wendet die Tastaturregeln des Profils an ({@link NavigationsTastatur#profilTaste}). */
@@ -660,14 +683,14 @@ public class Navigationsleiste extends HBox {
 
     /** Wo der Fokus beim Profil steht: auf der Pille oder auf welchem Eintrag der offenen Profil-Liste. */
     private ProfilZustand profilZustand(Node fokus) {
-        if (offen == LeistenListe.PROFIL && fokus != null && liegtIn(fokus, liste)) {
+        if (LeistenListe.PROFIL.equals(offen) && fokus != null && liegtIn(fokus, liste)) {
             for (int i = 0; i < liste.getChildren().size(); i++) {
                 if (liegtIn(fokus, liste.getChildren().get(i))) {
                     return new ProfilZustand(Ort.LISTE, i, true);
                 }
             }
         }
-        return new ProfilZustand(Ort.LEISTE, 0, offen == LeistenListe.PROFIL);
+        return new ProfilZustand(Ort.LEISTE, 0, LeistenListe.PROFIL.equals(offen));
     }
 
     private void profilAnwenden(ProfilErgebnis ergebnis) {
@@ -718,7 +741,7 @@ public class Navigationsleiste extends HBox {
         if (liegtIn(fokus, zumMenue)) {
             return new LeistenFokus(Element.MENUE, 0);
         }
-        if (liegtIn(fokus, profil()) || (offen == LeistenListe.PROFIL && liegtIn(fokus, liste))) {
+        if (liegtIn(fokus, profil()) || (LeistenListe.PROFIL.equals(offen) && liegtIn(fokus, liste))) {
             return new LeistenFokus(Element.PROFIL, 0);
         }
         List<NavigationsGruppe> gruppen = NavigationsModell.gruppen();

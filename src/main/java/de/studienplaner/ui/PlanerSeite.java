@@ -657,8 +657,11 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         // Erst beim ersten Zeichnen gelesen: Der Setter kommt nach dem Konstruktor.
         Map<Long, String>[] imPlan = new Map[1];
         java.util.function.Supplier<Map<Long, String>> plaene = () -> imPlan[0] == null ? imPlan[0] = lernplanNamen.apply(semester) : imPlan[0];
-        tabelle.getColumns().add(HakenSpalte.<PlanerZeile>anzeige(LernplanText.PLANER_SPALTE, z -> plaene.get().containsKey(z.modulId()),
-                z -> LernplanText.imPlanTipp(plaene.get().get(z.modulId()))));
+        // Bereich Lernen aus (Bereich-Register): keine Spalte "Lernplan", die Daten bleiben.
+        if (de.studienplaner.service.AppBereiche.sichtbar(de.studienplaner.service.Navigationsziel.LERNPLANER)) {
+            tabelle.getColumns().add(HakenSpalte.<PlanerZeile>anzeige(LernplanText.PLANER_SPALTE, z -> plaene.get().containsKey(z.modulId()),
+                    z -> LernplanText.imPlanTipp(plaene.get().get(z.modulId()))));
+        }
         // Der Abschnitt "Versuch einplanen" über der Tabelle: eintragen, ändern, löschen (gemeinsames Formular).
         VersuchFormular[] formular = new VersuchFormular[1];
         // Bearbeitet (Rahmen bernstein) und ausgewählt (hellblau) sind unabhängig voneinander (BearbeitenZustand).

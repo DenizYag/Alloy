@@ -35,12 +35,12 @@ public final class HoverIntent<T> {
     public void betritt(T gruppe, long jetzt) {
         ausserhalbSeit = null;
         if (offen != null) {
-            if (offen != gruppe) {
+            if (!java.util.Objects.equals(offen, gruppe)) {
                 gepinnt = false; // der Wechsel per Darüberfahren pinnt die neue Liste nicht
             }
             offen = gruppe; // eine andere Gruppe wechselt sofort, dieselbe bleibt (auch gepinnt)
             kandidat = null;
-        } else if (kandidat != gruppe) {
+        } else if (!java.util.Objects.equals(kandidat, gruppe)) {
             kandidat = gruppe;
             kandidatSeit = jetzt;
         }
@@ -76,7 +76,7 @@ public final class HoverIntent<T> {
     public void klick(T gruppe) {
         kandidat = null;
         ausserhalbSeit = null;
-        if (offen == gruppe && gepinnt) {
+        if (java.util.Objects.equals(offen, gruppe) && gepinnt) {
             offen = null;
             gepinnt = false;
         } else {
@@ -89,7 +89,7 @@ public final class HoverIntent<T> {
     public void oeffnen(T gruppe) {
         kandidat = null;
         ausserhalbSeit = null;
-        gepinnt = offen == gruppe && gepinnt;
+        gepinnt = java.util.Objects.equals(offen, gruppe) && gepinnt;
         offen = gruppe;
     }
 

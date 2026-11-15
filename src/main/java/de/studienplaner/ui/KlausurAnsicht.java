@@ -298,6 +298,11 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 default -> { }
             }
         }
+        // Bereich Lernen aus (Bereich-Register): die Spalten mit Lern-Daten fehlen, die Daten selbst bleiben.
+        if (!de.studienplaner.service.AppBereiche.sichtbar(de.studienplaner.service.Navigationsziel.LERNPLANER)) {
+            tabelle.getColumns().removeIf(s -> LernplanText.PLANER_SPALTE.equals(s.getText())
+                    || de.studienplaner.service.LernbilanzText.SPALTE.equals(s.getText()));
+        }
         Formularbausteine.warnFelder(tabelle,
                 (Eintrag e) -> e.istKopf() ? List.<de.studienplaner.service.Warnung>of() : e.zeile().markierungen());
         tabelle.setPlaceholder(new Label("Noch keine Klausuren geplant. Klicke unten auf 'Versuch eintragen' "

@@ -291,6 +291,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
         }
         zuordnen.setOnAction(event -> zuordnenOeffnen());
         zuDenTaetigkeiten.setOnAction(event -> this.zuTaetigkeiten.run());
+        Formularbausteine.sichtbar(zuDenTaetigkeiten, zuTaetigkeiten != null); // ohne Ziel (Bereich Arbeit aus) kein toter Link
 
         List<javafx.scene.Node> inhalt = new ArrayList<>();
         if (mitKopf) {

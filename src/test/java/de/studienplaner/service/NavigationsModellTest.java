@@ -20,19 +20,20 @@ class NavigationsModellTest {
 
     @Test
     void dieGruppenHabenDieEintraegeDesPlans() {
+        // Block E (E1): Der Klausur-Planer und der Semester-Planer gehören zu Studium; Planung teilen sich Kalender (fest) und Lernen.
         assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.MODULBEREICHE,
-                Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PROGNOSE);
-        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.PLANER, Navigationsziel.KALENDER,
-                Navigationsziel.LERNPLANER, Navigationsziel.SEMESTERPLANER);
+                Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PLANER, Navigationsziel.PROGNOSE,
+                Navigationsziel.SEMESTERPLANER);
+        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.LERNPLANER);
         assertThat(NavigationsGruppe.ARBEIT.eintraege()).containsExactly(Navigationsziel.ARBEIT_EINSAETZE,
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO);
-        assertThat(Arrays.stream(NavigationsGruppe.values()).map(NavigationsGruppe::getTitel))
+        assertThat(NavigationsGruppe.values().stream().map(NavigationsGruppe::getTitel))
                 .containsExactly("Studium", "Planung", "Arbeit");
     }
 
     @Test
     void keinZielStehtInZweiListenUndMenueOptionenProfilHabenKeineGruppe() {
-        long inListen = Arrays.stream(NavigationsGruppe.values()).mapToLong(g -> g.eintraege().size()).sum();
+        long inListen = NavigationsGruppe.values().stream().mapToLong(g -> g.eintraege().size()).sum();
         assertThat(inListen).isEqualTo(Arrays.stream(Navigationsziel.values()).filter(z -> z.getGruppe() != null).count());
         assertThat(Navigationsziel.MENUE.getGruppe()).isNull();
         assertThat(Navigationsziel.OPTIONEN.getGruppe()).isNull();

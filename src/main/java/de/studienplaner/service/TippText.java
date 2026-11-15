@@ -235,7 +235,7 @@ public final class TippText {
             t("ALLE_MENUE", null,
                     "Mit „Menü“ links oben erreichst du jede Seite; Profile wechselst du im [Profilmenü|PROFILMENUE]."),
             t("ALLE_LISTEN", null,
-                    "Fahre mit der Maus über Studium, Planung oder Arbeit, dann öffnet sich die Liste, etwa [Module|MODULE]."),
+                    "Fahre mit der Maus über eine Gruppe der Leiste, dann öffnet sich ihre Liste, etwa [Module|MODULE]."),
             t("ALLE_RUECKGAENGIG", null,
                     "Mit Strg + Z machst du das Einfügen im Textfeld rückgängig; Import: [Optionen|OPTIONEN]."),
             t("ALLE_LOESCHEN", null,

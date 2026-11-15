@@ -38,6 +38,11 @@ final class VerweisText {
             textTeil(fluss, markup.substring(pos, m.start()), textKlasse);
             Navigationsziel ziel = Navigationsziel.valueOf(m.group(2));
             Object kontext = m.group(3);
+            if (!de.studienplaner.service.AppBereiche.sichtbar(ziel)) { // Ziel in einem ausgeschalteten Bereich: das Wort bleibt, ohne Link
+                textTeil(fluss, m.group(1), textKlasse);
+                pos = m.end();
+                continue;
+            }
             Hyperlink link = new Hyperlink(m.group(1));
             link.getStyleClass().add("text-link");
             // erst nach dem Ereignis wechseln: Die Seite, auf der der Link liegt, wird dabei ersetzt
@@ -59,6 +64,9 @@ final class VerweisText {
 
     /** Ein Satz "<text><Wort>." mit einem Link-Wort am Ende (zum Beispiel der Name eines Plans); ohne weiteres Markup. */
     static TextFlow bauen(String text, String textKlasse, Consumer<Navigationsziel> navigation, String wort, Navigationsziel ziel) {
+        if (!de.studienplaner.service.AppBereiche.sichtbar(ziel)) { // kein toter Link: der Satz steht ohne Link da
+            return bauen(text + wort + ".", textKlasse, z -> { });
+        }
         return bauen(text, textKlasse, () -> navigation.accept(ziel), wort);
     }
 

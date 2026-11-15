@@ -1,29 +1,29 @@
 package de.studienplaner.service;
 
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * Die Gruppen der Schnellnavigation oben im Fenster. Die Einträge einer Gruppe sind die {@link Navigationsziel}e, die ihr
- * zugeordnet sind, in der Reihenfolge der Liste.
+ * Eine Gruppe der Schnellnavigation oben im Fenster (eine Pille mit Liste). Welche Gruppen es gibt und was in ihrer Liste steht,
+ * bestimmt das Bereich-Register ({@link AppBereiche}): Jeder Bereich nennt seine Menügruppe; mehrere Bereiche dürfen sich eine
+ * Gruppe teilen (Kalender und Lernen stehen beide in „Planung“). Zwei Gruppen mit gleichem Titel sind dieselbe.
  */
-public enum NavigationsGruppe {
-    STUDIUM("Studium"),
-    PLANUNG("Planung"),
-    ARBEIT("Arbeit");
+public record NavigationsGruppe(String titel) {
 
-    private final String titel;
-
-    NavigationsGruppe(String titel) {
-        this.titel = titel;
-    }
+    public static final NavigationsGruppe STUDIUM = new NavigationsGruppe("Studium");
+    public static final NavigationsGruppe PLANUNG = new NavigationsGruppe("Planung");
+    public static final NavigationsGruppe ARBEIT = new NavigationsGruppe("Arbeit");
 
     public String getTitel() {
         return titel;
     }
 
-    /** Die Einträge der Liste dieser Gruppe, oben nach unten. */
+    /** Die Einträge der Liste dieser Gruppe, oben nach unten (nur sichtbare Bereiche). */
     public List<Navigationsziel> eintraege() {
-        return Arrays.stream(Navigationsziel.values()).filter(z -> z.getGruppe() == this).toList();
+        return AppBereiche.eintraege(this);
+    }
+
+    /** Die sichtbaren Gruppen in der Reihenfolge der Leiste. */
+    public static List<NavigationsGruppe> values() {
+        return AppBereiche.gruppen();
     }
 }

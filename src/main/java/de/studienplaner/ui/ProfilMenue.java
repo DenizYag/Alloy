@@ -1,6 +1,10 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AppBereich;
+import de.studienplaner.service.AppBereiche;
+import de.studienplaner.service.KachelRaster;
 import de.studienplaner.service.Leistungseinheit;
+import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.WeisheitText;
 import de.studienplaner.model.Studiengang;
 import javafx.geometry.Insets;
@@ -8,12 +12,9 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -24,13 +25,13 @@ import static de.studienplaner.ui.Formularbausteine.semesterMitLage;
 /**
  * Menü eines geöffneten Profils als Dashboard (Fenster 1280 x 820): Seitenhintergrund #F4F6F8 mit 32 px Rand, oben
  * der Kopf (Begrüßung, Studiengang · Semester · CP, dünner Fortschrittsbalken, mittig das Zitat des Tages), darunter
- * zwei Spalten gleicher Höhe: links die Kacheln (3 x 3, gleich groß), rechts die Info-Box "Heute" (380 px).
+ * zwei Spalten gleicher Höhe: links die Kacheln (alle an: 3 x 3), rechts die Info-Box "Heute" (380 px).
  * Die Karten benutzen die CSS-Klasse "karte" aus studienplaner.css.
  * <p>
- * Reihenfolge der Kacheln (Zeile für Zeile): Modulbereiche, Module, Klausurübersicht / Kalender, Planer, Lernplaner /
- * Prognose, Semesterplaner, Arbeit.
+ * Welche Kacheln es gibt und in welcher Reihenfolge, sagt das Bereich-Register ({@link AppBereiche#kacheln()}): nur die der
+ * eingeschalteten Bereiche, ohne Lücke ({@link KachelRaster}).
  * <p>
- * Das Menü weiß nicht, wie die Unterseiten aussehen: Es bekommt für jede Kachel ein Runnable.
+ * Das Menü weiß nicht, wie die Unterseiten aussehen: Es bekommt für jede Kachel eine Aktion.
  */
 public class ProfilMenue extends StackPane {
 
@@ -56,6 +57,35 @@ public class ProfilMenue extends StackPane {
     public ProfilMenue(Studiengang studiengang, int erreichteCp, Runnable modulbereiche, Runnable module,
                        Runnable klausuren, Runnable kalender, Runnable planer, Runnable lernplaner, Runnable jobTracker,
                        Runnable prognose, WeisheitText.Zitat weisheit, Node infoBox) {
+        this(studiengang, erreichteCp, aktionen(modulbereiche, module, klausuren, kalender, planer, lernplaner, jobTracker, prognose)::get,
+                weisheit, infoBox);
+    }
+
+    private static java.util.Map<Navigationsziel, Runnable> aktionen(Runnable modulbereiche, Runnable module, Runnable klausuren,
+                                                                    Runnable kalender, Runnable planer, Runnable lernplaner,
+                                                                    Runnable jobTracker, Runnable prognose) {
+        java.util.Map<Navigationsziel, Runnable> karte = new java.util.EnumMap<>(Navigationsziel.class);
+        karte.put(Navigationsziel.MODULBEREICHE, modulbereiche);
+        karte.put(Navigationsziel.MODULE, module);
+        karte.put(Navigationsziel.KLAUSUREN, klausuren);
+        karte.put(Navigationsziel.KALENDER, kalender);
+        karte.put(Navigationsziel.PLANER, planer);
+        karte.put(Navigationsziel.ARBEIT_EINSAETZE, jobTracker);
+        karte.put(Navigationsziel.PROGNOSE, prognose);
+        if (lernplaner != null) {
+            karte.put(Navigationsziel.LERNPLANER, lernplaner);
+        }
+        return karte;
+    }
+
+    /**
+     * Das Menü mit den Kacheln der eingeschalteten Bereiche (Bereich-Register): höchstens drei je Zeile, jede Zeile füllt die Breite
+     * ({@link KachelRaster}), so bleibt kein leerer Platz.
+     *
+     * @param aktion was ein Klick auf die Kachel einer Seite tut; null = die Kachel ist gesperrt ("Bald verfügbar")
+     */
+    public ProfilMenue(Studiengang studiengang, int erreichteCp, java.util.function.Function<Navigationsziel, Runnable> aktion,
+                       WeisheitText.Zitat weisheit, Node infoBox) {
         setStyle("-fx-background-color: #F4F6F8;");
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
         // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
@@ -80,30 +110,26 @@ public class ProfilMenue extends StackPane {
             kopf.setMinHeight(KOPF_MIN_HOEHE);
         }
 
-        // Kacheln 3 x 3, gleich groß, füllen die Höhe der Spalte.
-        GridPane kacheln = new GridPane();
-        kacheln.setHgap(14);
-        kacheln.setVgap(14);
-        for (int i = 0; i < 3; i++) {
-            ColumnConstraints spalte = new ColumnConstraints();
-            spalte.setPercentWidth(100.0 / 3);
-            spalte.setFillWidth(true);
-            kacheln.getColumnConstraints().add(spalte);
-            RowConstraints zeile = new RowConstraints();
-            zeile.setPercentHeight(100.0 / 3);
-            zeile.setFillHeight(true);
-            kacheln.getRowConstraints().add(zeile);
+        // Kacheln der eingeschalteten Bereiche, Zeile für Zeile; Zeilen gleich hoch, Kacheln einer Zeile gleich breit (Grundgröße 0, alle wachsen gleich).
+        VBox kacheln = new VBox(14);
+        java.util.List<AppBereich.Kachel> alle = AppBereiche.kacheln();
+        int naechste = 0;
+        for (int anzahl : KachelRaster.zeilen(alle.size())) {
+            HBox reihe = new HBox(14);
+            reihe.setPrefHeight(0);
+            VBox.setVgrow(reihe, Priority.ALWAYS);
+            for (AppBereich.Kachel k : alle.subList(naechste, naechste + anzahl)) {
+                // Ohne Aktion (ungebaute Seite): "Bald verfügbar", nicht klickbar, ohne Hover-Effekt.
+                Kachel kachel = new Kachel(k.titel(), Leistungseinheit.text(k.zeile()), k.symbol().pfad(),
+                        k.ziel().istGebaut() ? aktion.apply(k.ziel()) : null);
+                kachel.setMinWidth(0); // Mindest- und Grundbreite 0: alle Kacheln einer Zeile wachsen gleich, ohne Lücke
+                kachel.setPrefWidth(0);
+                HBox.setHgrow(kachel, Priority.ALWAYS);
+                reihe.getChildren().add(kachel);
+            }
+            naechste += anzahl;
+            kacheln.getChildren().add(reihe);
         }
-        kacheln.add(new Kachel("Modulbereiche", Leistungseinheit.text("Bereiche und Pflicht-{LP}"), ICON_BEREICHE, modulbereiche), 0, 0);
-        kacheln.add(new Kachel("Module", "Alle Module und ihre Versuche", ICON_MODULE, module), 1, 0);
-        kacheln.add(new Kachel("Klausurübersicht", "Termine, Ergebnisse, Statistik", ICON_KLAUSUR, klausuren), 2, 0);
-        kacheln.add(new Kachel("Kalender", "Termine, Aufgaben, Fristen", ICON_KALENDER, kalender), 0, 1);
-        kacheln.add(new Kachel("Klausur-Planer", "Semester planen", ICON_PLANER, planer), 1, 1);
-        // Ohne Aktion: "Bald verfügbar", nicht klickbar, ohne Hover-Effekt.
-        kacheln.add(new Kachel("Lern-Planer", "Lernzeit planen", ICON_LERNEN, lernplaner), 2, 1);
-        kacheln.add(new Kachel("Prognose", "Fortschritt und Ausblick", ICON_PROGNOSE, prognose), 0, 2);
-        kacheln.add(new Kachel("Arbeit", "Arbeitszeiten und Honorar", ICON_JOB, jobTracker), 1, 2);
-        kacheln.add(new Kachel("Semester-Planer", "Semester im Voraus planen", ICON_SEMESTERPLANER, null), 2, 2);
         HBox.setHgrow(kacheln, Priority.ALWAYS);
 
         // Beide Spalten oben bündig und gleich hoch.
@@ -201,20 +227,6 @@ public class ProfilMenue extends StackPane {
         balken.setStyle("-fx-background-color: #E0E0E0; -fx-background-radius: 3;");
         return balken;
     }
-
-    // Piktogramme als einfache Linienzeichnungen (24 x 24), keine Emojis.
-    private static final String ICON_BEREICHE = "M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z";
-    private static final String ICON_MODULE = "M5 3h13v15H7a2 2 0 0 0-2 2z M5 20a2 2 0 0 0 2 1h11 M9 7h6 M9 11h6";
-    private static final String ICON_PLANER = "M3 21h4v-7H3z M10 21h4V9h-4z M17 21h4V3h-4z";
-    private static final String ICON_KLAUSUR = "M6 2h9l5 5v15H6z M14 2v6h6 M9 13h8 M9 17h8";
-    private static final String ICON_KALENDER = "M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4";
-    private static final String ICON_LERNEN = "M12 3a9 9 0 1 0 0.01 0z M12 7v5l3 2";
-    // Achsen, Linie mit Knicken und Pfeilspitze nach oben rechts.
-    private static final String ICON_PROGNOSE = "M3 3v18h18 M6 17l4-5 3 3 6-8 M15 7h4v4";
-    // Kalender mit Wochenraster (Kästchen in Spalten).
-    private static final String ICON_SEMESTERPLANER = "M3 4h18v17H3z M3 9h18 M9 9v12 M15 9v12 M7 2v4 M17 2v4";
-    // Aktentasche mit Griff und Verschluss.
-    private static final String ICON_JOB = "M3 8h18v12H3z M8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3 M3 13h18 M10 12v3h4v-3";
 
     /**
      * Eine Kachel: weiße Karte mit Piktogramm (#1976D2, ca. 28 px), Titel (16 px fett) und Beschreibung (12 px grau,

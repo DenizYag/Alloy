@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Die Seite "Einstellungen" mit drei Reitern: "Allgemein" (Speichern, Daten mit drei Import-Karten, Ordner; Standard), "Anzeige" und "Lern-Planer". Jede Änderung wird
+ * Die Seite "Einstellungen" mit drei Reitern: "Allgemein" (Speichern, Daten mit drei Import-Karten, Ordner; Standard), "Anzeige" (am Ende der Abschnitt "Bereiche") und "Lern-Planer". Jede Änderung wird
  * sofort gespeichert (Meldung "Gespeichert."), es gibt keinen Speichern-Knopf und deshalb keine offene Eingabe, die man
  * beim Verlassen retten müsste. Alle Werte, Standardwerte und Texte kommen aus {@link Option}, {@link EinstellungService} und
  * {@link OptionenText}; Farben und Größen stehen in studienplaner.css.
@@ -232,7 +232,6 @@ final class OptionenAnsicht extends VBox {
 
         // Bereich Daten: drei gleich gebaute Karten nebeneinander (gleiche Breite über drei Spalten zu je einem Drittel), darunter EINE Zeile Datenschutz.
         allgemein.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_DATEN));
-        GridPane karten = new GridPane();
         karten.setHgap(16);
         for (int i = 0; i < 3; i++) {
             ColumnConstraints drittel = new ColumnConstraints();
@@ -250,19 +249,23 @@ final class OptionenAnsicht extends VBox {
         knopfZeile.setAlignment(Pos.CENTER_LEFT);
         ics.getChildren().add(stelle, knopfZeile);
         zuordnungenAktualisieren();
-        karten.addRow(0, karte(OptionenText.STINE_TITEL, OptionenText.STINE_ERKLAERUNG, stineImport),
-                karte(de.studienplaner.service.KlausurTerminText.TITEL, de.studienplaner.service.KlausurTerminText.OPTIONEN_ERKLAERUNG, () -> klausurImport.run()),
-                ics);
-        for (javafx.scene.Node k : karten.getChildren()) {
-            GridPane.setFillHeight(k, true);
-            GridPane.setValignment(k, VPos.TOP);
-        }
+        stineKarte = karte(OptionenText.STINE_TITEL, OptionenText.STINE_ERKLAERUNG, stineImport);
+        klausurKarte = karte(de.studienplaner.service.KlausurTerminText.TITEL, de.studienplaner.service.KlausurTerminText.OPTIONEN_ERKLAERUNG,
+                () -> klausurImport.run());
+        icsKarte = ics;
+        importKartenZeigen();
         allgemein.getChildren().addAll(karten, grauerText(OptionenText.IMPORT_INFO));
         ordnerKopf.getChildren().setAll(Formularbausteine.abschnittskopf(OptionenText.GRUPPE_ORDNER));
         ordnerKopf.setVisible(false); // erst mit den Ordnerzeilen sichtbar
         ordnerKopf.setManaged(false);
         allgemein.getChildren().addAll(ordnerKopf, ordner);
 
+        // Abschnitt "Bereiche" am Ende von "Anzeige": Schalter je Bereich; eine Änderung meldet sich beim Fenster (Leiste, Menü, grüne Meldung).
+        bereicheAbschnitt = new BereicheAbschnitt(service, profilId, meldung -> {
+            bereicheGeaendert.accept(meldung);
+            importKartenZeigen();
+        });
+        anzeige.getChildren().add(bereicheAbschnitt);
         VBox inhalt = new VBox(allgemein);
         List<VBox> seiten = List.of(allgemein, anzeige, lernplaner);
         reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(seiten.get(index)),
@@ -374,6 +377,37 @@ final class OptionenAnsicht extends VBox {
         reiter.waehlen(OptionenText.REITER_LERNPLANER.equals(name) ? 2 : OptionenText.REITER_ANZEIGE.equals(name) ? 1 : 0);
     }
 
+    // Der Abschnitt "Bereiche" in "Anzeige" (Referenz gehalten, kein Suchen im Szenengraph).
+    private BereicheAbschnitt bereicheAbschnitt;
+
+    BereicheAbschnitt bereicheFuerTest() {
+        return bereicheAbschnitt;
+    }
+
+    // Die drei Import-Karten im Bereich Daten; Stine- und Klausur-Termin-Import gehören zu Studium und fehlen, solange es aus ist.
+    private final GridPane karten = new GridPane();
+    private VBox stineKarte;
+    private VBox klausurKarte;
+    private VBox icsKarte;
+    private java.util.function.Consumer<String> bereicheGeaendert = meldung -> Statusband.zeigen(MeldungBox.Typ.ERFOLG, meldung);
+
+    /** Was nach dem Umschalten eines Bereichs passiert (das Fenster passt Leiste und Menü an und zeigt die grüne Meldung). */
+    void bereicheGeaendertSetzen(java.util.function.Consumer<String> nachUmschalten) {
+        this.bereicheGeaendert = nachUmschalten;
+    }
+
+    /** Legt die sichtbaren Import-Karten ohne Lücke von links in die Drittel-Spalten (Bereich-Register). */
+    private void importKartenZeigen() {
+        boolean studium = de.studienplaner.service.AppBereiche.an(de.studienplaner.service.AppBereiche.STUDIUM);
+        List<VBox> sichtbar = studium ? List.of(stineKarte, klausurKarte, icsKarte) : List.of(icsKarte);
+        karten.getChildren().clear();
+        for (int i = 0; i < sichtbar.size(); i++) {
+            karten.add(sichtbar.get(i), i, 0);
+            GridPane.setFillHeight(sichtbar.get(i), true);
+            GridPane.setValignment(sichtbar.get(i), VPos.TOP);
+        }
+    }
+
     ReiterLeiste reiterFuerTest() {
         return reiter;
     }
@@ -387,7 +421,7 @@ final class OptionenAnsicht extends VBox {
         return schalter.get(option);
     }
 
-    private static GridPane rasterErzeugen() {
+    static GridPane rasterErzeugen() {
         GridPane raster = new GridPane();
         raster.setHgap(24);
         raster.setVgap(6);
@@ -417,7 +451,7 @@ final class OptionenAnsicht extends VBox {
         }
     }
 
-    private static Label grauerText(String text) {
+    static Label grauerText(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("optionen-erklaerung");
         label.setWrapText(true);

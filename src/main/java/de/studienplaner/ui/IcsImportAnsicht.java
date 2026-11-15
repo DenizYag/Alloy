@@ -80,7 +80,7 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
     private List<ModulWahl> module = List.of();
     private final Set<Long> loeschen = new HashSet<>();
     private IcsEntwurf wiederherstellen;
-    private Runnable klausurImportOeffnen = () -> { };
+    private Runnable klausurImportOeffnen; // null = kein Link (Bereich Studium aus)
 
     private final SchrittAnzeige schritte = new SchrittAnzeige(3, this::klick);
     private ImportFuss.Knoepfe fuss;
@@ -661,10 +661,12 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
         hinweisVorschau.getChildren().clear();
         long pruefungen = plan.zeilen().stream().filter(z -> z.status == Status.PRUEFUNG).mapToInt(Zeile::anzahl).sum();
         if (pruefungen > 0) {
-            Hyperlink link = new Hyperlink(IcsText.PRUEFUNG_HINWEIS_LINK);
-            link.setOnAction(event -> klausurImportOeffnen.run());
-            Label t = hinweisKasten(IcsText.pruefungHinweis((int) pruefungen));
-            hinweisVorschau.getChildren().addAll(t, link);
+            hinweisVorschau.getChildren().add(hinweisKasten(IcsText.pruefungHinweis((int) pruefungen)));
+            if (klausurImportOeffnen != null) { // null: Bereich Studium aus, kein toter Link
+                Hyperlink link = new Hyperlink(IcsText.PRUEFUNG_HINWEIS_LINK);
+                link.setOnAction(event -> klausurImportOeffnen.run());
+                hinweisVorschau.getChildren().add(link);
+            }
         }
         hinweisVorschau.setManaged(!hinweisVorschau.getChildren().isEmpty());
         hinweisVorschau.setVisible(!hinweisVorschau.getChildren().isEmpty());

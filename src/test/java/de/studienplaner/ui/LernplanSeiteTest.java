@@ -1790,7 +1790,7 @@ class LernplanSeiteTest {
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(ort, 1, 0, false));
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.ENTER,
-                        new de.studienplaner.service.NavigationsTastatur.Zustand(de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 1, true));
+                        new de.studienplaner.service.NavigationsTastatur.Zustand(de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 0, true));
                 assertThat(h.gefragt()[0]).as("die Tastatur kommt an der Frage nicht vorbei").isEqualTo(1);
                 assertThat(h.gezeigt()).doesNotContain("Kalender");
             } finally {

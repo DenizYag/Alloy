@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AppBereiche;
 import de.studienplaner.service.EntwurfService;
 import de.studienplaner.service.EntwurfText;
 import de.studienplaner.service.Leistungseinheit;
@@ -281,6 +282,7 @@ public class StudienplanerFx extends Application {
         aktuellesProfil = null;
         Leistungseinheit.zuruecksetzen(); // ohne geöffnetes Profil gilt der Standard LP
         de.studienplaner.service.Einheitsdauer.zuruecksetzen();
+        AppBereiche.ausSetzen(java.util.Set.of()); // ohne Profil sind alle Bereiche an
         nav.setzeAktuell(null);
         layout.setTop(null);
         profilAuswahl.tabelleAktualisieren();
@@ -293,7 +295,23 @@ public class StudienplanerFx extends Application {
         // Die Bezeichnung der Punkte (LP, CP, ECTS, Credits) gilt je Profil: Alle danach gebauten Seiten nutzen sie.
         Leistungseinheit.setzen(einstellungService.einheit(profil.getId()));
         de.studienplaner.service.Einheitsdauer.setzen(einstellungService.wert(profil.getId(), de.studienplaner.service.Option.EINHEITSDAUER));
+        // Die Bereiche gelten je Profil: Leiste, Kacheln, Tipps und Links fragen danach das Register.
+        AppBereiche.ausSetzen(einstellungService.bereicheAus(profil.getId()));
         zeigeMenue();
+    }
+
+    /**
+     * Ein Bereich wurde in den Einstellungen umgeschaltet: Register, Leiste und Tipps folgen sofort. Gehört die offene Seite jetzt zu
+     * einem ausgeschalteten Bereich, geht es ins Menü (mit grüner Meldung); sonst kommt die Meldung zum Schalter.
+     */
+    private void bereicheGeaendert(String meldung) {
+        AppBereiche.ausSetzen(einstellungService.bereicheAus(aktuellesProfil.getId()));
+        if (nav.unsichtbarVerlassen()) {
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.BereichText.SEITE_AUS);
+            return;
+        }
+        navigationsleiste.anzeigen(aktuellesProfil, nav.aktuell());
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, meldung);
     }
 
     /** Ebene 2: Menü des aktuellen Profils. */
@@ -310,15 +328,8 @@ public class StudienplanerFx extends Application {
         int erreichteCp = statistikService.statistikVon(aktuellesProfil.getId()).erreichteCp();
         // Weisheit des Tages: ein Lernsatz aus WeisheitText, deterministisch nach dem heutigen Datum (kein Internet).
         de.studienplaner.service.WeisheitText.Zitat zitat = de.studienplaner.service.WeisheitText.fuer(kalenderService.heute());
-        layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp,
-                () -> nav.geheZu(Navigationsziel.MODULBEREICHE),
-                () -> nav.geheZu(Navigationsziel.MODULE),
-                () -> nav.geheZu(Navigationsziel.KLAUSUREN),
-                () -> nav.geheZu(Navigationsziel.KALENDER),
-                () -> nav.geheZu(Navigationsziel.PLANER),
-                () -> nav.geheZu(Navigationsziel.LERNPLANER),
-                () -> nav.geheZu(Navigationsziel.ARBEIT_EINSAETZE),
-                () -> nav.geheZu(Navigationsziel.PROGNOSE),
+        // Die Kacheln kommen aus dem Bereich-Register (nur eingeschaltete Bereiche); jede wechselt über den einen Weg geheZu.
+        layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp, ziel -> () -> nav.geheZu(ziel),
                 zitat,
                 // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Lernfortschritt".
                 menueSeitenleiste()));
@@ -332,10 +343,15 @@ public class StudienplanerFx extends Application {
         // Eine Vorschau "Überfälliges nachholen" für Karte "Heute", Box "Lernfortschritt" und Lern-Planer; danach rechnen alle Anzeigen neu.
         Runnable nachholenOeffnen = () -> NachholenDialog.zeigen(layout.getScene().getWindow(), nachholen, profilId, Fortschrittsmelder::melden);
         TagesBox heute = tagesBox();
-        heute.nachholenSetzen(() -> nachholen.ueberfaellige(profilId).size(), nachholenOeffnen);
         javafx.scene.layout.VBox.setVgrow(heute, javafx.scene.layout.Priority.ALWAYS);
-        javafx.scene.layout.VBox leiste = new javafx.scene.layout.VBox(12, heute, new LernfortschrittBox(
-                nachholen, profilId, () -> nav.geheZu(Navigationsziel.LERNPLANER), nachholenOeffnen));
+        javafx.scene.layout.VBox leiste = new javafx.scene.layout.VBox(12, heute);
+        // Nachholen, Abschnitt "Überfällig" und die Box "Lernfortschritt" gehören zum Bereich Lernen (Register); die Termine in "Heute" bleiben.
+        if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) {
+            heute.nachholenSetzen(() -> nachholen.ueberfaellige(profilId).size(), nachholenOeffnen);
+            heute.ueberfaelligSetzen(() -> nachholen.ueberfaelligeZeilen(profilId));
+            leiste.getChildren().add(new LernfortschrittBox(
+                    nachholen, profilId, () -> nav.geheZu(Navigationsziel.LERNPLANER), nachholenOeffnen));
+        }
         leiste.setMinWidth(TagesBox.BREITE);
         leiste.setPrefWidth(TagesBox.BREITE);
         leiste.setMaxWidth(TagesBox.BREITE);
@@ -366,14 +382,12 @@ public class StudienplanerFx extends Application {
     private TagesBox tagesBox() {
         TagesBox box = new TagesBox(kalenderService, aktuellesProfil.getId(),
                         tag -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, tag)),
+                                klausurService, einstellungService, aktuellesProfil, taetigkeitenLink(), tag)),
                                 Navigationsziel.KALENDER),
                         termin -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService, modulService,
-                                klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten, termin)),
+                                klausurService, einstellungService, aktuellesProfil, taetigkeitenLink(), termin)),
                                 Navigationsziel.KALENDER),
                         new KachelSymbole(kalenderService, jobService));
-        Long profilId = aktuellesProfil.getId();
-        box.ueberfaelligSetzen(() -> spring.getBean(de.studienplaner.service.NachholenService.class).ueberfaelligeZeilen(profilId));
         return box;
     }
 
@@ -388,10 +402,12 @@ public class StudienplanerFx extends Application {
         // Kontext: eine Modul-Nummer (Long) öffnet gleich die Versuchsseite dieses Moduls ("Versuch planen ›" im Materialplan-Link)
         nav.registrierenMitKontext(Navigationsziel.MODULE, kontext -> {
             ModulAnsicht ansicht = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, aktuellesProfil);
-            // Link "Materialplan ›" im Modul-Panel: Folien und Übungsblätter planen (Fenster neben dem Hauptfenster).
-            ansicht.materialplanOeffnerSetzen(z -> MaterialplanDialog.zeigen(layout.getScene().getWindow(),
-                    spring.getBean(de.studienplaner.service.MaterialplanService.class), aktuellesProfil.getId(), z.id(), z.name(),
-                    kalenderService.heute()));
+            // Link "Materialplan ›" im Modul-Panel: Folien und Übungsblätter planen (Fenster neben dem Hauptfenster); gehört zu Lernen.
+            if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) {
+                ansicht.materialplanOeffnerSetzen(z -> MaterialplanDialog.zeigen(layout.getScene().getWindow(),
+                        spring.getBean(de.studienplaner.service.MaterialplanService.class), aktuellesProfil.getId(), z.id(), z.name(),
+                        kalenderService.heute()));
+            }
             // "Versuch planen ›": der Klausur-Planer mit diesem Modul und seinem Semester; "Abbrechen" führt zurück zum Modul-Panel.
             ansicht.planerOeffnerSetzen(z -> {
                 // Ein geplanter Versuch ohne Termin öffnet gleich zum Bearbeiten (in seinem Semester), sonst "Versuch hinzufügen" mit diesem Modul.
@@ -412,10 +428,12 @@ public class StudienplanerFx extends Application {
             ansicht.doppelteOeffnerSetzen(() -> datenStart.ort().flatMap(ort -> de.studienplaner.service.DatenExport.vorLoeschen(ort,
                     java.time.LocalDateTime.now(), datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
                             .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)))).map(datei -> datei.getFileName().toString()));
-            ansicht.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
-            ansicht.lernbilanzSetzen(nr -> lernplanService.lernbilanz(aktuellesProfil.getId(), nr));
-            ansicht.lernbilanzPanelSetzen(lernplanService::lernbilanzPanel, () -> nav.geheZu(Navigationsziel.LERNPLANER),
-                    b -> lernplanService.ausPlanNehmen(b.planId(), b.modulId()));
+            if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) { // Spalten Lernplan und Bilanz, Lernbilanz-Panel: Bereich Lernen
+                ansicht.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
+                ansicht.lernbilanzSetzen(nr -> lernplanService.lernbilanz(aktuellesProfil.getId(), nr));
+                ansicht.lernbilanzPanelSetzen(lernplanService::lernbilanzPanel, () -> nav.geheZu(Navigationsziel.LERNPLANER),
+                        b -> lernplanService.ausPlanNehmen(b.planId(), b.modulId()));
+            }
             zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
         });
         nav.registrieren(Navigationsziel.PROGNOSE, () -> zeigeUnterseite(new PrognoseAnsicht(prognoseService, modulService,
@@ -432,7 +450,9 @@ public class StudienplanerFx extends Application {
         nav.registrieren(Navigationsziel.ICS_IMPORT, () -> {
             IcsImportAnsicht ansicht = new IcsImportAnsicht(spring.getBean(de.studienplaner.service.IcsImportService.class), aktuellesProfil.getId(),
                     () -> nav.geheZu(Navigationsziel.KALENDER));
-            ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+            if (AppBereiche.sichtbar(Navigationsziel.KLAUSUR_IMPORT)) { // ohne Studium kein Link zum Klausur-Termin-Import
+                ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+            }
             EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, aktuellesProfil.getId());
             ansicht.entwurfSteuerungSetzen(steuerung);
             if (steuerung.beimOeffnen(ansicht) != EntwurfSteuerung.Start.ABGEBROCHEN) {
@@ -447,7 +467,9 @@ public class StudienplanerFx extends Application {
                     semester instanceof PlanerEinstieg e ? Integer.valueOf(e.semester())
                             : semester instanceof Number n ? n.intValue() : semester instanceof String t && t.matches("\\d+") ? Integer.parseInt(t) : null);
             planer.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
-            planer.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
+            if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) {
+                planer.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
+            }
             if (semester instanceof PlanerEinstieg e && e.zurueck() != null) {
                 if (e.zurueckKnopf()) {
                     planer.zurueckZumLernplanerSetzen(e.zurueck());
@@ -465,7 +487,7 @@ public class StudienplanerFx extends Application {
             zeigeUnterseite(planer, Navigationsziel.PLANER);
         });
         nav.registrieren(Navigationsziel.KALENDER, () -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService,
-                modulService, klausurService, einstellungService, aktuellesProfil, this::zeigeTaetigkeiten)),
+                modulService, klausurService, einstellungService, aktuellesProfil, taetigkeitenLink())),
                 Navigationsziel.KALENDER));
         for (Navigationsziel reiter : new Navigationsziel[] {Navigationsziel.ARBEIT_EINSAETZE,
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO}) {
@@ -626,6 +648,7 @@ public class StudienplanerFx extends Application {
                 navigationsleiste::tippsAktualisieren);
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
         ansicht.icsImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.ICS_IMPORT));
+        ansicht.bereicheGeaendertSetzen(this::bereicheGeaendert); // Abschnitt "Bereiche" in "Anzeige": Leiste, Menü und Meldung folgen sofort
         de.studienplaner.service.IcsImportService ics = spring.getBean(de.studienplaner.service.IcsImportService.class);
         Long profil = aktuellesProfil.getId();
         ansicht.zuordnungenSetzen(new OptionenAnsicht.ZuordnungenAktion() {
@@ -788,6 +811,11 @@ public class StudienplanerFx extends Application {
     /** Link "Zu den Job-Profilen ›" im Einsatz-Formular des Kalenders: die Arbeit im Reiter "Job-Profile". */
     private void zeigeTaetigkeiten() {
         nav.geheZu(Navigationsziel.ARBEIT_JOBPROFILE);
+    }
+
+    /** Der Link zu den Job-Profilen, solange der Bereich Arbeit an ist; sonst null (das Formular zeigt dann keinen Link). */
+    private Runnable taetigkeitenLink() {
+        return AppBereiche.sichtbar(Navigationsziel.ARBEIT_JOBPROFILE) ? this::zeigeTaetigkeiten : null;
     }
 
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */

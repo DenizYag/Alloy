@@ -86,6 +86,20 @@ final class NavigationsSteuerung {
     }
 
     /**
+     * Gehört die offene Seite zu einem ausgeschalteten Bereich (Bereich-Register), geht es ins Menü (über den Schutz wie jeder Wechsel).
+     *
+     * @return true, wenn ins Menü gewechselt wurde
+     */
+    boolean unsichtbarVerlassen() {
+        Runnable menue = seiten.get(Navigationsziel.MENUE);
+        if (aktuell == null || de.studienplaner.service.AppBereiche.sichtbar(aktuell) || menue == null) {
+            return false;
+        }
+        menue.run();
+        return aktuell == Navigationsziel.MENUE;
+    }
+
+    /**
      * Zeigt eine Seite, wenn die aktuelle verlassen werden darf, und merkt sich das Ziel. Fragt der Schutz und der Nutzer bricht
      * ab, passiert nichts.
      *

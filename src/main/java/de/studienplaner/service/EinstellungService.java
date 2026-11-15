@@ -115,10 +115,51 @@ public class EinstellungService {
                 .toList();
     }
 
-    /** Setzt alle Optionen des Profils auf den Standard (löscht seine gespeicherten Zeilen). */
+    /** Setzt alle Optionen des Profils auf den Standard (löscht seine gespeicherten Zeilen); die Bereiche bleiben, wie sie sind. */
     public void zuruecksetzen(Long studiengangId) {
         if (studiengangId != null) {
-            repository.deleteByStudiengangId(studiengangId);
+            repository.findByStudiengangId(studiengangId).stream()
+                    .filter(zeile -> !zeile.getSchluessel().startsWith(AppBereiche.SCHLUESSEL_PRAEFIX))
+                    .forEach(repository::delete);
         }
+    }
+
+    // ---------- Bereiche (Register in AppBereiche; eine Zeile je Bereich mit 0 = aus, 1 = an; keine Zeile = an)
+
+    /** Die Schlüssel der Bereiche, die im Profil ausgeschaltet sind (gespeicherter Wert; leer ohne Profil). */
+    @Transactional(readOnly = true)
+    public java.util.Set<String> bereicheAus(Long studiengangId) {
+        java.util.Set<String> aus = new java.util.HashSet<>();
+        if (studiengangId == null) {
+            return aus;
+        }
+        for (AppBereich bereich : AppBereiche.abschaltbare()) {
+            repository.findByStudiengangIdAndSchluessel(studiengangId, AppBereiche.SCHLUESSEL_PRAEFIX + bereich.schluessel())
+                    .filter(zeile -> "0".equals(zeile.getWert()))
+                    .ifPresent(zeile -> aus.add(bereich.schluessel()));
+        }
+        return aus;
+    }
+
+    /**
+     * Schaltet einen Bereich des Profils ein oder aus; Daten des Bereichs bleiben unberührt.
+     *
+     * @return die ausgeschalteten Bereiche danach
+     * @throws IllegalArgumentException ohne Profil, bei unbekanntem oder festem Bereich und wenn der Schalter gesperrt ist (Text = Grund)
+     */
+    public java.util.Set<String> bereichSetzen(Long studiengangId, String schluessel, boolean an) {
+        if (studiengangId == null) {
+            throw new IllegalArgumentException("Bitte zuerst ein Profil auswählen.");
+        }
+        java.util.Set<String> neu = AppBereiche.umschalten(schluessel, an, bereicheAus(studiengangId));
+        String key = AppBereiche.SCHLUESSEL_PRAEFIX + schluessel;
+        String wert = an ? "1" : "0";
+        Optional<Einstellung> vorhanden = repository.findByStudiengangIdAndSchluessel(studiengangId, key);
+        if (vorhanden.isPresent()) {
+            vorhanden.get().setWert(wert);
+        } else {
+            repository.save(new Einstellung(studiengangId, key, wert));
+        }
+        return neu;
     }
 }

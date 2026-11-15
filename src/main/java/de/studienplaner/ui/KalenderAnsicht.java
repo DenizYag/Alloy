@@ -128,7 +128,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
         formular = new KalenderFormular(kalenderService, jobService, studiengang.getId(),
                 modulService.alleModule(studiengang.getId()), kalenderService.semesterOptionen(studiengang.getId()),
-                this::formularFertig, this::zuTaetigkeitenGehen,
+                this::formularFertig, zuTaetigkeiten == null ? null : this::zuTaetigkeitenGehen, // null: Bereich Arbeit aus, kein Link
                 () -> einstellungService.wert(studiengang.getId(), Option.EINHEITSDAUER));
         formular.beiAbbrechen(this::beenden);
         formular.setPadding(new Insets(0, 10, 0, 0));
