@@ -108,7 +108,8 @@ class TippTextTest {
     /** F1 (Block C2): Jeder Link auf die Optionen nennt einen Reiter, den es gibt (oder keinen: dann Allgemein); "Anstehend" führt zu Anzeige. */
     @Test
     void linksAufDieOptionenNennenNurVorhandeneReiter() {
-        List<String> reiter = List.of(OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER);
+        List<String> reiter = List.of(OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER,
+                OptionenText.REITER_WIDGET);
         int mitReiter = 0;
         for (Tipp tipp : TippText.ALLE) {
             for (Teil teil : tipp.teile()) {

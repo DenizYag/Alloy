@@ -890,6 +890,18 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         neuBerechnen();
     }
 
+    /** Übergang aus dem Semester-Planer: das Semester des Plans wählen, dann nur dessen Module anhaken. */
+    void ausSemesterplan(int semester, java.util.Collection<Long> module) {
+        semesterBox.getItems().stream().filter(w -> w.nummer() == semester).findFirst().ifPresent(semesterBox::setValue);
+        nurModuleAnhaken(module);
+    }
+
+    /** Nur diese Module angehakt (gesperrte Haken bleiben, wie sie sind). */
+    void nurModuleAnhaken(java.util.Collection<Long> module) {
+        zeilen.stream().filter(z -> !z.hakenGesperrt()).forEach(z -> entwurf.setAngehakt(z.id(), module.contains(z.id())));
+        neuBerechnen();
+    }
+
     private void alleHakenSetzen(boolean an) {
         zeilen.stream().filter(z -> !z.hakenGesperrt()).forEach(z -> entwurf.setAngehakt(z.id(), an));
         // die gewählte Zeile bleibt gewählt, auch wenn ihr Haken jetzt fehlt

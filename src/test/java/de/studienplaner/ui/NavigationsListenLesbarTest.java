@@ -36,6 +36,22 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  */
 @org.junit.jupiter.api.Tag("ui")
 class NavigationsListenLesbarTest {
+    // Block G/H: Diese Prüfungen gelten dem Register von Block E (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
+    // ProduktivLebenUiTest. Gleiche Prüfungen, nur das Register ist festgelegt.
+    static final java.util.List<de.studienplaner.service.AppBereich> REGISTER_E = java.util.List.of(de.studienplaner.service.AppBereiche.STUDIUM, de.studienplaner.service.AppBereiche.KALENDER_FEST,
+            de.studienplaner.service.AppBereiche.LERNEN, de.studienplaner.service.AppBereiche.ARBEIT);
+    private AutoCloseable registerE;
+
+    @org.junit.jupiter.api.BeforeEach
+    void registerVonBlockE() {
+        registerE = de.studienplaner.service.AppBereiche.fuerTest(REGISTER_E);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void registerZurueckE() throws Exception {
+        registerE.close();
+    }
+
 
     private static final boolean TOOLKIT = toolkitStarten();
     private static final double RAND = 8;

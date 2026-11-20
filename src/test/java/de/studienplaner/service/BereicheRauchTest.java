@@ -35,6 +35,22 @@ import static org.assertj.core.api.Assertions.assertThat;
         ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
         ModulbereichService.class, EntwurfService.class, BereicheRauchTest.Uhr.class})
 class BereicheRauchTest {
+    // Block G/H: Diese Prüfungen gelten dem Register von Block E (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
+    // ProduktivLebenUiTest. Gleiche Prüfungen, nur das Register ist festgelegt.
+    static final java.util.List<AppBereich> REGISTER_E = java.util.List.of(AppBereiche.STUDIUM, AppBereiche.KALENDER_FEST,
+            AppBereiche.LERNEN, AppBereiche.ARBEIT);
+    private AutoCloseable registerE;
+
+    @org.junit.jupiter.api.BeforeEach
+    void registerVonBlockE() {
+        registerE = AppBereiche.fuerTest(REGISTER_E);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void registerZurueckE() throws Exception {
+        registerE.close();
+    }
+
 
     @TestConfiguration
     static class Uhr {

@@ -59,9 +59,9 @@ class NavigationsSteuerungTest {
 
     @Test
     void ungebauteSeitenUndFehlendeZieleTunNichts() {
+        // Block F: Der Semester-Planer war die letzte ungebaute Seite; es bleibt die Prüfung der fehlenden Ziele.
         seite(Navigationsziel.SEMESTERPLANER);
 
-        assertThat(nav.geheZu(Navigationsziel.SEMESTERPLANER)).isFalse();
         assertThat(nav.geheZu(Navigationsziel.PLANER)).isFalse(); // nicht registriert
         assertThat(nav.geheZu(null)).isFalse();
         assertThat(protokoll).isEmpty();

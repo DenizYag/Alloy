@@ -157,6 +157,12 @@ public class ModulbereichService {
         return modulbereichRepository.save(modulbereich);
     }
 
+    /** Setzt nur den Schalter „Wahl- oder Freibereich“ (Semester-Planer); alles andere bleibt. */
+    @Transactional
+    public void wahlFreiSetzen(Long modulbereichId, boolean wahlFrei) {
+        modulbereichLaden(modulbereichId).setWahlFrei(wahlFrei);
+    }
+
     /** Setzt nur die Wertung der Module des Bereichs (null = NORMAL); alles andere bleibt. */
     @Transactional
     public void wertungSetzen(Long modulbereichId, Wertung wertung) {

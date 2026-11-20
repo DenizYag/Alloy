@@ -16,6 +16,16 @@ class MeldungsAblaufTest {
         assertThat(MeldungsAblauf.dauer(Art.FEHLER)).isEqualTo(6000);
     }
 
+    /** Runde 8: Eine lange Meldung bleibt so lange stehen, dass man sie ganz lesen kann (etwa 15 Zeichen je Sekunde). */
+    @Test
+    void langeMeldungenBleibenLaenger() {
+        assertThat(MeldungsAblauf.dauer(Art.WARNUNG, "Kurz.")).isEqualTo(6000);
+        assertThat(MeldungsAblauf.dauer(Art.ERFOLG, "Gespeichert.")).isEqualTo(3000);
+        String lang = "x".repeat(300);
+        assertThat(MeldungsAblauf.dauer(Art.WARNUNG, lang)).isGreaterThanOrEqualTo(20_000);
+        assertThat(MeldungsAblauf.dauer(Art.ERFOLG, lang)).isGreaterThanOrEqualTo(20_000);
+    }
+
     @Test
     void erfolgLaeuftNachDreiSekundenAb() {
         MeldungsAblauf ablauf = new MeldungsAblauf();

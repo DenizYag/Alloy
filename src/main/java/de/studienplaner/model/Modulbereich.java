@@ -71,6 +71,10 @@ public class Modulbereich {
     @Column(length = 30)
     private String farbe;
 
+    // Wahl- oder Freibereich (Semester-Planer: seine Module haben immer niedrigere Priorität als Pflichtbereiche); null = aus.
+    @Column(name = "wahl_frei")
+    private Boolean wahlFrei;
+
     // Viele Modulbereiche gehören zu einem Studiengang. LAZY: Der Studiengang wird nur bei Bedarf geladen.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "studiengang_id")
@@ -110,6 +114,9 @@ public class Modulbereich {
 
     public Integer getPosition() { return position; }
     public void setPosition(Integer position) { this.position = position; }
+
+    public boolean isWahlFrei() { return Boolean.TRUE.equals(wahlFrei); }
+    public void setWahlFrei(boolean wahlFrei) { this.wahlFrei = wahlFrei; }
 
     public String getFarbe() { return farbe; }
     public void setFarbe(String farbe) { this.farbe = farbe; }

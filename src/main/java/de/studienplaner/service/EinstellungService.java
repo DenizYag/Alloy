@@ -120,7 +120,41 @@ public class EinstellungService {
         if (studiengangId != null) {
             repository.findByStudiengangId(studiengangId).stream()
                     .filter(zeile -> !zeile.getSchluessel().startsWith(AppBereiche.SCHLUESSEL_PRAEFIX))
+                    .filter(zeile -> !zeile.getSchluessel().startsWith(DATEN_PRAEFIX))
                     .forEach(repository::delete);
+        }
+    }
+
+    // ---------- Gespeicherte Werte, die keine Option sind (aktiver Semesterplan, Timer, Widget, Körperdaten): Präfix DATEN_
+
+    /** Präfix der Werte, die „Auf Standard zurücksetzen“ nie löscht (sie sind Daten des Nutzers, keine Optionen). */
+    public static final String DATEN_PRAEFIX = "DATEN_";
+    /** Höchstlänge eines Werts (Spalte einstellung.wert). */
+    public static final int DATEN_MAX = 200;
+
+    /** Ein gespeicherter Wert; leer, wenn es keinen gibt. {@code studiengangId} null = global. */
+    @Transactional(readOnly = true)
+    public Optional<String> datenLesen(Long studiengangId, String schluessel) {
+        return repository.findByStudiengangIdAndSchluessel(studiengangId == null ? GLOBAL_ID : studiengangId, DATEN_PRAEFIX + schluessel)
+                .map(Einstellung::getWert);
+    }
+
+    /** Speichert einen Wert (null oder leer löscht ihn). @throws IllegalArgumentException wenn er zu lang ist */
+    public void datenSetzen(Long studiengangId, String schluessel, String wert) {
+        Long id = studiengangId == null ? GLOBAL_ID : studiengangId;
+        String key = DATEN_PRAEFIX + schluessel;
+        Optional<Einstellung> vorhanden = repository.findByStudiengangIdAndSchluessel(id, key);
+        if (wert == null || wert.isEmpty()) {
+            vorhanden.ifPresent(repository::delete);
+            return;
+        }
+        if (wert.length() > DATEN_MAX) {
+            throw new IllegalArgumentException("Der Wert ist zu lang.");
+        }
+        if (vorhanden.isPresent()) {
+            vorhanden.get().setWert(wert);
+        } else {
+            repository.save(new Einstellung(id, key, wert));
         }
     }
 

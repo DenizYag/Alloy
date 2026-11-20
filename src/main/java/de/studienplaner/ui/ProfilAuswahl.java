@@ -144,19 +144,17 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
      * Statusband. Es wird nichts verschoben oder geändert; der Nutzer löst es unter "Profil bearbeiten".
      */
     private void lagenWarnen(List<Studiengang> profile) {
-        java.util.Map<String, Integer> neu = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<String>> neu = new java.util.LinkedHashMap<>();
         for (Studiengang profil : profile) {
-            int anzahl = service.moduleOhneLagenpassung(profil.getId());
-            Integer vorher = GEWARNT.put(profil.getId(), anzahl);
-            if (anzahl > 0 && (vorher == null || vorher != anzahl)) {
-                neu.put(profil.getProfilName(), anzahl);
+            List<String> module = service.moduleOhneLagenpassung(profil.getId());
+            Integer vorher = GEWARNT.put(profil.getId(), module.size());
+            if (!module.isEmpty() && (vorher == null || vorher != module.size())) {
+                neu.put(profil.getProfilName(), module);
             }
         }
-        if (neu.size() == 1) {
-            Statusband.zeigen(MeldungBox.Typ.WARNUNG, LagenText.moduleOhneLage(neu.values().iterator().next()));
-        } else if (neu.size() > 1) {
+        if (!neu.isEmpty()) {
             Statusband.zeigen(MeldungBox.Typ.WARNUNG, neu.entrySet().stream()
-                    .map(e -> "'" + e.getKey() + "': " + LagenText.moduleOhneLage(e.getValue())).collect(java.util.stream.Collectors.joining(" ")));
+                    .map(e -> LagenText.moduleOhneLage(e.getKey(), e.getValue())).collect(java.util.stream.Collectors.joining(" ")));
         }
     }
 

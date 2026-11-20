@@ -109,8 +109,11 @@ Vorstellungsgespräch gedacht.
 | Nachbesserung 5 | Material-Fenster mit Uhrzeit (`MaterialPlatzierung.Stueck.faelligZeit`), Abschnitt „Material“ im Wochenplan, Nachholen ab (`NachholenService.Ab`, Tageslimit-Schalter, `Verteilerregeln.grundKeinPlatz`), einheitliche Bezeichnung „Jedes Semester“ (`Semesterlage`), leere Tabellenzellen, kompakte Material-Spalte (`SchalterZelle.klein`). Details: `docs/REGELN-DETAIL.md` (Nachbesserung 5). |
 | Wiederkehr | Eine Regel, ein Ort: Materialplan speichert über `MaterialPlatzierung.platziere` (gleicher Platz wie Schritt 2, Grund bei fehlendem Platz), Fenster-Sperre `MaterialPlatzierung.fensterSperre` auch im Kalender und beim Nachholen (`KalenderService.materialSperre`), eine Überfällig-Liste `NachholenService.ueberfaellige` für Karte, Box und Fenster, kurze Nachholen-Texte. Test: `WiederkehrTest`. Details: `docs/REGELN-DETAIL.md` (Wiederkehr). |
 | Block E | Bereiche pro Profil (Studium, Lernen, Arbeit; Kalender immer an): Register `AppBereiche` mit `AppBereich` (Seiten, Menügruppe, Kacheln, Tipps, Abhängigkeiten), Abschnitt „Bereiche“ auf der Seite „Anzeige“ der Einstellungen (`BereicheAbschnitt`), Kacheln ohne Lücke (`KachelRaster`), Leiste, Tipps und Links nur für eingeschaltete Bereiche. Details: `docs/REGELN-DETAIL.md` (Block E). |
+| Block F | Semester-Planer: Pläne als Entwürfe je Semester, drei Schritte (Einstellungen mit Prio-Reglern, Module mit Anwesend und Kleingruppen aus Stine, Wochenplan mit Würfeln, Schlössern, Gruppenstatus), Aktivieren trägt Serien und Prüfungsversuche ein, ICS-Import erkennt sie. Details: `docs/REGELN-DETAIL.md` (Block F). |
+| Block G | Produktivität: To-dos und Notizen, Lern-Timer (ein Zustand für App und Widget, Absturzschutz), Tray, Widget im Barren-Stil. Details: `docs/REGELN-DETAIL.md` (Block G). |
+| Block H | Leben: Gewicht, Schlaf, Fitness-Import (CSV/JSON), Kalorien und BMI, Finanzen; Kalender-Art Sport. Details: `docs/REGELN-DETAIL.md` (Block H). |
 
-Noch nicht gebaut: Semesterplaner (die Kachel ist gesperrt).
+Alle Seiten sind gebaut (keine Kachel ist mehr gesperrt).
 
 ---
 

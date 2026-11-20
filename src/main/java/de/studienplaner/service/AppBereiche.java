@@ -51,8 +51,29 @@ public final class AppBereiche {
             List.of(new Kachel(ARBEIT_EINSAETZE, "Arbeit", "Arbeitszeiten und Honorar", MenueSymbol.JOB)),
             Set.of(), Set.of(), Set.of());
 
+    /** Block G: To-dos, Notizen, Lern-Timer (das Widget zeigt seine Inhalte nur, wenn er an ist). */
+    public static final AppBereich PRODUKTIVITAET = new AppBereich("PRODUKTIVITAET", "Produktivität", MenueSymbol.NOTIZEN, BereichText.PRODUKTIVITAET,
+            true, NavigationsGruppe.PRODUKTIVITAET, List.of(NOTIZEN, LERN_TIMER),
+            List.of(new Kachel(NOTIZEN, "Notizen", "To-dos und Notizen", MenueSymbol.NOTIZEN)),
+            Set.of(), Set.of(), Set.of());
+
+    /** Block H: Gewicht, Schlaf, Fitness, Kalorien und BMI, Finanzen. Gesundheits- und Finanzdaten bleiben lokal. */
+    // Schlüssel LEBEN bleibt (gespeicherte Einstellungen). Die Themen sind Reiter der Seite Lifestyle und stehen auch in der Liste der Leiste
+    // (Hover klappt sie auf wie bei den anderen Gruppen); jedes öffnet die Seite beim passenden Reiter.
+    public static final AppBereich LEBEN = new AppBereich("LEBEN", "Lifestyle", MenueSymbol.LEBEN, BereichText.LEBEN, true, NavigationsGruppe.LEBEN,
+            List.of(LIFESTYLE, FITNESS, GEWICHT, ERNAEHRUNG, SCHLAF, FINANZEN),
+            List.of(new Kachel(LIFESTYLE, "Lifestyle", "Sport, Gewicht, Schlaf, Finanzen", MenueSymbol.LEBEN)),
+            Set.of(KOERPER), Set.of(), Set.of());
+
+    /**
+     * Die Reihenfolge der Kacheln im Menü (drei Spalten, Zeile für Zeile; Wunsch des Nutzers). Fehlt eine (Bereich aus), rücken die anderen
+     * nach; Kacheln, die hier nicht stehen, kommen ans Ende.
+     */
+    static final List<Navigationsziel> KACHEL_REIHENFOLGE = List.of(NOTIZEN, LIFESTYLE, KALENDER, MODULBEREICHE, MODULE, KLAUSUREN, PLANER,
+            LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_EINSAETZE);
+
     /** Das Register der App, in der Reihenfolge von Leiste, Kacheln und Schaltern. */
-    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, LERNEN, ARBEIT);
+    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, LERNEN, ARBEIT, PRODUKTIVITAET, LEBEN);
 
     private static List<AppBereich> register = STANDARD;
     private static Set<String> aus = Set.of();
@@ -180,7 +201,9 @@ public final class AppBereiche {
 
     /** Die Kacheln des Menüs: die der wirksam eingeschalteten Bereiche, in der Reihenfolge des Registers. */
     public static List<Kachel> kacheln(Set<String> aus) {
-        return register.stream().filter(b -> wirksamAn(b, aus)).flatMap(b -> b.kacheln().stream()).toList();
+        return register.stream().filter(b -> wirksamAn(b, aus)).flatMap(b -> b.kacheln().stream())
+                .sorted(java.util.Comparator.comparingInt(k -> KACHEL_REIHENFOLGE.contains(k.ziel()) ? KACHEL_REIHENFOLGE.indexOf(k.ziel())
+                        : KACHEL_REIHENFOLGE.size())).toList();
     }
 
     /** Ein Tipp ist sichtbar, wenn seine Seite und alle seine Link-Ziele sichtbar sind und kein ausgeschalteter Bereich ihn führt. */

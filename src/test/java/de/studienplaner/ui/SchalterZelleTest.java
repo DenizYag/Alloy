@@ -136,6 +136,7 @@ class SchalterZelleTest {
 
     @Test
     void dieGleitAnimationDauertEtwa150MillisekundenUndLaesstSichZentralAbschalten() throws Exception {
+        SchalterZelle[] gleitend = new SchalterZelle[1];
         assertThat(SchalterZelle.ANIMATION_MS).isEqualTo(150);
         imFx(() -> {
             SchalterZelle zelle = new SchalterZelle();
@@ -154,9 +155,16 @@ class SchalterZelleTest {
             SchalterZelle.animation = true;
             zelle.setSelected(false);
             assertThat(zelle.knopfFuerTest().getTranslateX()).as("mit Animation startet er noch am alten Ort").isGreaterThan(0);
+            gleitend[0] = zelle;
         });
-        Thread.sleep(500);
-        imFx(() -> { });
+        // statt fester 500 ms: warten, bis die Animation am Ziel ist (Zeitlimit 2 s)
+        long ende = System.currentTimeMillis() + 2000;
+        double[] x = {1};
+        while (x[0] != 0 && System.currentTimeMillis() < ende) {
+            Thread.sleep(20);
+            imFx(() -> x[0] = gleitend[0].knopfFuerTest().getTranslateX());
+        }
+        assertThat(x[0]).as("die Animation endet am Ziel").isZero();
     }
 
     @Test

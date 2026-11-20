@@ -37,6 +37,7 @@ public final class OptionenText {
             case ANZEIGE -> "Anzeige";
             case LERNPLANER -> "Lern-Planer";
             case ALLGEMEIN -> "Speichern";
+            case WIDGET -> "Widget";
         };
     }
 
@@ -45,6 +46,9 @@ public final class OptionenText {
     public static final String REITER_ALLGEMEIN = "Allgemein";
     public static final String REITER_ANZEIGE = "Anzeige";
     public static final String REITER_LERNPLANER = "Lern-Planer";
+    public static final String REITER_WIDGET = "Widget";
+    /** Runde 8: Angaben zur Person für Jobs, Finanzen, Steuern und Lifestyle. */
+    public static final String REITER_STAMMDATEN = "Stammdaten";
 
     public static String bezeichnung(Option option) {
         return switch (option) {
@@ -62,6 +66,7 @@ public final class OptionenText {
             case LERN_FREIE_TAGE -> "Lernfreie Wochentage";
             case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
             case AUTO_SPEICHERN -> "Automatisch zwischenspeichern";
+            case WIDGET_BEIM_MINIMIEREN -> "Widget beim Minimieren zeigen";
         };
     }
 
@@ -82,6 +87,8 @@ public final class OptionenText {
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
             case AUTO_SPEICHERN -> "An: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
                     + "geändert hat. Aus: Die App fragt vorher. Ein neuer Lernplan fragt immer. Gilt für alle Profile.";
+            case WIDGET_BEIM_MINIMIEREN -> "An: „–“ legt die App neben die Uhr (Infobereich) und zeigt das kleine Widget. Aus: „–“ minimiert "
+                    + "wie gewohnt. Ohne Infobereich minimiert die App immer normal. Inhalte des Widgets wählst du unter Anzeige.";
         });
     }
 
@@ -92,7 +99,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
-            case TIPPS_ANZEIGEN, AUTO_SPEICHERN -> wert == 1 ? SchalterText.AN : SchalterText.AUS;
+            case TIPPS_ANZEIGEN, AUTO_SPEICHERN, WIDGET_BEIM_MINIMIEREN -> wert == 1 ? SchalterText.AN : SchalterText.AUS;
             case LERN_INTENSIV_WOCHEN -> wert + " Wochen";
             case LERN_TAGESLIMIT -> wert == 1 ? "1 Stunde" : wert + " Stunden";
             case LERN_MAX_MODULE -> wert == 1 ? "1 Modul" : wert + " Module";

@@ -104,6 +104,9 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     // Die Bereiche in der Reihenfolge der Seite (wie der Service sie liefert).
     private List<Modulbereich> reihenfolge = List.of();
     private final SchalterZelle pflichtbereich = new SchalterZelle("Pflichtbereich (alle Module müssen angelegt sein)");
+    // Wahl- oder Freibereich (Semester-Planer); Bereiche mit "Wahl" oder "Frei" im Namen schlagen ihn nur vor (Hinweis darunter).
+    private final SchalterZelle wahlFrei = new SchalterZelle(de.studienplaner.service.WahlFreiVorschlag.SCHALTER);
+    private final Label wahlFreiHinweis = new Label(de.studienplaner.service.WahlFreiVorschlag.HINWEIS);
     private final ComboBox<Wertung> wertung = WertungAuswahl.erstellen(false);
     private final BereichsFarbWahl farbWahl = new BereichsFarbWahl();
     // Schaltet das Feld "Bereits erreichte CP" ein und aus (gleiches Muster wie die Modulanzahl).
@@ -229,6 +232,13 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         name.setPromptText("z. B. Wahlpflicht");
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
         name.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
+        name.textProperty().addListener((eigenschaft, vorher, jetzt) -> wahlFreiHinweisZeigen());
+        wahlFrei.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> wahlFreiHinweisZeigen());
+        wahlFrei.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.WahlFreiVorschlag.SCHALTER_TIPP));
+        wahlFreiHinweis.getStyleClass().add("plausi-hinweis");
+        wahlFreiHinweis.setWrapText(true);
+        wahlFreiHinweis.managedProperty().bind(wahlFreiHinweis.visibleProperty());
+        wahlFreiHinweis.setVisible(false);
         mindestCp.textProperty().addListener((eigenschaft, vorher, jetzt) -> freigabeAktualisieren());
         mindestModule.setTooltip(TooltipFabrik.geteilt("Leer = keine Vorgabe."));
         maximalModule.setTooltip(TooltipFabrik.geteilt("Leer = keine Vorgabe."));
@@ -244,7 +254,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         position.setTooltip(TooltipFabrik.geteilt(PanelTexte.BEREICH_POSITION_TIPP));
         VBox raster = new VBox(8, KalenderFormular.feld("Name", name), KalenderFormular.feld(PanelTexte.BEREICH_POSITION, position),
                 KalenderFormular.feld(Leistungseinheit.text("Nötige {LP}"), mindestCp),
-                pflichtbereich, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
+                pflichtbereich, wahlFrei, wahlFreiHinweis, cpVorgabe, erreichteBox, cpUebersicht, modulVorgabe, modulBox,
                 KalenderFormular.feld("Wertung", wertung), KalenderFormular.feld("Farbe", farbWahl));
 
         // Das Feld ist nur mit Haken sichtbar. Der Listener setzt NICHTS zurück: Ohne Haken wird beim
@@ -262,6 +272,11 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         VBox formular = new VBox(10, formularUeberschrift, raster, knopfBereich);
         WertungsHilfeLink.untenAnhaengen(formular, false);
         return formular;
+    }
+
+    /** Hinweis unter dem Schalter: nur ein Vorschlag, der Schalter wird nie von selbst gesetzt (WahlFreiVorschlag). */
+    private void wahlFreiHinweisZeigen() {
+        wahlFreiHinweis.setVisible(de.studienplaner.service.WahlFreiVorschlag.vorschlagen(name.getText(), wahlFrei.isSelected()));
     }
 
     // ---------- Pflichtfelder und Änderungen ----------
@@ -282,7 +297,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
     /** Alle Eingaben als ein Text (Ausgangszustand nach dem Laden, siehe FormularZustand). */
     private String stand() {
         return String.join("|", name.getText(), mindestCp.getText(), String.valueOf(pflichtbereich.isSelected()),
-                String.valueOf(cpVorgabe.isSelected()), erreichteCp.getText(), String.valueOf(modulVorgabe.isSelected()),
+                String.valueOf(wahlFrei.isSelected()), String.valueOf(cpVorgabe.isSelected()), erreichteCp.getText(), String.valueOf(modulVorgabe.isSelected()),
                 mindestModule.getText(), maximalModule.getText(), String.valueOf(wertung.getValue()),
                 String.valueOf(farbWahl.gewaehlt()), String.valueOf(position.getValue()));
     }
@@ -329,6 +344,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         name.setText(bereich.getName());
         zahlSetzen(mindestCp, bereich.getMindestCp());
         pflichtbereich.setSelected(bereich.isPflichtbereich());
+        wahlFrei.setSelected(bereich.isWahlFrei());
         // Nicht gesetzt (null) wird im Formular als "Zählt normal" gezeigt und beim Speichern so festgelegt.
         wertung.setValue(bereich.getWertung() == null ? Wertung.NORMAL : bereich.getWertung());
         // Wirksame Farbe (bei Altbereichen ohne gespeicherten Wert die nach der Reihenfolge im Profil).
@@ -381,6 +397,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
         name.clear();
         zahlSetzen(mindestCp, 0);
         pflichtbereich.setSelected(false);
+        wahlFrei.setSelected(false);
         wertung.setValue(Wertung.NORMAL);
         farbWahl.setzen(service.vorgeschlageneFarbe(studiengang.getId()));
         cpVorgabe.setSelected(false);
@@ -431,6 +448,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                 text = "geändert";
             }
 
+            service.wahlFreiSetzen(bereich.getId(), wahlFrei.isSelected());
             if (gewaehltePosition != alteStelle) {
                 service.positionSetzen(bereich.getId(), gewaehltePosition);
             }

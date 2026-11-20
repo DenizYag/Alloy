@@ -410,7 +410,7 @@ class KalenderFormular extends VBox {
             sichtbar(artHilfe, jetzt != null && bearbeitet == null);
             // Standard des Hakens: an bei Übungsblatt und Folien, aus bei Hausarbeit, Präsentation, Sonstige Frist.
             if (!laedt && jetzt != null) {
-                woechentlich.setSelected(jetzt.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE);
+                woechentlich.setSelected(jetzt.getTyp() == KalenderTyp.WOECHENTLICHE_AUFGABE); // Sport: aus = ein einzelner Termin
             }
             felderAnpassen();
             lernplanHinweisAktualisieren();
@@ -702,17 +702,18 @@ class KalenderFormular extends VBox {
         sichtbar(knopfBereich, gewaehlt && !arbeit);
         sichtbar(modulBox, gewaehlt && art.isModulErlaubt());
         sichtbar(ortBox, gewaehlt && art.isOrtErlaubt() && !arbeit);
-        sichtbar(woechentlich, aufgabenArt);
-        // Eine Lerneinheit ist ein Einzeltermin: ein Datum statt Wochentagen und Zeitraum.
-        boolean einzel = gewaehlt && art.isEinzeltermin();
+        sichtbar(woechentlich, aufgabenArt || art == KalenderArt.SPORT);
+        // Eine Lerneinheit (und Sport ohne „Wöchentlich“) ist ein Einzeltermin: ein Datum statt Wochentagen und Zeitraum.
+        boolean einzel = gewaehlt && einzelTermin(art);
         sichtbar(festerBox, fest);
         sichtbar(wochentageBox, !einzel);
         sichtbar(aufgabeBox, woech);
         sichtbar(zeitraumBox, fest || woech);
         sichtbar(zeitraumKopf, !einzel);
         ((Label) vonBox.getChildren().get(0)).setText(einzel ? LernplanText.DATUM : "Von");
-        titelFeld.setPromptText(einzel ? LernplanText.standardName(null, "") : TITEL_PLATZHALTER);
-        titelFeld.setTooltip(TooltipFabrik.geteilt(einzel ? LernplanText.TITEL_TIPP : TITEL_TIPP));
+        boolean lerneinheit = gewaehlt && art.isEinzeltermin();
+        titelFeld.setPromptText(lerneinheit ? LernplanText.standardName(null, "") : TITEL_PLATZHALTER);
+        titelFeld.setTooltip(TooltipFabrik.geteilt(lerneinheit ? LernplanText.TITEL_TIPP : TITEL_TIPP));
         sichtbar(fristBox, aufgabenArt && !woech);
         sichtbar(verfuegbarBox, aufgabenArt && !woech && mitVerfuegbarDatum.isSelected());
         // Bei der wöchentlichen Aufgabe kann (außer bei Folien) eine Frist angegeben werden.
@@ -882,7 +883,8 @@ class KalenderFormular extends VBox {
         laedt = true;
         artSetzen(e.art());
         // Der Haken ergibt sich aus dem Typ des gespeicherten Eintrags.
-        woechentlich.setSelected(e.typ() == KalenderTyp.WOECHENTLICHE_AUFGABE);
+        woechentlich.setSelected(e.typ() == KalenderTyp.WOECHENTLICHE_AUFGABE
+                || e.art() == KalenderArt.SPORT && !Objects.equals(e.startdatum(), e.enddatum()));
         laedt = false;
         titelFeld.setText(e.titel());
         modulAuswahlFuellen(e.modulId());
@@ -964,6 +966,11 @@ class KalenderFormular extends VBox {
     }
 
     // ---------- Serien: "Nur diesen …" / "Alle … der Serie" ----------
+
+    /** Ein einzelner Tag statt einer Serie: immer bei der Lerneinheit, bei Sport ohne den Haken „Wöchentlich“. */
+    private boolean einzelTermin(KalenderArt art) {
+        return art.isEinzeltermin() || art == KalenderArt.SPORT && !woechentlich.isSelected();
+    }
 
     private boolean nurDiesenTag() {
         return serieModus && umfangGruppe.getSelectedToggle() != alleSerie;
@@ -1221,11 +1228,11 @@ class KalenderFormular extends VBox {
             return new Pflichtfelder.Pflichtfeld[0];
         }
         boolean fest = art != null && !art.hatWoechentlichHaken();
-        boolean einzel = art != null && art.isEinzeltermin();
+        boolean einzel = art != null && einzelTermin(art);
         boolean hatTag = tagesKnoepfe.stream().anyMatch(ToggleButton::isSelected);
         ModulWahl modul = modulAuswahl.getValue();
         return new Pflichtfelder.Pflichtfeld[] {Pflichtfelder.Pflichtfeld.auswahl("eine Art", art != null, artAuswahl),
-                einzel ? Pflichtfelder.Pflichtfeld.auswahl("ein Modul", modul != null && modul.id() != null, modulAuswahl)
+                art != null && art.isEinzeltermin() ? Pflichtfelder.Pflichtfeld.auswahl("ein Modul", modul != null && modul.id() != null, modulAuswahl)
                         : Pflichtfelder.Pflichtfeld.eingabe("Titel", titelFeld.getText(), titelFeld),
                 Pflichtfelder.Pflichtfeld.auswahl("mindestens einen Wochentag", !fest || einzel || nurDiesenTag() || hatTag, wochentageZeile)};
     }
@@ -1284,6 +1291,14 @@ class KalenderFormular extends VBox {
 
     String pflichtGrundFuerTest() {
         return pflichtGrund();
+    }
+
+    void titelFuerTest(String titel) {
+        titelFeld.setText(titel);
+    }
+
+    void woechentlichFuerTest(boolean an) {
+        woechentlich.setSelected(an);
     }
 
     String titelPlatzhalterFuerTest() {
@@ -1452,13 +1467,13 @@ class KalenderFormular extends VBox {
                 tagesKnoepfe.stream().filter(ToggleButton::isSelected)
                         .forEach(k -> tage.add((DayOfWeek) k.getUserData()));
                 LocalDate beginnTag = datumLesen(vonDatum);
-                if (art.isEinzeltermin()) {
-                    // Eine Lerneinheit liegt an genau einem Tag: Wochentag, Von und Bis sind dieses Datum.
+                if (einzelTermin(art)) {
+                    // Ein Einzeltermin liegt an genau einem Tag: Wochentag, Von und Bis sind dieses Datum.
                     tage.clear();
                     tage.add(beginnTag.getDayOfWeek());
                 }
                 yield new KalenderEingabe(art, titel, modulId, kommentar, ort, tage, uhrLesen(beginnFeld),
-                        uhrLesen(endeFeld), beginnTag, art.isEinzeltermin() ? beginnTag : enddatumLesen(), null, null, null, null, null,
+                        uhrLesen(endeFeld), beginnTag, einzelTermin(art) ? beginnTag : enddatumLesen(), null, null, null, null, null,
                         null);
             }
             case WOECHENTLICHE_AUFGABE -> {

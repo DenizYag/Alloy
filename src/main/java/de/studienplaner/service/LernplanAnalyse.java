@@ -77,7 +77,19 @@ public final class LernplanAnalyse {
     /** Wert von {@link Belegt#wegMin()} für Zeiten, vor und nach denen kein Abstand nötig ist. */
     public static final int KEIN_ABSTAND = -1;
 
-    public record Eingabe(LocalDate heute, LocalDate planStart, List<ModulEingabe> module, List<Belegt> belegt, LernOptionen optionen) { }
+    /**
+     * @param fremde Lerneinheiten, die neben dem Vorschlag im Kalender stehen bleiben (von Hand, anderer Plan), mit ihrem Modul. Sie werden nie
+     *               bewegt und stehen nicht im Ergebnis, zählen aber wie gelegte Einheiten: Module pro Tag, Einheiten pro Modul und Tag, Tageslimit
+     *               und Pausen (30, 60, 180 Minuten). Ohne sie könnte ein Tag ein drittes Modul bekommen, das die Prüfung
+     *               ({@link Verteilerregeln#abstandsverstoss}) dann als zu nah meldet.
+     */
+    public record Eingabe(LocalDate heute, LocalDate planStart, List<ModulEingabe> module, List<Belegt> belegt, LernOptionen optionen,
+                          List<Einheit> fremde) {
+        /** Ohne fremde Lerneinheiten. */
+        public Eingabe(LocalDate heute, LocalDate planStart, List<ModulEingabe> module, List<Belegt> belegt, LernOptionen optionen) {
+            this(heute, planStart, module, belegt, optionen, List.of());
+        }
+    }
 
     public enum Zustand { OHNE_TERMIN, OHNE_LP, AUF_KURS, LUECKE, DANGER }
 
@@ -158,7 +170,7 @@ public final class LernplanAnalyse {
     private static Massnahme variante(Eingabe e, Massnahme.Art art, int vorher, LernOptionen optionen,
                                       java.util.function.UnaryOperator<ModulEingabe> aenderung) {
         List<ModulEingabe> module = aenderung == null ? e.module() : e.module().stream().map(aenderung).toList();
-        int nachher = rechne(new Eingabe(e.heute(), e.planStart(), module, e.belegt(), optionen)).abdeckung();
+        int nachher = rechne(new Eingabe(e.heute(), e.planStart(), module, e.belegt(), optionen, e.fremde())).abdeckung();
         return new Massnahme(art, vorher, nachher);
     }
 
@@ -287,6 +299,9 @@ public final class LernplanAnalyse {
 
     /** Belegung eines Tages durch die schon verteilten Module (die Module in der Reihenfolge, in der sie zuerst gelegt wurden). */
     static final class Tag {
+        /** So viele Einträge am Anfang von {@link #gelegt} sind fremde Lerneinheiten (nicht Teil des Vorschlags). */
+        int fremd;
+        int fremdMinuten;
         int minuten;
         final Map<Long, Integer> proModul = new java.util.LinkedHashMap<>();
         final List<Gelegt> gelegt = new ArrayList<>();
@@ -300,7 +315,7 @@ public final class LernplanAnalyse {
     private static Rechnung rechne(Eingabe e) {
         Rechnung beste = rechneMit(e);
         for (int w = e.optionen().intensivWochen() - 1; w >= 2; w--) {
-            Rechnung andere = rechneMit(new Eingabe(e.heute(), e.planStart(), e.module(), e.belegt(), e.optionen().mitIntensivWochen(w)));
+            Rechnung andere = rechneMit(new Eingabe(e.heute(), e.planStart(), e.module(), e.belegt(), e.optionen().mitIntensivWochen(w), e.fremde()));
             if (andere.abdeckung() > beste.abdeckung()) {
                 beste = andere;
             }
@@ -317,7 +332,7 @@ public final class LernplanAnalyse {
         if (erlaubt <= 2) {
             return rechneDurchgang(e);
         }
-        Rechnung zwei = rechneDurchgang(new Eingabe(e.heute(), e.planStart(), e.module(), e.belegt(), e.optionen().mitMaxModule(2)));
+        Rechnung zwei = rechneDurchgang(new Eingabe(e.heute(), e.planStart(), e.module(), e.belegt(), e.optionen().mitMaxModule(2), e.fremde()));
         return zwei.gesamtMin() >= zwei.zielMin() ? zwei : rechneDurchgang(e);
     }
 
@@ -325,6 +340,16 @@ public final class LernplanAnalyse {
         LernOptionen o = e.optionen();
         LocalDate start = e.planStart().isBefore(e.heute()) ? e.heute() : e.planStart();
         Map<LocalDate, Tag> tage = new HashMap<>();
+        // Fremde Lerneinheiten liegen schon (in der Reihenfolge ihrer Uhrzeit): Sie zählen bei Modulen, Limit und Pausen, kommen aber nicht ins Ergebnis.
+        e.fremde().stream().filter(f -> !f.datum().isBefore(start)).sorted(Comparator.comparing(Einheit::datum).thenComparingInt(Einheit::startMinute))
+                .forEach(f -> {
+                    Tag tag = tage.computeIfAbsent(f.datum(), d -> new Tag());
+                    tag.gelegt.add(new Gelegt(f.modulId(), f.startMinute(), f.dauerMinuten()));
+                    tag.fremd++;
+                    tag.fremdMinuten += f.dauerMinuten();
+                    tag.minuten += f.dauerMinuten();
+                    tag.proModul.merge(f.modulId(), f.dauerMinuten(), Integer::sum);
+                });
         List<ModulEingabe> sortiert = e.module().stream()
                 .sorted(Comparator.comparing((ModulEingabe m) -> m.pruefung() == null ? LocalDate.MAX : m.pruefung())
                         .thenComparing(Comparator.comparingLong(LernplanAnalyse::restbedarf).reversed())
@@ -395,13 +420,14 @@ public final class LernplanAnalyse {
         int auslastung = 0;
         if (letztePruefung != null) {
             long lerntage = start.datesUntil(letztePruefung).filter(d -> !o.istFrei(d.getDayOfWeek())).count();
-            long geplant = tage.values().stream().mapToLong(t -> t.minuten).sum();
+            long geplant = tage.values().stream().mapToLong(t -> t.minuten - t.fremdMinuten).sum(); // nur der Vorschlag
             auslastung = lerntage == 0 ? 0 : (int) Math.round(geplant * 100.0 / (lerntage * o.tageslimitMinuten()));
         }
         List<ModulErgebnis> nachId = new ArrayList<>(ergebnisse);
         nachId.sort(Comparator.comparingLong(ModulErgebnis::id));
         List<Einheit> einheiten = new ArrayList<>();
         tage.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(eintrag -> eintrag.getValue().gelegt.stream()
+                .skip(eintrag.getValue().fremd) // fremde Lerneinheiten gehören nicht zum Vorschlag
                 .sorted(Comparator.comparingInt(Gelegt::start).thenComparingLong(Gelegt::modulId))
                 .forEach(g -> einheiten.add(new Einheit(g.modulId(), eintrag.getKey(), g.start(), g.dauer()))));
         return new Rechnung(List.copyOf(nachId), summeZiel, summeGesamt, amLimit, auslastung, List.copyOf(einheiten));

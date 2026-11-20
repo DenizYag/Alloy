@@ -303,6 +303,80 @@ public class KalenderService {
         return e.getId();
     }
 
+    // ---------- Lern-Timer: Stand an einem Eintrag ("Bis Seite 12")
+
+    /** Höchstlänge des Stands. */
+    public static final int LERN_STAND_MAX = 100;
+
+    /** Speichert den erreichten Stand an einem Eintrag (leer löscht ihn). */
+    public void lernStandSetzen(Long eintragId, String stand) {
+        String text = stand == null ? null : stand.strip();
+        if (text != null && text.length() > LERN_STAND_MAX) {
+            throw new IllegalArgumentException("Der Stand ist zu lang (höchstens " + LERN_STAND_MAX + " Zeichen).");
+        }
+        laden(eintragId).setLernStand(text == null || text.isEmpty() ? null : text);
+    }
+
+    /** Das Modul eines Eintrags; leer ohne Modul. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Long> modulVon(Long eintragId) {
+        return repository.findById(eintragId).map(Kalendereintrag::getModul).map(de.studienplaner.model.Modul::getId);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> lernStand(Long eintragId) {
+        return repository.findById(eintragId).map(Kalendereintrag::getLernStand);
+    }
+
+    // ---------- Semester-Planer: Serien des aktiven Plans (Quelle SEMESTERPLAN, UID "SP<Plan>-<Modul>-<U|V><n>")
+
+    /** Quelle der Kalenderserien eines aktiven Semesterplans. */
+    public static final String QUELLE_SEMESTERPLAN = "SEMESTERPLAN";
+
+    /** Ein Termin des Semesterplans im Kalender. */
+    public record PlanSerie(Long id, String uid, LocalDate start, LocalDate ende, java.time.DayOfWeek tag, LocalTime beginn, LocalTime endeZeit, Long modulId) { }
+
+    /**
+     * Legt eine Serie des Semesterplans an (Art Lehrveranstaltung, wöchentlich von {@code start} bis {@code ende}); Tage ohne Lehre (Feiertage, Pause,
+     * bei 14-täglich jede zweite Woche) entfallen. {@code anwesend} = "Anwesenheitspflicht" (der Lern-Planer meidet die Zeit).
+     */
+    public Long semesterplanSerieAnlegen(Long studiengangId, String titel, Long modulId, Lehrzeit zeit, String uid, boolean anwesend) {
+        KalenderEingabe eingabe = new KalenderEingabe(KalenderArt.LEHRVERANSTALTUNG, titel, modulId, null, null, Set.of(zeit.wochentag()), zeit.von(),
+                zeit.bis(), zeit.start(), zeit.ende(), null, null, null, null, null, null);
+        Long id = importAnlegen(studiengangId, eingabe, QUELLE_SEMESTERPLAN, uid, zeit.start(), anwesend);
+        java.util.Set<LocalDate> termine = new java.util.HashSet<>(zeit.termine());
+        LocalDate tag = zeit.start();
+        while (tag.getDayOfWeek() != zeit.wochentag()) {
+            tag = tag.plusDays(1);
+        }
+        for (; !tag.isAfter(zeit.ende()); tag = tag.plusWeeks(1)) {
+            if (!termine.contains(tag)) {
+                entfaelltSetzen(id, tag, true);
+            }
+        }
+        return id;
+    }
+
+    /** Alle Serien von Semesterplänen des Profils. */
+    @Transactional(readOnly = true)
+    public List<PlanSerie> semesterplanSerien(Long studiengangId) {
+        return repository.findByStudiengangIdAndImportQuelleIsNotNull(studiengangId).stream()
+                .filter(e -> QUELLE_SEMESTERPLAN.equals(e.getImportQuelle()))
+                .map(e -> new PlanSerie(e.getId(), e.getImportUid(), e.getStartdatum(), e.getEnddatum(),
+                        e.getWochentage().isEmpty() ? null : e.getWochentage().iterator().next(), e.getBeginn(), e.getEnde(),
+                        e.getModul() == null ? null : e.getModul().getId()))
+                .toList();
+    }
+
+    /** Beendet eine Serie des Semesterplans am Tag {@code letzterTag} (vergangene Termine bleiben). */
+    public void semesterplanSerieBeenden(Long id, LocalDate letzterTag) {
+        Kalendereintrag e = laden(id);
+        if (!QUELLE_SEMESTERPLAN.equals(e.getImportQuelle())) {
+            throw new IllegalArgumentException("Der Eintrag gehört zu keinem Semesterplan.");
+        }
+        e.setEnddatum(letzterTag);
+    }
+
     /** Aktualisiert einen Eintrag des Imports mit neuen Werten aus der Datei (der einzige Weg, Titel, Zeit und Ort zu ändern). */
     public void importAktualisieren(Long id, KalenderEingabe eingabe, boolean blockiert) {
         // der Kommentar gehört dem Nutzer, nicht der Datei

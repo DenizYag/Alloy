@@ -88,6 +88,7 @@ public class StudienplanerFx extends Application {
         }
         spring = new SpringApplicationBuilder(StudienplanerApplication.class)
                 .web(WebApplicationType.NONE)
+                .headless(false) // Block G: Tray und Widget brauchen AWT ohne headless (Spring Boot setzt sonst java.awt.headless=true)
                 .run();
         // Eine Logzeile mit dem Ordner, den die Datenbank wirklich geöffnet hat (und dem, der für die Sicherung ermittelt wurde).
         LOG.info("Datenordner geöffnet: {} (gesichert wird: {})", geoeffneterOrdner().orElse(null),
@@ -226,10 +227,10 @@ public class StudienplanerFx extends Application {
         stage.setResizable(false);
         // Das Kreuz des Fensters fragt wie jeder Seitenwechsel; bei "Abbrechen" bleibt das Fenster offen.
         stage.setOnCloseRequest(event -> {
-            if (!darfVerlassen()) {
-                event.consume();
-            }
+            event.consume(); // Block G: "X" fragt "Die App wird beendet." und beendet dann ausdrücklich
+            beendenFragen();
         });
+        fensterVerhaltenEinrichten(stage);
         stage.show();
         Vorwaermen.imLeerlauf(); // die erste Seite jeder Art soll nicht das Zehnfache der folgenden kosten
         javafx.application.Platform.runLater(this::wiederherstellenAnbieten);
@@ -388,6 +389,11 @@ public class StudienplanerFx extends Application {
                                 klausurService, einstellungService, aktuellesProfil, taetigkeitenLink(), termin)),
                                 Navigationsziel.KALENDER),
                         new KachelSymbole(kalenderService, jobService));
+        if (AppBereiche.sichtbar(Navigationsziel.NOTIZEN)) { // Block G: fällige To-dos nur mit Bereich Produktivität
+            de.studienplaner.service.ProduktivService produktiv = spring.getBean(de.studienplaner.service.ProduktivService.class);
+            Long profil = aktuellesProfil.getId();
+            box.todosSetzen(() -> produktiv.faellige(profil), id -> produktiv.todoErledigt(id, true));
+        }
         return box;
     }
 
@@ -494,6 +500,18 @@ public class StudienplanerFx extends Application {
             nav.registrieren(reiter, () -> zeigeArbeit(reiter));
         }
         nav.registrieren(Navigationsziel.LERNPLANER, this::zeigeLernplaner);
+        nav.registrieren(Navigationsziel.SEMESTERPLANER, this::zeigeSemesterplaner);
+        // Block G und H: Produktivität und Leben
+        nav.registrieren(Navigationsziel.NOTIZEN, () -> zeigeUnterseite(new NotizenAnsicht(spring.getBean(de.studienplaner.service.ProduktivService.class),
+                aktuellesProfil.getId(), modulService.alleModule(aktuellesProfil.getId()), modulService.anzeigeNamen(aktuellesProfil.getId())),
+                Navigationsziel.NOTIZEN));
+        nav.registrieren(Navigationsziel.LERN_TIMER, () -> zeigeUnterseite(new LernTimerSeite(timerSteuerung(), this::profilNummer), Navigationsziel.LERN_TIMER));
+        // Lifestyle: eine Seite mit Reitern; jedes Thema öffnet sie beim passenden Reiter
+        for (Navigationsziel ziel : java.util.List.of(Navigationsziel.LIFESTYLE, Navigationsziel.FITNESS, Navigationsziel.GEWICHT, Navigationsziel.KOERPER,
+                Navigationsziel.ERNAEHRUNG, Navigationsziel.SCHLAF, Navigationsziel.FINANZEN)) {
+            nav.registrieren(ziel, () -> zeigeUnterseite(LifestyleSeite.bauen(leben(), spring.getBean(de.studienplaner.service.LifestyleService.class),
+                    aktuellesProfil.getId(), ziel, () -> layout.getScene().getWindow(), nav::geheZu, navigationsleiste::tippSeite), ziel));
+        }
         nav.registrierenMitKontext(Navigationsziel.OPTIONEN, this::zeigeOptionen);
         nav.registrieren(Navigationsziel.PROFIL_BEARBEITEN, this::zeigeProfilBearbeiten);
     }
@@ -582,6 +600,165 @@ public class StudienplanerFx extends Application {
         zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);
     }
 
+    // ---------- Produktivität und Leben (Block G, H): Timer, Widget, Tray
+
+    private TimerSteuerung timer;
+    private WidgetFenster widget;
+    private java.util.Optional<TraySteuerung> tray = java.util.Optional.empty();
+    private Stage hauptfenster;
+
+    private de.studienplaner.service.LebenService leben() {
+        return spring.getBean(de.studienplaner.service.LebenService.class);
+    }
+
+    /** Das geöffnete Profil (null = Profilauswahl). */
+    private Long profilNummer() {
+        return aktuellesProfil == null ? null : aktuellesProfil.getId();
+    }
+
+    /** Der EINE Timer der App (Seite und Widget teilen ihn). */
+    private TimerSteuerung timerSteuerung() {
+        if (timer == null) {
+            timer = new TimerSteuerung(spring.getBean(de.studienplaner.service.LernTimerService.class));
+        }
+        return timer;
+    }
+
+    private WidgetFenster widget() {
+        if (widget == null) {
+            widget = new WidgetFenster(spring.getBean(de.studienplaner.service.WidgetService.class),
+                    spring.getBean(de.studienplaner.service.ProduktivService.class), timerSteuerung(), this::profilNummer, this::ausDemTray);
+        }
+        return widget;
+    }
+
+    /** Tray, Minimieren und Absturzschutz des Timers einrichten (beim Start). */
+    private void fensterVerhaltenEinrichten(Stage stage) {
+        hauptfenster = stage;
+        stage.getIcons().setAll(AppSymbol.fenster()); // statt des Java-Symbols in Titelleiste und Taskleiste
+        tray = TraySteuerung.anlegen(this::ausDemTray, () -> widget().umschalten(), this::beenden);
+        if (tray.isPresent()) {
+            javafx.application.Platform.setImplicitExit(false); // das versteckte Hauptfenster beendet die App nicht
+        }
+        stage.iconifiedProperty().addListener((o, vorher, minimiert) -> {
+            boolean option = einstellungService.global(de.studienplaner.service.Option.WIDGET_BEIM_MINIMIEREN) == 1;
+            if (minimiert && de.studienplaner.service.WidgetRegeln.minimieren(tray.isPresent(), option)
+                    == de.studienplaner.service.WidgetRegeln.Minimieren.TRAY) {
+                javafx.application.Platform.runLater(() -> {
+                    stage.setIconified(false);
+                    stage.hide();
+                    widget().zeigen();
+                    tray.ifPresent(t -> t.melden(de.studienplaner.service.ProduktivText.TRAY_WEITER));
+                });
+            }
+        });
+        // Absturzschutz: Lief beim letzten Mal ein Timer, fragt die App, ob die Zeit gespeichert wird.
+        javafx.application.Platform.runLater(this::timerNachAbsturz);
+    }
+
+    private void timerNachAbsturz() {
+        TimerSteuerung t = timerSteuerung();
+        if (!t.liefNoch()) {
+            return;
+        }
+        de.studienplaner.service.LernTimer stand = t.timer().orElseThrow();
+        int minuten = stand.minuten(t.dienst().jetztMillis());
+        boolean ja = Formularbausteine.bestaetigen(de.studienplaner.service.ProduktivText.TIMER_LIEF,
+                de.studienplaner.service.ProduktivText.TIMER_LIEF + " "
+                        + de.studienplaner.service.ProduktivText.gelernt(minuten, t.dienst().modulName(stand.profilId(), stand.modulId())),
+                de.studienplaner.service.ProduktivText.SPEICHERN, de.studienplaner.service.ProduktivText.NICHT_SPEICHERN);
+        if (ja) {
+            t.stoppen();
+            t.speichern(false, null);
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Lernzeit gespeichert.");
+        } else {
+            t.verwerfen();
+        }
+    }
+
+    /** Tray „Öffnen“ und Widget „↗“: das Hauptfenster kommt zurück. */
+    private void ausDemTray() {
+        if (hauptfenster == null) {
+            return;
+        }
+        hauptfenster.show();
+        hauptfenster.setIconified(false);
+        hauptfenster.toFront();
+        if (widget != null) {
+            widget.verstecken();
+        }
+    }
+
+    /**
+     * „X“: Minimieren oder Beenden (Wunsch des Nutzers); das Schließen der Frage ändert nichts. Minimieren geht mit Tray ins Tray (Widget
+     * nach der Option), sonst in die Taskleiste.
+     */
+    private void beendenFragen() {
+        int wahl = Formularbausteine.zweiWege(de.studienplaner.service.ProduktivText.BEENDEN_TITEL, de.studienplaner.service.ProduktivText.X_FRAGE,
+                de.studienplaner.service.ProduktivText.MINIMIEREN, de.studienplaner.service.ProduktivText.TRAY_BEENDEN);
+        if (wahl == 0 && hauptfenster != null) {
+            hauptfenster.setIconified(true); // der Zuhörer am Minimieren schickt das Fenster ins Tray, wenn es eins gibt
+        } else if (wahl == 1) {
+            beenden();
+        }
+    }
+
+    /** Tray „Beenden“ und „Beenden“ in der X-Frage: wie jedes Verlassen (Rückfrage bei Änderungen), dann Ende. */
+    private void beenden() {
+        if (hauptfenster != null && !hauptfenster.isShowing()) {
+            ausDemTray(); // die Rückfrage braucht das Fenster
+        }
+        if (darfVerlassen()) {
+            if (widget != null) {
+                widget.verstecken();
+            }
+            tray.ifPresent(TraySteuerung::entfernen);
+            javafx.application.Platform.exit(); // stop() sichert und exportiert wie bisher
+        }
+    }
+
+    // ---------- Semester-Planer (Block F)
+
+    /** Die Seite Semester-Planer: Liste der Pläne; „Neuer Semesterplan“ und Öffnen führen in den Ablauf. */
+    private void zeigeSemesterplaner() {
+        Long profilId = aktuellesProfil.getId();
+        de.studienplaner.service.SemesterplanService dienst = spring.getBean(de.studienplaner.service.SemesterplanService.class);
+        SemesterplanSeite seite = new SemesterplanSeite(() -> dienst.plaene(profilId), nummer -> dienst.semesterName(profilId, nummer),
+                () -> zeigeSemesterplanAblauf(null), p -> zeigeSemesterplanAblauf(p.id()), p -> {
+                    dienst.loeschen(profilId, p.id());
+                    Statusband.zeigen(MeldungBox.Typ.ERFOLG, EntwurfText.GELOESCHT);
+                }, p -> Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.SemesterplanText.deaktiviert(dienst.deaktivieren(profilId, p.semester()))));
+        zeigeUnterseite(seite, Navigationsziel.SEMESTERPLANER);
+    }
+
+    /** Der Ablauf; mit Nummer öffnet er den gespeicherten Plan. Nach dem Aktivieren auf Wunsch der Lern-Planer mit den Modulen des Plans. */
+    private void zeigeSemesterplanAblauf(Long planId) {
+        Long profilId = aktuellesProfil.getId();
+        de.studienplaner.service.SemesterplanService dienst = spring.getBean(de.studienplaner.service.SemesterplanService.class);
+        EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, profilId);
+        java.util.function.BiConsumer<Integer, java.util.List<Long>> lernplan = AppBereiche.sichtbar(Navigationsziel.LERNPLANER)
+                ? this::zeigeLernplanMitModulen : (semester, module) -> nav.geheZu(Navigationsziel.SEMESTERPLANER);
+        SemesterplanAssistent assistent = new SemesterplanAssistent(dienst, profilId, modulService.anzeigeNamen(profilId), steuerung,
+                () -> nav.geheZu(Navigationsziel.SEMESTERPLANER), lernplan, () -> layout.getScene().getWindow());
+        if (planId != null) {
+            steuerung.fortsetzen(assistent, planId);
+        }
+        zeigeUnterseite(assistent, Navigationsziel.SEMESTERPLANER);
+    }
+
+    /** Neuer Lernplan im Semester des Plans mit genau diesen Modulen angehakt (Übergang aus dem Semester-Planer); Abbrechen führt zurück. */
+    private void zeigeLernplanMitModulen(int semester, java.util.List<Long> module) {
+        Long profilId = aktuellesProfil.getId();
+        LernplanAssistent assistent = new LernplanAssistent(lernplanService, profilId, null,
+                () -> nav.geheZu(Navigationsziel.SEMESTERPLANER), nav::geheZu, (versuchId, danach) ->
+                VersuchDialog.zeigen(modulService, klausurService, aktuellesProfil, versuchId, danach));
+        assistent.navigationMitKontextSetzen(nav::geheZu);
+        assistent.materialplanSetzen(materialZugriff());
+        assistent.entwurfSteuerungSetzen(new EntwurfSteuerung(entwurfService, profilId));
+        assistent.ausSemesterplan(semester, module);
+        zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);
+    }
+
     /** Das Modul, mit dem der Klausur-Planer aus dem Lern-Planer geöffnet wurde; der Rückweg wählt es dort wieder (null = keins). */
     private Long modulNachRueckkehr;
 
@@ -647,6 +824,7 @@ public class StudienplanerFx extends Application {
         OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
                 navigationsleiste::tippsAktualisieren);
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+        ansicht.stammdatenSetzen(leben()); // Runde 8: Reiter „Stammdaten“
         ansicht.icsImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.ICS_IMPORT));
         ansicht.bereicheGeaendertSetzen(this::bereicheGeaendert); // Abschnitt "Bereiche" in "Anzeige": Leiste, Menü und Meldung folgen sofort
         de.studienplaner.service.IcsImportService ics = spring.getBean(de.studienplaner.service.IcsImportService.class);
@@ -668,6 +846,13 @@ public class StudienplanerFx extends Application {
                 geoeffneterOrdner().orElse(ort.datenordner()),
                 de.studienplaner.service.DatenSicherungText.letzteZeile(de.studienplaner.service.DatenSicherung.letzte(ort))));
         ansicht.beispielSetzen(beispielAktion(), statusAktualisieren); // der Profilzähler unten zählt das neue Beispielprofil gleich mit
+        ansicht.widgetErgaenzen(new WidgetAbschnitt(spring.getBean(de.studienplaner.service.WidgetService.class),
+                inhalte -> WidgetFenster.vorschau(inhalte, profilNummer(), spring.getBean(de.studienplaner.service.WidgetService.class),
+                        spring.getBean(de.studienplaner.service.ProduktivService.class), timerSteuerung(), this::profilNummer), () -> {
+            if (widget != null && widget.sichtbar()) {
+                widget.aktualisieren();
+            }
+        }));
         ansicht.reiterOeffnen(reiter);
         zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }

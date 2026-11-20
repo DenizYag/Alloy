@@ -57,7 +57,7 @@ class ZwischenspeicherRegelTest {
         assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, 1)).isEqualTo("An");
         assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, 0)).isEqualTo("Aus");
         for (Option option : Option.values()) {
-            if (option != Option.AUTO_SPEICHERN) {
+            if (option != Option.AUTO_SPEICHERN && option != Option.WIDGET_BEIM_MINIMIEREN) { // Block G: die Widget-Option gilt auch für die App
                 assertThat(option.istGlobal()).as(option.name()).isFalse();
             }
         }

@@ -96,6 +96,8 @@ public class Navigationsleiste extends HBox {
     private BooleanSupplier tippsAn = () -> true;
 
     private Navigationsziel aktuell;
+    /** Die Seite, deren Tipps kommen (der Reiter einer Seite kann sie ändern, ohne die Seite zu wechseln). */
+    private Navigationsziel aktuellFuerTipps;
     private LeistenListe offen;
     private Scene filterSzene;
     // Gibt den Fokus an den Seiteninhalt zurück (zweites Esc); das Fenster legt fest, wie.
@@ -225,8 +227,19 @@ public class Navigationsleiste extends HBox {
         if (!art.istProfil()) {
             knopf.setMinWidth(Region.USE_PREF_SIZE); // Gruppen nie schmaler als der Text: kein "…", auch nicht bei vielen Gruppen
         }
-        knopf.setOnAction(event -> umschalten(art));
+        knopf.setOnAction(event -> {
+            java.util.Optional<Navigationsziel> direkt = direkt(art);
+            if (direkt.isPresent()) {
+                eintragWaehlen(direkt.get()); // Gruppe mit einer Seite (Lifestyle): keine Liste, gleich hin
+            } else {
+                umschalten(art);
+            }
+        });
         knopf.setOnMouseEntered(event -> {
+            if (direkt(art).isPresent()) {
+                imBereich();
+                return;
+            }
             hover.betritt(art, jetzt());
             synchronisieren();
             planen();
@@ -279,6 +292,7 @@ public class Navigationsleiste extends HBox {
      */
     public void anzeigen(Studiengang profil, Navigationsziel ziel) {
         aktuell = ziel;
+        aktuellFuerTipps = ziel;
         hover.schliessen();
         zeitgeber.stop();
         sofortSchliessen();
@@ -312,7 +326,7 @@ public class Navigationsleiste extends HBox {
     /** Zeigt den Tipp zur aktuellen Seite: {@code neu} bei einem Seitenwechsel (zuerst Tipps zu dieser Seite), sonst läuft die Diashow weiter. */
     private void tippZeigen(boolean neu) {
         tipps.setAktiv(tippsAn.getAsBoolean());
-        tippAnzeigen(neu ? tipps.seitenwechsel(aktuell, this::tippPasst) : tipps.aktualisieren(this::tippPasst));
+        tippAnzeigen(neu ? tipps.seitenwechsel(aktuellFuerTipps, this::tippPasst) : tipps.aktualisieren(this::tippPasst));
     }
 
     /** Ein Tipp kommt nur, wenn sein Bereich an ist (keine Tipps zu ausgeschalteten Seiten, kein toter Link) und er ganz passt. */
@@ -367,6 +381,18 @@ public class Navigationsleiste extends HBox {
     /** Die offene Liste (Gruppe oder Profil); null, wenn keine offen ist. */
     LeistenListe offeneListe() {
         return offen;
+    }
+
+    private static java.util.Optional<Navigationsziel> direkt(LeistenListe art) {
+        return art.istProfil() ? java.util.Optional.empty() : art.gruppe().direkt();
+    }
+
+    /** Die Seite für die Tipps wechselt ohne Seitenwechsel (Reiter einer Seite, z. B. Lifestyle → Schlaf). */
+    public void tippSeite(Navigationsziel ziel) {
+        if (ziel != null && ziel != aktuellFuerTipps) {
+            aktuellFuerTipps = ziel;
+            tippZeigen(true);
+        }
     }
 
     /** Öffnet die Liste der Gruppe oder schließt sie, wenn sie schon offen ist (Klick auf den Gruppenknopf). */

@@ -115,7 +115,12 @@ public class IcsImportService {
 
     /** Die Vorschau über alle gelesenen Dateien (in der Reihenfolge der Liste) mit den gelernten Zuordnungen. */
     public IcsVorschau.Plan vorschau(Long profilId, List<IcsVorschau.Teil> teile, boolean mitVergangenen) {
-        return IcsVorschau.bauen(teile, kalender.importBestand(profilId), module(profilId), regeln(profilId), kalender.heute(), mitVergangenen);
+        IcsVorschau.Plan plan = IcsVorschau.bauen(teile, kalender.importBestand(profilId), module(profilId), regeln(profilId), kalender.heute(),
+                mitVergangenen);
+        // Termine des aktiven Semesterplans stehen schon im Kalender: erkennen statt doppelt anlegen (F12)
+        IcsVorschau.semesterplanAbgleichen(plan, kalender.semesterplanSerien(profilId).stream()
+                .map(s -> new IcsVorschau.PlanSerie(s.modulId(), s.tag(), s.beginn(), s.endeZeit(), s.start(), s.ende())).toList());
+        return plan;
     }
 
     private static KalenderEingabe eingabe(Quelle q, Long modulId, IcsVorschau.Vorkommen v) {

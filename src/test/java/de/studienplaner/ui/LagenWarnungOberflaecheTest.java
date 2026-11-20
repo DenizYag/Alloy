@@ -110,7 +110,7 @@ class LagenWarnungOberflaecheTest {
         fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }, () -> { }));
         assertThat(fx(() -> Statusband.gezaehlt())).as("eine Warnung beim Laden").isEqualTo(vorher + 1);
         assertThat(fx(() -> Statusband.letzterTyp())).isEqualTo(MeldungBox.Typ.WARNUNG);
-        assertThat(fx(() -> Statusband.letzterText())).isEqualTo(LagenText.moduleOhneLage(1));
+        assertThat(fx(() -> Statusband.letzterText())).isEqualTo(LagenText.moduleOhneLage("B.Sc. Lage Oberflaeche", java.util.List.of("„Beispielfach Eta“ (nur SoSe)")));
 
         fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }, () -> { }));
         assertThat(fx(() -> Statusband.gezaehlt())).as("gleiche Zahl: nicht noch einmal").isEqualTo(vorher + 1);

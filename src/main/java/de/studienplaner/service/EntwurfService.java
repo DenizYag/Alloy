@@ -26,7 +26,7 @@ public class EntwurfService {
     /** Profil-Nummer für Abläufe, die ohne geöffnetes Profil starten. */
     public static final Long OHNE_PROFIL = 0L;
 
-    public enum Art { IMPORT, LERNPLAN, KLAUSUR_TERMINE, ICS_IMPORT }
+    public enum Art { IMPORT, LERNPLAN, KLAUSUR_TERMINE, ICS_IMPORT, SEMESTERPLAN }
 
     /** Ein gespeicherter Entwurf; der Schlüssel unterscheidet mehrere Entwürfe einer Art (Lernplan: die Semesternummer), sonst null. */
     public record Gespeichert(Long id, Art art, String schluessel, int schritt, String beschreibung, String daten, LocalDateTime zuletzt) {

@@ -87,6 +87,8 @@ final class JobFormular extends VBox implements TrackerFormular {
         this.beiAbbrechen = beiAbbrechen;
         this.loeschenAnfrage = loeschenAnfrage;
 
+        // Runde 8: Hinweise aus den Stammdaten (Minijob-Grenze, Mindestlohn, 20 Stunden als Werkstudent)
+        verguetung.grenzenSetzen(service.beschaeftigung(studiengangId).orElse(null), java.time.LocalDate.now().getYear());
         name.setPromptText("z. B. Kellner");
         arbeitgeber.setPromptText("z. B. Café Sonne"); // Pflicht: kein "optional"
         KalenderFormular.datumFeldEinrichten(seit);

@@ -650,7 +650,7 @@ class UiAufbauTest {
                 double unten = leiste.getHeight() - 1; // 1 px Trennlinie unter der Leiste
                 java.util.List<javafx.scene.Node> knoepfe = new ArrayList<>();
                 leiste.lookupAll(".nav-knopf").forEach(knoepfe::add);
-                org.assertj.core.api.Assertions.assertThat(knoepfe).as("Menü, drei Gruppen, Profil").hasSize(5);
+                org.assertj.core.api.Assertions.assertThat(knoepfe).as("Menü, fünf Gruppen (Block G/H: dazu Produktivität und Leben), Profil").hasSize(7);
                 for (javafx.scene.Node knopf : knoepfe) {
                     var b = leiste.sceneToLocal(knopf.localToScene(knopf.getLayoutBounds()));
                     String name = knopf instanceof javafx.scene.control.Labeled l ? l.getText() : "?";
@@ -729,6 +729,17 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
             });
             pruefe("Navigationsleiste: Listen liegen ganz im Fenster (8 px Rand), Einträge nicht abgeschnitten", () -> {
+                // Block G/H: Das künstlich schmale Fenster (420 px) fasst nur die drei Gruppen von Block E; die App ist fest 1280 px breit
+                // (dort passen alle fünf, siehe BereicheBildTest mit Zusatzgruppen). Das Register wird für diese Prüfung festgelegt.
+                AutoCloseable registerE;
+                try {
+                    registerE = de.studienplaner.service.AppBereiche.fuerTest(java.util.List.of(de.studienplaner.service.AppBereiche.STUDIUM,
+                            de.studienplaner.service.AppBereiche.KALENDER_FEST, de.studienplaner.service.AppBereiche.LERNEN,
+                            de.studienplaner.service.AppBereiche.ARBEIT));
+                } catch (RuntimeException e) {
+                    throw e;
+                }
+                try {
                 Navigationsleiste leiste = new Navigationsleiste(k -> { }, () -> { }, () -> { }, () -> { });
                 javafx.scene.layout.BorderPane wurzel = new javafx.scene.layout.BorderPane();
                 wurzel.setTop(leiste);
@@ -769,6 +780,13 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(lb.getMaxX()).isLessThanOrEqualTo(Math.max(kb.getMaxX(), lb.getMaxX()));
                 org.assertj.core.api.Assertions.assertThat(Math.abs(lb.getMaxX() - kb.getMaxX())).isLessThan(8.5);
                 leiste.schliessen();
+                } finally {
+                    try {
+                        registerE.close();
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
             });
             pruefe("Navigationsleiste (jede Seite, Listen öffnen und schließen)", () -> {
                 List<Navigationsziel> gewechselt = new ArrayList<>();
@@ -825,8 +843,10 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.MODULE);
                 gewechselt.clear();
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
+                // Block F: Der Semester-Planer ist gebaut, der Klick wechselt wie bei jeder Seite
                 leiste.eintragWaehlen(Navigationsziel.SEMESTERPLANER);
-                org.assertj.core.api.Assertions.assertThat(gewechselt).isEmpty();
+                org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.SEMESTERPLANER);
+                gewechselt.clear();
                 leiste.eintragWaehlen(Navigationsziel.KALENDER);
                 org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.KALENDER);
                 // Tastatur: Pfeil runter öffnet die Liste (Planung: Planer, Kalender, Lernplaner; der Semesterplaner ist gesperrt),
@@ -1151,6 +1171,7 @@ class UiAufbauTest {
             // immer nur ein Reiter sichtbar: "Allgemein" (Schalter Automatisch zwischenspeichern, Standard), "Anzeige" (3 Auswahlfelder und der Schalter Tipps),
             // "Lernplaner" (8 plus die Wochentage)
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Allgemein").isEmpty();
+            // der Schalter "Widget beim Minimieren zeigen" steht seit 17.11.2026 im eigenen Reiter "Widget"
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(1);
             ansicht.reiterOeffnen("Anzeige");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(3);
@@ -1158,7 +1179,7 @@ class UiAufbauTest {
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter")
                     .hasSize(1 + de.studienplaner.service.AppBereiche.abschaltbare().size());
             ansicht.reiterOeffnen("Lern-Planer");
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 5 - 1);
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 6 - 1); // Block G: eine Option mehr unter Allgemein (Widget)
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();
@@ -1803,6 +1824,26 @@ class UiAufbauTest {
             assertThat(formular.bisSichtbarFuerTest()).isTrue();
             assertThat(formular.datumBeschriftungFuerTest()).isEqualTo("Von");
             assertThat(formular.titelPlatzhalterFuerTest()).isEqualTo("z. B. Übungsblatt 3");
+        });
+        pruefe("KalenderFormular (Sport: einzelner Termin ohne Wochentage, mit „Wöchentlich“ eine Serie)", () -> {
+            KalenderFormular formular = new KalenderFormular(kalender, jobService, id, module,
+                    kalender.semesterOptionen(id), () -> { }, () -> { }, () -> 90);
+            formular.zuruecksetzen();
+            formular.artWaehlenFuerTest(KalenderArt.SPORT);
+            assertThat(formular.wochentageSichtbarFuerTest()).as("Standard: ein einzelner Termin").isFalse();
+            assertThat(formular.datumBeschriftungFuerTest()).isEqualTo("Datum");
+            formular.titelFuerTest("Beispiellauf am Abend");
+            assertThat(formular.pflichtGrundFuerTest()).isNull();
+            assertThat(formular.speichern()).isTrue();
+            EintragZeile einzeln = kalender.alleEintraege(id).stream().filter(e -> "Beispiellauf am Abend".equals(e.titel())).findFirst().orElseThrow();
+            assertThat(einzeln.eingabe().startdatum()).isEqualTo(einzeln.eingabe().enddatum());
+            formular.bearbeiten(einzeln);
+            assertThat(formular.wochentageSichtbarFuerTest()).as("Bearbeiten zeigt wieder ein Datum").isFalse();
+            formular.zuruecksetzen();
+            formular.artWaehlenFuerTest(KalenderArt.SPORT);
+            formular.woechentlichFuerTest(true);
+            assertThat(formular.wochentageSichtbarFuerTest()).as("mit „Wöchentlich“ eine Serie").isTrue();
+            assertThat(formular.pflichtGrundFuerTest()).contains("Wochentag");
         });
         pruefe("Heute-Box (zwei Überschriften, nichts doppelt, Abhak-Kreis an Lerneinheit und Übungsblatt)", () -> {
             LocalDate heute = kalender.heute();

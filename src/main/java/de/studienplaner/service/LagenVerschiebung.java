@@ -217,21 +217,26 @@ public final class LagenVerschiebung {
     }
 
     /**
-     * Beim Laden eines Profils: Wie viele Module mit fester Lage (nur WiSe oder nur SoSe) haben einen Versuch in einem Semester, das nicht
-     * zur Lage des 1. Fachsemesters passt? Nur eine Zählung, es wird nichts geändert oder verschoben (Befund Profile laden).
+     * Beim Laden eines Profils: Welche Module mit fester Lage (nur WiSe oder nur SoSe) haben einen Versuch in einem Semester, das nicht
+     * zur Lage des 1. Fachsemesters passt? Nur ein Befund, es wird nichts geändert oder verschoben (Befund Profile laden).
      */
-    public static int unpassende(List<Modul> module, Semesterlage ersteLage) {
-        int anzahl = 0;
+    public static List<Modul> unpassendeModule(List<Modul> module, Semesterlage ersteLage) {
+        List<Modul> treffer = new java.util.ArrayList<>();
         for (Modul modul : module) {
             Semesterlage lage = modul.getSemesterTyp();
             if (lage == null || lage.istUneingeschraenkt()) {
                 continue;
             }
             if (modul.getVersuche().stream().anyMatch(v -> v.getSemester() != null && !passt(v, lage, ersteLage))) {
-                anzahl++;
+                treffer.add(modul);
             }
         }
-        return anzahl;
+        return treffer;
+    }
+
+    /** Wie {@link #unpassendeModule}, nur die Anzahl. */
+    public static int unpassende(List<Modul> module, Semesterlage ersteLage) {
+        return unpassendeModule(module, ersteLage).size();
     }
 
     private static boolean passt(Versuch v, Semesterlage lage, Semesterlage neueLage) {

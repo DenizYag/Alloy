@@ -14,6 +14,8 @@ public final class BereichText {
     public static final String KALENDER = "Termine, Aufgaben und Fristen.";
     public static final String LERNEN = "Lern-Planer, Materialplan, Nachholen und Lernfortschritt.";
     public static final String ARBEIT = "Jobs, Einsätze, Stundenkonto und PDF-Export.";
+    public static final String PRODUKTIVITAET = "To-dos, Notizen, Lern-Timer und Widget.";
+    public static final String LEBEN = "Sport, Gewicht, Ernährung, Schlaf und Finanzen.";
 
     private BereichText() {
     }

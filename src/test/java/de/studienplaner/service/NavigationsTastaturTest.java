@@ -12,6 +12,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class NavigationsTastaturTest {
 
+    // Block G/H: Die Tastaturregeln werden im Register von Block E geprüft (drei Gruppen); die Gruppen von G und H prüft AppBereicheTest.
+    private AutoCloseable registerE;
+
+    @org.junit.jupiter.api.BeforeEach
+    void registerVonBlockE() {
+        registerE = AppBereiche.fuerTest(List.of(AppBereiche.STUDIUM, AppBereiche.KALENDER_FEST, AppBereiche.LERNEN, AppBereiche.ARBEIT));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void registerZurueck() throws Exception {
+        registerE.close();
+    }
+
     // Gruppen: 0 Studium, 1 Planung (Lernplaner und Semesterplaner gesperrt), 2 Arbeit.
     private static final Navigationsziel AKTUELL = Navigationsziel.MODULE;
 
@@ -74,9 +87,11 @@ class NavigationsTastaturTest {
 
     @Test
     void gesperrteEintraegeWerdenUebersprungen() {
-        // Block E: Studium: Modulbereiche (0), Module, Klausuren, Klausur-Planer, Prognose (4), Semester-Planer (5, gesperrt).
-        assertThat(taste(Taste.RUNTER, liste(0, 4)).zustand()).isEqualTo(liste(0, 0));
-        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 4));
+        // Block F: Der Semester-Planer (5) ist gebaut, es gibt keinen gesperrten Eintrag mehr: Runter von Prognose (4) landet auf ihm,
+        // von ihm geht es im Kreis zum ersten Eintrag (dieselbe Regel, die früher den gesperrten übersprang).
+        assertThat(taste(Taste.RUNTER, liste(0, 4)).zustand()).isEqualTo(liste(0, 5));
+        assertThat(taste(Taste.RUNTER, liste(0, 5)).zustand()).isEqualTo(liste(0, 0));
+        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 5));
     }
 
     @Test

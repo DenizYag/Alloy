@@ -37,10 +37,12 @@ public enum Option {
     /** Lernplaner: Standard-Ziel-Stufe (0 Rookie, 1 Boss, 2 Nerd). */
     LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
     /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
-    AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0));
+    AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
+    /** Block G: "–" legt die App in den Tray und zeigt das Widget (1, Standard); 0 = normal minimieren. Gilt für die ganze App. */
+    WIDGET_BEIM_MINIMIEREN("widget_beim_minimieren", Gruppe.WIDGET, 1, List.of(1, 0));
 
     /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). ALLGEMEIN gilt für alle Profile. */
-    public enum Gruppe { ANZEIGE, LERNPLANER, ALLGEMEIN }
+    public enum Gruppe { ANZEIGE, LERNPLANER, ALLGEMEIN, WIDGET }
 
     private final String schluessel;
     private final Gruppe gruppe;
@@ -61,7 +63,7 @@ public enum Option {
 
     /** Gilt die Option für die ganze App (gespeichert unter {@link EinstellungService#GLOBAL_ID}) statt je Profil? */
     public boolean istGlobal() {
-        return gruppe == Gruppe.ALLGEMEIN;
+        return gruppe == Gruppe.ALLGEMEIN || gruppe == Gruppe.WIDGET; // das Widget gibt es einmal für die ganze App
     }
 
     /** Eine reine Ein/Aus-Einstellung (erlaubt sind nur 1 = an und 0 = aus): Die Seite zeigt sie als Schalter statt als Auswahl. */

@@ -61,6 +61,12 @@ public final class IcsVorschau {
             return art;
         }
 
+        /** Der Anzeigename einer gespeicherten Quelle; auch für Serien des Semester-Planers (keine Datei-Quelle). */
+        public static String anzeige(String name) {
+            Quelle q = von(name);
+            return q != null ? q.anzeige() : KalenderService.QUELLE_SEMESTERPLAN.equals(name) ? "Semesterplan" : "Import";
+        }
+
         public static Quelle von(String name) {
             for (Quelle q : values()) {
                 if (q.name().equals(name)) {
@@ -71,7 +77,7 @@ public final class IcsVorschau {
         }
     }
 
-    public enum Status { NEU, SCHON, AKTUALISIEREN, PRUEFUNG, REGEL }
+    public enum Status { NEU, SCHON, AKTUALISIEREN, PRUEFUNG, REGEL, AUS_SEMESTERPLAN }
 
     /** Eine gelesene Datei mit ihrer Quelle (in der Reihenfolge der Liste). */
     public record Teil(Quelle quelle, IcsParser.Ergebnis ergebnis) {
@@ -173,7 +179,7 @@ public final class IcsVorschau {
 
         /** Kann die Zeile übernommen werden (gewählt werden)? Nur die Regel-Zeile nicht. */
         public boolean waehlbar() {
-            return status != Status.REGEL;
+            return status != Status.REGEL && status != Status.AUS_SEMESTERPLAN;
         }
 
         /** Hat der Nutzer das Modul in dieser Vorschau selbst bestimmt (gewählt oder "Keinem Modul")? Nur dann darf es ein vorhandenes ersetzen. */
@@ -385,6 +391,34 @@ public final class IcsVorschau {
         LocalDate von = teile.stream().map(t -> t.ergebnis().fruehestes()).filter(Objects::nonNull).min(LocalDate::compareTo).orElse(null);
         LocalDate bis = teile.stream().map(t -> t.ergebnis().spaetestes()).filter(Objects::nonNull).max(LocalDate::compareTo).orElse(null);
         return new Plan(teile.isEmpty() ? null : teile.get(0).quelle(), zeilen, fehlend, vergangen, extra, von, bis, zeitraeume);
+    }
+
+    /** Eine Serie des aktiven Semesterplans im Kalender (für den Abgleich, F12). */
+    public record PlanSerie(Long modulId, DayOfWeek tag, LocalTime von, LocalTime bis, LocalDate start, LocalDate ende) {
+        boolean deckt(Zeile z, LocalDate datum) {
+            return modulId != null && modulId.equals(z.modulId) && tag == z.wochentag && von != null && von.equals(z.von) && bis != null
+                    && bis.equals(z.bis) && start != null && ende != null && !datum.isBefore(start) && !datum.isAfter(ende);
+        }
+    }
+
+    /**
+     * Semester-Planer (F12): Eine neue Stine-Zeile, deren Termine alle zu einer Serie des aktiven Semesterplans passen (gleiches Modul, Wochentag,
+     * Uhrzeit, im Zeitraum der Serie), steht schon im Kalender: Status „Im Semester-Planer“, nicht gewählt und nicht wählbar (kein Doppel).
+     */
+    public static void semesterplanAbgleichen(Plan plan, List<PlanSerie> serien) {
+        if (serien.isEmpty()) {
+            return;
+        }
+        for (Zeile z : plan.zeilen()) {
+            if (z.quelle != Quelle.STINE || z.status != Status.NEU || z.modulId == null || z.vorkommen.isEmpty()) {
+                continue;
+            }
+            boolean alle = z.vorkommen.stream().allMatch(v -> serien.stream().anyMatch(s -> s.deckt(z, v.beginn.toLocalDate())));
+            if (alle) {
+                z.status = Status.AUS_SEMESTERPLAN;
+                z.gewaehlt = false;
+            }
+        }
     }
 
     /** Rechnet den Status der Zeile aus ihren Vorkommen und ihrem Modul (F4: ein eingetragener Termin ohne Modul wird "Aktualisieren", nur das Modul). */

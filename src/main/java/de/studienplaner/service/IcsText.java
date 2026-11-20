@@ -143,6 +143,7 @@ public final class IcsText {
     public static final String STATUS_AKTUALISIEREN = "Aktualisieren";
     public static final String STATUS_PRUEFUNG = "Prüfung";
     public static final String STATUS_REGEL = "Regel nicht unterstützt";
+    public static final String STATUS_SEMESTERPLAN = "Im Semester-Planer";
     public static final String STATUS_NUR_MODUL = "Modul wird ergänzt.";
 
     public static String statusKurz(IcsVorschau.Status s) {
@@ -152,6 +153,7 @@ public final class IcsText {
             case AKTUALISIEREN -> STATUS_AKTUALISIEREN;
             case PRUEFUNG -> STATUS_PRUEFUNG;
             case REGEL -> STATUS_REGEL;
+            case AUS_SEMESTERPLAN -> STATUS_SEMESTERPLAN;
         };
     }
 
@@ -162,6 +164,7 @@ public final class IcsText {
             case AKTUALISIEREN -> "Dieser Termin ist eingetragen, in der Datei aber verschoben oder geändert (Uhrzeit, Ort oder Titel). Er wird aktualisiert.";
             case PRUEFUNG -> "Das sieht nach einer Prüfung aus. Prüfungstermine übernimmst du besser im Klausur-Termin-Import (Stine).";
             case REGEL -> "Diese Wiederholungsregel wird nicht unterstützt. Der Termin wird nicht übernommen.";
+            case AUS_SEMESTERPLAN -> "Dieser Termin steht schon im Kalender, aus deinem aktiven Semesterplan. Er wird nicht doppelt angelegt.";
         };
     }
 

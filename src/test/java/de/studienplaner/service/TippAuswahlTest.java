@@ -49,7 +49,8 @@ class TippAuswahlTest {
     }
 
     @Test
-    void nachEinemSeitenwechselKommenZuerstDieTippsDerSeiteDanachDieUebrigen() {
+    void aufEinerSeiteMitEigenenTippsKommenNurDiese() {
+        // Wunsch des Nutzers (17.11.2026): keine Tipps zu anderen Seiten, solange die Seite eigene hat (vorher: danach die übrigen)
         TippAuswahl a = auswahl(A, B, C, MODUL_1, MODUL_2, PLANER);
         List<Tipp> folge = new ArrayList<>();
         folge.add(a.seitenwechsel(Navigationsziel.MODULE, null));
@@ -57,7 +58,8 @@ class TippAuswahlTest {
             folge.add(a.weiter(null));
         }
         assertThat(folge.subList(0, 2)).containsExactlyInAnyOrder(MODUL_1, MODUL_2);
-        assertThat(folge.subList(2, 6)).containsExactlyInAnyOrder(A, B, C, PLANER);
+        assertThat(folge).containsOnly(MODUL_1, MODUL_2);
+        assertThat(folge.get(2)).as("nie derselbe zweimal hintereinander").isNotEqualTo(folge.get(1));
     }
 
     @Test

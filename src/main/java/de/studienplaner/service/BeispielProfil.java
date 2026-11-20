@@ -297,6 +297,7 @@ public class BeispielProfil {
                 montag.plusWeeks(10), "Hörsaal B");
         einmalig(KalenderArt.SONSTIGES_TERMIN, "Beispielsprechstunde", null, heute, LocalTime.of(15, 0), LocalTime.of(16, 0), "Büro 12");
         einmalig(KalenderArt.SONSTIGES_TERMIN, "Beispieltreffen Lerngruppe", null, heute.plusDays(3), LocalTime.of(17, 0), LocalTime.of(18, 30), "Bibliothek");
+        einmalig(KalenderArt.SPORT, "Beispieltraining", null, heute.plusDays(1), LocalTime.of(18, 0), LocalTime.of(19, 0), "Sporthalle"); // Block H
         // Aufgaben mit Frist: abgehakt, überfällig, heute, anstehend
         aufgabe(KalenderArt.ONLINE_TEST, "Beispieltest Eins", a, heute.minusDays(20), heute.minusDays(12));
         aufgabe(KalenderArt.ONLINE_TEST, "Beispieltest Zwei", b, heute.minusDays(6), heute.minusDays(1));

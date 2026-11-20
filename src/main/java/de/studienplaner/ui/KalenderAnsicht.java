@@ -667,7 +667,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             java.util.Optional<String> quelle = kalenderService.importQuelle(zeile.id());
             if (quelle.isPresent()) { // importierter Termin: nur Modul und "Anwesenheitspflicht", Zeit und Titel kommen aus der Datei
                 importPanel = new ImportTerminPanel(kalenderService, modulService.alleModule(studiengang.getId()), zeile,
-                        de.studienplaner.service.IcsVorschau.Quelle.von(quelle.get()).anzeige(), this::formularFertig, this::beenden);
+                        de.studienplaner.service.IcsVorschau.Quelle.anzeige(quelle.get()), this::formularFertig, this::beenden);
                 importPanel.alleSetzen(importAlle);
                 links.setContent(importPanel);
                 return true;

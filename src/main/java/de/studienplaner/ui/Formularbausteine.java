@@ -133,6 +133,28 @@ final class Formularbausteine {
     }
 
     /**
+     * Frage mit zwei gleichwertigen Wegen (z. B. „Minimieren“ oder „Beenden“) ohne Abbrechen-Knopf: Das Schließen des Fensters ist der Abbruch.
+     *
+     * @return 0 oder 1 für den gewählten Weg, -1 beim Schließen
+     */
+    static int zweiWege(String titel, String text, String erster, String zweiter) {
+        ButtonType a = new ButtonType(erster, ButtonBar.ButtonData.OTHER);
+        ButtonType b = new ButtonType(zweiter, ButtonBar.ButtonData.OTHER);
+        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, a, b, ButtonType.CANCEL);
+        abfrage.setTitle(titel);
+        abfrage.setHeaderText(null);
+        // Ohne Abbruch-Knopf ließe sich das Fenster nicht schließen; er ist da, aber unsichtbar.
+        Node abbruch = abfrage.getDialogPane().lookupButton(ButtonType.CANCEL);
+        abbruch.setVisible(false);
+        abbruch.setManaged(false);
+        Button erste = (Button) abfrage.getDialogPane().lookupButton(a);
+        erste.setDefaultButton(true);
+        abfrage.setOnShown(event -> erste.requestFocus());
+        Optional<ButtonType> antwort = abfrage.showAndWait();
+        return antwort.map(t -> t == a ? 0 : t == b ? 1 : -1).orElse(-1);
+    }
+
+    /**
      * Kleiner Dialog mit einer Semester-Auswahl (nur die übergebenen, passenden Semester).
      *
      * @param beschriftung Text eines Semesters, z. B. "Semester 3 (WiSe)"
@@ -1064,6 +1086,35 @@ final class Formularbausteine {
     /** CSS-Pseudoklasse einer markierten Zelle (orange, siehe studienplaner.css). */
     static final javafx.css.PseudoClass WARNFELD = javafx.css.PseudoClass.getPseudoClass("warnfeld");
 
+    /**
+     * Runde 8: ein Geldfeld zeigt beim Verlassen (und bei Enter) den Betrag mit Tausenderpunkt und zwei Stellen: „10000“ wird „10.000,00“.
+     * Unlesbares bleibt stehen (das Formular meldet den Fehler). Für alle Geldfelder der App.
+     */
+    static void geldFeld(javafx.scene.control.TextField feld) {
+        Runnable formatieren = () -> geldText(feld.getText()).ifPresent(t -> {
+            if (!t.equals(feld.getText())) {
+                feld.setText(t);
+            }
+        });
+        feld.focusedProperty().addListener((o, a, fokus) -> {
+            if (!fokus) {
+                formatieren.run();
+            }
+        });
+        feld.addEventHandler(javafx.event.ActionEvent.ACTION, e -> formatieren.run());
+    }
+
+    /** „10000“ → „10.000,00“, „12,5“ → „12,50“, „1.234,5“ → „1.234,50“; leer oder unlesbar: leer. */
+    static java.util.Optional<String> geldText(String text) {
+        try {
+            java.math.BigDecimal b = de.studienplaner.service.ArbeitRechnung.zahlLesen(text, true, "");
+            return b == null ? java.util.Optional.empty()
+                    : java.util.Optional.of(String.format(java.util.Locale.GERMAN, "%,.2f", b.setScale(2, java.math.RoundingMode.HALF_UP)));
+        } catch (IllegalArgumentException unlesbar) {
+            return java.util.Optional.empty();
+        }
+    }
+
     /** Der Spaltentitel einer Spalte (Text oder, wie bei "Ergebnis" mit Tooltip, die Beschriftung im Kopf). */
     static String spaltenTitel(TableColumn<?, ?> spalte) {
         String titel = spalte.getText();
@@ -1291,6 +1342,15 @@ final class Formularbausteine {
     }
 
     /** Liest ein optionales Zahlenfeld: leer ergibt null, sonst die Zahl. */
+    /** Runde 8: eine ganze Zahl aus einem Text; leer oder unlesbar = null (ohne TextFormatter). */
+    static Integer optionaleZahlSicher(String text) {
+        try {
+            return text == null || text.isBlank() ? null : Integer.valueOf(text.strip());
+        } catch (NumberFormatException unlesbar) {
+            return null;
+        }
+    }
+
     static Integer optionaleZahl(TextField feld) {
         String text = feld.getText();
         if (text == null || text.isBlank()) {
@@ -1309,6 +1369,9 @@ final class Formularbausteine {
         // Für jede Zeile ruft JavaFX diese Lambda-Funktion auf: zeile.getValue() ist das Zeilenobjekt.
         // ReadOnlyObjectWrapper verpackt den Wert so, wie die Tabelle ihn erwartet.
         spalte.setCellValueFactory(zeile -> new ReadOnlyObjectWrapper<>(wert.apply(zeile.getValue())));
+        // Texte wie „14.11.2026“ oder „5,02 km“ sortieren nach Datum und Zahl, nicht nach Buchstaben (Runde 7)
+        spalte.setComparator((a, b) -> a instanceof String x && b instanceof String y ? de.studienplaner.service.AnzeigeVergleich.vergleichen(x, y)
+                : TableColumn.DEFAULT_COMPARATOR.compare(a, b));
         return spalte;
     }
 

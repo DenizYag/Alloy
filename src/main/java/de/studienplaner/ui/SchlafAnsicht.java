@@ -1,0 +1,254 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.service.LebenRechnung;
+import de.studienplaner.service.LebenService;
+import de.studienplaner.service.LebenService.SchlafZeile;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Seite „Schlaf“ (Bereich Leben): je Nacht Einschlafen und Aufwachen (über Mitternacht korrekt), Qualität 1 bis 5 Sterne optional, Dauer automatisch.
+ * Statistik: Schnitt 7 und 30 Tage, Regelmäßigkeit (Streuung der Einschlafzeit), Diagramm der Dauer. Nur von Hand, kein Import.
+ */
+final class SchlafAnsicht extends BorderPane implements Verlassbar {
+
+    private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    private Ablagefeld appleFeld;
+    /** Bezugsgröße der Schlafschuld: 8 Stunden je Nacht (ein üblicher Richtwert, keine Empfehlung). */
+    static final int SCHLAF_ZIEL_MIN = 8 * 60;
+    private final LebenService dienst;
+    private final Long profilId;
+    private final DatePicker datum = new DatePicker();
+    private final TextField ein = new TextField();
+    private final TextField auf = new TextField();
+    private final SterneWahl qualitaet = new SterneWahl();
+    private final Label dauer = new Label();
+    private final TableView<SchlafZeile> tabelle = new TableView<>();
+    private final VBox links = new VBox(12);
+    private Formularbausteine.GrundKnopf speichern;
+    private Long bearbeitet;
+    private String ausgang = "";
+
+    /** @param lifestyle für den Import aus Apple Health (Gewicht und Schlaf stehen im selben Export) */
+    SchlafAnsicht(LebenService dienst, de.studienplaner.service.LifestyleService lifestyle, Long profilId) {
+        this.dienst = dienst;
+        this.profilId = profilId;
+        setPadding(new Insets(15));
+        Ablagefeld apple = new Ablagefeld("APPLE HEALTH", LifestyleImporte.APPLE_FORMATE, LifestyleImporte.APPLE_ENDUNGEN,
+                () -> LifestyleImporte.waehlen(this, "Apple-Health-Export wählen", "Apple Health", LifestyleImporte.APPLE_ENDUNGEN).stream().findFirst()
+                        .ifPresent(f -> appleImport(lifestyle, f)), dateien -> appleImport(lifestyle, dateien.get(0)));
+        javafx.scene.control.Tooltip.install(apple, TooltipFabrik.neu(LifestyleImporte.APPLE_HILFE));
+        appleFeld = apple;
+        javafx.scene.layout.Region luecke = new javafx.scene.layout.Region();
+        javafx.scene.layout.HBox.setHgrow(luecke, javafx.scene.layout.Priority.ALWAYS);
+        javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf("Schlaf", LebenBausteine.keineBeratung()), luecke);
+        setTop(oben);
+        setCenter(links);
+        setRight(LebenBausteine.rechtsMitAblage(apple, rechts()));
+        BorderPane.setMargin(getRight(), new Insets(0, 0, 0, 16));
+        neuLaden();
+    }
+
+    private Node rechts() {
+        KalenderFormular.datumFeldEinrichten(datum);
+        HeuteDatum.einrichten(datum, () -> dienst.heute().minusDays(1)); // Abend der Nacht: gestern
+        Formularbausteine.uhrzeitFeldEinrichten(ein, true);
+        Formularbausteine.uhrzeitFeldEinrichten(auf, true);
+        qualitaet.setWert(null);
+        ein.textProperty().addListener((o, a, n) -> pruefen());
+        auf.textProperty().addListener((o, a, n) -> pruefen());
+        HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
+        speichern = Formularbausteine.speichernKnopf(knoepfe);
+        dauer.getStyleClass().add("leben-wert");
+
+        TableColumn<SchlafZeile, String> d = Formularbausteine.spalte("Nacht vom", s -> TAG.format(s.datum()));
+        TableColumn<SchlafZeile, String> z = Formularbausteine.spalte("Zeit", s -> s.einschlafen() + "–" + s.aufwachen());
+        TableColumn<SchlafZeile, String> l = Formularbausteine.spalte("Dauer", s -> LebenRechnung.stunden(s.dauer()));
+        tabelle.getColumns().add(d);
+        tabelle.getColumns().add(z);
+        tabelle.getColumns().add(l);
+        tabelle.getColumns().add(Formularbausteine.<SchlafZeile>aktionsSpalte(this::bearbeiten, this::loeschen));
+        Formularbausteine.spaltenBreiten(tabelle);
+        tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tabelle.setRowFactory(t -> {
+            TableRow<SchlafZeile> r = new TableRow<>();
+            r.setOnMouseClicked(e -> {
+                if (e.getClickCount() == 2 && !r.isEmpty()) {
+                    bearbeiten(r.getItem());
+                }
+            });
+            return r;
+        });
+        tabelle.setPlaceholder(new Label("Noch keine Nacht."));
+        HBox zeiten = new HBox(8, KalenderFormular.feld("Einschlafen", ein), KalenderFormular.feld("Aufwachen", auf));
+        VBox box = new VBox(8, Formularbausteine.abschnittskopf("Nacht"), KalenderFormular.feld("Abend der Nacht", datum), zeiten,
+                KalenderFormular.feld("Qualität (optional)", qualitaet), dauer, knoepfe, tabelle);
+        VBox.setVgrow(tabelle, Priority.ALWAYS);
+        box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
+        box.setMinWidth(LebenBausteine.RECHTS_BREITE);
+        pruefen();
+        return box;
+    }
+
+    private static String sterne(java.util.Optional<Double> schnitt) {
+        return schnitt.map(q -> LebenRechnung.zahl(q, 1) + " ★").orElse("–");
+    }
+
+    private LocalTime zeit(TextField f) {
+        try {
+            return Datumsformat.uhrzeitOptional(f.getText());
+        } catch (IllegalArgumentException falsch) {
+            return null;
+        }
+    }
+
+    private void pruefen() {
+        LocalTime e = zeit(ein);
+        LocalTime a = zeit(auf);
+        String fehler = e == null ? "Gib die Einschlafzeit an." : a == null ? "Gib die Aufwachzeit an." : e.equals(a) ? "Einschlafen und Aufwachen sind gleich." : null;
+        speichern.setFehler(fehler);
+        dauer.setText(e != null && a != null && !e.equals(a) ? "Dauer: " + LebenRechnung.stunden(LebenRechnung.dauer(e, a)) : "");
+    }
+
+    boolean speichern() {
+        pruefen();
+        String fehler = speichern.fehler();
+        if (fehler != null) {
+            FehlerKonzept.amFeld(zeit(ein) == null ? ein : auf, fehler, speichern);
+            return false;
+        }
+        try {
+            dienst.schlafSpeichern(profilId, bearbeitet, datum.getValue(), zeit(ein), zeit(auf), qualitaet.getWert());
+        } catch (IllegalArgumentException falsch) {
+            FehlerKonzept.amKnopf(falsch.getMessage(), speichern);
+            return false;
+        }
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Nacht gespeichert.");
+        leeren();
+        neuLaden();
+        return true;
+    }
+
+    private void leeren() {
+        bearbeitet = null;
+        ein.clear();
+        auf.clear();
+        qualitaet.setWert(null);
+        datum.setValue(dienst.heute().minusDays(1));
+        ausgang = stand();
+        pruefen();
+    }
+
+    private void bearbeiten(SchlafZeile s) {
+        bearbeitet = s.id();
+        datum.setValue(s.datum());
+        ein.setText(s.einschlafen().toString());
+        auf.setText(s.aufwachen().toString());
+        qualitaet.setWert(s.qualitaet());
+        ausgang = stand();
+    }
+
+    private void loeschen(SchlafZeile s) {
+        if (Formularbausteine.bestaetigen("Eintrag löschen", "Nacht vom " + TAG.format(s.datum()) + " löschen?", "Löschen")) {
+            dienst.schlafLoeschen(s.id());
+            leeren();
+            neuLaden();
+        }
+    }
+
+    private String stand() {
+        return datum.getValue() + "|" + ein.getText() + "|" + auf.getText() + "|" + qualitaet.getWert();
+    }
+
+    boolean hatAenderungen() {
+        return !stand().equals(ausgang) && !(bearbeitet == null && ein.getText().isBlank() && auf.getText().isBlank());
+    }
+
+    @Override
+    public boolean verlassenErlaubt() {
+        return FormularAuswahl.pruefen(hatAenderungen(), AenderungenDialog::fragen, this::speichern, this::leeren).weiter();
+    }
+
+    void neuLaden() {
+        List<SchlafZeile> zeilen = dienst.naechte(profilId);
+        tabelle.setItems(FXCollections.observableArrayList(zeilen));
+        links.getChildren().clear();
+        if (zeilen.isEmpty()) {
+            links.getChildren().add(LebenBausteine.leer("Trage ein, wann du eingeschlafen und aufgewacht bist. Die Seite zeigt dann den Schnitt"
+                    + " der letzten 7 und 30 Tage und wie regelmäßig du schlafen gehst.", ein::requestFocus));
+            ausgang = stand();
+            return;
+        }
+        List<LebenRechnung.Schlaf> liste = dienst.schlafListe(profilId);
+        LocalDate heute = dienst.heute();
+        List<String[]> stat = new ArrayList<>();
+        stat.add(new String[] {"Schnitt 7 Tage", LebenRechnung.schlafSchnitt(liste, heute, 7).map(LebenRechnung::stunden).orElse("–")});
+        stat.add(new String[] {"Schnitt 30 Tage", LebenRechnung.schlafSchnitt(liste, heute, 30).map(LebenRechnung::stunden).orElse("–")});
+        LebenRechnung.schlafschuld(liste, heute, 7, SCHLAF_ZIEL_MIN).ifPresent(schuld -> stat.add(new String[] {"Schlafschuld 7 Tage",
+                schuld > 0 ? LebenRechnung.stunden(schuld) + " unter 8 h je Nacht ▼" : LebenRechnung.stunden(-schuld) + " über 8 h je Nacht ▲",
+                schuld > 120 ? "leben-minus" : schuld <= 0 ? "leben-plus" : null}));
+        stat.add(new String[] {"Regelmäßigkeit", LebenRechnung.streuung(liste)
+                .map(s -> LebenRechnung.regelmaessigkeit(s) + " (± " + s + " min beim Einschlafen)").orElse("Ab zwei Nächten")});
+        stat.add(new String[] {"Qualität 7 / 30 Tage", sterne(de.studienplaner.service.LifestyleKennzahlen.qualitaet(liste, heute, 7)) + " / "
+                + sterne(de.studienplaner.service.LifestyleKennzahlen.qualitaet(liste, heute, 30))});
+        Map<LocalDate, Double> stunden = new LinkedHashMap<>();
+        zeilen.forEach(s -> stunden.put(s.datum(), LebenRechnung.runden(s.dauer() / 60.0, 1)));
+        Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
+        linien.put("Schlaf (h)", stunden);
+        javafx.scene.chart.LineChart<Number, Number> diagramm = LebenBausteine.linien("Stunden", linien);
+        JetztMarke.zeitraum(diagramm, heute.minusDays(1), heute.minusDays(1)); // die letzte Nacht steht beim Abend davor
+        ((javafx.scene.chart.NumberAxis) diagramm.getYAxis()).setTickLabelFormatter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Number h) {
+                int minuten = (int) Math.round(h.doubleValue() * 60);
+                return minuten / 60 + " h " + String.format("%02d", minuten % 60);
+            }
+
+            @Override
+            public Number fromString(String t) {
+                return 0;
+            }
+        });
+        VBox.setVgrow(diagramm, Priority.ALWAYS);
+        links.getChildren().addAll(LebenBausteine.statistik(stat), diagramm);
+        ausgang = stand();
+    }
+
+    // ---------- Tests
+
+    TextField einFuerTest() {
+        return ein;
+    }
+
+    TextField aufFuerTest() {
+        return auf;
+    }
+
+    Label dauerFuerTest() {
+        return dauer;
+    }
+
+    private void appleImport(de.studienplaner.service.LifestyleService lifestyle, java.io.File datei) {
+        LifestyleImporte.appleHealthStarten(lifestyle, profilId, datei, appleFeld, this::neuLaden);
+    }
+}

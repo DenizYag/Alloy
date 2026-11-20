@@ -85,16 +85,21 @@ class LagenWarnungTest {
     }
 
     @Test
-    void derTextNenntEinzahlUndMehrzahl() {
-        assertThat(LagenText.moduleOhneLage(1)).startsWith("1 Modul passt nicht zur Lage.");
-        assertThat(LagenText.moduleOhneLage(3)).startsWith("3 Module passen nicht zur Lage.");
-        assertThat(LagenText.moduleOhneLage(2)).doesNotContain("…");
+    void derTextNenntDieModuleUndWoManEsAendert() {
+        // Runde 7: früher nur die Anzahl („1 Modul passt nicht zur Lage“); man fand die Stelle nicht
+        String a = LagenText.modulMitLage("Beispielfach Alpha", Semesterlage.WINTER);
+        assertThat(a).isEqualTo("„Beispielfach Alpha“ (nur WiSe)");
+        // Runde 8 (Anforderung geändert): Profil steht immer davor, alle Module werden genannt (die Meldung ist ganz lesbar)
+        assertThat(LagenText.moduleOhneLage("Beispielprofil", List.of(a))).isEqualTo(
+                "Profil „Beispielprofil“: Im falschen Semester geplant: „Beispielfach Alpha“ (nur WiSe). Ändern unter Studium › Module (Versuch ✎).");
+        String b = LagenText.modulMitLage("Beispielfach Beta", Semesterlage.SOMMER);
+        assertThat(LagenText.moduleOhneLage("P", List.of(a, b, a, b))).contains("Beispielfach Beta").doesNotContain("weitere").doesNotContain("…");
     }
 
     @Test
     void ohneStudienbeginnGibtEsNichtsZuMelden() {
         Studiengang p = service.profilAnlegen("Lage ohne Beginn", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
-        assertThat(service.moduleOhneLagenpassung(p.getId())).isZero();
+        assertThat(service.moduleOhneLagenpassung(p.getId())).isEmpty();
     }
 
     @Test
@@ -109,11 +114,11 @@ class LagenWarnungTest {
         m.setSemesterTyp(Semesterlage.SOMMER);
         modulRepository.save(m);
 
-        assertThat(service.moduleOhneLagenpassung(p.getId())).isEqualTo(1);
+        assertThat(service.moduleOhneLagenpassung(p.getId())).hasSize(1);
 
         Studiengang geladen = service.alleProfile(HEUTE).stream().filter(s -> s.getId().equals(p.getId())).findFirst().orElseThrow();
         assertThat(geladen.getErsteSemesterLage()).as("das Laden ändert die Lage nicht").isEqualTo(Semesterlage.WINTER);
         assertThat(modulService.versuche(modulId)).as("das Laden verschiebt keinen Versuch").extracting(v -> v.semester()).containsExactly(3);
-        assertThat(service.moduleOhneLagenpassung(p.getId())).as("wiederholbar, ohne Folgen").isEqualTo(1);
+        assertThat(service.moduleOhneLagenpassung(p.getId())).as("wiederholbar, ohne Folgen").hasSize(1);
     }
 }

@@ -35,6 +35,22 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @org.junit.jupiter.api.Tag("ui")
 class BereicheBildTest {
+    // Block G/H: Diese Prüfungen gelten dem Register von Block E (drei Gruppen); die Gruppen von G und H prüfen AppBereicheTest und
+    // ProduktivLebenUiTest. Gleiche Prüfungen, nur das Register ist festgelegt.
+    static final java.util.List<de.studienplaner.service.AppBereich> REGISTER_E = java.util.List.of(de.studienplaner.service.AppBereiche.STUDIUM, de.studienplaner.service.AppBereiche.KALENDER_FEST,
+            de.studienplaner.service.AppBereiche.LERNEN, de.studienplaner.service.AppBereiche.ARBEIT);
+    private AutoCloseable registerE;
+
+    @org.junit.jupiter.api.BeforeEach
+    void registerVonBlockE() {
+        registerE = de.studienplaner.service.AppBereiche.fuerTest(REGISTER_E);
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void registerZurueckE() throws Exception {
+        registerE.close();
+    }
+
 
     /** Drei künftige Gruppen (Produktivität, Leben, Reserve), nur hier registriert; Seiten aus dem Bestand. */
     private static AppBereich zusatz(String schluessel, String name) {
@@ -114,7 +130,7 @@ class BereicheBildTest {
         ImportAnsichtTest.imFxThread(() -> {
             Map<String, Double> heute = leistePruefen("leiste-heute", "Informatik", 3);
             assertThat(heute.keySet()).contains("Studium", "Planung", "Arbeit");
-            List<AppBereich> mehr = new ArrayList<>(AppBereiche.STANDARD);
+            List<AppBereich> mehr = new ArrayList<>(REGISTER_E);
             mehr.add(zusatz("PRODUKTIVITAET", "Produktivität"));
             mehr.add(zusatz("LEBEN", "Leben"));
             mehr.add(zusatz("RESERVE", "Reserve"));

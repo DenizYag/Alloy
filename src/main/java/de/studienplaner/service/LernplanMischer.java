@@ -38,6 +38,15 @@ public final class LernplanMischer {
      */
     public static Optional<List<Einheit>> mische(LernOptionen o, List<Belegt> belegt, List<Einheit> einheiten, Set<Einheit> fest,
                                                  Map<Long, LocalDate> pruefung, LocalDate ab, long startwert) {
+        return mische(o, belegt, einheiten, fest, pruefung, ab, startwert, List.of());
+    }
+
+    /**
+     * Wie oben; {@code fremde} sind Lerneinheiten, die neben dem Vorschlag im Kalender stehen bleiben (von Hand, anderer Plan). Sie werden nie
+     * bewegt und stehen nicht im Ergebnis, zählen aber bei jeder Platzsuche wie gelegte Einheiten (Module pro Tag, Limit, Pausen).
+     */
+    public static Optional<List<Einheit>> mische(LernOptionen o, List<Belegt> belegt, List<Einheit> einheiten, Set<Einheit> fest,
+                                                 Map<Long, LocalDate> pruefung, LocalDate ab, long startwert, List<Einheit> fremde) {
         List<Einheit> beweglich = new ArrayList<>(einheiten.stream().filter(e -> !fest.contains(e)).toList());
         if (beweglich.isEmpty()) {
             return Optional.empty();
@@ -55,7 +64,12 @@ public final class LernplanMischer {
                 Collections.shuffle(tage, zufall);
                 Optional<Einheit> platz = Optional.empty();
                 for (LocalDate tag : tage) {
-                    platz = Verteilerregeln.ersterPlatz(o, belegt, ergebnis, alt.modulId(), alt.dauerMinuten(), tag, tag, false);
+                    List<Einheit> andere = ergebnis;
+                    if (!fremde.isEmpty()) {
+                        andere = new ArrayList<>(ergebnis);
+                        andere.addAll(fremde);
+                    }
+                    platz = Verteilerregeln.ersterPlatz(o, belegt, andere, alt.modulId(), alt.dauerMinuten(), tag, tag, false);
                     if (platz.isPresent()) {
                         break;
                     }

@@ -20,7 +20,20 @@
     <properties>
         <java.version>21</java.version>
         <javafx.version>21.0.5</javafx.version>
+        <!-- Anzahl paralleler JVMs für die Logik-Tests (die UI-Tests laufen immer in einer) -->
+        <testforks>4</testforks>
+        <ui.ueberspringen>false</ui.ueberspringen>
     </properties>
+
+    <profiles>
+        <!-- mvn -q test -Pschnell: nur die Logik-Tests (ohne Tag "ui") -->
+        <profile>
+            <id>schnell</id>
+            <properties>
+                <ui.ueberspringen>true</ui.ueberspringen>
+            </properties>
+        </profile>
+    </profiles>
 
     <dependencies>
         <!-- Benutzeroberfläche: JavaFX (Fenster, Buttons, TreeView, ...) -->
@@ -75,10 +88,31 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+                <!-- Zwei Läufe: erst die Logik-Tests parallel in mehreren JVMs (jede mit eigener In-Memory-Datenbank), dann die JavaFX-Tests
+                     (Tag "ui") seriell in einer JVM. Nur Logik: mvn -q test -Pschnell. Eine Klasse: mvn -q test -Dtest=Klasse (läuft im passenden Lauf). -->
                 <configuration>
                     <redirectTestOutputToFile>true</redirectTestOutputToFile>
                     <trimStackTrace>true</trimStackTrace>
+                    <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+                    <excludedGroups>ui</excludedGroups>
+                    <forkCount>${testforks}</forkCount>
+                    <reuseForks>true</reuseForks>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>ui-tests</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${ui.ueberspringen}</skip>
+                            <groups>ui</groups>
+                            <excludedGroups>none</excludedGroups>
+                            <forkCount>1</forkCount>
+                            <reportNameSuffix>ui</reportNameSuffix>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

@@ -379,6 +379,8 @@
     -kal-moodle-frist-streifen: #B070C0;
     -kal-klausur: #EDA9A9;
     -kal-klausur-streifen: #D26565;
+    -kal-sport: #F2F2D2;
+    -kal-sport-streifen: #A8A86A;
     -gruppe-frueher-grund: #FFE3B8;
     -gruppe-frueher-text: #7A4F00;
     -monat-frueher-grund: #FFEFD2;
@@ -1069,6 +1071,7 @@
 
 /* Rechtspanel: Fußzeile mit den Knöpfen "… hinzufügen" fest unten, der Inhalt darüber scrollt. */
 .panel-scroll,
+.panel-scroll:focused,
 .panel-scroll > .viewport {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
@@ -2203,4 +2206,1402 @@
 }
 .table-view .column-header.spalte-kopf-klein .label {
     -fx-font-size: 11px;
+}
+
+/* Block G: überfälliges To-do (Orange = Altes/Offenes, Kontrast 5,6 : 1 auf Weiß) */
+.todo-ueberfaellig {
+    -fx-text-fill: -meldung-warnung;
+    -fx-font-weight: bold;
+}
+
+/* Block G: Lern-Timer (Anzeige der Zeit groß, in der App und im Widget) */
+.timer-zeit {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+}
+
+.timer-frage {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+/* Block H: Diagramme und Statistik im Bereich Leben (Farben nur hier) */
+.leben-diagramm .chart-plot-background {
+    -fx-background-color: white;
+}
+
+.leben-diagramm .chart-legend {
+    -fx-background-color: transparent;
+}
+
+.leben-wert {
+    -fx-font-weight: bold;
+}
+
+/* Plus/Minus nie nur Farbe: der Text trägt +, −, ▲, ▼ */
+.leben-plus {
+    -fx-text-fill: #2E7D32;
+}
+
+.leben-minus {
+    -fx-text-fill: -konto-minus;
+}
+
+/* Block G, überarbeitet: Widget im Stil eines Tamagotchi – runder Körper, ruhige dunkle Fläche, innen helle kleine „Bildschirme“ je Teil;
+   kurze Schilder als Hervorhebung. Kontrast der Schrift auf #1B1640 über 12 : 1, auf den Teilen (#2A2358) über 9 : 1. */
+.widget {
+    -fx-background-color: linear-gradient(to bottom, #2B2266, #17123A);
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(179, 157, 219, 0.55);
+    -fx-border-width: 1.5;
+    -fx-border-radius: 20;
+    -fx-padding: 14 16 18 16;
+    -fx-effect: dropshadow(gaussian, rgba(20, 10, 60, 0.55), 18, 0.15, 0, 4);
+}
+
+.widget .label,
+.widget .text {
+    -fx-text-fill: #EDE7F6;
+}
+
+.widget-titel {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #D1C4E9;
+}
+
+.widget-rund {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 20;
+    -fx-min-width: 26;
+    -fx-min-height: 26;
+    -fx-pref-width: 26;
+    -fx-pref-height: 26;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.widget-rund:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.20);
+}
+
+.widget-symbol {
+    -fx-fill: transparent;
+    -fx-stroke: #EDE7F6;
+    -fx-stroke-width: 2.4;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.widget-teil {
+    -fx-background-color: #2A2358;
+    -fx-background-radius: 16;
+    -fx-padding: 10 12 10 12;
+}
+
+.widget-schild {
+    -fx-background-color: #7C4DFF;
+    -fx-background-radius: 10;
+    -fx-padding: 1 8 1 8;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.widget .widget-zahl {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #80DEEA;
+}
+
+.widget .widget-merkmal {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #80DEEA;
+}
+
+.widget .widget-merkmal-alt {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFB74D;
+}
+
+.widget .widget-text {
+    -fx-font-size: 12px;
+}
+
+.widget .widget-leer {
+    -fx-font-size: 12px;
+    -fx-text-fill: #B39DDB;
+}
+
+.widget .combo-box {
+    -fx-background-color: #2A2358;
+    -fx-background-radius: 12;
+    -fx-border-color: rgba(179, 157, 219, 0.5);
+    -fx-border-radius: 12;
+}
+
+.widget .combo-box .list-cell,
+.widget .combo-box-base > .list-cell.auswahl-platzhalter {
+    -fx-background-color: transparent;
+    -fx-text-fill: #EDE7F6;
+}
+
+.widget .combo-box .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.widget .combo-box .arrow {
+    -fx-background-color: #D1C4E9;
+}
+
+.widget .button {
+    -fx-background-color: #3B2F82;
+    -fx-text-fill: #EDE7F6;
+    -fx-background-radius: 12;
+}
+
+.widget .button:hover {
+    -fx-background-color: #4C3DA3;
+}
+
+.widget .text-field {
+    -fx-background-color: #2A2358;
+    -fx-text-fill: #EDE7F6;
+    -fx-prompt-text-fill: #9E8FD0;
+    -fx-background-radius: 10;
+}
+
+/* Lern-Timer als Stoppuhr (App und Widget) */
+.stoppuhr-blatt {
+    -fx-fill: #FFFFFF;
+    -fx-stroke: #E3E7EC;
+    -fx-stroke-width: 1;
+}
+
+.stoppuhr-krone {
+    -fx-fill: #B0BEC5;
+}
+
+.stoppuhr-spur {
+    -fx-fill: transparent;
+    -fx-stroke: #E3EEF9;
+}
+
+.stoppuhr-bogen {
+    -fx-fill: transparent;
+    -fx-stroke: #90AFD4;
+    -fx-stroke-line-cap: round;
+}
+
+.stoppuhr-bogen:laeuft {
+    -fx-stroke: #1565C0;
+}
+
+.stoppuhr-strich {
+    -fx-stroke: #CFD8DC;
+    -fx-stroke-width: 1.5;
+}
+
+.stoppuhr-strich-gross {
+    -fx-stroke: #90A4AE;
+    -fx-stroke-width: 2.5;
+    -fx-stroke-line-cap: round;
+}
+
+.stoppuhr-zeit {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.stoppuhr-zeit-klein {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.widget .stoppuhr-blatt {
+    -fx-fill: #1E1848;
+    -fx-stroke: rgba(179, 157, 219, 0.35);
+}
+
+.widget .stoppuhr-spur {
+    -fx-stroke: #3B2F82;
+}
+
+.widget .stoppuhr-bogen {
+    -fx-stroke: #9575CD;
+}
+
+.widget .stoppuhr-bogen:laeuft {
+    -fx-stroke: #80DEEA;
+}
+
+.widget .stoppuhr-strich {
+    -fx-stroke: #4C3DA3;
+}
+
+.widget .stoppuhr-strich-gross {
+    -fx-stroke: #9575CD;
+}
+
+.widget .stoppuhr-zeit-klein {
+    -fx-text-fill: #EDE7F6;
+}
+
+.widget .stoppuhr-krone {
+    -fx-fill: #9575CD;
+}
+
+.timer-knopf {
+    -fx-background-radius: 20;
+    -fx-min-height: 40;
+    -fx-padding: 8 16 8 14;
+    -fx-graphic-text-gap: 8;
+    -fx-cursor: hand;
+}
+
+.timer-symbol {
+    -fx-fill: -token-text;
+}
+
+.timer-start {
+    -fx-background-color: #1565C0;
+    -fx-text-fill: #FFFFFF;
+}
+
+.timer-start .timer-symbol {
+    -fx-fill: #FFFFFF;
+}
+
+.timer-start:disabled {
+    -fx-opacity: 0.45;
+}
+
+.widget .timer-knopf {
+    -fx-min-width: 40;
+    -fx-min-height: 40;
+    -fx-pref-width: 40;
+    -fx-pref-height: 40;
+    -fx-padding: 0;
+    -fx-background-radius: 20;
+}
+
+.widget .timer-symbol {
+    -fx-fill: #EDE7F6;
+}
+
+.widget .timer-start {
+    -fx-background-color: #80DEEA;
+}
+
+.widget .timer-start .timer-symbol {
+    -fx-fill: #17123A;
+}
+
+/* Lifestyle: Übersicht mit Karten je Thema und „Auf einen Blick“ */
+.lifestyle-karte {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 12;
+    -fx-padding: 10 12 10 12;
+    -fx-cursor: hand;
+}
+
+.lifestyle-karte:hover, .lifestyle-karte:focused {
+    -fx-border-color: #1976D2;
+    -fx-effect: dropshadow(gaussian, rgba(25,118,210,0.20), 12, 0.0, 0, 3);
+}
+
+.lifestyle-karte-titel {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text-grau;
+}
+
+.lifestyle-karte-wert {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.lifestyle-karte-zeile {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+/* Runde 6: Veränderung zum letzten Eintrag unter dem großen Wert (▲/▼ immer dabei); grün/rot über leben-plus/leben-minus */
+.lifestyle-karte-aenderung {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text-grau;
+}
+
+.lifestyle-karte-aenderung.leben-plus {
+    -fx-text-fill: #2E7D32;
+}
+
+.lifestyle-karte-aenderung.leben-minus {
+    -fx-text-fill: -konto-minus;
+}
+
+.lifestyle-hinweis {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: -token-text;
+}
+
+/* Etwas passt nicht zusammen (z. B. Sparrate höher als der Überschuss): Orange = Offenes, mit Rand statt nur Farbe */
+.lifestyle-warnung {
+    -fx-background-color: #FFF3E0;
+    -fx-background-radius: 8;
+    -fx-border-color: #F57C00;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-radius: 8 0 0 8;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: #3E2723;
+}
+
+/* Unterreiter (z. B. Lifestyle › Gewicht › Verlauf, Körper, Ernährung): kleiner als die Reiter darüber */
+.unter-reiter .reiter-knopf {
+    -fx-font-size: 12px;
+    -fx-padding: 3 10 3 10;
+}
+
+/* Lern-Timer-Seite: die Stoppuhr auf einer ruhigen Karte */
+.timer-flaeche {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 20;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 20;
+    -fx-padding: 24 32 24 32;
+}
+
+/* Einstellungen › Widget: Karten zum Ziehen und die Vorschau auf ruhigem Grund */
+.widget-einstellung {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 10;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 10;
+    -fx-padding: 8 12 8 10;
+}
+
+.widget-einstellung:ziel {
+    -fx-border-color: #1565C0;
+    -fx-border-width: 2 1 1 1;
+}
+
+.widget-griff {
+    -fx-font-size: 16px;
+    -fx-text-fill: -token-text-grau;
+    -fx-cursor: move;
+}
+
+.widget-vorschau {
+    -fx-background-color: #ECEFF1;
+    -fx-background-radius: 16;
+}
+
+/* Sterne (Schlafqualität): leer grau umrandet, an gelb-orange gefüllt; nie nur Farbe (die Form ist gefüllt oder leer) */
+.stern {
+    -fx-fill: transparent;
+    -fx-stroke: #90A4AE;
+    -fx-stroke-width: 1.5;
+    -fx-stroke-line-join: round;
+}
+
+.stern:an {
+    -fx-fill: #FFB300;
+    -fx-stroke: #F57C00;
+}
+
+.sterne-wahl:focused .stern {
+    -fx-stroke: #1565C0;
+}
+
+/* To-dos als Karten: Kreis zum Abhaken, Text, Schilder (Blau = heute, Orange = überfällig, Grau = später), ruhige Liste ohne Streifen */
+.todo-liste,
+.todo-liste:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.todo-liste .list-cell,
+.todo-liste .list-cell:filled:selected,
+.todo-liste .list-cell:filled:hover {
+    -fx-background-color: transparent;
+    -fx-padding: 3 2 3 0;
+}
+
+.todo-karte {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 10;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 10;
+    -fx-padding: 8 10 8 12;
+}
+
+.todo-liste .list-cell:filled:hover .todo-karte {
+    -fx-border-color: #90CAF9;
+}
+
+.todo-liste .list-cell:filled:selected .todo-karte {
+    -fx-border-color: #1565C0;
+}
+
+.todo-kreis {
+    -fx-min-width: 22;
+    -fx-min-height: 22;
+    -fx-pref-width: 22;
+    -fx-pref-height: 22;
+    -fx-max-width: 22;
+    -fx-max-height: 22;
+    -fx-padding: 0;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-border-width: 2;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.todo-kreis-aus {
+    -fx-background-color: -token-flaeche;
+    -fx-border-color: #90A4AE;
+}
+
+.todo-kreis-aus:hover {
+    -fx-border-color: #2E7D32;
+}
+
+.todo-kreis-an {
+    -fx-background-color: #2E7D32;
+    -fx-border-color: #2E7D32;
+    -fx-text-fill: white;
+}
+
+.todo-text {
+    -fx-font-size: 13px;
+}
+
+.todo-text-erledigt {
+    -fx-font-size: 13px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.todo-text-erledigt .text {
+    -fx-strikethrough: true;
+}
+
+.todo-schild {
+    -fx-background-radius: 10;
+    -fx-padding: 2 8 2 8;
+    -fx-font-size: 11px;
+}
+
+.todo-schild-normal {
+    -fx-background-color: #ECEFF1;
+    -fx-text-fill: #37474F;
+}
+
+.todo-schild-heute {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-text-fill: -token-aktiv-text;
+}
+
+.todo-schild-alt {
+    -fx-background-color: #FFF3E0;
+    -fx-text-fill: #7A4F00;
+}
+
+.todo-schild-modul {
+    -fx-background-color: #EDE7F6;
+    -fx-text-fill: #4527A0;
+}
+
+/* Diagramme im Lifestyle (überarbeitet): ruhiges Raster, kräftige Linien, Farben mit Bedeutung (Blau = aktueller Wert, Orange = Mittel
+   oder Vergleich, Grün = Ziel), Achsen ohne Striche */
+.leben-diagramm .chart-horizontal-grid-lines {
+    -fx-stroke: #EEF1F4;
+    -fx-stroke-dash-array: null;
+}
+
+.leben-diagramm .axis-tick-mark,
+.leben-diagramm .axis-minor-tick-mark {
+    -fx-stroke: transparent;
+}
+
+.leben-diagramm .axis {
+    -fx-tick-label-fill: -token-text-grau;
+}
+
+.leben-diagramm .chart-series-line {
+    -fx-stroke-width: 2px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.leben-diagramm .default-color0.chart-series-line {
+    -fx-stroke: #1565C0;
+}
+
+.leben-diagramm .default-color1.chart-series-line {
+    -fx-stroke: #F57C00;
+}
+
+.leben-diagramm .default-color2.chart-series-line {
+    -fx-stroke: #2E7D32;
+    -fx-stroke-dash-array: 6 4;
+}
+
+/* Runde 8: Vermögensaufbau ohne Rendite: „Eingezahlt“ (orange) liegt genau auf „Vermögen“ (blau); gestrichelt und das Blau breiter, so sind beide zu sehen */
+.vermoegen-diagramm .default-color0.chart-series-line {
+    -fx-stroke-width: 4px;
+}
+
+.vermoegen-diagramm .default-color1.chart-series-line {
+    -fx-stroke-dash-array: 6 6;
+}
+
+.leben-diagramm .default-color0.chart-line-symbol {
+    -fx-background-color: #1565C0, white;
+}
+
+.leben-diagramm .default-color1.chart-line-symbol {
+    -fx-background-color: #F57C00, white;
+}
+
+.leben-diagramm .default-color2.chart-line-symbol {
+    -fx-background-color: #2E7D32, white;
+}
+
+.leben-diagramm .chart-bar {
+    -fx-background-color: #64B5F6;
+    -fx-background-radius: 6 6 0 0;
+}
+
+.leben-diagramm .chart-legend-item {
+    -fx-text-fill: -token-text-grau;
+    -fx-font-size: 12px;
+}
+
+/* Legende über Diagrammen: gleiche Farben wie die Linien (Blau, Orange, Grün) */
+.legende-0 {
+    -fx-text-fill: #1565C0;
+}
+
+.legende-1 {
+    -fx-text-fill: #F57C00;
+}
+
+.legende-2 {
+    -fx-text-fill: #2E7D32;
+}
+
+/* Prognose als gestrichelte Fortsetzung (Finanzen › Auswertung, Kredite, Vermögen) */
+.mit-prognose .default-color1.chart-series-line {
+    -fx-stroke-dash-array: 8 6;
+}
+
+/* Lifestyle-Diagramme ruhiger: kleine Punkte (beim Darüberfahren größer, Tooltip mit Datum und Wert), keine Rahmen, leise Achsen */
+.leben-diagramm {
+    -fx-padding: 4 8 0 0;
+}
+
+.leben-diagramm .chart-plot-background {
+    -fx-background-color: white;
+}
+
+.leben-diagramm .chart-content {
+    -fx-padding: 8 12 4 4;
+}
+
+.leben-diagramm .chart-line-symbol {
+    -fx-background-radius: 6;
+    -fx-padding: 3.5px;
+}
+
+.leben-diagramm-dicht .chart-line-symbol {
+    -fx-opacity: 0;
+}
+
+.leben-diagramm-dicht .chart-line-symbol:hover {
+    -fx-opacity: 1;
+}
+
+.leben-diagramm-dicht .chart-legend-item-symbol {
+    -fx-opacity: 1;
+}
+
+.leben-diagramm .chart-line-symbol:hover {
+    -fx-padding: 5px;
+    -fx-cursor: hand;
+}
+
+.leben-diagramm .axis {
+    -fx-tick-label-font-size: 11px;
+    -fx-border-color: transparent;
+}
+
+.leben-diagramm .axis:left {
+    -fx-border-color: transparent;
+}
+
+.leben-diagramm .axis:bottom {
+    -fx-border-color: #CFD8DC transparent transparent transparent;
+}
+
+.leben-diagramm .axis-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.leben-diagramm .chart-vertical-zero-line,
+.leben-diagramm .chart-horizontal-zero-line {
+    -fx-stroke: transparent;
+}
+
+.leben-diagramm .chart-bar:hover {
+    -fx-background-color: #1E88E5;
+}
+
+/* Strecke eines Laufs (nur Linie, keine Karte): Start gefüllt (Grün = erledigt/los), Ziel als Ring */
+.strecke-flaeche {
+    -fx-background-color: #F5F7FA;
+    -fx-background-radius: 12;
+}
+
+.strecke-linie {
+    -fx-stroke: #1565C0;
+    -fx-stroke-width: 3;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-fill: transparent;
+}
+
+.strecke-start {
+    -fx-fill: #2E7D32;
+}
+
+.strecke-ziel {
+    -fx-fill: white;
+    -fx-stroke: #C62828;
+    -fx-stroke-width: 2.5;
+}
+
+/* Sichtbares Ablagefeld für Importe: gestrichelter Rahmen von Anfang an, Text in der Mitte; Hover und Ziehen machen ihn blau */
+.ablagefeld {
+    -fx-border-color: #90A4AE;
+    -fx-border-width: 2;
+    -fx-border-style: segments(8, 6);
+    -fx-border-radius: 12;
+    -fx-background-color: #F7F9FC;
+    -fx-background-radius: 12;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+}
+
+.ablagefeld:hover,
+.ablagefeld:focused {
+    -fx-border-color: #1565C0;
+    -fx-background-color: #F0F5FC;
+}
+
+.ablagefeld:datei-ziel {
+    -fx-border-color: #1565C0;
+    -fx-background-color: #E3EEFB;
+}
+
+.ablagefeld-was {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #546E7A;
+}
+
+.ablagefeld-symbol {
+    -fx-font-size: 18px;
+    -fx-text-fill: #1565C0;
+}
+
+.ablagefeld-titel {
+    -fx-font-weight: bold;
+    -fx-text-fill: #0D2B45;
+}
+
+/* Übersicht › Zuletzt importiert: je Importfeld eine Gruppe mit den letzten drei */
+.import-gruppe {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 8;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 8;
+    -fx-padding: 8 10 8 10;
+}
+
+.import-gruppe-titel {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #546E7A;
+}
+
+.import-verlauf-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: #424242;
+}
+
+.ablagefeld-formate {
+    -fx-font-size: 12px;
+    -fx-text-fill: #616161;
+}
+
+/* Ziehen und Ablegen von Dateien: die Seite zeigt einen gestrichelten blauen Rahmen, solange eine passende Datei darüber ist */
+.datei-ablage:datei-ziel {
+    -fx-border-color: #1565C0;
+    -fx-border-width: 2;
+    -fx-border-style: segments(8, 6);
+    -fx-border-radius: 12;
+}
+
+/* Notizen: Karten links (Titel, Vorschau, Datum, Modul), rechts ein ruhiger Editor mit großem Titel */
+.notiz-liste,
+.notiz-liste:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.notiz-liste .list-cell,
+.notiz-liste .list-cell:filled:selected,
+.notiz-liste .list-cell:filled:hover {
+    -fx-background-color: transparent;
+    -fx-padding: 3 4 3 0;
+}
+
+.notiz-karte {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 10;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 10;
+    -fx-padding: 10 12 10 12;
+}
+
+.notiz-liste .list-cell:filled:hover .notiz-karte {
+    -fx-border-color: #90CAF9;
+}
+
+.notiz-liste .list-cell:filled:selected .notiz-karte {
+    -fx-border-color: #1565C0;
+    -fx-background-color: -token-aktiv-eintrag;
+}
+
+.notiz-karte-titel {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.notiz-karte-vorschau {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.notiz-karte-datum {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.notiz-editor {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 12;
+    -fx-padding: 16 20 16 20;
+}
+
+.notiz-titel,
+.notiz-titel:focused {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent -token-rand transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 4 0 8 0;
+}
+
+.notiz-text,
+.notiz-text .content {
+    -fx-font-size: 14px;
+    -fx-background-color: -token-flaeche;
+}
+
+.notiz-text {
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+}
+
+.notiz-suche {
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+}
+
+/* Widget, Runde 2: die Auswahlliste des Timers öffnet dunkel (vorher helle Schrift auf Weiß), Hover-Fenster, Haken, Fortschrittsbalken */
+.widget .combo-box-popup .list-view {
+    -fx-background-color: #2A2358;
+    -fx-border-color: rgba(179, 157, 219, 0.5);
+}
+
+.widget .combo-box-popup .list-view .list-cell {
+    -fx-background-color: #2A2358;
+    -fx-text-fill: #EDE7F6;
+    -fx-padding: 6 10 6 10;
+}
+
+.widget .combo-box-popup .list-view .list-cell:hover,
+.widget .combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: #4C3DA3;
+    -fx-text-fill: #FFFFFF;
+}
+
+.widget-popup {
+    -fx-padding: 12 14 12 14;
+}
+
+.widget .widget-haken {
+    -fx-text-fill: #EDE7F6;
+    -fx-font-size: 12px;
+}
+
+.widget .widget-haken .box {
+    -fx-background-color: #2A2358;
+    -fx-border-color: #9575CD;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.widget .widget-haken:selected .mark {
+    -fx-background-color: #80DEEA;
+}
+
+.widget .widget-balken .track {
+    -fx-background-color: #1E1848;
+    -fx-background-radius: 6;
+}
+
+.widget .widget-balken .bar {
+    -fx-background-color: #80DEEA;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+}
+
+.widget .stoppuhr-zeit-klein {
+    -fx-font-size: 20px;
+}
+
+/* To-dos: der Überblick rechts als ruhige Karte */
+.todo-ueberblick {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 12;
+    -fx-padding: 12 16 16 16;
+}
+
+/* Runde 5: „Auf einen Blick“ als Karten oben auf der Übersicht – linker Farbstreifen und Symbol nach Art (nie nur Farbe) */
+.blick-karte {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-rand -token-rand -token-rand #1976D2;
+    -fx-border-width: 1 1 1 4;
+    -fx-border-radius: 12;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+}
+
+.blick-karte:hover, .blick-karte:focused {
+    -fx-effect: dropshadow(gaussian, rgba(25,118,210,0.20), 12, 0.0, 0, 3);
+}
+
+.blick-gut {
+    -fx-border-color: -token-rand -token-rand -token-rand #2E7D32;
+}
+
+.blick-achtung {
+    -fx-border-color: -token-rand -token-rand -token-rand #E65100;
+}
+
+.blick-symbol {
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-max-width: 20;
+    -fx-max-height: 20;
+    -fx-alignment: center;
+    -fx-background-radius: 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+    -fx-background-color: #1976D2;
+}
+
+.blick-symbol-gut {
+    -fx-background-color: #2E7D32;
+}
+
+.blick-symbol-achtung {
+    -fx-background-color: #BF360C;
+}
+
+.blick-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text;
+}
+
+/* Runde 5: rechte Spalte zum Aufklappen (Klappspalte) */
+.button.klapp-knopf {
+    -fx-background-color: -token-feld-rand, -token-aktiv-grund;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+    -fx-padding: 8 12 8 12;
+}
+
+.button.klapp-knopf:hover {
+    -fx-background-color: -token-fokus, -token-aktiv-grund;
+}
+
+.klapp-kopf {
+    -fx-padding: 8 0 2 0;
+    -fx-cursor: hand;
+}
+
+.klapp-titel {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #546E7A;
+}
+
+/* Runde 5: Zeiger der Liniendiagramme (DiagrammZeiger) und markiertes Linienende */
+.zeiger-linie {
+    -fx-stroke: #90A4AE;
+    -fx-stroke-width: 1;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.leben-diagramm .chart-line-symbol.zeiger-aktiv,
+.leben-diagramm-dicht .chart-line-symbol.zeiger-aktiv {
+    -fx-opacity: 1;
+    -fx-padding: 5px;
+}
+
+.leben-diagramm .chart-line-symbol.linien-ende,
+.leben-diagramm-dicht .chart-line-symbol.linien-ende {
+    -fx-opacity: 1;
+    -fx-padding: 5px;
+}
+
+/* Runde 5: Strecke auf der Karte (OpenStreetMap, nur wenn eingeschaltet) */
+.strecke-linie-karte {
+    -fx-stroke: #1565C0;
+    -fx-stroke-width: 4;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+    -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.9), 3, 0.6, 0, 0);
+}
+
+.karte-quelle {
+    -fx-font-size: 10px;
+    -fx-text-fill: #424242;
+    -fx-background-color: rgba(255,255,255,0.8);
+    -fx-padding: 0 4 0 4;
+}
+
+/* Runde 5: Laufen – Antwort oben farbig (nie nur Farbe: der Satz sagt es), Bestzeit-Zeilen fett */
+.lauf-antwort {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 8;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-radius: 8;
+    -fx-text-fill: -token-text;
+}
+
+.lauf-antwort-gut {
+    -fx-background-color: #E8F5E9;
+    -fx-border-color: #2E7D32;
+}
+
+.lauf-antwort-achtung {
+    -fx-background-color: #FFF3E0;
+    -fx-border-color: #E65100;
+}
+
+.lauf-antwort-info {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-border-color: #1976D2;
+}
+
+.table-row-cell:bestzeit .table-cell {
+    -fx-font-weight: bold;
+}
+
+/* Runde 5: Kategorie in der Zeile – flach, erst beim Darüberfahren als Feld zu erkennen */
+.combo-box.kategorie-wahl {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.combo-box.kategorie-wahl:hover, .combo-box.kategorie-wahl:focused {
+    -fx-background-color: -token-feld-rand, -token-flaeche;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6;
+}
+
+.combo-box.kategorie-wahl .text-field {
+    -fx-background-color: transparent;
+    -fx-padding: 2 4 2 4;
+}
+
+.scroll-pane.klapp-rollen,
+.scroll-pane.klapp-rollen > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* Runde 6: aktueller Zeitraum in allen Lifestyle-Diagrammen (JetztMarke), Farbe wie der aktuelle Monat in den Einsätzen; dazu das Wort „jetzt“ */
+.jetzt-band {
+    -fx-background-color: -monat-aktuell-grund;
+    -fx-border-color: -gruppe-aktuell-grund;
+    -fx-border-width: 0 1 0 1;
+}
+
+.jetzt-text {
+    -fx-font-size: 10px;
+    -fx-text-fill: -gruppe-aktuell-text;
+}
+
+/* Runde 8: „heute“ steht über der Fläche; dafür oben 16 px Platz statt 10 */
+.mit-jetzt .chart-content {
+    -fx-padding: 16 10 10 10;
+}
+
+/* Runde 6: Finanz-Kategorien als Bubbles, acht ruhige Farben (KategorieFarbe); dunkle Schrift auf hellem Grund, Kontrast über 4,5 : 1 */
+.kategorie-bubble {
+    -fx-background-radius: 12;
+    -fx-padding: 1 8 1 8;
+    -fx-font-size: 12px;
+}
+
+.combo-box.kategorie-feld {
+    -fx-background-radius: 12;
+}
+
+/* Runde 7: 30 Kategorie-Farben (Farbton i * 7 * 12 Grad, zwei Helligkeiten im Wechsel); Schrift dunkel im selben Ton, Kontrast >= 4,5 : 1 */
+.kategorie-bubble.kategorie-farbe-0, .combo-box.kategorie-farbe-0 {
+    -fx-background-color: #F7D4D4;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-0, .combo-box.kategorie-farbe-0 .text-field, .combo-box.kategorie-farbe-0 > .list-cell {
+    -fx-text-fill: #570F0F;
+}
+
+.kategorie-bubble.kategorie-farbe-1, .combo-box.kategorie-farbe-1 {
+    -fx-background-color: #DCF3BA;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-1, .combo-box.kategorie-farbe-1 .text-field, .combo-box.kategorie-farbe-1 > .list-cell {
+    -fx-text-fill: #3A570F;
+}
+
+.kategorie-bubble.kategorie-farbe-2, .combo-box.kategorie-farbe-2 {
+    -fx-background-color: #D4F7F0;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-2, .combo-box.kategorie-farbe-2 .text-field, .combo-box.kategorie-farbe-2 > .list-cell {
+    -fx-text-fill: #0F5748;
+}
+
+.kategorie-bubble.kategorie-farbe-3, .combo-box.kategorie-farbe-3 {
+    -fx-background-color: #C5BAF3;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-3, .combo-box.kategorie-farbe-3 .text-field, .combo-box.kategorie-farbe-3 > .list-cell {
+    -fx-text-fill: #1E0F57;
+}
+
+.kategorie-bubble.kategorie-farbe-4, .combo-box.kategorie-farbe-4 {
+    -fx-background-color: #F7D4E2;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-4, .combo-box.kategorie-farbe-4 .text-field, .combo-box.kategorie-farbe-4 > .list-cell {
+    -fx-text-fill: #570F2C;
+}
+
+.kategorie-bubble.kategorie-farbe-5, .combo-box.kategorie-farbe-5 {
+    -fx-background-color: #F3F3BA;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-5, .combo-box.kategorie-farbe-5 .text-field, .combo-box.kategorie-farbe-5 > .list-cell {
+    -fx-text-fill: #57570F;
+}
+
+.kategorie-bubble.kategorie-farbe-6, .combo-box.kategorie-farbe-6 {
+    -fx-background-color: #D4F7E2;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-6, .combo-box.kategorie-farbe-6 .text-field, .combo-box.kategorie-farbe-6 > .list-cell {
+    -fx-text-fill: #0F572C;
+}
+
+.kategorie-bubble.kategorie-farbe-7, .combo-box.kategorie-farbe-7 {
+    -fx-background-color: #BAC5F3;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-7, .combo-box.kategorie-farbe-7 .text-field, .combo-box.kategorie-farbe-7 > .list-cell {
+    -fx-text-fill: #0F1E57;
+}
+
+.kategorie-bubble.kategorie-farbe-8, .combo-box.kategorie-farbe-8 {
+    -fx-background-color: #F7D4F0;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-8, .combo-box.kategorie-farbe-8 .text-field, .combo-box.kategorie-farbe-8 > .list-cell {
+    -fx-text-fill: #570F48;
+}
+
+.kategorie-bubble.kategorie-farbe-9, .combo-box.kategorie-farbe-9 {
+    -fx-background-color: #F3DCBA;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-9, .combo-box.kategorie-farbe-9 .text-field, .combo-box.kategorie-farbe-9 > .list-cell {
+    -fx-text-fill: #573A0F;
+}
+
+.kategorie-bubble.kategorie-farbe-10, .combo-box.kategorie-farbe-10 {
+    -fx-background-color: #D4F7D4;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-10, .combo-box.kategorie-farbe-10 .text-field, .combo-box.kategorie-farbe-10 > .list-cell {
+    -fx-text-fill: #0F570F;
+}
+
+.kategorie-bubble.kategorie-farbe-11, .combo-box.kategorie-farbe-11 {
+    -fx-background-color: #BADCF3;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-11, .combo-box.kategorie-farbe-11 .text-field, .combo-box.kategorie-farbe-11 > .list-cell {
+    -fx-text-fill: #0F3A57;
+}
+
+.kategorie-bubble.kategorie-farbe-12, .combo-box.kategorie-farbe-12 {
+    -fx-background-color: #F0D4F7;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-12, .combo-box.kategorie-farbe-12 .text-field, .combo-box.kategorie-farbe-12 > .list-cell {
+    -fx-text-fill: #480F57;
+}
+
+.kategorie-bubble.kategorie-farbe-13, .combo-box.kategorie-farbe-13 {
+    -fx-background-color: #F3C5BA;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-13, .combo-box.kategorie-farbe-13 .text-field, .combo-box.kategorie-farbe-13 > .list-cell {
+    -fx-text-fill: #571E0F;
+}
+
+.kategorie-bubble.kategorie-farbe-14, .combo-box.kategorie-farbe-14 {
+    -fx-background-color: #E2F7D4;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-14, .combo-box.kategorie-farbe-14 .text-field, .combo-box.kategorie-farbe-14 > .list-cell {
+    -fx-text-fill: #2C570F;
+}
+
+.kategorie-bubble.kategorie-farbe-15, .combo-box.kategorie-farbe-15 {
+    -fx-background-color: #BAF3F3;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-15, .combo-box.kategorie-farbe-15 .text-field, .combo-box.kategorie-farbe-15 > .list-cell {
+    -fx-text-fill: #0F5757;
+}
+
+.kategorie-bubble.kategorie-farbe-16, .combo-box.kategorie-farbe-16 {
+    -fx-background-color: #E2D4F7;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-16, .combo-box.kategorie-farbe-16 .text-field, .combo-box.kategorie-farbe-16 > .list-cell {
+    -fx-text-fill: #2C0F57;
+}
+
+.kategorie-bubble.kategorie-farbe-17, .combo-box.kategorie-farbe-17 {
+    -fx-background-color: #F3BAC5;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-17, .combo-box.kategorie-farbe-17 .text-field, .combo-box.kategorie-farbe-17 > .list-cell {
+    -fx-text-fill: #570F1E;
+}
+
+.kategorie-bubble.kategorie-farbe-18, .combo-box.kategorie-farbe-18 {
+    -fx-background-color: #F0F7D4;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-18, .combo-box.kategorie-farbe-18 .text-field, .combo-box.kategorie-farbe-18 > .list-cell {
+    -fx-text-fill: #48570F;
+}
+
+.kategorie-bubble.kategorie-farbe-19, .combo-box.kategorie-farbe-19 {
+    -fx-background-color: #BAF3DC;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-19, .combo-box.kategorie-farbe-19 .text-field, .combo-box.kategorie-farbe-19 > .list-cell {
+    -fx-text-fill: #0F573A;
+}
+
+.kategorie-bubble.kategorie-farbe-20, .combo-box.kategorie-farbe-20 {
+    -fx-background-color: #D4D4F7;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-20, .combo-box.kategorie-farbe-20 .text-field, .combo-box.kategorie-farbe-20 > .list-cell {
+    -fx-text-fill: #0F0F57;
+}
+
+.kategorie-bubble.kategorie-farbe-21, .combo-box.kategorie-farbe-21 {
+    -fx-background-color: #F3BADC;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-21, .combo-box.kategorie-farbe-21 .text-field, .combo-box.kategorie-farbe-21 > .list-cell {
+    -fx-text-fill: #570F3A;
+}
+
+.kategorie-bubble.kategorie-farbe-22, .combo-box.kategorie-farbe-22 {
+    -fx-background-color: #F7F0D4;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-22, .combo-box.kategorie-farbe-22 .text-field, .combo-box.kategorie-farbe-22 > .list-cell {
+    -fx-text-fill: #57480F;
+}
+
+.kategorie-bubble.kategorie-farbe-23, .combo-box.kategorie-farbe-23 {
+    -fx-background-color: #BAF3C5;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-23, .combo-box.kategorie-farbe-23 .text-field, .combo-box.kategorie-farbe-23 > .list-cell {
+    -fx-text-fill: #0F571E;
+}
+
+.kategorie-bubble.kategorie-farbe-24, .combo-box.kategorie-farbe-24 {
+    -fx-background-color: #D4E2F7;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-24, .combo-box.kategorie-farbe-24 .text-field, .combo-box.kategorie-farbe-24 > .list-cell {
+    -fx-text-fill: #0F2C57;
+}
+
+.kategorie-bubble.kategorie-farbe-25, .combo-box.kategorie-farbe-25 {
+    -fx-background-color: #F3BAF3;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-25, .combo-box.kategorie-farbe-25 .text-field, .combo-box.kategorie-farbe-25 > .list-cell {
+    -fx-text-fill: #570F57;
+}
+
+.kategorie-bubble.kategorie-farbe-26, .combo-box.kategorie-farbe-26 {
+    -fx-background-color: #F7E2D4;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-26, .combo-box.kategorie-farbe-26 .text-field, .combo-box.kategorie-farbe-26 > .list-cell {
+    -fx-text-fill: #572C0F;
+}
+
+.kategorie-bubble.kategorie-farbe-27, .combo-box.kategorie-farbe-27 {
+    -fx-background-color: #C5F3BA;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-27, .combo-box.kategorie-farbe-27 .text-field, .combo-box.kategorie-farbe-27 > .list-cell {
+    -fx-text-fill: #1E570F;
+}
+
+.kategorie-bubble.kategorie-farbe-28, .combo-box.kategorie-farbe-28 {
+    -fx-background-color: #D4F0F7;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-28, .combo-box.kategorie-farbe-28 .text-field, .combo-box.kategorie-farbe-28 > .list-cell {
+    -fx-text-fill: #0F4857;
+}
+
+.kategorie-bubble.kategorie-farbe-29, .combo-box.kategorie-farbe-29 {
+    -fx-background-color: #DCBAF3;
+    -fx-background-radius: 12;
+}
+.kategorie-bubble.kategorie-farbe-29, .combo-box.kategorie-farbe-29 .text-field, .combo-box.kategorie-farbe-29 > .list-cell {
+    -fx-text-fill: #3A0F57;
+}
+
+
+/* Runde 6: großer Wert einer Kachel in Grün oder Rot (Vorzeichen +/− steht immer dabei) */
+.lifestyle-karte-wert.leben-plus {
+    -fx-text-fill: #2E7D32;
+}
+
+.lifestyle-karte-wert.leben-minus {
+    -fx-text-fill: -konto-minus;
+}
+
+/* Runde 7: Fixkosten-Fenster: die noch nicht gebündelten Fixkosten leicht ausgegraut */
+.fix-frei .table-row-cell .table-cell {
+    -fx-text-fill: -text-grau;
+}
+.fix-frei .table-row-cell:selected .table-cell {
+    -fx-text-fill: -fx-selection-bar-text;
+}
+
+/* Runde 7: Infos zu deiner Situation: ein Stil für alle Hinweise, die Wichtigkeit zeigen nur die Zeichen (⚠⚠, ⚠, ℹ) */
+.tipp-zeile {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+}
+.tipp-zeile > .label {
+    -fx-text-fill: -token-text;
+}
+.tipp-zeile > .tipp-zeichen-warnung {
+    -fx-text-fill: #B23C17;
+    -fx-font-weight: bold;
+}
+.tipp-zeile > .tipp-zeichen-info {
+    -fx-text-fill: -gruppe-aktuell-text;
+}
+
+/* Runde 8: Zahnrad rechts im Kopf „Auf einen Blick“ (Grenzen festlegen) */
+.zahnrad-knopf {
+    -fx-font-size: 16px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.zahnrad-knopf:hover {
+    -fx-text-fill: #212121;
+}
+
+/* Runde 8: ⓘ = beim Hovern steht mehr da (Bündel, ursprünglicher Name) */
+.hover-hinweis {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-padding: 0 0 0 4;
+}
+
+/* Runde 8: ein Bündel als Ziel beim Ziehen (Fixkosten) */
+.buendel-ziel {
+    -fx-padding: 2 4 2 4;
+    -fx-background-radius: 6;
+}
+
+.buendel-ziel:ziel {
+    -fx-background-color: -monat-aktuell-grund;
+}
+
+/* Runde 8: rote Schrift in einem Satz (Text-Knoten, z. B. der spätere Monat ohne Zusatzbetrag); das Wort „erst“ steht immer dabei */
+.text-minus {
+    -fx-fill: -konto-minus;
 }

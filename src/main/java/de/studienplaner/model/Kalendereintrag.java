@@ -126,6 +126,11 @@ public class Kalendereintrag {
     @Column(name = "blockiert_lernzeit")
     private Boolean blockiertLernzeit;
 
+    // Lern-Timer: der zuletzt erreichte Stand ("Bis Seite 12"); null = keiner.
+    @Column(name = "lern_stand", length = 100)
+    private String lernStand;
+
+
     /** Für JPA. */
     protected Kalendereintrag() {
     }
@@ -211,4 +216,6 @@ public class Kalendereintrag {
     }
     public Job getJob() { return job; }
     public void setJob(Job job) { this.job = job; }
+    public String getLernStand() { return lernStand; }
+    public void setLernStand(String lernStand) { this.lernStand = lernStand; }
 }

@@ -9,6 +9,8 @@ public enum KalenderArt {
     UEBUNG("Übung", KalenderTyp.FESTER_TERMIN, true, true),
     ARBEIT("Arbeit", KalenderTyp.FESTER_TERMIN, false, true),
     SONSTIGES_TERMIN("Sonstiger Termin", KalenderTyp.FESTER_TERMIN, false, true),
+    // Block H: eigener Sporttermin (fester Termin, zählt als Pause zwischen zwei Modulen); importierte Trainings kommen nie in den Kalender.
+    SPORT("Sport", KalenderTyp.FESTER_TERMIN, false, true),
     // Eine Lerneinheit ist ein einzelner fester Termin zu einem Modul (Lernplaner, Entscheidung y); sie hat den Erledigt-Haken.
     LERNEINHEIT("Lerneinheit", KalenderTyp.FESTER_TERMIN, true, false),
     UEBUNGSBLATT("Übungsblatt", KalenderTyp.WOECHENTLICHE_AUFGABE, true, false),
@@ -72,8 +74,8 @@ public enum KalenderArt {
         return typ != KalenderTyp.FESTER_TERMIN;
     }
 
-    /** Arten, deren Termin als Pause zwischen zwei Modulen zählt (reine Konstante, kein Datenbankfeld; bisher setzt keine Art sie). */
-    private static final java.util.Set<KalenderArt> PAUSEN = java.util.EnumSet.noneOf(KalenderArt.class);
+    /** Arten, deren Termin als Pause zwischen zwei Modulen zählt (reine Konstante, kein Datenbankfeld; Sport). */
+    private static final java.util.Set<KalenderArt> PAUSEN = java.util.EnumSet.of(SPORT);
 
     /** Zählt ein Termin dieser Art als Pause zwischen zwei Modulen (das nächste Modul braucht dann nur 60 Minuten Abstand)? */
     public boolean zaehltAlsPause() {

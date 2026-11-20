@@ -202,6 +202,7 @@ class TagesBox extends VBox {
         // Überfällig (nur am heutigen Tag): Lerneinheiten und Übungsblätter mit vorbeigegangener Frist, abhakbar; steht über allem anderen.
         if (tag.equals(heute)) {
             gruppeZeigen(de.studienplaner.service.LernHeuteText.UEBERFAELLIG_TITEL, ueberfaelligQuelle.get(), jetzt);
+            todosZeigen();
         }
         if (zeilen.isEmpty()) {
             Label leer = new Label("Für diesen Tag ist nichts geplant.");
@@ -215,6 +216,42 @@ class TagesBox extends VBox {
         TagesZeilen.Gruppen gruppen = TagesZeilen.gruppen(zeilen);
         gruppeZeigen(LernplanText.GRUPPE_LERNEN, gruppen.lernen(), jetzt);
         gruppeZeigen(LernplanText.GRUPPE_TERMINE, gruppen.termine(), jetzt);
+    }
+
+    // Block G: fällige und überfällige To-dos (nur am heutigen Tag, nur bei eingeschaltetem Bereich Produktivität; StudienplanerFx setzt die Quelle)
+    private java.util.function.Supplier<List<de.studienplaner.service.ProduktivService.ToDoZeile>> todoQuelle = List::of;
+    private java.util.function.Consumer<Long> todoErledigt = id -> { };
+
+    void todosSetzen(java.util.function.Supplier<List<de.studienplaner.service.ProduktivService.ToDoZeile>> quelle,
+                     java.util.function.Consumer<Long> erledigt) {
+        this.todoQuelle = quelle;
+        this.todoErledigt = erledigt;
+        anzeigen();
+    }
+
+    private void todosZeigen() {
+        List<de.studienplaner.service.ProduktivService.ToDoZeile> todos = todoQuelle.get();
+        if (todos.isEmpty()) {
+            return;
+        }
+        Label kopfZeile = new Label(de.studienplaner.service.ProduktivText.HEUTE_TITEL);
+        kopfZeile.getStyleClass().add("heute-gruppe");
+        eintraege.getChildren().add(kopfZeile);
+        for (de.studienplaner.service.ProduktivService.ToDoZeile t : todos) {
+            Button fertig = Formularbausteine.symbolKnopf("✓", "Erledigt", "aktion-bearbeiten");
+            fertig.setOnAction(e -> {
+                todoErledigt.accept(t.id());
+                anzeigen();
+            });
+            Label text = new Label(t.text() + (t.ueberfaellig() ? " (überfällig)" : ""));
+            text.setWrapText(true);
+            if (t.ueberfaellig()) {
+                text.getStyleClass().add("todo-ueberfaellig");
+            }
+            HBox zeile = new HBox(6, fertig, text);
+            zeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+            eintraege.getChildren().add(zeile);
+        }
     }
 
     private void gruppeZeigen(String ueberschrift, List<TagesZeile> zeilen, LocalDateTime jetzt) {

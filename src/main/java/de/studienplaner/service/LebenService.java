@@ -1,0 +1,1089 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.FinanzEintrag;
+import de.studienplaner.model.GewichtEintrag;
+import de.studienplaner.model.SchlafEintrag;
+import de.studienplaner.model.TrainingSatz;
+import de.studienplaner.repository.FinanzEintragRepository;
+import de.studienplaner.repository.GewichtEintragRepository;
+import de.studienplaner.repository.SchlafEintragRepository;
+import de.studienplaner.repository.TrainingSatzRepository;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * Bereich Leben (Block H): Gewicht, Schlaf, Training (nur Import), Körperdaten und Finanzen eines Profils. Alle Werte bleiben lokal; dieser
+ * Dienst loggt nichts. Rechnen tut {@link LebenRechnung}, Lesen der Importdatei {@link TrainingImport}.
+ */
+@Service
+@Transactional
+public class LebenService {
+
+    public record GewichtZeile(Long id, LocalDate datum, double kg) { }
+
+    public record SchlafZeile(Long id, LocalDate datum, LocalTime einschlafen, LocalTime aufwachen, Integer qualitaet, int dauer) { }
+
+    /** Körperdaten für den Rechner; null = noch nicht eingetragen. */
+    public record Koerper(Integer groesseCm, Integer alter, LebenRechnung.Geschlecht geschlecht, LebenRechnung.Aktivitaet aktivitaet) {
+        public boolean vollstaendig() {
+            return groesseCm != null && alter != null && geschlecht != null && aktivitaet != null;
+        }
+    }
+
+    public record ImportZahlen(int neu, int doppelt) { }
+
+    public static final List<String> STANDARD_KATEGORIEN = List.of("Miete", "Essen", "Lernmaterial", "Mobilität", "Freizeit", "Job", "Sonstiges");
+    public static final BigDecimal BETRAG_MAX = new BigDecimal("1000000");
+    private static final String KOERPER = "KOERPER";
+    private static final String ZUORDNUNG = "FITNESS_ZUORDNUNG";
+
+    private final GewichtEintragRepository gewichte;
+    private final SchlafEintragRepository schlaf;
+    private final TrainingSatzRepository training;
+    private final FinanzEintragRepository finanzen;
+    private final EinstellungService einstellungen;
+    private final de.studienplaner.repository.LaufEintragRepository laeufe;
+    private final de.studienplaner.repository.FinanzPlanRepository plaene;
+    private final Clock uhr;
+    private final de.studienplaner.repository.ImportProtokollRepository protokoll;
+    private final de.studienplaner.repository.FinanzRegelRepository regeln;
+    private final de.studienplaner.repository.FinanzMerkerRepository merker;
+
+    public LebenService(GewichtEintragRepository gewichte, SchlafEintragRepository schlaf, TrainingSatzRepository training,
+                        FinanzEintragRepository finanzen, EinstellungService einstellungen,
+                        de.studienplaner.repository.LaufEintragRepository laeufe,
+                        de.studienplaner.repository.FinanzPlanRepository plaene, ObjectProvider<Clock> uhr,
+                        de.studienplaner.repository.ImportProtokollRepository protokoll,
+                        de.studienplaner.repository.FinanzRegelRepository regeln,
+                        de.studienplaner.repository.FinanzMerkerRepository merker) {
+        this.merker = merker;
+        this.protokoll = protokoll;
+        this.regeln = regeln;
+        this.plaene = plaene;
+        this.laeufe = laeufe;
+        this.gewichte = gewichte;
+        this.schlaf = schlaf;
+        this.training = training;
+        this.finanzen = finanzen;
+        this.einstellungen = einstellungen;
+        this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.SUPPORTS)
+    public LocalDate heute() {
+        return LocalDate.now(uhr);
+    }
+
+    // ---------------------------------------------------------------- Letzte Importe
+
+    /** So viele Importe bleiben je Profil gespeichert (die Übersicht zeigt je Art die letzten drei). */
+    static final int VERLAUF_MAX = 60;
+
+    /** Merkt sich einen Import für die Übersicht (Art und Zahlen, nie Dateiname oder Inhalt). */
+    public ImportZahlen gemerkt(Long profilId, String art, ImportZahlen z) {
+        importMerken(profilId, art, ImportVerlauf.zahlenText(z.neu(), z.doppelt()));
+        return z;
+    }
+
+    /** Eigene Tabelle (import_protokoll): ein langer Text oder viele Importe lassen den Import nie scheitern. Ältere über VERLAUF_MAX fallen weg. */
+    public void importMerken(Long profilId, String art, String text) {
+        merken(profilId, new de.studienplaner.model.ImportProtokoll(profilId, java.time.LocalDateTime.now(uhr), art, text));
+    }
+
+    private void merken(Long profilId, de.studienplaner.model.ImportProtokoll eintrag) {
+        protokoll.save(eintrag);
+        List<de.studienplaner.model.ImportProtokoll> alle = protokoll.findByStudiengangIdOrderByZeitDescIdDesc(profilId);
+        if (alle.size() > VERLAUF_MAX) {
+            protokoll.deleteAll(alle.subList(VERLAUF_MAX, alle.size()));
+        }
+    }
+
+    /** Alle gemerkten Importe, neuester zuerst. */
+    @Transactional(readOnly = true)
+    public List<ImportVerlauf.Eintrag> importVerlauf(Long profilId) {
+        return protokoll.findByStudiengangIdOrderByZeitDescIdDesc(profilId).stream()
+                .map(p -> new ImportVerlauf.Eintrag(p.getZeit(), p.getArt(), p.getText() == null ? "" : p.getText(),
+                        p.getKonto() == null ? p.getArt() : p.getKonto(), p.getVon() == null ? null : FinanzMuster.zeitraumText(p.getVon(), p.getBis())))
+                .toList();
+    }
+
+    /** Ein importierter Kontoauszug für die Liste auf der Finanzseite: Konto, Monat (erster bis letzter Buchungstag) und wann. */
+    public record Auszug(String konto, LocalDate von, LocalDate bis, java.time.LocalDateTime zeit, String text) { }
+
+    /** Die letzten {@code anzahl} Kontoauszug-Importe (mit Konto und Zeitraum), neuester zuerst. */
+    @Transactional(readOnly = true)
+    public List<Auszug> auszuege(Long profilId, int anzahl) {
+        return protokoll.findByStudiengangIdOrderByZeitDescIdDesc(profilId).stream().filter(p -> p.getKonto() != null && p.getVon() != null)
+                .limit(anzahl).map(p -> new Auszug(p.getKonto(), p.getVon(), p.getBis(), p.getZeit(), p.getText() == null ? "" : p.getText())).toList();
+    }
+
+    public java.time.LocalDateTime jetzt() {
+        return java.time.LocalDateTime.now(uhr);
+    }
+
+    // ---------------------------------------------------------------- Gewicht
+
+    @Transactional(readOnly = true)
+    public List<GewichtZeile> gewichte(Long profilId) {
+        return gewichte.findByStudiengangId(profilId).stream().map(g -> new GewichtZeile(g.getId(), g.getDatum(), g.getKg().doubleValue()))
+                .sorted(Comparator.comparing(GewichtZeile::datum).reversed()).toList();
+    }
+
+    public List<LebenRechnung.Gewicht> gewichtListe(Long profilId) {
+        return gewichte(profilId).stream().map(g -> new LebenRechnung.Gewicht(g.datum(), g.kg())).toList();
+    }
+
+    /** Hinweis vor dem Speichern (mehr als 3 kg zum letzten Eintrag); leer = kein Hinweis. */
+    @Transactional(readOnly = true)
+    public Optional<String> gewichtHinweis(Long profilId, Long id, LocalDate datum, double kg) {
+        return LebenRechnung.gewichtHinweis(gewichte(profilId).stream().filter(g -> !g.id().equals(id))
+                .map(g -> new LebenRechnung.Gewicht(g.datum(), g.kg())).toList(), datum, kg);
+    }
+
+    /** @throws IllegalArgumentException bei unmöglichem Gewicht oder ohne Datum */
+    public Long gewichtSpeichern(Long profilId, Long id, LocalDate datum, double kg) {
+        if (datum == null) {
+            throw new IllegalArgumentException("Wähle ein Datum.");
+        }
+        LebenRechnung.gewichtFehler(kg).ifPresent(f -> {
+            throw new IllegalArgumentException(f);
+        });
+        GewichtEintrag e = id == null ? new GewichtEintrag(profilId) : gewichte.findById(id).orElseThrow(LebenService::fehlt);
+        e.setDatum(datum);
+        e.setKg(BigDecimal.valueOf(kg).setScale(1, RoundingMode.HALF_UP));
+        return gewichte.save(e).getId();
+    }
+
+    /** Gewichte aus Apple Health: ein Tag, der schon ein Gewicht hat, bleibt unverändert; unmögliche Werte fallen weg. */
+    public ImportZahlen gewichteImportieren(Long profilId, List<AppleHealthImport.Gewicht> liste) {
+        Set<LocalDate> tage = new HashSet<>();
+        gewichte.findByStudiengangId(profilId).forEach(g -> tage.add(g.getDatum()));
+        int neu = 0;
+        int doppelt = 0;
+        for (AppleHealthImport.Gewicht g : liste) {
+            if (LebenRechnung.gewichtFehler(g.kg()).isPresent() || !tage.add(g.datum())) {
+                doppelt++;
+                continue;
+            }
+            gewichtSpeichern(profilId, null, g.datum(), g.kg());
+            neu++;
+        }
+        return new ImportZahlen(neu, doppelt);
+    }
+
+    public void gewichtLoeschen(Long id) {
+        gewichte.deleteById(id);
+    }
+
+    /** Das Zielgewicht (optional); leer = keins. */
+    @Transactional(readOnly = true)
+    public Optional<Double> zielgewicht(Long profilId) {
+        return einstellungen.datenLesen(profilId, "ZIELGEWICHT").flatMap(t -> {
+            try {
+                return Optional.of(Double.parseDouble(t));
+            } catch (NumberFormatException unlesbar) {
+                return Optional.empty();
+            }
+        });
+    }
+
+    /** null löscht das Ziel. @throws IllegalArgumentException bei unmöglichem Gewicht */
+    public void zielgewichtSetzen(Long profilId, Double kg) {
+        if (kg != null) {
+            LebenRechnung.gewichtFehler(kg).ifPresent(f -> {
+                throw new IllegalArgumentException(f);
+            });
+        }
+        einstellungen.datenSetzen(profilId, "ZIELGEWICHT", kg == null ? null : String.valueOf(LebenRechnung.runden(kg, 1)));
+    }
+
+    // ---------------------------------------------------------------- Schlaf
+
+    @Transactional(readOnly = true)
+    public List<SchlafZeile> naechte(Long profilId) {
+        return schlaf.findByStudiengangId(profilId).stream()
+                .map(s -> new SchlafZeile(s.getId(), s.getDatum(), s.getEinschlafen(), s.getAufwachen(), s.getQualitaet(),
+                        LebenRechnung.dauer(s.getEinschlafen(), s.getAufwachen())))
+                .sorted(Comparator.comparing(SchlafZeile::datum).reversed()).toList();
+    }
+
+    public List<LebenRechnung.Schlaf> schlafListe(Long profilId) {
+        return naechte(profilId).stream().map(s -> new LebenRechnung.Schlaf(s.datum(), s.einschlafen(), s.aufwachen(), s.qualitaet())).toList();
+    }
+
+    public Long schlafSpeichern(Long profilId, Long id, LocalDate datum, LocalTime einschlafen, LocalTime aufwachen, Integer qualitaet) {
+        if (datum == null || einschlafen == null || aufwachen == null) {
+            throw new IllegalArgumentException("Gib Datum, Einschlafen und Aufwachen an.");
+        }
+        if (qualitaet != null && (qualitaet < 1 || qualitaet > 5)) {
+            throw new IllegalArgumentException("Die Qualität liegt zwischen 1 und 5.");
+        }
+        if (einschlafen.equals(aufwachen)) {
+            throw new IllegalArgumentException("Einschlafen und Aufwachen sind gleich.");
+        }
+        SchlafEintrag e = id == null ? new SchlafEintrag(profilId) : schlaf.findById(id).orElseThrow(LebenService::fehlt);
+        e.setDatum(datum);
+        e.setEinschlafen(einschlafen);
+        e.setAufwachen(aufwachen);
+        e.setQualitaet(qualitaet);
+        return schlaf.save(e).getId();
+    }
+
+    /** Nächte aus Apple Health: eine Nacht, die schon eingetragen ist (gleicher Abend), bleibt unverändert. */
+    public ImportZahlen naechteImportieren(Long profilId, List<AppleHealthImport.Nacht> liste) {
+        Set<LocalDate> abende = new HashSet<>();
+        schlaf.findByStudiengangId(profilId).forEach(n -> abende.add(n.getDatum()));
+        int neu = 0;
+        int doppelt = 0;
+        for (AppleHealthImport.Nacht n : liste) {
+            if (n.einschlafen().equals(n.aufwachen()) || !abende.add(n.datum())) {
+                doppelt++;
+                continue;
+            }
+            schlafSpeichern(profilId, null, n.datum(), n.einschlafen(), n.aufwachen(), null);
+            neu++;
+        }
+        return new ImportZahlen(neu, doppelt);
+    }
+
+    public void schlafLoeschen(Long id) {
+        schlaf.deleteById(id);
+    }
+
+    // ---------------------------------------------------------------- Training
+
+    @Transactional(readOnly = true)
+    public List<LebenRechnung.Satz> saetze(Long profilId) {
+        return training.findByStudiengangId(profilId).stream()
+                .map(t -> new LebenRechnung.Satz(t.getDatum(), t.getUebung(), t.getGewichtKg().doubleValue(), t.getWiederholungen(), t.getSaetze(),
+                        t.getDauerMin()))
+                .sorted(Comparator.comparing(LebenRechnung.Satz::datum)).toList();
+    }
+
+    /**
+     * Übernimmt die gelesenen Sätze; schon vorhandene (gleicher Tag, Übung, Gewicht, Wiederholungen) werden nicht doppelt angelegt. Ein Export
+     * enthält immer den ganzen Tag: Stehen darin mehr Sätze als gespeichert (Import mitten im Training, später noch einmal), gilt die größere Zahl.
+     */
+    public ImportZahlen importieren(Long profilId, List<TrainingImport.Eintrag> eintraege) {
+        return gemerkt(profilId, "Training", saetzeUebernehmen(profilId, eintraege));
+    }
+
+    private ImportZahlen saetzeUebernehmen(Long profilId, List<TrainingImport.Eintrag> eintraege) {
+        Map<String, TrainingSatz> vorhanden = new HashMap<>();
+        training.findByStudiengangId(profilId).forEach(t -> vorhanden.putIfAbsent(t.getSchluessel(), t));
+        int neu = 0;
+        int doppelt = 0;
+        for (TrainingImport.Eintrag e : eintraege) {
+            TrainingSatz alt = vorhanden.get(e.schluessel());
+            if (alt != null) {
+                if (e.saetze() > alt.getSaetze()) {
+                    alt.setSaetze(e.saetze());
+                    training.save(alt);
+                    neu++;
+                } else {
+                    doppelt++;
+                }
+                continue;
+            }
+            TrainingSatz s = new TrainingSatz(profilId);
+            s.setDatum(e.datum());
+            s.setUebung(e.uebung());
+            s.setGewichtKg(BigDecimal.valueOf(e.kg()).setScale(2, RoundingMode.HALF_UP));
+            s.setWiederholungen(e.wiederholungen());
+            s.setSaetze(e.saetze());
+            s.setSchluessel(e.schluessel());
+            training.save(s);
+            vorhanden.put(e.schluessel(), s);
+            neu++;
+        }
+        return new ImportZahlen(neu, doppelt);
+    }
+
+    /**
+     * Ein Satz von Hand (Seite Kraft). Gibt es am Tag schon dieselbe Übung mit demselben Gewicht und denselben Wiederholungen, zählen die Sätze
+     * dazu (kein zweiter Eintrag). Unmögliche Werte werden abgelehnt.
+     */
+    public void satzSpeichern(Long profilId, LocalDate datum, String uebung, double kg, int wiederholungen, int saetze) {
+        satzSpeichern(profilId, datum, uebung, kg, wiederholungen, saetze, null);
+    }
+
+    /** Wie oben mit der Dauer der Einheit in Minuten (freiwillig, 1 bis 600); sie gilt für den ganzen Tag. */
+    public void satzSpeichern(Long profilId, LocalDate datum, String uebung, double kg, int wiederholungen, int saetze, Integer dauerMin) {
+        if (dauerMin != null && (dauerMin < 1 || dauerMin > 600)) {
+            throw new IllegalArgumentException("Die Dauer liegt zwischen 1 und 600 Minuten.");
+        }
+        if (datum == null || uebung == null || uebung.isBlank()) {
+            throw new IllegalArgumentException("Gib Datum und Übung an.");
+        }
+        if (kg < 0 || kg > 500) {
+            throw new IllegalArgumentException("Das Gewicht liegt zwischen 0 und 500 kg.");
+        }
+        if (wiederholungen < 1 || wiederholungen > 100 || saetze < 1 || saetze > 20) {
+            throw new IllegalArgumentException("Wiederholungen 1 bis 100, Sätze 1 bis 20.");
+        }
+        TrainingImport.Eintrag e = new TrainingImport.Eintrag(datum, uebung.strip(), kg, wiederholungen, saetze);
+        Optional<TrainingSatz> gleich = training.findByStudiengangId(profilId).stream().filter(t -> e.schluessel().equals(t.getSchluessel())).findFirst();
+        if (gleich.isPresent()) {
+            gleich.get().setSaetze(gleich.get().getSaetze() + saetze);
+        } else {
+            saetzeUebernehmen(profilId, List.of(e));
+        }
+        if (dauerMin != null) {
+            training.findByStudiengangId(profilId).stream().filter(t -> t.getDatum().equals(datum)).forEach(t -> t.setDauerMin(dauerMin));
+        }
+    }
+
+    /** Wie viele der Einträge schon vorhanden sind (Vorschau; mit mindestens so vielen Sätzen wie in der Datei). */
+    @Transactional(readOnly = true)
+    public int doppelte(Long profilId, List<TrainingImport.Eintrag> eintraege) {
+        Map<String, Integer> vorhanden = new HashMap<>();
+        training.findByStudiengangId(profilId).forEach(t -> vorhanden.merge(t.getSchluessel(), t.getSaetze(), Math::max));
+        return (int) eintraege.stream().filter(e -> vorhanden.getOrDefault(e.schluessel(), 0) >= e.saetze()).count();
+    }
+
+    /** Löscht das importierte Training eines Tages. @return gelöschte Einträge */
+    public int trainingLoeschen(Long profilId, LocalDate datum) {
+        List<TrainingSatz> weg = training.findByStudiengangId(profilId).stream().filter(t -> t.getDatum().equals(datum)).toList();
+        training.deleteAll(weg);
+        return weg.size();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<String> zuordnung(Long profilId) {
+        return einstellungen.datenLesen(profilId, ZUORDNUNG);
+    }
+
+    public void zuordnungMerken(Long profilId, String text) {
+        if (text != null && text.length() <= EinstellungService.DATEN_MAX) {
+            einstellungen.datenSetzen(profilId, ZUORDNUNG, text);
+        }
+    }
+
+    // ---------------------------------------------------------------- Finanz-Prognose (Kredite und Sparpläne)
+
+    public static final String KREDIT = "KREDIT";
+    public static final String SPARPLAN = "SPARPLAN";
+    private static final String KREDIT_EXTRA = "KREDIT_EXTRA";
+
+    /**
+     * Ein Kredit oder Sparplan.
+     *
+     * @param betrag       Kredit: Restschuld; Sparplan: Zielbetrag (null = kein Ziel)
+     * @param startkapital nur Sparplan
+     * @param zinsProzent  Sollzins bzw. Rendite im Jahr
+     * @param monatlich    Rate bzw. Sparrate
+     */
+    public record PlanZeile(Long id, String art, String name, Double betrag, double startkapital, double zinsProzent, double monatlich,
+                            FinanzPrognose.Anlageart anlageart, double kaufkosten, double laufendeKosten) {
+        public PlanZeile(Long id, String art, String name, Double betrag, double startkapital, double zinsProzent, double monatlich) {
+            this(id, art, name, betrag, startkapital, zinsProzent, monatlich, null);
+        }
+
+        public PlanZeile(Long id, String art, String name, Double betrag, double startkapital, double zinsProzent, double monatlich,
+                         FinanzPrognose.Anlageart anlageart) {
+            this(id, art, name, betrag, startkapital, zinsProzent, monatlich, anlageart, 0, 0);
+        }
+
+        public FinanzPrognose.Kredit kredit() {
+            return new FinanzPrognose.Kredit(name, betrag == null ? 0 : betrag, zinsProzent, monatlich);
+        }
+
+        public FinanzPrognose.Sparplan sparplan() {
+            return new FinanzPrognose.Sparplan(name, betrag, startkapital, zinsProzent, monatlich, kaufkosten, laufendeKosten);
+        }
+    }
+
+    /** Name des Sparplans, den der Depot-Import anlegt und bei jedem weiteren Import auf den neuen Stand bringt. */
+    public static final String DEPOT_PLAN = "Trade Republic";
+
+    /**
+     * Übernimmt einen Depot-Export als Sparplan „Trade Republic“: Startkapital = eingezahlt (Käufe minus Verkäufe), Sparrate = Schnitt der Käufe je
+     * Monat. Gibt es den Plan schon, werden nur diese zwei Werte ersetzt (Rendite, Anlageart und Kosten bleiben); sonst neu mit den Vorschlägen
+     * für einen ETF. Derselbe Export noch einmal ändert nichts. @return true, wenn der Plan neu ist
+     */
+    public boolean depotUebernehmen(Long profilId, DepotImport.Ergebnis e) {
+        Optional<PlanZeile> da = plaene(profilId, SPARPLAN).stream().filter(p -> DEPOT_PLAN.equalsIgnoreCase(p.name())).findFirst();
+        FinanzPrognose.Anlageart etf = FinanzPrognose.Anlageart.ETF;
+        if (da.isPresent()) {
+            PlanZeile p = da.get();
+            planSpeichern(profilId, p.id(), SPARPLAN, p.name(), p.betrag(), e.netto(), p.zinsProzent(), e.jeMonat(), p.anlageart(), p.kaufkosten(),
+                    p.laufendeKosten());
+        } else {
+            planSpeichern(profilId, null, SPARPLAN, DEPOT_PLAN, null, e.netto(), etf.rendite(), e.jeMonat(), etf, etf.kaufkosten(), etf.laufendeKosten());
+        }
+        importMerken(profilId, "Depot", e.kaeufe() + " Käufe, eingezahlt " + FinanzPrognose.euro(e.netto()) + ", im Schnitt "
+                + FinanzPrognose.euro(e.jeMonat()) + " je Monat");
+        return da.isEmpty();
+    }
+
+    /** Die Kredite bzw. Sparpläne des Profils in der Reihenfolge des Anlegens. */
+    @Transactional(readOnly = true)
+    public List<PlanZeile> plaene(Long profilId, String art) {
+        return plaene.findByStudiengangId(profilId).stream().filter(p -> p.getArt().equals(art))
+                .sorted(Comparator.comparing(de.studienplaner.model.FinanzPlan::getId))
+                .map(p -> new PlanZeile(p.getId(), p.getArt(), p.getName(), p.getBetrag() == null ? null : p.getBetrag().doubleValue(),
+                        p.getStartkapital() == null ? 0 : p.getStartkapital().doubleValue(), p.getZinsProzent() == null ? 0 : p.getZinsProzent().doubleValue(),
+                        p.getMonatlich() == null ? 0 : p.getMonatlich().doubleValue(), anlageart(p.getAnlageart()),
+                        p.getKaufkosten() == null ? 0 : p.getKaufkosten().doubleValue(), p.getLaufendeKosten() == null ? 0 : p.getLaufendeKosten().doubleValue()))
+                .toList();
+    }
+
+    private static FinanzPrognose.Anlageart anlageart(String text) {
+        try {
+            return text == null ? null : FinanzPrognose.Anlageart.valueOf(text);
+        } catch (IllegalArgumentException unbekannt) {
+            return null;
+        }
+    }
+
+    /**
+     * Legt an (id null) oder ändert. Unmögliche Werte werden nicht gespeichert (Regeln in {@link FinanzPrognose}).
+     *
+     * @throws IllegalArgumentException ohne Namen oder bei unmöglichen Werten (zum Beispiel eine Rate, die die Zinsen nicht deckt)
+     */
+    public Long planSpeichern(Long profilId, Long id, String art, String name, Double betrag, double startkapital, double zinsProzent, double monatlich) {
+        return planSpeichern(profilId, id, art, name, betrag, startkapital, zinsProzent, monatlich, null);
+    }
+
+    /** Wie oben, mit der Anlageart eines Sparplans (null = keine); Kosten bleiben, wie sie sind (neu: 0). */
+    public Long planSpeichern(Long profilId, Long id, String art, String name, Double betrag, double startkapital, double zinsProzent, double monatlich,
+                              FinanzPrognose.Anlageart anlageart) {
+        de.studienplaner.model.FinanzPlan alt = id == null ? null : plaene.findById(id).orElse(null);
+        return planSpeichern(profilId, id, art, name, betrag, startkapital, zinsProzent, monatlich, anlageart,
+                alt == null || alt.getKaufkosten() == null ? 0 : alt.getKaufkosten().doubleValue(),
+                alt == null || alt.getLaufendeKosten() == null ? 0 : alt.getLaufendeKosten().doubleValue());
+    }
+
+    /** Wie oben, mit den Kosten eines Sparplans (je Kauf in €, laufend in % im Jahr). */
+    public Long planSpeichern(Long profilId, Long id, String art, String name, Double betrag, double startkapital, double zinsProzent, double monatlich,
+                              FinanzPrognose.Anlageart anlageart, double kaufkosten, double laufendeKosten) {
+        String n = name == null ? "" : name.strip();
+        if (n.isEmpty() || n.length() > 60) {
+            throw new IllegalArgumentException("Gib einen Namen an (höchstens 60 Zeichen).");
+        }
+        Optional<String> fehler = KREDIT.equals(art) ? FinanzPrognose.kreditFehler(betrag == null ? 0 : betrag, zinsProzent, monatlich)
+                : FinanzPrognose.sparFehler(betrag, startkapital, zinsProzent, monatlich).or(() -> FinanzPrognose.kostenFehler(kaufkosten, laufendeKosten, monatlich));
+        fehler.ifPresent(f -> {
+            throw new IllegalArgumentException(f);
+        });
+        de.studienplaner.model.FinanzPlan p = id == null ? new de.studienplaner.model.FinanzPlan(profilId, KREDIT.equals(art) ? KREDIT : SPARPLAN)
+                : plaene.findById(id).orElseThrow(LebenService::fehlt);
+        p.setName(n);
+        p.setBetrag(betrag == null ? null : BigDecimal.valueOf(betrag).setScale(2, RoundingMode.HALF_UP));
+        p.setStartkapital(BigDecimal.valueOf(startkapital).setScale(2, RoundingMode.HALF_UP));
+        p.setZinsProzent(BigDecimal.valueOf(zinsProzent).setScale(2, RoundingMode.HALF_UP));
+        p.setMonatlich(BigDecimal.valueOf(monatlich).setScale(2, RoundingMode.HALF_UP));
+        p.setAnlageart(KREDIT.equals(art) || anlageart == null ? null : anlageart.name());
+        p.setKaufkosten(KREDIT.equals(art) ? null : BigDecimal.valueOf(kaufkosten).setScale(2, RoundingMode.HALF_UP));
+        p.setLaufendeKosten(KREDIT.equals(art) ? null : BigDecimal.valueOf(laufendeKosten).setScale(2, RoundingMode.HALF_UP));
+        return plaene.save(p).getId();
+    }
+
+    public void planLoeschen(Long id) {
+        plaene.deleteById(id);
+    }
+
+    /** Der Zusatzbetrag, den der Nutzer monatlich in die Kredite stecken will (0 = keiner). */
+    @Transactional(readOnly = true)
+    public double kreditExtra(Long profilId) {
+        try {
+            return einstellungen.datenLesen(profilId, KREDIT_EXTRA).map(Double::parseDouble).orElse(0.0);
+        } catch (NumberFormatException unlesbar) {
+            return 0;
+        }
+    }
+
+    public void kreditExtraSetzen(Long profilId, double extra) {
+        if (extra < 0 || extra > 1_000_000) {
+            throw new IllegalArgumentException("Der Zusatzbetrag liegt zwischen 0 und 1.000.000 €.");
+        }
+        einstellungen.datenSetzen(profilId, KREDIT_EXTRA, extra == 0 ? null : String.valueOf(FinanzPrognose.cent(extra)));
+    }
+
+    // ---------------------------------------------------------------- Laufen
+
+    public record LaufZeile(Long id, LocalDate datum, double km, int sekunden) {
+        public LaufRechnung.Lauf lauf() {
+            return new LaufRechnung.Lauf(datum, km, sekunden);
+        }
+    }
+
+    /** Alle Läufe, der neueste zuerst. */
+    @Transactional(readOnly = true)
+    public List<LaufZeile> laeufe(Long profilId) {
+        return laeufe.findByStudiengangId(profilId).stream()
+                .map(l -> new LaufZeile(l.getId(), l.getDatum(), l.getKm().doubleValue(), l.getSekunden()))
+                .sorted(Comparator.comparing(LaufZeile::datum).thenComparing(LaufZeile::id).reversed()).toList();
+    }
+
+    /** Die Läufe für die Rechnung; {@code ohne} lässt den bearbeiteten Lauf aus (null = alle). */
+    @Transactional(readOnly = true)
+    public List<LaufRechnung.Lauf> laufListe(Long profilId, Long ohne) {
+        return laeufe(profilId).stream().filter(l -> !l.id().equals(ohne)).map(LaufZeile::lauf).toList();
+    }
+
+    /** @throws IllegalArgumentException ohne Datum oder bei unmöglichen Werten (Strecke, Zeit, Tempo) */
+    public Long laufSpeichern(Long profilId, Long id, LocalDate datum, double km, int sekunden) {
+        if (datum == null) {
+            throw new IllegalArgumentException("Wähle ein Datum.");
+        }
+        LaufRechnung.fehler(km, sekunden).ifPresent(f -> {
+            throw new IllegalArgumentException(f);
+        });
+        de.studienplaner.model.LaufEintrag e = id == null ? new de.studienplaner.model.LaufEintrag(profilId)
+                : laeufe.findById(id).orElseThrow(LebenService::fehlt);
+        e.setDatum(datum);
+        e.setKm(BigDecimal.valueOf(km).setScale(2, RoundingMode.HALF_UP));
+        e.setSekunden(sekunden);
+        return laeufe.save(e).getId();
+    }
+
+    /**
+     * Übernimmt Läufe aus Dateien (GPX, TCX, Strava-Export). Ein Lauf am selben Tag mit gleicher Strecke (±20 m) ist schon da: Er wird nicht
+     * doppelt angelegt, bekommt aber die Zeit aus der Datei (seit Runde 5 die Bewegungszeit statt der Zeit mit Pausen) und die Strecke, wenn er
+     * noch keine hat. Unmögliche Werte werden übersprungen.
+     */
+    public ImportZahlen laufImportieren(Long profilId, List<LaufImport.Gelesen> liste) {
+        List<de.studienplaner.model.LaufEintrag> gespeichert = new java.util.ArrayList<>(laeufe.findByStudiengangId(profilId));
+        int neu = 0;
+        int doppelt = 0;
+        for (LaufImport.Gelesen g : liste) {
+            if (LaufRechnung.fehler(g.km(), g.sekunden()).isPresent()) {
+                doppelt++;
+                continue;
+            }
+            Optional<de.studienplaner.model.LaufEintrag> da = gespeichert.stream()
+                    .filter(l -> l.getDatum().equals(g.datum()) && Math.abs(l.getKm().doubleValue() - g.km()) <= 0.02).findFirst();
+            if (da.isPresent()) {
+                de.studienplaner.model.LaufEintrag l = da.get();
+                l.setSekunden(g.sekunden());
+                if (l.getStrecke() == null && !g.punkte().isEmpty()) {
+                    l.setStrecke(LaufImport.alsText(g.punkte()));
+                }
+                doppelt++;
+                continue;
+            }
+            de.studienplaner.model.LaufEintrag e = new de.studienplaner.model.LaufEintrag(profilId);
+            e.setDatum(g.datum());
+            e.setKm(BigDecimal.valueOf(g.km()).setScale(2, RoundingMode.HALF_UP));
+            e.setSekunden(g.sekunden());
+            e.setStrecke(g.punkte().isEmpty() ? null : LaufImport.alsText(g.punkte()));
+            gespeichert.add(laeufe.save(e));
+            neu++;
+        }
+        merken(profilId, new de.studienplaner.model.ImportProtokoll(profilId, java.time.LocalDateTime.now(uhr), "Laufen",
+                ImportVerlauf.zahlenText(neu, doppelt)).auszug(null, liste.stream().map(LaufImport.Gelesen::datum).min(LocalDate::compareTo).orElse(null),
+                liste.stream().map(LaufImport.Gelesen::datum).max(LocalDate::compareTo).orElse(null)));
+        return new ImportZahlen(neu, doppelt);
+    }
+
+    private static final String KARTE = "LAUF_KARTE";
+
+    /** Soll unter der Strecke eine Karte aus dem Internet stehen (OpenStreetMap)? Seit Runde 6 an, bis der Nutzer sie ausschaltet. */
+    @Transactional(readOnly = true)
+    public boolean karteAn(Long profilId) {
+        return einstellungen.datenLesen(profilId, KARTE).map(w -> !"0".equals(w)).orElse(true);
+    }
+
+    public void karteSetzen(Long profilId, boolean an) {
+        einstellungen.datenSetzen(profilId, KARTE, an ? "1" : "0");
+    }
+
+    /** Die Linie der Strecke eines Laufs; leer, wenn er von Hand eingetragen wurde. */
+    @Transactional(readOnly = true)
+    public List<double[]> strecke(Long laufId) {
+        return laeufe.findById(laufId).map(l -> LaufImport.ausText(l.getStrecke())).orElse(List.of());
+    }
+
+    public void laufLoeschen(Long id) {
+        laeufe.deleteById(id);
+    }
+
+    // ---------------------------------------------------------------- Körper
+
+    @Transactional(readOnly = true)
+    public Koerper koerper(Long profilId) {
+        String[] t = einstellungen.datenLesen(profilId, KOERPER).orElse(";;;").split(";", -1);
+        // Runde 8: eine Quelle für das Alter: mit Geburtsdatum (Stammdaten) zählt es, sonst die frühere Angabe
+        Optional<Integer> alter = stammdaten(profilId).alter(heute());
+        try {
+            return new Koerper(t[0].isEmpty() ? null : Integer.valueOf(t[0]), alter.orElse(t[1].isEmpty() ? null : Integer.valueOf(t[1])),
+                    t[2].isEmpty() ? null : LebenRechnung.Geschlecht.valueOf(t[2]), t[3].isEmpty() ? null : LebenRechnung.Aktivitaet.valueOf(t[3]));
+        } catch (RuntimeException unlesbar) {
+            return new Koerper(null, null, null, null);
+        }
+    }
+
+    /** @throws IllegalArgumentException bei unmöglichen Werten (Größe 100 bis 250 cm, Alter 14 bis 120) */
+    public void koerperSetzen(Long profilId, Koerper k) {
+        if (k.groesseCm() != null && (k.groesseCm() < 100 || k.groesseCm() > 250)) {
+            throw new IllegalArgumentException("Die Größe liegt zwischen 100 und 250 cm.");
+        }
+        if (k.alter() != null && (k.alter() < 14 || k.alter() > 120)) {
+            throw new IllegalArgumentException("Das Alter liegt zwischen 14 und 120 Jahren.");
+        }
+        einstellungen.datenSetzen(profilId, KOERPER, String.join(";", k.groesseCm() == null ? "" : k.groesseCm().toString(),
+                k.alter() == null ? "" : k.alter().toString(), k.geschlecht() == null ? "" : k.geschlecht().name(),
+                k.aktivitaet() == null ? "" : k.aktivitaet().name()));
+    }
+
+    // ---------------------------------------------------------------- Runde 8: Stammdaten (Einstellungen › Stammdaten)
+
+    private static final String STAMM = Stammdaten.PRAEFIX;
+
+    /** Die Angaben zur Person; Leeres ist null. Nie in Logs. */
+    @Transactional(readOnly = true)
+    public Stammdaten stammdaten(Long profilId) {
+        Map<String, String> m = new HashMap<>();
+        for (String feld : Stammdaten.LEER.alsTexte().keySet()) {
+            einstellungen.datenLesen(profilId, STAMM + feld).ifPresent(w -> m.put(feld, w));
+        }
+        return Stammdaten.ausTexten(m);
+    }
+
+    /** Speichert die Angaben; unmögliche Werte werden nicht gespeichert (IllegalArgumentException mit dem Grund). */
+    public void stammdatenSetzen(Long profilId, Stammdaten s) {
+        s.fehler(heute()).ifPresent(f -> {
+            throw new IllegalArgumentException(f);
+        });
+        s.alsTexte().forEach((feld, wert) -> einstellungen.datenSetzen(profilId, STAMM + feld, wert));
+    }
+
+    // ---------------------------------------------------------------- Runde 8: Steuern
+
+    /** Gelernte Zuordnungen: Schlüssel des Empfängers → Steuerposten. */
+    @Transactional(readOnly = true)
+    public Map<String, SteuerRechnung.Posten> steuerGelernt(Long profilId) {
+        Map<String, SteuerRechnung.Posten> m = new HashMap<>();
+        for (de.studienplaner.model.FinanzMerker x : merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.STEUER)) {
+            try {
+                m.put(x.getSchluessel(), SteuerRechnung.Posten.valueOf(x.getWert()));
+            } catch (IllegalArgumentException | NullPointerException unbekannt) {
+                // ein unbekannter Posten zählt nicht
+            }
+        }
+        return m;
+    }
+
+    /** Ordnet eine Buchung einem Posten zu und lernt das für alle Buchungen desselben Empfängers (wie die Kategorien). */
+    public void steuerZuordnen(Long profilId, Long buchungId, SteuerRechnung.Posten posten) {
+        FinanzEintrag f = eigene(profilId, buchungId);
+        String text = f.getNotiz() == null || f.getNotiz().isBlank() ? f.getRubrik() : f.getNotiz();
+        String schluessel = FinanzMuster.schluessel(text);
+        de.studienplaner.model.FinanzMerker m = merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.STEUER).stream()
+                .filter(x -> x.getSchluessel().equals(schluessel)).findFirst()
+                .orElseGet(() -> new de.studienplaner.model.FinanzMerker(profilId, de.studienplaner.model.FinanzMerker.STEUER, schluessel, null));
+        m.setWert(posten.name());
+        merker.save(m);
+    }
+
+    /** Die Ausgaben eines Jahres auf einem Konto mit ihrem Posten (auch ohne Posten, dann KEINE und nicht gelernt). */
+    @Transactional(readOnly = true)
+    public List<SteuerRechnung.Zuordnung> steuerBuchungen(Long profilId, int jahr, String konto) {
+        Map<String, SteuerRechnung.Posten> gelernt = steuerGelernt(profilId);
+        return buchungen(profilId, konto).stream().filter(b -> !b.einnahme() && b.datum().getYear() == jahr)
+                .map(b -> SteuerRechnung.zuordnen(b, gelernt).orElse(new SteuerRechnung.Zuordnung(b, SteuerRechnung.Posten.KEINE, false))).toList();
+    }
+
+    /** Die Jahre mit Buchungen auf einem Konto, neuestes zuerst; ohne Buchungen das laufende Jahr. */
+    @Transactional(readOnly = true)
+    public List<Integer> steuerJahre(Long profilId, String konto) {
+        List<Integer> j = FinanzMuster.jahre(buchungen(profilId, konto));
+        return j.isEmpty() ? List.of(heute().getYear()) : j;
+    }
+
+    /** Die ganze Rechnung der Seite Steuern ({@link SteuerRechnung#rechnen}). */
+    @Transactional(readOnly = true)
+    public SteuerRechnung.Ergebnis steuer(Long profilId, int jahr, String konto) {
+        return SteuerRechnung.rechnen(jahr, stammdaten(profilId), steuerBuchungen(profilId, jahr, konto));
+    }
+
+    // ---------------------------------------------------------------- Finanzen
+
+    @Transactional(readOnly = true)
+    public List<LebenRechnung.Buchung> buchungen(Long profilId) {
+        return finanzen.findByStudiengangId(profilId).stream()
+                .map(LebenService::buchung)
+                .sorted(Comparator.comparing(LebenRechnung.Buchung::datum).reversed()).toList();
+    }
+
+    private static LebenRechnung.Buchung buchung(FinanzEintrag f) {
+        // Runde 8: Einnahmen sind nie Fixkosten (auch wenn ein früherer Klick auf den Spaltenkopf den Haken gesetzt hat)
+        boolean fix = FinanzFix.darfFix(f.isEinnahme()) && f.isFix();
+        return new LebenRechnung.Buchung(f.getId(), f.getDatum(), f.getBetrag(), f.isEinnahme(), f.getRubrik(), f.getNotiz(), f.isMonatlich(),
+                fix, fix ? f.getBuendel() : null, fix ? f.getBuendelRhythmus() : null);
+    }
+
+    /**
+     * Runde 8: die EINE Stelle, an der eine Buchung ihre Kategorie bekommt. Enthält die neue Kategorie „Fix“ ({@link FinanzFix#kategorieIstFix}),
+     * bekommt eine Ausgabe den Haken „Fix“; von Hand nimmt man ihn wieder (er kommt erst mit der nächsten Kategorie-Änderung zurück).
+     */
+    private static void rubrikSetzen(FinanzEintrag f, String kategorie) {
+        boolean neu = !kategorie.equals(f.getRubrik());
+        f.setRubrik(kategorie);
+        if (neu && FinanzFix.kategorieIstFix(kategorie) && FinanzFix.darfFix(f.isEinnahme())) {
+            f.setFix(true);
+        }
+    }
+
+    // ---------- Runde 7: Fixkosten (Haken „Fix“ und Bündel); die Regeln stehen in FinanzFix
+
+    /** Setzt oder nimmt den Haken „Fix“; ohne Haken fällt die Buchung auch aus ihrem Bündel. */
+    public void fixSetzen(Long profilId, Long buchungId, boolean fix) {
+        FinanzEintrag f = eigene(profilId, buchungId);
+        if (fix && !FinanzFix.darfFix(f.isEinnahme())) {
+            throw new IllegalArgumentException("Einnahmen sind keine Fixkosten.");
+        }
+        f.setFix(fix);
+        if (!fix) {
+            f.setBuendel(null);
+            f.setBuendelRhythmus(null);
+        }
+        finanzen.save(f);
+    }
+
+    /**
+     * Führt Buchungen zu einem Bündel zusammen (alle bekommen den Haken „Fix“, den Namen und den Rhythmus). Ein schon vorhandenes Bündel mit
+     * dem Namen nimmt sie auf und behält den neuen Rhythmus für alle. @return Anzahl der Buchungen
+     */
+    public int buendeln(Long profilId, List<Long> buchungIds, String name, FinanzMuster.Rhythmus rhythmus) {
+        FinanzFix.nameFehler(name).ifPresent(f -> {
+            throw new IllegalArgumentException(f);
+        });
+        if (rhythmus == null) {
+            throw new IllegalArgumentException("Wähle den Rhythmus.");
+        }
+        String n = name.strip();
+        List<FinanzEintrag> dazu = new java.util.ArrayList<>(buchungIds.stream().map(id -> eigene(profilId, id)).toList());
+        finanzen.findByStudiengangId(profilId).stream().filter(f -> n.equalsIgnoreCase(f.getBuendel()) && !buchungIds.contains(f.getId()))
+                .forEach(dazu::add);
+        if (dazu.stream().anyMatch(f -> !FinanzFix.darfFix(f.isEinnahme()))) {
+            throw new IllegalArgumentException("Einnahmen sind keine Fixkosten.");
+        }
+        for (FinanzEintrag f : dazu) {
+            f.setFix(true);
+            f.setBuendel(n);
+            f.setBuendelRhythmus(rhythmus.name());
+        }
+        finanzen.saveAll(dazu);
+        return buchungIds.size();
+    }
+
+    /** Benennt ein Bündel um und setzt seinen Rhythmus (alle Buchungen des Bündels). */
+    public void buendelAendern(Long profilId, String alt, String neu, FinanzMuster.Rhythmus rhythmus) {
+        FinanzFix.nameFehler(neu).ifPresent(f -> {
+            throw new IllegalArgumentException(f);
+        });
+        List<FinanzEintrag> drin = finanzen.findByStudiengangId(profilId).stream().filter(f -> alt != null && alt.equalsIgnoreCase(f.getBuendel())).toList();
+        drin.forEach(f -> {
+            f.setBuendel(neu.strip());
+            if (rhythmus != null) {
+                f.setBuendelRhythmus(rhythmus.name());
+            }
+        });
+        finanzen.saveAll(drin);
+    }
+
+    /** Löst ein Bündel auf; die Buchungen bleiben Fix. */
+    public void buendelAufloesen(Long profilId, String name) {
+        List<FinanzEintrag> drin = finanzen.findByStudiengangId(profilId).stream().filter(f -> name != null && name.equalsIgnoreCase(f.getBuendel())).toList();
+        drin.forEach(f -> {
+            f.setBuendel(null);
+            f.setBuendelRhythmus(null);
+        });
+        finanzen.saveAll(drin);
+    }
+
+    private FinanzEintrag eigene(Long profilId, Long id) {
+        FinanzEintrag f = finanzen.findById(id).orElseThrow(LebenService::fehlt);
+        if (!f.getStudiengangId().equals(profilId)) {
+            throw fehlt();
+        }
+        return f;
+    }
+
+    public Long buchungSpeichern(Long profilId, Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String kategorie, String notiz,
+                                 boolean monatlich) {
+        return buchungSpeichern(profilId, id, datum, betrag, einnahme, kategorie, notiz, monatlich, null);
+    }
+
+    /** Wie oben mit Konto: null lässt ein vorhandenes Konto stehen (neue Einträge ohne Konto). */
+    public Long buchungSpeichern(Long profilId, Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String kategorie, String notiz,
+                                 boolean monatlich, String konto) {
+        if (datum == null) {
+            throw new IllegalArgumentException("Wähle ein Datum.");
+        }
+        if (betrag == null || betrag.signum() <= 0 || betrag.compareTo(BETRAG_MAX) > 0) {
+            throw new IllegalArgumentException("Der Betrag liegt über 0 und höchstens bei 1.000.000 €.");
+        }
+        if (betrag.scale() > 2 && betrag.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Beträge haben höchstens zwei Nachkommastellen.");
+        }
+        String kat = kategorie == null ? "" : kategorie.strip();
+        if (kat.isEmpty() || kat.length() > 60) {
+            throw new IllegalArgumentException("Wähle eine Kategorie (höchstens 60 Zeichen).");
+        }
+        String n = notiz == null ? null : notiz.strip();
+        if (n != null && n.length() > 200) {
+            throw new IllegalArgumentException("Die Notiz ist zu lang (höchstens 200 Zeichen).");
+        }
+        FinanzEintrag f = id == null ? new FinanzEintrag(profilId) : finanzen.findById(id).orElseThrow(LebenService::fehlt);
+        f.setDatum(datum);
+        f.setBetrag(betrag.setScale(2, RoundingMode.HALF_UP));
+        f.setEinnahme(einnahme);
+        if (einnahme) {
+            f.setFix(false); // Runde 8: Einnahmen sind keine Fixkosten
+        }
+        rubrikSetzen(f, kat);
+        f.setNotiz(n == null || n.isEmpty() ? null : n);
+        f.setMonatlich(monatlich);
+        if (konto != null && !konto.isBlank()) {
+            f.setKonto(konto.strip().length() > 60 ? konto.strip().substring(0, 60) : konto.strip());
+        }
+        return finanzen.save(f).getId();
+    }
+
+    /** Die Buchungen eines Kontos (null = alle Konten). */
+    @Transactional(readOnly = true)
+    public List<LebenRechnung.Buchung> buchungen(Long profilId, String konto) {
+        if (konto == null) {
+            return buchungen(profilId);
+        }
+        return finanzen.findByStudiengangId(profilId).stream().filter(f -> konto.equals(f.getKonto()))
+                .map(LebenService::buchung)
+                .sorted(Comparator.comparing(LebenRechnung.Buchung::datum).reversed()).toList();
+    }
+
+    /** Die Namen aller Konten des Profils, alphabetisch. */
+    @Transactional(readOnly = true)
+    public List<String> konten(Long profilId) {
+        return finanzen.findByStudiengangId(profilId).stream().map(de.studienplaner.model.FinanzEintrag::getKonto).filter(java.util.Objects::nonNull)
+                .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
+    /**
+     * Übernimmt die Buchungen eines Kontoauszugs in ein Konto: Ausgabe oder Einnahme nach dem Vorzeichen, Kategorie nach den Regeln
+     * ({@link KontoauszugLeser#rubrik}), Text als Notiz. Schon importierte (gleicher Schlüssel im selben Konto) werden übersprungen.
+     */
+    public ImportZahlen kontoauszugImportieren(Long profilId, String konto, List<KontoauszugLeser.Buchung> liste) {
+        String k = konto == null ? "" : konto.strip();
+        if (k.isEmpty() || k.length() > 60) {
+            throw new IllegalArgumentException("Gib dem Konto einen Namen (höchstens 60 Zeichen).");
+        }
+        Map<String, String> gelernt = gelernteKategorien(profilId);
+        List<LebenRechnung.Buchung> bisher = buchungen(profilId); // Runde 7: Vorbilder für Fix und Bündel
+        Set<String> vorhanden = new HashSet<>();
+        finanzen.findByStudiengangId(profilId).stream().filter(f -> k.equals(f.getKonto()) && f.getImportSchluessel() != null)
+                .forEach(f -> vorhanden.add(f.getImportSchluessel()));
+        int neu = 0;
+        int doppelt = 0;
+        for (KontoauszugLeser.Buchung b : liste) {
+            if (b.betrag().abs().compareTo(BETRAG_MAX) > 0 || !vorhanden.add(b.schluessel())) {
+                doppelt++;
+                continue;
+            }
+            de.studienplaner.model.FinanzEintrag f = new de.studienplaner.model.FinanzEintrag(profilId);
+            f.setDatum(b.datum());
+            f.setBetrag(b.betrag().abs().setScale(2, RoundingMode.HALF_UP));
+            f.setEinnahme(b.betrag().signum() > 0);
+            rubrikSetzen(f, FinanzKategorien.vorschlag(b.text(), gelernt).orElse(KontoauszugLeser.rubrik(b.text())));
+            f.setNotiz(b.text().length() > 200 ? b.text().substring(0, 200) : b.text());
+            f.setMonatlich(false);
+            f.setKonto(k);
+            f.setImportSchluessel(b.schluessel());
+            // Runde 7: gleiche Zahlung wie eine Fix-Buchung (Empfänger, Betrag ± 15 %) wird auch Fix und kommt in ihr Bündel
+            FinanzFix.vorbild(b.text(), f.getBetrag(), f.isEinnahme(), bisher).filter(v -> FinanzFix.darfFix(f.isEinnahme())).ifPresent(v -> {
+                f.setFix(true);
+                f.setBuendel(v.buendel());
+                f.setBuendelRhythmus(v.rhythmus());
+            });
+            finanzen.save(f);
+            neu++;
+        }
+        LocalDate von = liste.stream().map(KontoauszugLeser.Buchung::datum).min(LocalDate::compareTo).orElse(null);
+        LocalDate bis = liste.stream().map(KontoauszugLeser.Buchung::datum).max(LocalDate::compareTo).orElse(null);
+        merken(profilId, new de.studienplaner.model.ImportProtokoll(profilId, java.time.LocalDateTime.now(uhr), "Kontoauszug",
+                ImportVerlauf.zahlenText(neu, doppelt)).auszug(k, von, bis));
+        return new ImportZahlen(neu, doppelt);
+    }
+
+    /** Löscht ein Konto mit allen seinen Buchungen (die Oberfläche fragt vorher nach). @return gelöschte Buchungen */
+    public int kontoLoeschen(Long profilId, String konto) {
+        List<de.studienplaner.model.FinanzEintrag> weg = finanzen.findByStudiengangId(profilId).stream().filter(f -> konto != null && konto.equals(f.getKonto())).toList();
+        finanzen.deleteAll(weg);
+        return weg.size();
+    }
+
+    /** Benennt ein Konto in allen Buchungen um. @return geänderte Buchungen */
+    public int kontoUmbenennen(Long profilId, String alt, String neu) {
+        String n = neu == null ? "" : neu.strip();
+        if (n.isEmpty() || n.length() > 60) {
+            throw new IllegalArgumentException("Gib dem Konto einen Namen (höchstens 60 Zeichen).");
+        }
+        List<de.studienplaner.model.FinanzEintrag> betroffen = finanzen.findByStudiengangId(profilId).stream().filter(f -> alt.equals(f.getKonto())).toList();
+        betroffen.forEach(f -> f.setKonto(n));
+        finanzen.saveAll(betroffen);
+        return betroffen.size();
+    }
+
+    public void buchungLoeschen(Long id) {
+        finanzen.deleteById(id);
+    }
+
+    /** Die gelernten Kategorien: Empfänger-Schlüssel → Kategorie. */
+    @Transactional(readOnly = true)
+    public Map<String, String> gelernteKategorien(Long profilId) {
+        Map<String, String> m = new java.util.HashMap<>();
+        regeln.findByStudiengangId(profilId).forEach(r -> m.put(r.getSchluessel(), r.getKategorie()));
+        return m;
+    }
+
+    /** Die Kategorie, die die App für einen Buchungstext vorschlägt: gelernt, sonst die feste Regel, sonst „Sonstiges“. */
+    @Transactional(readOnly = true)
+    public String kategorieVorschlag(Long profilId, String text) {
+        return FinanzKategorien.vorschlag(text, gelernteKategorien(profilId)).orElse(KontoauszugLeser.rubrik(text));
+    }
+
+    /**
+     * Gibt einer Buchung eine Kategorie und lernt sie ({@link FinanzKategorien}): Die neue Regel ist so allgemein wie möglich (gleicher Empfänger),
+     * aber genauer als eine Regel mit anderer Kategorie, die bisher gegriffen hat. Nur die allgemeine Regel (erstes Lernen für einen Empfänger)
+     * verteilt sich auf andere Buchungen, deren Kategorie automatisch war (feste Regel, „Sonstiges“ oder gelernt). Eine Korrektur ändert nur diese
+     * Buchung und gilt mit ihrer genaueren Regel für künftige Importe; so kann man jede zugeordnete Buchung einzeln ändern, ohne die anderen
+     * umzuwerfen. @return wie viele andere Buchungen dazukamen
+     */
+    public int kategorieSetzen(Long profilId, Long buchungId, String kategorie) {
+        FinanzKategorien.fehler(kategorie).ifPresent(f -> {
+            throw new IllegalArgumentException(f);
+        });
+        String kat = kategorie.strip();
+        FinanzEintrag eintrag = finanzen.findById(buchungId).orElseThrow(LebenService::fehlt);
+        String text = eintrag.getNotiz() == null || eintrag.getNotiz().isBlank() ? eintrag.getRubrik() : eintrag.getNotiz();
+        rubrikSetzen(eintrag, kat);
+        Map<String, String> vorher = gelernteKategorien(profilId);
+        int stufe = FinanzKategorien.neueStufe(text, vorher, kat);
+        Optional<String> schluessel = FinanzKategorien.regelSchluessel(text, stufe);
+        if (schluessel.isEmpty()) {
+            return 0; // ohne Empfänger nichts zu lernen
+        }
+        de.studienplaner.model.FinanzRegel regel = regeln.findByStudiengangId(profilId).stream().filter(r -> r.getSchluessel().equals(schluessel.get()))
+                .findFirst().orElseGet(() -> new de.studienplaner.model.FinanzRegel(profilId, schluessel.get(), kat));
+        regel.setKategorie(kat);
+        regeln.save(regel);
+        if (stufe > FinanzKategorien.EMPFAENGER) {
+            return 0; // eine Korrektur: nur diese Buchung (die genauere Regel gilt für künftige Importe)
+        }
+        Map<String, String> nachher = gelernteKategorien(profilId);
+        int weitere = 0;
+        for (FinanzEintrag f : finanzen.findByStudiengangId(profilId)) {
+            if (f.getId().equals(buchungId)) {
+                continue;
+            }
+            String t = f.getNotiz() == null || f.getNotiz().isBlank() ? f.getRubrik() : f.getNotiz();
+            boolean automatisch = f.getRubrik().equals(KontoauszugLeser.rubrik(t)) || "Sonstiges".equals(f.getRubrik())
+                    || FinanzKategorien.vorschlag(t, vorher).map(f.getRubrik()::equals).orElse(false);
+            Optional<FinanzKategorien.Treffer> neu = FinanzKategorien.treffer(t, nachher);
+            if (automatisch && neu.isPresent() && neu.get().schluessel().equals(schluessel.get()) && !kat.equals(f.getRubrik())) {
+                rubrikSetzen(f, kat);
+                weitere++;
+            }
+        }
+        return weitere;
+    }
+
+    // ---------- Runde 8: Größte Ausgaben umbenennen oder entfernen (bleibt gespeichert)
+
+    /** Umbenannte Einträge der größten Ausgaben: ursprünglicher Name → neuer Name. */
+    @Transactional(readOnly = true)
+    public Map<String, String> ausgabenNamen(Long profilId) {
+        Map<String, String> m = new java.util.HashMap<>();
+        merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.NAME).forEach(x -> m.put(x.getSchluessel(), x.getWert()));
+        return m;
+    }
+
+    /** Entfernte Einträge der größten Ausgaben (ursprüngliche Namen). */
+    @Transactional(readOnly = true)
+    public Set<String> ausgabenOhne(Long profilId) {
+        Set<String> s = new java.util.HashSet<>();
+        merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.AUS).forEach(x -> s.add(x.getSchluessel()));
+        return s;
+    }
+
+    /** Benennt einen Eintrag der größten Ausgaben um; leer oder gleich dem ursprünglichen Namen nimmt die Umbenennung zurück. */
+    public void ausgabeUmbenennen(Long profilId, String name, String neu) {
+        String n = neu == null ? "" : neu.strip();
+        if (n.length() > 60) {
+            throw new IllegalArgumentException("Höchstens 60 Zeichen.");
+        }
+        List<de.studienplaner.model.FinanzMerker> da = merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.NAME).stream()
+                .filter(x -> x.getSchluessel().equals(name)).toList();
+        merker.deleteAll(da);
+        if (!n.isEmpty() && !n.equals(name)) {
+            merker.save(new de.studienplaner.model.FinanzMerker(profilId, de.studienplaner.model.FinanzMerker.NAME, name, n));
+        }
+    }
+
+    /** Entfernt einen Eintrag aus den größten Ausgaben (die Buchungen bleiben); der nächstgrößte rückt nach. */
+    public void ausgabeEntfernen(Long profilId, String name) {
+        if (!ausgabenOhne(profilId).contains(name)) {
+            merker.save(new de.studienplaner.model.FinanzMerker(profilId, de.studienplaner.model.FinanzMerker.AUS, name, null));
+        }
+    }
+
+    /** Holt alle entfernten Einträge der größten Ausgaben zurück. */
+    public void ausgabenZurueckholen(Long profilId) {
+        merker.deleteAll(merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.AUS));
+    }
+
+    /** Die Standard-Kategorien und alle benutzten, alphabetisch. */
+    @Transactional(readOnly = true)
+    public List<String> kategorien(Long profilId) {
+        Set<String> alle = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        alle.addAll(STANDARD_KATEGORIEN);
+        finanzen.findByStudiengangId(profilId).forEach(f -> alle.add(f.getRubrik()));
+        return List.copyOf(alle);
+    }
+
+    /** Runde 7: die Farbe jeder Kategorie ({@link FinanzKategorien#farben}): Standard zuerst, dann eigene nach der ersten Buchung. */
+    @Transactional(readOnly = true)
+    public Map<String, Integer> kategorieFarben(Long profilId) {
+        List<String> eigene = finanzen.findByStudiengangId(profilId).stream()
+                .sorted(Comparator.comparing(de.studienplaner.model.FinanzEintrag::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(de.studienplaner.model.FinanzEintrag::getRubrik).toList();
+        return FinanzKategorien.farben(STANDARD_KATEGORIEN, eigene);
+    }
+
+    /** Benennt eine Kategorie in allen Einträgen um. @return geänderte Einträge */
+    public int kategorieUmbenennen(Long profilId, String alt, String neu) {
+        String n = neu == null ? "" : neu.strip();
+        if (n.isEmpty() || n.length() > 60) {
+            throw new IllegalArgumentException("Der neue Name fehlt oder ist zu lang (höchstens 60 Zeichen).");
+        }
+        int anzahl = 0;
+        for (FinanzEintrag f : finanzen.findByStudiengangId(profilId)) {
+            if (f.getRubrik().equals(alt)) {
+                rubrikSetzen(f, n);
+                anzahl++;
+            }
+        }
+        return anzahl;
+    }
+
+    private static IllegalArgumentException fehlt() {
+        return new IllegalArgumentException("Der Eintrag wurde nicht gefunden.");
+    }
+}

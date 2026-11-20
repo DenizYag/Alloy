@@ -74,9 +74,18 @@ public final class LagenText {
         return (module == 1 ? "1 Modul passt" : module + " Module passen") + " nicht zur neuen Lage.";
     }
 
-    /** Die orange Warnung beim Laden eines Profils: Versuche passen nicht zur Lage des 1. Fachsemesters (es wird nichts geändert). */
-    public static String moduleOhneLage(int module) {
-        return (module == 1 ? "1 Modul passt" : module + " Module passen") + " nicht zur Lage. Prüfe sie unter Profil bearbeiten.";
+    /**
+     * Die orange Warnung beim Laden eines Profils: Versuche passen nicht zur Lage des 1. Fachsemesters (es wird nichts geändert). Nennt das
+     * Profil, alle Module und wo man es ändert (Runde 8: vorher ohne Profil und nur zwei Module; die Meldung ist jetzt ganz lesbar).
+     */
+    public static String moduleOhneLage(String profil, List<String> module) {
+        return "Profil „" + profil + "“: Im falschen Semester geplant: " + String.join(", ", module)
+                + ". Ändern unter Studium › Module (Versuch ✎).";
+    }
+
+    /** Ein Modul in der Warnung oben: „Mathe (nur WiSe)“. */
+    public static String modulMitLage(String name, de.studienplaner.model.Semesterlage lage) {
+        return "„" + name + "“ (nur " + lage.getKuerzel() + ")";
     }
 
     /** Fehler (nur Tooltip), wenn das Verschieben eines geplanten Versuchs ein Semester über die Obergrenze brächte. */

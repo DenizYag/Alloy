@@ -107,6 +107,7 @@ final class OptionenAnsicht extends VBox {
     }
 
     private final VBox ordner = new VBox(8);
+    private final GridPane ordnerRaster = new GridPane();
     private final VBox ordnerKopf = new VBox();
 
     /**
@@ -117,6 +118,10 @@ final class OptionenAnsicht extends VBox {
      */
     void datenOrteZeigen(DatenOrdnerDialog.Angaben angaben, java.nio.file.Path geoeffnet, String letzteZeile) {
         ordner.getChildren().clear();
+        ordnerRaster.getChildren().clear();
+        ordnerRaster.setHgap(RASTER_ABSTAND);
+        ordnerRaster.setVgap(8);
+        ordner.getChildren().add(ordnerRaster);
         ordnerKopf.setVisible(true);
         ordnerKopf.setManaged(true);
         de.studienplaner.service.DatenOrtDatei.Einstellung vorgemerkt = de.studienplaner.service.DatenOrtDatei.lesen(angaben.datei());
@@ -144,8 +149,7 @@ final class OptionenAnsicht extends VBox {
             text.getChildren().add(grauerText(wunsch.standard() ? de.studienplaner.service.DatenOrtText.VORGEMERKT_STANDARD
                     : de.studienplaner.service.DatenOrtText.vorgemerkt(wunsch.ordner().orElseThrow())));
         }
-        HBox.setHgrow(text, Priority.ALWAYS);
-        text.setMaxWidth(Double.MAX_VALUE);
+        text.setMaxWidth(560); // die Knöpfe stehen direkt hinter dem Pfad, nicht am rechten Rand
         Button aendernKnopf = new Button(de.studienplaner.service.DatenOrtText.AENDERN);
         aendernKnopf.setOnAction(event -> {
             if (aendern.test(aendernKnopf)) {
@@ -158,13 +162,20 @@ final class OptionenAnsicht extends VBox {
                 neu.run();
             }
         });
-        HBox zeile = new HBox(12, name, text, aendernKnopf, standardKnopf);
-        zeile.setAlignment(Pos.CENTER_LEFT);
-        zeile.setFillHeight(false); // Name, Pfad und Knöpfe mittig auf einer Linie
-        ordner.getChildren().add(zeile);
+        // ein Raster für beide Ordner: Die Pfad-Spalte ist so breit wie der längste Pfad, die Knöpfe stehen genau untereinander
+        int zeile = ordnerRaster.getRowCount();
+        HBox knoepfe = new HBox(8, aendernKnopf, standardKnopf);
+        knoepfe.setAlignment(Pos.CENTER_LEFT);
+        ordnerRaster.addRow(zeile, name, text, knoepfe);
+        for (javafx.scene.Node n : List.of(name, text, knoepfe)) {
+            GridPane.setValignment(n, VPos.CENTER);
+        }
     }
 
-    private static final double ORDNER_NAME_BREITE = 160;
+    /** Das eine Raster aller Einstellungen: Beschriftung so breit, Abstand zum Wert so groß. */
+    static final double BESCHRIFTUNG_BREITE = 360;
+    static final double RASTER_ABSTAND = 24;
+    private static final double ORDNER_NAME_BREITE = BESCHRIFTUNG_BREITE;
 
     private final Map<Option, ComboBox<Integer>> auswahlen = new LinkedHashMap<>();
     private final Map<Option, SchalterZelle> schalter = new LinkedHashMap<>();
@@ -213,8 +224,14 @@ final class OptionenAnsicht extends VBox {
         VBox allgemein = new VBox(4);
         VBox anzeige = new VBox(4);
         VBox lernplaner = new VBox(4);
-        for (Option.Gruppe gruppe : List.of(Option.Gruppe.ALLGEMEIN, Option.Gruppe.ANZEIGE, Option.Gruppe.LERNPLANER)) {
-            VBox ziel = gruppe == Option.Gruppe.LERNPLANER ? lernplaner : gruppe == Option.Gruppe.ANZEIGE ? anzeige : allgemein;
+        VBox widget = new VBox(4);
+        for (Option.Gruppe gruppe : List.of(Option.Gruppe.ALLGEMEIN, Option.Gruppe.ANZEIGE, Option.Gruppe.LERNPLANER, Option.Gruppe.WIDGET)) {
+            VBox ziel = switch (gruppe) {
+                case LERNPLANER -> lernplaner;
+                case ANZEIGE -> anzeige;
+                case WIDGET -> widget;
+                case ALLGEMEIN -> allgemein;
+            };
             ziel.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.gruppe(gruppe)));
             GridPane raster = rasterErzeugen();
             int zeile = 0;
@@ -266,10 +283,14 @@ final class OptionenAnsicht extends VBox {
             importKartenZeigen();
         });
         anzeige.getChildren().add(bereicheAbschnitt);
+        anzeigeSeite = anzeige;
+        widgetSeite = widget;
         VBox inhalt = new VBox(allgemein);
-        List<VBox> seiten = List.of(allgemein, anzeige, lernplaner);
-        reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(seiten.get(index)),
-                OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER);
+        // Runde 8: fünfter Reiter „Stammdaten“ (das Formular setzt StudienplanerFx mit stammdatenSetzen ein)
+        stammdatenSeite.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.REITER_STAMMDATEN));
+        List<VBox> seiten = List.of(allgemein, anzeige, lernplaner, widget, stammdatenSeite);
+        reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(seiten.get(index)), OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER, OptionenText.REITER_WIDGET,
+                OptionenText.REITER_STAMMDATEN);
         getChildren().add(1, reiter);
         getChildren().add(inhalt);
 
@@ -374,11 +395,39 @@ final class OptionenAnsicht extends VBox {
 
     /** Öffnet einen Reiter über seinen Namen (Kontext eines Links, zum Beispiel "Lern-Planer"); unbekannt oder null = "Allgemein". */
     void reiterOeffnen(Object name) {
-        reiter.waehlen(OptionenText.REITER_LERNPLANER.equals(name) ? 2 : OptionenText.REITER_ANZEIGE.equals(name) ? 1 : 0);
+        reiter.waehlen(OptionenText.REITER_STAMMDATEN.equals(name) ? 4 : OptionenText.REITER_WIDGET.equals(name) ? 3
+                : OptionenText.REITER_LERNPLANER.equals(name) ? 2 : OptionenText.REITER_ANZEIGE.equals(name) ? 1 : 0);
     }
+
+    private final VBox stammdatenSeite = new VBox(4);
+    private StammdatenAnsicht stammdaten;
+
+    /** Runde 8: das Formular „Stammdaten“ (braucht den LebenService). */
+    void stammdatenSetzen(de.studienplaner.service.LebenService leben) {
+        stammdaten = new StammdatenAnsicht(leben, profilId);
+        stammdatenSeite.getChildren().setAll(stammdaten);
+    }
+
+    StammdatenAnsicht stammdatenFuerTest() {
+        return stammdaten;
+    }
+
 
     // Der Abschnitt "Bereiche" in "Anzeige" (Referenz gehalten, kein Suchen im Szenengraph).
     private BereicheAbschnitt bereicheAbschnitt;
+    private VBox anzeigeSeite;
+
+    private VBox widgetSeite;
+
+    /** Ein weiterer Abschnitt am Ende der Seite „Anzeige“. */
+    void anzeigeErgaenzen(javafx.scene.Node abschnitt) {
+        anzeigeSeite.getChildren().add(abschnitt);
+    }
+
+    /** Der Inhalt des Reiters „Widget“ unter seinen Optionen (Liste zum Ordnen und Vorschau). */
+    void widgetErgaenzen(javafx.scene.Node abschnitt) {
+        widgetSeite.getChildren().add(abschnitt);
+    }
 
     BereicheAbschnitt bereicheFuerTest() {
         return bereicheAbschnitt;
@@ -423,11 +472,12 @@ final class OptionenAnsicht extends VBox {
 
     static GridPane rasterErzeugen() {
         GridPane raster = new GridPane();
-        raster.setHgap(24);
+        raster.setHgap(RASTER_ABSTAND);
         raster.setVgap(6);
         ColumnConstraints links = new ColumnConstraints();
-        links.setPrefWidth(360);
-        links.setMaxWidth(360);
+        links.setPrefWidth(BESCHRIFTUNG_BREITE);
+        links.setMinWidth(BESCHRIFTUNG_BREITE);
+        links.setMaxWidth(BESCHRIFTUNG_BREITE);
         ColumnConstraints rechts = new ColumnConstraints();
         rechts.setPrefWidth(340);
         raster.getColumnConstraints().addAll(links, rechts);

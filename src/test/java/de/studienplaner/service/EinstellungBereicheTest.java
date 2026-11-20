@@ -64,12 +64,15 @@ class EinstellungBereicheTest {
 
     @Test
     void derLetzteBereichBleibtAn() {
+        // Block G/H: Produktivität und Leben zuerst aus, dann gilt die Regel wie bisher für Studium, Lernen, Arbeit
+        service.bereichSetzen(profilA, "PRODUKTIVITAET", false);
+        service.bereichSetzen(profilA, "LEBEN", false);
         service.bereichSetzen(profilA, "ARBEIT", false);
         // Studium aus würde auch Lernen ausschalten: dann wäre keiner mehr an
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "STUDIUM", false)).hasMessage(BereichText.LETZTER);
         service.bereichSetzen(profilA, "LERNEN", false); // Lernen allein darf aus, Studium bleibt
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "STUDIUM", false)).hasMessage(BereichText.LETZTER);
-        assertThat(service.bereicheAus(profilA)).containsExactlyInAnyOrder("ARBEIT", "LERNEN");
+        assertThat(service.bereicheAus(profilA)).containsExactlyInAnyOrder("ARBEIT", "LERNEN", "PRODUKTIVITAET", "LEBEN");
     }
 
     @Test

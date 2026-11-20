@@ -76,7 +76,9 @@ public class JobService {
                       StudiengangRepository studiengangRepository, ArbeitStatusRepository statusRepository,
                       JobMonatStatusRepository monatStatusRepository,
                       StundenkontoKorrekturRepository korrekturRepository, StundenkontoBuchungRepository buchungRepository,
-                      KalenderService kalender, MonatFertigSicherungRepository sicherungRepository) {
+                      KalenderService kalender, MonatFertigSicherungRepository sicherungRepository,
+                      org.springframework.beans.factory.ObjectProvider<EinstellungService> einstellungen) {
+        this.einstellungen = einstellungen;
         this.jobRepository = jobRepository;
         this.eintragRepository = eintragRepository;
         this.studiengangRepository = studiengangRepository;
@@ -391,6 +393,24 @@ public class JobService {
                                LocalTime beginn, LocalTime ende, String ort, boolean woechentlich,
                                Set<DayOfWeek> wochentage, LocalDate wiederholtVon, LocalDate wiederholtBis,
                                String kommentar, ArbeitStatus status) {
+    }
+
+    private final org.springframework.beans.factory.ObjectProvider<EinstellungService> einstellungen;
+
+    /** Runde 8: die Art der Beschäftigung aus den Stammdaten (für die Hinweise im Job-Formular); leer = nicht angegeben. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Stammdaten.Beschaeftigung> beschaeftigung(Long profilId) {
+        EinstellungService e = einstellungen.getIfAvailable();
+        if (e == null) {
+            return java.util.Optional.empty();
+        }
+        return e.datenLesen(profilId, Stammdaten.PRAEFIX + "BESCHAEFTIGUNG").flatMap(w -> {
+            try {
+                return java.util.Optional.of(Stammdaten.Beschaeftigung.valueOf(w));
+            } catch (IllegalArgumentException unbekannt) {
+                return java.util.Optional.empty();
+            }
+        });
     }
 
     // ================= Jobs =================

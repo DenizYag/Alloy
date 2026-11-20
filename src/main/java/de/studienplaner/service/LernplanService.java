@@ -343,7 +343,8 @@ public class LernplanService {
                 material.ohnePlatz().forEach(o -> abzug.merge(o.stueck().modulId(), vor.eingabe().optionen().einheitMinuten(), Integer::sum));
                 LernplanAnalyse.Eingabe kleiner = new LernplanAnalyse.Eingabe(vor.eingabe().heute(), vor.eingabe().planStart(), vor.eingabe().module().stream()
                         .map(m -> new LernplanAnalyse.ModulEingabe(m.id(), m.name(), m.lp(), m.pruefung(), m.klausur(), m.eigenerStunden(), m.ziel(), m.erledigtMin(),
-                                Math.max(0, m.geplantMin() - abzug.getOrDefault(m.id(), 0)))).toList(), vor.eingabe().belegt(), vor.eingabe().optionen());
+                                Math.max(0, m.geplantMin() - abzug.getOrDefault(m.id(), 0)))).toList(), vor.eingabe().belegt(), vor.eingabe().optionen(),
+                        vor.eingabe().fremde());
                 ergebnis = LernplanAnalyse.analysiere(kleiner);
                 einheiten.clear();
                 einheiten.addAll(ergebnis.einheiten());
@@ -375,7 +376,8 @@ public class LernplanService {
             Map<Long, LocalDate> pruefung = vor.eingabe().module().stream().filter(m -> m.pruefung() != null)
                     .collect(Collectors.toMap(LernplanAnalyse.ModulEingabe::id, LernplanAnalyse.ModulEingabe::pruefung, (a, b) -> a));
             LocalDate ab = vor.eingabe().planStart().isAfter(vor.eingabe().heute()) ? vor.eingabe().planStart() : vor.eingabe().heute();
-            LernplanMischer.mische(vor.eingabe().optionen(), vor.eingabe().belegt(), einheiten, stueck.keySet(), pruefung, ab, mischStart).ifPresent(gemischt -> {
+            LernplanMischer.mische(vor.eingabe().optionen(), vor.eingabe().belegt(), einheiten, stueck.keySet(), pruefung, ab, mischStart,
+                    vor.eingabe().fremde()).ifPresent(gemischt -> {
                 einheiten.clear();
                 einheiten.addAll(gemischt);
             });
@@ -555,7 +557,28 @@ public class LernplanService {
             Integer eigen = m.info() == null ? null : m.info().eigenerLernaufwandStunden();
             module.add(new ModulEingabe(id, m.name(), m.cp(), termin, istKlausur(form), eigen, entwurf.ziel(id), erledigt, geplant));
         });
-        return new Vorbereitung(new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen, kalenderService.nichtBlockierendeIds(profilId)), optionen), stuecke, materialJeModul, autoLoeschen);
+        return new Vorbereitung(new Eingabe(heute, entwurf.planStart(), module, belegt(termine, entwurf, optionen, kalenderService.nichtBlockierendeIds(profilId)), optionen,
+                fremdeEinheiten(termine, bestand, heute)), stuecke, materialJeModul, autoLoeschen);
+    }
+
+    /**
+     * Die Lerneinheiten, die neben dem Vorschlag im Kalender stehen bleiben (von Hand, anderer Plan, Material), ab heute und mit bekanntem Modul: Verteiler
+     * und „Neu mischen“ zählen sie wie gelegte Einheiten (Module pro Tag, Tageslimit, Pausen), damit kein Tag ein Modul zu viel bekommt. Dieselben Einheiten
+     * prüft {@link Verteilerregeln#abstandsverstoss} in Schritt 2 und beim Ziehen.
+     */
+    private static List<LernplanAnalyse.Einheit> fremdeEinheiten(List<KalenderTermin> termine, Map<Long, ModulBestand> bestand, LocalDate heute) {
+        Map<String, Long> ids = new java.util.HashMap<>();
+        bestand.values().forEach(b -> ids.putIfAbsent(b.name(), b.id()));
+        List<LernplanAnalyse.Einheit> fremde = new ArrayList<>();
+        for (KalenderTermin t : termine) {
+            if (t.art() != KalenderArt.LERNEINHEIT || t.ende() == null || t.start().toLocalDate().isBefore(heute)
+                    || !t.start().toLocalDate().equals(t.ende().toLocalDate()) || !ids.containsKey(t.modulName())) {
+                continue;
+            }
+            fremde.add(new LernplanAnalyse.Einheit(ids.get(t.modulName()), t.start().toLocalDate(), t.start().getHour() * 60 + t.start().getMinute(),
+                    (int) Duration.between(t.start(), t.ende()).toMinutes()));
+        }
+        return fremde;
     }
 
     /** Die offenen Einheiten ab heute, die der Materialplan früher automatisch anlegte (Lerneinheit mit Materialplan), für diese Module. */

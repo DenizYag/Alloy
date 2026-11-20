@@ -11,8 +11,9 @@ class NavigationsModellTest {
 
     @Test
     void esGibtDreiGruppenMitHoechstensSiebenEintraegen() {
+        // Block G/H: dazu Produktivität und Leben
         assertThat(NavigationsModell.gruppen()).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG,
-                NavigationsGruppe.ARBEIT);
+                NavigationsGruppe.ARBEIT, NavigationsGruppe.PRODUKTIVITAET, NavigationsGruppe.LEBEN);
         for (NavigationsGruppe gruppe : NavigationsGruppe.values()) {
             assertThat(gruppe.eintraege()).as(gruppe.getTitel()).isNotEmpty().hasSizeLessThanOrEqualTo(7);
         }
@@ -28,7 +29,7 @@ class NavigationsModellTest {
         assertThat(NavigationsGruppe.ARBEIT.eintraege()).containsExactly(Navigationsziel.ARBEIT_EINSAETZE,
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO);
         assertThat(NavigationsGruppe.values().stream().map(NavigationsGruppe::getTitel))
-                .containsExactly("Studium", "Planung", "Arbeit");
+                .containsExactly("Studium", "Planung", "Arbeit", "Produktivität", "Lifestyle"); // Block G, H; „Leben“ heißt seit 17.11.2026 Lifestyle
     }
 
     @Test
@@ -41,9 +42,9 @@ class NavigationsModellTest {
     }
 
     @Test
-    void nurDerSemesterplanerIstNochNichtGebaut() {
-        assertThat(Arrays.stream(Navigationsziel.values()).filter(z -> !z.istGebaut()))
-                .containsExactly(Navigationsziel.SEMESTERPLANER);
+    void seitBlockFIstJedeSeiteGebaut() {
+        // Block F: Der Semester-Planer war die letzte ungebaute Seite ("Bald verfügbar"); jetzt gibt es keine mehr.
+        assertThat(Arrays.stream(Navigationsziel.values()).filter(z -> !z.istGebaut())).isEmpty();
     }
 
     @Test
@@ -72,10 +73,11 @@ class NavigationsModellTest {
     void dieAktuelleSeiteIstMarkiertUngebauteSindGesperrt() {
         assertThat(NavigationsModell.zustand(Navigationsziel.MODULE, Navigationsziel.MODULE)).isEqualTo(Eintragszustand.AKTUELL);
         assertThat(NavigationsModell.zustand(Navigationsziel.PLANER, Navigationsziel.MODULE)).isEqualTo(Eintragszustand.KLICKBAR);
+        // Block F: der Semester-Planer ist gebaut, also klickbar bzw. aktuell wie jede Seite
         assertThat(NavigationsModell.zustand(Navigationsziel.SEMESTERPLANER, Navigationsziel.MODULE))
-                .isEqualTo(Eintragszustand.GESPERRT);
+                .isEqualTo(Eintragszustand.KLICKBAR);
         assertThat(NavigationsModell.zustand(Navigationsziel.SEMESTERPLANER, Navigationsziel.SEMESTERPLANER))
-                .isEqualTo(Eintragszustand.GESPERRT); // eine ungebaute Seite ist nie "aktuell"
+                .isEqualTo(Eintragszustand.AKTUELL);
     }
 
     @Test
@@ -95,7 +97,7 @@ class NavigationsModellTest {
         assertThat(NavigationsModell.wechselt(Navigationsziel.MENUE, Navigationsziel.KALENDER)).isTrue();
         assertThat(NavigationsModell.wechselt(null, Navigationsziel.KALENDER)).isTrue();
         assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, Navigationsziel.MODULE)).isFalse();
-        assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, Navigationsziel.SEMESTERPLANER)).isFalse();
+        assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, Navigationsziel.SEMESTERPLANER)).isTrue(); // Block F: gebaut
         assertThat(NavigationsModell.wechselt(Navigationsziel.MODULE, null)).isFalse();
     }
 
@@ -114,7 +116,7 @@ class NavigationsModellTest {
     @Test
     void textenFehlenAuslassungspunkteUndTooltipsFolgenDemZustand() {
         assertThat(NavigationText.MENUE).isEqualTo("Menü");
-        assertThat(NavigationText.tooltip(Navigationsziel.SEMESTERPLANER, Navigationsziel.MODULE)).isEqualTo("Bald verfügbar");
+        assertThat(NavigationText.tooltip(Navigationsziel.SEMESTERPLANER, Navigationsziel.MODULE)).isNull(); // Block F: gebaut
         assertThat(NavigationText.tooltip(Navigationsziel.MODULE, Navigationsziel.MODULE)).isEqualTo(NavigationText.AKTUELL);
         assertThat(NavigationText.tooltip(Navigationsziel.PLANER, Navigationsziel.MODULE)).isNull();
         for (String text : new String[] {NavigationText.MENUE, NavigationText.MENUE_TOOLTIP, NavigationText.BALD_VERFUEGBAR,

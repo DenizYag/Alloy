@@ -91,6 +91,8 @@ final class VerguetungFelder extends VBox {
         });
         verguetung.setMaxWidth(Double.MAX_VALUE);
         lohnBetrag.setPromptText("z. B. 25,00");
+        Formularbausteine.geldFeld(lohnBetrag); // Runde 8: „1.234,00“ beim Verlassen
+        Formularbausteine.geldFeld(gehaltBetrag);
         Formularbausteine.optional(einheit);
         einheit.setPromptText("60");
         einheit.setTooltip(TooltipFabrik.geteilt("Für wie viele Minuten gilt der Betrag? Leer = 60 Minuten (eine Stunde). "
@@ -113,7 +115,10 @@ final class VerguetungFelder extends VBox {
         startBox = feld("Startsaldo (Stunden)", startsaldo);
         kontoZeile = new HBox(10, wochenBox, startBox);
         gehaltBox = new VBox(8, feld("Berechnung", berechnung), betragBox, stundenBox, kontoZeile, live);
-        getChildren().addAll(feld("Vergütung", verguetung), lohnBox, gehaltBox);
+        grenze.getStyleClass().add("lifestyle-warnung");
+        grenze.setWrapText(true);
+        sichtbar(grenze, false);
+        getChildren().addAll(feld("Vergütung", verguetung), lohnBox, gehaltBox, grenze);
 
         verguetung.valueProperty().addListener((o, alt, neu) -> anpassen());
         berechnung.valueProperty().addListener((o, alt, neu) -> anpassen());
@@ -187,9 +192,58 @@ final class VerguetungFelder extends VBox {
         sichtbar(startBox, mitStartsaldo && (soll || fest) && hatStunden);
         sichtbar(kontoZeile, wochenBox.isVisible() || startBox.isVisible());
         liveAnzeigen(soll);
+        grenzePruefen(stundenlohn, soll);
         if (bereit) {
             geaendert.run();
         }
+    }
+
+    // ---------- Runde 8: Hinweise aus den Stammdaten (Minijob-Grenze, Mindestlohn, 20 Stunden) ----------
+
+    private final Label grenze = new Label();
+    private de.studienplaner.service.Stammdaten.Beschaeftigung beschaeftigung;
+    private int jahr = java.time.LocalDate.now().getYear();
+
+    /** Die Art der Beschäftigung aus den Stammdaten und das Jahr (für die Grenzen); null = nicht angegeben. */
+    void grenzenSetzen(de.studienplaner.service.Stammdaten.Beschaeftigung art, int jahr) {
+        this.beschaeftigung = art;
+        this.jahr = jahr;
+        anpassen();
+    }
+
+    private void grenzePruefen(boolean stundenlohnModus, boolean soll) {
+        BigDecimal lohnJeStunde = null;
+        BigDecimal monat = null;
+        BigDecimal std = null;
+        try {
+            if (verguetung.getValue() == Verguetung.LOHN) {
+                BigDecimal b = ArbeitRechnung.betragLesen(lohnBetrag.getText());
+                BigDecimal e = leer(einheit) ? BigDecimal.valueOf(60) : ArbeitRechnung.zahlLesen(einheit.getText(), false, "");
+                if (b != null && e != null && e.signum() > 0) {
+                    lohnJeStunde = b.multiply(BigDecimal.valueOf(60)).divide(e, 2, java.math.RoundingMode.HALF_UP);
+                }
+            } else if (verguetung.getValue() == Verguetung.GEHALT) {
+                BigDecimal b = ArbeitRechnung.betragLesen(gehaltBetrag.getText());
+                std = leer(stunden) ? null : ArbeitRechnung.zahlLesen(stunden.getText(), false, "");
+                if (stundenlohnModus) {
+                    lohnJeStunde = b;
+                    if (soll && b != null && std != null && std.signum() > 0) {
+                        monat = Stundenkonto.monatsgehaltNachSoll(std, leer(wochen) ? null : ArbeitRechnung.zahlLesen(wochen.getText(), false, ""), b);
+                    }
+                } else {
+                    monat = b;
+                }
+            }
+        } catch (IllegalArgumentException unlesbar) {
+            // unlesbare Eingaben meldet das Formular selbst
+        }
+        List<String> h = de.studienplaner.service.JobGrenzen.hinweise(beschaeftigung, jahr, monat, lohnJeStunde, std);
+        grenze.setText("⚠ " + String.join(" ", h));
+        sichtbar(grenze, !h.isEmpty());
+    }
+
+    Label grenzeFuerTest() {
+        return grenze;
     }
 
     /** Bei "Stundenlohn × Soll-Stunden": "= 1.385,60 € pro Monat", sobald Stundenlohn und Stunden gültig sind. */

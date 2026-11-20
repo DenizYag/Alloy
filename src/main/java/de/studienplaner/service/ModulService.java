@@ -636,6 +636,29 @@ public class ModulService {
     }
 
     /**
+     * Semester-Planer, Schritt 2: alle Module des Profils, die noch nicht bestanden sind, noch Versuche haben und deren Lage zum Semester passt
+     * (WiSe/SoSe; "Jedes Semester" und "Unbekannt" passen immer). Fehlt eine verbindliche Voraussetzung, trägt der Eintrag den Grund.
+     */
+    @Transactional(readOnly = true)
+    public List<SemesterplanKandidat> semesterplanKandidaten(Long studiengangId, int semester) {
+        List<SemesterplanKandidat> liste = new ArrayList<>();
+        for (Modul m : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
+            if (m.getStatus() == ModulStatus.BESTANDEN || m.isVersucheAufgebraucht()) {
+                continue;
+            }
+            Semesterlage lage = m.getSemesterTyp();
+            if (!lage.istUneingeschraenkt() && m.getStudiengang().semesterlage(semester) != lage) {
+                continue;
+            }
+            Modulbereich b = m.getModulbereich();
+            liste.add(new SemesterplanKandidat(m.getId(), m.getName(), m.getCreditPoints(), m.getRegelsemester(), b == null ? null : b.getName(),
+                    b == null ? null : zeile(m).bereichFarbe(), b != null && b.isPflichtbereich(), b != null && b.isWahlFrei(),
+                    b == null || b.getPosition() == null ? Integer.MAX_VALUE : b.getPosition(), voraussetzungsTooltip(m, semester)));
+        }
+        return liste;
+    }
+
+    /**
      * Klausurübersicht, "Versuch eintragen": die Module, die sich in irgendeinem Semester (bis auf die Voraussetzungen)
      * einplanen lassen. Ist keines dieser Semester erlaubt, trägt der Eintrag den Grund für das früheste.
      */

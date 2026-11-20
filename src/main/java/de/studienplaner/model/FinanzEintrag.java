@@ -1,0 +1,97 @@
+package de.studienplaner.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+/**
+ * Eine Einnahme oder Ausgabe (Finanzen): Datum, Betrag (positiv, zwei Nachkommastellen), Kategorie, Notiz, optional monatlich wiederkehrend.
+ * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
+ */
+@Entity
+@Table(name = "finanz_eintrag")
+public class FinanzEintrag {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "studiengang_id", nullable = false)
+    private Long studiengangId;
+
+    @Column(name = "datum", nullable = false)
+    private LocalDate datum;
+
+    @Column(name = "betrag", precision = 12, scale = 2)
+    private BigDecimal betrag;
+
+    @Column(name = "einnahme", nullable = false)
+    private boolean einnahme;
+
+    @Column(name = "kategorie", nullable = false, length = 60)
+    private String rubrik;
+
+    @Column(name = "notiz", length = 200)
+    private String notiz;
+
+    @Column(name = "monatlich", nullable = false)
+    private boolean monatlich;
+
+    /** Das Konto (z. B. „Mein Konto“, „Gemeinsames Konto“); null = keins angegeben. */
+    @Column(name = "konto", length = 60)
+    private String konto;
+
+    /** Nur bei Import aus einem Kontoauszug: Schlüssel gegen doppelten Import (Datum, Betrag, Text-Prüfsumme). */
+    @Column(name = "import_schluessel", length = 120)
+    private String importSchluessel;
+
+    /** Runde 7: gehört zu den Fixkosten (Haken „Fix“); null = nein (ältere Zeilen). */
+    @Column(name = "fix")
+    private Boolean fix;
+    /** Runde 7: Name des Fixkosten-Bündels (z. B. „Katzenfutter“); null = keins. */
+    @Column(name = "buendel", length = 60)
+    private String buendel;
+    /** Runde 7: Rhythmus des Bündels (Name von FinanzMuster.Rhythmus, steht bei jeder Buchung des Bündels gleich); null = keins. */
+    @Column(name = "buendel_rhythmus", length = 30)
+    private String buendelRhythmus;
+
+    /** Für JPA. */
+    protected FinanzEintrag() {
+    }
+
+    public FinanzEintrag(Long studiengangId) {
+        this.studiengangId = studiengangId;
+    }
+
+    public Long getId() { return id; }
+    public Long getStudiengangId() { return studiengangId; }
+    public LocalDate getDatum() { return datum; }
+    public void setDatum(LocalDate datum) { this.datum = datum; }
+    public BigDecimal getBetrag() { return betrag; }
+    public void setBetrag(BigDecimal betrag) { this.betrag = betrag; }
+    public boolean isEinnahme() { return einnahme; }
+    public void setEinnahme(boolean einnahme) { this.einnahme = einnahme; }
+    public String getRubrik() { return rubrik; }
+    public void setRubrik(String rubrik) { this.rubrik = rubrik; }
+    public String getNotiz() { return notiz; }
+    public void setNotiz(String notiz) { this.notiz = notiz; }
+    public boolean isMonatlich() { return monatlich; }
+    public void setMonatlich(boolean monatlich) { this.monatlich = monatlich; }
+
+    public String getKonto() { return konto; }
+    public void setKonto(String konto) { this.konto = konto; }
+    public String getImportSchluessel() { return importSchluessel; }
+    public void setImportSchluessel(String importSchluessel) { this.importSchluessel = importSchluessel; }
+    public boolean isFix() { return Boolean.TRUE.equals(fix); }
+    public void setFix(boolean fix) { this.fix = fix; }
+    public String getBuendel() { return buendel; }
+    public void setBuendel(String buendel) { this.buendel = buendel; }
+    public String getBuendelRhythmus() { return buendelRhythmus; }
+    public void setBuendelRhythmus(String buendelRhythmus) { this.buendelRhythmus = buendelRhythmus; }
+}

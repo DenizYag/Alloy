@@ -16,7 +16,8 @@ class TippListeTest {
 
     @Test
     void esGibtZwischenSechzigUndAchtzigTippsOhneDuplikate() {
-        assertThat(TippText.ALLE.size()).isBetween(60, 80);
+        // Block F, G, H: acht neue Seiten mit je mindestens drei Tipps (TippTextTest) heben die Obergrenze
+        assertThat(TippText.ALLE.size()).isBetween(60, 110);
         assertThat(new HashSet<>(TippText.ALLE.stream().map(Tipp::text).map(t -> t.toLowerCase(Locale.GERMAN)).toList())).hasSameSizeAs(TippText.ALLE);
     }
 
@@ -69,16 +70,6 @@ class TippListeTest {
                 "ALLE_SICHERUNG", "KLAUSUR_DOPPELT", "MENUE_WEISHEIT", "KLAUSUR_BILANZ", "MODUL_MATERIAL", "LERN_VORSCHAU", "LERN_ZIEHEN")) {
             assertThat(TippText.nachId(id)).as(id).isPresent();
         }
-    }
-
-    @Test
-    void mindestensDreiTippsJeSeiteUndFuenfUeberall() {
-        for (Navigationsziel seite : Navigationsziel.values()) {
-            if (seite.istGebaut()) {
-                assertThat(TippText.ALLE.stream().filter(t -> t.seite() == seite).count()).as(seite.name()).isGreaterThanOrEqualTo(3);
-            }
-        }
-        assertThat(TippText.ALLE.stream().filter(t -> t.seite() == null).count()).isGreaterThanOrEqualTo(5);
     }
 
     @Test

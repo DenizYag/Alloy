@@ -14,9 +14,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AppBereicheTest {
 
     /** Ein Bereich, den es nur in diesem Test gibt (eigene Gruppe, eine Seite und eine Kachel aus dem Bestand). */
-    static final AppBereich TEST_LEBEN = new AppBereich("LEBEN", "Leben", MenueSymbol.KALENDER, "Nur im Test.", true,
-            new NavigationsGruppe("Leben"), List.of(PROGNOSE),
-            List.of(new AppBereich.Kachel(PROGNOSE, "Leben", "Nur im Test", MenueSymbol.KALENDER)), Set.of(), Set.of(), Set.of());
+    // Block G/H: "Leben" ist jetzt ein echter Bereich; der Testbereich heißt "Reserve" (dieselbe Prüfung, anderer Name)
+    static final AppBereich TEST_LEBEN = new AppBereich("RESERVE", "Reserve", MenueSymbol.KALENDER, "Nur im Test.", true,
+            new NavigationsGruppe("Reserve"), List.of(PROGNOSE),
+            List.of(new AppBereich.Kachel(PROGNOSE, "Reserve", "Nur im Test", MenueSymbol.KALENDER)), Set.of(), Set.of(), Set.of());
 
     @AfterEach
     void aufraeumen() {
@@ -42,23 +43,29 @@ class AppBereicheTest {
             long besitzer = AppBereiche.alle().stream().filter(b -> b.enthaelt(z)).count();
             assertThat(besitzer).as(z.name()).isEqualTo(List.of(MENUE, OPTIONEN, PROFIL_BEARBEITEN).contains(z) ? 0 : 1);
         }
-        assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).containsExactly("Studium", "Lernen", "Arbeit");
+        assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).containsExactly("Studium", "Lernen", "Arbeit", "Produktivität", "Lifestyle");
         assertThat(AppBereiche.festeNamen()).containsExactly("Kalender");
     }
 
     @Test
     void allesAnZeigtDieGruppenWieHeute() {
-        assertThat(AppBereiche.gruppen(Set.of())).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT);
+        assertThat(AppBereiche.gruppen(Set.of())).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT,
+                NavigationsGruppe.PRODUKTIVITAET, NavigationsGruppe.LEBEN);
         assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(KALENDER, LERNPLANER);
-        assertThat(AppBereiche.kacheln(Set.of())).extracting(AppBereich.Kachel::titel).containsExactly("Modulbereiche", "Module",
-                "Klausurübersicht", "Klausur-Planer", "Prognose", "Semester-Planer", "Kalender", "Lern-Planer", "Arbeit");
+        // Reihenfolge nach Wunsch des Nutzers (17.11.2026): Zeile für Zeile, drei Spalten
+        assertThat(AppBereiche.kacheln(Set.of())).extracting(AppBereich.Kachel::titel).containsExactly("Notizen", "Lifestyle", "Kalender",
+                "Modulbereiche", "Module", "Klausurübersicht", "Klausur-Planer", "Lern-Planer", "Semester-Planer", "Prognose", "Arbeit");
+        // Wunsch des Nutzers (19.11.2026): Lifestyle klappt beim Hover auf wie die anderen Gruppen; die Themen öffnen die Seite beim Reiter
+        assertThat(NavigationsGruppe.LEBEN.direkt()).isEmpty();
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.LEBEN, Set.of())).startsWith(LIFESTYLE).contains(Navigationsziel.FINANZEN);
+        assertThat(NavigationsGruppe.PLANUNG.direkt()).isEmpty();
     }
 
     @Test
     void arbeitAusVerschwindetUeberall() {
         Set<String> aus = Set.of("ARBEIT");
-        assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG);
-        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(8);
+        assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.PRODUKTIVITAET, NavigationsGruppe.LEBEN);
+        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(10);
         assertThat(AppBereiche.sichtbar(ARBEIT_STUNDENKONTO, aus)).isFalse();
         assertThat(AppBereiche.sichtbar(KALENDER, aus)).isTrue();
         assertThat(AppBereiche.sichtbar(MENUE, aus)).isTrue();
@@ -70,7 +77,7 @@ class AppBereicheTest {
         Set<String> aus = Set.of("STUDIUM");
         assertThat(AppBereiche.wirksamAn(AppBereiche.LERNEN, aus)).isFalse();
         assertThat(AppBereiche.sichtbar(LERNPLANER, aus)).isFalse();
-        assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT);
+        assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT, NavigationsGruppe.PRODUKTIVITAET, NavigationsGruppe.LEBEN);
         assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, aus)).containsExactly(KALENDER);
         assertThat(AppBereiche.sperrgrund(AppBereiche.LERNEN, aus)).contains("Lernen braucht Studium. Schalte zuerst Studium ein.");
         // der gespeicherte Wert von Lernen bleibt an: mit Studium kommt es zurück
@@ -79,12 +86,14 @@ class AppBereicheTest {
 
     @Test
     void mindestensEinBereichBleibtAn() {
-        assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM"))).contains(BereichText.LETZTER);
-        assertThat(AppBereiche.sperrgrund(AppBereiche.STUDIUM, Set.of("ARBEIT"))).contains(BereichText.LETZTER);
+        // Block G/H: Produktivität und Leben sind hier aus, dann gilt die Regel wie bisher für Studium, Lernen, Arbeit
+        assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM", "PRODUKTIVITAET", "LEBEN"))).contains(BereichText.LETZTER);
+        assertThat(AppBereiche.sperrgrund(AppBereiche.STUDIUM, Set.of("ARBEIT", "PRODUKTIVITAET", "LEBEN"))).contains(BereichText.LETZTER);
+        assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM"))).as("mit Produktivität und Leben ist Arbeit nicht der letzte").isEmpty();
         assertThat(AppBereiche.sperrgrund(AppBereiche.LERNEN, Set.of("ARBEIT"))).isEmpty();
         assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of())).isEmpty();
         assertThat(AppBereiche.sperrgrund(AppBereiche.KALENDER_FEST, Set.of())).isEmpty();
-        assertThatThrownBy(() -> AppBereiche.umschalten("ARBEIT", false, Set.of("STUDIUM"))).hasMessage(BereichText.LETZTER);
+        assertThatThrownBy(() -> AppBereiche.umschalten("ARBEIT", false, Set.of("STUDIUM", "PRODUKTIVITAET", "LEBEN"))).hasMessage(BereichText.LETZTER);
         // Einschalten geht auch, wenn es der letzte ist
         assertThat(AppBereiche.umschalten("ARBEIT", true, Set.of("ARBEIT", "LERNEN"))).containsExactly("LERNEN");
         assertThatThrownBy(() -> AppBereiche.umschalten("KALENDER", false, Set.of())).isInstanceOf(IllegalArgumentException.class);
@@ -112,13 +121,13 @@ class AppBereicheTest {
         mitTest.add(TEST_LEBEN);
         try (AutoCloseable zurueck = AppBereiche.fuerTest(mitTest)) {
             assertThat(AppBereiche.gruppen()).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT,
-                    new NavigationsGruppe("Leben"));
-            assertThat(NavigationsModell.gruppen()).hasSize(4);
-            assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).endsWith("Leben");
-            assertThat(AppBereiche.kacheln()).extracting(AppBereich.Kachel::titel).endsWith("Leben");
-            assertThat(new NavigationsGruppe("Leben").eintraege()).containsExactly(PROGNOSE);
-            AppBereiche.ausSetzen(Set.of("LEBEN"));
-            assertThat(AppBereiche.gruppen()).doesNotContain(new NavigationsGruppe("Leben"));
+                    NavigationsGruppe.PRODUKTIVITAET, NavigationsGruppe.LEBEN, new NavigationsGruppe("Reserve"));
+            assertThat(NavigationsModell.gruppen()).hasSize(6);
+            assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).endsWith("Reserve");
+            assertThat(AppBereiche.kacheln()).extracting(AppBereich.Kachel::titel).contains("Reserve"); // Platz nach KACHEL_REIHENFOLGE (Ziel Prognose)
+            assertThat(new NavigationsGruppe("Reserve").eintraege()).containsExactly(PROGNOSE);
+            AppBereiche.ausSetzen(Set.of("RESERVE"));
+            assertThat(AppBereiche.gruppen()).doesNotContain(new NavigationsGruppe("Reserve"));
         }
         assertThat(AppBereiche.alle()).isEqualTo(AppBereiche.STANDARD);
         assertThat(AppBereiche.aus()).isEmpty();
@@ -130,7 +139,8 @@ class AppBereicheTest {
         assertThat(NavigationsModell.wechselt(MENUE, ARBEIT_EINSAETZE)).isFalse();
         assertThat(NavigationsModell.oeffnetNeu(ARBEIT_EINSAETZE, ARBEIT_EINSAETZE)).isFalse();
         assertThat(NavigationsModell.wechselt(MENUE, KALENDER)).isTrue();
-        assertThat(LeistenListe.values()).containsExactly(LeistenListe.STUDIUM, LeistenListe.PLANUNG, LeistenListe.PROFIL);
+        assertThat(LeistenListe.values()).containsExactly(LeistenListe.STUDIUM, LeistenListe.PLANUNG,
+                LeistenListe.von(NavigationsGruppe.PRODUKTIVITAET), LeistenListe.von(NavigationsGruppe.LEBEN), LeistenListe.PROFIL);
         AppBereiche.ausSetzen(Set.of());
         assertThat(NavigationsModell.wechselt(MENUE, ARBEIT_EINSAETZE)).isTrue();
     }

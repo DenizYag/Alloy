@@ -130,7 +130,7 @@ class OptionenSeiteTest {
                 seite.layout();
             }
             for (Option option : Option.values()) {
-                seite.reiterOeffnen(option.getGruppe() == Option.Gruppe.LERNPLANER ? "Lern-Planer" : option.getGruppe() == Option.Gruppe.ANZEIGE ? "Anzeige" : "Allgemein");
+                seite.reiterOeffnen(OptionenText.gruppe(option.getGruppe()).equals("Speichern") ? "Allgemein" : OptionenText.gruppe(option.getGruppe()));
                 seite.applyCss();
                 seite.layout();
                 Label titel = alle(seite).stream().filter(n -> n instanceof Label l && OptionenText.bezeichnung(option).equals(l.getText()))
@@ -179,7 +179,7 @@ class OptionenSeiteTest {
             seite.applyCss();
             seite.layout();
             List<ToggleButton> reiter = seite.reiterFuerTest().knoepfeFuerTest();
-            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Allgemein", "Anzeige", "Lern-Planer");
+            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Allgemein", "Anzeige", "Lern-Planer", "Widget", "Stammdaten") /* Runde 8: Reiter Stammdaten */; // Widget: eigener Reiter seit 17.11.2026
             assertThat(seite.reiterFuerTest().gewaehlt()).as("immer Allgemein, außer ein Link nennt einen anderen").isZero();
             // Anzeige enthält NUR die Anzeige-Optionen; Speichern, Daten und Ordner stehen in Allgemein
             seite.reiterOeffnen("Anzeige");

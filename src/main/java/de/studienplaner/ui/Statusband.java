@@ -110,7 +110,7 @@ final class Statusband {
 
     /** Zeigt eine Meldung und ersetzt die laufende. Ein leerer Text schließt sie. */
     static void zeigen(MeldungBox.Typ typ, String text) {
-        zeigen(typ, text, null, null, null, MeldungsAblauf.dauer(MeldungsAblauf.Art.valueOf(typ.name())));
+        zeigen(typ, text, null, null, null, MeldungsAblauf.dauer(MeldungsAblauf.Art.valueOf(typ.name()), text));
     }
 
     /**

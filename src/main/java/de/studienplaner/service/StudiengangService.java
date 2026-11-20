@@ -50,6 +50,8 @@ public class StudiengangService {
     private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
     private final de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository;
     private final de.studienplaner.repository.EntwurfRepository entwurfRepository;
+    /** Daten der Bereiche Produktivität und Leben (Block G, H): gehen mit dem Profil. */
+    private final List<de.studienplaner.repository.ProfilDaten> zusatzdaten;
     private final Clock uhr;
 
     // Konstruktor-Injektion: Spring sieht die Parameter und übergibt die passenden Repositories.
@@ -67,7 +69,10 @@ public class StudiengangService {
                               de.studienplaner.repository.LernplanLernfreiRepository lernplanLernfreiRepository,
                               de.studienplaner.repository.EntwurfRepository entwurfRepository,
                               de.studienplaner.repository.ImportRegelRepository importRegelRepository,
+                              List<de.studienplaner.repository.ProfilDaten> zusatzdaten,
                               ObjectProvider<Clock> uhr) {
+        // alle Tabellen, die „ProfilDaten“ sind (To-dos, Notizen, Lifestyle): gehen mit dem Profil; neue Tabellen kommen von selbst dazu
+        this.zusatzdaten = List.copyOf(zusatzdaten);
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
         this.repository = repository;
         this.modulbereichRepository = modulbereichRepository;
@@ -437,6 +442,8 @@ public class StudiengangService {
         einstellungRepository.deleteByStudiengangId(studiengangId);
         entwurfRepository.deleteByStudiengangId(studiengangId); // zwischengespeicherte Abläufe des Profils
         importRegelRepository.deleteByStudiengangId(studiengangId); // gelernte Zuordnungen des Kalender-Imports
+        // To-dos, Notizen, Gewicht, Schlaf, Training, Finanzen des Profils (Block G, H)
+        zusatzdatenLoeschen(studiengangId);
         repository.delete(studiengang);
     }
 
@@ -463,16 +470,18 @@ public class StudiengangService {
     }
 
     /**
-     * Beim Laden der Profile: Wie viele Module eines Profils mit Studienbeginn passen mit ihren Versuchen nicht zur Lage des 1. Fachsemesters
-     * ({@link LagenVerschiebung#unpassende})? Nur eine Zählung für eine Warnung: Es wird nichts verschoben oder geändert. 0 ohne Studienbeginn.
+     * Beim Laden der Profile: Welche Module eines Profils mit Studienbeginn passen mit ihren Versuchen nicht zur Lage des 1. Fachsemesters
+     * ({@link LagenVerschiebung#unpassendeModule})? Nur für eine Warnung (Name und Lage, z. B. „Mathe (nur WiSe)“): Es wird nichts verschoben
+     * oder geändert. Leer ohne Studienbeginn.
      */
     @Transactional(readOnly = true)
-    public int moduleOhneLagenpassung(Long studiengangId) {
+    public List<String> moduleOhneLagenpassung(Long studiengangId) {
         Studiengang s = profilLaden(studiengangId);
         if (s.getStudienbeginn() == null || s.getStudienbeginn().isBlank()) {
-            return 0;
+            return List.of();
         }
-        return LagenVerschiebung.unpassende(s.getModule(), s.getErsteSemesterLage());
+        return LagenVerschiebung.unpassendeModule(s.getModule(), s.getErsteSemesterLage()).stream()
+                .map(m -> LagenText.modulMitLage(m.getName(), m.getSemesterTyp())).toList();
     }
 
     /**
@@ -577,6 +586,16 @@ public class StudiengangService {
                 }
             }
         }
+    }
+
+    private void zusatzdatenLoeschen(Long studiengangId) {
+        zusatzdaten.forEach(r -> r.deleteByStudiengangId(studiengangId));
+    }
+
+    /** Das aktuelle Fachsemester des Profils (mindestens 1). */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public int aktuellesSemester(Long studiengangId) {
+        return Math.max(1, profilLaden(studiengangId).getAktuellesSemester());
     }
 
     /** Lädt das Profil oder meldet verständlich, dass es fehlt. */
