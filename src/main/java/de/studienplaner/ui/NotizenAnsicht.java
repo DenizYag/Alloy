@@ -200,7 +200,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                 setOnMouseClicked(null);
                 return;
             }
-            Button kreis = new Button(t.erledigt() ? "✓" : "");
+            Button kreis = new Button(t.erledigt() ? Symbole.ERLEDIGT : "");
             kreis.getStyleClass().addAll("todo-kreis", t.erledigt() ? "todo-kreis-an" : "todo-kreis-aus");
             kreis.setTooltip(TooltipFabrik.geteilt(t.erledigt() ? "Wieder offen" : "Erledigt"));
             kreis.setOnAction(e -> {
@@ -228,9 +228,9 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                 m.setTooltip(TooltipFabrik.geteilt(m.getText()));
                 karte.getChildren().add(m);
             }
-            Button bearbeiten = Formularbausteine.symbolKnopf("✎", "Bearbeiten", Formularbausteine.SYMBOL_GRAU);
+            Button bearbeiten = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, "Bearbeiten", Formularbausteine.SYMBOL_GRAU);
             bearbeiten.setOnAction(e -> todoBearbeiten(t));
-            Button weg = Formularbausteine.symbolKnopf("✕", "Löschen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Löschen", Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(e -> todoLoeschen(t));
             karte.getChildren().addAll(bearbeiten, weg);
             karte.getStyleClass().add("todo-karte");

@@ -60,6 +60,9 @@ public class FinanzEintrag {
     /** Runde 7: Rhythmus des Bündels (Name von FinanzMuster.Rhythmus, steht bei jeder Buchung des Bündels gleich); null = keins. */
     @Column(name = "buendel_rhythmus", length = 30)
     private String buendelRhythmus;
+    /** Runde 9: Kategorie von Hand gesetzt (die App ändert sie nie automatisch, z. B. nicht zur Umbuchung); null = nein. */
+    @Column(name = "kategorie_von_hand")
+    private Boolean kategorieVonHand;
 
     /** Für JPA. */
     protected FinanzEintrag() {
@@ -94,4 +97,6 @@ public class FinanzEintrag {
     public void setBuendel(String buendel) { this.buendel = buendel; }
     public String getBuendelRhythmus() { return buendelRhythmus; }
     public void setBuendelRhythmus(String buendelRhythmus) { this.buendelRhythmus = buendelRhythmus; }
+    public boolean isKategorieVonHand() { return Boolean.TRUE.equals(kategorieVonHand); }
+    public void setKategorieVonHand(boolean vonHand) { this.kategorieVonHand = vonHand ? Boolean.TRUE : null; }
 }

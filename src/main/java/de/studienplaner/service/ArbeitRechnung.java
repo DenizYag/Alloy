@@ -207,7 +207,8 @@ public final class ArbeitRechnung {
         if (text == null || text.isBlank()) {
             return null;
         }
-        String roh = text.replace("€", "").replaceAll("\\s", "").replace('\u2212', '-');
+        // Runde 9: auch geschützte Leerzeichen (beim Einfügen) und eine Einheit „h“ oder „%“ hinter der Zahl stören nicht
+        String roh = text.replace("€", "").replaceAll("[\\s\\u00A0\\u202F]", "").replaceAll("(?i)(h|%)$", "").replace('\u2212', '-');
         // Mit Komma ist der Punkt ein Tausenderpunkt ("1.234,56"); ohne Komma ist er das Dezimalzeichen ("12.50").
         String zahl = roh.contains(",") ? roh.replace(".", "").replace(',', '.') : roh;
         if (!zahl.matches((mitVorzeichen ? "[+-]?" : "") + "\\d+(\\.\\d+)?")) {

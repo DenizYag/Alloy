@@ -35,7 +35,8 @@ class VermoegenTippsTest {
         assertThat(t).anySatisfy(x -> assertThat(x.text()).startsWith("Für Notfälle liegen 0,00 €").contains("gut wären 2.400,00 €")); // Runde 8: ohne Fachwort
         assertThat(t).anySatisfy(x -> assertThat(x.text()).contains("Beispielkredit").contains("9,00 %"));
         assertThat(t).extracting(VermoegenTipps.Tipp::stufe).isSortedAccordingTo(java.util.Comparator.reverseOrder());
-        assertThat(t).allSatisfy(x -> assertThat(x.text().length()).isLessThanOrEqualTo(110)); // Runde 8: ganze Sätze ohne Fachwort, etwas länger
+        // Runde 9 (E5, Anforderung geändert): der Satz zu den Sparplänen hat zwei Sätze mit erklärten Zahlen
+        assertThat(t).allSatisfy(x -> assertThat(x.text().length()).isLessThanOrEqualTo(130));
     }
 
     @Test
@@ -43,7 +44,7 @@ class VermoegenTippsTest {
         FinanzMuster.Schnitt s = new FinanzMuster.Schnitt(new BigDecimal("1000"), new BigDecimal("600"), new BigDecimal("400"), 2);
         List<VermoegenTipps.Tipp> t = VermoegenTipps.tipps(s, List.of(), List.of(plan("Tagesgeld", 5000, 2, 50, FinanzPrognose.Anlageart.TAGESGELD)),
                 List.of());
-        assertThat(t.get(0).text()).contains("Bis zu 350,00 € mehr");
+        assertThat(t.get(0).text()).contains("es bleiben 350,00 € frei"); // Runde 9 (E5): Ergebnis zuerst, Zahlen erklärt
         assertThat(t).noneSatisfy(x -> assertThat(x.text()).startsWith("Für Notfälle"));
     }
 }

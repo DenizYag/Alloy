@@ -41,9 +41,14 @@ public final class FinanzFix {
     /** @param sachen Anzahl der Posten im Bündel; betrag = Summe ihrer Schnitte */
     public record Buendel(String name, FinanzMuster.Rhythmus rhythmus, int sachen, BigDecimal betrag, boolean einnahme, List<Long> ids,
                           java.time.LocalDate letzte) {
-        /** „Katzenfutter (2)“ */
+        /** Runde 9: nur der Name; wie viel drin steckt, sagt die Marke ({@link #marke()}). */
         public String anzeige() {
-            return name + " (" + sachen + ")";
+            return name;
+        }
+
+        /** Runde 9: die kleine graue Marke neben dem Namen, „Bündel · 2 Posten“. */
+        public String marke() {
+            return "Bündel · " + sachen + " Posten";
         }
 
         /** Als Zeile der Tabelle „Wiederkehrende Zahlungen“ (Betrag je Rhythmus, umgerechnet auf einen Monat). */
@@ -74,7 +79,7 @@ public final class FinanzFix {
     /** Die Posten der Buchungen (gleicher Empfänger, gleiche Richtung, Betrag nah am Schnitt); größte zuerst. */
     public static List<Posten> posten(List<LebenRechnung.Buchung> buchungen) {
         Map<String, List<List<LebenRechnung.Buchung>>> gruppen = new LinkedHashMap<>();
-        buchungen.stream().sorted(Comparator.comparing(LebenRechnung.Buchung::betrag)).forEach(b -> {
+        buchungen.stream().filter(FinanzKategorien::zaehlt).sorted(Comparator.comparing(LebenRechnung.Buchung::betrag)).forEach(b -> { // Runde 9
             List<List<LebenRechnung.Buchung>> liste = gruppen.computeIfAbsent(wer(b).toLowerCase(Locale.GERMAN) + "|" + b.einnahme(), k -> new ArrayList<>());
             Optional<List<LebenRechnung.Buchung>> passt = liste.stream().filter(g -> nah(b.betrag(), schnitt(g))).findFirst();
             if (passt.isPresent()) {
@@ -159,12 +164,16 @@ public final class FinanzFix {
         return ergebnis;
     }
 
-    /** Fehler beim Namen eines Bündels; leer = in Ordnung. */
     /** Runde 8: was in einem Bündel steckt, je Posten eine Zeile „Name −12,00 €“ (die Blase beim Hovern in der Auswertung). */
     public static List<String> inhalt(Buendel b, List<LebenRechnung.Buchung> alle) {
         java.util.Set<Long> ids = new java.util.HashSet<>(b.ids());
         return posten(alle.stream().filter(x -> ids.contains(x.id())).toList()).stream()
                 .map(p -> p.name() + " " + LebenRechnung.euro(p.einnahme() ? p.betrag() : p.betrag().negate(), true)).toList();
+    }
+
+    /** Runde 9: die Liste beim Hovern über ein Bündel: je Posten Name und Betrag, unten die Summe. */
+    public static String hover(Buendel b, List<LebenRechnung.Buchung> alle) {
+        return String.join("\n", inhalt(b, alle)) + "\nSumme " + LebenRechnung.euro(b.einnahme() ? b.betrag() : b.betrag().negate(), true);
     }
 
     /** Runde 8: Eine Kategorie mit „Fix“ im Namen („Fixkosten“, „fix“, „Wohnen fix“; Groß/klein egal) macht eine Ausgabe zur Fixkosten-Buchung. */
@@ -177,6 +186,18 @@ public final class FinanzFix {
         return !einnahme;
     }
 
+    /** Runde 9: der vorläufige Name eines neuen Bündels, „Bündel (1)“, „Bündel (2)“ …: die kleinste Nummer, die noch frei ist. */
+    public static String freierName(List<String> vorhandene) {
+        java.util.Set<String> klein = new java.util.HashSet<>();
+        vorhandene.forEach(n -> klein.add(n.toLowerCase(Locale.GERMAN)));
+        int i = 1;
+        while (klein.contains(("Bündel (" + i + ")").toLowerCase(Locale.GERMAN))) {
+            i++;
+        }
+        return "Bündel (" + i + ")";
+    }
+
+    /** Fehler beim Namen eines Bündels; leer = in Ordnung. */
     public static Optional<String> nameFehler(String name) {
         if (name == null || name.isBlank()) {
             return Optional.of("Gib dem Bündel einen Namen.");

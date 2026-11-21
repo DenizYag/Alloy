@@ -178,7 +178,7 @@ public final class LifestyleKennzahlen {
         String erklaerung = "Trainingstage diese Woche (Gym und Laufen); der Pfeil vergleicht mit der Vorwoche.";
         Optional<LaufRechnung.Lauf> letzter = e.laeufe().stream().max(java.util.Comparator.comparing(LaufRechnung.Lauf::datum));
         if (letzter.isPresent()) {
-            erklaerung += " Letzter Lauf " + LebenRechnung.zahl(letzter.get().km(), 1) + " km am " + TAG.format(letzter.get().datum()) + ".";
+            erklaerung += " " + Satz.ende("Letzter Lauf " + LebenRechnung.zahl(letzter.get().km(), 1) + " km am " + TAG.format(letzter.get().datum()));
         }
         return new Karte(Navigationsziel.FITNESS, "Sport", tage + (tage == 1 ? " Tag" : " Tage"), pfeil(diff, String.valueOf(Math.abs(diff))),
                 tendenz(diff, true), erklaerung);
@@ -382,7 +382,7 @@ public final class LifestyleKennzahlen {
         } else {
             // Runde 8: auch ohne Vergleich steht Laufen in der Übersicht (keine leeren Plätze)
             e.laeufe().stream().max(java.util.Comparator.comparing(LaufRechnung.Lauf::datum)).ifPresent(l -> h.add(new Hinweis(Art.INFO, "Laufen",
-                    "Letzter Lauf " + LebenRechnung.zahl(l.km(), 1) + " km am " + TAG.format(l.datum()) + ".", Navigationsziel.FITNESS)));
+                    Satz.ende("Letzter Lauf " + LebenRechnung.zahl(l.km(), 1) + " km am " + TAG.format(l.datum())), Navigationsziel.FITNESS)));
         }
         if (!e.kredite().isEmpty()) {
             FinanzPrognose.Gesamt gesamt = FinanzPrognose.tilgen(e.kredite(), 0);

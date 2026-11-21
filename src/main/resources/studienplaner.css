@@ -3575,8 +3575,11 @@
 }
 
 /* Runde 8: Zahnrad rechts im Kopf „Auf einen Blick“ (Grenzen festlegen) */
+/* Runde 9: das Zahnrad ist so groß wie die anderen Symbol-Knöpfe (⚙ zeichnet die Schrift kleiner als ✎ ✕, daher 18 px) */
 .zahnrad-knopf {
-    -fx-font-size: 16px;
+    -fx-font-family: 'Segoe UI Symbol';
+    -fx-font-size: 18px;
+    -fx-padding: 0 6;
     -fx-text-fill: -token-text-grau;
 }
 
@@ -3584,10 +3587,14 @@
     -fx-text-fill: #212121;
 }
 
-/* Runde 8: ⓘ = beim Hovern steht mehr da (Bündel, ursprünglicher Name) */
-.hover-hinweis {
-    -fx-font-size: 11px;
+/* Runde 9: ein Bündel überall gleich: Zeichen, Name, kleine graue Marke */
+.buendel-zeichen {
     -fx-text-fill: -token-aktiv-text;
+}
+
+.buendel-marke {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
     -fx-padding: 0 0 0 4;
 }
 
@@ -3604,4 +3611,288 @@
 /* Runde 8: rote Schrift in einem Satz (Text-Knoten, z. B. der spätere Monat ohne Zusatzbetrag); das Wort „erst“ steht immer dabei */
 .text-minus {
     -fx-fill: -konto-minus;
+}
+
+/* Runde 9 (E1): das grüne Feld der Kredite in klaren Zeilen; Text normal, Zahlen fett, die erste Zeile (Ergebnis) größer */
+.kredit-zeilen {
+    -fx-font-weight: normal;
+    -fx-spacing: 4;
+}
+
+.kredit-zeilen .satz-text {
+    -fx-font-size: 13px;
+    -fx-fill: -token-text;
+}
+
+.kredit-zeilen .satz-zahl {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-fill: -token-text;
+}
+
+.kredit-zeilen .text-minus {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.kredit-zeilen .satz-ergebnis .satz-text,
+.kredit-zeilen .satz-ergebnis .satz-zahl {
+    -fx-font-size: 15px;
+}
+
+/* Runde 9 (D2): Fixkosten-Fenster mit fester Aufteilung; die Tabelle zeigt immer mindestens 6 Zeilen (Kopf 32 + 6 x 32) */
+.fix-tabelle {
+    -fx-fixed-cell-size: 32px;
+    -fx-min-height: 226px;
+}
+
+.fix-bereich {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.fix-empfohlen {
+    -fx-pref-height: 96px;
+    -fx-min-height: 96px;
+    -fx-max-height: 96px;
+}
+
+.fix-buendel {
+    -fx-pref-height: 216px;
+    -fx-min-height: 216px;
+    -fx-max-height: 216px;
+}
+
+.buendel-ablage {
+    -fx-padding: 8;
+    -fx-border-color: -token-text-grau;
+    -fx-border-style: segments(6, 4);
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.buendel-ablage-gross {
+    -fx-min-height: 120px;
+}
+
+.buendel-ablage-neu {
+    -fx-min-height: 40px;
+}
+
+.buendel-ablage:ziel {
+    -fx-background-color: -monat-aktuell-grund;
+    -fx-border-color: -token-aktiv-text;
+}
+
+.ablage-ruhe {
+    -fx-text-fill: -token-text-grau;
+}
+
+.ablage-text {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-font-weight: bold;
+}
+
+.buendel-posten {
+    -fx-padding: 0 0 0 32;
+}
+
+/* Runde 9 (D4): ein Name, den ein Klick zum Eingabefeld macht */
+.umbenennbar {
+    -fx-cursor: text;
+}
+
+.umbenennbar:hover {
+    -fx-underline: true;
+}
+
+/* Runde 9: Umbuchung und Sparen zählen nirgends mit: grau in der Liste (dazu ⇄ vor dem Namen) */
+.table-row-cell:zaehlt-nicht .table-cell {
+    -fx-text-fill: -token-text-grau;
+}
+
+/* Runde 9: ein Vorschlag, den ein Klick bestätigt (orange = offen) */
+.vorschlag-offen {
+    -fx-padding: 6 8;
+    -fx-background-color: #FFF3E0;
+    -fx-border-color: #E65100;
+    -fx-border-width: 0 0 0 4;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+
+/* Runde 9 (F1): Brutto und Netto des Jahres im Kopf der Seite Arbeit (Schätzung, Abzüge im Tooltip) */
+.geld-jahr {
+    -fx-font-size: 13px;
+    -fx-text-fill: -token-text;
+    -fx-padding: 4 8;
+    -fx-background-color: -token-aktiv-grund;
+    -fx-background-radius: 8;
+}
+
+/* Runde 9 (F2): Warnung nach den tatsächlichen Stunden (orange, nie blockierend, mit ⚠) */
+.hinweis-warnung {
+    -fx-padding: 6 8;
+    -fx-background-color: #FFF3E0;
+    -fx-text-fill: #8A3B00;
+    -fx-background-radius: 6;
+}
+
+/* Runde 9 (G1/G2): Seite Steuern. Offen = orange (kein Fehler), Vorschlag orange, bestätigt grün; Tabelle so hoch wie ihre Zeilen */
+.blick-symbol-offen {
+    -fx-background-color: #E65100;
+}
+
+.steuer-posten {
+    -fx-fixed-cell-size: 32px;
+}
+
+.steuer-gruppe,
+.steuer-gruppe-ok,
+.steuer-gruppe-vorschlag {
+    -fx-padding: 4 8;
+    -fx-background-radius: 6;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-radius: 6;
+    -fx-border-color: transparent;
+}
+
+.steuer-gruppe-ok {
+    -fx-border-color: #2E7D32;
+}
+
+.steuer-gruppe-vorschlag {
+    -fx-background-color: #FFF3E0;
+    -fx-border-color: #E65100;
+}
+
+.vorschlag-knopf {
+    -fx-text-fill: #8A3B00;
+}
+
+/* Runde 9: zwei Profile mit gleichem Namen: grau die Hochschule bzw. der Studiengang darunter */
+.profil-zweite-zeile {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
+/* Runde 9: Teile von Lifestyle stehen eingerückt unter ihrem Bereich (Einstellungen, Onboarding) */
+.unterbereich {
+    -fx-padding: 0 0 0 24;
+}
+
+/* Runde 9 (6b): Stammdaten links die Abschnitte (wie Reiter, senkrecht), rechts einer davon ohne Scrollen */
+.stammdaten-abschnitt {
+    -fx-alignment: center-left;
+    -fx-padding: 6 12;
+    -fx-background-radius: 8;
+    -fx-background-color: transparent;
+}
+
+.stammdaten-abschnitt:selected {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-font-weight: bold;
+}
+
+/* Runde 9 (6a, 6c): Bereiche als große Karten (Onboarding, Profil bearbeiten); gewählt = blau mit Rand, nie nur Farbe (Titel fett) */
+.bereich-karte {
+    -fx-padding: 10 12;
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 10;
+    -fx-border-color: -token-text-grau;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-cursor: hand;
+}
+
+.bereich-karte-gross {
+    -fx-pref-width: 220px;
+    -fx-min-height: 96px;
+}
+
+.bereich-karte-klein {
+    -fx-padding: 4 8;
+}
+
+.bereich-karte:gewaehlt {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-border-color: -token-aktiv-text;
+    -fx-border-width: 2;
+}
+
+.bereich-karte:gewaehlt .bereich-karte-titel {
+    -fx-font-weight: bold;
+}
+
+.bereich-karte-satz {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.bereich-karte-symbol {
+    -fx-fill: transparent;
+    -fx-stroke: -token-aktiv-text;
+    -fx-stroke-width: 1.6;
+}
+
+/* Runde 9 (6c): „Profil löschen“ rot (dazu das Wort „löschen“, nie nur Farbe) */
+.knopf-loeschen {
+    -fx-background-color: #C62828;
+    -fx-text-fill: #FFFFFF;
+}
+
+/* Runde 9 (6W): Wishlist: eine Zeile je Artikel, gewählt = blauer Rand links */
+.wunsch-zeile {
+    -fx-padding: 6 8;
+    -fx-background-radius: 6;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+
+.wunsch-zeile-ruhe {
+    -fx-border-color: transparent;
+}
+
+.wunsch-zeile-gewaehlt {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-border-color: -token-aktiv-text;
+}
+
+/* Runde 9 (7b): Widget als Stoppuhr im Barren-Look: runder Körper in dunklem Violett mit kosmischem Verlauf, leuchtende Cyan-Kante,
+   oben die Krone; die Zeit hell auf dunkel (Kontrast über 4,5 : 1). Nur Tokens, kein setStyle. */
+.root {
+    -alloy-violett: #1E1240;
+    -alloy-violett-hell: #3B2470;
+    -alloy-kante: #5EE6F2;
+    -alloy-text: #E9F7FF;
+}
+
+.widget.widget-stoppuhr {
+    -fx-background-color: radial-gradient(center 35% 30%, radius 85%, -alloy-violett-hell 0%, -alloy-violett 70%);
+    /* rund über die Form (die Radius-Regel der App erlaubt nur die Token-Radien) */
+    -fx-shape: "M 50 0 A 50 50 0 1 1 49.99 0 Z";
+    -fx-scale-shape: true;
+    -fx-border-color: -alloy-kante;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(gaussian, -alloy-kante, 14, 0.25, 0, 0);
+    -fx-padding: 8 18 22 18;
+}
+
+.widget-stoppuhr .label,
+.widget-stoppuhr .timer-frage {
+    -fx-text-fill: -alloy-text;
+}
+
+.widget-krone {
+    -fx-min-width: 34px;
+    -fx-max-width: 34px;
+    -fx-min-height: 10px;
+    -fx-max-height: 10px;
+    -fx-background-color: -alloy-kante;
+    -fx-background-radius: 4;
+    -fx-translate-y: -14;
 }

@@ -8,6 +8,7 @@ package de.studienplaner.service;
  */
 public enum Navigationsziel {
     MENUE(NavigationText.MENUE, true),
+    STUDIENGANG("Studiengang", true), // Runde 9: Zahlen des Studiums (Gesamt-{LP}, Regelstudienzeit, Versuche, Wunschnote)
     MODULBEREICHE("Modulbereiche", true),
     MODULE("Module", true),
     KLAUSUREN("Klausurübersicht", true),
@@ -21,7 +22,7 @@ public enum Navigationsziel {
     ARBEIT_STUNDENKONTO("Stundenkonto", true),
     NOTIZEN("Notizen", true),
     LERN_TIMER("Lern-Timer", true),
-    LIFESTYLE("Lifestyle", true),
+    LIFESTYLE("Übersicht", true), // Runde 9: erster Punkt im Bereich Lifestyle
     GEWICHT("Gewicht", true),
     SCHLAF("Schlaf", true),
     FITNESS("Sport", true),

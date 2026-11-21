@@ -47,7 +47,8 @@ final class FinanzAuswertung extends BorderPane {
     /** Runde 8: Zeitraum der ganzen Seite: letzte 3/6/12 Monate, ein Jahr oder ein Monat (nur mit Buchungen); alle Werte folgen ihm. */
     private final ComboBox<String> zeitraum = new ComboBox<>();
     /** Zeilen der Tabelle, die Bündel sind, mit ihrem Inhalt (Runde 8: Blase beim Hovern statt Fenster beim Klick). */
-    private final Map<FinanzMuster.Wiederkehrend, List<String>> buendel = new java.util.HashMap<>();
+    private final Map<FinanzMuster.Wiederkehrend, de.studienplaner.service.FinanzFix.Buendel> buendel = new java.util.HashMap<>();
+    private final Map<FinanzMuster.Wiederkehrend, String> buendelHover = new java.util.HashMap<>();
     private String zeitraumText = LETZTE_12;
     private boolean laedt;
     private javafx.scene.chart.LineChart<Number, Number> diagramm;
@@ -105,10 +106,12 @@ final class FinanzAuswertung extends BorderPane {
         List<LebenRechnung.Buchung> bisEnde = alle.stream().filter(b -> !b.datum().isAfter(ende)).toList();
         // Runde 7: oben die Bündel aus dem Fenster „Fixkosten“ („Katzenfutter (2)“), dann die erkannten Zahlungen
         buendel.clear();
+        buendelHover.clear();
         List<FinanzMuster.Wiederkehrend> fix = new ArrayList<>();
         for (de.studienplaner.service.FinanzFix.Buendel b : de.studienplaner.service.FinanzFix.buendel(drin)) {
             FinanzMuster.Wiederkehrend zeile = b.zeile();
-            buendel.put(zeile, de.studienplaner.service.FinanzFix.inhalt(b, alle));
+            buendel.put(zeile, b);
+            buendelHover.put(zeile, de.studienplaner.service.FinanzFix.hover(b, alle));
             fix.add(zeile);
         }
         fix.addAll(FinanzMuster.wiederkehrend(bisEnde, ende));
@@ -212,23 +215,25 @@ final class FinanzAuswertung extends BorderPane {
         Formularbausteine.rechts(betrag);
         rhythmus.setPrefWidth(110);
         betrag.setPrefWidth(110);
+        // Runde 9: der Name (mit Bündel-Marke) bekommt den freien Platz, damit er nie abgeschnitten wird
+        name.setPrefWidth(260);
         wiederkehrend.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         wiederkehrend.setPlaceholder(Formularbausteine.grauerText("Noch nichts erkannt. Monatlich ab drei Zahlungen, seltener ab zwei."));
-        // Runde 8: ein Bündel öffnet beim Klick kein Fenster mehr; die Blase beim Hovern zeigt, was drin steckt (ⓘ am Namen zeigt, dass es sie gibt)
+        // Runde 9: ein Bündel zeigt Zeichen, Name und Marke „Bündel · 2 Posten“; das Hovern über die Zeile zeigt, was drin steckt (kein Fenster)
         name.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
             @Override
             protected void updateItem(String text, boolean leer) {
                 super.updateItem(text, leer);
                 FinanzMuster.Wiederkehrend w = leer || getTableRow() == null ? null : getTableRow().getItem();
-                setText(leer ? null : text);
-                setGraphic(w != null && buendel.containsKey(w) ? LebenBausteine.hoverHinweis() : null);
-                setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
+                boolean istBuendel = w != null && buendel.containsKey(w);
+                setText(leer || istBuendel ? null : text);
+                setGraphic(istBuendel ? LebenBausteine.buendelEtikett(buendel.get(w)) : null);
             }
         });
         wiederkehrend.setRowFactory(t -> {
             javafx.scene.control.TableRow<FinanzMuster.Wiederkehrend> r = new javafx.scene.control.TableRow<>();
             r.itemProperty().addListener((o, a, w) -> javafx.scene.control.Tooltip.install(r, w == null ? null
-                    : TooltipFabrik.neu(buendel.containsKey(w) ? "Im Bündel:\n" + String.join("\n", buendel.get(w))
+                    : TooltipFabrik.neu(buendel.containsKey(w) ? buendelHover.get(w)
                     : "Nächste etwa am " + TAG.format(w.naechste()))));
             return r;
         });
@@ -273,47 +278,29 @@ final class FinanzAuswertung extends BorderPane {
     }
 
     /**
-     * Runde 8: eine Zeile der größten Ausgaben: Name (umbenannt mit ⓘ, das Hovern zeigt den ursprünglichen), Betrag, ✎ (Name direkt in der Zeile
-     * ändern, Enter speichert, Esc bricht ab) und ✕ (entfernen, der nächstgrößte rückt nach). Beides bleibt gespeichert.
+     * Eine Zeile der größten Ausgaben: Name, Betrag und ✕ (entfernen, der nächstgrößte rückt nach). Runde 9 (D4): ein Klick auf den Namen
+     * benennt um ({@link UmbenennEtikett}: Enter oder Klick woanders speichert, Esc bricht ab, leer = ursprünglicher Name). Beides bleibt gespeichert.
      */
     private HBox ausgabeZeile(FinanzMuster.Empfaenger e, String neuerName) {
-        Label name = new Label(neuerName == null ? e.name() : neuerName);
-        name.getStyleClass().add("import-verlauf-text");
-        if (neuerName != null) {
-            name.setGraphic(LebenBausteine.hoverHinweis());
-            name.setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
-            name.setTooltip(TooltipFabrik.neu("Ursprünglich: " + e.name()));
-        }
+        UmbenennEtikett name = new UmbenennEtikett(neuerName == null ? e.name() : neuerName, neuerName == null ? null : e.name(), neu -> {
+            try {
+                dienst.ausgabeUmbenennen(profilId, e.name(), neu);
+            } catch (IllegalArgumentException grund) {
+                Statusband.zeigen(MeldungBox.Typ.WARNUNG, grund.getMessage());
+            }
+            neuLaden();
+        });
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
         Label summe = new Label(LebenRechnung.euro(e.summe().negate(), true));
         summe.getStyleClass().add("leben-minus");
         summe.setMinWidth(Region.USE_PREF_SIZE);
         javafx.scene.control.Tooltip.install(summe, TooltipFabrik.neu(e.anzahl() + (e.anzahl() == 1 ? " Buchung" : " Buchungen") + " im Zeitraum"));
-        javafx.scene.control.Button aendern = new javafx.scene.control.Button("✎");
-        aendern.getStyleClass().add("symbol-knopf");
-        aendern.setTooltip(TooltipFabrik.neu("Umbenennen"));
-        javafx.scene.control.Button weg = new javafx.scene.control.Button("✕");
+        javafx.scene.control.Button weg = new javafx.scene.control.Button(Symbole.ENTFERNEN);
         weg.getStyleClass().addAll("symbol-knopf", Formularbausteine.SYMBOL_ROT);
         weg.setTooltip(TooltipFabrik.neu("Aus der Liste nehmen (die Buchungen bleiben)"));
-        HBox zeile = new HBox(8, name, luecke, summe, aendern, weg);
+        HBox zeile = new HBox(8, name, luecke, summe, weg);
         zeile.setAlignment(Pos.CENTER_LEFT);
-        aendern.setOnAction(a -> {
-            javafx.scene.control.TextField feld = new javafx.scene.control.TextField(name.getText());
-            HBox.setHgrow(feld, Priority.ALWAYS);
-            feld.setOnAction(x -> {
-                dienst.ausgabeUmbenennen(profilId, e.name(), feld.getText());
-                neuLaden();
-            });
-            feld.setOnKeyPressed(k -> {
-                if (k.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
-                    neuLaden();
-                }
-            });
-            zeile.getChildren().set(zeile.getChildren().indexOf(name), feld);
-            feld.requestFocus();
-            feld.selectAll();
-        });
         weg.setOnAction(a -> {
             dienst.ausgabeEntfernen(profilId, e.name());
             neuLaden();

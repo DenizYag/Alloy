@@ -22,6 +22,15 @@ final class NavigationsSteuerung {
     private final Map<Navigationsziel, Runnable> seiten = new EnumMap<>(Navigationsziel.class);
     private final Map<Navigationsziel, java.util.function.Consumer<Object>> kontextSeiten = new EnumMap<>(Navigationsziel.class);
     private Navigationsziel aktuell;
+    // Runde 9: Profil ohne Studium: Seiten, die ein Studium brauchen, zeigen stattdessen „Studium noch nicht angelegt“
+    private java.util.function.Predicate<Navigationsziel> brauchtStudium = z -> false;
+    private Consumer<Navigationsziel> studiumFehlt;
+
+    /** Runde 9: Welche Ziele ein angelegtes Studium brauchen und was dann statt der Seite kommt. */
+    void studiumFehltSetzen(java.util.function.Predicate<Navigationsziel> brauchtStudium, Consumer<Navigationsziel> studiumFehlt) {
+        this.brauchtStudium = brauchtStudium;
+        this.studiumFehlt = studiumFehlt;
+    }
 
     /**
      * @param darfVerlassen  fragt die aktuelle Seite (Speichern, Verwerfen, Abbrechen); false = der Nutzer bleibt
@@ -70,6 +79,10 @@ final class NavigationsSteuerung {
         }
         if (NavigationsModell.nurReiterWechsel(aktuell, ziel)) {
             reiterWechseln.accept(ziel);
+            return true;
+        }
+        if (studiumFehlt != null && brauchtStudium.test(ziel)) {
+            studiumFehlt.accept(ziel);
             return true;
         }
         java.util.function.Consumer<Object> mitKontext = kontextSeiten.get(ziel);

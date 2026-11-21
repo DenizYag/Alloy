@@ -20,6 +20,8 @@ public enum Option {
     ANSTEHEND_ANZAHL("anstehend_anzahl", Gruppe.ANZEIGE, 20, List.of(10, 20, 30, 50)),
     /** Zeigt die kurzen Tipps in der Leiste: 1 = ein (Standard), 0 = aus. */
     TIPPS_ANZEIGEN("tipps_anzeigen", Gruppe.ANZEIGE, 1, List.of(1, 0)),
+    /** Runde 9: Animationen an oder aus; vorbereitet, der Schalter wirkt noch nicht (das Feature kommt später). */
+    ANIMATION("animation", Gruppe.ANZEIGE, 1, List.of(1, 0)),
     /** Lernplaner: Länge der Intensivphase vor der Klausur in Wochen. */
     LERN_INTENSIV_WOCHEN("lern_intensiv_wochen", Gruppe.LERNPLANER, 4, List.of(2, 3, 4, 5, 6)),
     /** Lernplaner: höchstens so viele Lernstunden pro Tag (alle Module zusammen). */
@@ -38,6 +40,8 @@ public enum Option {
     LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
     /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
     AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
+    /** Runde 9 (6W): Preise der Wishlist von der Shop-Seite lesen; Standard aus (ohne die Option geht die App nie ins Netz). */
+    PREISE_ABRUFEN("preise_abrufen", Gruppe.ALLGEMEIN, 0, List.of(1, 0)),
     /** Block G: "–" legt die App in den Tray und zeigt das Widget (1, Standard); 0 = normal minimieren. Gilt für die ganze App. */
     WIDGET_BEIM_MINIMIEREN("widget_beim_minimieren", Gruppe.WIDGET, 1, List.of(1, 0));
 

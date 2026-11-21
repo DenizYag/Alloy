@@ -105,11 +105,11 @@ final class StatusKarte extends StackPane {
     }
 
     private static HBox fertig(String ergebnis) {
-        return zeile("✓", "status-ok", ImportText.ERFOLG, "status-titel", ImportText.WEITER_HINWEIS, ergebnis);
+        return zeile(Symbole.ERLEDIGT, "status-ok", ImportText.ERFOLG, "status-titel", ImportText.WEITER_HINWEIS, ergebnis);
     }
 
     private HBox fehler(String meldung) {
-        HBox zeile = zeile("✕", "status-fehler", meldung, "status-text", fehlerTipp, null);
+        HBox zeile = zeile(Symbole.ENTFERNEN, "status-fehler", meldung, "status-text", fehlerTipp, null);
         if (zustand.zuLang() && erneut != null) {
             Button knopf = new Button(ImportText.ERNEUT_VERSUCHEN);
             knopf.setOnAction(e -> erneut.run());

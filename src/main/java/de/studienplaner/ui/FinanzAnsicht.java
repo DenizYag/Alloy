@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FinanzKategorien;
 import de.studienplaner.service.FinanzMuster;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenRechnung.Buchung;
@@ -75,7 +76,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private final TextField suche = new TextField();
     private final VBox auszuege = new VBox(4);
     private final Ablagefeld importKnopf;
-    private final Button kontoWeg = Formularbausteine.symbolKnopf("✕", "Das gewählte Konto mit allen seinen Buchungen löschen",
+    private final Button kontoWeg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Das gewählte Konto mit allen seinen Buchungen löschen",
             Formularbausteine.SYMBOL_ROT);
     private Formularbausteine.GrundKnopf speichern;
     private Long bearbeitet;
@@ -100,7 +101,10 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         HBox.setHgrow(luecke, Priority.ALWAYS);
         kontoWeg.setOnAction(e -> kontoLoeschen());
         kontoWeg.disableProperty().bind(konto.valueProperty().isNull().or(konto.valueProperty().isEqualTo(ALLE_KONTEN)));
-        HBox oben = new HBox(8, LebenBausteine.kopf("Finanzen", null), luecke, konto, kontoWeg);
+        // Runde 9: eigene Konten mit IBAN-Teil (daran erkennt der Import Umbuchungen)
+        Button konten = Formularbausteine.symbolKnopf(Symbole.EINSTELLUNGEN, "Deine Konten und ihr IBAN-Teil (für Umbuchungen)", "zahnrad-knopf");
+        konten.setOnAction(e -> KontenFenster.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, this::neuLaden));
+        HBox oben = new HBox(8, LebenBausteine.kopf("Finanzen", null), luecke, konto, kontoWeg, konten);
         oben.setAlignment(Pos.TOP_LEFT);
         setTop(oben);
         setCenter(links);
@@ -197,7 +201,9 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
 
     private void tabelleAufbauen() {
         TableColumn<Buchung, String> d = Formularbausteine.spalte("Datum", b -> TAG.format(b.datum()));
-        TableColumn<Buchung, String> wer = Formularbausteine.spalte("Wer", b -> (b.monatlich() ? "↻ " : "") + werText(b));
+        // Runde 9: Umbuchung und Sparen bleiben sichtbar, grau und mit ⇄ (sie zählen nirgends mit)
+        TableColumn<Buchung, String> wer = Formularbausteine.spalte("Wer", b -> (FinanzKategorien.zaehlt(b) ? "" : Symbole.UMBUCHUNG + " ")
+                + (b.monatlich() ? "↻ " : "") + werText(b));
         wer.setCellFactory(c -> new TextZelle(true));
         TableColumn<Buchung, String> zweck = Formularbausteine.spalte("Zweck", b -> FinanzMuster.zweck(text(b)));
         zweck.setCellFactory(c -> new TextZelle(false));
@@ -238,6 +244,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setRowFactory(t -> {
             TableRow<Buchung> r = new TableRow<>();
+            r.itemProperty().addListener((o, a, b) -> r.pseudoClassStateChanged(ZAEHLT_NICHT, b != null && !FinanzKategorien.zaehlt(b)));
             r.setOnMouseClicked(e -> {
                 if (e.getClickCount() == 2 && !r.isEmpty()) {
                     bearbeiten(r.getItem());
@@ -247,6 +254,31 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         });
         tabelle.setPlaceholder(new Label("In diesem Zeitraum gibt es keine Einträge."));
         tabelle.setPrefHeight(220);
+    }
+
+    private static final javafx.css.PseudoClass ZAEHLT_NICHT = javafx.css.PseudoClass.getPseudoClass("zaehlt-nicht");
+
+    /** Runde 9: Vorschläge für Umbuchungen (nicht eindeutig): orange, ein Klick bestätigt. Höchstens drei; leer = nichts. */
+    private List<HBox> umbuchungVorschlaege() {
+        List<HBox> zeilen = new ArrayList<>();
+        DateTimeFormatter tag = DateTimeFormatter.ofPattern("dd.MM.");
+        for (de.studienplaner.service.Umbuchungen.Paar p : dienst.umbuchungVorschlaege(profilId).stream().limit(3).toList()) {
+            Label text = new Label("Umbuchung? " + LebenRechnung.euro(p.rein().betrag(), false) + " von „" + p.raus().konto() + "“ ("
+                    + tag.format(p.raus().datum()) + ") an „" + p.rein().konto() + "“ (" + tag.format(p.rein().datum()) + ")");
+            text.setWrapText(true);
+            Region l = new Region();
+            HBox.setHgrow(l, Priority.ALWAYS);
+            Button ja = new Button("Ist eine Umbuchung");
+            ja.setOnAction(e -> {
+                dienst.umbuchungBestaetigen(profilId, p);
+                neuLaden();
+            });
+            HBox z = new HBox(8, new Label(Symbole.UMBUCHUNG), text, l, ja);
+            z.setAlignment(Pos.CENTER_LEFT);
+            z.getStyleClass().add("vorschlag-offen");
+            zeilen.add(z);
+        }
+        return zeilen;
     }
 
     /** Der ganze Text einer Buchung (Notiz, sonst Kategorie). */
@@ -567,7 +599,9 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         tabelle.setItems(FXCollections.observableArrayList(zeigen));
         fixSpalte.aktualisieren(zeigen);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
-        inhalt.getChildren().addAll(LebenBausteine.kachelReihe(kacheln), tabelle);
+        inhalt.getChildren().add(LebenBausteine.kachelReihe(kacheln));
+        inhalt.getChildren().addAll(umbuchungVorschlaege());
+        inhalt.getChildren().add(tabelle);
         if (f != null || !q.isEmpty()) {
             inhalt.getChildren().add(Formularbausteine.grauerText(zeigen.size() + " von " + m.buchungen().size() + " Buchungen (gefiltert)."));
         }

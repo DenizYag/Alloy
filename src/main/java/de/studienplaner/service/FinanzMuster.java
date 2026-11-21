@@ -315,7 +315,7 @@ public final class FinanzMuster {
         Map<String, List<LebenRechnung.Buchung>> gruppen = new LinkedHashMap<>();
         for (LebenRechnung.Buchung b : alle) {
             String w = wer(b.notiz() != null && !b.notiz().isBlank() ? b.notiz() : b.rubrik());
-            if (!"Ohne Namen".equals(w)) {
+            if (!"Ohne Namen".equals(w) && FinanzKategorien.zaehlt(b)) { // Runde 9: Umbuchung und Sparen sind keine festen Zahlungen
                 gruppen.computeIfAbsent((b.einnahme() ? "+" : "-") + w, k -> new ArrayList<>()).add(b);
             }
         }
@@ -411,7 +411,8 @@ public final class FinanzMuster {
         Map<String, BigDecimal> summe = new LinkedHashMap<>();
         Map<String, Integer> zahl = new LinkedHashMap<>();
         for (LebenRechnung.Buchung b : alle) {
-            if (b.einnahme() || b.fix() || regelmaessig.contains(b) || b.datum().isAfter(heute) || !b.datum().isAfter(heute.minusDays(tage))) {
+            if (b.einnahme() || b.fix() || !FinanzKategorien.zaehlt(b) || regelmaessig.contains(b) || b.datum().isAfter(heute)
+                    || !b.datum().isAfter(heute.minusDays(tage))) {
                 continue;
             }
             String s = wer(b.notiz() != null && !b.notiz().isBlank() ? b.notiz() : b.rubrik()); // Runde 6: wie „Wer“ in der Liste
@@ -588,6 +589,25 @@ public final class FinanzMuster {
     /** Die Jahre mit Buchungen, neuestes zuerst (Auswahl des Zeitraums). */
     public static List<Integer> jahre(List<LebenRechnung.Buchung> alle) {
         return alle.stream().map(b -> b.datum().getYear()).distinct().sorted(Comparator.reverseOrder()).toList();
+    }
+
+    /** Runde 9: was laut Kontoauszug im Schnitt je Monat gespart wird (Kategorie Sparen, raus minus zurück), über dieselben Monate wie {@link #schnitt}. */
+    public static BigDecimal gespart(List<LebenRechnung.Buchung> alle, YearMonth jetzt, int monate) {
+        BigDecimal summe = BigDecimal.ZERO;
+        int n = 0;
+        for (int i = 1; i <= monate; i++) {
+            LebenRechnung.Monat m = LebenRechnung.monat(alle, jetzt.minusMonths(i));
+            if (m.buchungen().isEmpty()) {
+                continue;
+            }
+            n++;
+            for (LebenRechnung.Buchung b : m.buchungen()) {
+                if (FinanzKategorien.SPAREN.equalsIgnoreCase(b.rubrik())) {
+                    summe = b.einnahme() ? summe.subtract(b.betrag()) : summe.add(b.betrag());
+                }
+            }
+        }
+        return n == 0 ? BigDecimal.ZERO : summe.divide(BigDecimal.valueOf(n), 2, RoundingMode.HALF_UP);
     }
 
     /** Schnitt je Monat über bis zu {@code monate} volle Monate vor {@code jetzt} (der laufende Monat zählt nicht), nur Monate mit Buchungen. */

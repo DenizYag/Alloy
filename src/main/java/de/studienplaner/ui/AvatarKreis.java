@@ -21,6 +21,25 @@ final class AvatarKreis extends Label {
         return new AvatarKreis("avatar-gross");
     }
 
+    /** Runde 9: mit Profilbild (rund zugeschnitten); ohne Bild Initialen und Farbe wie bisher. */
+    AvatarKreis setzen(String name, Integer farbe, byte[] bild) {
+        setzen(name, farbe);
+        if (bild != null && bild.length > 0) {
+            javafx.scene.image.ImageView v = new javafx.scene.image.ImageView(new javafx.scene.image.Image(new java.io.ByteArrayInputStream(bild)));
+            double d = "avatar-gross".equals(groesse) ? 56 : 24;
+            v.setFitWidth(d);
+            v.setFitHeight(d);
+            v.setSmooth(true);
+            v.setClip(new javafx.scene.shape.Circle(d / 2, d / 2, d / 2));
+            setText(null);
+            setGraphic(v);
+            getStyleClass().add("avatar-mit-bild");
+        } else {
+            setGraphic(null);
+        }
+        return this;
+    }
+
     /** Zeigt die Initialen des Namens in der Farbe (null = Standardgrau). */
     AvatarKreis setzen(String name, Integer farbe) {
         setText(ProfilAvatar.initialen(name));

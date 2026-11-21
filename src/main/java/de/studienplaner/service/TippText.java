@@ -190,6 +190,13 @@ public final class TippText {
                     "Übernimm Prüfungstermine per [Klausur-Termin-Import|KLAUSUR_IMPORT], statt sie einzeln zu tippen."),
             t("KLAUSUR_NOTE", Navigationsziel.KLAUSUREN,
                     "Trage eine Note ein, dann zeigt die [Prognose|PROGNOSE] sofort, wie sich dein Schnitt verändert."),
+            // Runde 9: Seite Studiengang
+            t("STUDIENGANG_LP", Navigationsziel.STUDIENGANG,
+                    "Gesamt-Punkte und Regelstudienzeit stehen in der Prüfungsordnung; danach rechnen [Prognose|PROGNOSE] und Planer."),
+            t("STUDIENGANG_STAMM", Navigationsziel.STUDIENGANG,
+                    "Hochschule, Abschluss und Studienbeginn trägst du in den [Stammdaten|OPTIONEN:Stammdaten] ein."),
+            t("STUDIENGANG_MODULE", Navigationsziel.STUDIENGANG,
+                    "Ist das Studium angelegt, legst du unter [Module|MODULE] deine Module an oder importierst sie."),
             t("PROGNOSE_WENN", Navigationsziel.PROGNOSE,
                     "Spiele in „Was wäre wenn“ Noten durch; echte Ergebnisse trägst du in der [Klausurübersicht|KLAUSUREN] ein."),
             t("PROGNOSE_ZIEL", Navigationsziel.PROGNOSE,

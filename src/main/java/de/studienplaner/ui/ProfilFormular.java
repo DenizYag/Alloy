@@ -192,17 +192,17 @@ public class ProfilFormular extends VBox implements Verlassbar {
         abschluss.setMaxWidth(Double.MAX_VALUE);
         boolean mitDetails = bestaetigt == null; // im Import gibt es die persönlichen Angaben nicht
         List<Node> zeilen = new ArrayList<>();
-        zeilen.add(KalenderFormular.feld("Dein Name", nutzerName));
-        zeilen.add(KalenderFormular.feld("Studiengang", name));
+        zeilen.add(merken(KalenderFormular.feld("Dein Name", nutzerName)));
+        zeilen.add(merken(KalenderFormular.feld("Studiengang", name)));
         if (mitDetails) {
             hochschuleEinrichten();
-            zeilen.add(feldMitHilfe(ProfilText.HOCHSCHULE, ProfilText.HOCHSCHULE_ERKLAERUNG, hochschule));
+            zeilen.add(merken(feldMitHilfe(ProfilText.HOCHSCHULE, ProfilText.HOCHSCHULE_ERKLAERUNG, hochschule)));
         }
-        zeilen.add(KalenderFormular.feld("Abschluss", abschluss));
+        zeilen.add(merken(KalenderFormular.feld("Abschluss", abschluss)));
         if (mitDetails) {
             studienbeginnEinrichten();
-            zeilen.add(paar(feldMitHilfe(ProfilText.STUDIENBEGINN, ProfilText.BEGINN_ERKLAERUNG, studienbeginn),
-                    feldMitHilfe(ProfilText.ANGERECHNETE_FACHSEMESTER, ProfilText.ANGERECHNET_ERKLAERUNG, angerechnet)));
+            zeilen.add(merken(paar(feldMitHilfe(ProfilText.STUDIENBEGINN, ProfilText.BEGINN_ERKLAERUNG, studienbeginn),
+                    feldMitHilfe(ProfilText.ANGERECHNETE_FACHSEMESTER, ProfilText.ANGERECHNET_ERKLAERUNG, angerechnet))));
             zeilen.add(fachsemesterZeile);
             zeilen.add(hinweisZeile);
         }
@@ -241,7 +241,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
         setSpacing(10);
         getChildren().add(formularUeberschrift);
         if (mitDetails) {
-            getChildren().add(kopfBauen());
+            getChildren().add(merken(kopfBauen()));
         }
         getChildren().addAll(raster, knopfBereich);
         // Speichern bleibt gesperrt, bis die Pflichtfelder da sind (Pflichtfelder).
@@ -265,6 +265,33 @@ public class ProfilFormular extends VBox implements Verlassbar {
         setzeModus(null);
         if (vorbelegung != null) {
             vorbelegen(vorbelegung);
+        }
+        zustand.merken(stand());
+    }
+
+    // Runde 9: Zeilen mit Person und Uni-Angaben (stehen in den Stammdaten); auf der Seite „Studiengang“ ausgeblendet
+    private final List<Node> personZeilen = new ArrayList<>();
+
+    private Node merken(Node zeile) {
+        personZeilen.add(zeile);
+        return zeile;
+    }
+
+    /**
+     * Runde 9: die Seite „Studiengang“ (Bereich Studium): nur die Zahlen des Studiums (Semester, Lage, Regelstudienzeit, Gesamt-, erreichte
+     * {LP}, Versuche, Wunschnote). Name, Hochschule, Abschluss und Studienbeginn pflegt man in den Stammdaten; sie gehen beim Speichern
+     * unverändert mit. Ohne Studium sind die Zahlenfelder leer, „Speichern“ legt das Studium an.
+     */
+    void nurStudium(boolean angelegt) {
+        personZeilen.forEach(z -> Formularbausteine.sichtbar(z, false));
+        Formularbausteine.sichtbar(fachsemesterZeile, false);
+        Formularbausteine.sichtbar(hinweisZeile, false);
+        formularUeberschrift.setText("Studiengang");
+        if (!angelegt) {
+            for (TextField f : List.of(gesamtCp, regelstudienzeit)) {
+                f.setText("");
+            }
+            speichernKnopf.knopf().setText("Studium anlegen");
         }
         zustand.merken(stand());
     }
@@ -799,7 +826,7 @@ public class ProfilFormular extends VBox implements Verlassbar {
     }
 
     /** Legt fest, wie ein Abschluss in der Auswahlliste angezeigt wird. */
-    private static class AbschlussAnzeige extends StringConverter<Abschluss> {
+    static class AbschlussAnzeige extends StringConverter<Abschluss> {
         @Override
         public String toString(Abschluss wert) {
             if (wert == null) {

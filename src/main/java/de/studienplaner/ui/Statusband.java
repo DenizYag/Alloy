@@ -63,7 +63,7 @@ final class Statusband {
         TEXT.setMaxWidth(MAX_BREITE - 90);
         TEXT.getStyleClass().add("meldung-text");
         HBox.setHgrow(TEXT, Priority.ALWAYS);
-        Label schliessen = new Label("✕");
+        Label schliessen = new Label(Symbole.ENTFERNEN);
         schliessen.getStyleClass().add("meldung-schliessen");
         schliessen.setCursor(Cursor.HAND);
         schliessen.setTooltip(TooltipFabrik.geteilt("Schließen"));

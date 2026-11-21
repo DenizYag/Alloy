@@ -464,7 +464,7 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
         });
         TableColumn<Datei, Datei> entfernen = spalte("", DateiBreiten.entfernen());
         entfernen.setCellFactory(sp -> new TableCell<>() {
-            private final Button weg = Formularbausteine.symbolKnopf("✕", IcsText.ENTFERNEN_TIPP, "aktion-loeschen");
+            private final Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, IcsText.ENTFERNEN_TIPP, "aktion-loeschen");
 
             {
                 weg.setOnAction(event -> {

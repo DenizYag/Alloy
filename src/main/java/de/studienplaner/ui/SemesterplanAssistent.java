@@ -551,7 +551,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
                 statusZeile.setAlignment(Pos.CENTER_LEFT);
                 gruppe = new VBox(4, gruppenZeile, statusZeile);
             }
-            Button weg = Formularbausteine.symbolKnopf("✕", "Modul aus dem Plan nehmen", "aktion-loeschen");
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Modul aus dem Plan nehmen", "aktion-loeschen");
             weg.setOnAction(e -> {
                 mp.gewaehlt = false;
                 mp.modulFixiert = false;

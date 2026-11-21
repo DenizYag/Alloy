@@ -191,8 +191,14 @@ public class StudienplanerFx extends Application {
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
-        profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren,
-                this::zeigeProfilmenue, this::zeigeImportAblaufVonProfilen);
+        profilAuswahl = new ProfilAuswahl(studiengangService, statistikService, statusAktualisieren, this::zeigeProfilmenue);
+        // Runde 9 (6a): „Neues Profil erstellen“ = Onboarding-Fenster; danach öffnet das neue Profil
+        profilAuswahl.onboardingSetzen(() -> OnboardingFenster.zeigen(layout.getScene() == null ? null : layout.getScene().getWindow(),
+                studiengangService, leben(), einstellungService, spring.getBean(de.studienplaner.service.EntwurfService.class), neu -> {
+                    profilAuswahl.neuLaden();
+                    statusAktualisieren.run();
+                    zeigeProfilmenue(neu);
+                }));
         // Löscht der Nutzer bewusst ein Profil, verschwindet es auch aus dem Höchststand (kein falscher Alarm beim nächsten Start).
         profilAuswahl.loeschUmhuellung(loeschen -> {
             var dienst = spring.getBean(de.studienplaner.service.DatenStandService.class);
@@ -403,6 +409,11 @@ public class StudienplanerFx extends Application {
      */
     private void navigationen() {
         nav.registrieren(Navigationsziel.MENUE, this::zeigeMenue);
+        // Runde 9: Seite „Studiengang“ (die Zahlen des Studiums); ohne Studium zeigen Studium und Lernen „Studium noch nicht angelegt“
+        nav.registrieren(Navigationsziel.STUDIENGANG, this::zeigeStudiengang);
+        nav.studiumFehltSetzen(ziel -> aktuellesProfil != null && !aktuellesProfil.isStudiumAngelegt() && ziel != Navigationsziel.STUDIENGANG
+                && AppBereiche.besitzer(ziel).map(b -> b == AppBereiche.STUDIUM || b == AppBereiche.LERNEN).orElse(false),
+                ziel -> zeigeUnterseite(studiumFehltSeite(ziel), ziel));
         nav.registrieren(Navigationsziel.MODULBEREICHE, () -> zeigeUnterseite(
                 new ModulbereichAnsicht(modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULBEREICHE));
         // Kontext: eine Modul-Nummer (Long) öffnet gleich die Versuchsseite dieses Moduls ("Versuch planen ›" im Materialplan-Link)
@@ -510,7 +521,7 @@ public class StudienplanerFx extends Application {
         for (Navigationsziel ziel : java.util.List.of(Navigationsziel.LIFESTYLE, Navigationsziel.FITNESS, Navigationsziel.GEWICHT, Navigationsziel.KOERPER,
                 Navigationsziel.ERNAEHRUNG, Navigationsziel.SCHLAF, Navigationsziel.FINANZEN)) {
             nav.registrieren(ziel, () -> zeigeUnterseite(LifestyleSeite.bauen(leben(), spring.getBean(de.studienplaner.service.LifestyleService.class),
-                    aktuellesProfil.getId(), ziel, () -> layout.getScene().getWindow(), nav::geheZu, navigationsleiste::tippSeite), ziel));
+                    spring.getBean(de.studienplaner.service.WunschService.class), aktuellesProfil.getId(), ziel, () -> layout.getScene().getWindow(), nav::geheZu, navigationsleiste::tippSeite), ziel));
         }
         nav.registrierenMitKontext(Navigationsziel.OPTIONEN, this::zeigeOptionen);
         nav.registrieren(Navigationsziel.PROFIL_BEARBEITEN, this::zeigeProfilBearbeiten);
@@ -824,7 +835,8 @@ public class StudienplanerFx extends Application {
         OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
                 navigationsleiste::tippsAktualisieren);
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
-        ansicht.stammdatenSetzen(leben()); // Runde 8: Reiter „Stammdaten“
+        // Runde 8: Reiter „Stammdaten“; Runde 9: Link zur Seite Arbeit nur, wenn sie sichtbar ist
+        ansicht.stammdatenSetzen(leben(), studiengangService, AppBereiche.sichtbar(Navigationsziel.ARBEIT_JOBPROFILE) ? () -> nav.geheZu(Navigationsziel.ARBEIT_JOBPROFILE) : null);
         ansicht.icsImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.ICS_IMPORT));
         ansicht.bereicheGeaendertSetzen(this::bereicheGeaendert); // Abschnitt "Bereiche" in "Anzeige": Leiste, Menü und Meldung folgen sofort
         de.studienplaner.service.IcsImportService ics = spring.getBean(de.studienplaner.service.IcsImportService.class);
@@ -877,7 +889,7 @@ public class StudienplanerFx extends Application {
                 if (sicherung.get().isEmpty()) {
                     return java.util.Optional.of(de.studienplaner.service.BeispielProfilText.SICHERUNG_FEHLT);
                 }
-                dienst.anlegen();
+                dienst.anlegenMitFinanzen();
                 statusAktualisieren.run(); // der Profilzähler unten zählt das neue Beispielprofil gleich mit
                 return java.util.Optional.empty();
             }
@@ -905,19 +917,6 @@ public class StudienplanerFx extends Application {
         EntwurfSteuerung steuerung = new EntwurfSteuerung(entwurfService, aktuellesProfil == null ? null : aktuellesProfil.getId());
         ablauf.entwurfSteuerungSetzen(steuerung);
         return steuerung.beimOeffnen(ablauf) != EntwurfSteuerung.Start.ABGEBROCHEN;
-    }
-
-    /** Der Import aus "Meine Profile" (ohne geöffnetes Profil, ohne Leiste); "Abbrechen" führt dorthin zurück. */
-    private void zeigeImportAblaufVonProfilen() {
-        if (!darfVerlassen()) {
-            return;
-        }
-        ImportAblauf ablauf = neuerImportAblauf(this::zeigeProfilauswahl, false);
-        if (!importEntwurfOeffnen(ablauf)) {
-            return;
-        }
-        layout.setTop(null);
-        layout.setCenter(ablauf);
     }
 
     /** @param ausOptionen true: gestartet in den Einstellungen (Standardziel: das aktuelle Profil), sonst aus "Meine Profile" */
@@ -961,9 +960,16 @@ public class StudienplanerFx extends Application {
                 .ifPresent(this::zeigeProfilmenue);
     }
 
+    /** Runde 9: Brutto/Netto des Jahres (Schätzung) und Werkstudent-Hinweise nach den tatsächlichen Stunden im Kopf der Seite Arbeit. */
+    private void geldUndHinweise(JobTrackerAnsicht tracker) {
+        int jahr = leben().heute().getYear();
+        tracker.geldUndHinweiseSetzen(leben().netto(aktuellesProfil.getId(), jahr).orElse(null), jobService.werkstudentHinweise(aktuellesProfil.getId()));
+    }
+
     /** Die Seite Arbeit auf dem gewählten Reiter; die Leiste folgt jedem Reiterwechsel der Seite. */
     private void zeigeArbeit(Navigationsziel ziel) {
         JobTrackerAnsicht tracker = new JobTrackerAnsicht(jobService, aktuellesProfil);
+        geldUndHinweise(tracker);
         tracker.beiReiterwechsel(reiter -> {
             nav.setzeAktuell(reiter);
             navigationsleiste.anzeigen(aktuellesProfil, reiter);
@@ -1003,16 +1009,38 @@ public class StudienplanerFx extends Application {
         return AppBereiche.sichtbar(Navigationsziel.ARBEIT_JOBPROFILE) ? this::zeigeTaetigkeiten : null;
     }
 
+    /** Runde 9: die Seite „Studiengang“: das Profilformular nur mit den Zahlen des Studiums; ohne Studium legt „Speichern“ es an. */
+    private void zeigeStudiengang() {
+        ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, this::profilGeaendert, this::zeigeMenue,
+                profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl, true);
+        formular.bearbeiten(aktuellesProfil);
+        formular.nurStudium(aktuellesProfil.isStudiumAngelegt());
+        zeigeUnterseite(Formularbausteine.formularSeite(formular), Navigationsziel.STUDIENGANG);
+    }
+
+    /** Runde 9: statt einer Seite von Studium oder Lernen, solange das Profil kein Studium hat. */
+    private Node studiumFehltSeite(Navigationsziel ziel) {
+        javafx.scene.control.Label titel = Formularbausteine.ueberschrift(ziel.getTitel());
+        javafx.scene.control.Label satz = new javafx.scene.control.Label(de.studienplaner.service.ProfilText.STUDIUM_FEHLT + ". "
+                + de.studienplaner.service.Leistungseinheit.text(de.studienplaner.service.ProfilText.STUDIUM_FEHLT_SATZ));
+        satz.setWrapText(true);
+        javafx.scene.control.Button anlegen = new javafx.scene.control.Button(de.studienplaner.service.ProfilText.STUDIUM_ANLEGEN);
+        anlegen.getStyleClass().add("hauptknopf");
+        anlegen.setOnAction(e -> nav.geheZu(Navigationsziel.STUDIENGANG));
+        javafx.scene.layout.VBox box = new javafx.scene.layout.VBox(12, titel, satz, anlegen);
+        box.setPadding(new javafx.geometry.Insets(24));
+        return box;
+    }
+
     /** Unterseite: das Profilformular im Modus "Bearbeiten", gefüllt mit dem aktuellen Profil. */
     private void zeigeProfilBearbeiten() {
         // Nach dem Speichern: geändertes Profil übernehmen. Abbrechen: einfach zurück zum Menü.
         // Löschen: dieselbe Methode wie das ✕ in der Profilauswahl, danach zur Profilauswahl.
-        ProfilFormular formular = new ProfilFormular(studiengangService, statistikService,
-                this::profilGeaendert, this::zeigeMenue,
-                profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl, true);
-        formular.bearbeiten(aktuellesProfil);
-        // Eine Spalte (Klasse formular-spalte), mittig; die Seite selbst bleibt das Formular (Verlassbar, Schutz vor Datenverlust).
-        zeigeUnterseite(Formularbausteine.formularSeite(formular), Navigationsziel.PROFIL_BEARBEITEN);
+        // Runde 9 (6c): nur Profil-Sachen (Name, Bild, Farbe, Bereiche, Link zu den Stammdaten, Löschen); Studium auf der Seite „Studiengang“
+        ProfilSeite seite = new ProfilSeite(studiengangService, einstellungService, aktuellesProfil, this::profilAktualisieren,
+                () -> zeigeOptionen(de.studienplaner.service.OptionenText.REITER_STAMMDATEN), profilAuswahl::profilLoeschenMitRueckfrage,
+                this::zeigeProfilauswahl, this::bereicheGeaendert);
+        zeigeUnterseite(Formularbausteine.formularSeite(seite), Navigationsziel.PROFIL_BEARBEITEN);
     }
 
     /**

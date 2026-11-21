@@ -42,10 +42,13 @@ final class BereicheAbschnitt extends VBox {
         this.geaendert = geaendert;
         GridPane raster = OptionenAnsicht.rasterErzeugen();
         int zeile = 0;
-        for (AppBereich bereich : AppBereiche.abschaltbare()) {
+        for (AppBereich bereich : mitUnterbereichen()) {
             // wie jede Option in "Anzeige": Titel mit "?", die Erklärung (samt Hinweis auf die Daten) nur im Tooltip, kein grauer Text
             Node titel = Formularbausteine.erklaert(Formularbausteine.beschriftung(bereich.name()), BereichText.erklaerung(bereich.beschreibung(),
                     AppBereiche.festeNamen()));
+            if (AppBereiche.oberbereich(bereich).isPresent()) {
+                titel.getStyleClass().add("unterbereich"); // Runde 9: Teile von Lifestyle eingerückt
+            }
             GridPane.setValignment(titel, VPos.CENTER);
             raster.add(titel, 0, zeile);
             raster.add(schalterPlatz(bereich), 1, zeile);
@@ -88,7 +91,7 @@ final class BereicheAbschnitt extends VBox {
     private void werteLaden() {
         laedt = true;
         Set<String> aus = service.bereicheAus(profilId);
-        for (AppBereich bereich : AppBereiche.abschaltbare()) {
+        for (AppBereich bereich : mitUnterbereichen()) {
             SchalterZelle zelle = schalter.get(bereich.schluessel());
             boolean an = AppBereiche.wirksamAn(bereich, aus);
             zelle.setSelected(an);
@@ -102,6 +105,16 @@ final class BereicheAbschnitt extends VBox {
             Tooltip.install(platz, TooltipFabrik.geteilt(grund.orElse(BereichText.schalterTipp(bereich.name(), an))));
         }
         laedt = false;
+    }
+
+    /** Runde 9: die Hauptbereiche, jeder gefolgt von seinen Unterbereichen. */
+    static java.util.List<AppBereich> mitUnterbereichen() {
+        java.util.List<AppBereich> liste = new java.util.ArrayList<>();
+        for (AppBereich b : AppBereiche.abschaltbare()) {
+            liste.add(b);
+            liste.addAll(AppBereiche.unterbereiche(b));
+        }
+        return liste;
     }
 
     /** Der Schalter eines Bereichs (Tests). */

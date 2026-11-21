@@ -428,7 +428,7 @@ final class MaterialplanDialog {
     }
 
     private ZeilenFelder sonstigesEinfuegen() {
-        Button weg = Formularbausteine.symbolKnopf("✕", MaterialplanText.SONSTIGES_ENTFERNEN, Formularbausteine.SYMBOL_ROT);
+        Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, MaterialplanText.SONSTIGES_ENTFERNEN, Formularbausteine.SYMBOL_ROT);
         ZeilenFelder[] neu = new ZeilenFelder[1];
         weg.setOnAction(event -> {
             sonstige.remove(neu[0]);
@@ -454,7 +454,7 @@ final class MaterialplanDialog {
             if (bisTag != null) {
                 KalenderFormular.datumSetzen(bis, bisTag);
             }
-            Button weg = Formularbausteine.symbolKnopf("✕", "Zeitraum entfernen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Zeitraum entfernen", Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(event -> {
                 ausfall.remove(this);
                 ausfallZeilen.getChildren().remove(this.box);

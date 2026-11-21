@@ -382,10 +382,12 @@ public final class LebenRechnung {
             }
         }
         drin.sort(Comparator.comparing(Buchung::datum));
-        BigDecimal ein = summe(drin.stream().filter(Buchung::einnahme).toList());
-        BigDecimal aus = summe(drin.stream().filter(b -> !b.einnahme()).toList());
+        // Runde 9: Umbuchungen und Sparen stehen in der Liste, zählen aber nicht (FinanzKategorien.zaehlt)
+        List<Buchung> zaehlen = drin.stream().filter(FinanzKategorien::zaehlt).toList();
+        BigDecimal ein = summe(zaehlen.stream().filter(Buchung::einnahme).toList());
+        BigDecimal aus = summe(zaehlen.stream().filter(b -> !b.einnahme()).toList());
         Map<String, BigDecimal> jeKat = new TreeMap<>();
-        drin.stream().filter(b -> !b.einnahme()).forEach(b -> jeKat.merge(b.rubrik(), b.betrag(), BigDecimal::add));
+        zaehlen.stream().filter(b -> !b.einnahme()).forEach(b -> jeKat.merge(b.rubrik(), b.betrag(), BigDecimal::add));
         return new Monat(ein, aus, ein.subtract(aus).setScale(2, RoundingMode.HALF_UP), jeKat, drin);
     }
 

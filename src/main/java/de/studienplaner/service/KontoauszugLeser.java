@@ -18,8 +18,15 @@ import java.util.regex.Pattern;
  */
 public final class KontoauszugLeser {
 
-    /** Eine Buchung: Betrag mit Vorzeichen (negativ = Ausgabe), Text = Name und Verwendungszweck. */
-    public record Buchung(LocalDate datum, BigDecimal betrag, String text) {
+    /**
+     * Eine Buchung: Betrag mit Vorzeichen (negativ = Ausgabe), Text = Name und Verwendungszweck. Runde 9: {@code ibanTeil} = erste und letzte 4
+     * Zeichen der IBAN der Gegenseite ({@link Umbuchungen#teil}), nur zum Vergleich beim Import, nie gespeichert; null = keine.
+     */
+    public record Buchung(LocalDate datum, BigDecimal betrag, String text, String ibanTeil) {
+        public Buchung(LocalDate datum, BigDecimal betrag, String text) {
+            this(datum, betrag, text, Umbuchungen.teilImText(text).orElse(null));
+        }
+
         /** Schlüssel gegen doppelten Import (Datum, Betrag, Text). */
         public String schluessel() {
             return datum + "|" + betrag.stripTrailingZeros().toPlainString() + "|" + Integer.toHexString(text.strip().toLowerCase(Locale.GERMAN).hashCode());
@@ -35,10 +42,16 @@ public final class KontoauszugLeser {
     private static final List<String> ZWECK = List.of("verwendungszweck", "buchungstext", "beschreibung", "vorgang", "description", "reference");
     private static final List<String> NAME = List.of("beguenstigter/zahlungspflichtiger", "begünstigter/zahlungspflichtiger", "name zahlungsbeteiligter",
             "zahlungsempfänger", "empfänger", "auftraggeber", "name", "payee", "gegenkonto name", "auftraggeber / begünstigter");
+    // Runde 9: die IBAN der Gegenseite (nur verglichen, nie gespeichert)
+    private static final List<String> IBAN = List.of("iban", "kontonummer/iban", "iban zahlungsbeteiligter", "iban auftraggeber/empfänger",
+            "gegenkonto iban", "gegenkonto");
     private static final Pattern ZAHL = Pattern.compile("^[+-]?[0-9.,' ]+$");
 
     /** Wörter im Text → Kategorie, in dieser Reihenfolge (die erste passende gewinnt: „Nettolohn“ ist Job, nicht der Supermarkt). */
     public static final List<Map.Entry<String, String>> REGELN = List.of(
+            // Runde 9: zuerst Sparen und Umbuchung (zählen nirgends mit), sonst landet „Sparplan … Gehalt“ bei Job
+            Map.entry("sparplan", FinanzKategorien.SPAREN), Map.entry("wertpapier", FinanzKategorien.SPAREN), Map.entry("depot", FinanzKategorien.SPAREN),
+            Map.entry("umbuchung", FinanzKategorien.UMBUCHUNG), Map.entry("übertrag", FinanzKategorien.UMBUCHUNG),
             Map.entry("gehalt", "Job"), Map.entry("lohn", "Job"), Map.entry("miete", "Miete"), Map.entry("wohnung", "Miete"),
             Map.entry("rewe", "Essen"), Map.entry("edeka", "Essen"), Map.entry("aldi", "Essen"), Map.entry("lidl", "Essen"),
             Map.entry("netto", "Essen"), Map.entry("penny", "Essen"), Map.entry("kaufland", "Essen"), Map.entry("mensa", "Essen"),
@@ -91,12 +104,13 @@ public final class KontoauszugLeser {
             if (datum < 0 || betrag < 0 && (soll < 0 || haben < 0)) {
                 continue; // keine Kopfzeile: Vorspann der Bank
             }
-            return daten(zeilen.subList(i + 1, zeilen.size()), trenner, datum, betrag, soll, haben, spalte(kopf, ZWECK), spalte(kopf, NAME));
+            return daten(zeilen.subList(i + 1, zeilen.size()), trenner, datum, betrag, soll, haben, spalte(kopf, ZWECK), spalte(kopf, NAME),
+                    spalte(kopf, IBAN));
         }
         return new Ergebnis(List.of(), 0);
     }
 
-    private static Ergebnis daten(List<String> zeilen, char trenner, int datum, int betrag, int soll, int haben, int zweck, int name) {
+    private static Ergebnis daten(List<String> zeilen, char trenner, int datum, int betrag, int soll, int haben, int zweck, int name, int iban) {
         List<Buchung> liste = new ArrayList<>();
         int uebersprungen = 0;
         for (String zeile : zeilen) {
@@ -119,7 +133,8 @@ public final class KontoauszugLeser {
                     continue;
                 }
                 String t = (feld(f, name) + " " + feld(f, zweck)).replaceAll("\\s+", " ").strip();
-                liste.add(new Buchung(d, b, t.isEmpty() ? "Buchung" : t));
+                String teil = Umbuchungen.teil(feld(f, iban)).orElse(Umbuchungen.teilImText(t).orElse(null));
+                liste.add(new Buchung(d, b, t.isEmpty() ? "Buchung" : t, teil));
             } catch (RuntimeException unlesbar) {
                 uebersprungen++;
             }

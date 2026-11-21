@@ -5,11 +5,14 @@ import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.JobService;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+
+import java.util.List;
 
 /**
  * Die Seite "Arbeit" (Kachel im Menü): oben die Überschrift und der Umschalter "Termine | Jobs" (gleicher Stil wie
@@ -53,8 +56,10 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
         jobsKnopf.setToggleGroup(gruppe);
         kontoKnopf.setToggleGroup(gruppe);
         HBox leiste = new HBox(6, termineKnopf, jobsKnopf, kontoKnopf);
-        HBox kopf = new HBox(16, Formularbausteine.ueberschrift("Arbeit"), leiste);
+        HBox kopf = new HBox(16, Formularbausteine.ueberschrift("Arbeit"), leiste, geldJahr);
         kopf.setAlignment(Pos.CENTER_LEFT);
+        Formularbausteine.sichtbar(geldJahr, false);
+        Formularbausteine.sichtbar(warnungen, false);
 
         // Eine Ansicht bleibt immer gewählt: Ein Klick auf den aktiven Knopf macht nichts.
         gruppe.selectedToggleProperty().addListener((o, alt, neu) -> {
@@ -79,8 +84,51 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
         setSpacing(10);
         setPadding(new Insets(15));
         VBox.setVgrow(inhalt, Priority.ALWAYS);
-        getChildren().addAll(kopf, inhalt);
+        getChildren().addAll(kopf, warnungen, inhalt);
         gruppe.selectToggle(termineKnopf);
+    }
+
+    // Runde 9 (F1, F2): Brutto und Netto des Jahres (Schätzung) im Kopf, Werkstudent-Warnungen darunter
+    private final Label geldJahr = new Label();
+    private final VBox warnungen = new VBox(4);
+
+    /**
+     * Runde 9: zeigt „2026 · Brutto … · Netto etwa …“ (Schätzung aus Stammdaten und Job-Profilen, die Abzüge im Tooltip) und die Hinweise
+     * nach den tatsächlichen Stunden (⚠, nie blockierend). {@code netto} null = kein Brutto bekannt.
+     */
+    void geldUndHinweiseSetzen(de.studienplaner.service.NettoRechnung.Netto netto, List<String> hinweise) {
+        Formularbausteine.sichtbar(geldJahr, netto != null && netto.brutto() > 0);
+        if (netto != null && netto.brutto() > 0) {
+            geldJahr.setText(netto.jahr() + " · Brutto " + euro(netto.brutto()) + " · Netto etwa " + euro(netto.netto()));
+            geldJahr.getStyleClass().setAll("label", "geld-jahr");
+            StringBuilder t = new StringBuilder("Schätzung aus Stammdaten und Job-Profilen");
+            zeile(t, "Rente", netto.rv());
+            zeile(t, "Kranken", netto.kv());
+            zeile(t, "Pflege", netto.pv());
+            zeile(t, "Arbeitslosen", netto.av());
+            zeile(t, "Lohnsteuer", netto.lohnsteuer());
+            zeile(t, "Soli und Kirche", netto.soli() + netto.kirche());
+            netto.hinweise().forEach(h -> t.append('\n').append(h));
+            javafx.scene.control.Tooltip.install(geldJahr, TooltipFabrik.neu(t.toString()));
+        }
+        warnungen.getChildren().clear();
+        for (String h : hinweise) {
+            Label l = new Label(Symbole.WARNUNG + " " + h);
+            l.setWrapText(true);
+            l.getStyleClass().add("hinweis-warnung");
+            warnungen.getChildren().add(l);
+        }
+        Formularbausteine.sichtbar(warnungen, !hinweise.isEmpty());
+    }
+
+    private static void zeile(StringBuilder t, String was, double betrag) {
+        if (betrag > 0) {
+            t.append('\n').append(was).append(" −").append(euro(betrag));
+        }
+    }
+
+    private static String euro(double d) {
+        return de.studienplaner.service.FinanzPrognose.euro(d);
     }
 
     // Meldet jeden Wechsel des Reiters an die Schnellnavigation (null = niemand hört zu).

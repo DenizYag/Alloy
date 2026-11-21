@@ -312,12 +312,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         List<String> konten = dienst.konten(profilId);
         auswahlFuellen(kontoWahl, ALLE_KONTEN, konten);
         String konto = ALLE_KONTEN.equals(kontoWahl.getValue()) ? null : kontoWahl.getValue();
-        List<de.studienplaner.service.LebenRechnung.Buchung> buchungen = dienst.buchungen(profilId, konto);
-        java.time.YearMonth jetzt = java.time.YearMonth.from(dienst.heute());
-        List<VermoegenTipps.Tipp> tipps = VermoegenTipps.tipps(de.studienplaner.service.FinanzMuster.schnitt(buchungen, jetzt, 3),
-                de.studienplaner.service.FinanzMuster.wiederkehrend(buchungen, dienst.heute()), zeilen,
-                dienst.plaene(profilId, LebenService.KREDIT).stream().map(PlanZeile::kredit).toList(), dienst.stammdaten(profilId),
-                dienst.heute().getYear());
+        List<VermoegenTipps.Tipp> tipps = dienst.vermoegenTipps(profilId, konto, zeilen);
         VBox box = tippBox;
         box.getChildren().clear();
         if (!konten.isEmpty()) {
@@ -694,24 +689,28 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         HBox zusatzZeile = new HBox(8, Formularbausteine.erklaertesLabel("Was wäre, wenn ich im Monat mehr zahle? (€)",
                 "Zusätzlich zu den Raten, jeden Monat."), extra);
         zusatzZeile.setAlignment(Pos.CENTER_LEFT);
-        Label satzText = new Label(mit == null ? "Trag einen Betrag ein, dann siehst du hier, wie viel früher du schuldenfrei bist."
-                : FinanzPrognose.extraSatz(ohne, mit, zusatz, heute));
-        satzText.setWrapText(true);
-        satzText.setMaxWidth(Double.MAX_VALUE);
-        satzText.setMinHeight(Region.USE_PREF_SIZE); // nie abgeschnitten: lieber wird das Diagramm kleiner
-        VBox satz = new VBox(4, satzText);
-        satz.getStyleClass().addAll("lauf-antwort", mit == null ? "lauf-antwort-info" : "lauf-antwort-gut");
-        satz.setMinHeight(Region.USE_PREF_SIZE);
-        if (mit != null) {
-            // Runde 8: „Ohne die 100,00 € wärst du erst im Juli 2031 schuldenfrei.“ – Monat und Jahr rot (Klasse, dazu das Wort „erst“)
-            List<String> teile = FinanzPrognose.ohneZusatzSatz(ohne, zusatz, heute);
-            javafx.scene.text.Text spaet = new javafx.scene.text.Text(teile.get(1));
-            spaet.getStyleClass().add("text-minus");
-            javafx.scene.text.TextFlow ohneZeile = new javafx.scene.text.TextFlow(new javafx.scene.text.Text(teile.get(0)), spaet,
-                    new javafx.scene.text.Text(teile.get(2)));
-            ohneZeile.getStyleClass().add("satz-zeile");
-            ohneZeile.setMinHeight(Region.USE_PREF_SIZE);
-            satz.getChildren().add(ohneZeile);
+        VBox satz = new VBox(4);
+        satz.getStyleClass().addAll("lauf-antwort", "kredit-zeilen", mit == null ? "lauf-antwort-info" : "lauf-antwort-gut");
+        satz.setMinHeight(Region.USE_PREF_SIZE); // nie abgeschnitten: lieber wird das Diagramm kleiner
+        if (mit == null) {
+            Label leer = new Label("Trag einen Betrag ein, dann siehst du hier, wie viel früher du schuldenfrei bist.");
+            leer.setWrapText(true);
+            satz.getChildren().add(leer);
+        } else {
+            // Runde 9 (E1): Ergebnis zuerst, je Aussage eine Zeile, Zahlen hervorgehoben; der Monat ohne Zusatz rot (dazu das Wort „erst“)
+            List<List<String>> satzZeilen = FinanzPrognose.extraZeilen(ohne, mit, zusatz, heute);
+            for (int z = 0; z < satzZeilen.size(); z++) {
+                javafx.scene.text.TextFlow zeile = new javafx.scene.text.TextFlow();
+                List<String> teile = satzZeilen.get(z);
+                for (int i = 0; i < teile.size(); i++) {
+                    javafx.scene.text.Text t = new javafx.scene.text.Text(teile.get(i));
+                    t.getStyleClass().add(i % 2 == 0 ? "satz-text" : z == 2 ? "text-minus" : "satz-zahl");
+                    zeile.getChildren().add(t);
+                }
+                zeile.getStyleClass().add(z == 0 ? "satz-ergebnis" : "satz-zeile");
+                zeile.setMinHeight(Region.USE_PREF_SIZE);
+                satz.getChildren().add(zeile);
+            }
         }
         VBox weg = new VBox(2);
         javafx.scene.control.Hyperlink wie = HilfeLink.aktion("So rechnet die App ▸", () -> { });
@@ -901,18 +900,14 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             kacheln.add(LebenBausteine.kachel("In " + (h.jahre() == 1 ? "1 Jahr" : h.jahre() + " Jahren"), FinanzPrognose.euro(ende.vermoegen()),
                     "▲ davon " + FinanzPrognose.euro(ende.ertrag()) + " Ertrag", "leben-plus"));
         }
-        Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
-        Map<LocalDate, Double> vermoegen = new LinkedHashMap<>();
-        Map<LocalDate, Double> eingezahlt = new LinkedHashMap<>();
+        // Runde 9 (A3): Punkte wie bei den Krediten auf den Achsenstrichen, dazu Start und Ende (dieselbe Stelle: punkte)
+        List<FinanzPrognose.Stand> monatlich = FinanzPrognose.verlaufMonatlich(plaene, ende.monat());
+        Map<String, Map<LocalDate, Double>> linien = vermoegenLinien(plaene, ende.monat(), heute);
         Map<LocalDate, FinanzPrognose.Stand> jeTag = new LinkedHashMap<>();
-        for (FinanzPrognose.Stand st : verlaufDaten) {
-            LocalDate tag = heute.plusMonths(st.monat());
-            vermoegen.put(tag, st.vermoegen());
-            eingezahlt.put(tag, st.eingezahlt());
-            jeTag.put(tag, st);
+        java.time.YearMonth start = java.time.YearMonth.from(heute);
+        for (LocalDate tag : linien.get("Vermögen").keySet()) {
+            jeTag.put(tag, monatlich.get((int) java.time.temporal.ChronoUnit.MONTHS.between(start, java.time.YearMonth.from(tag))));
         }
-        linien.put("Vermögen", vermoegen);
-        linien.put("Eingezahlt", eingezahlt);
         // Runde 7: das Ziel als gerade Linie (ohne Punkte), wenn es eines gibt
         if (bisZiel.isPresent()) { // nur wenn jeder gewählte Plan ein Ziel hat, sonst wäre die Summe irreführend
             Map<LocalDate, Double> ziel = new LinkedHashMap<>();
@@ -958,6 +953,16 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
      * Die monatliche Restschuld als Datum → Wert: heute, jeder Strich der Achse (Monats- bzw. Jahresanfang) und das Ende (der Monat, in dem
      * sie 0 erreicht); danach gibt es keine Punkte mehr.
      */
+
+    /** Runde 9: die Linien „Vermögen“ und „Eingezahlt“ mit denselben Punkten wie die Restschuld ({@link #punkte}). */
+    static Map<String, Map<LocalDate, Double>> vermoegenLinien(List<FinanzPrognose.Sparplan> plaene, int monate, LocalDate heute) {
+        List<FinanzPrognose.Stand> monatlich = FinanzPrognose.verlaufMonatlich(plaene, monate);
+        LocalDate ende = heute.plusMonths(monate);
+        Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
+        linien.put("Vermögen", punkte(monatlich.stream().map(FinanzPrognose.Stand::vermoegen).toList(), heute, ende));
+        linien.put("Eingezahlt", punkte(monatlich.stream().map(FinanzPrognose.Stand::eingezahlt).toList(), heute, ende));
+        return linien;
+    }
 
     static Map<LocalDate, Double> punkte(List<Double> monatlich, LocalDate heute, LocalDate achsenEnde) {
         // Runde 8: Punkte auf den Strichen der Achse (Monats- oder Jahresanfang) statt an „heute + n Monate“, dazu Start und Ende.

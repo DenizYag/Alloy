@@ -29,6 +29,24 @@ public final class FinanzKategorien {
     public static final int MIT_ZWECK = 3;
     public static final int GENAU = 4;
 
+    /** Runde 9: Geld zwischen eigenen Konten (Girokonto, gemeinsames Konto, Konto einer Person aus dem Haushalt in der App). */
+    public static final String UMBUCHUNG = "Umbuchung";
+    /** Runde 9: Sparplan-Raten und Überweisungen ins eigene Depot oder Tagesgeld; im Vermögensaufbau „gespart“. */
+    public static final String SPAREN = "Sparen";
+
+    /**
+     * Runde 9, die eine Regel „zählt diese Buchung?“: Umbuchungen und Sparen sind kein Einkommen und keine Ausgabe. Sie bleiben in der Liste
+     * sichtbar, zählen aber nirgends mit (Einnahmen, Ausgaben, Saldo, Sparquote, Auswertung, Diagramme, Fixkosten, größte Ausgaben, Steuern,
+     * Vermögens-Hinweise). Jede Rechnung ruft diese Methode auf.
+     */
+    public static boolean zaehlt(String kategorie) {
+        return !(UMBUCHUNG.equalsIgnoreCase(kategorie) || SPAREN.equalsIgnoreCase(kategorie));
+    }
+
+    public static boolean zaehlt(LebenRechnung.Buchung b) {
+        return zaehlt(b.rubrik());
+    }
+
     /** Welche Regel greift: ihr Schlüssel, ihre Kategorie und die Stufe (1 bis 4). */
     public record Treffer(String schluessel, String kategorie, int stufe) { }
 

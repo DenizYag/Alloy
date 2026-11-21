@@ -129,7 +129,8 @@ class Runde8UiTest {
             assertThat(texte(s)).as("Juni liegt nicht in den letzten 3 Monaten").noneMatch(t -> t.contains("Beispieltechnik"))
                     .anyMatch(t -> t.contains("Größte Ausgaben (Letzte 3 Monate)".toUpperCase(java.util.Locale.GERMAN)));
             // Bündel: ⓘ am Namen, beim Hovern der Inhalt, ein Klick öffnet kein Fenster
-            assertThat(s.wiederkehrendFuerTest().lookupAll(".hover-hinweis")).isNotEmpty();
+            // Runde 9 (D3, Anforderung geändert): Marke „Bündel · 2 Posten“ statt ⓘ
+            assertThat(s.wiederkehrendFuerTest().lookupAll(".buendel-marke")).isNotEmpty();
             s.wiederkehrendFuerTest().lookupAll(".table-row-cell").forEach(r -> assertThat(r.getOnMouseClicked()).isNull());
             TabellenBild.speichern(s, "runde8-auswertung");
         });
@@ -149,13 +150,11 @@ class Runde8UiTest {
             FixkostenFenster f = s.fixkostenFuerTest(null);
             var zeilen = f.tabelleFuerTest().getItems();
             assertThat(zeilen).hasSize(4);
-            f.ziehen(java.util.List.of(zeilen.get(0), zeilen.get(1)), zeilen.get(2));
-            f.nameFuerTest().setText("Drei");
-            assertThat(f.speichern()).isTrue();
-            assertThat(texte(f.buendelFuerTest())).anyMatch(t -> t.startsWith("Drei (3)"));
+            f.ziehen(java.util.List.of(zeilen.get(0), zeilen.get(1)), zeilen.get(2)); // Runde 9: sofort ein Bündel „Bündel (1)“
+            assertThat(texte(f.buendelFuerTest())).anyMatch(t -> t.equals("Bündel · 3 Posten")); // Runde 9: Marke statt „(3)“
             de.studienplaner.service.FinanzFix.Buendel drei = de.studienplaner.service.FinanzFix.buendel(leben.buchungen(p)).get(0);
             f.inBuendel(java.util.List.of(f.tabelleFuerTest().getItems().get(0)), drei);
-            assertThat(texte(f.buendelFuerTest())).anyMatch(t -> t.startsWith("Drei (4)"));
+            assertThat(texte(f.buendelFuerTest())).anyMatch(t -> t.equals("Bündel · 4 Posten"));
             f.schliessenFuerTest();
         });
     }

@@ -11,6 +11,8 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
@@ -27,7 +29,7 @@ import java.util.Map;
 final class LebenBausteine {
 
     static final String KEINE_BERATUNG = "Keine medizinische Beratung. Die Werte dienen nur deinem Überblick.";
-    static final String ERSTER_EINTRAG = "Ersten Eintrag anlegen";
+    static final String ERSTER_EINTRAG = Symbole.HINZUFUEGEN + " Ersten Eintrag anlegen"; // Runde 9: Symbol im Leerzustand
     static final double RECHTS_BREITE = 340;
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.");
 
@@ -99,13 +101,20 @@ final class LebenBausteine {
     }
 
     /**
-     * Runde 8: das kleine ⓘ hinter einem Text, wenn das Hovern mehr zeigt (Inhalt eines Bündels, ursprünglicher Name). Überall dasselbe Zeichen,
-     * damit man es wiedererkennt.
+     * Runde 9: so sieht ein Bündel überall aus (Auswertung, Fixkosten-Fenster): Bündel-Zeichen, Name, kleine graue Marke „Bündel · 2 Posten“.
+     * Was drin steckt, zeigt das Hovern über die Zeile ({@code FinanzFix.hover}).
      */
-    static Label hoverHinweis() {
-        Label i = new Label("ⓘ");
-        i.getStyleClass().add("hover-hinweis");
-        return i;
+    static HBox buendelEtikett(de.studienplaner.service.FinanzFix.Buendel b) {
+        Label zeichen = new Label(Symbole.BUENDEL);
+        zeichen.getStyleClass().add("buendel-zeichen");
+        Label name = new Label(b.anzeige());
+        name.setMinWidth(Region.USE_PREF_SIZE); // Wichtiges nie abgeschnitten
+        Label marke = new Label(b.marke());
+        marke.getStyleClass().add("buendel-marke");
+        marke.setMinWidth(Region.USE_PREF_SIZE);
+        HBox etikett = new HBox(4, zeichen, name, marke);
+        etikett.setAlignment(Pos.CENTER_LEFT);
+        return etikett;
     }
 
     /** Die Zeitachse eines Diagramms aus {@link #linien}; null bei anderen Diagrammen. */

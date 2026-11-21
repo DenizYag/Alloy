@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.LifestyleKennzahlen;
 import de.studienplaner.service.LifestyleKennzahlen.Grenzen;
 import de.studienplaner.service.LifestyleService;
@@ -39,6 +40,7 @@ final class GrenzenFenster {
     final TextField training = feld();
     final TextField sparquote = feld();
     private final Formularbausteine.GrundKnopf speichern;
+    private Button standard;
     private String ausgang;
 
     private GrenzenFenster(LifestyleService dienst, Long profilId, Runnable gespeichert) {
@@ -105,7 +107,7 @@ final class GrenzenFenster {
         gewicht.valueProperty().addListener((o, a, n) -> pruefen());
         Button abbrechen = new Button("Abbrechen");
         abbrechen.setOnAction(e -> schliessenFragen());
-        Button standard = new Button("Standard");
+        standard = new Button("Standard");
         standard.setOnAction(e -> {
             Grenzen s = Grenzen.STANDARD;
             schlafAb.setText(zahl(s.schlafAb()));
@@ -150,26 +152,38 @@ final class GrenzenFenster {
     java.util.Optional<Grenzen> gelesen() {
         try {
             return java.util.Optional.of(new Grenzen(dbl(schlafAb), dbl(schlafBis), ganz(schritte), gewicht.getValue(), ganz(training), ganz(sparquote)));
-        } catch (NumberFormatException unlesbar) {
+        } catch (IllegalArgumentException | ArithmeticException unlesbar) {
             return java.util.Optional.empty();
         }
     }
 
+    // Gemeinsame Zahl-Lesung der App (Komma, Punkt, Leerzeichen, „h“, „%“); leer ist hier unlesbar.
     private static double dbl(TextField f) {
-        return Double.parseDouble(f.getText().strip().replace(',', '.'));
+        return java.util.Objects.requireNonNull(ArbeitRechnung.zahlLesen(f.getText(), false, "Zahl")).doubleValue();
     }
 
+    // In ganzen Zahlen ist der Punkt ein Tausenderpunkt („7.000“).
     private static int ganz(TextField f) {
-        return Integer.parseInt(f.getText().strip().replace(".", ""));
+        return java.util.Objects.requireNonNull(ArbeitRechnung.zahlLesen(f.getText().replace(".", ""), false, "Zahl")).intValueExact();
     }
 
     private void pruefen() {
-        speichern.setFehler(gelesen().map(g -> g.fehler().orElse(null)).orElse("Trag in jedes Feld eine Zahl ein."));
+        // Runde 9 (B1): map(… orElse(null)) machte aus „kein Fehler“ ein leeres Optional und damit immer den Satz „Trag in jedes Feld …“
+        java.util.Optional<Grenzen> g = gelesen();
+        speichern.setFehler(g.isEmpty() ? "Trag in jedes Feld eine Zahl ein." : g.get().fehler().orElse(null));
     }
 
     private String stand() {
         return String.join("|", schlafAb.getText(), schlafBis.getText(), schritte.getText(), String.valueOf(gewicht.getValue()), training.getText(),
                 sparquote.getText());
+    }
+
+    String fehlerFuerTest() {
+        return speichern.fehler();
+    }
+
+    Button standardFuerTest() {
+        return standard;
     }
 
     boolean hatAenderungen() {

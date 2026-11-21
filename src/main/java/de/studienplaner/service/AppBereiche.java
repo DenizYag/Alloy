@@ -26,7 +26,7 @@ public final class AppBereiche {
     public static final String SCHLUESSEL_PRAEFIX = "BEREICH_";
 
     public static final AppBereich STUDIUM = new AppBereich("STUDIUM", "Studium", MenueSymbol.MODULE, BereichText.STUDIUM, true,
-            NavigationsGruppe.STUDIUM, List.of(MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER),
+            NavigationsGruppe.STUDIUM, List.of(STUDIENGANG, MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER),
             List.of(new Kachel(MODULBEREICHE, "Modulbereiche", "Bereiche und Pflicht-{LP}", MenueSymbol.BEREICHE),
                     new Kachel(MODULE, "Module", "Alle Module und ihre Versuche", MenueSymbol.MODULE),
                     new Kachel(KLAUSUREN, "Klausurübersicht", "Termine, Ergebnisse, Statistik", MenueSymbol.KLAUSUR),
@@ -61,9 +61,19 @@ public final class AppBereiche {
     // Schlüssel LEBEN bleibt (gespeicherte Einstellungen). Die Themen sind Reiter der Seite Lifestyle und stehen auch in der Liste der Leiste
     // (Hover klappt sie auf wie bei den anderen Gruppen); jedes öffnet die Seite beim passenden Reiter.
     public static final AppBereich LEBEN = new AppBereich("LEBEN", "Lifestyle", MenueSymbol.LEBEN, BereichText.LEBEN, true, NavigationsGruppe.LEBEN,
-            List.of(LIFESTYLE, FITNESS, GEWICHT, ERNAEHRUNG, SCHLAF, FINANZEN),
+            List.of(LIFESTYLE),
             List.of(new Kachel(LIFESTYLE, "Lifestyle", "Sport, Gewicht, Schlaf, Finanzen", MenueSymbol.LEBEN)),
             Set.of(KOERPER), Set.of(), Set.of());
+
+    // Runde 9: die Teile von Lifestyle einzeln abschaltbar (Unterbereiche: gleiche Gruppe, brauchen LEBEN). Neue Schlüssel, keine Datenänderung.
+    public static final AppBereich SPORT = new AppBereich("SPORT", "Sport", MenueSymbol.LEBEN, BereichText.SPORT, true, NavigationsGruppe.LEBEN,
+            List.of(FITNESS), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
+    public static final AppBereich GEWICHT_BEREICH = new AppBereich("GEWICHT", "Gewicht", MenueSymbol.LEBEN, BereichText.GEWICHT, true,
+            NavigationsGruppe.LEBEN, List.of(GEWICHT, ERNAEHRUNG), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
+    public static final AppBereich SCHLAF_BEREICH = new AppBereich("SCHLAF", "Schlaf", MenueSymbol.LEBEN, BereichText.SCHLAF, true,
+            NavigationsGruppe.LEBEN, List.of(SCHLAF), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
+    public static final AppBereich FINANZEN_BEREICH = new AppBereich("FINANZEN", "Finanzen", MenueSymbol.LEBEN, BereichText.FINANZEN, true,
+            NavigationsGruppe.LEBEN, List.of(FINANZEN), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
 
     /**
      * Die Reihenfolge der Kacheln im Menü (drei Spalten, Zeile für Zeile; Wunsch des Nutzers). Fehlt eine (Bereich aus), rücken die anderen
@@ -73,7 +83,8 @@ public final class AppBereiche {
             LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_EINSAETZE);
 
     /** Das Register der App, in der Reihenfolge von Leiste, Kacheln und Schaltern. */
-    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, LERNEN, ARBEIT, PRODUKTIVITAET, LEBEN);
+    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, LERNEN, ARBEIT, PRODUKTIVITAET, LEBEN, SPORT, GEWICHT_BEREICH,
+            SCHLAF_BEREICH, FINANZEN_BEREICH);
 
     private static List<AppBereich> register = STANDARD;
     private static Set<String> aus = Set.of();
@@ -88,9 +99,24 @@ public final class AppBereiche {
         return register;
     }
 
-    /** Die Bereiche mit Schalter. */
+    /** Die Bereiche mit Schalter (ohne Unterbereiche; die stehen unter ihrem Bereich, {@link #unterbereiche}). */
     public static List<AppBereich> abschaltbare() {
+        return register.stream().filter(AppBereich::abschaltbar).filter(b -> oberbereich(b).isEmpty()).toList();
+    }
+
+    /** Runde 9: alle Schalter, Haupt- und Unterbereiche (zum Lesen und Speichern des Zustands). */
+    public static List<AppBereich> alleSchalter() {
         return register.stream().filter(AppBereich::abschaltbar).toList();
+    }
+
+    /** Runde 9: die Unterbereiche eines Bereichs (gleiche Gruppe, brauchen ihn), z. B. Sport, Gewicht, Schlaf, Finanzen unter Lifestyle. */
+    public static List<AppBereich> unterbereiche(AppBereich bereich) {
+        return register.stream().filter(b -> b != bereich && b.gruppe() == bereich.gruppe() && b.braucht().contains(bereich.schluessel())).toList();
+    }
+
+    /** Runde 9: der Bereich, unter dem ein Unterbereich steht; leer bei Hauptbereichen. */
+    public static Optional<AppBereich> oberbereich(AppBereich bereich) {
+        return register.stream().filter(b -> b != bereich && b.gruppe() == bereich.gruppe() && bereich.braucht().contains(b.schluessel())).findFirst();
     }
 
     /** Die Namen der festen Bereiche (immer an). */

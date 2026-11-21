@@ -70,7 +70,8 @@ class Runde7LogikTest {
                 fix(2, LocalDate.of(2026, 10, 4), "27.00", "Lastschrift Beispielladen", "Katzenfutter"),
                 fix(4, LocalDate.of(2026, 10, 5), "15.00", "Lastschrift Beispielstrom", "Katzenfutter"));
         FinanzFix.Buendel b = FinanzFix.buendel(gebuendelt).getFirst();
-        assertThat(b.anzeige()).isEqualTo("Katzenfutter (2)");
+        assertThat(b.anzeige()).isEqualTo("Katzenfutter"); // Runde 9: die Zahl steht in der Marke
+        assertThat(b.marke()).isEqualTo("Bündel · 2 Posten");
         assertThat(b.betrag()).isEqualByComparingTo("41.00");
         assertThat(b.rhythmus()).isEqualTo(FinanzMuster.Rhythmus.MONATLICH);
         assertThat(FinanzFix.nameFehler(" ")).contains("Gib dem Bündel einen Namen.");

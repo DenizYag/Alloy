@@ -404,7 +404,19 @@ final class OptionenAnsicht extends VBox {
 
     /** Runde 8: das Formular „Stammdaten“ (braucht den LebenService). */
     void stammdatenSetzen(de.studienplaner.service.LebenService leben) {
-        stammdaten = new StammdatenAnsicht(leben, profilId);
+        stammdatenSetzen(leben, null);
+    }
+
+    /** Runde 9: mit dem Link zur Seite Arbeit (null = Bereich Arbeit aus). */
+    void stammdatenSetzen(de.studienplaner.service.LebenService leben, Runnable arbeitOeffnen) {
+        stammdatenSetzen(leben, null, arbeitOeffnen);
+    }
+
+    /** Runde 9: mit dem StudiengangService (Name und Uni-Angaben stehen im Abschnitt Person bzw. Studium). */
+    void stammdatenSetzen(de.studienplaner.service.LebenService leben, de.studienplaner.service.StudiengangService studiengaenge,
+                          Runnable arbeitOeffnen) {
+        stammdaten = new StammdatenAnsicht(leben, studiengaenge, profilId);
+        stammdaten.arbeitOeffnerSetzen(arbeitOeffnen);
         stammdatenSeite.getChildren().setAll(stammdaten);
     }
 

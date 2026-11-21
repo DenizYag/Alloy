@@ -34,14 +34,22 @@ public class Studiengang {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Bitte einen Namen angeben")
+    // Runde 9: Name, Gesamt-LP und Regelstudienzeit prüft der StudiengangService, sobald ein Studium angelegt wird. Ein Profil ohne Studium
+    // hat einen leeren Namen und 0 (keine Fantasie-Werte; die Spalten bleiben, wie sie sind).
     private String name;
 
-    @Min(value = 1, message = "Das Punkteziel muss mindestens 1 sein")
     private int gesamtCp;
 
-    @Min(value = 1, message = "Die Regelstudienzeit muss mindestens 1 Semester betragen")
     private int regelstudienzeit;
+
+    /** Runde 9: false = Profil ohne Studium („Studium noch nicht angelegt“); null = alte Profile, die immer ein Studium haben. */
+    @Column(name = "studium_angelegt")
+    private Boolean studiumAngelegt;
+
+    /** Runde 9: Profilbild als PNG (höchstens 256 × 256, {@code ProfilBild}); null = Initialen und Farbe. Bleibt lokal. */
+    @jakarta.persistence.Lob
+    @Column(name = "profilbild")
+    private byte[] profilbild;
 
     // EnumType.STRING speichert den Namen ("BACHELOR") statt der Position (0).
     // So bleiben die Daten korrekt, auch wenn man die Enum-Werte später umsortiert.
@@ -153,6 +161,10 @@ public class Studiengang {
     public Long getId() { return id; }
 
     public String getName() { return name; }
+    public byte[] getProfilbild() { return profilbild; }
+    public void setProfilbild(byte[] profilbild) { this.profilbild = profilbild; }
+    public boolean isStudiumAngelegt() { return !Boolean.FALSE.equals(studiumAngelegt); }
+    public void setStudiumAngelegt(boolean angelegt) { this.studiumAngelegt = angelegt ? null : Boolean.FALSE; }
     public void setName(String name) { this.name = name; }
 
     public int getGesamtCp() { return gesamtCp; }
@@ -215,6 +227,9 @@ public class Studiengang {
 
     /** Anzeigename mit Abschluss-Kürzel, z. B. "B.Sc. Wirtschaftsinformatik". */
     public String getProfilName() {
+        if (!isStudiumAngelegt()) {
+            return "kein Studium"; // Runde 9: Profil ohne Studium
+        }
         return abschluss.getKuerzel() + " " + name;
     }
 

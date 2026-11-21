@@ -208,12 +208,12 @@ final class PanelInhalte {
 
     // ---------- Profile ----------
 
-    /** Der Fuß von "Meine Profile": manuell anlegen oder aus Stine importieren (beide vollständig lesbar). */
-    private static void profilKnoepfe(VBox box, Runnable neu, Runnable stineImport) {
-        PanelFuss.setzen(box, PanelFuss.knopf(PanelTexte.PROFIL_MANUELL, neu), PanelFuss.knopf(PanelTexte.PROFIL_STINE, stineImport));
+    /** Der Fuß von "Meine Profile": „Neues Profil erstellen“ öffnet das Onboarding (Runde 9: der Import liegt in den Einstellungen). */
+    private static void profilKnoepfe(VBox box, Runnable neu) {
+        PanelFuss.setzen(box, PanelFuss.knopf(PanelTexte.PROFIL_MANUELL, neu));
     }
 
-    static VBox profilUebersicht(int anzahl, Runnable neu, Runnable stineImport) {
+    static VBox profilUebersicht(int anzahl, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
         box.getChildren().add(TrackerRechts.hinweis(anzahl == 0
                 ? "Noch kein Profil angelegt."
@@ -222,11 +222,11 @@ final class PanelInhalte {
             box.getChildren().add(abschnittskopf("Alle Profile"));
             box.getChildren().add(TrackerRechts.zeile("Profile", String.valueOf(anzahl)));
         }
-        profilKnoepfe(box, neu, stineImport);
+        profilKnoepfe(box, neu);
         return box;
     }
 
-    static VBox profil(Studiengang p, Statistik s, Runnable neu, Runnable stineImport) {
+    static VBox profil(Studiengang p, Statistik s, Runnable neu) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Profil");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -238,7 +238,7 @@ final class PanelInhalte {
         box.getChildren().add(TrackerRechts.zeile(Leistungseinheit.name(), s.erreichteCp() + " von " + s.gesamtCp()));
         box.getChildren().add(TrackerRechts.zeile("Fortschritt", Math.round(s.fortschrittProzent()) + " %"));
         box.getChildren().add(TrackerRechts.zeile("Gesamtnote bisher", PanelTexte.gesamtnote(s.notenschnitt())));
-        profilKnoepfe(box, neu, stineImport);
+        profilKnoepfe(box, neu);
         return box;
     }
 }

@@ -5,6 +5,12 @@ import java.util.List;
 /** Alle Texte der Bereiche (Abschnitt „Bereiche“ auf der Seite „Anzeige“ der Einstellungen, Meldungen, Tooltips) an einer Stelle. */
 public final class BereichText {
 
+    // Runde 9: die Teile von Lifestyle
+    public static final String SPORT = "Gym, Laufen und Schritte.";
+    public static final String GEWICHT = "Gewicht, Körper und Ernährung.";
+    public static final String SCHLAF = "Wann und wie lange du schläfst.";
+    public static final String FINANZEN = "Einnahmen, Ausgaben, Steuern, Kredite, Vermögen und Wishlist.";
+
     public static final String ABSCHNITT = "Bereiche";
     public static final String INFO = "Ausgeschaltete Bereiche behalten ihre Daten.";
     public static final String LETZTER = "Mindestens ein Bereich bleibt an.";

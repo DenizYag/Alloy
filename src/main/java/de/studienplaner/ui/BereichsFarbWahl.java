@@ -22,7 +22,7 @@ final class BereichsFarbWahl extends FlowPane {
             feld.setToggleGroup(gruppe);
             feld.setTooltip(TooltipFabrik.geteilt(farbe.getAnzeigename()));
             feld.setFocusTraversable(true);
-            feld.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> feld.setText(jetzt ? "✓" : ""));
+            feld.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> feld.setText(jetzt ? Symbole.ERLEDIGT : ""));
             getChildren().add(feld);
         }
         // Ein erneuter Klick auf das gewählte Feld wählt es nicht ab: Es ist immer eine Farbe gewählt.

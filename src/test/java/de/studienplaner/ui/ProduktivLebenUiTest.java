@@ -331,7 +331,9 @@ class ProduktivLebenUiTest {
             assertThat(kredite.ergebnis(kredite.tabelleFuerTest().getItems().get(0))).startsWith("Getilgt in 1 Jahr 10 Monaten (September 2028), Zinsen ");
             kredite.feldFuerTest("extra").setText("200");
             kredite.extraSpeichernFuerTest();
-            assertThat(enthaeltText(kredite, "mehr im Monat bist du in")).as("Satz zum Zusatzbetrag").isTrue();
+            // Runde 9 (E1, Anforderung geändert): das grüne Feld in Zeilen, Ergebnis zuerst („Schuldenfrei im …“)
+            assertThat(kredite.lookupAll(".satz-ergebnis .satz-text").stream().map(n -> ((javafx.scene.text.Text) n).getText()))
+                    .as("Satz zum Zusatzbetrag").contains("Schuldenfrei im ");
             seite("leben-kredite", seite);
             // Runde 7, G3: das Ende JEDER Linie ist markiert (vorher nur die orange), und der Punkt steht mit Monat und Jahr im Text
             javafx.scene.chart.LineChart<?, ?> kurve = (javafx.scene.chart.LineChart<?, ?>) kredite.lookupAll(".leben-diagramm").iterator().next();
@@ -422,16 +424,19 @@ class ProduktivLebenUiTest {
             FixkostenFenster f = a.fixkostenFuerTest(null);
             assertThat(f.tabelleFuerTest().getItems()).hasSize(2);
             assertThat(enthaeltText(f.empfohlenFuerTest(), "ähnlicher Tag")).as("Vorschlag: gleicher Empfänger, ähnlicher Tag").isTrue();
+            // Runde 9 (D2, Anforderung geändert): Ziehen legt das Bündel sofort an („Bündel (1)“, monatlich), umbenannt wird per Klick
             f.ziehen(f.tabelleFuerTest().getItems().get(0), f.tabelleFuerTest().getItems().get(1));
-            assertThat(f.speichern()).as("ohne Namen nicht").isFalse();
-            assertThat(f.speichernFuerTest().fehler()).isEqualTo("Gib dem Bündel einen Namen.");
-            f.nameFuerTest().setText("Katzenfutter");
-            assertThat(f.speichern()).isTrue();
-            assertThat(enthaeltText(f.buendelFuerTest(), "Katzenfutter (2) · monatlich · 40,00 €")).isTrue();
+            UmbenennEtikett name = f.nameFuerTest("Bündel (1)");
+            name.beginnen();
+            name.feldFuerTest().setText("Katzenfutter");
+            name.fertig(true);
+            assertThat(enthaeltText(f.buendelFuerTest(), "Katzenfutter")).isTrue();
+            assertThat(enthaeltText(f.buendelFuerTest(), "Bündel · 2 Posten")).isTrue();
+            assertThat(enthaeltText(f.buendelFuerTest(), "40,00 €")).isTrue();
             assertThat(f.tabelleFuerTest().getItems()).isEmpty();
             f.schliessenFuerTest();
             assertThat(a.wiederkehrendFuerTest().getItems()).extracting(de.studienplaner.service.FinanzMuster.Wiederkehrend::name)
-                    .contains("Katzenfutter (2)");
+                    .contains("Katzenfutter");
             seite("leben-finanzen-auswertung-fix", a);
         });
     }
@@ -463,16 +468,15 @@ class ProduktivLebenUiTest {
             javafx.scene.layout.VBox seite = new javafx.scene.layout.VBox(a);
             seite.setPadding(new javafx.geometry.Insets(15));
             seite("optionen-widget", seite);
-            assertThat(a.listeFuerTest().getChildren()).as("Timer, Heute, To-dos, Lernfortschritt (Klausur und Woche sind weg)").hasSize(4);
-            a.ablegen(de.studienplaner.service.WidgetRegeln.Inhalt.FORTSCHRITT, de.studienplaner.service.WidgetRegeln.Inhalt.TIMER);
-            assertThat(widgetDienst.inhalte().get(0).inhalt()).isEqualTo(de.studienplaner.service.WidgetRegeln.Inhalt.FORTSCHRITT);
-            assertThat(a.listeFuerTest().getChildren().get(0).getUserData()).isEqualTo(de.studienplaner.service.WidgetRegeln.Inhalt.FORTSCHRITT);
+            // Runde 9 (7b, Anforderung geändert): nur noch der Timer
+            assertThat(a.listeFuerTest().getChildren()).as("nur der Timer").hasSize(1);
+            assertThat(a.listeFuerTest().getChildren().get(0).getUserData()).isEqualTo(de.studienplaner.service.WidgetRegeln.Inhalt.TIMER);
         });
         de.studienplaner.service.AppBereiche.ausSetzen(java.util.Set.of("PRODUKTIVITAET"));
         try {
             imFx(() -> {
                 WidgetAbschnitt a = new WidgetAbschnitt(widgetDienst, vorschau, () -> { });
-                assertThat(a.listeFuerTest().getChildren()).as("Timer und To-dos fehlen mit dem Bereich").hasSize(2);
+                assertThat(a.listeFuerTest().getChildren()).as("Runde 9: der Timer fehlt mit dem Bereich").isEmpty();
             });
         } finally {
             de.studienplaner.service.AppBereiche.ausSetzen(java.util.Set.of());
@@ -568,7 +572,9 @@ class ProduktivLebenUiTest {
             w[0].stageFuerTest().getScene().getRoot().applyCss();
             w[0].stageFuerTest().getScene().getRoot().layout();
             TabellenBild.speichern(w[0].stageFuerTest().getScene().getRoot(), "widget");
-            assertThat(enthaeltText(w[0].stageFuerTest().getScene().getRoot(), "Beispielaufgabe abgeben")).as("To-do im Widget").isTrue();
+            // Runde 9 (7b, Anforderung geändert): kein To-do mehr im Widget, nur der Timer
+            assertThat(enthaeltText(w[0].stageFuerTest().getScene().getRoot(), "Beispielaufgabe abgeben")).as("kein To-do im Widget").isFalse();
+            assertThat(w[0].stageFuerTest().getScene().getRoot().lookupAll(".timer-karte")).as("nur der Timer").hasSize(1);
         });
         // Messung im Leerlauf: 10 s mit sichtbarem Widget, kein Timer
         com.sun.management.OperatingSystemMXBean os = (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
@@ -610,10 +616,8 @@ class ProduktivLebenUiTest {
             imFx(() -> {
                 WidgetFenster w = new WidgetFenster(widgetDienst, produktiv, new TimerSteuerung(timerDienst), () -> p, () -> { });
                 w.aktualisieren();
-                // seit dem neuen Widget (17.11.2026): Schilder in Großbuchstaben, der Timer ist die Stoppuhr ohne Schild
-                List<String> titel = w.inhaltFuerTest().lookupAll(".widget-schild").stream()
-                        .map(n -> ((javafx.scene.control.Labeled) n).getText()).toList();
-                assertThat(titel).doesNotContain("TO-DOS").contains("HEUTE");
+                // Runde 9 (7b, Anforderung geändert): das Widget zeigt nur den Timer; ohne Produktivität bleibt es leer
+                assertThat(w.inhaltFuerTest().lookupAll(".widget-schild")).isEmpty();
                 assertThat(w.inhaltFuerTest().lookupAll(".timer-karte")).as("kein Timer ohne Produktivität").isEmpty();
             });
         }

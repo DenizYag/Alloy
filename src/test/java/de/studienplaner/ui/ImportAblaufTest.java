@@ -706,9 +706,10 @@ class ImportAblaufTest {
 
     @Test
     void meineProfileHatZweiKnoepfeImFussMitVollstaendigemText() throws Exception {
+        // Runde 9 (6d, Anforderung geändert): nur noch „Neues Profil erstellen“; der Stine-Import liegt in den Einstellungen
         imFx(() -> {
             int[] aufrufe = {0, 0};
-            javafx.scene.layout.VBox panel = PanelInhalte.profilUebersicht(2, () -> aufrufe[0]++, () -> aufrufe[1]++);
+            javafx.scene.layout.VBox panel = PanelInhalte.profilUebersicht(2, () -> aufrufe[0]++);
             Node fuss = PanelFuss.fussVon(panel);
             Scene szene = new Scene(new javafx.scene.layout.StackPane(fuss), 320, 200);
             szene.getStylesheets().add(ImportAblaufTest.class.getResource("/studienplaner.css").toExternalForm());
@@ -717,9 +718,8 @@ class ImportAblaufTest {
             List<javafx.scene.control.Button> knoepfe = fuss.lookupAll(".button").stream()
                     .map(n -> (javafx.scene.control.Button) n).toList();
             assertThat(knoepfe).extracting(javafx.scene.control.Button::getText)
-                    .containsExactly(de.studienplaner.service.PanelTexte.PROFIL_MANUELL, de.studienplaner.service.PanelTexte.PROFIL_STINE);
-            assertThat(knoepfe).extracting(javafx.scene.control.Button::getText).containsExactly("Manuelles Profil anlegen",
-                    "Stine-Daten importieren");
+                    .containsExactly(de.studienplaner.service.PanelTexte.PROFIL_MANUELL);
+            assertThat(knoepfe).extracting(javafx.scene.control.Button::getText).containsExactly("Neues Profil erstellen");
             for (javafx.scene.control.Button k : knoepfe) {
                 // der angezeigte Text ist ganz da (kein "…") und der Knopf ist breit genug dafür
                 String angezeigt = k.lookupAll(".text").stream().map(n -> ((javafx.scene.text.Text) n).getText()).findFirst().orElseThrow();
@@ -728,8 +728,7 @@ class ImportAblaufTest {
                 assertThat(k.getWidth()).isLessThanOrEqualTo(320);
             }
             knoepfe.get(0).fire();
-            knoepfe.get(1).fire();
-            assertThat(aufrufe).containsExactly(1, 1);
+            assertThat(aufrufe).containsExactly(1, 0);
         });
     }
 

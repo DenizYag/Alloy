@@ -57,7 +57,7 @@ final class LifestyleUebersicht extends BorderPane {
         this.profilId = profilId;
         this.oeffnen = oeffnen;
         setPadding(new Insets(15));
-        setTop(LebenBausteine.kopf("Lifestyle", LebenBausteine.keineBeratung()));
+        setTop(LebenBausteine.kopf("Übersicht", LebenBausteine.keineBeratung())); // Runde 9: der Bereich heißt Lifestyle, die Seite Übersicht
         karten.setHgap(12);
         karten.setVgap(12);
         for (int i = 0; i < SPALTEN; i++) {
@@ -75,7 +75,7 @@ final class LifestyleUebersicht extends BorderPane {
         verlauf.setPrefHeight(0);
         HBox unten = new HBox(20, links, verlauf);
         // Runde 8: rechts im Kopf das Zahnrad: Was ist für dich gut? (Grenzen für Karten und Sätze)
-        Label zahnrad = new Label("⚙");
+        Label zahnrad = new Label(Symbole.EINSTELLUNGEN);
         zahnrad.getStyleClass().addAll("symbol-knopf", "zahnrad-knopf");
         zahnrad.setCursor(javafx.scene.Cursor.HAND);
         zahnrad.setFocusTraversable(true);
@@ -181,7 +181,10 @@ final class LifestyleUebersicht extends BorderPane {
             karten.add(karte(liste.get(i), oeffnen), i % SPALTEN, i / SPALTEN);
         }
         hinweise.getChildren().clear();
-        List<LifestyleKennzahlen.Hinweis> blick = LifestyleKennzahlen.blick(daten);
+        List<LifestyleKennzahlen.Hinweis> blick = new java.util.ArrayList<>(LifestyleKennzahlen.blick(daten));
+        if (de.studienplaner.service.AppBereiche.sichtbar(Navigationsziel.ARBEIT_EINSAETZE)) {
+            blick.addAll(0, lifestyle.arbeitHinweise(profilId)); // Runde 9 (F2): wichtig, daher zuerst
+        }
         if (blick.isEmpty()) {
             hinweise.getChildren().add(Formularbausteine.grauerText("Noch nichts Besonderes. Je mehr du einträgst, desto mehr sagt die Übersicht."));
         }
@@ -225,7 +228,7 @@ final class LifestyleUebersicht extends BorderPane {
     private static VBox blickKarte(LifestyleKennzahlen.Hinweis h, Consumer<Navigationsziel> oeffnen) {
         String art = h.art().name().toLowerCase(java.util.Locale.ROOT);
         Label symbol = new Label(switch (h.art()) {
-            case GUT -> "✓";
+            case GUT -> Symbole.ERLEDIGT;
             case ACHTUNG -> "!";
             case INFO -> "i";
         });

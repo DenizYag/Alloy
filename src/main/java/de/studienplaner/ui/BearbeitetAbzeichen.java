@@ -34,7 +34,7 @@ final class BearbeitetAbzeichen {
     /** Das Abzeichen selbst: weißer Kreis mit Stift. */
     static StackPane abzeichen() {
         Circle kreis = new Circle(GROESSE / 2, Color.WHITE);
-        Label stift = new Label("✎");
+        Label stift = new Label(Symbole.BEARBEITEN);
         stift.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + BearbeitetMarkierung.RAND_FARBE + ";");
         StackPane feld = new StackPane(kreis, stift);
         feld.setMinSize(GROESSE, GROESSE);

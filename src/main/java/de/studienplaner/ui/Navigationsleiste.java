@@ -297,8 +297,8 @@ public class Navigationsleiste extends HBox {
         zeitgeber.stop();
         sofortSchliessen();
         gruppenAufbauen(); // die Bereiche des Profils können sich geändert haben
-        profil().setText(profil.getProfilName() + NavigationText.PROFIL_PFEIL);
-        profil().setGraphic(AvatarKreis.klein().setzen(profil.getNutzerName(), profil.getAvatarFarbe()));
+        profil().setText(de.studienplaner.service.ProfilName.kopf(profil) + NavigationText.PROFIL_PFEIL); // Runde 9: Name der Person
+        profil().setGraphic(AvatarKreis.klein().setzen(profil.getNutzerName(), profil.getAvatarFarbe(), profil.getProfilbild()));
         boolean gruppenZeigen = NavigationsModell.zeigtGruppen(ziel);
         Formularbausteine.sichtbar(zumMenue, gruppenZeigen);
         NavigationsGruppe aktive = NavigationsModell.aktiveGruppe(ziel);
@@ -564,7 +564,13 @@ public class Navigationsleiste extends HBox {
     }
 
     private Node profilEintrag(ProfilAktion aktion) {
-        return eintragKnopf(aktion.getTitel(), Eintragszustand.KLICKBAR, null, () -> profilEintragWaehlen(aktion));
+        // Runde 9: Symbole im Profilmenü (✎ bearbeiten, ⚙ Einstellungen, ⇄ wechseln), aus der zentralen Stelle
+        String symbol = switch (aktion) {
+            case BEARBEITEN -> Symbole.BEARBEITEN;
+            case OPTIONEN -> Symbole.EINSTELLUNGEN;
+            case WECHSELN -> Symbole.WECHSELN;
+        };
+        return eintragKnopf(symbol + "  " + aktion.getTitel(), Eintragszustand.KLICKBAR, null, () -> profilEintragWaehlen(aktion));
     }
 
     /** Ein Eintrag einer Liste (Seite der Gruppe oder Aktion des Profils): gleiche Optik für beide. */

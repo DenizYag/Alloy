@@ -105,11 +105,11 @@ class PlanerStatistik extends ScrollPane {
         HBox name = new HBox(6, BereichsChip.neu(bereich.name(), bereich.farbe()));
         name.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         if (bereich.erfuellt()) {
-            name.getChildren().add(new Label("✓"));
+            name.getChildren().add(new Label(Symbole.ERLEDIGT));
         }
         // Pflichtbereich mit fehlenden Modulen: großes ⚠ vor dem Namen, Tooltip mit dem Text vom Service.
         if (bereich.warnung() != null) {
-            Label warn = new Label("⚠");
+            Label warn = new Label(Symbole.WARNUNG);
             warn.setStyle(Formularbausteine.WARN_STIL);
             warn.setTooltip(Formularbausteine.warnTooltip(bereich.warnung()));
             name.getChildren().add(0, warn);

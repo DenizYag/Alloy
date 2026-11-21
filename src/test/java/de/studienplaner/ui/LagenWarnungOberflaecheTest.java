@@ -107,12 +107,12 @@ class LagenWarnungOberflaecheTest {
         modulRepository.save(m);
 
         long vorher = fx(() -> Statusband.gezaehlt());
-        fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }, () -> { }));
+        fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }));
         assertThat(fx(() -> Statusband.gezaehlt())).as("eine Warnung beim Laden").isEqualTo(vorher + 1);
         assertThat(fx(() -> Statusband.letzterTyp())).isEqualTo(MeldungBox.Typ.WARNUNG);
         assertThat(fx(() -> Statusband.letzterText())).isEqualTo(LagenText.moduleOhneLage("B.Sc. Lage Oberflaeche", java.util.List.of("„Beispielfach Eta“ (nur SoSe)")));
 
-        fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }, () -> { }));
+        fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }));
         assertThat(fx(() -> Statusband.gezaehlt())).as("gleiche Zahl: nicht noch einmal").isEqualTo(vorher + 1);
 
         assertThat(modulService.versuche(modulId)).extracting(v -> v.semester()).as("nichts wurde verschoben").containsExactly(3);
@@ -124,7 +124,7 @@ class LagenWarnungOberflaecheTest {
         ProfilAuswahl.gewarntZuruecksetzen();
         service.profilAnlegen("Lage ruhig", Abschluss.BACHELOR, 2, 180, 6, 0, 4, Semesterlage.WINTER);
         long vorher = fx(() -> Statusband.gezaehlt());
-        fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }, () -> { }));
+        fx(() -> new ProfilAuswahl(service, statistikService, () -> { }, profil -> { }));
         assertThat(fx(() -> Statusband.gezaehlt())).isEqualTo(vorher);
     }
 }

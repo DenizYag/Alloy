@@ -163,7 +163,7 @@ final class GruppenFenster {
         tabelle.getColumns().add(name);
         tabelle.getColumns().add(zeit);
         tabelle.getColumns().add(termine);
-        tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(new Formularbausteine.TabellenAktion<GruppeDaten>("✕", "Gruppe entfernen",
+        tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(new Formularbausteine.TabellenAktion<GruppeDaten>(Symbole.ENTFERNEN, "Gruppe entfernen",
                 Formularbausteine.SYMBOL_ROT, g -> {
                     arbeit.gruppen.remove(g);
                     anzeigen();
@@ -250,7 +250,7 @@ final class GruppenFenster {
         vorlesungText.setManaged(arbeit.vorlesung.isEmpty());
         vorlesungListe.getChildren().clear();
         for (ZeitDaten z : List.copyOf(arbeit.vorlesung)) {
-            Button weg = Formularbausteine.symbolKnopf("✕", "Diese Zeit entfernen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Diese Zeit entfernen", Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(e -> {
                 arbeit.vorlesung.remove(z);
                 anzeigen();

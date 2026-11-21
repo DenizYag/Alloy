@@ -114,8 +114,8 @@ class Runde8FinanzTest {
     @Test
     void ohneZusatzbetragSpaeterSchuldenfrei() {
         FinanzPrognose.Gesamt ohne = FinanzPrognose.tilgen(java.util.List.of(new FinanzPrognose.Kredit("Beispielkredit", 1200, 0, 100)), 0);
-        assertThat(FinanzPrognose.ohneZusatzSatz(ohne, 100, T)).containsExactly("Ohne die 100,00 € wärst du erst im ", "November 2027",
-                " schuldenfrei.");
+        // Runde 9 (E1, Anforderung geändert): kürzer, Ergebnis zuerst
+        assertThat(FinanzPrognose.ohneZusatzSatz(ohne, 100, T)).containsExactly("Ohne die 100,00 € erst im ", "November 2027", ".");
     }
 
     /** Punkt 10: Einnahmen sind nie Fixkosten, weder von Hand noch über die Kategorie. */

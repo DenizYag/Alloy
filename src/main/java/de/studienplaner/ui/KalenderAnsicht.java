@@ -71,7 +71,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     private final KalenderTagesliste tagesliste;
     // Suche: Feld oben, Trefferliste in der rechten Seitenleiste (statt der Tagesliste, solange gesucht wird)
     private final javafx.scene.control.TextField sucheFeld = new javafx.scene.control.TextField();
-    private final javafx.scene.control.Button sucheLeeren = new javafx.scene.control.Button("✕");
+    private final javafx.scene.control.Button sucheLeeren = new javafx.scene.control.Button(Symbole.ENTFERNEN);
     private KalenderSuchliste suchliste;
     private java.util.List<de.studienplaner.service.KalenderTermin> sucheBestand;
     private final VBox tabellenSeite;

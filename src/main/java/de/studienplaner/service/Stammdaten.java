@@ -16,7 +16,28 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
                          Integer steuerklasse, Krankenversicherung kv, String kasse, Double zusatzbeitrag, Double pkvBeitrag, Boolean rentenpflicht,
                          Studium studium, Studienart studienart, Beschaeftigung beschaeftigung, Double bruttoJahr, String wohnort, Double kmUni,
                          Double kmArbeit, Verkehrsmittel verkehrsmittel, Integer uniTage, Integer arbeitsTage, Integer homeofficeTage,
-                         Double semesterbeitrag, Boolean bafoeg) {
+                         Double semesterbeitrag, Boolean bafoeg, Double lohnsteuerEinbehalten, Boolean bruttoVonHand) {
+
+    /**
+     * Ohne die Felder aus Runde 9 ({@code lohnsteuerEinbehalten}: aus der Lohnsteuerbescheinigung, dann ist die Erstattung genauer;
+     * {@code bruttoVonHand}: das Brutto ist überschrieben, sonst kommt es aus den Job-Profilen).
+     */
+    public Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, Integer kinder, Bundesland bundesland, Boolean kirchensteuer,
+                      Integer steuerklasse, Krankenversicherung kv, String kasse, Double zusatzbeitrag, Double pkvBeitrag, Boolean rentenpflicht,
+                      Studium studium, Studienart studienart, Beschaeftigung beschaeftigung, Double bruttoJahr, String wohnort, Double kmUni,
+                      Double kmArbeit, Verkehrsmittel verkehrsmittel, Integer uniTage, Integer arbeitsTage, Integer homeofficeTage,
+                      Double semesterbeitrag, Boolean bafoeg) {
+        this(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag, rentenpflicht, studium,
+                studienart, beschaeftigung, bruttoJahr, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage, homeofficeTage, semesterbeitrag,
+                bafoeg, null, null);
+    }
+
+    /** Runde 9: dieselben Angaben mit einem anderen Brutto im Jahr (aus den Job-Profilen berechnet). */
+    public Stammdaten mitBrutto(Double brutto) {
+        return new Stammdaten(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag,
+                rentenpflicht, studium, studienart, beschaeftigung, brutto, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage,
+                homeofficeTage, semesterbeitrag, bafoeg, lohnsteuerEinbehalten, bruttoVonHand);
+    }
 
     public enum Familienstand {
         LEDIG("ledig"), VERHEIRATET("verheiratet oder eingetragene Partnerschaft"), GESCHIEDEN("geschieden"), VERWITWET("verwitwet");
@@ -77,7 +98,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
 
     /** Nichts angegeben. */
     public static final Stammdaten LEER = new Stammdaten(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-            null, null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null, null, null);
 
     /** Alter in ganzen Jahren am Tag {@code heute}; leer ohne Geburtsdatum. */
     public Optional<Integer> alter(LocalDate heute) {
@@ -124,6 +145,9 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
         if (kasse != null && kasse.strip().length() > 60 || wohnort != null && wohnort.strip().length() > 60) {
             return Optional.of("Kasse und Wohnort: höchstens 60 Zeichen.");
         }
+        if (lohnsteuerEinbehalten != null && (lohnsteuerEinbehalten < 0 || lohnsteuerEinbehalten > 500_000)) {
+            return Optional.of("Die einbehaltene Lohnsteuer liegt zwischen 0 und 500.000 €.");
+        }
         if (semesterbeitrag != null && (semesterbeitrag < 0 || semesterbeitrag > 5000)) {
             return Optional.of("Der Semesterbeitrag liegt zwischen 0 und 5.000 €.");
         }
@@ -159,6 +183,8 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
         m.put("HOMEOFFICE_TAGE", t(homeofficeTage));
         m.put("SEMESTERBEITRAG", t(semesterbeitrag));
         m.put("BAFOEG", t(bafoeg));
+        m.put("LOHNSTEUER_EINBEHALTEN", t(lohnsteuerEinbehalten));
+        m.put("BRUTTO_VON_HAND", t(bruttoVonHand));
         return m;
     }
 
@@ -174,7 +200,8 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
                 jaNein(m.get("RENTENPFLICHT")), aufz(Studium.class, m.get("STUDIUM")), aufz(Studienart.class, m.get("STUDIENART")),
                 aufz(Beschaeftigung.class, m.get("BESCHAEFTIGUNG")), zahl(m.get("BRUTTO_JAHR")), text(m.get("WOHNORT")), zahl(m.get("KM_UNI")),
                 zahl(m.get("KM_ARBEIT")), aufz(Verkehrsmittel.class, m.get("VERKEHRSMITTEL")), ganz(m.get("UNI_TAGE")), ganz(m.get("ARBEITS_TAGE")),
-                ganz(m.get("HOMEOFFICE_TAGE")), zahl(m.get("SEMESTERBEITRAG")), jaNein(m.get("BAFOEG")));
+                ganz(m.get("HOMEOFFICE_TAGE")), zahl(m.get("SEMESTERBEITRAG")), jaNein(m.get("BAFOEG")), zahl(m.get("LOHNSTEUER_EINBEHALTEN")),
+                jaNein(m.get("BRUTTO_VON_HAND")));
     }
 
     private static String text(String s) {

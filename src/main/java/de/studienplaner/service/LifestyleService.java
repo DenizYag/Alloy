@@ -44,11 +44,25 @@ public class LifestyleService {
     private final LebenService leben;
     private final EinstellungService einstellungen;
 
-    public LifestyleService(EssenEintragRepository essen, SchritteEintragRepository schritte, LebenService leben, EinstellungService einstellungen) {
+    public LifestyleService(EssenEintragRepository essen, SchritteEintragRepository schritte, LebenService leben, EinstellungService einstellungen,
+                            org.springframework.beans.factory.ObjectProvider<JobService> jobs) {
+        this.jobs = jobs;
         this.essen = essen;
         this.schritte = schritte;
         this.leben = leben;
         this.einstellungen = einstellungen;
+    }
+
+    private final org.springframework.beans.factory.ObjectProvider<JobService> jobs;
+
+    /**
+     * Runde 9 (F2): Hinweise der Seite Arbeit für „Auf einen Blick“ (Werkstudent nach den tatsächlichen Stunden). Ob der Bereich Arbeit sichtbar
+     * ist, entscheidet die Oberfläche ({@code AppBereiche.sichtbar}); ohne JobService leer.
+     */
+    public List<LifestyleKennzahlen.Hinweis> arbeitHinweise(Long profilId) {
+        JobService j = jobs.getIfAvailable();
+        return j == null ? List.of() : j.werkstudentHinweise(profilId).stream()
+                .map(t -> new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.ACHTUNG, "Arbeit", t, Navigationsziel.ARBEIT_EINSAETZE)).toList();
     }
 
     public LocalDate heute() {

@@ -272,9 +272,9 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         tabelle.getColumns().add(HakenSpalte.<Eintrag>anzeige(LernplanText.PLANER_SPALTE, e -> planNameVon(e) != null,
                 e -> LernplanText.imPlanTipp(planNameVon(e))));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
-                new TabellenAktion<Eintrag>("✎", "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                new TabellenAktion<Eintrag>(Symbole.BEARBEITEN, "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
                         e -> formularOeffnen(e.zeile(), false), e -> !e.istKopf()),
-                new TabellenAktion<Eintrag>("✕", "Versuch löschen", Formularbausteine.SYMBOL_ROT,
+                new TabellenAktion<Eintrag>(Symbole.ENTFERNEN, "Versuch löschen", Formularbausteine.SYMBOL_ROT,
                         e -> versuchLoeschen(e.zeile()), e -> !e.istKopf()))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);

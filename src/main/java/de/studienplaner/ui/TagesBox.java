@@ -238,7 +238,7 @@ class TagesBox extends VBox {
         kopfZeile.getStyleClass().add("heute-gruppe");
         eintraege.getChildren().add(kopfZeile);
         for (de.studienplaner.service.ProduktivService.ToDoZeile t : todos) {
-            Button fertig = Formularbausteine.symbolKnopf("✓", "Erledigt", "aktion-bearbeiten");
+            Button fertig = Formularbausteine.symbolKnopf(Symbole.ERLEDIGT, "Erledigt", "aktion-bearbeiten");
             fertig.setOnAction(e -> {
                 todoErledigt.accept(t.id());
                 anzeigen();

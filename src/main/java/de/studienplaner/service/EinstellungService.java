@@ -167,7 +167,7 @@ public class EinstellungService {
         if (studiengangId == null) {
             return aus;
         }
-        for (AppBereich bereich : AppBereiche.abschaltbare()) {
+        for (AppBereich bereich : AppBereiche.alleSchalter()) { // Runde 9: auch die Teile von Lifestyle
             repository.findByStudiengangIdAndSchluessel(studiengangId, AppBereiche.SCHLUESSEL_PRAEFIX + bereich.schluessel())
                     .filter(zeile -> "0".equals(zeile.getWert()))
                     .ifPresent(zeile -> aus.add(bereich.schluessel()));

@@ -277,7 +277,8 @@ class LebenServiceTest {
                 FinanzMuster.Rhythmus.MONATLICH)).hasMessage("Gib dem Bündel einen Namen.");
         dienst.buendeln(profil, java.util.List.of(mit.apply("Futter").id(), mit.apply("Streu").id()), "Katzenfutter", FinanzMuster.Rhythmus.MONATLICH);
         assertThat(FinanzFix.buendel(dienst.buchungen(profil))).singleElement().satisfies(b -> {
-            assertThat(b.anzeige()).isEqualTo("Katzenfutter (2)");
+            assertThat(b.anzeige()).isEqualTo("Katzenfutter"); // Runde 9: die Zahl steht in der Marke
+            assertThat(b.marke()).isEqualTo("Bündel · 2 Posten");
             assertThat(b.betrag()).isEqualByComparingTo("40.00");
         });
         assertThat(mit.apply("Kabel").fix()).isFalse();

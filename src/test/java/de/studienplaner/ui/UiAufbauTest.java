@@ -1172,14 +1172,16 @@ class UiAufbauTest {
             // "Lernplaner" (8 plus die Wochentage)
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Allgemein").isEmpty();
             // der Schalter "Widget beim Minimieren zeigen" steht seit 17.11.2026 im eigenen Reiter "Widget"
-            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(1);
+            // Runde 9 (Anforderung geändert): dazu „Preise der Wishlist abrufen“
+            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(2);
             ansicht.reiterOeffnen("Anzeige");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(3);
             // Block E Nachtrag: dazu der Abschnitt "Bereiche" mit einem Schalter je abschaltbarem Bereich des Registers
+            // Runde 9 (Anforderung geändert): dazu „Animationen“ und die Teile von Lifestyle (alle Schalter des Registers)
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter")
-                    .hasSize(1 + de.studienplaner.service.AppBereiche.abschaltbare().size());
+                    .hasSize(2 + de.studienplaner.service.AppBereiche.alleSchalter().size());
             ansicht.reiterOeffnen("Lern-Planer");
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 6 - 1); // Block G: eine Option mehr unter Allgemein (Widget)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 8 - 1); // Block G: Widget; Runde 9: Animationen, Preise abrufen
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();
@@ -1273,7 +1275,7 @@ class UiAufbauTest {
 
     /** Das Muster Statistik <-> Formular: Inhalte des rechten Feldes und das Wechselspiel mit der Auswahl. */
     private void rechtspanel(Studiengang profil, List<ModulZeile> module) {
-        pruefe("ProfilAuswahl", () -> new ProfilAuswahl(studiengangService, statistikService, () -> { }, p -> { }, () -> { }));
+        pruefe("ProfilAuswahl", () -> new ProfilAuswahl(studiengangService, statistikService, () -> { }, p -> { }));
         pruefe("Panel Bereich", () -> {
             var statistik = statistikService.statistikVon(profil.getId());
             PanelInhalte.bereichUebersicht(de.studienplaner.service.DeinStudiumDaten.von(statistik), () -> { });
@@ -1289,8 +1291,8 @@ class UiAufbauTest {
             stat.bereiche().forEach(b -> panels.add(PanelInhalte.bereich(de.studienplaner.service.BereichFortschritt.von(b), () -> { })));
             panels.add(PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(profil.getId()), () -> { }));
             module.forEach(z -> panels.add(PanelInhalte.modul(z, profil, () -> { })));
-            panels.add(PanelInhalte.profilUebersicht(1, () -> { }, () -> { }));
-            panels.add(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { }, () -> { }));
+            panels.add(PanelInhalte.profilUebersicht(1, () -> { }));
+            panels.add(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { }));
             for (javafx.scene.layout.VBox panel : panels) {
                 org.assertj.core.api.Assertions.assertThat(PanelFuss.fussVon(panel)).isNotNull();
                 org.assertj.core.api.Assertions.assertThat(panel.getChildren().stream()
@@ -1397,11 +1399,11 @@ class UiAufbauTest {
             });
         });
         pruefe("Panel Profil", () -> {
-            PanelInhalte.profilUebersicht(1, () -> { }, () -> { });
-            PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { }, () -> { });
+            PanelInhalte.profilUebersicht(1, () -> { });
+            PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()), () -> { });
             // Das Profil-Panel hat keinen Link "Profil öffnen" (Doppelklick und Knopf "Öffnen" genügen).
             org.assertj.core.api.Assertions.assertThat(PanelInhalte.profil(profil, statistikService.statistikVon(profil.getId()),
-                    () -> { }, () -> { }).getChildren().stream().noneMatch(k -> k instanceof javafx.scene.control.Hyperlink)).isTrue();
+                    () -> { }).getChildren().stream().noneMatch(k -> k instanceof javafx.scene.control.Hyperlink)).isTrue();
         });
         pruefe("Steuerung Statistik und Formular", () -> {
             javafx.scene.control.TableView<String> tabelle = new javafx.scene.control.TableView<>();

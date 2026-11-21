@@ -424,7 +424,7 @@ final class FitnessAnsicht extends BorderPane implements Verlassbar {
                 return;
             }
             setText(TAG.format(d));
-            Button weg = Formularbausteine.symbolKnopf("✕", "Training dieses Tages löschen", Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Training dieses Tages löschen", Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(e -> {
                 if (Formularbausteine.bestaetigen("Training löschen", "Das Training vom " + TAG.format(d) + " löschen?", "Löschen")) {
                     dienst.trainingLoeschen(profilId, d);

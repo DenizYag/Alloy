@@ -247,7 +247,7 @@ import java.util.stream.Collectors;
         for (List<Ziel> zeile : zeilen) {
             // Normalfall: ein Modul. Eine Alt-Gruppe mit mehreren Modulen steht lesbar als "A oder B" und geht nur ganz weg.
             Label name = new Label(VoraussetzungText.zeile(zeile.stream().map(Ziel::name).toList()));
-            Button weg = new Button("✕");
+            Button weg = new Button(Symbole.ENTFERNEN);
             weg.getStyleClass().add("voraussetzung-chip-x");
             weg.setTooltip(TooltipFabrik.geteilt(VoraussetzungText.MODUL_ENTFERNEN));
             weg.setOnAction(event -> {

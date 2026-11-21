@@ -697,10 +697,11 @@ class UiRegelnTest {
                 .doesNotContain("PROFIL_NAME").doesNotContain("freierProfilName");
         assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportText.java"))).doesNotContain("Stine-Import\"");
         String fx = code(UI.resolve("StudienplanerFx.java"));
-        assertThat(fx).contains("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::zeigeProfilauswahl, false)")
-                .contains("neuerImportAblauf(this::zeigeOptionen, true)");
+        // Runde 9 (6d, Anforderung geändert): Stine nur noch aus den Einstellungen; „Meine Profile“ ohne Stine
+        assertThat(fx).doesNotContain("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::zeigeOptionen, true)");
         String panel = code(UI.resolve("PanelInhalte.java"));
-        assertThat(panel).contains("PanelTexte.PROFIL_MANUELL").contains("PanelTexte.PROFIL_STINE");
+        assertThat(panel).contains("PanelTexte.PROFIL_MANUELL").doesNotContain("PROFIL_STINE");
+        assertThat(code(UI.resolve("ProfilAuswahl.java"))).doesNotContain("Stine");
     }
 
     @Test
@@ -744,7 +745,9 @@ class UiRegelnTest {
     @Test
     void derTextNurInfoKommtInKeinerQuelldateiVor() throws IOException {
         try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
-            for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile).toList()) {
+            // Runde 9: die App-Symbole (PNG, ICO) sind Bilder, kein Text
+            for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile)
+                    .filter(d -> !d.toString().endsWith(".png") && !d.toString().endsWith(".ico")).toList()) {
                 assertThat(text(datei)).as(datei.toString()).doesNotContain("nur Info");
             }
         }

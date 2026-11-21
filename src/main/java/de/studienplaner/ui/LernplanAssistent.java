@@ -556,7 +556,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         LernfreiZeile(LocalDate vonTag, LocalDate bisTag) {
             KalenderFormular.datumSetzen(von, vonTag);
             KalenderFormular.datumSetzen(bis, bisTag);
-            Button weg = Formularbausteine.symbolKnopf("✕", LernplanText.ENTFERNEN, Formularbausteine.SYMBOL_ROT);
+            Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, LernplanText.ENTFERNEN, Formularbausteine.SYMBOL_ROT);
             weg.setOnAction(event -> entfernen(this));
             box = new HBox(8, new Label(LernplanText.LERNFREI_VON), von, new Label(LernplanText.LERNFREI_BIS), bis, weg);
             box.setAlignment(Pos.CENTER_LEFT);

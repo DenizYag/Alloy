@@ -69,7 +69,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     };
 
     public ProfilAuswahl(StudiengangService service, StatistikService statistikService,
-                         Runnable nachDemSpeichern, Consumer<Studiengang> profilOeffnen, Runnable stineImport) {
+                         Runnable nachDemSpeichern, Consumer<Studiengang> profilOeffnen) {
         this.service = service;
         this.statistikService = statistikService;
         this.nachDemSpeichern = nachDemSpeichern;
@@ -93,10 +93,10 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         // Rechts: Statistik des gewählten Profils (ohne Auswahl die Übersicht); "erstellen" und ✎ zeigen das Formular.
         steuerung = new RechtspanelSteuerung<>(tabelle, Studiengang::getId,
-                () -> PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil, stineImport),
+                () -> PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil),
                 p -> statistikJeProfil.containsKey(p.getId())
-                        ? PanelInhalte.profil(p, statistikJeProfil.get(p.getId()), this::neuesProfil, stineImport)
-                        : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil, stineImport));
+                        ? PanelInhalte.profil(p, statistikJeProfil.get(p.getId()), this::neuesProfil)
+                        : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil));
         formular = new ProfilFormular(service, statistikService, this::profilGespeichert, steuerung::beenden,
                 this::profilLoeschenMitRueckfrage, steuerung::beenden);
 
@@ -174,8 +174,24 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
         steuerung.zeigeFormular(panelFormular, profil.getId());
     }
 
-    /** "Profil erstellen" im rechten Feld: leeres Formular. */
+    // Runde 9 (6a): „Neues Profil erstellen“ öffnet das Onboarding-Fenster (null = altes Formular rechts, nur in schmalen Tests)
+    private Runnable onboarding;
+
+    void onboardingSetzen(Runnable oeffnen) {
+        onboarding = oeffnen;
+    }
+
+    /** Neu zeichnen, nachdem das Onboarding ein Profil angelegt hat. */
+    void neuLaden() {
+        tabelleAktualisieren();
+    }
+
+    /** "Profil erstellen" im rechten Feld: das Onboarding (Runde 9), ohne es das leere Formular. */
     private void neuesProfil() {
+        if (onboarding != null) {
+            onboarding.run();
+            return;
+        }
         if (!steuerung.darfOeffnen(null)) {
             return;
         }
@@ -235,7 +251,26 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
     /** Legt die Spalten der Tabelle und den Doppelklick fest. */
     private void tabelleEinrichten() {
         // Nur einfache Felder des Studiengangs, keine Module (LAZY, würde hier einen Fehler auslösen).
-        tabelle.getColumns().add(spalte("Profil", Studiengang::getProfilName));
+        // Runde 9: der Name der Person (alte Profile: der Studiengang); gleicher Name zweimal: grau die Hochschule bzw. der Studiengang darunter
+        TableColumn<Studiengang, String> profilSpalte = spalte("Profil", de.studienplaner.service.ProfilName::kopf);
+        profilSpalte.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
+            @Override
+            protected void updateItem(String name, boolean leer) {
+                super.updateItem(name, leer);
+                Studiengang p = leer || getTableRow() == null ? null : getTableRow().getItem();
+                String zweite = p == null ? null : de.studienplaner.service.ProfilName.zweiteZeile(p, tabelle.getItems());
+                if (p == null || zweite == null) {
+                    setGraphic(null);
+                    setText(leer ? null : name);
+                    return;
+                }
+                Label unten = new Label(zweite);
+                unten.getStyleClass().add("profil-zweite-zeile");
+                setText(null);
+                setGraphic(new javafx.scene.layout.VBox(0, new Label(name), unten));
+            }
+        });
+        tabelle.getColumns().add(profilSpalte);
         tabelle.getColumns().add(spalte("Semester", Formularbausteine::semesterMitLage));
         tabelle.getColumns().add(zahlenSpalte("Regelstudienzeit", Studiengang::getRegelstudienzeit));
         TableColumn<Studiengang, Integer> cpSpalte =
@@ -248,7 +283,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         // Die Spalten teilen sich die volle Breite und wachsen mit dem Fenster mit.
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert. Lege rechts ein Profil an oder importiere deine Stine-Daten."));
+        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert. Klicke rechts auf „Neues Profil erstellen“."));
         Formularbausteine.ausrichten(tabelle);
 
         // RowFactory: Für jede Zeile erzeugen wir das Zeilenobjekt selbst

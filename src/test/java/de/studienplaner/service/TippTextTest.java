@@ -109,7 +109,7 @@ class TippTextTest {
     @Test
     void linksAufDieOptionenNennenNurVorhandeneReiter() {
         List<String> reiter = List.of(OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER,
-                OptionenText.REITER_WIDGET);
+                OptionenText.REITER_WIDGET, OptionenText.REITER_STAMMDATEN); // Runde 9: den Reiter Stammdaten gibt es seit Runde 8
         int mitReiter = 0;
         for (Tipp tipp : TippText.ALLE) {
             for (Teil teil : tipp.teile()) {

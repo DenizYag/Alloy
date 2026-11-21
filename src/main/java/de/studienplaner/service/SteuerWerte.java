@@ -22,6 +22,32 @@ import java.util.List;
  *   <li>Kirchensteuer 8 % (Bayern, Baden-Württemberg), sonst 9 %: finanztip.de, etl.de</li>
  *   <li>Spenden bis 300 € mit Kontoauszug (§ 50 EStDV): nicht bestätigt, nur als Hinweis genutzt</li>
  * </ul>
+ *
+ * <p>Runde 9 (Recherche 21.11.2026):
+ * <ul>
+ *   <li>Mindestlohn 12,82 € (2025), 13,90 € (2026), 14,60 € (2027, Fünfte Mindestlohnanpassungsverordnung nach dem Beschluss der
+ *       Mindestlohnkommission vom 27.06.2025): bundesregierung.de, aerzteblatt.de, etl.de. Die Minijob-Grenze steht NICHT als Zahl hier: sie folgt
+ *       seit Oktober 2022 aus dem Mindestlohn (Mindestlohn × 130 ÷ 3, auf volle Euro aufgerundet, § 8 Abs. 1a SGB IV) → 556, 603, 633 €.</li>
+ *   <li>Sozialversicherung 2025/2026: RV 18,6 %, KV 14,6 % (ermäßigt 14,0 %), durchschnittlicher Zusatzbeitrag 2,5 % (2025) bzw. 2,9 % (2026),
+ *       PV 3,6 % (Kinderlosenzuschlag 0,6 % ab 23 Jahren, trägt der Arbeitnehmer allein), AV 2,6 %; Beitragsbemessungsgrenzen KV 5.512,50 €
+ *       (2025) / 5.812,50 € (2026), RV 8.050 € / 8.450 € im Monat: haufe.de, tk.de, aok.de, finanzverwaltung.nrw.de.</li>
+ *   <li>2027: Zusatzbeitrag 2,9 % (BMG, 30.10.2026), RV 18,6 % (Rentenversicherungsbericht 2026; der Schätzerkreis nannte 18,8 %, nicht
+ *       beschlossen), PV-Zuschlag 0,6 % (0,7 % nur vorgeschlagen). Beitragsbemessungsgrenzen 2027 noch Entwurf: die App nimmt die von 2026.</li>
+ *   <li>Übergangsbereich (Midijob) bis 2.000 €; Arbeitnehmeranteil aus 2.000 ÷ (2.000 − G) × (Entgelt − G), G = Minijob-Grenze:
+ *       haufe.de, aok.de, mobil-krankenkasse.de (2026: 1,431639 × Entgelt − 863,28).</li>
+ *   <li>Werkstudent: nur Rentenversicherung (9,3 % Arbeitnehmeranteil); 20 Stunden je Woche in der Vorlesungszeit, mehr als 20 Stunden
+ *       höchstens 26 Wochen im Zeitjahr: tk.de, aok.de, studierendenwerke.de.</li>
+ *   <li>Vorsorgepauschale ab 2026 ohne Mindestvorsorgepauschale, mit Teilbetrag Arbeitslosenversicherung (BMF-Schreiben 14.08.2025): haufe.de.
+ *       Die App rechnet 2025 vereinfacht genauso.</li>
+ *   <li>Höchstbetrag Altersvorsorge 29.344 € (2025), 30.826 € (2026); sonstige Vorsorge (Arbeitslosen-, Haftpflicht-, Berufsunfähigkeits-
+ *       versicherung) bis 1.900 € für Arbeitnehmer, wirkt nur, wenn Kranken- und Pflegeversicherung darunter liegen: steuerschroeder.de, haufe.de.</li>
+ *   <li>Handy und Internet: 20 % der Rechnung, höchstens 20 € im Monat (Verwaltungspraxis R 9.1 LStR): buhl.de, finanztip.de.</li>
+ *   <li>Bus und Bahn: tatsächliche Kosten, soweit sie die Entfernungspauschale übersteigen (§ 9 Abs. 2 Satz 2 EStG, Gesetzestext); per Suche
+ *       nicht eigens bestätigt. Dienstreisen 0,30 €/km: nicht bestätigt, daher nicht gerechnet.</li>
+ *   <li>Entlastungsbetrag Alleinerziehende 4.260 € (Steuerklasse II, § 24b EStG): nicht neu bestätigt.</li>
+ * </ul>
+ *
+ * <p>Ein neues Jahr nachtragen: docs/REGELN-DETAIL.md, Abschnitt „Runde 9“.
  */
 public final class SteuerWerte {
 
@@ -48,7 +74,7 @@ public final class SteuerWerte {
             36, 6_000, 1_000,
             0.20, 4_000, 1_200,
             19_950, 0.055, 0.08, 0.09,
-            556, 12.82, 300,
+            minijobGrenze(12.82), 12.82, 300,
             "Tarif: BMF Einkommensteuer-Handbuch 2025 (§ 32a EStG). Weitere Werte siehe SteuerWerte (Stand 20.11.2026).");
 
     private static final Werte W2026 = new Werte(2026, false,
@@ -57,11 +83,65 @@ public final class SteuerWerte {
             36, 6_000, 1_000,
             0.20, 4_000, 1_200,
             20_350, 0.055, 0.08, 0.09,
-            603, 13.90, 300,
+            minijobGrenze(13.90), 13.90, 300,
             "Tarif: BMF Lohnsteuer-Handbuch 2026 (§ 32a EStG); Entfernungspauschale 0,38 € ab dem 1. km (Steueränderungsgesetz 2025).");
 
     /** Die Jahre mit geprüften Werten. */
     public static final List<Integer> JAHRE = List.of(2025, 2026);
+
+    /** Runde 9: Mindestlohn je Jahr (€ je Stunde). Die Minijob-Grenze folgt daraus ({@link #minijobGrenze(double)}). */
+    private static final java.util.Map<Integer, Double> MINDESTLOHN = java.util.Map.of(2025, 12.82, 2026, 13.90, 2027, 14.60);
+
+    /**
+     * Runde 9: Sozialversicherung eines Jahres. Sätze in Prozent des Bruttos (gesamt, Arbeitnehmer trägt die Hälfte, den PV-Zuschlag allein);
+     * Beitragsbemessungsgrenzen je Monat; Höchstbeträge der Vorsorge je Jahr.
+     */
+    public record Sozial(int jahr, boolean geschaetzt, double rv, double kv, double kvErmaessigt, double zusatz, double pv, double pvKinderlos,
+                         double av, double bbgKv, double bbgRv, double altersvorsorgeMax, double sonstigeVorsorgeMax, double entlastungAlleinerziehend,
+                         String quelle) { }
+
+    private static final Sozial S2025 = new Sozial(2025, false, 18.6, 14.6, 14.0, 2.5, 3.6, 0.6, 2.6, 5_512.50, 8_050, 29_344, 1_900, 4_260,
+            "Sozialversicherung 2025: haufe.de, tk.de, aok.de (Recherche 21.11.2026)");
+    private static final Sozial S2026 = new Sozial(2026, false, 18.6, 14.6, 14.0, 2.9, 3.6, 0.6, 2.6, 5_812.50, 8_450, 30_826, 1_900, 4_260,
+            "Sozialversicherung 2026: haufe.de, tk.de, aok.de, finanzverwaltung.nrw.de (Recherche 21.11.2026)");
+    private static final Sozial S2027 = new Sozial(2027, false, 18.6, 14.6, 14.0, 2.9, 3.6, 0.6, 2.6, 5_812.50, 8_450, 30_826, 1_900, 4_260,
+            "2027: Zusatzbeitrag 2,9 % (BMG 30.10.2026), RV 18,6 % (Rentenversicherungsbericht 2026); Grenzen und Höchstbeträge von 2026");
+
+    /** Runde 9: die Sozialversicherung eines Jahres; ohne geprüfte Werte die des nächsten bekannten Jahres mit {@code geschaetzt}. */
+    public static Sozial sozial(int jahr) {
+        Sozial s = jahr <= 2025 ? S2025 : jahr == 2026 ? S2026 : S2027;
+        if (s.jahr() == jahr) {
+            return s;
+        }
+        return new Sozial(jahr, true, s.rv(), s.kv(), s.kvErmaessigt(), s.zusatz(), s.pv(), s.pvKinderlos(), s.av(), s.bbgKv(), s.bbgRv(),
+                s.altersvorsorgeMax(), s.sonstigeVorsorgeMax(), s.entlastungAlleinerziehend(), "Werte von " + s.jahr() + ". " + s.quelle());
+    }
+
+    /** Runde 9: Minijob-Grenze aus dem Mindestlohn: × 130 ÷ 3, auf volle Euro aufgerundet (§ 8 Abs. 1a SGB IV). */
+    public static double minijobGrenze(double mindestlohn) {
+        return java.math.BigDecimal.valueOf(mindestlohn).multiply(java.math.BigDecimal.valueOf(130))
+                .divide(java.math.BigDecimal.valueOf(3), 0, java.math.RoundingMode.CEILING).doubleValue();
+    }
+
+    /** Runde 9: der sichtbare Satz im Job-Formular, wenn der Mindestlohn eines Jahres fehlt; leer, wenn er bekannt ist. */
+    public static java.util.Optional<String> mindestlohnFehltText(int jahr) {
+        if (MINDESTLOHN.containsKey(jahr)) {
+            return java.util.Optional.empty();
+        }
+        int naechstes = MINDESTLOHN.keySet().stream().min(java.util.Comparator.comparingInt(j -> Math.abs(j - jahr))).orElse(2026);
+        return java.util.Optional.of("Werte für " + jahr + " fehlen, gerechnet mit " + naechstes + ".");
+    }
+
+    /** Runde 9: das Jahr, dessen Werte die App nimmt (das Jahr selbst oder das nächste bekannte). */
+    public static int bekanntesJahr(int jahr) {
+        return jahr < 2025 ? 2025 : Math.min(jahr, 2026);
+    }
+
+    /** Runde 9: der sichtbare Satz, wenn für ein Jahr Werte fehlen; leer, wenn sie geprüft sind. */
+    public static java.util.Optional<String> fehlendText(int jahr) {
+        return JAHRE.contains(jahr) ? java.util.Optional.empty()
+                : java.util.Optional.of("Werte für " + jahr + " fehlen, gerechnet mit " + bekanntesJahr(jahr) + ".");
+    }
 
     private SteuerWerte() {
     }
@@ -75,7 +155,9 @@ public final class SteuerWerte {
         return new Werte(jahr, true, w.grundfreibetrag(), w.zone2Ende(), w.zone3Ende(), w.zone4Ende(), w.y1(), w.z1(), w.z0(), w.abzug42(),
                 w.abzug45(), w.arbeitnehmerPausch(), w.entfernungBis20(), w.entfernungAb21(), w.homeofficeTag(), w.homeofficeMax(), w.kontofuehrung(),
                 w.gwgBrutto(), w.sonderausgabenPausch(), w.ausbildungMax(), w.sparerPausch(), w.haushaltsnahSatz(), w.haushaltsnahMax(),
-                w.handwerkerMax(), w.soliFreigrenze(), w.soliSatz(), w.kirchensteuer8(), w.kirchensteuer9(), w.minijobGrenze(), w.mindestlohn(),
+                w.handwerkerMax(), w.soliFreigrenze(), w.soliSatz(), w.kirchensteuer8(), w.kirchensteuer9(),
+                // Runde 9: der Mindestlohn ist für mehr Jahre bekannt als der Tarif; die Minijob-Grenze folgt ihm
+                minijobGrenze(MINDESTLOHN.getOrDefault(jahr, w.mindestlohn())), MINDESTLOHN.getOrDefault(jahr, w.mindestlohn()),
                 w.spendenVereinfacht(), "Werte von " + w.jahr() + " (für " + jahr + " nicht geprüft). " + w.quelle());
     }
 

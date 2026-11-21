@@ -96,12 +96,15 @@ public class ProfilMenue extends StackPane {
         String nutzerName = studiengang.getNutzerName();
         Label begruessung = new Label(nutzerName == null ? "Willkommen!" : "Hallo " + nutzerName + "!");
         begruessung.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #212121;");
-        Label info = new Label(studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
+        // Runde 9: ohne Studium kein LP-Fortschritt, sondern der Zustand in Klartext
+        Label info = new Label(!studiengang.isStudiumAngelegt() ? "Studium noch nicht angelegt"
+                : studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
                 + semesterMitLage(studiengang) + " · " + Leistungseinheit.name() + " " + erreichteCp + " von " + studiengang.getGesamtCp());
         info.setStyle("-fx-font-size: 13px; -fx-text-fill: #757575;");
         begruessung.setWrapText(true);
         info.setWrapText(true);
-        VBox kopfLinks = new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()));
+        VBox kopfLinks = studiengang.isStudiumAngelegt() ? new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()))
+                : new VBox(6, begruessung, info);
         HBox kopf = new HBox(24, kopfLinks);
         kopf.setAlignment(Pos.TOP_LEFT);
         VBox zitatBox = weisheit == null ? null : zitatBox(weisheit);

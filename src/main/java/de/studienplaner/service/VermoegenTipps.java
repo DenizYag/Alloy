@@ -32,6 +32,10 @@ public final class VermoegenTipps {
     private VermoegenTipps() {
     }
 
+    private static String uebrig(double frei) {
+        return "Pro Monat bleiben dir im Schnitt " + FinanzPrognose.euro(frei) + " übrig.";
+    }
+
     /**
      * @param schnitt Schnitt je Monat aus den Buchungen ({@link FinanzMuster#schnitt}); {@code monate} 0 = keine Kontoauszüge
      * @param fix     erkannte wiederkehrende Zahlungen
@@ -44,6 +48,12 @@ public final class VermoegenTipps {
     /** Runde 8: mit den Stammdaten (Familienstand für den Sparer-Pauschbetrag aus {@link SteuerWerte}). */
     public static List<Tipp> tipps(FinanzMuster.Schnitt schnitt, List<FinanzMuster.Wiederkehrend> fix, List<LebenService.PlanZeile> plaene,
                                    List<FinanzPrognose.Kredit> kredite, Stammdaten s, int jahr) {
+        return tipps(schnitt, BigDecimal.ZERO, fix, plaene, kredite, s, jahr);
+    }
+
+    /** Runde 9: dazu, was laut Kontoauszug je Monat gespart wird ({@link FinanzMuster#gespart}, Kategorie Sparen). */
+    public static List<Tipp> tipps(FinanzMuster.Schnitt schnitt, BigDecimal gespart, List<FinanzMuster.Wiederkehrend> fix,
+                                   List<LebenService.PlanZeile> plaene, List<FinanzPrognose.Kredit> kredite, Stammdaten s, int jahr) {
         List<Tipp> liste = new ArrayList<>();
         double sparraten = plaene.stream().mapToDouble(LebenService.PlanZeile::monatlich).sum();
         if (schnitt.monate() == 0) {
@@ -53,17 +63,24 @@ public final class VermoegenTipps {
             if (frei <= 0) {
                 liste.add(new Tipp("Du gibst im Schnitt " + FinanzPrognose.euro(-frei) + " im Monat mehr aus, als du einnimmst.", 2));
             } else if (sparraten > frei * 1.05) {
-                liste.add(new Tipp("Deine Sparpläne kosten " + FinanzPrognose.euro(sparraten) + " im Monat, übrig bleiben aber nur "
-                        + FinanzPrognose.euro(frei) + ".", 2));
-            } else if (sparraten < frei * 0.8) {
-                liste.add(new Tipp("Bis zu " + FinanzPrognose.euro(frei - sparraten) + " mehr im Monat könntest du sparen.", 0));
+                // Runde 9 (E5): Ergebnis zuerst, die Zahlen erklärt; frei ist VOR dem Sparen (Sparen ist keine Ausgabe, FinanzKategorien.zaehlt)
+                liste.add(new Tipp(uebrig(frei) + " Deine Sparpläne brauchen " + FinanzPrognose.euro(sparraten) + ", also "
+                        + FinanzPrognose.euro(sparraten - frei) + " mehr, als übrig ist.", 2));
+            } else if (sparraten > 0) {
+                liste.add(new Tipp(uebrig(frei) + " Deine Sparpläne nehmen davon " + FinanzPrognose.euro(sparraten) + ", es bleiben "
+                        + FinanzPrognose.euro(frei - sparraten) + " frei.", 0));
             } else {
-                liste.add(new Tipp("Deine Sparpläne passen zu dem, was im Monat übrig bleibt.", 0));
+                liste.add(new Tipp(uebrig(frei) + " Mit einem Sparplan legst du davon regelmäßig etwas zurück.", 0));
             }
             Double quote = schnitt.sparquote();
             if (quote != null && quote > 0) {
-                liste.add(new Tipp("Du legst " + LebenRechnung.zahl(quote, 0) + " % deiner Einnahmen zurück (" + FinanzPrognose.euro(frei) + " von "
+                // Runde 9: „übrig“, nicht „zurückgelegt“ (das Übrige ist vor dem Sparen); gespart steht im eigenen Satz
+                liste.add(new Tipp("Übrig bleiben " + LebenRechnung.zahl(quote, 0) + " % deiner Einnahmen (" + FinanzPrognose.euro(frei) + " von "
                         + FinanzPrognose.euro(schnitt.einnahmen().doubleValue()) + " im Monat).", 0));
+            }
+            if (gespart.signum() > 0) {
+                liste.add(new Tipp("Laut Kontoauszug gehen im Schnitt " + LebenRechnung.euro(gespart, false) + " im Monat in dein Depot oder aufs"
+                        + " Sparkonto.", 0));
             }
             double notgroschen = schnitt.ausgaben().doubleValue() * NOTGROSCHEN_MONATE;
             double sicher = plaene.stream().filter(p -> p.anlageart() != null && SICHER.contains(p.anlageart()))

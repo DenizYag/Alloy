@@ -167,7 +167,7 @@ final class StatusSymbol {
         ContextMenu menue = new ContextMenu();
         menue.getStyleClass().add("status-menue");
         for (ArbeitStatus status : werte) {
-            Label haken = new Label(status == aktuell ? "✓" : "");
+            Label haken = new Label(status == aktuell ? Symbole.ERLEDIGT : "");
             haken.setMinWidth(14);
             Label text = new Label(status.getAnzeigename());
             if (status == aktuell) {

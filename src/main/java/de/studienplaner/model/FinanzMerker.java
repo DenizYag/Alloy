@@ -22,6 +22,8 @@ public class FinanzMerker {
     public static final String AUS = "AUSGABE_AUS";
     /** Steuerposten eines Empfängers (Wert = Name des Postens), gelernt aus der Zuordnung auf der Seite Steuern. */
     public static final String STEUER = "STEUER";
+    /** Runde 9: der IBAN-Teil eines eigenen Kontos (Schlüssel = Kontoname, Wert = 8 Zeichen, z. B. DE123456); nie die ganze IBAN. */
+    public static final String KONTO_IBAN = "KONTO_IBAN";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

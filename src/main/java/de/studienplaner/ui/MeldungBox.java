@@ -21,10 +21,10 @@ class MeldungBox extends VBox {
 
     /** Art der Meldung. */
     enum Typ {
-        FEHLER("✕", "#FDECEA", "#D32F2F"),
-        WARNUNG("⚠", "#FFF3E0", "#F57C00"),
+        FEHLER(Symbole.ENTFERNEN, "#FDECEA", "#D32F2F"),
+        WARNUNG(Symbole.WARNUNG, "#FFF3E0", "#F57C00"),
         HINWEIS("ℹ", "#E3F2FD", "#1976D2"),
-        ERFOLG("✓", "#E8F5E9", "#2E7D32");
+        ERFOLG(Symbole.ERLEDIGT, "#E8F5E9", "#2E7D32");
 
         private final String symbol;
         private final String hintergrund;

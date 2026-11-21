@@ -413,6 +413,42 @@ public class JobService {
         });
     }
 
+    /**
+     * Runde 9 (F1): Brutto eines Steuerjahres aus allen Job-Profilen ({@link JobBrutto}): vergangene Monate tatsächlich (Monatsstatistik des
+     * Jobs: Einsätze × Lohn bzw. Gehalt), künftige nach Soll bzw. Gehalt. Leer ohne Job-Profil.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Optional<Double> bruttoJahr(Long profilId, int jahr) {
+        List<Job> alle = jobRepository.findByStudiengangId(profilId);
+        if (alle.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        YearMonth jetzt = YearMonth.from(kalender.heute());
+        List<JobBrutto.Job> jobs = new java.util.ArrayList<>();
+        for (Job j : alle) {
+            Map<YearMonth, BigDecimal> ist = new HashMap<>();
+            for (int m = 1; m <= 12; m++) {
+                YearMonth monat = YearMonth.of(jahr, m);
+                MonatsStatistik st = monatsStatistik(profilId, monat, JobFilter.job(j.getId()));
+                ist.put(monat, st.gesamt()); // gesamt enthält Geplant, Fertig, Abgeschickt, Erhalten und offenes Gehalt
+            }
+            jobs.add(new JobBrutto.Job(wirksamerBeginn(j), j.getBeschaeftigtBis(), j.getVerguetung() == Verguetung.GEHALT ? null : j.getStundenlohn(),
+                    j.getVerguetung() == Verguetung.GEHALT ? j.getMonatsgehalt() : null, j.getSollStundenProWoche(), j.getWochenProMonat(), ist));
+        }
+        return java.util.Optional.of(JobBrutto.jahr(jahr, jetzt, jobs));
+    }
+
+    /** Runde 9 (F2): Hinweise nach den tatsächlichen Stunden als Werkstudent (Vorlesungszeit, 26-Wochen-Regel); leer, wenn nicht Werkstudent. */
+    @Transactional(readOnly = true)
+    public List<String> werkstudentHinweise(Long profilId) {
+        if (beschaeftigung(profilId).orElse(null) != Stammdaten.Beschaeftigung.WERKSTUDENT) {
+            return List.of();
+        }
+        LocalDate heute = kalender.heute();
+        return JobGrenzen.werkstudentIst(arbeitsstundenEinsaetze(profilId, heute.minusDays(365), heute, JobFilter.ALLE).stream()
+                .map(e -> new JobGrenzen.Einsatz(e.datum(), e.minuten())).toList(), heute);
+    }
+
     // ================= Jobs =================
 
     /** Alle Jobs eines Profils: aktive zuerst, dann nach Name (Groß-/Kleinschreibung egal). */

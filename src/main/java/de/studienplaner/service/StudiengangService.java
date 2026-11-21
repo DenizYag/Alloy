@@ -113,9 +113,80 @@ public class StudiengangService {
         studiengang.setErlaubteVersuche(erlaubteVersuche);
         studiengang.setErsteSemesterLage(ersteSemesterLage);
         studiengang.setNutzerName(bereinigterNutzerName);
+        studiengang.setStudiumAngelegt(true); // Runde 9: nach der Prüfung oben hat das Profil ein Studium (auch beim ersten Anlegen)
 
         // save() gibt das gespeicherte Objekt zurück, jetzt mit vergebener id.
         return repository.save(studiengang);
+    }
+
+    /**
+     * Runde 9: ein Profil ohne Studium (Onboarding). Pflicht ist nur der Name der Person; das Studium legt man später auf der Seite
+     * „Studiengang“ an ({@link #studiumAngelegt}).
+     */
+    @Transactional
+    public Studiengang profilOhneStudium(String nutzerName, Integer avatarFarbe) {
+        String name = bereinigterNutzerName(nutzerName);
+        if (name == null) {
+            throw new IllegalArgumentException("Gib deinen Namen ein.");
+        }
+        Studiengang s = new Studiengang("", 0, 0);
+        s.setStudiumAngelegt(false);
+        s.setNutzerName(name);
+        s.setAvatarFarbe(avatarFarbe);
+        return repository.save(s);
+    }
+
+    /**
+     * Runde 9 (6b): Name der Person und Studien-Angaben aus dem Reiter „Stammdaten“ (Bezeichnung, Abschluss, Hochschule, Studienbeginn,
+     * angerechnete Fachsemester). Sie bleiben im Datensatz des Studiengangs (nichts verschoben). Mit angelegtem Studium braucht es eine
+     * Bezeichnung; ohne Studium darf sie leer sein.
+     */
+    @Transactional
+    public Studiengang studienangabenSetzen(Long studiengangId, String nutzerName, String bezeichnung, Abschluss abschluss, String hochschule,
+                                            String studienbeginn, Integer angerechneteFachsemester) {
+        Studiengang s = profilLaden(studiengangId);
+        String person = bereinigterNutzerName(nutzerName);
+        if (person == null) {
+            throw new IllegalArgumentException("Gib deinen Namen ein.");
+        }
+        String name = bezeichnung == null ? "" : bezeichnung.strip();
+        if (s.isStudiumAngelegt() && name.isEmpty()) {
+            throw new IllegalArgumentException("Bitte einen Namen für den Studiengang angeben.");
+        }
+        if (name.length() > 100) {
+            throw new IllegalArgumentException("Der Name des Studiengangs ist zu lang (höchstens 100 Zeichen).");
+        }
+        pruefeDetails(hochschule, studienbeginn, angerechneteFachsemester, s.getWunschNote(), s.getAvatarFarbe());
+        s.setNutzerName(person);
+        s.setName(name);
+        if (abschluss != null) {
+            s.setAbschluss(abschluss);
+        }
+        repository.save(s);
+        return profilDetailsSetzen(studiengangId, hochschule, studienbeginn, angerechneteFachsemester, s.getWunschNote(), s.getAvatarFarbe());
+    }
+
+    /**
+     * Runde 9 (6c): „Profil bearbeiten“: Name, Profilfarbe und Profilbild (aufbereitetes PNG oder null = keins). Studium bleibt, wie es ist.
+     */
+    @Transactional
+    public Studiengang profilSetzen(Long studiengangId, String nutzerName, Integer avatarFarbe, byte[] profilbild) {
+        Studiengang s = profilLaden(studiengangId);
+        String person = bereinigterNutzerName(nutzerName);
+        if (person == null) {
+            throw new IllegalArgumentException("Gib deinen Namen ein.");
+        }
+        pruefeDetails(s.getHochschule(), s.getStudienbeginn(), s.getAngerechneteFachsemester(), s.getWunschNote(), avatarFarbe);
+        s.setNutzerName(person);
+        s.setAvatarFarbe(avatarFarbe);
+        s.setProfilbild(profilbild);
+        return repository.save(s);
+    }
+
+    /** Runde 9: Hat das Profil ein Studium? Ohne Studium zeigen die Seiten von Studium und Lernen „Studium noch nicht angelegt“. */
+    @Transactional(readOnly = true)
+    public boolean studiumAngelegt(Long studiengangId) {
+        return repository.findById(studiengangId).map(Studiengang::isStudiumAngelegt).orElse(true);
     }
 
     /** Legt ein Profil aus den Angaben des Formulars an (gleiche Prüfung wie oben). */
@@ -390,6 +461,7 @@ public class StudiengangService {
         studiengang.setErlaubteVersuche(erlaubteVersuche);
         studiengang.setErsteSemesterLage(ersteSemesterLage);
         studiengang.setNutzerName(bereinigterNutzerName);
+        studiengang.setStudiumAngelegt(true); // Runde 9: Seite „Studiengang“ legt so das Studium an
 
         return repository.save(studiengang);
     }

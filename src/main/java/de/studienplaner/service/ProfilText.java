@@ -3,6 +3,12 @@ package de.studienplaner.service;
 /** Texte rund um Studienbeginn und Studienverlauf im Profil (Texte mit Zahlen sind Methoden). */
 public final class ProfilText {
 
+    // Runde 9: Profil ohne Studium
+    public static final String STUDIUM_FEHLT = "Studium noch nicht angelegt";
+    public static final String STUDIUM_FEHLT_SATZ = "Lege dein Studium an (Gesamt-{LP}, Regelstudienzeit). Dann gibt es hier Module, Klausuren"
+            + " und Planung.";
+    public static final String STUDIUM_ANLEGEN = "Studium anlegen ›";
+
     private ProfilText() {
     }
 

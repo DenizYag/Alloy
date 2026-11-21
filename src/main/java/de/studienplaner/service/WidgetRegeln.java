@@ -16,11 +16,8 @@ public final class WidgetRegeln {
 
     /** Die Inhalte des Widgets; {@code ziel} ist die Seite, deren Bereich an sein muss (null = immer). */
     public enum Inhalt {
-        TIMER("Timer", Navigationsziel.LERN_TIMER),
-        HEUTE("Heute", null),
-        TODOS("To-dos", Navigationsziel.NOTIZEN),
-        // „Nächste Klausur“ und „Woche“ sind auf Wunsch des Nutzers weg (18.11.2026); gespeicherte Werte KLAUSUR fallen beim Lesen weg
-        FORTSCHRITT("Lernfortschritt", Navigationsziel.LERNPLANER);
+        // Runde 9 (7b): das Widget zeigt nur noch den Timer; gespeicherte alte Werte (HEUTE, TODOS, FORTSCHRITT, KLAUSUR) fallen beim Lesen weg
+        TIMER("Timer", Navigationsziel.LERN_TIMER);
 
         private final String titel;
         private final Navigationsziel ziel;

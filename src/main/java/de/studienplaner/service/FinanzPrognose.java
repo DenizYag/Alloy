@@ -374,6 +374,11 @@ public final class FinanzPrognose {
         return liste;
     }
 
+    /** Runde 9: jeder Monat von heute (0) bis {@code monate}; das Diagramm wählt daraus die Punkte auf den Achsenstrichen. */
+    public static List<Stand> verlaufMonatlich(List<Sparplan> plaene, int monate) {
+        return verlauf(plaene, monate, 1);
+    }
+
     private static List<Stand> verlauf(List<Sparplan> plaene, int monate, int schrittMonate) {
         double[] kapital = new double[monate + 1];
         double[] eingezahlt = new double[monate + 1];
@@ -480,14 +485,31 @@ public final class FinanzPrognose {
     }
 
     /**
+     * Runde 9 (E1): das grüne Feld in klaren Zeilen, Ergebnis zuerst. Jede Zeile in Teilen: gerade Stellen normaler Text, ungerade Stellen
+     * hervorgehoben (die Zahlen; in der letzten Zeile rot). Beispiel: „Schuldenfrei im März 2029, 8 Jahre 8 Monate früher.“,
+     * „4.468,69 € weniger Zinsen.“, „Ohne die 250,00 € erst im November 2037.“
+     */
+    public static List<List<String>> extraZeilen(Gesamt ohne, Gesamt mit, double extra, java.time.LocalDate heute) {
+        if (mit.monate() >= MAX_MONATE) {
+            return List.of(List.of("Auch mit " + euro(extra) + " mehr im Monat sind die Kredite in 100 Jahren nicht getilgt."));
+        }
+        int frueher = ohne.monate() - mit.monate();
+        List<String> ergebnis = frueher > 0 ? List.of("Schuldenfrei im ", monatText(heute, mit.monate()), ", ", dauer(frueher), " früher.")
+                : List.of("Schuldenfrei im ", monatText(heute, mit.monate()), ".");
+        List<String> zinsen = List.of("", euro(Math.max(0, ohne.zinsen() - mit.zinsen())), " weniger Zinsen.");
+        return List.of(ergebnis, zinsen, ohneZusatzSatz(ohne, extra, heute));
+    }
+
+    /**
      * Runde 8: der Satz unter dem grünen Satz, in drei Teilen (der mittlere, Monat und Jahr, steht in der Oberfläche rot):
      * „Ohne die 100,00 € wärst du erst im “ + „Juli 2031“ + „ schuldenfrei.“
      */
     public static List<String> ohneZusatzSatz(Gesamt ohne, double extra, java.time.LocalDate heute) {
         if (ohne.monate() >= MAX_MONATE) {
-            return List.of("Ohne die " + euro(extra) + " wärst du ", "nie", " schuldenfrei (die Raten decken die Zinsen nicht).");
+            return List.of("Ohne die " + euro(extra) + " ", "nie", " schuldenfrei (die Raten decken die Zinsen nicht).");
         }
-        return List.of("Ohne die " + euro(extra) + " wärst du erst im ", monatText(heute, ohne.monate()), " schuldenfrei.");
+        // Runde 9: kurz, Ergebnis zuerst („Ohne die 250,00 € erst im November 2037.“)
+        return List.of("Ohne die " + euro(extra) + " erst im ", monatText(heute, ohne.monate()), ".");
     }
 
     private static double summe(double[] werte) {

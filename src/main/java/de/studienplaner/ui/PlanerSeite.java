@@ -606,7 +606,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         tabelle.getColumns().add(spalte("Note",
                 m -> Formularbausteine.leerAlsStrich(
                         Notenformat.anzeige(m.status() == ModulStatus.BESTANDEN, m.note()))));
-        tabelle.getColumns().add(spalte("Kommentar", m -> m.hatKommentar() ? "✓" : "–"));
+        tabelle.getColumns().add(spalte("Kommentar", m -> m.hatKommentar() ? Symbole.ERLEDIGT : "–"));
         // Nur ein Haken: mittig, obwohl die Spalte "Kommentar" heißt.
         tabelle.getColumns().get(tabelle.getColumns().size() - 1).getProperties().put("ausrichtung", "mitte");
         tabelleEinstellen(tabelle, "Noch keine anerkannten Module.");
@@ -707,11 +707,11 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         VBox verschiebenFormular = new VBox(6);
         sichtbar(verschiebenFormular, false);
         tabelle.getColumns().add(aktionsSpalte(List.of(
-                new TabellenAktion<PlanerZeile>("✎", "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                new TabellenAktion<PlanerZeile>(Symbole.BEARBEITEN, "Versuch bearbeiten", Formularbausteine.SYMBOL_GRAU,
                         z -> bearbeiten.accept(z.versuchId())),
                 new TabellenAktion<PlanerZeile>("↔", "Verschieben", Formularbausteine.SYMBOL_GRAU,
                         z -> verschiebenZeigen(verschiebenFormular, z, semester), PlanerZeile::eingeplant),
-                new TabellenAktion<PlanerZeile>("✕", "Versuch entfernen", Formularbausteine.SYMBOL_ROT,
+                new TabellenAktion<PlanerZeile>(Symbole.ENTFERNEN, "Versuch entfernen", Formularbausteine.SYMBOL_ROT,
                         z -> entfernen(z, semester)))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setPlaceholder(new Label("In diesem Semester gibt es noch keine Versuche."));
@@ -1031,7 +1031,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
      */
     private void tabelleEinstellen(TableView<ModulZeile> tabelle, String leerText) {
         tabelle.getColumns().add(aktionsSpalte(List.of(new TabellenAktion<ModulZeile>(
-                "✎", "Versuchsseite öffnen", Formularbausteine.SYMBOL_GRAU, this::versucheOeffnen))));
+                Symbole.BEARBEITEN, "Versuchsseite öffnen", Formularbausteine.SYMBOL_GRAU, this::versucheOeffnen))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
         tabelle.setPlaceholder(new Label(leerText));

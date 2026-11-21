@@ -22,7 +22,8 @@ class NavigationsModellTest {
     @Test
     void dieGruppenHabenDieEintraegeDesPlans() {
         // Block E (E1): Der Klausur-Planer und der Semester-Planer gehören zu Studium; Planung teilen sich Kalender (fest) und Lernen.
-        assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.MODULBEREICHE,
+        // Runde 9 (Anforderung geändert): zuerst die neue Seite „Studiengang“
+        assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.STUDIENGANG, Navigationsziel.MODULBEREICHE,
                 Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PLANER, Navigationsziel.PROGNOSE,
                 Navigationsziel.SEMESTERPLANER);
         assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.LERNPLANER);

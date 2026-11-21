@@ -422,7 +422,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     private static String kommentarText(ModulZeile zeile) {
-        return zeile.hatKommentar() ? "✓" : "–";
+        return zeile.hatKommentar() ? Symbole.ERLEDIGT : "–";
     }
 
     // ---------- Formular ----------

@@ -262,8 +262,8 @@ final class Formularbausteine {
      */
     static <T> TableColumn<T, Void> aktionsSpalte(Consumer<T> bearbeiten, Consumer<T> loeschen) {
         return aktionsSpalte(List.of(
-                new TabellenAktion<>("✎", "Bearbeiten", SYMBOL_GRAU, bearbeiten),
-                new TabellenAktion<>("✕", "Löschen", SYMBOL_ROT, loeschen)));
+                new TabellenAktion<>(Symbole.BEARBEITEN, "Bearbeiten", SYMBOL_GRAU, bearbeiten),
+                new TabellenAktion<>(Symbole.ENTFERNEN, "Löschen", SYMBOL_ROT, loeschen)));
     }
 
     /**
@@ -716,9 +716,9 @@ final class Formularbausteine {
         return spalte;
     }
 
-    /** Spaltenkopf jeder Warnspalte: graues "⚠" mit dem Tooltip "Warnungen" (sofort sichtbar). */
+    /** Spaltenkopf jeder Warnspalte: graues Symbole.WARNUNG mit dem Tooltip "Warnungen" (sofort sichtbar). */
     static Label warnKopf() {
-        Label kopf = new Label("⚠");
+        Label kopf = new Label(Symbole.WARNUNG);
         kopf.setStyle("-fx-text-fill: #757575; -fx-font-family: 'Segoe UI Symbol';");
         Tooltip hinweis = TooltipFabrik.geteilt("Warnungen");
         kopf.setTooltip(hinweis);
@@ -959,7 +959,7 @@ final class Formularbausteine {
         TabellenAufbau.ordnen(tabelle);
         for (TableColumn<?, ?> spalte : tabelle.getColumns()) {
             String titel = spaltenTitel(spalte);
-            if (titel.isBlank() || "⚠".equals(titel)) {
+            if (titel.isBlank() || Symbole.WARNUNG.equals(titel)) {
                 continue;
             }
             if ("rechts".equals(spalte.getProperties().get("ausrichtung"))) {

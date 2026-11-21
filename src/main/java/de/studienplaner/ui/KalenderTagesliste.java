@@ -72,9 +72,9 @@ class KalenderTagesliste extends VBox {
             private final Label zeit = new Label();
             private final Label titel = new Label();
             private final Label info = new Label();
-            private final Button bearbeitenKnopf = Formularbausteine.symbolKnopf("✎", "Eintrag bearbeiten",
+            private final Button bearbeitenKnopf = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, "Eintrag bearbeiten",
                     Formularbausteine.SYMBOL_GRAU);
-            private final Button loeschenKnopf = Formularbausteine.symbolKnopf("✕", "Eintrag löschen",
+            private final Button loeschenKnopf = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Eintrag löschen",
                     Formularbausteine.SYMBOL_ROT);
             private final VBox inhalt;
             private final Label pille = FristEtikett.neu();

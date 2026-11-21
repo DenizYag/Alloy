@@ -57,6 +57,7 @@ public final class OptionenText {
             case ANSTEHEND_TAGE -> "Anstehend: Zeitraum";
             case ANSTEHEND_ANZAHL -> "Anstehend: Anzahl";
             case TIPPS_ANZEIGEN -> "Tipps anzeigen";
+            case ANIMATION -> "Animationen";
             case LERN_INTENSIV_WOCHEN -> "Intensivphase vor der Klausur";
             case LERN_TAGESLIMIT -> "Tageslimit zum Lernen";
             case LERN_MAX_MODULE -> "Höchstens Module pro Tag";
@@ -66,6 +67,7 @@ public final class OptionenText {
             case LERN_FREIE_TAGE -> "Lernfreie Wochentage";
             case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
             case AUTO_SPEICHERN -> "Automatisch zwischenspeichern";
+            case PREISE_ABRUFEN -> "Preise der Wishlist abrufen";
             case WIDGET_BEIM_MINIMIEREN -> "Widget beim Minimieren zeigen";
         };
     }
@@ -77,6 +79,7 @@ public final class OptionenText {
             case ANSTEHEND_TAGE -> "So weit schaut die Liste „Anstehend“ im Kalender voraus.";
             case ANSTEHEND_ANZAHL -> "So viele Einträge zeigt die Liste „Anstehend“ höchstens.";
             case TIPPS_ANZEIGEN -> "Zeigt oben in der Leiste kurze Tipps. Aus: keine Tipps.";
+            case ANIMATION -> "Weiche Übergänge beim Wechseln der Seiten. Kommt bald; der Schalter wirkt noch nicht.";
             case LERN_INTENSIV_WOCHEN -> "So viele Wochen vor einer Klausur lernst du dichter.";
             case LERN_TAGESLIMIT -> "So viele Stunden lernst du höchstens pro Tag, alle Module zusammen.";
             case LERN_MAX_MODULE -> LernplanText.MAX_MODULE_ERKLAERUNG;
@@ -85,6 +88,8 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
+            case PREISE_ABRUFEN -> "An: Die App liest den Preis eines Artikels von seiner Shop-Seite (nur diese Adresse, keine persönlichen"
+                    + " Daten), auf Klick und höchstens einmal am Tag. Aus: nie ins Netz, Preise trägst du von Hand ein.";
             case AUTO_SPEICHERN -> "An: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
                     + "geändert hat. Aus: Die App fragt vorher. Ein neuer Lernplan fragt immer. Gilt für alle Profile.";
             case WIDGET_BEIM_MINIMIEREN -> "An: „–“ legt die App neben die Uhr (Infobereich) und zeigt das kleine Widget. Aus: „–“ minimiert "
@@ -99,7 +104,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
-            case TIPPS_ANZEIGEN, AUTO_SPEICHERN, WIDGET_BEIM_MINIMIEREN -> wert == 1 ? SchalterText.AN : SchalterText.AUS;
+            case TIPPS_ANZEIGEN, ANIMATION, AUTO_SPEICHERN, PREISE_ABRUFEN, WIDGET_BEIM_MINIMIEREN -> wert == 1 ? SchalterText.AN : SchalterText.AUS;
             case LERN_INTENSIV_WOCHEN -> wert + " Wochen";
             case LERN_TAGESLIMIT -> wert == 1 ? "1 Stunde" : wert + " Stunden";
             case LERN_MAX_MODULE -> wert == 1 ? "1 Modul" : wert + " Module";

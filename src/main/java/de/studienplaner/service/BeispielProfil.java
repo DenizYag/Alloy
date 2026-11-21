@@ -52,10 +52,24 @@ public class BeispielProfil {
     private final JobService jobService;
     private final EinstellungService einstellung;
     private final ModulRepository modulRepository;
+    private final de.studienplaner.repository.FinanzEintragRepository finanzen;
+    private final de.studienplaner.repository.FinanzMerkerRepository merker;
+    private final de.studienplaner.repository.WunschRepository wuensche;
+    private final de.studienplaner.repository.WunschPreisRepository wunschPreise;
+
+    /** Runde 9: die zwei Konten des Beispielprofils mit erfundenen IBAN-Teilen (Umbuchungen zwischen ihnen zählen nirgends mit). */
+    public static final String GIROKONTO = "Beispiel Girokonto";
+    public static final String GEMEINSAM = "Beispiel Gemeinsames Konto";
 
     public BeispielProfil(StudiengangService studiengangService, ModulbereichService bereichService, ModulService modulService, KalenderService kalender,
                           MaterialplanService material, LernplanService lernplan, JobService jobService, EinstellungService einstellung,
-                          ModulRepository modulRepository) {
+                          ModulRepository modulRepository, de.studienplaner.repository.FinanzEintragRepository finanzen,
+                          de.studienplaner.repository.FinanzMerkerRepository merker, de.studienplaner.repository.WunschRepository wuensche,
+                          de.studienplaner.repository.WunschPreisRepository wunschPreise) {
+        this.wuensche = wuensche;
+        this.wunschPreise = wunschPreise;
+        this.finanzen = finanzen;
+        this.merker = merker;
         this.studiengangService = studiengangService;
         this.bereichService = bereichService;
         this.modulService = modulService;
@@ -90,6 +104,18 @@ public class BeispielProfil {
 
     private LocalDate heute;
     private Long pid;
+
+    /**
+     * Runde 9: das Beispielprofil, wie die App es anlegt: {@link #anlegen()} und dazu die Lifestyle-Finanzen (zwei Konten mit IBAN-Teil,
+     * Umbuchungen, Sparen). Die Tests bauen weiter auf {@link #anlegen()} ohne Finanzen auf und legen ihre eigenen Buchungen an.
+     */
+    @Transactional
+    public synchronized Ergebnis anlegenMitFinanzen() {
+        Ergebnis e = anlegen();
+        finanzen();
+        profilUndStammdaten();
+        return e;
+    }
 
     /** Legt das Beispielprofil an (ein vorhandenes wird vorher gelöscht). */
     @Transactional
@@ -339,6 +365,63 @@ public class BeispielProfil {
     }
 
     // ---------------------------------------------------------------- Arbeit
+
+    /**
+     * Runde 9: zwei Konten mit erfundenen IBAN-Teilen, je Monat (die letzten zwei vollen) Gehalt, Miete, eine Umbuchung vom Girokonto aufs
+     * gemeinsame Konto (beide Seiten „Umbuchung“, grau mit ⇄) und eine Sparplan-Rate (Sparen).
+     */
+    private void finanzen() {
+        merker.save(new de.studienplaner.model.FinanzMerker(pid, de.studienplaner.model.FinanzMerker.KONTO_IBAN, GIROKONTO, "DE000001"));
+        merker.save(new de.studienplaner.model.FinanzMerker(pid, de.studienplaner.model.FinanzMerker.KONTO_IBAN, GEMEINSAM, "DE000002"));
+        for (int m = 1; m <= 2; m++) {
+            java.time.YearMonth monat = java.time.YearMonth.from(heute).minusMonths(m);
+            buchung(GIROKONTO, monat.atDay(1), "1200.00", true, "Job", "Gehalt Beispiel GmbH");
+            buchung(GIROKONTO, monat.atDay(2), "300.00", false, FinanzKategorien.UMBUCHUNG, "Max Muster Haushaltskasse");
+            buchung(GEMEINSAM, monat.atDay(3), "300.00", true, FinanzKategorien.UMBUCHUNG, "Max Muster Haushaltskasse");
+            buchung(GEMEINSAM, monat.atDay(4), "520.00", false, "Miete", "Miete Beispielhaus");
+            buchung(GIROKONTO, monat.atDay(5), "50.00", false, FinanzKategorien.SPAREN, "Sparplan Beispielbroker");
+            buchung(GIROKONTO, monat.atDay(12), "64.30", false, "Essen", "Beispielmarkt");
+        }
+    }
+
+    /** Runde 9 (6e): ein gezeichnetes Profilbild (kein Foto) und erfundene Stammdaten, passend zu allen Bereichen (alle an). */
+    private void profilUndStammdaten() {
+        Studiengang p = studiengangService.alleProfile().stream().filter(x -> x.getId().equals(pid)).findFirst().orElseThrow();
+        studiengangService.profilSetzen(pid, p.getNutzerName(), p.getAvatarFarbe(), ProfilBild.beispiel());
+        Stammdaten s = new Stammdaten(heute.minusYears(23).withDayOfYear(100), Stammdaten.Familienstand.LEDIG, 0, Stammdaten.Bundesland.HAMBURG,
+                false, 1, Stammdaten.Krankenversicherung.STUDENTISCH, "Beispielkasse", null, null, true, Stammdaten.Studium.VOLLZEIT,
+                Stammdaten.Studienart.ERST, Stammdaten.Beschaeftigung.WERKSTUDENT, null, "Beispielstadt", 6.0, 9.0, Stammdaten.Verkehrsmittel.OEPNV,
+                3, 2, 0, 330.0, false, null, false);
+        s.alsTexte().forEach((feld, wert) -> einstellung.datenSetzen(pid, Stammdaten.PRAEFIX + feld, wert));
+        // Wishlist: zwei erfundene Artikel, einer mit fallendem Preisverlauf und Wunschpreis
+        wunsch("Beispiel-Kopfhörer", "249.00", "199.00", null, new int[] {289, 279, 279, 269, 259, 249});
+        wunsch("Beispiel-Rucksack", "89.00", null, heute.plusMonths(4), new int[] {89});
+    }
+
+    private void wunsch(String name, String preis, String wunschpreis, LocalDate kaufdatum, int[] verlauf) {
+        de.studienplaner.model.Wunsch w = new de.studienplaner.model.Wunsch(pid);
+        w.setName(name);
+        w.setPreis(new java.math.BigDecimal(preis));
+        w.setWunschpreis(wunschpreis == null ? null : new java.math.BigDecimal(wunschpreis));
+        w.setKaufdatum(kaufdatum);
+        w.setReihenfolge(wuensche.findByStudiengangId(pid).size());
+        Long id = wuensche.save(w).getId();
+        for (int i = 0; i < verlauf.length; i++) {
+            wunschPreise.save(new de.studienplaner.model.WunschPreis(pid, id, heute.minusDays(14L * (verlauf.length - 1 - i)),
+                    java.math.BigDecimal.valueOf(verlauf[i]), de.studienplaner.model.WunschPreis.HAND));
+        }
+    }
+
+    private void buchung(String konto, LocalDate tag, String betrag, boolean einnahme, String kategorie, String text) {
+        de.studienplaner.model.FinanzEintrag f = new de.studienplaner.model.FinanzEintrag(pid);
+        f.setDatum(tag);
+        f.setBetrag(new java.math.BigDecimal(betrag));
+        f.setEinnahme(einnahme);
+        f.setRubrik(kategorie);
+        f.setNotiz(text);
+        f.setKonto(konto);
+        finanzen.save(f);
+    }
 
     private void arbeit() {
         LocalDate seit = heute.minusDays(150);

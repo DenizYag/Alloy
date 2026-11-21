@@ -18,23 +18,22 @@ class WidgetRegelnTest {
         assertThat(WidgetRegeln.minimieren(true, false)).as("Option aus: normal").isEqualTo(WidgetRegeln.Minimieren.NORMAL);
     }
 
+    // Runde 9 (7b, Anforderung geändert): das Widget zeigt nur noch den Timer; alte gespeicherte Werte (Heute, To-dos, Lernfortschritt,
+    // Klausur) fallen beim Lesen weg wie jeder unbekannte, nichts in der Datenbank wird gelöscht
     @Test
     void inhalteLesenSchreibenUndVerschieben() {
-        // „KLAUSUR“ gibt es seit 18.11.2026 nicht mehr: ein alter gespeicherter Wert fällt weg wie jeder unbekannte
-        List<Eintrag> liste = WidgetRegeln.lesen("TODOS,-HEUTE,UNBEKANNT,KLAUSUR,TODOS");
-        assertThat(liste).extracting(Eintrag::inhalt).containsExactly(Inhalt.TODOS, Inhalt.HEUTE, Inhalt.TIMER, Inhalt.FORTSCHRITT);
-        assertThat(liste.get(1).an()).isFalse();
+        List<Eintrag> liste = WidgetRegeln.lesen("TODOS,-HEUTE,UNBEKANNT,KLAUSUR,FORTSCHRITT");
+        assertThat(liste).extracting(Eintrag::inhalt).containsExactly(Inhalt.TIMER);
+        assertThat(WidgetRegeln.lesen("-TIMER,HEUTE").get(0).an()).isFalse();
         assertThat(WidgetRegeln.lesen(WidgetRegeln.schreiben(liste))).isEqualTo(liste);
-        assertThat(WidgetRegeln.verschieben(liste, 1, -1)).extracting(Eintrag::inhalt).startsWith(Inhalt.HEUTE, Inhalt.TODOS);
-        assertThat(WidgetRegeln.verschieben(liste, 0, -1)).isEqualTo(liste);
         assertThat(WidgetRegeln.lesen(null)).hasSize(Inhalt.values().length).allMatch(Eintrag::an);
     }
 
     @Test
     void ausgeschalteteBereicheVerschwindenAusDemWidget() {
         List<Eintrag> liste = WidgetRegeln.lesen(null);
-        assertThat(WidgetRegeln.sichtbar(liste, z -> z != Navigationsziel.LERN_TIMER && z != Navigationsziel.NOTIZEN))
-                .containsExactly(Inhalt.HEUTE, Inhalt.FORTSCHRITT);
+        assertThat(WidgetRegeln.sichtbar(liste, z -> z != Navigationsziel.LERN_TIMER)).isEmpty();
+        assertThat(WidgetRegeln.sichtbar(liste, z -> true)).containsExactly(Inhalt.TIMER);
     }
 
     @Test
@@ -52,14 +51,9 @@ class WidgetRegelnTest {
 
     @Test
     void ziehenLegtVorDenZielinhaltUndEinstellbarZeigtNurSichtbareBereiche() {
-        List<WidgetRegeln.Eintrag> l = WidgetRegeln.lesen("TIMER,HEUTE,-TODOS,FORTSCHRITT");
-        List<WidgetRegeln.Eintrag> neu = WidgetRegeln.verschieben(l, WidgetRegeln.Inhalt.FORTSCHRITT, WidgetRegeln.Inhalt.HEUTE);
-        assertThat(WidgetRegeln.schreiben(neu)).isEqualTo("TIMER,FORTSCHRITT,HEUTE,-TODOS");
-        assertThat(WidgetRegeln.schreiben(WidgetRegeln.verschieben(l, WidgetRegeln.Inhalt.TIMER, null))).isEqualTo("HEUTE,-TODOS,FORTSCHRITT,TIMER");
-        assertThat(WidgetRegeln.verschieben(l, WidgetRegeln.Inhalt.HEUTE, WidgetRegeln.Inhalt.HEUTE)).isEqualTo(l);
-        // Produktivität aus: Timer und To-dos stehen nicht in den Einstellungen, behalten aber ihren Platz in der gespeicherten Liste
-        List<WidgetRegeln.Eintrag> einstellbar = WidgetRegeln.einstellbar(l, z -> z != Navigationsziel.NOTIZEN && z != Navigationsziel.LERN_TIMER);
-        assertThat(einstellbar).extracting(WidgetRegeln.Eintrag::inhalt).containsExactly(WidgetRegeln.Inhalt.HEUTE,
-                WidgetRegeln.Inhalt.FORTSCHRITT);
+        List<WidgetRegeln.Eintrag> l = WidgetRegeln.lesen("TIMER");
+        assertThat(WidgetRegeln.verschieben(l, WidgetRegeln.Inhalt.TIMER, WidgetRegeln.Inhalt.TIMER)).isEqualTo(l);
+        // Produktivität aus: der Timer steht nicht in den Einstellungen, behält aber seinen Platz in der gespeicherten Liste
+        assertThat(WidgetRegeln.einstellbar(l, z -> z != Navigationsziel.LERN_TIMER)).isEmpty();
     }
 }

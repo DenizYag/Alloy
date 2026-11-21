@@ -419,9 +419,9 @@ final class TermineAnsicht extends HBox {
         // Reihenfolge: ⚠ | Status | Titel | Job-Profil | Datum | Zeit | Stunden | Verdienst | Ort | Aktionen
         tabelle.getColumns().addAll(List.of(titel, job, datum, zeit, stunden, verdienst, ort));
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(List.of(
-                new TabellenAktion<TerminZeile>("✎", "Einsatz bearbeiten", Formularbausteine.SYMBOL_GRAU,
+                new TabellenAktion<TerminZeile>(Symbole.BEARBEITEN, "Einsatz bearbeiten", Formularbausteine.SYMBOL_GRAU,
                         this::formularOeffnen, z -> !z.istKopf() && StatusRegeln.bedienbar(z.ebene())),
-                new TabellenAktion<TerminZeile>("✕", "Einsatz löschen", Formularbausteine.SYMBOL_ROT,
+                new TabellenAktion<TerminZeile>(Symbole.ENTFERNEN, "Einsatz löschen", Formularbausteine.SYMBOL_ROT,
                         this::terminLoeschen, z -> !z.monatsZeile() && !z.istKopf()))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);

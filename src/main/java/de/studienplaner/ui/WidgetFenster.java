@@ -70,8 +70,14 @@ final class WidgetFenster {
         HBox.setHgrow(abstand, Priority.ALWAYS);
         HBox kopf = new HBox(6, symbol, titel, abstand, oeffnen, zu);
         kopf.setAlignment(Pos.CENTER_LEFT);
-        VBox wurzel = new VBox(10, kopf, inhalt);
-        wurzel.getStyleClass().add("widget");
+        // Runde 9 (7b): Stoppuhr im Barren-Look: Krone oben, runder Körper; Farben, Rand und Form nur in der CSS (.widget-stoppuhr)
+        Region krone = new Region();
+        krone.getStyleClass().add("widget-krone");
+        kopf.getChildren().remove(titel);
+        kopf.getChildren().remove(symbol);
+        VBox wurzel = new VBox(6, krone, kopf, inhalt);
+        wurzel.setAlignment(Pos.TOP_CENTER);
+        wurzel.getStyleClass().addAll("widget", "widget-stoppuhr");
         wurzel.setPrefWidth(BREITE);
         wurzel.setMinWidth(BREITE);
         wurzel.setMaxWidth(BREITE);
@@ -103,15 +109,18 @@ final class WidgetFenster {
             teile.getChildren().add(new Label("Öffne ein Profil in der App."));
         }
         for (WidgetRegeln.Inhalt i : p == null ? List.<WidgetRegeln.Inhalt>of() : inhalte) {
-            teile.getChildren().add(WidgetInhalt.teil(i, p, daten, produktiv, () -> new TimerKarte(timer, profil, true), timerModul(timer), () -> { }));
+            teile.getChildren().add(WidgetInhalt.teil(i, () -> new TimerKarte(timer, profil, true)));
         }
         if (teile.getChildren().isEmpty()) {
             teile.getChildren().add(new Label("Kein Inhalt eingeschaltet."));
         }
         HBox kopf = new HBox(6, symbol, titel);
         kopf.setAlignment(Pos.CENTER_LEFT);
-        VBox wurzel = new VBox(10, kopf, teile);
-        wurzel.getStyleClass().add("widget");
+        Region krone = new Region();
+        krone.getStyleClass().add("widget-krone");
+        VBox wurzel = new VBox(6, krone, teile);
+        wurzel.setAlignment(Pos.TOP_CENTER);
+        wurzel.getStyleClass().addAll("widget", "widget-stoppuhr");
         wurzel.setPrefWidth(BREITE);
         wurzel.setMinWidth(BREITE);
         wurzel.setMaxWidth(BREITE);
@@ -204,14 +213,14 @@ final class WidgetFenster {
     }
 
     private Node teil(WidgetRegeln.Inhalt i, Long p) {
-        return WidgetInhalt.teil(i, p, daten, produktiv, () -> {
+        return WidgetInhalt.teil(i, () -> {
             if (timerKarte == null) {
                 timerKarte = new TimerKarte(timer, profil, true);
             } else {
                 timerKarte.listenLaden();
             }
             return timerKarte;
-        }, timerModul(timer), () -> javafx.application.Platform.runLater(this::aktualisieren));
+        });
     }
 
     // ---------- Tests und Messung
