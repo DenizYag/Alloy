@@ -63,6 +63,11 @@ final class KoerperAnsicht extends BorderPane implements Verlassbar {
             f.setPromptText("cm");
         }
         laden();
+        // Runde 10 (4.9): Größe und Geschlecht stehen nur in den Stammdaten (Körper); hier nur angezeigt
+        for (javafx.scene.control.Control c : List.<javafx.scene.control.Control>of(groesse, geschlecht)) {
+            c.setDisable(true);
+            c.setTooltip(TooltipFabrik.neu("Ändern: Einstellungen › Stammdaten › Körper"));
+        }
         GridPane raster = new GridPane();
         raster.setHgap(8);
         raster.setVgap(8);

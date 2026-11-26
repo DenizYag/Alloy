@@ -5,9 +5,21 @@ public final class ProfilText {
 
     // Runde 9: Profil ohne Studium
     public static final String STUDIUM_FEHLT = "Studium noch nicht angelegt";
-    public static final String STUDIUM_FEHLT_SATZ = "Lege dein Studium an (Gesamt-{LP}, Regelstudienzeit). Dann gibt es hier Module, Klausuren"
-            + " und Planung.";
+    /** Runde 10 (4.3): unter dem Link zu den Stammdaten. */
+    public static final String STAMMDATEN_ERKLAERUNG = "Angaben zu Person, Studium, Arbeit, Finanzen und Körper. Die App rechnet damit Netto, "
+            + "Steuern, Prognosen und Ziele.";
+    public static final String BILD_AENDERN = "Profilbild ändern";
+    public static final String STUDIUM_FEHLT_SATZ = "Lege dein Studium in den Stammdaten an (Gesamt-{LP}, Regelstudienzeit). Dann gibt es hier"
+            + " Module, Klausuren und Lernpläne.";
     public static final String STUDIUM_ANLEGEN = "Studium anlegen ›";
+    /** Runde 10 (Prüfung 26.11.): Pflichtfelder in Stammdaten (Blase am Feld). */
+    public static final String PFLICHT_NAME = "Gib deinen Namen ein.";
+    public static final String PFLICHT_STUDIENGANG = "Wie heißt dein Studiengang?";
+    public static final String PFLICHT_REGELSTUDIENZEIT = "Trag die Regelstudienzeit in Semestern ein.";
+
+    public static String pflichtGesamt() {
+        return Leistungseinheit.text("Trag die Gesamt-{LP} deines Studiums ein.");
+    }
 
     private ProfilText() {
     }

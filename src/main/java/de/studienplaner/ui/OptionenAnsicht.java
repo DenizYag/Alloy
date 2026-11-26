@@ -224,12 +224,10 @@ final class OptionenAnsicht extends VBox {
         VBox allgemein = new VBox(4);
         VBox anzeige = new VBox(4);
         VBox lernplaner = new VBox(4);
-        VBox widget = new VBox(4);
-        for (Option.Gruppe gruppe : List.of(Option.Gruppe.ALLGEMEIN, Option.Gruppe.ANZEIGE, Option.Gruppe.LERNPLANER, Option.Gruppe.WIDGET)) {
+        for (Option.Gruppe gruppe : List.of(Option.Gruppe.ALLGEMEIN, Option.Gruppe.ANZEIGE, Option.Gruppe.LERNPLANER)) {
             VBox ziel = switch (gruppe) {
                 case LERNPLANER -> lernplaner;
                 case ANZEIGE -> anzeige;
-                case WIDGET -> widget;
                 case ALLGEMEIN -> allgemein;
             };
             ziel.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.gruppe(gruppe)));
@@ -284,19 +282,24 @@ final class OptionenAnsicht extends VBox {
         });
         anzeige.getChildren().add(bereicheAbschnitt);
         anzeigeSeite = anzeige;
-        widgetSeite = widget;
         VBox inhalt = new VBox(allgemein);
         // Runde 8: fünfter Reiter „Stammdaten“ (das Formular setzt StudienplanerFx mit stammdatenSetzen ein)
         stammdatenSeite.getChildren().add(Formularbausteine.abschnittskopf(OptionenText.REITER_STAMMDATEN));
-        List<VBox> seiten = List.of(allgemein, anzeige, lernplaner, widget, stammdatenSeite);
-        reiter = new ReiterLeiste(index -> inhalt.getChildren().setAll(seiten.get(index)), OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER, OptionenText.REITER_WIDGET,
-                OptionenText.REITER_STAMMDATEN);
+        // Runde 10 (Prüfung 22.11.): Stammdaten gleich nach Allgemein
+        List<VBox> seiten = List.of(allgemein, stammdatenSeite, anzeige, lernplaner); // Runde 10 (26.11.): ohne Widget
+        // Runde 10 (4.4): der Fußtext („gilt nur für dieses Profil, sofort gespeichert“) passt nicht zu den Stammdaten; dort steht links
+        // schon „Bleibt nur auf diesem Rechner.“ (nichts doppelt)
+        javafx.scene.Node fuss = InfoHinweis.tippZeile(OptionenText.TIPP);
+        reiter = new ReiterLeiste(index -> {
+            inhalt.getChildren().setAll(seiten.get(index));
+            Formularbausteine.sichtbar(fuss, seiten.get(index) != stammdatenSeite);
+        }, OptionenText.REITER_ALLGEMEIN, OptionenText.REITER_STAMMDATEN, OptionenText.REITER_ANZEIGE, OptionenText.REITER_LERNPLANER);
         getChildren().add(1, reiter);
         getChildren().add(inhalt);
 
         Region fuellung = new Region();
         VBox.setVgrow(fuellung, Priority.ALWAYS);
-        getChildren().addAll(fuellung, InfoHinweis.tippZeile(OptionenText.TIPP));
+        getChildren().addAll(fuellung, fuss);
 
         werteLaden();
     }
@@ -395,8 +398,15 @@ final class OptionenAnsicht extends VBox {
 
     /** Öffnet einen Reiter über seinen Namen (Kontext eines Links, zum Beispiel "Lern-Planer"); unbekannt oder null = "Allgemein". */
     void reiterOeffnen(Object name) {
-        reiter.waehlen(OptionenText.REITER_STAMMDATEN.equals(name) ? 4 : OptionenText.REITER_WIDGET.equals(name) ? 3
-                : OptionenText.REITER_LERNPLANER.equals(name) ? 2 : OptionenText.REITER_ANZEIGE.equals(name) ? 1 : 0);
+        if (name instanceof de.studienplaner.service.StammdatenFelder.Abschnitt abschnitt) { // Runde 10: direkt ein Abschnitt der Stammdaten
+            reiter.waehlen(1);
+            if (stammdaten != null) {
+                stammdaten.zeigen(abschnitt);
+            }
+            return;
+        }
+        reiter.waehlen(OptionenText.REITER_STAMMDATEN.equals(name) ? 1
+                : OptionenText.REITER_LERNPLANER.equals(name) ? 3 : OptionenText.REITER_ANZEIGE.equals(name) ? 2 : 0);
     }
 
     private final VBox stammdatenSeite = new VBox(4);
@@ -420,6 +430,13 @@ final class OptionenAnsicht extends VBox {
         stammdatenSeite.getChildren().setAll(stammdaten);
     }
 
+    /** Runde 10 (Prüfung 26.11.): nach dem Speichern der Stammdaten (z. B. Studium angelegt) übernimmt das Hauptfenster das Profil. */
+    void stammdatenGespeichertSetzen(java.util.function.Consumer<de.studienplaner.model.Studiengang> nachDemSpeichern) {
+        if (stammdaten != null) {
+            stammdaten.gespeichertSetzen(nachDemSpeichern);
+        }
+    }
+
     StammdatenAnsicht stammdatenFuerTest() {
         return stammdaten;
     }
@@ -429,16 +446,9 @@ final class OptionenAnsicht extends VBox {
     private BereicheAbschnitt bereicheAbschnitt;
     private VBox anzeigeSeite;
 
-    private VBox widgetSeite;
-
     /** Ein weiterer Abschnitt am Ende der Seite „Anzeige“. */
     void anzeigeErgaenzen(javafx.scene.Node abschnitt) {
         anzeigeSeite.getChildren().add(abschnitt);
-    }
-
-    /** Der Inhalt des Reiters „Widget“ unter seinen Optionen (Liste zum Ordnen und Vorschau). */
-    void widgetErgaenzen(javafx.scene.Node abschnitt) {
-        widgetSeite.getChildren().add(abschnitt);
     }
 
     BereicheAbschnitt bereicheFuerTest() {

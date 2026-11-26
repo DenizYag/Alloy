@@ -147,7 +147,7 @@ class KalenderMonatsansicht extends VBox {
         for (int i = 0; i < 7; i++) {
             Label tag = new Label(DayOfWeek.of(i + 1).getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMAN)
                     .replace(".", ""));
-            tag.setStyle("-fx-font-weight: bold; -fx-text-fill: #555555;");
+            tag.setStyle("-fx-font-weight: bold; -fx-text-fill: -token-text-grau;");
             tag.setMaxWidth(Double.MAX_VALUE);
             tag.setAlignment(Pos.CENTER);
             kopf.add(tag, i, 0);
@@ -242,7 +242,7 @@ class KalenderMonatsansicht extends VBox {
             if (mehr > 0) {
                 int spalte = i;
                 Label weitere = new Label("+" + mehr + " weitere");
-                weitere.setStyle("-fx-font-size: 10px; -fx-text-fill: #555555; -fx-cursor: hand;");
+                weitere.setStyle("-fx-font-size: 10px; -fx-text-fill: -token-text-grau; -fx-cursor: hand;");
                 GridPane.setMargin(weitere, new Insets(0, 0, 0, 4));
                 // Hover oder Klick: Popup mit allen ausgeblendeten Einträgen dieses Tages (Balken- und Teilkarten).
                 AufgabenPopup.anbinden(weitere, () -> balkenLayout.versteckt().stream()
@@ -334,12 +334,12 @@ class KalenderMonatsansicht extends VBox {
             if (zustand[0]) {
                 // Auswahl: 2 px #1976D2 AUSSEN (negative border-insets) mit 1 px weißem Abstand; Füllung, Text und
                 // Innenmaße bleiben unverändert, der Text bleibt lesbar.
-                flaeche.setStyle("-fx-background-color: white, " + fuellung + "; -fx-background-insets: -1, 0;"
-                        + " -fx-background-radius: 4, 3; -fx-border-color: #1976D2; -fx-border-width: 2;"
+                flaeche.setStyle("-fx-background-color: -token-flaeche, " + fuellung + "; -fx-background-insets: -1, 0;"
+                        + " -fx-background-radius: 4, 3; -fx-border-color: -token-akzent; -fx-border-width: 2;"
                         + " -fx-border-insets: -3; -fx-border-radius: 5;" + zusatz);
                 return;
             }
-            String rand = zustand[1] ? " -fx-border-color: white; -fx-border-width: 1; -fx-border-radius: 3;" : "";
+            String rand = zustand[1] ? " -fx-border-color: -token-flaeche; -fx-border-width: 1; -fx-border-radius: 3;" : "";
             flaeche.setStyle("-fx-background-color: " + fuellung + "; -fx-background-radius: 3;" + rand + zusatz);
         };
         darstellen.run();
@@ -371,7 +371,7 @@ class KalenderMonatsansicht extends VBox {
 
     /** Schrift auf den sanften Flächen: immer dunkel (mindestens 4,5 : 1 für jede Art, siehe KalenderArtVollstaendigTest). */
     static String textFarbe(KalenderArt art) {
-        return "#212121";
+        return Tokenfarbe.hex("-token-text-auf-hell"); // Runde 10: dunkle Schrift auf den Pastellflächen des Kalenders
     }
 
     // ---------- Kacheln ----------
@@ -379,10 +379,10 @@ class KalenderMonatsansicht extends VBox {
     private String zahlStil(LocalDate tag) {
         boolean anderer = !YearMonth.from(tag).equals(monat);
         if (tag.equals(heute)) {
-            return BOX_STIL + "-fx-background-color: #1976D2; -fx-background-radius: 11; -fx-text-fill: white;"
+            return BOX_STIL + "-fx-background-color: -token-akzent; -fx-background-radius: 11; -fx-text-fill: -token-text-auf-hell;"
                     + " -fx-font-weight: bold;";
         }
-        return BOX_STIL + "-fx-text-fill: " + (anderer ? "#9E9E9E" : "#212121") + ";";
+        return BOX_STIL + "-fx-text-fill: " + (anderer ? "-token-text-grau" : "-token-text") + ";";
     }
 
     /**
@@ -396,10 +396,10 @@ class KalenderMonatsansicht extends VBox {
         }
         boolean anderer = !YearMonth.from(tag).equals(monat);
         boolean hover = tag.equals(hoverTag);
-        String hintergrund = tag.equals(heute) ? (hover ? "#D6EAFB" : "#E3F2FD")
-                : hover ? "#F5F9FF" : anderer ? "#F5F5F5" : "white";
+        String hintergrund = tag.equals(heute) ? (hover ? "-gruppe-aktuell-grund" : "-gruppe-aktuell-grund")
+                : hover ? "-token-hover" : anderer ? "-token-hover" : "-token-flaeche";
         boolean gewaehlt = tag.equals(gewaehlterTag);
         kachel.setStyle("-fx-background-color: " + hintergrund + "; -fx-border-color: "
-                + (gewaehlt ? "#1976D2" : "#E0E0E0") + "; -fx-border-width: " + (gewaehlt ? 2 : 0.5) + ";");
+                + (gewaehlt ? "-token-akzent" : "-token-hover") + "; -fx-border-width: " + (gewaehlt ? 2 : 0.5) + ";");
     }
 }

@@ -87,7 +87,7 @@ class KalenderTagesliste extends VBox {
                 zeit.setStyle("-fx-text-fill: " + ListenFarben.NEBEN_LISTE + "; -fx-font-size: 11px;");
                 titel.setFont(Font.font(null, FontWeight.BOLD, 12));
                 titel.setWrapText(true);
-                titel.setTextFill(javafx.scene.paint.Color.web(ListenFarben.TITEL));
+                titel.setTextFill(Tokenfarbe.von(ListenFarben.TITEL));
                 info.setStyle("-fx-font-size: 11px; -fx-text-fill: " + ListenFarben.NEBEN_LISTE + ";");
                 info.setWrapText(true);
                 symbolPlatz.setAlignment(Pos.CENTER);
@@ -137,7 +137,7 @@ class KalenderTagesliste extends VBox {
                 // Erledigt: Titel durchgestrichen, Text gedämpft (der Farbstreifen bleibt voll).
                 listenTextDaempfen(t.abgehakt() || t.ausgefallen(), titel, zeit, info, pille);
                 // Symbol links neben ✎: Erledigt-Kreis (Aufgaben, Fristen) oder Statussymbol (Arbeit).
-                Node symbol = symbole.fuer(t, "#424242", 16);
+                Node symbol = symbole.fuer(t, Tokenfarbe.hex("-token-text-grau"), 16);
                 symbolPlatz.getChildren().clear();
                 if (symbol != null) {
                     symbolPlatz.getChildren().add(symbol);
@@ -208,8 +208,8 @@ class KalenderTagesliste extends VBox {
                 HBox zeile = new HBox(6, streifen, text);
                 zeile.setAlignment(Pos.CENTER_LEFT);
                 // Rechts am Ende: Erledigt-Kreis bzw. Statussymbol (nicht am START einer mehrtägigen Aufgabe).
-                Node symbol = z.teil() != null ? symbole.fuer(z.teil(), "#424242", 16)
-                        : symbole.fuer(z.termin(), "#424242", 16);
+                Node symbol = z.teil() != null ? symbole.fuer(z.teil(), Tokenfarbe.hex("-token-text-grau"), 16)
+                        : symbole.fuer(z.termin(), Tokenfarbe.hex("-token-text-grau"), 16);
                 if (symbol != null) {
                     zeile.getChildren().add(symbol);
                 }

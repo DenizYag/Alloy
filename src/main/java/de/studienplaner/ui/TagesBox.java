@@ -118,7 +118,7 @@ class TagesBox extends VBox {
         VBox.setVgrow(bildlauf, Priority.ALWAYS);
 
         Button oeffnen = flach("Im Kalender öffnen ›");
-        oeffnen.setStyle(oeffnen.getStyle() + " -fx-text-fill: #1976D2;");
+        oeffnen.setStyle(oeffnen.getStyle() + " -fx-text-fill: -token-aktiv-text;");
         oeffnen.setOnAction(event -> imKalenderOeffnen.accept(tag));
         Region platz = new Region(); // schiebt "Im Kalender öffnen" nach rechts; links steht "Überfälliges nachholen"
         HBox.setHgrow(platz, Priority.ALWAYS);
@@ -142,9 +142,9 @@ class TagesBox extends VBox {
         Button knopf = new Button(text);
         knopf.setStyle("-fx-background-color: transparent; -fx-padding: 2 8 2 8; -fx-cursor: hand;");
         knopf.setOnMouseEntered(event -> knopf.setStyle(
-                knopf.getStyle().replace("transparent", "#EEF3FA")));
+                knopf.getStyle().replace("transparent", "-token-hover")));
         knopf.setOnMouseExited(event -> knopf.setStyle(
-                knopf.getStyle().replace("#EEF3FA", "transparent")));
+                knopf.getStyle().replace("-token-hover", "transparent")));
         return knopf;
     }
 
@@ -356,7 +356,7 @@ class TagesBox extends VBox {
         HBox.setHgrow(titel, Priority.ALWAYS);
         HBox titelZeile = new HBox(6, titel);
         titelZeile.setAlignment(Pos.CENTER_LEFT);
-        Node symbol = z.teil() != null ? symbole.fuer(z.teil(), "#424242", 16) : symbole.fuer(z.termin(), "#424242", 16);
+        Node symbol = z.teil() != null ? symbole.fuer(z.teil(), Tokenfarbe.hex("-token-text-grau"), 16) : symbole.fuer(z.termin(), Tokenfarbe.hex("-token-text-grau"), 16);
         if (symbol != null) {
             titelZeile.getChildren().add(symbol);
         }
@@ -382,7 +382,7 @@ class TagesBox extends VBox {
         linie.setMinHeight(1);
         linie.setPrefHeight(1);
         linie.setMaxHeight(1);
-        linie.setStyle("-fx-background-color: #EEEEEE;");
+        linie.setStyle("-fx-background-color: -token-hover;");
         return new VBox(inhalt, linie);
     }
 }

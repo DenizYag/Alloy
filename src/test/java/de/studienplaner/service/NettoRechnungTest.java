@@ -47,10 +47,12 @@ class NettoRechnungTest {
     @Test
     void werkstudentNurRenteUndLohnsteuer() {
         NettoRechnung.Netto n = NettoRechnung.jahr(14_400, person(Stammdaten.Beschaeftigung.WERKSTUDENT, 1), 2026, HEUTE);
-        assertThat(n.rv()).isCloseTo(1_339.20, within(0.01));
+        // Runde 10 (Anforderung geändert, fachliche Korrektur): auch Werkstudenten haben in der Rente den Übergangsbereich bis 2.000 €
+        double rv = 2000.0 / (2000 - 603) * (1200 - 603) * 0.093 * 12;
+        assertThat(n.rv()).isCloseTo(rv, within(0.05));
         assertThat(n.kv() + n.pv() + n.av()).isZero();
         assertThat(n.lohnsteuer()).as("unter dem Grundfreibetrag").isZero();
-        assertThat(n.netto()).isCloseTo(13_060.80, within(0.01));
+        assertThat(n.netto()).isCloseTo(14_400 - rv, within(0.05));
     }
 
     @Test

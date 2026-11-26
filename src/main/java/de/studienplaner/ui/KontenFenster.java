@@ -75,13 +75,24 @@ final class KontenFenster {
             raster.addRow(z++, new Label(konto), f);
         }
         neuName.setPromptText("Weiteres Konto, z. B. gemeinsames Konto");
+        Formularbausteine.feldBreite(neuName, Formularbausteine.Feldbreite.LANG);
+        Formularbausteine.feldBreite(neuIban, Formularbausteine.Feldbreite.MITTEL);
         neuName.textProperty().addListener((o, a, n) -> pruefen());
         raster.addRow(z, neuName, neuIban);
         neuIban.setPromptText("DE12…3456");
         neuIban.textProperty().addListener((o, a, n) -> pruefen());
         Button abbrechen = new Button("Abbrechen");
         abbrechen.setOnAction(e -> schliessenFragen());
-        HBox knoepfe = new HBox(8, speichern, abbrechen);
+        // Runde 10 (1.3): derselbe Abgleich wie beim ersten Öffnen; die Meldung nennt nur die Anzahl
+        Button neuPruefen = new Button("Neu prüfen");
+        neuPruefen.setOnAction(e -> {
+            int n = dienst.bestandAbgleichen(profilId);
+            gespeichert.run();
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, n == 0 ? "Neu geprüft: keine weitere Umbuchung gefunden."
+                    : "Neu geprüft: " + n + (n == 1 ? " Buchung zählt" : " Buchungen zählen") + " jetzt nicht mehr mit.");
+        });
+        neuPruefen.setTooltip(TooltipFabrik.neu("Sucht in allen Buchungen nach Umbuchungen und Sparen, auch in alten ohne IBAN-Teil."));
+        HBox knoepfe = new HBox(8, speichern, abbrechen, neuPruefen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
         VBox inhalt = new VBox(12, Formularbausteine.ueberschrift("Deine Konten"),
                 Formularbausteine.grauerText("Geld zwischen diesen Konten ist eine Umbuchung und zählt nicht als Einnahme oder Ausgabe."), raster, knoepfe);
@@ -107,7 +118,7 @@ final class KontenFenster {
     private TextField ibanFeld(String wert) {
         TextField f = new TextField(wert == null ? "" : wert);
         f.setPromptText("DE12…3456");
-        f.setPrefColumnCount(12);
+        Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.MITTEL); // Runde 10 (4.4)
         f.textProperty().addListener((o, a, n) -> pruefen());
         return f;
     }
@@ -165,6 +176,10 @@ final class KontenFenster {
         if (FormularAuswahl.pruefen(hatAenderungen(), AenderungenDialog::fragen, this::speichern, () -> ausgang = stand()).weiter()) {
             fenster.close();
         }
+    }
+
+    Stage fensterFuerTest() {
+        return fenster;
     }
 
     TextField feldFuerTest(String konto) {

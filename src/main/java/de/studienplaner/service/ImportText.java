@@ -181,6 +181,9 @@ public final class ImportText {
     // Vorschau-Seite
     public static final String SEITE_TITEL = "Import aus Stine";
     public static final String SEITE_SATZ = "Das wird in ein neues Profil übernommen. Dein bisheriges Profil bleibt unverändert.";
+    // Runde 10 (Prüfung 26.11.): Der Import aus den Einstellungen geht in das aktuelle Profil; der Satz nennt, was dort passiert.
+    public static final String SEITE_SATZ_ERGAENZEN = "Das wird deinem Profil hinzugefügt. Was schon da ist, bleibt unverändert.";
+    public static final String SEITE_SATZ_ERSETZEN = "Das ersetzt Bereiche, Module und Versuche in deinem Profil.";
     public static final String ERGEBNISSE_UEBERNEHMEN = "Bestandene Module mit Note eintragen";
     public static final String ERGEBNISSE_TIPP = "Ohne Haken werden alle Module als offen angelegt.";
     public static final String HINWEISE_TITEL = "Hinweise";
@@ -338,12 +341,20 @@ public final class ImportText {
     public static final String ZIEL_NEU = "Neues Profil anlegen";
     public static final String ZIEL_BESTEHEND = "In ein bestehendes Profil importieren";
     public static final String ZIEL_PROFIL = "Profil";
+    /** Runde 10 (Prüfung 26.11.): Aus den Einstellungen gibt es kein Ziel zu wählen, nur Ergänzen oder Ersetzen. */
+    public static final String ZIEL_TITEL_AKTUELL = "Wie soll importiert werden?";
+
+    public static String zielAktuell(String profil) {
+        return "Der Import geht in dein Profil „" + profil + "“.";
+    }
     public static final String ZIEL_ERSETZEN = "Bisherige Studiumsdaten ersetzen";
     public static final String ZIEL_ERSETZEN_SATZ = "Löscht Bereiche, Module und Versuche dieses Profils und legt sie neu an.";
     public static final String ZIEL_ERGAENZEN = "Mit den Daten ergänzen";
     public static final String ZIEL_ERGAENZEN_SATZ = "Behält alles, was schon da ist, und fügt nur Neues hinzu.";
     public static final String ZIEL_KEIN_PROFIL = "Es gibt noch kein Profil. Lege ein neues Profil an.";
     public static final String PROFIL_NICHT_GEFUNDEN = "Dieses Profil gibt es nicht mehr.";
+    /** Runde 10: Bezeichnung, wenn weder Profil noch Stine einen Studiengang nennen. */
+    public static final String STUDIUM_OHNE_NAME = "Studium";
     public static final String FELD_EMPFOHLENES_SEMESTER = "Empfohlenes Semester";
 
     // Vorschau beim Ergänzen

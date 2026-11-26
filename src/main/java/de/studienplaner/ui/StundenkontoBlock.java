@@ -99,7 +99,7 @@ final class StundenkontoBlock {
         // Zwei Zeilen: "Stundenkonto · Name" mit dem Kontostand rechts, darunter Soll, Ist und Saldo (klein, grau).
         VBox box = new VBox(0);
         Label name = new Label("Stundenkonto · " + g.jobName());
-        name.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #546E7A;");
+        name.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -token-aktiv-text;");
         name.setMinWidth(0);
         name.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(name, javafx.scene.layout.Priority.ALWAYS);

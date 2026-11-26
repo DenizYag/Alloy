@@ -591,7 +591,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         Runnable zaehlerAktualisieren = () -> {
             int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
             zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
-            zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Color.RED : Color.web("#444444"));
+            zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Runde 10: lesbar auf dunkel
             FehlerZelle.setzen(kommentar, laenge > Versuch.MAX_KOMMENTAR_LAENGE);
         };
         kommentar.textProperty().addListener((o, a, b) -> zaehlerAktualisieren.run());

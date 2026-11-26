@@ -75,8 +75,11 @@ class BearbeitetMarkierungTest {
                 assertThat(KalenderMonatsansicht.farbe(art)).as(art.name()).isNotEqualToIgnoringCase(arbeit);
             }
         }
-        assertThat(KalenderMonatsansicht.textFarbe(KalenderArt.ARBEIT)).isEqualTo("#212121");
-        assertThat(kontrast("#212121", arbeit)).isGreaterThanOrEqualTo(4.5);
+        // Runde 10 (Anforderung geändert): dunkle Schrift auf Pastell ist jetzt das Token -token-text-auf-hell statt #212121
+        String dunkel = Tokenfarbe.hex("-token-text-auf-hell");
+        assertThat(helligkeit(dunkel)).isLessThan(0.05);
+        assertThat(KalenderMonatsansicht.textFarbe(KalenderArt.ARBEIT)).isEqualTo(dunkel);
+        assertThat(kontrast(dunkel, arbeit)).isGreaterThanOrEqualTo(4.5);
         // Streifen in Listen: dunkler als die Kachel
         assertThat(KalenderMonatsansicht.streifenFarbe(KalenderArt.ARBEIT)).isEqualTo(KalenderMonatsansicht.ARBEIT_STREIFEN);
         assertThat(helligkeit(KalenderMonatsansicht.ARBEIT_STREIFEN)).isLessThan(helligkeit(arbeit));
@@ -102,5 +105,19 @@ class BearbeitetMarkierungTest {
     void dasAbzeichenIstEinWeisserKreisMitIndigoStift() {
         assertThat(BearbeitetAbzeichen.GROESSE).isEqualTo(14);
         assertThat(kontrast(BearbeitetMarkierung.RAND_FARBE, "#FFFFFF")).isGreaterThan(7.0);
+    }
+
+    @Test
+    void derAeussereRingIstImDunklenDesignDeutlich() {
+        // Runde 10 (Teil 9): Der Grund ist dunkel; außen liegt der weiße Ring, innen der Indigo-Ring trennt ihn von der hellen Kachel.
+        for (boolean gewaehlt : new boolean[] {false, true}) {
+            javafx.scene.effect.DropShadow aussen = (javafx.scene.effect.DropShadow) BearbeitetMarkierung.effekt(gewaehlt);
+            javafx.scene.effect.DropShadow weiss = (javafx.scene.effect.DropShadow) aussen.getInput();
+            assertThat(weiss.getColor()).as("weißer Ring direkt um den Indigo-Ring").isEqualTo(javafx.scene.paint.Color.WHITE);
+            javafx.scene.effect.DropShadow indigo = (javafx.scene.effect.DropShadow) weiss.getInput();
+            assertThat(indigo.getColor()).isEqualTo(javafx.scene.paint.Color.web(BearbeitetMarkierung.RAND_FARBE));
+            assertThat(indigo.getInput()).as("Indigo liegt direkt an der Kachel").isNull();
+        }
+        assertThat(kontrast("#FFFFFF", Tokenfarbe.hex("-token-flaeche"))).isGreaterThan(7.0);
     }
 }

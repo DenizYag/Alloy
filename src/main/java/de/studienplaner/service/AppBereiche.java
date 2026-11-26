@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -26,7 +27,7 @@ public final class AppBereiche {
     public static final String SCHLUESSEL_PRAEFIX = "BEREICH_";
 
     public static final AppBereich STUDIUM = new AppBereich("STUDIUM", "Studium", MenueSymbol.MODULE, BereichText.STUDIUM, true,
-            NavigationsGruppe.STUDIUM, List.of(STUDIENGANG, MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER),
+            NavigationsGruppe.STUDIUM, List.of(MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER),
             List.of(new Kachel(MODULBEREICHE, "Modulbereiche", "Bereiche und Pflicht-{LP}", MenueSymbol.BEREICHE),
                     new Kachel(MODULE, "Module", "Alle Module und ihre Versuche", MenueSymbol.MODULE),
                     new Kachel(KLAUSUREN, "Klausurübersicht", "Termine, Ergebnisse, Statistik", MenueSymbol.KLAUSUR),
@@ -41,6 +42,10 @@ public final class AppBereiche {
             List.of(new Kachel(KALENDER, "Kalender", "Termine, Aufgaben, Fristen", MenueSymbol.KALENDER)),
             Set.of(ICS_IMPORT), Set.of(), Set.of());
 
+    /**
+     * Runde 10: nicht mehr im Register, aufgegangen in {@link #PLANUNG}. Der gespeicherte Schlüssel BEREICH_LERNEN zählt noch beim Lesen
+     * ({@link #FRUEHER}); Tests nutzen den Bereich als Beispiel für einen Bereich, der einen anderen braucht.
+     */
     public static final AppBereich LERNEN = new AppBereich("LERNEN", "Lernen", MenueSymbol.LERNEN, BereichText.LERNEN, true,
             NavigationsGruppe.PLANUNG, List.of(LERNPLANER),
             List.of(new Kachel(LERNPLANER, "Lern-Planer", "Lernzeit planen", MenueSymbol.LERNEN)),
@@ -51,29 +56,26 @@ public final class AppBereiche {
             List.of(new Kachel(ARBEIT_EINSAETZE, "Arbeit", "Arbeitszeiten und Honorar", MenueSymbol.JOB)),
             Set.of(), Set.of(), Set.of());
 
-    /** Block G: To-dos, Notizen, Lern-Timer (das Widget zeigt seine Inhalte nur, wenn er an ist). */
-    public static final AppBereich PRODUKTIVITAET = new AppBereich("PRODUKTIVITAET", "Produktivität", MenueSymbol.NOTIZEN, BereichText.PRODUKTIVITAET,
-            true, NavigationsGruppe.PRODUKTIVITAET, List.of(NOTIZEN, LERN_TIMER),
-            List.of(new Kachel(NOTIZEN, "Notizen", "To-dos und Notizen", MenueSymbol.NOTIZEN)),
-            Set.of(), Set.of(), Set.of());
+    /**
+     * Runde 10: Planung ist EIN Schalter für Lern-Planer, To-dos, Notizen und Lern-Timer (früher Lernen und Produktivität). Der Lern-Planer
+     * braucht ein Studium; ohne zeigt er die Leerseite „Studium noch nicht angelegt“.
+     */
+    public static final AppBereich PLANUNG = new AppBereich("PLANUNG", "Planung", MenueSymbol.LERNEN, BereichText.PLANUNG, true,
+            NavigationsGruppe.PLANUNG, List.of(LERNPLANER, NOTIZEN, LERN_TIMER),
+            List.of(new Kachel(LERNPLANER, "Lern-Planer", "Lernzeit planen", MenueSymbol.LERNEN),
+                    new Kachel(NOTIZEN, "Notizen", "To-dos und Notizen", MenueSymbol.NOTIZEN)),
+            Set.of(), Set.of("MODUL_MATERIAL", "MODUL_AUSFALL", "KALENDER_ABHAKEN", "ALLE_ABHAKEN"), Set.of());
+
+    /** Runde 10: ein neuer Schlüssel ohne eigene Zeile gilt als aus, wenn ALLE früheren Schlüssel gespeichert aus waren (keine Datenänderung). */
+    public static final Map<String, List<String>> FRUEHER = Map.of("PLANUNG", List.of("LERNEN", "PRODUKTIVITAET"));
 
     /** Block H: Gewicht, Schlaf, Fitness, Kalorien und BMI, Finanzen. Gesundheits- und Finanzdaten bleiben lokal. */
     // Schlüssel LEBEN bleibt (gespeicherte Einstellungen). Die Themen sind Reiter der Seite Lifestyle und stehen auch in der Liste der Leiste
     // (Hover klappt sie auf wie bei den anderen Gruppen); jedes öffnet die Seite beim passenden Reiter.
     public static final AppBereich LEBEN = new AppBereich("LEBEN", "Lifestyle", MenueSymbol.LEBEN, BereichText.LEBEN, true, NavigationsGruppe.LEBEN,
-            List.of(LIFESTYLE),
+            List.of(LIFESTYLE, FITNESS, GEWICHT, ERNAEHRUNG, SCHLAF, FINANZEN), // Runde 10: alles oder nichts, ein Schalter
             List.of(new Kachel(LIFESTYLE, "Lifestyle", "Sport, Gewicht, Schlaf, Finanzen", MenueSymbol.LEBEN)),
             Set.of(KOERPER), Set.of(), Set.of());
-
-    // Runde 9: die Teile von Lifestyle einzeln abschaltbar (Unterbereiche: gleiche Gruppe, brauchen LEBEN). Neue Schlüssel, keine Datenänderung.
-    public static final AppBereich SPORT = new AppBereich("SPORT", "Sport", MenueSymbol.LEBEN, BereichText.SPORT, true, NavigationsGruppe.LEBEN,
-            List.of(FITNESS), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
-    public static final AppBereich GEWICHT_BEREICH = new AppBereich("GEWICHT", "Gewicht", MenueSymbol.LEBEN, BereichText.GEWICHT, true,
-            NavigationsGruppe.LEBEN, List.of(GEWICHT, ERNAEHRUNG), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
-    public static final AppBereich SCHLAF_BEREICH = new AppBereich("SCHLAF", "Schlaf", MenueSymbol.LEBEN, BereichText.SCHLAF, true,
-            NavigationsGruppe.LEBEN, List.of(SCHLAF), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
-    public static final AppBereich FINANZEN_BEREICH = new AppBereich("FINANZEN", "Finanzen", MenueSymbol.LEBEN, BereichText.FINANZEN, true,
-            NavigationsGruppe.LEBEN, List.of(FINANZEN), List.of(), Set.of(), Set.of(), Set.of("LEBEN"));
 
     /**
      * Die Reihenfolge der Kacheln im Menü (drei Spalten, Zeile für Zeile; Wunsch des Nutzers). Fehlt eine (Bereich aus), rücken die anderen
@@ -83,8 +85,7 @@ public final class AppBereiche {
             LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_EINSAETZE);
 
     /** Das Register der App, in der Reihenfolge von Leiste, Kacheln und Schaltern. */
-    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, LERNEN, ARBEIT, PRODUKTIVITAET, LEBEN, SPORT, GEWICHT_BEREICH,
-            SCHLAF_BEREICH, FINANZEN_BEREICH);
+    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, PLANUNG, ARBEIT, LEBEN);
 
     private static List<AppBereich> register = STANDARD;
     private static Set<String> aus = Set.of();
@@ -117,6 +118,19 @@ public final class AppBereiche {
     /** Runde 9: der Bereich, unter dem ein Unterbereich steht; leer bei Hauptbereichen. */
     public static Optional<AppBereich> oberbereich(AppBereich bereich) {
         return register.stream().filter(b -> b != bereich && b.gruppe() == bereich.gruppe() && bereich.braucht().contains(b.schluessel())).findFirst();
+    }
+
+    /**
+     * Runde 10: ist ein Bereich gespeichert aus? Eigene Zeile gewinnt; ohne eigene Zeile aus, wenn alle früheren Schlüssel ({@link #FRUEHER})
+     * eine Zeile „0“ haben; sonst an. @param gespeichert Schlüssel ohne Präfix → gespeicherter Wert
+     */
+    public static boolean gespeichertAus(String schluessel, java.util.function.Function<String, Optional<String>> gespeichert) {
+        Optional<String> eigen = gespeichert.apply(schluessel);
+        if (eigen.isPresent()) {
+            return "0".equals(eigen.get());
+        }
+        List<String> alt = FRUEHER.getOrDefault(schluessel, List.of());
+        return !alt.isEmpty() && alt.stream().allMatch(k -> gespeichert.apply(k).map("0"::equals).orElse(false));
     }
 
     /** Die Namen der festen Bereiche (immer an). */
@@ -203,7 +217,15 @@ public final class AppBereiche {
 
     /** Sichtbar ist eine Seite ohne Bereich oder eine Seite eines wirksam eingeschalteten Bereichs. */
     public static boolean sichtbar(Navigationsziel ziel, Set<String> aus) {
-        return ziel == null || besitzer(ziel).map(b -> wirksamAn(b, aus)).orElse(true);
+        return ziel == null || besitzer(ziel).map(b -> wirksamAn(b, aus)).orElse(true) && seiteFrei(ziel, aus);
+    }
+
+    /** Runde 10: Seiten, die zusätzlich einen anderen Bereich brauchen (der Lern-Planer plant die Module des Studiums). */
+    static final Map<Navigationsziel, String> SEITE_BRAUCHT = Map.of(LERNPLANER, "STUDIUM");
+
+    private static boolean seiteFrei(Navigationsziel ziel, Set<String> aus) {
+        String braucht = SEITE_BRAUCHT.get(ziel);
+        return braucht == null || nachSchluessel(braucht).map(b -> wirksamAn(b, aus)).orElse(true);
     }
 
     /** Die Gruppe, in deren Liste die Seite steht (auch wenn ihr Bereich aus ist); null, wenn sie in keiner Liste steht. */
@@ -222,12 +244,13 @@ public final class AppBereiche {
     public static List<Navigationsziel> eintraege(NavigationsGruppe gruppe, Set<String> aus) {
         List<Navigationsziel> eintraege = new ArrayList<>();
         register.stream().filter(b -> b.gruppe().equals(gruppe) && wirksamAn(b, aus)).forEach(b -> eintraege.addAll(b.liste()));
+        eintraege.removeIf(z -> !seiteFrei(z, aus));
         return eintraege;
     }
 
     /** Die Kacheln des Menüs: die der wirksam eingeschalteten Bereiche, in der Reihenfolge des Registers. */
     public static List<Kachel> kacheln(Set<String> aus) {
-        return register.stream().filter(b -> wirksamAn(b, aus)).flatMap(b -> b.kacheln().stream())
+        return register.stream().filter(b -> wirksamAn(b, aus)).flatMap(b -> b.kacheln().stream()).filter(k -> seiteFrei(k.ziel(), aus))
                 .sorted(java.util.Comparator.comparingInt(k -> KACHEL_REIHENFOLGE.contains(k.ziel()) ? KACHEL_REIHENFOLGE.indexOf(k.ziel())
                         : KACHEL_REIHENFOLGE.size())).toList();
     }

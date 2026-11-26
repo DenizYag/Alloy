@@ -357,13 +357,13 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             private void stylen() {
                 // Ausgewählte Zeile (hellblau): dunkler, fetter Text.
                 setStyle("-fx-padding: 0 2 0 2;"
-                        + (isSelected() ? " -fx-text-fill: #0D2B45; -fx-font-weight: bold;" : ""));
+                        + (isSelected() ? " -fx-text-fill: -token-aktiv-text; -fx-font-weight: bold;" : ""));
             }
         });
 
-        TreeTableColumn<PlanerKnoten, PlanerKnoten> eingeplant = cpSpalte("Gepl.", "Eingeplant (" + Leistungseinheit.name() + ")", "#1565c0", "#0D47A1",
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> eingeplant = cpSpalte("Gepl.", "Eingeplant (" + Leistungseinheit.name() + ")", "-token-akzent", "-token-akzent",
                 PlanerKnoten::eingeplanteCp);
-        TreeTableColumn<PlanerKnoten, PlanerKnoten> bestanden = cpSpalte("Best.", "Bestanden (" + Leistungseinheit.name() + ")", "#2e7d32", "#1B5E20",
+        TreeTableColumn<PlanerKnoten, PlanerKnoten> bestanden = cpSpalte("Best.", "Bestanden (" + Leistungseinheit.name() + ")", "-konto-plus", "-konto-plus",
                 PlanerKnoten::bestandeneCp);
 
         baum.getColumns().add(warn);
@@ -414,9 +414,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         boolean aktuell = !zeile.isEmpty() && k != null && k.art() == Art.SEMESTER
                 && k.semester() == studiengang.getAktuellesSemester();
         // Feste Auswahlfarbe (auch ohne Fokus): hellblau mit dunklem Text in den Zellen.
-        String auswahl = "#BBDEFB";
+        String auswahl = "-gruppe-aktuell-grund";
         if (aktuell) {
-            String grund = zeile.isSelected() ? auswahl : "#E3F2FD";
+            String grund = zeile.isSelected() ? auswahl : "-gruppe-aktuell-grund";
             stil += " -fx-font-weight: bold; -fx-background-color: linear-gradient(to right,"
                     + " #1976D2 0px, #1976D2 4px, " + grund + " 4px, " + grund + " 100%);";
         } else if (!zeile.isEmpty() && zeile.isSelected()) {
@@ -1018,7 +1018,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 super.updateItem(z, leer);
                 setText(leer || z == null ? null : z.versuchText());
                 boolean letzter = !leer && z != null && z.warnstufe() == Warnstufe.LETZTER_VERSUCH;
-                setStyle(letzter ? "-fx-text-fill: #e65100; -fx-font-weight: bold;" : "");
+                setStyle(letzter ? "-fx-text-fill: -token-hinweis; -fx-font-weight: bold;" : "");
                 setTooltip(letzter ? TooltipFabrik.geteilt("Letzter möglicher Versuch") : null);
             }
         });

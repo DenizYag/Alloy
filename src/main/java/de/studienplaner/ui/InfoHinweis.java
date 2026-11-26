@@ -67,8 +67,8 @@ final class InfoHinweis {
         inhalt.setWrapText(true);
         inhalt.setMaxWidth(TEXT_BREITE);
         inhalt.setPadding(new Insets(8, 10, 8, 10));
-        inhalt.setStyle("-fx-background-color: white; -fx-border-color: " + BLAU + "; -fx-border-radius: 4;"
-                + " -fx-background-radius: 4; -fx-text-fill: #212121; -fx-font-size: 12px;");
+        inhalt.setStyle("-fx-background-color: -token-flaeche; -fx-border-color: " + BLAU + "; -fx-border-radius: 4;"
+                + " -fx-background-radius: 4; -fx-text-fill: -token-text-grau; -fx-font-size: 12px;");
         fenster.getContent().add(inhalt);
         // Das Fenster schließt, wenn die Maus es verlässt.
         inhalt.setOnMouseExited(e -> fenster.hide());
@@ -91,7 +91,7 @@ final class InfoHinweis {
     static HBox zeile(String text) {
         Label label = new Label(text);
         label.setWrapText(true);
-        label.setStyle("-fx-font-size: 12px; -fx-text-fill: #616161;");
+        label.setStyle("-fx-font-size: 12px; -fx-text-fill: -token-text-grau;");
         label.setMaxWidth(Double.MAX_VALUE);
         label.setMinHeight(Region.USE_PREF_SIZE); // nie mit "…" abgeschnitten: die Höhe folgt dem umgebrochenen Text
         HBox.setHgrow(label, Priority.ALWAYS);

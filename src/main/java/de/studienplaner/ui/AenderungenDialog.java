@@ -31,6 +31,7 @@ final class AenderungenDialog {
         ButtonType verwerfen = new ButtonType("Verwerfen", ButtonBar.ButtonData.NO);
         ButtonType zurueck = new ButtonType("Zurück", ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, VERWERFEN_TEXT, verwerfen, zurueck);
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         abfrage.setTitle(VERWERFEN_TITEL);
         abfrage.setHeaderText(null);
         ((Button) abfrage.getDialogPane().lookupButton(verwerfen)).setDefaultButton(false);
@@ -45,6 +46,7 @@ final class AenderungenDialog {
         ButtonType verwerfen = new ButtonType("Verwerfen", ButtonBar.ButtonData.NO);
         ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, TEXT, speichern, verwerfen, abbrechen);
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         abfrage.setTitle(TITEL);
         abfrage.setHeaderText(null);
         ((Button) abfrage.getDialogPane().lookupButton(speichern)).setDefaultButton(true);

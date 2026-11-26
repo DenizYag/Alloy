@@ -102,7 +102,9 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         kontoWeg.setOnAction(e -> kontoLoeschen());
         kontoWeg.disableProperty().bind(konto.valueProperty().isNull().or(konto.valueProperty().isEqualTo(ALLE_KONTEN)));
         // Runde 9: eigene Konten mit IBAN-Teil (daran erkennt der Import Umbuchungen)
-        Button konten = Formularbausteine.symbolKnopf(Symbole.EINSTELLUNGEN, "Deine Konten und ihr IBAN-Teil (für Umbuchungen)", "zahnrad-knopf");
+        // Runde 10 (2.2): ein normaler Knopf mit Text statt eines kleinen Zahnrads
+        Button konten = new Button(Symbole.EINSTELLUNGEN + " Konten");
+        konten.setTooltip(TooltipFabrik.neu("Eigene Konten und IBAN-Teil"));
         konten.setOnAction(e -> KontenFenster.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, this::neuLaden));
         HBox oben = new HBox(8, LebenBausteine.kopf("Finanzen", null), luecke, konto, kontoWeg, konten);
         oben.setAlignment(Pos.TOP_LEFT);
@@ -306,7 +308,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             super.updateItem(wert, leer);
             Buchung b = leer || getTableRow() == null ? null : getTableRow().getItem();
             setText(b == null ? null : wert);
-            setTooltip(b == null ? null : TooltipFabrik.neu(text(b) + (b.monatlich() ? "\n↻ wiederholt sich jeden Monat" : "")));
+            setTooltip(b == null ? null : TooltipFabrik.neu(text(b) + (b.monatlich() ? "\n↻ wiederholt sich jeden Monat" : "")
+                    + (FinanzKategorien.zaehlt(b) ? "" : "\n" + Symbole.UMBUCHUNG + " Umbuchung oder Sparen: zählt nicht als Einnahme oder Ausgabe")));
         }
     }
 

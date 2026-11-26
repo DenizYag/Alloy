@@ -143,6 +143,7 @@ final class DatenOrdnerDialog {
 
     private static Optional<ButtonType> frage(String titel, String text, ButtonType... knoepfe) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, text, knoepfe);
+        Formularbausteine.stylen(alert.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         alert.setTitle(titel);
         alert.setHeaderText(null);
         alert.getDialogPane().getStylesheets().add(DatenOrdnerDialog.class.getResource("/studienplaner.css").toExternalForm());

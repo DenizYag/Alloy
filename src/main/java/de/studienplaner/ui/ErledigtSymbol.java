@@ -59,7 +59,7 @@ final class ErledigtSymbol extends StackPane {
             getChildren().addAll(kreis, new javafx.scene.Group(haken));
         } else {
             kreis.setFill(Color.web("#FFFFFF", 0.15));
-            kreis.setStroke(Color.web(randFarbe));
+            kreis.setStroke(Tokenfarbe.farbe(randFarbe));
             kreis.setStrokeWidth(1.3);
             getChildren().add(kreis);
         }

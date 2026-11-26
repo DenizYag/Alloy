@@ -128,8 +128,15 @@ class PlatzhalterDropdownBildTest {
                     var rand = inhalt.sceneToLocal(zelle.localToScene(zelle.getBoundsInLocal()));
                     PixelReader px = bild.getPixelReader();
                     Color grund = px.getColor((int) rand.getMaxX() - 6, (int) (rand.getMinY() + rand.getHeight() / 2));
-                    assertThat(grund.getBlue() - grund.getRed()).as("kein Blau (Maus: " + maus + ")").isLessThan(0.05);
-                    assertThat(Math.abs(grund.getRed() - Color.web("#EEEEEE").getRed())).as("hellgrau").isLessThan(0.02);
+                    // Runde 10 (Anforderung geändert): alle dunklen Flächen sind violett getönt (Blau > Rot); Blau/Cyan der Auswahl
+                    // erkennt man an Grün über Rot (-zeile-auswahl, -token-aktiv-grund), das Violett der Flächen nicht.
+                    assertThat(grund.getGreen() - grund.getRed()).as("kein Blau (Maus: " + maus + ")").isLessThan(0.05);
+                    Color auswahl = Tokenfarbe.von("-zeile-auswahl");
+                    assertThat(auswahl.getGreen() - auswahl.getRed()).as("die Prüfung erkennt das Auswahl-Blau").isGreaterThanOrEqualTo(0.05);
+                    // Runde 10 (Anforderung geändert): "grau" ist die neutrale dunkle Fläche -token-hover statt Hellgrau #EEEEEE
+                    Color grau = Tokenfarbe.von("-token-hover");
+                    assertThat(Math.abs(grund.getRed() - grau.getRed()) + Math.abs(grund.getGreen() - grau.getGreen())
+                            + Math.abs(grund.getBlue() - grau.getBlue())).as("graue Fläche").isLessThan(0.06);
                     Color text = (Color) zelle.getTextFill();
                     assertThat(kontrast(text, grund)).as("Kontrast").isGreaterThanOrEqualTo(4.5);
                     // wirklich gezeichnet: im Zellbereich liegen dunkle Textpixel

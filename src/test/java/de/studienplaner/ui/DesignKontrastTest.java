@@ -1,0 +1,57 @@
+package de.studienplaner.ui;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Runde 10 (Teil 9): Kontrast aller Text-/Flächen-Paare des dunklen Design-Systems nach WCAG, gelesen aus dem einen {@code .root}-Block
+ * von studienplaner.css (ohne JavaFX-Start). Normaler Text mindestens 4,5 : 1.
+ */
+class DesignKontrastTest {
+
+    /** Text-Token, Flächen-Token. */
+    private static final List<String[]> PAARE = List.of(
+            new String[] {"-token-text", "-token-flaeche"},
+            new String[] {"-token-text-grau", "-token-flaeche"},
+            new String[] {"-token-text", "-token-hover"},
+            new String[] {"-token-text-grau", "-token-hover"},
+            new String[] {"-token-aktiv-text", "-token-flaeche"},
+            new String[] {"-token-aktiv-text", "-token-aktiv-grund"},
+            new String[] {"-token-hinweis", "-token-flaeche"},
+            new String[] {"-token-fehler", "-token-flaeche"},
+            new String[] {"-konto-plus", "-token-flaeche"},
+            new String[] {"-konto-minus", "-token-flaeche"},
+            new String[] {"-token-text", "-zeile-auswahl"},
+            new String[] {"-token-text", "-karte-plus"},
+            new String[] {"-token-text", "-karte-minus"},
+            new String[] {"-gruppe-frueher-text", "-gruppe-frueher-grund"},
+            new String[] {"-gruppe-aktuell-text", "-gruppe-aktuell-grund"},
+            new String[] {"-gruppe-gewaehlt-text", "-gruppe-gewaehlt-grund"},
+            new String[] {"-token-text", "-monat-frueher-grund"},
+            new String[] {"-token-text", "-monat-aktuell-grund"},
+            new String[] {"-knopf-grau-text", "-knopf-grau-grund"},
+            new String[] {"-token-text", "-sprechblase-grund"},
+            new String[] {"-token-text-auf-hell", "-token-akzent"},
+            new String[] {"-token-text-auf-hell", "-token-fehler"},
+            new String[] {"-token-text-auf-hell", "-token-hinweis"},
+            new String[] {"-token-text-auf-hell", "-kal-vorlesung"},
+            new String[] {"-token-text-auf-hell", "-kal-klausur"},
+            new String[] {"-token-text-auf-hell", "-kal-sport"});
+
+    @Test
+    void jedesPaarIstLesbar() {
+        for (String[] p : PAARE) {
+            double k = KontrastHilfe.kontrast(Tokenfarbe.hex(p[0]), Tokenfarbe.hex(p[1]));
+            assertThat(k).as(p[0] + " auf " + p[1]).isGreaterThanOrEqualTo(4.5);
+        }
+    }
+
+    @Test
+    void dieFlaecheIstDunkelUndDerTextHell() {
+        assertThat(KontrastHilfe.helligkeit(Tokenfarbe.hex("-token-flaeche"))).isLessThan(0.1);
+        assertThat(KontrastHilfe.helligkeit(Tokenfarbe.hex("-token-text"))).isGreaterThan(0.8);
+    }
+}

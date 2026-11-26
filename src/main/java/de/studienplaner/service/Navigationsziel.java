@@ -8,7 +8,6 @@ package de.studienplaner.service;
  */
 public enum Navigationsziel {
     MENUE(NavigationText.MENUE, true),
-    STUDIENGANG("Studiengang", true), // Runde 9: Zahlen des Studiums (Gesamt-{LP}, Regelstudienzeit, Versuche, Wunschnote)
     MODULBEREICHE("Modulbereiche", true),
     MODULE("Module", true),
     KLAUSUREN("Klausurübersicht", true),

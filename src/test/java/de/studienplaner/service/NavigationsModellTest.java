@@ -12,8 +12,9 @@ class NavigationsModellTest {
     @Test
     void esGibtDreiGruppenMitHoechstensSiebenEintraegen() {
         // Block G/H: dazu Produktivität und Leben
+        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(NavigationsModell.gruppen()).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG,
-                NavigationsGruppe.ARBEIT, NavigationsGruppe.PRODUKTIVITAET, NavigationsGruppe.LEBEN);
+                NavigationsGruppe.ARBEIT, NavigationsGruppe.LEBEN);
         for (NavigationsGruppe gruppe : NavigationsGruppe.values()) {
             assertThat(gruppe.eintraege()).as(gruppe.getTitel()).isNotEmpty().hasSizeLessThanOrEqualTo(7);
         }
@@ -23,14 +24,17 @@ class NavigationsModellTest {
     void dieGruppenHabenDieEintraegeDesPlans() {
         // Block E (E1): Der Klausur-Planer und der Semester-Planer gehören zu Studium; Planung teilen sich Kalender (fest) und Lernen.
         // Runde 9 (Anforderung geändert): zuerst die neue Seite „Studiengang“
-        assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.STUDIENGANG, Navigationsziel.MODULBEREICHE,
+        // Runde 10 (Anforderung geändert): keine Seite „Studiengang“ mehr, die Zahlen stehen in Stammdaten › Studium
+        assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.MODULBEREICHE,
                 Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PLANER, Navigationsziel.PROGNOSE,
                 Navigationsziel.SEMESTERPLANER);
-        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.LERNPLANER);
+        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
+        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.LERNPLANER,
+                Navigationsziel.NOTIZEN, Navigationsziel.LERN_TIMER);
         assertThat(NavigationsGruppe.ARBEIT.eintraege()).containsExactly(Navigationsziel.ARBEIT_EINSAETZE,
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO);
         assertThat(NavigationsGruppe.values().stream().map(NavigationsGruppe::getTitel))
-                .containsExactly("Studium", "Planung", "Arbeit", "Produktivität", "Lifestyle"); // Block G, H; „Leben“ heißt seit 17.11.2026 Lifestyle
+                .containsExactly("Studium", "Planung", "Arbeit", "Lifestyle"); // Block G, H; „Leben“ heißt seit 17.11.2026 Lifestyle
     }
 
     @Test

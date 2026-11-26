@@ -13,6 +13,8 @@ import javafx.application.Application;
 public class Launcher {
 
     public static void main(String[] args) {
+        // Runde 10: die Startanimation läuft als Preloader, während Spring startet
+        System.setProperty("javafx.preloader", "de.studienplaner.ui.StartAnimation");
         Application.launch(StudienplanerFx.class, args);
     }
 }

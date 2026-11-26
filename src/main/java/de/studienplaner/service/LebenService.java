@@ -932,8 +932,29 @@ public class LebenService {
     public List<VermoegenTipps.Tipp> vermoegenTipps(Long profilId, String konto, List<PlanZeile> sparplaene) {
         List<LebenRechnung.Buchung> b = buchungen(profilId, konto);
         java.time.YearMonth jetzt = java.time.YearMonth.from(heute());
-        return VermoegenTipps.tipps(FinanzMuster.schnitt(b, jetzt, 3), FinanzMuster.gespart(b, jetzt, 3), FinanzMuster.wiederkehrend(b, heute()), sparplaene,
+        // Runde 10: BAföG, Kindergeld, Unterhalt aus den Stammdaten, wenn sie nicht im Kontoauszug stehen
+        FinanzMuster.Schnitt schnitt = ZusatzEinnahmen.mit(FinanzMuster.schnitt(b, jetzt, 3), zusatzEinnahmen(profilId));
+        return VermoegenTipps.tipps(schnitt, FinanzMuster.gespart(b, jetzt, 3), FinanzMuster.wiederkehrend(b, heute()), sparplaene,
                 plaene(profilId, KREDIT).stream().map(PlanZeile::kredit).toList(), stammdaten(profilId), heute().getYear());
+    }
+
+    /** Runde 10 (4.6): bei Kredite der später zurückzuzahlende Teil des BAföG als Hinweis; leer ohne BAföG. */
+    @Transactional(readOnly = true)
+    public Optional<String> bafoegDarlehenText(Long profilId) {
+        Stammdaten.Mehr m = stammdaten(profilId).mehr();
+        if (m.bafoegBetrag() == null || m.bafoegBetrag() <= 0) {
+            return Optional.empty();
+        }
+        double darlehen = m.bafoegBetrag() * m.darlehenProzent() / 100;
+        return Optional.of("BAföG: davon " + FinanzPrognose.euro(darlehen) + " je Monat als Darlehen. Zurück zahlst du später höchstens "
+                + FinanzPrognose.euro(SteuerWerte.foerderung(heute().getYear()).bafoegDeckel()) + ", zinslos, ab fünf Jahre nach der"
+                + " Förderungshöchstdauer.");
+    }
+
+    /** Runde 10: Einnahmen je Monat aus den Stammdaten, die nicht im Kontoauszug stehen ({@link ZusatzEinnahmen}, eine Regel). */
+    @Transactional(readOnly = true)
+    public BigDecimal zusatzEinnahmen(Long profilId) {
+        return ZusatzEinnahmen.jeMonat(stammdaten(profilId), buchungen(profilId), heute());
     }
 
     public List<String> konten(Long profilId) {
@@ -954,12 +975,23 @@ public class LebenService {
         java.util.Collection<String> eigene = kontoIbanTeile(profilId).values();
         List<LebenRechnung.Buchung> bisher = buchungen(profilId); // Runde 7: Vorbilder für Fix und Bündel
         Set<String> vorhanden = new HashSet<>();
+        Map<String, FinanzEintrag> schonDa = new java.util.HashMap<>();
         finanzen.findByStudiengangId(profilId).stream().filter(f -> k.equals(f.getKonto()) && f.getImportSchluessel() != null)
-                .forEach(f -> vorhanden.add(f.getImportSchluessel()));
+                .forEach(f -> {
+                    vorhanden.add(f.getImportSchluessel());
+                    schonDa.put(f.getImportSchluessel(), f);
+                });
         int neu = 0;
         int doppelt = 0;
         for (KontoauszugLeser.Buchung b : liste) {
             if (b.betrag().abs().compareTo(BETRAG_MAX) > 0 || !vorhanden.add(b.schluessel())) {
+                // Runde 10 (1.3): eine schon vorhandene Zeile (Altbestand ohne IBAN-Teil) erkennt die Umbuchung beim erneuten Import
+                FinanzEintrag alt = schonDa.get(b.schluessel());
+                if (alt != null && !alt.isKategorieVonHand() && Umbuchungen.eigenes(b.ibanTeil(), eigene)
+                        && !FinanzKategorien.UMBUCHUNG.equalsIgnoreCase(alt.getRubrik())) {
+                    rubrikSetzen(alt, FinanzKategorien.UMBUCHUNG);
+                    finanzen.save(alt);
+                }
                 doppelt++;
                 continue;
             }
@@ -1045,7 +1077,45 @@ public class LebenService {
                 .filter(x -> x.getSchluessel().equalsIgnoreCase(konto)).toList());
         Optional<String> teil = Umbuchungen.teil(eingabe);
         teil.ifPresent(t -> merker.save(new de.studienplaner.model.FinanzMerker(profilId, de.studienplaner.model.FinanzMerker.KONTO_IBAN, konto, t)));
-        return umbuchungenAbgleichen(profilId);
+        return bestandAbgleichen(profilId);
+    }
+
+    /** Merker (DATEN_, bleibt beim Zurücksetzen): der Altbestand wurde einmal abgeglichen. */
+    static final String ABGLEICH_MERKER = "UMBUCHUNG_ABGLEICH_V1";
+
+    /**
+     * Runde 10 (1.3): beim ersten Öffnen von Finanzen nach dem Update einmal {@link #bestandAbgleichen}; danach nie wieder von selbst
+     * (bei jeder Änderung der Konten und mit „Neu prüfen“ läuft er erneut). @return geänderte Buchungen
+     */
+    public int finanzenGeoeffnet(Long profilId) {
+        if (einstellungen.datenLesen(profilId, ABGLEICH_MERKER).isPresent()) {
+            return 0;
+        }
+        int n = bestandAbgleichen(profilId);
+        einstellungen.datenSetzen(profilId, ABGLEICH_MERKER, "1");
+        return n;
+    }
+
+    /**
+     * Runde 10 (1.3): gleicht alle Buchungen ab, auch alte ohne IBAN-Teil. Erst die Textregeln (Umbuchung, Übertrag, Sparplan, Depot) für
+     * Buchungen, deren Kategorie die App selbst gesetzt hat (nie von Hand, nie eine gelernte Entscheidung), dann die Paare aus
+     * Gegenbuchungen ({@link #umbuchungenAbgleichen}: eindeutig still, sonst Vorschlag). @return geänderte Buchungen
+     */
+    public int bestandAbgleichen(Long profilId) {
+        Map<String, String> gelernt = gelernteKategorien(profilId);
+        int n = 0;
+        for (FinanzEintrag f : finanzen.findByStudiengangId(profilId)) {
+            String t = f.getNotiz() == null || f.getNotiz().isBlank() ? f.getRubrik() : f.getNotiz();
+            String regel = KontoauszugLeser.rubrik(t);
+            boolean zaehltNicht = FinanzKategorien.UMBUCHUNG.equals(regel) || FinanzKategorien.SPAREN.equals(regel);
+            if (zaehltNicht && !f.isKategorieVonHand() && !regel.equalsIgnoreCase(f.getRubrik())
+                    && FinanzKategorien.vorschlag(t, gelernt).isEmpty()) {
+                rubrikSetzen(f, regel);
+                finanzen.save(f);
+                n++;
+            }
+        }
+        return n + umbuchungenAbgleichen(profilId);
     }
 
     /** War die Kategorie automatisch (feste Regel, „Sonstiges“ oder gelernt)? Eine Entscheidung von Hand ändert die App nie. */

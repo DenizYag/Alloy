@@ -69,6 +69,9 @@ final class OnboardingFenster implements EntwurfAblauf {
     final TextField studiengang = new TextField();
     final ComboBox<Abschluss> abschluss = new ComboBox<>(FXCollections.observableArrayList(Abschluss.values()));
     final TextField hochschule = new TextField();
+    // Runde 10 (Prüfung 26.11.): ohne diese beiden gibt es kein Studium (Module blieben gesperrt); bei Bereich Studium Pflicht
+    final TextField gesamtLp = new TextField();
+    final TextField regelstudienzeit = new TextField();
     final ComboBox<Stammdaten.Beschaeftigung> job = new ComboBox<>(FXCollections.observableArrayList(Stammdaten.Beschaeftigung.values()));
     final ComboBox<Integer> steuerklasse = new ComboBox<>(FXCollections.observableArrayList(1, 2, 3, 4, 5, 6));
     final ComboBox<Stammdaten.Familienstand> familienstand = new ComboBox<>(FXCollections.observableArrayList(Stammdaten.Familienstand.values()));
@@ -118,7 +121,9 @@ final class OnboardingFenster implements EntwurfAblauf {
         name.setPromptText("Pflicht");
         studiengang.setPromptText("z. B. Informatik");
         groesse.setPromptText("z. B. 178");
-        for (TextField f : List.of(name, studiengang, hochschule, groesse)) {
+        gesamtLp.setPromptText("z. B. 180");
+        regelstudienzeit.setPromptText("z. B. 6");
+        for (TextField f : List.of(name, studiengang, hochschule, groesse, gesamtLp, regelstudienzeit)) {
             f.textProperty().addListener((o, a, b) -> aenderung());
         }
         geburtsdatum.valueProperty().addListener((o, a, b) -> aenderung());
@@ -177,8 +182,8 @@ final class OnboardingFenster implements EntwurfAblauf {
         if (s == 0 && gewaehlt.isEmpty()) {
             return "Wähle mindestens einen Bereich.";
         }
-        if (s >= 1 && (name.getText() == null || name.getText().isBlank())) {
-            return "Gib deinen Namen ein.";
+        if (s >= 1 && !pflichtFehler().isEmpty()) {
+            return pflichtFehler().get(0).text();
         }
         if (s >= 1 && !groesse.getText().isBlank() && Formularbausteine.optionaleZahlSicher(groesse.getText()) == null) {
             return "Die Größe ist eine ganze Zahl in cm.";
@@ -188,6 +193,35 @@ final class OnboardingFenster implements EntwurfAblauf {
 
     private void pruefen() {
         weiter.setFehler(sperrgrund(schritt));
+        if (schritt == 1) {
+            FehlerKonzept.anwenden(List.of(name, studiengang, gesamtLp, regelstudienzeit), pflichtFehler(), null);
+        }
+    }
+
+    /** Runde 10 (Prüfung 26.11.): Pflichtfelder mit Blase am Feld: der Name; mit Bereich Studium auch Studiengang, Gesamt-Punkte, Regelstudienzeit. */
+    private List<Sprechblase.Ziel> pflichtFehler() {
+        List<Sprechblase.Ziel> ziele = new java.util.ArrayList<>();
+        if (name.getText() == null || name.getText().isBlank()) {
+            ziele.add(new Sprechblase.Ziel(name, de.studienplaner.service.ProfilText.PFLICHT_NAME));
+        }
+        if (Abschnitt.STUDIUM.sichtbarBei(gewaehlt)) {
+            if (studiengang.getText().isBlank()) {
+                ziele.add(new Sprechblase.Ziel(studiengang, de.studienplaner.service.ProfilText.PFLICHT_STUDIENGANG));
+            }
+            Integer g = Formularbausteine.optionaleZahlSicher(gesamtLp.getText());
+            if (g == null || g < 1 || g > 1000) {
+                ziele.add(new Sprechblase.Ziel(gesamtLp, de.studienplaner.service.ProfilText.pflichtGesamt()));
+            }
+            Integer r = Formularbausteine.optionaleZahlSicher(regelstudienzeit.getText());
+            if (r == null || r < 1 || r > de.studienplaner.service.Studienverlauf.MAX_SEMESTER) {
+                ziele.add(new Sprechblase.Ziel(regelstudienzeit, de.studienplaner.service.ProfilText.PFLICHT_REGELSTUDIENZEIT));
+            }
+        }
+        return ziele;
+    }
+
+    List<Node> pflichtFehlerFuerTest() {
+        return pflichtFehler().stream().map(Sprechblase.Ziel::feld).toList();
     }
 
     private Node schrittBereiche() {
@@ -211,6 +245,8 @@ final class OnboardingFenster implements EntwurfAblauf {
             z = zeile(g, z, "Studiengang", studiengang);
             z = zeile(g, z, "Abschluss", abschluss);
             z = zeile(g, z, "Hochschule", hochschule);
+            z = zeile(g, z, de.studienplaner.service.Leistungseinheit.text("Gesamt-{LP}"), gesamtLp);
+            z = zeile(g, z, "Regelstudienzeit (Semester)", regelstudienzeit);
         }
         if (Abschnitt.ARBEIT.sichtbarBei(gewaehlt)) {
             z = zeile(g, z, "Job", job);
@@ -224,7 +260,10 @@ final class OnboardingFenster implements EntwurfAblauf {
             zeile(g, z, "Geschlecht", geschlecht);
         }
         return new VBox(12, Formularbausteine.ueberschrift("Ein paar Angaben"),
-                Formularbausteine.grauerText("Nur der Name ist Pflicht. Alles Weitere jederzeit unter Einstellungen › Stammdaten."), g);
+                Formularbausteine.grauerText(Abschnitt.STUDIUM.sichtbarBei(gewaehlt)
+                        ? "Pflicht: dein Name und für das Studium Studiengang, Gesamt-Punkte und Regelstudienzeit. Alles Weitere jederzeit unter"
+                        + " Einstellungen › Stammdaten."
+                        : "Nur der Name ist Pflicht. Alles Weitere jederzeit unter Einstellungen › Stammdaten."), g);
     }
 
     private static int zeile(GridPane g, int z, String titel, Node feld) {
@@ -241,17 +280,17 @@ final class OnboardingFenster implements EntwurfAblauf {
         box.getChildren().add(new Label("Name: " + name.getText().strip()));
         box.getChildren().add(new Label("Bereiche: " + String.join(", ", BereicheAbschnitt.mitUnterbereichen().stream()
                 .filter(b -> gewaehlt.contains(b.schluessel())).map(b -> b.name()).toList())));
-        if (Abschnitt.STUDIUM.sichtbarBei(gewaehlt)) {
-            box.getChildren().add(Formularbausteine.grauerText("Dein Studium (Gesamt-Punkte, Regelstudienzeit) legst du danach unter Studium ›"
-                    + " Studiengang an."));
-        }
         return box;
     }
 
     private void weiter() {
         String grund = sperrgrund(schritt);
         if (grund != null) {
-            FehlerKonzept.amKnopf(grund, weiter);
+            if (schritt == 1 && !pflichtFehler().isEmpty()) {
+                FehlerKonzept.zeigen(pflichtFehler(), weiter); // Blase an jedem fehlenden Feld
+            } else {
+                FehlerKonzept.amKnopf(grund, weiter);
+            }
             return;
         }
         if (schritt < SCHRITTE - 1) {
@@ -280,6 +319,10 @@ final class OnboardingFenster implements EntwurfAblauf {
                 studiengaenge.studienangabenSetzen(p.getId(), name.getText(), studiengang.getText(), abschluss.getValue(),
                         hochschule.getText().isBlank() ? null : hochschule.getText().strip(), null, null);
             }
+            if (Abschnitt.STUDIUM.sichtbarBei(gewaehlt)) { // Runde 10: mit den Pflichtangaben ist das Studium gleich angelegt
+                studiengaenge.studienzahlenSetzen(p.getId(), Formularbausteine.optionaleZahlSicher(gesamtLp.getText()),
+                        Formularbausteine.optionaleZahlSicher(regelstudienzeit.getText()), null, null);
+            }
             leben.stammdatenSetzen(p.getId(), s);
             Integer cm = Formularbausteine.optionaleZahlSicher(groesse.getText());
             if (cm != null || geschlecht.getValue() != null) {
@@ -294,6 +337,10 @@ final class OnboardingFenster implements EntwurfAblauf {
             return neu;
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amKnopf(falsch.getMessage(), weiter);
+            return null;
+        } catch (RuntimeException gescheitert) {
+            // nie still: ohne Meldung sah es aus, als täte „Profil erstellen“ nichts
+            FehlerKonzept.amKnopf("Das Profil ließ sich nicht speichern. Versuch es noch einmal.", weiter);
             return null;
         }
     }

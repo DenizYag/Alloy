@@ -16,7 +16,118 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
                          Integer steuerklasse, Krankenversicherung kv, String kasse, Double zusatzbeitrag, Double pkvBeitrag, Boolean rentenpflicht,
                          Studium studium, Studienart studienart, Beschaeftigung beschaeftigung, Double bruttoJahr, String wohnort, Double kmUni,
                          Double kmArbeit, Verkehrsmittel verkehrsmittel, Integer uniTage, Integer arbeitsTage, Integer homeofficeTage,
-                         Double semesterbeitrag, Boolean bafoeg, Double lohnsteuerEinbehalten, Boolean bruttoVonHand) {
+                         Double semesterbeitrag, Boolean bafoeg, Double lohnsteuerEinbehalten, Boolean bruttoVonHand, Mehr mehr) {
+
+    /** Runde 10: nie null (ohne Angaben {@link Mehr#LEER}). */
+    public Stammdaten {
+        mehr = mehr == null ? Mehr.LEER : mehr;
+    }
+
+    /** Ohne die Angaben aus Runde 10 ({@link Mehr}). */
+    public Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, Integer kinder, Bundesland bundesland, Boolean kirchensteuer,
+                      Integer steuerklasse, Krankenversicherung kv, String kasse, Double zusatzbeitrag, Double pkvBeitrag, Boolean rentenpflicht,
+                      Studium studium, Studienart studienart, Beschaeftigung beschaeftigung, Double bruttoJahr, String wohnort, Double kmUni,
+                      Double kmArbeit, Verkehrsmittel verkehrsmittel, Integer uniTage, Integer arbeitsTage, Integer homeofficeTage,
+                      Double semesterbeitrag, Boolean bafoeg, Double lohnsteuerEinbehalten, Boolean bruttoVonHand) {
+        this(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag, rentenpflicht, studium,
+                studienart, beschaeftigung, bruttoJahr, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage, homeofficeTage, semesterbeitrag,
+                bafoeg, lohnsteuerEinbehalten, bruttoVonHand, Mehr.LEER);
+    }
+
+    /**
+     * Runde 10: Angaben, die etwas speisen (nichts doppelt): Wohnsituation (BAföG-Wohnpauschale, Tipps), BAföG mit Betrag, Ende der
+     * Bewilligung, Darlehensanteil und Förderungshöchstdauer (Einnahme, Warnungen, Kredite), Notgroschen in Monaten (Vermögensaufbau),
+     * Kindergeld und Unterhalt (Einnahmen, wenn nicht im Kontoauszug), Ernährungsform und Unverträglichkeiten (Anzeige bei Ernährung),
+     * Schlafziel (Schlafschuld). Gesundheitsangaben bleiben lokal und kommen nie in Logs.
+     */
+    public record Mehr(Wohnsituation wohnsituation, Double bafoegBetrag, LocalDate bafoegBis, Integer bafoegDarlehen, Integer bafoegHoechstdauer,
+                       Integer notgroschenMonate, Boolean kindergeld, Double unterhalt, Ernaehrung ernaehrung, String unvertraeglich,
+                       Double schlafziel) {
+
+        public static final Mehr LEER = new Mehr(null, null, null, null, null, null, null, null, null, null, null);
+        /** Standard, wenn nichts angegeben ist (Tooltip): die Hälfte ist Darlehen; Notgroschen drei Monate; Schlaf acht Stunden. */
+        public static final int DARLEHEN_STANDARD = 50;
+        public static final int NOTGROSCHEN_STANDARD = 3;
+        public static final double SCHLAF_STANDARD = 8;
+
+        public int darlehenProzent() {
+            return bafoegDarlehen == null ? DARLEHEN_STANDARD : bafoegDarlehen;
+        }
+
+        public int notgroschen() {
+            return notgroschenMonate == null ? NOTGROSCHEN_STANDARD : notgroschenMonate;
+        }
+
+        public double schlafStunden() {
+            return schlafziel == null ? SCHLAF_STANDARD : schlafziel;
+        }
+
+        Optional<String> fehler() {
+            if (bafoegBetrag != null && (bafoegBetrag < 0 || bafoegBetrag > 2000)) {
+                return Optional.of("BAföG liegt zwischen 0 und 2.000 € im Monat.");
+            }
+            if (bafoegDarlehen != null && (bafoegDarlehen < 0 || bafoegDarlehen > 100)) {
+                return Optional.of("Der Darlehensanteil liegt zwischen 0 und 100 %.");
+            }
+            if (bafoegHoechstdauer != null && (bafoegHoechstdauer < 1 || bafoegHoechstdauer > 20)) {
+                return Optional.of("Die Förderungshöchstdauer liegt zwischen 1 und 20 Semestern.");
+            }
+            if (notgroschenMonate != null && (notgroschenMonate < 0 || notgroschenMonate > 24)) {
+                return Optional.of("Notgroschen: 0 bis 24 Monate.");
+            }
+            if (unterhalt != null && (unterhalt < 0 || unterhalt > 10_000)) {
+                return Optional.of("Der Unterhalt liegt zwischen 0 und 10.000 € im Monat.");
+            }
+            if (schlafziel != null && (schlafziel < 4 || schlafziel > 12)) {
+                return Optional.of("Das Schlafziel liegt zwischen 4 und 12 Stunden.");
+            }
+            if (unvertraeglich != null && unvertraeglich.strip().length() > 120) {
+                return Optional.of("Unverträglichkeiten: höchstens 120 Zeichen.");
+            }
+            return Optional.empty();
+        }
+
+        void inTexte(Map<String, String> m) {
+            m.put("WOHNSITUATION", t(wohnsituation));
+            m.put("BAFOEG_BETRAG", t(bafoegBetrag));
+            m.put("BAFOEG_BIS", t(bafoegBis));
+            m.put("BAFOEG_DARLEHEN", t(bafoegDarlehen));
+            m.put("BAFOEG_HOECHSTDAUER", t(bafoegHoechstdauer));
+            m.put("NOTGROSCHEN", t(notgroschenMonate));
+            m.put("KINDERGELD", t(kindergeld));
+            m.put("UNTERHALT", t(unterhalt));
+            m.put("ERNAEHRUNG", t(ernaehrung));
+            m.put("UNVERTRAEGLICH", unvertraeglich == null ? "" : unvertraeglich.strip());
+            m.put("SCHLAFZIEL", t(schlafziel));
+        }
+
+        static Mehr ausTexten(Map<String, String> m) {
+            return new Mehr(aufz(Wohnsituation.class, m.get("WOHNSITUATION")), zahl(m.get("BAFOEG_BETRAG")), datum(m.get("BAFOEG_BIS")),
+                    ganz(m.get("BAFOEG_DARLEHEN")), ganz(m.get("BAFOEG_HOECHSTDAUER")), ganz(m.get("NOTGROSCHEN")), jaNein(m.get("KINDERGELD")),
+                    zahl(m.get("UNTERHALT")), aufz(Ernaehrung.class, m.get("ERNAEHRUNG")), text(m.get("UNVERTRAEGLICH")), zahl(m.get("SCHLAFZIEL")));
+        }
+    }
+
+    public enum Wohnsituation {
+        ALLEIN("allein"), WG("in einer WG"), ELTERN("bei den Eltern"), PARTNER("mit Partner oder Partnerin");
+        private final String text;
+        Wohnsituation(String text) { this.text = text; }
+        @Override public String toString() { return text; }
+    }
+
+    public enum Ernaehrung {
+        ALLES("isst alles"), VEGETARISCH("vegetarisch"), VEGAN("vegan"), PESCETARISCH("pescetarisch");
+        private final String text;
+        Ernaehrung(String text) { this.text = text; }
+        @Override public String toString() { return text; }
+    }
+
+    /** Runde 10: dieselben Angaben mit anderen {@link Mehr}-Angaben. */
+    public Stammdaten mitMehr(Mehr neu) {
+        return new Stammdaten(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag,
+                rentenpflicht, studium, studienart, beschaeftigung, bruttoJahr, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage,
+                homeofficeTage, semesterbeitrag, bafoeg, lohnsteuerEinbehalten, bruttoVonHand, neu);
+    }
 
     /**
      * Ohne die Felder aus Runde 9 ({@code lohnsteuerEinbehalten}: aus der Lohnsteuerbescheinigung, dann ist die Erstattung genauer;
@@ -29,14 +140,14 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
                       Double semesterbeitrag, Boolean bafoeg) {
         this(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag, rentenpflicht, studium,
                 studienart, beschaeftigung, bruttoJahr, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage, homeofficeTage, semesterbeitrag,
-                bafoeg, null, null);
+                bafoeg, null, null, Mehr.LEER);
     }
 
     /** Runde 9: dieselben Angaben mit einem anderen Brutto im Jahr (aus den Job-Profilen berechnet). */
     public Stammdaten mitBrutto(Double brutto) {
         return new Stammdaten(geburtsdatum, familienstand, kinder, bundesland, kirchensteuer, steuerklasse, kv, kasse, zusatzbeitrag, pkvBeitrag,
                 rentenpflicht, studium, studienart, beschaeftigung, brutto, wohnort, kmUni, kmArbeit, verkehrsmittel, uniTage, arbeitsTage,
-                homeofficeTage, semesterbeitrag, bafoeg, lohnsteuerEinbehalten, bruttoVonHand);
+                homeofficeTage, semesterbeitrag, bafoeg, lohnsteuerEinbehalten, bruttoVonHand, mehr);
     }
 
     public enum Familienstand {
@@ -151,7 +262,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
         if (semesterbeitrag != null && (semesterbeitrag < 0 || semesterbeitrag > 5000)) {
             return Optional.of("Der Semesterbeitrag liegt zwischen 0 und 5.000 €.");
         }
-        return Optional.empty();
+        return mehr.fehler();
     }
 
     // ---------------------------------------------------------------- Speichern als Texte (je Feld ein Schlüssel)
@@ -185,6 +296,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
         m.put("BAFOEG", t(bafoeg));
         m.put("LOHNSTEUER_EINBEHALTEN", t(lohnsteuerEinbehalten));
         m.put("BRUTTO_VON_HAND", t(bruttoVonHand));
+        mehr.inTexte(m);
         return m;
     }
 
@@ -201,7 +313,7 @@ public record Stammdaten(LocalDate geburtsdatum, Familienstand familienstand, In
                 aufz(Beschaeftigung.class, m.get("BESCHAEFTIGUNG")), zahl(m.get("BRUTTO_JAHR")), text(m.get("WOHNORT")), zahl(m.get("KM_UNI")),
                 zahl(m.get("KM_ARBEIT")), aufz(Verkehrsmittel.class, m.get("VERKEHRSMITTEL")), ganz(m.get("UNI_TAGE")), ganz(m.get("ARBEITS_TAGE")),
                 ganz(m.get("HOMEOFFICE_TAGE")), zahl(m.get("SEMESTERBEITRAG")), jaNein(m.get("BAFOEG")), zahl(m.get("LOHNSTEUER_EINBEHALTEN")),
-                jaNein(m.get("BRUTTO_VON_HAND")));
+                jaNein(m.get("BRUTTO_VON_HAND")), Mehr.ausTexten(m));
     }
 
     private static String text(String s) {

@@ -86,7 +86,7 @@ final class SeitenPruefung {
             if (n instanceof javafx.scene.text.Text t && t.getParent() instanceof javafx.scene.control.Labeled l && l.getText() != null
                     && !l.getText().equals(t.getText()) && t.getText() != null && t.getText().endsWith(l.getEllipsisString())
                     && sichtbarBis(l)) {
-                liste.add(l.getText() + " -> " + t.getText());
+                liste.add(l.getText() + " -> " + t.getText() + " (" + String.join(".", l.getStyleClass()) + " in " + (l.getParent() == null ? "" : String.join(".", l.getParent().getStyleClass())) + ")");
             }
         }
         return liste;

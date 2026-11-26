@@ -84,7 +84,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         // Rot, unten bei den anderen Knöpfen: löscht das gewählte Profil (gleiche Methode wie das ✕).
         Button loeschen = new Button("Profil löschen");
-        loeschen.setStyle("-fx-background-color: #c62828; -fx-text-fill: white;");
+        loeschen.setStyle("-fx-background-color: -token-fehler; -fx-text-fill: -token-auf-farbe;");
         loeschen.setOnAction(event -> profilLoeschen(tabelle.getSelectionModel().getSelectedItem()));
         loeschen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
         // Leeres Element mit allem freien Platz: schiebt "Profil löschen" nach rechts.

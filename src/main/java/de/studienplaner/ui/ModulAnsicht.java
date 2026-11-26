@@ -601,7 +601,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
         zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
         // Rot als Hinweis; abgelehnt wird ein zu langer Kommentar trotzdem erst vom Service.
-        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Color.RED : Color.web("#444444"));
+        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Runde 10: lesbar auf dunkel
     }
 
     /** "Neues Modul": leeres Formular im Modus "Neu". */

@@ -17,6 +17,7 @@ final class BeginnZurueckDialog {
         ButtonType weiter = new ButtonType(ProfilText.BEGINN_ZURUECK_WEITER, ButtonBar.ButtonData.OK_DONE);
         ButtonType abbrechen = new ButtonType(ProfilText.BEGINN_ZURUECK_ABBRECHEN, ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, ProfilText.BEGINN_ZURUECK_FRAGE, weiter, abbrechen);
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         abfrage.setTitle(ProfilText.BEGINN_ZURUECK_TITEL);
         abfrage.setHeaderText(null);
         abfrage.getDialogPane().getStylesheets().add(BeginnZurueckDialog.class.getResource("/studienplaner.css").toExternalForm());

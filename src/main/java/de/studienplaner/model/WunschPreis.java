@@ -54,4 +54,5 @@ public class WunschPreis {
     public BigDecimal getPreis() { return preis; }
     public void setPreis(BigDecimal preis) { this.preis = preis; }
     public String getQuelle() { return quelle; }
+    public void setQuelle(String quelle) { this.quelle = quelle; }
 }

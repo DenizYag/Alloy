@@ -125,7 +125,7 @@ public class EinstellungService {
         }
     }
 
-    // ---------- Gespeicherte Werte, die keine Option sind (aktiver Semesterplan, Timer, Widget, Körperdaten): Präfix DATEN_
+    // ---------- Gespeicherte Werte, die keine Option sind (aktiver Semesterplan, Timer, Körperdaten): Präfix DATEN_
 
     /** Präfix der Werte, die „Auf Standard zurücksetzen“ nie löscht (sie sind Daten des Nutzers, keine Optionen). */
     public static final String DATEN_PRAEFIX = "DATEN_";
@@ -167,10 +167,12 @@ public class EinstellungService {
         if (studiengangId == null) {
             return aus;
         }
-        for (AppBereich bereich : AppBereiche.alleSchalter()) { // Runde 9: auch die Teile von Lifestyle
-            repository.findByStudiengangIdAndSchluessel(studiengangId, AppBereiche.SCHLUESSEL_PRAEFIX + bereich.schluessel())
-                    .filter(zeile -> "0".equals(zeile.getWert()))
-                    .ifPresent(zeile -> aus.add(bereich.schluessel()));
+        for (AppBereich bereich : AppBereiche.alleSchalter()) {
+            // Runde 10: alte Schlüssel (BEREICH_LERNEN, BEREICH_PRODUKTIVITAET) zählen für Planung, solange es keine eigene Zeile gibt
+            if (AppBereiche.gespeichertAus(bereich.schluessel(), k -> repository.findByStudiengangIdAndSchluessel(studiengangId,
+                    AppBereiche.SCHLUESSEL_PRAEFIX + k).map(de.studienplaner.model.Einstellung::getWert))) {
+                aus.add(bereich.schluessel());
+            }
         }
         return aus;
     }

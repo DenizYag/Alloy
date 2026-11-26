@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 final class AufgabenPopup {
 
     private static final Duration VERZOEGERUNG = Duration.millis(150);
-    private static final String KARTE_NORMAL = "-fx-background-color: white; -fx-border-color: transparent;"
+    private static final String KARTE_NORMAL = "-fx-background-color: -token-flaeche; -fx-border-color: transparent;"
             + " -fx-border-width: 2;";
 
     /**
@@ -131,7 +131,7 @@ final class AufgabenPopup {
         }
         VBox inhalt = new VBox(4);
         inhalt.setPadding(new Insets(6));
-        inhalt.setStyle("-fx-background-color: #ECEFF1; -fx-border-color: #B0BEC5; -fx-border-width: 1;"
+        inhalt.setStyle("-fx-background-color: -token-hover; -fx-border-color: -gruppe-aktuell-grund; -fx-border-width: 1;"
                 + " -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 8, 0, 0, 2);");
         inhalt.setMinWidth(230);
         for (Zeile zeile : zeilen.get()) {
@@ -171,7 +171,7 @@ final class AufgabenPopup {
         titel.setMinWidth(0);
         String modul = termin.modulName();
         Label zeit = new Label(modul != null && !modul.isBlank() ? modul + " · " + zeile.zeit() : zeile.zeit());
-        zeit.setStyle("-fx-font-size: 10px; -fx-text-fill: #555555;");
+        zeit.setStyle("-fx-font-size: 10px; -fx-text-fill: -token-text-grau;");
         zeit.setEllipsisString("…");
         zeit.setMinWidth(0);
         VBox texte = new VBox(2, titel, zeit);
@@ -187,7 +187,7 @@ final class AufgabenPopup {
         // Ganz rechts: der Erledigt-Kreis (nicht am START einer Aufgabe); nach dem Umschalten schließt das Popup.
         Node symbol = zeile.teil() != null
                 ? symbole.fuer(zeile.teil(), KalenderMonatsansicht.textFarbe(termin.art()), 16)
-                : symbole.fuer(termin, "#212121", 16);
+                : symbole.fuer(termin, Tokenfarbe.hex("-token-text"), 16);
         if (symbol != null) {
             symbol.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_CLICKED, event -> popup.hide());
             HBox.setMargin(symbol, new Insets(0, 8, 0, 0));
@@ -202,8 +202,8 @@ final class AufgabenPopup {
         // Konstanter 2-px-Rand: Die Auswahl ändert die Größe nicht.
         String key = VorkommenAuswahl.schluessel(termin);
         boolean[] zustand = new boolean[2];
-        Runnable darstellen = () -> karte.setStyle("-fx-background-color: " + (zustand[1] ? "#F0F4F8" : "white")
-                + "; -fx-border-color: " + (zustand[0] ? "#1976D2" : "transparent") + "; -fx-border-width: 2;");
+        Runnable darstellen = () -> karte.setStyle("-fx-background-color: " + (zustand[1] ? "-token-hover" : "-token-flaeche")
+                + "; -fx-border-color: " + (zustand[0] ? "-token-akzent" : "transparent") + "; -fx-border-width: 2;");
         auswahl.anmelden(karte, key, g -> {
             zustand[0] = g;
             darstellen.run();

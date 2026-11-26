@@ -15,8 +15,8 @@ public final class StammdatenFelder {
         PERSON("Person", Set.of()),
         STUDIUM("Studium", Set.of("STUDIUM")),
         ARBEIT("Arbeit", Set.of("ARBEIT")),
-        FINANZEN("Finanzen", Set.of("FINANZEN")),
-        KOERPER("Körper", Set.of("SPORT", "GEWICHT", "SCHLAF"));
+        FINANZEN("Finanzen", Set.of("LEBEN")), // Runde 10: Lifestyle ist ein Schalter (alles oder nichts)
+        KOERPER("Körper", Set.of("LEBEN"));
 
         private final String titel;
         private final Set<String> bereiche;
@@ -44,16 +44,21 @@ public final class StammdatenFelder {
 
     /** Die Felder je Abschnitt (Schlüssel wie in {@link Stammdaten#alsTexte}, dazu die Studien-Angaben des Studiengangs). */
     public enum Feld {
-        NAME(Abschnitt.PERSON), GEBURTSDATUM(Abschnitt.PERSON),
+        // Runde 10: Wohnort und Bundesland stehen bei der Person (Feiertage, Kirchensteuer, Steuern); die Daten bleiben, wo sie gespeichert sind
+        NAME(Abschnitt.PERSON), GEBURTSDATUM(Abschnitt.PERSON), WOHNORT(Abschnitt.PERSON), BUNDESLAND(Abschnitt.PERSON), WOHNSITUATION(Abschnitt.PERSON),
         STUDIENGANG(Abschnitt.STUDIUM), ABSCHLUSS(Abschnitt.STUDIUM), HOCHSCHULE(Abschnitt.STUDIUM), STUDIENBEGINN(Abschnitt.STUDIUM),
-        ANGERECHNETE_FACHSEMESTER(Abschnitt.STUDIUM), STUDIUM(Abschnitt.STUDIUM), STUDIENART(Abschnitt.STUDIUM), KM_UNI(Abschnitt.STUDIUM),
-        UNI_TAGE(Abschnitt.STUDIUM), SEMESTERBEITRAG(Abschnitt.STUDIUM), BAFOEG(Abschnitt.STUDIUM),
-        BESCHAEFTIGUNG(Abschnitt.ARBEIT), STEUERKLASSE(Abschnitt.ARBEIT), KIRCHENSTEUER(Abschnitt.ARBEIT), BUNDESLAND(Abschnitt.ARBEIT),
+        ANGERECHNETE_FACHSEMESTER(Abschnitt.STUDIUM), GESAMT_LP(Abschnitt.STUDIUM), REGELSTUDIENZEIT(Abschnitt.STUDIUM),
+        START_LP(Abschnitt.STUDIUM), VERSUCHE(Abschnitt.STUDIUM), STUDIUM(Abschnitt.STUDIUM), STUDIENART(Abschnitt.STUDIUM), KM_UNI(Abschnitt.STUDIUM),
+        UNI_TAGE(Abschnitt.STUDIUM), SEMESTERBEITRAG(Abschnitt.STUDIUM), BAFOEG(Abschnitt.STUDIUM), BAFOEG_BIS(Abschnitt.STUDIUM),
+        BAFOEG_DARLEHEN(Abschnitt.STUDIUM), BAFOEG_HOECHSTDAUER(Abschnitt.STUDIUM),
+        BESCHAEFTIGUNG(Abschnitt.ARBEIT), STEUERKLASSE(Abschnitt.ARBEIT), KIRCHENSTEUER(Abschnitt.ARBEIT),
         KV(Abschnitt.ARBEIT), KASSE(Abschnitt.ARBEIT), ZUSATZBEITRAG(Abschnitt.ARBEIT), PKV_BEITRAG(Abschnitt.ARBEIT), RENTENPFLICHT(Abschnitt.ARBEIT),
         KM_ARBEIT(Abschnitt.ARBEIT), ARBEITS_TAGE(Abschnitt.ARBEIT), HOMEOFFICE_TAGE(Abschnitt.ARBEIT), VERKEHRSMITTEL(Abschnitt.ARBEIT),
         BRUTTO_JAHR(Abschnitt.ARBEIT), LOHNSTEUER_EINBEHALTEN(Abschnitt.ARBEIT),
-        FAMILIENSTAND(Abschnitt.FINANZEN), KINDER(Abschnitt.FINANZEN), WOHNORT(Abschnitt.FINANZEN), KONTEN(Abschnitt.FINANZEN),
-        GROESSE(Abschnitt.KOERPER), GESCHLECHT(Abschnitt.KOERPER);
+        FAMILIENSTAND(Abschnitt.FINANZEN), KINDER(Abschnitt.FINANZEN), KINDERGELD(Abschnitt.FINANZEN), UNTERHALT(Abschnitt.FINANZEN),
+        NOTGROSCHEN(Abschnitt.FINANZEN), KONTEN(Abschnitt.FINANZEN),
+        GROESSE(Abschnitt.KOERPER), GESCHLECHT(Abschnitt.KOERPER), ZIELGEWICHT(Abschnitt.KOERPER), SCHLAFZIEL(Abschnitt.KOERPER),
+        ERNAEHRUNG(Abschnitt.KOERPER), UNVERTRAEGLICH(Abschnitt.KOERPER);
 
         private final Abschnitt abschnitt;
 

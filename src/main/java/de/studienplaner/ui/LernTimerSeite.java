@@ -8,14 +8,14 @@ import javafx.scene.layout.VBox;
 
 import java.util.function.Supplier;
 
-/** Die Seite „Lern-Timer“ (Bereich Produktivität): dieselbe {@link TimerKarte} wie im Widget, mit einem kurzen Satz, was gespeichert wird. */
+/** Die Seite „Lern-Timer“ (Bereich Produktivität): die {@link TimerKarte} mit einem kurzen Satz, was gespeichert wird. */
 final class LernTimerSeite extends BorderPane {
 
     private final TimerKarte karte;
 
     LernTimerSeite(TimerSteuerung steuerung, Supplier<Long> profil) {
         setPadding(new Insets(15));
-        karte = new TimerKarte(steuerung, profil, false);
+        karte = new TimerKarte(steuerung, profil);
         karte.setMaxWidth(520);
         Label erklaerung = Formularbausteine.grauerText("Gespeicherte Lernzeit steht als erledigte Lerneinheit im Kalender und zählt im Lernfortschritt des Moduls."
                 + " Pausen zählen nicht.");

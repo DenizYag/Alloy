@@ -65,6 +65,7 @@ final class EinsatzLoeschen {
                 + "Ganze Serie: Alle " + SerienBegriffe.mehrzahl(art) + " der Serie werden mit ihren Ausnahmen"
                 + (art == KalenderArt.ARBEIT ? " und Status" : "") + " gelöscht.",
                 nurDieser, ganze, abbrechen);
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         abfrage.setTitle(begriff + " löschen");
         abfrage.setHeaderText(null);
         for (ButtonType typ : new ButtonType[] {nurDieser, ganze, abbrechen}) {

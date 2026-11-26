@@ -179,7 +179,7 @@ class OptionenSeiteTest {
             seite.applyCss();
             seite.layout();
             List<ToggleButton> reiter = seite.reiterFuerTest().knoepfeFuerTest();
-            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Allgemein", "Anzeige", "Lern-Planer", "Widget", "Stammdaten") /* Runde 8: Reiter Stammdaten */; // Widget: eigener Reiter seit 17.11.2026
+            assertThat(reiter).extracting(ToggleButton::getText).containsExactly("Allgemein", "Stammdaten", "Anzeige", "Lern-Planer") /* Runde 10 (Anforderung geändert): Stammdaten gleich nach Allgemein */; // Runde 10 (Anforderung geändert, 26.11.): Widget entfernt
             assertThat(seite.reiterFuerTest().gewaehlt()).as("immer Allgemein, außer ein Link nennt einen anderen").isZero();
             // Anzeige enthält NUR die Anzeige-Optionen; Speichern, Daten und Ordner stehen in Allgemein
             seite.reiterOeffnen("Anzeige");
@@ -206,10 +206,10 @@ class OptionenSeiteTest {
                     javafx.scene.input.KeyCode.LEFT, false, false, false, false));
             assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
             // Kontext eines Links
-            seite.reiterOeffnen("Lern-Planer");
-            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(2);
+            seite.reiterOeffnen("Lern-Planer"); // Runde 10: Stammdaten ist der zweite Reiter
+            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(3);
             seite.reiterOeffnen("Anzeige");
-            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(1);
+            assertThat(seite.reiterFuerTest().gewaehlt()).isEqualTo(2);
             seite.reiterOeffnen(null);
             assertThat(seite.reiterFuerTest().gewaehlt()).isZero();
             // bei 1280 x 820 ohne Scrollen, in allen drei Reitern

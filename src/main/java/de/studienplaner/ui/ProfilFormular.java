@@ -269,31 +269,12 @@ public class ProfilFormular extends VBox implements Verlassbar {
         zustand.merken(stand());
     }
 
-    // Runde 9: Zeilen mit Person und Uni-Angaben (stehen in den Stammdaten); auf der Seite „Studiengang“ ausgeblendet
+    // Runde 9: Zeilen mit Person und Uni-Angaben (stehen in den Stammdaten)
     private final List<Node> personZeilen = new ArrayList<>();
 
     private Node merken(Node zeile) {
         personZeilen.add(zeile);
         return zeile;
-    }
-
-    /**
-     * Runde 9: die Seite „Studiengang“ (Bereich Studium): nur die Zahlen des Studiums (Semester, Lage, Regelstudienzeit, Gesamt-, erreichte
-     * {LP}, Versuche, Wunschnote). Name, Hochschule, Abschluss und Studienbeginn pflegt man in den Stammdaten; sie gehen beim Speichern
-     * unverändert mit. Ohne Studium sind die Zahlenfelder leer, „Speichern“ legt das Studium an.
-     */
-    void nurStudium(boolean angelegt) {
-        personZeilen.forEach(z -> Formularbausteine.sichtbar(z, false));
-        Formularbausteine.sichtbar(fachsemesterZeile, false);
-        Formularbausteine.sichtbar(hinweisZeile, false);
-        formularUeberschrift.setText("Studiengang");
-        if (!angelegt) {
-            for (TextField f : List.of(gesamtCp, regelstudienzeit)) {
-                f.setText("");
-            }
-            speichernKnopf.knopf().setText("Studium anlegen");
-        }
-        zustand.merken(stand());
     }
 
     // ---------- Kopf: Initialen-Kreis und Begrüßung ----------

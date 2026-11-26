@@ -261,7 +261,7 @@ final class TermineAnsicht extends HBox {
                 return null;
             }
         });
-        filterAuswahl.setPrefWidth(180);
+        filterAuswahl.setPrefWidth(200); // Runde 10: der Name des Job-Profils bleibt ganz sichtbar
         filterAuswahl.valueProperty().addListener((o, alt, neu) -> {
             if (ignoriere || neu == null) {
                 return;

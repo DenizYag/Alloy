@@ -75,17 +75,10 @@ final class LifestyleUebersicht extends BorderPane {
         verlauf.setPrefHeight(0);
         HBox unten = new HBox(20, links, verlauf);
         // Runde 8: rechts im Kopf das Zahnrad: Was ist für dich gut? (Grenzen für Karten und Sätze)
-        Label zahnrad = new Label(Symbole.EINSTELLUNGEN);
-        zahnrad.getStyleClass().addAll("symbol-knopf", "zahnrad-knopf");
-        zahnrad.setCursor(javafx.scene.Cursor.HAND);
-        zahnrad.setFocusTraversable(true);
-        javafx.scene.control.Tooltip.install(zahnrad, TooltipFabrik.neu("Festlegen, was für dich gut ist"));
-        zahnrad.setOnMouseClicked(e -> grenzenOeffnen());
-        zahnrad.setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) {
-                grenzenOeffnen();
-            }
-        });
+        // Runde 10 (2.2): ein normaler Knopf mit Text statt eines kleinen Zahnrads
+        javafx.scene.control.Button zahnrad = new javafx.scene.control.Button(Symbole.EINSTELLUNGEN + " Ziele");
+        zahnrad.setTooltip(TooltipFabrik.neu("Festlegen, was für dich gut ist"));
+        zahnrad.setOnAction(e -> grenzenOeffnen());
         this.zahnrad = zahnrad;
         javafx.scene.layout.StackPane blickKopf = new javafx.scene.layout.StackPane(Formularbausteine.abschnittskopf("Auf einen Blick"), zahnrad);
         javafx.scene.layout.StackPane.setAlignment(zahnrad, javafx.geometry.Pos.TOP_RIGHT);
@@ -95,7 +88,7 @@ final class LifestyleUebersicht extends BorderPane {
         neuLaden();
     }
 
-    private Label zahnrad;
+    private javafx.scene.control.Button zahnrad;
 
     private void grenzenOeffnen() {
         GrenzenFenster.zeigen(getScene() == null ? null : getScene().getWindow(), lifestyle, profilId, this::neuLaden);
@@ -294,7 +287,7 @@ final class LifestyleUebersicht extends BorderPane {
         return hinweise;
     }
 
-    Label zahnradFuerTest() {
+    javafx.scene.control.Button zahnradFuerTest() {
         return zahnrad;
     }
 

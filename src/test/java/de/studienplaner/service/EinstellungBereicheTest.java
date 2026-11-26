@@ -53,9 +53,9 @@ class EinstellungBereicheTest {
 
     @Test
     void gesperrteSchalterWerdenAbgelehnt() {
-        service.bereichSetzen(profilA, "STUDIUM", false); // Lernen ist damit wirksam aus, der gespeicherte Wert bleibt
-        assertThatThrownBy(() -> service.bereichSetzen(profilA, "LERNEN", true)).hasMessage("Lernen braucht Studium. Schalte zuerst Studium ein.");
-        assertThatThrownBy(() -> service.bereichSetzen(profilA, "LERNEN", false)).hasMessage("Lernen braucht Studium. Schalte zuerst Studium ein.");
+        // Runde 10 (Anforderung geändert): Lernen gibt es nicht mehr als Schalter (aufgegangen in Planung, das nichts braucht)
+        service.bereichSetzen(profilA, "STUDIUM", false);
+        assertThatThrownBy(() -> service.bereichSetzen(profilA, "LERNEN", true)).hasMessage("Diesen Bereich gibt es nicht.");
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "KALENDER", false)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "GIBT_ES_NICHT", false)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.bereichSetzen(null, "ARBEIT", false)).isInstanceOf(IllegalArgumentException.class);
@@ -64,15 +64,12 @@ class EinstellungBereicheTest {
 
     @Test
     void derLetzteBereichBleibtAn() {
-        // Block G/H: Produktivität und Leben zuerst aus, dann gilt die Regel wie bisher für Studium, Lernen, Arbeit
-        service.bereichSetzen(profilA, "PRODUKTIVITAET", false);
+        // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität
+        service.bereichSetzen(profilA, "PLANUNG", false);
         service.bereichSetzen(profilA, "LEBEN", false);
         service.bereichSetzen(profilA, "ARBEIT", false);
-        // Studium aus würde auch Lernen ausschalten: dann wäre keiner mehr an
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "STUDIUM", false)).hasMessage(BereichText.LETZTER);
-        service.bereichSetzen(profilA, "LERNEN", false); // Lernen allein darf aus, Studium bleibt
-        assertThatThrownBy(() -> service.bereichSetzen(profilA, "STUDIUM", false)).hasMessage(BereichText.LETZTER);
-        assertThat(service.bereicheAus(profilA)).containsExactlyInAnyOrder("ARBEIT", "LERNEN", "PRODUKTIVITAET", "LEBEN");
+        assertThat(service.bereicheAus(profilA)).containsExactlyInAnyOrder("ARBEIT", "PLANUNG", "LEBEN");
     }
 
     @Test

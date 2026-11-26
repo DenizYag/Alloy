@@ -33,13 +33,7 @@ final class BereichKarten extends VBox {
         this.gewaehlt.addAll(gewaehlt);
         FlowPane haupt = new FlowPane(8, 8);
         for (AppBereich b : AppBereiche.abschaltbare()) {
-            VBox karte = karte(b, false);
-            if (!AppBereiche.unterbereiche(b).isEmpty()) {
-                HBox teile = new HBox(6);
-                AppBereiche.unterbereiche(b).forEach(u -> teile.getChildren().add(karte(u, true)));
-                karte.getChildren().add(teile);
-            }
-            haupt.getChildren().add(karte);
+            haupt.getChildren().add(karte(b, false)); // Runde 10: keine Unter-Chips mehr (Lifestyle ist ein Schalter)
         }
         getChildren().add(haupt);
         aktualisieren();

@@ -12,7 +12,7 @@ import javafx.scene.control.Label;
  */
 final class FristEtikett {
 
-    static final String HEUTE_HINTERGRUND = "#FFEBEE";
+    static final String HEUTE_HINTERGRUND = "-karte-minus";
 
     private FristEtikett() {
     }
@@ -27,11 +27,11 @@ final class FristEtikett {
         }
         pille.setText(frist.etikett());
         String farbe = switch (frist.stufe()) {
-            case UEBERFAELLIG -> "-fx-background-color: #B71C1C; -fx-text-fill: white;";
-            case HEUTE -> "-fx-background-color: #C62828; -fx-text-fill: white;";
-            case MORGEN -> "-fx-background-color: #EF6C00; -fx-text-fill: white;";
-            case BALD, SPAETER -> "-fx-background-color: #F5F5F5; -fx-text-fill: #616161;"
-                    + " -fx-border-color: #9E9E9E; -fx-border-radius: 8; -fx-border-width: 1;";
+            case UEBERFAELLIG -> "-fx-background-color: -token-fehler; -fx-text-fill: -token-text-auf-hell;";
+            case HEUTE -> "-fx-background-color: -token-fehler; -fx-text-fill: -token-text-auf-hell;";
+            case MORGEN -> "-fx-background-color: -token-hinweis; -fx-text-fill: -token-text-auf-hell;";
+            case BALD, SPAETER -> "-fx-background-color: -token-hover; -fx-text-fill: -token-text-grau;"
+                    + " -fx-border-color: -tabelle-linie; -fx-border-radius: 8; -fx-border-width: 1;";
         };
         pille.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 0 5 0 5; -fx-background-radius: 8; "
                 + farbe);

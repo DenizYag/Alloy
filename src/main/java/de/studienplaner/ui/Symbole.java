@@ -14,8 +14,8 @@ final class Symbole {
     static final String ENTFERNEN = "✕";
     static final String EINSTELLUNGEN = "⚙";
     static final String WECHSELN = "⇄";
-    /** Ein Bündel aus mehreren Fixkosten. */
-    static final String BUENDEL = "▣";
+    /** Neu laden, wiederholt sich (Wishlist „Aktualisieren“). */
+    static final String AKTUALISIEREN = "↻";
     /** Eine Umbuchung zwischen eigenen Konten. */
     static final String UMBUCHUNG = "⇄";
     static final String HINZUFUEGEN = "+";
@@ -24,4 +24,6 @@ final class Symbole {
     static final String START = "▶";
     static final String PAUSE = "❚❚";
     static final String ZURUECK = "↺";
+    /** Runde 10: eigene Titelleiste */
+    static final String MINIMIEREN = "−";
 }

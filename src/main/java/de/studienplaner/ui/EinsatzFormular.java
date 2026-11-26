@@ -179,7 +179,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 setText(leer || w == null ? null : w.name());
                 // Beendete Job-Profile stehen gedämpft am Ende.
                 boolean beendet = !leer && w != null && w.job() != null && !w.job().aktiv();
-                setStyle(beendet ? "-fx-text-fill: #9E9E9E;" : "");
+                setStyle(beendet ? "-fx-text-fill: -token-text-grau;" : "");
             }
         });
         taetigkeit.setButtonCell(new ListCell<>() {
@@ -188,7 +188,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 super.updateItem(w, leer);
                 boolean ohne = leer || w == null;
                 setText(ohne ? "Bitte auswählen" : w.name());
-                setStyle(ohne ? "-fx-font-style: italic; -fx-text-fill: #757575;" : "");
+                setStyle(ohne ? "-fx-font-style: italic; -fx-text-fill: -token-text-grau;" : "");
             }
         });
         nName.setPromptText("z. B. Nachhilfe");
@@ -231,7 +231,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 Formularbausteine.grauerText("Feste Zeiten und weitere Angaben ergänzt du später im Tab "
                         + "\"Job-Profile\"."));
         neueBox.setPadding(new Insets(6, 0, 6, 8));
-        neueBox.setStyle("-fx-border-color: #BBDEFB; -fx-border-width: 0 0 0 3;");
+        neueBox.setStyle("-fx-border-color: -gruppe-aktuell-grund; -fx-border-width: 0 0 0 3;");
         datumBox = feld("Datum", datum);
         beginnBox = feld("Beginn", beginn);
         endeBox = feld("Ende", ende);
@@ -250,7 +250,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                     LocalDate einsatz = einsatzTag();
                     boolean aus = !leerZelle && tag != null && einsatz != null && tag.isBefore(einsatz);
                     setDisable(aus);
-                    setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                    setStyle(aus ? "-fx-background-color: -token-hover; -fx-text-fill: -token-text-grau;" : "");
                     setTooltip(aus ? TooltipFabrik.geteilt("Vor dem Tag des Einsatzes") : null);
                 }
             });
@@ -597,7 +597,7 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
                 super.updateItem(tag, leerZelle);
                 boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, grenzeSeit(), grenzeBis());
                 setDisable(aus);
-                setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                setStyle(aus ? "-fx-background-color: -token-hover; -fx-text-fill: -token-text-grau;" : "");
                 setTooltip(aus ? TooltipFabrik.neu(
                         EinsatzDatum.graueTagHinweis(tag, grenzeSeit(), grenzeBis())) : null);
             }

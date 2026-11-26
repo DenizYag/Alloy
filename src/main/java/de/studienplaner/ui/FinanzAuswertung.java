@@ -33,6 +33,9 @@ import java.util.Map;
  */
 final class FinanzAuswertung extends BorderPane {
 
+    /** Runde 10 (2.1): Bündel-Zeilen hellen beim Hovern auf (Token -buendel-hover). */
+    private static final javafx.css.PseudoClass BUENDEL_ZEILE = javafx.css.PseudoClass.getPseudoClass("buendel");
+
     static final int MONATE = 12;
     static final int PROGNOSE = 6;
     static final int TAGE_EMPFAENGER = 90;
@@ -232,6 +235,7 @@ final class FinanzAuswertung extends BorderPane {
         });
         wiederkehrend.setRowFactory(t -> {
             javafx.scene.control.TableRow<FinanzMuster.Wiederkehrend> r = new javafx.scene.control.TableRow<>();
+            r.itemProperty().addListener((o, a, w) -> r.pseudoClassStateChanged(BUENDEL_ZEILE, w != null && buendel.containsKey(w)));
             r.itemProperty().addListener((o, a, w) -> javafx.scene.control.Tooltip.install(r, w == null ? null
                     : TooltipFabrik.neu(buendel.containsKey(w) ? buendelHover.get(w)
                     : "Nächste etwa am " + TAG.format(w.naechste()))));

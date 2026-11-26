@@ -10,7 +10,7 @@ import de.studienplaner.service.TagesZeilen.TagesZeile;
 final class HeuteAuswahl {
 
     /** Hintergrund der gewählten Zeile (wie `.kalender-liste` in studienplaner.css). */
-    static final String AUSWAHL_HINTERGRUND = "#BBDEFB";
+    static final String AUSWAHL_HINTERGRUND = "-gruppe-aktuell-grund";
 
     private HeuteAuswahl() {
     }

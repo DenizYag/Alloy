@@ -58,7 +58,10 @@ class ZwischenspeicherRegelTest {
         assertThat(OptionenText.wert(Option.AUTO_SPEICHERN, 0)).isEqualTo("Aus");
         for (Option option : Option.values()) {
             // Block G: die Widget-Option gilt auch für die App; Runde 9 (Anforderung geändert): „Preise abrufen“ betrifft die ganze App (Netz)
-            if (option != Option.AUTO_SPEICHERN && option != Option.WIDGET_BEIM_MINIMIEREN && option != Option.PREISE_ABRUFEN) {
+            // Runde 10 (Anforderung geändert): „Animationen“ ist global (die Startanimation läuft vor dem Laden eines Profils)
+            if (option != Option.AUTO_SPEICHERN && option != Option.PREISE_ABRUFEN // Runde 10 (Anforderung geändert, 26.11.): ohne Widget-Option
+                   
+                    && option != Option.ANIMATION) {
                 assertThat(option.istGlobal()).as(option.name()).isFalse();
             }
         }

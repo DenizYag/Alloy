@@ -44,6 +44,7 @@ final class ModulSchnellAnlegen {
 
     private static Long fensterZeigen(String vorName, String vorKuerzel, Anleger anleger) {
         Dialog<ButtonType> dialog = new Dialog<>();
+        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         dialog.setTitle(KlausurTerminText.QUICK_TITEL);
         TextField name = new TextField(vorName == null ? "" : vorName);
         TextField kuerzel = new TextField(vorKuerzel == null ? "" : vorKuerzel);

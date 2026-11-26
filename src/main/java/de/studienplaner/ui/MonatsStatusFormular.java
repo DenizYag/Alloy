@@ -85,7 +85,7 @@ final class MonatsStatusFormular extends VBox implements TrackerFormular {
                     boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, monat.atDay(1),
                             StatusRegeln.erhaltenObergrenze(monat.atDay(1), service.heute()));
                     setDisable(aus);
-                    setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                    setStyle(aus ? "-fx-background-color: -token-hover; -fx-text-fill: -token-text-grau;" : "");
                 }
             });
         }

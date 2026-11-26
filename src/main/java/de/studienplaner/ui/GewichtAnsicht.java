@@ -39,7 +39,8 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
     private final Long profilId;
     private final DatePicker datum = new DatePicker();
     private final TextField kg = new TextField();
-    private final TextField ziel = new TextField();
+    /** Runde 10 (4.9): das Zielgewicht steht nur in den Stammdaten (Körper); hier nur die Anzeige. */
+    private final Label ziel = Formularbausteine.grauerText("");
     private final Label hinweis = new Label();
     private final TableView<GewichtZeile> tabelle = new TableView<>();
     private final VBox links = new VBox(12);
@@ -78,14 +79,9 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.sichtbar(hinweis, false);
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
-        dienst.zielgewicht(profilId).ifPresent(z -> ziel.setText(LebenRechnung.zahl(z, 1)));
-        Formularbausteine.optional(ziel, "Leer = kein Ziel.");
-        ziel.focusedProperty().addListener((o, a, fokus) -> {
-            if (!fokus) {
-                zielSpeichern();
-            }
-        });
-        ziel.setOnAction(e -> zielSpeichern());
+        ziel.setText(dienst.zielgewicht(profilId).map(z -> "Zielgewicht " + LebenRechnung.zahl(z, 1) + " kg").orElse("Kein Zielgewicht"));
+        ziel.setTooltip(TooltipFabrik.neu("Festlegen: Einstellungen › Stammdaten › Körper"));
+        ziel.setWrapText(true);
 
         TableColumn<GewichtZeile, String> d = Formularbausteine.spalte("Datum", g -> TAG.format(g.datum()));
         TableColumn<GewichtZeile, String> w = Formularbausteine.spalte("kg", g -> LebenRechnung.zahl(g.kg(), 1));
@@ -106,7 +102,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         });
         tabelle.setPlaceholder(new Label("Noch kein Eintrag."));
         VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), KalenderFormular.feld("Datum", datum), KalenderFormular.feld("Gewicht (kg)", kg),
-                hinweis, knoepfe, KalenderFormular.feld("Zielgewicht (kg)", ziel), tabelle);
+                hinweis, knoepfe, ziel, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         box.setMinWidth(LebenBausteine.RECHTS_BREITE);
@@ -158,17 +154,6 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         leeren();
         neuLaden();
         return true;
-    }
-
-    private void zielSpeichern() {
-        String t = ziel.getText() == null ? "" : ziel.getText().strip().replace(',', '.');
-        try {
-            dienst.zielgewichtSetzen(profilId, t.isEmpty() ? null : Double.parseDouble(t));
-            FehlerZelle.setzen(ziel, null);
-            neuLaden();
-        } catch (IllegalArgumentException falsch) {
-            FehlerZelle.setzen(ziel, falsch instanceof NumberFormatException ? "Das ist keine Zahl." : falsch.getMessage());
-        }
     }
 
     private void leeren() {

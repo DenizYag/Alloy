@@ -63,7 +63,7 @@ class AufgabenTeil extends Pane {
         this.typ = teil.typ();
         this.rand = art == Zeile2.KEINE ? 4 : RAND;
         this.randOben = art == Zeile2.MODUL_ZEIT ? RAND_OBEN : 0;
-        this.grundfarbe = Color.web(KalenderMonatsansicht.farbe(teil.termin().art()));
+        this.grundfarbe = Tokenfarbe.farbe(KalenderMonatsansicht.farbe(teil.termin().art()));
         form = typ == Typ.EINZEL ? new Rectangle() : new Polygon();
         form.setFill(grundfarbe);
         rahmen = typ == Typ.EINZEL ? new Rectangle() : new Polygon();
@@ -88,7 +88,8 @@ class AufgabenTeil extends Pane {
         String textFarbe = KalenderMonatsansicht.textFarbe(teil.termin().art());
         titel = new Label(teil.termin().titel());
         titel.setFont(Font.font(null, FontWeight.BOLD, 11));
-        titel.setTextFill(Color.web(textFarbe));
+        // Runde 10: als Inline-Stil (setTextFill überstimmt das Stylesheet), dunkle Schrift auf der Pastellfläche
+        titel.setStyle("-fx-text-fill: " + textFarbe + ";");
         titel.setEllipsisString("…");
         titel.setMinWidth(0);
         titel.setMaxWidth(Double.MAX_VALUE);
@@ -113,18 +114,19 @@ class AufgabenTeil extends Pane {
         // Die Texte sind durchsichtig für die Maus, damit Klicks und Hover am Teil selbst ankommen.
         texte.setMouseTransparent(true);
         getChildren().addAll(rahmen, luecke, form, texte);
-        // Erledigte Klausuren sind blasser. Abgehakte Aufgaben: Fläche und Text gedämpft, der Titel durchgestrichen;
+        // Erledigte Klausuren und abgehakte Aufgaben: Fläche gedämpft; abgehakte zusätzlich durchgestrichen;
         // das Symbol (Haken) bleibt voll sichtbar.
-        setOpacity(teil.termin().erledigt() ? 0.6 : 1);
-        if (teil.termin().abgehakt()) {
+        // Runde 10 (dunkles Design): nur die Fläche wird blasser, die Schrift bleibt voll (sonst unter 4,5 : 1 auf dunklem Grund)
+        if (teil.termin().erledigt() || teil.termin().abgehakt()) {
             form.setOpacity(DAEMPFUNG);
-            texte.setOpacity(DAEMPFUNG);
+        }
+        if (teil.termin().abgehakt()) {
             titel.getStyleClass().add("erledigt-titel");
         }
     }
 
     /** Deckkraft von Fläche und Text bei abgehakten Aufgaben und Fristen. */
-    static final double DAEMPFUNG = 0.55;
+    static final double DAEMPFUNG = 0.8;
 
     /**
      * Setzt das Symbol (Erledigt-Kreis) ganz rechts im Teil; der Text kürzt sich mit "…", das Teil wird nicht größer.

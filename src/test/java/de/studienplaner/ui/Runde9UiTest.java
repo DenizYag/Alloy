@@ -18,7 +18,6 @@ import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.NachholenService;
 import de.studienplaner.service.ProduktivService;
 import de.studienplaner.service.StudiengangService;
-import de.studienplaner.service.WidgetService;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.scene.control.TextField;
@@ -46,7 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Runde 9 in der Oberfläche, mit dem Beispielprofil und erfundenen Werten (heute 21.11.2026). */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({BeispielProfil.class, ProduktivService.class, LernTimerService.class, LebenService.class, LifestyleService.class, WidgetService.class,
+@Import({BeispielProfil.class, ProduktivService.class, LernTimerService.class, LebenService.class, LifestyleService.class,
         MaterialplanService.class, NachholenService.class, LernplanService.class, EntwurfService.class, KalenderService.class, JobService.class,
         ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
         ModulbereichService.class, de.studienplaner.service.WunschService.class, Runde9UiTest.Uhr.class})
@@ -349,17 +348,20 @@ class Runde9UiTest {
         imFx(() -> {
             OnboardingFenster f = OnboardingFenster.fuerTest(studiengaenge, leben, einstellungen, entwuerfe, neu::set);
             BereichKarten k = f.kartenFuerTest();
-            assertThat(k.gewaehlt()).contains("STUDIUM", "ARBEIT", "LEBEN", "SPORT", "FINANZEN");
+            // Runde 10 (Anforderung geändert): Planung und Lifestyle je ein Schalter, ohne Teile
+            assertThat(k.gewaehlt()).containsExactlyInAnyOrder("STUDIUM", "PLANUNG", "ARBEIT", "LEBEN");
             k.umschalten("ARBEIT");
-            k.umschalten("FINANZEN");
             assertThat(f.hatAenderungen()).isTrue();
             assertThat(f.weiterFuerTest().fehler()).isNull();
             f.weiterFuerTest().knopf().fire();
             assertThat(f.schrittFuerTest()).isEqualTo(1);
-            assertThat(texte(f.inhaltFuerTest())).contains("Studiengang", "Größe (cm)").doesNotContain("Job", "Familienstand");
+            assertThat(texte(f.inhaltFuerTest())).contains("Studiengang", "Größe (cm)").doesNotContain("Job");
             assertThat(f.weiterFuerTest().fehler()).isEqualTo("Gib deinen Namen ein.");
             f.name.setText("Max Muster");
             f.studiengang.setText("Beispielstudium");
+            // Runde 10 (Anforderung geändert, 26.11.): mit Bereich Studium sind Gesamt-Punkte und Regelstudienzeit Pflicht
+            f.gesamtLp.setText("180");
+            f.regelstudienzeit.setText("6");
             f.groesse.setText("180");
             f.weiterFuerTest().knopf().fire();
             assertThat(f.schrittFuerTest()).isEqualTo(2);
@@ -368,10 +370,10 @@ class Runde9UiTest {
         });
         de.studienplaner.model.Studiengang p = neu.get();
         assertThat(p).isNotNull();
-        assertThat(p.isStudiumAngelegt()).isFalse();
+        assertThat(p.isStudiumAngelegt()).isTrue(); // Runde 10 (Anforderung geändert): das Onboarding legt das Studium gleich an
         assertThat(p.getNutzerName()).isEqualTo("Max Muster");
         assertThat(p.getName()).isEqualTo("Beispielstudium");
-        assertThat(einstellungen.bereicheAus(p.getId())).contains("ARBEIT", "FINANZEN").doesNotContain("STUDIUM", "SPORT");
+        assertThat(einstellungen.bereicheAus(p.getId())).contains("ARBEIT").doesNotContain("STUDIUM", "LEBEN");
         assertThat(leben.koerper(p.getId()).groesseCm()).isEqualTo(180);
     }
 
@@ -403,6 +405,7 @@ class Runde9UiTest {
     @Test
     void wishlistMitSparrateUndPreisverlauf() throws Exception {
         Long p = beispiel.anlegenMitFinanzen().profilId();
+        einstellungen.setzen(null, de.studienplaner.service.Option.PREISE_ABRUFEN, 0); // nie Netz im Test
         assertThat(wuensche.liste(p)).extracting(de.studienplaner.service.WunschService.Zeile::name).contains("Beispiel-Kopfhörer");
         imFx(() -> {
             WishlistAnsicht w = new WishlistAnsicht(wuensche, p);
@@ -410,17 +413,34 @@ class Runde9UiTest {
             szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
             w.applyCss();
             w.layout();
+            // Runde 10 (Anforderung geändert): ohne Wunschpreis nennt die Prognose auch eine bekannte Rabattzeit
             assertThat(texte(w.rechtsFuerTest())).anyMatch(t -> t.startsWith("Lohnt sich etwa ab") || t.startsWith("Jetzt ein guter Preis")
-                    || t.startsWith("Der Preis fällt"));
+                    || t.startsWith("Der Preis fällt") || t.startsWith("Guter Zeitpunkt etwa"));
             assertThat(w.rechtsFuerTest().lookupAll(".chart")).isNotEmpty();
             assertThat(texte(w.rechtsFuerTest())).noneMatch(t -> t.equals("Preis jetzt abrufen"));
-            w.name.setText("Beispiel-Lampe");
-            w.preis.setText("40");
-            w.kaufdatum.setValue(java.time.LocalDate.of(2027, 3, 21));
-            assertThat(w.speichern()).isTrue();
-            assertThat(texte(w.listeFuerTest())).anyMatch(t -> t.contains("Beispiel-Lampe"))
-                    .anyMatch(t -> t.startsWith("Leg jeden Monat") && t.contains("21.03.2027"));
-            TabellenBild.speichern(w, "runde9-wishlist");
+            // Runde 10 (Anforderung geändert): man fügt nur einen Link ein; Name und Preis liest die App (hier ohne Netz: Abruf aus)
+            w.link.setText("https://example.com/beispiel-lampe");
+            assertThat(w.hinzufuegen()).isTrue();
+            assertThat(texte(w.listeFuerTest())).anyMatch(t -> t.contains("example.com"));
+            assertThat(texte(w.rechtsFuerTest())).anyMatch(t -> t.contains("Noch kein Preis") || t.contains("Wird bald gelesen"));
+            TabellenBild.speichern(w, "runde10-wishlist");
         });
+        einstellungen.setzen(null, de.studienplaner.service.Option.PREISE_ABRUFEN, 1);
+    }
+
+    /** Wishlist: geht ein Link nicht automatisch (z. B. Roboter-Prüfung), trägt man den Preis von Hand ein, auch kopiert („47,99 €“). */
+    @Test
+    void wishlistPreisVonHand() throws Exception {
+        Long p = beispiel.anlegenMitFinanzen().profilId();
+        einstellungen.setzen(null, de.studienplaner.service.Option.PREISE_ABRUFEN, 0); // nie Netz im Test
+        imFx(() -> {
+            WishlistAnsicht w = new WishlistAnsicht(wuensche, p);
+            Long id = wuensche.liste(p).get(0).id();
+            w.handPreisFeld.setText("47,99 €");
+            w.handPreisFeld.fireEvent(new javafx.event.ActionEvent());
+            assertThat(wuensche.liste(p).stream().filter(z -> z.id().equals(id)).findFirst().orElseThrow().preis())
+                    .isEqualByComparingTo("47.99");
+        });
+        einstellungen.setzen(null, de.studienplaner.service.Option.PREISE_ABRUFEN, 1);
     }
 }

@@ -97,6 +97,7 @@ final class EntwurfDialoge {
         ButtonType ersetzen = new ButtonType(EntwurfText.ERSETZEN, ButtonBar.ButtonData.YES);
         ButtonType behalten = new ButtonType(EntwurfText.BEHALTEN, ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, EntwurfText.ERSETZEN_TEXT, ersetzen, behalten);
+        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         dialog.setTitle(EntwurfText.ERSETZEN_TITEL);
         dialog.setHeaderText(null);
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
@@ -125,6 +126,7 @@ final class EntwurfDialoge {
     /** Hauptknopf ist der erste; der Text bricht um und wird nie abgeschnitten (Höhe nach Inhalt). */
     private static Alert dialog(String titel, String text, ButtonType haupt, ButtonType mitte, ButtonType abbrechen) {
         Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, text, haupt, mitte, abbrechen);
+        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         dialog.setTitle(titel);
         dialog.setHeaderText(null);
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);

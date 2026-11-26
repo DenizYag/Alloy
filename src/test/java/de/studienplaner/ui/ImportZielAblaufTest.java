@@ -82,6 +82,84 @@ class ImportZielAblaufTest {
         return texte(wurzel).stream().map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
     }
 
+    /** Sichtbar heißt: der Knoten und alle Eltern sind sichtbar. */
+    private static boolean sichtbar(Node knoten) {
+        for (Node n = knoten; n != null; n = n.getParent()) {
+            if (!n.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static String sichtbareTexte(Node wurzel) {
+        return texte(wurzel).stream().filter(ImportZielAblaufTest::sichtbar).map(Labeled::getText).reduce("", (x, y) -> x + "|" + y);
+    }
+
+    /**
+     * Runde 10 (Prüfung 26.11.): Aus den Einstellungen geht der Import ohne Wahl in das Profil, in dem man gerade ist; wählbar bleibt nur
+     * Ergänzen oder Ersetzen. Die Vorschau sagt nicht mehr „neues Profil“.
+     */
+    @Test
+    void ausDenEinstellungenGehtDerImportOhneProfilwahlInsAktuelleProfil() throws Exception {
+        Dienste dienste = new Dienste();
+        ImportAblaufTest.Umgebung u = mitZielen(dienste, 2L, true);
+        bis(u, 2);
+        imFx(() -> {
+            u.ablauf.applyCss();
+            u.ablauf.layout();
+            assertThat(sichtbar(u.ablauf.zielNeuFuerTest())).as("kein neues Profil").isFalse();
+            assertThat(sichtbar(u.ablauf.zielProfilFuerTest())).as("keine Profilwahl").isFalse();
+            assertThat(sichtbar(u.ablauf.profilFormularFuerTest())).isFalse();
+            assertThat(sichtbar(u.ablauf.zielErgaenzenFuerTest())).isTrue();
+            assertThat(sichtbar(u.ablauf.zielErsetzenFuerTest())).isTrue();
+            String sichtbar = sichtbareTexte(u.ablauf);
+            assertThat(sichtbar).contains(ImportText.zielAktuell(ANDERES.name())).doesNotContain(ImportText.ZIEL_NEU, MEIN.name());
+            u.ablauf.fussFuerTest().weiter().knopf().fire();
+        });
+        warten();
+        imFx(() -> {
+            assertThat(sichtbareTexte(u.ablauf.vorschauFuerTest())).doesNotContain(ImportText.SEITE_SATZ)
+                    .contains(ImportText.SEITE_SATZ_ERGAENZEN);
+            u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();
+        });
+        warten();
+        imFx(() -> {
+            assertThat(dienste.importiert).hasSize(1);
+            assertThat(dienste.importiert.get(0).profilId()).isEqualTo(2L);
+        });
+    }
+
+    /** Runde 10 (Prüfung 26.11.): Geht der Import ins offene Profil, nennt er die Punkte so wie dieses Profil (hier CP), nicht LP. */
+    @Test
+    void imOffenenProfilGiltSeineBezeichnungDerPunkte() throws Exception {
+        de.studienplaner.service.Leistungseinheit.setzen(de.studienplaner.service.Leistungseinheit.Bezeichnung.CP);
+        try {
+            ImportAblaufTest.Umgebung u = mitZielen(new Dienste(), 1L, true);
+            bis(u, 3);
+            imFx(() -> assertThat(de.studienplaner.service.Leistungseinheit.name()).isEqualTo("CP"));
+        } finally {
+            de.studienplaner.service.Leistungseinheit.zuruecksetzen();
+        }
+    }
+
+    /** Runde 10 (Prüfung 26.11.): Ziel-Schritt und Vorschau des Imports sind im dunklen Design lesbar (wie alle Seiten im Rundlauf). */
+    @Test
+    void zielUndVorschauSindImDunklenDesignLesbar() throws Exception {
+        Dienste dienste = new Dienste();
+        ImportAblaufTest.Umgebung u = mitZielen(dienste, 1L, true);
+        bis(u, 2);
+        List<String> probleme = new ArrayList<>();
+        imFx(() -> {
+            u.ablauf.getScene().setRoot(new javafx.scene.layout.Region()); // die Prüfung hängt den Ablauf in ihre eigene Szene
+            probleme.addAll(LesbarkeitPruefung.pruefe("Import Ziel", u.ablauf));
+            u.ablauf.fussFuerTest().weiter().knopf().fire();
+        });
+        warten();
+        imFx(() -> probleme.addAll(LesbarkeitPruefung.pruefe("Import Vorschau", u.ablauf)));
+        assertThat(probleme).isEmpty();
+    }
+
     @Test
     void ausMeineProfileGiltDasNeueProfilMitDemFormularAusDenOptionenDasAktuelleProfilOhneFormular() throws Exception {
         ImportAblaufTest.Umgebung profile = mitZielen(new Dienste(), null, false);
@@ -114,9 +192,11 @@ class ImportZielAblaufTest {
 
     @Test
     void dieWahlBleibtInDerSitzungWennManDenSchrittVerlaesst() throws Exception {
-        ImportAblaufTest.Umgebung u = mitZielen(new Dienste(), 1L, true);
+        // Runde 10 (Anforderung geändert): Aus den Einstellungen gibt es keine Profilwahl mehr; gewählt wird nur im Ablauf ohne offenes Profil.
+        ImportAblaufTest.Umgebung u = mitZielen(new Dienste(), null, false);
         bis(u, 2);
         imFx(() -> {
+            u.ablauf.zielBestehendFuerTest().setSelected(true);
             u.ablauf.zielErsetzenFuerTest().setSelected(true);
             u.ablauf.zielProfilFuerTest().setValue(ANDERES);
             u.ablauf.schrittKnoepfeFuerTest().get(1).fire();
@@ -253,10 +333,12 @@ class ImportZielAblaufTest {
 
     @Test
     void importiertManInEinAnderesProfilFragtDieAppObDiesesProfilGeoeffnetWerdenSoll() throws Exception {
+        // Runde 10 (Anforderung geändert): ein anderes Profil wählt man nur im Ablauf ohne offenes Profil, nicht aus den Einstellungen.
         Dienste dienste = new Dienste();
-        ImportAblaufTest.Umgebung u = mitZielen(dienste, 1L, true);
+        ImportAblaufTest.Umgebung u = mitZielen(dienste, null, false);
         bis(u, 2);
         imFx(() -> {
+            u.ablauf.zielBestehendFuerTest().setSelected(true);
             u.ablauf.zielProfilFuerTest().setValue(ANDERES);
             u.ablauf.fussFuerTest().weiter().knopf().fire();
             u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire();

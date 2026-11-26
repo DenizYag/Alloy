@@ -58,14 +58,18 @@ class AvatarFarbenCssTest {
 
     @Test
     void weisseInitialenLesenSichJeFarbeMitMindestens4Komma5() throws IOException {
-        assertThat(css()).contains("-token-flaeche: " + WEISS);
+        // Runde 10 (Anforderung geändert): -token-flaeche ist jetzt dunkel; Weiß auf satten Farben heißt -token-auf-farbe
+        assertThat(Tokenfarbe.hex("-token-auf-farbe")).isEqualToIgnoringCase(WEISS);
         for (String farbe : farben()) {
             assertThat(KontrastHilfe.kontrast(WEISS, farbe)).as("Kontrast Weiß auf " + farbe).isGreaterThanOrEqualTo(4.5);
         }
-        // Der Kreis und die Punkte schreiben die Initialen bzw. den Haken in -token-flaeche (Weiß).
+        // Der Kreis und die Punkte schreiben die Initialen bzw. den Haken in -token-auf-farbe (Weiß).
         Matcher kreis = Pattern.compile("\\.avatar\\s*\\{([^}]*)\\}").matcher(css());
         assertThat(kreis.find()).isTrue();
-        assertThat(kreis.group(1)).contains("-fx-text-fill: -token-flaeche").contains("-fx-background-color: -avatar-farbe");
+        assertThat(kreis.group(1)).contains("-fx-text-fill: -token-auf-farbe").contains("-fx-background-color: -avatar-farbe");
+        Matcher punkt = Pattern.compile("\\.avatar-punkt\\s*\\{([^}]*)\\}").matcher(css());
+        assertThat(punkt.find()).isTrue();
+        assertThat(punkt.group(1)).contains("-fx-text-fill: -token-auf-farbe");
     }
 
     @Test
@@ -108,7 +112,8 @@ class AvatarFarbenCssTest {
         while (m.find()) {
             treffer++;
             for (String waehler : m.group(1).split(",")) {
-                assertThat(waehler.trim()).matches("(\\.avatar-punkt(:selected(:hover)?)?|\\.avatar)");
+                // Runde 10 (Anforderung geändert): der Ring um das Profilbild (.avatar-mit-bild) gehört zum Kreis
+                assertThat(waehler.trim()).matches("(\\.avatar-punkt(:selected(:hover)?)?|\\.avatar|\\.avatar-mit-bild)");
             }
         }
         assertThat(treffer).isGreaterThanOrEqualTo(2);

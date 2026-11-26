@@ -46,6 +46,23 @@ public class Wunsch {
     @Column(name = "reihenfolge")
     private Integer reihenfolge;
 
+    // Runde 10 (Teil 5): automatischer Abruf; alle Spalten neu und nullable
+    /** Tag des letzten Versuchs (höchstens ein Abruf je Artikel und Tag). */
+    @Column(name = "abruf_tag")
+    private java.time.LocalDate abrufTag;
+
+    /** Zeitpunkt des letzten erfolgreichen Abrufs. */
+    @Column(name = "abruf_zeit")
+    private java.time.LocalDateTime abrufZeit;
+
+    /** Ergebnis des letzten Versuchs: OK, KEIN_PREIS, GESPERRT (robots.txt), ROBOTERSPERRE, NICHT_ERREICHBAR (Text, keine Enum-Spalte). */
+    @Column(name = "abruf_status", length = 20)
+    private String abrufStatus;
+
+    /** Der Name ist noch der vorläufige (Adresse); der gelesene Name ersetzt ihn, ein von Hand geänderter nie. */
+    @Column(name = "name_vorlaeufig")
+    private Boolean nameVorlaeufig;
+
     protected Wunsch() {
     }
 
@@ -69,4 +86,12 @@ public class Wunsch {
     public void setGespart(BigDecimal gespart) { this.gespart = gespart; }
     public Integer getReihenfolge() { return reihenfolge; }
     public void setReihenfolge(Integer reihenfolge) { this.reihenfolge = reihenfolge; }
+    public java.time.LocalDate getAbrufTag() { return abrufTag; }
+    public void setAbrufTag(java.time.LocalDate abrufTag) { this.abrufTag = abrufTag; }
+    public java.time.LocalDateTime getAbrufZeit() { return abrufZeit; }
+    public void setAbrufZeit(java.time.LocalDateTime abrufZeit) { this.abrufZeit = abrufZeit; }
+    public String getAbrufStatus() { return abrufStatus; }
+    public void setAbrufStatus(String abrufStatus) { this.abrufStatus = abrufStatus; }
+    public boolean isNameVorlaeufig() { return Boolean.TRUE.equals(nameVorlaeufig); }
+    public void setNameVorlaeufig(boolean vorlaeufig) { this.nameVorlaeufig = vorlaeufig ? Boolean.TRUE : null; }
 }

@@ -26,7 +26,7 @@ final class KachelSymbole {
 
     /** Ab dieser Textfarbe gelten Kacheln als dunkel (weiße Symbole). */
     private static final String HELL = "#FFFFFF";
-    private static final String DUNKEL = "#424242";
+    private static final String DUNKEL = Tokenfarbe.hex("-token-text-grau"); // Runde 10: auf dunklen Kacheln hell
 
     private final KalenderService kalender;
     private final JobService job;
@@ -136,7 +136,7 @@ final class KachelSymbole {
         kreis.setStrokeWidth(1);
         Label ausruf = new Label("!");
         ausruf.setStyle("-fx-font-size: " + Math.max(7, Math.round(groesse * 0.7)) + "px; -fx-font-weight: bold;"
-                + " -fx-text-fill: white;");
+                + " -fx-text-fill: -token-auf-farbe;");
         StackPane marke = new StackPane(kreis, ausruf);
         marke.setMinSize(groesse, groesse);
         marke.setPrefSize(groesse, groesse);

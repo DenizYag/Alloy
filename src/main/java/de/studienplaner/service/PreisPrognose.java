@@ -23,7 +23,42 @@ public final class PreisPrognose {
      * @param guterPreis jetzt kaufen lohnt sich (am Wunschpreis oder nah am Tiefstpreis); dann schlägt die App ein To-do vor
      * @param lohntSichAb Tag, an dem der Trend den Wunschpreis erreicht; leer ohne Wunschpreis oder ohne fallenden Trend
      */
-    public record Ergebnis(BigDecimal aktuell, BigDecimal tief, BigDecimal schnitt, boolean guterPreis, Optional<LocalDate> lohntSichAb, String satz) { }
+    public record Ergebnis(BigDecimal aktuell, BigDecimal tief, BigDecimal schnitt, boolean guterPreis, Optional<LocalDate> lohntSichAb, String satz,
+                           BigDecimal hoch, boolean genugDaten, Optional<LocalDate> zeitpunkt) {
+
+        /** Runde 10: der Tag, bis zu dem man sparen sollte (Trend zum Wunschpreis, sonst eine bekannte Rabattzeit); leer = keiner. */
+        public Optional<LocalDate> sparenBis() {
+            return lohntSichAb.or(() -> zeitpunkt);
+        }
+    }
+
+    /** Runde 10: genug Daten für Tief, Schnitt und Hoch: Preise an mindestens 5 Tagen über mindestens 14 Tage. */
+    static final int GENUG_TAGE = 5;
+    static final int GENUG_SPANNE = 14;
+
+    /**
+     * Runde 10: bekannte Rabattzeiten als ehrliche Schätzung (Monat, Tag des Höhepunkts, Satz). Kein Shop-Name: „Rabattaktionen Ende
+     * November“, Winter- und Sommerschlussverkauf.
+     */
+    private static final List<Object[]> RABATT = List.of(new Object[]{11, 28, "Ende November (Rabattaktionen)"},
+            new Object[]{1, 5, "Anfang Januar (Winterschlussverkauf)"}, new Object[]{7, 15, "Mitte Juli (Sommerschlussverkauf)"});
+
+    /** Die nächste Rabattzeit innerhalb von 120 Tagen; leer, wenn keine kommt. */
+    static Optional<Object[]> naechsteRabattzeit(LocalDate heute) {
+        Object[] best = null;
+        LocalDate bestTag = null;
+        for (Object[] r : RABATT) {
+            LocalDate t = LocalDate.of(heute.getYear(), (int) r[0], (int) r[1]);
+            if (t.isBefore(heute)) {
+                t = t.plusYears(1);
+            }
+            if (!t.isAfter(heute.plusDays(120)) && (bestTag == null || t.isBefore(bestTag))) {
+                best = new Object[]{t, r[2]};
+                bestTag = t;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
 
     private PreisPrognose() {
     }
@@ -36,6 +71,11 @@ public final class PreisPrognose {
         }
         BigDecimal aktuell = zeit.get(zeit.size() - 1).preis();
         BigDecimal tief = zeit.stream().map(Punkt::preis).min(BigDecimal::compareTo).orElseThrow();
+        BigDecimal hoch = zeit.stream().map(Punkt::preis).max(BigDecimal::compareTo).orElseThrow();
+        long preisTage = zeit.stream().map(Punkt::datum).distinct().count();
+        boolean genug = preisTage >= GENUG_TAGE && ChronoUnit.DAYS.between(zeit.get(0).datum(), zeit.get(zeit.size() - 1).datum()) >= GENUG_SPANNE;
+        Optional<Object[]> rabatt = naechsteRabattzeit(heute);
+        Optional<LocalDate> zeitpunkt = rabatt.map(x -> (LocalDate) x[0]);
         double schnitt = zeit.stream().mapToDouble(p -> p.preis().doubleValue()).average().orElse(0);
         double a = aktuell.doubleValue();
         boolean amWunsch = wunschpreis != null && aktuell.compareTo(wunschpreis) <= 0;
@@ -48,7 +88,8 @@ public final class PreisPrognose {
             satz = amWunsch ? "Am Wunschpreis: jetzt ein guter Moment zum Kaufen." : "Jetzt ein guter Preis (▼ " + LebenRechnung.zahl(unter, 0)
                     + " % unter dem Schnitt).";
         } else if (zeit.size() < 2) {
-            satz = "Noch zu wenig Preise für eine Prognose. Trag weitere ein oder ruf sie ab.";
+            satz = rabatt.map(x -> "Guter Zeitpunkt etwa " + x[1] + ". Schätzung; der Verlauf erscheint nach ein paar Tagen.")
+                    .orElse("Noch zu wenig Preise für eine Prognose. Der Verlauf erscheint nach ein paar Tagen.");
         } else {
             double steigung = steigungJeTag(zeit);
             if (wunschpreis != null && steigung < 0) {
@@ -58,10 +99,12 @@ public final class PreisPrognose {
                 }
             }
             satz = ab.map(d -> "Lohnt sich etwa ab " + TAG.format(d) + " (Trend ▼ " + LebenRechnung.zahl(-steigung * 7, 2) + " € je Woche).")
-                    .orElse(steigung < 0 ? "Der Preis fällt langsam; der Wunschpreis ist in einem Jahr noch nicht erreicht."
+                    .orElse(rabatt.isPresent() && wunschpreis == null ? "Guter Zeitpunkt etwa " + rabatt.get()[1] + " (Schätzung)."
+                            : steigung < 0 ? "Der Preis fällt langsam; der Wunschpreis ist in einem Jahr noch nicht erreicht."
                             : "Kein fallender Trend. Tiefstpreis der letzten " + TAGE + " Tage: " + LebenRechnung.euro(tief, false) + ".");
         }
-        return Optional.of(new Ergebnis(aktuell, tief, BigDecimal.valueOf(Math.round(schnitt * 100) / 100.0), amWunsch || nahAmTief, ab, satz));
+        return Optional.of(new Ergebnis(aktuell, tief, BigDecimal.valueOf(Math.round(schnitt * 100) / 100.0), amWunsch || nahAmTief, ab, satz,
+                hoch, genug, amWunsch || nahAmTief ? Optional.empty() : zeitpunkt));
     }
 
     /** Steigung der Ausgleichsgeraden in € je Tag. */

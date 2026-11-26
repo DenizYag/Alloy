@@ -12,7 +12,7 @@ import java.io.UncheckedIOException;
 import java.util.List;
 
 /**
- * Das Symbol der App (Fenster, Taskleiste, Tray, Widget): der Alloy-Barren ohne Hintergrund. Runde 9: aus den PNGs unter
+ * Das Symbol der App (Fenster, Taskleiste): der Alloy-Barren ohne Hintergrund. Runde 9: aus den PNGs unter
  * {@code /icons/alloy-<Größe>.png} (16, 24, 32, 48, 64, 128, 256; aus {@code Alloy_Icon.jfif} freigestellt, kleine Größen nachgeschärft).
  * {@code /icons/alloy.ico} enthält alle Größen für das spätere jpackage.
  */

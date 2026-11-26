@@ -201,7 +201,7 @@ final class TerminZellBearbeitung {
                         super.updateItem(tag, leerZelle);
                         boolean aus = !leerZelle && tag != null && !EinsatzDatum.waehlbar(tag, grenzen[0], grenzen[1]);
                         setDisable(aus);
-                        setStyle(aus ? "-fx-background-color: #EEEEEE; -fx-text-fill: #9E9E9E;" : "");
+                        setStyle(aus ? "-fx-background-color: -token-hover; -fx-text-fill: -token-text-grau;" : "");
                         setTooltip(aus ? TooltipFabrik.geteilt(EinsatzDatum.graueTagHinweis(tag, grenzen[0], grenzen[1])) : null);
                     }
                 });

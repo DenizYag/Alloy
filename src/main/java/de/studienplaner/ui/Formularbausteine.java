@@ -81,6 +81,7 @@ final class Formularbausteine {
     /** Ein reiner Hinweis mit "OK" (zum Beispiel beim zweiten Start); wartet, bis er geschlossen ist. */
     static void hinweis(String titel, String text) {
         Alert info = new Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK);
+        Formularbausteine.stylen(info.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         info.setTitle(titel);
         info.setHeaderText(null);
         info.showAndWait();
@@ -92,6 +93,7 @@ final class Formularbausteine {
         ButtonType abbrechen = new ButtonType(ablehnenText, ButtonBar.ButtonData.CANCEL_CLOSE);
 
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, ja, abbrechen);
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         abfrage.setTitle(titel);
         abfrage.setHeaderText(null);
 
@@ -120,6 +122,7 @@ final class Formularbausteine {
             typen.add(new ButtonType(knoepfe[i], i == knoepfe.length - 1 ? ButtonBar.ButtonData.CANCEL_CLOSE : ButtonBar.ButtonData.OTHER));
         }
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, typen.toArray(new ButtonType[0]));
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         abfrage.setTitle(titel);
         abfrage.setHeaderText(null);
         abfrage.getDialogPane().setMinWidth(Region.USE_PREF_SIZE);
@@ -141,6 +144,7 @@ final class Formularbausteine {
         ButtonType a = new ButtonType(erster, ButtonBar.ButtonData.OTHER);
         ButtonType b = new ButtonType(zweiter, ButtonBar.ButtonData.OTHER);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, a, b, ButtonType.CANCEL);
+        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         abfrage.setTitle(titel);
         abfrage.setHeaderText(null);
         // Ohne Abbruch-Knopf ließe sich das Fenster nicht schließen; er ist da, aber unsichtbar.
@@ -163,6 +167,7 @@ final class Formularbausteine {
     static Optional<Integer> semesterWaehlen(String text, List<Integer> semester, int vorauswahl,
                                              String bestaetigenText, Function<Integer, String> beschriftung) {
         Dialog<Integer> dialog = new Dialog<>();
+        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         dialog.setTitle("Semester wählen");
         dialog.setHeaderText(null);
         ComboBox<Integer> auswahl = new ComboBox<>();
@@ -361,8 +366,8 @@ final class Formularbausteine {
                     setTooltip(null);
                 }
                 setStyle(switch (modul.warnstufe()) {
-                    case LETZTER_VERSUCH -> "-fx-text-fill: #e65100; -fx-font-weight: bold;";
-                    case AUFGEBRAUCHT -> "-fx-text-fill: #c62828; -fx-font-weight: bold;";
+                    case LETZTER_VERSUCH -> "-fx-text-fill: -token-hinweis; -fx-font-weight: bold;";
+                    case AUFGEBRAUCHT -> "-fx-text-fill: -token-fehler; -fx-font-weight: bold;";
                     case KEINE -> "";
                 });
             }
@@ -480,7 +485,7 @@ final class Formularbausteine {
             Region abstand = new Region();
             HBox.setHgrow(abstand, Priority.ALWAYS);
             Button loeschenKnopf = new Button(loeschenText);
-            loeschenKnopf.setStyle("-fx-background-color: #c62828; -fx-text-fill: white;");
+            loeschenKnopf.setStyle("-fx-background-color: -token-fehler; -fx-text-fill: -token-auf-farbe;");
             loeschenKnopf.setOnAction(event -> loeschenOderNull.run());
             GrundKnopf loeschenMitGrund = new GrundKnopf(loeschenKnopf);
             loeschenMitGrund.setGrund(loeschenGrund);
@@ -611,9 +616,9 @@ final class Formularbausteine {
     private static final double WARN_BREITE = 36;
     /** Stil des Warnzeichens: groß, fett, kräftiges Orange (überall gleich: Tabellen und Baum). */
     static final String WARN_STIL = "-fx-font-family: 'Segoe UI Symbol'; -fx-font-size: 14px; "
-            + "-fx-font-weight: bold; -fx-text-fill: #e65100;";
+            + "-fx-font-weight: bold; -fx-text-fill: -token-hinweis;";
     /** Heller oranger Hintergrund für Zeilen mit Warnung. */
-    static final String WARN_ZEILE = "-fx-background-color: #ffe0b2;";
+    static final String WARN_ZEILE = "-fx-background-color: -gruppe-frueher-grund;";
 
     /** Tooltip-Text mehrerer Warnungen: eine Zeile je Warnung mit "• " davor. */
     static String warnText(List<String> warnungen) {
@@ -719,7 +724,7 @@ final class Formularbausteine {
     /** Spaltenkopf jeder Warnspalte: graues Symbole.WARNUNG mit dem Tooltip "Warnungen" (sofort sichtbar). */
     static Label warnKopf() {
         Label kopf = new Label(Symbole.WARNUNG);
-        kopf.setStyle("-fx-text-fill: #757575; -fx-font-family: 'Segoe UI Symbol';");
+        kopf.setStyle("-fx-text-fill: -token-text-grau; -fx-font-family: 'Segoe UI Symbol';");
         Tooltip hinweis = TooltipFabrik.geteilt("Warnungen");
         kopf.setTooltip(hinweis);
         return kopf;
@@ -761,9 +766,9 @@ final class Formularbausteine {
         if (!bearbeitet) {
             return null;
         }
-        return "-fx-background-color: #F9A825, " + (gewaehlt ? "#BBDEFB" : "#FFF8E1") + "; -fx-background-insets: 0, 2;"
-                + " -fx-selection-bar: #BBDEFB; -fx-selection-bar-non-focused: #BBDEFB;"
-                + " -fx-selection-bar-text: #0D2B45; -fx-text-background-color: #0D2B45;";
+        return "-fx-background-color: -gruppe-frueher-grund, " + (gewaehlt ? "-gruppe-aktuell-grund" : "-karte-minus") + "; -fx-background-insets: 0, 2;"
+                + " -fx-selection-bar: -gruppe-aktuell-grund; -fx-selection-bar-non-focused: -gruppe-aktuell-grund;"
+                + " -fx-selection-bar-text: -token-aktiv-text; -fx-text-background-color: -token-aktiv-text;";
     }
 
     /**
@@ -867,9 +872,33 @@ final class Formularbausteine {
     }
 
     /** Stil für kleine graue Hilfetexte. */
-    static final String GRAUER_TEXT = "-fx-font-size: 11px; -fx-text-fill: gray;";
+    static final String GRAUER_TEXT = "-fx-font-size: 11px; -fx-text-fill: -token-text-grau;";
 
     /** Kleiner grauer Hilfetext, der umbricht. */
+    /** Runde 10 (4.4): Feldbreiten, nie über die ganze Breite (Zahl/Prozent, Datum/Auswahl, Name/Ort/Kasse); die Pixel stehen in der CSS. */
+    enum Feldbreite {
+        KURZ("feld-kurz"), MITTEL("feld-mittel"), LANG("feld-lang");
+        final String klasse;
+
+        Feldbreite(String klasse) {
+            this.klasse = klasse;
+        }
+    }
+
+    static <R extends Region> R feldBreite(R feld, Feldbreite breite) {
+        feld.getStyleClass().removeIf(k -> k.startsWith("feld-kurz") || k.startsWith("feld-mittel") || k.startsWith("feld-lang"));
+        feld.getStyleClass().add(breite.klasse);
+        return feld;
+    }
+
+    /** Runde 10 (Teil 9): jeder Dialog bekommt das Stylesheet (sonst bliebe er hell); einmal je Dialog. */
+    static void stylen(javafx.scene.control.DialogPane pane) {
+        String css = Formularbausteine.class.getResource("/studienplaner.css").toExternalForm();
+        if (!pane.getStylesheets().contains(css)) {
+            pane.getStylesheets().add(css);
+        }
+    }
+
     static Label grauerText(String text) {
         Label label = new Label(text);
         label.setStyle(GRAUER_TEXT);
@@ -1048,9 +1077,9 @@ final class Formularbausteine {
                 setText(Notenformat.ergebnisKurz(e, note.apply(zeile)));
                 boolean gewaehlt = getTableRow() != null && getTableRow().isSelected();
                 setStyle(switch (e) {
-                    case BESTANDEN -> "-fx-font-weight: bold; -fx-text-fill: " + (gewaehlt ? "white" : "#2E7D32") + ";";
+                    case BESTANDEN -> "-fx-font-weight: bold; -fx-text-fill: " + (gewaehlt ? "-token-auf-farbe" : "-konto-plus") + ";";
                     case NICHT_BESTANDEN -> "-fx-font-weight: bold; -fx-text-fill: "
-                            + (gewaehlt ? "white" : "#C62828") + ";";
+                            + (gewaehlt ? "-token-text" : "-token-fehler") + ";";
                     case GEPLANT -> "";
                 });
             }

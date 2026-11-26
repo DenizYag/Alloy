@@ -21,10 +21,9 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Der Lern-Timer als Stoppuhr (Seite „Lern-Timer“ und Widget, beide mit derselben {@link TimerSteuerung}): Auswahl „Wähle eine Option“ (offene
+ * Der Lern-Timer als Stoppuhr (Seite „Lern-Timer“, mit der {@link TimerSteuerung}): Auswahl „Wähle eine Option“ (offene
  * Sache von heute oder überfällig, sonst „Lernzeit“ mit Modul), die {@link Stoppuhr}, runde Knöpfe Start, Pause, Stopp. Nach dem Stopp die kurze
- * Frage mit Speichern, bei einer offenen Sache „Fertig“ und „Bis Seite/Aufgabe“, und „Verwerfen“. Kompakt (Widget): kleinere Uhr, nur Symbole
- * (Text im Tooltip), alles bleibt sichtbar.
+ * Frage mit Speichern, bei einer offenen Sache „Fertig“ und „Bis Seite/Aufgabe“, und „Verwerfen“.
  */
 final class TimerKarte extends VBox {
 
@@ -36,7 +35,6 @@ final class TimerKarte extends VBox {
 
     private final TimerSteuerung steuerung;
     private final Supplier<Long> profil;
-    private final boolean kompakt;
     private final ComboBox<OffeneSache> sache = new ComboBox<>();
     private final ComboBox<ModulZeile> modul = new ComboBox<>();
     private final Stoppuhr uhr;
@@ -50,14 +48,13 @@ final class TimerKarte extends VBox {
     /**
      * @param profil das geöffnete Profil (null = keins; dann kann man nicht starten)
      */
-    TimerKarte(TimerSteuerung steuerung, Supplier<Long> profil, boolean kompakt) {
-        super(kompakt ? 6 : 12);
+    TimerKarte(TimerSteuerung steuerung, Supplier<Long> profil) {
+        super(12);
         this.steuerung = steuerung;
         this.profil = profil;
-        this.kompakt = kompakt;
         getStyleClass().add("timer-karte");
         setAlignment(Pos.TOP_CENTER);
-        uhr = new Stoppuhr(kompakt ? 96 : 220);
+        uhr = new Stoppuhr(220);
         start = knopf(ProduktivText.START, PLAY, "timer-start");
         pause = knopf(ProduktivText.PAUSE, PAUSE, "timer-pause");
         stopp = knopf(ProduktivText.STOPP, STOPP, "timer-stopp");
@@ -76,7 +73,7 @@ final class TimerKarte extends VBox {
                 return null;
             }
         });
-        sache.setMaxWidth(kompakt ? Double.MAX_VALUE : 420);
+        sache.setMaxWidth(420);
         Formularbausteine.platzhalterAuswahl(sache, ProduktivText.WAS_LERNEN);
         modul.setConverter(new StringConverter<>() {
             @Override
@@ -90,7 +87,7 @@ final class TimerKarte extends VBox {
             }
         });
         Formularbausteine.platzhalterAuswahl(modul, "Modul");
-        modul.setMaxWidth(kompakt ? Double.MAX_VALUE : 420);
+        modul.setMaxWidth(420);
         sache.valueProperty().addListener((o, a, n) -> anzeigen());
         modul.valueProperty().addListener((o, a, n) -> anzeigen());
         start.setOnAction(e -> starten());
@@ -108,7 +105,7 @@ final class TimerKarte extends VBox {
         frage.setAlignment(Pos.CENTER);
         getChildren().addAll(sache, modul, uhr, knoepfe, frage);
         steuerung.beobachten(aktualisieren);
-        // nur angemeldet, solange die Karte in einer Szene steht (Seite verlassen, Widget zu: kein Beobachter bleibt hängen)
+        // nur angemeldet, solange die Karte in einer Szene steht (Seite verlassen: kein Beobachter bleibt hängen)
         sceneProperty().addListener((o, alt, neu) -> {
             if (neu == null) {
                 steuerung.nichtMehrBeobachten(aktualisieren);
@@ -121,25 +118,25 @@ final class TimerKarte extends VBox {
         anzeigen();
     }
 
-    /** Ein runder Knopf mit Symbol; in der App mit Text daneben, im Widget nur das Symbol (Text im Tooltip). */
+    /** Ein runder Knopf mit Symbol und Text daneben. */
     private Button knopf(String text, String pfad, String klasse) {
         SVGPath symbol = new SVGPath();
         symbol.setContent(pfad);
         symbol.getStyleClass().add("timer-symbol");
-        Button b = new Button(kompakt ? "" : text, symbol);
-        b.setContentDisplay(kompakt ? ContentDisplay.GRAPHIC_ONLY : ContentDisplay.LEFT);
+        Button b = new Button(text, symbol);
+        b.setContentDisplay(ContentDisplay.LEFT);
         b.getStyleClass().addAll("timer-knopf", klasse);
         b.setTooltip(TooltipFabrik.geteilt(text));
         b.setAccessibleText(text);
         return b;
     }
 
-    /** Beim Entfernen der Karte (Seite verlassen, Widget zu) den Beobachter abmelden. */
+    /** Beim Entfernen der Karte (Seite verlassen) den Beobachter abmelden. */
     void abmelden() {
         steuerung.nichtMehrBeobachten(aktualisieren);
     }
 
-    /** Offene Sachen und Module neu holen (Profilwechsel, Minutentakt des Widgets). */
+    /** Offene Sachen und Module neu holen (Profilwechsel). */
     void listenLaden() {
         Long p = profil.get();
         OffeneSache vorher = sache.getValue();
@@ -186,9 +183,7 @@ final class TimerKarte extends VBox {
         Formularbausteine.sichtbar(stopp, da && !fragt);
         String pauseText = laeuft ? ProduktivText.PAUSE : ProduktivText.WEITER;
         ((SVGPath) pause.getGraphic()).setContent(laeuft ? PAUSE : PLAY);
-        if (!kompakt) {
-            pause.setText(pauseText);
-        }
+        pause.setText(pauseText);
         pause.setTooltip(TooltipFabrik.geteilt(pauseText));
         pause.setAccessibleText(pauseText);
         frage.getChildren().clear();
@@ -200,20 +195,19 @@ final class TimerKarte extends VBox {
     private void frageZeigen() {
         LernTimer t = steuerung.timer().orElseThrow();
         String modulName = steuerung.dienst().modulName(t.profilId(), t.modulId());
-        Label text = new Label(kompakt ? LernTimer.stundenMinuten(steuerung.gestopptMinuten()) + " · " + modulName
-                : ProduktivText.gelernt(steuerung.gestopptMinuten(), modulName));
+        Label text = new Label(ProduktivText.gelernt(steuerung.gestopptMinuten(), modulName));
         text.getStyleClass().add("timer-frage");
         text.setWrapText(true);
-        text.setMaxWidth(kompakt ? 230 : 420);
+        text.setMaxWidth(420);
         Button speichern = new Button(ProduktivText.SPEICHERN);
         speichern.getStyleClass().add("hauptknopf");
         speichern.setOnAction(e -> speichern(false, null));
-        Button weg = new Button(kompakt ? ProduktivText.VERWERFEN : ProduktivText.NICHT_SPEICHERN);
+        Button weg = new Button(ProduktivText.NICHT_SPEICHERN);
         weg.setTooltip(TooltipFabrik.geteilt(ProduktivText.NICHT_SPEICHERN));
         weg.setOnAction(e -> steuerung.verwerfen());
         FlowPane zeile = new FlowPane(6, 6, speichern, weg);
         zeile.setAlignment(Pos.CENTER);
-        zeile.setPrefWrapLength(kompakt ? 230 : 420);
+        zeile.setPrefWrapLength(420);
         frage.getChildren().addAll(text, zeile);
         if (t.eintragId() != null) {
             Button fertig = new Button(ProduktivText.FERTIG);
@@ -221,12 +215,12 @@ final class TimerKarte extends VBox {
             fertig.setOnAction(e -> speichern(true, null));
             zeile.getChildren().add(1, fertig);
             TextField bis = new TextField();
-            bis.setPromptText(kompakt ? "Bis Seite" : "z. B. Seite 12");
-            bis.setPrefColumnCount(kompakt ? 7 : 10);
-            Button bisSpeichern = new Button(kompakt ? "Merken" : "Stand speichern");
+            bis.setPromptText("z. B. Seite 12");
+            bis.setPrefColumnCount(10);
+            Button bisSpeichern = new Button("Stand speichern");
             bisSpeichern.setTooltip(TooltipFabrik.geteilt("Speichert die Lernzeit und merkt, wie weit du gekommen bist."));
             bisSpeichern.setOnAction(e -> speichern(false, bis.getText()));
-            HBox standZeile = kompakt ? new HBox(6, bis, bisSpeichern) : new HBox(6, Formularbausteine.beschriftung(ProduktivText.BIS), bis, bisSpeichern);
+            HBox standZeile = new HBox(6, Formularbausteine.beschriftung(ProduktivText.BIS), bis, bisSpeichern);
             standZeile.setAlignment(Pos.CENTER);
             frage.getChildren().add(standZeile);
         }

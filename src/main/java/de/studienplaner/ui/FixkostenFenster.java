@@ -302,9 +302,8 @@ final class FixkostenFenster {
             }
             anzeigen();
         });
-        Label zeichen = new Label(Symbole.BUENDEL);
-        zeichen.getStyleClass().add("buendel-zeichen");
         UmbenennEtikett name = new UmbenennEtikett(b.name(), null, neu -> umbenennen(b, neu));
+        name.getStyleClass().add("buendel-name");
         Label marke = new Label(b.marke());
         marke.getStyleClass().add("buendel-marke");
         marke.setMinWidth(Region.USE_PREF_SIZE);
@@ -338,7 +337,7 @@ final class FixkostenFenster {
         Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Bündel auflösen (die Buchungen bleiben Fix)", "symbol-knopf");
         weg.getStyleClass().add(Formularbausteine.SYMBOL_ROT);
         weg.setOnAction(e -> aufloesen(b));
-        HBox kopf = new HBox(6, klappen, zeichen, name, marke, ablage, l, rhythmus, summe, weg);
+        HBox kopf = new HBox(6, klappen, name, marke, ablage, l, rhythmus, summe, weg);
         kopf.setAlignment(Pos.CENTER_LEFT);
         javafx.scene.control.Tooltip.install(kopf, TooltipFabrik.neu(FinanzFix.hover(b, alle)));
         VBox box = new VBox(4, kopf);

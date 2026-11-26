@@ -812,6 +812,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
 
         static Boolean fragen(String semester) {
             javafx.scene.control.Dialog<javafx.scene.control.ButtonType> dialog = new javafx.scene.control.Dialog<>();
+            Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
             dialog.setTitle(SemesterplanText.AKTIVIEREN);
             SchalterZelle versuche = new SchalterZelle(SemesterplanText.VERSUCHE_SCHALTER);
             versuche.setSelected(true);

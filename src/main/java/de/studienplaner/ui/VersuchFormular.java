@@ -279,7 +279,7 @@ class VersuchFormular extends VBox {
         zaehler.setStyle("-fx-font-size: 11px;");
         vermerk.setEditable(false);
         vermerk.setFocusTraversable(false);
-        vermerk.setStyle("-fx-text-fill: #666666; -fx-background-color: #eeeeee;");
+        vermerk.setStyle("-fx-text-fill: -token-text-grau; -fx-background-color: -token-hover;");
 
         geplantWahl.setToggleGroup(ergebnisGruppe);
         nichtBestandenWahl.setToggleGroup(ergebnisGruppe);
@@ -1113,7 +1113,7 @@ class VersuchFormular extends VBox {
     private void zaehlerAktualisieren() {
         int laenge = kommentar.getText() == null ? 0 : kommentar.getText().length();
         zaehler.setText(laenge + " / " + Versuch.MAX_KOMMENTAR_LAENGE);
-        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Color.RED : Color.web("#444444"));
+        zaehler.setTextFill(laenge > Versuch.MAX_KOMMENTAR_LAENGE ? Tokenfarbe.von("-token-fehler") : Tokenfarbe.von("-token-text-grau")); // Runde 10: lesbar auf dunkel
     }
 
     /** Live-Zeile unter dem Notenspiegel: Teilnehmer, eigene Note und Prozentrang. */

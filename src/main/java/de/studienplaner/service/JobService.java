@@ -804,7 +804,7 @@ public class JobService {
     @Transactional(readOnly = true)
     public ArbeitsstundenAngaben arbeitsstundenAngaben(Long studiengangId) {
         de.studienplaner.model.Studiengang s = studiengangRepository.findById(studiengangId).orElseThrow();
-        return new ArbeitsstundenAngaben(s.getAktuellesSemester(), s.getRegelstudienzeit(), s.getNutzerName());
+        return new ArbeitsstundenAngaben(s.getAktuellesSemester(), s.getRegelstudienzeit(), s.getNutzerName(), s.isStudiumAngelegt());
     }
 
     /**

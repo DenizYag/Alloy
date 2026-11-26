@@ -28,11 +28,12 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class PlatzhalterKontrastTest {
 
     private static final boolean TOOLKIT = toolkitStarten();
-    private static final Color WEISS = Color.WHITE;
-    private static final Color TABELLENKOPF_DUNKEL = Color.web("#D9D9D9");
-    private static final Color GEWAEHLTE_ZEILE = Color.web("#BBDEFB");
-    private static final Color FELD_RAND = Color.web("#E8E8E8");
-    private static final Color PLATZHALTER_GRUND = Color.web("#EEEEEE");
+    // Runde 10 (Anforderung geändert): dunkles Design; die Hintergründe sind die dunklen Flächen aus den CSS-Tokens statt Weiß und Hellgrau
+    private static final Color FENSTER = Tokenfarbe.von("-fx-background");
+    private static final Color FLAECHE = Tokenfarbe.von("-token-flaeche");
+    private static final Color GEWAEHLTE_ZEILE = Tokenfarbe.von("-zeile-auswahl");
+    private static final Color HOVER = Tokenfarbe.von("-token-hover");
+    private static final Color PLATZHALTER_GRUND = Tokenfarbe.von("-token-hover");
 
     private static boolean toolkitStarten() {
         try {
@@ -164,7 +165,8 @@ class PlatzhalterKontrastTest {
                 wurzel.applyCss();
                 wurzel.layout();
                 Color linkFarbe = (Color) link.getTextFill();
-                for (Color grund : new Color[] {WEISS, TABELLENKOPF_DUNKEL, GEWAEHLTE_ZEILE}) {
+                // Runde 10 (Anforderung geändert): Fenster, Fläche/Tabellenkopf (durchsichtig auf der Fläche), gewählte Zeile, Hover
+                for (Color grund : new Color[] {FENSTER, FLAECHE, GEWAEHLTE_ZEILE, HOVER}) {
                     assertThat(kontrast(linkFarbe, grund)).as("Link auf " + grund).isGreaterThanOrEqualTo(4.5);
                 }
                 Color prompt = null;
@@ -174,10 +176,13 @@ class PlatzhalterKontrastTest {
                     }
                 }
                 assertThat(prompt).as("Platzhalterfarbe im Textfeld").isNotNull();
-                assertThat(kontrast(prompt, WEISS)).as("Textfeld-Platzhalter auf Weiß").isGreaterThanOrEqualTo(4.5);
-                assertThat(kontrast(prompt, FELD_RAND)).as("Textfeld-Platzhalter am Feldrand").isGreaterThanOrEqualTo(4.5);
+                // Runde 10 (Anforderung geändert): das Feld ist flach dunkel (kein heller Verlauf am Rand mehr); Grund = Feldfläche
+                assertThat(kontrast(prompt, FLAECHE)).as("Textfeld-Platzhalter auf der Feldfläche").isGreaterThanOrEqualTo(4.5);
+                assertThat(prompt).as("dasselbe Grau wie in Auswahllisten").isEqualTo(platzhalter.getTextFill());
                 assertThat(kontrast((Color) platzhalter.getTextFill(), PLATZHALTER_GRUND)).as("Auswahl-Platzhalter").isGreaterThanOrEqualTo(4.5);
-                assertThat(kontrast((Color) gesperrt.getTextFill(), WEISS)).as("gesperrter Eintrag").isGreaterThanOrEqualTo(4.5);
+                // Runde 10 (Anforderung geändert): der gesperrte Eintrag liegt auf der dunklen Fläche bzw. dem Fenstergrund statt auf Weiß
+                assertThat(kontrast((Color) gesperrt.getTextFill(), FLAECHE)).as("gesperrter Eintrag").isGreaterThanOrEqualTo(4.5);
+                assertThat(kontrast((Color) gesperrt.getTextFill(), FENSTER)).as("gesperrter Eintrag auf dem Fenster").isGreaterThanOrEqualTo(4.5);
             } finally {
                 fenster.close();
             }

@@ -177,7 +177,7 @@ class KlausurStatistikFeld extends VBox {
             balken.setPrefHeight(hoehe);
             balken.setMinHeight(hoehe);
             balken.setMaxHeight(hoehe);
-            String farbe = eigene ? "#1976D2" : stufe.equals("5,0") ? "#E57373" : "#BDBDBD";
+            String farbe = eigene ? "-token-akzent" : stufe.equals("5,0") ? "-token-fehler" : "-token-hover";
             balken.setStyle("-fx-background-color: " + farbe + ";");
             // Pfeil über dem Balken der eigenen Note; sonst bleibt der Platz (10 px) frei.
             StackPane pfeilPlatz = new StackPane();
@@ -186,7 +186,7 @@ class KlausurStatistikFeld extends VBox {
             pfeilPlatz.setMaxHeight(10);
             if (eigene) {
                 Polygon pfeil = new Polygon(0.0, 0.0, 8.0, 0.0, 4.0, 7.0);
-                pfeil.setFill(Color.web("#1976D2"));
+                pfeil.setFill(Tokenfarbe.von("-token-aktiv-text")); // Runde 10: Akzent auf dunkel
                 pfeilPlatz.getChildren().add(pfeil);
             }
             Label name = new Label(stufe);

@@ -309,9 +309,14 @@ public final class SteuerRechnung {
         double haushalt = summeVon(zeilen, Posten.HAUSHALTSNAH);
         double handwerk = summeVon(zeilen, Posten.HANDWERKER);
         double ermaessigung = Math.min(haushalt * w.haushaltsnahSatz(), w.haushaltsnahMax()) + Math.min(handwerk * w.haushaltsnahSatz(), w.handwerkerMax());
-        boolean minijob = s.beschaeftigung() == Stammdaten.Beschaeftigung.MINIJOB;
+        boolean minijob = NettoRechnung.istMinijob(s, s.bruttoJahr() == null ? 0 : s.bruttoJahr(), jahr);
         double wkMehr = minijob ? 0 : Math.max(0, wk - w.arbeitnehmerPausch());
-        double saPausch = s.verheiratet() ? 2 * w.sonderausgabenPausch() : w.sonderausgabenPausch();
+        // Runde 10: ohne das Einkommen des Partners rechnet die App wie bei der Einzelveranlagung (kein Splitting, einfache Pauschbeträge)
+        double saPausch = w.sonderausgabenPausch();
+        if (s.verheiratet()) {
+            hinweise.add("Verheiratet: Das Einkommen deines Partners fehlt der App. Gerechnet ist wie bei der Einzelveranlagung; gemeinsam"
+                    + " (Splitting) kann es anders aussehen.");
+        }
         double saMehr = Math.max(0, sa - saPausch);
         double mehr = rund(wkMehr + saMehr);
 
@@ -329,7 +334,7 @@ public final class SteuerRechnung {
             if (minijob) {
                 mit = basis;
             }
-            double est = SteuerWerte.einkommensteuer(mit, w, s.verheiratet());
+            double est = SteuerWerte.einkommensteuer(mit, w, false);
             double minderung = Math.min(ermaessigung, est);
             if (s.lohnsteuerEinbehalten() != null && !minijob) {
                 erstattung = Optional.of(rund(Math.max(0, s.lohnsteuerEinbehalten() - (est - minderung))));
@@ -401,9 +406,9 @@ public final class SteuerRechnung {
 
     /** Einkommensteuer mit Kirchensteuer (nach den Stammdaten) und Soli auf ein zu versteuerndes Einkommen. */
     static double gesamtSteuer(double zvE, Stammdaten s, SteuerWerte.Werte w) {
-        double est = SteuerWerte.einkommensteuer(zvE, w, s.verheiratet());
+        double est = SteuerWerte.einkommensteuer(zvE, w, false);
         double kirche = Boolean.TRUE.equals(s.kirchensteuer()) ? est * SteuerWerte.kirchensteuerSatz(s.bundesland(), w) : 0;
-        return est + kirche + SteuerWerte.soli(est, w, s.verheiratet());
+        return est + kirche + SteuerWerte.soli(est, w, false);
     }
 
     private static double summeVon(List<Zeile> zeilen, Posten p) {

@@ -281,7 +281,9 @@ class KlausurTerminImportRunde7Test {
             Scene hell = new Scene(new javafx.scene.layout.StackPane(listenZelle), 200, 40);
             hell.getStylesheets().add(KlausurTerminImportRunde7Test.class.getResource("/studienplaner.css").toExternalForm());
             listenZelle.applyCss();
-            assertThat(kontrast((Color) listenZelle.getTextFill(), Color.WHITE)).as("Kontrast Platzhalter").isGreaterThanOrEqualTo(4.5);
+            // Runde 10 (Anforderung geändert): dunkles Design; Grund ist die Platzhalter-Fläche (-token-hover) und die Liste (-token-flaeche) statt Weiß
+            assertThat(kontrast((Color) listenZelle.getTextFill(), Tokenfarbe.von("-token-hover"))).as("Kontrast Platzhalter").isGreaterThanOrEqualTo(4.5);
+            assertThat(kontrast((Color) listenZelle.getTextFill(), Tokenfarbe.von("-token-flaeche"))).as("Kontrast Platzhalter auf der Liste").isGreaterThanOrEqualTo(4.5);
             // Knopfzelle zeigt dasselbe grau, auch wenn die Auswahl zu ist
             assertThat(box.getButtonCell().getStyleClass()).contains("auswahl-platzhalter");
             // rot umrandet, ⚠ (Fehler vorhanden), Grund als Tooltip und unter "Übernehmen"

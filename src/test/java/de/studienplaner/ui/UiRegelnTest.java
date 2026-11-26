@@ -113,7 +113,9 @@ class UiRegelnTest {
         String statusband = code(UI.resolve("Statusband.java"));
         assertThat(statusband).contains("TranslateTransition").contains("FadeTransition").contains("MeldungsAblauf")
                 .doesNotContain("setFocusTraversable(true)").doesNotContain("requestFocus"); // nimmt nie den Fokus
-        assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("Statusband.installieren()").contains("new StackPane(layout");
+        // Runde 10 (Anforderung geändert): der Sternenhimmel liegt als unterste Ebene vor dem Layout im selben StackPane
+        assertThat(code(UI.resolve("StudienplanerFx.java"))).contains("Statusband.installieren()")
+                .contains("new StackPane(himmel, layout").contains("himmel = new SternenHimmel(1280, 820)");
         assertThat(code(UI.resolve("MeldungBox.java"))).doesNotContain("PauseTransition");
     }
 
@@ -182,12 +184,13 @@ class UiRegelnTest {
     void dieFarbenDerEinsaetzeTabelleStehenAlsKonstantenInDerCssDateiOhneWeisseSchrift() throws IOException {
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
         // gedämpfte Töne: Orange = früher und offen, Blau = aktuell, Grau = anderer gewählter Monat
-        assertThat(css).contains("-gruppe-frueher-grund: #FFE3B8").contains("-gruppe-frueher-text: #7A4F00")
-                .contains("-monat-frueher-grund: #FFEFD2").contains("-gruppe-aktuell-grund: #D2E6F9")
-                .contains("-gruppe-aktuell-text: #0D47A1").contains("-monat-aktuell-grund: #E6F0FA")
-                .contains("-gruppe-gewaehlt-grund: #DDE3E8").contains("-gruppe-gewaehlt-text: #37474F")
-                .contains("-monat-gewaehlt-grund: #ECEFF2").contains("-tabelle-linie: #CFD8DC")
-                .contains("-zeilen-linie: #ECEFF1").contains("-zeile-hover: #F5F9FF").contains("-zeile-auswahl: #BBDEFB");
+        // Runde 10 (Anforderung geändert): dunkles Design, die Konstanten haben dunkle Töne (Schrift darauf hell)
+        assertThat(css).contains("-gruppe-frueher-grund: #3D2E14").contains("-gruppe-frueher-text: #FFC46B")
+                .contains("-monat-frueher-grund: #2E2412").contains("-gruppe-aktuell-grund: #15324A")
+                .contains("-gruppe-aktuell-text: #8FD3FF").contains("-monat-aktuell-grund: #142A3D")
+                .contains("-gruppe-gewaehlt-grund: #2A2848").contains("-gruppe-gewaehlt-text: #C9C3E0")
+                .contains("-monat-gewaehlt-grund: #232142").contains("-tabelle-linie: #3A3460")
+                .contains("-zeilen-linie: #2A2450").contains("-zeile-hover: #221D40").contains("-zeile-auswahl: #24415F");
         int von = css.indexOf("/* ---------- Einsätze-Tabelle");
         String block = css.substring(von, css.indexOf("/* Titel einer erledigten Aufgabe", von));
         assertThat(block).doesNotContain("-fx-text-fill: white").doesNotContain("-fx-text-background-color: white");
@@ -198,16 +201,19 @@ class UiRegelnTest {
     @Test
     void dieHierarchieGruppenkopfMonatszeileDatenzeileBleibtErhaltenUndDieTexteHabenKontrast() throws IOException {
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
+        // Runde 10 (Anforderung geändert): dunkles Design, die Stufen gehen von der dunklen Datenzeile (-token-flaeche) nach oben heller
+        double daten = leuchtdichte(farbe(css, "-token-flaeche"));
+        double zelltext = leuchtdichte(farbe(css, "-token-text"));
         for (String art : new String[] {"frueher", "aktuell", "gewaehlt"}) {
             double kopf = leuchtdichte(farbe(css, "-gruppe-" + art + "-grund"));
             double monat = leuchtdichte(farbe(css, "-monat-" + art + "-grund"));
-            // Gruppenkopf dunkler als Monatszeile, diese dunkler als die weiße Datenzeile
-            assertThat(kopf).as("Kopf dunkler als Monatszeile: " + art).isLessThan(monat);
-            assertThat(monat).as("Monatszeile dunkler als Datenzeile: " + art).isLessThan(1.0);
-            // Kontrast mindestens 4,5 : 1: Kopftext auf dem Kopf, Zelltext (#212121) auf der Monatszeile
+            // Gruppenkopf heller als Monatszeile, diese heller als die dunkle Datenzeile
+            assertThat(kopf).as("Kopf heller als Monatszeile: " + art).isGreaterThan(monat);
+            assertThat(monat).as("Monatszeile heller als Datenzeile: " + art).isGreaterThan(daten);
+            // Kontrast mindestens 4,5 : 1: Kopftext auf dem Kopf, Zelltext (-token-text) auf der Monatszeile
             assertThat(kontrast(leuchtdichte(farbe(css, "-gruppe-" + art + "-text")), kopf)).as("Kopftext " + art)
                     .isGreaterThanOrEqualTo(4.5);
-            assertThat(kontrast(leuchtdichte(0x212121), monat)).as("Zelltext " + art).isGreaterThanOrEqualTo(4.5);
+            assertThat(kontrast(zelltext, monat)).as("Zelltext " + art).isGreaterThanOrEqualTo(4.5);
         }
     }
 
@@ -336,7 +342,8 @@ class UiRegelnTest {
         assertThat(methode).doesNotContain("setStyle").doesNotContain("text-fill").doesNotContain("#");
         String css = Files.readString(Path.of("src", "main", "resources", "studienplaner.css"));
         assertThat(css).contains(".symbol-knopf.aktion-loeschen").contains(".symbol-knopf.aktion-bearbeiten")
-                .contains("-aktion-loeschen: #C62828").contains("-aktion-bearbeiten: #333333");
+                // Runde 10 (Anforderung geändert): dunkles Design, helle Symbolfarben auf dunkler Fläche
+                .contains("-aktion-loeschen: #F5A19B").contains("-aktion-bearbeiten: #C9C3E0");
     }
 
     @Test
@@ -498,16 +505,17 @@ class UiRegelnTest {
     void dieWeicheGestaltungNutztTokensUndDieKlassenFuerReiterKnoepfeUndEingabefelderExistieren() throws IOException {
         String css = text(Path.of("src/main/resources/studienplaner.css"));
         // Tokens: Oberflächenfarben stehen EINMAL im .root.
-        for (String token : List.of("-token-flaeche: #FFFFFF", "-token-rand: #E3E7EC", "-token-linie: #E6E9ED",
-                "-token-hover: #EEF2F7", "-token-aktiv-grund: #E3EEF9", "-token-aktiv-text: #1565C0",
-                "-token-fokus: #90CAF9", "-token-feld-rand: #D5DAE0", "-token-knopf-hover: #F3F6FA",
-                "-token-knopf-gedrueckt: #E9EEF5")) {
+        // Runde 10 (Anforderung geändert): dunkles Design, die Tokens haben dunkle Werte (Akzent Cyan)
+        for (String token : List.of("-token-flaeche: #17132F", "-token-rand: #3A3460", "-token-linie: #2C2650",
+                "-token-hover: #2A2450", "-token-aktiv-grund: #173C48", "-token-aktiv-text: #7FEAF5",
+                "-token-fokus: #5EE6F2", "-token-feld-rand: #4A4373", "-token-knopf-hover: #2E2856",
+                "-token-knopf-gedrueckt: #3A3368")) {
             assertThat(css).contains(token);
             assertThat(css.indexOf(token)).isEqualTo(css.lastIndexOf(token));
         }
         // Radien: nur die Werte der Tokens (klein 6, mittel 8, 10, groß 12, 16, Pille 18) und ihre inneren Schichten.
         java.util.Set<String> erlaubt = java.util.Set.of("0", "1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "12", "16",
-                "18", "20");
+                "18", "20", "64"); // Runde 10 (Anforderung geändert): 64 = großer Profilkreis (128 px) auf „Profil bearbeiten“
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("-fx-(?:background|border)-radius:\s*([^;]+);").matcher(css);
         while (m.find()) {
             for (String zahl : m.group(1).trim().split("[ ,]+")) {
@@ -603,7 +611,9 @@ class UiRegelnTest {
         assertThat(css).contains("-fx-selection-bar: -zeile-auswahl;");
         assertThat(css).contains(".table-row-cell:filled:selected .table-cell {\n    -fx-text-fill: -token-text;");
         assertThat(css).contains(".table-row-cell:filled:selected .table-cell.bearbeitbar:hover");
-        assertThat(helligkeit("#BBDEFB")).isGreaterThan(0.6);
+        // Runde 10 (Anforderung geändert): dunkles Design, Auswahl dunkelblau mit heller Schrift; geprüft wird der Kontrast aus den Tokens
+        assertThat(kontrast(leuchtdichte(farbe(css, "-token-text")), leuchtdichte(farbe(css, "-zeile-auswahl"))))
+                .isGreaterThanOrEqualTo(4.5);
         assertThat(text(UI.resolve("KlausurAnsicht.java"))).doesNotContain("#0096C9");
     }
 
@@ -698,7 +708,9 @@ class UiRegelnTest {
         assertThat(code(Path.of("src/main/java/de/studienplaner/service/ImportText.java"))).doesNotContain("Stine-Import\"");
         String fx = code(UI.resolve("StudienplanerFx.java"));
         // Runde 9 (6d, Anforderung geändert): Stine nur noch aus den Einstellungen; „Meine Profile“ ohne Stine
-        assertThat(fx).doesNotContain("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::zeigeOptionen, true)");
+        // Runde 10 (Anforderung geändert): der Rückweg lädt zuerst das offene Profil neu (der Import kann sein Studium anlegen), dann Einstellungen
+        assertThat(fx).doesNotContain("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::nachImportZuOptionen, true)")
+                .containsPattern("void nachImportZuOptionen\\(\\) \\{\\s+Long id = aktuellesProfil.getId\\(\\);[^}]+ifPresent\\(this::profilAktualisieren\\);\\s+zeigeOptionen\\(\\);");
         String panel = code(UI.resolve("PanelInhalte.java"));
         assertThat(panel).contains("PanelTexte.PROFIL_MANUELL").doesNotContain("PROFIL_STINE");
         assertThat(code(UI.resolve("ProfilAuswahl.java"))).doesNotContain("Stine");
@@ -747,7 +759,8 @@ class UiRegelnTest {
         try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
             // Runde 9: die App-Symbole (PNG, ICO) sind Bilder, kein Text
             for (Path datei : dateien.filter(java.nio.file.Files::isRegularFile)
-                    .filter(d -> !d.toString().endsWith(".png") && !d.toString().endsWith(".ico")).toList()) {
+                    .filter(d -> !d.toString().endsWith(".png") && !d.toString().endsWith(".ico")
+                            && !d.toString().endsWith(".jpg")).toList()) { // Runde 10 (Anforderung geändert): Bilder der Startanimation
                 assertThat(text(datei)).as(datei.toString()).doesNotContain("nur Info");
             }
         }
@@ -826,8 +839,9 @@ class UiRegelnTest {
         assertThat(liste).contains("-fx-background-radius: 12").contains("-fx-effect: dropshadow");
         String eintrag = css.substring(css.indexOf(".nav-eintrag {"), css.indexOf('}', css.indexOf(".nav-eintrag {")));
         assertThat(eintrag).contains("-fx-pref-height: 34px").contains("-fx-background-radius: 8");
-        assertThat(css).contains("-token-fokus: #90CAF9").contains("-token-aktiv-grund: #E3EEF9")
-                .contains("-token-aktiv-text: #1565C0");
+        // Runde 10 (Anforderung geändert): dunkles Design, Fokus und aktive Seite in Cyan
+        assertThat(css).contains("-token-fokus: #5EE6F2").contains("-token-aktiv-grund: #173C48")
+                .contains("-token-aktiv-text: #7FEAF5");
         // Marke der aktuellen Seite: blauer Balken 3 x 16 px, Radius 2, links im Eintrag (kein Punkt mehr).
         String marke = css.substring(css.indexOf(".nav-marke,"), css.indexOf("}", css.indexOf(".nav-marke,")));
         assertThat(marke).contains("-fx-pref-width: 3px").contains("-fx-pref-height: 16px").contains("-fx-background-radius: 2");

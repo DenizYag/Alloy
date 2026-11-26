@@ -150,7 +150,11 @@ class KlausurTerminImportAnsichtTest {
             Color rand = (Color) zelle(tabelle, "Modul", 1).getBorder().getStrokes().get(0).getTopStroke();
             assertThat(rand).isEqualTo(Color.web(FehlerRandOptikTest.token("-fehler-rand")));
             assertThat(zelle(tabelle, "Modul", 1).getBorder().getStrokes().get(0).getWidths().getTop()).isEqualTo(1);
-            assertThat(de.studienplaner.ui.KontrastHilfe.kontrast(FehlerRandOptikTest.token("-fehler-rand"), "#FFFFFF")).isGreaterThanOrEqualTo(3.0);
+            // Runde 10 (Anforderung geändert): Grund ist dunkel; Rand gegen Tabellenfläche und Fehler-Feldgrund statt Weiß
+            for (String grund : List.of("-token-flaeche", "-fx-control-inner-background-alt", "-fehler-feld-grund")) {
+                assertThat(KontrastHilfe.kontrast(FehlerRandOptikTest.token("-fehler-rand"), Tokenfarbe.hex(grund))).as("Rand auf " + grund)
+                        .isGreaterThanOrEqualTo(3.0);
+            }
 
             // Übernehmen ist gesperrt, solange die gewählte Zeile mit dem unbekannten Modul den Fehler hat; der Grund steht im Fuß
             assertThat(FehlerkonzeptHilfe.grau(ansicht.fuss().weiter().knopf())).isTrue();

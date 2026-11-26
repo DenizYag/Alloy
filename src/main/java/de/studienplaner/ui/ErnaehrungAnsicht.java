@@ -72,6 +72,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         javafx.scene.layout.Region luecke = new javafx.scene.layout.Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
         HBox oben = new HBox(12, LebenBausteine.kopf("Ernährung", LebenBausteine.keineBeratung()), luecke);
+        dienst.ernaehrungText(profilId).ifPresent(t -> oben.getChildren().add(1, Formularbausteine.grauerText(t))); // Runde 10: aus den Stammdaten
         setTop(oben);
         setCenter(links);
         setRight(LebenBausteine.rechtsMitAblage(importieren, rechts()));

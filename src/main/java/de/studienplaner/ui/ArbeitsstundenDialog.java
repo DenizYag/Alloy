@@ -106,7 +106,7 @@ final class ArbeitsstundenDialog {
     }
 
     private void aufbauen(Window besitzer) {
-        artAuswahl.getItems().setAll(Art.values());
+        artAuswahl.getItems().setAll(angaben.studium() ? List.of(Art.values()) : List.of(Art.MONAT, Art.EIGENER)); // ohne Studium keine Semester
         artAuswahl.setValue(Art.MONAT);
         artAuswahl.setConverter(text(a -> a.text));
 

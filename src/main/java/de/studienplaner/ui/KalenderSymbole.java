@@ -78,7 +78,7 @@ final class KalenderSymbole {
         SVGPath pfad = new SVGPath();
         pfad.setContent(pfad(art));
         pfad.setFill(Color.TRANSPARENT);
-        pfad.setStroke(Color.web(farbe));
+        pfad.setStroke(Tokenfarbe.farbe(farbe));
         pfad.setStrokeWidth(1.8);
         pfad.setStrokeLineCap(StrokeLineCap.ROUND);
         pfad.setStrokeLineJoin(StrokeLineJoin.ROUND);

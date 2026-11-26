@@ -137,7 +137,7 @@ final class TrackerStatistikFelder {
                 ArbeitRechnung.geld(s.abgeschickt()), "wert-abgeschickt"));
         // Offen = Fertig + Abgeschickt (Symbol, Pluszeichen, Symbol); dazu das Gehalt eines vergangenen, nicht erhaltenen Monats.
         Label plus = new Label("+");
-        plus.setStyle("-fx-font-weight: bold; -fx-text-fill: #616161;");
+        plus.setStyle("-fx-font-weight: bold; -fx-text-fill: -token-text-grau;");
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.FERTIG, 14), plus,
                 StatusSymbol.iconMitHinweis(ArbeitStatus.ABGESCHICKT, 14)}, "Offen", ArbeitRechnung.geld(s.offen()),
                 "wert-offen", StatusText.OFFEN_HINWEIS));

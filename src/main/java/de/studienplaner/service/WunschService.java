@@ -33,7 +33,27 @@ public class WunschService {
 
     /** Eine Zeile der Liste: Artikel, sein Plan und (wenn Preise da sind) die Prognose. */
     public record Zeile(Long id, String name, String link, BigDecimal preis, BigDecimal wunschpreis, LocalDate kaufdatum, BigDecimal gespart,
-                        WunschRechnung.Plan plan, Optional<PreisPrognose.Ergebnis> prognose, List<PreisPrognose.Punkt> verlauf) { }
+                        WunschRechnung.Plan plan, Optional<PreisPrognose.Ergebnis> prognose, List<PreisPrognose.Punkt> verlauf,
+                        boolean wirdGelesen, String abrufStatus, java.time.LocalDateTime abrufZeit, BigDecimal seitWoche) {
+
+        /** Runde 10: der sichtbare Stand des Abrufs (nie die Adresse, nie Werte). */
+        public String abrufText() {
+            if (wirdGelesen) {
+                return "Wird gelesen";
+            }
+            if (abrufStatus == null) {
+                return link == null ? "" : "Wird bald gelesen";
+            }
+            return switch (abrufStatus) {
+                case OK -> "Zuletzt gelesen am " + java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy").format(abrufZeit);
+                case KEIN_PREIS -> "Auf der Seite steht gerade kein Preis (z. B. nicht lieferbar). Wird morgen erneut versucht.";
+                case GESPERRT -> "Der Shop erlaubt Programmen nicht, diese Seite zu lesen (robots.txt). Trag den Preis von Hand ein.";
+                case ROBOTERSPERRE -> "Der Shop lehnt den automatischen Abruf ab (Roboter-Prüfung). Die App umgeht das nicht: "
+                        + "trag den Preis von Hand ein.";
+                default -> "Seite nicht erreichbar, wird morgen erneut versucht.";
+            };
+        }
+    }
 
     private final WunschRepository wuensche;
     private final WunschPreisRepository preise;
@@ -55,26 +75,40 @@ public class WunschService {
     public BigDecimal freiJeMonat(Long profilId) {
         FinanzMuster.Schnitt s = FinanzMuster.schnitt(leben.buchungen(profilId), YearMonth.from(leben.heute()), 3);
         double sparraten = leben.plaene(profilId, LebenService.SPARPLAN).stream().mapToDouble(LebenService.PlanZeile::monatlich).sum();
-        return s.saldo().subtract(BigDecimal.valueOf(sparraten)).setScale(2, RoundingMode.HALF_UP);
+        return s.saldo().add(leben.zusatzEinnahmen(profilId)).subtract(BigDecimal.valueOf(sparraten)).setScale(2, RoundingMode.HALF_UP);
     }
 
     @Transactional(readOnly = true)
     public List<Zeile> liste(Long profilId) {
         List<Wunsch> alle = wuensche.findByStudiengangId(profilId).stream()
                 .sorted(Comparator.comparing(w -> w.getReihenfolge() == null ? Integer.MAX_VALUE : w.getReihenfolge())).toList();
-        List<WunschRechnung.Plan> plaene = WunschRechnung.planen(alle.stream().map(w -> new WunschRechnung.Artikel(w.getId(), w.getName(),
-                aktuellerPreis(w), w.getGespart(), w.getKaufdatum())).toList(), freiJeMonat(profilId), leben.heute());
+        // Runde 10: ohne eigenes Kaufdatum zählt der Tag aus der Prognose (Trend oder bekannte Rabattzeit); Artikel ohne Preis fehlen im Plan
+        List<WunschRechnung.Plan> plaene = WunschRechnung.planen(alle.stream().filter(w -> aktuellerPreis(w) != null)
+                .map(w -> new WunschRechnung.Artikel(w.getId(), w.getName(), aktuellerPreis(w), w.getGespart(), w.getKaufdatum() != null
+                        ? w.getKaufdatum() : PreisPrognose.rechnen(verlauf(w.getId()), w.getWunschpreis(), leben.heute())
+                        .flatMap(PreisPrognose.Ergebnis::sparenBis).orElse(null))).toList(), freiJeMonat(profilId), leben.heute());
         return alle.stream().map(w -> {
             List<PreisPrognose.Punkt> verlauf = verlauf(w.getId());
             return new Zeile(w.getId(), w.getName(), w.getLink(), aktuellerPreis(w), w.getWunschpreis(), w.getKaufdatum(), w.getGespart(),
-                    plaene.stream().filter(p -> p.id().equals(w.getId())).findFirst().orElseThrow(),
-                    PreisPrognose.rechnen(verlauf, w.getWunschpreis(), leben.heute()), verlauf);
+                    plaene.stream().filter(p -> p.id().equals(w.getId())).findFirst().orElse(null),
+                    PreisPrognose.rechnen(verlauf, w.getWunschpreis(), leben.heute()), verlauf, laufend.contains(w.getId()), w.getAbrufStatus(),
+                    w.getAbrufZeit(), seitWoche(verlauf));
         }).toList();
     }
 
     private BigDecimal aktuellerPreis(Wunsch w) {
         return preise.findByWunschId(w.getId()).stream().max(Comparator.comparing(WunschPreis::getDatum).thenComparing(WunschPreis::getId))
                 .map(WunschPreis::getPreis).orElse(w.getPreis());
+    }
+
+    /** Änderung gegenüber dem Preis von vor einer Woche (▲/▼); null, wenn es keinen so alten Preis gibt. */
+    private BigDecimal seitWoche(List<PreisPrognose.Punkt> verlauf) {
+        if (verlauf.isEmpty()) {
+            return null;
+        }
+        LocalDate grenze = leben.heute().minusDays(7);
+        return verlauf.stream().filter(p -> !p.datum().isAfter(grenze)).reduce((a, b) -> b)
+                .map(alt -> verlauf.get(verlauf.size() - 1).preis().subtract(alt.preis())).orElse(null);
     }
 
     private List<PreisPrognose.Punkt> verlauf(Long wunschId) {
@@ -137,10 +171,20 @@ public class WunschService {
         }
         Optional<WunschPreis> gleich = preise.findByWunschId(w.getId()).stream().filter(p -> p.getDatum().equals(tag)).findFirst();
         if (gleich.isPresent()) {
+            // Runde 10: ausdrücklich speichern (ohne Transaktion, z. B. aus dem Abruf, ging die Änderung sonst verloren)
             gleich.get().setPreis(preis.setScale(2, RoundingMode.HALF_UP));
+            gleich.get().setQuelle(quelle);
+            preise.save(gleich.get());
         } else {
             preise.save(new WunschPreis(profilId, w.getId(), tag, preis.setScale(2, RoundingMode.HALF_UP), quelle));
         }
+    }
+
+    /** Ein Preis von Hand für heute, auch so von der Shop-Seite kopiert („47,99 €“, „1.299,00“). */
+    public void preisVonHand(Long profilId, Long id, String eingabe) {
+        BigDecimal preis = PreisLeser.zahl(eingabe == null ? "" : eingabe)
+                .orElseThrow(() -> new IllegalArgumentException("Gib den Preis als Zahl ein, z. B. 47,99."));
+        preisEintragen(profilId, id, preis, leben.heute(), WunschPreis.HAND);
     }
 
     /** Ist „Preise abrufen“ an (Einstellungen › Allgemein)? Standard aus: ohne die Option geht die App nie ins Netz. */
@@ -149,32 +193,224 @@ public class WunschService {
         return einstellungen.wert(profilId, Option.PREISE_ABRUFEN) == 1;
     }
 
+    // ---------------------------------------------------------------- Runde 10 (Teil 5): automatisch aus dem Link
+
+    /** Ehrliche Kennung beim Abruf (kein Browser-Name, keine persönlichen Daten). */
+    public static final String KENNUNG = "Studienplaner-Wishlist/1.0 (privat, höchstens ein Abruf je Artikel und Tag)";
+    static final String OK = "OK";
+    static final String KEIN_PREIS = "KEIN_PREIS";
+    static final String GESPERRT = "GESPERRT";
+    static final String NICHT_ERREICHBAR = "NICHT_ERREICHBAR";
+    /** Der Shop zeigt eine Roboter-Prüfung (CAPTCHA) oder lehnt mit 403/429/503 ab; wird nie umgangen. */
+    static final String ROBOTERSPERRE = "ROBOTERSPERRE";
+    /** Pause zwischen zwei Artikeln beim täglichen Abruf. */
+    static long pauseMs = 3000;
+
+    /** Lädt eine Seite; leer, wenn sie nicht geladen werden darf oder kann (dann mit Grund). Im Test ersetzbar (nie Internet in Tests). */
+    public interface Seitenlader {
+        Geladen laden(URI adresse);
+    }
+
+    /** Die Seite oder (ohne Seite) der Grund: GESPERRT, ROBOTERSPERRE oder NICHT_ERREICHBAR. */
+    public record Geladen(Optional<String> seite, String grund) {
+        static Geladen seite(String html) {
+            return new Geladen(Optional.of(html), null);
+        }
+
+        static Geladen nicht(String grund) {
+            return new Geladen(Optional.empty(), grund);
+        }
+    }
+
+    private Seitenlader seitenlader = WunschService::ehrlichLaden;
+    /** Artikel, die gerade gelesen werden (eine Sperre für Klick und täglichen Abruf). */
+    private final java.util.Set<Long> laufend = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    void seitenladerSetzen(Seitenlader lader) {
+        this.seitenlader = lader;
+    }
+
     /**
-     * Liest den Preis von der Seite des Artikels (nur mit Option, nur http/https, 10 s Zeitlimit) und trägt ihn für heute ein.
+     * Nur die Seite, die der Nutzer eingefügt hat; robots.txt wird beachtet, auch für jedes Ziel einer Weiterleitung (Kurzlinks wie amzn.eu),
+     * 10 s Zeitlimit, höchstens 4 MB entpackt, keine Umgehung von Sperren. Shops schicken gzip auch ungefragt (Amazon über HTTP/2).
+     */
+    static Geladen ehrlichLaden(URI adresse) {
+        try {
+            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NEVER).build();
+            URI ziel = adresse;
+            for (int sprung = 0; sprung <= 5; sprung++) {
+                String sperre = robotsSperre(client, ziel);
+                if (sperre != null) {
+                    return Geladen.nicht(sperre);
+                }
+                HttpResponse<java.io.InputStream> antwort = client.send(anfrage(ziel), HttpResponse.BodyHandlers.ofInputStream());
+                try (java.io.InputStream in = antwort.body()) {
+                    int code = antwort.statusCode();
+                    Optional<String> weiter = antwort.headers().firstValue("location");
+                    if (code >= 300 && code < 400 && weiter.isPresent()) {
+                        ziel = ziel.resolve(weiter.get());
+                        continue;
+                    }
+                    if (code == 403 || code == 429 || code == 503) {
+                        return Geladen.nicht(ROBOTERSPERRE);
+                    }
+                    String packung = antwort.headers().firstValue("content-encoding").orElse("identity").strip().toLowerCase(java.util.Locale.ROOT);
+                    if (code != 200 || !packung.equals("gzip") && !packung.equals("identity")) {
+                        return Geladen.nicht(NICHT_ERREICHBAR);
+                    }
+                    java.io.InputStream text = packung.equals("gzip") ? new java.util.zip.GZIPInputStream(in) : in;
+                    byte[] daten = text.readNBytes(4 * 1024 * 1024); // große Shop-Seiten sind über 2 MB; Grenze gilt entpackt
+                    return Geladen.seite(new String(daten, java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+            return Geladen.nicht(NICHT_ERREICHBAR); // zu viele Weiterleitungen
+        } catch (java.io.IOException | IllegalArgumentException nichtErreichbar) {
+            return Geladen.nicht(NICHT_ERREICHBAR);
+        } catch (InterruptedException unterbrochen) {
+            Thread.currentThread().interrupt();
+            return Geladen.nicht(NICHT_ERREICHBAR);
+        }
+    }
+
+    /** null = erlaubt; sonst der Grund (robots.txt verbietet den Pfad, oder Server-Fehler bei robots.txt: nach RFC 9309 nichts laden). */
+    private static String robotsSperre(HttpClient client, URI ziel) throws java.io.IOException, InterruptedException {
+        HttpResponse<String> r = client.send(anfrage(ziel.resolve("/robots.txt")), HttpResponse.BodyHandlers.ofString());
+        if (r.statusCode() >= 500) {
+            return NICHT_ERREICHBAR;
+        }
+        String pfad = ziel.getRawPath() + (ziel.getRawQuery() == null ? "" : "?" + ziel.getRawQuery());
+        boolean erlaubt = r.statusCode() != 200 || RobotsRegeln.erlaubt(r.body(), pfad.isEmpty() ? "/" : pfad, KENNUNG);
+        return erlaubt ? null : GESPERRT;
+    }
+
+    private static HttpRequest anfrage(URI adresse) {
+        return HttpRequest.newBuilder(adresse).timeout(Duration.ofSeconds(10)).header("User-Agent", KENNUNG)
+                .header("Accept-Language", "de-DE,de").header("Accept", "text/html").header("Accept-Encoding", "gzip").GET().build();
+    }
+
+    /** Ein Artikel nur aus dem Link: Name erst die Adresse (vorläufig), Name und Preis kommen im Hintergrund ({@link #preisAbrufen}). */
+    public Long anlegen(Long profilId, String link) {
+        String l = link == null ? "" : link.strip();
+        if (!l.matches("(?i)https?://\\S+") || l.length() > 500) {
+            throw new IllegalArgumentException("Füg einen Link ein, der mit http:// oder https:// beginnt.");
+        }
+        Wunsch w = new Wunsch(profilId);
+        String host = URI.create(l.replace(" ", "%20")).getHost();
+        w.setName(host == null || host.isBlank() ? "Neuer Artikel" : host.length() > 80 ? host.substring(0, 80) : host);
+        w.setNameVorlaeufig(true);
+        w.setLink(l);
+        w.setReihenfolge(wuensche.findByStudiengangId(profilId).size());
+        return wuensche.save(w).getId();
+    }
+
+    /** Von Hand geändert ist nur der Name; leer = der gelesene bleibt. */
+    public void umbenennen(Long profilId, Long id, String name) {
+        Wunsch w = eigener(profilId, id);
+        String n = name == null ? "" : name.strip();
+        if (n.isEmpty()) {
+            return;
+        }
+        if (n.length() > 80) {
+            throw new IllegalArgumentException("Der Name hat höchstens 80 Zeichen.");
+        }
+        w.setName(n);
+        w.setNameVorlaeufig(false);
+        wuensche.save(w);
+    }
+
+    /**
+     * Liest Name und Preis von der Seite des Artikels (nur mit Option, höchstens einmal am Tag je Artikel) und trägt den Preis für heute ein.
+     * Läuft im Hintergrund (nie im FX-Thread). Links und Preise werden nie geloggt.
      *
-     * @return der Preis; leer, wenn die Seite keinen lesbaren Preis hat oder nicht erreichbar ist (dann Preis von Hand eintragen)
+     * @return der Preis; leer, wenn die Seite keinen lesbaren Preis hat, gesperrt ist oder nicht erreichbar
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public Optional<BigDecimal> preisAbrufen(Long profilId, Long id) {
         Wunsch w = eigener(profilId, id);
-        if (!abrufErlaubt(profilId) || w.getLink() == null) {
+        if (!abrufErlaubt(profilId) || w.getLink() == null || !laufend.add(id)) {
             return Optional.empty();
         }
-        Optional<BigDecimal> preis;
         try {
-            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
-            HttpRequest anfrage = HttpRequest.newBuilder(URI.create(w.getLink())).timeout(Duration.ofSeconds(10))
-                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)").header("Accept-Language", "de-DE,de").GET().build();
-            HttpResponse<String> antwort = client.send(anfrage, HttpResponse.BodyHandlers.ofString());
-            preis = antwort.statusCode() == 200 ? PreisLeser.preis(antwort.body()) : Optional.empty();
-        } catch (java.io.IOException | IllegalArgumentException nichtErreichbar) {
-            preis = Optional.empty();
-        } catch (InterruptedException unterbrochen) {
-            Thread.currentThread().interrupt();
-            preis = Optional.empty();
+            Geladen geladen = seitenlader.laden(URI.create(w.getLink().replace(" ", "%20")));
+            Optional<String> seite = geladen.seite();
+            PreisLeser.Gelesen g = seite.map(PreisLeser::lesen).orElse(new PreisLeser.Gelesen(Optional.empty(), Optional.empty()));
+            Wunsch frisch = eigener(profilId, id);
+            frisch.setAbrufTag(leben.heute());
+            frisch.setAbrufStatus(seite.isEmpty() ? geladen.grund() : g.preis().isPresent() ? OK
+                    : PreisLeser.roboterPruefung(seite.get()) ? ROBOTERSPERRE : KEIN_PREIS);
+            if (g.preis().isPresent()) {
+                frisch.setAbrufZeit(leben.jetzt());
+            }
+            if (frisch.isNameVorlaeufig() && g.name().isPresent()) {
+                frisch.setName(g.name().get());
+                frisch.setNameVorlaeufig(false);
+            }
+            wuensche.save(frisch);
+            g.preis().ifPresent(p -> preisEintragen(profilId, id, p, leben.heute(), WunschPreis.ABRUF));
+            return g.preis();
+        } finally {
+            laufend.remove(id);
         }
-        preis.ifPresent(p -> preisEintragen(profilId, id, p, leben.heute(), WunschPreis.ABRUF));
-        return preis;
+    }
+
+    /** Der tägliche Lauf: jeder Artikel mit Link, der heute noch nicht versucht wurde (alle Profile, die Option ist global), mit Pausen. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    public int abrufFaellige() {
+        if (einstellungen.global(Option.PREISE_ABRUFEN) != 1) {
+            return 0;
+        }
+        int n = 0;
+        for (Wunsch w : wuensche.findAll()) {
+            if (w.getLink() == null || leben.heute().equals(w.getAbrufTag())) {
+                continue;
+            }
+            if (n > 0 && pauseMs > 0) {
+                try {
+                    Thread.sleep(pauseMs);
+                } catch (InterruptedException beendet) {
+                    Thread.currentThread().interrupt();
+                    return n;
+                }
+            }
+            preisAbrufen(w.getStudiengangId(), w.getId());
+            n++;
+        }
+        return n;
+    }
+
+    /**
+     * Runde 10 (Prüfung 22.11.): „Aktualisieren“: alle Artikel des Profils mit Link sofort neu lesen (auch wenn sie heute schon dran waren),
+     * mit kurzer Pause dazwischen. @return wie viele Preise gelesen wurden
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    public int alleAbrufen(Long profilId) {
+        int gelesen = 0;
+        boolean erster = true;
+        for (Wunsch w : wuensche.findByStudiengangId(profilId)) {
+            if (w.getLink() == null) {
+                continue;
+            }
+            if (!erster && pauseMs > 0) {
+                try {
+                    Thread.sleep(Math.min(pauseMs, 1000));
+                } catch (InterruptedException beendet) {
+                    Thread.currentThread().interrupt();
+                    return gelesen;
+                }
+            }
+            erster = false;
+            if (preisAbrufen(profilId, w.getId()).isPresent()) {
+                gelesen++;
+            }
+        }
+        return gelesen;
+    }
+
+    /** Wann zuletzt ein Preis gelesen wurde (über alle Artikel des Profils); leer = noch nie. */
+    @Transactional(readOnly = true)
+    public Optional<java.time.LocalDateTime> zuletztAbgerufen(Long profilId) {
+        return wuensche.findByStudiengangId(profilId).stream().map(Wunsch::getAbrufZeit).filter(java.util.Objects::nonNull)
+                .max(java.util.Comparator.naturalOrder());
     }
 
     /** Eine Aufgabe im Kalender „Kaufen: Name“ am Kaufdatum (sonst heute), nur auf Klick. */

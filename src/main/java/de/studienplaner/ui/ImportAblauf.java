@@ -123,6 +123,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
     private final ImportSitzung sitzung = new ImportSitzung();
     private Ziele ziele;
     private Long aktuellesProfilId;
+    private boolean nurAktuelles;
+    private Leistungseinheit.Bezeichnung einheitVorher;
 
     private final SchrittAnzeige schrittAnzeige = new SchrittAnzeige(Schritt.values().length, i -> gehe(Schritt.values()[i]));
     private final Label arbeitZeile = new Label(ImportText.WIRD_GELESEN);
@@ -238,6 +240,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         // Der Import legt ein neues Profil mit der Standardbezeichnung an: Alle Texte hier nennen die Punkte so (nicht so, wie das
         // gerade offene Profil sie nennt). Beim Verlassen der Seite gilt wieder die Bezeichnung von vorher.
         Leistungseinheit.Bezeichnung vorher = Leistungseinheit.aktuell();
+        einheitVorher = vorher;
         Leistungseinheit.zuruecksetzen();
         parentProperty().addListener((o, alt, neu) -> {
             if (neu == null && alt != null) {
@@ -262,6 +265,11 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
     void zielSetzen(Ziele ziele, Long aktuellesProfilId, boolean ausOptionen) {
         this.ziele = ziele;
         this.aktuellesProfilId = aktuellesProfilId;
+        // Runde 10 (Prüfung 26.11.): Aus den Einstellungen geht der Import immer in das offene Profil; zu wählen gibt es kein Ziel.
+        this.nurAktuelles = ausOptionen && aktuellesProfilId != null;
+        if (nurAktuelles) {
+            Leistungseinheit.setzen(einheitVorher); // ins offene Profil: dessen Bezeichnung der Punkte gilt (LP gilt nur fürs neue Profil)
+        }
         List<ProfilKurz> profile = ziele.profile();
         Long start = aktuellesProfilId != null ? aktuellesProfilId : profile.isEmpty() ? null : profile.get(0).id();
         boolean bestehend = ausOptionen && aktuellesProfilId != null;
@@ -313,6 +321,9 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
                 vorschauSeite = new ImportVorschauAnsicht(sitzung.vorschau(), sitzung.auswahl(), this::vorschauImport,
                         () -> gehe(Schritt.ZIEL), this::abbrechen,
                         gewaehlt != null && gewaehlt.ergaenzt() ? paket -> ziele.plan(paket, gewaehlt.profilId()) : null);
+                if (gewaehlt != null && !gewaehlt.istNeu()) {
+                    vorschauSeite.satzSetzen(gewaehlt.ersetzt() ? ImportText.SEITE_SATZ_ERSETZEN : ImportText.SEITE_SATZ_ERGAENZEN);
+                }
                 anzeigen(ziel, vorschauSeite);
             }
         }
@@ -409,7 +420,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
      * BESTEHENDES Profil, dort mit "Bisherige Studiumsdaten ersetzen" oder "Mit den Daten ergänzen" (Standard).
      */
     private Node schrittZiel() {
-        List<ProfilKurz> profile = ziele.profile();
+        List<ProfilKurz> profile = nurAktuelles ? ziele.profile().stream().filter(p -> p.id().equals(aktuellesProfilId)).toList()
+                : ziele.profile();
         ProfilEingabe vorbelegung = profilEntwurf != null ? profilEntwurf : sitzung.profil() != null ? sitzung.profil()
                 : sitzung.vorschau().paket(sitzung.auswahl()).profilVorschlag();
         profilFormular = new ProfilFormular(profilPruefen, vorbelegung, sitzung::profil, () -> { });
@@ -444,10 +456,19 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         VBox ergaenzenBox = new VBox(2, zielErgaenzenWahl, satzUnter(ImportText.ZIEL_ERGAENZEN_SATZ));
         // Beim Ergänzen: Hat das Profil schon Bereiche mit nötigen LP, steht ein Satz, was bei Abweichungen zu tun ist.
         zielBereicheHinweis = text(ImportText.ZIEL_BEREICHE_HINWEIS, "optionen-erklaerung");
-        VBox bestehendInhalt = new VBox(10, KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl), ergaenzenBox, ersetzenBox,
-                zielBereicheHinweis);
+        Node profilFeld = KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl);
+        VBox bestehendInhalt = new VBox(10, profilFeld, ergaenzenBox, ersetzenBox, zielBereicheHinweis);
         VBox karteBestehend = new VBox(10, zielBestehendWahl, bestehendInhalt);
         karteBestehend.getStyleClass().addAll("karte", "import-ziel-karte");
+        if (nurAktuelles) {
+            // Nur das offene Profil: kein neues Profil, keine Profilwahl, nur Ergänzen oder Ersetzen.
+            for (Node weg : List.of(karteNeu, zielBestehendWahl, profilFeld)) {
+                weg.setVisible(false);
+                weg.setManaged(false);
+            }
+            String name = profile.isEmpty() ? "" : profile.get(0).name();
+            bestehendInhalt.getChildren().add(0, text(ImportText.zielAktuell(name), "optionen-erklaerung"));
+        }
 
         boolean bestehend = sitzung.zielArt() == ImportZiel.Art.BESTEHENDES_PROFIL && !profile.isEmpty();
         zielNeuWahl.setSelected(!bestehend);
@@ -478,7 +499,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         profilFormular.beiFreigabe(this::zielWeiterAktualisieren);
         abgleichen.run();
 
-        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift(ImportText.ZIEL_TITEL), karteNeu, karteBestehend);
+        VBox inhalt = new VBox(12, Formularbausteine.ueberschrift(nurAktuelles ? ImportText.ZIEL_TITEL_AKTUELL : ImportText.ZIEL_TITEL),
+                karteNeu, karteBestehend);
         inhalt.setMaxWidth(520);
         inhalt.setPadding(new Insets(15));
         javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(inhalt);

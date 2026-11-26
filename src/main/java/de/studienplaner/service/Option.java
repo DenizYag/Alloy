@@ -20,8 +20,9 @@ public enum Option {
     ANSTEHEND_ANZAHL("anstehend_anzahl", Gruppe.ANZEIGE, 20, List.of(10, 20, 30, 50)),
     /** Zeigt die kurzen Tipps in der Leiste: 1 = ein (Standard), 0 = aus. */
     TIPPS_ANZEIGEN("tipps_anzeigen", Gruppe.ANZEIGE, 1, List.of(1, 0)),
-    /** Runde 9: Animationen an oder aus; vorbereitet, der Schalter wirkt noch nicht (das Feature kommt später). */
-    ANIMATION("animation", Gruppe.ANZEIGE, 1, List.of(1, 0)),
+    /** Animationen an oder aus (Startanimation, Sternenhimmel, Übergänge).
+     *  Runde 10: global (die Startanimation läuft, bevor ein Profil geladen ist). */
+    ANIMATION("animation", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
     /** Lernplaner: Länge der Intensivphase vor der Klausur in Wochen. */
     LERN_INTENSIV_WOCHEN("lern_intensiv_wochen", Gruppe.LERNPLANER, 4, List.of(2, 3, 4, 5, 6)),
     /** Lernplaner: höchstens so viele Lernstunden pro Tag (alle Module zusammen). */
@@ -40,13 +41,12 @@ public enum Option {
     LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
     /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
     AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
-    /** Runde 9 (6W): Preise der Wishlist von der Shop-Seite lesen; Standard aus (ohne die Option geht die App nie ins Netz). */
-    PREISE_ABRUFEN("preise_abrufen", Gruppe.ALLGEMEIN, 0, List.of(1, 0)),
-    /** Block G: "–" legt die App in den Tray und zeigt das Widget (1, Standard); 0 = normal minimieren. Gilt für die ganze App. */
-    WIDGET_BEIM_MINIMIEREN("widget_beim_minimieren", Gruppe.WIDGET, 1, List.of(1, 0));
+    /** Runde 9 (6W): Preise der Wishlist von der Shop-Seite lesen; seit Runde 10 Standard an (aus: die App geht nie ins Netz). */
+    PREISE_ABRUFEN("preise_abrufen", Gruppe.ALLGEMEIN, 1, List.of(1, 0));
+    // Runde 10 (26.11.): das Widget ist entfernt; ein gespeicherter Wert „widget_beim_minimieren“ bleibt in der Datenbank und wird nicht gelesen.
 
     /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). ALLGEMEIN gilt für alle Profile. */
-    public enum Gruppe { ANZEIGE, LERNPLANER, ALLGEMEIN, WIDGET }
+    public enum Gruppe { ANZEIGE, LERNPLANER, ALLGEMEIN }
 
     private final String schluessel;
     private final Gruppe gruppe;
@@ -67,7 +67,7 @@ public enum Option {
 
     /** Gilt die Option für die ganze App (gespeichert unter {@link EinstellungService#GLOBAL_ID}) statt je Profil? */
     public boolean istGlobal() {
-        return gruppe == Gruppe.ALLGEMEIN || gruppe == Gruppe.WIDGET; // das Widget gibt es einmal für die ganze App
+        return gruppe == Gruppe.ALLGEMEIN;
     }
 
     /** Eine reine Ein/Aus-Einstellung (erlaubt sind nur 1 = an und 0 = aus): Die Seite zeigt sie als Schalter statt als Auswahl. */

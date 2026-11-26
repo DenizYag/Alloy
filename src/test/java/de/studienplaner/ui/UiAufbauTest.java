@@ -438,7 +438,8 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(chips).extracting(Label::getText).containsExactlyInAnyOrder("Pflicht", "Wahl");
                 for (Label chip : chips) {
                     org.assertj.core.api.Assertions.assertThat(angezeigterText(chip)).isEqualTo(chip.getText()).doesNotContain("…");
-                    org.assertj.core.api.Assertions.assertThat(chip.getTextFill()).isEqualTo(javafx.scene.paint.Color.web("#212121"));
+                    // Runde 10 (Anforderung geändert): dunkle Schrift auf Pastell-Chips ist jetzt der Token -token-text-auf-hell
+                    org.assertj.core.api.Assertions.assertThat(chip.getTextFill()).isEqualTo(Tokenfarbe.von("-token-text-auf-hell"));
                     String erwartet = chip.getText().equals("Pflicht") ? "#BCD0F2" : "#DACDF1";
                     org.assertj.core.api.Assertions.assertThat(chip.getStyleClass())
                             .contains(chip.getText().equals("Pflicht") ? "bereich-chip-blau" : "bereich-chip-lila");
@@ -650,7 +651,8 @@ class UiAufbauTest {
                 double unten = leiste.getHeight() - 1; // 1 px Trennlinie unter der Leiste
                 java.util.List<javafx.scene.Node> knoepfe = new ArrayList<>();
                 leiste.lookupAll(".nav-knopf").forEach(knoepfe::add);
-                org.assertj.core.api.Assertions.assertThat(knoepfe).as("Menü, fünf Gruppen (Block G/H: dazu Produktivität und Leben), Profil").hasSize(7);
+                // Runde 10 (Anforderung geändert): Produktivität ist in Planung aufgegangen
+                org.assertj.core.api.Assertions.assertThat(knoepfe).as("Menü, vier Gruppen, Profil").hasSize(6);
                 for (javafx.scene.Node knopf : knoepfe) {
                     var b = leiste.sceneToLocal(knopf.localToScene(knopf.getLayoutBounds()));
                     String name = knopf instanceof javafx.scene.control.Labeled l ? l.getText() : "?";
@@ -936,9 +938,10 @@ class UiAufbauTest {
                             if (t instanceof javafx.scene.text.Text text && !text.getText().isBlank()
                                     && text.getFill() instanceof javafx.scene.paint.Color c) {
                                 geprueft++;
-                                // nicht weiß (auch nicht fast weiß); das orange ⚠ ist eine bewusste Farbe
-                                org.assertj.core.api.Assertions.assertThat(Math.min(c.getRed(), Math.min(c.getGreen(), c.getBlue())))
-                                        .as("Schrift " + text.getText()).isLessThan(0.7);
+                                // Runde 10 (Anforderung geändert): Auswahl ist dunkel mit heller Schrift; geprüft wird der Kontrast zur tatsächlichen Fläche
+                                javafx.scene.paint.Color grund = flaecheUnter(zeile, (javafx.scene.layout.Region) z);
+                                org.assertj.core.api.Assertions.assertThat(LesbarkeitPruefung.kontrast(c, grund))
+                                        .as("Schrift " + text.getText() + " auf " + grund).isGreaterThanOrEqualTo(4.5);
                             }
                         }
                     }
@@ -1171,17 +1174,18 @@ class UiAufbauTest {
             // immer nur ein Reiter sichtbar: "Allgemein" (Schalter Automatisch zwischenspeichern, Standard), "Anzeige" (3 Auswahlfelder und der Schalter Tipps),
             // "Lernplaner" (8 plus die Wochentage)
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Allgemein").isEmpty();
-            // der Schalter "Widget beim Minimieren zeigen" steht seit 17.11.2026 im eigenen Reiter "Widget"
+            // Runde 10 (Anforderung geändert, 26.11.): der Reiter "Widget" und seine Option sind entfernt
             // Runde 9 (Anforderung geändert): dazu „Preise der Wishlist abrufen“
-            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(2);
+            // Runde 10 (Anforderung geändert): „Animationen“ ist global und steht unter Allgemein
+            assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Allgemein: Schalter").hasSize(3);
             ansicht.reiterOeffnen("Anzeige");
             assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Anzeige").hasSize(3);
             // Block E Nachtrag: dazu der Abschnitt "Bereiche" mit einem Schalter je abschaltbarem Bereich des Registers
             // Runde 9 (Anforderung geändert): dazu „Animationen“ und die Teile von Lifestyle (alle Schalter des Registers)
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter")
-                    .hasSize(2 + de.studienplaner.service.AppBereiche.alleSchalter().size());
+                    .hasSize(1 + de.studienplaner.service.AppBereiche.alleSchalter().size()); // Runde 10: ohne „Animationen“
             ansicht.reiterOeffnen("Lern-Planer");
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 8 - 1); // Block G: Widget; Runde 9: Animationen, Preise abrufen
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 7 - 1); // Runde 9: Animationen, Preise abrufen; Runde 10 (26.11.): ohne Widget-Option
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();
@@ -1960,6 +1964,22 @@ class UiAufbauTest {
 
     /** Sammelt die Texte aller Labels unter einem Knoten (zur Pruefung der Panels). */
     /** Alle Bereichs-Chips, die eine Tabelle gerade zeigt. */
+    /** Runde 10 (Anforderung geändert): sichtbare Fläche unter einem Text, Ebenen von unten nach oben über dem Seitengrund gemischt. */
+    private static javafx.scene.paint.Color flaecheUnter(javafx.scene.layout.Region... ebenen) {
+        javafx.scene.paint.Color grund = Tokenfarbe.von("-fx-background");
+        for (javafx.scene.layout.Region ebene : ebenen) {
+            if (ebene.getBackground() == null) {
+                continue;
+            }
+            for (javafx.scene.layout.BackgroundFill f : ebene.getBackground().getFills()) {
+                if (f.getFill() instanceof javafx.scene.paint.Color c && c.getOpacity() > 0) {
+                    grund = LesbarkeitPruefung.mischen(c, grund);
+                }
+            }
+        }
+        return grund;
+    }
+
     private static List<Label> bereichsChips(javafx.scene.Node tabelle) {
         List<Label> chips = new ArrayList<>();
         for (javafx.scene.Node n : tabelle.lookupAll(".bereich-chip")) {

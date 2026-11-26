@@ -158,6 +158,7 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
                 javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE);
         javafx.scene.control.Alert dialog = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
                 LernplanText.konfliktText(semester), bearbeiten, neu, abbrechen);
+        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
         dialog.setTitle(LernplanText.KONFLIKT_TITEL);
         dialog.setHeaderText(null);
         dialog.getDialogPane().lookupButton(abbrechen).requestFocus();

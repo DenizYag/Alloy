@@ -26,7 +26,10 @@ class OptionenTextTest {
         assertThat(Navigationsziel.OPTIONEN.getTitel()).isEqualTo("Einstellungen");
         assertThat(ProfilAktion.OPTIONEN.getTitel()).isEqualTo("Einstellungen");
         try (java.util.stream.Stream<java.nio.file.Path> dateien = java.nio.file.Files.walk(java.nio.file.Path.of("src/main"))) {
-            for (java.nio.file.Path datei : dateien.filter(java.nio.file.Files::isRegularFile).toList()) {
+            // Runde 10 (Anforderung geändert): Bilder unter src/main (App-Symbol, Startanimation) sind kein Text
+            for (java.nio.file.Path datei : dateien.filter(java.nio.file.Files::isRegularFile)
+                    .filter(d -> !d.toString().endsWith(".png") && !d.toString().endsWith(".ico")
+                            && !d.toString().endsWith(".jpg")).toList()) { // Runde 10 (Anforderung geändert): Bilder der Startanimation
                 assertThat(java.nio.file.Files.readString(datei)).as(datei.toString())
                         .doesNotContain("Allgemeine Optionen").doesNotContain("Allgemeinen Optionen");
             }

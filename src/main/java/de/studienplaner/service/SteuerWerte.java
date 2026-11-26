@@ -98,7 +98,45 @@ public final class SteuerWerte {
      */
     public record Sozial(int jahr, boolean geschaetzt, double rv, double kv, double kvErmaessigt, double zusatz, double pv, double pvKinderlos,
                          double av, double bbgKv, double bbgRv, double altersvorsorgeMax, double sonstigeVorsorgeMax, double entlastungAlleinerziehend,
-                         String quelle) { }
+                         String quelle, double pvSachsenZusatz) {
+
+        /** Ohne Sachsen-Zuschlag (Tests und ältere Aufrufe): Sachsen 0,5 Prozentpunkte. */
+        public Sozial(int jahr, boolean geschaetzt, double rv, double kv, double kvErmaessigt, double zusatz, double pv, double pvKinderlos,
+                      double av, double bbgKv, double bbgRv, double altersvorsorgeMax, double sonstigeVorsorgeMax, double entlastungAlleinerziehend,
+                      String quelle) {
+            this(jahr, geschaetzt, rv, kv, kvErmaessigt, zusatz, pv, pvKinderlos, av, bbgKv, bbgRv, altersvorsorgeMax, sonstigeVorsorgeMax,
+                    entlastungAlleinerziehend, quelle, PV_SACHSEN_ZUSATZ);
+        }
+    }
+
+    /**
+     * Runde 10: In Sachsen trägt der Arbeitnehmer in der Pflegeversicherung 0,5 Prozentpunkte mehr (Arbeitgeber 1,3 statt 1,8 %, wegen des
+     * Buß- und Bettags). Quelle: aok.de, Beitrag zur Pflegeversicherung 2026 (Recherche 21.11.2026).
+     */
+    public static final double PV_SACHSEN_ZUSATZ = 0.5;
+
+    /**
+     * Runde 10: Förderung und Familie je Jahr (BAföG, Kindergeld, Familienversicherung). Quellen (Recherche 21.11.2026):
+     * BAföG WS 2026/27 bis mindestens 31.03.2027 unverändert: Grundbedarf 475 €, Wohnpauschale auswärts 380 €, bei den Eltern 59 €,
+     * Höchstsatz 992 € (unter 30, auswärts), Rückzahlung höchstens 10.010 € (studierenplus.de 19.10.2026, sparkasse.de; das 30. BAföGÄndG,
+     * Drucksache 21/8405, ist noch nicht beschlossen). Kindergeld 259 € je Monat seit 01.01.2026, bis zum 25. Geburtstag in Ausbildung
+     * (finanztip.de, § 32 Abs. 4 EStG). Familienversicherung 2026: Gesamteinkommen höchstens 565 € im Monat, bei Minijob 603 € (tk.de, barmer.de).
+     */
+    public record Foerderung(int jahr, boolean geschaetzt, double bafoegHoechst, double wohnenAuswaerts, double wohnenEltern,
+                             double bafoegDeckel, double kindergeld, int kindergeldBisAlter, double famVersGrenze, double famVersMinijob, String quelle) { }
+
+    private static final Foerderung F2026 = new Foerderung(2026, false, 992, 380, 59, 10_010, 259, 25, 565, 603,
+            "BAföG WS 2026/27, Kindergeld 2026, Familienversicherung 2026 (Recherche 21.11.2026)");
+
+    /** Runde 10: Förderung und Familie eines Jahres; ohne geprüfte Werte die von 2026 mit {@code geschaetzt}. */
+    public static Foerderung foerderung(int jahr) {
+        if (jahr == F2026.jahr()) {
+            return F2026;
+        }
+        Foerderung f = F2026;
+        return new Foerderung(jahr, true, f.bafoegHoechst(), f.wohnenAuswaerts(), f.wohnenEltern(), f.bafoegDeckel(), f.kindergeld(),
+                f.kindergeldBisAlter(), f.famVersGrenze(), f.famVersMinijob(), "Werte von 2026. " + f.quelle());
+    }
 
     private static final Sozial S2025 = new Sozial(2025, false, 18.6, 14.6, 14.0, 2.5, 3.6, 0.6, 2.6, 5_512.50, 8_050, 29_344, 1_900, 4_260,
             "Sozialversicherung 2025: haufe.de, tk.de, aok.de (Recherche 21.11.2026)");
@@ -114,7 +152,8 @@ public final class SteuerWerte {
             return s;
         }
         return new Sozial(jahr, true, s.rv(), s.kv(), s.kvErmaessigt(), s.zusatz(), s.pv(), s.pvKinderlos(), s.av(), s.bbgKv(), s.bbgRv(),
-                s.altersvorsorgeMax(), s.sonstigeVorsorgeMax(), s.entlastungAlleinerziehend(), "Werte von " + s.jahr() + ". " + s.quelle());
+                s.altersvorsorgeMax(), s.sonstigeVorsorgeMax(), s.entlastungAlleinerziehend(), "Werte von " + s.jahr() + ". " + s.quelle(),
+                s.pvSachsenZusatz());
     }
 
     /** Runde 9: Minijob-Grenze aus dem Mindestlohn: × 130 ÷ 3, auf volle Euro aufgerundet (§ 8 Abs. 1a SGB IV). */

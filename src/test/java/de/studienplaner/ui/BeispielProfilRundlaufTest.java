@@ -125,22 +125,7 @@ class BeispielProfilRundlaufTest {
         Studiengang p = studiengangService.alleProfile().stream().filter(s -> s.getId().equals(ergebnis.profilId())).findFirst().orElseThrow();
         Long id = p.getId();
 
-        Map<String, Supplier<Node>> seiten = new LinkedHashMap<>();
-        seiten.put("Menü", () -> new ProfilMenue(p, 12, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
-                new de.studienplaner.service.WeisheitText.Zitat("Text.", "Name"),
-                new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
-        seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, p));
-        seiten.put("Module", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, p));
-        seiten.put("Klausuren", () -> new KlausurAnsicht(klausurService, modulService, p));
-        seiten.put("Klausur-Planer", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, p, x -> { }, 4));
-        seiten.put("Prognose", () -> new PrognoseAnsicht(prognoseService, modulService, modulbereichService, id));
-        seiten.put("Kalender", () -> new KalenderAnsicht(kalender, jobService, modulService, klausurService, einstellungService, p, () -> { }));
-        seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, p));
-        seiten.put("Lern-Planer", () -> new LernplanSeite(
-                new LernplanAnsicht(() -> lernplanService.plaene(id), () -> { }, plan -> { }, plan -> { }, plan -> { }),
-                new LernplanHeuteAnsicht(nachholenService, id, kalender::heute, () -> null)));
-        seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
-
+        Map<String, Supplier<Node>> seiten = seiten(p, id);
         List<String> probleme = new ArrayList<>();
         for (Map.Entry<String, Supplier<Node>> seite : seiten.entrySet()) {
             try {
@@ -157,6 +142,41 @@ class BeispielProfilRundlaufTest {
             }
         }
         assertThat(probleme).as("jede Seite mit dem Beispielprofil").isEmpty();
+    }
+
+    /** Alle Seiten der App mit dem Beispielprofil (Rundlauf und Runde 10: Lesbarkeit). */
+    private Map<String, Supplier<Node>> seiten(Studiengang p, Long id) {
+        Map<String, Supplier<Node>> seiten = new LinkedHashMap<>();
+        seiten.put("Menü", () -> new ProfilMenue(p, 12, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { }, () -> { },
+                new de.studienplaner.service.WeisheitText.Zitat("Text.", "Name"),
+                new TagesBox(kalender, id, tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService))));
+        seiten.put("Modulbereiche", () -> new ModulbereichAnsicht(modulbereichService, statistikService, p));
+        seiten.put("Module", () -> new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, p));
+        seiten.put("Klausuren", () -> new KlausurAnsicht(klausurService, modulService, p));
+        seiten.put("Klausur-Planer", () -> new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, p, x -> { }, 4));
+        seiten.put("Prognose", () -> new PrognoseAnsicht(prognoseService, modulService, modulbereichService, id));
+        seiten.put("Kalender", () -> new KalenderAnsicht(kalender, jobService, modulService, klausurService, einstellungService, p, () -> { }));
+        seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, p));
+        seiten.put("Lern-Planer", () -> new LernplanSeite(
+                new LernplanAnsicht(() -> lernplanService.plaene(id), () -> { }, plan -> { }, plan -> { }, plan -> { }),
+                new LernplanHeuteAnsicht(nachholenService, id, kalender::heute, () -> null)));
+        seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
+
+        return seiten;
+    }
+
+    /** Runde 10 (Teil 9): im dunklen Design ist jeder sichtbare Text jeder Seite lesbar (Kontrast nach WCAG zur Fläche darunter). */
+    @Test
+    void jedeSeiteIstImDunklenDesignLesbar() throws Exception {
+        BeispielProfil.Ergebnis ergebnis = beispiel.anlegen();
+        Studiengang p = studiengangService.alleProfile().stream().filter(s -> s.getId().equals(ergebnis.profilId())).findFirst().orElseThrow();
+        List<String> probleme = new ArrayList<>();
+        for (Map.Entry<String, Supplier<Node>> seite : seiten(p, p.getId()).entrySet()) {
+            fx(() -> probleme.addAll(LesbarkeitPruefung.pruefe(seite.getKey(), seite.getValue().get())));
+        }
+        java.nio.file.Files.createDirectories(java.nio.file.Path.of("target"));
+        java.nio.file.Files.write(java.nio.file.Path.of("target/lesbarkeit.txt"), probleme);
+        assertThat(probleme).as("unlesbare Texte (Liste in target/lesbarkeit.txt)").isEmpty();
     }
 
     @Test

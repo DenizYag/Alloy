@@ -18,7 +18,6 @@ import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.NachholenService;
 import de.studienplaner.service.ProduktivService;
 import de.studienplaner.service.StudiengangService;
-import de.studienplaner.service.WidgetService;
 import javafx.application.Platform;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.TableColumn;
@@ -45,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Runde 8 in der Oberfläche, mit dem Beispielprofil und erfundenen Werten (heute 20.11.2026). */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({BeispielProfil.class, ProduktivService.class, LernTimerService.class, LebenService.class, LifestyleService.class, WidgetService.class,
+@Import({BeispielProfil.class, ProduktivService.class, LernTimerService.class, LebenService.class, LifestyleService.class,
         MaterialplanService.class, NachholenService.class, LernplanService.class, EntwurfService.class, KalenderService.class, JobService.class,
         ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
         ModulbereichService.class, Runde8UiTest.Uhr.class})
@@ -303,7 +302,8 @@ class Runde8UiTest {
         imFx(() -> {
             LifestyleUebersicht u = new LifestyleUebersicht(leben, lifestyle, p, z -> { });
             assertThat(u.zahnradFuerTest()).isNotNull();
-            assertThat(u.zahnradFuerTest().getText()).isEqualTo("⚙");
+            // Runde 10 (Anforderung geändert): das Zahnrad ist ein Knopf mit Text
+            assertThat(u.zahnradFuerTest().getText()).isEqualTo("⚙ Ziele");
             GrenzenFenster g = GrenzenFenster.fuerTest(lifestyle, p, () -> { });
             assertThat(g.schritte.getText()).isEqualTo("9000");
             g.schlafAb.setText("10");

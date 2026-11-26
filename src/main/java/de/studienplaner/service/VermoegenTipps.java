@@ -25,7 +25,7 @@ public final class VermoegenTipps {
         }
     }
 
-    public static final int NOTGROSCHEN_MONATE = 3;
+    public static final int NOTGROSCHEN_MONATE = Stammdaten.Mehr.NOTGROSCHEN_STANDARD;
     private static final Set<FinanzPrognose.Anlageart> SICHER = Set.of(FinanzPrognose.Anlageart.SPAREN, FinanzPrognose.Anlageart.TAGESGELD,
             FinanzPrognose.Anlageart.FESTGELD);
 
@@ -82,12 +82,13 @@ public final class VermoegenTipps {
                 liste.add(new Tipp("Laut Kontoauszug gehen im Schnitt " + LebenRechnung.euro(gespart, false) + " im Monat in dein Depot oder aufs"
                         + " Sparkonto.", 0));
             }
-            double notgroschen = schnitt.ausgaben().doubleValue() * NOTGROSCHEN_MONATE;
+            int monate = s.mehr().notgroschen(); // Runde 10: aus den Stammdaten (Standard 3)
+            double notgroschen = schnitt.ausgaben().doubleValue() * monate;
             double sicher = plaene.stream().filter(p -> p.anlageart() != null && SICHER.contains(p.anlageart()))
                     .mapToDouble(LebenService.PlanZeile::startkapital).sum();
             if (notgroschen > 0 && sicher < notgroschen) {
                 liste.add(new Tipp("Für Notfälle liegen " + FinanzPrognose.euro(sicher) + " sicher (Tagesgeld, Sparbuch); gut wären "
-                        + FinanzPrognose.euro(notgroschen) + " (3 Monate Ausgaben).", sicher < notgroschen / 2 ? 2 : 1));
+                        + FinanzPrognose.euro(notgroschen) + " (" + monate + " Monate Ausgaben).", sicher < notgroschen / 2 ? 2 : 1));
             }
             BigDecimal fest = FinanzMuster.jeMonat(fix, false);
             if (fest.signum() > 0 && schnitt.einnahmen().signum() > 0) {

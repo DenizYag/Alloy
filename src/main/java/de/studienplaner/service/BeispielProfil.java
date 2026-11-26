@@ -393,9 +393,9 @@ public class BeispielProfil {
                 Stammdaten.Studienart.ERST, Stammdaten.Beschaeftigung.WERKSTUDENT, null, "Beispielstadt", 6.0, 9.0, Stammdaten.Verkehrsmittel.OEPNV,
                 3, 2, 0, 330.0, false, null, false);
         s.alsTexte().forEach((feld, wert) -> einstellung.datenSetzen(pid, Stammdaten.PRAEFIX + feld, wert));
-        // Wishlist: zwei erfundene Artikel, einer mit fallendem Preisverlauf und Wunschpreis
-        wunsch("Beispiel-Kopfhörer", "249.00", "199.00", null, new int[] {289, 279, 279, 269, 259, 249});
-        wunsch("Beispiel-Rucksack", "89.00", null, heute.plusMonths(4), new int[] {89});
+        // Wishlist (Runde 10): zwei erfundene Artikel, ohne Link (kein Netz), der Verlauf wie aus dem täglichen Abruf
+        wunsch("Beispiel-Kopfhörer", "249.00", null, null, new int[] {289, 279, 279, 269, 259, 249});
+        wunsch("Beispiel-Rucksack", "89.00", null, null, new int[] {89});
     }
 
     private void wunsch(String name, String preis, String wunschpreis, LocalDate kaufdatum, int[] verlauf) {
@@ -408,8 +408,12 @@ public class BeispielProfil {
         Long id = wuensche.save(w).getId();
         for (int i = 0; i < verlauf.length; i++) {
             wunschPreise.save(new de.studienplaner.model.WunschPreis(pid, id, heute.minusDays(14L * (verlauf.length - 1 - i)),
-                    java.math.BigDecimal.valueOf(verlauf[i]), de.studienplaner.model.WunschPreis.HAND));
+                    java.math.BigDecimal.valueOf(verlauf[i]), de.studienplaner.model.WunschPreis.ABRUF));
         }
+        w.setAbrufTag(heute);
+        w.setAbrufZeit(heute.atTime(8, 0));
+        w.setAbrufStatus("OK");
+        wuensche.save(w);
     }
 
     private void buchung(String konto, LocalDate tag, String betrag, boolean einnahme, String kategorie, String text) {

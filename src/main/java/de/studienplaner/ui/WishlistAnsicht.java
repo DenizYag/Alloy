@@ -3,15 +3,14 @@ package de.studienplaner.ui;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.PreisPrognose;
 import de.studienplaner.service.WunschService;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -25,26 +24,24 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runde 9 (6W): Reiter „Wishlist“ (Lifestyle › Finanzen, nach Vermögensaufbau). Links die Artikel mit dem Satz, wie viel man je Monat zur Seite
- * legen sollte (keine Grafik), darunter das Formular. Ein Klick auf einen Artikel zeigt rechts den Preisverlauf, die Prognose und, wenn es
- * sich lohnt, „Als Aufgabe in den Kalender“. Die Seite rechnet nichts: {@link WunschService}.
+ * Wishlist (Lifestyle › Finanzen, nach Vermögensaufbau). Runde 10 (Teil 5): man fügt nur einen Link ein; Name und Preis liest die App im
+ * Hintergrund (täglich, {@link WunschService#abrufFaellige}). Links die Artikel (Name per Klick umbenennbar, Preis, ▲/▼ seit einer Woche, Stand
+ * des Abrufs), rechts für den gewählten Artikel Verlauf, Tief/Schnitt/Hoch (erst mit genug Daten), Prognose und die Sparrate. Die Seite rechnet
+ * nichts.
  */
 final class WishlistAnsicht extends BorderPane {
 
-    private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter ZEIT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     private final WunschService dienst;
     private final Long profilId;
     private final VBox liste = new VBox(6);
     private final VBox rechts = new VBox(10);
-    final TextField name = new TextField();
-    final TextField preis = new TextField();
     final TextField link = new TextField();
-    final TextField wunschpreis = new TextField();
-    final TextField gespart = new TextField();
-    final DatePicker kaufdatum = new DatePicker();
-    private final Formularbausteine.GrundKnopf speichern;
-    private Long bearbeitet;
+    private final Formularbausteine.GrundKnopf hinzufuegen;
+    private final Label zuletzt = Formularbausteine.grauerText("");
+    /** Runde 10 (Prüfung 22.11.): alle Preise jetzt neu lesen. */
+    final Button aktualisieren = new Button(Symbole.AKTUALISIEREN + " Aktualisieren");
     private Long gewaehlt;
 
     WishlistAnsicht(WunschService dienst, Long profilId) {
@@ -53,31 +50,26 @@ final class WishlistAnsicht extends BorderPane {
         setPadding(new Insets(15));
         Button knopf = new Button(Symbole.HINZUFUEGEN + " Hinzufügen");
         knopf.getStyleClass().add("hauptknopf");
-        knopf.setOnAction(e -> speichern());
-        speichern = new Formularbausteine.GrundKnopf(knopf);
-        for (TextField f : List.of(preis, wunschpreis, gespart)) {
-            Formularbausteine.geldFeld(f);
-        }
-        name.setPromptText("z. B. Kopfhörer");
-        preis.setPromptText("Pflicht");
-        link.setPromptText("optional");
-        wunschpreis.setPromptText("optional");
-        gespart.setPromptText("optional");
-        KalenderFormular.datumFeldEinrichten(kaufdatum);
-        name.textProperty().addListener((o, a, b) -> pruefen());
-        preis.textProperty().addListener((o, a, b) -> pruefen());
-        GridPane form = new GridPane();
-        form.setHgap(8);
-        form.setVgap(6);
-        form.addRow(0, Formularbausteine.beschriftung("Artikel"), name, Formularbausteine.beschriftung("Preis (€)"), preis);
-        form.addRow(1, Formularbausteine.beschriftung("Kaufen am"), kaufdatum, Formularbausteine.beschriftung("Wunschpreis (€)"), wunschpreis);
-        form.addRow(2, Formularbausteine.beschriftung("Link"), link, Formularbausteine.beschriftung("Schon gespart (€)"), gespart);
+        knopf.setOnAction(e -> hinzufuegen());
+        hinzufuegen = new Formularbausteine.GrundKnopf(knopf);
+        link.setPromptText("Link einfügen, z. B. von einer Shop-Seite");
+        Formularbausteine.feldBreite(link, Formularbausteine.Feldbreite.LANG);
+        link.textProperty().addListener((o, a, b) -> pruefen());
+        link.setOnAction(e -> hinzufuegen());
+        HBox eingabe = new HBox(8, link, hinzufuegen);
+        eingabe.setAlignment(Pos.CENTER_LEFT);
         ScrollPane rollen = new ScrollPane(liste);
         rollen.setFitToWidth(true);
         rollen.getStyleClass().add("edge-to-edge");
         VBox.setVgrow(rollen, Priority.ALWAYS);
-        VBox links = new VBox(10, LebenBausteine.kopf("Wishlist", Formularbausteine.grauerText("Was du dir wünschst und wann es sich ausgeht.")),
-                rollen, Formularbausteine.abschnittskopf("Artikel"), form, speichern);
+        aktualisieren.setTooltip(TooltipFabrik.neu("Liest Name und Preis aller Artikel jetzt neu von den Shop-Seiten."));
+        aktualisieren.setOnAction(e -> alleLesen());
+        Region fussLuecke = new Region();
+        HBox.setHgrow(fussLuecke, Priority.ALWAYS);
+        HBox fuss = new HBox(8, zuletzt, fussLuecke, aktualisieren);
+        fuss.setAlignment(Pos.CENTER_LEFT);
+        VBox links = new VBox(10, LebenBausteine.kopf("Wishlist", Formularbausteine.grauerText("Link einfügen, den Rest liest die App.")),
+                eingabe, rollen, fuss);
         setCenter(links);
         rechts.setPrefWidth(LebenBausteine.RECHTS_BREITE + 80);
         rechts.setMinWidth(LebenBausteine.RECHTS_BREITE + 80);
@@ -88,45 +80,57 @@ final class WishlistAnsicht extends BorderPane {
     }
 
     private void pruefen() {
-        speichern.setFehler(name.getText().isBlank() ? "Gib dem Artikel einen Namen." : preis.getText().isBlank() ? "Trag den Preis ein." : null);
+        hinzufuegen.setFehler(link.getText().isBlank() ? "Füg zuerst einen Link ein." : null);
     }
 
-    private static BigDecimal geld(TextField f) {
-        return de.studienplaner.service.ArbeitRechnung.betragLesen(f.getText());
-    }
-
-    boolean speichern() {
-        if (speichern.fehler() != null) {
-            FehlerKonzept.amKnopf(speichern.fehler(), speichern);
+    boolean hinzufuegen() {
+        if (hinzufuegen.fehler() != null) {
+            FehlerKonzept.amKnopf(hinzufuegen.fehler(), hinzufuegen);
             return false;
         }
+        Long id;
         try {
-            gewaehlt = dienst.speichern(profilId, bearbeitet, name.getText(), geld(preis), link.getText(), geld(wunschpreis), kaufdatum.getValue(),
-                    geld(gespart));
+            id = dienst.anlegen(profilId, link.getText());
         } catch (IllegalArgumentException falsch) {
-            FehlerKonzept.amKnopf(falsch.getMessage(), speichern);
+            FehlerKonzept.amFeld(link, falsch.getMessage(), hinzufuegen);
             return false;
         }
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, bearbeitet == null ? "Artikel hinzugefügt." : "Artikel gespeichert.");
-        leeren();
+        link.clear();
+        gewaehlt = id;
+        lesen(id);
         neuLaden();
         return true;
     }
 
-    private void leeren() {
-        bearbeitet = null;
-        for (TextField f : List.of(name, preis, link, wunschpreis, gespart)) {
-            f.clear();
+    /** Liest Name und Preis im Hintergrund (nie im FX-Thread); die Zeile zeigt solange „Wird gelesen“. */
+    private void lesen(Long id) {
+        if (!dienst.abrufErlaubt(profilId)) {
+            return;
         }
-        kaufdatum.setValue(null);
-        speichern.knopf().setText(Symbole.HINZUFUEGEN + " Hinzufügen");
+        HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> dienst.preisAbrufen(profilId, id), p -> neuLaden(), f -> neuLaden());
+        Platform.runLater(this::neuLaden);
+    }
+
+    /** Alle Artikel im Hintergrund neu lesen; die Meldung nennt nur die Anzahl (keine Preise, keine Adressen). */
+    private void alleLesen() {
+        aktualisieren.setDisable(true);
+        long mitLink = dienst.liste(profilId).stream().filter(z -> z.link() != null).count();
+        HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> dienst.alleAbrufen(profilId), n -> {
+            aktualisieren.setDisable(false);
+            Statusband.zeigen(n == mitLink ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS, "Preise gelesen: " + n + " von " + mitLink + ".");
+            neuLaden();
+        }, f -> {
+            aktualisieren.setDisable(false);
+            neuLaden();
+        });
+        Platform.runLater(this::neuLaden);
     }
 
     void neuLaden() {
         List<WunschService.Zeile> zeilen = dienst.liste(profilId);
         liste.getChildren().clear();
         if (zeilen.isEmpty()) {
-            liste.getChildren().add(Formularbausteine.grauerText("Noch nichts auf der Liste. Trag unten deinen ersten Wunsch ein."));
+            liste.getChildren().add(Formularbausteine.grauerText("Noch nichts auf der Liste. Füg oben den Link zu deinem ersten Wunsch ein."));
         }
         for (WunschService.Zeile z : zeilen) {
             liste.getChildren().add(zeile(z));
@@ -135,18 +139,28 @@ final class WishlistAnsicht extends BorderPane {
             gewaehlt = zeilen.get(0).id();
         }
         zeilen.stream().filter(z -> z.id().equals(gewaehlt)).findFirst().ifPresentOrElse(this::detail, () -> rechts.getChildren().clear());
+        aktualisieren.setDisable(!dienst.abrufErlaubt(profilId) || zeilen.stream().noneMatch(z -> z.link() != null));
+        zuletzt.setText(!dienst.abrufErlaubt(profilId) ? "Preise abrufen ist aus (Einstellungen › Allgemein)."
+                : dienst.zuletztAbgerufen(profilId).map(t -> "Zuletzt abgerufen: " + ZEIT.format(t)).orElse(""));
     }
 
     private VBox zeile(WunschService.Zeile z) {
-        Label titel = new Label(z.name() + " · " + LebenRechnung.euro(z.preis(), false));
-        titel.getStyleClass().add("leben-wert");
-        Label satz = new Label((z.plan().passt() ? "" : Symbole.WARNUNG + " ") + z.plan().satz());
-        satz.setWrapText(true);
-        satz.getStyleClass().add(z.plan().passt() ? "optionen-erklaerung" : "hinweis-warnung");
+        UmbenennEtikett name = new UmbenennEtikett(z.name(), null, neu -> {
+            dienst.umbenennen(profilId, z.id(), neu);
+            neuLaden();
+        });
+        name.getStyleClass().add("leben-wert");
+        Label preis = new Label(z.preis() == null ? "" : LebenRechnung.euro(z.preis(), false));
+        preis.getStyleClass().add("leben-wert");
+        preis.setMinWidth(Region.USE_PREF_SIZE);
+        Label woche = new Label(wocheText(z.seitWoche()));
+        woche.getStyleClass().add(z.seitWoche() == null || z.seitWoche().signum() == 0 ? "optionen-erklaerung"
+                : z.seitWoche().signum() < 0 ? "wunsch-billiger" : "wunsch-teurer");
+        if (z.seitWoche() != null) {
+            woche.setTooltip(TooltipFabrik.neu("Seit einer Woche"));
+        }
         Region l = new Region();
         HBox.setHgrow(l, Priority.ALWAYS);
-        Button aendern = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, "Ändern", "symbol-knopf");
-        aendern.setOnAction(e -> bearbeiten(z));
         Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Löschen", Formularbausteine.SYMBOL_ROT);
         weg.setOnAction(e -> {
             if (Formularbausteine.bestaetigen("Artikel löschen", "„" + z.name() + "“ mit seinem Preisverlauf löschen?", "Löschen")) {
@@ -155,9 +169,12 @@ final class WishlistAnsicht extends BorderPane {
                 neuLaden();
             }
         });
-        HBox kopf = new HBox(8, titel, l, aendern, weg);
+        HBox kopf = new HBox(8, name, l, woche, preis, weg);
         kopf.setAlignment(Pos.CENTER_LEFT);
-        VBox box = new VBox(2, kopf, satz);
+        Label stand = new Label(z.abrufText());
+        stand.setWrapText(true);
+        stand.getStyleClass().add("optionen-erklaerung");
+        VBox box = new VBox(2, kopf, stand);
         box.getStyleClass().addAll("wunsch-zeile", z.id().equals(gewaehlt) ? "wunsch-zeile-gewaehlt" : "wunsch-zeile-ruhe");
         box.setOnMouseClicked(e -> {
             gewaehlt = z.id();
@@ -166,18 +183,15 @@ final class WishlistAnsicht extends BorderPane {
         return box;
     }
 
-    private void bearbeiten(WunschService.Zeile z) {
-        bearbeitet = z.id();
-        name.setText(z.name());
-        preis.setText(Formularbausteine.geldText(z.preis().toPlainString()).orElse(""));
-        link.setText(z.link() == null ? "" : z.link());
-        wunschpreis.setText(z.wunschpreis() == null ? "" : Formularbausteine.geldText(z.wunschpreis().toPlainString()).orElse(""));
-        gespart.setText(z.gespart() == null ? "" : Formularbausteine.geldText(z.gespart().toPlainString()).orElse(""));
-        kaufdatum.setValue(z.kaufdatum());
-        speichern.knopf().setText("Speichern");
+    /** ▲/▼ mit Betrag seit einer Woche (nie nur Farbe). */
+    static String wocheText(BigDecimal diff) {
+        if (diff == null || diff.signum() == 0) {
+            return "";
+        }
+        return (diff.signum() < 0 ? "▼ " : "▲ ") + LebenRechnung.euro(diff.abs(), false);
     }
 
-    /** Rechts: Preisverlauf (Diagramm), Prognose, Preis eintragen oder abrufen, To-do im Kalender. */
+    /** Rechts: Verlauf (Punkte, heute markiert), Tief/Schnitt/Hoch erst mit genug Daten, Prognose, Sparrate, Kalender-Vorschlag. */
     private void detail(WunschService.Zeile z) {
         rechts.getChildren().clear();
         rechts.getChildren().add(Formularbausteine.abschnittskopf(z.name()));
@@ -186,28 +200,27 @@ final class WishlistAnsicht extends BorderPane {
             z.verlauf().forEach(p -> punkte.put(p.datum(), p.preis().doubleValue()));
             Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
             linien.put("Preis", punkte);
-            if (z.wunschpreis() != null) {
-                Map<LocalDate, Double> w = new LinkedHashMap<>();
-                w.put(z.verlauf().get(0).datum(), z.wunschpreis().doubleValue());
-                w.put(z.verlauf().get(z.verlauf().size() - 1).datum(), z.wunschpreis().doubleValue());
-                linien.put("Wunschpreis", w);
-            }
             javafx.scene.chart.LineChart<Number, Number> diagramm = LebenBausteine.linien("€", linien, true);
             diagramm.setLegendVisible(false);
             diagramm.setPrefHeight(220);
-            rechts.getChildren().addAll(LebenBausteine.legende(null, List.copyOf(linien.keySet())), diagramm);
-        } else {
-            rechts.getChildren().add(Formularbausteine.grauerText("Der Preisverlauf erscheint ab zwei Preisen."));
+            LocalDate heute = z.verlauf().get(z.verlauf().size() - 1).datum();
+            JetztMarke.zeitraum(diagramm, heute, heute);
+            rechts.getChildren().add(diagramm);
         }
-        z.prognose().ifPresent(p -> {
+        z.prognose().ifPresentOrElse(p -> {
+            if (p.genugDaten()) {
+                rechts.getChildren().add(Formularbausteine.grauerText("Tief " + LebenRechnung.euro(p.tief(), false) + " · Schnitt "
+                        + LebenRechnung.euro(p.schnitt(), false) + " · Hoch " + LebenRechnung.euro(p.hoch(), false) + " (" + PreisPrognose.TAGE
+                        + " Tage)"));
+            } else {
+                rechts.getChildren().add(Formularbausteine.grauerText("Preis heute " + LebenRechnung.euro(p.aktuell(), false)
+                        + ". Der Verlauf erscheint nach ein paar Tagen."));
+            }
             Label satz = new Label(p.satz());
             satz.setWrapText(true);
             satz.getStyleClass().addAll("lauf-antwort", p.guterPreis() ? "lauf-antwort-gut" : "lauf-antwort-info");
             rechts.getChildren().add(satz);
-            Label werte = Formularbausteine.grauerText("Tief " + PreisPrognose.TAGE + " Tage " + LebenRechnung.euro(p.tief(), false) + " · Schnitt "
-                    + LebenRechnung.euro(p.schnitt(), false) + " · Schätzung");
-            rechts.getChildren().add(werte);
-            if (p.guterPreis() || z.kaufdatum() != null && !z.kaufdatum().isAfter(LocalDate.now().plusDays(7))) {
+            if (p.guterPreis()) {
                 Button aufgabe = new Button("Als Aufgabe in den Kalender");
                 aufgabe.setOnAction(e -> {
                     dienst.alsAufgabe(profilId, z.id());
@@ -215,45 +228,51 @@ final class WishlistAnsicht extends BorderPane {
                 });
                 rechts.getChildren().add(aufgabe);
             }
-        });
-        TextField neuerPreis = new TextField();
-        neuerPreis.setPromptText("Preis heute");
-        Formularbausteine.geldFeld(neuerPreis);
-        Button eintragen = new Button("Eintragen");
-        eintragen.setOnAction(e -> {
-            try {
-                dienst.preisEintragen(profilId, z.id(), geld(neuerPreis), LocalDate.now(), de.studienplaner.model.WunschPreis.HAND);
-                neuLaden();
-            } catch (IllegalArgumentException falsch) {
-                FehlerKonzept.amFeld(neuerPreis, falsch.getMessage(), eintragen);
-            }
-        });
-        HBox preisZeile = new HBox(8, neuerPreis, eintragen);
-        preisZeile.setAlignment(Pos.CENTER_LEFT);
-        rechts.getChildren().add(preisZeile);
-        if (z.link() != null) {
-            if (dienst.abrufErlaubt(profilId)) {
-                Button abrufen = new Button("Preis jetzt abrufen");
-                abrufen.setOnAction(e -> {
-                    abrufen.setDisable(true);
-                    HintergrundArbeit.THREAD.execute(() -> {
-                        java.util.Optional<BigDecimal> p = dienst.preisAbrufen(profilId, z.id());
-                        javafx.application.Platform.runLater(() -> {
-                            Statusband.zeigen(p.isPresent() ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS, p.map(x -> "Preis abgerufen: "
-                                    + LebenRechnung.euro(x, false) + ".").orElse("Die Seite zeigt keinen lesbaren Preis. Trag ihn von Hand ein."));
-                            neuLaden();
-                        });
-                    });
-                });
-                rechts.getChildren().add(abrufen);
-            } else {
-                rechts.getChildren().add(Formularbausteine.grauerText("Preise abrufen ist in den Einstellungen aus (Allgemein)."));
-            }
-        }
-        if (z.kaufdatum() != null) {
-            rechts.getChildren().add(Formularbausteine.grauerText("Kaufen am " + TAG.format(z.kaufdatum())));
+        }, () -> rechts.getChildren().add(Formularbausteine.grauerText(z.abrufText().isEmpty() ? "Noch kein Preis." : z.abrufText())));
+        rechts.getChildren().add(handPreis(z.id()));
+        if (z.plan() != null) {
+            Label plan = new Label((z.plan().passt() ? "" : Symbole.WARNUNG + " ") + z.plan().satz());
+            plan.setWrapText(true);
+            plan.getStyleClass().add(z.plan().passt() ? "optionen-erklaerung" : "hinweis-warnung");
+            rechts.getChildren().add(plan);
         }
     }
+
+    /** Preis von Hand für heute, wenn der Shop ihn nicht automatisch hergibt (auch aus der Zwischenablage eingefügt, z. B. „47,99 €“). */
+    private VBox handPreis(Long id) {
+        TextField feld = new TextField();
+        feld.setPromptText("z. B. 47,99");
+        Formularbausteine.feldBreite(feld, Formularbausteine.Feldbreite.KURZ);
+        Button knopf = new Button("Preis eintragen");
+        Formularbausteine.GrundKnopf eintragen = new Formularbausteine.GrundKnopf(knopf);
+        eintragen.setFehler("Gib zuerst einen Preis ein.");
+        feld.textProperty().addListener((o, a, b) -> eintragen.setFehler(b.isBlank() ? "Gib zuerst einen Preis ein." : null));
+        Runnable speichern = () -> {
+            if (eintragen.fehler() != null) {
+                FehlerKonzept.amKnopf(eintragen.fehler(), eintragen);
+                return;
+            }
+            try {
+                dienst.preisVonHand(profilId, id, feld.getText());
+            } catch (IllegalArgumentException falsch) {
+                FehlerKonzept.amFeld(feld, falsch.getMessage(), eintragen);
+                return;
+            }
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Preis für heute eingetragen.");
+            neuLaden();
+        };
+        knopf.setOnAction(e -> speichern.run());
+        feld.setOnAction(e -> speichern.run());
+        handPreisFeld = feld;
+        HBox zeile = new HBox(8, feld, eintragen);
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(4, Formularbausteine.erklaert(new Label("Preis von Hand"),
+                "Für heute, wenn der Shop den Preis nicht automatisch hergibt. Du kannst ihn auch von der Shop-Seite kopieren und hier einfügen."),
+                zeile);
+    }
+
+    /** Das Feld „Preis von Hand“ des gewählten Artikels (nur für Tests). */
+    TextField handPreisFeld;
 
     VBox listeFuerTest() {
         return liste;

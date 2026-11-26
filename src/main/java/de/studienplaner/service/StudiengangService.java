@@ -129,10 +129,50 @@ public class StudiengangService {
         if (name == null) {
             throw new IllegalArgumentException("Gib deinen Namen ein.");
         }
-        Studiengang s = new Studiengang("", 0, 0);
+        // Runde 10: 1 statt 0, weil ältere Datenbanken CHECK-Regeln aus @Min(1) haben; „kein Studium“ sagt allein studium_angelegt
+        Studiengang s = new Studiengang("", 1, 1);
         s.setStudiumAngelegt(false);
         s.setNutzerName(name);
         s.setAvatarFarbe(avatarFarbe);
+        return repository.save(s);
+    }
+
+    /**
+     * Runde 10 (Prüfung 22.11.): die Zahlen des Studiums aus Einstellungen › Stammdaten › Studium (statt der Seite „Studiengang“). Mit
+     * Gesamt-Punkten und Regelstudienzeit ist das Studium angelegt; alles leer ändert nichts. Das Semester folgt dem Studienbeginn.
+     */
+    @Transactional
+    public Studiengang studienzahlenSetzen(Long studiengangId, Integer gesamtCp, Integer regelstudienzeit, Integer erreichteCp,
+                                           Integer erlaubteVersuche) {
+        Studiengang s = profilLaden(studiengangId);
+        if (gesamtCp == null && regelstudienzeit == null && erreichteCp == null && erlaubteVersuche == null) {
+            return s;
+        }
+        if (gesamtCp == null || regelstudienzeit == null) {
+            throw new IllegalArgumentException(Leistungseinheit.text("Für das Studium brauchst du Gesamt-{LP} und Regelstudienzeit."));
+        }
+        int erreicht = erreichteCp == null ? 0 : erreichteCp;
+        int versuche = erlaubteVersuche == null ? s.getErlaubteVersuche() : erlaubteVersuche;
+        if (s.getName() == null || s.getName().isBlank()) {
+            throw new IllegalArgumentException("Bitte einen Namen für den Studiengang angeben.");
+        }
+        if (gesamtCp < 1 || gesamtCp > 1000) {
+            throw new IllegalArgumentException(Leistungseinheit.text("Die Gesamt-{LP} liegen zwischen 1 und 1000."));
+        }
+        if (regelstudienzeit < 1 || regelstudienzeit > Studienverlauf.MAX_SEMESTER) {
+            throw new IllegalArgumentException("Die Regelstudienzeit liegt zwischen 1 und " + Studienverlauf.MAX_SEMESTER + " Semestern.");
+        }
+        if (erreicht < 0 || erreicht > gesamtCp) {
+            throw new IllegalArgumentException(Leistungseinheit.text("Die schon erreichten {LP} liegen zwischen 0 und den Gesamt-{LP}."));
+        }
+        if (versuche < 1 || versuche > 10) {
+            throw new IllegalArgumentException("Prüfungsversuche: 1 bis 10.");
+        }
+        s.setGesamtCp(gesamtCp);
+        s.setRegelstudienzeit(regelstudienzeit);
+        s.setErreichteCp(erreicht);
+        s.setErlaubteVersuche(versuche);
+        s.setStudiumAngelegt(true);
         return repository.save(s);
     }
 
@@ -461,7 +501,7 @@ public class StudiengangService {
         studiengang.setErlaubteVersuche(erlaubteVersuche);
         studiengang.setErsteSemesterLage(ersteSemesterLage);
         studiengang.setNutzerName(bereinigterNutzerName);
-        studiengang.setStudiumAngelegt(true); // Runde 9: Seite „Studiengang“ legt so das Studium an
+        studiengang.setStudiumAngelegt(true); // Runde 9: so wird das Studium angelegt
 
         return repository.save(studiengang);
     }

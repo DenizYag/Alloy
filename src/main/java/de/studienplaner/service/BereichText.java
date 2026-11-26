@@ -5,12 +5,6 @@ import java.util.List;
 /** Alle Texte der Bereiche (Abschnitt „Bereiche“ auf der Seite „Anzeige“ der Einstellungen, Meldungen, Tooltips) an einer Stelle. */
 public final class BereichText {
 
-    // Runde 9: die Teile von Lifestyle
-    public static final String SPORT = "Gym, Laufen und Schritte.";
-    public static final String GEWICHT = "Gewicht, Körper und Ernährung.";
-    public static final String SCHLAF = "Wann und wie lange du schläfst.";
-    public static final String FINANZEN = "Einnahmen, Ausgaben, Steuern, Kredite, Vermögen und Wishlist.";
-
     public static final String ABSCHNITT = "Bereiche";
     public static final String INFO = "Ausgeschaltete Bereiche behalten ihre Daten.";
     public static final String LETZTER = "Mindestens ein Bereich bleibt an.";
@@ -20,8 +14,9 @@ public final class BereichText {
     public static final String KALENDER = "Termine, Aufgaben und Fristen.";
     public static final String LERNEN = "Lern-Planer, Materialplan, Nachholen und Lernfortschritt.";
     public static final String ARBEIT = "Jobs, Einsätze, Stundenkonto und PDF-Export.";
-    public static final String PRODUKTIVITAET = "To-dos, Notizen, Lern-Timer und Widget.";
-    public static final String LEBEN = "Sport, Gewicht, Ernährung, Schlaf und Finanzen.";
+    /** Runde 10: Planung = früher Lernen und Produktivität. */
+    public static final String PLANUNG = "To-dos, Notizen, Lern-Planer und Lern-Timer.";
+    public static final String LEBEN = "Sport, Gewicht, Schlaf und Finanzen.";
 
     private BereichText() {
     }

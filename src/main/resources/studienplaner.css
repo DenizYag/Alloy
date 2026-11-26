@@ -23,7 +23,7 @@
 
 /* Gesperrter Eintrag (Arbeit beim Bearbeiten eines anderen Eintrags): gedämpft, Kontrast 4,6 : 1 auf Weiß */
 .art-gesperrt {
-    -fx-text-fill: #757575;
+    -fx-text-fill: -token-text-grau;
     -fx-padding: 3 3 3 16;
 }
 
@@ -55,11 +55,12 @@
 /* Zelle mit einem problematischen Wert (Warnung): oranger Hintergrund mit 1 px Innenrand, verschiebt nichts. */
 .table-cell:warnfeld,
 .table-row-cell:selected .table-cell:warnfeld {
-    -fx-background-color: #F57C00, #FFE0B2;
+    /* Runde 10: dunkles Design: dunkles Orange mit orangem Innenrand */
+    -fx-background-color: -token-hinweis, -gruppe-frueher-grund;
     -fx-background-insets: 0, 1;
-    -fx-text-fill: #424242;
+    -fx-text-fill: -token-text;
     /* Die Trennlinie der Zelle liegt rechts über dem Hintergrund: Sie wird selbst orange, damit der Rand rundum sichtbar ist. */
-    -fx-border-color: transparent #F57C00 transparent transparent;
+    -fx-border-color: transparent -token-hinweis transparent transparent;
     -fx-border-width: 0 1 0 0;
 }
 
@@ -215,7 +216,7 @@
 .status-menue .menu-item .label,
 .status-menue .menu-item:focused .label,
 .status-menue .menu-item:hover .label {
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text;
 }
 
 .status-menue .menu-item:focused,
@@ -255,11 +256,11 @@
 
 /* Statistik im Job-Tracker: Farben der Werte (gedämpft, nicht knallig). */
 .wert-geplant {
-    -fx-text-fill: #757575;
+    -fx-text-fill: -token-text-grau;
 }
 
 .wert-fertig {
-    -fx-text-fill: #1565C0;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 .wert-abgeschickt {
@@ -267,13 +268,13 @@
 }
 
 .wert-erhalten {
-    -fx-text-fill: #2E7D32;
+    -fx-text-fill: -konto-plus;
     -fx-font-weight: bold;
 }
 
 /* Offen aus früheren Monaten: gedämpftes Rot; Hinweis auf Einsätze ohne Tätigkeit: Orange. */
 .wert-offen-frueher {
-    -fx-text-fill: #B4534B;
+    -fx-text-fill: -konto-minus;
 }
 
 .wert-ohne-taetigkeit {
@@ -282,7 +283,7 @@
 }
 
 .wert-offen {
-    -fx-text-fill: #B85C5C;
+    -fx-text-fill: -konto-minus;
 }
 
 /* Auf farbigen Kacheln liegt das Symbol auf einem weißen Kreis, damit es auf jeder Farbe lesbar bleibt. */
@@ -315,42 +316,42 @@
    klein 6 px, mittel 8 px, mittel-groß 10 px, groß 12 px (Karten, Listen), sehr groß 16 px, Pille 18 px.
    Andere Radien kommen in dieser Datei nicht vor (UiRegelnTest). */
 .root {
-    -token-flaeche: #FFFFFF;
-    -token-rand: #E3E7EC;
-    -token-linie: #E6E9ED;
-    -token-hover: #EEF2F7;
-    -token-hover-liste: #F0F5FB;
-    -token-aktiv-grund: #E3EEF9;
-    -token-aktiv-eintrag: #E8F1FB;
-    -token-aktiv-text: #1565C0;
-    -token-fokus: #90CAF9;
-    -token-feld-rand: #D5DAE0;
-    -token-knopf-hover: #F3F6FA;
-    -token-knopf-gedrueckt: #E9EEF5;
-    -token-text: #212121;
-    -token-text-grau: #757575;
-    -token-hinweis: #7A4F00;
-    -token-fehler: #C62828;
+    -token-flaeche: #17132F;
+    -token-rand: #3A3460;
+    -token-linie: #2C2650;
+    -token-hover: #2A2450;
+    -token-hover-liste: #2A2450;
+    -token-aktiv-grund: #173C48;
+    -token-aktiv-eintrag: #1C3340;
+    -token-aktiv-text: #7FEAF5;
+    -token-fokus: #5EE6F2;
+    -token-feld-rand: #4A4373;
+    -token-knopf-hover: #2E2856;
+    -token-knopf-gedrueckt: #3A3368;
+    -token-text: #EEEAF8;
+    -token-text-grau: #B3ACCB;
+    -token-hinweis: #FFC46B;
+    -token-fehler: #F28B82;
     /* Fehlerkonzept: grauer, klickbarer Knopf (Text auf Grund 6,6 : 1) und Sprechblase (Text auf Grund 14 : 1). */
-    -knopf-grau-grund: #ECEFF1;
-    -knopf-grau-rand: #B0BEC5;
-    -knopf-grau-text: #4A5A63;
-    -sprechblase-grund: #FFF1F1;
-    -sprechblase-rand: #D96666;
-    /* Fehlerrand der Felder (.fehlerfeld): Rand auf Weiß 3,5 : 1, Rand auf dem rosa Feldgrund 3,2 : 1, dunkler Text auf dem Feldgrund 15 : 1. */
-    -fehler-rand: #D96666;
-    -fehler-feld-grund: #FFF4F4;
-    -schalter-aus: #757575;
-    -schalter-an: #1565C0;
-    -schalter-knopf: #FFFFFF;
-    -schalter-aus-gesperrt: #BDBDBD;
-    -schalter-an-gesperrt: #90AFD4;
-    -schalter-fokus: #0D47A1;
-    -fx-text-box-border: -token-feld-rand;
-    /* Auswahl überall hellblau; die Schrift darauf ergibt sich dunkel (nie weiße Schrift auf hellem Grund). */
+    -knopf-grau-grund: #2A2450;
+    -knopf-grau-rand: #4A4373;
+    -knopf-grau-text: #C9C3E0;
+    -sprechblase-grund: #3A1F2A;
+    -sprechblase-rand: #E57373;
+    /* Fehlerrand der Felder (.fehlerfeld): Rand auf der Fläche 6,0 : 1, Rand auf dem rosa Feldgrund 5,0 : 1, heller Text auf dem Feldgrund 12,6 : 1. */
+    -fehler-rand: #E57373;
+    -fehler-feld-grund: #3A1F2A;
+    -schalter-aus: #6A6488;
+    -schalter-an: #5EE6F2;
+    -schalter-knopf: #0E0B22; /* Runde 10: dunkler Knopf; auf Spur aus 3,5 : 1, auf Spur an (Cyan) 12,9 : 1 (Weiß hätte auf Cyan nur 1,5 : 1) */
+    -schalter-aus-gesperrt: #3E3960;
+    -schalter-an-gesperrt: #2D5A63;
+    -schalter-fokus: #8FF3FB;
+    -fx-text-box-border: #4A4373;
+    /* Auswahl überall aus dem Token -zeile-auswahl (dunkles Blau, helle Schrift darauf, Kontrast über 4,5 : 1). */
     -fx-selection-bar: -zeile-auswahl;
-    -fx-focus-color: -token-fokus;
-    -fx-faint-focus-color: rgba(144, 202, 249, 0.25);
+    -fx-focus-color: #5EE6F2;
+    -fx-faint-focus-color: rgba(94, 230, 242, 0.20);
     /* Kalenderfarben, sanft: Fläche (Block, Balken, Kachel) und etwas kräftigerer Streifen je Art; KalenderFarben liest sie von hier.
        Schrift auf den Flächen ist immer #212121 (Kontrast über 4,5 : 1). Die Lerneinheit nutzt die Farben des Übungsblatts. */
     -kal-vorlesung: #9CC3EA;
@@ -381,33 +382,66 @@
     -kal-klausur-streifen: #D26565;
     -kal-sport: #F2F2D2;
     -kal-sport-streifen: #A8A86A;
-    -gruppe-frueher-grund: #FFE3B8;
-    -gruppe-frueher-text: #7A4F00;
-    -monat-frueher-grund: #FFEFD2;
-    -gruppe-aktuell-grund: #D2E6F9;
-    -gruppe-aktuell-text: #0D47A1;
-    -monat-aktuell-grund: #E6F0FA;
-    -gruppe-gewaehlt-grund: #DDE3E8;
-    -gruppe-gewaehlt-text: #37474F;
-    -monat-gewaehlt-grund: #ECEFF2;
-    -tabelle-linie: #CFD8DC;
-    -zeilen-linie: #ECEFF1;
-    -zeile-hover: #F5F9FF;
-    -zeile-auswahl: #BBDEFB;
-    -aktion-bearbeiten: #333333;
-    -aktion-loeschen: #C62828;
-    -aktion-hover: #E6E6E6;
-    -konto-plus: #2E7D32;
-    -konto-minus: #B4534B;
-    -karte-rand: #E0E0E0;
-    -karte-plus: #F1F8F2;
-    -karte-minus: #FDF3F1;
-    -karte-null: #F5F5F5;
-    -balken-plus: #7FB285;
-    -balken-minus: #D98F87;
-    -text-grau: #616161;
-    -meldung-hinweis: #3F6FA8;
-    -meldung-warnung: #B26A00;
+    -gruppe-frueher-grund: #3D2E14;
+    -gruppe-frueher-text: #FFC46B;
+    -monat-frueher-grund: #2E2412;
+    -gruppe-aktuell-grund: #15324A;
+    -gruppe-aktuell-text: #8FD3FF;
+    -monat-aktuell-grund: #142A3D;
+    -gruppe-gewaehlt-grund: #2A2848;
+    -gruppe-gewaehlt-text: #C9C3E0;
+    -monat-gewaehlt-grund: #232142;
+    -tabelle-linie: #3A3460;
+    -zeilen-linie: #2A2450;
+    -zeile-hover: #221D40;
+    -buendel-hover: #2A2450;
+    -zeile-auswahl: #24415F;
+    -aktion-bearbeiten: #C9C3E0;
+    -aktion-loeschen: #F5A19B; /* Runde 10: auch auf gewählter Zeile (#24415F) über 4,5 : 1 */
+    -aktion-hover: #2E2856;
+    -konto-plus: #7BD88F;
+    -konto-minus: #F28B82;
+    -karte-rand: #3A3460;
+    -karte-plus: #17301F;
+    -karte-minus: #3A1F22;
+    -karte-null: #241F44;
+    -balken-plus: #4CAF6A;
+    -balken-minus: #D9706A;
+    -text-grau: #A9A2C4;
+    -meldung-hinweis: #8FD3FF;
+    -meldung-warnung: #FFC46B;
+    /* Runde 10: Grund der Startseite und die Akzentfarbe (Fortschritt, Auswahl) */
+    -menue-grund: transparent;
+    -token-akzent: #5EE6F2;
+    /* Runde 10 (Teil 9): dunkles Design (Modena-Brücke, Akzent, Text auf Farbe) */
+    /* Fenster-Grund dunkel: eigene Fenster (Onboarding, Konten, Dialoge) hätten sonst die weiße Füllung der Szene;
+       im Hauptfenster malt der Sternenhimmel darüber, die Startanimation ist per eigener Klasse durchsichtig. */
+    -fx-background-color: -fx-background;
+    -fx-base: #2A2450;
+    -fx-background: #0E0B22;
+    -fx-control-inner-background: #17132F;
+    -fx-control-inner-background-alt: #1B1736;
+    -fx-accent: #5EE6F2;
+    -fx-default-button: #5EE6F2;
+    -fx-text-base-color: #EEEAF8;
+    -fx-text-background-color: #EEEAF8;
+    -fx-text-inner-color: #EEEAF8;
+    -fx-mark-color: #EEEAF8;
+    -fx-selection-bar-non-focused: #2A2848;
+    -fx-selection-bar-text: #EEEAF8;
+    -fx-box-border: #3A3460;
+    -fx-outer-border: #3A3460;
+    -token-auf-farbe: #FFFFFF;
+    /* Schrift auf hellen Farbmarken (Chips, Kategorien, Kalender): dunkel, mindestens 9 : 1 */
+    -token-text-auf-hell: #1A1530;
+    /* helle Schrift auf dem abgedunkelten Profilbild (früher Widget-Stoppuhr) */
+    -alloy-text: #E9F7FF;
+    /* Runde 10: Diagramme auf dunkel (ruhend hell, Hover Akzent; Kontrast zur Fläche über 3 : 1) */
+    -diagramm-balken: #2D9CDB;
+    -diagramm-balken-hover: #5EE6F2;
+    -diagramm-linie: #5EE6F2;
+    -diagramm-linie-2: #FFB26B;
+    -diagramm-linie-3: #7DDC8F;
 }
 
 /* ---------- Weiche Gestaltung: Knöpfe, Reiter, Eingabefelder (Tokens oben; Größen und Abstände bleiben wie vorher) ---------- */
@@ -523,7 +557,7 @@
 
 /* ---------- Meldung (Overlay, Statusband.java): gedämpfte Töne, Zeichen + Farbe ---------- */
 .meldung-karte {
-    -fx-background-color: white;
+    -fx-background-color: -token-flaeche;
     -fx-background-radius: 12;
     -fx-border-color: -karte-rand;
     -fx-border-radius: 12;
@@ -534,7 +568,7 @@
 
 .meldung-karte .meldung-text {
     -fx-font-size: 13px;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .meldung-karte .meldung-symbol {
@@ -558,16 +592,16 @@
 }
 
 .meldung-karte .meldung-schliessen:hover {
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .meldung-karte.meldung-erfolg { -fx-background-color: -karte-plus; }
 .meldung-karte.meldung-erfolg .meldung-symbol { -fx-text-fill: -konto-plus; }
 .meldung-karte.meldung-fehler { -fx-background-color: -karte-minus; }
 .meldung-karte.meldung-fehler .meldung-symbol { -fx-text-fill: -konto-minus; }
-.meldung-karte.meldung-hinweis { -fx-background-color: #EEF4FA; }
+.meldung-karte.meldung-hinweis { -fx-background-color: -token-hover; }
 .meldung-karte.meldung-hinweis .meldung-symbol { -fx-text-fill: -meldung-hinweis; }
-.meldung-karte.meldung-warnung { -fx-background-color: #FFF6E5; }
+.meldung-karte.meldung-warnung { -fx-background-color: -gruppe-frueher-grund; }
 .meldung-karte.meldung-warnung .meldung-symbol { -fx-text-fill: -meldung-warnung; }
 
 /* ✎ und ✕ in allen Tabellen und Listen: eine Farbe je Symbol, in jedem Zustand (Zeile gewählt, Hover, Fokus, ausgefallen). */
@@ -662,7 +696,7 @@
 
 /* Trennzeile zwischen zwei Job-Profil-Blöcken (8 px): dünne Linie als Hintergrundebene, ohne Inhalt. */
 .einsaetze-tabelle .table-row-cell.trenn-zeile {
-    -fx-background-color: -tabelle-linie, white;
+    -fx-background-color: -tabelle-linie, -token-flaeche;
     -fx-background-insets: 0, 1 0 0 0;
     -fx-border-color: transparent;
     -fx-pref-height: 8;
@@ -705,7 +739,7 @@
 .einsaetze-tabelle .table-row-cell.daten-zeile,
 .einsaetze-tabelle .table-row-cell.daten-zeile:odd,
 .einsaetze-tabelle .table-row-cell.daten-zeile:even {
-    -fx-background-color: -zeilen-linie, white;
+    -fx-background-color: -zeilen-linie, -token-flaeche;
     -fx-background-insets: 0, 0 0 1 0;
     -fx-border-color: transparent;
     -fx-pref-height: 28;
@@ -732,13 +766,13 @@
 
 /* Keine weiße Schrift in Tabellenzeilen: auch in der gewählten Zeile dunkel. */
 .einsaetze-tabelle .table-row-cell:filled:selected .table-cell {
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Einsätze ohne Job-Profil: kursiv und grau. */
 .table-cell.ohne-job-profil {
     -fx-font-style: italic;
-    -fx-text-fill: #757575;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Titel einer erledigten Aufgabe oder Frist im Kalender: durchgestrichen (der Text steckt im Kind ".text" des Labels). */
@@ -764,7 +798,7 @@
 .ueberschrift {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Beschriftung eines Formularfelds: überall gleich (12 px, normal, dunkel), auch wenn das Feld oder sein Bereich gesperrt ist. */
@@ -772,18 +806,18 @@
 .form-beschriftung:disabled {
     -fx-font-size: 12px;
     -fx-font-weight: normal;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
     -fx-opacity: 1;
 }
 
 /* Abschnittskopf (Seitenfelder, Statistik): kleine graue Großbuchstaben mit Linie. */
 .abschnittskopf-text {
     -fx-font-size: 11px;
-    -fx-text-fill: #757575;
+    -fx-text-fill: -token-text-grau;
 }
 
 .abschnittskopf-linie {
-    -fx-background-color: #DDDDDD;
+    -fx-background-color: -token-hover;
 }
 
 /* Stundenkonto: Vorzeichen immer auch als Zeichen (+ / −); die Farbe unterstützt es nur. */
@@ -799,7 +833,7 @@
 
 .konto-null,
 .table-cell.konto-null {
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* ---------- Stundenkonto: Statuskarte, Mini-Balkendiagramm, Tabelle ---------- */
@@ -843,12 +877,12 @@
 
 .konto-karte .karte-satz {
     -fx-font-size: 14px;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .konto-karte .karte-fakt {
     -fx-font-size: 13px;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .konto-karte .karte-fakt.konto-plus {
@@ -910,7 +944,7 @@
 }
 
 .stundenkonto-tabelle .table-row-cell:filled:selected .table-cell {
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .stundenkonto-tabelle .table-row-cell:filled:selected .table-cell.konto-plus {
@@ -958,6 +992,22 @@
 }
 
 /* Voll breite Formulare (eigene Seite): eine Spalte, bevorzugt und höchstens 560 px, mittig (Formularbausteine.formularSeite). */
+/* Runde 10 (4.4): Feldbreiten, nie über die ganze Breite (Formularbausteine.feldBreite) */
+.feld-kurz {
+    -fx-pref-width: 120px;
+    -fx-max-width: 120px;
+}
+
+.feld-mittel {
+    -fx-pref-width: 220px;
+    -fx-max-width: 220px;
+}
+
+.feld-lang {
+    -fx-pref-width: 320px;
+    -fx-max-width: 320px;
+}
+
 .formular-spalte {
     -fx-pref-width: 560px;
     -fx-max-width: 560px;
@@ -976,7 +1026,7 @@
 .auswahl-platzhalter:filled:focused,
 .auswahl-platzhalter:filled:selected:hover,
 .auswahl-platzhalter:filled:selected:focused {
-    -fx-background-color: #EEEEEE;
+    -fx-background-color: -token-hover;
     -fx-text-fill: -text-grau;
     -fx-font-style: italic;
     -fx-opacity: 1;
@@ -1032,18 +1082,18 @@
 /* ---------- Prognose: Untertitel, Antwort, Reiter, Tabelle der Wertungen ---------- */
 .prognose-untertitel {
     -fx-font-size: 13px;
-    -fx-text-fill: #616161;
+    -fx-text-fill: -token-text-grau;
 }
 
 .prognose-frage {
     -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .prognose-antwort {
     -fx-font-size: 18px;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .prognose-detail {
@@ -1051,7 +1101,7 @@
 }
 
 .prognose-grau {
-    -fx-text-fill: #616161;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Fall -> Farbe (PrognoseText.KLASSE_*): gedämpftes Grün mit ✓ bzw. ▲, gedämpftes Rot mit ✕ bzw. ▼, sonst neutral. */
@@ -1066,7 +1116,7 @@
 }
 
 .prognose-neutral {
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Rechtspanel: Fußzeile mit den Knöpfen "… hinzufügen" fest unten, der Inhalt darüber scrollt. */
@@ -1318,7 +1368,7 @@
 /* "So wird gerechnet ›": kleiner Textlink rechts unten in der Karte; das Popover ist höchstens 360 px breit. */
 .text-link {
     -fx-font-size: 12px;
-    -fx-text-fill: #0D47A1; /* mindestens 4,5 : 1 auf Weiß, Tabellenkopf (#D9D9D9) und gewählter Zeile (#BBDEFB) */
+    -fx-text-fill: -token-aktiv-text; /* mindestens 4,5 : 1 auf Weiß, Tabellenkopf (#D9D9D9) und gewählter Zeile (#BBDEFB) */
     -fx-padding: 0;
     -fx-underline: false;
     -fx-border-color: transparent;
@@ -1335,7 +1385,7 @@
 }
 
 .rechnen-popover {
-    -fx-background-color: white;
+    -fx-background-color: -token-flaeche;
     -fx-background-radius: 8;
     -fx-border-color: #BDBDBD;
     -fx-border-radius: 8;
@@ -1345,7 +1395,7 @@
 
 .rechnen-popover .rechnen-zeile {
     -fx-font-size: 12px;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 .rechnen-popover .rechnen-zahlen {
@@ -1365,7 +1415,7 @@
 .zellen-auswahl {
     -fx-font-size: 12px;
     -fx-font-weight: normal;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
     -fx-pref-height: 24;
     -fx-min-height: 24;
     -fx-max-height: 24;
@@ -1375,7 +1425,7 @@
 .zellen-auswahl > .list-cell {
     -fx-font-size: 12px;
     -fx-font-weight: normal;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
     -fx-padding: 0 0 0 6;
     -fx-background-color: transparent;
 }
@@ -1413,7 +1463,7 @@
 .wertungen-tabelle .table-row-cell.modul-zeile:odd,
 .wertungen-tabelle .table-row-cell.modul-zeile:even,
 .wertungen-tabelle .table-row-cell.modul-zeile:selected {
-    -fx-background-color: -zeilen-linie, white;
+    -fx-background-color: -zeilen-linie, -token-flaeche;
     -fx-background-insets: 0, 0 0 1 0;
     -fx-border-color: transparent;
     -fx-pref-height: 32;
@@ -1424,7 +1474,7 @@
 .wertungen-tabelle .modul-zeile .table-cell {
     -fx-font-size: 13px;
     -fx-font-weight: normal;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Popover "So wird gerechnet": der Block "Deine Wertungen" setzt die eigenen Zahlen vom Allgemeinen ab (Akzentblau, fett, gedimmt bei 0 CP). */
@@ -1436,7 +1486,7 @@
 .rechnen-popover .rechnen-profil-wert {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1976D2;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 .rechnen-popover .rechnen-gedimmt {
@@ -1467,12 +1517,12 @@
 .wenn-jetzt-zahl {
     -fx-font-size: 22px;
     -fx-font-weight: 600;
-    -fx-text-fill: #424242;
+    -fx-text-fill: -token-text-grau;
 }
 
 .wenn-jetzt-wort {
     -fx-font-size: 13px;
-    -fx-text-fill: #424242;
+    -fx-text-fill: -token-text-grau;
 }
 
 .wenn-pfeil {
@@ -1483,7 +1533,7 @@
 .rechnen-popover .rechnen-stufe-note {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 /*
@@ -1513,7 +1563,7 @@
 .rechnen-popover .popover-titel {
     -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
 /*
@@ -1539,7 +1589,7 @@
     -fx-border-width: 1;
     -fx-padding: 1 8 1 8;
     -fx-font-size: 12px;
-    -fx-text-fill: -token-text;
+    -fx-text-fill: -token-text-auf-hell;
 }
 
 /* Farbfeld im Bereichsformular: runder Umschalter in der Farbe des Chips; das gewählte trägt Haken und dicken Rand. */
@@ -1599,7 +1649,7 @@
     -fx-background-radius: 20;
     -fx-alignment: center;
     -fx-font-weight: bold;
-    -fx-text-fill: -token-flaeche;
+    -fx-text-fill: -token-auf-farbe;
     -fx-padding: 0;
 }
 
@@ -1611,6 +1661,92 @@
     -fx-pref-height: 40px;
     -fx-max-height: 40px;
     -fx-font-size: 16px;
+}
+
+/* Runde 10 (1.2): mit Profilbild bleibt die Profilfarbe als Ring sichtbar (Ring-Breite = Abstand in AvatarKreis). */
+.avatar-mit-bild {
+    -fx-border-color: -avatar-farbe;
+    -fx-border-width: 3;
+    -fx-border-radius: 20;
+}
+
+.avatar-profil {
+    -fx-background-radius: 64;
+    -fx-min-width: 128px;
+    -fx-pref-width: 128px;
+    -fx-max-width: 128px;
+    -fx-min-height: 128px;
+    -fx-pref-height: 128px;
+    -fx-max-height: 128px;
+    -fx-font-size: 44px;
+}
+
+.avatar-profil.avatar-mit-bild {
+    -fx-border-width: 4;
+    -fx-border-radius: 64;
+}
+
+/* Runde 10 (4.2): Hover über dem großen Profilbild: abgedunkelt, in der Mitte ✎ und „Profilbild ändern“ */
+.profilbild-hover {
+    -fx-background-color: rgba(0, 0, 0, 0.45);
+    -fx-background-radius: 64;
+    -fx-cursor: hand;
+}
+
+.profilbild-hover .label {
+    -fx-text-fill: -alloy-text;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* Runde 10 (4.2): Bild anpassen: Maske außerhalb des Kreises abgedunkelt */
+.zuschnitt-feld {
+    -fx-background-color: #212121;
+}
+
+.zuschnitt-maske {
+    -fx-fill: rgba(0, 0, 0, 0.55);
+}
+
+.zuschnitt-rand {
+    -fx-fill: transparent;
+    -fx-stroke: rgba(255, 255, 255, 0.8);
+    -fx-stroke-width: 1.5;
+}
+
+.zuschnitt-symbol {
+    -fx-background-color: -token-text-grau;
+    -fx-background-radius: 2;
+}
+
+.zuschnitt-symbol-klein {
+    -fx-min-width: 12px;
+    -fx-max-width: 12px;
+    -fx-min-height: 10px;
+    -fx-max-height: 10px;
+}
+
+.zuschnitt-symbol-gross {
+    -fx-min-width: 20px;
+    -fx-max-width: 20px;
+    -fx-min-height: 16px;
+    -fx-max-height: 16px;
+}
+
+/* Runde 10 (4.1): „Profil bearbeiten“ in zwei Spalten */
+.formular-spalte.profil-zwei-spalten {
+    -fx-pref-width: 1000px;
+    -fx-max-width: 1000px;
+}
+
+.profilbild-knopf {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.avatar-klein.avatar-mit-bild {
+    -fx-border-width: 2;
+    -fx-border-radius: 12;
 }
 
 .avatar-klein {
@@ -1641,7 +1777,7 @@
     -fx-max-height: 24px;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-text-fill: -token-flaeche;
+    -fx-text-fill: -token-auf-farbe;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
     -fx-cursor: hand;
@@ -1753,7 +1889,7 @@
 
 .import-fehler {
     -fx-font-size: 12px;
-    -fx-text-fill: #B4534B;
+    -fx-text-fill: -konto-minus;
     -fx-min-height: 18px;
 }
 
@@ -1820,7 +1956,7 @@
     -fx-alignment: center;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
-    -fx-text-fill: -token-flaeche;
+    -fx-text-fill: -token-auf-farbe;
 }
 
 .status-kreis.status-ok { -fx-background-color: -konto-plus; }
@@ -1902,7 +2038,7 @@
 }
 
 .lern-status-knapp {
-    -fx-text-fill: #7A4F00;
+    -fx-text-fill: -token-hinweis;
     -fx-font-weight: bold;
 }
 
@@ -1925,50 +2061,50 @@
 .wochenplan-kopf {
     -fx-font-weight: bold;
     -fx-padding: 2 0 2 0;
-    -fx-text-fill: #333333;
+    -fx-text-fill: -token-text-grau;
 }
 
 .wochenplan-kopf-heute {
-    -fx-text-fill: #1976D2;
-    -fx-background-color: #E3F2FD;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-background-color: -gruppe-aktuell-grund;
 }
 
 .wochenplan-pruefung {
     -fx-font-size: 11px;
     -fx-font-weight: bold;
-    -fx-text-fill: #B4534B;
-    -fx-background-color: #FDF3F1;
+    -fx-text-fill: -konto-minus;
+    -fx-background-color: -token-hover;
     -fx-background-radius: 4;
 }
 
 .wochenplan-raster {
-    -fx-background-color: white;
+    -fx-background-color: -token-flaeche;
     -fx-border-color: #B0BEC5;
     -fx-border-width: 1;
 }
 
 .wochenplan-tag {
-    -fx-background-color: white;
+    -fx-background-color: -token-flaeche;
     -fx-border-color: #E0E0E0;
     -fx-border-width: 0 0 0 1;
 }
 
 .wochenplan-tag-heute {
-    -fx-background-color: #EAF3FC;
+    -fx-background-color: -gruppe-aktuell-grund;
 }
 
 .wochenplan-tag-pruefung {
-    -fx-background-color: #FDF3F1;
+    -fx-background-color: -token-hover;
 }
 
 .wochenplan-linie {
-    -fx-background-color: #E8E8E8;
+    -fx-background-color: -token-hover;
 }
 
 .wochenplan-belegt {
-    -fx-background-color: #CFD8DC;
+    -fx-background-color: -token-hover;
     -fx-background-radius: 3;
-    -fx-text-fill: #37474F;
+    -fx-text-fill: -token-text-grau;
     -fx-font-size: 11px;
     -fx-padding: 1 4 1 4;
 }
@@ -2005,7 +2141,7 @@
 /* Lernplan, Schritt Module: abgewählte Zeilen und Zeilen, die schon in einem anderen Plan sind (grau, Kontrast mindestens 4,5 : 1). */
 .lern-zeile-abgewaehlt > .table-cell,
 .lern-zeile-gesperrt > .table-cell {
-    -fx-text-fill: #616161;
+    -fx-text-fill: -token-text-grau;
 }
 
 .lern-zeile-gesperrt > .table-cell {
@@ -2173,7 +2309,7 @@
 }
 
 .lern-material-ohne {
-    -fx-text-fill: #8a4b00;
+    -fx-text-fill: -konto-minus;
 }
 
 /* Schalter in Tabellen (kompakt, Klasse schalter-klein): Spur 28 x 16, Knopf 12 x 12, kein Innenabstand oben und unten (Raster 4). */
@@ -2214,7 +2350,7 @@
     -fx-font-weight: bold;
 }
 
-/* Block G: Lern-Timer (Anzeige der Zeit groß, in der App und im Widget) */
+/* Block G: Lern-Timer (Anzeige der Zeit groß) */
 .timer-zeit {
     -fx-font-size: 28px;
     -fx-font-weight: bold;
@@ -2227,7 +2363,7 @@
 
 /* Block H: Diagramme und Statistik im Bereich Leben (Farben nur hier) */
 .leben-diagramm .chart-plot-background {
-    -fx-background-color: white;
+    -fx-background-color: -token-flaeche;
 }
 
 .leben-diagramm .chart-legend {
@@ -2240,172 +2376,47 @@
 
 /* Plus/Minus nie nur Farbe: der Text trägt +, −, ▲, ▼ */
 .leben-plus {
-    -fx-text-fill: #2E7D32;
+    -fx-text-fill: -konto-plus;
 }
 
 .leben-minus {
     -fx-text-fill: -konto-minus;
 }
 
-/* Block G, überarbeitet: Widget im Stil eines Tamagotchi – runder Körper, ruhige dunkle Fläche, innen helle kleine „Bildschirme“ je Teil;
-   kurze Schilder als Hervorhebung. Kontrast der Schrift auf #1B1640 über 12 : 1, auf den Teilen (#2A2358) über 9 : 1. */
-.widget {
-    -fx-background-color: linear-gradient(to bottom, #2B2266, #17123A);
-    -fx-background-radius: 20;
-    -fx-border-color: rgba(179, 157, 219, 0.55);
-    -fx-border-width: 1.5;
-    -fx-border-radius: 20;
-    -fx-padding: 14 16 18 16;
-    -fx-effect: dropshadow(gaussian, rgba(20, 10, 60, 0.55), 18, 0.15, 0, 4);
-}
-
-.widget .label,
-.widget .text {
-    -fx-text-fill: #EDE7F6;
-}
-
-.widget-titel {
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #D1C4E9;
-}
-
-.widget-rund {
-    -fx-background-color: rgba(255, 255, 255, 0.08);
-    -fx-background-radius: 20;
-    -fx-min-width: 26;
-    -fx-min-height: 26;
-    -fx-pref-width: 26;
-    -fx-pref-height: 26;
-    -fx-padding: 0;
-    -fx-cursor: hand;
-}
-
-.widget-rund:hover {
-    -fx-background-color: rgba(255, 255, 255, 0.20);
-}
-
-.widget-symbol {
-    -fx-fill: transparent;
-    -fx-stroke: #EDE7F6;
-    -fx-stroke-width: 2.4;
-    -fx-stroke-line-cap: round;
-    -fx-stroke-line-join: round;
-}
-
-.widget-teil {
-    -fx-background-color: #2A2358;
-    -fx-background-radius: 16;
-    -fx-padding: 10 12 10 12;
-}
-
-.widget-schild {
-    -fx-background-color: #7C4DFF;
-    -fx-background-radius: 10;
-    -fx-padding: 1 8 1 8;
-    -fx-font-size: 10px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #FFFFFF;
-}
-
-.widget .widget-zahl {
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #80DEEA;
-}
-
-.widget .widget-merkmal {
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #80DEEA;
-}
-
-.widget .widget-merkmal-alt {
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #FFB74D;
-}
-
-.widget .widget-text {
-    -fx-font-size: 12px;
-}
-
-.widget .widget-leer {
-    -fx-font-size: 12px;
-    -fx-text-fill: #B39DDB;
-}
-
-.widget .combo-box {
-    -fx-background-color: #2A2358;
-    -fx-background-radius: 12;
-    -fx-border-color: rgba(179, 157, 219, 0.5);
-    -fx-border-radius: 12;
-}
-
-.widget .combo-box .list-cell,
-.widget .combo-box-base > .list-cell.auswahl-platzhalter {
-    -fx-background-color: transparent;
-    -fx-text-fill: #EDE7F6;
-}
-
-.widget .combo-box .arrow-button {
-    -fx-background-color: transparent;
-}
-
-.widget .combo-box .arrow {
-    -fx-background-color: #D1C4E9;
-}
-
-.widget .button {
-    -fx-background-color: #3B2F82;
-    -fx-text-fill: #EDE7F6;
-    -fx-background-radius: 12;
-}
-
-.widget .button:hover {
-    -fx-background-color: #4C3DA3;
-}
-
-.widget .text-field {
-    -fx-background-color: #2A2358;
-    -fx-text-fill: #EDE7F6;
-    -fx-prompt-text-fill: #9E8FD0;
-    -fx-background-radius: 10;
-}
-
-/* Lern-Timer als Stoppuhr (App und Widget) */
+/* Lern-Timer als Stoppuhr */
 .stoppuhr-blatt {
-    -fx-fill: #FFFFFF;
-    -fx-stroke: #E3E7EC;
+    /* Runde 10: dunkles Zifferblatt, die Zeit hell darauf */
+    -fx-fill: radial-gradient(center 50% 40%, radius 75%, #1B1442 0%, #0B0820 100%);
+    -fx-stroke: rgba(94, 230, 242, 0.35);
     -fx-stroke-width: 1;
 }
 
 .stoppuhr-krone {
-    -fx-fill: #B0BEC5;
+    -fx-fill: #8A6BE0;
 }
 
 .stoppuhr-spur {
     -fx-fill: transparent;
-    -fx-stroke: #E3EEF9;
+    -fx-stroke: #2A2450;
 }
 
 .stoppuhr-bogen {
     -fx-fill: transparent;
-    -fx-stroke: #90AFD4;
+    -fx-stroke: #8A6BE0;
     -fx-stroke-line-cap: round;
 }
 
 .stoppuhr-bogen:laeuft {
-    -fx-stroke: #1565C0;
+    -fx-stroke: -token-akzent;
 }
 
 .stoppuhr-strich {
-    -fx-stroke: #CFD8DC;
+    -fx-stroke: rgba(233, 247, 255, 0.35);
     -fx-stroke-width: 1.5;
 }
 
 .stoppuhr-strich-gross {
-    -fx-stroke: #90A4AE;
+    -fx-stroke: rgba(233, 247, 255, 0.85);
     -fx-stroke-width: 2.5;
     -fx-stroke-line-cap: round;
 }
@@ -2422,39 +2433,6 @@
     -fx-text-fill: -token-text;
 }
 
-.widget .stoppuhr-blatt {
-    -fx-fill: #1E1848;
-    -fx-stroke: rgba(179, 157, 219, 0.35);
-}
-
-.widget .stoppuhr-spur {
-    -fx-stroke: #3B2F82;
-}
-
-.widget .stoppuhr-bogen {
-    -fx-stroke: #9575CD;
-}
-
-.widget .stoppuhr-bogen:laeuft {
-    -fx-stroke: #80DEEA;
-}
-
-.widget .stoppuhr-strich {
-    -fx-stroke: #4C3DA3;
-}
-
-.widget .stoppuhr-strich-gross {
-    -fx-stroke: #9575CD;
-}
-
-.widget .stoppuhr-zeit-klein {
-    -fx-text-fill: #EDE7F6;
-}
-
-.widget .stoppuhr-krone {
-    -fx-fill: #9575CD;
-}
-
 .timer-knopf {
     -fx-background-radius: 20;
     -fx-min-height: 40;
@@ -2468,37 +2446,16 @@
 }
 
 .timer-start {
-    -fx-background-color: #1565C0;
-    -fx-text-fill: #FFFFFF;
+    -fx-background-color: -token-akzent;
+    -fx-text-fill: -token-text-auf-hell;
 }
 
 .timer-start .timer-symbol {
-    -fx-fill: #FFFFFF;
+    -fx-fill: -token-text-auf-hell;
 }
 
 .timer-start:disabled {
     -fx-opacity: 0.45;
-}
-
-.widget .timer-knopf {
-    -fx-min-width: 40;
-    -fx-min-height: 40;
-    -fx-pref-width: 40;
-    -fx-pref-height: 40;
-    -fx-padding: 0;
-    -fx-background-radius: 20;
-}
-
-.widget .timer-symbol {
-    -fx-fill: #EDE7F6;
-}
-
-.widget .timer-start {
-    -fx-background-color: #80DEEA;
-}
-
-.widget .timer-start .timer-symbol {
-    -fx-fill: #17123A;
 }
 
 /* Lifestyle: Übersicht mit Karten je Thema und „Auf einen Blick“ */
@@ -2541,7 +2498,7 @@
 }
 
 .lifestyle-karte-aenderung.leben-plus {
-    -fx-text-fill: #2E7D32;
+    -fx-text-fill: -konto-plus;
 }
 
 .lifestyle-karte-aenderung.leben-minus {
@@ -2557,13 +2514,13 @@
 
 /* Etwas passt nicht zusammen (z. B. Sparrate höher als der Überschuss): Orange = Offenes, mit Rand statt nur Farbe */
 .lifestyle-warnung {
-    -fx-background-color: #FFF3E0;
+    -fx-background-color: -gruppe-frueher-grund;
     -fx-background-radius: 8;
     -fx-border-color: #F57C00;
     -fx-border-width: 0 0 0 4;
     -fx-border-radius: 8 0 0 8;
     -fx-padding: 8 12 8 12;
-    -fx-text-fill: #3E2723;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Unterreiter (z. B. Lifestyle › Gewicht › Verlauf, Körper, Ernährung): kleiner als die Reiter darüber */
@@ -2579,31 +2536,6 @@
     -fx-border-color: -token-rand;
     -fx-border-radius: 20;
     -fx-padding: 24 32 24 32;
-}
-
-/* Einstellungen › Widget: Karten zum Ziehen und die Vorschau auf ruhigem Grund */
-.widget-einstellung {
-    -fx-background-color: -token-flaeche;
-    -fx-background-radius: 10;
-    -fx-border-color: -token-rand;
-    -fx-border-radius: 10;
-    -fx-padding: 8 12 8 10;
-}
-
-.widget-einstellung:ziel {
-    -fx-border-color: #1565C0;
-    -fx-border-width: 2 1 1 1;
-}
-
-.widget-griff {
-    -fx-font-size: 16px;
-    -fx-text-fill: -token-text-grau;
-    -fx-cursor: move;
-}
-
-.widget-vorschau {
-    -fx-background-color: #ECEFF1;
-    -fx-background-radius: 16;
 }
 
 /* Sterne (Schlafqualität): leer grau umrandet, an gelb-orange gefüllt; nie nur Farbe (die Form ist gefüllt oder leer) */
@@ -2747,15 +2679,15 @@
 }
 
 .leben-diagramm .default-color0.chart-series-line {
-    -fx-stroke: #1565C0;
+    -fx-stroke: -diagramm-linie;
 }
 
 .leben-diagramm .default-color1.chart-series-line {
-    -fx-stroke: #F57C00;
+    -fx-stroke: -diagramm-linie-2;
 }
 
 .leben-diagramm .default-color2.chart-series-line {
-    -fx-stroke: #2E7D32;
+    -fx-stroke: -diagramm-linie-3;
     -fx-stroke-dash-array: 6 4;
 }
 
@@ -2769,19 +2701,19 @@
 }
 
 .leben-diagramm .default-color0.chart-line-symbol {
-    -fx-background-color: #1565C0, white;
+    -fx-background-color: -diagramm-linie, -token-flaeche;
 }
 
 .leben-diagramm .default-color1.chart-line-symbol {
-    -fx-background-color: #F57C00, white;
+    -fx-background-color: -diagramm-linie-2, -token-flaeche;
 }
 
 .leben-diagramm .default-color2.chart-line-symbol {
-    -fx-background-color: #2E7D32, white;
+    -fx-background-color: -diagramm-linie-3, -token-flaeche;
 }
 
 .leben-diagramm .chart-bar {
-    -fx-background-color: #64B5F6;
+    -fx-background-color: -diagramm-balken;
     -fx-background-radius: 6 6 0 0;
 }
 
@@ -2792,15 +2724,15 @@
 
 /* Legende über Diagrammen: gleiche Farben wie die Linien (Blau, Orange, Grün) */
 .legende-0 {
-    -fx-text-fill: #1565C0;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 .legende-1 {
-    -fx-text-fill: #F57C00;
+    -fx-text-fill: -token-hinweis;
 }
 
 .legende-2 {
-    -fx-text-fill: #2E7D32;
+    -fx-text-fill: -konto-plus;
 }
 
 /* Prognose als gestrichelte Fortsetzung (Finanzen › Auswertung, Kredite, Vermögen) */
@@ -2814,7 +2746,7 @@
 }
 
 .leben-diagramm .chart-plot-background {
-    -fx-background-color: white;
+    -fx-background-color: -token-flaeche;
 }
 
 .leben-diagramm .chart-content {
@@ -2867,12 +2799,12 @@
 }
 
 .leben-diagramm .chart-bar:hover {
-    -fx-background-color: #1E88E5;
+    -fx-background-color: -diagramm-balken-hover;
 }
 
 /* Strecke eines Laufs (nur Linie, keine Karte): Start gefüllt (Grün = erledigt/los), Ziel als Ring */
 .strecke-flaeche {
-    -fx-background-color: #F5F7FA;
+    -fx-background-color: -token-hover;
     -fx-background-radius: 12;
 }
 
@@ -2900,7 +2832,7 @@
     -fx-border-width: 2;
     -fx-border-style: segments(8, 6);
     -fx-border-radius: 12;
-    -fx-background-color: #F7F9FC;
+    -fx-background-color: -token-hover;
     -fx-background-radius: 12;
     -fx-padding: 8 12 8 12;
     -fx-cursor: hand;
@@ -2909,28 +2841,28 @@
 .ablagefeld:hover,
 .ablagefeld:focused {
     -fx-border-color: #1565C0;
-    -fx-background-color: #F0F5FC;
+    -fx-background-color: -token-hover;
 }
 
 .ablagefeld:datei-ziel {
     -fx-border-color: #1565C0;
-    -fx-background-color: #E3EEFB;
+    -fx-background-color: -gruppe-aktuell-grund;
 }
 
 .ablagefeld-was {
     -fx-font-size: 11px;
     -fx-font-weight: bold;
-    -fx-text-fill: #546E7A;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 .ablagefeld-symbol {
     -fx-font-size: 18px;
-    -fx-text-fill: #1565C0;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 .ablagefeld-titel {
     -fx-font-weight: bold;
-    -fx-text-fill: #0D2B45;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 /* Übersicht › Zuletzt importiert: je Importfeld eine Gruppe mit den letzten drei */
@@ -2945,17 +2877,17 @@
 .import-gruppe-titel {
     -fx-font-size: 11px;
     -fx-font-weight: bold;
-    -fx-text-fill: #546E7A;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 .import-verlauf-text {
     -fx-font-size: 12px;
-    -fx-text-fill: #424242;
+    -fx-text-fill: -token-text-grau;
 }
 
 .ablagefeld-formate {
     -fx-font-size: 12px;
-    -fx-text-fill: #616161;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Ziehen und Ablegen von Dateien: die Seite zeigt einen gestrichelten blauen Rahmen, solange eine passende Datei darüber ist */
@@ -3048,59 +2980,6 @@
     -fx-border-radius: 16;
 }
 
-/* Widget, Runde 2: die Auswahlliste des Timers öffnet dunkel (vorher helle Schrift auf Weiß), Hover-Fenster, Haken, Fortschrittsbalken */
-.widget .combo-box-popup .list-view {
-    -fx-background-color: #2A2358;
-    -fx-border-color: rgba(179, 157, 219, 0.5);
-}
-
-.widget .combo-box-popup .list-view .list-cell {
-    -fx-background-color: #2A2358;
-    -fx-text-fill: #EDE7F6;
-    -fx-padding: 6 10 6 10;
-}
-
-.widget .combo-box-popup .list-view .list-cell:hover,
-.widget .combo-box-popup .list-view .list-cell:filled:selected {
-    -fx-background-color: #4C3DA3;
-    -fx-text-fill: #FFFFFF;
-}
-
-.widget-popup {
-    -fx-padding: 12 14 12 14;
-}
-
-.widget .widget-haken {
-    -fx-text-fill: #EDE7F6;
-    -fx-font-size: 12px;
-}
-
-.widget .widget-haken .box {
-    -fx-background-color: #2A2358;
-    -fx-border-color: #9575CD;
-    -fx-border-radius: 4;
-    -fx-background-radius: 4;
-}
-
-.widget .widget-haken:selected .mark {
-    -fx-background-color: #80DEEA;
-}
-
-.widget .widget-balken .track {
-    -fx-background-color: #1E1848;
-    -fx-background-radius: 6;
-}
-
-.widget .widget-balken .bar {
-    -fx-background-color: #80DEEA;
-    -fx-background-radius: 6;
-    -fx-background-insets: 0;
-}
-
-.widget .stoppuhr-zeit-klein {
-    -fx-font-size: 20px;
-}
-
 /* To-dos: der Überblick rechts als ruhige Karte */
 .todo-ueberblick {
     -fx-background-color: -token-flaeche;
@@ -3180,7 +3059,7 @@
 .klapp-titel {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-text-fill: #546E7A;
+    -fx-text-fill: -token-aktiv-text;
 }
 
 /* Runde 5: Zeiger der Liniendiagramme (DiagrammZeiger) und markiertes Linienende */
@@ -3213,7 +3092,7 @@
 
 .karte-quelle {
     -fx-font-size: 10px;
-    -fx-text-fill: #424242;
+    -fx-text-fill: -token-text-grau;
     -fx-background-color: rgba(255,255,255,0.8);
     -fx-padding: 0 4 0 4;
 }
@@ -3230,12 +3109,12 @@
 }
 
 .lauf-antwort-gut {
-    -fx-background-color: #E8F5E9;
+    -fx-background-color: -token-hover;
     -fx-border-color: #2E7D32;
 }
 
 .lauf-antwort-achtung {
-    -fx-background-color: #FFF3E0;
+    -fx-background-color: -gruppe-frueher-grund;
     -fx-border-color: #E65100;
 }
 
@@ -3302,6 +3181,7 @@
 .kategorie-bubble.kategorie-farbe-0, .combo-box.kategorie-farbe-0 {
     -fx-background-color: #F7D4D4;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-0, .combo-box.kategorie-farbe-0 .text-field, .combo-box.kategorie-farbe-0 > .list-cell {
     -fx-text-fill: #570F0F;
@@ -3310,6 +3190,7 @@
 .kategorie-bubble.kategorie-farbe-1, .combo-box.kategorie-farbe-1 {
     -fx-background-color: #DCF3BA;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-1, .combo-box.kategorie-farbe-1 .text-field, .combo-box.kategorie-farbe-1 > .list-cell {
     -fx-text-fill: #3A570F;
@@ -3318,6 +3199,7 @@
 .kategorie-bubble.kategorie-farbe-2, .combo-box.kategorie-farbe-2 {
     -fx-background-color: #D4F7F0;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-2, .combo-box.kategorie-farbe-2 .text-field, .combo-box.kategorie-farbe-2 > .list-cell {
     -fx-text-fill: #0F5748;
@@ -3326,6 +3208,7 @@
 .kategorie-bubble.kategorie-farbe-3, .combo-box.kategorie-farbe-3 {
     -fx-background-color: #C5BAF3;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-3, .combo-box.kategorie-farbe-3 .text-field, .combo-box.kategorie-farbe-3 > .list-cell {
     -fx-text-fill: #1E0F57;
@@ -3334,6 +3217,7 @@
 .kategorie-bubble.kategorie-farbe-4, .combo-box.kategorie-farbe-4 {
     -fx-background-color: #F7D4E2;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-4, .combo-box.kategorie-farbe-4 .text-field, .combo-box.kategorie-farbe-4 > .list-cell {
     -fx-text-fill: #570F2C;
@@ -3342,6 +3226,7 @@
 .kategorie-bubble.kategorie-farbe-5, .combo-box.kategorie-farbe-5 {
     -fx-background-color: #F3F3BA;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-5, .combo-box.kategorie-farbe-5 .text-field, .combo-box.kategorie-farbe-5 > .list-cell {
     -fx-text-fill: #57570F;
@@ -3350,6 +3235,7 @@
 .kategorie-bubble.kategorie-farbe-6, .combo-box.kategorie-farbe-6 {
     -fx-background-color: #D4F7E2;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-6, .combo-box.kategorie-farbe-6 .text-field, .combo-box.kategorie-farbe-6 > .list-cell {
     -fx-text-fill: #0F572C;
@@ -3358,6 +3244,7 @@
 .kategorie-bubble.kategorie-farbe-7, .combo-box.kategorie-farbe-7 {
     -fx-background-color: #BAC5F3;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-7, .combo-box.kategorie-farbe-7 .text-field, .combo-box.kategorie-farbe-7 > .list-cell {
     -fx-text-fill: #0F1E57;
@@ -3366,6 +3253,7 @@
 .kategorie-bubble.kategorie-farbe-8, .combo-box.kategorie-farbe-8 {
     -fx-background-color: #F7D4F0;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-8, .combo-box.kategorie-farbe-8 .text-field, .combo-box.kategorie-farbe-8 > .list-cell {
     -fx-text-fill: #570F48;
@@ -3374,6 +3262,7 @@
 .kategorie-bubble.kategorie-farbe-9, .combo-box.kategorie-farbe-9 {
     -fx-background-color: #F3DCBA;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-9, .combo-box.kategorie-farbe-9 .text-field, .combo-box.kategorie-farbe-9 > .list-cell {
     -fx-text-fill: #573A0F;
@@ -3382,6 +3271,7 @@
 .kategorie-bubble.kategorie-farbe-10, .combo-box.kategorie-farbe-10 {
     -fx-background-color: #D4F7D4;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-10, .combo-box.kategorie-farbe-10 .text-field, .combo-box.kategorie-farbe-10 > .list-cell {
     -fx-text-fill: #0F570F;
@@ -3390,6 +3280,7 @@
 .kategorie-bubble.kategorie-farbe-11, .combo-box.kategorie-farbe-11 {
     -fx-background-color: #BADCF3;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-11, .combo-box.kategorie-farbe-11 .text-field, .combo-box.kategorie-farbe-11 > .list-cell {
     -fx-text-fill: #0F3A57;
@@ -3398,6 +3289,7 @@
 .kategorie-bubble.kategorie-farbe-12, .combo-box.kategorie-farbe-12 {
     -fx-background-color: #F0D4F7;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-12, .combo-box.kategorie-farbe-12 .text-field, .combo-box.kategorie-farbe-12 > .list-cell {
     -fx-text-fill: #480F57;
@@ -3406,6 +3298,7 @@
 .kategorie-bubble.kategorie-farbe-13, .combo-box.kategorie-farbe-13 {
     -fx-background-color: #F3C5BA;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-13, .combo-box.kategorie-farbe-13 .text-field, .combo-box.kategorie-farbe-13 > .list-cell {
     -fx-text-fill: #571E0F;
@@ -3414,6 +3307,7 @@
 .kategorie-bubble.kategorie-farbe-14, .combo-box.kategorie-farbe-14 {
     -fx-background-color: #E2F7D4;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-14, .combo-box.kategorie-farbe-14 .text-field, .combo-box.kategorie-farbe-14 > .list-cell {
     -fx-text-fill: #2C570F;
@@ -3422,6 +3316,7 @@
 .kategorie-bubble.kategorie-farbe-15, .combo-box.kategorie-farbe-15 {
     -fx-background-color: #BAF3F3;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-15, .combo-box.kategorie-farbe-15 .text-field, .combo-box.kategorie-farbe-15 > .list-cell {
     -fx-text-fill: #0F5757;
@@ -3430,6 +3325,7 @@
 .kategorie-bubble.kategorie-farbe-16, .combo-box.kategorie-farbe-16 {
     -fx-background-color: #E2D4F7;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-16, .combo-box.kategorie-farbe-16 .text-field, .combo-box.kategorie-farbe-16 > .list-cell {
     -fx-text-fill: #2C0F57;
@@ -3438,6 +3334,7 @@
 .kategorie-bubble.kategorie-farbe-17, .combo-box.kategorie-farbe-17 {
     -fx-background-color: #F3BAC5;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-17, .combo-box.kategorie-farbe-17 .text-field, .combo-box.kategorie-farbe-17 > .list-cell {
     -fx-text-fill: #570F1E;
@@ -3446,6 +3343,7 @@
 .kategorie-bubble.kategorie-farbe-18, .combo-box.kategorie-farbe-18 {
     -fx-background-color: #F0F7D4;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-18, .combo-box.kategorie-farbe-18 .text-field, .combo-box.kategorie-farbe-18 > .list-cell {
     -fx-text-fill: #48570F;
@@ -3454,6 +3352,7 @@
 .kategorie-bubble.kategorie-farbe-19, .combo-box.kategorie-farbe-19 {
     -fx-background-color: #BAF3DC;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-19, .combo-box.kategorie-farbe-19 .text-field, .combo-box.kategorie-farbe-19 > .list-cell {
     -fx-text-fill: #0F573A;
@@ -3462,6 +3361,7 @@
 .kategorie-bubble.kategorie-farbe-20, .combo-box.kategorie-farbe-20 {
     -fx-background-color: #D4D4F7;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-20, .combo-box.kategorie-farbe-20 .text-field, .combo-box.kategorie-farbe-20 > .list-cell {
     -fx-text-fill: #0F0F57;
@@ -3470,6 +3370,7 @@
 .kategorie-bubble.kategorie-farbe-21, .combo-box.kategorie-farbe-21 {
     -fx-background-color: #F3BADC;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-21, .combo-box.kategorie-farbe-21 .text-field, .combo-box.kategorie-farbe-21 > .list-cell {
     -fx-text-fill: #570F3A;
@@ -3478,6 +3379,7 @@
 .kategorie-bubble.kategorie-farbe-22, .combo-box.kategorie-farbe-22 {
     -fx-background-color: #F7F0D4;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-22, .combo-box.kategorie-farbe-22 .text-field, .combo-box.kategorie-farbe-22 > .list-cell {
     -fx-text-fill: #57480F;
@@ -3486,6 +3388,7 @@
 .kategorie-bubble.kategorie-farbe-23, .combo-box.kategorie-farbe-23 {
     -fx-background-color: #BAF3C5;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-23, .combo-box.kategorie-farbe-23 .text-field, .combo-box.kategorie-farbe-23 > .list-cell {
     -fx-text-fill: #0F571E;
@@ -3494,6 +3397,7 @@
 .kategorie-bubble.kategorie-farbe-24, .combo-box.kategorie-farbe-24 {
     -fx-background-color: #D4E2F7;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-24, .combo-box.kategorie-farbe-24 .text-field, .combo-box.kategorie-farbe-24 > .list-cell {
     -fx-text-fill: #0F2C57;
@@ -3502,6 +3406,7 @@
 .kategorie-bubble.kategorie-farbe-25, .combo-box.kategorie-farbe-25 {
     -fx-background-color: #F3BAF3;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-25, .combo-box.kategorie-farbe-25 .text-field, .combo-box.kategorie-farbe-25 > .list-cell {
     -fx-text-fill: #570F57;
@@ -3510,6 +3415,7 @@
 .kategorie-bubble.kategorie-farbe-26, .combo-box.kategorie-farbe-26 {
     -fx-background-color: #F7E2D4;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-26, .combo-box.kategorie-farbe-26 .text-field, .combo-box.kategorie-farbe-26 > .list-cell {
     -fx-text-fill: #572C0F;
@@ -3518,6 +3424,7 @@
 .kategorie-bubble.kategorie-farbe-27, .combo-box.kategorie-farbe-27 {
     -fx-background-color: #C5F3BA;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-27, .combo-box.kategorie-farbe-27 .text-field, .combo-box.kategorie-farbe-27 > .list-cell {
     -fx-text-fill: #1E570F;
@@ -3526,6 +3433,7 @@
 .kategorie-bubble.kategorie-farbe-28, .combo-box.kategorie-farbe-28 {
     -fx-background-color: #D4F0F7;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-28, .combo-box.kategorie-farbe-28 .text-field, .combo-box.kategorie-farbe-28 > .list-cell {
     -fx-text-fill: #0F4857;
@@ -3534,6 +3442,7 @@
 .kategorie-bubble.kategorie-farbe-29, .combo-box.kategorie-farbe-29 {
     -fx-background-color: #DCBAF3;
     -fx-background-radius: 12;
+    -fx-text-fill: -token-text-auf-hell;
 }
 .kategorie-bubble.kategorie-farbe-29, .combo-box.kategorie-farbe-29 .text-field, .combo-box.kategorie-farbe-29 > .list-cell {
     -fx-text-fill: #3A0F57;
@@ -3542,7 +3451,7 @@
 
 /* Runde 6: großer Wert einer Kachel in Grün oder Rot (Vorzeichen +/− steht immer dabei) */
 .lifestyle-karte-wert.leben-plus {
-    -fx-text-fill: #2E7D32;
+    -fx-text-fill: -konto-plus;
 }
 
 .lifestyle-karte-wert.leben-minus {
@@ -3567,7 +3476,7 @@
     -fx-text-fill: -token-text;
 }
 .tipp-zeile > .tipp-zeichen-warnung {
-    -fx-text-fill: #B23C17;
+    -fx-text-fill: -konto-minus;
     -fx-font-weight: bold;
 }
 .tipp-zeile > .tipp-zeichen-info {
@@ -3584,12 +3493,16 @@
 }
 
 .zahnrad-knopf:hover {
-    -fx-text-fill: #212121;
+    -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 9: ein Bündel überall gleich: Zeichen, Name, kleine graue Marke */
-.buendel-zeichen {
-    -fx-text-fill: -token-aktiv-text;
+/* Runde 10 (2.1): ein Bündel überall gleich: Name unterstrichen (kein Zeichen), kleine graue Marke; die Zeile hellt beim Hovern auf */
+.buendel-name, .buendel-name .umbenennbar {
+    -fx-underline: true;
+}
+
+.table-row-cell:buendel:hover {
+    -fx-background-color: -zeilen-linie, -buendel-hover;
 }
 
 .buendel-marke {
@@ -3716,7 +3629,7 @@
 /* Runde 9: ein Vorschlag, den ein Klick bestätigt (orange = offen) */
 .vorschlag-offen {
     -fx-padding: 6 8;
-    -fx-background-color: #FFF3E0;
+    -fx-background-color: -gruppe-frueher-grund;
     -fx-border-color: #E65100;
     -fx-border-width: 0 0 0 4;
     -fx-background-radius: 6;
@@ -3735,14 +3648,14 @@
 /* Runde 9 (F2): Warnung nach den tatsächlichen Stunden (orange, nie blockierend, mit ⚠) */
 .hinweis-warnung {
     -fx-padding: 6 8;
-    -fx-background-color: #FFF3E0;
-    -fx-text-fill: #8A3B00;
+    -fx-background-color: -gruppe-frueher-grund;
+    -fx-text-fill: -konto-minus;
     -fx-background-radius: 6;
 }
 
 /* Runde 9 (G1/G2): Seite Steuern. Offen = orange (kein Fehler), Vorschlag orange, bestätigt grün; Tabelle so hoch wie ihre Zeilen */
 .blick-symbol-offen {
-    -fx-background-color: #E65100;
+    -fx-background-color: #A84300; /* Runde 10: weiße Pfeile mindestens 4,5 : 1 */
 }
 
 .steuer-posten {
@@ -3764,12 +3677,12 @@
 }
 
 .steuer-gruppe-vorschlag {
-    -fx-background-color: #FFF3E0;
+    -fx-background-color: -gruppe-frueher-grund;
     -fx-border-color: #E65100;
 }
 
 .vorschlag-knopf {
-    -fx-text-fill: #8A3B00;
+    -fx-text-fill: -konto-minus;
 }
 
 /* Runde 9: zwei Profile mit gleichem Namen: grau die Hochschule bzw. der Studiengang darunter */
@@ -3862,37 +3775,259 @@
     -fx-border-color: -token-aktiv-text;
 }
 
-/* Runde 9 (7b): Widget als Stoppuhr im Barren-Look: runder Körper in dunklem Violett mit kosmischem Verlauf, leuchtende Cyan-Kante,
-   oben die Krone; die Zeit hell auf dunkel (Kontrast über 4,5 : 1). Nur Tokens, kein setStyle. */
-.root {
-    -alloy-violett: #1E1240;
-    -alloy-violett-hell: #3B2470;
-    -alloy-kante: #5EE6F2;
-    -alloy-text: #E9F7FF;
+/* Runde 10 (Teil 5): Wishlist ▲/▼ seit einer Woche (billiger grün, teurer gedämpft rot; nie nur Farbe) */
+.wunsch-billiger {
+    -fx-text-fill: -konto-plus;
+    -fx-font-size: 11px;
 }
 
-.widget.widget-stoppuhr {
-    -fx-background-color: radial-gradient(center 35% 30%, radius 85%, -alloy-violett-hell 0%, -alloy-violett 70%);
-    /* rund über die Form (die Radius-Regel der App erlaubt nur die Token-Radien) */
-    -fx-shape: "M 50 0 A 50 50 0 1 1 49.99 0 Z";
-    -fx-scale-shape: true;
-    -fx-border-color: -alloy-kante;
-    -fx-border-width: 2;
-    -fx-effect: dropshadow(gaussian, -alloy-kante, 14, 0.25, 0, 0);
-    -fx-padding: 8 18 22 18;
+.wunsch-teurer {
+    -fx-text-fill: -konto-minus;
+    -fx-font-size: 11px;
 }
 
-.widget-stoppuhr .label,
-.widget-stoppuhr .timer-frage {
-    -fx-text-fill: -alloy-text;
+/* Runde 10 (Teil 8): Startanimation (Preloader): durchsichtig, das Logo mit weichem Cyan-Schein */
+.start-wurzel {
+    -fx-background-color: transparent;
 }
 
-.widget-krone {
-    -fx-min-width: 34px;
-    -fx-max-width: 34px;
-    -fx-min-height: 10px;
-    -fx-max-height: 10px;
-    -fx-background-color: -alloy-kante;
-    -fx-background-radius: 4;
-    -fx-translate-y: -14;
+/* Runde 10: Ladebalken unter der Startanimation (schmal, Cyan auf dunklem Glas) */
+.start-balken {
+    -fx-pref-height: 6px;
+    -fx-max-height: 6px;
+}
+
+.start-balken > .track {
+    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-background-radius: 3;
+    -fx-background-insets: 0;
+}
+
+.start-balken > .bar {
+    -fx-background-color: -token-akzent;
+    -fx-background-radius: 3;
+    -fx-background-insets: 0;
+    -fx-padding: 3px;
+}
+
+.start-logo {
+    -fx-effect: dropshadow(gaussian, rgba(94, 230, 242, 0.55), 40, 0.25, 0, 0);
+}
+
+/* Runde 10 (Teil 9): Startseite (ProfilMenue) ohne setStyle; die Werte wie bisher */
+.menue-seite {
+    -fx-background-color: -menue-grund;
+}
+
+.menue-hallo {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.menue-info,
+.kachel-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.kachel-text {
+    -fx-font-size: 12px;
+}
+
+.kachel-name {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.menue-balken {
+    -fx-background-color: -karte-rand;
+    -fx-background-radius: 3;
+}
+
+.menue-balken-fuellung {
+    -fx-background-color: -token-akzent;
+    -fx-background-radius: 3;
+}
+
+.kachel-etikett {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text-grau;
+    -fx-background-color: -karte-null;
+    -fx-border-color: -schalter-aus-gesperrt;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 0 6 0 6;
+}
+
+/* ======== Runde 10 (Teil 9): dunkles Design-System; Flächen als Glas über dem Weltraum, Akzent Cyan aus dem Logo ======== */
+
+/* Flächen: Glas über dem Weltraum, feine helle Kante */
+.karte, .konto-karte, .kachel, .bereich-karte, .wunsch-zeile, .stammdaten-abschnitt:selected {
+    -fx-background-color: rgba(23, 19, 47, 0.72);
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+}
+
+.kachel:hover {
+    -fx-background-color: rgba(42, 36, 80, 0.85);
+    -fx-border-color: rgba(94, 230, 242, 0.55);
+}
+
+.kachel-symbol, .kachel .svg-path, .kachel SVGPath {
+    -fx-fill: #5EE6F2;
+}
+
+.nav-leiste {
+    -fx-background-color: rgba(11, 9, 28, 0.78);
+    -fx-border-color: transparent transparent rgba(255, 255, 255, 0.08) transparent;
+}
+
+.nav-knopf {
+    -fx-text-fill: #EEEAF8;
+    -fx-background-color: transparent;
+}
+
+.nav-knopf:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+}
+
+.scroll-pane, .scroll-pane > .viewport, .seiten-scroll, .seiten-scroll > .viewport, .formular-spalte, .split-pane {
+    -fx-background-color: transparent;
+}
+
+/* Knöpfe: ruhig, Hauptaktion in der Akzentfarbe mit dunkler Schrift (Kontrast 11 : 1) */
+/* Rand als Hintergrundebene (kein Border): gleiche Breite wie vorher, nichts wird abgeschnitten */
+.button {
+    -fx-background-color: -token-feld-rand, rgba(23, 19, 47, 0.92);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-text-fill: -token-text;
+}
+
+.button:hover {
+    -fx-background-color: rgba(94, 230, 242, 0.45), #2A2450;
+}
+
+.button.hauptknopf {
+    -fx-background-color: -token-akzent, -token-akzent;
+    -fx-text-fill: -token-text-auf-hell; /* nicht fett: alle Knopfarten gleich breit (KnopfBlasenOptikTest) */
+}
+
+.text-input, .combo-box-base {
+    -fx-background-color: #4A4373, -fx-control-inner-background; /* Runde 10: Feldgrund als Token, damit .fehlerfeld ihn rosa färbt */
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-text-fill: -token-text;
+    -fx-prompt-text-fill: -text-grau; /* dasselbe Grau wie in Auswahllisten: 7,4 : 1 auf dem Feldgrund */
+}
+
+.combo-box-base:focused, .text-input:focused {
+    -fx-background-color: -token-akzent, -fx-control-inner-background;
+}
+
+/* Tabellen: eine Fläche, feine Linien, Auswahl in gedämpftem Cyan-Blau mit heller Schrift */
+.table-view {
+    -fx-background-color: rgba(255, 255, 255, 0.08), rgba(23, 19, 47, 0.72);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 12, 11;
+}
+
+.table-view .column-header-background, .table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+}
+
+/* Linie nur unten und nur an Kopf und Füller: ein Rand am Kopfhintergrund machte den Kopf 2 px höher (Tabellen scrollten). */
+.table-view .column-header, .table-view .filler {
+    -fx-border-color: transparent transparent #3A3460 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #B3ACCB;
+    -fx-font-weight: bold;
+}
+
+.table-row-cell {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #2A2450 transparent;
+    -fx-border-width: 0 0 1 0; /* nur die Linie unten; sonst nimmt der Rand den Zellen links und rechts Platz */
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #221D40;
+}
+
+.table-row-cell:filled:selected, .table-row-cell:filled:selected .table-cell {
+    -fx-background-color: #24415F;
+    -fx-text-fill: #EEEAF8;
+}
+
+.table-cell {
+    -fx-text-fill: -token-text;
+}
+
+.tooltip {
+    -fx-background-color: #262046;
+    -fx-text-fill: #EEEAF8;
+    -fx-background-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 12, 0.2, 0, 4);
+}
+
+.menue-hallo {
+    -fx-font-size: 30px;
+}
+
+/* Runde 10 (Teil 9): Dialoge als erhöhte Fläche */
+.dialog-pane {
+    -fx-background-color: #262046;
+}
+
+.dialog-pane:header .header-panel {
+    -fx-background-color: #1E1A3C;
+}
+
+.dialog-pane > .content.label,
+.dialog-pane .header-panel .label {
+    -fx-text-fill: -token-text;
+}
+
+/* Runde 10: eigene Titelleiste (Fenster ohne Windows-Rahmen) und Fußzeile mit Version */
+.fenster-rahmen {
+    -fx-border-color: -token-rand;
+    -fx-border-width: 0 1 1 1;
+}
+
+.fenster-leiste {
+    -fx-background-color: #0B0920;
+    -fx-padding: 0 0 0 12;
+}
+
+.fenster-knopf, .fenster-knopf:focused {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-text-fill: -token-text-grau;
+    -fx-font-size: 14px;
+    -fx-min-width: 46px;
+    -fx-pref-width: 46px;
+    -fx-min-height: 30px;
+    -fx-pref-height: 30px;
+    -fx-padding: 0;
+}
+
+.fenster-knopf:hover {
+    -fx-background-color: -token-hover;
+    -fx-text-fill: -token-text;
+}
+
+.fenster-schliessen:hover {
+    -fx-background-color: -token-fehler;
+    -fx-text-fill: -token-text-auf-hell;
+}
+
+.fuss-version {
+    -fx-text-fill: -token-text-grau;
 }

@@ -10,13 +10,19 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
+import javafx.application.Platform;
+
 import java.io.File;
+import java.nio.file.Path;
+import java.util.Optional;
+import java.util.function.Supplier;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Objects;
@@ -27,7 +33,7 @@ import java.util.function.Predicate;
 /**
  * Runde 9 (6c): „Profil bearbeiten“ zeigt nur noch Profil-Sachen: Name, Profilbild (rund, höchstens 256 Pixel, {@link ProfilBild}),
  * Profilfarbe, die Bereiche (dieselben Karten wie im Onboarding, derselbe Zustand wie Einstellungen › Anzeige › Bereiche, sofort
- * gespeichert), einen Link zu den Stammdaten und „Profil löschen“. Studiendaten stehen auf der Seite „Studiengang“, Uni-Angaben in den
+ * gespeichert), einen Link zu den Stammdaten und „Profil löschen“. Studiendaten und Uni-Angaben stehen in den
  * Stammdaten. Name, Bild und Farbe speichert „Speichern“ (gesperrt mit Grund, Rückfrage beim Verlassen).
  */
 final class ProfilSeite extends VBox implements Verlassbar {
@@ -39,11 +45,17 @@ final class ProfilSeite extends VBox implements Verlassbar {
     private final Consumer<String> bereicheGeaendert;
     final TextField name = new TextField();
     final AvatarFarbWahl farbe = new AvatarFarbWahl();
-    private final AvatarKreis kreis = AvatarKreis.gross();
+    private final AvatarKreis kreis = AvatarKreis.profil();
     private final Formularbausteine.GrundKnopf speichern;
     private final Button bildEntfernen = new Button("Bild entfernen");
     byte[] bild;
     private String ausgang;
+    /** Runde 10 (4.2): der große Kreis ist der Knopf; beim Hovern abgedunkelt mit ✎ und „Profilbild ändern“. */
+    private final Button bildKnopf = new Button();
+    /** Die Dateiwahl (im Betrieb der Windows-Dialog, im Test ersetzbar); leer = abgebrochen. */
+    private Supplier<Optional<Path>> dateiWahl = this::dateiDialog;
+    /** Runde 10 (1.1): Ein Klick öffnet genau einen Dialog; während er offen ist, löst nichts einen zweiten aus. */
+    private boolean waehlt;
 
     /**
      * @param stammdaten       öffnet Einstellungen › Stammdaten
@@ -68,16 +80,24 @@ final class ProfilSeite extends VBox implements Verlassbar {
         name.setMaxWidth(320);
         farbe.setzen(profil.getAvatarFarbe());
         bild = profil.getProfilbild();
-        Button bildWaehlen = new Button("Bild wählen");
-        bildWaehlen.setOnAction(e -> bildWaehlen());
+        bildKnopf.setOnAction(e -> bildWaehlen());
+        Label stift = new Label(Symbole.BEARBEITEN);
+        Label aendern = new Label(de.studienplaner.service.ProfilText.BILD_AENDERN);
+        VBox hover = new VBox(2, stift, aendern);
+        hover.setAlignment(Pos.CENTER);
+        hover.getStyleClass().add("profilbild-hover");
+        hover.setMouseTransparent(true);
+        hover.setOpacity(0);
+        bildKnopf.setGraphic(new javafx.scene.layout.StackPane(kreis, hover));
+        bildKnopf.getStyleClass().add("profilbild-knopf");
+        bildKnopf.hoverProperty().addListener((o, a, drauf) -> Bewegung.blenden(hover, drauf));
+        bildKnopf.setTooltip(TooltipFabrik.neu(de.studienplaner.service.ProfilText.BILD_AENDERN));
         bildEntfernen.setOnAction(e -> {
             bild = null;
             aktualisieren();
         });
         name.textProperty().addListener((o, a, n) -> aktualisieren());
         farbe.beiWahl(f -> aktualisieren());
-        HBox kopf = new HBox(16, kreis, new VBox(8, new HBox(8, bildWaehlen, bildEntfernen), farbe));
-        kopf.setAlignment(Pos.CENTER_LEFT);
 
         Set<String> an = new java.util.LinkedHashSet<>();
         Set<String> aus = einstellungen.bereicheAus(profil.getId());
@@ -88,6 +108,8 @@ final class ProfilSeite extends VBox implements Verlassbar {
         }
         BereichKarten karten = new BereichKarten(an, neu -> bereicheSpeichern(neu));
         Hyperlink zuStammdaten = HilfeLink.aktion("Stammdaten ›", stammdaten);
+        Label stammErklaerung = Formularbausteine.grauerText(de.studienplaner.service.ProfilText.STAMMDATEN_ERKLAERUNG);
+        stammErklaerung.setWrapText(true);
         Button weg = new Button("Profil löschen");
         weg.getStyleClass().add("knopf-loeschen");
         weg.setOnAction(e -> {
@@ -99,26 +121,80 @@ final class ProfilSeite extends VBox implements Verlassbar {
         HBox.setHgrow(luecke, javafx.scene.layout.Priority.ALWAYS);
         HBox knoepfe = new HBox(8, speichern, luecke, weg);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
-        getChildren().addAll(Formularbausteine.ueberschrift("Profil bearbeiten"), kopf,
+        VBox bildBlock = new VBox(4, bildKnopf, bildEntfernen);
+        bildBlock.setAlignment(Pos.CENTER);
+        // Runde 10 (4.1): links „Dein Profil“, rechts die Bereiche; passt ohne Scrollen in 1280 × 820
+        VBox links = new VBox(14, Formularbausteine.abschnittskopf("Dein Profil"), bildBlock,
                 new VBox(4, Formularbausteine.beschriftung("Dein Name"), name),
-                Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten, zuStammdaten, knoepfe);
+                new VBox(4, Formularbausteine.beschriftung("Profilfarbe"), farbe),
+                new VBox(2, zuStammdaten, stammErklaerung), knoepfe);
+        links.setPrefWidth(380);
+        links.setMinWidth(380);
+        VBox rechts = new VBox(14, Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten);
+        HBox.setHgrow(rechts, javafx.scene.layout.Priority.ALWAYS);
+        HBox spalten = new HBox(48, links, rechts);
+        getStyleClass().add("profil-zwei-spalten");
+        getChildren().addAll(Formularbausteine.ueberschrift("Profil bearbeiten"), spalten);
         ausgang = stand();
         aktualisieren();
     }
 
+    /**
+     * Runde 10 (1.1): Der Dialog öffnet erst nach dem Mausereignis (nicht mitten in mouseReleased des Knopfes) und höchstens einmal
+     * gleichzeitig. Vorher konnte das Loslassen nach „Abbrechen“ den Knopf erneut auslösen, der zweite Dialog stand hinter dem Fenster.
+     */
     private void bildWaehlen() {
+        if (waehlt) {
+            return;
+        }
+        waehlt = true;
+        Platform.runLater(() -> {
+            try {
+                dateiWahl.get().ifPresent(this::bildLesen);
+            } finally {
+                waehlt = false;
+            }
+        });
+    }
+
+    /** Runde 10 (4.2): nach der Dateiwahl das Fenster „Bild anpassen“; erst „Übernehmen“ ändert das Bild. */
+    private void anpassen(byte[] datei) {
+        try {
+            BildZuschnittFenster.zeigen(getScene() == null ? null : getScene().getWindow(), datei, png -> {
+                bild = png;
+                aktualisieren();
+            });
+        } catch (IllegalArgumentException keinBild) {
+            FehlerKonzept.amKnopf(keinBild.getMessage(), speichern);
+        }
+    }
+
+    private Optional<Path> dateiDialog() {
         FileChooser wahl = new FileChooser();
         wahl.setTitle("Profilbild wählen");
         wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter("Bild", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"));
         File datei = wahl.showOpenDialog(getScene() == null ? null : getScene().getWindow());
-        if (datei == null) {
-            return;
-        }
+        return Optional.ofNullable(datei).map(File::toPath);
+    }
+
+    private void bildLesen(Path datei) {
         try {
-            bildSetzen(Files.readAllBytes(datei.toPath()));
+            anpassen(Files.readAllBytes(datei));
         } catch (java.io.IOException nichtLesbar) {
             FehlerKonzept.amKnopf("Die Datei ließ sich nicht lesen.", speichern);
         }
+    }
+
+    void dateiWahlSetzen(Supplier<Optional<Path>> wahl) {
+        dateiWahl = wahl;
+    }
+
+    Button bildKnopfFuerTest() {
+        return bildKnopf;
+    }
+
+    AvatarKreis kreisFuerTest() {
+        return kreis;
     }
 
     /** Ein neues Bild (Datei-Inhalt): zugeschnitten und verkleinert; ein unlesbares Bild nennt den Grund am Knopf. */

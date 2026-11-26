@@ -71,9 +71,9 @@ class KalenderZeitansicht extends VBox {
     private static final double TEIL_ZEILE = 44;
     private static final double CHIP_ZEILE = 14;
     private static final double KARTEN_HOEHE = 44;
-    private static final String AUFGABEN_STIL = "-fx-background-color: #ECEFF1; -fx-border-color: #B0BEC5;"
+    private static final String AUFGABEN_STIL = "-fx-background-color: -token-hover; -fx-border-color: -tabelle-linie;"
             + " -fx-border-width: 1;";
-    private static final String ABLAUF_STIL = "-fx-background-color: white; -fx-border-color: #B0BEC5;"
+    private static final String ABLAUF_STIL = "-fx-background-color: -token-flaeche; -fx-border-color: -tabelle-linie;"
             + " -fx-border-width: 1;";
 
     private final int tage;
@@ -258,7 +258,7 @@ class KalenderZeitansicht extends VBox {
         bildlauf.setFitToHeight(true);
         bildlauf.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         bildlauf.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        bildlauf.setStyle("-fx-background-color: white; -fx-padding: 0; -fx-background-insets: 0;");
+        bildlauf.setStyle("-fx-background-color: -token-flaeche; -fx-padding: 0; -fx-background-insets: 0;");
         VBox.setVgrow(bildlauf, Priority.ALWAYS);
     }
 
@@ -321,7 +321,7 @@ class KalenderZeitansicht extends VBox {
         raster.getChildren().addAll(stunden, tageRaster);
         bildlauf.setContent(raster);
 
-        VBox ablauf = new VBox(titelleiste("TAGESABLAUF", null, "#E3E7EA"), bildlauf);
+        VBox ablauf = new VBox(titelleiste("TAGESABLAUF", null, "-token-hover"), bildlauf);
         ablauf.setStyle(ABLAUF_STIL);
         VBox.setVgrow(ablauf, Priority.ALWAYS);
         getChildren().add(ablauf);
@@ -332,7 +332,7 @@ class KalenderZeitansicht extends VBox {
     /** Titelleiste über die volle Breite eines Bereichs: 16 px hoch, 11 px fett, Großbuchstaben. */
     private static HBox titelleiste(String text, Node rechts, String hintergrund) {
         Label titel = new Label(text);
-        titel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #37474F;");
+        titel.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -token-aktiv-text;");
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
         HBox leiste = new HBox(6, titel, abstand);
@@ -351,10 +351,10 @@ class KalenderZeitansicht extends VBox {
     // ---------- Kopf (Woche) ----------
 
     private static String kopfStil(boolean heute, boolean gewaehlt, boolean hover) {
-        String hintergrund = heute ? (hover ? "#D6EAFB" : "#E3F2FD") : hover ? "#F5F9FF" : "transparent";
-        return "-fx-font-weight: bold; -fx-padding: 2 0 2 0; -fx-text-fill: " + (heute ? "#1976D2" : "#333333")
+        String hintergrund = heute ? (hover ? "-gruppe-aktuell-grund" : "-gruppe-aktuell-grund") : hover ? "-token-hover" : "transparent";
+        return "-fx-font-weight: bold; -fx-padding: 2 0 2 0; -fx-text-fill: " + (heute ? "-token-aktiv-text" : "-token-text-grau")
                 + "; -fx-background-color: " + hintergrund + "; -fx-border-color: "
-                + (gewaehlt ? "#1976D2" : "transparent") + "; -fx-border-width: 2;";
+                + (gewaehlt ? "-token-akzent" : "transparent") + "; -fx-border-width: 2;";
     }
 
     private Node tageskoepfe(LocalDate erster, LocalDate gewaehlt, LocalDate heute) {
@@ -402,7 +402,7 @@ class KalenderZeitansicht extends VBox {
         gitter.getRowConstraints().add(new RowConstraints(CHIP_ZEILE));
         if (layout.teile().isEmpty()) {
             Label leer = new Label("Keine Aufgaben");
-            leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: #757575;");
+            leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: -token-text-grau;");
             gitter.add(leer, 0, 0, 7, 1);
             GridPane.setHalignment(leer, javafx.geometry.HPos.CENTER);
             GridPane.setValignment(leer, VPos.CENTER);
@@ -415,7 +415,7 @@ class KalenderZeitansicht extends VBox {
             String farbe = KalenderMonatsansicht.farbe(linie.art());
             boolean[] zustand = new boolean[2];
             Runnable darstellen = () -> strich.setStyle("-fx-border-color: "
-                    + (zustand[0] ? "#1976D2" : zustand[1] ? KalenderMonatsansicht.dunkler(farbe) : farbe)
+                    + (zustand[0] ? "-token-akzent" : zustand[1] ? KalenderMonatsansicht.dunkler(farbe) : farbe)
                     + "; -fx-border-style: dashed; -fx-border-width: " + (zustand[0] || zustand[1] ? 2 : 1)
                     + " 0 0 0;");
             darstellen.run();
@@ -453,7 +453,7 @@ class KalenderZeitansicht extends VBox {
         Region zeit = new Region();
         zeitspalte(zeit);
         HBox inhalt = new HBox(zeit, gitter);
-        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", null, "#CFD8DC"), inhalt);
+        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", null, "-token-hover"), inhalt);
         bereich.setStyle(AUFGABEN_STIL);
         // Klick auf die leere Fläche hebt die Auswahl auf (Teile verbrauchen ihre eigenen Klicks).
         bereich.setOnMouseClicked(event -> auswahl.aufheben());
@@ -477,7 +477,7 @@ class KalenderZeitansicht extends VBox {
         }
         if (anzeige.sichtbar().isEmpty()) {
             Label leer = new Label("Keine Aufgaben");
-            leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: #757575;");
+            leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: -token-text-grau;");
             karten.add(leer, 0, 0, 4, 1);
             GridPane.setHalignment(leer, javafx.geometry.HPos.CENTER);
             karten.getRowConstraints().add(new RowConstraints(KARTEN_HOEHE));
@@ -494,15 +494,15 @@ class KalenderZeitansicht extends VBox {
             chipsJeTag.put(tag, weitere);
             versteckteTeile.addAll(anzeige.versteckt());
         }
-        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", weitere, "#CFD8DC"), karten);
+        VBox bereich = new VBox(titelleiste("AUFGABEN & FRISTEN", weitere, "-token-hover"), karten);
         bereich.setStyle(AUFGABEN_STIL);
         bereich.setOnMouseClicked(event -> auswahl.aufheben());
         return bereich;
     }
 
     private static String chipStil(boolean leuchtet) {
-        return "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + (leuchtet ? "white" : "#37474F")
-                + "; -fx-background-color: " + (leuchtet ? "#607D8B" : "#B0BEC5")
+        return "-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: " + (leuchtet ? "-token-auf-farbe" : "-token-aktiv-text")
+                + "; -fx-background-color: " + (leuchtet ? "-token-akzent" : "-gruppe-aktuell-grund")
                 + "; -fx-background-radius: 7; -fx-padding: 0 6 0 6; -fx-cursor: hand;";
     }
 
@@ -587,7 +587,7 @@ class KalenderZeitansicht extends VBox {
         titel.setAlignment(Pos.CENTER);
         String modul = teil.termin().modulName();
         Label zeit = new Label(modul != null && !modul.isBlank() ? modul + " · " + teil.zeit() : teil.zeit());
-        zeit.setStyle("-fx-font-size: 10px; -fx-text-fill: #555555;");
+        zeit.setStyle("-fx-font-size: 10px; -fx-text-fill: -token-text-grau;");
         zeit.setEllipsisString("…");
         zeit.setMinWidth(0);
         zeit.setMaxWidth(Double.MAX_VALUE);
@@ -612,7 +612,7 @@ class KalenderZeitansicht extends VBox {
             HBox.setMargin(marke, new Insets(0, 4, 0, 0));
             karte.getChildren().add(marke);
         }
-        Node symbol = symbole.fuer(teil, "#424242", 16);
+        Node symbol = symbole.fuer(teil, Tokenfarbe.hex("-token-text-grau"), 16);
         if (symbol != null) {
             HBox.setMargin(symbol, new Insets(0, 8, 0, 0));
             karte.getChildren().add(symbol);
@@ -631,10 +631,10 @@ class KalenderZeitansicht extends VBox {
         Runnable darstellen = () -> {
             streifen.setStyle("-fx-background-color: " + (zustand[1] ? KalenderMonatsansicht.dunkler(farbe) : farbe) + ";");
             // Immer 2 px Rand (unausgewählt durchsichtig): Die Auswahl ändert die Größe nie.
-            karte.setStyle("-fx-background-color: " + (zustand[1] ? "#F0F4F8"
+            karte.setStyle("-fx-background-color: " + (zustand[1] ? "-token-hover"
                     : frist != null && frist.stufe() == FristDringlichkeit.Stufe.HEUTE ? FristEtikett.HEUTE_HINTERGRUND
-                    : "white") + "; -fx-border-color: "
-                    + (zustand[0] ? "#1976D2" : "transparent") + "; -fx-border-width: 2;");
+                    : "-token-flaeche") + "; -fx-border-color: "
+                    + (zustand[0] ? "-token-akzent" : "transparent") + "; -fx-border-width: 2;");
         };
         darstellen.run();
         verdrahten(karte, teil, eintraege, g -> {
@@ -657,11 +657,11 @@ class KalenderZeitansicht extends VBox {
                              Map<Long, EintragZeile> eintraege) {
         TagesSpalte spalte = new TagesSpalte();
         spaltenJeTag.put(datum, spalte);
-        spalte.setStyle("-fx-background-color: " + (datum.equals(heute) ? "#EAF3FC" : "white")
-                + "; -fx-border-color: #E0E0E0; -fx-border-width: 0 0 0 1;");
+        spalte.setStyle("-fx-background-color: " + (datum.equals(heute) ? "-token-hover" : "-token-flaeche")
+                + "; -fx-border-color: -token-hover; -fx-border-width: 0 0 0 1;");
         for (int stunde = 0; stunde < 24; stunde++) {
             Pane linie = new Pane();
-            linie.setStyle("-fx-background-color: #E8E8E8;");
+            linie.setStyle("-fx-background-color: -token-hover;");
             linie.setUserData(stunde);
             linie.setMouseTransparent(true);
             spalte.getChildren().add(linie);
@@ -723,7 +723,7 @@ class KalenderZeitansicht extends VBox {
             String farbe = KalenderMonatsansicht.textFarbe(block.art());
             Label titel = new Label(titelText);
             titel.setFont(Font.font(null, FontWeight.BOLD, 11));
-            titel.setTextFill(Color.web(farbe));
+            titel.setStyle("-fx-text-fill: " + farbe + ";"); // Runde 10: Inline-Stil, sonst überstimmt das Stylesheet
             titel.setEllipsisString("…");
             titel.setMinWidth(0);
             titel.setMaxWidth(Double.MAX_VALUE);
@@ -789,7 +789,7 @@ class KalenderZeitansicht extends VBox {
         StundenSpalte() {
             for (int stunde = 0; stunde < 24; stunde++) {
                 Label marke = new Label(String.format("%02d:00", stunde));
-                marke.setStyle("-fx-font-size: 10px; -fx-text-fill: #757575;");
+                marke.setStyle("-fx-font-size: 10px; -fx-text-fill: -token-text-grau;");
                 marke.setAlignment(Pos.CENTER_RIGHT);
                 marke.setUserData(stunde);
                 getChildren().add(marke);

@@ -60,6 +60,7 @@ final class LifestyleSeite {
                 new ReiterSeite.Reiter("Ernährung", Navigationsziel.ERNAEHRUNG, () -> new ErnaehrungAnsicht(lifestyle, profilId,
                         () -> geheZu.accept(Navigationsziel.KOERPER)))),
                 start(unten, s.oben() == 2), tipps, true);
+        leben.finanzenGeoeffnet(profilId); // Runde 10 (1.3): Altbestand einmal abgleichen, bevor Zahlen gezeigt werden
         List<ReiterSeite.Reiter> finanzReiter = new java.util.ArrayList<>(List.of(
                 new ReiterSeite.Reiter("Einnahmen und Ausgaben", Navigationsziel.FINANZEN, () -> new FinanzAnsicht(leben, profilId)),
                 new ReiterSeite.Reiter("Auswertung", Navigationsziel.FINANZEN, () -> new FinanzAuswertung(leben, profilId)),
@@ -77,9 +78,8 @@ final class LifestyleSeite {
                 new ReiterSeite.Reiter("Gewicht", Navigationsziel.GEWICHT, gewicht::get),
                 new ReiterSeite.Reiter("Schlaf", Navigationsziel.SCHLAF, () -> new SchlafAnsicht(leben, lifestyle, profilId)),
                 new ReiterSeite.Reiter("Finanzen", Navigationsziel.FINANZEN, finanzen::get));
-        // Runde 9: Reiter ausgeschalteter Teile (Sport, Gewicht, Schlaf, Finanzen) fehlen; der gewünschte Reiter bleibt gewählt
-        List<ReiterSeite.Reiter> sichtbar = alle.stream().filter(r -> de.studienplaner.service.AppBereiche.sichtbar(r.ziel())).toList();
-        return new ReiterSeite(sichtbar, Math.max(0, sichtbar.indexOf(alle.get(s.oben()))), tipps);
+        // Runde 10: Lifestyle ist alles oder nichts, alle Reiter gehören dazu
+        return new ReiterSeite(alle, s.oben(), tipps);
     }
 
     private static int start(int[] unten, boolean gemeint) {

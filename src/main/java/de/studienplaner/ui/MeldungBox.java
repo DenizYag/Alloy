@@ -21,10 +21,10 @@ class MeldungBox extends VBox {
 
     /** Art der Meldung. */
     enum Typ {
-        FEHLER(Symbole.ENTFERNEN, "#FDECEA", "#D32F2F"),
-        WARNUNG(Symbole.WARNUNG, "#FFF3E0", "#F57C00"),
-        HINWEIS("ℹ", "#E3F2FD", "#1976D2"),
-        ERFOLG(Symbole.ERLEDIGT, "#E8F5E9", "#2E7D32");
+        FEHLER(Symbole.ENTFERNEN, "-token-hover", "-token-fehler"),
+        WARNUNG(Symbole.WARNUNG, "-karte-minus", "-gruppe-frueher-grund"),
+        HINWEIS("ℹ", "-gruppe-aktuell-grund", "-token-akzent"),
+        ERFOLG(Symbole.ERLEDIGT, "-token-hover", "-konto-plus");
 
         private final String symbol;
         private final String hintergrund;
@@ -58,7 +58,7 @@ class MeldungBox extends VBox {
         text.setWrapText(true);
         text.setMinHeight(Region.USE_PREF_SIZE);
         text.setMaxWidth(Double.MAX_VALUE);
-        text.setStyle("-fx-font-size: 12px; -fx-text-fill: #424242;");
+        text.setStyle("-fx-font-size: 12px; -fx-text-fill: -token-text-grau;");
         text.setGraphic(symbol);
         text.setGraphicTextGap(8);
         setMaxWidth(Double.MAX_VALUE);
@@ -108,9 +108,10 @@ class MeldungBox extends VBox {
 
     /** Wie bei einem Label: Rot ergibt FEHLER, Orange WARNUNG, alles andere (z. B. Grün) HINWEIS. */
     void setTextFill(Color farbe) {
-        Typ neu = Color.RED.equals(farbe) ? Typ.FEHLER
-                : Color.ORANGE.equals(farbe) || Color.DARKORANGE.equals(farbe) ? Typ.WARNUNG
-                : Color.GREEN.equals(farbe) ? Typ.ERFOLG : Typ.HINWEIS;
+        // Runde 10: auch die Token-Farben (-token-fehler, -token-hinweis, -konto-plus) bedeuten Fehler, Warnung und Erfolg
+        Typ neu = Color.RED.equals(farbe) || Tokenfarbe.von("-token-fehler").equals(farbe) ? Typ.FEHLER
+                : Color.ORANGE.equals(farbe) || Color.DARKORANGE.equals(farbe) || Tokenfarbe.von("-token-hinweis").equals(farbe) ? Typ.WARNUNG
+                : Color.GREEN.equals(farbe) || Tokenfarbe.von("-konto-plus").equals(farbe) ? Typ.ERFOLG : Typ.HINWEIS;
         String aktuell = text.getText();
         typ = neu;
         darstellen();
@@ -125,7 +126,7 @@ class MeldungBox extends VBox {
     }
 
     private void darstellen() {
-        text.setStyle("-fx-font-size: " + SCHRIFT + "px; -fx-text-fill: #424242;"
+        text.setStyle("-fx-font-size: " + SCHRIFT + "px; -fx-text-fill: -token-text-grau;"
                 + (typ == Typ.ERFOLG ? " -fx-font-weight: bold;" : ""));
         symbol.setText(typ.symbol());
         symbol.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: " + typ.streifen() + ";");

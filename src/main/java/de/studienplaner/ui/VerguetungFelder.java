@@ -105,7 +105,7 @@ final class VerguetungFelder extends VBox {
         startsaldo.setPromptText("0");
         startsaldo.setTooltip(TooltipFabrik.geteilt("Plus- oder Minusstunden aus der Zeit vor dem ersten Monat im Programm. "
                 + "Darf negativ sein. Leer = 0."));
-        live.setStyle("-fx-font-weight: bold; -fx-text-fill: #2E7D32;");
+        live.setStyle("-fx-font-weight: bold; -fx-text-fill: -konto-plus;");
         live.setWrapText(true);
 
         lohnBox = new VBox(8, new HBox(10, feld("Betrag (€)", lohnBetrag), feld("je (Minuten)", einheit)));

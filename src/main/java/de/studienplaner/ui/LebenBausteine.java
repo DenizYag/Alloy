@@ -101,18 +101,17 @@ final class LebenBausteine {
     }
 
     /**
-     * Runde 9: so sieht ein Bündel überall aus (Auswertung, Fixkosten-Fenster): Bündel-Zeichen, Name, kleine graue Marke „Bündel · 2 Posten“.
-     * Was drin steckt, zeigt das Hovern über die Zeile ({@code FinanzFix.hover}).
+     * So sieht ein Bündel überall aus (Auswertung, Fixkosten-Fenster): Name unterstrichen (Runde 10: kein Zeichen mehr), kleine graue Marke
+     * „Bündel · 2 Posten“. Was drin steckt, zeigt das Hovern über die Zeile ({@code FinanzFix.hover}).
      */
     static HBox buendelEtikett(de.studienplaner.service.FinanzFix.Buendel b) {
-        Label zeichen = new Label(Symbole.BUENDEL);
-        zeichen.getStyleClass().add("buendel-zeichen");
         Label name = new Label(b.anzeige());
+        name.getStyleClass().add("buendel-name");
         name.setMinWidth(Region.USE_PREF_SIZE); // Wichtiges nie abgeschnitten
         Label marke = new Label(b.marke());
         marke.getStyleClass().add("buendel-marke");
         marke.setMinWidth(Region.USE_PREF_SIZE);
-        HBox etikett = new HBox(4, zeichen, name, marke);
+        HBox etikett = new HBox(4, name, marke);
         etikett.setAlignment(Pos.CENTER_LEFT);
         return etikett;
     }

@@ -24,8 +24,8 @@ import javafx.scene.paint.Color;
  * über die Anzeigereihenfolge ({@code viewOrder}) nach vorn gezeichnet; die Reihenfolge der Kinder bleibt unberührt.
  * <p>
  * Farbwahl: {@link #RAND_FARBE} ist ein sehr dunkles Indigo (#311B92), das als Füllfarbe nirgends vorkommt (das gedämpfte
- * Violett #7E57C2 gehört bereits der Art "Sonstiger Termin"). Der Rand grenzt an den hellen Hintergrund (Kontrast
- * über 11:1) und der weiße Zwischenraum trennt ihn von jeder Kachelfarbe; der Test BearbeitetMarkierungTest prüft die
+ * Violett #7E57C2 gehört bereits der Art "Sonstiger Termin"). Runde 10: Indigo liegt innen an der hellen Kachel,
+ * außen ein weißer Ring, der auf dem dunklen Grund deutlich ist; der Test BearbeitetMarkierungTest prüft die
  * Kontraste zu allen Eintragsfarben.
  */
 final class BearbeitetMarkierung {
@@ -42,12 +42,13 @@ final class BearbeitetMarkierung {
     static final String AUSWAHL_FARBE = "#1976D2";
 
     static final String LISTE_RAND = "#F9A825";
-    static final String LISTE_FUELLUNG = "#FFF8E1";
+    /** Dunkler Bernstein-Grund (Token), damit die helle Zeilenschrift lesbar bleibt (ListenFarbenTest). */
+    static final String LISTE_FUELLUNG = "-gruppe-frueher-grund";
 
     private BearbeitetMarkierung() {
     }
 
-    /** Stil einer Listenzelle mit dem bearbeiteten Eintrag: 1 px Rand in Gelb, hellgelber Grund (Hintergrundebenen). */
+    /** Stil einer Listenzelle mit dem bearbeiteten Eintrag: 1 px Rand in Gelb, dunkler Bernstein-Grund (Hintergrundebenen). */
     static String listenStil() {
         return "-fx-background-color: " + LISTE_RAND + ", " + LISTE_FUELLUNG + "; -fx-background-insets: 0, 1;";
     }
@@ -88,18 +89,17 @@ final class BearbeitetMarkierung {
 
     private static final String BASIS_DECKKRAFT = "basisDeckkraft";
 
-    private static Effect effekt(boolean gewaehlt) {
-        Effect weissInnen = ring(Color.WHITE, ABSTAND_INNEN, null);
-        Effect violett = ring(Color.web(RAND_FARBE), RAND_BREITE, weissInnen);
+    static Effect effekt(boolean gewaehlt) {
+        // Runde 10 (Teil 9): auf dunklem Grund liegt Indigo innen (trennt von der hellen Kachel), Weiß außen (deutlich auf dunkel).
+        Effect violett = ring(Color.web(RAND_FARBE), RAND_BREITE, null);
+        Effect weiss = ring(Color.WHITE, gewaehlt ? AUSWAHL_ABSTAND : ABSTAND_INNEN, violett);
         if (!gewaehlt) {
-            // Dazu ein weicher Schein in derselben Farbe (der Rand liegt als Eingang darüber).
-            DropShadow schein = new DropShadow(BlurType.GAUSSIAN, Color.web(RAND_FARBE, SCHEIN_DECKKRAFT),
-                    SCHEIN_RADIUS, 0.0, 0, 0);
-            schein.setInput(violett);
+            // Dazu ein weicher heller Schein (der Rand liegt als Eingang darüber).
+            DropShadow schein = new DropShadow(BlurType.GAUSSIAN, Color.web("#FFFFFF", SCHEIN_DECKKRAFT), SCHEIN_RADIUS, 0.0, 0, 0);
+            schein.setInput(weiss);
             return schein;
         }
-        Effect weissAussen = ring(Color.WHITE, AUSWAHL_ABSTAND, violett);
-        return ring(Color.web(AUSWAHL_FARBE), AUSWAHL_BREITE, weissAussen);
+        return ring(Color.web(AUSWAHL_FARBE), AUSWAHL_BREITE, weiss);
     }
 
     /** Ein voller Ring (ohne Weichzeichnen) der gegebenen Breite um das Ergebnis des Eingangs. */

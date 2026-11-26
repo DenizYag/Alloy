@@ -88,8 +88,9 @@ public class StudienplanerFx extends Application {
         }
         spring = new SpringApplicationBuilder(StudienplanerApplication.class)
                 .web(WebApplicationType.NONE)
-                .headless(false) // Block G: Tray und Widget brauchen AWT ohne headless (Spring Boot setzt sonst java.awt.headless=true)
+                .headless(false) // AWT ohne headless (z. B. Ordner öffnen über Desktop); Spring Boot setzt sonst java.awt.headless=true
                 .run();
+        notifyPreloader(new javafx.application.Preloader.ProgressNotification(0.75)); // Runde 10: Datenbank steht, Ladebalken weiter
         // Eine Logzeile mit dem Ordner, den die Datenbank wirklich geöffnet hat (und dem, der für die Sicherung ermittelt wurde).
         LOG.info("Datenordner geöffnet: {} (gesichert wird: {})", geoeffneterOrdner().orElse(null),
                 datenStart.ort().map(de.studienplaner.service.DatenPfad.Ort::datenordner).orElse(null));
@@ -140,6 +141,7 @@ public class StudienplanerFx extends Application {
     @Override
     public void start(Stage stage) {
         if (datenStart.laeuftSchon()) {
+            notifyPreloader(new StartAnimation.Fertig());
             Formularbausteine.hinweis(de.studienplaner.service.DatenSicherungText.LAEUFT_SCHON_TITEL, datenStart.warnung().orElse(""));
             javafx.application.Platform.exit();
             return;
@@ -167,6 +169,14 @@ public class StudienplanerFx extends Application {
                 return false;
             }
         };
+        // Runde 10: „Animationen“ gilt für die ganze App (Übergänge, Hintergrund) und für den nächsten Start (StartAnimation liest den Merker)
+        Bewegung.an = () -> {
+            try {
+                return einstellungService.global(de.studienplaner.service.Option.ANIMATION) == 1;
+            } catch (RuntimeException unlesbar) {
+                return true;
+            }
+        };
         importService = spring.getBean(ImportService.class);
 
         // Unten: Statusleiste (bleibt auf allen Seiten)
@@ -174,11 +184,17 @@ public class StudienplanerFx extends Application {
         status.setPadding(new Insets(6, 10, 6, 10));
         // Kleine Hilfsfunktion (Lambda), damit wir den Text nach dem Speichern neu setzen können.
         statusAktualisieren = () -> status.setText(
-                "Gespeicherte Profile: " + studiengangService.alleProfile().size());
+                de.studienplaner.service.FensterText.profile(studiengangService.alleProfile().size()));
         statusAktualisieren.run();
         // Unten bleibt der feste Platz für den Profilzähler; die Meldungen liegen als Overlay darüber (Statusband).
-        HBox statusleiste = new HBox(10, status);
-        statusleiste.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        // Runde 10: links die Profile, rechts immer die Version der App
+        Label version = new Label(de.studienplaner.service.FensterText.version());
+        version.setPadding(new Insets(6, 10, 6, 10));
+        version.getStyleClass().add("fuss-version");
+        javafx.scene.layout.Region fussLuecke = new javafx.scene.layout.Region();
+        HBox.setHgrow(fussLuecke, javafx.scene.layout.Priority.ALWAYS);
+        HBox statusleiste = new HBox(10, status, fussLuecke, version);
+        statusleiste.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         layout.setBottom(statusleiste);
         // Die Leiste und ihre Liste (Overlay, kein Popup) entstehen vor dem Fenster: Die Liste liegt über dem Inhalt, unter dem Statusband.
         navigationsleiste = new Navigationsleiste(nav::geheZu, () -> nav.geheZu(Navigationsziel.PROFIL_BEARBEITEN),
@@ -187,7 +203,9 @@ public class StudienplanerFx extends Application {
         navigationsleiste.fokusZumInhalt(this::seiteFokussieren);
         navigationsleiste.tippsAnSetzen(() -> aktuellesProfil != null && einstellungService.tippsAn(aktuellesProfil.getId()));
         navigationen();
-        StackPane wurzel = new StackPane(layout, navigationsleiste.overlay(), Sprechblase.installieren(), Statusband.installieren());
+        himmel = new SternenHimmel(1280, 820);
+        StackPane wurzel = new StackPane(himmel, layout, // Runde 10 (Teil 9): Weltraum hinter allem
+                 navigationsleiste.overlay(), Sprechblase.installieren(), Statusband.installieren());
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
@@ -225,12 +243,21 @@ public class StudienplanerFx extends Application {
         // Feste Größe 1280 x 820: Das Fenster lässt sich weder ziehen noch maximieren,
         // alle Layouts sind für diese Größe gerechnet (820 statt 760, damit das Zeitraster im Kalender
         // mindestens 19 px pro Stunde bekommt).
-        Scene szene = new Scene(wurzel, 1280, 820);
+        // Runde 10: eigene Titelleiste (nur − und ✕) über dem Inhalt; der Inhalt bleibt 1280 x 820
+        stage.initStyle(javafx.stage.StageStyle.UNDECORATED);
+        BorderPane fenster = new BorderPane(wurzel);
+        fenster.setTop(new FensterLeiste(stage, this::beendenFragen));
+        fenster.getStyleClass().add("fenster-rahmen");
+        Scene szene = new Scene(fenster, 1280, 820 + FensterLeiste.HOEHE);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         // Eine zentrale Leerklick-Regel für alle Seiten (Leerklick).
         Leerklick.installieren(szene);
         stage.setScene(szene);
         stage.setResizable(false);
+        if (Bewegung.an.getAsBoolean()) { // Runde 10: weicher Übergang von der Startanimation ins Fenster
+            wurzel.setOpacity(0);
+            stage.setOnShown(e -> Bewegung.blenden(wurzel, true));
+        }
         // Das Kreuz des Fensters fragt wie jeder Seitenwechsel; bei "Abbrechen" bleibt das Fenster offen.
         stage.setOnCloseRequest(event -> {
             event.consume(); // Block G: "X" fragt "Die App wird beendet." und beendet dann ausdrücklich
@@ -238,7 +265,9 @@ public class StudienplanerFx extends Application {
         });
         fensterVerhaltenEinrichten(stage);
         stage.show();
+        notifyPreloader(new StartAnimation.Fertig()); // Runde 10: die Startanimation endet erst, wenn das Fenster steht
         Vorwaermen.imLeerlauf(); // die erste Seite jeder Art soll nicht das Zehnfache der folgenden kosten
+        preisTaktStarten();
         javafx.application.Platform.runLater(this::wiederherstellenAnbieten);
     }
 
@@ -409,10 +438,9 @@ public class StudienplanerFx extends Application {
      */
     private void navigationen() {
         nav.registrieren(Navigationsziel.MENUE, this::zeigeMenue);
-        // Runde 9: Seite „Studiengang“ (die Zahlen des Studiums); ohne Studium zeigen Studium und Lernen „Studium noch nicht angelegt“
-        nav.registrieren(Navigationsziel.STUDIENGANG, this::zeigeStudiengang);
-        nav.studiumFehltSetzen(ziel -> aktuellesProfil != null && !aktuellesProfil.isStudiumAngelegt() && ziel != Navigationsziel.STUDIENGANG
-                && AppBereiche.besitzer(ziel).map(b -> b == AppBereiche.STUDIUM || b == AppBereiche.LERNEN).orElse(false),
+        // Runde 9/10: ohne Studium zeigen die Seiten von Studium und der Lern-Planer „Studium noch nicht angelegt“
+        nav.studiumFehltSetzen(ziel -> aktuellesProfil != null && !aktuellesProfil.isStudiumAngelegt()
+                && (AppBereiche.besitzer(ziel).map(b -> b == AppBereiche.STUDIUM).orElse(false) || ziel == Navigationsziel.LERNPLANER),
                 ziel -> zeigeUnterseite(studiumFehltSeite(ziel), ziel));
         nav.registrieren(Navigationsziel.MODULBEREICHE, () -> zeigeUnterseite(
                 new ModulbereichAnsicht(modulbereichService, statistikService, aktuellesProfil), Navigationsziel.MODULBEREICHE));
@@ -611,11 +639,9 @@ public class StudienplanerFx extends Application {
         zeigeUnterseite(assistent, Navigationsziel.LERNPLANER);
     }
 
-    // ---------- Produktivität und Leben (Block G, H): Timer, Widget, Tray
+    // ---------- Produktivität und Leben (Block G, H): Timer (Runde 10, 26.11.: Widget und Tray entfernt)
 
     private TimerSteuerung timer;
-    private WidgetFenster widget;
-    private java.util.Optional<TraySteuerung> tray = java.util.Optional.empty();
     private Stage hauptfenster;
 
     private de.studienplaner.service.LebenService leben() {
@@ -627,7 +653,7 @@ public class StudienplanerFx extends Application {
         return aktuellesProfil == null ? null : aktuellesProfil.getId();
     }
 
-    /** Der EINE Timer der App (Seite und Widget teilen ihn). */
+    /** Der EINE Timer der App. */
     private TimerSteuerung timerSteuerung() {
         if (timer == null) {
             timer = new TimerSteuerung(spring.getBean(de.studienplaner.service.LernTimerService.class));
@@ -635,34 +661,10 @@ public class StudienplanerFx extends Application {
         return timer;
     }
 
-    private WidgetFenster widget() {
-        if (widget == null) {
-            widget = new WidgetFenster(spring.getBean(de.studienplaner.service.WidgetService.class),
-                    spring.getBean(de.studienplaner.service.ProduktivService.class), timerSteuerung(), this::profilNummer, this::ausDemTray);
-        }
-        return widget;
-    }
-
-    /** Tray, Minimieren und Absturzschutz des Timers einrichten (beim Start). */
+    /** Fenster-Symbol und Absturzschutz des Timers einrichten (beim Start). */
     private void fensterVerhaltenEinrichten(Stage stage) {
         hauptfenster = stage;
         stage.getIcons().setAll(AppSymbol.fenster()); // statt des Java-Symbols in Titelleiste und Taskleiste
-        tray = TraySteuerung.anlegen(this::ausDemTray, () -> widget().umschalten(), this::beenden);
-        if (tray.isPresent()) {
-            javafx.application.Platform.setImplicitExit(false); // das versteckte Hauptfenster beendet die App nicht
-        }
-        stage.iconifiedProperty().addListener((o, vorher, minimiert) -> {
-            boolean option = einstellungService.global(de.studienplaner.service.Option.WIDGET_BEIM_MINIMIEREN) == 1;
-            if (minimiert && de.studienplaner.service.WidgetRegeln.minimieren(tray.isPresent(), option)
-                    == de.studienplaner.service.WidgetRegeln.Minimieren.TRAY) {
-                javafx.application.Platform.runLater(() -> {
-                    stage.setIconified(false);
-                    stage.hide();
-                    widget().zeigen();
-                    tray.ifPresent(t -> t.melden(de.studienplaner.service.ProduktivText.TRAY_WEITER));
-                });
-            }
-        });
         // Absturzschutz: Lief beim letzten Mal ein Timer, fragt die App, ob die Zeit gespeichert wird.
         javafx.application.Platform.runLater(this::timerNachAbsturz);
     }
@@ -687,43 +689,64 @@ public class StudienplanerFx extends Application {
         }
     }
 
-    /** Tray „Öffnen“ und Widget „↗“: das Hauptfenster kommt zurück. */
-    private void ausDemTray() {
+    /** Das Hauptfenster kommt zurück (die Rückfrage beim Beenden braucht es). */
+    private void hervorholen() {
         if (hauptfenster == null) {
             return;
         }
         hauptfenster.show();
         hauptfenster.setIconified(false);
         hauptfenster.toFront();
-        if (widget != null) {
-            widget.verstecken();
-        }
     }
 
     /**
-     * „X“: Minimieren oder Beenden (Wunsch des Nutzers); das Schließen der Frage ändert nichts. Minimieren geht mit Tray ins Tray (Widget
-     * nach der Option), sonst in die Taskleiste.
+     * „✕“: Minimieren oder Beenden (Wunsch des Nutzers); das Schließen der Frage ändert nichts. Minimieren geht in die Taskleiste.
      */
     private void beendenFragen() {
         int wahl = Formularbausteine.zweiWege(de.studienplaner.service.ProduktivText.BEENDEN_TITEL, de.studienplaner.service.ProduktivText.X_FRAGE,
-                de.studienplaner.service.ProduktivText.MINIMIEREN, de.studienplaner.service.ProduktivText.TRAY_BEENDEN);
+                de.studienplaner.service.ProduktivText.MINIMIEREN, de.studienplaner.service.ProduktivText.BEENDEN);
         if (wahl == 0 && hauptfenster != null) {
-            hauptfenster.setIconified(true); // der Zuhörer am Minimieren schickt das Fenster ins Tray, wenn es eins gibt
+            hauptfenster.setIconified(true);
         } else if (wahl == 1) {
             beenden();
         }
     }
 
-    /** Tray „Beenden“ und „Beenden“ in der X-Frage: wie jedes Verlassen (Rückfrage bei Änderungen), dann Ende. */
+    /**
+     * Runde 10 (Teil 5): die Wishlist liest Preise im Hintergrund: 30 s nach dem Start, danach stündlich nachsehen; je Artikel höchstens ein
+     * Abruf am Tag ({@code WunschService.abrufFaellige}, prüft die Option). Ein eigener Daemon-Thread, nie der FX-Thread; Fehler werden nicht
+     * geloggt (Links und Preise bleiben privat).
+     */
+    private java.util.concurrent.ScheduledExecutorService preisTakt;
+
+    private void preisTaktStarten() {
+        de.studienplaner.service.WunschService wuensche = spring.getBean(de.studienplaner.service.WunschService.class);
+        preisTakt = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(arbeit -> {
+            Thread t = new Thread(arbeit, "preis-abruf");
+            t.setDaemon(true);
+            return t;
+        });
+        preisTakt.scheduleWithFixedDelay(() -> {
+            try {
+                wuensche.abrufFaellige();
+            } catch (RuntimeException uebersprungen) {
+                // nächster Versuch in einer Stunde
+            }
+        }, 30, 3600, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    private void preisTaktAnhalten() {
+        if (preisTakt != null) {
+            preisTakt.shutdownNow();
+            preisTakt = null;
+        }
+    }
+
     private void beenden() {
-        if (hauptfenster != null && !hauptfenster.isShowing()) {
-            ausDemTray(); // die Rückfrage braucht das Fenster
+        if (hauptfenster != null && (!hauptfenster.isShowing() || hauptfenster.isIconified())) {
+            hervorholen(); // die Rückfrage braucht das Fenster
         }
         if (darfVerlassen()) {
-            if (widget != null) {
-                widget.verstecken();
-            }
-            tray.ifPresent(TraySteuerung::entfernen);
             javafx.application.Platform.exit(); // stop() sichert und exportiert wie bisher
         }
     }
@@ -832,11 +855,16 @@ public class StudienplanerFx extends Application {
 
     /** @param reiter Name des Reiters (zum Beispiel "Lern-Planer"); null = "Allgemein" */
     private void zeigeOptionen(Object reiter) {
+        Runnable tipps = navigationsleiste::tippsAktualisieren;
         OptionenAnsicht ansicht = new OptionenAnsicht(einstellungService, aktuellesProfil.getId(), this::zeigeImportAblauf,
-                navigationsleiste::tippsAktualisieren);
+                () -> {
+                    tipps.run();
+                    himmel.laufen(); // Runde 10: „Animationen“ aus blendet die Sterne sofort aus
+                });
         ansicht.klausurImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
         // Runde 8: Reiter „Stammdaten“; Runde 9: Link zur Seite Arbeit nur, wenn sie sichtbar ist
         ansicht.stammdatenSetzen(leben(), studiengangService, AppBereiche.sichtbar(Navigationsziel.ARBEIT_JOBPROFILE) ? () -> nav.geheZu(Navigationsziel.ARBEIT_JOBPROFILE) : null);
+        ansicht.stammdatenGespeichertSetzen(this::profilAktualisieren); // Runde 10: Studium angelegt öffnet sofort Module und Co.
         ansicht.icsImportOeffnerSetzen(() -> nav.geheZu(Navigationsziel.ICS_IMPORT));
         ansicht.bereicheGeaendertSetzen(this::bereicheGeaendert); // Abschnitt "Bereiche" in "Anzeige": Leiste, Menü und Meldung folgen sofort
         de.studienplaner.service.IcsImportService ics = spring.getBean(de.studienplaner.service.IcsImportService.class);
@@ -858,13 +886,6 @@ public class StudienplanerFx extends Application {
                 geoeffneterOrdner().orElse(ort.datenordner()),
                 de.studienplaner.service.DatenSicherungText.letzteZeile(de.studienplaner.service.DatenSicherung.letzte(ort))));
         ansicht.beispielSetzen(beispielAktion(), statusAktualisieren); // der Profilzähler unten zählt das neue Beispielprofil gleich mit
-        ansicht.widgetErgaenzen(new WidgetAbschnitt(spring.getBean(de.studienplaner.service.WidgetService.class),
-                inhalte -> WidgetFenster.vorschau(inhalte, profilNummer(), spring.getBean(de.studienplaner.service.WidgetService.class),
-                        spring.getBean(de.studienplaner.service.ProduktivService.class), timerSteuerung(), this::profilNummer), () -> {
-            if (widget != null && widget.sichtbar()) {
-                widget.aktualisieren();
-            }
-        }));
         ansicht.reiterOeffnen(reiter);
         zeigeUnterseite(ansicht, Navigationsziel.OPTIONEN);
     }
@@ -906,10 +927,17 @@ public class StudienplanerFx extends Application {
     }
 
     private void zeigeImportAblauf() {
-        ImportAblauf ablauf = neuerImportAblauf(this::zeigeOptionen, true);
+        ImportAblauf ablauf = neuerImportAblauf(this::nachImportZuOptionen, true);
         if (importEntwurfOeffnen(ablauf)) {
             zeigeUnterseite(ablauf, Navigationsziel.OPTIONEN);
         }
+    }
+
+    /** Runde 10 (Prüfung 26.11.): Der Import kann das Studium des offenen Profils anlegen oder ändern; das Hauptfenster lädt es neu. */
+    private void nachImportZuOptionen() {
+        Long id = aktuellesProfil.getId();
+        studiengangService.alleProfile().stream().filter(p -> p.getId().equals(id)).findFirst().ifPresent(this::profilAktualisieren);
+        zeigeOptionen();
     }
 
     /** Verbindet den Import mit seinem Entwurf; besteht einer, fragt der Dialog. @return false = Abbrechen (der Import wird nicht geöffnet) */
@@ -1009,15 +1037,6 @@ public class StudienplanerFx extends Application {
         return AppBereiche.sichtbar(Navigationsziel.ARBEIT_JOBPROFILE) ? this::zeigeTaetigkeiten : null;
     }
 
-    /** Runde 9: die Seite „Studiengang“: das Profilformular nur mit den Zahlen des Studiums; ohne Studium legt „Speichern“ es an. */
-    private void zeigeStudiengang() {
-        ProfilFormular formular = new ProfilFormular(studiengangService, statistikService, this::profilGeaendert, this::zeigeMenue,
-                profilAuswahl::profilLoeschenMitRueckfrage, this::zeigeProfilauswahl, true);
-        formular.bearbeiten(aktuellesProfil);
-        formular.nurStudium(aktuellesProfil.isStudiumAngelegt());
-        zeigeUnterseite(Formularbausteine.formularSeite(formular), Navigationsziel.STUDIENGANG);
-    }
-
     /** Runde 9: statt einer Seite von Studium oder Lernen, solange das Profil kein Studium hat. */
     private Node studiumFehltSeite(Navigationsziel ziel) {
         javafx.scene.control.Label titel = Formularbausteine.ueberschrift(ziel.getTitel());
@@ -1026,7 +1045,8 @@ public class StudienplanerFx extends Application {
         satz.setWrapText(true);
         javafx.scene.control.Button anlegen = new javafx.scene.control.Button(de.studienplaner.service.ProfilText.STUDIUM_ANLEGEN);
         anlegen.getStyleClass().add("hauptknopf");
-        anlegen.setOnAction(e -> nav.geheZu(Navigationsziel.STUDIENGANG));
+        // Runde 10 (Prüfung 22.11.): das Studium legt man in Einstellungen › Stammdaten › Studium an (keine eigene Seite mehr)
+        anlegen.setOnAction(e -> zeigeOptionen(de.studienplaner.service.StammdatenFelder.Abschnitt.STUDIUM));
         javafx.scene.layout.VBox box = new javafx.scene.layout.VBox(12, titel, satz, anlegen);
         box.setPadding(new javafx.geometry.Insets(24));
         return box;
@@ -1036,7 +1056,7 @@ public class StudienplanerFx extends Application {
     private void zeigeProfilBearbeiten() {
         // Nach dem Speichern: geändertes Profil übernehmen. Abbrechen: einfach zurück zum Menü.
         // Löschen: dieselbe Methode wie das ✕ in der Profilauswahl, danach zur Profilauswahl.
-        // Runde 9 (6c): nur Profil-Sachen (Name, Bild, Farbe, Bereiche, Link zu den Stammdaten, Löschen); Studium auf der Seite „Studiengang“
+        // Runde 9 (6c): nur Profil-Sachen (Name, Bild, Farbe, Bereiche, Link zu den Stammdaten, Löschen); das Studium steht in Einstellungen › Stammdaten › Studium
         ProfilSeite seite = new ProfilSeite(studiengangService, einstellungService, aktuellesProfil, this::profilAktualisieren,
                 () -> zeigeOptionen(de.studienplaner.service.OptionenText.REITER_STAMMDATEN), profilAuswahl::profilLoeschenMitRueckfrage,
                 this::zeigeProfilauswahl, this::bereicheGeaendert);
@@ -1088,8 +1108,14 @@ public class StudienplanerFx extends Application {
      * Läuft beim Schließen des Fensters (Fenster-X; ein hartes Beenden des Prozesses führt dies nicht aus): Stand nach stand.txt,
      * CHECKPOINT SYNC, Spring und Datenbank schließen, danach die Kopie "-sauber" ({@code DatenBeenden}). Nie blockierend.
      */
+    private SternenHimmel himmel;
+
     @Override
     public void stop() {
+        preisTaktAnhalten();
+        if (spring != null) {
+            StartAnimation.merken(Bewegung.an.getAsBoolean()); // der nächste Start weiß es, bevor die Datenbank steht
+        }
         if (spring == null) { // der Start ist gescheitert, bevor Spring stand: nichts zu beenden
             return;
         }

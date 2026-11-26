@@ -395,4 +395,18 @@ public class LifestyleService {
     private static String txt(Object o) {
         return o == null ? "" : o.toString();
     }
+
+    /** Runde 10 (4.9): Ernährungsform und Unverträglichkeiten aus den Stammdaten als eine Zeile (leer ohne Angaben). Nie in Logs. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> ernaehrungText(Long profilId) {
+        Stammdaten.Mehr m = leben.stammdaten(profilId).mehr();
+        java.util.List<String> teile = new java.util.ArrayList<>();
+        if (m.ernaehrung() != null) {
+            teile.add(m.ernaehrung().toString());
+        }
+        if (m.unvertraeglich() != null) {
+            teile.add("verträgt nicht: " + m.unvertraeglich());
+        }
+        return teile.isEmpty() ? java.util.Optional.empty() : java.util.Optional.of(String.join(" · ", teile));
+    }
 }

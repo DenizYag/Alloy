@@ -197,7 +197,7 @@ final class SchalterZelle extends HBox {
         if (gleiten != null) {
             gleiten.stop();
         }
-        if (!animiert || !animation || getScene() == null) {
+        if (!animiert || !animation || !Bewegung.an.getAsBoolean() || getScene() == null) {
             knopf.setTranslateX(ziel);
             return;
         }

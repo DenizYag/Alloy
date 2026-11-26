@@ -68,6 +68,10 @@ final class GrenzenFenster {
     }
 
     /** Für Tests: aufbauen, ohne das Fenster zu zeigen. */
+    Stage fensterFuerTest() {
+        return fenster;
+    }
+
     static GrenzenFenster fuerTest(LifestyleService dienst, Long profilId, Runnable gespeichert) {
         GrenzenFenster f = new GrenzenFenster(dienst, profilId, gespeichert);
         f.aufbauen(null);
@@ -99,7 +103,7 @@ final class GrenzenFenster {
         Label prozent = einheit("% der Einnahmen");
         raster.addRow(z, Formularbausteine.beschriftung("Sparquote"), sparquote, prozent);
         GridPane.setColumnSpan(prozent, 3);
-        Label hinweis = Formularbausteine.grauerText("Mit Zielgewicht (Seite Gewicht) zählt das Ziel, sonst die Richtung.");
+        Label hinweis = Formularbausteine.grauerText("Mit Zielgewicht (Stammdaten › Körper) zählt das Ziel, sonst die Richtung.");
         hinweis.setWrapText(true);
         for (TextField f : List.of(schlafAb, schlafBis, schritte, training, sparquote)) {
             f.textProperty().addListener((o, a, n) -> pruefen());

@@ -517,7 +517,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         Label detail;
         if (z.datum() == null) {
             detail = new Label("Kein Termin");
-            detail.setStyle("-fx-text-fill: gray; -fx-font-style: italic;");
+            detail.setStyle("-fx-text-fill: -token-text-grau; -fx-font-style: italic;");
         } else {
             List<String> teile = new ArrayList<>();
             teile.add(Datumsformat.datumMitWochentag(z.datum()));
@@ -528,19 +528,19 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 teile.add(z.ort());
             }
             detail = new Label(String.join(" · ", teile));
-            detail.setStyle("-fx-text-fill: #555555;");
+            detail.setStyle("-fx-text-fill: -token-text-grau;");
         }
         detail.setWrapText(true);
         VBox text = new VBox(1, name, detail);
         HBox.setHgrow(text, Priority.ALWAYS);
         Label rest = new Label(z.datum() == null ? "" : z.resttageText());
-        rest.setStyle("-fx-text-fill: " + (z.resttage() != null && z.resttage() < 0 ? "#c62828" : "#1976D2")
+        rest.setStyle("-fx-text-fill: " + (z.resttage() != null && z.resttage() < 0 ? "-token-fehler" : "-token-aktiv-text")
                 + "; -fx-font-weight: bold;");
         HBox zeile = new HBox(8, text, rest);
         zeile.setPadding(new Insets(6, 8, 6, 8));
-        zeile.setStyle("-fx-background-color: #F5F5F5; -fx-cursor: hand;");
-        zeile.setOnMouseEntered(event -> zeile.setStyle("-fx-background-color: #E3F2FD; -fx-cursor: hand;"));
-        zeile.setOnMouseExited(event -> zeile.setStyle("-fx-background-color: #F5F5F5; -fx-cursor: hand;"));
+        zeile.setStyle("-fx-background-color: -token-hover; -fx-cursor: hand;");
+        zeile.setOnMouseEntered(event -> zeile.setStyle("-fx-background-color: -gruppe-aktuell-grund; -fx-cursor: hand;"));
+        zeile.setOnMouseExited(event -> zeile.setStyle("-fx-background-color: -token-hover; -fx-cursor: hand;"));
         // Ein Klick wählt die passende Tabellenzeile (und zeigt damit die Statistik).
         zeile.setOnMouseClicked(event -> {
             tabelle.getItems().stream().filter(e -> !e.istKopf() && e.zeile().versuchId().equals(z.versuchId()))
@@ -651,7 +651,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 // Die Kopfzeile ("S2 SoSe 26 · abgeschlossen") ist länger als die schmale Spalte: sie läuft über die leeren Zellen
                 // der Zeile, wird also nie gekürzt (Label mit voller Breite statt Zellentext).
                 String stil = !kopf ? "" : "-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: "
-                        + (e.stand() == KlausurGruppen.Stand.AKTUELL ? "#0D47A1" : "#555555") + ";";
+                        + (e.stand() == KlausurGruppen.Stand.AKTUELL ? "-token-aktiv-text" : "-token-text-grau") + ";";
                 if (kopf) {
                     Label kopfText = new Label(text);
                     kopfText.setMinWidth(Region.USE_PREF_SIZE);
@@ -691,17 +691,17 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         boolean aktuell = e.stand() == KlausurGruppen.Stand.AKTUELL;
         if (e.istKopf()) {
             zeile.setStyle(aktuell
-                    ? "-fx-background-color: #CFCFCF, #1976D2, #E3F2FD; -fx-background-insets: 0, 1 0 0 0, 1 0 0 3;"
-                    : "-fx-background-color: #CFCFCF, #F5F5F5; -fx-background-insets: 0, 1 0 0 0;");
+                    ? "-fx-background-color: -token-hover, -token-akzent, -gruppe-aktuell-grund; -fx-background-insets: 0, 1 0 0 0, 1 0 0 3;"
+                    : "-fx-background-color: -token-hover, -token-hover; -fx-background-insets: 0, 1 0 0 0;");
             return;
         }
         KlausurZeile z = e.zeile();
-        String streifen = z.ergebnis() == Versuchsergebnis.NICHT_BESTANDEN ? "#D32F2F"
-                : z.ergebnis() == Versuchsergebnis.BESTANDEN ? "#2E7D32" : aktuell ? "#1976D2" : null;
+        String streifen = z.ergebnis() == Versuchsergebnis.NICHT_BESTANDEN ? "-token-fehler"
+                : z.ergebnis() == Versuchsergebnis.BESTANDEN ? "-konto-plus" : aktuell ? "-token-akzent" : null;
         int breite = streifen != null && aktuell && z.ergebnis() == Versuchsergebnis.GEPLANT ? 3 : 4;
-        String grund = z.ergebnis() == Versuchsergebnis.BESTANDEN ? "#E8F5E9"
-                : z.ergebnis() == Versuchsergebnis.NICHT_BESTANDEN ? "#FFCDD2"
-                : !z.warnungen().isEmpty() ? "#ffe0b2" : "white";
+        String grund = z.ergebnis() == Versuchsergebnis.BESTANDEN ? "-token-hover"
+                : z.ergebnis() == Versuchsergebnis.NICHT_BESTANDEN ? "-karte-minus"
+                : !z.warnungen().isEmpty() ? "-gruppe-frueher-grund" : "-token-flaeche";
         boolean gewaehlt = zeile.isSelected();
         boolean gestreift = e.stand() == KlausurGruppen.Stand.ABGESCHLOSSEN && !gewaehlt;
         String links = streifen == null ? "0" : "0 0 0 " + breite;
@@ -711,7 +711,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
             farben.append(streifen).append(", ");
             insets.append("0, ");
         }
-        farben.append(gewaehlt ? "#BBDEFB" : grund);
+        farben.append(gewaehlt ? "-gruppe-aktuell-grund" : grund);
         insets.append(links);
         if (gestreift) {
             farben.append(", ").append(STREIFEN);
@@ -719,9 +719,9 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         }
         String stil = "-fx-background-color: " + farben + "; -fx-background-insets: " + insets + ";";
         if (gewaehlt) {
-            stil += " -fx-text-background-color: #212121;"; // gewählte Zeile hellblau: dunkle Schrift
+            stil += " -fx-text-background-color: -token-text-grau;"; // gewählte Zeile hellblau: dunkle Schrift
         } else if (z.ergebnis() != Versuchsergebnis.GEPLANT) {
-            stil += " -fx-text-background-color: #424242;";
+            stil += " -fx-text-background-color: -token-text-grau;";
         }
         zeile.setStyle(stil);
     }
@@ -740,7 +740,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 }
                 KlausurZeile z = e.zeile();
                 setText(z.datum() == null ? "Kein Termin" : Datumsformat.datumMitWochentag(z.datum()));
-                setStyle(z.datum() == null ? "-fx-text-fill: gray; -fx-font-style: italic;" : "");
+                setStyle(z.datum() == null ? "-fx-text-fill: -token-text-grau; -fx-font-style: italic;" : "");
             }
         });
         return spalte;
@@ -761,7 +761,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
                 KlausurZeile z = e.zeile();
                 setText(z.resttageText());
                 boolean vorbei = z.resttage() < 0 && z.ergebnis() == Versuchsergebnis.GEPLANT;
-                setStyle(vorbei ? "-fx-text-fill: #c62828; -fx-font-weight: bold;" : "");
+                setStyle(vorbei ? "-fx-text-fill: -token-fehler; -fx-font-weight: bold;" : "");
             }
         });
         return spalte;

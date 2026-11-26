@@ -12,7 +12,6 @@ public record NavigationsGruppe(String titel) {
     public static final NavigationsGruppe STUDIUM = new NavigationsGruppe("Studium");
     public static final NavigationsGruppe PLANUNG = new NavigationsGruppe("Planung");
     public static final NavigationsGruppe ARBEIT = new NavigationsGruppe("Arbeit");
-    public static final NavigationsGruppe PRODUKTIVITAET = new NavigationsGruppe("Produktivität");
     public static final NavigationsGruppe LEBEN = new NavigationsGruppe("Lifestyle");
 
     public String getTitel() {

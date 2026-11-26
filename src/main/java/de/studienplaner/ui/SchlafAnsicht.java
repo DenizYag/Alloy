@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
+import de.studienplaner.service.Stammdaten;
 import de.studienplaner.service.LebenService.SchlafZeile;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -35,7 +36,8 @@ final class SchlafAnsicht extends BorderPane implements Verlassbar {
 
     private Ablagefeld appleFeld;
     /** Bezugsgröße der Schlafschuld: 8 Stunden je Nacht (ein üblicher Richtwert, keine Empfehlung). */
-    static final int SCHLAF_ZIEL_MIN = 8 * 60;
+    /** Runde 10: das Schlafziel steht in den Stammdaten (Körper); ohne Angabe 8 Stunden. */
+    static final int SCHLAF_ZIEL_MIN = (int) (Stammdaten.Mehr.SCHLAF_STANDARD * 60);
     private final LebenService dienst;
     private final Long profilId;
     private final DatePicker datum = new DatePicker();
@@ -204,7 +206,7 @@ final class SchlafAnsicht extends BorderPane implements Verlassbar {
         List<String[]> stat = new ArrayList<>();
         stat.add(new String[] {"Schnitt 7 Tage", LebenRechnung.schlafSchnitt(liste, heute, 7).map(LebenRechnung::stunden).orElse("–")});
         stat.add(new String[] {"Schnitt 30 Tage", LebenRechnung.schlafSchnitt(liste, heute, 30).map(LebenRechnung::stunden).orElse("–")});
-        LebenRechnung.schlafschuld(liste, heute, 7, SCHLAF_ZIEL_MIN).ifPresent(schuld -> stat.add(new String[] {"Schlafschuld 7 Tage",
+        LebenRechnung.schlafschuld(liste, heute, 7, (int) Math.round(dienst.stammdaten(profilId).mehr().schlafStunden() * 60)).ifPresent(schuld -> stat.add(new String[] {"Schlafschuld 7 Tage",
                 schuld > 0 ? LebenRechnung.stunden(schuld) + " unter 8 h je Nacht ▼" : LebenRechnung.stunden(-schuld) + " über 8 h je Nacht ▲",
                 schuld > 120 ? "leben-minus" : schuld <= 0 ? "leben-plus" : null}));
         stat.add(new String[] {"Regelmäßigkeit", LebenRechnung.streuung(liste)

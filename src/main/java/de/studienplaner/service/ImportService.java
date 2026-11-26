@@ -58,7 +58,29 @@ public class ImportService {
     /** Die Profile, in die man importieren kann (Id und Name). */
     @Transactional(readOnly = true)
     public List<ProfilKurz> profile() {
-        return studiengangService.alleProfile().stream().map(p -> new ProfilKurz(p.getId(), p.getName())).toList();
+        List<Studiengang> alle = studiengangService.alleProfile();
+        return alle.stream().map(p -> {
+            String zweite = ProfilName.zweiteZeile(p, alle);
+            return new ProfilKurz(p.getId(), anzeigeName(p) + (zweite == null ? "" : " (" + zweite + ")"));
+        }).toList();
+    }
+
+    /** Runde 10 (Prüfung 26.11.): wie das Profil heißt – die Person, ohne Namen der Studiengang (wie oben rechts). */
+    private static String anzeigeName(Studiengang p) {
+        return p.getNutzerName() != null && !p.getNutzerName().isBlank() ? p.getNutzerName().strip() : p.getName();
+    }
+
+    /**
+     * Runde 10 (Prüfung 26.11.): Ein Profil ohne Studium (Onboarding) bekommt Bezeichnung, Abschluss, Gesamt-Punkte und Regelstudienzeit aus
+     * dem Paket, bevor die Bereiche geplant werden (sonst rechneten sie mit dem Platzhalter 1 Gesamt-Punkt). Semester, Lage, Versuche und
+     * der Name der Person bleiben, wie sie im Profil stehen.
+     */
+    private Studiengang studiumAusPaket(Studiengang profil, ProfilEingabe vorschlag) {
+        String name = profil.getName() != null && !profil.getName().isBlank() ? profil.getName()
+                : vorschlag.name() != null && !vorschlag.name().isBlank() ? vorschlag.name() : ImportText.STUDIUM_OHNE_NAME;
+        return studiengangService.profilAendern(profil.getId(), name, vorschlag.abschluss() != null ? vorschlag.abschluss() : profil.getAbschluss(),
+                profil.getAktuellesSemester(), vorschlag.gesamtCp(), vorschlag.regelstudienzeit(), profil.getErreichteCp(),
+                profil.getErlaubteVersuche(), profil.getErsteSemesterLage(), profil.getNutzerName());
     }
 
     /** Legt ein neues Profil mit den bestätigten Angaben an (wie bisher). */
@@ -76,6 +98,9 @@ public class ImportService {
         } else {
             profil = studiengangService.alleProfile().stream().filter(p -> p.getId().equals(ziel.profilId())).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException(ImportText.PROFIL_NICHT_GEFUNDEN));
+            if (!profil.isStudiumAngelegt()) {
+                profil = studiumAusPaket(profil, paket.profilVorschlag());
+            }
             if (ziel.ersetzt()) {
                 ersetzen(profil.getId());
             } else {
@@ -83,7 +108,7 @@ public class ImportService {
                 warnungen.addAll(plan.hinweise());
             }
         }
-        String name = profil.getName();
+        String name = anzeigeName(profil);
         Map<Long, ModulBestand> bestandNachId = new HashMap<>();
         if (plan != null) {
             modulService.bestandVon(profil.getId()).forEach(b -> bestandNachId.put(b.id(), b));

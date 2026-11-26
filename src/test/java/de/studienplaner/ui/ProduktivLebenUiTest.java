@@ -18,7 +18,6 @@ import de.studienplaner.service.NachholenService;
 import de.studienplaner.service.ProduktivService;
 import de.studienplaner.service.StudiengangService;
 import de.studienplaner.service.TrainingImport;
-import de.studienplaner.service.WidgetService;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import org.junit.jupiter.api.Tag;
@@ -47,11 +46,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Blöcke G und H in der Oberfläche mit dem Beispielprofil und erfundenen Werten (Heute 13.11.2026): jede neue Seite leer und mit Daten bei
  * 1280 x 820 ohne „…“ und ohne Scrollen der ganzen Seite (Bilder in target/bilder), Hinweis „Keine medizinische Beratung“ auf den
- * Gesundheitsseiten, Lern-Timer in Seite und Widget mit demselben Zustand, Widget mit Messung von CPU und Speicher im Leerlauf.
+ * Gesundheitsseiten, Lern-Timer mit Messung von CPU und Speicher im Leerlauf.
  */
 @DataJpaTest
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({BeispielProfil.class, ProduktivService.class, LernTimerService.class, LebenService.class, de.studienplaner.service.LifestyleService.class, WidgetService.class, MaterialplanService.class,
+@Import({BeispielProfil.class, ProduktivService.class, LernTimerService.class, LebenService.class, de.studienplaner.service.LifestyleService.class, MaterialplanService.class,
         NachholenService.class, LernplanService.class, EntwurfService.class, KalenderService.class, JobService.class, ModulService.class,
         FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class, ModulbereichService.class,
         ProduktivLebenUiTest.Uhr.class})
@@ -86,8 +85,6 @@ class ProduktivLebenUiTest {
     private LernTimerService timerDienst;
     @Autowired
     private LebenService leben;
-    @Autowired
-    private WidgetService widgetDienst;
     @Autowired
     private de.studienplaner.service.LifestyleService lifestyle;
     @Autowired
@@ -457,31 +454,7 @@ class ProduktivLebenUiTest {
         assertThat(leben.gewichte(p)).hasSize(2);
     }
 
-    @Test
-    void widgetReiterZiehenOrdnetVorschauFolgtUndAusgeschalteteBereicheFehlen() throws Exception {
-        Long p = beispiel.anlegen().profilId();
-        TimerSteuerung t = new TimerSteuerung(timerDienst);
-        java.util.function.Function<java.util.List<de.studienplaner.service.WidgetRegeln.Inhalt>, Node> vorschau =
-                inhalte -> WidgetFenster.vorschau(inhalte, p, widgetDienst, produktiv, t, () -> p);
-        imFx(() -> {
-            WidgetAbschnitt a = new WidgetAbschnitt(widgetDienst, vorschau, () -> { });
-            javafx.scene.layout.VBox seite = new javafx.scene.layout.VBox(a);
-            seite.setPadding(new javafx.geometry.Insets(15));
-            seite("optionen-widget", seite);
-            // Runde 9 (7b, Anforderung geändert): nur noch der Timer
-            assertThat(a.listeFuerTest().getChildren()).as("nur der Timer").hasSize(1);
-            assertThat(a.listeFuerTest().getChildren().get(0).getUserData()).isEqualTo(de.studienplaner.service.WidgetRegeln.Inhalt.TIMER);
-        });
-        de.studienplaner.service.AppBereiche.ausSetzen(java.util.Set.of("PRODUKTIVITAET"));
-        try {
-            imFx(() -> {
-                WidgetAbschnitt a = new WidgetAbschnitt(widgetDienst, vorschau, () -> { });
-                assertThat(a.listeFuerTest().getChildren()).as("Runde 9: der Timer fehlt mit dem Bereich").isEmpty();
-            });
-        } finally {
-            de.studienplaner.service.AppBereiche.ausSetzen(java.util.Set.of());
-        }
-    }
+    // Runde 10 (Anforderung geändert, 26.11.): das Widget ist entfernt (Tests zum Widget-Reiter und zur Vorschau entfallen)
 
     @Test
     void notizenAusTxtDateienUndExportAlsTxt(@org.junit.jupiter.api.io.TempDir java.nio.file.Path ordner) throws Exception {
@@ -549,7 +522,7 @@ class ProduktivLebenUiTest {
     }
 
     @Test
-    void notizenUndTimerUndWidgetMitMessung() throws Exception {
+    void notizenUndTimerMitMessung() throws Exception {
         Long p = beispiel.anlegen().profilId();
         produktiv.todoSpeichern(p, null, "Beispielaufgabe abgeben", T, null);
         produktiv.notizSpeichern(p, null, "Beispielnotiz", "Erfundener Text", null);
@@ -564,19 +537,8 @@ class ProduktivLebenUiTest {
             seite("produktiv-timer", seite);
             assertThat(steuerung[0].taktLaeuftFuerTest()).as("ohne laufenden Timer kein Sekundentakt").isFalse();
         });
-        WidgetFenster[] w = new WidgetFenster[1];
-        imFx(() -> {
-            w[0] = new WidgetFenster(widgetDienst, produktiv, steuerung[0], () -> p, () -> { });
-            w[0].zeigen();
-            assertThat(w[0].minutentaktLaeuftFuerTest()).isTrue();
-            w[0].stageFuerTest().getScene().getRoot().applyCss();
-            w[0].stageFuerTest().getScene().getRoot().layout();
-            TabellenBild.speichern(w[0].stageFuerTest().getScene().getRoot(), "widget");
-            // Runde 9 (7b, Anforderung geändert): kein To-do mehr im Widget, nur der Timer
-            assertThat(enthaeltText(w[0].stageFuerTest().getScene().getRoot(), "Beispielaufgabe abgeben")).as("kein To-do im Widget").isFalse();
-            assertThat(w[0].stageFuerTest().getScene().getRoot().lookupAll(".timer-karte")).as("nur der Timer").hasSize(1);
-        });
-        // Messung im Leerlauf: 10 s mit sichtbarem Widget, kein Timer
+        // Runde 10 (Anforderung geändert, 26.11.): ohne Widget; gemessen wird die Seite Lern-Timer im Leerlauf
+        // Messung im Leerlauf: 10 s, kein Timer
         com.sun.management.OperatingSystemMXBean os = (com.sun.management.OperatingSystemMXBean) java.lang.management.ManagementFactory.getOperatingSystemMXBean();
         long cpuVorher = os.getProcessCpuTime();
         long wandVorher = System.nanoTime();
@@ -587,13 +549,13 @@ class ProduktivLebenUiTest {
         Runtime rt = Runtime.getRuntime();
         long speicherMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
         double prozent = 100.0 * cpu / wand / Runtime.getRuntime().availableProcessors();
-        String bericht = String.format(java.util.Locale.GERMAN, "Widget im Leerlauf (10 s, %d Kerne): CPU %.2f %% eines Rechners (%.1f ms CPU-Zeit), Heap belegt %d MB%n",
+        String bericht = String.format(java.util.Locale.GERMAN, "Lern-Timer im Leerlauf (10 s, %d Kerne): CPU %.2f %% eines Rechners (%.1f ms CPU-Zeit), Heap belegt %d MB%n",
                 Runtime.getRuntime().availableProcessors(), prozent, cpu / 1e6, speicherMb);
         java.nio.file.Files.createDirectories(java.nio.file.Path.of("target"));
         java.nio.file.Files.writeString(java.nio.file.Path.of("target/messung-widget.txt"), bericht);
         assertThat(prozent).as("Leerlauf belastet die CPU kaum").isLessThan(5);
 
-        // Timer im Widget und auf der Seite: derselbe Zustand
+        // der eine Timer: Start, Stopp, Frage, Verwerfen
         Long modul = timerDienst.lernModule(p).get(0).id();
         imFx(() -> {
             steuerung[0].starten(p, modul, null);
@@ -602,24 +564,7 @@ class ProduktivLebenUiTest {
             assertThat(steuerung[0].frageOffen()).isTrue();
             assertThat(steuerung[0].taktLaeuftFuerTest()).isFalse();
             steuerung[0].verwerfen();
-            w[0].verstecken();
-            assertThat(w[0].minutentaktLaeuftFuerTest()).isFalse();
         });
         assertThat(timerDienst.timer()).isEmpty();
-    }
-
-    @Test
-    void widgetZeigtNurInhalteEingeschalteterBereiche() throws Exception {
-        Long p = beispiel.anlegen().profilId();
-        try (AutoCloseable zurueck = de.studienplaner.service.AppBereiche.fuerTest(de.studienplaner.service.AppBereiche.STANDARD)) {
-            de.studienplaner.service.AppBereiche.ausSetzen(java.util.Set.of("PRODUKTIVITAET"));
-            imFx(() -> {
-                WidgetFenster w = new WidgetFenster(widgetDienst, produktiv, new TimerSteuerung(timerDienst), () -> p, () -> { });
-                w.aktualisieren();
-                // Runde 9 (7b, Anforderung geändert): das Widget zeigt nur den Timer; ohne Produktivität bleibt es leer
-                assertThat(w.inhaltFuerTest().lookupAll(".widget-schild")).isEmpty();
-                assertThat(w.inhaltFuerTest().lookupAll(".timer-karte")).as("kein Timer ohne Produktivität").isEmpty();
-            });
-        }
     }
 }

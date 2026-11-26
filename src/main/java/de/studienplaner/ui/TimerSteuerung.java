@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Der EINE Zustand des Lern-Timers für die App und das Widget: Beide zeigen dieselbe {@link TimerKarte} mit dieser Steuerung. Jede Änderung
+ * Der EINE Zustand des Lern-Timers der App: Die {@link TimerKarte} zeigt ihn. Jede Änderung
  * speichert der {@link LernTimerService} sofort (Absturzschutz); die Anzeige tickt jede Sekunde, aber nur, solange der Timer läuft.
  */
 final class TimerSteuerung {

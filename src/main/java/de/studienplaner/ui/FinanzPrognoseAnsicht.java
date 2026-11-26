@@ -94,6 +94,8 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         hinweis.setWrapText(true);
         if (!kredit) {
             hinweis.setText(HINWEIS_SPAREN);
+        } else {
+            dienst.bafoegDarlehenText(profilId).ifPresent(t -> hinweis.setText(HINWEIS + " " + t)); // Runde 10 (4.6)
         }
         setTop(LebenBausteine.kopf(kredit ? "Kredite" : "Vermögensaufbau", hinweis));
         setCenter(links);

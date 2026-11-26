@@ -37,6 +37,16 @@ public final class NettoRechnung {
     private NettoRechnung() {
     }
 
+    /**
+     * Runde 10: die EINE Regel für „Minijob“ (Netto und Steuern): als Minijob angegeben oder im Monat höchstens die Minijob-Grenze
+     * (auch als Werkstudent oder in Teilzeit). Das Monatsbrutto ist das Jahresbrutto ÷ 12.
+     */
+    public static boolean istMinijob(Stammdaten s, double bruttoJahr, int jahr) {
+        double monat = Math.max(0, bruttoJahr) / 12;
+        return s.beschaeftigung() == Stammdaten.Beschaeftigung.MINIJOB
+                || s.beschaeftigung() != Stammdaten.Beschaeftigung.KEINE && monat > 0 && monat <= SteuerWerte.fuer(jahr).minijobGrenze();
+    }
+
     /** Netto für ein Jahresbrutto (gleichmäßig über 12 Monate verteilt). */
     public static Netto jahr(double bruttoJahr, Stammdaten s, int jahr, LocalDate heute) {
         SteuerWerte.Werte w = SteuerWerte.fuer(jahr);
@@ -46,7 +56,7 @@ public final class NettoRechnung {
         double monat = Math.max(0, bruttoJahr) / 12;
         Stammdaten.Beschaeftigung art = s.beschaeftigung() == null ? Stammdaten.Beschaeftigung.TEILZEIT : s.beschaeftigung();
         double g = w.minijobGrenze();
-        boolean minijob = art == Stammdaten.Beschaeftigung.MINIJOB || art != Stammdaten.Beschaeftigung.WERKSTUDENT && monat <= g;
+        boolean minijob = istMinijob(s, bruttoJahr, jahr);
         double rv = 0;
         double kv = 0;
         double pv = 0;
@@ -66,7 +76,9 @@ public final class NettoRechnung {
             return ergebnis(jahr, bruttoJahr, rv * 12, 0, 0, 0, 0, 0, 0, false, h);
         }
         if (art == Stammdaten.Beschaeftigung.WERKSTUDENT) {
-            rv = Math.min(monat, so.bbgRv()) * so.rv() / 200;
+            // Runde 10: auch für Werkstudenten gilt in der Rente der Übergangsbereich (kleinere Bemessung bis 2.000 €)
+            double basis = monat <= UEBERGANG_ENDE ? UEBERGANG_ENDE / (UEBERGANG_ENDE - g) * (monat - g) : monat;
+            rv = Math.min(basis, so.bbgRv()) * so.rv() / 200;
         } else {
             // Übergangsbereich: der Arbeitnehmeranteil wird aus einem kleineren Entgelt gerechnet
             double basis = monat <= UEBERGANG_ENDE ? UEBERGANG_ENDE / (UEBERGANG_ENDE - g) * (monat - g) : monat;
@@ -85,7 +97,9 @@ public final class NettoRechnung {
             } else {
                 double zusatz = s.zusatzbeitrag() == null ? so.zusatz() : s.zusatzbeitrag();
                 kv = basisKv * (so.kv() + zusatz) / 200;
-                pv = basisKv * (so.pv() / 2 + (kinderlos ? so.pvKinderlos() : 0)) / 100;
+                // Runde 10: in Sachsen trägt der Arbeitnehmer 0,5 Prozentpunkte mehr (SteuerWerte.PV_SACHSEN_ZUSATZ)
+                double sachsen = s.bundesland() == Stammdaten.Bundesland.SACHSEN ? so.pvSachsenZusatz() : 0;
+                pv = basisKv * (so.pv() / 2 + sachsen + (kinderlos ? so.pvKinderlos() : 0)) / 100;
             }
             if (monat <= UEBERGANG_ENDE) {
                 h.add("Übergangsbereich (Midijob): kleinere Beiträge, volle Rente.");

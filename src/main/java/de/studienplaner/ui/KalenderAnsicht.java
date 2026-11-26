@@ -366,7 +366,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 int index = getIndex();
                 boolean gefuellt = !leer && index >= 0 && index < getTableView().getItems().size();
                 setText(leer ? null : text);
-                setGraphic(gefuellt ? KalenderSymbole.symbol(getTableView().getItems().get(index).art(), "#424242")
+                setGraphic(gefuellt ? KalenderSymbole.symbol(getTableView().getItems().get(index).art(), Tokenfarbe.hex("-token-text-grau"))
                         : null);
                 setGraphicTextGap(4);
             }
@@ -736,7 +736,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                             beenden();
                             alleNeuLaden();
                             meldung.setText(text);
-                            meldung.setTextFill(Color.GREEN);
+                            meldung.setTextFill(Tokenfarbe.von("-konto-plus"));
                         }, this::beenden, null);
                 klausur.setPadding(new Insets(0, 10, 0, 0));
                 klausur.bearbeiten(versuchId);
@@ -745,7 +745,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
                 return true;
             } catch (IllegalArgumentException fehler) {
                 meldung.setText(fehler.getMessage());
-                meldung.setTextFill(Color.RED);
+                meldung.setTextFill(Tokenfarbe.von("-token-fehler"));
                 return false;
             }
         });
@@ -782,10 +782,10 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             alleNeuLaden();
             meldung.setText("'" + termin.titel() + "' am " + Datumsformat.datum(termin.start().toLocalDate())
                     + " entfällt.");
-            meldung.setTextFill(Color.GREEN);
+            meldung.setTextFill(Tokenfarbe.von("-konto-plus"));
         } catch (IllegalArgumentException fehler) {
             meldung.setText(fehler.getMessage());
-            meldung.setTextFill(Color.RED);
+            meldung.setTextFill(Tokenfarbe.von("-token-fehler"));
         }
     }
 
@@ -806,10 +806,10 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             }
             alleNeuLaden();
             meldung.setText(text);
-            meldung.setTextFill(Color.GREEN);
+            meldung.setTextFill(Tokenfarbe.von("-konto-plus"));
         } catch (IllegalArgumentException fehler) {
             meldung.setText(fehler.getMessage());
-            meldung.setTextFill(Color.RED);
+            meldung.setTextFill(Tokenfarbe.von("-token-fehler"));
         }
     }
 
@@ -834,10 +834,10 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             }
             alleNeuLaden();
             meldung.setText("Eintrag '" + titel + "' gelöscht.");
-            meldung.setTextFill(Color.GREEN);
+            meldung.setTextFill(Tokenfarbe.von("-konto-plus"));
         } catch (IllegalArgumentException fehler) {
             meldung.setText(fehler.getMessage());
-            meldung.setTextFill(Color.RED);
+            meldung.setTextFill(Tokenfarbe.von("-token-fehler"));
         }
     }
 }

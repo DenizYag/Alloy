@@ -402,7 +402,7 @@ class KalenderFormular extends VBox {
             // Beim Bearbeiten eines anderen Eintrags lässt sich nicht zu "Arbeit" wechseln (Arbeit braucht eine Job-Profil).
             if (jetzt == KalenderArt.ARBEIT && arbeitGesperrt) {
                 javafx.application.Platform.runLater(() -> artAuswahl.setValue(vorherWahl));
-                zeigeMeldung("Eine Arbeit legst du als neuen Eintrag an.", Color.DARKORANGE);
+                zeigeMeldung("Eine Arbeit legst du als neuen Eintrag an.", Tokenfarbe.von("-token-hinweis"));
                 return;
             }
             artHilfe.setText(jetzt == null ? "" : AufgabenBegriffe.hilfe(jetzt));
@@ -1171,7 +1171,7 @@ class KalenderFormular extends VBox {
             String titel = titelFeld.getText().strip();
             String tag = Datumsformat.datum(neuesDatum);
             zuruecksetzen();
-            zeigeMeldung("'" + titel + "' am " + tag + " geändert.", Color.GREEN);
+            zeigeMeldung("'" + titel + "' am " + tag + " geändert.", Tokenfarbe.von("-konto-plus"));
             VonBisFelder.hinweis(angepasst);
             geaendert.run();
             return true;
@@ -1189,7 +1189,7 @@ class KalenderFormular extends VBox {
     /** Das Einsatz-Formular hat gespeichert oder gelöscht: Ausgangszustand, die Ansichten laden neu. */
     private void arbeitFertig(String text) {
         zuruecksetzen();
-        zeigeMeldung(text, Color.GREEN);
+        zeigeMeldung(text, Tokenfarbe.von("-konto-plus"));
         geaendert.run();
     }
 
@@ -1386,7 +1386,7 @@ class KalenderFormular extends VBox {
                 service.eintragAendern(bearbeitet.id(), eingabe);
             }
             zuruecksetzen();
-            zeigeMeldung("Eintrag '" + eingabe.titel().strip() + "' gespeichert.", Color.GREEN);
+            zeigeMeldung("Eintrag '" + eingabe.titel().strip() + "' gespeichert.", Tokenfarbe.von("-konto-plus"));
             geaendert.run();
             return true;
         } catch (IllegalArgumentException fehler) {
@@ -1412,11 +1412,11 @@ class KalenderFormular extends VBox {
                 if (wahl.get() == de.studienplaner.service.JobService.Umfang.NUR_DIESER) {
                     service.entfaelltSetzen(zeile.id(), vorkommen, true);
                     zuruecksetzen();
-                    zeigeMeldung("'" + zeile.titel() + "' am " + Datumsformat.datum(vorkommen) + " entfällt.", Color.GREEN);
+                    zeigeMeldung("'" + zeile.titel() + "' am " + Datumsformat.datum(vorkommen) + " entfällt.", Tokenfarbe.von("-konto-plus"));
                 } else {
                     service.eintragLoeschen(zeile.id());
                     zuruecksetzen();
-                    zeigeMeldung("Eintrag '" + zeile.titel() + "' gelöscht.", Color.GREEN);
+                    zeigeMeldung("Eintrag '" + zeile.titel() + "' gelöscht.", Tokenfarbe.von("-konto-plus"));
                 }
                 geaendert.run();
             } catch (IllegalArgumentException fehler) {
@@ -1431,7 +1431,7 @@ class KalenderFormular extends VBox {
         try {
             service.eintragLoeschen(zeile.id());
             zuruecksetzen();
-            zeigeMeldung("Eintrag '" + zeile.titel() + "' gelöscht.", Color.GREEN);
+            zeigeMeldung("Eintrag '" + zeile.titel() + "' gelöscht.", Tokenfarbe.von("-konto-plus"));
             geaendert.run();
         } catch (IllegalArgumentException fehler) {
             zeigeMeldung(fehler.getMessage(), Color.RED);
@@ -1494,7 +1494,7 @@ class KalenderFormular extends VBox {
 
     /** Fehler stehen als Blase am Knopf (Fehlerkonzept), alles andere als Zeile im Formular. */
     private void zeigeMeldung(String text, Color farbe) {
-        if (farbe == Color.RED) {
+        if (farbe == Color.RED) { // Fehler: Blase am Knopf, nie farbige Zeile
             FehlerKonzept.amKnopf(text, knopfBereich);
             return;
         }

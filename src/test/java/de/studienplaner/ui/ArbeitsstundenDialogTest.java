@@ -121,6 +121,18 @@ class ArbeitsstundenDialogTest {
         }
     }
 
+    /** Runde 10 (Prüfung 26.11.): Ein Profil ohne Studium hat keine Semester; der Dialog bietet „Semester“ nicht an (kein Platzhalter-Semester). */
+    @Test
+    void ohneStudiumGibtEsKeinenZeitraumSemester() throws Exception {
+        Studiengang p = studiengangService.profilOhneStudium("Max Muster", null);
+        fx(() -> {
+            ArbeitsstundenDialog d = ArbeitsstundenDialog.zeigen(null, jobService, p.getId());
+            assertThat(d.artFuerTest().getItems()).containsExactly(ArbeitsstundenDialog.Art.MONAT, ArbeitsstundenDialog.Art.EIGENER);
+            d.fensterFuerTest().close();
+            return null;
+        });
+    }
+
     @Test
     void vorbelegungUndErzeugenOhneNameMitWegzeit(@TempDir Path ordner) throws Exception {
         Studiengang p = profilMitEinsaetzen();

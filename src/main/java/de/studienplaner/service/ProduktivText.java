@@ -1,6 +1,6 @@
 package de.studienplaner.service;
 
-/** Alle Texte des Bereichs Produktivität (Notizen, To-dos, Lern-Timer, Widget, Tray). Texte mit Zahlen sind Methoden. */
+/** Alle Texte des Bereichs Produktivität (Notizen, To-dos, Lern-Timer). Texte mit Zahlen sind Methoden. */
 public final class ProduktivText {
 
     public static final String NOTIZEN = "Notizen";
@@ -30,10 +30,7 @@ public final class ProduktivText {
     public static final String TIMER_LIEF = "Timer lief noch.";
     public static final String NICHTS_OFFEN = "Heute ist nichts offen. Wähle „Lernzeit“ und ein Modul.";
 
-    public static final String TRAY_WEITER = "Das Widget läuft weiter.";
-    public static final String TRAY_OEFFNEN = "Öffnen";
-    public static final String TRAY_WIDGET = "Widget an/aus";
-    public static final String TRAY_BEENDEN = "Beenden";
+    public static final String BEENDEN = "Beenden";
     public static final String BEENDEN_TITEL = "Beenden";
     public static final String BEENDEN_TEXT = "Die App wird beendet.";
     public static final String X_FRAGE = "Minimieren oder beenden? Minimiert läuft der Timer weiter.";

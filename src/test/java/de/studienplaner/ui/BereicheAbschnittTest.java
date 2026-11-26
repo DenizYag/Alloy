@@ -96,7 +96,8 @@ class BereicheAbschnittTest {
         ImportAnsichtTest.imFxThread(() -> {
             OptionenAnsicht seite = new OptionenAnsicht(service, profil());
             assertThat(seite.reiterFuerTest().knoepfeFuerTest()).extracting(javafx.scene.control.ToggleButton::getText)
-                    .containsExactly("Allgemein", "Anzeige", "Lern-Planer", "Widget", "Stammdaten") /* Runde 8: Reiter Stammdaten */; // Widget: eigener Reiter seit 17.11.2026
+                    // Runde 10 (Anforderung geändert): Reiter Stammdaten steht jetzt an zweiter Stelle (SEITEN-DETAILS, OptionenSeiteTest)
+                    .containsExactly("Allgemein", "Stammdaten", "Anzeige", "Lern-Planer") /* Runde 8: Reiter Stammdaten */; // Runde 10 (Anforderung geändert, 26.11.): Widget entfernt
             seite.reiterOeffnen(OptionenText.REITER_ANZEIGE);
             SeitenPruefung.Mass mass = SeitenPruefung.pruefeOhneGesamtScroll("Einstellungen, Anzeige mit Bereichen", seite);
             assertThat(mass.gekuerzt()).isEmpty();

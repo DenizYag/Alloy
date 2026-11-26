@@ -5,6 +5,7 @@ import de.studienplaner.service.AppBereiche;
 import de.studienplaner.service.KachelRaster;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.Navigationsziel;
+import de.studienplaner.service.ProfilText;
 import de.studienplaner.service.WeisheitText;
 import de.studienplaner.model.Studiengang;
 import javafx.geometry.Insets;
@@ -86,7 +87,7 @@ public class ProfilMenue extends StackPane {
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, java.util.function.Function<Navigationsziel, Runnable> aktion,
                        WeisheitText.Zitat weisheit, Node infoBox) {
-        setStyle("-fx-background-color: #F4F6F8;");
+        getStyleClass().add("menue-seite"); // Runde 10: Farben nur in der CSS
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
         // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
         VBox inhalt = new VBox(24);
@@ -95,16 +96,17 @@ public class ProfilMenue extends StackPane {
         // Kopf: "Hallo x!" (26 px fett), Zeile mit Studiengang, Semester und CP (13 px grau), Fortschrittsbalken.
         String nutzerName = studiengang.getNutzerName();
         Label begruessung = new Label(nutzerName == null ? "Willkommen!" : "Hallo " + nutzerName + "!");
-        begruessung.setStyle("-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #212121;");
+        begruessung.getStyleClass().add("menue-hallo");
         // Runde 9: ohne Studium kein LP-Fortschritt, sondern der Zustand in Klartext
-        Label info = new Label(!studiengang.isStudiumAngelegt() ? "Studium noch nicht angelegt"
+        // Runde 10 (Prüfung 26.11.): Ist der Bereich Studium aus (nur Lifestyle), sagt das Menü nichts über ein fehlendes Studium.
+        Label info = new Label(!studiengang.isStudiumAngelegt() ? (AppBereiche.an(AppBereiche.STUDIUM) ? ProfilText.STUDIUM_FEHLT : "")
                 : studiengang.getAbschluss().getKuerzel() + " " + studiengang.getName() + " · "
                 + semesterMitLage(studiengang) + " · " + Leistungseinheit.name() + " " + erreichteCp + " von " + studiengang.getGesamtCp());
-        info.setStyle("-fx-font-size: 13px; -fx-text-fill: #757575;");
+        info.getStyleClass().add("menue-info");
         begruessung.setWrapText(true);
         info.setWrapText(true);
         VBox kopfLinks = studiengang.isStudiumAngelegt() ? new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()))
-                : new VBox(6, begruessung, info);
+                : info.getText().isEmpty() ? new VBox(6, begruessung) : new VBox(6, begruessung, info);
         HBox kopf = new HBox(24, kopfLinks);
         kopf.setAlignment(Pos.TOP_LEFT);
         VBox zitatBox = weisheit == null ? null : zitatBox(weisheit);
@@ -221,13 +223,13 @@ public class ProfilMenue extends StackPane {
         fuellung.setMaxWidth(280 * anteil);
         fuellung.setPrefWidth(280 * anteil);
         fuellung.setMinWidth(280 * anteil);
-        fuellung.setStyle("-fx-background-color: #1976D2; -fx-background-radius: 3;");
+        fuellung.getStyleClass().add("menue-balken-fuellung");
         StackPane balken = new StackPane(fuellung);
         StackPane.setAlignment(fuellung, Pos.CENTER_LEFT);
         balken.setMinSize(280, 6);
         balken.setPrefSize(280, 6);
         balken.setMaxSize(280, 6);
-        balken.setStyle("-fx-background-color: #E0E0E0; -fx-background-radius: 3;");
+        balken.getStyleClass().add("menue-balken");
         return balken;
     }
 
@@ -249,7 +251,7 @@ public class ProfilMenue extends StackPane {
             SVGPath piktogramm = new SVGPath();
             piktogramm.setContent(icon);
             piktogramm.setFill(Color.TRANSPARENT);
-            piktogramm.setStroke(Color.web("#1976D2"));
+            piktogramm.setStroke(Tokenfarbe.von("-token-aktiv-text")); // Runde 10: Akzent auf dunkel
             piktogramm.setStrokeWidth(1.8);
             // 24 x 24 -> ca. 28 px
             piktogramm.setScaleX(28.0 / 24);
@@ -261,12 +263,12 @@ public class ProfilMenue extends StackPane {
             symbolPlatz.setAlignment(Pos.TOP_LEFT);
 
             Label name = new Label(titel);
-            name.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #212121;");
+            name.getStyleClass().add("kachel-name");
             name.setMinWidth(Region.USE_PREF_SIZE);
             HBox titelZeile = new HBox(8, name);
             titelZeile.setAlignment(Pos.CENTER_LEFT);
             Label text = new Label(beschreibung);
-            text.setStyle("-fx-font-size: 12px; -fx-text-fill: #757575;");
+            text.getStyleClass().add("kachel-text");
             text.setWrapText(true);
             text.setMaxHeight(34); // höchstens zwei Zeilen
             getChildren().addAll(symbolPlatz, titelZeile, text);
@@ -284,9 +286,7 @@ public class ProfilMenue extends StackPane {
             } else {
                 getStyleClass().add("kachel-gesperrt");
                 Label etikett = new Label("Bald verfügbar");
-                etikett.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #616161;"
-                        + " -fx-background-color: #F5F5F5; -fx-border-color: #BDBDBD; -fx-border-radius: 8;"
-                        + " -fx-background-radius: 8; -fx-padding: 0 6 0 6;");
+                etikett.getStyleClass().add("kachel-etikett");
                 titelZeile.getChildren().add(etikett);
             }
         }

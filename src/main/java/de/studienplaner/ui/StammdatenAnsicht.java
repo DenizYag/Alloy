@@ -27,6 +27,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
@@ -57,6 +58,11 @@ final class StammdatenAnsicht extends HBox {
     final TextField hochschule = textFeld("z. B. Universität Hamburg");
     final ComboBox<Studienverlauf.Eintrag> studienbeginn = new ComboBox<>();
     final TextField angerechnet = zahlFeld("0");
+    // Runde 10 (Prüfung 22.11.): die Zahlen des Studiums (vorher Seite „Studiengang“); mit Gesamt-Punkten und Regelstudienzeit ist es angelegt
+    final TextField gesamtLp = zahlFeld("z. B. 180");
+    final TextField regelstudienzeit = zahlFeld("z. B. 6");
+    final TextField startLp = zahlFeld("0");
+    final TextField versuche = zahlFeld("4");
     // Stammdaten (DATEN_STAMM_…)
     final DatePicker geburtsdatum = new DatePicker();
     final TextField groesse = zahlFeld("z. B. 178");
@@ -67,7 +73,8 @@ final class StammdatenAnsicht extends HBox {
     final ComboBox<String> kirchensteuer = auswahl(new String[] {JA, NEIN});
     final ComboBox<Stammdaten.Bundesland> bundesland = auswahl(Stammdaten.Bundesland.values());
     final ComboBox<Stammdaten.Krankenversicherung> kv = auswahl(Stammdaten.Krankenversicherung.values());
-    final TextField kasse = textFeld("z. B. Name der Kasse");
+    /** Runde 10 (4.7): gängige Kassen zur Auswahl ({@code KassenWerte}), fehlt eine, tippt man den Namen ein. */
+    final ComboBox<String> kasse = new ComboBox<>();
     final TextField zusatzbeitrag = zahlFeld("z. B. 2,9");
     final TextField pkvBeitrag = zahlFeld("nur privat");
     final ComboBox<String> rentenpflicht = auswahl(new String[] {JA, NEIN});
@@ -75,7 +82,20 @@ final class StammdatenAnsicht extends HBox {
     final ComboBox<Stammdaten.Studienart> studienart = auswahl(Stammdaten.Studienart.values());
     final ComboBox<Stammdaten.Beschaeftigung> beschaeftigung = auswahl(Stammdaten.Beschaeftigung.values());
     final TextField brutto = zahlFeld("z. B. 12.000,00");
-    final ComboBox<String> bafoeg = auswahl(new String[] {JA, NEIN});
+    // Runde 10 (4.5, 4.6, 4.8, 4.9): Felder, die etwas speisen
+    final TextField bafoeg = zahlFeld("€ im Monat");
+    final DatePicker bafoegBis = new DatePicker();
+    final TextField bafoegDarlehen = zahlFeld("50");
+    final TextField bafoegHoechstdauer = zahlFeld("Regelstudienzeit");
+    final ComboBox<Stammdaten.Wohnsituation> wohnsituation = auswahl(Stammdaten.Wohnsituation.values());
+    final TextField notgroschen = zahlFeld("3");
+    final ComboBox<String> kindergeld = auswahl(new String[] {JA, NEIN});
+    final TextField unterhalt = zahlFeld("€ im Monat");
+    final TextField zielgewicht = zahlFeld("kg");
+    final TextField schlafziel = zahlFeld("8");
+    final ComboBox<Stammdaten.Ernaehrung> ernaehrung = auswahl(Stammdaten.Ernaehrung.values());
+    final TextField unvertraeglich = textFeld("z. B. Laktose");
+    private final VBox warnungen = new VBox(4);
     final TextField wohnort = textFeld("z. B. Hamburg");
     final TextField kmUni = zahlFeld("einfache Strecke");
     final TextField uniTage = zahlFeld("0 bis 7");
@@ -94,6 +114,8 @@ final class StammdatenAnsicht extends HBox {
     private boolean bruttoVonHand;
     private Double bruttoBerechnet;
     private Runnable arbeitOeffnen;
+    // Runde 10 (Prüfung 26.11.): nach dem Speichern bekommt das Hauptfenster das Profil (Studium angelegt öffnet die Seiten von Studium)
+    private java.util.function.Consumer<Studiengang> gespeichert = p -> { };
 
     private final Formularbausteine.GrundKnopf speichern;
     private final StackPane seite = new StackPane();
@@ -113,6 +135,25 @@ final class StammdatenAnsicht extends HBox {
         this.profilId = profilId;
         setPadding(new Insets(4, 0, 0, 0));
         KalenderFormular.datumFeldEinrichten(geburtsdatum);
+        KalenderFormular.datumFeldEinrichten(bafoegBis);
+        for (Region r : List.<Region>of(geburtsdatum, bafoegBis)) {
+            Formularbausteine.feldBreite(r, Formularbausteine.Feldbreite.MITTEL);
+        }
+        kasse.setEditable(true);
+        kasse.getItems().setAll(de.studienplaner.service.KassenWerte.namen(leben.heute().getYear()));
+        Formularbausteine.feldBreite(kasse, Formularbausteine.Feldbreite.LANG);
+        // eine gewählte Kasse schlägt ihren Zusatzbeitrag vor; eine eingetippte bekommt den Durchschnitt als Vorschlag
+        kasse.valueProperty().addListener((o, a, n) -> {
+            if (laedt) {
+                return;
+            }
+            de.studienplaner.service.KassenWerte.zusatzbeitrag(n, leben.heute().getYear())
+                    .ifPresent(z -> zusatzbeitrag.setText(LebenRechnung.zahl(z, 2)));
+        });
+        zusatzbeitrag.setPromptText(LebenRechnung.zahl(de.studienplaner.service.KassenWerte.durchschnitt(leben.heute().getYear()), 1) + " (Schnitt)");
+        kv.valueProperty().addListener((o, a, n) -> versicherungZeigen());
+        Formularbausteine.geldFeld(unterhalt);
+        Formularbausteine.geldFeld(bafoeg);
         geschlecht.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(LebenRechnung.Geschlecht g) {
@@ -141,6 +182,7 @@ final class StammdatenAnsicht extends HBox {
         for (TextField f : List.of(brutto, pkvBeitrag, semesterbeitrag, lohnsteuer)) {
             Formularbausteine.geldFeld(f);
         }
+        Formularbausteine.feldBreite(lohnsteuer, Formularbausteine.Feldbreite.MITTEL); // der Hinweis passt sonst nicht hinein
         Button knopf = new Button("Speichern");
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> speichern());
@@ -180,21 +222,26 @@ final class StammdatenAnsicht extends HBox {
         }
         Label schutz = Formularbausteine.grauerText("Bleibt nur auf diesem Rechner.");
         javafx.scene.control.Tooltip.install(schutz, TooltipFabrik.neu("Keine Steuer-ID, keine ganze IBAN, keine Sozialversicherungsnummer."));
-        VBox links = new VBox(12, liste, schutz, speichern);
+        VBox links = new VBox(12, liste, schutz, speichern, warnungen);
         links.setMinWidth(170);
         links.setPrefWidth(170);
         HBox.setHgrow(seite, Priority.ALWAYS);
         seite.setAlignment(Pos.TOP_LEFT);
         getChildren().addAll(links, seite);
-        for (TextField f : List.of(nutzerName, bezeichnung, hochschule, angerechnet, groesse, kinder, kasse, zusatzbeitrag, pkvBeitrag, brutto, wohnort,
-                kmUni, uniTage, kmArbeit, arbeitsTage, homeoffice, semesterbeitrag, lohnsteuer)) {
+        for (TextField f : List.of(gesamtLp, regelstudienzeit, startLp, versuche)) {
+            f.textProperty().addListener((o, a, b) -> pruefen());
+        }
+        for (TextField f : List.of(nutzerName, bezeichnung, hochschule, angerechnet, groesse, kinder, zusatzbeitrag, pkvBeitrag, brutto, wohnort,
+                kmUni, uniTage, kmArbeit, arbeitsTage, homeoffice, semesterbeitrag, lohnsteuer, bafoeg, bafoegDarlehen, bafoegHoechstdauer,
+                notgroschen, unterhalt, zielgewicht, schlafziel, unvertraeglich)) {
             f.textProperty().addListener((o, a, b) -> pruefen());
         }
         for (ComboBox<?> c : List.of(abschluss, studienbeginn, geschlecht, familienstand, steuerklasse, kirchensteuer, bundesland, kv, rentenpflicht,
-                studium, studienart, beschaeftigung, bafoeg, verkehrsmittel)) {
+                studium, studienart, beschaeftigung, verkehrsmittel, kasse, wohnsituation, kindergeld, ernaehrung)) {
             c.valueProperty().addListener((o, a, b) -> pruefen());
         }
         geburtsdatum.valueProperty().addListener((o, a, b) -> pruefen());
+        bafoegBis.valueProperty().addListener((o, a, b) -> pruefen());
         laden();
         zeigen(knoepfe.keySet().iterator().next());
     }
@@ -228,9 +275,7 @@ final class StammdatenAnsicht extends HBox {
             titel.setMinWidth(170);
             titel.setPrefWidth(170);
             ColumnConstraints feld = new ColumnConstraints();
-            feld.setHgrow(Priority.ALWAYS);
-            feld.setFillWidth(true);
-            feld.setMinWidth(180);
+            feld.setMinWidth(180); // Runde 10 (4.4): die Feldspalte wächst nicht, jedes Feld hat seine Breite (feld-kurz/-mittel/-lang)
             g.getColumnConstraints().addAll(titel, feld);
         }
         for (int i = 0; i < zeilen.size(); i++) {
@@ -253,12 +298,29 @@ final class StammdatenAnsicht extends HBox {
             case HOCHSCHULE -> studiengaenge == null ? null : paar("Hochschule", hochschule, null);
             case STUDIENBEGINN -> studiengaenge == null ? null : paar("Studienbeginn", studienbeginn, "Daraus rechnet die App das Fachsemester.");
             case ANGERECHNETE_FACHSEMESTER -> studiengaenge == null ? null : paar("Angerechnete Fachsemester", angerechnet, null);
+            case GESAMT_LP -> studiengaenge == null ? null : paar(de.studienplaner.service.Leistungseinheit.text("Gesamt-{LP}"), gesamtLp,
+                    "Steht im Modulhandbuch deines Studiengangs. Mit Gesamt-Punkten und Regelstudienzeit ist dein Studium angelegt.");
+            case REGELSTUDIENZEIT -> studiengaenge == null ? null : paar("Regelstudienzeit (Semester)", regelstudienzeit, null);
+            case START_LP -> studiengaenge == null ? null : paar(de.studienplaner.service.Leistungseinheit.text("Schon erreichte {LP}"), startLp,
+                    "Punkte, die du vor der App schon hattest (ohne eingetragene Module).");
+            case VERSUCHE -> studiengaenge == null ? null : paar("Prüfungsversuche je Modul", versuche, "Jedes neue Modul übernimmt diesen Wert.");
             case STUDIUM -> paar("Studium", studium, null);
             case STUDIENART -> paar("Erst- oder Zweitstudium", studienart, "Zweitstudium: nach einer Ausbildung oder einem Abschluss.");
             case KM_UNI -> paar("Weg zur Uni (km)", kmUni, "Einfache Strecke.");
             case UNI_TAGE -> paar("Uni-Tage je Woche", uniTage, null);
             case SEMESTERBEITRAG -> paar("Semesterbeitrag (€)", semesterbeitrag, "Je Semester.");
-            case BAFOEG -> paar("BAföG", bafoeg, null);
+            case BAFOEG -> paar("BAföG (€ je Monat)", bafoeg, "Zählt bei Finanzen als Einnahme, wenn es nicht schon im Kontoauszug steht.");
+            case BAFOEG_BIS -> paar("Bewilligt bis", bafoegBis, "Zwei Monate vorher erinnert die App an den Folgeantrag.");
+            case BAFOEG_DARLEHEN -> paar("Davon Darlehen (%)", bafoegDarlehen, "Meist die Hälfte. Zurückzuzahlen sind höchstens 10.010 €.");
+            case BAFOEG_HOECHSTDAUER -> paar("Förderungshöchstdauer", bafoegHoechstdauer, "In Semestern; meist die Regelstudienzeit.");
+            case WOHNSITUATION -> paar("Wohnsituation", wohnsituation, "Bei den Eltern ist die BAföG-Wohnpauschale kleiner.");
+            case NOTGROSCHEN -> paar("Notgroschen (Monate)", notgroschen, "So viele Monatsausgaben als Rücklage (Vermögensaufbau).");
+            case KINDERGELD -> paar("Kindergeld", kindergeld, "Zählt als Einnahme, wenn es nicht im Kontoauszug steht; endet mit 25.");
+            case UNTERHALT -> paar("Unterhalt der Eltern (€ je Monat)", unterhalt, "Nur, wenn er nicht überwiesen wird.");
+            case ZIELGEWICHT -> paar("Zielgewicht (kg)", zielgewicht, "Linie im Gewicht-Diagramm.");
+            case SCHLAFZIEL -> paar("Schlafziel (Stunden)", schlafziel, "Daraus rechnet die Seite Schlaf die Schlafschuld.");
+            case ERNAEHRUNG -> paar("Ernährung", ernaehrung, "Steht auf der Seite Ernährung.");
+            case UNVERTRAEGLICH -> paar("Unverträglichkeiten", unvertraeglich, "Bleibt nur auf diesem Rechner.");
             case BESCHAEFTIGUNG -> paar("Job", beschaeftigung, null);
             case STEUERKLASSE -> paar("Steuerklasse", steuerklasse, "Steht auf der Lohnabrechnung.");
             case KIRCHENSTEUER -> paar("Kirchensteuer", kirchensteuer, "8 % in Bayern und Baden-Württemberg, sonst 9 %.");
@@ -287,28 +349,36 @@ final class StammdatenAnsicht extends HBox {
 
     private static Node[] paar(String titel, Node feld, String tipp) {
         Label l = Formularbausteine.beschriftung(titel);
-        if (feld instanceof javafx.scene.layout.Region r) {
-            r.setMaxWidth(Double.MAX_VALUE);
-        }
         return new Node[] {tipp == null ? l : Formularbausteine.erklaert(l, tipp), feld};
     }
 
     private static TextField zahlFeld(String hinweis) {
         TextField f = new TextField();
         f.setPromptText(hinweis);
+        Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.KURZ);
         return f;
     }
 
     private static TextField textFeld(String hinweis) {
         TextField f = new TextField();
         f.setPromptText(hinweis);
+        Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.LANG);
         return f;
     }
 
     private static <T> ComboBox<T> auswahl(T[] werte) {
         ComboBox<T> c = new ComboBox<>(FXCollections.observableArrayList(werte));
         Formularbausteine.platzhalterAuswahl(c, "nicht angegeben");
+        Formularbausteine.feldBreite(c, Formularbausteine.Feldbreite.MITTEL);
         return c;
+    }
+
+    /** Runde 10 (4.7): privat versichert: nur der eigene Beitrag zählt; Kasse und Zusatzbeitrag sind gesperrt (gespeicherte Werte bleiben). */
+    private void versicherungZeigen() {
+        boolean privat = kv.getValue() == Stammdaten.Krankenversicherung.PRIVAT;
+        pkvBeitrag.setDisable(!privat);
+        kasse.setDisable(privat);
+        zusatzbeitrag.setDisable(privat);
     }
 
     /** „Aus deinen Job-Profilen berechnet“ mit Link zur Seite Arbeit, oder „von Hand“ mit „Wieder berechnen“ (nur wenn es Job-Profile gibt). */
@@ -321,6 +391,56 @@ final class StammdatenAnsicht extends HBox {
     }
 
     /** Runde 9: der Link zur Seite Arbeit; null = keiner (der Bereich Arbeit ist aus, {@code AppBereiche.sichtbar}). */
+    void gespeichertSetzen(java.util.function.Consumer<Studiengang> nachDemSpeichern) {
+        gespeichert = nachDemSpeichern == null ? p -> { } : nachDemSpeichern;
+    }
+
+    /**
+     * Runde 10 (Prüfung 26.11.): Pflichtfelder mit Blase am Feld. Immer der Name; ist der Bereich Studium an, auch Bezeichnung, Gesamt-Punkte
+     * und Regelstudienzeit (ohne sie gibt es kein Studium, und Module bleiben gesperrt).
+     */
+    private List<Sprechblase.Ziel> pflichtFehler() {
+        List<Sprechblase.Ziel> ziele = new ArrayList<>();
+        if (studiengaenge == null) {
+            return ziele;
+        }
+        if (nutzerName.getText().isBlank()) {
+            ziele.add(new Sprechblase.Ziel(nutzerName, de.studienplaner.service.ProfilText.PFLICHT_NAME));
+        }
+        if (de.studienplaner.service.AppBereiche.an(de.studienplaner.service.AppBereiche.STUDIUM)) {
+            if (bezeichnung.getText().isBlank()) {
+                ziele.add(new Sprechblase.Ziel(bezeichnung, de.studienplaner.service.ProfilText.PFLICHT_STUDIENGANG));
+            }
+            if (gesamtLp.getText().isBlank()) {
+                ziele.add(new Sprechblase.Ziel(gesamtLp, de.studienplaner.service.ProfilText.pflichtGesamt()));
+            }
+            if (regelstudienzeit.getText().isBlank()) {
+                ziele.add(new Sprechblase.Ziel(regelstudienzeit, de.studienplaner.service.ProfilText.PFLICHT_REGELSTUDIENZEIT));
+            }
+        }
+        return ziele;
+    }
+
+    List<Node> pflichtFehlerFuerTest() {
+        return pflichtFehler().stream().map(Sprechblase.Ziel::feld).toList();
+    }
+
+    Abschnitt abschnittFuerTest() {
+        return knoepfe.entrySet().stream().filter(e -> e.getValue().isSelected()).map(java.util.Map.Entry::getKey).findFirst().orElse(null);
+    }
+
+    /** Der Abschnitt, in dem ein Feld steht (für den Sprung zur ersten Blase). */
+    private Abschnitt abschnittVon(Node feld) {
+        for (var e : seiten.entrySet()) {
+            for (Node n = feld; n != null; n = n.getParent()) {
+                if (n == e.getValue()) {
+                    return e.getKey();
+                }
+            }
+        }
+        return null;
+    }
+
     void arbeitOeffnerSetzen(Runnable oeffnen) {
         arbeitOeffnen = oeffnen;
         bruttoHerkunftZeigen();
@@ -343,6 +463,11 @@ final class StammdatenAnsicht extends HBox {
             studienbeginn.getItems().setAll(beginn);
             studienbeginn.setValue(beginn.stream().filter(e -> e.wert().equals(p.getStudienbeginn())).findFirst().orElse(null));
             angerechnet.setText(p.getAngerechneteFachsemester() == null ? "" : p.getAngerechneteFachsemester().toString());
+            boolean an = p.isStudiumAngelegt();
+            gesamtLp.setText(an ? String.valueOf(p.getGesamtCp()) : "");
+            regelstudienzeit.setText(an ? String.valueOf(p.getRegelstudienzeit()) : "");
+            startLp.setText(an ? String.valueOf(p.getErreichteCp()) : "");
+            versuche.setText(an ? String.valueOf(p.getErlaubteVersuche()) : "");
         }
         geburtsdatum.setValue(s.geburtsdatum());
         groesse.setText(k.groesseCm() == null ? "" : k.groesseCm().toString());
@@ -353,7 +478,7 @@ final class StammdatenAnsicht extends HBox {
         kirchensteuer.setValue(jaNein(s.kirchensteuer()));
         bundesland.setValue(s.bundesland());
         kv.setValue(s.kv());
-        kasse.setText(s.kasse() == null ? "" : s.kasse());
+        kasse.setValue(s.kasse());
         zusatzbeitrag.setText(z(s.zusatzbeitrag()));
         pkvBeitrag.setText(geld(s.pkvBeitrag()));
         rentenpflicht.setValue(jaNein(s.rentenpflicht()));
@@ -365,7 +490,20 @@ final class StammdatenAnsicht extends HBox {
         brutto.setText(geld(bruttoVonHand ? s.bruttoJahr() : bruttoBerechnet));
         lohnsteuer.setText(geld(s.lohnsteuerEinbehalten()));
         bruttoHerkunftZeigen();
-        bafoeg.setValue(jaNein(s.bafoeg()));
+        Stammdaten.Mehr m = s.mehr();
+        bafoeg.setText(geld(m.bafoegBetrag()));
+        bafoegBis.setValue(m.bafoegBis());
+        bafoegDarlehen.setText(t(m.bafoegDarlehen()));
+        bafoegHoechstdauer.setText(t(m.bafoegHoechstdauer()));
+        wohnsituation.setValue(m.wohnsituation());
+        notgroschen.setText(t(m.notgroschenMonate()));
+        kindergeld.setValue(jaNein(m.kindergeld()));
+        unterhalt.setText(geld(m.unterhalt()));
+        zielgewicht.setText(leben.zielgewicht(profilId).map(z -> LebenRechnung.zahl(z, 1)).orElse(""));
+        schlafziel.setText(z(m.schlafziel()));
+        ernaehrung.setValue(m.ernaehrung());
+        unvertraeglich.setText(m.unvertraeglich() == null ? "" : m.unvertraeglich());
+        versicherungZeigen();
         wohnort.setText(s.wohnort() == null ? "" : s.wohnort());
         kmUni.setText(z(s.kmUni()));
         uniTage.setText(t(s.uniTage()));
@@ -403,13 +541,21 @@ final class StammdatenAnsicht extends HBox {
     Optional<Stammdaten> gelesen() {
         try {
             return Optional.of(new Stammdaten(geburtsdatum.getValue(), familienstand.getValue(), ganz(kinder), bundesland.getValue(),
-                    jaNein(kirchensteuer.getValue()), steuerklasse.getValue(), kv.getValue(), leer(kasse), dez(zusatzbeitrag), dez(pkvBeitrag),
+                    jaNein(kirchensteuer.getValue()), steuerklasse.getValue(), kv.getValue(), leerText(kasse.getValue()), dez(zusatzbeitrag),
+                    dez(pkvBeitrag),
                     jaNein(rentenpflicht.getValue()), studium.getValue(), studienart.getValue(), beschaeftigung.getValue(), dez(brutto), leer(wohnort),
                     dez(kmUni), dez(kmArbeit), verkehrsmittel.getValue(), ganz(uniTage), ganz(arbeitsTage), ganz(homeoffice), dez(semesterbeitrag),
-                    jaNein(bafoeg.getValue()), dez(lohnsteuer), bruttoVonHand).mitBrutto(bruttoVonHand ? dez(brutto) : null));
+                    dez(bafoeg) == null ? null : dez(bafoeg) > 0, dez(lohnsteuer), bruttoVonHand).mitBrutto(bruttoVonHand ? dez(brutto) : null)
+                    .mitMehr(new Stammdaten.Mehr(wohnsituation.getValue(), dez(bafoeg), bafoegBis.getValue(), ganz(bafoegDarlehen),
+                            ganz(bafoegHoechstdauer), ganz(notgroschen), jaNein(kindergeld.getValue()), dez(unterhalt), ernaehrung.getValue(),
+                            leer(unvertraeglich), dez(schlafziel))));
         } catch (IllegalArgumentException unlesbar) {
             return Optional.empty();
         }
+    }
+
+    private static String leerText(String s) {
+        return s == null || s.isBlank() ? null : s.strip();
     }
 
     private static String leer(TextField f) {
@@ -450,12 +596,23 @@ final class StammdatenAnsicht extends HBox {
     private void fehlerZeigen() {
         Optional<Stammdaten> s = gelesen();
         String fehler = s.isEmpty() ? "Eine Zahl ist unlesbar (z. B. 12,5)." : s.get().fehler(leben.heute()).orElse(null);
-        if (fehler == null && studiengaenge != null && nutzerName.getText().isBlank()) {
-            fehler = "Gib deinen Namen ein.";
+        List<Sprechblase.Ziel> pflicht = pflichtFehler();
+        if (fehler == null && !pflicht.isEmpty()) {
+            fehler = pflicht.get(0).text();
         }
         if (fehler == null && studiengaenge != null && !angerechnet.getText().isBlank()
                 && Formularbausteine.optionaleZahlSicher(angerechnet.getText()) == null) {
             fehler = "Angerechnete Fachsemester: eine ganze Zahl.";
+        }
+        if (fehler == null && studiengaenge != null) {
+            for (TextField f : List.of(gesamtLp, regelstudienzeit, startLp, versuche)) {
+                if (!f.getText().isBlank() && Formularbausteine.optionaleZahlSicher(f.getText()) == null) {
+                    fehler = "Studium: nur ganze Zahlen.";
+                }
+            }
+            if (fehler == null && gesamtLp.getText().isBlank() != regelstudienzeit.getText().isBlank()) {
+                fehler = de.studienplaner.service.Leistungseinheit.text("Für das Studium brauchst du Gesamt-{LP} und Regelstudienzeit.");
+            }
         }
         if (fehler == null) {
             Integer g = Formularbausteine.optionaleZahlSicher(groesse.getText());
@@ -463,13 +620,58 @@ final class StammdatenAnsicht extends HBox {
                 fehler = "Die Größe liegt zwischen 100 und 250 cm.";
             }
         }
+        if (fehler == null && !zielgewicht.getText().isBlank()) {
+            Double z = dezSicher(zielgewicht);
+            if (z == null || z < 30 || z > 300) {
+                fehler = "Das Zielgewicht liegt zwischen 30 und 300 kg.";
+            }
+        }
         speichern.setFehler(fehler);
+        // Runde 10 (Prüfung 26.11.): roter Rand an fehlenden Pflichtfeldern (nach Berührung bzw. nach dem Klick auf Speichern)
+        FehlerKonzept.anwenden(List.of(nutzerName, bezeichnung, gesamtLp, regelstudienzeit), pflicht, null);
+        // Runde 10 (4.7): Warnungen blockieren nie (⚠ unter „Speichern“)
+        warnungen.getChildren().clear();
+        s.ifPresent(st -> de.studienplaner.service.StammdatenPlausibilitaet.warnungen(st, leben.heute(), fachsemester(), regelstudienzeit())
+                .forEach(w -> {
+                    Label l = new Label(Symbole.WARNUNG + " " + w);
+                    l.setWrapText(true);
+                    l.getStyleClass().add("hinweis-warnung");
+                    warnungen.getChildren().add(l);
+                }));
+    }
+
+    private static Double dezSicher(TextField f) {
+        try {
+            return dez(f);
+        } catch (IllegalArgumentException unlesbar) {
+            return null;
+        }
+    }
+
+    private Studiengang profil() {
+        return studiengaenge == null ? null : studiengaenge.alleProfile().stream().filter(x -> x.getId().equals(profilId)).findFirst().orElse(null);
+    }
+
+    private Integer fachsemester() {
+        Studiengang p = profil();
+        return p == null || !p.isStudiumAngelegt() ? null : p.getAktuellesSemester();
+    }
+
+    private Integer regelstudienzeit() {
+        Studiengang p = profil();
+        return p == null || !p.isStudiumAngelegt() ? null : p.getRegelstudienzeit();
+    }
+
+    List<String> warnungenFuerTest() {
+        return warnungen.getChildren().stream().map(n -> ((Label) n).getText()).toList();
     }
 
     private String stand() {
-        return gelesen().map(Stammdaten::toString).orElse("?") + "|" + groesse.getText() + "|" + geschlecht.getValue() + "|" + nutzerName.getText()
+        return gelesen().map(Stammdaten::toString).orElse("?") + "|" + groesse.getText() + "|" + zielgewicht.getText() + "|" + geschlecht.getValue()
+                + "|" + nutzerName.getText()
                 + "|" + bezeichnung.getText() + "|" + abschluss.getValue() + "|" + hochschule.getText() + "|" + studienbeginn.getValue() + "|"
-                + angerechnet.getText();
+                + angerechnet.getText() + "|" + gesamtLp.getText() + "|" + regelstudienzeit.getText() + "|" + startLp.getText() + "|"
+                + versuche.getText();
     }
 
     boolean hatAenderungen() {
@@ -479,7 +681,21 @@ final class StammdatenAnsicht extends HBox {
     boolean speichern() {
         String fehler = speichern.fehler();
         if (fehler != null) {
-            FehlerKonzept.amKnopf(fehler, speichern);
+            List<Sprechblase.Ziel> pflicht = pflichtFehler();
+            if (pflicht.isEmpty()) {
+                FehlerKonzept.amKnopf(fehler, speichern);
+                return false;
+            }
+            Abschnitt ziel = abschnittVon(pflicht.get(0).feld());
+            if (ziel != null) {
+                zeigen(ziel); // die Blasen stehen an sichtbaren Feldern
+            }
+            List<Sprechblase.Ziel> sichtbar = pflicht.stream().filter(z -> abschnittVon(z.feld()) == ziel).toList();
+            if (getScene() != null) {
+                getScene().getRoot().applyCss();
+                getScene().getRoot().layout();
+            }
+            FehlerKonzept.zeigen(sichtbar, speichern);
             return false;
         }
         try {
@@ -487,8 +703,12 @@ final class StammdatenAnsicht extends HBox {
                 studiengaenge.studienangabenSetzen(profilId, nutzerName.getText(), bezeichnung.getText(), abschluss.getValue(), leer(hochschule),
                         studienbeginn.getValue() == null ? null : studienbeginn.getValue().wert(),
                         Formularbausteine.optionaleZahlSicher(angerechnet.getText()));
+                studiengaenge.studienzahlenSetzen(profilId, Formularbausteine.optionaleZahlSicher(gesamtLp.getText()),
+                        Formularbausteine.optionaleZahlSicher(regelstudienzeit.getText()), Formularbausteine.optionaleZahlSicher(startLp.getText()),
+                        Formularbausteine.optionaleZahlSicher(versuche.getText()));
             }
             leben.stammdatenSetzen(profilId, gelesen().orElseThrow());
+            leben.zielgewichtSetzen(profilId, zielgewicht.getText().isBlank() ? null : dez(zielgewicht));
             LebenService.Koerper alt = leben.koerper(profilId);
             leben.koerperSetzen(profilId, new LebenService.Koerper(Formularbausteine.optionaleZahlSicher(groesse.getText()), alt.alter(),
                     geschlecht.getValue(), alt.aktivitaet()));
@@ -499,6 +719,10 @@ final class StammdatenAnsicht extends HBox {
         ruhe.stop();
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Stammdaten gespeichert.");
         ausgang = stand();
+        Studiengang neu = profil();
+        if (neu != null) {
+            gespeichert.accept(neu);
+        }
         return true;
     }
 
