@@ -658,6 +658,18 @@ class UiRegelnTest {
     }
 
     @Test
+    void keineKonstanteSetztDieBezeichnungDerPunkteBeimLadenDerKlasseEin() throws IOException {
+        // Runde 11 (Befund 13): static final mit Leistungseinheit.text/name wird einmal gebildet; ein Profil mit CP sähe dort LP.
+        var konstante = java.util.regex.Pattern.compile("static final [^;(]*=[^;]*Leistungseinheit\\.(text|name)\\(");
+        try (var dateien = java.nio.file.Files.walk(Path.of("src/main"))) {
+            for (Path datei : dateien.filter(p -> p.toString().endsWith(".java")).toList()) {
+                var treffer = konstante.matcher(code(datei));
+                assertThat(treffer.find() ? treffer.group() : null).as(datei.getFileName().toString()).isNull();
+            }
+        }
+    }
+
+    @Test
     void dieImportVorschauAendertNurDieAuswahlUndRechnetNichts() throws IOException {
         String seite = code(UI.resolve("ImportVorschauAnsicht.java"));
         assertThat(seite).doesNotContain("setStyle(").doesNotContain("Repository").doesNotContain("ImportService")
@@ -709,7 +721,7 @@ class UiRegelnTest {
         String fx = code(UI.resolve("StudienplanerFx.java"));
         // Runde 9 (6d, Anforderung geändert): Stine nur noch aus den Einstellungen; „Meine Profile“ ohne Stine
         // Runde 10 (Anforderung geändert): der Rückweg lädt zuerst das offene Profil neu (der Import kann sein Studium anlegen), dann Einstellungen
-        assertThat(fx).doesNotContain("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::nachImportZuOptionen, true)")
+        assertThat(fx).doesNotContain("zeigeImportAblaufVonProfilen").contains("neuerImportAblauf(this::nachImportZuOptionen)")
                 .containsPattern("void nachImportZuOptionen\\(\\) \\{\\s+Long id = aktuellesProfil.getId\\(\\);[^}]+ifPresent\\(this::profilAktualisieren\\);\\s+zeigeOptionen\\(\\);");
         String panel = code(UI.resolve("PanelInhalte.java"));
         assertThat(panel).contains("PanelTexte.PROFIL_MANUELL").doesNotContain("PROFIL_STINE");

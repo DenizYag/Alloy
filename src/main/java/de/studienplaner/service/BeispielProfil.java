@@ -56,6 +56,8 @@ public class BeispielProfil {
     private final de.studienplaner.repository.FinanzMerkerRepository merker;
     private final de.studienplaner.repository.WunschRepository wuensche;
     private final de.studienplaner.repository.WunschPreisRepository wunschPreise;
+    // Runde 11: erst bei Bedarf (nur anlegenMitFinanzen); viele Tests laden das Beispielprofil ohne LebenService
+    private final org.springframework.beans.factory.ObjectProvider<LebenService> leben;
 
     /** Runde 9: die zwei Konten des Beispielprofils mit erfundenen IBAN-Teilen (Umbuchungen zwischen ihnen zählen nirgends mit). */
     public static final String GIROKONTO = "Beispiel Girokonto";
@@ -65,7 +67,9 @@ public class BeispielProfil {
                           MaterialplanService material, LernplanService lernplan, JobService jobService, EinstellungService einstellung,
                           ModulRepository modulRepository, de.studienplaner.repository.FinanzEintragRepository finanzen,
                           de.studienplaner.repository.FinanzMerkerRepository merker, de.studienplaner.repository.WunschRepository wuensche,
-                          de.studienplaner.repository.WunschPreisRepository wunschPreise) {
+                          de.studienplaner.repository.WunschPreisRepository wunschPreise,
+                          org.springframework.beans.factory.ObjectProvider<LebenService> leben) {
+        this.leben = leben;
         this.wuensche = wuensche;
         this.wunschPreise = wunschPreise;
         this.finanzen = finanzen;
@@ -114,6 +118,7 @@ public class BeispielProfil {
         Ergebnis e = anlegen();
         finanzen();
         profilUndStammdaten();
+        training();
         return e;
     }
 
@@ -381,6 +386,22 @@ public class BeispielProfil {
             buchung(GEMEINSAM, monat.atDay(4), "520.00", false, "Miete", "Miete Beispielhaus");
             buchung(GIROKONTO, monat.atDay(5), "50.00", false, FinanzKategorien.SPAREN, "Sparplan Beispielbroker");
             buchung(GIROKONTO, monat.atDay(12), "64.30", false, "Essen", "Beispielmarkt");
+        }
+    }
+
+    /**
+     * Runde 11: erfundene Trainingsdaten, damit die Diagramme (Laufen, Kraft, Gewicht) im Beispielprofil etwas zeigen: acht Wochen je ein Lauf,
+     * zwei Kraftübungen mit langsam steigendem Gewicht und ein sinkendes Körpergewicht.
+     */
+    private void training() {
+        LebenService leben = this.leben.getObject();
+        for (int w = 8; w >= 1; w--) {
+            LocalDate tag = heute.minusWeeks(w);
+            int fortschritt = 8 - w;
+            leben.laufSpeichern(pid, null, tag.minusDays(2), 5.0 + fortschritt * 0.25, 1800 + fortschritt * 45);
+            leben.satzSpeichern(pid, tag, "Beispiel-Kniebeuge", 60 + fortschritt * 2.5, 8, 3, 45);
+            leben.satzSpeichern(pid, tag, "Beispiel-Bankdrücken", 45 + fortschritt * 1.25, 8, 3, 45);
+            leben.gewichtSpeichern(pid, null, tag, 78.0 - fortschritt * 0.3);
         }
     }
 

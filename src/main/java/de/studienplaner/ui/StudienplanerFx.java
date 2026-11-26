@@ -3,6 +3,7 @@ package de.studienplaner.ui;
 import de.studienplaner.service.AppBereiche;
 import de.studienplaner.service.EntwurfService;
 import de.studienplaner.service.EntwurfText;
+import de.studienplaner.service.FensterText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.StudienplanerApplication;
 import de.studienplaner.model.Studiengang;
@@ -203,6 +204,13 @@ public class StudienplanerFx extends Application {
         navigationsleiste.fokusZumInhalt(this::seiteFokussieren);
         navigationsleiste.tippsAnSetzen(() -> aktuellesProfil != null && einstellungService.tippsAn(aktuellesProfil.getId()));
         navigationen();
+        // Runde 11 (offen A4): scheitert der Aufbau einer Seite, sagt das Statusband es; ins Log nur Klasse und Stelle, nie die Meldung (Daten)
+        nav.aufbauFehlerSetzen((ziel, fehler) -> {
+            org.slf4j.LoggerFactory.getLogger(StudienplanerFx.class).error("Seite {} nicht aufgebaut: {} bei {}", ziel,
+                    fehler.getClass().getName(), java.util.Arrays.stream(fehler.getStackTrace())
+                            .filter(s -> s.getClassName().startsWith("de.studienplaner")).findFirst().map(Object::toString).orElse("?"));
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, de.studienplaner.service.NavigationText.seiteNichtGeoeffnet(ziel));
+        });
         himmel = new SternenHimmel(1280, 820);
         StackPane wurzel = new StackPane(himmel, layout, // Runde 10 (Teil 9): Weltraum hinter allem
                  navigationsleiste.overlay(), Sprechblase.installieren(), Statusband.installieren());
@@ -239,7 +247,7 @@ public class StudienplanerFx extends Application {
         // Sicherungs-Fehler und Verlust-Warnung (Stand vom letzten Beenden) in EINER Meldung; beides blockiert nichts.
         startWarnungZeigen();
 
-        stage.setTitle("Studienplaner");
+        stage.setTitle(FensterText.NAME);
         // Feste Größe 1280 x 820: Das Fenster lässt sich weder ziehen noch maximieren,
         // alle Layouts sind für diese Größe gerechnet (820 statt 760, damit das Zeitraster im Kalender
         // mindestens 19 px pro Stunde bekommt).
@@ -927,7 +935,7 @@ public class StudienplanerFx extends Application {
     }
 
     private void zeigeImportAblauf() {
-        ImportAblauf ablauf = neuerImportAblauf(this::nachImportZuOptionen, true);
+        ImportAblauf ablauf = neuerImportAblauf(this::nachImportZuOptionen);
         if (importEntwurfOeffnen(ablauf)) {
             zeigeUnterseite(ablauf, Navigationsziel.OPTIONEN);
         }
@@ -947,8 +955,8 @@ public class StudienplanerFx extends Application {
         return steuerung.beimOeffnen(ablauf) != EntwurfSteuerung.Start.ABGEBROCHEN;
     }
 
-    /** @param ausOptionen true: gestartet in den Einstellungen (Standardziel: das aktuelle Profil), sonst aus "Meine Profile" */
-    private ImportAblauf neuerImportAblauf(Runnable zurueck, boolean ausOptionen) {
+    /** Der Stine-Import aus den Einstellungen: geht immer in das offene Profil (Runde 11, Befund 10: kein Einstieg „Meine Profile“ mehr). */
+    private ImportAblauf neuerImportAblauf(Runnable zurueck) {
         ImportAblauf ablauf = new ImportAblauf(importService::importieren, this::importiertesProfilOeffnen, zurueck,
                 HintergrundArbeit.THREAD, ImportAblauf.echteDialoge(), studiengangService::profilPruefen);
         ablauf.zielSetzen(new ImportAblauf.Ziele() {
@@ -977,7 +985,7 @@ public class StudienplanerFx extends Application {
             public boolean hatBereichsLp(Long profilId) {
                 return importService.bestand(profilId).bereiche().stream().anyMatch(b -> b.mindestCp() > 0);
             }
-        }, ausOptionen && aktuellesProfil != null ? aktuellesProfil.getId() : null, ausOptionen);
+        }, aktuellesProfil.getId(), true);
         return ablauf;
     }
 

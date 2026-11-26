@@ -161,7 +161,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
     /**
      * @param importieren         legt das Profil mit den bestätigten Angaben an (ImportService, läuft im Hintergrund)
      * @param profilOeffnen       wechselt zum neuen Profil (Profilmenü)
-     * @param zurueck             dorthin, woher der Ablauf gestartet wurde (Meine Profile oder die Einstellungen)
+     * @param zurueck             dorthin, woher der Ablauf gestartet wurde (in der App: die Einstellungen)
      * @param profilPruefen        prüft die Angaben im Schritt "Ziel" mit den Regeln des Profilservices (wirft mit Klartext)
      */
     ImportAblauf(BiFunction<ImportPaket, ProfilEingabe, ImportErgebnis> importieren, Consumer<Long> profilOeffnen,
@@ -260,7 +260,8 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
 
     /**
      * Setzt die Dienste für das Ziel und die Standardwahl je Einstieg: Aus den Einstellungen gilt "In ein bestehendes Profil
-     * importieren" mit dem aktuellen Profil, aus "Meine Profile" gilt "Neues Profil anlegen".
+     * importieren" mit dem aktuellen Profil, sonst "Neues Profil anlegen". Runde 11 (Befund 10): Die App hat nur noch den Einstieg
+     * aus den Einstellungen; der Weg "neues Profil" bleibt nur für die Tests des Ablaufs (Entscheidung des Besitzers).
      */
     void zielSetzen(Ziele ziele, Long aktuellesProfilId, boolean ausOptionen) {
         this.ziele = ziele;
@@ -455,7 +456,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         VBox ersetzenBox = new VBox(2, zielErsetzenWahl, satzUnter(ImportText.ZIEL_ERSETZEN_SATZ));
         VBox ergaenzenBox = new VBox(2, zielErgaenzenWahl, satzUnter(ImportText.ZIEL_ERGAENZEN_SATZ));
         // Beim Ergänzen: Hat das Profil schon Bereiche mit nötigen LP, steht ein Satz, was bei Abweichungen zu tun ist.
-        zielBereicheHinweis = text(ImportText.ZIEL_BEREICHE_HINWEIS, "optionen-erklaerung");
+        zielBereicheHinweis = text(ImportText.zielBereicheHinweis(),"optionen-erklaerung");
         Node profilFeld = KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl);
         VBox bestehendInhalt = new VBox(10, profilFeld, ergaenzenBox, ersetzenBox, zielBereicheHinweis);
         VBox karteBestehend = new VBox(10, zielBestehendWahl, bestehendInhalt);

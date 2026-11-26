@@ -143,6 +143,23 @@ class ImportZielAblaufTest {
         }
     }
 
+    /**
+     * Runde 11 (Befund 13): Der Hinweis zu Bereichen mit nötigen Punkten nennt die Bezeichnung des offenen Profils, auch wenn die
+     * Text-Klasse schon vorher (ohne Profil, also mit „LP“) geladen wurde.
+     */
+    @Test
+    void derHinweisZuBereichenNenntDieBezeichnungDesOffenenProfils() throws Exception {
+        Class.forName("de.studienplaner.service.ImportText"); // wie beim App-Start: Klasse geladen, bevor ein Profil mit CP offen ist
+        de.studienplaner.service.Leistungseinheit.setzen(de.studienplaner.service.Leistungseinheit.Bezeichnung.CP);
+        try {
+            ImportAblaufTest.Umgebung u = mitZielen(new Dienste(), 1L, true);
+            bis(u, 2);
+            imFx(() -> assertThat(u.ablauf.zielBereicheHinweisFuerTest().getText()).contains("nötigen CP").doesNotContain("LP"));
+        } finally {
+            de.studienplaner.service.Leistungseinheit.zuruecksetzen();
+        }
+    }
+
     /** Runde 10 (Prüfung 26.11.): Ziel-Schritt und Vorschau des Imports sind im dunklen Design lesbar (wie alle Seiten im Rundlauf). */
     @Test
     void zielUndVorschauSindImDunklenDesignLesbar() throws Exception {
@@ -362,8 +379,9 @@ class ImportZielAblaufTest {
             u.ablauf.applyCss();
             u.ablauf.layout();
             var hinweis = u.ablauf.zielBereicheHinweisFuerTest();
+            // Runde 11 (Befund 9, Wunsch des Besitzers): der Satz sagt nur, dass die importierten Bereiche dazukommen
             assertThat(hinweis.getText()).isEqualTo("Dein Profil hat schon Bereiche mit nötigen LP. "
-                    + "Passen sie nicht zu den importierten, wähle „Ersetzen“ oder lege ein neues Profil an.");
+                    + "Beim Ergänzen kommen die importierten Bereiche dazu, deine bisherigen bleiben unverändert.");
             assertThat(hinweis.isVisible()).isTrue();
             // Ersetzen: der Satz entfällt (es wird ja alles neu angelegt)
             u.ablauf.zielErsetzenFuerTest().setSelected(true);

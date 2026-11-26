@@ -29,6 +29,23 @@ class NavigationsSteuerungTest {
         assertThat(nav.aktuell()).isEqualTo(Navigationsziel.MODULE);
     }
 
+    /** Runde 11 (offen A4): Scheitert der Aufbau einer Seite, wird das gemeldet; der Nutzer bleibt, wo er war. */
+    @Test
+    void einFehlerBeimAufbauDerSeiteWirdGemeldetUndDerOrtBleibt() {
+        seite(Navigationsziel.MENUE);
+        nav.geheZu(Navigationsziel.MENUE);
+        nav.registrieren(Navigationsziel.MODULE, () -> {
+            throw new IllegalStateException("Aufbau gescheitert");
+        });
+        nav.aufbauFehlerSetzen((ziel, fehler) -> protokoll.add("fehler " + ziel + " " + fehler.getClass().getSimpleName()));
+        protokoll.clear();
+
+        assertThat(nav.geheZu(Navigationsziel.MODULE)).isFalse();
+
+        assertThat(protokoll).containsExactly("fehler MODULE IllegalStateException");
+        assertThat(nav.aktuell()).isEqualTo(Navigationsziel.MENUE);
+    }
+
     @Test
     void einKlickAufDieAktuelleSeiteOeffnetSieNeu() {
         seite(Navigationsziel.MODULE);

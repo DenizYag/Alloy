@@ -32,6 +32,14 @@ final class NavigationsSteuerung {
         this.studiumFehlt = studiumFehlt;
     }
 
+    // Runde 11 (offen A4): wer erfährt, dass der Aufbau einer Seite gescheitert ist; ohne Empfänger fliegt die Ausnahme weiter
+    private java.util.function.BiConsumer<Navigationsziel, RuntimeException> aufbauFehler;
+
+    /** Runde 11: Empfänger für eine Ausnahme beim Aufbau einer Seite (Meldung statt stillem Nichts). */
+    void aufbauFehlerSetzen(java.util.function.BiConsumer<Navigationsziel, RuntimeException> aufbauFehler) {
+        this.aufbauFehler = aufbauFehler;
+    }
+
     /**
      * @param darfVerlassen  fragt die aktuelle Seite (Speichern, Verwerfen, Abbrechen); false = der Nutzer bleibt
      * @param reiterWechseln lässt die aktuelle Seite Arbeit den Reiter wechseln
@@ -74,6 +82,18 @@ final class NavigationsSteuerung {
 
     /** Wie {@link #geheZu(Navigationsziel)}; der Kontext (Reiter, Semester ...) geht an die Seite, die ihn kennt. */
     boolean geheZu(Navigationsziel ziel, Object kontext) {
+        try {
+            return wechseln(ziel, kontext);
+        } catch (RuntimeException e) {
+            if (aufbauFehler == null) {
+                throw e;
+            }
+            aufbauFehler.accept(ziel, e);
+            return false;
+        }
+    }
+
+    private boolean wechseln(Navigationsziel ziel, Object kontext) {
         if (!NavigationsModell.wechselt(aktuell, ziel) && !NavigationsModell.oeffnetNeu(aktuell, ziel)) {
             return false;
         }

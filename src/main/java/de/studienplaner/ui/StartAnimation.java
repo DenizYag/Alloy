@@ -114,6 +114,7 @@ public final class StartAnimation extends Preloader {
         stage = primary;
         stage.initStyle(StageStyle.TRANSPARENT);
         stage.getIcons().setAll(AppSymbol.fenster());
+        stage.setTitle(de.studienplaner.service.FensterText.NAME); // Taskleiste schon während des Starts „Alloy“
         ImageView bild = new ImageView();
         bild.setPreserveRatio(true);
         balken.getStyleClass().add("start-balken");

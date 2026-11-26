@@ -404,8 +404,10 @@ public final class ImportText {
     }
 
     /** Im Schritt Ziel bei „Mit den Daten ergänzen“, wenn das Profil schon Bereiche mit nötigen LP hat. */
-    public static final String ZIEL_BEREICHE_HINWEIS = Leistungseinheit.text("Dein Profil hat schon Bereiche mit nötigen {LP}. "
-            + "Passen sie nicht zu den importierten, wähle „Ersetzen“ oder lege ein neues Profil an.");
+    public static String zielBereicheHinweis() {
+        return Leistungseinheit.text("Dein Profil hat schon Bereiche mit nötigen {LP}. "
+                + "Beim Ergänzen kommen die importierten Bereiche dazu, deine bisherigen bleiben unverändert.");
+    }
 
     public static String titelImProfilWeichtAb(String kuerzel, String imProfil, String imHandbuch) {
         return "Der Titel weicht ab (" + kuerzel + ", Titel im Profil: „" + imProfil + "“, Titel im Handbuch: „" + imHandbuch
