@@ -130,6 +130,33 @@ class ImportZielAblaufTest {
         });
     }
 
+    /**
+     * Runde 12 (R10-4): Hat das offene Profil noch keine Bereiche, Module oder Versuche, ist Ergänzen oder Ersetzen sinnlos. Statt der Wahl
+     * steht „Neu hinzufügen“ mit einem Satz; importiert wird wie beim Ergänzen.
+     */
+    @Test
+    void inEinLeeresProfilGibtEsKeineWahlNurNeuHinzufuegen() throws Exception {
+        Dienste dienste = new Dienste();
+        dienste.folgen = new ErsetzenFolgen(0, 0, 0, 0, 0);
+        ImportAblaufTest.Umgebung u = mitZielen(dienste, 2L, true);
+        bis(u, 2);
+        imFx(() -> {
+            u.ablauf.applyCss();
+            u.ablauf.layout();
+            assertThat(sichtbar(u.ablauf.zielErgaenzenFuerTest())).isFalse();
+            assertThat(sichtbar(u.ablauf.zielErsetzenFuerTest())).isFalse();
+            assertThat(sichtbareTexte(u.ablauf)).contains(ImportText.ZIEL_NEU_HINZU, ImportText.ZIEL_NEU_HINZU_SATZ);
+            u.ablauf.fussFuerTest().weiter().knopf().fire();
+        });
+        warten();
+        imFx(() -> u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire());
+        warten();
+        imFx(() -> {
+            assertThat(dienste.importiert).hasSize(1);
+            assertThat(dienste.importiert.get(0).modus()).isEqualTo(de.studienplaner.service.ImportZiel.Modus.ERGAENZEN);
+        });
+    }
+
     /** Runde 10 (Prüfung 26.11.): Geht der Import ins offene Profil, nennt er die Punkte so wie dieses Profil (hier CP), nicht LP. */
     @Test
     void imOffenenProfilGiltSeineBezeichnungDerPunkte() throws Exception {

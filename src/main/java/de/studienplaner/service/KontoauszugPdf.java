@@ -53,11 +53,15 @@ public final class KontoauszugPdf {
         BigDecimal betrag = null;
         StringBuilder zweck = new StringBuilder();
         int folge = 0;
+        StringBuilder vorspann = new StringBuilder(); // Runde 12: dort steht die IBAN des eigenen Kontos
         for (String roh : text.split("\\R")) {
             String zeile = roh.replace(' ', ' ').strip();
             Matcher m = BUCHUNG.matcher(zeile);
             String klein = zeile.toLowerCase(Locale.GERMAN);
             boolean ende = ENDE.stream().anyMatch(klein::startsWith);
+            if (liste.isEmpty() && datum == null && !(m.matches() && !ende)) {
+                vorspann.append(' ').append(zeile);
+            }
             if (m.matches() && !ende) {
                 if (datum != null) {
                     liste.add(buchung(datum, betrag, zweck));
@@ -87,7 +91,7 @@ public final class KontoauszugPdf {
         if (datum != null) {
             liste.add(buchung(datum, betrag, zweck));
         }
-        return new KontoauszugLeser.Ergebnis(liste, uebersprungen);
+        return new KontoauszugLeser.Ergebnis(liste, uebersprungen, Umbuchungen.teilImText(vorspann.toString()).orElse(null));
     }
 
     private static KontoauszugLeser.Buchung buchung(LocalDate datum, BigDecimal betrag, StringBuilder zweck) {

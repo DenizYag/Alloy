@@ -17,3 +17,6 @@ studienplaner-*.sql
 # Runde 10: gebaute Startdatei und App-JAR (tools/exe-bauen.cmd)
 /Alloy.exe
 /app/
+
+# Runde 12: gebautes Programm (jpackage, tools/exe-bauen.cmd)
+/Alloy/

@@ -33,8 +33,7 @@ public final class ProduktivText {
     public static final String BEENDEN = "Beenden";
     public static final String BEENDEN_TITEL = "Beenden";
     public static final String BEENDEN_TEXT = "Die App wird beendet.";
-    public static final String X_FRAGE = "Minimieren oder beenden? Minimiert läuft der Timer weiter.";
-    public static final String MINIMIEREN = "Minimieren";
+    public static final String BEENDEN_FRAGE = "Wirklich beenden?"; // Runde 12: keine Minimieren-Wahl mehr (− in der Titelleiste)
     public static final String ABBRECHEN = "Abbrechen";
 
     private ProduktivText() {

@@ -33,7 +33,14 @@ public final class KontoauszugLeser {
         }
     }
 
-    public record Ergebnis(List<Buchung> buchungen, int uebersprungen) { }
+    /**
+     * Runde 12 (R10-8): {@code eigenerIbanTeil} = die 8 Zeichen der IBAN des eigenen Kontos aus dem Vorspann (vor den Buchungen); null = keine.
+     */
+    public record Ergebnis(List<Buchung> buchungen, int uebersprungen, String eigenerIbanTeil) {
+        public Ergebnis(List<Buchung> buchungen, int uebersprungen) {
+            this(buchungen, uebersprungen, null);
+        }
+    }
 
     private static final List<String> DATUM = List.of("buchungstag", "buchungsdatum", "datum", "date", "wertstellung", "valuta");
     private static final List<String> BETRAG = List.of("betrag (eur)", "betrag", "umsatz", "amount", "betrag (€)");
@@ -80,11 +87,16 @@ public final class KontoauszugLeser {
     public static Ergebnis zusammen(List<Ergebnis> teile) {
         List<Buchung> alle = new ArrayList<>();
         int uebersprungen = 0;
+        java.util.Set<String> eigene = new java.util.HashSet<>();
         for (Ergebnis e : teile) {
             alle.addAll(e.buchungen());
             uebersprungen += e.uebersprungen();
+            if (e.eigenerIbanTeil() != null) {
+                eigene.add(e.eigenerIbanTeil());
+            }
         }
-        return new Ergebnis(alle, uebersprungen);
+        // nur eindeutig: Auszüge verschiedener Konten auf einmal geben keinen Teil
+        return new Ergebnis(alle, uebersprungen, eigene.size() == 1 ? eigene.iterator().next() : null);
     }
 
     public static Ergebnis lesen(byte[] datei) {
@@ -104,8 +116,9 @@ public final class KontoauszugLeser {
             if (datum < 0 || betrag < 0 && (soll < 0 || haben < 0)) {
                 continue; // keine Kopfzeile: Vorspann der Bank
             }
-            return daten(zeilen.subList(i + 1, zeilen.size()), trenner, datum, betrag, soll, haben, spalte(kopf, ZWECK), spalte(kopf, NAME),
+            Ergebnis e = daten(zeilen.subList(i + 1, zeilen.size()), trenner, datum, betrag, soll, haben, spalte(kopf, ZWECK), spalte(kopf, NAME),
                     spalte(kopf, IBAN));
+            return new Ergebnis(e.buchungen(), e.uebersprungen(), Umbuchungen.teilImText(String.join(" ", zeilen.subList(0, i))).orElse(null));
         }
         return new Ergebnis(List.of(), 0);
     }

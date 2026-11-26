@@ -64,7 +64,7 @@ final class KontenFenster {
         raster.setHgap(8);
         raster.setVgap(8);
         raster.addRow(0, Formularbausteine.beschriftung("Konto"), Formularbausteine.erklaertesLabel("IBAN-Teil",
-                "Erste und letzte 4 Zeichen der IBAN, z. B. DE12…3456. Mehr speichert die App nie."));
+                "Erste und letzte 4 Zeichen der IBAN. Die App übernimmt sie aus deinen Kontoauszügen; mehr speichert sie nie."));
         int z = 1;
         java.util.Set<String> namen = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         namen.addAll(dienst.konten(profilId));
@@ -79,7 +79,7 @@ final class KontenFenster {
         Formularbausteine.feldBreite(neuIban, Formularbausteine.Feldbreite.MITTEL);
         neuName.textProperty().addListener((o, a, n) -> pruefen());
         raster.addRow(z, neuName, neuIban);
-        neuIban.setPromptText("DE12…3456");
+        neuIban.setPromptText("Erste und letzte 4 Zeichen");
         neuIban.textProperty().addListener((o, a, n) -> pruefen());
         Button abbrechen = new Button("Abbrechen");
         abbrechen.setOnAction(e -> schliessenFragen());
@@ -95,7 +95,8 @@ final class KontenFenster {
         HBox knoepfe = new HBox(8, speichern, abbrechen, neuPruefen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);
         VBox inhalt = new VBox(12, Formularbausteine.ueberschrift("Deine Konten"),
-                Formularbausteine.grauerText("Geld zwischen diesen Konten ist eine Umbuchung und zählt nicht als Einnahme oder Ausgabe."), raster, knoepfe);
+                Formularbausteine.grauerText("Geld zwischen diesen Konten ist eine Umbuchung und zählt nicht als Einnahme oder Ausgabe. "
+                        + "Den IBAN-Teil übernimmt die App beim Import aus dem Kontoauszug."), raster, knoepfe);
         inhalt.setPadding(new Insets(16));
         inhalt.setPrefWidth(520);
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
@@ -117,7 +118,7 @@ final class KontenFenster {
 
     private TextField ibanFeld(String wert) {
         TextField f = new TextField(wert == null ? "" : wert);
-        f.setPromptText("DE12…3456");
+        f.setPromptText("Kommt mit dem nächsten Kontoauszug"); // Runde 12: vorher „DE12…3456“, sah aus wie ein Wert
         Formularbausteine.feldBreite(f, Formularbausteine.Feldbreite.MITTEL); // Runde 10 (4.4)
         f.textProperty().addListener((o, a, n) -> pruefen());
         return f;

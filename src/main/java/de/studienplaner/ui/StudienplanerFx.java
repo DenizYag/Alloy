@@ -708,14 +708,12 @@ public class StudienplanerFx extends Application {
     }
 
     /**
-     * „✕“: Minimieren oder Beenden (Wunsch des Nutzers); das Schließen der Frage ändert nichts. Minimieren geht in die Taskleiste.
+     * „✕“: nur „Wirklich beenden?“ (Runde 12; minimieren geht über „−“). Ungespeicherte Änderungen fragt danach {@code darfVerlassen}
+     * über den {@code AenderungenDialog}; das Schließen der Frage ändert nichts.
      */
     private void beendenFragen() {
-        int wahl = Formularbausteine.zweiWege(de.studienplaner.service.ProduktivText.BEENDEN_TITEL, de.studienplaner.service.ProduktivText.X_FRAGE,
-                de.studienplaner.service.ProduktivText.MINIMIEREN, de.studienplaner.service.ProduktivText.BEENDEN);
-        if (wahl == 0 && hauptfenster != null) {
-            hauptfenster.setIconified(true);
-        } else if (wahl == 1) {
+        if (Formularbausteine.bestaetigen(de.studienplaner.service.ProduktivText.BEENDEN_TITEL, de.studienplaner.service.ProduktivText.BEENDEN_FRAGE,
+                de.studienplaner.service.ProduktivText.BEENDEN, de.studienplaner.service.ProduktivText.ABBRECHEN)) {
             beenden();
         }
     }

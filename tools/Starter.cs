@@ -13,6 +13,13 @@ static class Starter
     static void Main()
     {
         string ordner = AppDomain.CurrentDomain.BaseDirectory;
+        // Runde 12: das gebaute Programm Alloy\Alloy.exe (jpackage) startet Java im eigenen Prozess; der Task-Manager zeigt "Alloy".
+        string programm = Path.Combine(ordner, "Alloy", "Alloy.exe");
+        if (File.Exists(programm))
+        {
+            Process.Start(new ProcessStartInfo(programm) { WorkingDirectory = ordner, UseShellExecute = false });
+            return;
+        }
         string jar = Path.Combine(ordner, "app", "studienplaner.jar");
         if (!File.Exists(jar))
         {
@@ -25,7 +32,12 @@ static class Starter
             MessageBox.Show("Kein Java 21 gefunden. Bitte Java 21 installieren oder JAVA_HOME setzen.", "Alloy");
             return;
         }
-        var start = new ProcessStartInfo(java, "-jar \"" + jar + "\"")
+        // Runde 11: schneller Start: Klassenarchiv (falls gebaut; passt es nicht, startet Java ohne), schneller Compiler,
+        // Repositories erst bei Bedarf. Etwa 4 statt 9 Sekunden.
+        string archiv = Path.Combine(ordner, "app", "alloy.jsa");
+        string schnell = (File.Exists(archiv) ? "-XX:SharedArchiveFile=\"" + archiv + "\" -Xshare:auto " : "")
+                + "-XX:TieredStopAtLevel=1 -Dspring.data.jpa.repositories.bootstrap-mode=lazy ";
+        var start = new ProcessStartInfo(java, schnell + "-jar \"" + jar + "\"")
         {
             WorkingDirectory = ordner,
             UseShellExecute = false,

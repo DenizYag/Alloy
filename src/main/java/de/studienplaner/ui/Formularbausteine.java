@@ -136,29 +136,6 @@ final class Formularbausteine {
     }
 
     /**
-     * Frage mit zwei gleichwertigen Wegen (z. B. „Minimieren“ oder „Beenden“) ohne Abbrechen-Knopf: Das Schließen des Fensters ist der Abbruch.
-     *
-     * @return 0 oder 1 für den gewählten Weg, -1 beim Schließen
-     */
-    static int zweiWege(String titel, String text, String erster, String zweiter) {
-        ButtonType a = new ButtonType(erster, ButtonBar.ButtonData.OTHER);
-        ButtonType b = new ButtonType(zweiter, ButtonBar.ButtonData.OTHER);
-        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, a, b, ButtonType.CANCEL);
-        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        abfrage.setTitle(titel);
-        abfrage.setHeaderText(null);
-        // Ohne Abbruch-Knopf ließe sich das Fenster nicht schließen; er ist da, aber unsichtbar.
-        Node abbruch = abfrage.getDialogPane().lookupButton(ButtonType.CANCEL);
-        abbruch.setVisible(false);
-        abbruch.setManaged(false);
-        Button erste = (Button) abfrage.getDialogPane().lookupButton(a);
-        erste.setDefaultButton(true);
-        abfrage.setOnShown(event -> erste.requestFocus());
-        Optional<ButtonType> antwort = abfrage.showAndWait();
-        return antwort.map(t -> t == a ? 0 : t == b ? 1 : -1).orElse(-1);
-    }
-
-    /**
      * Kleiner Dialog mit einer Semester-Auswahl (nur die übergebenen, passenden Semester).
      *
      * @param beschriftung Text eines Semesters, z. B. "Semester 3 (WiSe)"

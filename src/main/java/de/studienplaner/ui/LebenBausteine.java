@@ -67,7 +67,12 @@ final class LebenBausteine {
 
     /** Wie oben, wahlweise ohne sichtbare Punkte (viele Werte, z. B. eine Prognose über Jahre). */
     static LineChart<Number, Number> linien(String achseY, Map<String, Map<LocalDate, Double>> linien, boolean punkte) {
-        java.util.TreeSet<LocalDate> tage = new java.util.TreeSet<>();
+        return linien(achseY, linien, punkte, List.of());
+    }
+
+    /** Runde 12: wie oben; die Zeitachse reicht mindestens über {@code rahmen} (z. B. den gewählten Zeitraum bis heute). */
+    static LineChart<Number, Number> linien(String achseY, Map<String, Map<LocalDate, Double>> linien, boolean punkte, List<LocalDate> rahmen) {
+        java.util.TreeSet<LocalDate> tage = new java.util.TreeSet<>(rahmen);
         linien.values().forEach(m -> tage.addAll(m.keySet()));
         LocalDate erster = tage.isEmpty() ? LocalDate.of(2026, 1, 1) : tage.first();
         DiagrammSkala.Zeitachse achse = DiagrammSkala.zeitachse(erster, tage.isEmpty() ? erster.plusDays(1) : tage.last());

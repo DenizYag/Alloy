@@ -19,4 +19,20 @@ public final class FensterText {
     public static String profile(int anzahl) {
         return "Gespeicherte Profile: " + anzahl;
     }
+
+    // Runde 11 (Prüfung 26.11.): Startkarte
+    public static final String UNTERTITEL = "Studium · Planung · Leben";
+    public static final String START_DATEN = "Daten werden geöffnet";
+    public static final String START_OBERFLAECHE = "Oberfläche wird vorbereitet";
+    public static final String START_FERTIG = "Fertig";
+
+    /** Prozent des Ladebalkens, „0 %“ bis „100 %“. */
+    public static String prozent(double anteil) {
+        return Math.round(Math.max(0, Math.min(1, anteil)) * 100) + " %";
+    }
+
+    /** Was gerade passiert: bis die Datenbank steht (Zwischenstand 0,75), dann der Aufbau der Oberfläche. */
+    public static String startStatus(double meilenstein, boolean fertig) {
+        return fertig ? START_FERTIG : meilenstein >= 0.75 ? START_OBERFLAECHE : START_DATEN;
+    }
 }

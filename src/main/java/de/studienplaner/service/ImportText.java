@@ -351,6 +351,10 @@ public final class ImportText {
     public static final String ZIEL_ERSETZEN_SATZ = "Löscht Bereiche, Module und Versuche dieses Profils und legt sie neu an.";
     public static final String ZIEL_ERGAENZEN = "Mit den Daten ergänzen";
     public static final String ZIEL_ERGAENZEN_SATZ = "Behält alles, was schon da ist, und fügt nur Neues hinzu.";
+    /** Runde 12 (R10-4): Profil ohne Bereiche, Module und Versuche: keine Wahl, nur dieser Hinweis. */
+    public static final String ZIEL_NEU_HINZU = "Neu hinzufügen";
+    public static final String ZIEL_NEU_HINZU_SATZ = "Dein Profil hat noch keine Studiumsdaten. Sie kommen neu dazu, "
+            + "und die Angaben aus dem Leistungskonto ergänzen die Stammdaten deines Profils.";
     public static final String ZIEL_KEIN_PROFIL = "Es gibt noch kein Profil. Lege ein neues Profil an.";
     public static final String PROFIL_NICHT_GEFUNDEN = "Dieses Profil gibt es nicht mehr.";
     /** Runde 10: Bezeichnung, wenn weder Profil noch Stine einen Studiengang nennen. */

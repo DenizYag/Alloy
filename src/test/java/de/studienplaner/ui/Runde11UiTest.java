@@ -115,4 +115,24 @@ class Runde11UiTest {
         }
         return summe;
     }
+
+    /** Runde 11 (Prüfung 26.11.): die Startkarte mit Prozent und Status, lesbar auf dunklem Desktop; Bild target/bilder/startkarte.png. */
+    @Test
+    void startkarteZeigtProzentUndIstLesbar() throws Exception {
+        java.util.List<String> probleme = new java.util.ArrayList<>();
+        ImportAblaufTest.imFx(() -> {
+            StartAnimation.Karte k = new StartAnimation.Karte();
+            k.stand(0.46, 0.8, false);
+            javafx.scene.Scene szene = new javafx.scene.Scene(k, StartAnimation.Karte.BREITE, StartAnimation.Karte.HOEHE,
+                    javafx.scene.paint.Color.web("#2B2B30"));
+            szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
+            k.applyCss();
+            k.layout();
+            assertThat(k.prozent.getText()).isEqualTo("46 %");
+            assertThat(k.status.getText()).isEqualTo(de.studienplaner.service.FensterText.START_OBERFLAECHE);
+            probleme.addAll(LesbarkeitPruefung.pruefeFenster("Startkarte", szene));
+            TabellenBild.speichern(k, "startkarte");
+        });
+        assertThat(probleme).isEmpty();
+    }
 }

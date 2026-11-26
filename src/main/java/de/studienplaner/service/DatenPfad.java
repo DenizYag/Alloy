@@ -182,11 +182,33 @@ public final class DatenPfad {
         try {
             var quelle = anker.getProtectionDomain().getCodeSource();
             if (quelle != null && quelle.getLocation() != null) {
-                return Path.of(quelle.getLocation().toURI());
+                return ausQuelle(quelle.getLocation().toURI());
             }
         } catch (URISyntaxException | RuntimeException unlesbar) {
             // fällt unten auf das Arbeitsverzeichnis zurück
         }
         return Path.of("").toAbsolutePath();
+    }
+
+    /**
+     * Runde 11 (Prüfung 26.11.): der Ort als Datei. Aus der gepackten App kommt „nested:/C:/…/app.jar/!BOOT-INF/classes/!/“ (Spring Boot)
+     * oder „jar:file:/C:/…/app.jar!/…“; gemeint ist die JAR-Datei. Sonst eine normale Datei-Adresse.
+     */
+    static Path ausQuelle(java.net.URI ort) {
+        String text = ort.toString();
+        if (text.startsWith("jar:")) {
+            text = text.substring(4);
+        }
+        if (text.startsWith("nested:")) {
+            text = "file:" + text.substring("nested:".length());
+        }
+        int innen = text.indexOf('!');
+        if (innen >= 0) {
+            text = text.substring(0, innen);
+        }
+        if (text.endsWith("/") && text.toLowerCase(java.util.Locale.ROOT).contains(".jar/")) {
+            text = text.substring(0, text.length() - 1);
+        }
+        return Path.of(java.net.URI.create(text));
     }
 }

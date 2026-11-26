@@ -2691,6 +2691,20 @@
     -fx-stroke-dash-array: 6 4;
 }
 
+/* Runde 12 (R11-6): „Gewicht“ breit unter dem schmalen „Mittel 7 Tage“ (vorher verschwand sie darunter); das Ziel kräftig gestrichelt */
+.gewicht-diagramm .default-color0.chart-series-line {
+    -fx-stroke-width: 4px;
+}
+
+.gewicht-diagramm .default-color1.chart-series-line {
+    -fx-stroke-width: 1.5px;
+}
+
+.gewicht-diagramm .default-color2.chart-series-line {
+    -fx-stroke-width: 3px;
+    -fx-stroke-dash-array: 10 6;
+}
+
 /* Runde 8: Vermögensaufbau ohne Rendite: „Eingezahlt“ (orange) liegt genau auf „Vermögen“ (blau); gestrichelt und das Blau breiter, so sind beide zu sehen */
 .vermoegen-diagramm .default-color0.chart-series-line {
     -fx-stroke-width: 4px;
@@ -3786,15 +3800,46 @@
     -fx-font-size: 11px;
 }
 
-/* Runde 10 (Teil 8): Startanimation (Preloader): durchsichtig, das Logo mit weichem Cyan-Schein */
+/* Runde 10 (Teil 8) / Runde 11: Startkarte (Preloader): durchsichtige Stage, darauf eine dunkle Karte mit Logo, Name, Status, Ladebalken */
 .start-wurzel {
     -fx-background-color: transparent;
 }
 
+.start-karte {
+    -fx-background-color: linear-gradient(to bottom, #1B1442, #0B0920);
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(94, 230, 242, 0.22);
+    -fx-border-radius: 16;
+    -fx-padding: 28 40 24 40;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 24, 0.2, 0, 6);
+}
+
+.start-name {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.start-untertitel {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.start-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.start-prozent {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-akzent;
+}
+
 /* Runde 10: Ladebalken unter der Startanimation (schmal, Cyan auf dunklem Glas) */
 .start-balken {
-    -fx-pref-height: 6px;
-    -fx-max-height: 6px;
+    -fx-pref-height: 4px;
+    -fx-max-height: 4px;
 }
 
 .start-balken > .track {
@@ -3807,7 +3852,7 @@
     -fx-background-color: -token-akzent;
     -fx-background-radius: 3;
     -fx-background-insets: 0;
-    -fx-padding: 3px;
+    -fx-padding: 2px;
 }
 
 .start-logo {
@@ -3917,6 +3962,20 @@
     -fx-text-fill: -token-text-auf-hell; /* nicht fett: alle Knopfarten gleich breit (KnopfBlasenOptikTest) */
 }
 
+/* Runde 12 (R10-2): Fokus, Hover und Druck bleiben Cyan mit dunkler Schrift (vorher dunkles Türkis aus dem hellen Design, 1,5 : 1);
+   der Fokus ist ein heller Ring */
+.button.hauptknopf:focused {
+    -fx-background-color: -token-text, -token-akzent;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+
+.button.hauptknopf:hover,
+.button.hauptknopf:armed {
+    -fx-background-color: -token-text, -token-akzent;
+    -fx-background-insets: 0, 1;
+}
+
 .text-input, .combo-box-base {
     -fx-background-color: #4A4373, -fx-control-inner-background; /* Runde 10: Feldgrund als Token, damit .fehlerfeld ihn rosa färbt */
     -fx-background-insets: 0, 1;
@@ -4009,7 +4068,7 @@
 .fenster-knopf, .fenster-knopf:focused {
     -fx-background-color: transparent;
     -fx-background-radius: 0;
-    -fx-text-fill: -token-text-grau;
+    -fx-text-fill: -token-akzent; /* Runde 12 (R11-1): − und ✕ im Cyan der App */
     -fx-font-size: 14px;
     -fx-min-width: 46px;
     -fx-pref-width: 46px;
@@ -4020,7 +4079,7 @@
 
 .fenster-knopf:hover {
     -fx-background-color: -token-hover;
-    -fx-text-fill: -token-text;
+    -fx-text-fill: -token-akzent;
 }
 
 .fenster-schliessen:hover {

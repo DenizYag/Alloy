@@ -966,6 +966,17 @@ public class LebenService {
      * Übernimmt die Buchungen eines Kontoauszugs in ein Konto: Ausgabe oder Einnahme nach dem Vorzeichen, Kategorie nach den Regeln
      * ({@link KontoauszugLeser#rubrik}), Text als Notiz. Schon importierte (gleicher Schlüssel im selben Konto) werden übersprungen.
      */
+    public ImportZahlen kontoauszugImportieren(Long profilId, String konto, KontoauszugLeser.Ergebnis auszug) {
+        // Runde 12 (R10-8): der IBAN-Teil des eigenen Kontos kommt aus dem Auszug, wenn das Konto noch keinen hat und kein anderes ihn trägt
+        String teil = auszug.eigenerIbanTeil();
+        String k = konto == null ? "" : konto.strip();
+        Map<String, String> teile = kontoIbanTeile(profilId);
+        if (teil != null && !k.isEmpty() && k.length() <= 60 && !teile.containsKey(k) && !teile.containsValue(teil)) {
+            merker.save(new de.studienplaner.model.FinanzMerker(profilId, de.studienplaner.model.FinanzMerker.KONTO_IBAN, k, teil));
+        }
+        return kontoauszugImportieren(profilId, konto, auszug.buchungen());
+    }
+
     public ImportZahlen kontoauszugImportieren(Long profilId, String konto, List<KontoauszugLeser.Buchung> liste) {
         String k = konto == null ? "" : konto.strip();
         if (k.isEmpty() || k.length() > 60) {

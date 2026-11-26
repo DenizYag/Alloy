@@ -23,8 +23,9 @@ final class SternenHimmel extends Pane {
 
     private static final Color OBEN = Color.web("#0B0920");
     private static final Color UNTEN = Color.web("#05040F");
-    private static final Color NEBEL_VIOLETT = Color.web("#6B44C8", 0.20);
-    private static final Color NEBEL_CYAN = Color.web("#5EE6F2", 0.07);
+    /** Runde 12 (R10-7): die Farben der Nebula (Violett, Magenta-Violett, Indigo, ein Hauch Cyan); die Deckkraft kommt aus {@link Sternenfeld#nebel}. */
+    private static final Color[] NEBEL = {Color.web("#6B44C8"), Color.web("#9B4FD9"), Color.web("#3D3BB5"), Color.web("#5EE6F2")};
+    private static final double[] NEBEL_ANTEIL = {1, 1, 1, 0.45};
     private static final long BILD_NS = 1_000_000_000L / 30;
 
     private final Canvas canvas;
@@ -99,18 +100,20 @@ final class SternenHimmel extends Pane {
         if (!mitSternen) {
             return;
         }
-        // zwei sehr dezente Nebel in den Farben des Logos, die langsam wandern
-        double w = sekunden * 0.02;
-        g.setFill(new RadialGradient(0, 0, b * (0.72 + 0.03 * Math.sin(w)), h * 0.28, b * 0.45, false, CycleMethod.NO_CYCLE,
-                new Stop(0, NEBEL_VIOLETT), new Stop(1, Color.TRANSPARENT)));
-        g.fillRect(0, 0, b, h);
-        g.setFill(new RadialGradient(0, 0, b * (0.18 + 0.03 * Math.cos(w)), h * 0.82, b * 0.4, false, CycleMethod.NO_CYCLE,
-                new Stop(0, NEBEL_CYAN), new Stop(1, Color.TRANSPARENT)));
-        g.fillRect(0, 0, b, h);
+        // Runde 12 (R10-7): violette Nebula als langsame Explosion; je Wolke nur ihr Quadrat füllen (spart Rechenzeit)
+        for (Sternenfeld.Nebel n : Sternenfeld.nebel(sekunden, b, h)) {
+            Color farbe = NEBEL[n.farbe()];
+            double deck = n.deckkraft() * NEBEL_ANTEIL[n.farbe()];
+            g.setFill(new RadialGradient(0, 0, n.x(), n.y(), n.radius(), false, CycleMethod.NO_CYCLE,
+                    new Stop(0, Color.color(farbe.getRed(), farbe.getGreen(), farbe.getBlue(), deck)),
+                    new Stop(0.55, Color.color(farbe.getRed(), farbe.getGreen(), farbe.getBlue(), deck * 0.55)), new Stop(1, Color.TRANSPARENT)));
+            g.fillRect(n.x() - n.radius(), n.y() - n.radius(), 2 * n.radius(), 2 * n.radius());
+        }
         for (Sternenfeld.Stern s : sterne) {
             g.setFill(Color.gray(1, Sternenfeld.helligkeit(s, sekunden)));
             double x = Sternenfeld.x(s, sekunden, b);
-            g.fillOval(x - s.radius(), s.y() - s.radius(), 2 * s.radius(), 2 * s.radius());
+            double y = Sternenfeld.y(s, sekunden, h);
+            g.fillOval(x - s.radius(), y - s.radius(), 2 * s.radius(), 2 * s.radius());
         }
     }
 

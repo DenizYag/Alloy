@@ -458,7 +458,10 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
         // Beim Ergänzen: Hat das Profil schon Bereiche mit nötigen LP, steht ein Satz, was bei Abweichungen zu tun ist.
         zielBereicheHinweis = text(ImportText.zielBereicheHinweis(),"optionen-erklaerung");
         Node profilFeld = KalenderFormular.feld(ImportText.ZIEL_PROFIL, zielProfilWahl);
-        VBox bestehendInhalt = new VBox(10, profilFeld, ergaenzenBox, ersetzenBox, zielBereicheHinweis);
+        // Runde 12 (R10-4): ein Profil ohne Studiumsdaten bekommt statt der Wahl nur „Neu hinzufügen“ (importiert wird wie beim Ergänzen)
+        Label neuHinzuTitel = new Label(ImportText.ZIEL_NEU_HINZU);
+        VBox neuHinzuBox = new VBox(2, neuHinzuTitel, text(ImportText.ZIEL_NEU_HINZU_SATZ, "optionen-erklaerung"));
+        VBox bestehendInhalt = new VBox(10, profilFeld, ergaenzenBox, ersetzenBox, neuHinzuBox, zielBereicheHinweis);
         VBox karteBestehend = new VBox(10, zielBestehendWahl, bestehendInhalt);
         karteBestehend.getStyleClass().addAll("karte", "import-ziel-karte");
         if (nurAktuelles) {
@@ -486,6 +489,14 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
             karteBestehend.getStyleClass().remove("import-ziel-aktiv");
             (b ? karteBestehend : karteNeu).getStyleClass().add("import-ziel-aktiv");
             ProfilKurz gewaehlt = zielProfilWahl.getValue();
+            boolean leer = b && gewaehlt != null && ziele.folgen(gewaehlt.id()).leer();
+            if (leer && !zielErgaenzenWahl.isSelected()) {
+                zielErgaenzenWahl.setSelected(true); // löst abgleichen erneut aus
+                return;
+            }
+            Formularbausteine.sichtbar(ergaenzenBox, !leer);
+            Formularbausteine.sichtbar(ersetzenBox, !leer);
+            Formularbausteine.sichtbar(neuHinzuBox, leer);
             boolean hinweisZeigen = b && zielErgaenzenWahl.isSelected() && gewaehlt != null && ziele.hatBereichsLp(gewaehlt.id());
             zielBereicheHinweis.setVisible(hinweisZeigen);
             zielBereicheHinweis.setManaged(hinweisZeigen);

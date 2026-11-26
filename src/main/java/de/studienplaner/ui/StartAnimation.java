@@ -1,40 +1,48 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
 import de.studienplaner.service.StartAblauf;
 import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
+import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
+import javafx.animation.SequentialTransition;
+import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
 import javafx.application.Preloader;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.image.Image;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.util.Duration;
 
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.prefs.Preferences;
 
 /**
- * Runde 10 (Teil 8): die Startanimation. Ein Preloader: JavaFX zeigt ihn, während {@code StudienplanerFx.init} Spring startet, in einer
- * durchsichtigen, rahmenlosen Stage. Mit einer Bildfolge unter {@code /start/bild-000.png …} spielt sie diese ab (Regeln in
- * {@link StartAblauf}); ohne Bildfolge zeigt sie das App-Symbol, das weich heranwächst. Ein Klick überspringt; ist die App fertig, blendet
- * sie aus. Ob sie läuft, steht vor dem Start noch nicht in der Datenbank: die App merkt sich die Option „Animationen“ beim Beenden
- * ({@link #merken}). Aus heißt: gar keine Startanimation.
+ * Die Startanimation (Preloader): JavaFX zeigt sie, während {@code StudienplanerFx.init} Spring startet, in einer durchsichtigen, rahmenlosen
+ * Stage. Runde 11 (Prüfung 26.11.): eine ruhige Startkarte statt der Video-Bildfolge: das Logo blendet mit leichtem Cyan-Schein ein, darunter
+ * „Alloy“, ein schmaler Ladebalken mit Prozent und was gerade passiert. Der Balken schätzt aus der Dauer des letzten Starts
+ * ({@link StartAblauf#fortschritt}); ist das Fenster da, springt er auf 100 % und die Karte blendet aus. Ein Klick überspringt. Ob sie läuft,
+ * steht vor dem Start noch nicht in der Datenbank: die App merkt sich die Option „Animationen“ beim Beenden ({@link #merken}).
  */
 public final class StartAnimation extends Preloader {
 
     private static final String MERKER = "startanimation";
     private static final String DAUER = "startdauer";
     private Stage stage;
-    private AnimationTimer takt;
-    // Runde 10: Ladebalken; geschätzt aus der Dauer des letzten Starts, Zwischenstände der App ziehen ihn nach vorn
-    private final javafx.scene.control.ProgressBar balken = new javafx.scene.control.ProgressBar(0);
+    private Karte karte;
     private AnimationTimer balkenTakt;
     private long anfangMs;
     private volatile double meilenstein;
@@ -73,37 +81,84 @@ public final class StartAnimation extends Preloader {
         }
     }
 
-    /** Die Bildfolge aus den Ressourcen (JPEG, aus Alloy_Start_Animation.mp4 gekürzt); leer, wenn es keine gibt. */
-    static List<Image> bildfolge() {
-        List<Image> bilder = new ArrayList<>();
-        for (int i = 0; i < 300; i++) {
-            InputStream in = StartAnimation.class.getResourceAsStream(String.format("/start/bild-%03d.jpg", i));
-            if (in == null) {
-                break;
-            }
-            bilder.add(new Image(in));
-        }
-        return bilder;
-    }
+    /** Die Startkarte: Logo, Name, Untertitel, Status und Prozent, Ladebalken. Farben und Maße nur aus studienplaner.css. */
+    static final class Karte extends StackPane {
 
-    /** Die Kachel-Maske je Bild (x, y, Seite, Radius in Pixeln des Bildes): außerhalb der Kachel ist die Startanimation durchsichtig. */
-    static List<double[]> masken() {
-        List<double[]> m = new ArrayList<>();
-        try (InputStream in = StartAnimation.class.getResourceAsStream("/start/masken.txt")) {
-            if (in == null) {
-                return m;
-            }
-            for (String zeile : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
-                if (zeile.isBlank() || zeile.startsWith("#")) {
-                    continue;
-                }
-                String[] t = zeile.trim().split("\\s+");
-                m.add(new double[] {Double.parseDouble(t[0]), Double.parseDouble(t[1]), Double.parseDouble(t[2]), Double.parseDouble(t[3])});
-            }
-        } catch (java.io.IOException | RuntimeException unlesbar) {
-            m.clear();
+        static final double BREITE = 440;
+        static final double HOEHE = 340;
+        final ImageView logo = new ImageView(AppSymbol.fx(256));
+        final ProgressBar balken = new ProgressBar(0);
+        final Label status = new Label(FensterText.START_DATEN);
+        final Label prozent = new Label(FensterText.prozent(0));
+        private final VBox texte;
+        private Timeline atmen;
+
+        Karte() {
+            logo.setFitWidth(96);
+            logo.setPreserveRatio(true);
+            logo.setSmooth(true);
+            logo.getStyleClass().add("start-logo");
+            Label name = new Label(FensterText.NAME);
+            name.getStyleClass().add("start-name");
+            Label untertitel = new Label(FensterText.UNTERTITEL);
+            untertitel.getStyleClass().add("start-untertitel");
+            status.getStyleClass().add("start-status");
+            prozent.getStyleClass().add("start-prozent");
+            Region luecke = new Region();
+            HBox.setHgrow(luecke, Priority.ALWAYS);
+            HBox zeile = new HBox(8, status, luecke, prozent);
+            zeile.setAlignment(Pos.CENTER_LEFT);
+            balken.getStyleClass().add("start-balken");
+            balken.setMaxWidth(Double.MAX_VALUE);
+            balken.setMouseTransparent(true);
+            VBox unten = new VBox(8, zeile, balken);
+            unten.setMaxWidth(320);
+            texte = new VBox(2, name, untertitel);
+            texte.setAlignment(Pos.CENTER);
+            VBox inhalt = new VBox(14, logo, texte, unten);
+            inhalt.setAlignment(Pos.CENTER);
+            inhalt.getStyleClass().add("start-karte");
+            inhalt.setMaxSize(BREITE - 48, HOEHE - 48);
+            getChildren().add(inhalt);
+            getStyleClass().add("start-wurzel");
         }
-        return m;
+
+        /** Stand des Balkens (0 bis 1) mit Prozent und Status. */
+        void stand(double anteil, double meilenstein, boolean fertig) {
+            balken.setProgress(anteil);
+            prozent.setText(FensterText.prozent(anteil));
+            status.setText(FensterText.startStatus(meilenstein, fertig));
+        }
+
+        /** Auftritt: Logo wächst weich heran und blendet ein, danach die Texte; das Leuchten atmet ruhig. */
+        void auftreten() {
+            logo.setOpacity(0);
+            texte.setOpacity(0);
+            ScaleTransition gross = new ScaleTransition(Duration.millis(600), logo);
+            gross.setFromX(0.86);
+            gross.setFromY(0.86);
+            gross.setToX(1);
+            gross.setToY(1);
+            gross.setInterpolator(Interpolator.EASE_OUT);
+            FadeTransition logoEin = new FadeTransition(Duration.millis(500), logo);
+            logoEin.setToValue(1);
+            FadeTransition texteEin = new FadeTransition(Duration.millis(400), texte);
+            texteEin.setToValue(1);
+            new SequentialTransition(new ParallelTransition(gross, logoEin), texteEin).play();
+            if (logo.getEffect() instanceof DropShadow schein) {
+                atmen = new Timeline(new KeyFrame(Duration.ZERO, new KeyValue(schein.radiusProperty(), 24, Interpolator.EASE_BOTH)),
+                        new KeyFrame(Duration.millis(1600), new KeyValue(schein.radiusProperty(), 40, Interpolator.EASE_BOTH)));
+                atmen.setAutoReverse(true);
+                atmen.setCycleCount(Timeline.INDEFINITE);
+                atmen.play();
+            }
+        }
+
+        void anhalten() {
+            if (atmen != null) {
+                atmen.stop();
+            }
+        }
     }
 
     @Override
@@ -114,65 +169,25 @@ public final class StartAnimation extends Preloader {
         stage = primary;
         stage.initStyle(StageStyle.TRANSPARENT);
         stage.getIcons().setAll(AppSymbol.fenster());
-        stage.setTitle(de.studienplaner.service.FensterText.NAME); // Taskleiste schon während des Starts „Alloy“
-        ImageView bild = new ImageView();
-        bild.setPreserveRatio(true);
-        balken.getStyleClass().add("start-balken");
-        balken.setPrefWidth(220);
-        balken.setMouseTransparent(true);
-        StackPane.setAlignment(balken, javafx.geometry.Pos.BOTTOM_CENTER);
-        StackPane.setMargin(balken, new javafx.geometry.Insets(0, 0, 28, 0));
-        StackPane wurzel = new StackPane(bild, balken);
-        wurzel.getStyleClass().add("start-wurzel");
+        stage.setTitle(FensterText.NAME); // Taskleiste schon während des Starts „Alloy“
+        karte = new Karte();
         anfangMs = System.currentTimeMillis();
         long erwartet = letzteDauer();
         balkenTakt = new AnimationTimer() {
             @Override
             public void handle(long jetzt) {
-                balken.setProgress(StartAblauf.fortschritt(System.currentTimeMillis() - anfangMs, erwartet, meilenstein));
+                karte.stand(StartAblauf.fortschritt(System.currentTimeMillis() - anfangMs, erwartet, meilenstein), meilenstein, false);
             }
         };
         balkenTakt.start();
-        Scene szene = new Scene(wurzel, 420, 420, Color.TRANSPARENT);
+        Scene szene = new Scene(karte, Karte.BREITE, Karte.HOEHE, Color.TRANSPARENT);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         stage.setScene(szene);
-        szene.setOnMouseClicked(e -> stage.hide()); // ein Klick überspringt
-        List<Image> bilder = bildfolge();
-        if (bilder.isEmpty()) {
-            bild.setImage(AppSymbol.fx(256));
-            bild.getStyleClass().add("start-logo");
-            bild.setOpacity(0);
-            ScaleTransition gross = new ScaleTransition(Duration.millis(900), bild);
-            gross.setFromX(0.6);
-            gross.setFromY(0.6);
-            gross.setToX(1);
-            gross.setToY(1);
-            FadeTransition sichtbar = new FadeTransition(Duration.millis(700), bild);
-            sichtbar.setToValue(1);
-            new ParallelTransition(gross, sichtbar).play();
-        } else {
-            List<double[]> masken = masken();
-            javafx.scene.shape.Rectangle form = new javafx.scene.shape.Rectangle();
-            bild.setClip(form);
-            long anfang = System.nanoTime();
-            takt = new AnimationTimer() {
-                @Override
-                public void handle(long jetzt) {
-                    int i = StartAblauf.bild((jetzt - anfang) / 1_000_000, bilder.size(), StartAblauf.SCHLEIFE_AB);
-                    bild.setImage(bilder.get(i));
-                    if (i < masken.size()) {
-                        double[] m = masken.get(i);
-                        form.setX(m[0]);
-                        form.setY(m[1]);
-                        form.setWidth(m[2]);
-                        form.setHeight(m[2]);
-                        form.setArcWidth(2 * m[3]);
-                        form.setArcHeight(2 * m[3]);
-                    }
-                }
-            };
-            takt.start();
-        }
+        szene.setOnMouseClicked(e -> {
+            karte.anhalten();
+            stage.hide(); // ein Klick überspringt
+        });
+        karte.auftreten();
         stage.centerOnScreen();
         stage.show();
     }
@@ -191,7 +206,7 @@ public final class StartAnimation extends Preloader {
                 if (balkenTakt != null) {
                     balkenTakt.stop();
                 }
-                balken.setProgress(1);
+                karte.stand(1, meilenstein, true);
             }
             ausblenden();
         }
@@ -214,12 +229,10 @@ public final class StartAnimation extends Preloader {
         FadeTransition aus = new FadeTransition(Duration.millis(StartAblauf.AUSBLENDEN_MS), stage.getScene().getRoot());
         aus.setToValue(0);
         aus.setOnFinished(e -> {
-            if (takt != null) {
-                takt.stop();
-            }
             if (balkenTakt != null) {
                 balkenTakt.stop();
             }
+            karte.anhalten();
             stage.hide();
         });
         aus.play();

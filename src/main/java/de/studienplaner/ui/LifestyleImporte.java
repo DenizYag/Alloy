@@ -141,7 +141,7 @@ final class LifestyleImporte {
         if (ziel.isEmpty()) {
             return Optional.empty();
         }
-        LebenService.ImportZahlen z = dienst.kontoauszugImportieren(profilId, ziel.get(), e.buchungen());
+        LebenService.ImportZahlen z = dienst.kontoauszugImportieren(profilId, ziel.get(), e);
         return Optional.of(new Konto(z.neu() + " Buchungen übernommen" + (z.doppelt() > 0 ? ", " + z.doppelt() + " schon vorhanden" : "")
                 + (e.uebersprungen() > 0 ? ", " + e.uebersprungen() + " Zeilen nicht lesbar." : "."), ziel.get().strip(), bis));
     }

@@ -111,4 +111,21 @@ class DatenPfadTest {
             }
         }
     }
+
+    /**
+     * Runde 11 (Prüfung 26.11.): Aus der gepackten App (Alloy.exe, Spring-Boot-JAR) meldet Java den Ort als „nested:“-Adresse. Daraus wurde
+     * „/data“ (C:\data) statt des Ordners neben dem Programm: die App zeigte keine Profile. Der Ort ist die JAR-Datei selbst.
+     */
+    @Test
+    void ausDerGepacktenJarIstDerOrtDieJarDatei(@TempDir Path ordner) throws Exception {
+        Path jar = Files.createDirectories(ordner.resolve("app")).resolve("studienplaner.jar");
+        Files.writeString(ordner.resolve("pom.xml"), "<project/>");
+        String datei = jar.toUri().getRawPath(); // "/C:/…/app/studienplaner.jar"
+        assertThat(DatenPfad.ausQuelle(java.net.URI.create("nested:" + datei + "/!BOOT-INF/classes/!/"))).isEqualTo(jar);
+        assertThat(DatenPfad.ausQuelle(java.net.URI.create("jar:file:" + datei + "!/BOOT-INF/classes!/"))).isEqualTo(jar);
+        assertThat(DatenPfad.ausQuelle(ordner.toUri())).isEqualTo(ordner);
+        // daraus der Datenordner wie beim Start aus IntelliJ: neben der pom.xml
+        assertThat(DatenPfad.bestimme(DatenPfad.ausQuelle(java.net.URI.create("nested:" + datei + "/!BOOT-INF/classes/!/")), null)
+                .datenordner()).isEqualTo(ordner.resolve("data").toAbsolutePath().normalize());
+    }
 }

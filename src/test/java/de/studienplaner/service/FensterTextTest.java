@@ -27,4 +27,15 @@ class FensterTextTest {
         String fx = Files.readString(Path.of("src/main/java/de/studienplaner/ui/StudienplanerFx.java"));
         assertThat(fx).contains("stage.setTitle(FensterText.NAME)").doesNotContain("setTitle(\"Studienplaner\")");
     }
+
+    /** Runde 11 (Prüfung 26.11.): Prozent und Status der Startkarte. */
+    @Test
+    void startkarteZeigtProzentUndWasGeradePassiert() {
+        assertThat(FensterText.prozent(0)).isEqualTo("0 %");
+        assertThat(FensterText.prozent(0.456)).isEqualTo("46 %");
+        assertThat(FensterText.prozent(1.2)).isEqualTo("100 %");
+        assertThat(FensterText.startStatus(0, false)).isEqualTo(FensterText.START_DATEN);
+        assertThat(FensterText.startStatus(0.75, false)).isEqualTo(FensterText.START_OBERFLAECHE);
+        assertThat(FensterText.startStatus(0.75, true)).isEqualTo(FensterText.START_FERTIG);
+    }
 }

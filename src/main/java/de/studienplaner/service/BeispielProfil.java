@@ -403,6 +403,10 @@ public class BeispielProfil {
             leben.satzSpeichern(pid, tag, "Beispiel-Bankdrücken", 45 + fortschritt * 1.25, 8, 3, 45);
             leben.gewichtSpeichern(pid, null, tag, 78.0 - fortschritt * 0.3);
         }
+        // Runde 12 (R11-6): die letzte Woche täglich, damit der Standard-Zeitraum „Woche“ einen Verlauf zeigt (75,8 bis 75,2 kg)
+        for (int d = 6; d >= 0; d--) {
+            leben.gewichtSpeichern(pid, null, heute.minusDays(d), 75.2 + d * 0.1);
+        }
     }
 
     /** Runde 9 (6e): ein gezeichnetes Profilbild (kein Foto) und erfundene Stammdaten, passend zu allen Bereichen (alle an). */

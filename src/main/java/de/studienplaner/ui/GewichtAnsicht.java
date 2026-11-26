@@ -44,6 +44,8 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
     private final Label hinweis = new Label();
     private final TableView<GewichtZeile> tabelle = new TableView<>();
     private final VBox links = new VBox(12);
+    /** Runde 12 (R11-6): Zeitraum des Diagramms, Standard Woche. */
+    private final javafx.scene.control.ComboBox<de.studienplaner.service.GewichtZeitraum> zeitraum = new javafx.scene.control.ComboBox<>();
     private Formularbausteine.GrundKnopf speichern;
     private Long bearbeitet;
     private String ausgang = "";
@@ -60,7 +62,25 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         appleFeld = apple;
         javafx.scene.layout.Region luecke = new javafx.scene.layout.Region();
         javafx.scene.layout.HBox.setHgrow(luecke, javafx.scene.layout.Priority.ALWAYS);
-        javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf("Gewicht", LebenBausteine.keineBeratung()), luecke);
+        zeitraum.getItems().setAll(de.studienplaner.service.GewichtZeitraum.values());
+        zeitraum.setValue(de.studienplaner.service.GewichtZeitraum.STANDARD);
+        zeitraum.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(de.studienplaner.service.GewichtZeitraum z) {
+                return z == null ? "" : z.titel();
+            }
+
+            @Override
+            public de.studienplaner.service.GewichtZeitraum fromString(String text) {
+                return zeitraum.getValue();
+            }
+        });
+        zeitraum.valueProperty().addListener((o, alt, neu) -> neuLaden());
+        Label zeitraumTitel = new Label("Zeitraum");
+        zeitraumTitel.setLabelFor(zeitraum);
+        javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf("Gewicht", LebenBausteine.keineBeratung()), luecke,
+                zeitraumTitel, zeitraum);
+        oben.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         setTop(oben);
         setCenter(links);
         setRight(LebenBausteine.rechtsMitAblage(apple, rechts()));
@@ -211,29 +231,53 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
         stat.add(new String[] {"Aktuell", LebenRechnung.zahl(s.aktuell(), 1) + " kg"});
         stat.add(LebenBausteine.veraenderung("Veränderung 7 Tage", s.veraenderung7(), "kg"));
         stat.add(LebenBausteine.veraenderung("Veränderung 30 Tage", s.veraenderung30(), "kg"));
+        // Runde 12 (R11-6): nur der gewählte Zeitraum bis heute; das Mittel 7 Tage rechnet weiter mit allen Einträgen
+        de.studienplaner.service.GewichtZeitraum z = zeitraum.getValue();
+        LocalDate heute = dienst.heute();
+        List<LebenRechnung.Gewicht> gezeigt = z.im(liste, heute);
+        if (gezeigt.isEmpty()) {
+            links.getChildren().addAll(LebenBausteine.statistik(stat),
+                    Formularbausteine.grauerText("Im Zeitraum „" + z.titel() + "“ gibt es keinen Eintrag. Wähle oben einen längeren Zeitraum."));
+            ausgang = stand();
+            return;
+        }
         Map<LocalDate, Double> werte = new LinkedHashMap<>();
         Map<LocalDate, Double> mittel = new LinkedHashMap<>();
         Map<LocalDate, Double> zielLinie = new LinkedHashMap<>();
         Optional<Double> zielKg = dienst.zielgewicht(profilId);
-        for (LebenRechnung.Gewicht g : liste) {
+        for (LebenRechnung.Gewicht g : gezeigt) {
             werte.put(g.datum(), g.kg());
             LebenRechnung.mittel7(liste, g.datum()).ifPresent(m -> mittel.put(g.datum(), m));
-            zielKg.ifPresent(z -> zielLinie.put(g.datum(), z));
         }
+        zielKg.ifPresent(ziel -> {
+            zielLinie.put(z.ab(heute), ziel);
+            zielLinie.put(heute, ziel);
+        });
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
         linien.put("Gewicht", werte);
         linien.put("Mittel 7 Tage", mittel);
         if (zielKg.isPresent()) {
             linien.put("Ziel", zielLinie);
         }
-        javafx.scene.chart.LineChart<Number, Number> diagramm = LebenBausteine.linien("kg", linien);
-        JetztMarke.zeitraum(diagramm, dienst.heute(), dienst.heute());
+        javafx.scene.chart.LineChart<Number, Number> diagramm = LebenBausteine.linien("kg", linien, true, List.of(z.ab(heute), heute));
+        diagramm.getStyleClass().add("gewicht-diagramm");
+        // beim Hover über einen Tag: dazu das Mittel des ganzen gezeigten Abschnitts
+        z.mittel(liste, heute).ifPresent(m -> diagramm.getData().get(0).getData().forEach(d -> {
+            if (d.getNode() != null && d.getNode().getProperties().get(DiagrammZeiger.TEXT) instanceof java.util.function.Supplier<?> alt) {
+                d.getNode().getProperties().put(DiagrammZeiger.TEXT, (java.util.function.Supplier<String>) () -> alt.get() + "\n" + z.mittelZeile(m));
+            }
+        }));
+        JetztMarke.zeitraum(diagramm, heute, heute);
         VBox.setVgrow(diagramm, Priority.ALWAYS);
         links.getChildren().addAll(LebenBausteine.statistik(stat), diagramm);
         ausgang = stand();
     }
 
     // ---------- Tests
+
+    javafx.scene.control.ComboBox<de.studienplaner.service.GewichtZeitraum> zeitraumFuerTest() {
+        return zeitraum;
+    }
 
     TextField kgFuerTest() {
         return kg;
