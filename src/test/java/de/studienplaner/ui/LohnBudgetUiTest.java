@@ -212,12 +212,14 @@ class LohnBudgetUiTest {
             assertThat(d.alleFuerTest().isSelected()).isFalse();
             d.alleFuerTest().fire();
             assertThat(d.zeilenFuerTest()).allMatch(z -> z.gewaehlt);
-            assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 162,00 € von 108,00 €");
+            assertThat(d.summeFuerTest().getText()).isEqualTo(de.studienplaner.service.LohnBudgetText.summe(
+                    new java.math.BigDecimal("54.00").multiply(java.math.BigDecimal.valueOf(d.zeilenFuerTest().size())), new java.math.BigDecimal("108.00")));
             d.alleFuerTest().fire();
             assertThat(d.uebernehmenFuerTest().isDisabled()).as("ohne Wahl kein Übernehmen").isTrue();
-            d.hakenSetzenFuerTest(1, true);
+            int n = d.zeilenFuerTest().size(); // die vorgewählten sind die zwei ältesten, ganz unten
+            d.hakenSetzenFuerTest(n - 1, true);
             assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 54,00 € von 108,00 €");
-            d.hakenSetzenFuerTest(2, true);
+            d.hakenSetzenFuerTest(n - 2, true);
             assertThat(d.alleFuerTest().isSelected()).isFalse();
             assertThat(d.antwortFuerTest(LohnAbgleichDialog.Art.NICHT_JETZT).gewaehlt()).isEmpty();
             LohnAbgleichDialog.Antwort a = d.antwortFuerTest(LohnAbgleichDialog.Art.UEBERNEHMEN);
@@ -237,7 +239,7 @@ class LohnBudgetUiTest {
         Long p = beispiel.anlegenMitFinanzen().profilId();
         Long gehalt = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielhilfskraft")).findFirst().orElseThrow().id();
         List<de.studienplaner.service.LebenRechnung.Buchung> eingaenge = leben.buchungen(p).stream()
-                .filter(b -> b.einnahme() && LohnAbgleich.KATEGORIE.equals(b.rubrik())).toList();
+                .filter(b -> b.einnahme() && LohnAbgleich.KATEGORIE.equals(b.rubrik()) && b.notiz().startsWith("Gehalt")).toList();
         de.studienplaner.service.LebenRechnung.Buchung miete = leben.buchungen(p).stream().filter(b -> "Miete".equals(b.rubrik())).findFirst().orElseThrow();
         assertThat(eingaenge).hasSize(2);
         imFx(() -> {

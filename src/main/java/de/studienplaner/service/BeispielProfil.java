@@ -117,6 +117,7 @@ public class BeispielProfil {
     public synchronized Ergebnis anlegenMitFinanzen() {
         Ergebnis e = anlegen();
         finanzen();
+        lohnAbgleich();
         profilUndStammdaten();
         training();
         return e;
@@ -439,6 +440,35 @@ public class BeispielProfil {
         w.setAbrufZeit(heute.atTime(8, 0));
         w.setAbrufStatus("OK");
         wuensche.save(w);
+    }
+
+    /** Runde 13c: Text der Café-Einnahme (erfunden); der Absender „Café Beispiel“ ist der, den die App für das Job-Profil lernt. */
+    public static final String CAFE_LOHN_TEXT = "Café Beispiel Lohnabrechnung";
+
+    /**
+     * Runde 13c: Den Lohn-Abgleich ausprobieren. Die letzten drei Café-Einsätze des vorletzten Monats sind gearbeitet, aber noch nicht bezahlt (die
+     * zwei älteren Abgeschickt, der jüngste Fertig); am 10. des Vormonats kam eine Einnahme „Job“ vom Café über genau zwei davon (2 × 54 € =
+     * 108 €), noch ohne Job-Profil. Wer ihr das Job-Profil „Beispielcafé“ gibt, bekommt die zwei Abgeschickten vorgeschlagen. Der 10. liegt vor der
+     * neuesten Buchung (12.), damit die Finanzseite wie bisher beim Vormonat öffnet ({@link FinanzMuster#stand}).
+     */
+    private void lohnAbgleich() {
+        Long cafe = jobService.jobsListe(pid).stream().filter(j -> j.name().equals("Beispielcafé")).findFirst().orElseThrow().id();
+        java.time.YearMonth vormonat = java.time.YearMonth.from(heute).minusMonths(1);
+        LocalDate eingang = vormonat.atDay(10);
+        List<JobService.TerminZeile> einsaetze = jobService.termineImMonat(pid, vormonat.minusMonths(1), JobFilter.job(cafe)).stream()
+                .filter(z -> !z.monatsZeile()).sorted(java.util.Comparator.comparing(JobService.TerminZeile::datum)).toList();
+        List<JobService.TerminZeile> letzte = einsaetze.subList(Math.max(0, einsaetze.size() - 3), einsaetze.size());
+        BigDecimal summe = BigDecimal.ZERO;
+        for (int i = 0; i < letzte.size(); i++) {
+            JobService.TerminZeile z = letzte.get(i);
+            boolean abgeschickt = i < 2;
+            jobService.statusMitDatenSetzen(z.eintragId(), z.ursprung(), abgeschickt ? de.studienplaner.model.ArbeitStatus.ABGESCHICKT
+                    : de.studienplaner.model.ArbeitStatus.FERTIG, new StatusDaten(z.datum(), abgeschickt ? z.datum().plusDays(1) : null, null));
+            if (abgeschickt) {
+                summe = summe.add(z.verdienst());
+            }
+        }
+        buchung(GIROKONTO, eingang, summe.toPlainString(), true, LohnAbgleich.KATEGORIE, CAFE_LOHN_TEXT);
     }
 
     private void buchung(String konto, LocalDate tag, String betrag, boolean einnahme, String kategorie, String text) {
