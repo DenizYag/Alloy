@@ -62,6 +62,14 @@ class LohnZuordnungServiceTest {
         return jobs.jobsListe(profil).stream().filter(j -> j.name().equals(name)).findFirst().orElseThrow().id();
     }
 
+    /** Runde 13c: Die ersten {@code n} Café-Einsätze im Oktober als Fertig markieren (gearbeitet, noch nicht bezahlt). */
+    private List<JobService.TerminZeile> oktoberFertig(int n) {
+        List<JobService.TerminZeile> zeilen = jobs.termineImMonat(profil, YearMonth.of(2026, 10), JobFilter.job(job("Beispielcafé"))).stream()
+                .filter(z -> !z.monatsZeile()).limit(n).toList();
+        zeilen.forEach(z -> jobs.statusMitDatenSetzen(z.eintragId(), z.ursprung(), ArbeitStatus.FERTIG, new StatusDaten(z.datum(), null, null)));
+        return zeilen;
+    }
+
     private Long lohnEingang(LocalDate tag, String betrag) {
         return dienst.buchungSpeichern(profil, null, tag, new BigDecimal(betrag), true, LohnAbgleich.KATEGORIE, CAFE_TEXT, false);
     }
@@ -70,6 +78,7 @@ class LohnZuordnungServiceTest {
     void lohnZuordnenSchlaegtDieOffenenPostenVorUndUebernehmenSetztErhaltenMitDemBuchungsdatum() {
         Long cafe = job("Beispielcafé");
         LocalDate tag = LocalDate.of(2026, 11, 10);
+        oktoberFertig(3);
         Long id = lohnEingang(tag, "108.00");
 
         dienst.jobZuordnen(profil, id, cafe);
@@ -77,7 +86,7 @@ class LohnZuordnungServiceTest {
         assertThat(dienst.jobVon(profil, id)).isEqualTo(cafe);
         assertThat(dienst.lohnOffen(profil)).containsExactly(id);
         LohnTeilsumme.Vorschlag v = dienst.lohnVorschlag(profil, id).orElseThrow();
-        assertThat(v.offen()).hasSizeGreaterThan(2).allSatisfy(p -> {
+        assertThat(v.offen()).hasSize(3).allSatisfy(p -> {
             assertThat(p.betrag()).isEqualByComparingTo("54.00");
             assertThat(p.datum()).isBeforeOrEqualTo(tag);
         });
@@ -97,6 +106,7 @@ class LohnZuordnungServiceTest {
 
     @Test
     void ohnePassendeTeilmengeIstNichtsVorgewaehltUndGehoertNichtDazuBeendetDieFrage() {
+        oktoberFertig(2);
         Long id = lohnEingang(LocalDate.of(2026, 11, 10), "30.00");
         dienst.jobZuordnen(profil, id, job("Beispielcafé"));
 
@@ -109,6 +119,20 @@ class LohnZuordnungServiceTest {
         assertThat(dienst.lohnOffen(profil)).containsExactly(id);
         dienst.lohnAbgleichBeenden(profil, id);
         assertThat(dienst.lohnOffen(profil)).isEmpty();
+    }
+
+    /** Runde 13c (Geisterzahlungen zu 54 €): Geplante Einsätze sind nie offene Posten, auch wenn ihr Tag vorbei ist; nur Fertig und Abgeschickt. */
+    @Test
+    void geplanteVergangeneEinsaetzeSindKeineOffenenPosten() {
+        Long id = lohnEingang(LocalDate.of(2026, 11, 10), "108.00");
+        dienst.jobZuordnen(profil, id, job("Beispielcafé"));
+        assertThat(dienst.lohnVorschlag(profil, id)).as("im Beispielprofil ist alles Geplant: nichts offen").isEmpty();
+
+        List<JobService.TerminZeile> fertig = oktoberFertig(2);
+        jobs.statusSetzen(fertig.get(1).eintragId(), fertig.get(1).ursprung(), ArbeitStatus.ABGESCHICKT);
+
+        assertThat(dienst.lohnVorschlag(profil, id).orElseThrow().offen()).extracting(LohnTeilsumme.Posten::vorkommen)
+                .containsExactlyInAnyOrderElementsOf(fertig.stream().map(JobService.TerminZeile::ursprung).toList());
     }
 
     @Test

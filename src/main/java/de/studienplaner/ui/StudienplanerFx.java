@@ -380,6 +380,9 @@ public class StudienplanerFx extends Application {
 
     }
 
+    /** Runde 13c: Abstand zwischen „Heute“ und „Dieses Semester“ (8 statt 12, damit „Heute“ vier Einträge zeigt). */
+    static final double MENUE_SPALTE_ABSTAND = 8;
+
     /** Die rechte Spalte des Menüs: oben die Box "Heute" (füllt den Platz), unten die Box "Dieses Semester". */
     private javafx.scene.layout.VBox menueSeitenleiste() {
         de.studienplaner.service.NachholenService nachholen = spring.getBean(de.studienplaner.service.NachholenService.class);
@@ -391,11 +394,14 @@ public class StudienplanerFx extends Application {
         boolean lernen = AppBereiche.sichtbar(Navigationsziel.LERNPLANER);
         TagesBox heute = tagesBox(lernen ? () -> nachholen.ueberfaelligeZeilen(profilId) : null, lernen ? nachholenOeffnen : null);
         javafx.scene.layout.VBox.setVgrow(heute, javafx.scene.layout.Priority.ALWAYS);
-        javafx.scene.layout.VBox leiste = new javafx.scene.layout.VBox(12, heute);
+        javafx.scene.layout.VBox leiste = new javafx.scene.layout.VBox(MENUE_SPALTE_ABSTAND, heute);
         // Runde 13 (P4): Box "Dieses Semester" nur mit Studium (Module), der Lernplan-Teil nur mit sichtbarem Lern-Planer.
         if (AppBereiche.sichtbar(Navigationsziel.PLANER)) {
             leiste.getChildren().add(new SemesterBox(studiengangService, lernen ? nachholen : null, profilId,
-                    () -> nav.geheZu(Navigationsziel.PLANER), () -> nav.geheZu(Navigationsziel.LERNPLANER), this::profilGeaendert));
+                    () -> nav.geheZu(Navigationsziel.PLANER), () -> nav.geheZu(Navigationsziel.LERNPLANER), this::profilGeaendert,
+                    // Runde 13c: „Termin eintragen“ öffnet den Klausur-Planer mit dem Modul (wie „Versuch planen“ im Modul-Panel), zurück ins Menü
+                    modulId -> nav.geheZu(Navigationsziel.PLANER, PlanerEinstieg.fuerModul(klausurService.geplanterVersuchOhneTermin(profilId, modulId),
+                            aktuellesProfil.getAktuellesSemester(), () -> nav.geheZu(Navigationsziel.MENUE), modulId))));
         }
         leiste.setMinWidth(TagesBox.BREITE);
         leiste.setPrefWidth(TagesBox.BREITE);
@@ -465,10 +471,8 @@ public class StudienplanerFx extends Application {
             // "Versuch planen ›": der Klausur-Planer mit diesem Modul und seinem Semester; "Abbrechen" führt zurück zum Modul-Panel.
             ansicht.planerOeffnerSetzen(z -> {
                 // Ein geplanter Versuch ohne Termin öffnet gleich zum Bearbeiten (in seinem Semester), sonst "Versuch hinzufügen" mit diesem Modul.
-                java.util.Optional<de.studienplaner.service.KlausurZeile> versuch = klausurService.geplanterVersuchOhneTermin(aktuellesProfil.getId(), z.id());
-                nav.geheZu(Navigationsziel.PLANER, new PlanerEinstieg(
-                        versuch.map(v -> v.semester()).orElse(Math.max(1, aktuellesProfil.getAktuellesSemester())),
-                        () -> nav.geheZu(Navigationsziel.MODULE), z.id(), false, versuch.map(v -> v.versuchId()).orElse(null)));
+                nav.geheZu(Navigationsziel.PLANER, PlanerEinstieg.fuerModul(klausurService.geplanterVersuchOhneTermin(aktuellesProfil.getId(), z.id()),
+                        aktuellesProfil.getAktuellesSemester(), () -> nav.geheZu(Navigationsziel.MODULE), z.id()));
             });
             zeigeUnterseite(ansicht, Navigationsziel.MODULE);
             if (kontext instanceof Long modulId) {

@@ -442,6 +442,9 @@ public class StudiengangService {
         LocalDate heute = heute();
         int aktuell = Math.max(1, s.getAktuellesSemester());
         record Eintrag(LocalDate datum, DiesesSemester.ModulTermin modul) { }
+        // Runde 13c: Kürzel wie überall (eindeutig über alle Module des Profils)
+        java.util.Map<Long, String> kuerzel = ModulKuerzel.anzeigeNamen(s.getModule().stream()
+                .map(m -> ModulService.kuerzelQuelle(m.getId(), m.getName(), m.getKuerzel(), ModulInfo.von(m))).toList());
         List<DiesesSemester.ModulTermin> module = s.getModule().stream()
                 .filter(m -> m.getStatus() != de.studienplaner.model.ModulStatus.BESTANDEN && ModulService.imSemester(m, aktuell))
                 .map(m -> {
@@ -450,8 +453,10 @@ public class StudiengangService {
                                     && v.getSemester() == aktuell && v.getPruefungsdatum() != null)
                             .map(Versuch::getPruefungsdatum).min(java.util.Comparator.naturalOrder()).orElse(null);
                     Modulbereich b = m.getModulbereich();
-                    return new Eintrag(datum, new DiesesSemester.ModulTermin(m.getId(), m.getName(), b == null ? null : b.getName(),
-                            b == null ? null : BereichsFarbe.wirksam(b).name(), SemesterBoxText.termin(datum, heute)));
+                    return new Eintrag(datum, new DiesesSemester.ModulTermin(m.getId(), m.getName(), kuerzel.getOrDefault(m.getId(), m.getName()),
+                            b == null ? null : b.getName(), b == null ? null : BereichsFarbe.wirksam(b).name(),
+                            datum == null ? null : SemesterBoxText.tag(datum), datum == null ? null : SemesterBoxText.rest(datum, heute),
+                            datum != null && DiesesSemester.bald(java.time.temporal.ChronoUnit.DAYS.between(heute, datum))));
                 })
                 .sorted(java.util.Comparator.comparing(Eintrag::datum, java.util.Comparator.nullsLast(java.util.Comparator.<LocalDate>naturalOrder()))
                         .thenComparing(e -> e.modul().name(), String.CASE_INSENSITIVE_ORDER))

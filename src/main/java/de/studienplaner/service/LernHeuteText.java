@@ -91,7 +91,7 @@ public final class LernHeuteText {
     public static final String SPALTE_NEU = "Neuer Platz";
     public static final String FORTSCHRITT = "Fortschritt";
     public static final String KEIN_PLAN = "Du hast noch keinen aktiven Lernplan. Lege im Reiter Pläne einen an.";
-    public static final String BOX_TITEL = "Lernfortschritt";
+    public static final String BOX_TITEL = "Lernplaner - Fortschritt";
     public static final String BOX_KEIN_PLAN = "Noch kein aktiver Lernplan.";
     public static final String BOX_OEFFNEN = "Zum Lern-Planer ›";
 

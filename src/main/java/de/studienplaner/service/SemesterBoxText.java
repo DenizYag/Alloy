@@ -11,10 +11,12 @@ public final class SemesterBoxText {
     }
 
     public static final String TITEL = "Dieses Semester";
-    public static final String KEIN_TERMIN = "noch kein Termin";
     public static final String KEINE_MODULE = "Noch keine Module in diesem Semester eingeplant.";
     public static final String ZUM_PLANER = "Zum Klausur-Planer ›";
     public static final String ERHOEHEN = "Erhöhen";
+    /** Runde 13c: Link bei einem Modul ohne Prüfungstermin (öffnet den Klausur-Planer mit dem Modul). */
+    public static final String TERMIN_EINTRAGEN = "Termin eintragen ›";
+    public static final String TERMIN_EINTRAGEN_TIPP = "Öffnet den Klausur-Planer mit diesem Modul.";
     /** Filter der Modulseite. */
     public static final String FILTER = "Nur dieses Semester";
     public static final String FILTER_TIPP = "Zeigt nur Module mit einem Versuch im aktuellen Semester.";
@@ -22,9 +24,19 @@ public final class SemesterBoxText {
 
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.");
 
-    /** „10.02. · in 76 Tagen“; ohne Datum „noch kein Termin“. */
-    public static String termin(LocalDate datum, LocalDate heute) {
-        return datum == null ? KEIN_TERMIN : datum.format(TAG) + " · " + KlausurService.resttageText(ChronoUnit.DAYS.between(heute, datum));
+    /** Runde 13c: der Hinweis in einer Zeile; der ganze Satz ({@link ProfilText#neuesSemester}) steht im Tooltip. */
+    public static String neuesSemester(int vorschlag) {
+        return "Neues Semester: auf " + vorschlag + " erhöhen?";
+    }
+
+    /** Runde 13c: der Tag in der Badge, „10.02.“. */
+    public static String tag(LocalDate datum) {
+        return datum.format(TAG);
+    }
+
+    /** Runde 13c: der Rest in der Badge, „in 76 Tagen“. */
+    public static String rest(LocalDate datum, LocalDate heute) {
+        return KlausurService.resttageText(ChronoUnit.DAYS.between(heute, datum));
     }
 
     /** Der Link unter der Liste, wenn nicht alle Module in die Box passen. */

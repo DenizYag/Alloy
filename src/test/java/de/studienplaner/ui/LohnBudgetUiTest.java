@@ -186,6 +186,9 @@ class LohnBudgetUiTest {
         Long p = beispiel.anlegenMitFinanzen().profilId();
         Long cafe = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielcafé")).findFirst().orElseThrow().id();
         LocalDate tag = LocalDate.of(2026, 11, 10);
+        // Runde 13c: nur Fertig und Abgeschickt sind offene Posten; drei Oktober-Einsätze als Fertig markieren
+        jobs.termineImMonat(p, YearMonth.of(2026, 10), JobFilter.job(cafe)).stream().filter(z -> !z.monatsZeile()).limit(3)
+                .forEach(z -> jobs.statusMitDatenSetzen(z.eintragId(), z.ursprung(), ArbeitStatus.FERTIG, new StatusDaten(z.datum(), null, null)));
         Long id = leben.buchungSpeichern(p, null, tag, new java.math.BigDecimal("108.00"), true, LohnAbgleich.KATEGORIE, "Café Beispiel Lohn", false);
         leben.jobZuordnen(p, id, cafe);
         de.studienplaner.service.LohnTeilsumme.Vorschlag v = leben.lohnVorschlag(p, id).orElseThrow();
@@ -203,22 +206,60 @@ class LohnBudgetUiTest {
             assertThat(d.zeilenFuerTest()).hasSize(v.offen().size());
             assertThat(d.zeilenFuerTest().stream().filter(z -> z.gewaehlt)).as("Vorschlag 54 € + 54 € vorgewählt").hasSize(2);
             assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 108,00 € von 108,00 €");
-            d.hakenSetzenFuerTest(0, false);
-            assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 54,00 € von 108,00 €");
-            d.hakenSetzenFuerTest(1, false);
+            // Runde 13c: neueste oben; vorgewählt sind die zwei ältesten (unten)
+            assertThat(d.zeilenFuerTest()).extracting(z -> z.posten.datum()).isSortedAccordingTo(java.util.Comparator.reverseOrder());
+            assertThat(d.zeilenFuerTest().get(0).gewaehlt).isFalse();
+            assertThat(d.alleFuerTest().isSelected()).isFalse();
+            d.alleFuerTest().fire();
+            assertThat(d.zeilenFuerTest()).allMatch(z -> z.gewaehlt);
+            assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 162,00 € von 108,00 €");
+            d.alleFuerTest().fire();
             assertThat(d.uebernehmenFuerTest().isDisabled()).as("ohne Wahl kein Übernehmen").isTrue();
-            d.hakenSetzenFuerTest(0, true);
             d.hakenSetzenFuerTest(1, true);
+            assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 54,00 € von 108,00 €");
+            d.hakenSetzenFuerTest(2, true);
+            assertThat(d.alleFuerTest().isSelected()).isFalse();
             assertThat(d.antwortFuerTest(LohnAbgleichDialog.Art.NICHT_JETZT).gewaehlt()).isEmpty();
             LohnAbgleichDialog.Antwort a = d.antwortFuerTest(LohnAbgleichDialog.Art.UEBERNEHMEN);
             uebernommen.addAll(a.gewaehlt());
             LohnAbgleichDialog.anwenden(leben, p, id, a);
         });
-        assertThat(uebernommen).containsExactlyElementsOf(v.gewaehlt());
+        assertThat(uebernommen).containsExactlyInAnyOrderElementsOf(v.gewaehlt());
         for (var posten : uebernommen) {
             assertThat(jobs.statusDatenAm(posten.eintragId(), posten.vorkommen()).erhaltenAm()).isEqualTo(tag);
         }
         assertThat(leben.lohnOffen(p)).isEmpty();
+    }
+
+    /** Runde 13c: Master-Detail in Finanzen (ein Klick lädt die nächste Zeile, wenn schon eine im Formular ist), Job-Profil im Formular und an der Zelle. */
+    @Test
+    void finanzenLaedtZeilenInsFormularUndOrdnetJobProfileZu() throws Exception {
+        Long p = beispiel.anlegenMitFinanzen().profilId();
+        Long gehalt = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielhilfskraft")).findFirst().orElseThrow().id();
+        List<de.studienplaner.service.LebenRechnung.Buchung> eingaenge = leben.buchungen(p).stream()
+                .filter(b -> b.einnahme() && LohnAbgleich.KATEGORIE.equals(b.rubrik())).toList();
+        de.studienplaner.service.LebenRechnung.Buchung miete = leben.buchungen(p).stream().filter(b -> "Miete".equals(b.rubrik())).findFirst().orElseThrow();
+        assertThat(eingaenge).hasSize(2);
+        imFx(() -> {
+            FinanzAnsicht seite = new FinanzAnsicht(leben, p);
+            seite.zeileGeklickt(miete, 1);
+            assertThat(seite.bearbeitetFuerTest()).as("ohne Eintrag im Formular lädt ein Klick nichts").isNull();
+            seite.zeileGeklickt(miete, 2);
+            assertThat(seite.bearbeitetFuerTest()).isEqualTo(miete.id());
+            seite.zeileGeklickt(eingaenge.get(0), 1);
+            assertThat(seite.bearbeitetFuerTest()).as("Master-Detail: ein Klick lädt die andere Zeile").isEqualTo(eingaenge.get(0).id());
+            assertThat(seite.jobFeldFuerTest().isVisible()).isTrue();
+            seite.jobFuerTest().setValue(seite.jobFuerTest().getItems().stream().filter(w -> gehalt.equals(w.id())).findFirst().orElseThrow());
+            assertThat(seite.hatAenderungen()).isTrue();
+            assertThat(seite.speichern()).isTrue();
+        });
+        assertThat(leben.jobVon(p, eingaenge.get(0).id())).as("Job-Profil eines bestehenden Eintrags gespeichert").isEqualTo(gehalt);
+        imFx(() -> {
+            javafx.scene.control.ContextMenu menue = new FinanzAnsicht(leben, p).jobMenue(eingaenge.get(1).id());
+            assertThat(menue.getItems()).extracting(javafx.scene.control.MenuItem::getText).containsExactlyInAnyOrder("Beispielcafé", "Beispielhilfskraft");
+            menue.getItems().stream().filter(i -> i.getText().equals("Beispielhilfskraft")).findFirst().orElseThrow().fire();
+        });
+        assertThat(leben.jobVon(p, eingaenge.get(1).id())).as("Wahl an der Zelle ordnet zu").isEqualTo(gehalt);
     }
 
     @Test

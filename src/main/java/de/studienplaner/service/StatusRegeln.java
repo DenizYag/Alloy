@@ -213,6 +213,14 @@ public final class StatusRegeln {
     }
 
     /**
+     * Runde 13c: Wartet ein Lohn-Einsatz auf Geld? Offen ({@link #offen}) und schon gearbeitet: Fertig oder Abgeschickt. Ein vergangener, nie
+     * bestätigter Geplant-Einsatz ist eine Erinnerung, aber kein offener Posten für den Lohneingang.
+     */
+    public static boolean wartetAufGeld(ArbeitStatus status, LocalDate datum, LocalDate heute) {
+        return status != ArbeitStatus.GEPLANT && offen(Ebene.EINSATZ_LOHN, status, datum, heute);
+    }
+
+    /**
      * Der Satz der Erinnerung (WARNUNG, Feld STATUS) für einen offenen Lohn-Einsatz; null, wenn es keine gibt. Gilt nur
      * für Einsätze aus Vormonaten (die Auswahl trifft der Service).
      */

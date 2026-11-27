@@ -76,7 +76,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private final DatePicker laeuftBis = new DatePicker();
     private final ComboBox<String> konto = new ComboBox<>();
     /** Runde 13b: das Job-Profil einer Lohn-Einnahme (nur bei Einnahme, Kategorie „Job“ und sichtbarem Bereich Arbeit). */
-    private record JobWahl(Long id, String name) { }
+    record JobWahl(Long id, String name) { }
     private static final JobWahl KEIN_JOB = new JobWahl(null, LohnBudgetText.KEIN_JOB);
     private final ComboBox<JobWahl> job = new ComboBox<>();
     private VBox jobFeld;
@@ -194,6 +194,12 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         jobFeld = KalenderFormular.feld(LohnBudgetText.JOB_PROFIL, job);
         kategorie.getEditor().textProperty().addListener((o, a, n) -> jobFeldAktualisieren());
         kategorie.valueProperty().addListener((o, a, n) -> jobFeldAktualisieren());
+        // Runde 13c: „Job“ aus der Liste gewählt: gleich die Auswahl des Job-Profils öffnen (nur nach einer Wahl des Nutzers, nie beim Laden)
+        kategorie.setOnHidden(e -> {
+            if (jobFeld.isVisible() && job.getValue() == KEIN_JOB && job.getScene() != null) {
+                javafx.application.Platform.runLater(job::show);
+            }
+        });
         einnahme.selectedProperty().addListener((o, a, n) -> jobFeldAktualisieren());
         monatlich.selectedProperty().addListener((o, a, n) -> jobFeldAktualisieren());
         jobFeldAktualisieren();
@@ -285,7 +291,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         fixSpalte.spalte().setPrefWidth(56);
         fixSpalte.spalte().setMaxWidth(56);
         tabelle.getColumns().add(fixSpalte.spalte());
-        tabelle.getColumns().add(Formularbausteine.<Buchung>aktionsSpalte(this::bearbeiten, this::loeschen));
+        tabelle.getColumns().add(Formularbausteine.<Buchung>aktionsSpalte(this::wechseln, this::loeschen));
         Formularbausteine.spaltenBreiten(tabelle);
         Formularbausteine.rechts(bt);
         Formularbausteine.kopfTooltip(kat, "Wähle oder tippe eine. Die App lernt sie für gleiche Buchungen.");
@@ -304,8 +310,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             TableRow<Buchung> r = new TableRow<>();
             r.itemProperty().addListener((o, a, b) -> r.pseudoClassStateChanged(ZAEHLT_NICHT, b != null && !FinanzKategorien.zaehlt(b)));
             r.setOnMouseClicked(e -> {
-                if (e.getClickCount() == 2 && !r.isEmpty()) {
-                    bearbeiten(r.getItem());
+                if (!r.isEmpty()) {
+                    zeileGeklickt(r.getItem(), e.getClickCount());
                 }
             });
             return r;
@@ -385,6 +391,10 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
                     return;
                 }
                 kategorieSetzen(b, neu.strip());
+                // Runde 13c: Einnahme wird „Job“: gleich an der Zelle das Job-Profil wählen
+                if (b.einnahme() && !b.monatlich() && LohnAbgleich.KATEGORIE.equalsIgnoreCase(neu.strip()) && arbeitSichtbar()) {
+                    jobMenue(b.id()).show(wahl, javafx.geometry.Side.BOTTOM, 0, 0);
+                }
             });
         }
 
@@ -418,6 +428,45 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             FehlerKonzept.amKnopf(falsch.getMessage(), tabelle);
         }
         javafx.application.Platform.runLater(this::neuLaden); // nicht mitten im Ereignis der Zelle neu aufbauen
+    }
+
+    /** Runde 13c: die Job-Profile als kleine Auswahl an der Zelle; eine Wahl ordnet zu und gleicht ab (Gehalt still, Lohn mit Dialog bei offenen Posten). */
+    javafx.scene.control.ContextMenu jobMenue(Long buchungId) {
+        javafx.scene.control.ContextMenu menue = new javafx.scene.control.ContextMenu();
+        job.getItems().stream().filter(w -> w.id() != null).forEach(w -> {
+            javafx.scene.control.MenuItem eintrag = new javafx.scene.control.MenuItem(w.name());
+            eintrag.setOnAction(e -> jobAusZelle(buchungId, w.id()));
+            menue.getItems().add(eintrag);
+        });
+        return menue;
+    }
+
+    private void jobAusZelle(Long buchungId, Long jobId) {
+        try {
+            dienst.jobZuordnen(profilId, buchungId, jobId);
+            List<String> gehalt = dienst.gehaltAbgleichen(profilId);
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, LohnBudgetText.ZUGEORDNET + (gehalt.isEmpty() ? "" : " " + String.join(" ", gehalt)));
+            LohnAbgleichDialog.fragen(dienst, profilId, buchungId);
+        } catch (IllegalArgumentException falsch) {
+            FehlerKonzept.amKnopf(falsch.getMessage(), tabelle);
+        }
+        javafx.application.Platform.runLater(this::neuLaden);
+    }
+
+    /**
+     * Runde 13c (Master-Detail): Doppelklick lädt die Zeile ins Formular; ist schon ein Eintrag im Formular, reicht ein Klick auf eine andere
+     * Zeile. Ungespeichertes fragt vorher ({@link FormularAuswahl#pruefen}).
+     */
+    void zeileGeklickt(Buchung b, int klicks) {
+        if (klicks >= 2 || bearbeitet != null && !bearbeitet.equals(b.id())) {
+            wechseln(b);
+        }
+    }
+
+    private void wechseln(Buchung b) {
+        if (b.id().equals(bearbeitet) || FormularAuswahl.pruefen(hatAenderungen(), AenderungenDialog::fragen, this::speichern, this::leeren).weiter()) {
+            bearbeiten(b);
+        }
     }
 
     private BigDecimal wert() {
@@ -758,6 +807,14 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
 
     TableView<Buchung> tabelleFuerTest() {
         return tabelle;
+    }
+
+    Long bearbeitetFuerTest() {
+        return bearbeitet;
+    }
+
+    ComboBox<JobWahl> jobFuerTest() {
+        return job;
     }
 
     VBox jobFeldFuerTest() {

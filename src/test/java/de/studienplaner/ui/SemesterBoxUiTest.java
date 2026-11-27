@@ -51,7 +51,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({NachholenService.class, de.studienplaner.service.LernplanService.class, de.studienplaner.service.KalenderService.class,
         de.studienplaner.service.KlausurService.class, ModulService.class, de.studienplaner.service.FehlversuchService.class, StudiengangService.class,
         de.studienplaner.service.EinstellungService.class, ModulbereichService.class, de.studienplaner.service.PlanerService.class,
-        de.studienplaner.service.StatistikService.class, SemesterBoxUiTest.Uhr.class})
+        de.studienplaner.service.StatistikService.class, de.studienplaner.service.JobService.class, de.studienplaner.service.MaterialplanService.class,
+        SemesterBoxUiTest.Uhr.class})
 @Tag("ui")
 class SemesterBoxUiTest {
 
@@ -85,6 +86,10 @@ class SemesterBoxUiTest {
     private de.studienplaner.service.KlausurService klausurService;
     @Autowired
     private de.studienplaner.service.StatistikService statistikService;
+    @Autowired
+    private de.studienplaner.service.KalenderService kalender;
+    @Autowired
+    private de.studienplaner.service.JobService jobs;
 
     @AfterEach
     void aufraeumen() {
@@ -150,11 +155,17 @@ class SemesterBoxUiTest {
             assertThat(heute.getHeight()).as("die Box Heute behält Platz für einige Zeilen").isGreaterThanOrEqualTo(180);
             List<String> texte = box.texteFuerTest();
             assertThat(texte).contains(SemesterBoxText.TITEL, "S3 WiSe 26/27", LernHeuteText.BOX_TITEL)
-                    .anyMatch(t -> t.startsWith("Ein neues Semester hat begonnen"))
+                    .contains(SemesterBoxText.neuesSemester(4)) // Runde 13c: kurz, der ganze Satz im Tooltip
                     .noneMatch(t -> t.startsWith("⚠"));
-            assertThat(texte).contains("Beispielfach 2").doesNotContain("Beispielfach 8"); // sortiert nach Termin, dann Name; nur sechs
+            // Runde 13c: Kürzel statt Namen (wie überall), sortiert nach Termin, nur drei; der volle Name im Tooltip
+            java.util.Map<Long, String> kuerzel = modulService.anzeigeNamen(p.getId());
+            List<de.studienplaner.service.ModulBestand> module = modulService.bestandVon(p.getId());
+            java.util.function.Function<String, String> kurz = n -> kuerzel.get(module.stream().filter(m -> m.name().equals(n)).findFirst().orElseThrow().id());
+            assertThat(texte).contains(kurz.apply("Beispielfach 2"), kurz.apply("Beispielfach 3")).doesNotContain(kurz.apply("Beispielfach 4"))
+                    .doesNotContain("Beispielfach 2");
+            assertThat(texte).as("Badge: Tag fett, Rest grau").contains("11.02.", "in 77 Tagen");
             assertThat(box.erhoehenFuerTest()).isNotNull();
-            assertThat(box.linkFuerTest(SemesterBoxText.weitere(2))).as("+2 weitere").isNotNull().satisfies(l -> l.fire());
+            assertThat(box.linkFuerTest(SemesterBoxText.weitere(8 - DiesesSemester.HOECHSTENS))).as("+5 weitere").isNotNull().satisfies(l -> l.fire());
             assertThat(planer.get()).as("der Link führt zum Klausur-Planer").isEqualTo(1);
 
             // Gekürzt wird nur mit Tooltip, der den vollen Text zeigt
@@ -164,11 +175,84 @@ class SemesterBoxUiTest {
                     assertThat(l.getTooltip().getText()).isEqualTo(l.getText());
                 }
             }
-            assertThat(box.lookupAll(".label").stream().filter(n -> n instanceof Label l && l.getText().startsWith("Einführung")).findFirst())
-                    .as("der lange Name steht da").isPresent();
+            assertThat(box.lookupAll(".label").stream().filter(n -> n instanceof Label l && l.getTooltip() != null
+                    && l.getTooltip().getText().startsWith("Einführung")).findFirst()).as("der lange Name steht im Tooltip des Kürzels").isPresent();
             leiste.getChildren().clear(); // abmelden: die Box liest ihr Profil bei jeder Meldung (Fortschrittsmelder)
             return null;
         });
+    }
+
+    /**
+     * Runde 13c: das ganze Menü bei 1280 x 820 wie in StudienplanerFx (Leiste oben, Kopf mit Zitat, rechts „Heute“ über „Dieses Semester“) mit
+     * sechs Terminen heute und der vollen Semester-Box: „Heute“ zeigt mindestens vier Einträge ganz, die Seite scrollt nicht.
+     */
+    @Test
+    void imMenueZeigtHeuteMindestensVierEintraegeUndDieSemesterBoxBleibtKompakt() throws Exception {
+        Studiengang p = volles();
+        LocalDate heute = LocalDate.of(2026, 11, 26);
+        for (int i = 0; i < 6; i++) {
+            kalender.eintragAnlegen(p.getId(), new de.studienplaner.service.KalenderEingabe(de.studienplaner.model.KalenderArt.SONSTIGES_TERMIN,
+                    "Beispieltermin " + i, null, null, null, java.util.Set.of(heute.getDayOfWeek()), LocalTime.of(8 + i, 0), LocalTime.of(9 + i, 0),
+                    heute, heute, null, null, null, null, null, null));
+        }
+        fx(() -> {
+            TagesBox tages = new TagesBox(kalender, p.getId(), t -> { }, t -> { }, new KachelSymbole(kalender, jobs));
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
+            VBox.setVgrow(tages, Priority.ALWAYS);
+            VBox leiste = new VBox(StudienplanerFx.MENUE_SPALTE_ABSTAND, tages, box);
+            leiste.setMinWidth(TagesBox.BREITE);
+            leiste.setPrefWidth(TagesBox.BREITE);
+            leiste.setMaxWidth(TagesBox.BREITE);
+            ProfilMenue menue = new ProfilMenue(p, 0, z -> () -> { }, new de.studienplaner.service.WeisheitText.Zitat("Ein Beispielsatz.", "Beispiel"),
+                    leiste);
+            javafx.scene.layout.HBox nav = new javafx.scene.layout.HBox(new javafx.scene.control.Button("Menü"));
+            nav.getStyleClass().add("nav-leiste");
+            Label status = new Label("Gespeicherte Profile: 1");
+            status.setPadding(new javafx.geometry.Insets(6, 10, 6, 10));
+            javafx.scene.control.ScrollPane rahmen = SeitenRahmen.umhuellen(menue);
+            javafx.scene.layout.BorderPane layout = new javafx.scene.layout.BorderPane(rahmen, nav, null, status, null);
+            Scene szene = new Scene(layout, 1280, 820);
+            szene.getStylesheets().add(SemesterBoxUiTest.class.getResource("/studienplaner.css").toExternalForm());
+            for (int i = 0; i < 3; i++) {
+                layout.applyCss();
+                layout.layout();
+            }
+            Node bildlauf = tages.lookup(".tagesbox-bildlauf");
+            Bounds sicht = bildlauf.localToScene(bildlauf.getLayoutBounds());
+            long ganz = tages.eintraegeFuerTest().getChildren().stream().filter(n -> n instanceof VBox).filter(n -> {
+                Bounds z = n.localToScene(n.getBoundsInLocal());
+                return z.getMinY() >= sicht.getMinY() - 0.5 && z.getMaxY() <= sicht.getMaxY() + 0.5;
+            }).count();
+            assertThat(ganz).as("„Heute“ zeigt mindestens vier Einträge ganz").isGreaterThanOrEqualTo(4);
+            Bounds unten = box.localToScene(box.getBoundsInLocal());
+            assertThat(unten.getMaxY()).as("die Semester-Box endet über der Statusleiste").isLessThanOrEqualTo(status.localToScene(status.getBoundsInLocal()).getMinY());
+            assertThat(menue.getHeight()).as("das Menü scrollt nicht").isLessThanOrEqualTo(rahmen.getViewportBounds().getHeight() + 0.5);
+            assertThat(box.texteFuerTest()).as("Lernplan-Teil und Module stehen da").contains(LernHeuteText.BOX_TITEL, "S3 WiSe 26/27");
+            leiste.getChildren().clear();
+            return null;
+        });
+    }
+
+    /** Runde 13c: Ohne Prüfungstermin steht „Termin eintragen“; der Klick öffnet den Klausur-Planer mit dem Modul (und seinem Versuch). */
+    @Test
+    void ohneTerminFuehrtTerminEintragenZumPlanerMitDemModul() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielstudium", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long modul = modulService.modulAnlegen(p.getId(), "Beispielfach Ohne", 6, 3, null, Semesterlage.BEIDE, false, null).id();
+        modulService.einplanen(modul, 3);
+        AtomicReference<Long> geklickt = new AtomicReference<>();
+        fx(() -> {
+            SemesterBox box = new SemesterBox(studiengangService, null, p.getId(), () -> { }, () -> { }, x -> { }, geklickt::set);
+            VBox leiste = spalte(box, new Region());
+            assertThat(box.linkFuerTest(SemesterBoxText.TERMIN_EINTRAGEN)).isNotNull().satisfies(l -> l.fire());
+            leiste.getChildren().clear();
+            return null;
+        });
+        assertThat(geklickt.get()).isEqualTo(modul);
+        PlanerEinstieg kontext = PlanerEinstieg.fuerModul(klausurService.geplanterVersuchOhneTermin(p.getId(), modul), 3, () -> { }, modul);
+        assertThat(kontext.modulId()).as("der Kontext trägt das Modul").isEqualTo(modul);
+        assertThat(kontext.versuchId()).as("der geplante Versuch ohne Termin öffnet zum Bearbeiten").isNotNull();
+        assertThat(kontext.semester()).isEqualTo(3);
+        assertThat(kontext.zurueckKnopf()).isFalse();
     }
 
     @Test

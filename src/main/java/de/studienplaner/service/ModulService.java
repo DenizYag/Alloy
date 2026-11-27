@@ -657,9 +657,12 @@ public class ModulService {
      * Auswahlen und Dialogtexte nehmen weiter den vollen Namen.
      */
     public Map<Long, String> anzeigeNamen(Long profilId) {
-        return ModulKuerzel.anzeigeNamen(bestandVon(profilId).stream()
-                .map(m -> new ModulKuerzel.Modul(m.id(), m.name(), m.info() == null || m.info().kuerzel() == null ? m.kuerzel() : m.info().kuerzel()))
-                .toList());
+        return ModulKuerzel.anzeigeNamen(bestandVon(profilId).stream().map(m -> kuerzelQuelle(m.id(), m.name(), m.kuerzel(), m.info())).toList());
+    }
+
+    /** Runde 13c: was {@link ModulKuerzel} von einem Modul braucht; das eigene Kürzel aus den Modulangaben, sonst das Feld (eine Regel für alle). */
+    static ModulKuerzel.Modul kuerzelQuelle(Long id, String name, String feld, ModulInfo info) {
+        return new ModulKuerzel.Modul(id, name, info == null || info.kuerzel() == null ? feld : info.kuerzel());
     }
 
     /** Die Namen für die Texte: Kürzel, sonst Name. */

@@ -18,7 +18,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Runde 13b: „Gehört dieser Eingang zu diesen offenen Posten?“ Eine Lohn-Einnahme mit Job-Profil: die offenen Einsätze als Tabelle mit Haken (der Vorschlag
+ * Runde 13b: „Gehört dieser Eingang zu diesen offenen Posten?“ Eine Lohn-Einnahme mit Job-Profil: die offenen Einsätze als Tabelle mit Haken (neueste zuerst,
+ * darüber „Alle auswählen“; der Vorschlag
  * aus {@link LohnTeilsumme} ist vorgewählt), darunter die gewählte Summe. „Übernehmen“ setzt die gewählten auf Erhalten, „Gehört nicht dazu“ beendet
  * die Frage für diesen Eingang, „Nicht jetzt“ lässt alles (die Auswertung fragt beim nächsten Öffnen wieder). Rechnen und Speichern tut
  * {@link LebenService}; der Dialog zeigt nur.
@@ -52,6 +53,9 @@ final class LohnAbgleichDialog {
     private final ButtonType nichtDazu = new ButtonType(LohnBudgetText.NICHT_DAZU, ButtonBar.ButtonData.NO);
     private final ButtonType nichtJetzt = new ButtonType(LohnBudgetText.NICHT_JETZT, ButtonBar.ButtonData.CANCEL_CLOSE);
     private final Label summe = Formularbausteine.grauerText("");
+    /** Runde 13c: „Alle auswählen“ über der Tabelle (Ein/Aus nur als SchalterZelle); {@code setzt} trennt das Nachführen vom Klick. */
+    private final SchalterZelle alle = new SchalterZelle(LohnBudgetText.ALLE_AUSWAEHLEN);
+    private boolean setzt;
 
     private final LohnTeilsumme.Vorschlag vorschlag;
 
@@ -61,7 +65,8 @@ final class LohnAbgleichDialog {
         dialog.setHeaderText(null);
         Formularbausteine.stylen(dialog.getDialogPane());
         dialog.getDialogPane().getButtonTypes().setAll(uebernehmen, nichtDazu, nichtJetzt);
-        v.offen().forEach(p -> zeilen.add(new Zeile(p, v.gewaehlt().contains(p))));
+        // Runde 13c: neueste zuerst (die Suche in LohnTeilsumme rechnet weiter älteste zuerst)
+        v.offen().reversed().forEach(p -> zeilen.add(new Zeile(p, v.gewaehlt().contains(p))));
         haken = new HakenSpalte<>(LohnBudgetText.HAKEN_KOPF, LohnBudgetText.HAKEN_KOPF_TIPP, z -> z.gewaehlt, z -> false, z -> null, (z, an) -> {
             z.gewaehlt = an;
             aktualisieren(v);
@@ -79,11 +84,18 @@ final class LohnAbgleichDialog {
         tabelle.setItems(FXCollections.observableArrayList(zeilen));
         tabelle.setPrefHeight((Math.min(zeilen.size(), 10) + 1) * ZEILE_PX + 8);
         haken.leertasteInstallieren(tabelle);
+        alle.setTooltip(TooltipFabrik.neu(LohnBudgetText.HAKEN_KOPF_TIPP));
+        alle.selectedProperty().addListener((o, a, an) -> {
+            if (!setzt) {
+                zeilen.forEach(z -> z.gewaehlt = an);
+                aktualisieren(v);
+            }
+        });
         VBox inhalt = new VBox(8, Formularbausteine.abschnittskopf(LohnBudgetText.DIALOG_FRAGE), new Label(LohnBudgetText.eingang(v.datum(), v.betrag(), v.jobName())));
         if (v.gewaehlt().isEmpty()) {
             inhalt.getChildren().add(Formularbausteine.grauerText(LohnBudgetText.KEIN_VORSCHLAG));
         }
-        inhalt.getChildren().addAll(tabelle, summe);
+        inhalt.getChildren().addAll(alle, tabelle, summe);
         inhalt.setPrefWidth(420);
         dialog.getDialogPane().setContent(inhalt);
         knopf(uebernehmen).setTooltip(TooltipFabrik.neu(LohnBudgetText.UEBERNEHMEN_TIPP));
@@ -103,6 +115,9 @@ final class LohnAbgleichDialog {
         List<LohnTeilsumme.Posten> g = gewaehlt();
         summe.setText(LohnBudgetText.summe(LohnTeilsumme.summe(g), v.betrag()));
         knopf(uebernehmen).setDisable(g.isEmpty());
+        setzt = true;
+        alle.setSelected(g.size() == zeilen.size());
+        setzt = false;
         haken.aktualisieren(zeilen);
         tabelle.refresh();
     }
@@ -121,6 +136,10 @@ final class LohnAbgleichDialog {
     void hakenSetzenFuerTest(int index, boolean an) {
         zeilen.get(index).gewaehlt = an;
         aktualisieren(vorschlag);
+    }
+
+    SchalterZelle alleFuerTest() {
+        return alle;
     }
 
     Label summeFuerTest() {

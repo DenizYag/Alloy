@@ -60,6 +60,8 @@ public final class LohnBudgetText {
 
     public static final String HAKEN_KOPF = "Gehört dazu";
     public static final String HAKEN_KOPF_TIPP = "Alle Posten an oder aus.";
+    /** Runde 13c: der Haken über der Tabelle. */
+    public static final String ALLE_AUSWAEHLEN = "Alle auswählen";
 
     /** Das Datum eines Postens: „Mo 05.10.2026“. */
     public static String tag(LocalDate datum) {

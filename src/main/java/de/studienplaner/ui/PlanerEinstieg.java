@@ -14,4 +14,14 @@ record PlanerEinstieg(int semester, Runnable zurueck, Long modulId, boolean zuru
     PlanerEinstieg(int semester, Runnable zurueck, Long modulId, boolean zurueckKnopf) {
         this(semester, zurueck, modulId, zurueckKnopf, null);
     }
+
+    /**
+     * Von einem Modul (Modul-Panel „Versuch planen“, Menü „Termin eintragen“, Runde 13c): Ein geplanter Versuch ohne Termin öffnet gleich zum
+     * Bearbeiten in seinem Semester, sonst „Versuch hinzufügen“ mit dem Modul im aktuellen Semester. Ohne Knopf „Zurück zum Lern-Planer“.
+     */
+    static PlanerEinstieg fuerModul(java.util.Optional<de.studienplaner.service.KlausurZeile> versuch, int aktuellesSemester, Runnable zurueck,
+                                    long modulId) {
+        return new PlanerEinstieg(versuch.map(de.studienplaner.service.KlausurZeile::semester).orElse(Math.max(1, aktuellesSemester)), zurueck,
+                modulId, false, versuch.map(de.studienplaner.service.KlausurZeile::versuchId).orElse(null));
+    }
 }

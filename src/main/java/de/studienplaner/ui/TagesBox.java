@@ -27,8 +27,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import static de.studienplaner.ui.Formularbausteine.abschnittskopf;
-import static de.studienplaner.ui.Formularbausteine.abschnittskopfText;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 
 /**
@@ -45,11 +43,14 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
 class TagesBox extends VBox {
 
     static final double BREITE = 380;
+    /** Runde 13c: so hoch ist die Liste mindestens: ein Gruppenkopf und vier Einträge (je 56 px), auch wenn darunter „Dieses Semester“ steht. */
+    static final double LISTE_MIN = 256;
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     private final KalenderService service;
     private final Long studiengangId;
-    private final VBox kopf = abschnittskopf("");
+    /** Runde 13c: der Tag („HEUTE · DO 26.11.2026“) steht in der Titelzeile statt in einer eigenen Kopfzeile (Platz für „Dieses Semester“). */
+    private final Label kopf = new Label();
     private final VBox eintraege = new VBox(0);
     private LocalDate heute; // P3: bei jedem Anzeigen neu aus der Uhr (über Mitternacht)
     private final KachelSymbole symbole;
@@ -101,7 +102,7 @@ class TagesBox extends VBox {
         this.symbole.beiErledigt(this::erledigtErsetzen);
         this.tag = heute;
         getStyleClass().addAll("karte", Leerklick.INHALTSFELD);
-        setPadding(new Insets(18));
+        setPadding(new Insets(12)); // Runde 13c: 12 statt 18, damit unter „Heute“ die Box „Dieses Semester“ Platz hat
         setMinWidth(BREITE);
         setPrefWidth(BREITE);
         setMaxWidth(BREITE);
@@ -129,7 +130,10 @@ class TagesBox extends VBox {
         });
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox titelZeile = new HBox(2, ueberschrift("Heute"), abstand, zurueck, heuteKnopf, vor);
+        kopf.getStyleClass().add("abschnittskopf-text");
+        kopf.setMinWidth(Region.USE_PREF_SIZE);
+        HBox titelZeile = new HBox(2, ueberschrift("Heute"), kopf, abstand, zurueck, heuteKnopf, vor);
+        HBox.setMargin(kopf, new Insets(0, 0, 0, 8));
         titelZeile.setAlignment(Pos.CENTER_LEFT);
 
         ScrollPane bildlauf = new ScrollPane(eintraege);
@@ -137,6 +141,7 @@ class TagesBox extends VBox {
         bildlauf.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         bildlauf.getStyleClass().add("tagesbox-bildlauf"); // P6: Farben nur in der CSS
         VBox.setVgrow(bildlauf, Priority.ALWAYS);
+        bildlauf.setMinHeight(LISTE_MIN);
 
         Button oeffnen = flach("Im Kalender öffnen ›");
         oeffnen.getStyleClass().add("tagesbox-oeffnen");
@@ -148,7 +153,7 @@ class TagesBox extends VBox {
         if (quellen.ueberfaellig() != null && quellen.nachholenOeffnen() != null) {
             nachholenKnopfAnlegen(quellen.nachholenOeffnen()); // sichtbar je nach der Liste, die anzeigen() holt
         }
-        getChildren().addAll(titelZeile, kopf, bildlauf, unten);
+        getChildren().addAll(titelZeile, bildlauf, unten);
         // Klick ins Leere: außerhalb der Box über die zentrale Leerklick-Regel, innerhalb über diesen Filter
         // (die Box zählt sonst als Inhaltsfeld). Zeilen und Knöpfe zählen nie als leer.
         getProperties().put(Leerklick.AKTION, (Runnable) this::auswahlAufheben);
@@ -240,7 +245,7 @@ class TagesBox extends VBox {
             tag = neuHeute; // wer „Heute“ sah, sieht nach Mitternacht den neuen Tag
         }
         heute = neuHeute;
-        abschnittskopfText(kopf, kopfText(tag, heute));
+        kopf.setText(kopfText(tag, heute).toUpperCase(java.util.Locale.GERMAN));
         LocalDateTime jetzt = service.jetzt();
         List<TagesZeile> zeilen = service.tagesZeilen(studiengangId, tag);
         eintraege.getChildren().clear();

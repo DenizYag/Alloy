@@ -1107,7 +1107,8 @@ public class JobService {
     }
 
     /**
-     * Runde 13b: die offenen Einsätze eines Lohn-Job-Profils bis zu einem Tag ({@link VormonatsOffen#offen}), nur mit Verdienst über 0,
+     * Runde 13b: die offenen Einsätze eines Lohn-Job-Profils bis zu einem Tag ({@link StatusRegeln#wartetAufGeld}: Fertig oder Abgeschickt, nie
+     * Geplant; Runde 13c), nur in der Beschäftigung und mit Verdienst über 0,
      * älteste zuerst. Gehalt-Job-Profile haben keine offenen Einsätze (dort zählt der Monat).
      * shortcut: nur die letzten {@link #GEHALT_RUECKBLICK_MONATE} Monate vor dem Tag; ältere Posten bei Bedarf über das Statusmenü.
      */
@@ -1120,9 +1121,12 @@ public class JobService {
         Long studiengangId = job.getStudiengang().getId();
         Map<Long, Job> jobs = jobsNachId(studiengangId);
         LocalDate heute = kalender.heute();
+        LocalDate beginn = wirksamerBeginn(job);
         List<LohnTeilsumme.Posten> offen = new ArrayList<>();
         for (KalenderTermin t : kalender.arbeitTermine(studiengangId, bis.minusMonths(GEHALT_RUECKBLICK_MONATE), bis)) {
-            if (!jobId.equals(t.arbeit().jobId()) || !VormonatsOffen.offen(Verguetung.LOHN, t.arbeit().status(), t.start().toLocalDate(), heute)) {
+            LocalDate tag = t.start().toLocalDate();
+            boolean beschaeftigt = (beginn == null || !tag.isBefore(beginn)) && (job.getBeschaeftigtBis() == null || !tag.isAfter(job.getBeschaeftigtBis()));
+            if (!jobId.equals(t.arbeit().jobId()) || !beschaeftigt || !StatusRegeln.wartetAufGeld(t.arbeit().status(), tag, heute)) {
                 continue;
             }
             TerminZeile z = terminZeile(t, jobs);

@@ -75,12 +75,27 @@ class DiesesSemesterTest {
         assertThat(d.module()).extracting(DiesesSemester.ModulTermin::name)
                 .as("nach Termin, ohne Termin zuletzt; ohne bestandene und ohne andere Semester")
                 .containsExactly("Beispielfach Früh", "Beispielfach Spät", "Beispielfach Ohne Termin");
-        assertThat(d.module().get(0).termin()).isEqualTo("10.02. · in 76 Tagen");
+        // Runde 13c: Badge aus Tag und Rest; ohne Termin beides leer (die Box zeigt dann „Termin eintragen“)
+        assertThat(d.module().get(0).tag()).isEqualTo("10.02.");
+        assertThat(d.module().get(0).rest()).isEqualTo("in 76 Tagen");
+        assertThat(d.module().get(0).bald()).isFalse();
         assertThat(d.module().get(1).bereichName()).isEqualTo("Grundlagen");
         assertThat(d.module().get(1).bereichFarbe()).isNotBlank();
-        assertThat(d.module().get(2).termin()).isEqualTo(SemesterBoxText.KEIN_TERMIN);
+        assertThat(d.module().get(2).tag()).isNull();
+        assertThat(d.module().get(2).rest()).isNull();
+        // Runde 13c: das Kürzel wie überall (ModulService.anzeigeNamen), der Name bleibt für den Tooltip
+        assertThat(d.module()).allSatisfy(m -> assertThat(m.kuerzel()).isEqualTo(modulService.anzeigeNamen(profil).get(m.modulId())));
+        assertThat(d.module().get(0).kuerzel()).isNotEqualTo(d.module().get(0).name());
         assertThat(d.module().get(2).bereichName()).isNull();
         assertThat(d.weitere()).isZero();
+    }
+
+    /** Runde 13c: bis sieben Tage vor der Prüfung ist der Termin „bald“. */
+    @Test
+    void baldSindHoechstensSiebenTage() {
+        assertThat(DiesesSemester.bald(0)).isTrue();
+        assertThat(DiesesSemester.bald(7)).isTrue();
+        assertThat(DiesesSemester.bald(8)).isFalse();
     }
 
     @Test
