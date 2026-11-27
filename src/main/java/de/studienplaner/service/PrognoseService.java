@@ -23,18 +23,23 @@ public class PrognoseService {
     private final StudiengangRepository studiengangRepository;
     // P2: "Heute" aus der Clock (Tests setzen eine feste); ohne Bean gilt die Systemuhr.
     private final java.time.Clock uhr;
+    /** Runde 14 (B8): merkt die gewählte Zielnote (DATEN_ZIELNOTE); null in reinen Tests. */
+    private final EinstellungService einstellungen;
+    static final String ZIELNOTE = "ZIELNOTE";
 
     @org.springframework.beans.factory.annotation.Autowired
     public PrognoseService(StudiengangRepository studiengangRepository,
-                           org.springframework.beans.factory.ObjectProvider<java.time.Clock> uhr) {
+                           org.springframework.beans.factory.ObjectProvider<java.time.Clock> uhr, EinstellungService einstellungen) {
         this.studiengangRepository = studiengangRepository;
         this.uhr = uhr.getIfAvailable(java.time.Clock::systemDefaultZone);
+        this.einstellungen = einstellungen;
     }
 
     /** Für reine Tests ohne Spring: Systemuhr. */
     PrognoseService(StudiengangRepository studiengangRepository) {
         this.studiengangRepository = studiengangRepository;
         this.uhr = java.time.Clock.systemDefaultZone();
+        this.einstellungen = null;
     }
 
     @Transactional(readOnly = true)
@@ -93,6 +98,44 @@ public class PrognoseService {
     /** Zielrechner: welcher Schnitt in den offenen Modulen für die Zielstufe nötig ist. */
     public Notenrechnung.Ziel ziel(PrognoseDaten daten, BigDecimal zielStufe) {
         return Notenrechnung.ziel(daten.bestanden(), daten.offeneEintraege(), zielStufe);
+    }
+
+    // ---------- Runde 14 (B8): gemerkte Zielnote und Notenbedarf je Modul
+
+    /** Die in der Prognose gewählte Zielnote (eine Notenstufe); leer, wenn nie gewählt oder unlesbar. */
+    @Transactional(readOnly = true)
+    public Optional<BigDecimal> gemerkteZielnote(Long studiengangId) {
+        return einstellungen.datenLesen(studiengangId, ZIELNOTE).flatMap(text -> {
+            try {
+                BigDecimal stufe = new BigDecimal(text);
+                return Notenrechnung.stufen().stream().filter(st -> st.compareTo(stufe) == 0).findFirst();
+            } catch (NumberFormatException kaputt) {
+                return Optional.empty();
+            }
+        });
+    }
+
+    /** Merkt die Zielnote, die der Nutzer in der Prognose wählt (null = vergessen). */
+    @Transactional
+    public void zielnoteMerken(Long studiengangId, BigDecimal stufe) {
+        einstellungen.datenSetzen(studiengangId, ZIELNOTE, stufe == null ? null : stufe.toPlainString());
+    }
+
+    /**
+     * Notenbedarf für ein offenes, benotetes Modul (Faktor größer 0) mit der gemerkten Zielnote: der Satz aus {@link PrognoseText#notenbedarf}; leer ohne
+     * gewählte Zielnote, für bestandene und nicht zählende Module. Gerechnet nur im Zielrechner ({@link Notenrechnung#ziel}).
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> notenbedarf(Long studiengangId, Long modulId) {
+        Optional<BigDecimal> ziel = gemerkteZielnote(studiengangId);
+        if (ziel.isEmpty()) {
+            return Optional.empty();
+        }
+        PrognoseDaten daten = datenVon(studiengangId);
+        if (daten.offen().stream().noneMatch(m -> m.id().equals(modulId))) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(PrognoseText.notenbedarf(ziel(daten, ziel.get()), ziel.get()));
     }
 
     /** Ergebnis des Was-wäre-wenn: die Gesamtnote heute und mit den Annahmen. */

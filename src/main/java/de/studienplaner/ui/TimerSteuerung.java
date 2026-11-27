@@ -2,6 +2,8 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.LernTimer;
 import de.studienplaner.service.LernTimerService;
+import de.studienplaner.service.Pomodoro;
+import de.studienplaner.service.ProduktivText;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.util.Duration;
@@ -25,6 +27,10 @@ final class TimerSteuerung {
     private Integer gestoppt;
     private LocalDateTime stoppZeit;
     private int sekunden;
+    /** Runde 14 (B6): Pomodoro an (null = aus), Runden, nach denen schon Pause war, und das Ende der laufenden Pause (null = keine). */
+    private de.studienplaner.service.Pomodoro pomodoro;
+    private int pausenGemacht;
+    private Long pauseBis;
 
     TimerSteuerung(LernTimerService dienst) {
         this.dienst = dienst;
@@ -42,6 +48,7 @@ final class TimerSteuerung {
                 // nächster Versuch in einer Minute; die Anzeige läuft weiter
             }
         }
+        pomodoroWechsel();
         melden();
     }
 
@@ -67,8 +74,55 @@ final class TimerSteuerung {
         new ArrayList<>(beobachter).forEach(Runnable::run);
     }
 
+    /**
+     * Runde 14 (B6): Ist eine Fokusrunde fertig, pausiert der Timer (die Pause zählt nicht, der Stand ist gesichert) und die Pause beginnt;
+     * ist die Pause vorbei, läuft er von selbst weiter. Beide Wechsel mit Meldung.
+     */
+    private void pomodoroWechsel() {
+        if (pomodoro == null || timer == null || gestoppt != null) {
+            return;
+        }
+        long jetzt = dienst.jetztMillis();
+        try {
+            if (timer.laeuft() && pomodoro.pauseFaellig(millis(), pausenGemacht)) {
+                pausenGemacht = pomodoro.fertigeRunden(millis());
+                timer = dienst.pausieren(timer);
+                long dauer = pomodoro.pauseMillis(pausenGemacht);
+                pauseBis = jetzt + dauer;
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, ProduktivText.pauseBeginnt(dauer, pausenGemacht % Pomodoro.RUNDEN == 0));
+            } else if (pauseBis != null && jetzt >= pauseBis) {
+                pauseBis = null;
+                timer = dienst.fortsetzen(timer);
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, ProduktivText.fokusBeginnt(pomodoro.fokusMin()));
+            }
+        } catch (RuntimeException spaeter) {
+            // nächster Versuch beim nächsten Takt
+        }
+        taktAnpassen();
+    }
+
+    /** Pomodoro an (mit den Zeiten des Profils) oder aus (null); die Runden folgen aus der schon gezählten Zeit, fertige Runden bekommen keine Pause mehr. */
+    void pomodoroSetzen(Pomodoro p) {
+        pomodoro = p;
+        pausenGemacht = p == null ? 0 : p.fertigeRunden(millis());
+        if (pauseBis != null) {
+            pauseBis = null; // eine laufende Pause endet; der Timer bleibt pausiert, „Weiter“ setzt fort
+        }
+        taktAnpassen();
+        melden();
+    }
+
+    Optional<Pomodoro> pomodoro() {
+        return Optional.ofNullable(pomodoro);
+    }
+
+    /** Restzeit der Pomodoro-Pause; null = keine Pause. */
+    Long pauseRestMillis() {
+        return pauseBis == null ? null : Math.max(0, pauseBis - dienst.jetztMillis());
+    }
+
     private void taktAnpassen() {
-        if (timer != null && timer.laeuft()) {
+        if (timer != null && (timer.laeuft() || pauseBis != null)) {
             takt.play();
         } else {
             takt.stop();
@@ -94,6 +148,8 @@ final class TimerSteuerung {
     void starten(Long profilId, Long modulId, de.studienplaner.service.LernTimerService.OffeneSache sache) {
         timer = dienst.starten(profilId, modulId, sache);
         gestoppt = null;
+        pauseBis = null;
+        pausenGemacht = 0;
         taktAnpassen();
         melden();
     }
@@ -101,6 +157,7 @@ final class TimerSteuerung {
     void pausieren() {
         if (timer != null) {
             timer = dienst.pausieren(timer);
+            pauseBis = null;
             taktAnpassen();
             melden();
         }
@@ -109,6 +166,7 @@ final class TimerSteuerung {
     void fortsetzen() {
         if (timer != null) {
             timer = dienst.fortsetzen(timer);
+            pauseBis = null; // „Weiter“ in der Pause beendet sie früher
             taktAnpassen();
             melden();
         }
@@ -120,6 +178,7 @@ final class TimerSteuerung {
             return;
         }
         timer = dienst.pausieren(timer);
+        pauseBis = null;
         gestoppt = timer.minuten(dienst.jetztMillis());
         stoppZeit = dienst.jetzt();
         taktAnpassen();
@@ -137,6 +196,7 @@ final class TimerSteuerung {
         timer = null;
         gestoppt = null;
         stoppZeit = null;
+        pauseBis = null;
         taktAnpassen();
         melden();
         return minuten;
@@ -164,6 +224,7 @@ final class TimerSteuerung {
         timer = null;
         gestoppt = null;
         stoppZeit = null;
+        pauseBis = null;
         taktAnpassen();
         melden();
     }
@@ -171,6 +232,12 @@ final class TimerSteuerung {
     /** Nach einem Absturz: der gespeicherte Timer ist da, aber noch keine Frage gestellt. */
     boolean liefNoch() {
         return timer != null && gestoppt == null;
+    }
+
+    /** Für Tests: ein Takt ohne zu warten. */
+    void tickenFuerTest() {
+        pomodoroWechsel();
+        melden();
     }
 
     boolean taktLaeuftFuerTest() {

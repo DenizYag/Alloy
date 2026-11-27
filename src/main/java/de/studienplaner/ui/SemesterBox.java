@@ -117,6 +117,8 @@ final class SemesterBox extends VBox {
             getChildren().addAll(leer, HilfeLink.aktion(SemesterBoxText.ZUM_PLANER, planer));
             return;
         }
+        // Runde 14 (B5): Klausur-Bereitschaft als Zeichen in der Badge (nur mit Lern-Planer), keine eigene Zeile
+        java.util.Map<Long, de.studienplaner.service.KlausurBereitschaft> bereit = nachholen == null ? java.util.Map.of() : nachholen.bereitschaft(profilId);
         for (DiesesSemester.ModulTermin m : d.ersteModule()) {
             HBox zeile = new HBox(8);
             zeile.setAlignment(Pos.CENTER_LEFT);
@@ -131,13 +133,13 @@ final class SemesterBox extends VBox {
             name.setMaxWidth(Double.MAX_VALUE);
             name.setTooltip(TooltipFabrik.geteilt(m.name())); // Runde 13c: das Kürzel steht da, der Tooltip zeigt den vollen Namen
             HBox.setHgrow(name, Priority.ALWAYS);
-            zeile.getChildren().addAll(name, m.tag() == null ? terminLink(m) : badge(m));
+            zeile.getChildren().addAll(name, m.tag() == null ? terminLink(m) : badge(m, bereit.get(m.modulId())));
             getChildren().add(zeile);
         }
     }
 
     /** Runde 13c: der Prüfungstermin als Badge, „15.01.“ fett und „in 49 Tagen“ grau; bald (höchstens sieben Tage) mit Akzent und fett. */
-    private static HBox badge(DiesesSemester.ModulTermin m) {
+    private static HBox badge(DiesesSemester.ModulTermin m, de.studienplaner.service.KlausurBereitschaft bereitschaft) {
         Label tag = new Label(m.tag());
         tag.getStyleClass().add("termin-badge-tag");
         Label rest = new Label(m.rest());
@@ -148,6 +150,15 @@ final class SemesterBox extends VBox {
         badge.getStyleClass().add("termin-badge");
         if (m.bald()) {
             badge.getStyleClass().add("termin-badge-bald");
+        }
+        if (bereitschaft != null) { // Runde 14 (B5): Prozent und Stunden im Tooltip; ● / ✓ vorn (⚠ nur in der Klausurübersicht, die Box zeigt keine Warnzeichen)
+            if (bereitschaft.stufe() != de.studienplaner.service.KlausurBereitschaft.Stufe.WENIG) {
+                Label zeichen = new Label(bereitschaft.stufe().zeichen());
+                zeichen.getStyleClass().add(bereitschaft.stufe().klasse());
+                zeichen.setAccessibleText(de.studienplaner.service.LernbilanzText.bereitschaftTipp(bereitschaft));
+                badge.getChildren().add(0, zeichen);
+            }
+            javafx.scene.control.Tooltip.install(badge, TooltipFabrik.geteilt(de.studienplaner.service.LernbilanzText.bereitschaftTipp(bereitschaft)));
         }
         return badge;
     }

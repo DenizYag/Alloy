@@ -4306,4 +4306,44 @@
 .woche-schlechter {
     -fx-font-size: 13px;
     -fx-text-fill: -konto-minus;
+/* ---------- Runde 14, Gruppe B: Klausur-Bereitschaft, Pomodoro, Semester-Rückblick, Notenbedarf (nur bestehende Tokens) ---------- */
+.bereitschaft-wenig {
+    -fx-text-fill: -token-hinweis;
+    -fx-font-weight: bold;
+}
+
+.bereitschaft-mittel {
+    -fx-text-fill: -token-akzent;
+    -fx-font-weight: bold;
+}
+
+.bereitschaft-bereit {
+    -fx-text-fill: -konto-plus;
+    -fx-font-weight: bold;
+}
+
+.timer-phase {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-akzent;
+}
+
+.timer-tagesziel {
+    -fx-text-fill: -token-text-grau;
+}
+
+.timer-tagesziel-balken .bar {
+    -fx-background-color: -balken-plus;
+    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+}
+
+.timer-tagesziel-balken .track {
+    -fx-background-color: -token-hover;
+    -fx-background-radius: 4;
+}
+
+.notenbedarf {
+    -fx-text-fill: -token-text;
+    -fx-padding: 4 0 0 0;
 }

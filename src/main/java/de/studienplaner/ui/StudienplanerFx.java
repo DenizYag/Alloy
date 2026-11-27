@@ -429,7 +429,11 @@ public class StudienplanerFx extends Application {
         // Runde 13 (P4): Box "Dieses Semester" nur mit Studium (Module), der Lernplan-Teil nur mit sichtbarem Lern-Planer.
         if (AppBereiche.sichtbar(Navigationsziel.PLANER)) {
             leiste.getChildren().add(new SemesterBox(studiengangService, lernen ? nachholen : null, profilId,
-                    () -> nav.geheZu(Navigationsziel.PLANER), () -> nav.geheZu(Navigationsziel.LERNPLANER), this::profilGeaendert,
+                    () -> nav.geheZu(Navigationsziel.PLANER), () -> nav.geheZu(Navigationsziel.LERNPLANER),
+                    p -> { // Runde 14 (B7): nach „Erhöhen“ der Rückblick auf das abgeschlossene Semester
+                        profilGeaendert(p);
+                        semesterRueckblick(p.getAktuellesSemester() - 1);
+                    },
                     // Runde 13c: „Termin eintragen“ öffnet den Klausur-Planer mit dem Modul (wie „Versuch planen“ im Modul-Panel), zurück ins Menü
                     modulId -> nav.geheZu(Navigationsziel.PLANER, PlanerEinstieg.fuerModul(klausurService.geplanterVersuchOhneTermin(profilId, modulId),
                             aktuellesProfil.getAktuellesSemester(), () -> nav.geheZu(Navigationsziel.MENUE), modulId))));
@@ -499,6 +503,9 @@ public class StudienplanerFx extends Application {
                         spring.getBean(de.studienplaner.service.MaterialplanService.class), aktuellesProfil.getId(), z.id(), z.name(),
                         kalenderService.heute()));
             }
+            if (AppBereiche.sichtbar(Navigationsziel.PROGNOSE)) { // Runde 14 (B8): Notenbedarf mit der gemerkten Zielnote
+                ansicht.notenbedarfSetzen(modulId -> prognoseService.notenbedarf(aktuellesProfil.getId(), modulId));
+            }
             // "Versuch planen ›": der Klausur-Planer mit diesem Modul und seinem Semester; "Abbrechen" führt zurück zum Modul-Panel.
             ansicht.planerOeffnerSetzen(z -> {
                 // Ein geplanter Versuch ohne Termin öffnet gleich zum Bearbeiten (in seinem Semester), sonst "Versuch hinzufügen" mit diesem Modul.
@@ -522,6 +529,7 @@ public class StudienplanerFx extends Application {
                 ansicht.lernbilanzSetzen(nr -> lernplanService.lernbilanz(aktuellesProfil.getId(), nr));
                 ansicht.lernbilanzPanelSetzen(lernplanService::lernbilanzPanel, () -> nav.geheZu(Navigationsziel.LERNPLANER),
                         b -> lernplanService.ausPlanNehmen(b.planId(), b.modulId()));
+                ansicht.bereitschaftSetzen(() -> lernplanService.bereitschaft(aktuellesProfil.getId())); // Runde 14 (B5)
             }
             zeigeUnterseite(ansicht, Navigationsziel.KLAUSUREN);
         });
@@ -556,6 +564,7 @@ public class StudienplanerFx extends Application {
                     semester instanceof PlanerEinstieg e ? Integer.valueOf(e.semester())
                             : semester instanceof Number n ? n.intValue() : semester instanceof String t && t.matches("\\d+") ? Integer.parseInt(t) : null);
             planer.importOeffnerSetzen(() -> nav.geheZu(Navigationsziel.KLAUSUR_IMPORT));
+            planer.semesterErhoehtSetzen(this::semesterRueckblick); // Runde 14 (B7)
             if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) {
                 planer.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
             }
@@ -1127,6 +1136,24 @@ public class StudienplanerFx extends Application {
      * Übernimmt ein geändertes Profil, ohne die Seite zu wechseln (z. B. aktuelles Semester im
      * Planer). Menü und Unterseiten, die danach gebaut werden, sehen den neuen Stand.
      */
+    /**
+     * Runde 14 (B7): der Semester-Rückblick nach dem Erhöhen des aktuellen Semesters (Menü-Box oder Klausur-Planer); „Neues Semester planen“ öffnet
+     * den Klausur-Planer. Erst nach dem laufenden Klick, damit Menü und Seite schon neu stehen.
+     */
+    private void semesterRueckblick(int abgeschlossen) {
+        if (abgeschlossen < 1 || aktuellesProfil == null) {
+            return;
+        }
+        Long id = aktuellesProfil.getId();
+        boolean lernen = AppBereiche.sichtbar(Navigationsziel.LERNPLANER);
+        javafx.application.Platform.runLater(() -> {
+            if (Formularbausteine.mitteilungMitAktion(de.studienplaner.service.SemesterRueckblickText.frage(lernplanService.semesterRueckblick(id, abgeschlossen),
+                    lernen), de.studienplaner.service.SemesterRueckblickText.PLANEN, de.studienplaner.service.SemesterRueckblickText.SCHLIESSEN)) {
+                nav.geheZu(Navigationsziel.PLANER);
+            }
+        });
+    }
+
     private void profilAktualisieren(Studiengang geaendert) {
         aktuellesProfil = geaendert;
         navigationsleiste.anzeigen(aktuellesProfil, nav.aktuell());

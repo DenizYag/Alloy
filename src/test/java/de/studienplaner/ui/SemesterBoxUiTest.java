@@ -356,4 +356,19 @@ class SemesterBoxUiTest {
             return null;
         });
     }
+
+    /** Runde 14 (B5): die Klausur-Bereitschaft steht im Tooltip der Badge (ohne Lernzeit 0 %, ohne Warnzeichen in der Box); keine eigene Zeile. */
+    @Test
+    void dieBadgeZeigtDieKlausurBereitschaftImTooltip() throws Exception {
+        Studiengang p = volles();
+        fx(() -> {
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
+            VBox leiste = spalte(box, new Region());
+            assertThat(box.lookupAll(".termin-badge")).isNotEmpty().allSatisfy(n -> assertThat(n.getProperties().values())
+                    .anyMatch(v -> v instanceof javafx.scene.control.Tooltip t && t.getText().startsWith("Klausur-Bereitschaft 0 %")));
+            assertThat(box.texteFuerTest()).noneMatch(t -> t.startsWith("⚠"));
+            leiste.getChildren().clear();
+            return null;
+        });
+    }
 }

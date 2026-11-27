@@ -306,7 +306,12 @@ final class PrognoseAnsicht extends VBox {
         zielAuswahl.setValue(PLATZHALTER);
         zielAuswahl.setCellFactory(liste -> Formularbausteine.platzhalterZelle(ZielEintrag::text, eintrag -> !eintrag.waehlbar(), false));
         zielAuswahl.setButtonCell(Formularbausteine.platzhalterZelle(ZielEintrag::text, eintrag -> !eintrag.waehlbar(), true));
-        zielAuswahl.valueProperty().addListener((o, alt, neu) -> zielAnzeigen());
+        zielAuswahl.valueProperty().addListener((o, alt, neu) -> {
+            zielAnzeigen();
+            if (!startwertLaeuft && neu != null && neu.waehlbar()) {
+                service.zielnoteMerken(studiengangId, neu.stufe()); // Runde 14 (B8): für den Notenbedarf im Modul-Panel
+            }
+        });
         zielAntwort.getStyleClass().add("prognose-antwort");
         zielAntwort.setWrapText(true);
         zielAntwort.setMinHeight(Region.USE_PREF_SIZE);
@@ -318,12 +323,24 @@ final class PrognoseAnsicht extends VBox {
         return box;
     }
 
+    /** Runde 14 (B8): der Startwert wird nicht gemerkt, nur eine Wahl des Nutzers. */
+    private boolean startwertLaeuft;
+
     /**
-     * Die Wunschnote des Profils ist der Startwert der Zielnote (nur wenn sie auf einer Stufe liegt; sonst bleibt der Platzhalter).
-     * Eine Änderung hier gilt nur auf dieser Seite und ändert das Profil nicht.
+     * Startwert der Zielnote: die zuletzt hier gewählte (Runde 14, DATEN_ZIELNOTE), sonst die Wunschnote des Profils (nur wenn sie auf einer Stufe
+     * liegt; sonst bleibt der Platzhalter). Eine Wahl hier ändert das Profil nicht.
      */
     private void zielStartwertSetzen() {
-        BigDecimal wunsch = daten.wunschNote();
+        startwertLaeuft = true;
+        try {
+            startwertWaehlen();
+        } finally {
+            startwertLaeuft = false;
+        }
+    }
+
+    private void startwertWaehlen() {
+        BigDecimal wunsch = service.gemerkteZielnote(studiengangId).orElse(daten.wunschNote());
         zielAuswahl.getItems().stream().filter(e -> e.waehlbar() && wunsch != null && e.stufe().compareTo(wunsch) == 0)
                 .findFirst().ifPresent(zielAuswahl::setValue);
     }

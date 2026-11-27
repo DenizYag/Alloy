@@ -108,6 +108,17 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
 
     private boolean bilanzGebunden;
 
+    /** Runde 14 (B5): Klausur-Bereitschaft der aktuellen Klausuren (Modul-ID → Bereitschaft); ohne Setter (Lern-Planer aus) keine. */
+    private java.util.function.Supplier<Map<Long, de.studienplaner.service.KlausurBereitschaft>> bereitschaft = Map::of;
+    private Map<Long, de.studienplaner.service.KlausurBereitschaft> bereitschaftJetzt = Map.of();
+
+    void bereitschaftSetzen(java.util.function.Supplier<Map<Long, de.studienplaner.service.KlausurBereitschaft>> quelle) {
+        this.bereitschaft = quelle;
+        if (formular == null && tabelle.getSelectionModel().isEmpty()) {
+            rechts.zeigeNichts(); // die Liste steht schon: neu zeichnen, damit die Bereitschaft dabei ist
+        }
+    }
+
     private de.studienplaner.service.Lernbilanz bilanzVon(Eintrag e) {
         if (e == null || e.istKopf() || e.zeile().semester() == null) {
             return null;
@@ -504,6 +515,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         titel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
         box.getChildren().add(titel);
         List<KlausurZeile> aktuelle = klausurService.aktuelleKlausuren(studiengang.getId());
+        bereitschaftJetzt = aktuelle.isEmpty() ? Map.of() : bereitschaft.get();
         if (aktuelle.isEmpty()) {
             Label leer = new Label("Keine geplanten Klausuren im aktuellen Semester.");
             leer.setWrapText(true);
@@ -542,7 +554,17 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         Label rest = new Label(z.datum() == null ? "" : z.resttageText());
         rest.setStyle("-fx-text-fill: " + (z.resttage() != null && z.resttage() < 0 ? "-token-fehler" : "-token-aktiv-text")
                 + "; -fx-font-weight: bold;");
-        HBox zeile = new HBox(8, text, rest);
+        VBox rechtsSpalte = new VBox(1, rest);
+        rechtsSpalte.setAlignment(javafx.geometry.Pos.TOP_RIGHT);
+        de.studienplaner.service.KlausurBereitschaft b = bereitschaftJetzt.get(z.modulId());
+        if (b != null) { // Runde 14 (B5): „✓ 85 %“ unter den Resttagen, Stunden im Tooltip
+            Label bereit = new Label(de.studienplaner.service.LernbilanzText.bereitschaft(b));
+            bereit.getStyleClass().add(b.stufe().klasse());
+            bereit.setMinWidth(Region.USE_PREF_SIZE);
+            bereit.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.LernbilanzText.bereitschaftTipp(b)));
+            rechtsSpalte.getChildren().add(bereit);
+        }
+        HBox zeile = new HBox(8, text, rechtsSpalte);
         zeile.setPadding(new Insets(6, 8, 6, 8));
         zeile.setStyle("-fx-background-color: -token-hover; -fx-cursor: hand;");
         zeile.setOnMouseEntered(event -> zeile.setStyle("-fx-background-color: -gruppe-aktuell-grund; -fx-cursor: hand;"));

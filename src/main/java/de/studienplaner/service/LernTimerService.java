@@ -127,6 +127,30 @@ public class LernTimerService {
         return module.alleModule(profilId).stream().filter(m -> m.status() != de.studienplaner.model.ModulStatus.BESTANDEN).toList();
     }
 
+    // ---------- Runde 14 (B6): Pomodoro und Tagesziel
+
+    /** Die Pomodoro-Zeiten des Profils (Optionen). */
+    @Transactional(readOnly = true)
+    public Pomodoro pomodoro(Long profilId) {
+        return new Pomodoro(einstellungen.wert(profilId, Option.POMODORO_FOKUS), einstellungen.wert(profilId, Option.POMODORO_PAUSE),
+                einstellungen.wert(profilId, Option.POMODORO_LANGE_PAUSE));
+    }
+
+    /** Das Tagesziel in Minuten (0 = aus). */
+    @Transactional(readOnly = true)
+    public int tageszielMinuten(Long profilId) {
+        return einstellungen.wert(profilId, Option.LERN_TAGESZIEL);
+    }
+
+    /** Heute gespeicherte Lernzeit: alle abgehakten Lerneinheiten mit Beginn heute (vom Timer oder von Hand), in Minuten. */
+    @Transactional(readOnly = true)
+    public int heuteGelerntMinuten(Long profilId) {
+        java.time.LocalDate heute = kalender.heute();
+        return kalender.termineImZeitraum(profilId, heute, heute).stream()
+                .filter(t -> t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt() && t.ende() != null && t.start().toLocalDate().equals(heute))
+                .mapToInt(t -> (int) java.time.Duration.between(t.start(), t.ende()).toMinutes()).sum();
+    }
+
     /** Der Name des Moduls für die Meldung. */
     @Transactional(readOnly = true)
     public String modulName(Long profilId, Long modulId) {

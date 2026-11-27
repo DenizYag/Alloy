@@ -21,6 +21,21 @@ public final class LernbilanzText {
     public static final String AUS_PLAN_NEHMEN = "Aus Lern-Plan nehmen";
     public static final String AUS_PLAN_GENOMMEN = "Das Modul ist aus dem Lern-Plan genommen.";
 
+    // ---------- Runde 14 (B5): Klausur-Bereitschaft
+
+    public static final String BEREITSCHAFT = "Bereit";
+
+    /** "✓ 85 %" (Zeichen und Zahl, nie nur Farbe). */
+    public static String bereitschaft(KlausurBereitschaft b) {
+        return b.stufe().zeichen() + " " + b.prozent() + " %";
+    }
+
+    /** Tooltip: "Klausur-Bereitschaft 85 %: 34 h von 40 h Ziel-Lernzeit gelernt." */
+    public static String bereitschaftTipp(KlausurBereitschaft b) {
+        return "Klausur-Bereitschaft " + b.prozent() + " %: " + stunden(b.erledigtMin()) + " von " + stunden(b.zielMin())
+                + " Ziel-Lernzeit gelernt. Ab " + KlausurBereitschaft.BEREIT_AB + " % ✓, unter " + KlausurBereitschaft.MITTEL_AB + " % ⚠.";
+    }
+
     /** Stunden kurz: "12 h", bei Bruchteilen mit einer Stelle ("12,5 h"). */
     public static String stunden(long minuten) {
         double h = minuten / 60.0;

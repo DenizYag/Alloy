@@ -81,6 +81,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private Studiengang studiengang;
     // Meldet ein geändertes Profil an das Hauptfenster (damit Menü und Leiste aktuell sind).
     private final Consumer<Studiengang> profilGeaendert;
+    /** Runde 14 (B7): bekommt das abgeschlossene Semester, wenn das aktuelle erhöht wurde (Semester-Rückblick); ohne Setter nichts. */
+    private java.util.function.IntConsumer semesterErhoeht = abgeschlossen -> { };
+
+    void semesterErhoehtSetzen(java.util.function.IntConsumer rueckblick) {
+        this.semesterErhoeht = rueckblick;
+    }
 
     // Auswahl "Aktuelles Semester" über dem Baum.
     private final ComboBox<Integer> aktuellesSemester = new ComboBox<>();
@@ -273,6 +279,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             semesterAuswahlFuellen(); // Abbrechen: nichts ändert sich, die Auswahl springt zurück
             return;
         }
+        int vorher = studiengang.getAktuellesSemester();
         try {
             studiengang = beginnGesetzt
                     ? studiengangService.studienbeginnZuruecksetzen(studiengang.getId(), semester)
@@ -280,6 +287,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             profilGeaendert.accept(studiengang);
             neuLaden();
             zeigeMeldung(semesterName(semester) + " ist jetzt das aktuelle Semester.", Color.GREEN);
+            if (semester > vorher) {
+                semesterErhoeht.accept(vorher);
+            }
         } catch (IllegalArgumentException fehler) {
             semesterAuswahlFuellen(); // Auswahl zurück auf den gespeicherten Wert
             zeigeMeldung(fehler.getMessage(), Color.RED);

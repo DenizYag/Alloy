@@ -133,6 +133,12 @@ final class PanelInhalte {
 
     /** Wie oben; {@code planen} öffnet den Klausur-Planer mit diesem Modul ("Versuch planen ›" in der Blase des Materialplan-Links); ohne gilt die Versuchsseite. */
     static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material, Runnable planen) {
+        return modul(z, detail, studiengang, neu, versuche, material, planen, null);
+    }
+
+    /** Wie oben; Runde 14 (B8): {@code notenbedarf} ist der fertige Satz aus der Prognose (null = keine Zeile). */
+    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material, Runnable planen,
+                      String notenbedarf) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Modul");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -155,6 +161,14 @@ final class PanelInhalte {
                 "Fehlversuche von den erlaubten Versuchen."));
         box.getChildren().add(TrackerRechts.zeile("Note",
                 Formularbausteine.leerAlsStrich(Notenformat.anzeige(z.status() == ModulStatus.BESTANDEN, z.note()))));
+        if (notenbedarf != null) {
+            javafx.scene.control.Label bedarf = new javafx.scene.control.Label(notenbedarf);
+            bedarf.getStyleClass().add("notenbedarf");
+            bedarf.setWrapText(true);
+            bedarf.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+            bedarf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.PrognoseText.NOTENBEDARF_TIPP));
+            box.getChildren().add(bedarf);
+        }
         box.getChildren().add(TrackerRechts.zeile("Semester", semesterText(z, studiengang)));
         box.getChildren().add(abschnittskopf("Gesamtnote"));
         box.getChildren().add(TrackerRechts.zeile("Wertung",
