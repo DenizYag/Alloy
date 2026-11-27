@@ -112,7 +112,7 @@ class LohnBudgetUiTest {
             Label abweichung = (Label) alle(box).stream().filter(n -> n instanceof Label l && l.getText().startsWith("Abweichung")).findFirst()
                     .orElseThrow();
             assertThat(abweichung.getStyleClass()).as("Minus: gedämpftes Rot, dazu das Zeichen").contains("leben-minus");
-            Hyperlink link = (Hyperlink) alle(box).stream().filter(n -> n instanceof Hyperlink h && h.getText().equals(LohnAbgleich.ALS_ERHALTEN))
+            Hyperlink link = (Hyperlink) alle(box).stream().filter(n -> n instanceof Hyperlink h && h.getText().equals(de.studienplaner.service.LohnBudgetText.ALS_ERHALTEN))
                     .findFirst().orElseThrow();
             link.fire();
             assertThat(geklickt).singleElement().satisfies(e -> assertThat(e.jobId()).isEqualTo(gehalt));
@@ -133,9 +133,92 @@ class LohnBudgetUiTest {
             VBox box = TrackerStatistikFelder.monat(jobs.monatsStatistik(p, SEPTEMBER, JobFilter.ALLE), JobFilter.ALLE, null,
                     jobs.kontoGruppen(p, SEPTEMBER, JobFilter.ALLE), leben.lohnEingaenge(p, SEPTEMBER, JobFilter.ALLE), e -> { });
             assertThat(alle(box)).as("schon erhalten: kein Link mehr").noneMatch(n -> n instanceof Hyperlink h
-                    && h.getText().equals(LohnAbgleich.ALS_ERHALTEN));
+                    && h.getText().equals(de.studienplaner.service.LohnBudgetText.ALS_ERHALTEN));
             new TermineAnsicht(jobs, p, () -> { }).eingaengeSetzen((m, f) -> leben.lohnEingaenge(p, m, f));
         });
+    }
+
+    /** Runde 13b: Die Text-Füllfarbe der gerenderten Betragszellen (nicht nur die CSS-Klasse): Plus grün, Minus rot. */
+    private static void betragFarbenPruefen(javafx.scene.layout.Region seite, javafx.scene.control.TableView<?> tabelle, String spalte) {
+        Label plus = new Label("+1");
+        plus.getStyleClass().add("leben-plus");
+        Label minus = new Label("−1");
+        minus.getStyleClass().add("leben-minus");
+        javafx.scene.layout.StackPane wurzel = new javafx.scene.layout.StackPane(seite, new VBox(plus, minus));
+        javafx.scene.Scene szene = new javafx.scene.Scene(wurzel, 1280, 820);
+        szene.getStylesheets().add(LohnBudgetUiTest.class.getResource("/studienplaner.css").toExternalForm());
+        wurzel.applyCss();
+        wurzel.layout();
+        List<javafx.scene.control.TableCell<?, ?>> zellen = tabelle.lookupAll(".table-cell").stream()
+                .filter(n -> n instanceof javafx.scene.control.TableCell<?, ?> z && !z.isEmpty() && z.getTableColumn() != null
+                        && spalte.equals(Formularbausteine.spaltenTitel(z.getTableColumn())))
+                .<javafx.scene.control.TableCell<?, ?>>map(n -> (javafx.scene.control.TableCell<?, ?>) n).toList();
+        assertThat(zellen).as("gerenderte Betragszellen").isNotEmpty();
+        assertThat(plus.getTextFill()).isNotEqualTo(minus.getTextFill());
+        boolean minusGesehen = false;
+        for (var z : zellen) {
+            boolean istPlus = z.getText().startsWith("+");
+            assertThat(z.getTextFill()).as(z.getText()).isEqualTo(istPlus ? plus.getTextFill() : minus.getTextFill());
+            minusGesehen |= !istPlus;
+        }
+        assertThat(minusGesehen).as("mindestens eine Ausgabe sichtbar").isTrue();
+    }
+
+    @Test
+    void betragsspaltenZeigenPlusGruenUndMinusRot() throws Exception {
+        Long p = beispiel.anlegenMitFinanzen().profilId();
+        // erfundene wiederkehrende Zahlungen für die Auswertung: ein Abo (Minus) und eine Einnahme (Plus)
+        for (int m = 7; m <= 11; m++) {
+            leben.buchungSpeichern(p, null, LocalDate.of(2026, m, 3), new java.math.BigDecimal("9.99"), false, "Abos", "Beispielabo", false);
+            leben.buchungSpeichern(p, null, LocalDate.of(2026, m, 5), new java.math.BigDecimal("50.00"), true, "Sonstiges", "Beispielzuschuss", false);
+        }
+        imFx(() -> {
+            FinanzAnsicht seite = new FinanzAnsicht(leben, p);
+            betragFarbenPruefen(seite, seite.tabelleFuerTest(), "Betrag");
+            FinanzAuswertung auswertung = new FinanzAuswertung(leben, p);
+            betragFarbenPruefen(auswertung, auswertung.wiederkehrendFuerTest(), "Betrag (Ø)");
+        });
+    }
+
+    /** Runde 13b: Feld „Job-Profil“ nur bei Einnahme der Kategorie „Job“; der Abgleich-Dialog wählt vor, rechnet mit und übernimmt. */
+    @Test
+    void jobProfilFeldUndAbgleichDialog() throws Exception {
+        Long p = beispiel.anlegenMitFinanzen().profilId();
+        Long cafe = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielcafé")).findFirst().orElseThrow().id();
+        LocalDate tag = LocalDate.of(2026, 11, 10);
+        Long id = leben.buchungSpeichern(p, null, tag, new java.math.BigDecimal("108.00"), true, LohnAbgleich.KATEGORIE, "Café Beispiel Lohn", false);
+        leben.jobZuordnen(p, id, cafe);
+        de.studienplaner.service.LohnTeilsumme.Vorschlag v = leben.lohnVorschlag(p, id).orElseThrow();
+        List<de.studienplaner.service.LohnTeilsumme.Posten> uebernommen = new ArrayList<>();
+        imFx(() -> {
+            FinanzAnsicht seite = new FinanzAnsicht(leben, p);
+            assertThat(seite.jobFeldFuerTest().isVisible()).as("Ausgabe: kein Job-Profil").isFalse();
+            seite.einnahmeFuerTest().setSelected(true);
+            seite.kategorieFuerTest().getEditor().setText(LohnAbgleich.KATEGORIE);
+            assertThat(seite.jobFeldFuerTest().isVisible()).as("Einnahme der Kategorie Job").isTrue();
+            seite.kategorieFuerTest().getEditor().setText("Essen");
+            assertThat(seite.jobFeldFuerTest().isVisible()).isFalse();
+
+            LohnAbgleichDialog d = new LohnAbgleichDialog(v);
+            assertThat(d.zeilenFuerTest()).hasSize(v.offen().size());
+            assertThat(d.zeilenFuerTest().stream().filter(z -> z.gewaehlt)).as("Vorschlag 54 € + 54 € vorgewählt").hasSize(2);
+            assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 108,00 € von 108,00 €");
+            d.hakenSetzenFuerTest(0, false);
+            assertThat(d.summeFuerTest().getText()).isEqualTo("Gewählt: 54,00 € von 108,00 €");
+            d.hakenSetzenFuerTest(1, false);
+            assertThat(d.uebernehmenFuerTest().isDisabled()).as("ohne Wahl kein Übernehmen").isTrue();
+            d.hakenSetzenFuerTest(0, true);
+            d.hakenSetzenFuerTest(1, true);
+            assertThat(d.antwortFuerTest(LohnAbgleichDialog.Art.NICHT_JETZT).gewaehlt()).isEmpty();
+            LohnAbgleichDialog.Antwort a = d.antwortFuerTest(LohnAbgleichDialog.Art.UEBERNEHMEN);
+            uebernommen.addAll(a.gewaehlt());
+            LohnAbgleichDialog.anwenden(leben, p, id, a);
+        });
+        assertThat(uebernommen).containsExactlyElementsOf(v.gewaehlt());
+        for (var posten : uebernommen) {
+            assertThat(jobs.statusDatenAm(posten.eintragId(), posten.vorkommen()).erhaltenAm()).isEqualTo(tag);
+        }
+        assertThat(leben.lohnOffen(p)).isEmpty();
     }
 
     @Test

@@ -73,7 +73,20 @@ final class FinanzAuswertung extends BorderPane {
             }
         });
         neuLaden();
+        // Runde 13b: beim ersten Zeigen im Fenster die zugeordneten Lohneingänge abgleichen (Gehalt still, Lohn mit Dialog nacheinander)
+        sceneProperty().addListener((o, alt, neu) -> {
+            if (neu != null && neu.getWindow() != null && !lohnGefragt
+                    && de.studienplaner.service.AppBereiche.sichtbar(de.studienplaner.service.Navigationsziel.ARBEIT_EINSAETZE)) {
+                lohnGefragt = true;
+                javafx.application.Platform.runLater(() -> {
+                    LohnAbgleichDialog.alleAbgleichen(dienst, profilId);
+                    neuLaden();
+                });
+            }
+        });
     }
+
+    private boolean lohnGefragt;
 
     void neuLaden() {
         List<LebenRechnung.Buchung> alle = dienst.buchungen(profilId);

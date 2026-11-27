@@ -172,10 +172,10 @@ final class TrackerStatistikFelder {
 
     /** Zwei Zeilen je Lohneingang: Datum und Betrag, darunter die Abweichung (Vorzeichen und Farbe) und gegebenenfalls der Link. */
     private static List<Node> eingangZeilen(LohnAbgleich.Eingang e, boolean mitName, Consumer<LohnAbgleich.Eingang> markieren) {
-        Label eingang = new Label(LohnAbgleich.eingangText(mitName ? e.jobName() : null, e.datum(), e.betrag()));
+        Label eingang = new Label(de.studienplaner.service.LohnBudgetText.eingangText(mitName ? e.jobName() : null, e.datum(), e.betrag()));
         eingang.setWrapText(true);
         eingang.setMinHeight(Region.USE_PREF_SIZE);
-        Label abweichung = new Label(LohnAbgleich.abweichungText(e.abweichung()));
+        Label abweichung = new Label(de.studienplaner.service.LohnBudgetText.abweichungText(e.abweichung()));
         abweichung.setMinWidth(Region.USE_PREF_SIZE);
         if (e.abweichung().signum() != 0) {
             abweichung.getStyleClass().add(e.abweichung().signum() > 0 ? "leben-plus" : "leben-minus");
@@ -185,8 +185,8 @@ final class TrackerStatistikFelder {
         HBox zweite = new HBox(6, abweichung, platz);
         zweite.setAlignment(Pos.CENTER_LEFT);
         if (e.markierbar()) {
-            javafx.scene.control.Hyperlink link = HilfeLink.aktion(LohnAbgleich.ALS_ERHALTEN, () -> markieren.accept(e));
-            link.setTooltip(TooltipFabrik.geteilt(LohnAbgleich.ALS_ERHALTEN_TIPP));
+            javafx.scene.control.Hyperlink link = HilfeLink.aktion(de.studienplaner.service.LohnBudgetText.ALS_ERHALTEN, () -> markieren.accept(e));
+            link.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.LohnBudgetText.ALS_ERHALTEN_TIPP));
             link.setMinWidth(Region.USE_PREF_SIZE);
             zweite.getChildren().add(link);
         }

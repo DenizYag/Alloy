@@ -32,6 +32,21 @@ class LohnAbgleichTest {
         assertThat(LohnAbgleich.fuer(t, 1L, OKTOBER).orElseThrow().abweichung()).isEqualByComparingTo("-20.00");
     }
 
+    /** Runde 13b: Eine zugeordnete Buchung gehört nur ihrem Job und dem Monat des Eingangs, ohne Toleranz. */
+    @Test
+    void zugeordneteBuchungGehoertNurIhremJobImMonatDesEingangs() {
+        assertThat(LohnAbgleich.monatDesEingangs(LocalDate.of(2026, 11, 15))).isEqualTo(OKTOBER);
+        assertThat(LohnAbgleich.monatDesEingangs(LocalDate.of(2026, 10, 16))).isEqualTo(OKTOBER);
+        List<LohnAbgleich.Erwartung> soll = List.of(soll(1, OKTOBER, "1200.00"), soll(2, OKTOBER, "300.00"));
+        List<LebenRechnung.Buchung> ein = List.of(ein(10, LocalDate.of(2026, 11, 2), "1200.00", "Job"));
+        assertThat(LohnAbgleich.zuordnen(soll, ein)).singleElement().satisfies(t -> assertThat(t.erwartung().jobId()).isEqualTo(1L));
+        // dem Job 2 zugeordnet: passt trotz 300 € Soll nur dort, und nie mehr bei Job 1
+        List<LohnAbgleich.Treffer> t = LohnAbgleich.zuordnen(soll, ein, java.util.Map.of(10L, 2L));
+        assertThat(t).singleElement().satisfies(x -> assertThat(x.erwartung().jobId()).isEqualTo(2L));
+        assertThat(LohnAbgleich.zuordnen(List.of(soll(2, YearMonth.of(2026, 11), "300.00")), ein, java.util.Map.of(10L, 2L)))
+                .as("der 2.11. gehört zum Oktober").isEmpty();
+    }
+
     @Test
     void keinTrefferAusserhalbVonFensterOderToleranz() {
         assertThat(LohnAbgleich.zuordnen(List.of(soll(1, OKTOBER, "1200.00")), List.of(
@@ -94,12 +109,12 @@ class LohnAbgleichTest {
 
     @Test
     void texteMitDatumBetragUndVorzeichen() {
-        assertThat(LohnAbgleich.eingangText(null, LocalDate.of(2026, 10, 28), new BigDecimal("1234.56")))
+        assertThat(LohnBudgetText.eingangText(null, LocalDate.of(2026, 10, 28), new BigDecimal("1234.56")))
                 .isEqualTo("Eingang laut Konto: 28.10. · 1.234,56 €");
-        assertThat(LohnAbgleich.eingangText("Beispielcafé", LocalDate.of(2026, 10, 28), new BigDecimal("1234.56")))
+        assertThat(LohnBudgetText.eingangText("Beispielcafé", LocalDate.of(2026, 10, 28), new BigDecimal("1234.56")))
                 .isEqualTo("Eingang laut Konto (Beispielcafé): 28.10. · 1.234,56 €");
-        assertThat(LohnAbgleich.abweichungText(new BigDecimal("-12.34"))).isEqualTo("Abweichung zum Soll: −12,34 €");
-        assertThat(LohnAbgleich.abweichungText(new BigDecimal("5.00"))).isEqualTo("Abweichung zum Soll: +5,00 €");
-        assertThat(LohnAbgleich.abweichungText(BigDecimal.ZERO)).isEqualTo("Abweichung zum Soll: ±0,00 €");
+        assertThat(LohnBudgetText.abweichungText(new BigDecimal("-12.34"))).isEqualTo("Abweichung zum Soll: −12,34 €");
+        assertThat(LohnBudgetText.abweichungText(new BigDecimal("5.00"))).isEqualTo("Abweichung zum Soll: +5,00 €");
+        assertThat(LohnBudgetText.abweichungText(BigDecimal.ZERO)).isEqualTo("Abweichung zum Soll: ±0,00 €");
     }
 }

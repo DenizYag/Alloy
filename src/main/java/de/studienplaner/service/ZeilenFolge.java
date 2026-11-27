@@ -11,14 +11,14 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Reine Logik (ohne Datenbank und JavaFX): die Reihenfolge der Zeilen in der Einsätze-Tabelle. Von oben nach unten, der
- * älteste Monat zuerst, der gewählte Monat zuletzt:
+ * Reine Logik (ohne Datenbank und JavaFX): die Reihenfolge der Zeilen in der Einsätze-Tabelle. Neueste zuerst: der gewählte
+ * Monat oben, darunter die früheren Monate absteigend:
  * <ol>
  *   <li>Pro Monat eine Gruppenkopfzeile ("September 2026 · noch offen" für frühere Monate, "Oktober 2026 · aktuell" bzw.
  *       "Oktober 2026" für den gewählten).</li>
  *   <li>Darunter je Job-Profil ein Block: erst seine Monatszeile, direkt danach seine Einsätze. Zwischen zwei Blöcken steht
  *       eine niedrige Trennzeile. Blöcke stehen nach dem Namen des Job-Profils; Einsätze ohne Job-Profil bilden den letzten
- *       Block (ohne Monatszeile).</li>
+ *       Block (ohne Monatszeile). Im Block stehen die Einsätze absteigend (der jüngste oben).</li>
  * </ol>
  * Welche früheren Monate, Monatszeilen und Einsätze es gibt, entscheidet der Aufrufer (nur Offenes in früheren Monaten).
  */
@@ -51,6 +51,10 @@ public final class ZeilenFolge {
         }
     }
 
+    /** Einsätze im Block: der jüngste Tag oben, am selben Tag der spätere Beginn oben. */
+    private static final Comparator<TerminZeile> NEUESTE_ZUERST = Comparator.comparing(TerminZeile::datum)
+            .thenComparing(TerminZeile::von, Comparator.nullsFirst(Comparator.naturalOrder())).reversed();
+
     private ZeilenFolge() {
     }
 
@@ -69,10 +73,12 @@ public final class ZeilenFolge {
 
     public static List<TerminZeile> bauen(List<MonatsInhalt> monate, YearMonth aktuell) {
         List<TerminZeile> ergebnis = new ArrayList<>();
-        for (MonatsInhalt inhalt : monate) {
+        boolean fruehere = monate.stream().anyMatch(MonatsInhalt::frueher);
+        List<MonatsInhalt> absteigend = monate.stream().sorted(Comparator.comparing(MonatsInhalt::monat).reversed()).toList();
+        for (MonatsInhalt inhalt : absteigend) {
             List<TerminZeile> bloecke = bloecke(inhalt);
             // Der gewählte Monat ohne jede Zeile und ohne frühere Gruppen: leere Liste (die Tabelle zeigt ihren Hinweis).
-            if (bloecke.isEmpty() && !inhalt.frueher() && ergebnis.isEmpty()) {
+            if (bloecke.isEmpty() && !inhalt.frueher() && !fruehere) {
                 continue;
             }
             ergebnis.add(TerminZeile.kopf(inhalt.monat(), VormonatsOffen.kopfText(inhalt.monat(), inhalt.frueher(),
@@ -110,7 +116,7 @@ public final class ZeilenFolge {
                 zeilen.add(TerminZeile.trenner(inhalt.monat(), jobId));
             }
             zeilen.addAll(zeilenJeJob.getOrDefault(jobId, List.of()));
-            zeilen.addAll(einsaetzeJeJob.getOrDefault(jobId, List.of()));
+            zeilen.addAll(einsaetzeJeJob.getOrDefault(jobId, List.of()).stream().sorted(NEUESTE_ZUERST).toList());
         }
         return zeilen;
     }

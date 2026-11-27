@@ -542,9 +542,9 @@ class EinsatzServiceTest {
 
         List<TerminZeile> zeilen = service.einsatzZeilen(profilId, OKTOBER, JobFilter.ALLE);
 
-        // Gruppenkopf, Monatszeile des Job-Profils, seine Einsätze - der Vormonat zuerst, der gewählte Monat zuletzt
-        assertThat(zeilen).extracting(EinsatzServiceTest::art).containsExactly("K:September 2026 · noch offen",
-                "M:Lohn", "E", "K:Oktober 2026 · aktuell", "M:Lohn", "E");
+        // Gruppenkopf, Monatszeile des Job-Profils, seine Einsätze - Runde 13b: der gewählte Monat oben, der Vormonat darunter
+        assertThat(zeilen).extracting(EinsatzServiceTest::art).containsExactly("K:Oktober 2026 · aktuell", "M:Lohn", "E",
+                "K:September 2026 · noch offen", "M:Lohn", "E");
         // Im September selbst gibt es keine früheren offenen Einsätze: nur seine eigene Gruppe.
         assertThat(service.einsatzZeilen(profilId, SEPTEMBER, JobFilter.ALLE)).extracting(EinsatzServiceTest::art)
                 .containsExactly("K:September 2026", "M:Lohn", "E");

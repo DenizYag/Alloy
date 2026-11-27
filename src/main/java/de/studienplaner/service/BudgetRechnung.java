@@ -56,25 +56,14 @@ public final class BudgetRechnung {
             return Optional.empty();
         }
         if (budget.signum() <= 0) {
-            return Optional.of("Ein Budget ist größer als 0 €. Leer lassen heißt: kein Budget.");
+            return Optional.of(LohnBudgetText.BUDGET_NICHT_POSITIV);
         }
-        return budget.compareTo(LebenService.BETRAG_MAX) > 0 ? Optional.of("Höchstens 1.000.000 € je Kategorie.") : Optional.empty();
-    }
-
-    /** „Essen: 230,00 € von 250,00 €“, ab 90 % „(fast erreicht)“, darüber „⚠ … (15,50 € drüber)“. */
-    public static String text(Stand s) {
-        String grund = s.kategorie() + ": " + LebenRechnung.euro(s.ausgegeben(), false) + " von " + LebenRechnung.euro(s.budget(), false);
-        return switch (s.stufe()) {
-            case UEBER -> "⚠ " + grund + " (" + LebenRechnung.euro(s.ausgegeben().subtract(s.budget()), false) + " drüber)";
-            case FAST -> grund + " (fast erreicht)";
-            case IM_RAHMEN -> grund;
-        };
+        return budget.compareTo(LebenService.BETRAG_MAX) > 0 ? Optional.of(LohnBudgetText.BUDGET_ZU_HOCH) : Optional.empty();
     }
 
     /** Ein kurzer Satz für „Auf einen Blick“ (die Karte trägt schon das „!“), nur wenn ein Budget überschritten ist. */
     public static Optional<String> uebersichtSatz(List<Stand> liste) {
         List<String> drueber = liste.stream().filter(s -> s.stufe() == Stufe.UEBER).map(Stand::kategorie).toList();
-        return drueber.isEmpty() ? Optional.empty() : Optional.of(drueber.size() == 1 ? "Budget für " + drueber.get(0) + " überschritten."
-                : "Budget überschritten: " + drueber.get(0) + " und " + (drueber.size() - 1) + " weitere.");
+        return drueber.isEmpty() ? Optional.empty() : Optional.of(LohnBudgetText.budgetUeberschritten(drueber));
     }
 }

@@ -30,7 +30,7 @@ class BudgetRechnungTest {
     void genauErreichtIstFastAberNichtUeberschritten() {
         BudgetRechnung.Stand s = BudgetRechnung.stand(map("Essen", "250.00"), map("Essen", "250.00")).get(0);
         assertThat(s.stufe()).isEqualTo(BudgetRechnung.Stufe.FAST);
-        assertThat(BudgetRechnung.text(s)).isEqualTo("Essen: 250,00 € von 250,00 € (fast erreicht)");
+        assertThat(LohnBudgetText.budget(s)).isEqualTo("Essen: 250,00 € von 250,00 € (fast erreicht)");
         assertThat(BudgetRechnung.stand(map("Essen", "250.00"), map("Essen", "224.99")).get(0).stufe()).as("unter 90 %")
                 .isEqualTo(BudgetRechnung.Stufe.IM_RAHMEN);
         assertThat(BudgetRechnung.stand(map("Essen", "250.00"), map("Essen", "225.00")).get(0).stufe()).as("ab 90 %")
@@ -43,7 +43,7 @@ class BudgetRechnungTest {
         assertThat(s).singleElement().satisfies(x -> {
             assertThat(x.ausgegeben()).as("Groß- und Kleinschreibung zusammen").isEqualByComparingTo("115.50");
             assertThat(x.stufe()).isEqualTo(BudgetRechnung.Stufe.UEBER);
-            assertThat(BudgetRechnung.text(x)).isEqualTo("⚠ Freizeit: 115,50 € von 100,00 € (15,50 € drüber)");
+            assertThat(LohnBudgetText.budget(x)).isEqualTo("⚠ Freizeit: 115,50 € von 100,00 € (15,50 € drüber)");
         });
         assertThat(BudgetRechnung.ueberschritten(s)).isTrue();
     }
@@ -53,7 +53,7 @@ class BudgetRechnungTest {
         BudgetRechnung.Stand s = BudgetRechnung.stand(map("Miete", "600.00"), map("Essen", "80.00")).get(0);
         assertThat(s.ausgegeben()).isEqualByComparingTo("0");
         assertThat(s.stufe()).isEqualTo(BudgetRechnung.Stufe.IM_RAHMEN);
-        assertThat(BudgetRechnung.text(s)).isEqualTo("Miete: 0,00 € von 600,00 €");
+        assertThat(LohnBudgetText.budget(s)).isEqualTo("Miete: 0,00 € von 600,00 €");
         assertThat(BudgetRechnung.ueberschritten(List.of(s))).isFalse();
     }
 

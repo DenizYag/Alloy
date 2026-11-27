@@ -1,0 +1,168 @@
+package de.studienplaner.service;
+
+import de.studienplaner.model.ArbeitStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Runde 13b: Lohn-Einnahme einem Job-Profil zuordnen und offene Posten abgleichen, über dieselben Dienst-Methoden wie die Oberfläche. Beispielprofil
+ * (heute 21.11.2026): „Beispielcafé“ (Lohn, Mo und Mi je 4 h zu 13,50 € = 54 €, alles Geplant) und „Beispielhilfskraft“ (Gehalt), Gehalt 1.200 € am
+ * 1.9. und 1.10. Erfundene Beträge.
+ */
+@DataJpaTest
+@Import({BeispielProfil.class, LebenService.class, MaterialplanService.class, NachholenService.class, LernplanService.class, KalenderService.class,
+        JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
+        ModulbereichService.class, LohnZuordnungServiceTest.Uhr.class})
+class LohnZuordnungServiceTest {
+
+    private static final YearMonth SEPTEMBER = YearMonth.of(2026, 9);
+    private static final String CAFE_TEXT = "Café Beispiel Lohn Oktober";
+
+    @TestConfiguration
+    static class Uhr {
+        @Bean
+        @Primary
+        Clock feste() {
+            return Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneId.of("UTC"));
+        }
+    }
+
+    @Autowired
+    private BeispielProfil beispiel;
+    @Autowired
+    private LebenService dienst;
+    @Autowired
+    private JobService jobs;
+
+    private Long profil;
+
+    @BeforeEach
+    void vorbereiten() {
+        profil = beispiel.anlegenMitFinanzen().profilId();
+    }
+
+    private Long job(String name) {
+        return jobs.jobsListe(profil).stream().filter(j -> j.name().equals(name)).findFirst().orElseThrow().id();
+    }
+
+    private Long lohnEingang(LocalDate tag, String betrag) {
+        return dienst.buchungSpeichern(profil, null, tag, new BigDecimal(betrag), true, LohnAbgleich.KATEGORIE, CAFE_TEXT, false);
+    }
+
+    @Test
+    void lohnZuordnenSchlaegtDieOffenenPostenVorUndUebernehmenSetztErhaltenMitDemBuchungsdatum() {
+        Long cafe = job("Beispielcafé");
+        LocalDate tag = LocalDate.of(2026, 11, 10);
+        Long id = lohnEingang(tag, "108.00");
+
+        dienst.jobZuordnen(profil, id, cafe);
+
+        assertThat(dienst.jobVon(profil, id)).isEqualTo(cafe);
+        assertThat(dienst.lohnOffen(profil)).containsExactly(id);
+        LohnTeilsumme.Vorschlag v = dienst.lohnVorschlag(profil, id).orElseThrow();
+        assertThat(v.offen()).hasSizeGreaterThan(2).allSatisfy(p -> {
+            assertThat(p.betrag()).isEqualByComparingTo("54.00");
+            assertThat(p.datum()).isBeforeOrEqualTo(tag);
+        });
+        assertThat(v.gewaehlt()).as("108 € = die zwei ältesten Einsätze zu 54 €").containsExactlyElementsOf(v.offen().subList(0, 2));
+
+        assertThat(dienst.lohnUebernehmen(profil, id, v.gewaehlt())).isEqualTo(2);
+
+        for (LohnTeilsumme.Posten p : v.gewaehlt()) {
+            assertThat(jobs.statusAm(p.eintragId(), p.vorkommen())).isEqualTo(ArbeitStatus.ERHALTEN);
+            assertThat(jobs.statusDatenAm(p.eintragId(), p.vorkommen()).erhaltenAm()).isEqualTo(tag);
+        }
+        assertThat(jobs.statusAm(v.offen().get(2).eintragId(), v.offen().get(2).vorkommen())).as("nicht gewählt bleibt offen")
+                .isNotEqualTo(ArbeitStatus.ERHALTEN);
+        assertThat(dienst.lohnOffen(profil)).as("nach „Übernehmen“ fragt die App nie wieder").isEmpty();
+        assertThat(dienst.lohnVorschlag(profil, id)).isEmpty();
+    }
+
+    @Test
+    void ohnePassendeTeilmengeIstNichtsVorgewaehltUndGehoertNichtDazuBeendetDieFrage() {
+        Long id = lohnEingang(LocalDate.of(2026, 11, 10), "30.00");
+        dienst.jobZuordnen(profil, id, job("Beispielcafé"));
+
+        LohnTeilsumme.Vorschlag v = dienst.lohnVorschlag(profil, id).orElseThrow();
+        assertThat(v.gewaehlt()).isEmpty();
+        assertThat(v.offen()).isNotEmpty();
+        assertThatThrownBy(() -> dienst.lohnUebernehmen(profil, id, List.of())).hasMessage(LohnBudgetText.KEINE_WAHL);
+
+        // „Nicht jetzt“ ändert nichts: beim nächsten Öffnen kommt die Frage wieder
+        assertThat(dienst.lohnOffen(profil)).containsExactly(id);
+        dienst.lohnAbgleichBeenden(profil, id);
+        assertThat(dienst.lohnOffen(profil)).isEmpty();
+    }
+
+    @Test
+    void derAbsenderWirdGelerntUndDerNaechsteImportBekommtDasJobProfil() {
+        Long cafe = job("Beispielcafé");
+        Long id = lohnEingang(LocalDate.of(2026, 10, 20), "54.00");
+        dienst.kategorieSetzen(profil, id, LohnAbgleich.KATEGORIE);
+        dienst.jobZuordnen(profil, id, cafe);
+
+        dienst.kontoauszugImportieren(profil, "Beispielkonto", KontoauszugLeser.lesen(String.join("\n", "Buchungstag;Verwendungszweck;Betrag",
+                "18.11.2026;Café Beispiel Lohn November;108,00", "19.11.2026;Beispielmarkt Einkauf;-12,00")).buchungen());
+
+        LebenRechnung.Buchung neu = dienst.buchungen(profil).stream().filter(b -> b.notiz() != null && b.notiz().contains("November")).findFirst()
+                .orElseThrow();
+        assertThat(dienst.jobVon(profil, neu.id())).as("gelernt: gleicher Absender, gleiches Job-Profil").isEqualTo(cafe);
+        assertThat(dienst.lohnOffen(profil)).contains(neu.id());
+        Long einkauf = dienst.buchungen(profil).stream().filter(b -> b.notiz() != null && b.notiz().contains("Einkauf")).findFirst().orElseThrow().id();
+        assertThat(dienst.jobVon(profil, einkauf)).as("eine Ausgabe bekommt nie ein Job-Profil").isNull();
+        assertThatThrownBy(() -> dienst.jobZuordnen(profil, einkauf, cafe)).hasMessage(LohnBudgetText.NUR_JOB_EINNAHME);
+    }
+
+    @Test
+    void gehaltWirdNachDerZuordnungAutomatischErhaltenUndDieStatistikNutztDieZuordnung() {
+        Long gehalt = job("Beispielhilfskraft");
+        Long oktober = dienst.buchungen(profil).stream().filter(b -> b.einnahme() && b.datum().equals(LocalDate.of(2026, 10, 1))).findFirst()
+                .orElseThrow().id();
+
+        dienst.jobZuordnen(profil, oktober, gehalt);
+        List<String> meldungen = dienst.gehaltAbgleichen(profil);
+
+        assertThat(meldungen).containsExactly("Gehalt September als erhalten markiert.");
+        assertThat(meldungen.get(0)).doesNotContain("€");
+        assertThat(jobs.monatsStatus(gehalt, SEPTEMBER)).isEqualTo(ArbeitStatus.ERHALTEN);
+        assertThat(jobs.monatsDaten(gehalt, SEPTEMBER).erhaltenAm()).isEqualTo(LocalDate.of(2026, 10, 1));
+        assertThat(dienst.gehaltAbgleichen(profil)).as("höchstens einmal je Buchung").isEmpty();
+        assertThat(dienst.lohnOffen(profil)).as("Gehalt fragt nie im Dialog").isEmpty();
+        // Die Arbeit-Statistik nimmt die Zuordnung: der Eingang steht beim Gehalt-Job im September, schon erhalten
+        assertThat(dienst.lohnEingaenge(profil, SEPTEMBER, JobFilter.job(gehalt))).singleElement().satisfies(e -> {
+            assertThat(e.datum()).isEqualTo(LocalDate.of(2026, 10, 1));
+            assertThat(e.markierbar()).isFalse();
+        });
+    }
+
+    @Test
+    void eineDemLohnJobZugeordneteBuchungWirdNieAlsGehaltGeraten() {
+        Long gehalt = job("Beispielhilfskraft");
+        Long oktober = dienst.buchungen(profil).stream().filter(b -> b.einnahme() && b.datum().equals(LocalDate.of(2026, 10, 1))).findFirst()
+                .orElseThrow().id();
+        assertThat(dienst.lohnEingaenge(profil, SEPTEMBER, JobFilter.job(gehalt))).as("vorher geraten").hasSize(1);
+
+        dienst.jobZuordnen(profil, oktober, job("Beispielcafé"));
+
+        assertThat(dienst.lohnEingaenge(profil, SEPTEMBER, JobFilter.job(gehalt))).isEmpty();
+        assertThat(dienst.gehaltAbgleichen(profil)).isEmpty();
+        assertThat(jobs.monatsStatus(gehalt, SEPTEMBER)).isNotEqualTo(ArbeitStatus.ERHALTEN);
+    }
+}

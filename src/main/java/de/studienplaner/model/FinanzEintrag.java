@@ -68,6 +68,12 @@ public class FinanzEintrag {
     /** Runde 9: Kategorie von Hand gesetzt (die App ändert sie nie automatisch, z. B. nicht zur Umbuchung); null = nein. */
     @Column(name = "kategorie_von_hand")
     private Boolean kategorieVonHand;
+    /** Runde 13b: das Job-Profil einer Lohn-Einnahme (Kategorie „Job“); null = keins. Keine Verknüpfung (wie die Profil-Nummer). */
+    @Column(name = "job_id")
+    private Long jobId;
+    /** Runde 13b: Lohn-Abgleich erledigt (übernommen oder „Gehört nicht dazu“); null = noch offen. */
+    @Column(name = "lohn_abgeglichen")
+    private Boolean lohnAbgeglichen;
 
     /** Für JPA. */
     protected FinanzEintrag() {
@@ -106,4 +112,8 @@ public class FinanzEintrag {
     public void setBuendelRhythmus(String buendelRhythmus) { this.buendelRhythmus = buendelRhythmus; }
     public boolean isKategorieVonHand() { return Boolean.TRUE.equals(kategorieVonHand); }
     public void setKategorieVonHand(boolean vonHand) { this.kategorieVonHand = vonHand ? Boolean.TRUE : null; }
+    public Long getJobId() { return jobId; }
+    public void setJobId(Long jobId) { this.jobId = jobId; }
+    public boolean isLohnAbgeglichen() { return Boolean.TRUE.equals(lohnAbgeglichen); }
+    public void setLohnAbgeglichen(boolean erledigt) { this.lohnAbgeglichen = erledigt ? Boolean.TRUE : null; }
 }

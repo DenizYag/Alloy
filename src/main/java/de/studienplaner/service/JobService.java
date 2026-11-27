@@ -1106,6 +1106,34 @@ public class JobService {
         return offen;
     }
 
+    /**
+     * Runde 13b: die offenen Einsätze eines Lohn-Job-Profils bis zu einem Tag ({@link VormonatsOffen#offen}), nur mit Verdienst über 0,
+     * älteste zuerst. Gehalt-Job-Profile haben keine offenen Einsätze (dort zählt der Monat).
+     * shortcut: nur die letzten {@link #GEHALT_RUECKBLICK_MONATE} Monate vor dem Tag; ältere Posten bei Bedarf über das Statusmenü.
+     */
+    @Transactional(readOnly = true)
+    public List<LohnTeilsumme.Posten> offeneLohnPosten(Long jobId, LocalDate bis) {
+        Job job = jobLaden(jobId);
+        if (job.getVerguetung() != Verguetung.LOHN) {
+            return List.of();
+        }
+        Long studiengangId = job.getStudiengang().getId();
+        Map<Long, Job> jobs = jobsNachId(studiengangId);
+        LocalDate heute = kalender.heute();
+        List<LohnTeilsumme.Posten> offen = new ArrayList<>();
+        for (KalenderTermin t : kalender.arbeitTermine(studiengangId, bis.minusMonths(GEHALT_RUECKBLICK_MONATE), bis)) {
+            if (!jobId.equals(t.arbeit().jobId()) || !VormonatsOffen.offen(Verguetung.LOHN, t.arbeit().status(), t.start().toLocalDate(), heute)) {
+                continue;
+            }
+            TerminZeile z = terminZeile(t, jobs);
+            if (z.verdienst() != null && z.verdienst().signum() > 0) {
+                offen.add(new LohnTeilsumme.Posten(z.eintragId(), z.ursprung(), z.datum(), z.verdienst()));
+            }
+        }
+        offen.sort(Comparator.comparing(LohnTeilsumme.Posten::datum));
+        return offen;
+    }
+
     /** So viele Monate vor dem gewählten Monat werden für nicht erhaltenes Gehalt höchstens gezeigt (Schutz vor sehr langen Listen). */
     static final int GEHALT_RUECKBLICK_MONATE = 12;
 
@@ -1669,18 +1697,35 @@ public class JobService {
         }
     }
 
+    /**
+     * Runde 13b: Setzt das Gehalt eines Monats auf Erhalten mit {@code am} als „Erhalten am“ (über {@link #monatsStatusMitDatenSetzen}), wenn
+     * das erlaubt ist ({@link #monatPruefen}) und der Monat noch nicht Erhalten ist; sonst bleibt alles. @return ob gesetzt wurde
+     */
+    public boolean gehaltErhaltenAm(Long jobId, YearMonth monat, LocalDate am) {
+        if (monatGrund(jobId, monat, ArbeitStatus.ERHALTEN) != null || monatsStatus(jobId, monat) == ArbeitStatus.ERHALTEN) {
+            return false;
+        }
+        monatsStatusMitDatenSetzen(jobId, monat, ArbeitStatus.ERHALTEN, new StatusDaten(null, null, am));
+        return true;
+    }
+
     private void monatPruefen(Long jobId, YearMonth monat, ArbeitStatus status) {
-        Job job = jobLaden(jobId);
-        if (job.getVerguetung() != Verguetung.GEHALT) {
-            throw new IllegalArgumentException(StatusRegeln.LOHN_MONAT_GRUND);
-        }
-        if (!ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(job), job.getBeschaeftigtBis(), monat)) {
-            throw new IllegalArgumentException("Das Job-Profil ist in diesem Monat nicht beschäftigt.");
-        }
-        String grund = StatusRegeln.kannSetzen(StatusRegeln.Ebene.MONAT_GEHALT, status, monat.atDay(1), kalender.heute());
+        String grund = monatGrund(jobId, monat, status);
         if (grund != null) {
             throw new IllegalArgumentException(grund);
         }
+    }
+
+    /** Warum der Status der Gehaltszahlung dieses Monats nicht gesetzt werden kann; null = er kann. */
+    private String monatGrund(Long jobId, YearMonth monat, ArbeitStatus status) {
+        Job job = jobLaden(jobId);
+        if (job.getVerguetung() != Verguetung.GEHALT) {
+            return StatusRegeln.LOHN_MONAT_GRUND;
+        }
+        if (!ArbeitRechnung.beschaeftigtIm(wirksamerBeginn(job), job.getBeschaeftigtBis(), monat)) {
+            return "Das Job-Profil ist in diesem Monat nicht beschäftigt.";
+        }
+        return StatusRegeln.kannSetzen(StatusRegeln.Ebene.MONAT_GEHALT, status, monat.atDay(1), kalender.heute());
     }
 
     /**

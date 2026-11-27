@@ -25,6 +25,8 @@ public class FinanzMerker {
     public static final String STEUER = "STEUER";
     /** Runde 9: der IBAN-Teil eines eigenen Kontos (Schlüssel = Kontoname, Wert = 8 Zeichen, z. B. DE123456); nie die ganze IBAN. */
     public static final String KONTO_IBAN = "KONTO_IBAN";
+    /** Runde 13b: das Job-Profil eines Lohn-Absenders (Schlüssel = Empfänger wie bei den Kategorien, Wert = Nummer des Job-Profils). */
+    public static final String LOHN_JOB = "LOHN_JOB";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

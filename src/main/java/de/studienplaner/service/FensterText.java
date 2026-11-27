@@ -21,7 +21,7 @@ public final class FensterText {
     }
 
     // Runde 11 (Prüfung 26.11.): Startkarte
-    public static final String UNTERTITEL = "Studium · Planung · Leben";
+    public static final String UNTERTITEL = "All your life’s elements, forged into one.";
     public static final String START_DATEN = "Daten werden geöffnet";
     public static final String START_OBERFLAECHE = "Oberfläche wird vorbereitet";
     public static final String START_FERTIG = "Fertig";

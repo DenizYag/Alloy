@@ -2413,11 +2413,13 @@
 }
 
 /* Plus/Minus nie nur Farbe: der Text trägt +, −, ▲, ▼ */
-.leben-plus {
+.leben-plus,
+.table-view .table-row-cell .table-cell.leben-plus {
     -fx-text-fill: -konto-plus;
 }
 
-.leben-minus {
+.leben-minus,
+.table-view .table-row-cell .table-cell.leben-minus {
     -fx-text-fill: -konto-minus;
 }
 

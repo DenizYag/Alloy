@@ -718,8 +718,12 @@ public class LebenService {
                 }
             }
         }
-        List<LebenRechnung.Buchung> bisHeute = buchungen(profilId).stream().filter(b -> !b.datum().isAfter(heute())).toList();
-        List<LohnAbgleich.Treffer> treffer = LohnAbgleich.zuordnen(erwartungen, bisHeute);
+        List<FinanzEintrag> eintraege = finanzen.findByStudiengangId(profilId);
+        List<LebenRechnung.Buchung> bisHeute = buchungen(eintraege, null).stream().filter(b -> !b.datum().isAfter(heute())).toList();
+        // Runde 13b: eine zugeordnete Buchung gehört nur ihrem Job-Profil (die Regel steht in LohnAbgleich)
+        Map<Long, Long> jobJeBuchung = new HashMap<>();
+        eintraege.stream().filter(f -> f.getJobId() != null).forEach(f -> jobJeBuchung.put(f.getId(), f.getJobId()));
+        List<LohnAbgleich.Treffer> treffer = LohnAbgleich.zuordnen(erwartungen, bisHeute, jobJeBuchung);
         List<LohnAbgleich.Eingang> eingaenge = new java.util.ArrayList<>();
         for (JobService.JobZeile job : alle) {
             if (!filter.passtJob(job.id())) {
@@ -735,6 +739,186 @@ public class LebenService {
             });
         }
         return eingaenge;
+    }
+
+    // ---------- Runde 13b: Lohn-Einnahme einem Job-Profil zuordnen und offene Posten abgleichen (Regeln: LohnAbgleich, LohnTeilsumme)
+
+    /** Die Job-Profile zur Wahl (leer, wenn es den Arbeit-Dienst nicht gibt). */
+    @Transactional(readOnly = true)
+    public List<JobService.JobZeile> jobProfile(Long profilId) {
+        JobService j = jobs.getIfAvailable();
+        return j == null ? List.of() : j.jobsListe(profilId);
+    }
+
+    /** Das Job-Profil einer Buchung; null = keins. */
+    @Transactional(readOnly = true)
+    public Long jobVon(Long profilId, Long buchungId) {
+        return eigene(profilId, buchungId).getJobId();
+    }
+
+    /** Lohn oder Gehalt: eine Einnahme der Kategorie „Job“, die keine monatliche Planung ist (wie {@link LohnAbgleich#kandidat}). */
+    private static boolean lohnEinnahme(FinanzEintrag f) {
+        return f.isEinnahme() && !f.isMonatlich() && f.getRubrik() != null && LohnAbgleich.KATEGORIE.equalsIgnoreCase(f.getRubrik().strip());
+    }
+
+    /** Der Absender einer Buchung, wie die Kategorien ihn lernen; leer ohne erkennbaren Empfänger. */
+    private static Optional<String> absender(FinanzEintrag f) {
+        String text = f.getNotiz() == null || f.getNotiz().isBlank() ? f.getRubrik() : f.getNotiz();
+        return FinanzKategorien.regelSchluessel(text, FinanzKategorien.EMPFAENGER);
+    }
+
+    /** Gelernt: Absender → Job-Profil (nur Job-Profile, die es noch gibt). */
+    private Map<String, Long> gelernteJobs(Long profilId) {
+        Set<Long> da = new HashSet<>(jobProfile(profilId).stream().map(JobService.JobZeile::id).toList());
+        Map<String, Long> m = new HashMap<>();
+        for (de.studienplaner.model.FinanzMerker x : merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.LOHN_JOB)) {
+            try {
+                Long id = Long.valueOf(x.getWert());
+                if (da.contains(id)) {
+                    m.put(x.getSchluessel(), id);
+                }
+            } catch (NumberFormatException kaputt) {
+                // ein unlesbarer Merker zählt nicht
+            }
+        }
+        return m;
+    }
+
+    /** Eine Lohn-Einnahme ohne Job-Profil bekommt das gelernte ihres Absenders; sonst bleibt alles. */
+    private static void gelerntenJobSetzen(FinanzEintrag f, Map<String, Long> gelernt) {
+        if (f.getJobId() == null && lohnEinnahme(f)) {
+            absender(f).map(gelernt::get).ifPresent(f::setJobId);
+        }
+    }
+
+    /**
+     * Ordnet eine Lohn-Einnahme einem Job-Profil zu (null nimmt die Zuordnung) und merkt sich das für ihren Absender: Neue Einnahmen desselben
+     * Absenders bekommen es beim Speichern und beim Import. Ein anderes Job-Profil öffnet den Abgleich wieder.
+     */
+    public void jobZuordnen(Long profilId, Long buchungId, Long jobId) {
+        FinanzEintrag f = eigene(profilId, buchungId);
+        if (jobId != null && !lohnEinnahme(f)) {
+            throw new IllegalArgumentException(LohnBudgetText.NUR_JOB_EINNAHME);
+        }
+        if (jobId != null && jobProfile(profilId).stream().noneMatch(j -> j.id().equals(jobId))) {
+            throw new IllegalArgumentException("Das Job-Profil wurde nicht gefunden.");
+        }
+        if (!java.util.Objects.equals(f.getJobId(), jobId)) {
+            f.setJobId(jobId);
+            f.setLohnAbgeglichen(false);
+            finanzen.save(f);
+        }
+        absender(f).ifPresent(schluessel -> {
+            merker.deleteAll(merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.LOHN_JOB).stream()
+                    .filter(x -> x.getSchluessel().equals(schluessel)).toList());
+            if (jobId != null) {
+                merker.save(new de.studienplaner.model.FinanzMerker(profilId, de.studienplaner.model.FinanzMerker.LOHN_JOB, schluessel, jobId.toString()));
+            }
+        });
+    }
+
+    /** Zugeordnet, bis heute gebucht und noch nicht abgeglichen; älteste zuerst. */
+    private List<FinanzEintrag> offeneZuordnungen(Long profilId) {
+        return finanzen.findByStudiengangId(profilId).stream()
+                .filter(f -> f.getJobId() != null && !f.isLohnAbgeglichen() && lohnEinnahme(f) && !f.getDatum().isAfter(heute()))
+                .sorted(Comparator.comparing(FinanzEintrag::getDatum).thenComparing(FinanzEintrag::getId)).toList();
+    }
+
+    /** Die Job-Profile einer Vergütungsart (Nummern). */
+    private Set<Long> jobIds(JobService j, Long profilId, de.studienplaner.model.Verguetung art) {
+        return new HashSet<>(j.jobsListe(profilId).stream().filter(z -> z.verguetung() == art).map(JobService.JobZeile::id).toList());
+    }
+
+    /**
+     * Gehalt: Jeder zugeordnete, noch offene Eingang setzt den Monat des Eingangs ({@link LohnAbgleich#monatDesEingangs}) auf Erhalten, mit dem
+     * Buchungsdatum als „Erhalten am“ (der Weg des Statusmenüs, {@link JobService#gehaltErhaltenAm}). Ist der Monat schon Erhalten, gilt der Eingang
+     * als abgeglichen; geht es nicht (etwa nicht beschäftigt), bleibt er offen.
+     *
+     * @return die Meldungen fürs Statusband (ohne Betrag)
+     */
+    public List<String> gehaltAbgleichen(Long profilId) {
+        JobService j = jobs.getIfAvailable();
+        if (j == null) {
+            return List.of();
+        }
+        Set<Long> gehalt = jobIds(j, profilId, de.studienplaner.model.Verguetung.GEHALT);
+        List<String> meldungen = new java.util.ArrayList<>();
+        for (FinanzEintrag f : offeneZuordnungen(profilId)) {
+            if (!gehalt.contains(f.getJobId())) {
+                continue;
+            }
+            java.time.YearMonth monat = LohnAbgleich.monatDesEingangs(f.getDatum());
+            boolean schon = j.monatsStatus(f.getJobId(), monat) == de.studienplaner.model.ArbeitStatus.ERHALTEN;
+            if (schon || j.gehaltErhaltenAm(f.getJobId(), monat, f.getDatum())) {
+                if (!schon) {
+                    meldungen.add(LohnBudgetText.gehaltMarkiert(monat));
+                }
+                f.setLohnAbgeglichen(true);
+                finanzen.save(f);
+            }
+        }
+        return meldungen;
+    }
+
+    /** Lohn: die zugeordneten, noch offenen Eingänge (älteste zuerst); den Vorschlag holt {@link #lohnVorschlag} jeweils frisch. */
+    @Transactional(readOnly = true)
+    public List<Long> lohnOffen(Long profilId) {
+        JobService j = jobs.getIfAvailable();
+        if (j == null) {
+            return List.of();
+        }
+        Set<Long> lohn = jobIds(j, profilId, de.studienplaner.model.Verguetung.LOHN);
+        return offeneZuordnungen(profilId).stream().filter(f -> lohn.contains(f.getJobId())).map(FinanzEintrag::getId).toList();
+    }
+
+    /** Der Abgleich einer zugeordneten Lohn-Einnahme: alle offenen Posten des Jobs bis zum Buchungstag und die vorgeschlagenen; leer, wenn nichts offen ist. */
+    @Transactional(readOnly = true)
+    public Optional<LohnTeilsumme.Vorschlag> lohnVorschlag(Long profilId, Long buchungId) {
+        FinanzEintrag f = eigene(profilId, buchungId);
+        JobService j = jobs.getIfAvailable();
+        if (j == null || f.getJobId() == null || f.isLohnAbgeglichen() || !lohnEinnahme(f)) {
+            return Optional.empty();
+        }
+        Optional<JobService.JobZeile> job = j.jobsListe(profilId).stream().filter(z -> z.id().equals(f.getJobId())).findFirst();
+        if (job.isEmpty() || job.get().verguetung() != de.studienplaner.model.Verguetung.LOHN) {
+            return Optional.empty();
+        }
+        List<LohnTeilsumme.Posten> offen = j.offeneLohnPosten(f.getJobId(), f.getDatum());
+        return offen.isEmpty() ? Optional.empty() : Optional.of(new LohnTeilsumme.Vorschlag(f.getId(), f.getJobId(), job.get().name(), f.getDatum(),
+                f.getBetrag(), offen, LohnTeilsumme.suchen(offen, f.getBetrag())));
+    }
+
+    /**
+     * „Übernehmen“: Die gewählten Posten werden Erhalten, mit dem Buchungsdatum als „Erhalten am“ (der Weg des Einsatz-Formulars,
+     * {@link JobService#statusMitDatenSetzen}); danach fragt die App bei diesem Eingang nicht wieder. Nur Posten, die noch offen sind, zählen.
+     *
+     * @return wie viele Einsätze gesetzt wurden
+     */
+    public int lohnUebernehmen(Long profilId, Long buchungId, List<LohnTeilsumme.Posten> gewaehlt) {
+        FinanzEintrag f = eigene(profilId, buchungId);
+        JobService j = jobs.getIfAvailable();
+        if (j == null || f.getJobId() == null) {
+            throw new IllegalArgumentException(LohnBudgetText.KEINE_OFFENEN);
+        }
+        Set<String> offen = new HashSet<>(j.offeneLohnPosten(f.getJobId(), f.getDatum()).stream().map(p -> p.eintragId() + "|" + p.vorkommen()).toList());
+        List<LohnTeilsumme.Posten> gueltig = gewaehlt.stream().filter(p -> offen.contains(p.eintragId() + "|" + p.vorkommen())).toList();
+        if (gueltig.isEmpty()) {
+            throw new IllegalArgumentException(LohnBudgetText.KEINE_WAHL);
+        }
+        for (LohnTeilsumme.Posten p : gueltig) {
+            StatusDaten daten = StatusDaten.setzen(j.statusDatenAm(p.eintragId(), p.vorkommen()), de.studienplaner.model.ArbeitStatus.ERHALTEN, f.getDatum());
+            j.statusMitDatenSetzen(p.eintragId(), p.vorkommen(), de.studienplaner.model.ArbeitStatus.ERHALTEN, daten);
+        }
+        f.setLohnAbgeglichen(true);
+        finanzen.save(f);
+        return gueltig.size();
+    }
+
+    /** „Gehört nicht dazu“: Die App fragt bei diesem Eingang nicht wieder (die Zuordnung bleibt). */
+    public void lohnAbgleichBeenden(Long profilId, Long buchungId) {
+        FinanzEintrag f = eigene(profilId, buchungId);
+        f.setLohnAbgeglichen(true);
+        finanzen.save(f);
     }
 
     // ---------- Budget je Ausgaben-Kategorie (einstellung DATEN_BUDGET_<kategorie klein>, bleibt beim Zurücksetzen); Rechnung in BudgetRechnung
@@ -1046,6 +1230,12 @@ public class LebenService {
         if (konto != null && !konto.isBlank()) {
             f.setKonto(konto.strip().length() > 60 ? konto.strip().substring(0, 60) : konto.strip());
         }
+        // Runde 13b: ein Job-Profil gibt es nur bei Lohn-Einnahmen; eine neue bekommt das gelernte ihres Absenders
+        if (!lohnEinnahme(f)) {
+            f.setJobId(null);
+        } else if (id == null) {
+            gelerntenJobSetzen(f, gelernteJobs(profilId));
+        }
         return finanzen.save(f).getId();
     }
 
@@ -1112,6 +1302,7 @@ public class LebenService {
             throw new IllegalArgumentException("Gib dem Konto einen Namen (höchstens 60 Zeichen).");
         }
         Map<String, String> gelernt = gelernteKategorien(profilId);
+        Map<String, Long> gelernteJobs = gelernteJobs(profilId); // Runde 13b
         java.util.Collection<String> eigene = kontoIbanTeile(profilId).values();
         List<LebenRechnung.Buchung> bisher = buchungen(profilId); // Runde 7: Vorbilder für Fix und Bündel
         Set<String> vorhanden = new HashSet<>();
@@ -1157,6 +1348,7 @@ public class LebenService {
                 f.setBuendel(v.buendel());
                 f.setBuendelRhythmus(v.rhythmus());
             });
+            gelerntenJobSetzen(f, gelernteJobs);
             finanzen.save(f);
             neu++;
         }
