@@ -344,9 +344,10 @@ class ImportZielAblaufTest {
         imFx(() -> u.ablauf.vorschauFuerTest().importierenFuerTest().knopf().fire());
         warten();
         imFx(() -> {
-            assertThat(u.dialoge.bestaetigt).containsExactly("Bisherige Studiumsdaten ersetzen?|In diesem Profil werden gelöscht: "
-                    + "5 Bereiche, 40 Module, 12 Versuche (davon 3 im Semesterplan). 7 Kalendereinträge bleiben, verlieren aber den "
-                    + "Modulbezug. Das lässt sich nicht rückgängig machen. Wenn du nichts verlieren willst, wähle „Ergänzen“.|Ersetzen");
+            // Runde 13c: neuer, kürzerer Dialogtext (Zahlen statt Sätze)
+            assertThat(u.dialoge.bestaetigt).containsExactly("Bisherige Studiumsdaten ersetzen?|Gelöscht: "
+                    + "5 Bereiche, 40 Module, 12 Versuche (3 im Semesterplan)\n\n7 Kalendereinträge bleiben ohne "
+                    + "Modulbezug\n\nNicht rückgängig zu machen. Nichts verlieren: „Ergänzen“ wählen.|Ersetzen");
             assertThat(dienste.importiert.get(0).ersetzt()).isTrue();
         });
     }

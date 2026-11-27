@@ -614,8 +614,8 @@ final class OptionenAnsicht extends VBox {
     }
 
     private void zuruecksetzen() {
-        if (Formularbausteine.bestaetigen(OptionenText.RUECKFRAGE_TITEL, OptionenText.RUECKFRAGE_TEXT,
-                OptionenText.RUECKFRAGE_JA)) {
+        if (Formularbausteine.bestaetigen(de.studienplaner.service.DialogFrage.kurz(OptionenText.RUECKFRAGE_TITEL, OptionenText.RUECKFRAGE_TEXT),
+                OptionenText.RUECKFRAGE_JA, "Abbrechen", true)) {
             service.zuruecksetzen(profilId);
             einheitUebernehmen();
             geaendert.run();

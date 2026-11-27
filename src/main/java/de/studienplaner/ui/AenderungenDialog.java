@@ -15,10 +15,10 @@ import java.util.Optional;
 final class AenderungenDialog {
 
     static final String TITEL = "Änderungen speichern?";
-    static final String TEXT = "Im Formular gibt es Änderungen, die noch nicht gespeichert sind.";
+    static final String TEXT = ""; // Runde 13c: der Titel sagt alles
 
     static final String VERWERFEN_TITEL = "Änderungen verwerfen?";
-    static final String VERWERFEN_TEXT = "Die Angaben sind noch nicht vollständig, deshalb lässt sich nichts speichern. Beim Wechsel gehen deine Änderungen verloren.";
+    static final String VERWERFEN_TEXT = "Pflichtfelder fehlen, speichern geht noch nicht.";
 
     private AenderungenDialog() {
     }
@@ -31,9 +31,8 @@ final class AenderungenDialog {
         ButtonType verwerfen = new ButtonType("Verwerfen", ButtonBar.ButtonData.NO);
         ButtonType zurueck = new ButtonType("Zurück", ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, VERWERFEN_TEXT, verwerfen, zurueck);
-        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        abfrage.setTitle(VERWERFEN_TITEL);
-        abfrage.setHeaderText(null);
+        Formularbausteine.frageAufbauen(abfrage, de.studienplaner.service.DialogFrage.kurz(VERWERFEN_TITEL, VERWERFEN_TEXT));
+        Formularbausteine.gefahr(abfrage, verwerfen);
         ((Button) abfrage.getDialogPane().lookupButton(verwerfen)).setDefaultButton(false);
         ((Button) abfrage.getDialogPane().lookupButton(zurueck)).setDefaultButton(true);
         Optional<ButtonType> antwort = abfrage.showAndWait();
@@ -46,9 +45,8 @@ final class AenderungenDialog {
         ButtonType verwerfen = new ButtonType("Verwerfen", ButtonBar.ButtonData.NO);
         ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, TEXT, speichern, verwerfen, abbrechen);
-        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        abfrage.setTitle(TITEL);
-        abfrage.setHeaderText(null);
+        Formularbausteine.frageAufbauen(abfrage, de.studienplaner.service.DialogFrage.kurz(TITEL, TEXT));
+        Formularbausteine.gefahr(abfrage, verwerfen);
         ((Button) abfrage.getDialogPane().lookupButton(speichern)).setDefaultButton(true);
         ((Button) abfrage.getDialogPane().lookupButton(verwerfen)).setDefaultButton(false);
         ((Button) abfrage.getDialogPane().lookupButton(abbrechen)).setDefaultButton(false);

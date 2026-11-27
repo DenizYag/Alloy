@@ -43,7 +43,12 @@ class DesignKontrastTest {
             // Runde 13c: Termin-Badge im Menü (Dieses Semester)
             new String[] {"-token-text", "-token-hover"},
             new String[] {"-token-text-grau", "-token-hover"},
-            new String[] {"-token-akzent", "-token-hover"});
+            new String[] {"-token-akzent", "-token-hover"},
+            // Runde 13c: Rückfragen
+            new String[] {"-token-text", "-dialog-grund"},
+            new String[] {"-token-text-grau", "-dialog-grund"},
+            new String[] {"-token-text", "-dialog-badge-grund"},
+            new String[] {"-gefahr-text", "-gefahr-grund"});
 
     @Test
     void jedesPaarIstLesbar() {

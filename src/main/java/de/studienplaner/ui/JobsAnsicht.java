@@ -182,9 +182,11 @@ final class JobsAnsicht extends HBox {
         if (ignoriere) {
             return;
         }
-        FormularAuswahl.Folge folge = FormularAuswahl.folge(formular != null, bearbeiteteId,
+        FormularAuswahl.Folge folge = FormularAuswahl.folgeMitLaden(formular != null, bearbeiteteId,
                 neu == null ? null : neu.id(), formular != null && formular.hatAenderungen());
         switch (folge) {
+            // Runde 13c (Master-Detail): ein einfacher Klick lädt die andere Zeile ins offene Formular
+            case LADEN, FRAGEN_UND_LADEN -> FormularAuswahl.ladenOderZurueck(() -> bearbeiteteId, () -> formularOeffnen(neu), this::auswahlSetzen);
             case NICHTS -> {
                 if (formular == null) {
                     rechtsAktualisieren();
@@ -309,7 +311,7 @@ final class JobsAnsicht extends HBox {
         if (zeile == null) {
             return;
         }
-        if (!Formularbausteine.bestaetigen("Job-Profil löschen", "Job-Profil '" + zeile.name() + "' wirklich löschen?", "Löschen")) {
+        if (!Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.jobLoeschen(zeile.name()))) {
             return;
         }
         try {

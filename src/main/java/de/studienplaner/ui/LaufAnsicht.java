@@ -176,6 +176,11 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
             r.setOnMouseClicked(e -> {
                 if (e.getClickCount() == 2 && !r.isEmpty()) {
                     bearbeiten(r.getItem());
+                } else if (e.getClickCount() == 1 && !r.isEmpty() && !Formularbausteine.aufKnopf(e.getTarget())) {
+                    var zeile = r.getItem(); // Runde 13c (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
+                    if (FormularAuswahl.einzelklickLaden(bearbeitet, zeile.id(), hatAenderungen(), this::verlassenErlaubt)) {
+                        bearbeiten(zeile);
+                    }
                 }
             });
             return r;
@@ -252,7 +257,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(LaufZeile l) {
-        if (Formularbausteine.bestaetigen("Lauf löschen", "Lauf vom " + TAG.format(l.datum()) + " löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Lauf", TAG.format(l.datum())))) {
             dienst.laufLoeschen(l.id());
             leeren();
             neuLaden();

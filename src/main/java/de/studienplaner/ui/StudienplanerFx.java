@@ -689,9 +689,9 @@ public class StudienplanerFx extends Application {
         }
         de.studienplaner.service.LernTimer stand = t.timer().orElseThrow();
         int minuten = stand.minuten(t.dienst().jetztMillis());
-        boolean ja = Formularbausteine.bestaetigen(de.studienplaner.service.ProduktivText.TIMER_LIEF,
-                de.studienplaner.service.ProduktivText.TIMER_LIEF + " "
-                        + de.studienplaner.service.ProduktivText.gelernt(minuten, t.dienst().modulName(stand.profilId(), stand.modulId())),
+        boolean ja = Formularbausteine.bestaetigen(
+                de.studienplaner.service.ProduktivText.timerFrage(minuten, t.dienst().modulName(stand.profilId(), stand.modulId())),
+                de.studienplaner.service.ProduktivText.TIMER_LIEF,
                 de.studienplaner.service.ProduktivText.SPEICHERN, de.studienplaner.service.ProduktivText.NICHT_SPEICHERN);
         if (ja) {
             if (t.nachAbsturzSpeichern()) {
@@ -719,7 +719,7 @@ public class StudienplanerFx extends Application {
      * über den {@code AenderungenDialog}; das Schließen der Frage ändert nichts.
      */
     private void beendenFragen() {
-        if (Formularbausteine.bestaetigen(de.studienplaner.service.ProduktivText.BEENDEN_TITEL, de.studienplaner.service.ProduktivText.BEENDEN_FRAGE,
+        if (Formularbausteine.bestaetigen(de.studienplaner.service.ProduktivText.BEENDEN_FRAGE, "",
                 de.studienplaner.service.ProduktivText.BEENDEN, de.studienplaner.service.ProduktivText.ABBRECHEN)) {
             beenden();
         }

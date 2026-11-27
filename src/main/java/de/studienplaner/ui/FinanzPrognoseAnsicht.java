@@ -590,7 +590,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(PlanZeile p) {
-        if (Formularbausteine.bestaetigen(kredit ? "Kredit löschen" : "Sparplan löschen", "„" + p.name() + "“ löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen((kredit ? "Kredit " : "Sparplan ") + de.studienplaner.service.RueckfrageText.nameLoeschen(p.name()))) {
             dienst.planLoeschen(p.id());
             leeren();
             neuLaden();

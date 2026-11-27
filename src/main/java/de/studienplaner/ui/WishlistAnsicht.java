@@ -163,7 +163,7 @@ final class WishlistAnsicht extends BorderPane {
         HBox.setHgrow(l, Priority.ALWAYS);
         Button weg = Formularbausteine.symbolKnopf(Symbole.ENTFERNEN, "Löschen", Formularbausteine.SYMBOL_ROT);
         weg.setOnAction(e -> {
-            if (Formularbausteine.bestaetigen("Artikel löschen", "„" + z.name() + "“ mit seinem Preisverlauf löschen?", "Löschen")) {
+            if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.artikelLoeschen(z.name()))) {
                 dienst.loeschen(profilId, z.id());
                 gewaehlt = null;
                 neuLaden();

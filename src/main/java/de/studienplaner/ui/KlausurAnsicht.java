@@ -355,10 +355,16 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         }
         // Das Formular im Bearbeiten-Modus gehört zur Auswahl (FormularAuswahl): andere Zeile oder aufgehobene Auswahl
         // beendet es, bei ungespeicherten Änderungen erst nach der Frage "Änderungen speichern?".
-        FormularAuswahl.Folge folge = FormularAuswahl.folge(formular != null,
+        FormularAuswahl.Folge folge = FormularAuswahl.folgeMitLaden(formular != null,
                 bearbeiteteZeile == null ? null : bearbeiteteZeile.versuchId(),
                 neu == null ? null : neu.zeile().versuchId(), formular != null && formular.hatAenderungen());
         if (folge == FormularAuswahl.Folge.NICHTS && formular != null) {
+            return;
+        }
+        if (folge == FormularAuswahl.Folge.LADEN || folge == FormularAuswahl.Folge.FRAGEN_UND_LADEN) {
+            // Runde 13c (Master-Detail): ein einfacher Klick lädt den anderen Versuch ins offene Formular
+            FormularAuswahl.ladenOderZurueck(() -> bearbeiteteZeile == null ? null : bearbeiteteZeile.versuchId(),
+                    () -> formularOeffnen(neu.zeile(), false), id -> auswahlSetzen(bearbeiteteZeile));
             return;
         }
         if (folge == FormularAuswahl.Folge.FRAGEN) {
@@ -816,8 +822,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         if (zeile == null) {
             return;
         }
-        if (!Formularbausteine.bestaetigen(VersuchLoeschenText.TITEL,
-                VersuchLoeschenText.frage(zeile.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF)) {
+        if (!Formularbausteine.loeschen(VersuchLoeschenText.frage(zeile.ergebnis() != Versuchsergebnis.GEPLANT))) {
             return;
         }
         try {

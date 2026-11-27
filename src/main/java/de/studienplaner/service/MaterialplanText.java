@@ -63,7 +63,8 @@ public final class MaterialplanText {
     public static final String SPEICHERN = "Speichern";
     public static final String LOESCHEN = "Plan löschen";
     public static final String SCHLIESSEN = "Schließen";
-    public static final String LOESCHEN_FRAGE = "Materialplan löschen? Nicht abgehakte Folien, Blätter und Lerneinheiten dazu verschwinden aus dem Kalender, abgehakte bleiben.";
+    public static final String LOESCHEN_FRAGE = "Materialplan löschen?"; // Runde 13c: die Frage ist der Titel
+    public static final String LOESCHEN_FOLGE = "Offene Folien, Blätter und Lerneinheiten verlassen den Kalender. Abgehakte bleiben.";
     public static final String NICHTS = "Gib bei mindestens einer Zeile eine Anzahl an.";
     public static final String DATUM_FEHLT = "Gib das erste und das letzte Datum an.";
     public static final String LETZTES_VOR_ERSTEM = "Das letzte Datum liegt vor dem ersten.";

@@ -128,8 +128,8 @@ final class DoppelteVersucheDialog {
     /** Frage, dann Sicherung, dann Löschen. Scheitert die Sicherung, wird nichts gelöscht. */
     private void loeschenFragen() {
         List<Long> ids = tabelle.getItems().stream().filter(DoppelteVersucheZeile::loeschbar).map(DoppelteVersucheZeile::versuchId).toList();
-        if (ids.isEmpty() || !Formularbausteine.bestaetigen(DoppelteVersucheText.TITEL, DoppelteVersucheText.frage(ids.size()),
-                DoppelteVersucheText.LOESCHEN)) {
+        if (ids.isEmpty() || !Formularbausteine.bestaetigen(DoppelteVersucheText.frage(ids.size()),
+                DoppelteVersucheText.LOESCHEN, "Abbrechen", true)) {
             return;
         }
         Optional<String> gesichert = sicherung.get();

@@ -97,6 +97,11 @@ final class SchlafAnsicht extends BorderPane implements Verlassbar {
             r.setOnMouseClicked(e -> {
                 if (e.getClickCount() == 2 && !r.isEmpty()) {
                     bearbeiten(r.getItem());
+                } else if (e.getClickCount() == 1 && !r.isEmpty() && !Formularbausteine.aufKnopf(e.getTarget())) {
+                    var zeile = r.getItem(); // Runde 13c (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
+                    if (FormularAuswahl.einzelklickLaden(bearbeitet, zeile.id(), hatAenderungen(), this::verlassenErlaubt)) {
+                        bearbeiten(zeile);
+                    }
                 }
             });
             return r;
@@ -171,7 +176,7 @@ final class SchlafAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(SchlafZeile s) {
-        if (Formularbausteine.bestaetigen("Eintrag löschen", "Nacht vom " + TAG.format(s.datum()) + " löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Nacht", TAG.format(s.datum())))) {
             dienst.schlafLoeschen(s.id());
             leeren();
             neuLaden();

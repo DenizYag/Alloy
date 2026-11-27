@@ -8,7 +8,7 @@ public final class ErgebnisAendernText {
     private ErgebnisAendernText() {
     }
 
-    public static final String TITEL = "Ergebnis ändern";
+    public static final String TITEL = "Ergebnis ändern?"; // Runde 13c: die Frage ist der Titel
     public static final String WEITER = "Weiter";
     public static final String ZEILE_ZURUECKSETZEN = "Zeile zurücksetzen";
     public static final String STATUS_KURZ = "Ergebnis wird gelöscht";
@@ -23,8 +23,8 @@ public final class ErgebnisAendernText {
     }
 
     public static String frage(String ergebnis) {
-        return "Dieser Eintrag hat ein Ergebnis (" + ergebnis + "). Wenn du ihn änderst, wird das Ergebnis gelöscht und der Versuch ist "
-                + "wieder geplant. " + Leistungseinheit.name() + ", Notendurchschnitt und Statistik ändern sich.";
+        return "Das Ergebnis (" + ergebnis + ") wird gelöscht, der Versuch ist wieder geplant.\n\n"
+                + Leistungseinheit.name() + ", Notendurchschnitt und Statistik ändern sich.";
     }
 
     public static String wirdGeloescht(String ergebnis) {

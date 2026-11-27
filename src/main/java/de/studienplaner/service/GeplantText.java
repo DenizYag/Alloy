@@ -9,7 +9,7 @@ public final class GeplantText {
     private GeplantText() {
     }
 
-    public static final String TITEL = "Fehlversuch eintragen";
+    public static final String TITEL = "Fehlversuch eintragen?"; // Runde 13c: die Frage ist der Titel
     public static final String WEITER = "Weiter";
     public static final String ALTEN_ABSCHLIESSEN = "Alten auf Nicht bestanden setzen";
     public static final String BEIDE_LASSEN = "Beide geplant lassen";

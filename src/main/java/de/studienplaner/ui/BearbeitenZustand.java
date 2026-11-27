@@ -79,6 +79,14 @@ final class BearbeitenZustand<K> {
         return Folge.NICHTS;
     }
 
+    /**
+     * Runde 13c (Master-Detail): einfacher Klick, während ein Eintrag im Formular steht: lädt den angeklickten Eintrag wie ein
+     * Doppelklick (bei ungespeicherten Änderungen erst die Rückfrage). Ohne bearbeiteten Eintrag (Ausgangszustand, Neu) wählt er nur aus.
+     */
+    Folge einzelklickImFormular(K schluessel, Object vorkommenNeu, boolean ungespeichert) {
+        return bearbeitet == null ? Folge.NICHTS : doppelklick(schluessel, vorkommenNeu, ungespeichert);
+    }
+
     /** Klick ins Leere (mit dem Dirty-Flag des Zustands). */
     Folge leerklick() {
         return leerklick(aenderungen);

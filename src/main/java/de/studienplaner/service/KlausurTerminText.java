@@ -77,7 +77,7 @@ public final class KlausurTerminText {
     public static final String QUICK_ANLEGEN = "Anlegen";
     public static final String QUICK_PUNKTE_FEHLT = "Trage die Punkte als ganze Zahl ein.";
 
-    public static final String ART_WARNUNG_TITEL = "Art weicht vom Modul ab";
+    public static final String ART_WARNUNG_TITEL = "Modul-Art anpassen?"; // Runde 13c: die Frage ist der Titel
     public static final String ART_WEITER = "Weiter (Modul-Art wird angepasst)";
     public static final String ART_NOCHMAL = "Nochmal bearbeiten";
 
@@ -86,7 +86,7 @@ public final class KlausurTerminText {
     }
 
     public static String artWarnung(List<String> zeilen) {
-        return "Bei diesen Modulen weicht die Art von der Modul-Art ab:\n\n" + String.join("\n", zeilen);
+        return "Abweichende Art:\n" + String.join("\n", zeilen);
     }
 
     public static String artZeile(String modul, String modulArt, String neueArt) {
@@ -119,13 +119,13 @@ public final class KlausurTerminText {
     public static final String SEMESTER = "Semester";
     public static final String SEMESTER_TIPP = "In dieses Semester kommen alle Termine. Die Prüfungsphase des Semesters bestimmt, welche Tage wählbar sind.";
 
-    public static final String UEBERSCHREIBEN_TITEL = "Das wird geändert";
-    public static final String UEBERSCHREIBEN_KOPF = "Beim Übernehmen werden diese Einträge überschrieben, ersetzt oder auf Nicht bestanden gesetzt:";
+    public static final String UEBERSCHREIBEN_TITEL = "Diese Einträge ändern?"; // Runde 13c: die Frage ist der Titel
+    public static final String UEBERSCHREIBEN_KOPF = "Überschrieben, ersetzt oder Nicht bestanden:";
     public static final String UEBERSCHREIBEN_WEITER = "Weiter";
     public static final String UEBERSCHREIBEN_NOCHMAL = "Nochmal bearbeiten";
 
     public static String ueberschreibung(List<String> zeilen) {
-        return UEBERSCHREIBEN_KOPF + "\n\n" + String.join("\n", zeilen);
+        return UEBERSCHREIBEN_KOPF + "\n" + String.join("\n", zeilen);
     }
 
     /** Eine Zeile der Warnliste: was am vorhandenen Eintrag überschrieben wird und was danach gilt. */

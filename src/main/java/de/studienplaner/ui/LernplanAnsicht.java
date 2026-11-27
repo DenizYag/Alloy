@@ -52,7 +52,8 @@ final class LernplanAnsicht extends BorderPane {
 
     LernplanAnsicht(Supplier<List<LernplanPlan>> plaene, Runnable neu, Consumer<LernplanPlan> bearbeiten,
                     Consumer<LernplanPlan> aktivSetzen, Consumer<LernplanPlan> loeschen) {
-        this(plaene, neu, bearbeiten, aktivSetzen, loeschen, Formularbausteine::bestaetigen);
+        this(plaene, neu, bearbeiten, aktivSetzen, loeschen, (titel, text, ja) -> Formularbausteine.bestaetigen(
+                de.studienplaner.service.DialogFrage.kurz(titel, text), ja, "Abbrechen", true));
     }
 
     LernplanAnsicht(Supplier<List<LernplanPlan>> plaene, Runnable neu, Consumer<LernplanPlan> bearbeiten,
@@ -149,8 +150,8 @@ final class LernplanAnsicht extends BorderPane {
 
     private void planLoeschen(LernplanPlan plan) {
         boolean ja = plan.istEntwurf()
-                ? rueckfrage.fragen(EntwurfText.LOESCHEN_TITEL, EntwurfText.loeschenText(plan.name()), EntwurfText.LOESCHEN_JA)
-                : rueckfrage.fragen(LernplanText.LOESCHEN_TITEL, LernplanText.loeschenText(plan.name(), plan.offeneEinheiten()),
+                ? rueckfrage.fragen(EntwurfText.loeschenTitel(plan.name()), EntwurfText.LOESCHEN_TEXT, EntwurfText.LOESCHEN_JA)
+                : rueckfrage.fragen(LernplanText.loeschenTitel(plan.name()), LernplanText.loeschenText(plan.offeneEinheiten()),
                         LernplanText.LOESCHEN_JA);
         if (ja) {
             loeschen.accept(plan);

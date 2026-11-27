@@ -254,7 +254,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(Ernaehrung.Eintrag e) {
-        if (Formularbausteine.bestaetigen("Eintrag löschen", "„" + e.name() + "“ vom " + TAG.format(e.datum()) + " löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("„" + e.name() + "“", TAG.format(e.datum())))) {
             dienst.essenLoeschen(e.id());
             leeren();
             neuLaden();

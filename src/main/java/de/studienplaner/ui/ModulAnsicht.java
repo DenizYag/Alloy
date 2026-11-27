@@ -47,12 +47,10 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static de.studienplaner.ui.Formularbausteine.notenfeldEinrichten;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
 import static de.studienplaner.ui.Formularbausteine.auswahlFuellen;
-import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
@@ -173,6 +171,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul,
                         () -> versucheOeffnen(z), materialOeffner == null ? null : () -> materialOeffner.accept(z),
                         planerOeffner == null ? null : () -> planerOeffner.accept(z)));
+        steuerung.beiAuswahlBearbeiten(this::modulBearbeiten); // Runde 13c: Master-Detail
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);
@@ -731,27 +730,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
      * @throws IllegalArgumentException wenn der Service das Löschen verweigert
      */
     private boolean modulLoeschenMitRueckfrage(ModulZeile zeile) {
-        String text = "Modul '" + zeile.name() + "' wirklich löschen? Alle Versuche und Kommentare "
-                + "dieses Moduls werden mit gelöscht.";
-        // Eingeplant? Dann ausdrücklich alle Semester nennen, deren Planer-Einträge mit verschwinden.
-        List<Integer> geplant = zeile.geplanteSemester();
-        if (geplant.size() == 1) {
-            text += " Das Modul ist im Semester " + Formularbausteine.semesterMitLage(studiengang, geplant.get(0)) + " eingeplant. "
-                    + "Der eingeplante Versuch wird ebenfalls gelöscht.";
-        } else if (geplant.size() > 1) {
-            text += " Das Modul ist in den Semestern " + geplant.stream().map(n -> Formularbausteine.semesterMitLage(studiengang, n))
-                    .collect(Collectors.joining(", ")) + " eingeplant. "
-                    + "Die eingeplanten Versuche werden ebenfalls gelöscht.";
-        }
+        // Runde 13c: Frage zuerst, darunter nur Zahlen (eingeplante Versuche, offene Lerneinheiten) und die Voraussetzung.
         String abhaengig = VoraussetzungText.loeschenHinweis(modulService.voraussetzungFuer(zeile.id()));
-        if (abhaengig != null) {
-            text += " " + abhaengig;
-        }
-        String einheiten = de.studienplaner.service.LernplanText.modulLoeschenEinheiten(modulService.offeneLerneinheitenAnzahl(zeile.id()));
-        if (!einheiten.isEmpty()) {
-            text += " " + einheiten; // P3
-        }
-        boolean bestaetigt = bestaetigen("Modul löschen", text, "Löschen");
+        boolean bestaetigt = Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.modulLoeschen(zeile.name(),
+                zeile.geplanteSemester().size(), modulService.offeneLerneinheitenAnzahl(zeile.id()), abhaengig));
         if (!bestaetigt) {
             return false;
         }
@@ -897,6 +879,11 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     /** Ist ein Formular offen? (für den Aufbau-Test) */
     boolean formularOffenFuerTest() {
         return steuerung.formularOffen();
+    }
+
+    /** Runde 13c (für Tests): die Id des Moduls im Formular (null = keins oder Neu). */
+    Long bearbeitetFuerTest() {
+        return steuerung.bearbeiteteId();
     }
 
     /** Ist der Bereich "Weitere Angaben" aufgeklappt? (für den Aufbau-Test) */

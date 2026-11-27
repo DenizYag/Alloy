@@ -231,8 +231,9 @@ class KlausurTerminImportRunde4Test {
 
                 assertThat(ansicht.klickInZeileFuerTest(z)).isTrue(); // Weiter
                 assertThat(gefragt[0]).isEqualTo(1);
-                assertThat(letzte[0][1]).isEqualTo("Dieser Eintrag hat ein Ergebnis (Bestanden, 2,0). Wenn du ihn änderst, wird das Ergebnis gelöscht "
-                        + "und der Versuch ist wieder geplant. " + Leistungseinheit.name() + ", Notendurchschnitt und Statistik ändern sich.");
+                // Runde 13c: neuer, kürzerer Dialogtext
+                assertThat(letzte[0][1]).isEqualTo("Das Ergebnis (Bestanden, 2,0) wird gelöscht, der Versuch ist wieder geplant.\n\n"
+                        + Leistungseinheit.name() + ", Notendurchschnitt und Statistik ändern sich.");
                 assertThat(ansicht.klickInZeileFuerTest(z)).isTrue();
                 assertThat(gefragt[0]).as("nach Weiter kein weiteres Popup, solange die Zeile in Bearbeitung ist").isEqualTo(1);
 

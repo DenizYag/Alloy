@@ -32,9 +32,10 @@ public final class DoppelteVersucheText {
             + "rechts steht der Doppelte. Gelöscht wird nichts, bis du bestätigst.";
 
     /** Bestätigungsfrage vor dem Löschen. */
-    public static String frage(int anzahl) {
-        return anzahl == 1 ? "Einen doppelten Versuch löschen? Vorher wird eine Sicherung geschrieben."
-                : anzahl + " doppelte Versuche löschen? Vorher wird eine Sicherung geschrieben.";
+    /** Runde 13c: die Frage ist der Titel, die Sicherung ein leiser Nachsatz. */
+    public static DialogFrage frage(int anzahl) {
+        return DialogFrage.von(anzahl == 1 ? "Einen doppelten Versuch löschen?" : anzahl + " doppelte Versuche löschen?",
+                DialogFrage.leise("Vorher wird eine Sicherung geschrieben."));
     }
 
     public static String ergebnis(int geloescht, String sicherungName) {

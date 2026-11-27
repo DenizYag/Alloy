@@ -39,8 +39,8 @@ final class SemesterplanSeite extends BorderPane {
     private final Formularbausteine.GrundKnopf oeffnenKnopf;
     private final Formularbausteine.GrundKnopf deaktivierenKnopf;
     private final Consumer<SemesterplanService.PlanZeile> oeffnen;
-    static Function<String, Boolean> loeschenFrage = name -> Formularbausteine.bestaetigen(EntwurfText.LOESCHEN_TITEL,
-            "Semesterplan „" + name + "“ löschen? Ist er aktiv, verschwinden seine Termine aus dem Kalender. Prüfungsversuche bleiben.", "Löschen");
+    static Function<String, Boolean> loeschenFrage = name -> Formularbausteine.loeschen(de.studienplaner.service.DialogFrage.kurz(
+            EntwurfText.semesterplanLoeschenTitel(name), EntwurfText.SEMESTERPLAN_LOESCHEN_TEXT));
 
     SemesterplanSeite(Supplier<List<SemesterplanService.PlanZeile>> plaene, IntFunction<String> semesterName, Runnable neu,
                       Consumer<SemesterplanService.PlanZeile> oeffnen, Consumer<SemesterplanService.PlanZeile> loeschen,

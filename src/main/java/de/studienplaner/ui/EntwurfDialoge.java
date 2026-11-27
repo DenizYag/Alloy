@@ -97,10 +97,7 @@ final class EntwurfDialoge {
         ButtonType ersetzen = new ButtonType(EntwurfText.ERSETZEN, ButtonBar.ButtonData.YES);
         ButtonType behalten = new ButtonType(EntwurfText.BEHALTEN, ButtonBar.ButtonData.CANCEL_CLOSE);
         Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, EntwurfText.ERSETZEN_TEXT, ersetzen, behalten);
-        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        dialog.setTitle(EntwurfText.ERSETZEN_TITEL);
-        dialog.setHeaderText(null);
-        dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        Formularbausteine.frageAufbauen(dialog, de.studienplaner.service.DialogFrage.kurz(EntwurfText.ERSETZEN_TITEL, EntwurfText.ERSETZEN_TEXT));
         ((Button) dialog.getDialogPane().lookupButton(ersetzen)).setDefaultButton(true);
         ((Button) dialog.getDialogPane().lookupButton(behalten)).setDefaultButton(false);
         return dialog;
@@ -126,10 +123,7 @@ final class EntwurfDialoge {
     /** Hauptknopf ist der erste; der Text bricht um und wird nie abgeschnitten (Höhe nach Inhalt). */
     private static Alert dialog(String titel, String text, ButtonType haupt, ButtonType mitte, ButtonType abbrechen) {
         Alert dialog = new Alert(Alert.AlertType.CONFIRMATION, text, haupt, mitte, abbrechen);
-        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        dialog.setTitle(titel);
-        dialog.setHeaderText(null);
-        dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
+        Formularbausteine.frageAufbauen(dialog, de.studienplaner.service.DialogFrage.kurz(titel, text)); // Runde 13c: der eine Aufbau
         ((Button) dialog.getDialogPane().lookupButton(haupt)).setDefaultButton(true);
         ((Button) dialog.getDialogPane().lookupButton(mitte)).setDefaultButton(false);
         ((Button) dialog.getDialogPane().lookupButton(abbrechen)).setDefaultButton(false);

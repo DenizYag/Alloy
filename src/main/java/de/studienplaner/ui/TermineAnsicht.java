@@ -136,11 +136,14 @@ final class TermineAnsicht extends HBox {
         if (ignoriere || neu != null && neu.istKopf()) {
             return;
         }
-        FormularAuswahl.Folge folge = FormularAuswahl.folge(formular != null, bearbeitetSchluessel,
+        FormularAuswahl.Folge folge = FormularAuswahl.folgeMitLaden(formular != null, bearbeitetSchluessel,
                 neu == null ? null : neu.schluessel(), formular != null && formular.hatAenderungen());
         switch (folge) {
             case NICHTS -> {
             }
+            // Runde 13c (Master-Detail): ein einfacher Klick lädt den anderen Einsatz ins offene Formular
+            case LADEN, FRAGEN_UND_LADEN -> FormularAuswahl.ladenOderZurueck(() -> bearbeitetSchluessel, () -> formularOeffnen(neu),
+                    this::auswahlSetzen);
             case ZURUECKSETZEN -> formularSchliessen();
             case FRAGEN -> {
                 if (FormularAuswahl.speichernOderBleiben(formular::speichern)) {

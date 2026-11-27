@@ -604,7 +604,8 @@ final class MaterialplanDialog {
     }
 
     private void planLoeschen() {
-        if (Formularbausteine.bestaetigen(MaterialplanText.TITEL, MaterialplanText.LOESCHEN_FRAGE, MaterialplanText.LOESCHEN)) {
+        if (Formularbausteine.bestaetigen(de.studienplaner.service.DialogFrage.kurz(MaterialplanText.LOESCHEN_FRAGE, MaterialplanText.LOESCHEN_FOLGE),
+                MaterialplanText.LOESCHEN, "Abbrechen", true)) {
             service.loeschen(modulId);
             fenster.close();
             Fortschrittsmelder.melden();

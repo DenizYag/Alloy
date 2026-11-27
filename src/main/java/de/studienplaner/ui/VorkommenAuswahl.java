@@ -33,6 +33,13 @@ class VorkommenAuswahl {
         this.beobachter = neuerBeobachter;
     }
 
+    // Runde 13c (Master-Detail): läuft nach einem einfachen Klick (ohne Ziehen) auf eine Darstellung.
+    private Consumer<String> einzelklick;
+
+    void beiEinzelklick(Consumer<String> aktion) {
+        this.einzelklick = aktion;
+    }
+
     /** Schlüssel eines Vorkommens: Eintrag-ID plus Beginn des Termins. */
     static String schluessel(KalenderTermin termin) {
         // Klausuren haben einen eigenen Schlüssel aus der Versuch-Id.
@@ -145,6 +152,9 @@ class VorkommenAuswahl {
                 waehlen(schluessel);
                 if (einfach != null) {
                     einfach.accept(event);
+                }
+                if (einzelklick != null && event.isStillSincePress()) {
+                    einzelklick.accept(schluessel); // nicht nach dem Ziehen
                 }
             }
             event.consume();

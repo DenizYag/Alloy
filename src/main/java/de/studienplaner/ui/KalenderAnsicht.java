@@ -151,9 +151,13 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         KachelSymbole symbole = new KachelSymbole(kalenderService, jobService);
         symbole.nachAenderung(this::alleNeuLaden);        tagesliste = new KalenderTagesliste(this::termineBearbeiten, this::terminLoeschen, this::anstehendTagWaehlen,
                 this::termineBearbeiten, kalenderService::jetzt,
-                termin -> auswahl.waehlen(VorkommenAuswahl.schluessel(termin)), symbole);
+                termin -> {
+                    auswahl.waehlen(VorkommenAuswahl.schluessel(termin));
+                    einzelklickVorkommen(VorkommenAuswahl.schluessel(termin));
+                }, symbole);
         // Wählt man im Raster einen Eintrag, ist er in den Listen markiert (und umgekehrt).
         auswahl.beobachten(tagesliste::markieren);
+        auswahl.beiEinzelklick(this::einzelklickVorkommen); // Runde 13c: Master-Detail
         monatsansicht = new KalenderMonatsansicht(kalenderService, studiengang.getId(), this::tagGewaehlt,
                 this::eintragBearbeitenPerId, this::tagesansichtOeffnen, auswahl, symbole);
         tagesansicht = new KalenderZeitansicht(1, kalenderService, studiengang.getId(), this::tagGewaehlt,
@@ -427,6 +431,9 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             zeile.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !zeile.isEmpty()) {
                     bearbeiten(zeile.getItem());
+                } else if (event.getClickCount() == 1 && !zeile.isEmpty() && zustand.bearbeiteteId() != null
+                        && event.isStillSincePress() && !Formularbausteine.aufKnopf(event.getTarget())) {
+                    einzeln(() -> bearbeiten(zeile.getItem())); // Runde 13c: Master-Detail
                 }
             });
             return zeile;
@@ -544,6 +551,21 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         return tag;
     }
 
+    /** Runde 13c (für Tests): ein einfacher Klick auf das Vorkommen wie in der Tagesliste; Doppelklick wie dort. */
+    void einzelklickFuerTest(KalenderTermin termin) {
+        auswahl.waehlen(VorkommenAuswahl.schluessel(termin));
+        einzelklickVorkommen(VorkommenAuswahl.schluessel(termin));
+    }
+
+    void doppelklickFuerTest(KalenderTermin termin) {
+        termineBearbeiten(termin);
+    }
+
+    /** Der Schlüssel des Eintrags im Formular (null = keiner). */
+    String bearbeitetFuerTest() {
+        return zustand.bearbeiteteId();
+    }
+
     // ---------- Bearbeiten und Löschen ----------
 
     // Zustand des Bearbeiten-Modus: Schlüssel "<id>" für Einträge, "klausur-<versuchId>" für Klausuren.
@@ -638,7 +660,8 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     /** Der Schlüssel ist Eintrag UND Vorkommen: Ein anderer Tag derselben Serie lädt das Formular neu. */
     private void laden(String schluessel, LocalDate vorkommen, java.util.function.BooleanSupplier ladeAktion) {
-        BearbeitenZustand.Folge folge = zustand.doppelklick(schluessel, vorkommen, formularHatAenderungen());
+        BearbeitenZustand.Folge folge = perEinzelklick ? zustand.einzelklickImFormular(schluessel, vorkommen, formularHatAenderungen())
+                : zustand.doppelklick(schluessel, vorkommen, formularHatAenderungen());
         if (folge == BearbeitenZustand.Folge.NICHTS) {
             return;
         }
@@ -650,6 +673,36 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             zustand.geladen(schluessel, vorkommen);
             markierungAktualisieren();
         }
+    }
+
+    // Runde 13c (Master-Detail): true während eines einfachen Klicks; laden() fragt dann BearbeitenZustand.einzelklickImFormular.
+    private boolean perEinzelklick;
+
+    private void einzeln(Runnable laden) {
+        perEinzelklick = true;
+        try {
+            laden.run();
+        } finally {
+            perEinzelklick = false;
+        }
+    }
+
+    /**
+     * Runde 13c (Master-Detail): Steht ein Eintrag im Formular, lädt ein einfacher Klick auf ein anderes Vorkommen (Raster, Listen)
+     * dieses, bei ungespeicherten Änderungen erst nach der Rückfrage. Ohne bearbeiteten Eintrag wählt der Klick nur aus.
+     */
+    private void einzelklickVorkommen(String vorkommen) {
+        if (vorkommen == null || zustand.bearbeiteteId() == null) {
+            return;
+        }
+        einzeln(() -> {
+            if (vorkommen.startsWith("klausur-")) {
+                klausurInfoZeigen(Long.valueOf(vorkommen.substring("klausur-".length())));
+            } else if (vorkommen.contains("|")) {
+                Long id = Long.valueOf(vorkommen.substring(0, vorkommen.indexOf('|')));
+                eintragBearbeiten(id, vorkommenAusAuswahl(id));
+            }
+        });
     }
 
     /** ✎ und Doppelklick in der Tabelle: das Formular links lädt den Eintrag (bei Arbeit den ersten Einsatz). */
@@ -819,8 +872,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
 
     /** ✕ (Tabelle und Tagesliste): nach Rückfrage den ganzen Eintrag löschen (Standard "Abbrechen"). */
     private void eintragLoeschen(Long id, String titel) {
-        if (!Formularbausteine.bestaetigen("Eintrag löschen",
-                "Eintrag '" + titel + "' mit allen Wiederholungen löschen?", "Eintrag löschen")) {
+        if (!Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.eintragLoeschen(titel))) {
             return;
         }
         eintragLoeschenOhneFrage(id, titel);

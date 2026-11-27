@@ -1489,22 +1489,20 @@ class VersuchFormular extends VBox {
         if (!vorschau.hatFolgen() && !letzter) {
             return vorschau;
         }
+        // Runde 13c: Frage als Titel, darunter je Folge ein Punkt (gelöschte Versuche als Liste, frühere, letzter Versuch).
         List<String> teile = new ArrayList<>();
         if (!vorschau.geloeschteVersuche().isEmpty()) {
-            teile.add("Diese Versuche werden gelöscht:\n" + vorschau.geloeschteVersuche().stream()
-                    .map(g -> "  " + semesterText(studiengang, g) + " "
-                            + Notenformat.ergebnisAnzeigeLang(g.ergebnis(), g.note()))
+            teile.add("Gelöscht:\n" + vorschau.geloeschteVersuche().stream()
+                    .map(g -> semesterText(studiengang, g) + " " + Notenformat.ergebnisAnzeigeLang(g.ergebnis(), g.note()))
                     .collect(Collectors.joining("\n")));
         }
         if (!vorschau.semesterAufNichtBestanden().isEmpty()) {
-            teile.add("Frühere eingeplante Versuche (" + liste(studiengang, vorschau.semesterAufNichtBestanden())
-                    + ") werden auf 'Nicht bestanden' gesetzt.");
+            teile.add("Nicht bestanden: " + liste(studiengang, vorschau.semesterAufNichtBestanden()));
         }
         if (letzter) {
-            teile.add("Das ist dein letzter möglicher Versuch.");
+            teile.add("Letzter möglicher Versuch.");
         }
-        teile.add("Wirklich eintragen?");
-        boolean ja = bestaetigen(bestanden ? "Bestanden eintragen" : "Fehlversuch eintragen",
+        boolean ja = bestaetigen(bestanden ? "Bestanden eintragen?" : "Fehlversuch eintragen?",
                 String.join("\n\n", teile), "Eintragen");
         return ja ? vorschau : null;
     }

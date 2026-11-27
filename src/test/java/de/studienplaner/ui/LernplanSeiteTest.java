@@ -123,8 +123,8 @@ class LernplanSeiteTest {
             boolean[] antwort = {false};
             LernplanAnsicht seite = new LernplanAnsicht(LernplanSeiteTest::plaene, () -> { }, bearbeitet::add, aktiv::add,
                     geloescht::add, (titel, text, ja) -> {
-                        assertThat(titel).isEqualTo("Lernplan löschen");
-                        assertThat(text).contains("„Alter Plan“").doesNotContain("…");
+                        assertThat(titel).isEqualTo("Lernplan „Alter Plan“ löschen?"); // Runde 13c: die Frage ist der Titel
+                        assertThat(text).doesNotContain("…");
                         assertThat(ja).isEqualTo("Löschen");
                         return antwort[0];
                     });
@@ -1071,7 +1071,7 @@ class LernplanSeiteTest {
         ImportAnsichtTest.imFxThread(() -> {
             javafx.scene.control.Alert zwischen = EntwurfDialoge.zwischenspeichernDialog();
             assertThat(zwischen.getTitle()).isEqualTo("Zwischenspeichern?");
-            assertThat(zwischen.getContentText()).isEqualTo("Möchtest du deinen Stand speichern, um später weiterzumachen?");
+            assertThat(zwischen.getContentText()).isEqualTo("Dann machst du später hier weiter."); // Runde 13c: kürzerer Dialogtext
             assertThat(zwischen.getDialogPane().getButtonTypes()).extracting(javafx.scene.control.ButtonType::getText)
                     .containsExactly("Zwischenspeichern", "Nicht speichern", "Zurück");
             assertThat(knopf(zwischen, javafx.scene.control.ButtonBar.ButtonData.YES).isDefaultButton()).isTrue();
@@ -1364,7 +1364,7 @@ class LernplanSeiteTest {
             assertThat(bearbeitet).hasSize(3).allMatch(LernplanPlan::istEntwurf);
 
             seite.loeschenFuerTest().knopf().fire();
-            assertThat(frage[0]).startsWith("Entwurf löschen|").contains("Mein Entwurf");
+            assertThat(frage[0]).startsWith("Entwurf „Mein Entwurf“ löschen?|"); // Runde 13c: die Frage ist der Titel
             assertThat(geloescht).extracting(LernplanPlan::name).containsExactly("Mein Entwurf");
         });
     }

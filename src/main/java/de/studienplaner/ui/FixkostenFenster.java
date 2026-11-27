@@ -59,8 +59,8 @@ final class FixkostenFenster {
     static final String DAZU_ABLEGEN = "Ablegen, um es zum Bündel hinzuzufügen";
 
     /** Die Rückfrage vor dem Auflösen (Tests ersetzen sie). */
-    static Predicate<String> rueckfrage = name -> Formularbausteine.bestaetigen("Bündel auflösen",
-            "„" + name + "“ auflösen? Die Buchungen bleiben Fixkosten.", "Auflösen");
+    static Predicate<String> rueckfrage = name -> Formularbausteine.bestaetigen(de.studienplaner.service.RueckfrageText.buendelAufloesen(name),
+            "Auflösen", "Abbrechen", false);
 
     private final Stage fenster = new Stage();
     private final LebenService dienst;
