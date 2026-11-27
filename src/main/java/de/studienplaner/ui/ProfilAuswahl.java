@@ -23,7 +23,6 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
-import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.sichtbar;
 import static de.studienplaner.ui.Formularbausteine.spalte;
 import static de.studienplaner.ui.Formularbausteine.ueberschrift;
@@ -99,6 +98,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
                         : PanelInhalte.profilUebersicht(tabelle.getItems().size(), this::neuesProfil));
         formular = new ProfilFormular(service, statistikService, this::profilGespeichert, steuerung::beenden,
                 this::profilLoeschenMitRueckfrage, steuerung::beenden);
+        steuerung.beiAuswahlBearbeiten(this::profilBearbeiten); // Runde 13c: Master-Detail
 
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         VBox links = new VBox(10, tabelle, new HBox(10, oeffnen, abstand, loeschen));
@@ -225,10 +225,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
      */
     public boolean profilLoeschenMitRueckfrage(Studiengang profil) {
         String name = profil.getProfilName();
-        boolean bestaetigt = bestaetigen("Profil löschen",
-                "Profil '" + name + "' wirklich löschen? Alle Modulbereiche, Module und Versuche "
-                        + "dieses Profils werden mit gelöscht.",
-                "Löschen");
+        boolean bestaetigt = Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.profilLoeschen(name));
         if (!bestaetigt) {
             return false;
         }

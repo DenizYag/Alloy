@@ -241,9 +241,14 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         boolean nachtragenOffen = nachtragenKommentar != null;
         boolean aenderungen = nachtragenOffen ? nachtragenKommentar.getText() != null
                 && !nachtragenKommentar.getText().isBlank() : rechts.hatAenderungen();
-        FormularAuswahl.Folge folge = FormularAuswahl.folge(rechts.formularOffen() || nachtragenOffen,
-                rechts.formularVersuchId(), neu == null ? null : neu.id(), aenderungen);
+        FormularAuswahl.Folge folge = nachtragenOffen ? FormularAuswahl.folge(true, rechts.formularVersuchId(), neu == null ? null : neu.id(), aenderungen)
+                : FormularAuswahl.folgeMitLaden(rechts.formularOffen(), rechts.formularVersuchId(), neu == null ? null : neu.id(), aenderungen);
         if (folge == FormularAuswahl.Folge.NICHTS && (rechts.formularOffen() || nachtragenOffen)) {
+            return;
+        }
+        if (folge == FormularAuswahl.Folge.LADEN || folge == FormularAuswahl.Folge.FRAGEN_UND_LADEN) {
+            // Runde 13c (Master-Detail): ein einfacher Klick lädt den anderen Versuch ins offene Formular
+            FormularAuswahl.ladenOderZurueck(rechts::formularVersuchId, () -> versuchBearbeiten(neu), this::auswahlSetzen);
             return;
         }
         if (folge == FormularAuswahl.Folge.FRAGEN && !(nachtragenOffen ? nachtragenSpeichernOk()
@@ -633,8 +638,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
     /** Die einzige Lösch-Methode für Versuche: Rückfrage (Standard "Abbrechen"), löschen, alles neu laden. */
     private void versuchAusFormularLoeschen(VersuchZeile versuch) {
         try {
-            if (!bestaetigen(VersuchLoeschenText.TITEL,
-                    VersuchLoeschenText.frage(versuch.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF)) {
+            if (!Formularbausteine.loeschen(VersuchLoeschenText.frage(versuch.ergebnis() != Versuchsergebnis.GEPLANT))) {
                 return;
             }
             LoeschSchutz.ausfuehren(() -> modulService.versuchLoeschen(versuch.id()));

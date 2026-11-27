@@ -1434,8 +1434,7 @@ class KalenderFormular extends VBox {
             }
             return;
         }
-        if (zeile == null || !Formularbausteine.bestaetigen("Eintrag löschen",
-                "Eintrag '" + zeile.titel() + "' mit allen Wiederholungen löschen?", "Eintrag löschen")) {
+        if (zeile == null || !Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.eintragLoeschen(zeile.titel()))) {
             return;
         }
         try {

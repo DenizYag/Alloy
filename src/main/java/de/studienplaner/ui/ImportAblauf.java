@@ -97,7 +97,7 @@ final class ImportAblauf extends BorderPane implements Verlassbar, de.studienpla
 
             @Override
             public boolean oeffnen(String titel, String frage) {
-                return Formularbausteine.bestaetigen(titel, frage, ImportText.OEFFNEN, ImportText.SPAETER);
+                return Formularbausteine.bestaetigen(frage, titel, ImportText.OEFFNEN, ImportText.SPAETER); // Runde 13c: die Frage ist der Titel
             }
 
             @Override

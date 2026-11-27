@@ -228,8 +228,7 @@ final class JobFormular extends VBox implements TrackerFormular {
             return;
         }
         if (!jetzt && alt && festeWerteVorhanden()
-                && !Formularbausteine.bestaetigen("Feste Zeiten verwerfen?",
-                "Die eingetragenen festen Zeiten (Wochentage, Zeiten, Ort) gehen verloren.", "Verwerfen")) {
+                && !Formularbausteine.bestaetigen(de.studienplaner.service.RueckfrageText.FESTE_ZEITEN_VERWERFEN, "Verwerfen", "Abbrechen", true)) {
             laedt = true;
             festeZeiten.setSelected(true);
             laedt = false;

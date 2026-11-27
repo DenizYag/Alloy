@@ -55,19 +55,19 @@ final class DatenOrdnerDialog {
             FehlerKonzept.amKnopf(befund.problem().orElse(""), knopf);
             return false;
         }
-        String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? " " + DatenOrtText.CLOUD_HINWEIS : "";
+        String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? "\n\n" + DatenOrtText.CLOUD_HINWEIS : "";
         boolean kopieren = false;
         ButtonType abbrechen = new ButtonType(DatenOrtText.ABBRECHEN, ButtonBar.ButtonData.CANCEL_CLOSE);
         if (befund.datenbankVorhanden()) {
             ButtonType verwenden = new ButtonType(DatenOrtText.VERWENDEN, ButtonBar.ButtonData.OK_DONE);
-            if (!frage(DatenOrtText.DIALOG_TITEL_DATEN, DatenOrtText.schonEineDatenbank(befund.profile().orElse(null)) + cloud, verwenden,
+            if (!frage(DatenOrtText.VERWENDEN_TITEL, DatenOrtText.schonEineDatenbank(befund.profile().orElse(null)) + cloud, verwenden,
                     abbrechen).filter(verwenden::equals).isPresent()) {
                 return false;
             }
         } else if (Files.isRegularFile(a.ort().dbDatei())) {
             ButtonType kopierenKnopf = new ButtonType(DatenOrtText.KOPIEREN, ButtonBar.ButtonData.OK_DONE);
             ButtonType nichtKopieren = new ButtonType(DatenOrtText.NICHT_KOPIEREN, ButtonBar.ButtonData.NO);
-            Optional<ButtonType> wahl = frage(DatenOrtText.DIALOG_TITEL_DATEN, DatenOrtText.KOPIEREN_FRAGE + cloud, kopierenKnopf,
+            Optional<ButtonType> wahl = frage(DatenOrtText.KOPIEREN_TITEL, DatenOrtText.KOPIEREN_FRAGE + cloud, kopierenKnopf,
                     nichtKopieren, abbrechen);
             if (wahl.isEmpty() || wahl.get() == abbrechen) {
                 return false;
@@ -104,7 +104,7 @@ final class DatenOrdnerDialog {
         }
         ButtonType aendern = new ButtonType(DatenOrtText.AENDERN, ButtonBar.ButtonData.OK_DONE);
         ButtonType abbrechen = new ButtonType(DatenOrtText.ABBRECHEN, ButtonBar.ButtonData.CANCEL_CLOSE);
-        String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? " " + DatenOrtText.CLOUD_HINWEIS : "";
+        String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? "\n\n" + DatenOrtText.CLOUD_HINWEIS : "";
         if (!frage(DatenOrtText.DIALOG_TITEL_SICHERUNG, DatenOrtText.SICHERUNG_FRAGE + cloud, aendern, abbrechen).filter(aendern::equals)
                 .isPresent()) {
             return false;
@@ -143,10 +143,7 @@ final class DatenOrdnerDialog {
 
     private static Optional<ButtonType> frage(String titel, String text, ButtonType... knoepfe) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION, text, knoepfe);
-        Formularbausteine.stylen(alert.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        alert.setTitle(titel);
-        alert.setHeaderText(null);
-        alert.getDialogPane().getStylesheets().add(DatenOrdnerDialog.class.getResource("/studienplaner.css").toExternalForm());
+        Formularbausteine.frageAufbauen(alert, de.studienplaner.service.DialogFrage.kurz(titel, text)); // Runde 13c: der eine Aufbau
         return alert.showAndWait();
     }
 }

@@ -33,7 +33,6 @@ import java.util.Map;
 import static de.studienplaner.ui.Formularbausteine.cpUebersichtZeigen;
 import static de.studienplaner.ui.Formularbausteine.kopfTooltip;
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
-import static de.studienplaner.ui.Formularbausteine.bestaetigen;
 import static de.studienplaner.ui.Formularbausteine.formularKnoepfe;
 import static de.studienplaner.ui.Formularbausteine.nurSichtbarWenn;
 import static de.studienplaner.ui.Formularbausteine.optionaleZahl;
@@ -139,6 +138,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                     return s == null ? PanelInhalte.bereichUebersicht(deinStudium, this::neuerBereich)
                             : PanelInhalte.bereich(BereichFortschritt.von(s), this::neuerBereich);
                 });
+        steuerung.beiAuswahlBearbeiten(this::bereichBearbeiten); // Runde 13c: Master-Detail
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         HBox.setHgrow(tabelle, Priority.ALWAYS);
@@ -474,10 +474,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
      * Verweigert der Service, erscheint eine rote Meldung und die Ansicht bleibt, wie sie ist.
      */
     private void bereichLoeschen(Long id, String bereichName) {
-        boolean bestaetigt = bestaetigen("Modulbereich löschen",
-                "Bereich '" + bereichName + "' wirklich löschen? Die Module darin bleiben erhalten, "
-                        + "haben danach aber keinen Bereich.",
-                "Löschen");
+        boolean bestaetigt = Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.bereichLoeschen(bereichName));
         if (!bestaetigt) {
             return;
         }

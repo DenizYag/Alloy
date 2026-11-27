@@ -58,8 +58,8 @@ final class VersuchDialog {
                         Statusband.zeigen(MeldungBox.Typ.ERFOLG, text); // der Text des Formulars ging bisher verloren
                         dialog.close();
                     }, dialog::close, v -> {
-                        if (loeschen(modulService, v, () -> Formularbausteine.bestaetigen(VersuchLoeschenText.TITEL,
-                                VersuchLoeschenText.frage(v.ergebnis() != Versuchsergebnis.GEPLANT), VersuchLoeschenText.KNOPF), formular[0])) {
+                        if (loeschen(modulService, v, () -> Formularbausteine.loeschen(
+                                VersuchLoeschenText.frage(v.ergebnis() != Versuchsergebnis.GEPLANT)), formular[0])) {
                             geaendert[0] = true;
                             dialog.close();
                         }

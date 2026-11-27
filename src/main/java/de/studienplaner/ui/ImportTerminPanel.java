@@ -161,7 +161,7 @@ final class ImportTerminPanel extends VBox {
     }
 
     private void loeschen() {
-        if (Formularbausteine.bestaetigen(IcsText.LOESCHEN_TITEL, IcsText.PANEL_LOESCHEN_FRAGE, IcsText.LOESCHEN_JA)) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.DialogFrage.kurz(IcsText.PANEL_LOESCHEN_FRAGE, IcsText.NICHT_RUECKGAENGIG))) {
             kalender.eintragLoeschen(zeile.id());
             fertig.run();
         }

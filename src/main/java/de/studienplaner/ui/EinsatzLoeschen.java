@@ -1,7 +1,9 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.model.KalenderArt;
+import de.studienplaner.service.DialogFrage;
 import de.studienplaner.service.JobService;
+import de.studienplaner.service.RueckfrageText;
 import de.studienplaner.service.JobService.Umfang;
 import de.studienplaner.service.SerienBegriffe;
 import javafx.scene.control.Alert;
@@ -32,8 +34,7 @@ final class EinsatzLoeschen {
      */
     static String fragenUndLoeschen(JobService service, Long eintragId, LocalDate datum, String titel, boolean serie) {
         if (!serie) {
-            if (!Formularbausteine.bestaetigen("Einsatz löschen",
-                    "Einsatz '" + titel + "' am " + Datumsformat.datum(datum) + " löschen?", "Einsatz löschen")) {
+            if (!Formularbausteine.loeschen(RueckfrageText.einsatzLoeschen(titel, Datumsformat.datum(datum)))) {
                 return null;
             }
             service.einsatzLoeschen(eintragId, datum, Umfang.SERIE);
@@ -59,15 +60,11 @@ final class EinsatzLoeschen {
         ButtonType nurDieser = new ButtonType(SerienBegriffe.nurDieser(art), ButtonBar.ButtonData.OTHER);
         ButtonType ganze = new ButtonType("Ganze Serie", ButtonBar.ButtonData.OTHER);
         ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
-        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, begriff + " '" + titel + "' am "
-                + Datumsformat.datum(datum) + " gehört zu einer Serie.\n\n"
-                + SerienBegriffe.nurDieser(art) + ": " + SerienBegriffe.nurDieserLoeschen(art) + "\n"
-                + "Ganze Serie: Alle " + SerienBegriffe.mehrzahl(art) + " der Serie werden mit ihren Ausnahmen"
-                + (art == KalenderArt.ARBEIT ? " und Status" : "") + " gelöscht.",
-                nurDieser, ganze, abbrechen);
-        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        abfrage.setTitle(begriff + " löschen");
-        abfrage.setHeaderText(null);
+        DialogFrage frage = RueckfrageText.serieLoeschen(begriff, titel, Datumsformat.datum(datum), SerienBegriffe.nurDieser(art),
+                SerienBegriffe.nurDieserLoeschen(art), SerienBegriffe.mehrzahl(art), art == KalenderArt.ARBEIT);
+        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, frage.text(), nurDieser, ganze, abbrechen);
+        Formularbausteine.frageAufbauen(abfrage, frage); // Runde 13c: Frage als Titel, je Weg ein Punkt
+        Formularbausteine.gefahr(abfrage, ganze);
         for (ButtonType typ : new ButtonType[] {nurDieser, ganze, abbrechen}) {
             ((Button) abfrage.getDialogPane().lookupButton(typ)).setDefaultButton(typ == abbrechen);
         }

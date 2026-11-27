@@ -144,7 +144,7 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(LifestyleService.SchritteZeile z) {
-        if (Formularbausteine.bestaetigen("Eintrag löschen", "Schritte vom " + TAG.format(z.datum()) + " löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Schritte", TAG.format(z.datum())))) {
             dienst.schritteLoeschen(z.id());
             neuLaden();
         }

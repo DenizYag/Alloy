@@ -167,7 +167,7 @@ final class NachholenDialog {
 
     private void fragenUndVerschieben() {
         List<NachholenService.Vorschlag> mitPlatz = tabelle.getItems().stream().filter(v -> v.neu() != null).toList();
-        if (mitPlatz.isEmpty() || !Formularbausteine.bestaetigen(LernHeuteText.NACHHOLEN_TITEL, LernHeuteText.frage(mitPlatz.size()), LernHeuteText.VERSCHIEBEN)) {
+        if (mitPlatz.isEmpty() || !Formularbausteine.bestaetigen(LernHeuteText.frage(mitPlatz.size()), "", LernHeuteText.VERSCHIEBEN)) {
             return;
         }
         int anzahl;

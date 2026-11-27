@@ -73,7 +73,7 @@ public final class ProfilText {
 
     // ---------- "Aktuelles Semester ändern" bei gesetztem Studienbeginn ----------
 
-    public static final String BEGINN_ZURUECK_TITEL = "Aktuelles Semester ändern";
+    public static final String BEGINN_ZURUECK_TITEL = "Aktuelles Semester ändern?"; // Runde 13c: die Frage ist der Titel
     public static final String BEGINN_ZURUECK_FRAGE = "Dein Studienbeginn wird im Profil zurückgesetzt.";
     public static final String BEGINN_ZURUECK_WEITER = "Weiter";
     public static final String BEGINN_ZURUECK_ABBRECHEN = "Abbrechen";

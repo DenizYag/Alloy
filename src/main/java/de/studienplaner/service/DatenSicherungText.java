@@ -73,8 +73,8 @@ public final class DatenSicherungText {
     public static final String WIEDERHERSTELLEN_NEIN = "Nicht jetzt";
 
     public static String wiederherstellenFrage(String exportName, DatenStand export, DatenStand jetzt) {
-        return "Der Export " + exportName + " ist vollständig geprüft und enthält " + zusammen(export) + ". Die Datenbank hat jetzt " + zusammen(jetzt)
-                + ".\n\nVor dem Tausch wird die jetzige Datenbank kopiert und nichts gelöscht. Der Tausch geschieht beim nächsten Start; schließe die App danach selbst.";
+        return "Export " + exportName + " (geprüft): " + zusammen(export) + "\nJetzt: " + zusammen(jetzt)
+                + "\n\nDie jetzige Datenbank wird vorher kopiert, nichts gelöscht.\n\nDer Tausch geschieht beim nächsten Start; schließe die App danach.";
     }
 
     public static String zusammen(DatenStand s) {

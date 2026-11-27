@@ -448,13 +448,13 @@ public final class ImportText {
     }
 
     public static String bestaetigenErsetzen(ErsetzenFolgen f) {
-        String loeschen = "In diesem Profil werden gelöscht: " + f.bereiche() + (f.bereiche() == 1 ? " Bereich, " : " Bereiche, ")
+        // Runde 13c: Zahlen statt Sätze, je Folge ein Absatz (= ein Punkt der Rückfrage)
+        String loeschen = "Gelöscht: " + f.bereiche() + (f.bereiche() == 1 ? " Bereich, " : " Bereiche, ")
                 + f.module() + (f.module() == 1 ? " Modul, " : " Module, ") + f.versuche() + (f.versuche() == 1 ? " Versuch" : " Versuche")
-                + (f.semesterplanEintraege() > 0 ? " (davon " + f.semesterplanEintraege() + " im Semesterplan)." : ".");
-        String kalender = f.kalenderOhneModulbezug() == 0 ? "" : " " + f.kalenderOhneModulbezug()
-                + (f.kalenderOhneModulbezug() == 1 ? " Kalendereintrag bleibt, verliert" : " Kalendereinträge bleiben, verlieren")
-                + " aber den Modulbezug.";
-        return loeschen + kalender + " Das lässt sich nicht rückgängig machen. Wenn du nichts verlieren willst, wähle „Ergänzen“.";
+                + (f.semesterplanEintraege() > 0 ? " (" + f.semesterplanEintraege() + " im Semesterplan)" : "");
+        String kalender = f.kalenderOhneModulbezug() == 0 ? "" : "\n\n" + f.kalenderOhneModulbezug()
+                + (f.kalenderOhneModulbezug() == 1 ? " Kalendereintrag bleibt" : " Kalendereinträge bleiben") + " ohne Modulbezug";
+        return loeschen + kalender + "\n\nNicht rückgängig zu machen. Nichts verlieren: „Ergänzen“ wählen.";
     }
 
     public static final String OEFFNEN_FRAGE_BESTEHEND = "Dieses Profil jetzt öffnen?";

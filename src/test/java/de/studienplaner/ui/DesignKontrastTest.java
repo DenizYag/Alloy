@@ -39,7 +39,12 @@ class DesignKontrastTest {
             new String[] {"-token-text-auf-hell", "-token-hinweis"},
             new String[] {"-token-text-auf-hell", "-kal-vorlesung"},
             new String[] {"-token-text-auf-hell", "-kal-klausur"},
-            new String[] {"-token-text-auf-hell", "-kal-sport"});
+            new String[] {"-token-text-auf-hell", "-kal-sport"},
+            // Runde 13c: Rückfragen
+            new String[] {"-token-text", "-dialog-grund"},
+            new String[] {"-token-text-grau", "-dialog-grund"},
+            new String[] {"-token-text", "-dialog-badge-grund"},
+            new String[] {"-gefahr-text", "-gefahr-grund"});
 
     @Test
     void jedesPaarIstLesbar() {

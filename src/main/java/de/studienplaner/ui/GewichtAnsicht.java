@@ -116,6 +116,11 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
             z.setOnMouseClicked(e -> {
                 if (e.getClickCount() == 2 && !z.isEmpty()) {
                     bearbeiten(z.getItem());
+                } else if (e.getClickCount() == 1 && !z.isEmpty() && !Formularbausteine.aufKnopf(e.getTarget())) {
+                    var zeile = z.getItem(); // Runde 13c (Master-Detail): ein einfacher Klick lädt, wenn schon ein Eintrag im Formular steht
+                    if (FormularAuswahl.einzelklickLaden(bearbeitet, zeile.id(), hatAenderungen(), this::verlassenErlaubt)) {
+                        bearbeiten(zeile);
+                    }
                 }
             });
             return z;
@@ -194,7 +199,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void loeschen(GewichtZeile g) {
-        if (Formularbausteine.bestaetigen("Eintrag löschen", "Gewicht vom " + TAG.format(g.datum()) + " löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.tagLoeschen("Gewicht", TAG.format(g.datum())))) {
             dienst.gewichtLoeschen(g.id());
             leeren();
             neuLaden();

@@ -214,10 +214,17 @@ public final class IcsText {
 
     public static final String FEHLT_ERKLAERUNG = "Diese Termine stehen im Kalender, aber nicht in den neuen Dateien. Wähle sie nur, wenn sie gelöscht werden sollen.";
 
+    /** Runde 13c: die Liste als ein Punkt (höchstens drei Zeilen, sonst "und N weitere"), darunter der Hinweis. */
     public static String loeschenFrage(List<String> zeilen) {
-        return "Diese Termine werden gelöscht:\n" + String.join("\n", zeilen) + "\nDas lässt sich nicht rückgängig machen.";
+        List<String> liste = zeilen.size() <= 3 ? zeilen : List.of(zeilen.get(0), zeilen.get(1), "und " + (zeilen.size() - 2) + " weitere");
+        return String.join("\n", liste) + "\n\n" + NICHT_RUECKGAENGIG;
     }
 
+    public static String loeschenTitel(int anzahl) {
+        return anzahl == 1 ? "Termin löschen?" : anzahl + " Termine löschen?";
+    }
+
+    public static final String NICHT_RUECKGAENGIG = "Das lässt sich nicht rückgängig machen.";
     public static final String LOESCHEN_TITEL = "Termine löschen?";
     public static final String LOESCHEN_JA = "Löschen";
     public static final String LOESCHEN_NEIN = "Abbrechen";
@@ -243,12 +250,12 @@ public final class IcsText {
     public static final String PANEL_TITEL = "Importierter Termin";
     public static final String PANEL_SPEICHERN = "Speichern";
     public static final String PANEL_LOESCHEN = "Löschen";
-    public static final String PANEL_LOESCHEN_FRAGE = "Diesen Termin löschen? Das lässt sich nicht rückgängig machen.";
+    public static final String PANEL_LOESCHEN_FRAGE = "Diesen Termin löschen?";
     public static final String PANEL_MODUL = "Modul";
-    public static final String ALLE_TITEL = "Zuordnung ändern";
+    public static final String ALLE_TITEL = "Für alle übernehmen?"; // Runde 13c: die Frage ist der Titel
 
     public static String alleFrage(int n) {
-        return "Für alle " + n + " Termine dieses Typs übernehmen?";
+        return "Gilt für alle " + n + " Termine dieses Typs.";
     }
 
     public static final String ALLE_JA = "Ja, für alle";

@@ -49,6 +49,11 @@ public final class ProduktivText {
     }
 
     /** "01:25 gelernt für Beispielmodul. Speichern?" */
+    /** Runde 13c: die Frage nach einem noch laufenden Timer ist der Titel. */
+    public static String timerFrage(int minuten, String modul) {
+        return LernTimer.stundenMinuten(minuten) + " Lernzeit für " + modul + " speichern?";
+    }
+
     public static String gelernt(int minuten, String modul) {
         return LernTimer.stundenMinuten(minuten) + " gelernt für " + modul + ". Speichern?";
     }

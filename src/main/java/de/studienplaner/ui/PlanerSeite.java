@@ -763,6 +763,10 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 if (event.getClickCount() == 2 && !zeile.isEmpty()) {
                     bearbeiten.accept(zeile.getItem().versuchId());
                     formular[0].feldVorwaehlen(KlickSpalte.von(event.getTarget())); // shortcut: bei Rückfrage mit Neuaufbau der Seite bleibt die Vorwahl aus
+                } else if (event.getClickCount() == 1 && !zeile.isEmpty() && event.isStillSincePress() && !Formularbausteine.aufKnopf(event.getTarget())
+                        && zustand.einzelklickImFormular(zeile.getItem().versuchId(), null, formular[0].hatAenderungen())
+                        != BearbeitenZustand.Folge.NICHTS) {
+                    bearbeiten.accept(zeile.getItem().versuchId()); // Runde 13c (Master-Detail): wie ein Doppelklick
                 }
             });
             return zeile;
@@ -1127,13 +1131,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
      * die Rückfrage sagt "Das Ergebnis geht verloren." Danach alles neu laden.
      */
     private void entfernen(PlanerZeile zeile, int semester) {
-        String wo = "'" + zeile.name() + "' im " + semesterName(semester);
         boolean eingeplant = zeile.eingeplant();
-        String text = eingeplant
-                ? "Versuch von " + wo + " rausnehmen? Andere Versuche und Einplanungen bleiben."
-                : VersuchLoeschenText.frage(true);
-        if (!bestaetigen(eingeplant ? "Versuch rausnehmen" : VersuchLoeschenText.TITEL, text,
-                eingeplant ? "Rausnehmen" : VersuchLoeschenText.KNOPF)) {
+        boolean ja = eingeplant
+                ? Formularbausteine.bestaetigen(de.studienplaner.service.RueckfrageText.versuchRausnehmen(zeile.name(), semesterName(semester)),
+                        "Rausnehmen", "Abbrechen", true)
+                : Formularbausteine.loeschen(VersuchLoeschenText.frage(true));
+        if (!ja) {
             return;
         }
         // Die Seite baut sich danach neu auf: Ein offenes Formular mit Eingaben fragt vorher.

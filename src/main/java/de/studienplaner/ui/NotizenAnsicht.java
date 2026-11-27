@@ -318,7 +318,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void todoLoeschen(ToDoZeile t) {
-        if (Formularbausteine.bestaetigen("To-do löschen", "„" + t.text() + "“ löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen("To-do " + de.studienplaner.service.RueckfrageText.nameLoeschen(t.text()))) {
             dienst.todoLoeschen(t.id());
             if (Objects.equals(todoBearbeitet, t.id())) {
                 todoLeeren();
@@ -542,7 +542,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
             notizZeigen(null);
             return;
         }
-        if (Formularbausteine.bestaetigen("Notiz löschen", "„" + titel.getText() + "“ löschen?", "Löschen")) {
+        if (Formularbausteine.loeschen("Notiz " + de.studienplaner.service.RueckfrageText.nameLoeschen(titel.getText()))) {
             dienst.notizLoeschen(notizId);
             notizZeigen(null);
             notizenLaden();

@@ -442,6 +442,12 @@
     -diagramm-linie: #5EE6F2;
     -diagramm-linie-2: #FFB26B;
     -diagramm-linie-3: #7DDC8F;
+    /* Runde 13c: Rückfragen (Fläche, Badge der Kernzahl, Gefahr-Knopf gedämpft rot; Kontraste in DesignKontrastTest) */
+    -dialog-grund: #262046;
+    -dialog-badge-grund: #3A3460;
+    -gefahr-grund: #4A1F26;
+    -gefahr-rand: #E57373;
+    -gefahr-text: #FFB4AB;
 }
 
 /* ---------- Weiche Gestaltung: Knöpfe, Reiter, Eingabefelder (Tokens oben; Größen und Abstände bleiben wie vorher) ---------- */
@@ -4082,7 +4088,57 @@
 
 /* Runde 10 (Teil 9): Dialoge als erhöhte Fläche */
 .dialog-pane {
-    -fx-background-color: #262046;
+    -fx-background-color: -dialog-grund;
+}
+
+/* Runde 13c: die eine Rückfrage (Formularbausteine.frageAufbauen): Frage als Titel, höchstens drei kurze Punkte darunter */
+.dialog-inhalt {
+    -fx-spacing: 8;
+    -fx-padding: 8 8 0 8;
+    -fx-max-width: 480;
+    -fx-pref-width: 400;
+}
+
+.dialog-titel {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+    -fx-padding: 0 0 4 0;
+}
+
+.dialog-zeile {
+    -fx-spacing: 8;
+}
+
+.dialog-punkt {
+    -fx-text-fill: -token-text;
+}
+
+.dialog-punktzeichen {
+    -fx-text-fill: -token-text-grau;
+    -fx-font-size: 8px;
+}
+
+.dialog-badge {
+    -fx-background-color: -dialog-badge-grund;
+    -fx-background-radius: 8;
+    -fx-padding: 0 8 0 8;
+    -fx-text-fill: -token-text;
+    -fx-font-weight: bold;
+}
+
+.dialog-leise {
+    -fx-text-fill: -token-text-grau;
+}
+
+.dialog-pane .button.knopf-gefahr {
+    -fx-background-color: -gefahr-rand, -gefahr-grund;
+    -fx-text-fill: -gefahr-text;
+}
+
+.dialog-pane .button.knopf-gefahr:hover,
+.dialog-pane .button.knopf-gefahr:focused {
+    -fx-background-color: -gefahr-text, -gefahr-grund;
 }
 
 .dialog-pane:header .header-panel {

@@ -1031,7 +1031,7 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
     // ---------- Übernehmen ----------
 
     /** Die Frage vor dem Löschen (Titel, Text, Ja, Nein); in Tests ersetzbar. */
-    static Function<String[], Boolean> loeschFrage = t -> Formularbausteine.bestaetigen(t[0], t[1], t[2], t[3]);
+    static Function<String[], Boolean> loeschFrage = t -> Formularbausteine.bestaetigen(de.studienplaner.service.DialogFrage.kurz(t[0], t[1]), t[2], t[3], true);
 
     private void uebernehmen() {
         if (!loeschen.isEmpty()) {
@@ -1041,7 +1041,7 @@ final class IcsImportAnsicht extends BorderPane implements Verlassbar, EntwurfAb
                     zeilen.add(IcsText.format(f.datum()) + " " + (f.ganztaegig() ? IcsText.GANZTAEGIG : f.beginn()) + "  " + f.titel());
                 }
             }
-            if (!loeschFrage.apply(new String[] {IcsText.LOESCHEN_TITEL, IcsText.loeschenFrage(zeilen), IcsText.LOESCHEN_JA, IcsText.LOESCHEN_NEIN})) {
+            if (!loeschFrage.apply(new String[] {IcsText.loeschenTitel(zeilen.size()), IcsText.loeschenFrage(zeilen), IcsText.LOESCHEN_JA, IcsText.LOESCHEN_NEIN})) {
                 return;
             }
         }

@@ -43,8 +43,10 @@ public final class DatenOrtText {
 
     // ---------- Dialog: Datenordner wechseln ----------
 
-    public static final String DIALOG_TITEL_DATEN = "Datenordner ändern";
-    public static final String DIALOG_TITEL_SICHERUNG = "Sicherungsordner ändern";
+    public static final String DIALOG_TITEL_DATEN = "Datenordner ändern?"; // Runde 13c: die Frage ist der Titel
+    public static final String VERWENDEN_TITEL = "Vorhandene Datenbank verwenden?";
+    public static final String KOPIEREN_TITEL = "Datenbank in den neuen Ordner kopieren?";
+    public static final String DIALOG_TITEL_SICHERUNG = "Sicherungsordner ändern?";
     public static final String VERWENDEN = "Diese verwenden";
     public static final String KOPIEREN = "Kopieren";
     public static final String NICHT_KOPIEREN = "Nicht kopieren";
@@ -53,15 +55,13 @@ public final class DatenOrtText {
     /** Im neuen Ordner liegt schon eine Datenbank: Sie wird verwendet, nichts wird kopiert und nichts überschrieben. */
     public static String schonEineDatenbank(Integer profile) {
         return "Dort liegt schon eine Datenbank" + (profile == null ? "" : " mit " + (profile == 1 ? "1 Profil" : profile + " Profilen"))
-                + ". Wenn du sie verwendest, wird nichts kopiert und nichts überschrieben. Deine bisherige Datenbank bleibt unverändert liegen.";
+                + ".\n\nEs wird nichts kopiert und nichts überschrieben; deine bisherige bleibt liegen.";
     }
 
-    public static final String KOPIEREN_FRAGE = "Soll deine Datenbank in den neuen Ordner kopiert werden? Die bisherige Datenbank bleibt unverändert "
-            + "liegen, es wird nie etwas verschoben oder gelöscht. Ohne Kopie startet das Programm dort mit einer leeren Datenbank.";
-    public static final String SICHERUNG_FRAGE = "Die Sicherungen im neuen Ordner beginnen leer; die bisherigen Sicherungen bleiben liegen. Der Datenstand "
-            + "für die Verlust-Warnung wird mitgenommen.";
-    public static final String CLOUD_HINWEIS = "Ein Ordner in der Cloud (OneDrive, Dropbox) oder auf einem Netzlaufwerk kann die Datenbank beschädigen. "
-            + "Besser ist ein Ordner auf diesem Rechner.";
+    public static final String KOPIEREN_FRAGE = "Die bisherige bleibt liegen; nichts wird verschoben oder gelöscht.\n\n"
+            + "Ohne Kopie startet das Programm dort leer.";
+    public static final String SICHERUNG_FRAGE = "Neue Sicherungen beginnen dort; die bisherigen bleiben liegen.";
+    public static final String CLOUD_HINWEIS = "Cloud- oder Netzordner (OneDrive, Dropbox) können die Datenbank beschädigen.";
 
     // ---------- Start (Umzug) ----------
 

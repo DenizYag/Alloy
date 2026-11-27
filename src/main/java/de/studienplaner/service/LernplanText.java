@@ -64,7 +64,10 @@ public final class LernplanText {
     public static final String ZURUECK_ZUM_PLAN = "Zurück zum vorherigen Lernplan";
     public static final String ZURUECK_ZUM_LERNPLANER = "Zurück zum Lern-Planer";
     public static final String GRUND_SCHON_AKTIV = "Dieser Lernplan ist schon aktiv.";
-    public static final String LOESCHEN_TITEL = "Lernplan löschen";
+    /** Runde 13c: die Frage ist der Titel. */
+    public static String loeschenTitel(String name) {
+        return "Lernplan „" + name + "“ löschen?";
+    }
     public static final String LOESCHEN_JA = "Löschen";
     public static final String ERFOLG_AKTIV = "Der Lernplan ist jetzt aktiv.";
     public static final String ERFOLG_GELOESCHT = "Der Lernplan wurde gelöscht.";
@@ -76,19 +79,9 @@ public final class LernplanText {
     public static final String PLAN_MODULE_KOPF = "Module";
     public static final String PLAN_OHNE_MODULE = "In diesem Plan steht noch kein Modul.";
 
-    public static String loeschenText(String name, int offeneEinheiten) {
-        String offene = offeneEinheiten == 1 ? "Die offene Lerneinheit dieses Plans wird" : "Die " + offeneEinheiten
-                + " offenen Lerneinheiten dieses Plans werden";
-        return "Lernplan „" + name + "“ wirklich löschen?\n\n" + offene + " aus dem Kalender entfernt, erledigte bleiben dort.";
-    }
-
-    /** P3: Zusatz der Rückfrage „Modul löschen“; leer ohne offene Lerneinheiten. */
-    public static String modulLoeschenEinheiten(int offeneEinheiten) {
-        if (offeneEinheiten <= 0) {
-            return "";
-        }
-        return offeneEinheiten == 1 ? "Die offene Lerneinheit des Moduls wird aus dem Kalender entfernt, erledigte bleiben dort."
-                : "Die " + offeneEinheiten + " offenen Lerneinheiten des Moduls werden aus dem Kalender entfernt, erledigte bleiben dort.";
+    public static String loeschenText(int offeneEinheiten) {
+        return offeneEinheiten <= 0 ? "" : (offeneEinheiten == 1 ? "1 offene Lerneinheit" : offeneEinheiten + " offene Lerneinheiten")
+                + " verlassen den Kalender. Erledigte bleiben.";
     }
 
     /** "12 von 30 h" (Minuten werden auf ganze Stunden gerundet). */
@@ -236,7 +229,7 @@ public final class LernplanText {
     /** Kurze Rückmeldung nach einem Klick auf "Neu mischen" (Blase am Knopf). */
     public static final String NEU_GEMISCHT = "Neu gemischt";
     public static final String ENTWURF_ERSETZEN_TITEL = "Entwurf ersetzen?";
-    public static final String ENTWURF_ERSETZEN_FRAGE = "Du hast Einheiten von Hand verschoben. Diese Verschiebungen gehen verloren, wenn der Entwurf ersetzt wird. Entwurf ersetzen?";
+    public static final String ENTWURF_ERSETZEN_FRAGE = "Deine Verschiebungen von Hand gehen verloren.";
     public static final String ENTWURF_ERSETZEN_JA = "Ersetzen";    public static final String RECHTS_TITEL = "Dein Wochenplan";
     public static final String RECHTS_ERKLAERUNG = "So viele Stunden sind für jedes Modul geplant.";
     public static final String KEINE_EINHEITEN = "Keine Lerneinheiten in dieser Woche.";

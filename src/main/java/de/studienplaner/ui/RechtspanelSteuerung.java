@@ -140,14 +140,28 @@ final class RechtspanelSteuerung<Z> {
         return FormularAuswahl.speichernOderBleiben(formular::speichern);
     }
 
+    /**
+     * Runde 13c (Master-Detail): Steht eine Zeile im Formular, lädt ein einfacher Klick auf eine andere Zeile diese über
+     * {@code bearbeiten} (dasselbe wie ✎; es fragt über {@link #darfOeffnen} bei Änderungen). Ohne diesen Aufruf schließt eine andere
+     * Zeile das Formular wie bisher.
+     */
+    void beiAuswahlBearbeiten(java.util.function.Consumer<Z> bearbeiten) {
+        this.bearbeiten = bearbeiten;
+    }
+
+    private java.util.function.Consumer<Z> bearbeiten;
+
     private void auswahlGeaendert(Z neu) {
         if (ignoriere) {
             return;
         }
-        FormularAuswahl.Folge folge = FormularAuswahl.folge(formular != null, bearbeiteteId,
-                neu == null ? null : id.apply(neu), formular != null && formular.hatAenderungen());
+        Long neueId = neu == null ? null : id.apply(neu);
+        boolean aenderungen = formular != null && formular.hatAenderungen();
+        FormularAuswahl.Folge folge = bearbeiten == null ? FormularAuswahl.folge(formular != null, bearbeiteteId, neueId, aenderungen)
+                : FormularAuswahl.folgeMitLaden(formular != null, bearbeiteteId, neueId, aenderungen);
         switch (folge) {
             case NICHTS -> anzeigen();
+            case LADEN, FRAGEN_UND_LADEN -> FormularAuswahl.ladenOderZurueck(() -> bearbeiteteId, () -> bearbeiten.accept(neu), this::auswahlSetzen);
             case ZURUECKSETZEN -> schliessen();
             case FRAGEN -> {
                 if (FormularAuswahl.speichernOderBleiben(formular::speichern)) {

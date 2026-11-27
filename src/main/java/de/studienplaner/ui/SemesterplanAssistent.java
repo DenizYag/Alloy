@@ -756,7 +756,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         }
         SemesterplanService.Aktivierung a = service.aktivieren(profilId, steuerung.geoeffnetId(), versuche);
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, SemesterplanText.aktiviert(a.serien(), a.versuche(), a.versucheNicht()));
-        if (lernplanFrage.test(SemesterplanText.LERNPLAN_FRAGE, SemesterplanText.LERNPLAN_FRAGE)) {
+        if (lernplanFrage.test(SemesterplanText.LERNPLAN_FRAGE, "")) {
             fertig = true;
             lernplanOeffnen.accept(d.semester, a.module());
         }

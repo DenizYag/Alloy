@@ -602,8 +602,8 @@ final class StundenkontoAnsicht extends HBox {
 
     /** ✕ in der Liste und "Buchung löschen" im Formular: nach Rückfrage (Standard "Abbrechen"). */
     private void buchungLoeschen(BuchungZeile buchung) {
-        if (buchung == null || !Formularbausteine.bestaetigen("Buchung löschen", "Buchung '" + buchung.grund().getAnzeigename()
-                + " " + buchung.stundenText() + "' vom " + Datumsformat.datum(buchung.datum()) + " wirklich löschen?", "Löschen")) {
+        if (buchung == null || !Formularbausteine.loeschen(de.studienplaner.service.RueckfrageText.buchungLoeschen(buchung.grund().getAnzeigename(),
+                buchung.stundenText(), Datumsformat.datum(buchung.datum())))) {
             return;
         }
         try {

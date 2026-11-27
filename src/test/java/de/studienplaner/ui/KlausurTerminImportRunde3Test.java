@@ -281,7 +281,7 @@ class KlausurTerminImportRunde3Test {
                 assertThat(f.speichern()).as("Abbrechen: nichts gespeichert").isFalse();
             });
             assertThat(fragen).hasSize(1);
-            assertThat(fragen.get(0)[0]).isEqualTo("Fehlversuch eintragen");
+            assertThat(fragen.get(0)[0]).isEqualTo("Fehlversuch eintragen?"); // Runde 13c: Titel ist die Frage
             assertThat(fragen.get(0)[1]).isEqualTo("Der 1. Termin (15.02.2027) wird auf Nicht bestanden gesetzt. Das zählt als Fehlversuch (1 von 4 verbraucht).");
             assertThat(modulService.versuche(m)).extracting(VersuchZeile::ergebnis).containsOnly(Versuchsergebnis.GEPLANT);
             antwort[0] = true;

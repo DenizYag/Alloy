@@ -15,9 +15,8 @@ public final class OptionenText {
     public static final String TIPP = "Die Optionen unter „Allgemein“ gelten für alle Profile, die anderen nur für dieses. "
             + "Jede Änderung wird sofort gespeichert.";
 
-    public static final String RUECKFRAGE_TITEL = "Auf Standard zurücksetzen";
-    public static final String RUECKFRAGE_TEXT = "Alle Optionen dieses Profils auf den Standard zurücksetzen?\n\n"
-            + "Deine eigenen Einstellungen gehen dabei verloren.";
+    public static final String RUECKFRAGE_TITEL = "Alle Optionen zurücksetzen?"; // Runde 13c: die Frage ist der Titel
+    public static final String RUECKFRAGE_TEXT = "Deine eigenen Einstellungen in diesem Profil gehen verloren.";
     public static final String RUECKFRAGE_JA = "Zurücksetzen";
     public static final String UNGEWOEHNLICH_TITEL = "Wirklich so einstellen?";
     public static final String UNGEWOEHNLICH_JA = "Trotzdem speichern";

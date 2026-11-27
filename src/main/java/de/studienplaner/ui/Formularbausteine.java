@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.DialogFrage;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
@@ -81,21 +82,37 @@ final class Formularbausteine {
     /** Ein reiner Hinweis mit "OK" (zum Beispiel beim zweiten Start); wartet, bis er geschlossen ist. */
     static void hinweis(String titel, String text) {
         Alert info = new Alert(Alert.AlertType.INFORMATION, text, ButtonType.OK);
-        Formularbausteine.stylen(info.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        info.setTitle(titel);
-        info.setHeaderText(null);
+        frageAufbauen(info, DialogFrage.kurz(titel, text));
         info.showAndWait();
     }
 
     /** Wie oben mit eigenem Text für den ablehnenden Knopf (zum Beispiel "Später"); er bleibt der Standard. */
     static boolean bestaetigen(String titel, String text, String bestaetigenText, String ablehnenText) {
+        return bestaetigen(DialogFrage.kurz(titel, text), bestaetigenText, ablehnenText, false);
+    }
+
+    /** Runde 13c: Löschen mit Rückfrage: Knöpfe "Löschen" (Gefahr-Stil) und "Abbrechen" (Standard). */
+    static boolean loeschen(DialogFrage frage) {
+        return bestaetigen(frage, "Löschen", "Abbrechen", true);
+    }
+
+    /** Wie oben, nur die Frage ohne Punkte (zum Beispiel "„Mathe“ löschen?"). */
+    static boolean loeschen(String frage) {
+        return loeschen(DialogFrage.von(frage));
+    }
+
+    /**
+     * Runde 13c: die eine Sicherheitsabfrage. Titel = die Frage, darunter höchstens drei Punkte; der ablehnende Knopf ist der
+     * Standard (Enter löst nichts aus). {@code gefahr}: der bestätigende Knopf bekommt den Gefahr-Stil (Löschen, Verwerfen).
+     *
+     * @return true nur, wenn der Benutzer ausdrücklich bestätigt hat
+     */
+    static boolean bestaetigen(DialogFrage frage, String bestaetigenText, String ablehnenText, boolean gefahr) {
         ButtonType ja = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);
         ButtonType abbrechen = new ButtonType(ablehnenText, ButtonBar.ButtonData.CANCEL_CLOSE);
 
-        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, ja, abbrechen);
-        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        abfrage.setTitle(titel);
-        abfrage.setHeaderText(null);
+        Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, frage.text(), ja, abbrechen);
+        frageAufbauen(abfrage, frage);
 
         // JavaFX macht OK_DONE normalerweise zum Standardknopf. Wir drehen das um
         // und geben "Abbrechen" beim Öffnen auch den Fokus.
@@ -103,12 +120,65 @@ final class Formularbausteine {
         Button abbrechenKnopf = (Button) abfrage.getDialogPane().lookupButton(abbrechen);
         jaKnopf.setDefaultButton(false);
         abbrechenKnopf.setDefaultButton(true);
+        if (gefahr) {
+            gefahr(abfrage, ja);
+        }
         abfrage.setOnShown(event -> abbrechenKnopf.requestFocus());
 
         // showAndWait() hält an, bis der Dialog geschlossen ist.
         // Optional: leer, wenn das Fenster ohne Knopf geschlossen wurde (z. B. mit X).
         Optional<ButtonType> antwort = abfrage.showAndWait();
         return antwort.isPresent() && antwort.get() == ja;
+    }
+
+    /**
+     * Runde 13c: der eine Aufbau jeder Rückfrage (auch in AenderungenDialog, EinsatzLoeschen, EntwurfDialoge): dunkles Design, die
+     * Frage als Titel (auch im Fensterkopf), darunter die Punkte; kein Kopfbereich, kein Symbol. Stile: dialog-titel, dialog-punkt,
+     * dialog-badge, dialog-leise.
+     */
+    static void frageAufbauen(Dialog<?> dialog, DialogFrage frage) {
+        stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
+        dialog.setTitle(frage.titel());
+        dialog.setHeaderText(null);
+        dialog.setGraphic(null);
+        Label titel = new Label(frage.titel());
+        titel.getStyleClass().add("dialog-titel");
+        titel.setWrapText(true);
+        VBox inhalt = new VBox(titel);
+        inhalt.getStyleClass().add("dialog-inhalt");
+        for (DialogFrage.Punkt punkt : frage.punkte()) {
+            Label text = new Label(punkt.text());
+            text.setWrapText(true);
+            text.getStyleClass().add(punkt.leise() ? "dialog-leise" : "dialog-punkt");
+            if (punkt.leise()) {
+                inhalt.getChildren().add(text);
+                continue;
+            }
+            Label vorne = new Label(punkt.zahl() == null ? "●" : punkt.zahl());
+            vorne.getStyleClass().add(punkt.zahl() == null ? "dialog-punktzeichen" : "dialog-badge");
+            vorne.setMinWidth(Region.USE_PREF_SIZE);
+            HBox zeile = new HBox(vorne, text);
+            zeile.getStyleClass().add("dialog-zeile");
+            zeile.setAlignment(Pos.CENTER_LEFT);
+            inhalt.getChildren().add(zeile);
+        }
+        dialog.getDialogPane().setContent(inhalt);
+        dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE); // Text bricht um und wird nie abgeschnitten
+    }
+
+    /** Runde 13c (Master-Detail): Liegt das Ziel eines Klicks in einem Knopf (✎, ✕ in der Zeile)? Dann lädt der einfache Klick nichts. */
+    static boolean aufKnopf(Object ziel) {
+        for (Node n = ziel instanceof Node k ? k : null; n != null; n = n.getParent()) {
+            if (n instanceof javafx.scene.control.ButtonBase) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Runde 13c: Gefahr-Stil (rot, dazu das Verb im Knopf; nie nur Farbe) für den Knopf einer gefährlichen Aktion. */
+    static void gefahr(Dialog<?> dialog, ButtonType knopf) {
+        dialog.getDialogPane().lookupButton(knopf).getStyleClass().add("knopf-gefahr");
     }
 
     /**
@@ -122,9 +192,7 @@ final class Formularbausteine {
             typen.add(new ButtonType(knoepfe[i], i == knoepfe.length - 1 ? ButtonBar.ButtonData.CANCEL_CLOSE : ButtonBar.ButtonData.OTHER));
         }
         Alert abfrage = new Alert(Alert.AlertType.CONFIRMATION, text, typen.toArray(new ButtonType[0]));
-        Formularbausteine.stylen(abfrage.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        abfrage.setTitle(titel);
-        abfrage.setHeaderText(null);
+        frageAufbauen(abfrage, DialogFrage.kurz(titel, text));
         abfrage.getDialogPane().setMinWidth(Region.USE_PREF_SIZE);
         typen.forEach(t -> ((Button) abfrage.getDialogPane().lookupButton(t)).setDefaultButton(false));
         Button abbruch = (Button) abfrage.getDialogPane().lookupButton(typen.get(typen.size() - 1));

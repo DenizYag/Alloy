@@ -16,16 +16,16 @@ public final class BeispielProfilText {
     public static final String LOESCHEN_TIPP = "Löscht nur das Profil „Erika Beispiel“, nie ein anderes. Vorher sichert die App deine Daten.";
     public static final String KEIN_BEISPIEL = "Es gibt kein Beispielprofil.";
 
-    public static final String ANLEGEN_TITEL = "Beispielprofil anlegen";
-    public static final String ANLEGEN_FRAGE = "Ein neues Profil „Erika Beispiel“ mit erfundenen Daten anlegen? Vorher sichert die App deine Daten.";
+    public static final String ANLEGEN_TITEL = "Beispielprofil anlegen?"; // Runde 13c: die Frage ist der Titel
+    public static final String ANLEGEN_FRAGE = "Neues Profil „Erika Beispiel“ mit erfundenen Daten.\n\nVorher sichert die App deine Daten.";
     public static final String ANLEGEN_JA = "Anlegen";
     public static final String ERSETZEN_TITEL = "Beispielprofil ersetzen?";
-    public static final String ERSETZEN_FRAGE = "Es gibt schon ein Beispielprofil. Es wird gelöscht und neu angelegt. Dein eigenes Profil und alle anderen Profile bleiben unberührt. "
+    public static final String ERSETZEN_FRAGE = "Es wird gelöscht und neu angelegt; andere Profile bleiben unberührt.\n\n"
             + "Vorher sichert die App deine Daten.";
     public static final String ERSETZEN_JA = "Ersetzen";
-    public static final String LOESCHEN_TITEL = "Beispielprofil löschen";
-    public static final String LOESCHEN_FRAGE = "Das Beispielprofil „Erika Beispiel“ mit allen seinen Daten löschen? Das lässt sich nicht rückgängig machen. "
-            + "Dein eigenes Profil und alle anderen Profile bleiben unberührt. Vorher sichert die App deine Daten.";
+    public static final String LOESCHEN_TITEL = "Beispielprofil löschen?";
+    public static final String LOESCHEN_FRAGE = "„Erika Beispiel“ mit allen Daten; andere Profile bleiben unberührt.\n\n"
+            + "Vorher sichert die App deine Daten.";
     public static final String LOESCHEN_JA = "Löschen";
 
     public static final String ZUERST_WECHSELN = "Du benutzt gerade das Beispielprofil. Wechsle zuerst zu einem anderen Profil.";

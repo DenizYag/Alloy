@@ -10,7 +10,7 @@ public final class EntwurfText {
 
     // Beim Verlassen eines Ablaufs mit Änderungen
     public static final String ZWISCHEN_TITEL = "Zwischenspeichern?";
-    public static final String ZWISCHEN_TEXT = "Möchtest du deinen Stand speichern, um später weiterzumachen?";
+    public static final String ZWISCHEN_TEXT = "Dann machst du später hier weiter."; // Runde 13c: Antwort zuerst, kurz
     public static final String ZWISCHENSPEICHERN = "Zwischenspeichern";
     public static final String NICHT_SPEICHERN = "Nicht speichern";
     public static final String ZURUECK = "Zurück";
@@ -29,20 +29,28 @@ public final class EntwurfText {
 
     // Zweiter Entwurf für dasselbe Semester
     public static final String ERSETZEN_TITEL = "Entwurf ersetzen?";
-    public static final String ERSETZEN_TEXT = "Für dieses Semester gibt es schon einen Entwurf. Ersetzen?";
+    public static final String ERSETZEN_TEXT = "Für dieses Semester gibt es schon einen.";
     public static final String ERSETZEN = "Ersetzen";
     public static final String BEHALTEN = "Behalten";
 
     // Entwurf in der Liste der Lernpläne
     public static final String UNVOLLSTAENDIG = "Unvollständig";
     public static final String NOCH_NICHT_FERTIG = "Der Plan ist noch nicht fertig.";
-    public static final String LOESCHEN_TITEL = "Entwurf löschen";
     public static final String LOESCHEN_JA = "Löschen";
     public static final String GELOESCHT = "Der Entwurf wurde gelöscht.";
 
-    public static String loeschenText(String name) {
-        return "Den Entwurf \"" + name + "\" löschen? Das kann nicht rückgängig gemacht werden.";
+    /** Runde 13c: die Frage ist der Titel. */
+    public static String loeschenTitel(String name) {
+        return "Entwurf „" + name + "“ löschen?";
     }
+
+    public static final String LOESCHEN_TEXT = "Das lässt sich nicht rückgängig machen.";
+
+    public static String semesterplanLoeschenTitel(String name) {
+        return "Semesterplan „" + name + "“ löschen?";
+    }
+
+    public static final String SEMESTERPLAN_LOESCHEN_TEXT = "Ist er aktiv, verschwinden seine Termine aus dem Kalender. Prüfungsversuche bleiben.";
 
     /** "Schritt 2 von 3". */
     public static String schrittText(int schrittAbNull, int gesamt) {
