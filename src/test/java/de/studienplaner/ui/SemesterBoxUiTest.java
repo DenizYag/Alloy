@@ -233,6 +233,52 @@ class SemesterBoxUiTest {
         });
     }
 
+    /** Phase 2 (A1, A4): mit „Nächster Schritt“ und Lern-Serie im Kopf zeigt „Heute“ weiter mindestens vier Einträge, das Menü scrollt nicht. */
+    @Test
+    void mitNaechstemSchrittUndSerieBleibtHeuteBeiVierEintraegen() throws Exception {
+        Studiengang p = volles();
+        LocalDate heute = LocalDate.of(2026, 11, 26);
+        for (int i = 0; i < 6; i++) {
+            kalender.eintragAnlegen(p.getId(), new de.studienplaner.service.KalenderEingabe(de.studienplaner.model.KalenderArt.SONSTIGES_TERMIN,
+                    "Beispieltermin " + i, null, null, null, java.util.Set.of(heute.getDayOfWeek()), LocalTime.of(8 + i, 0), LocalTime.of(9 + i, 0),
+                    heute, heute, null, null, null, null, null, null));
+        }
+        fx(() -> {
+            TagesBox tages = new TagesBox(kalender, p.getId(), t -> { }, t -> { }, new KachelSymbole(kalender, jobs));
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
+            VBox.setVgrow(tages, Priority.ALWAYS);
+            VBox leiste = new VBox(StudienplanerFx.MENUE_SPALTE_ABSTAND, tages, box);
+            leiste.setMinWidth(TagesBox.BREITE);
+            leiste.setPrefWidth(TagesBox.BREITE);
+            leiste.setMaxWidth(TagesBox.BREITE);
+            ProfilMenue menue = new ProfilMenue(p, 0, z -> () -> { }, new de.studienplaner.service.WeisheitText.Zitat("Ein Beispielsatz.", "Beispiel"),
+                    leiste, new ProfilMenue.Motivation(de.studienplaner.service.MotivationText.klausurOhnePlan("Beispielmodul Analysis", 3), () -> { },
+                    de.studienplaner.service.MotivationText.serie(12), de.studienplaner.service.MotivationText.serieTooltip(12, true)));
+            javafx.scene.control.ScrollPane rahmen = SeitenRahmen.umhuellen(menue);
+            javafx.scene.layout.BorderPane layout = new javafx.scene.layout.BorderPane(rahmen, new javafx.scene.layout.HBox(new javafx.scene.control.Button("Menü")),
+                    null, new Label("Gespeicherte Profile: 1"), null);
+            Scene szene = new Scene(layout, 1280, 820);
+            szene.getStylesheets().add(SemesterBoxUiTest.class.getResource("/studienplaner.css").toExternalForm());
+            for (int i = 0; i < 3; i++) {
+                layout.applyCss();
+                layout.layout();
+            }
+            Node bildlauf = tages.lookup(".tagesbox-bildlauf");
+            Bounds sicht = bildlauf.localToScene(bildlauf.getLayoutBounds());
+            long ganz = tages.eintraegeFuerTest().getChildren().stream().filter(n -> n instanceof VBox).filter(n -> {
+                Bounds z = n.localToScene(n.getBoundsInLocal());
+                return z.getMinY() >= sicht.getMinY() - 0.5 && z.getMaxY() <= sicht.getMaxY() + 0.5;
+            }).count();
+            assertThat(ganz).as("„Heute“ zeigt mindestens vier Einträge ganz").isGreaterThanOrEqualTo(4);
+            assertThat(menue.getHeight()).as("das Menü scrollt nicht").isLessThanOrEqualTo(rahmen.getViewportBounds().getHeight() + 0.5);
+            assertThat(menue.lookup(".menue-serie")).as("Serie neben dem Balken").isNotNull();
+            assertThat(menue.lookup(".menue-schritt")).as("nächster Schritt unter Hallo").isNotNull();
+            assertThat(menue.lookup(".weisheit-titel").getParent().isVisible()).as("das Zitat bleibt sichtbar").isTrue();
+            leiste.getChildren().clear();
+            return null;
+        });
+    }
+
     /** Runde 13c: Ohne Prüfungstermin steht „Termin eintragen“; der Klick öffnet den Klausur-Planer mit dem Modul (und seinem Versuch). */
     @Test
     void ohneTerminFuehrtTerminEintragenZumPlanerMitDemModul() throws Exception {
