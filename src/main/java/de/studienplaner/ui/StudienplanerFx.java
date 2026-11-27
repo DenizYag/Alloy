@@ -212,8 +212,9 @@ public class StudienplanerFx extends Application {
             Statusband.zeigen(MeldungBox.Typ.FEHLER, de.studienplaner.service.NavigationText.seiteNichtGeoeffnet(ziel));
         });
         himmel = new SternenHimmel(1280, 820);
+        suche = new SuchEbene(nav::geheZu); // Phase 2 (9): Schnellsuche über dem Inhalt, unter Sprechblase und Statusband
         StackPane wurzel = new StackPane(himmel, layout, // Runde 10 (Teil 9): Weltraum hinter allem
-                 navigationsleiste.overlay(), Sprechblase.installieren(), Statusband.installieren());
+                 navigationsleiste.overlay(), suche, Sprechblase.installieren(), Statusband.installieren());
 
         // Methodenverweise wie this::zeigeProfilmenue: Die Seiten rufen sie auf,
         // ohne das Hauptfenster selbst zu kennen.
@@ -260,6 +261,7 @@ public class StudienplanerFx extends Application {
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         // Eine zentrale Leerklick-Regel für alle Seiten (Leerklick).
         Leerklick.installieren(szene);
+        effizienzTasten(szene);
         stage.setScene(szene);
         stage.setResizable(false);
         if (Bewegung.an.getAsBoolean()) { // Runde 10: weicher Übergang von der Startanimation ins Fenster
@@ -276,6 +278,7 @@ public class StudienplanerFx extends Application {
         notifyPreloader(new StartAnimation.Fertig()); // Runde 10: die Startanimation endet erst, wenn das Fenster steht
         Vorwaermen.imLeerlauf(); // die erste Seite jeder Art soll nicht das Zehnfache der folgenden kosten
         preisTaktStarten();
+        erinnerungenStarten();
         javafx.application.Platform.runLater(this::wiederherstellenAnbieten);
     }
 
@@ -327,6 +330,7 @@ public class StudienplanerFx extends Application {
         Leistungseinheit.zuruecksetzen(); // ohne geöffnetes Profil gilt der Standard LP
         de.studienplaner.service.Einheitsdauer.zuruecksetzen();
         AppBereiche.ausSetzen(java.util.Set.of()); // ohne Profil sind alle Bereiche an
+        erinnerungProfil = null;
         nav.setzeAktuell(null);
         layout.setTop(null);
         profilAuswahl.tabelleAktualisieren();
@@ -342,6 +346,7 @@ public class StudienplanerFx extends Application {
         // Die Bereiche gelten je Profil: Leiste, Kacheln, Tipps und Links fragen danach das Register.
         AppBereiche.ausSetzen(einstellungService.bereicheAus(profil.getId()));
         zeigeMenue();
+        profilGeoeffnetEffizienz(profil.getId());
     }
 
     /**
@@ -544,8 +549,10 @@ public class StudienplanerFx extends Application {
             }
             zeigeUnterseite(planer, Navigationsziel.PLANER);
         });
-        nav.registrieren(Navigationsziel.KALENDER, () -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService,
-                modulService, klausurService, einstellungService, aktuellesProfil, taetigkeitenLink())),
+        // Kontext: ein Tag (LocalDate, aus der Schnellsuche) öffnet die Tagesansicht dieses Tages
+        nav.registrierenMitKontext(Navigationsziel.KALENDER, tag -> zeigeUnterseite(kalenderVerdrahtet(tag instanceof java.time.LocalDate t
+                ? new KalenderAnsicht(kalenderService, jobService, modulService, klausurService, einstellungService, aktuellesProfil, taetigkeitenLink(), t)
+                : new KalenderAnsicht(kalenderService, jobService, modulService, klausurService, einstellungService, aktuellesProfil, taetigkeitenLink())),
                 Navigationsziel.KALENDER));
         for (Navigationsziel reiter : new Navigationsziel[] {Navigationsziel.ARBEIT_EINSAETZE,
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO}) {
@@ -769,6 +776,103 @@ public class StudienplanerFx extends Application {
             }
             javafx.application.Platform.exit(); // stop() sichert und exportiert wie bisher
         }
+    }
+
+    // ---------- Phase 2 (Gruppe C): Schnellsuche, Schnellerfassung, Monatsabschluss, Erinnerungen
+
+    private SuchEbene suche;
+    private TrayErinnerung erinnerungen;
+    /** Das offene Profil für den Zeitgeber der Erinnerungen (eigener Thread); null auf der Profilauswahl. */
+    private volatile Long erinnerungProfil;
+
+    private de.studienplaner.service.EffizienzService effizienz() {
+        return spring.getBean(de.studienplaner.service.EffizienzService.class);
+    }
+
+    /** Strg + K öffnet die Schnellsuche, Strg + N die Schnellerfassung; beides nur mit offenem Profil. */
+    private void effizienzTasten(Scene szene) {
+        var suchen = new javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.K, javafx.scene.input.KeyCombination.SHORTCUT_DOWN);
+        var erfassen = new javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.N, javafx.scene.input.KeyCombination.SHORTCUT_DOWN);
+        szene.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            if (aktuellesProfil == null) {
+                return;
+            }
+            if (suchen.match(e)) {
+                e.consume();
+                suche.oeffnen(effizienz().suchEintraege(aktuellesProfil.getId()));
+            } else if (erfassen.match(e)) {
+                e.consume();
+                schnellErfassen();
+            }
+        });
+    }
+
+    private void schnellErfassen() {
+        Long profil = aktuellesProfil.getId();
+        de.studienplaner.service.EffizienzService.Vorbelegung v = effizienz().vorbelegung(profil);
+        if (SchnellErfassungFenster.arten(v).isEmpty()) {
+            Statusband.zeigen(MeldungBox.Typ.HINWEIS, de.studienplaner.service.EffizienzText.ERFASSUNG_NICHTS);
+            return;
+        }
+        SchnellErfassungFenster.zeigen(layout.getScene().getWindow(), new SchnellErfassungFenster.Dienste(leben(),
+                spring.getBean(de.studienplaner.service.ProduktivService.class), jobService, kalenderService), profil, v, () -> {
+                    if (nav.aktuell() == Navigationsziel.MENUE) {
+                        zeigeMenue(); // „Heute“ und Co. zeigen das Neue gleich
+                    }
+                });
+    }
+
+    /** Ein Profil wurde geöffnet: Erinnerungen gleich prüfen, danach (einmal je Öffnen) die Checkliste zum Monatsende anbieten. */
+    private void profilGeoeffnetEffizienz(Long profilId) {
+        erinnerungProfil = profilId;
+        if (erinnerungen != null) {
+            erinnerungen.jetztPruefen();
+        }
+        javafx.application.Platform.runLater(this::monatsabschlussAnbieten);
+    }
+
+    private void monatsabschlussAnbieten() {
+        if (aktuellesProfil == null || layout.getScene() == null) {
+            return;
+        }
+        Long profil = aktuellesProfil.getId();
+        try {
+            var stand = effizienz().monatsabschluss(profil);
+            if (stand.isEmpty() || !stand.get().zeigen()) {
+                return;
+            }
+            java.time.YearMonth monat = stand.get().monat();
+            MonatsabschlussDialog.zeigen(layout.getScene().getWindow(), new MonatsabschlussDialog.Aktionen() {
+                @Override
+                public de.studienplaner.service.Monatsabschluss.Stand stand() {
+                    return effizienz().monatsabschluss(profil).orElse(stand.get());
+                }
+
+                @Override
+                public void merken(String eintrag, boolean an) {
+                    effizienz().abschlussMerken(profil, monat, eintrag, an);
+                }
+
+                @Override
+                public void gehen(Navigationsziel ziel) {
+                    nav.geheZu(ziel);
+                }
+            });
+        } catch (RuntimeException keineListe) {
+            // die Liste ist nur eine Hilfe: Fehler hier dürfen das Öffnen des Profils nie stören
+        }
+    }
+
+    /** Der Zeitgeber der Erinnerungen (stündlich; beim Öffnen eines Profils sofort); gestoppt in {@link #stop()}. */
+    private void erinnerungenStarten() {
+        erinnerungen = new TrayErinnerung(this::hervorholen, () -> {
+            Long p = erinnerungProfil;
+            return p != null && effizienz().erinnerungenAn(p);
+        }, () -> {
+            Long p = erinnerungProfil;
+            return p == null ? List.of() : effizienz().erinnerungenMelden(p);
+        });
+        erinnerungen.starten();
     }
 
     // ---------- Semester-Planer (Block F)
@@ -1137,6 +1241,9 @@ public class StudienplanerFx extends Application {
     @Override
     public void stop() {
         preisTaktAnhalten();
+        if (erinnerungen != null) {
+            erinnerungen.anhalten();
+        }
         if (spring != null) {
             StartAnimation.merken(Bewegung.an.getAsBoolean()); // der nächste Start weiß es, bevor die Datenbank steht
         }

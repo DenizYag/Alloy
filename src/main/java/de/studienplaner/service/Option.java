@@ -42,7 +42,9 @@ public enum Option {
     /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
     AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
     /** Runde 9 (6W): Preise der Wishlist von der Shop-Seite lesen; seit Runde 10 Standard an (aus: die App geht nie ins Netz). */
-    PREISE_ABRUFEN("preise_abrufen", Gruppe.ALLGEMEIN, 1, List.of(1, 0));
+    PREISE_ABRUFEN("preise_abrufen", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
+    /** Phase 2 (12): Erinnerungen im Tray (Klausur, Frist, Einsätze ohne Status) für das offene Profil: 1 = an (Standard), 0 = aus. */
+    ERINNERUNGEN("erinnerungen", Gruppe.ANZEIGE, 1, List.of(1, 0));
     // Runde 10 (26.11.): das Widget ist entfernt; ein gespeicherter Wert „widget_beim_minimieren“ bleibt in der Datenbank und wird nicht gelesen.
 
     /** Abschnitt der Seite, in der die Option steht (die Reihenfolge ist die der Seite). ALLGEMEIN gilt für alle Profile. */

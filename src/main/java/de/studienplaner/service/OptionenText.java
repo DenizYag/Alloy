@@ -65,6 +65,7 @@ public final class OptionenText {
             case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
             case AUTO_SPEICHERN -> "Automatisch zwischenspeichern";
             case PREISE_ABRUFEN -> "Preise der Wishlist abrufen";
+            case ERINNERUNGEN -> "Erinnerungen";
         };
     }
 
@@ -87,6 +88,8 @@ public final class OptionenText {
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
             case PREISE_ABRUFEN -> "An: Die App liest Name und Preis eines Artikels von seiner Shop-Seite (nur diese Adresse, keine persönlichen"
                     + " Daten), automatisch höchstens einmal am Tag, solange sie läuft. Aus: nie ins Netz.";
+            case ERINNERUNGEN -> "An: Windows erinnert dich an Klausuren in 3 Tagen und morgen, an Fristen morgen und an Einsätze von gestern"
+                    + " ohne Status. Jede Erinnerung kommt nur einmal. Aus: keine Erinnerungen.";
             case AUTO_SPEICHERN -> "An: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
                     + "geändert hat. Aus: Die App fragt vorher. Ein neuer Lernplan fragt immer. Gilt für alle Profile.";
         });
@@ -99,7 +102,7 @@ public final class OptionenText {
             case EINHEIT_BEZEICHNUNG -> Leistungseinheit.Bezeichnung.von(wert).auswahl();
             case ANSTEHEND_TAGE -> wert + " Tage";
             case ANSTEHEND_ANZAHL -> wert + " Einträge";
-            case TIPPS_ANZEIGEN, ANIMATION, AUTO_SPEICHERN, PREISE_ABRUFEN -> wert == 1 ? SchalterText.AN : SchalterText.AUS;
+            case TIPPS_ANZEIGEN, ANIMATION, AUTO_SPEICHERN, PREISE_ABRUFEN, ERINNERUNGEN -> wert == 1 ? SchalterText.AN : SchalterText.AUS;
             case LERN_INTENSIV_WOCHEN -> wert + " Wochen";
             case LERN_TAGESLIMIT -> wert == 1 ? "1 Stunde" : wert + " Stunden";
             case LERN_MAX_MODULE -> wert == 1 ? "1 Modul" : wert + " Module";

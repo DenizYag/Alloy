@@ -1183,9 +1183,11 @@ class UiAufbauTest {
             // Block E Nachtrag: dazu der Abschnitt "Bereiche" mit einem Schalter je abschaltbarem Bereich des Registers
             // Runde 9 (Anforderung geändert): dazu „Animationen“ und die Teile von Lifestyle (alle Schalter des Registers)
             assertThat(ansicht.lookupAll(".schalter-zelle")).as("Reiter Anzeige: Schalter")
-                    .hasSize(1 + de.studienplaner.service.AppBereiche.alleSchalter().size()); // Runde 10: ohne „Animationen“
+                    // Phase 2 (Anforderung neu, 27.11.): dazu der Schalter „Erinnerungen“
+                    .hasSize(2 + de.studienplaner.service.AppBereiche.alleSchalter().size()); // Runde 10: ohne „Animationen“
             ansicht.reiterOeffnen("Lern-Planer");
-            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 7 - 1); // Runde 9: Animationen, Preise abrufen; Runde 10 (26.11.): ohne Widget-Option
+            // Phase 2 (Anforderung neu, 27.11.): „Erinnerungen“ ist ein weiterer Schalter (keine Auswahl im Lern-Planer)
+            assertThat(ansicht.lookupAll(".optionen-auswahl")).as("Reiter Lernplaner").hasSize(Option.values().length - 8 - 1); // Runde 9: Animationen, Preise abrufen; Runde 10 (26.11.): ohne Widget-Option
             // Abschnitt Lernplaner: sieben Wochentag-Knöpfe Mo bis So, die Wahl wird als Maske gespeichert
             java.util.List<javafx.scene.control.ToggleButton> tage = ansicht.lookupAll(".wochentag-knopf").stream()
                     .map(n -> (javafx.scene.control.ToggleButton) n).toList();
