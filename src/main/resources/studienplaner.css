@@ -413,6 +413,8 @@
     /* Runde 10: Grund der Startseite und die Akzentfarbe (Fortschritt, Auswahl) */
     -menue-grund: transparent;
     -token-akzent: #5EE6F2;
+    /* Phase 2 (Gruppe C): abgedunkelter Grund hinter der Schnellsuche */
+    -such-grund: rgba(5, 4, 15, 0.55);
     /* Runde 10 (Teil 9): dunkles Design (Modena-Brücke, Akzent, Text auf Farbe) */
     /* Fenster-Grund dunkel: eigene Fenster (Onboarding, Konten, Dialoge) hätten sonst die weiße Füllung der Szene;
        im Hauptfenster malt der Sternenhimmel darüber, die Startanimation ist per eigener Klasse durchsichtig. */
@@ -4346,4 +4348,44 @@
 .notenbedarf {
     -fx-text-fill: -token-text;
     -fx-padding: 4 0 0 0;
+/* ---------- Phase 2 (Gruppe C): Schnellsuche (Strg + K) und Monatsabschluss ---------- */
+.such-ebene {
+    -fx-background-color: -such-grund;
+    -fx-padding: 72 0 0 0;
+}
+
+.such-box {
+    -fx-pref-width: 560px;
+    -fx-padding: 12;
+}
+
+.such-gruppe {
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-text-fill: -token-text-grau;
+}
+
+.such-symbol {
+    -fx-fill: transparent;
+    -fx-stroke: -token-aktiv-text;
+    -fx-stroke-width: 1.6;
+}
+
+.such-zeile {
+    -fx-padding: 0 12 0 12;
+}
+
+.such-zusatz {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.abschluss-erledigt {
+    -fx-font-size: 16px;
+    -fx-text-fill: -konto-plus;
+}
+
+.abschluss-offen {
+    -fx-font-size: 16px;
+    -fx-text-fill: -token-hinweis;
 }

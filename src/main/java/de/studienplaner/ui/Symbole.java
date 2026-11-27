@@ -21,6 +21,8 @@ final class Symbole {
     static final String HINZUFUEGEN = "+";
     static final String WARNUNG = "⚠";
     static final String ERLEDIGT = "✓";
+    /** Phase 2: ein offener Punkt einer Checkliste (Monatsabschluss). */
+    static final String OFFEN = "○";
     static final String START = "▶";
     static final String PAUSE = "❚❚";
     static final String ZURUECK = "↺";
