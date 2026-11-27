@@ -79,9 +79,10 @@ class NavigationsTastaturTest {
     @Test
     void inDerListeBewegenPfeilHochUndRunterMitUmlauf() {
         // Block E: Planung hat Kalender (0) und Lern-Planer (1)
+        // Runde 13 (P4): Planung hat jetzt Kalender (0), Semester-Planer (1), Klausur-Planer (2), Lern-Planer (3); der Umlauf bleibt gleich
         assertThat(taste(Taste.RUNTER, liste(1, 0)).zustand()).isEqualTo(liste(1, 1));
-        assertThat(taste(Taste.RUNTER, liste(1, 1)).zustand()).isEqualTo(liste(1, 0));
-        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 1));
+        assertThat(taste(Taste.RUNTER, liste(1, 3)).zustand()).isEqualTo(liste(1, 0));
+        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 3));
         assertThat(taste(Taste.HOCH, liste(0, 2)).zustand()).isEqualTo(liste(0, 1));
     }
 
@@ -90,9 +91,10 @@ class NavigationsTastaturTest {
         // Block F: Der Semester-Planer ist gebaut, es gibt keinen gesperrten Eintrag mehr: Runter von Prognose landet auf ihm,
         // von ihm geht es im Kreis zum ersten Eintrag.
         // Runde 10 (Anforderung geändert): „Studiengang“ entfernt, Semester-Planer ist wieder der sechste Eintrag (Index 5).
-        assertThat(taste(Taste.RUNTER, liste(0, 4)).zustand()).isEqualTo(liste(0, 5));
-        assertThat(taste(Taste.RUNTER, liste(0, 5)).zustand()).isEqualTo(liste(0, 0));
-        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 5));
+        // Runde 13 (P4): die beiden Planer stehen in Planung; Studium hat vier Einträge, Prognose ist der letzte (Index 3).
+        assertThat(taste(Taste.RUNTER, liste(0, 2)).zustand()).isEqualTo(liste(0, 3));
+        assertThat(taste(Taste.RUNTER, liste(0, 3)).zustand()).isEqualTo(liste(0, 0));
+        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 3));
     }
 
     @Test

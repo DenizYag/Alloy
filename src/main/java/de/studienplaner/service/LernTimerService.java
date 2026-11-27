@@ -97,6 +97,20 @@ public class LernTimerService {
         return merken(t.fortsetzen(jetztMillis()));
     }
 
+    /**
+     * P3: Der Stand beim Start der App. Lief der Timer noch (Absturz; beim normalen Beenden wird er pausiert), zählt er nur bis zum
+     * letzten Sichern und ist danach pausiert.
+     */
+    public Optional<LernTimer> nachStart() {
+        return timer().map(t -> t.laeuft() ? merken(t.bisZuletztGesichert()) : t);
+    }
+
+    /** P3: Zwischenstand eines laufenden Timers sichern (jede Minute): die Zeit bis jetzt zählt auch nach einem Absturz. */
+    public LernTimer sichern(LernTimer t) {
+        long jetzt = jetztMillis();
+        return t.laeuft() ? merken(t.pausieren(jetzt).fortsetzen(jetzt)) : t;
+    }
+
     private LernTimer merken(LernTimer t) {
         einstellungen.datenSetzen(null, SCHLUESSEL, t.alsText());
         return t;

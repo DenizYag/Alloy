@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.StatusDaten;
 import de.studienplaner.service.StatusDatenFreigabe.Feld;
 import de.studienplaner.service.VonBisAbgleich;
@@ -166,11 +167,18 @@ final class VonBisFelder {
 
     /** Paar "Beginn" und "Ende" aus zwei Uhrzeitfeldern am selben Tag. */
     static void zeitPaar(TextField beginn, TextField ende, String beginnName, String endeName, BooleanSupplier aktiv) {
+        zeitPaar(beginn, ende, beginnName, endeName, aktiv, false);
+    }
+
+    /** P7: Mit {@code ueberNacht} (Arbeit) darf das Ende vor dem Beginn liegen (Folgetag); dann zieht nur Ende gleich Beginn mit. */
+    static void zeitPaar(TextField beginn, TextField ende, String beginnName, String endeName, BooleanSupplier aktiv, boolean ueberNacht) {
         Duration[] dauer = {null};
-        Runnable merken = () -> dauer[0] = VonBisAbgleich.dauer(zeit(beginn), zeit(ende));
+        Runnable merken = () -> dauer[0] = ueberNacht ? Duration.ofMinutes(ArbeitRechnung.minuten(zeit(beginn), zeit(ende)))
+                : VonBisAbgleich.dauer(zeit(beginn), zeit(ende));
         beiAenderung(beginn, merken, () -> {
             if (aktiv.getAsBoolean()) {
-                ZeitPaar neu = VonBisAbgleich.zeitNachBeginn(zeit(beginn), zeit(ende), dauer[0]);
+                ZeitPaar neu = ueberNacht ? VonBisAbgleich.zeitNachBeginnUeberNacht(zeit(beginn), zeit(ende), dauer[0])
+                        : VonBisAbgleich.zeitNachBeginn(zeit(beginn), zeit(ende), dauer[0]);
                 if (neu.ende() != null && !neu.ende().equals(zeit(ende))) {
                     ende.setText(Datumsformat.uhrzeit(neu.ende()));
                     hinweis(endeName);
@@ -179,7 +187,8 @@ final class VonBisFelder {
         });
         beiAenderung(ende, merken, () -> {
             if (aktiv.getAsBoolean()) {
-                ZeitPaar neu = VonBisAbgleich.zeitNachEnde(zeit(beginn), zeit(ende), dauer[0]);
+                ZeitPaar neu = ueberNacht ? VonBisAbgleich.zeitNachEndeUeberNacht(zeit(beginn), zeit(ende), dauer[0])
+                        : VonBisAbgleich.zeitNachEnde(zeit(beginn), zeit(ende), dauer[0]);
                 if (neu.beginn() != null && !neu.beginn().equals(zeit(beginn))) {
                     beginn.setText(Datumsformat.uhrzeit(neu.beginn()));
                     hinweis(beginnName);

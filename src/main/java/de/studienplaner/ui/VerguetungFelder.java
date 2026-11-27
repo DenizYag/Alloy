@@ -219,9 +219,7 @@ final class VerguetungFelder extends VBox {
             if (verguetung.getValue() == Verguetung.LOHN) {
                 BigDecimal b = ArbeitRechnung.betragLesen(lohnBetrag.getText());
                 BigDecimal e = leer(einheit) ? BigDecimal.valueOf(60) : ArbeitRechnung.zahlLesen(einheit.getText(), false, "");
-                if (b != null && e != null && e.signum() > 0) {
-                    lohnJeStunde = b.multiply(BigDecimal.valueOf(60)).divide(e, 2, java.math.RoundingMode.HALF_UP);
-                }
+                lohnJeStunde = ArbeitRechnung.lohnJeStunde(b, e);
             } else if (verguetung.getValue() == Verguetung.GEHALT) {
                 BigDecimal b = ArbeitRechnung.betragLesen(gehaltBetrag.getText());
                 std = leer(stunden) ? null : ArbeitRechnung.zahlLesen(stunden.getText(), false, "");

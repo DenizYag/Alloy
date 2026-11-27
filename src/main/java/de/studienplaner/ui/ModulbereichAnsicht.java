@@ -220,10 +220,10 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
                 .anyMatch(b -> b.getMindestModule() != null || b.getMaximalModule() != null));
 
         // Nur eine Summe für die Anzeige; die eigentliche Regel prüft der Service beim Speichern.
-        int verplant = bereiche.stream().mapToInt(Modulbereich::getMindestCp).sum();
+        int verplant = ModulbereichService.mindestSumme(bereiche);
         int gesamt = studiengang.getGesamtCp();
         info.setText(Leistungseinheit.text("Gesamt-{LP}: ") + gesamt + Leistungseinheit.text(" | Nötige {LP} verplant: ") + verplant
-                + " | noch frei: " + (gesamt - verplant));
+                + " | noch frei: " + ModulbereichService.nochFrei(gesamt, verplant));
     }
 
     // ---------- Formular ----------

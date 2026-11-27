@@ -460,7 +460,7 @@ final class LaufAnsicht extends BorderPane implements Verlassbar {
             wochenTipps.put(LebenRechnung.kw(montag), LebenRechnung.wochenText(montag).replace("\n", " ") + ": " + LebenRechnung.zahl(summe, 1) + " km");
         });
         javafx.scene.chart.BarChart<String, Number> balken = LebenBausteine.balken("km", jeWoche);
-        JetztMarke.kategorie(balken, LebenRechnung.kw(heute.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))));
+        JetztMarke.kategorie(balken, LebenRechnung.kw(de.studienplaner.service.KalenderNavigation.wochenStart(heute)));
         LebenBausteine.balkenTexte(balken, wochenTipps);
         balken.setPrefHeight(170);
         balken.setMinHeight(140);

@@ -93,7 +93,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
     private final TrackerRechts panel = new TrackerRechts();
     private final VBox schritt1 = new VBox(14);
     private final VBox lernfreiZeilen = new VBox(6);
-    private Node platzhalterOhneModule;
+    private VBox platzhalterOhneModule;
+    /** P6: die Erklärung im Platzhalter als Referenz (ausgetauscht ohne Kinder-Index). */
+    private Node ohneModuleText;
     private final List<LernfreiZeile> lernfrei = new ArrayList<>();
     private final VBox inhalt = new VBox();
     private ImportFuss.Knoepfe fuss;
@@ -837,7 +839,8 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         tabelle.getStyleClass().add("auswahl-tabelle");
         // Nur die Spalte Status wächst; alle anderen haben feste Breite (Modul nach dem längsten Text, siehe neuBerechnen).
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        VBox leer = new VBox(4, Formularbausteine.beschriftung(LernplanText.OHNE_MODULE), ohneModuleErklaerung());
+        ohneModuleText = ohneModuleErklaerung();
+        VBox leer = new VBox(4, Formularbausteine.beschriftung(LernplanText.OHNE_MODULE), ohneModuleText);
         leer.setAlignment(Pos.CENTER);
         platzhalterOhneModule = leer;
         tabelle.setPlaceholder(leer);
@@ -977,7 +980,9 @@ final class LernplanAssistent extends BorderPane implements Verlassbar, de.studi
         termine = service.terminNummern(profilId, entwurf);
         zeilen = zeilenBauen();
         materialLaden();
-        ((VBox) platzhalterOhneModule).getChildren().set(1, ohneModuleErklaerung()); // das Semester kann sich geändert haben
+        Node bisherigeErklaerung = ohneModuleText; // das Semester kann sich geändert haben
+        ohneModuleText = ohneModuleErklaerung();
+        platzhalterOhneModule.getChildren().replaceAll(k -> k == bisherigeErklaerung ? ohneModuleText : k);
         boolean vorher = laedt;
         laedt = true;
         tabelle.setItems(FXCollections.observableArrayList(zeilen));

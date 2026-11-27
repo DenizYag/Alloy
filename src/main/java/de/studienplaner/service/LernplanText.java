@@ -82,6 +82,15 @@ public final class LernplanText {
         return "Lernplan „" + name + "“ wirklich löschen?\n\n" + offene + " aus dem Kalender entfernt, erledigte bleiben dort.";
     }
 
+    /** P3: Zusatz der Rückfrage „Modul löschen“; leer ohne offene Lerneinheiten. */
+    public static String modulLoeschenEinheiten(int offeneEinheiten) {
+        if (offeneEinheiten <= 0) {
+            return "";
+        }
+        return offeneEinheiten == 1 ? "Die offene Lerneinheit des Moduls wird aus dem Kalender entfernt, erledigte bleiben dort."
+                : "Die " + offeneEinheiten + " offenen Lerneinheiten des Moduls werden aus dem Kalender entfernt, erledigte bleiben dort.";
+    }
+
     /** "12 von 30 h" (Minuten werden auf ganze Stunden gerundet). */
     public static String stundenVon(int erledigtMin, int geplantMin) {
         return LernplanWochenplan.stundenZahl(erledigtMin) + " von " + LernplanWochenplan.stundenZahl(geplantMin) + " h";

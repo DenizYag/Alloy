@@ -18,6 +18,10 @@ public final class SemesterplanText {
     public static final String PFLICHT_IMMER_TIPP = "Module aus Pflichtbereichen, die laut Studienplan in diesem oder einem früheren Semester dran sind.";
     public static final String NEU_WUERFELN = "Neu würfeln";
     public static final String NEU_WUERFELN_TIPP = "Wählt andere Module und Gruppen; Fixiertes bleibt.";
+    /** P5: „Neu würfeln“ rechnet im Hintergrund; scheitert es unerwartet, steht das am Knopf. */
+    public static final String NEU_WUERFELN_FEHLER = "Neu würfeln hat nicht geklappt. Versuche es noch einmal.";
+    /** P7: Das Ergebnis kam an, nachdem der Entwurf geändert oder die Seite verlassen wurde. */
+    public static final String NEU_WUERFELN_VERWORFEN = "Neu würfeln wurde abgebrochen, weil du inzwischen etwas geändert oder die Seite verlassen hast.";
     public static final String KEIN_ANDERER = "Es gibt keinen anderen gültigen Plan. Der bisher beste bleibt.";
     public static final String FIXIEREN = "Fixieren";
     public static final String SPEICHERN = "Plan speichern";

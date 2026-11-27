@@ -14,10 +14,10 @@ class StudiengangTest {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
         studiengang.setErsteSemesterLage(Semesterlage.WINTER);
 
-        assertThat(studiengang.semesterlage(1)).isEqualTo(Semesterlage.WINTER);
-        assertThat(studiengang.semesterlage(2)).isEqualTo(Semesterlage.SOMMER);
-        assertThat(studiengang.semesterlage(3)).isEqualTo(Semesterlage.WINTER);
-        assertThat(studiengang.semesterlage(4)).isEqualTo(Semesterlage.SOMMER);
+        assertThat(Studiengang.semesterlage(studiengang.getErsteSemesterLage(), 1)).isEqualTo(Semesterlage.WINTER);
+        assertThat(Studiengang.semesterlage(studiengang.getErsteSemesterLage(), 2)).isEqualTo(Semesterlage.SOMMER);
+        assertThat(Studiengang.semesterlage(studiengang.getErsteSemesterLage(), 3)).isEqualTo(Semesterlage.WINTER);
+        assertThat(Studiengang.semesterlage(studiengang.getErsteSemesterLage(), 4)).isEqualTo(Semesterlage.SOMMER);
     }
 
     @Test
@@ -25,8 +25,8 @@ class StudiengangTest {
         Studiengang studiengang = new Studiengang("Informatik", 180, 6);
         studiengang.setErsteSemesterLage(Semesterlage.SOMMER);
 
-        assertThat(studiengang.semesterlage(1)).isEqualTo(Semesterlage.SOMMER);
-        assertThat(studiengang.semesterlage(2)).isEqualTo(Semesterlage.WINTER);
+        assertThat(Studiengang.semesterlage(studiengang.getErsteSemesterLage(), 1)).isEqualTo(Semesterlage.SOMMER);
+        assertThat(Studiengang.semesterlage(studiengang.getErsteSemesterLage(), 2)).isEqualTo(Semesterlage.WINTER);
     }
 
     @Test

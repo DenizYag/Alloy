@@ -38,6 +38,14 @@ public record LernTimer(Long profilId, Long modulId, Long eintragId, LocalDateTi
         return laeuftSeit != null ? this : new LernTimer(profilId, modulId, eintragId, beginn, jetzt, gesammelt);
     }
 
+    /**
+     * P3: Der Stand nach einem Absturz: pausiert am letzten gespeicherten Zeitpunkt. Ein laufender Timer wird jede Minute gesichert
+     * ({@code laeuftSeit} rückt dabei nach), darum zählt die Zeit, in der die App zu war, nicht mit.
+     */
+    public LernTimer bisZuletztGesichert() {
+        return laeuftSeit == null ? this : pausieren(laeuftSeit);
+    }
+
     /** Gezählte Zeit (Pausen nicht). */
     public long millis(long jetzt) {
         return gesammelt + (laeuftSeit == null ? 0 : Math.max(0, jetzt - laeuftSeit));

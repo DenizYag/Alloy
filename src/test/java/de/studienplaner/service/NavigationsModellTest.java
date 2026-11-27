@@ -25,12 +25,12 @@ class NavigationsModellTest {
         // Block E (E1): Der Klausur-Planer und der Semester-Planer gehören zu Studium; Planung teilen sich Kalender (fest) und Lernen.
         // Runde 9 (Anforderung geändert): zuerst die neue Seite „Studiengang“
         // Runde 10 (Anforderung geändert): keine Seite „Studiengang“ mehr, die Zahlen stehen in Stammdaten › Studium
+        // Runde 13 (P4): Klausur- und Semester-Planer stehen in der Gruppe „Planung“ (Ein/Aus bleibt bei Studium)
         assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.MODULBEREICHE,
-                Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PLANER, Navigationsziel.PROGNOSE,
-                Navigationsziel.SEMESTERPLANER);
+                Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PROGNOSE);
         // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
-        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.LERNPLANER,
-                Navigationsziel.NOTIZEN, Navigationsziel.LERN_TIMER);
+        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.SEMESTERPLANER,
+                Navigationsziel.PLANER, Navigationsziel.LERNPLANER, Navigationsziel.NOTIZEN, Navigationsziel.LERN_TIMER);
         assertThat(NavigationsGruppe.ARBEIT.eintraege()).containsExactly(Navigationsziel.ARBEIT_EINSAETZE,
                 Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO);
         assertThat(NavigationsGruppe.values().stream().map(NavigationsGruppe::getTitel))

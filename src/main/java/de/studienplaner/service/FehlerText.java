@@ -9,6 +9,12 @@ public final class FehlerText {
     private FehlerText() {
     }
 
+    // ---------- Kontoauszug (P6: ohne Dateinamen, der Name kann Daten enthalten) ----------
+
+    public static final String KONTOAUSZUG_UNLESBAR = "Die Kontoauszüge ließen sich nicht lesen.";
+    public static final String KONTOAUSZUG_ZU_GROSS = "Eine Datei ist größer als 20 MB.";
+    public static final String KONTOAUSZUG_DATEI_UNLESBAR = "Eine Datei ließ sich nicht lesen.";
+
     // ---------- Profilformular ----------
 
     public static final String PROFIL_NAME = "Trage deinen Namen ein.";

@@ -8,6 +8,9 @@ public final class ImportText {
     private ImportText() {
     }
 
+    // P7: Kontoauszug (Finanzen), Hinweis im Statusband; ohne Dateinamen und Beträge
+    public static final String KONTOAUSZUG_SEITE_VERLASSEN = "Der Import wurde abgebrochen, weil du die Seite verlassen hast.";
+
     // Leistungskonto
     public static final String KONTO_LEER = "Es wurde kein Text eingefügt. Kopiere den Text aus Stine und füge ihn hier ein.";
     public static final String KONTO_UNLESBAR =

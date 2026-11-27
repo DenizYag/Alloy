@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
@@ -15,7 +16,7 @@ import java.time.LocalDate;
  * des Plans sind Kalendereinträge der Art LERNEINHEIT mit der Nummer dieses Plans.
  */
 @Entity
-@Table(name = "lernplan")
+@Table(name = "lernplan", indexes = @Index(name = "ix_lernplan_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class Lernplan {
 
     @Id

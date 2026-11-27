@@ -181,7 +181,14 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
         setSpacing(10);
         setPadding(new Insets(15));
-        getChildren().addAll(ueberschrift("Module"), inhalt);
+        // Runde 13 (P4): Filter „Nur dieses Semester“ rechts im Kopf (wie in der Klausurübersicht); welche Module passen, sagt der Service.
+        nurDiesesSemester.selectedProperty().addListener((eigenschaft, vorher, jetzt) -> tabelleAktualisieren());
+        Tooltip.install(nurDiesesSemester, TooltipFabrik.geteilt(de.studienplaner.service.SemesterBoxText.FILTER_TIPP));
+        javafx.scene.layout.Region abstand = new javafx.scene.layout.Region();
+        HBox.setHgrow(abstand, Priority.ALWAYS);
+        HBox kopf = new HBox(10, ueberschrift("Module"), abstand, nurDiesesSemester);
+        kopf.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        getChildren().addAll(kopf, inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, tabelle);
 
         tabelleAktualisieren();
@@ -252,7 +259,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         festeBreite(noteSpalte, NOTE_MIN);
         festeBreite(kommentarSpalte, KOMMENTAR_MIN); // der Kopf "Kommentar"; der Inhalt ist nur ein Haken
         spaltenAnInhaltLegen(List.of());
-        tabelle.setPlaceholder(new Label("Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'."));
+        tabelle.setPlaceholder(new Label(KEINE_MODULE));
 
         // Doppelklick auf eine Zeile bearbeitet das Modul im rechten Feld (wie ✎); die Versuchsseite öffnet der Link im Panel.
         tabelle.setRowFactory(t -> {
@@ -318,12 +325,18 @@ public class ModulAnsicht extends VBox implements Verlassbar {
 
     private void tabelleAktualisieren() {
         kuerzelNamen = modulService.anzeigeNamen(studiengang.getId()); // vor dem Laden: die Zellen lesen es beim Zeichnen
-        List<ModulZeile> zeilen = modulService.modulListe(studiengang.getId());
-        letztesSemester = de.studienplaner.service.SemesterListeText.letztes(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester(),
-                zeilen.stream().flatMap(z -> z.geplanteSemester().stream()).mapToInt(Integer::intValue).max().orElse(0));
+        List<ModulZeile> alle = modulService.modulListe(studiengang.getId());
+        // Runde 13 (P4): gefiltert nur, wenn der Schalter an ist; „Alle Semester“ in der Spalte Semester rechnet weiter mit allen Modulen
+        List<ModulZeile> zeilen = nurDiesesSemester.isSelected() ? modulService.modulListe(studiengang.getId(), true) : alle;
+        letztesSemester = de.studienplaner.service.SemesterListeText.letztes(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester(), alle);
+        tabelle.setPlaceholder(new Label(nurDiesesSemester.isSelected() ? de.studienplaner.service.SemesterBoxText.FILTER_LEER : KEINE_MODULE));
         spaltenAnInhaltLegen(zeilen);
         steuerung.laden(zeilen);
     }
+
+    private static final String KEINE_MODULE = "Noch keine Module angelegt. Klicke rechts auf 'Modul hinzufügen'.";
+    // Runde 13 (P4): Filter „Nur dieses Semester“ (Module mit Versuch im aktuellen Semester)
+    private final SchalterZelle nurDiesesSemester = new SchalterZelle(de.studienplaner.service.SemesterBoxText.FILTER);
 
     // Breiten der festen Spalten (Köpfe vollständig, gemessen bei 1280 x 820); "Modul" ist die einzige bewegliche Spalte.
     private static final double MODUL_MIN = 64;
@@ -734,6 +747,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         if (abhaengig != null) {
             text += " " + abhaengig;
         }
+        String einheiten = de.studienplaner.service.LernplanText.modulLoeschenEinheiten(modulService.offeneLerneinheitenAnzahl(zeile.id()));
+        if (!einheiten.isEmpty()) {
+            text += " " + einheiten; // P3
+        }
         boolean bestaetigt = bestaetigen("Modul löschen", text, "Löschen");
         if (!bestaetigt) {
             return false;
@@ -847,6 +864,10 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     /** Das Formular als Knoten (für den Aufbau-Test). */
+    SchalterZelle diesesSemesterFuerTest() {
+        return nurDiesesSemester;
+    }
+
     TableView<ModulZeile> tabelleFuerTest() {
         return tabelle;
     }

@@ -91,6 +91,12 @@ class KalenderMonatsansicht extends VBox {
 
     /** Zeigt den Monat mit dem gewählten Tag und lädt die Termine neu. */
     void zeigen(YearMonth monat, LocalDate gewaehlterTag) {
+        zeigen(monat, gewaehlterTag, service.termineImZeitraum(studiengangId, KalenderLayout.rasterStart(monat), KalenderLayout.rasterEnde(monat)),
+                service.alleEintraege(studiengangId));
+    }
+
+    /** P5: wie oben mit schon geladenen Terminen des Rasters ({@link KalenderLayout#rasterStart} bis {@link KalenderLayout#rasterEnde}) und Einträgen. */
+    void zeigen(YearMonth monat, LocalDate gewaehlterTag, List<KalenderTermin> termine, List<EintragZeile> alle) {
         this.monat = monat;
         this.gewaehlterTag = gewaehlterTag;
         this.hoverTag = null;
@@ -98,8 +104,7 @@ class KalenderMonatsansicht extends VBox {
         auswahl.leeren();
 
         LocalDate start = KalenderLayout.rasterStart(monat);
-        List<KalenderTermin> termine = service.termineImZeitraum(studiengangId, start, KalenderLayout.rasterEnde(monat));
-        Map<Long, EintragZeile> eintraege = service.alleEintraege(studiengangId).stream()
+        Map<Long, EintragZeile> eintraege = alle.stream()
                 .collect(Collectors.toMap(EintragZeile::id, z -> z));
 
         kacheln.clear();

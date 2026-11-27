@@ -221,9 +221,15 @@ public class LernplanService {
     /** Die offenen Einheiten ab heute des bearbeiteten Plans: Speichern ersetzt sie, darum zählen sie weder als geplant noch als belegt. */
     private Set<Long> ersetzte(LernplanEntwurf entwurf) {
         LocalDate heute = heute();
-        return entwurf.planId() == null ? Set.of() : kalenderRepository.findByLernplanId(entwurf.planId()).stream()
-                .filter(e -> !e.getStartdatum().isBefore(heute) && kalenderService.erledigteVorkommen(e.getId()).isEmpty())
+        return entwurf.planId() == null ? Set.of() : ohneErledigte(kalenderRepository.findByLernplanId(entwurf.planId())).stream()
+                .filter(e -> !e.getStartdatum().isBefore(heute))
                 .map(Kalendereintrag::getId).collect(Collectors.toSet());
+    }
+
+    /** P5: die Einträge ohne abgehaktes Vorkommen, mit einer Abfrage für alle (statt einer je Eintrag). */
+    private List<Kalendereintrag> ohneErledigte(List<Kalendereintrag> eintraege) {
+        Set<Long> erledigt = kalenderService.eintraegeMitErledigten(eintraege.stream().map(Kalendereintrag::getId).toList());
+        return eintraege.stream().filter(e -> !erledigt.contains(e.getId())).toList();
     }
 
     /**
@@ -240,6 +246,10 @@ public class LernplanService {
         List<LernplanAnalyse.Belegt> belegt = new ArrayList<>();
         Set<Long> frei = kalenderService.nichtBlockierendeIds(profilId);
         for (KalenderTermin t : kalenderService.termineImZeitraum(profilId, von, bis)) {
+            if (nachtschicht(t) && blockiert(t, frei)) {
+                belegt.addAll(nachtschichtBelegt(t)); // P7: am Starttag bis 24:00, am Folgetag ab 0:00
+                continue;
+            }
             if (t.ende() == null || !t.start().toLocalDate().equals(t.ende().toLocalDate())) {
                 continue;
             }
@@ -255,8 +265,11 @@ public class LernplanService {
                         t.art() == KalenderArt.ARBEIT, t.art().zaehltAlsPause()));
             }
         }
-        for (Lernplan plan : lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId)) {
-            for (LernplanLernfrei z : lernfreiRepository.findByLernplanId(plan.getId())) {
+        List<Long> planIds = lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId).stream().map(Lernplan::getId).toList();
+        Map<Long, List<LernplanLernfrei>> lernfrei = planIds.isEmpty() ? Map.of()
+                : lernfreiRepository.findByLernplanIdIn(planIds).stream().collect(Collectors.groupingBy(LernplanLernfrei::getLernplanId));
+        for (Long planId : planIds) { // Reihenfolge wie bisher: Plan für Plan
+            for (LernplanLernfrei z : lernfrei.getOrDefault(planId, List.of())) {
                 for (LocalDate tag = z.getVon(); !tag.isAfter(z.getBis()); tag = tag.plusDays(1)) {
                     belegt.add(LernplanAnalyse.Belegt.ganzerTag(tag));
                 }
@@ -583,9 +596,9 @@ public class LernplanService {
 
     /** Die offenen Einheiten ab heute, die der Materialplan früher automatisch anlegte (Lerneinheit mit Materialplan), für diese Module. */
     private List<Long> automatischeEinheiten(Long profilId, java.util.Collection<Long> modulIds, LocalDate heute) {
-        return kalenderRepository.findByStudiengangIdAndArt(profilId, KalenderArt.LERNEINHEIT).stream()
+        return ohneErledigte(kalenderRepository.findByStudiengangIdAndArt(profilId, KalenderArt.LERNEINHEIT).stream()
                 .filter(e -> e.getMaterialplanId() != null && e.getModul() != null && modulIds.contains(e.getModul().getId())
-                        && !e.getStartdatum().isBefore(heute) && kalenderService.erledigteVorkommen(e.getId()).isEmpty())
+                        && !e.getStartdatum().isBefore(heute)).toList()).stream()
                 .map(Kalendereintrag::getId).toList();
     }
 
@@ -696,10 +709,18 @@ public class LernplanService {
     /** Modul-ID → Name des Lernplans, in dem das Modul in diesem Semester angehakt ist (für die Spalte "Lernplan" im Klausur-Planer). */
     public Map<Long, String> planNamenImSemester(Long profilId, int semesterNummer) {
         Map<Long, String> namen = new java.util.HashMap<>();
-        for (Lernplan plan : lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, semesterNummer)) {
-            lernplanModulRepository.findByLernplanId(plan.getId()).forEach(m -> namen.putIfAbsent(m.getModulId(), plan.getName()));
+        List<Lernplan> plaene = lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, semesterNummer);
+        Map<Long, List<LernplanModul>> module = moduleJePlan(plaene);
+        for (Lernplan plan : plaene) {
+            module.getOrDefault(plan.getId(), List.of()).forEach(m -> namen.putIfAbsent(m.getModulId(), plan.getName()));
         }
         return namen;
+    }
+
+    /** P5: die Module aller dieser Pläne mit einer Abfrage (Plan-Nummer → Module, je Plan in der Reihenfolge der Datenbank). */
+    private Map<Long, List<LernplanModul>> moduleJePlan(List<Lernplan> plaene) {
+        return plaene.isEmpty() ? Map.of() : lernplanModulRepository.findByLernplanIdIn(plaene.stream().map(Lernplan::getId).toList()).stream()
+                .collect(Collectors.groupingBy(LernplanModul::getLernplanId));
     }
 
     /**
@@ -717,10 +738,11 @@ public class LernplanService {
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
         LocalDate heute = heute();
         int einheitMin = einstellungService.lernOptionen(profilId).einheitMinuten();
+        Map<Long, List<LernplanModul>> module = moduleJePlan(plaene);
         for (Lernplan plan : plaene) {
             SemesterDatum.Zeitraum semester = planZeitraum(plan, kalenderRepository.findByLernplanId(plan.getId()));
             List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
-            for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
+            for (LernplanModul lm : module.getOrDefault(plan.getId(), List.of())) {
                 ModulBestand b = bestand.get(lm.getModulId());
                 if (b == null || ergebnis.containsKey(lm.getModulId())) {
                     continue; // das Modul gibt es nicht mehr, oder ein früherer Plan zählt schon
@@ -754,8 +776,10 @@ public class LernplanService {
         if (bilanz == null) {
             return LernbilanzPanel.keinPlan();
         }
-        Lernplan plan = lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, kopf.semester()).stream()
-                .filter(p -> lernplanModulRepository.findByLernplanId(p.getId()).stream().anyMatch(lm -> lm.getModulId().equals(kopf.modulId()))).findFirst().orElseThrow();
+        List<Lernplan> imSemester = lernplanRepository.findByStudiengangIdAndSemesterNummer(profilId, kopf.semester());
+        Map<Long, List<LernplanModul>> module = moduleJePlan(imSemester);
+        Lernplan plan = imSemester.stream()
+                .filter(p -> module.getOrDefault(p.getId(), List.of()).stream().anyMatch(lm -> lm.getModulId().equals(kopf.modulId()))).findFirst().orElseThrow();
         SemesterDatum.Zeitraum semester = planZeitraum(plan, kalenderRepository.findByLernplanId(plan.getId()));
         List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
         LocalDate heute = heute();
@@ -815,8 +839,10 @@ public class LernplanService {
         Map<Long, String> bestanden = modulService.modulListe(profilId).stream().filter(z -> z.status() == de.studienplaner.model.ModulStatus.BESTANDEN)
                 .collect(Collectors.toMap(ModulZeile::id, ModulZeile::name, (a, b) -> a));
         List<BestandenImPlan> liste = new ArrayList<>();
-        for (Lernplan plan : lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId)) {
-            for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
+        List<Lernplan> plaene = lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId);
+        Map<Long, List<LernplanModul>> module = moduleJePlan(plaene);
+        for (Lernplan plan : plaene) {
+            for (LernplanModul lm : module.getOrDefault(plan.getId(), List.of())) {
                 if (bestanden.containsKey(lm.getModulId())) {
                     liste.add(new BestandenImPlan(plan.getId(), lm.getModulId(), bestanden.get(lm.getModulId()), offeneDesModuls(plan.getId(), lm.getModulId()).size()));
                 }
@@ -841,18 +867,19 @@ public class LernplanService {
     }
 
     private List<Kalendereintrag> offeneDesModuls(Long planId, long modulId) {
-        LocalDate heute = heute();
-        return kalenderRepository.findByLernplanId(planId).stream()
-                .filter(e -> e.getModul() != null && e.getModul().getId() == modulId && !e.getStartdatum().isBefore(heute)
-                        && kalenderService.erledigteVorkommen(e.getId()).isEmpty()).toList();
+        // P3: dieselbe Regel wie beim Löschen des Moduls, nur die Einheiten dieses Plans
+        return modulService.offeneLerneinheiten(modulId).stream().filter(e -> planId.equals(e.getLernplanId())).toList();
     }
 
     public List<LernplanPlan> plaene(Long profilId) {
         Map<Long, ModulBestand> bestand = modulService.bestandVon(profilId).stream()
                 .collect(Collectors.toMap(ModulBestand::id, b -> b, (a, b) -> a));
         List<LernplanPlan> plaene = new ArrayList<>();
-        for (Lernplan plan : lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId)) {
-            plaene.add(planVon(plan, bestand));
+        List<Lernplan> gespeichert = lernplanRepository.findByStudiengangIdOrderByIdAsc(profilId);
+        Map<Long, List<LernplanModul>> module = moduleJePlan(gespeichert);
+        int einheitMin = einstellungService.lernOptionen(profilId).einheitMinuten();
+        for (Lernplan plan : gespeichert) {
+            plaene.add(planVon(plan, bestand, module.getOrDefault(plan.getId(), List.of()), einheitMin));
         }
         return plaene;
     }
@@ -883,11 +910,18 @@ public class LernplanService {
     }
 
     private LernplanPlan planVon(Lernplan plan, Map<Long, ModulBestand> bestand) {
+        return planVon(plan, bestand, lernplanModulRepository.findByLernplanId(plan.getId()),
+                einstellungService.lernOptionen(plan.getStudiengangId()).einheitMinuten());
+    }
+
+    /** @param planModule die Module des Plans; {@code einheitMin} aus den Lernoptionen (P5: einmal für alle Pläne geladen) */
+    private LernplanPlan planVon(Lernplan plan, Map<Long, ModulBestand> bestand, List<LernplanModul> planModule, int einheitMin) {
         List<Kalendereintrag> einheiten = kalenderRepository.findByLernplanId(plan.getId());
+        Set<Long> mitErledigten = kalenderService.eintraegeMitErledigten(einheiten.stream().map(Kalendereintrag::getId).toList());
         Map<Long, Integer> geplant = new LinkedHashMap<>(); // Modul -> geplante Minuten des Plans
         int offene = 0;
         for (Kalendereintrag e : einheiten) {
-            boolean erledigt = !kalenderService.erledigteVorkommen(e.getId()).isEmpty();
+            boolean erledigt = mitErledigten.contains(e.getId());
             offene += erledigt ? 0 : 1;
             if (e.getModul() != null) {
                 geplant.merge(e.getModul().getId(), (int) Duration.between(e.getBeginn(), e.getEnde()).toMinutes(), Integer::sum);
@@ -897,14 +931,14 @@ public class LernplanService {
         SemesterDatum.Zeitraum semester = planZeitraum(plan, einheiten);
         List<KalenderTermin> termine = kalenderService.termineImZeitraum(plan.getStudiengangId(), semester.von(), semester.bis());
         List<LernplanPlan.ModulFortschritt> module = new ArrayList<>();
-        for (LernplanModul lm : lernplanModulRepository.findByLernplanId(plan.getId())) {
+        LocalDate heute = heute();
+        for (LernplanModul lm : planModule) {
             ModulBestand b = bestand.get(lm.getModulId());
             if (b == null) {
                 continue; // das Modul gibt es nicht mehr
             }
             // erledigt: Lerneinheiten und Material-Stücke des Moduls im Semester, jedes Stück einmal (MaterialZaehlung)
-            int erledigt = MaterialZaehlung.zaehle(termine, b.name(), heute(), semester::enthaelt,
-                    einstellungService.lernOptionen(plan.getStudiengangId()).einheitMinuten()).erledigt();
+            int erledigt = MaterialZaehlung.zaehle(termine, b.name(), heute, semester::enthaelt, einheitMin).erledigt();
             int imPlan = geplant.getOrDefault(lm.getModulId(), 0);
             LernFortschritt f = LernFortschritt.von(imPlan, erledigt);
             module.add(new LernplanPlan.ModulFortschritt(b.name(), Lernstufe.valueOf(lm.getZielStufe()),
@@ -1084,11 +1118,27 @@ public class LernplanService {
         return t.eintragId() == null || !frei.contains(t.eintragId());
     }
 
+    /** P7: ein Arbeitseinsatz über Mitternacht (endet an einem späteren Tag). */
+    private static boolean nachtschicht(KalenderTermin t) {
+        return t.art() == KalenderArt.ARBEIT && t.ende() != null && t.ende().toLocalDate().isAfter(t.start().toLocalDate());
+    }
+
+    /** P7: die Tagesstücke einer Nachtschicht ({@link ArbeitRechnung#tagesstuecke}) als belegte Zeit, mit dem Weg wie jeder Einsatz. */
+    private static List<Belegt> nachtschichtBelegt(KalenderTermin t) {
+        int weg = t.arbeit() != null && t.arbeit().wegMinuten() != null ? t.arbeit().wegMinuten() : 0;
+        return ArbeitRechnung.tagesstuecke(t.start(), t.ende()).stream()
+                .map(s -> new Belegt(s.tag(), s.von(), s.bis(), weg, true, t.art().zaehltAlsPause())).toList();
+    }
+
     /** Alle Kalendereinträge mit Uhrzeit blockieren die Lernzeit (ohne Sonderregel), dazu die lernfreien Zeiten des Entwurfs. */
     private static List<Belegt> belegt(List<KalenderTermin> termine, LernplanEntwurf entwurf, LernOptionen optionen, Set<Long> frei) {
         List<Belegt> belegt = new ArrayList<>();
         for (KalenderTermin t : termine) {
             if (!blockiert(t, frei)) {
+                continue;
+            }
+            if (nachtschicht(t)) {
+                belegt.addAll(nachtschichtBelegt(t)); // P7
                 continue;
             }
             boolean mitUhrzeit = t.typ() == KalenderTyp.FESTER_TERMIN || t.art() == KalenderArt.ARBEIT

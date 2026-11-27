@@ -65,6 +65,13 @@ public class LifestyleService {
                 .map(t -> new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.ACHTUNG, "Arbeit", t, Navigationsziel.ARBEIT_EINSAETZE)).toList();
     }
 
+    /** Ein Satz für „Auf einen Blick“, nur wenn diesen Monat ein Budget überschritten ist ({@link BudgetRechnung#uebersichtSatz}). */
+    public List<LifestyleKennzahlen.Hinweis> budgetHinweise(Long profilId) {
+        return BudgetRechnung.uebersichtSatz(leben.budgetStand(profilId, java.time.YearMonth.from(heute())))
+                .map(t -> List.of(new LifestyleKennzahlen.Hinweis(LifestyleKennzahlen.Art.ACHTUNG, "Finanzen", t, Navigationsziel.FINANZEN)))
+                .orElse(List.of());
+    }
+
     public LocalDate heute() {
         return leben.heute();
     }

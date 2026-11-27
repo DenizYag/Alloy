@@ -1,10 +1,8 @@
 package de.studienplaner.service;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.IsoFields;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -87,7 +85,7 @@ public final class ArbeitsstundenSummen {
                 .toList();
         Map<YearMonth, Map<LocalDate, List<ArbeitsstundenEinsatz>>> baum = new TreeMap<>();
         for (ArbeitsstundenEinsatz e : sortiert) {
-            LocalDate montag = e.datum().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            LocalDate montag = KalenderNavigation.wochenStart(e.datum());
             baum.computeIfAbsent(YearMonth.from(e.datum()), k -> new TreeMap<>())
                     .computeIfAbsent(montag, k -> new ArrayList<>()).add(e);
         }

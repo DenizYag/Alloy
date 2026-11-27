@@ -62,13 +62,13 @@ class EinsatzTransaktionTest {
 
     @Test
     void schlaegtDerEinsatzFehlGibtEsAuchDieNeueTaetigkeitNicht() {
-        // Das Ende liegt vor dem Beginn: Die Job-Profil ist gültig, der Einsatz nicht.
-        TerminEingabe fehlerhaft = new TerminEingabe(null, null, LocalDate.of(2026, 10, 12), LocalTime.of(12, 0),
+        // Das Ende ist gleich dem Beginn (P7: davor wäre eine Nachtschicht): Die Job-Profil ist gültig, der Einsatz nicht.
+        TerminEingabe fehlerhaft = new TerminEingabe(null, null, LocalDate.of(2026, 10, 12), LocalTime.of(10, 0),
                 LocalTime.of(10, 0), null, false, null, null, null, null);
 
         assertThatThrownBy(() -> service.einsatzAnlegen(profilId, fehlerhaft, new NeueTaetigkeit("Nachhilfe",
                 Verguetung.LOHN, new BigDecimal("20.00"), null, LocalDate.of(2026, 3, 1), "Firma")))
-                .hasMessage("Das Ende muss nach dem Beginn liegen.");
+                .hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
 
         assertThat(jobRepository.findByStudiengangId(profilId)).isEmpty();
         assertThat(eintragRepository.findByStudiengangIdAndArt(profilId, KalenderArt.ARBEIT)).isEmpty();

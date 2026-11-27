@@ -31,9 +31,9 @@ public final class AppBereiche {
             List.of(new Kachel(MODULBEREICHE, "Modulbereiche", "Bereiche und Pflicht-{LP}", MenueSymbol.BEREICHE),
                     new Kachel(MODULE, "Module", "Alle Module und ihre Versuche", MenueSymbol.MODULE),
                     new Kachel(KLAUSUREN, "Klausurübersicht", "Termine, Ergebnisse, Statistik", MenueSymbol.KLAUSUR),
-                    new Kachel(PLANER, "Klausur-Planer", "Semester planen", MenueSymbol.PLANER),
+                    new Kachel(PLANER, "Klausur-Planer", "Prüfungen je Semester einplanen", MenueSymbol.PLANER),
                     new Kachel(PROGNOSE, "Prognose", "Fortschritt und Ausblick", MenueSymbol.PROGNOSE),
-                    new Kachel(SEMESTERPLANER, "Semester-Planer", "Semester im Voraus planen", MenueSymbol.SEMESTERPLANER)),
+                    new Kachel(SEMESTERPLANER, "Semester-Planer", "Stundenplan und Gruppen wählen", MenueSymbol.SEMESTERPLANER)),
             Set.of(KLAUSUR_IMPORT), Set.of(), Set.of());
 
     /** Fest: immer an, ohne Schalter. */
@@ -63,7 +63,8 @@ public final class AppBereiche {
     public static final AppBereich PLANUNG = new AppBereich("PLANUNG", "Planung", MenueSymbol.LERNEN, BereichText.PLANUNG, true,
             NavigationsGruppe.PLANUNG, List.of(LERNPLANER, NOTIZEN, LERN_TIMER),
             List.of(new Kachel(LERNPLANER, "Lern-Planer", "Lernzeit planen", MenueSymbol.LERNEN),
-                    new Kachel(NOTIZEN, "Notizen", "To-dos und Notizen", MenueSymbol.NOTIZEN)),
+                    new Kachel(NOTIZEN, "Notizen", "To-dos und Notizen", MenueSymbol.NOTIZEN),
+                    new Kachel(LERN_TIMER, "Lern-Timer", "Lernzeit messen", MenueSymbol.TIMER)), // Runde 13 (P4): 12 Kacheln = 3, 3, 3, 3
             Set.of(), Set.of("MODUL_MATERIAL", "MODUL_AUSFALL", "KALENDER_ABHAKEN", "ALLE_ABHAKEN"), Set.of());
 
     /** Runde 10: ein neuer Schlüssel ohne eigene Zeile gilt als aus, wenn ALLE früheren Schlüssel gespeichert aus waren (keine Datenänderung). */
@@ -82,7 +83,7 @@ public final class AppBereiche {
      * nach; Kacheln, die hier nicht stehen, kommen ans Ende.
      */
     static final List<Navigationsziel> KACHEL_REIHENFOLGE = List.of(NOTIZEN, LIFESTYLE, KALENDER, MODULBEREICHE, MODULE, KLAUSUREN, PLANER,
-            LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_EINSAETZE);
+            LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_EINSAETZE, LERN_TIMER);
 
     /** Das Register der App, in der Reihenfolge von Leiste, Kacheln und Schaltern. */
     public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, PLANUNG, ARBEIT, LEBEN);
@@ -228,23 +229,39 @@ public final class AppBereiche {
         return braucht == null || nachSchluessel(braucht).map(b -> wirksamAn(b, aus)).orElse(true);
     }
 
-    /** Die Gruppe, in deren Liste die Seite steht (auch wenn ihr Bereich aus ist); null, wenn sie in keiner Liste steht. */
-    public static NavigationsGruppe gruppeVon(Navigationsziel ziel) {
-        return register.stream().filter(b -> b.liste().contains(ziel)).map(AppBereich::gruppe).findFirst().orElse(null);
+    /**
+     * Runde 13 (P4): Seiten, die in der Leiste in einer anderen Gruppe stehen als ihr Bereich. Ein/Aus bleibt beim Bereich: Klausur- und
+     * Semester-Planer gehören zu Studium, stehen aber unter „Planung“.
+     */
+    static final Map<Navigationsziel, NavigationsGruppe> GRUPPE_ABWEICHEND = Map.of(PLANER, NavigationsGruppe.PLANUNG,
+            SEMESTERPLANER, NavigationsGruppe.PLANUNG);
+
+    /** Runde 13 (P4): Reihenfolge in einer Gruppe mit Seiten mehrerer Bereiche; Seiten, die hier nicht stehen, behalten ihre Reihenfolge am Ende. */
+    static final List<Navigationsziel> LISTEN_REIHENFOLGE = List.of(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER, NOTIZEN, LERN_TIMER);
+
+    private static NavigationsGruppe gruppe(AppBereich bereich, Navigationsziel ziel) {
+        return GRUPPE_ABWEICHEND.getOrDefault(ziel, bereich.gruppe());
     }
 
-    /** Die Gruppen der Leiste: die Menügruppen der wirksam eingeschalteten Bereiche mit Seiten, in der Reihenfolge des Registers. */
+    /** Die Gruppe, in deren Liste die Seite steht (auch wenn ihr Bereich aus ist); null, wenn sie in keiner Liste steht. */
+    public static NavigationsGruppe gruppeVon(Navigationsziel ziel) {
+        return register.stream().filter(b -> b.liste().contains(ziel)).map(b -> gruppe(b, ziel)).findFirst().orElse(null);
+    }
+
+    /** Die Gruppen der Leiste: die Gruppen der Seiten aller wirksam eingeschalteten Bereiche, in der Reihenfolge des Registers. */
     public static List<NavigationsGruppe> gruppen(Set<String> aus) {
         Set<NavigationsGruppe> gruppen = new LinkedHashSet<>();
-        register.stream().filter(b -> wirksamAn(b, aus) && !b.liste().isEmpty()).forEach(b -> gruppen.add(b.gruppe()));
+        register.stream().filter(b -> wirksamAn(b, aus)).forEach(b -> b.liste().forEach(z -> gruppen.add(gruppe(b, z))));
         return List.copyOf(gruppen);
     }
 
-    /** Die Einträge einer Gruppe: die Listen aller wirksam eingeschalteten Bereiche dieser Gruppe, nacheinander. */
+    /** Die Einträge einer Gruppe: die Seiten aller wirksam eingeschalteten Bereiche in dieser Gruppe, geordnet nach {@link #LISTEN_REIHENFOLGE}. */
     public static List<Navigationsziel> eintraege(NavigationsGruppe gruppe, Set<String> aus) {
         List<Navigationsziel> eintraege = new ArrayList<>();
-        register.stream().filter(b -> b.gruppe().equals(gruppe) && wirksamAn(b, aus)).forEach(b -> eintraege.addAll(b.liste()));
+        register.stream().filter(b -> wirksamAn(b, aus))
+                .forEach(b -> b.liste().stream().filter(z -> gruppe(b, z).equals(gruppe)).forEach(eintraege::add));
         eintraege.removeIf(z -> !seiteFrei(z, aus));
+        eintraege.sort(java.util.Comparator.comparingInt(z -> LISTEN_REIHENFOLGE.contains(z) ? LISTEN_REIHENFOLGE.indexOf(z) : LISTEN_REIHENFOLGE.size()));
         return eintraege;
     }
 

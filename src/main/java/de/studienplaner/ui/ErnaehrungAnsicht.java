@@ -347,8 +347,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         }
         stat.add(new String[] {"Eiweiß / Kohlenh. / Fett", LebenRechnung.zahl(heute.eiweiss(), 0) + " / " + LebenRechnung.zahl(heute.kohlenhydrate(), 0)
                 + " / " + LebenRechnung.zahl(heute.fett(), 0) + " g"});
-        int schnitt = (int) Math.round(tage.stream().filter(t -> t.datum().isAfter(tag.minusDays(7)) && !t.datum().isAfter(tag))
-                .mapToInt(Ernaehrung.Tag::kcal).average().orElse(0));
+        int schnitt = Ernaehrung.schnitt7(tage, tag);
         stat.add(new String[] {"Schnitt 7 Tage", schnitt == 0 ? "–" : schnitt + " kcal"});
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
         Map<LocalDate, Double> gegessen = new LinkedHashMap<>();

@@ -97,7 +97,7 @@ public final class FinanzMuster {
     public record Schnitt(BigDecimal einnahmen, BigDecimal ausgaben, BigDecimal saldo, int monate) {
         /** Anteil des Saldos an den Einnahmen in Prozent (Sparquote); null ohne Einnahmen. */
         public Double sparquote() {
-            return einnahmen.signum() <= 0 ? null : saldo.doubleValue() * 100 / einnahmen.doubleValue();
+            return LebenRechnung.sparquote(einnahmen, saldo);
         }
     }
 
@@ -328,7 +328,10 @@ public final class FinanzMuster {
             LebenRechnung.Buchung letzte = b.get(b.size() - 1);
             if (b.stream().anyMatch(LebenRechnung.Buchung::monatlich)) {
                 LebenRechnung.Buchung m = b.stream().filter(LebenRechnung.Buchung::monatlich).reduce((x, y) -> y).orElseThrow();
-                liste.add(Map.entry(neu(name, m.betrag(), einnahme, Rhythmus.MONATLICH, naechsteMonatlich(m.datum(), heute)), b));
+                LocalDate naechste = naechsteMonatlich(m.datum(), heute);
+                if (!LebenRechnung.beendetVor(m, YearMonth.from(naechste))) { // P7: ein beendetes Abo kommt nicht wieder
+                    liste.add(Map.entry(neu(name, m.betrag(), einnahme, Rhythmus.MONATLICH, naechste), b));
+                }
                 continue;
             }
             if (b.size() < 2) {
@@ -468,6 +471,11 @@ public final class FinanzMuster {
             BigDecimal aus = BigDecimal.ZERO;
             for (Map.Entry<Wiederkehrend, List<LebenRechnung.Buchung>> e : fest) {
                 Wiederkehrend w = e.getKey();
+                YearMonth monat = m;
+                if (e.getValue().stream().filter(LebenRechnung.Buchung::monatlich).reduce((x, y) -> y)
+                        .filter(abo -> LebenRechnung.beendetVor(abo, monat)).isPresent()) {
+                    continue; // P7: das Abo ist ausgelaufen
+                }
                 int anzahl = faelligIn(w, i == 1 ? stand.plusDays(1) : m.atDay(1), m.atEndOfMonth());
                 BigDecimal betrag = w.betrag().multiply(BigDecimal.valueOf(anzahl));
                 if (w.einnahme()) {
@@ -584,6 +592,30 @@ public final class FinanzMuster {
         alle.stream().map(b -> YearMonth.from(b.datum())).distinct().sorted(Comparator.reverseOrder())
                 .forEach(m -> wahl.add(new Zeitraeume.Zeitraum(monat.format(m), m.atDay(1), m.atEndOfMonth())));
         return wahl;
+    }
+
+    /**
+     * P6: der gewählte Zeitraum der Auswertung bis zum Stand der Daten.
+     *
+     * @param ende    letzter Tag: Ende des Zeitraums, höchstens der Stand
+     * @param aktuell der Zeitraum reicht bis in den Monat des Stands (dann mit Prognose)
+     * @param drin    Buchungen im Zeitraum bis zum Ende
+     * @param bisEnde alle Buchungen bis zum Ende
+     * @param schnitt Schnitt über die vollen Monate des Zeitraums (ohne laufenden Monat)
+     */
+    public record Ausschnitt(LocalDate ende, YearMonth bis, int monate, int tage, boolean aktuell, List<LebenRechnung.Buchung> drin,
+                             List<LebenRechnung.Buchung> bisEnde, Schnitt schnitt) { }
+
+    public static Ausschnitt ausschnitt(List<LebenRechnung.Buchung> alle, Zeitraeume.Zeitraum z, LocalDate stand) {
+        LocalDate ende = z.bis().isAfter(stand) ? stand : z.bis();
+        YearMonth bis = YearMonth.from(ende);
+        int monate = (int) ChronoUnit.MONTHS.between(YearMonth.from(z.von()), bis) + 1;
+        boolean aktuell = !YearMonth.from(z.bis()).isBefore(YearMonth.from(stand));
+        List<LebenRechnung.Buchung> drin = alle.stream().filter(b -> z.enthaelt(b.datum()) && !b.datum().isAfter(ende)).toList();
+        List<LebenRechnung.Buchung> bisEnde = alle.stream().filter(b -> !b.datum().isAfter(ende)).toList();
+        int tage = (int) ChronoUnit.DAYS.between(z.von(), ende) + 1;
+        return new Ausschnitt(ende, bis, monate, tage, aktuell, drin, bisEnde,
+                schnitt(alle, aktuell ? bis : bis.plusMonths(1), aktuell ? monate - 1 : monate));
     }
 
     /** Die Jahre mit Buchungen, neuestes zuerst (Auswahl des Zeitraums). */

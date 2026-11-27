@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
@@ -16,7 +17,7 @@ import java.time.LocalDateTime;
  * als Text, beim Import nie der Rohtext des Leistungskontos oder des Modulhandbuchs.
  */
 @Entity
-@Table(name = "entwurf")
+@Table(name = "entwurf", indexes = @Index(name = "ix_entwurf_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class Entwurf {
 
     @Id

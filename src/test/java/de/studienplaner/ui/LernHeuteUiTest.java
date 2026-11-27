@@ -187,7 +187,8 @@ class LernHeuteUiTest {
         fx(() -> {
             Region heute = new Region(); // Platzhalter für die Box "Heute" (sie füllt den Rest und scrollt in sich)
             VBox.setVgrow(heute, Priority.ALWAYS);
-            LernfortschrittBox box = new LernfortschrittBox(nachholen, p.getId(), () -> { }, () -> { });
+            // Runde 13 (P4): die Box heißt jetzt „Dieses Semester“ (Module des Semesters plus Lernfortschritt), daher höher als 170 px
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
             VBox leiste = new VBox(12, heute, box);
             leiste.setMinWidth(TagesBox.BREITE);
             leiste.setPrefWidth(TagesBox.BREITE);
@@ -200,12 +201,14 @@ class LernHeuteUiTest {
             }
             Bounds b = box.localToScene(box.getBoundsInLocal());
             assertThat(b.getMaxY()).as("Box im Fenster").isLessThanOrEqualTo(820);
-            assertThat(b.getHeight()).as("Box höchstens 170 px hoch").isLessThanOrEqualTo(170);
+            assertThat(b.getHeight()).as("Box höchstens 250 px hoch (Runde 13 (P4))").isLessThanOrEqualTo(250);
             assertThat(heute.getHeight()).as("die Box Heute behält Platz für mehrere Zeilen").isGreaterThanOrEqualTo(300);
             assertThat(SeitenPruefung.gekuerzt(box)).as("nichts gekürzt").isEmpty();
             java.util.List<String> texte = box.lookupAll(".label").stream().filter(n -> n instanceof Label).map(n -> ((Label) n).getText()).toList();
             assertThat(texte).contains(LernHeuteText.BOX_TITEL);
-            assertThat(texte.stream().anyMatch(t -> t != null && t.startsWith("⚠ ") && t.contains("überfällig"))).as("Rückstand mit ⚠ und Wort").isTrue();
+            // Runde 13 (P4): Überfälliges steht im Menü nur in der Box „Heute“, nicht mehr hier
+            assertThat(texte.stream().anyMatch(t -> t != null && t.startsWith("⚠ ") && t.contains("überfällig"))).as("kein Rückstand in der Box").isFalse();
+            leiste.getChildren().clear(); // Runde 13 (P4): die Box abmelden, sie liest ihr Profil bei jeder Meldung
             return null;
         });
     }

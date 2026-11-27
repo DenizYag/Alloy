@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Die weiteren Angaben eines Moduls: Kürzel, Semesterlage "Unbekannt", Herkunft, Löschen. */
 @DataJpaTest
-@Import({ModulService.class, FehlversuchService.class, StudiengangService.class})
+@Import({ModulService.class, FehlversuchService.class, StudiengangService.class, WinterUhr.class}) // P2: Lage folgt dem Datum
 class ModulAngabenServiceTest {
 
     @Autowired

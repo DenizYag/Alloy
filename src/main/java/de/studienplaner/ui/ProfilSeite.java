@@ -114,6 +114,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         weg.getStyleClass().add("knopf-loeschen");
         weg.setOnAction(e -> {
             if (loeschen.test(this.profil)) {
+                ausgang = stand(); // P3: das Profil ist weg, es gibt nichts mehr zu speichern (sonst fragt die Profilauswahl erneut)
                 geloescht.run();
             }
         });
@@ -219,7 +220,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
                     AppBereiche.ausSetzen(einstellungen.bereichSetzen(profil.getId(), b.schluessel(), false));
                 }
             }
-            bereicheGeaendert.accept("Bereiche gespeichert.");
+            bereicheGeaendert.accept(de.studienplaner.service.ProfilText.BEREICHE_GESPEICHERT);
         } catch (IllegalArgumentException gesperrt) {
             FehlerKonzept.amKnopf(gesperrt.getMessage(), speichern);
         }
@@ -252,7 +253,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
             return false;
         }
         ausgang = stand();
-        Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Profil gespeichert.");
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.ProfilText.GESPEICHERT); // P6: dieselbe Meldung wie im Profilformular
         gespeichert.accept(profil);
         return true;
     }

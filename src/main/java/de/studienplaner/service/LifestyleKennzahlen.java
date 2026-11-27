@@ -1,11 +1,9 @@
 package de.studienplaner.service;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -172,7 +170,7 @@ public final class LifestyleKennzahlen {
         if (e.saetze().isEmpty() && e.laeufe().isEmpty()) {
             return leer(Navigationsziel.FITNESS, "Sport", "Noch kein Training eingetragen.");
         }
-        LocalDate montag = e.heute().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate montag = KalenderNavigation.wochenStart(e.heute());
         int tage = trainingstage(e, montag, e.heute());
         int diff = tage - trainingstage(e, montag.minusWeeks(1), montag.minusDays(1));
         String erklaerung = "Trainingstage diese Woche (Gym und Laufen); der Pfeil vergleicht mit der Vorwoche.";
@@ -355,7 +353,7 @@ public final class LifestyleKennzahlen {
         if (irgendwasTrainiert && trainingstage(e, e.heute().minusDays(13), e.heute()) == 0) {
             h.add(new Hinweis(Art.ACHTUNG, "Sport", "Seit 14 Tagen kein Training.", Navigationsziel.FITNESS));
         }
-        LocalDate montag = e.heute().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate montag = KalenderNavigation.wochenStart(e.heute());
         int dieseWoche = trainingstage(e, montag, e.heute());
         int letzteWoche = trainingstage(e, montag.minusWeeks(1), montag.minusDays(1));
         if (irgendwasTrainiert && (dieseWoche > 0 || letzteWoche > 0)) {
@@ -397,8 +395,9 @@ public final class LifestyleKennzahlen {
         }
         YearMonth jetzt = YearMonth.from(e.heute());
         LebenRechnung.Monat dieser = LebenRechnung.monat(e.buchungen(), jetzt);
-        if (dieser.einnahmen().signum() > 0) {
-            int quote = dieser.saldo().multiply(java.math.BigDecimal.valueOf(100)).divide(dieser.einnahmen(), 0, java.math.RoundingMode.HALF_UP).intValue();
+        Double sparquote = LebenRechnung.sparquote(dieser.einnahmen(), dieser.saldo());
+        if (sparquote != null) {
+            int quote = (int) LebenRechnung.runden(sparquote, 0);
             String wert = quote + " % gespart diesen Monat";
             h.add(quote >= g.sparquote() ? new Hinweis(Art.GUT, "Finanzen", imZiel(wert), Navigationsziel.FINANZEN)
                     : new Hinweis(quote < 0 ? Art.ACHTUNG : Art.INFO, "Finanzen", ziel(wert, g.sparquote() + " %"), Navigationsziel.FINANZEN));

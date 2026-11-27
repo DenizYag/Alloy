@@ -1,9 +1,7 @@
 package de.studienplaner.service;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -193,7 +191,7 @@ public final class LaufRechnung {
     /** Kilometer je Woche (Montag der Woche), die letzten {@code wochen} Wochen bis {@code heute}, auch leere Wochen. */
     public static Map<LocalDate, Double> kmJeWoche(List<Lauf> liste, LocalDate heute, int wochen) {
         Map<LocalDate, Double> karte = new LinkedHashMap<>();
-        LocalDate montag = heute.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate montag = KalenderNavigation.wochenStart(heute);
         for (int i = wochen - 1; i >= 0; i--) {
             LocalDate m = montag.minusWeeks(i);
             karte.put(m, km(liste.stream().filter(l -> !l.datum().isBefore(m) && l.datum().isBefore(m.plusWeeks(1))).toList()));

@@ -477,6 +477,45 @@ class ProduktivLebenUiTest {
         assertThat(raus.resolve("Beispielnotiz Grüße (2).txt")).exists();
     }
 
+    private static javafx.scene.control.ToggleButton reiter(Node wurzel, String titel) {
+        return (javafx.scene.control.ToggleButton) wurzel.lookupAll(".reiter-knopf").stream()
+                .filter(k -> k instanceof javafx.scene.control.ToggleButton t && titel.equals(t.getText())).findFirst().orElseThrow();
+    }
+
+    /** P6: Der Wechsel zwischen den Reitern To-do und Notizen fragt nie (beide behalten ihre Eingaben); nur der Seitenwechsel schützt. */
+    @Test
+    void reiterwechselInDenNotizenFragtNichtUndBehaeltDieEingabe() throws Exception {
+        Long p = beispiel.anlegen().profilId();
+        NotizenAnsicht[] n = new NotizenAnsicht[1];
+        javafx.scene.control.TextField[] todoText = new javafx.scene.control.TextField[1];
+        imFx(() -> {
+            n[0] = new NotizenAnsicht(produktiv, p, module.alleModule(p), module.anzeigeNamen(p));
+            new javafx.scene.Scene(n[0], 1280, 820);
+            n[0].applyCss();
+            todoText[0] = (javafx.scene.control.TextField) n[0].lookupAll(".text-field").stream()
+                    .filter(f -> f instanceof javafx.scene.control.TextField t && "Neues To-do eintippen, Enter legt es an".equals(t.getPromptText()))
+                    .findFirst().orElseThrow();
+            todoText[0].setText("Erfundene Aufgabe");
+            reiter(n[0], de.studienplaner.service.ProduktivText.NOTIZEN).fire();
+        });
+        // Ein Dialog liefe in einer eigenen Ereignisschleife: der Auftrag danach käme währenddessen dran, sähe das Fenster und schlösse es.
+        Platform.runLater(() -> reiter(n[0], de.studienplaner.service.ProduktivText.TODO).fire());
+        boolean[] dialog = new boolean[1];
+        imFx(() -> {
+            for (javafx.stage.Window w : List.copyOf(javafx.stage.Window.getWindows())) {
+                if (w instanceof javafx.stage.Stage s && s.getModality() != javafx.stage.Modality.NONE) {
+                    dialog[0] = true;
+                    s.close();
+                }
+            }
+        });
+        assertThat(dialog[0]).as("kein Dialog beim Reiterwechsel").isFalse();
+        imFx(() -> {
+            assertThat(todoText[0].getScene()).as("der Reiter To-do ist gezeigt").isNotNull();
+            assertThat(todoText[0].getText()).as("die Eingabe bleibt").isEqualTo("Erfundene Aufgabe");
+        });
+    }
+
     @Test
     void kontoauszugImportierenUndNachKontoFiltern(@org.junit.jupiter.api.io.TempDir java.nio.file.Path ordner) throws Exception {
         Long p = beispiel.anlegen().profilId();

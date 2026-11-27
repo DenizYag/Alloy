@@ -60,7 +60,7 @@ public final class JobGrenzen {
         java.util.Map<LocalDate, Integer> jeWoche = new java.util.TreeMap<>();
         for (Einsatz e : einsaetze) {
             if (!e.datum().isAfter(heute) && e.datum().isAfter(heute.minusDays(365))) {
-                jeWoche.merge(e.datum().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)), e.minuten(), Integer::sum);
+                jeWoche.merge(KalenderNavigation.wochenStart(e.datum()), e.minuten(), Integer::sum);
             }
         }
         List<String> h = new ArrayList<>();

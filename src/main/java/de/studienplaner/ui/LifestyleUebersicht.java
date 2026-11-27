@@ -175,6 +175,7 @@ final class LifestyleUebersicht extends BorderPane {
         }
         hinweise.getChildren().clear();
         List<LifestyleKennzahlen.Hinweis> blick = new java.util.ArrayList<>(LifestyleKennzahlen.blick(daten));
+        blick.addAll(0, lifestyle.budgetHinweise(profilId)); // nur bei überschrittenem Budget, sonst nichts
         if (de.studienplaner.service.AppBereiche.sichtbar(Navigationsziel.ARBEIT_EINSAETZE)) {
             blick.addAll(0, lifestyle.arbeitHinweise(profilId)); // Runde 9 (F2): wichtig, daher zuerst
         }

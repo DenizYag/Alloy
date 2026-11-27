@@ -481,9 +481,7 @@ public class KalenderService {
             if (gewuenscht.beginn() == null || gewuenscht.ende() == null) {
                 throw new IllegalArgumentException("Gib Beginn und Ende an.");
             }
-            if (!gewuenscht.ende().isAfter(gewuenscht.beginn())) {
-                throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
-            }
+            zeitenPruefen(eintrag.getArt(), gewuenscht.beginn(), gewuenscht.ende());
             LocalDate tag = abweichungRepository.findByEintragIdAndDatum(eintragId, datum).filter(EinsatzAbweichung::istVerschoben)
                     .map(EinsatzAbweichung::getNeuesDatum).orElse(datum);
             materialSperre(eintrag, tag, gewuenscht.beginn(), gewuenscht.ende());
@@ -774,6 +772,13 @@ public class KalenderService {
                 .collect(Collectors.toSet());
     }
 
+    /** P5: Welche dieser Einträge mindestens ein abgehaktes Vorkommen haben (eine Abfrage statt {@link #erledigteVorkommen} je Eintrag). */
+    @Transactional(readOnly = true)
+    public Set<Long> eintraegeMitErledigten(java.util.Collection<Long> eintragIds) {
+        return eintragIds.isEmpty() ? Set.of() : erledigtRepository.findByEintragIdIn(eintragIds).stream().map(AufgabeErledigt::getEintragId)
+                .collect(Collectors.toSet());
+    }
+
     /**
      * Nach dem Ändern eines Eintrags: Markierungen, deren Vorkommen es nicht mehr gibt, werden verworfen. Ein
      * Vorkommen, das sich verschoben hat (anderer Beginn, anderer Tag), gilt als neues Vorkommen und ist wieder offen;
@@ -854,7 +859,17 @@ public class KalenderService {
     /** Alle Einträge eines Profils, sortiert nach Art, dann Titel. */
     @Transactional(readOnly = true)
     public List<EintragZeile> alleEintraege(Long studiengangId) {
-        return repository.findByStudiengangId(studiengangId).stream()
+        return zeilen(repository.findByStudiengangId(studiengangId));
+    }
+
+    /** Ein Eintrag als Zeile (P5: Bearbeiten lädt nur ihn); leer, wenn es ihn nicht mehr gibt. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<EintragZeile> eintragZeile(Long id) {
+        return repository.findById(id).map(this::zeile);
+    }
+
+    private List<EintragZeile> zeilen(List<Kalendereintrag> eintraege) {
+        return eintraege.stream()
                 .sorted(Comparator.comparing((Kalendereintrag e) -> e.getTyp())
                         .thenComparing(Kalendereintrag::getArt)
                         .thenComparing(Kalendereintrag::getTitel, String.CASE_INSENSITIVE_ORDER))
@@ -959,10 +974,21 @@ public class KalenderService {
         if (e.beginn() == null || e.ende() == null) {
             throw new IllegalArgumentException("Gib Beginn und Ende an.");
         }
-        if (!e.ende().isAfter(e.beginn())) {
+        zeitenPruefen(e.art(), e.beginn(), e.ende());
+        pruefenZeitraum(e);
+    }
+
+    /**
+     * P7: Das Ende eines festen Termins liegt nach dem Beginn; nur bei der Arbeit darf es davor liegen (Nachtschicht, endet am Folgetag,
+     * {@link ArbeitRechnung#endeAmFolgetag}). Ende gleich Beginn ist immer ungültig.
+     */
+    private static void zeitenPruefen(KalenderArt art, LocalTime beginn, LocalTime ende) {
+        if (art == KalenderArt.ARBEIT && ende.equals(beginn)) {
+            throw new IllegalArgumentException(ArbeitRechnung.ENDE_GLEICH_BEGINN);
+        }
+        if (art != KalenderArt.ARBEIT && !ende.isAfter(beginn)) {
             throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
         }
-        pruefenZeitraum(e);
     }
 
     /** Eine Lerneinheit liegt an genau einem Tag: ein Wochentag, Start- und Enddatum sind derselbe Tag. */
@@ -1057,7 +1083,7 @@ public class KalenderService {
     @Transactional(readOnly = true)
     public java.util.Optional<KalenderTermin> klausurTermin(Long studiengangId, Long versuchId) {
         List<KalenderTermin> alle = new ArrayList<>();
-        klausurTermine(studiengangId, FRUEHESTES_DATUM, SPAETESTES_DATUM, alle);
+        klausurTermine(modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId), FRUEHESTES_DATUM, SPAETESTES_DATUM, alle);
         return alle.stream().filter(t -> versuchId.equals(t.klausur().versuchId())).findFirst();
     }
 
@@ -1067,8 +1093,11 @@ public class KalenderService {
      */
     @Transactional(readOnly = true)
     public List<KalenderTermin> termineAmTagSortiert(Long studiengangId, LocalDate tag) {
-        LocalDateTime jetzt = jetzt();
-        List<KalenderTermin> liste = new ArrayList<>(termineAmTag(studiengangId, tag));
+        return sortiertFuerTagesliste(termineAmTag(studiengangId, tag), jetzt());
+    }
+
+    private static List<KalenderTermin> sortiertFuerTagesliste(List<KalenderTermin> termine, LocalDateTime jetzt) {
+        List<KalenderTermin> liste = new ArrayList<>(termine);
         // Unabhängig vom Erledigt-Status: Ein Klick auf den Kreis verschiebt den Eintrag nicht.
         liste.sort(Comparator.comparingInt((KalenderTermin t) -> {
                     FristDringlichkeit.Frist f = FristDringlichkeit.von(t, jetzt);
@@ -1127,21 +1156,50 @@ public class KalenderService {
      */
     @Transactional(readOnly = true)
     public List<KalenderTermin> termineImZeitraum(Long studiengangId, LocalDate von, LocalDate bisEinschliesslich) {
-        List<KalenderTermin> termine = new ArrayList<>();
+        return termineImZeitraum(quelle(studiengangId), von, bisEinschliesslich);
+    }
+
+    /** P5: die gelesenen Einträge, ihr Zusatz und die Module (für Klausuren) eines Profils; mehrere Zeiträume rechnen aus einem Lesen. */
+    private record Quelle(List<Kalendereintrag> eintraege, Zusatz zusatz, List<Modul> module) { }
+
+    private Quelle quelle(Long studiengangId) {
         List<Kalendereintrag> eintraege = repository.findByStudiengangId(studiengangId);
-        Zusatz zusatz = zusatzFuer(eintraege);
-        for (Kalendereintrag eintrag : eintraege) {
-            zeitraumTermine(eintrag, von, bisEinschliesslich, termine, zusatz);
+        return new Quelle(eintraege, zusatzFuer(eintraege), modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId));
+    }
+
+    private List<KalenderTermin> termineImZeitraum(Quelle quelle, LocalDate von, LocalDate bisEinschliesslich) {
+        List<KalenderTermin> termine = new ArrayList<>();
+        for (Kalendereintrag eintrag : quelle.eintraege()) {
+            zeitraumTermine(eintrag, von, bisEinschliesslich, termine, quelle.zusatz());
         }
-        klausurTermine(studiengangId, von, bisEinschliesslich, termine);
+        klausurTermine(quelle.module(), von, bisEinschliesslich, termine);
         termine.sort(Comparator.comparing(KalenderTermin::start)
                 .thenComparing(KalenderTermin::titel, String.CASE_INSENSITIVE_ORDER));
         return termine;
     }
 
     /**
+     * P5: Was die Monatsansicht beim Blättern braucht, aus EINEM Lesen der Einträge: die Termine des Rasters ({@code von} bis {@code bis}), die
+     * Einträge (Kachelinhalt), die Tagesliste des gewählten Tags ({@link #termineAmTagSortiert}) und "Anstehend" ({@link #anstehend}, ab jetzt).
+     */
+    public record MonatsDaten(List<KalenderTermin> raster, List<EintragZeile> eintraege, List<KalenderTermin> amTag,
+                              List<TagesZeilen.TagesZeile> anstehend) { }
+
+    @Transactional(readOnly = true)
+    public MonatsDaten monatsDaten(Long studiengangId, LocalDate von, LocalDate bis, LocalDate tag, int anstehendTage, int anstehendAnzahl) {
+        Quelle quelle = quelle(studiengangId);
+        LocalDateTime jetzt = jetzt();
+        LocalDate ab = jetzt.toLocalDate();
+        return new MonatsDaten(termineImZeitraum(quelle, von, bis), zeilen(quelle.eintraege()),
+                sortiertFuerTagesliste(termineImZeitraum(quelle, tag, tag), jetzt),
+                TagesZeilen.anstehend(termineImZeitraum(quelle, ab.minusDays(TagesZeilen.UEBERFAELLIG_RUECKBLICK_TAGE), ab.plusDays(anstehendTage)),
+                        jetzt, anstehendTage, anstehendAnzahl));
+    }
+
+    /**
      * Nur die Arbeitstermine (Art ARBEIT) im Zeitraum, mit Job und Status des Vorkommens (KalenderTermin.arbeit).
-     * Der Arbeit und der Kalender lesen damit dieselben Daten.
+     * Der Arbeit und der Kalender lesen damit dieselben Daten. P7: Ein Einsatz zählt nur an seinem Starttag (eine Nachtschicht vom
+     * Vortag gehört nicht in den Zeitraum).
      */
     @Transactional(readOnly = true)
     public List<KalenderTermin> arbeitTermine(Long studiengangId, LocalDate von, LocalDate bisEinschliesslich) {
@@ -1151,6 +1209,7 @@ public class KalenderService {
         for (Kalendereintrag eintrag : eintraege) {
             zeitraumTermine(eintrag, von, bisEinschliesslich, termine, zusatz);
         }
+        termine.removeIf(t -> t.start().toLocalDate().isBefore(von));
         termine.sort(Comparator.comparing(KalenderTermin::start)
                 .thenComparing(KalenderTermin::titel, String.CASE_INSENSITIVE_ORDER));
         return termine;
@@ -1221,8 +1280,8 @@ public class KalenderService {
      * Klausuren werden bei jedem Aufruf aus den Versuchen gelesen (keine Kopie): jeder Versuch mit Datum, egal
      * mit welchem Ergebnis. Mit Uhrzeit ein fester Termin von 120 Minuten, ohne Uhrzeit ganztägig.
      */
-    private void klausurTermine(Long studiengangId, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis) {
-        for (Modul modul : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId)) {
+    private void klausurTermine(List<Modul> module, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis) {
+        for (Modul modul : module) {
             List<Versuch> reihenfolge = modul.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList();
             for (int i = 0; i < reihenfolge.size(); i++) {
                 Versuch v = reihenfolge.get(i);
@@ -1238,7 +1297,7 @@ public class KalenderService {
                         : v.getErgebnis() == Versuchsergebnis.NICHT_BESTANDEN ? "✗ "
                         : ganztaegig ? "⚠ " : "";
                 KalenderTermin.KlausurInfo info = new KalenderTermin.KlausurInfo(v.getId(), v.getTermin() + ". Termin",
-                        i + 1, modul.getMaxVersuche(), v.getErgebnis(), ganztaegig);
+                        FehlversuchService.versuchNummer(modul, v), modul.getMaxVersuche(), v.getErgebnis(), ganztaegig);
                 String zeit = ganztaegig ? "ganztägig" : UHRZEIT.format(start) + "–" + UHRZEIT.format(ende);
                 ergebnis.add(new KalenderTermin(-v.getId(), symbol + modul.getName(), KalenderArt.KLAUSUR,
                         KalenderArt.KLAUSUR.getAnzeigename(), ganztaegig ? KalenderTyp.EINMALIGE_FRIST
@@ -1250,7 +1309,9 @@ public class KalenderService {
 
     private void festeTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
                               Zusatz zusatz, boolean verschiebungen) {
-        LocalDate erster = von.isAfter(e.getStartdatum()) ? von : e.getStartdatum();
+        // P7: Eine Nachtschicht vom Vortag ragt in den Zeitraum hinein; Termine, die vor "von" enden, fallen unten heraus.
+        LocalDate ab = e.getArt() == KalenderArt.ARBEIT ? von.minusDays(1) : von;
+        LocalDate erster = ab.isAfter(e.getStartdatum()) ? ab : e.getStartdatum();
         LocalDate letzter = e.getEnddatum() != null && e.getEnddatum().isBefore(bis) ? e.getEnddatum() : bis;
         for (LocalDate tag = erster; !tag.isAfter(letzter); tag = tag.plusDays(1)) {
             EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + tag);
@@ -1258,7 +1319,7 @@ public class KalenderService {
                 continue; // steht an seinem neuen Tag
             }
             KalenderTermin t = festesVorkommen(e, tag, zusatz);
-            if (t != null) {
+            if (t != null && !t.ende().toLocalDate().isBefore(von)) {
                 ergebnis.add(t);
             }
         }
@@ -1276,17 +1337,20 @@ public class KalenderService {
             return null; // dieses Vorkommen entfällt
         }
         VorkommenZusammenbau.Werte w = VorkommenZusammenbau.zusammenbauen(serienWerte(e), abweichungVon(a));
-        String zeit = UHRZEIT.format(w.beginn()) + "–" + UHRZEIT.format(w.ende());
+        boolean arbeit = e.getArt() == KalenderArt.ARBEIT;
+        String zeit = arbeit ? ArbeitRechnung.zeitText(w.beginn(), w.ende()) : UHRZEIT.format(w.beginn()) + "–" + UHRZEIT.format(w.ende());
         // Ein ausdrücklich leerer Ort (Ausnahme "") ist kein Ort.
         String ort = w.ort() == null || w.ort().isBlank() ? null : w.ort();
-        return termin(e, w.titel(), ort, LocalDateTime.of(tag, w.beginn()), LocalDateTime.of(tag, w.ende()), false, zeit,
+        // P7: Eine Nachtschicht endet am Folgetag; der Kalender zeigt sie am Starttag bis 24:00 und am Folgetag ab 0:00.
+        LocalDate endeTag = arbeit && ArbeitRechnung.endeAmFolgetag(w.beginn(), w.ende()) ? tag.plusDays(1) : tag;
+        return termin(e, w.titel(), ort, LocalDateTime.of(tag, w.beginn()), LocalDateTime.of(endeTag, w.ende()), false, zeit,
                 zusatz);
     }
 
     private void aufgabenTermine(Kalendereintrag e, LocalDate von, LocalDate bis, List<KalenderTermin> ergebnis,
                                  Zusatz zusatz, boolean verschiebungen) {
         // Ein Termin dauert höchstens 7 Tage; Wochen ab 8 Tage vor "von" können also noch hineinragen.
-        LocalDate montag = von.minusDays(8).with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate montag = KalenderNavigation.wochenStart(von.minusDays(8));
         for (; !montag.isAfter(bis); montag = montag.plusWeeks(1)) {
             LocalDate verfuegbar = montag.plusDays(e.getVerfuegbarWochentag().getValue() - 1L);
             EinsatzAbweichung a = zusatz.abweichungen().get(e.getId() + "|" + verfuegbar);
@@ -1467,22 +1531,17 @@ public class KalenderService {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
         int aktuell = Math.max(1, studiengang.getAktuellesSemester());
-        int bis = Math.min(12, Math.max(studiengang.getRegelstudienzeit(), aktuell + 1) + 2);
+        // P2: Obergrenze wie überall Studienverlauf.MAX_SEMESTER (vorher fest 12)
+        int bis = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(studiengang.getRegelstudienzeit(), aktuell + 1) + 2);
         bis = Math.max(bis, aktuell);
 
-        // Halbjahre zählen: SoSe des Jahres y hat den Index 2y, WiSe ab Oktober y den Index 2y+1.
+        // P2: Halbjahr und Zeitraum nur aus SemesterDatum (keine eigene Halbjahr-Rechnung)
         LocalDate heute = LocalDate.now(uhr);
-        int heuteIndex = heute.getMonthValue() >= 10 ? heute.getYear() * 2 + 1
-                : heute.getMonthValue() <= 3 ? (heute.getYear() - 1) * 2 + 1 : heute.getYear() * 2;
         List<SemesterDatum> ergebnis = new ArrayList<>();
         for (int nummer = 1; nummer <= bis; nummer++) {
-            int index = heuteIndex + (nummer - aktuell);
-            int jahr = Math.floorDiv(index, 2);
-            boolean winter = Math.floorMod(index, 2) == 1;
-            LocalDate start = winter ? LocalDate.of(jahr, 10, 1) : LocalDate.of(jahr, 4, 1);
-            LocalDate ende = winter ? LocalDate.of(jahr + 1, 3, 31) : LocalDate.of(jahr, 9, 30);
-            ergebnis.add(new SemesterDatum(nummer, SemesterName.name(nummer, new SemesterDatum.Halbjahr(jahr, winter)),
-                    winter, start, ende, nummer == aktuell));
+            SemesterDatum.Halbjahr h = SemesterDatum.halbjahr(nummer, aktuell, heute);
+            SemesterDatum.Zeitraum z = SemesterDatum.zeitraum(nummer, aktuell, heute);
+            ergebnis.add(new SemesterDatum(nummer, SemesterName.name(nummer, h), h.winter(), z.von(), z.bis(), nummer == aktuell));
         }
         return ergebnis;
     }

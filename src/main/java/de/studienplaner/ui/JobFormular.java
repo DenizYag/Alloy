@@ -130,7 +130,7 @@ final class JobFormular extends VBox implements TrackerFormular {
         festeZeiten.selectedProperty().addListener((o, alt, neu) -> festeZeitenGeaendert(alt, neu));
         // Von-Bis-Paare (VonBisFelder): Beschäftigt seit/bis und die festen Zeiten von/bis.
         VonBisFelder.datumsPaar(seit, bis, "Beschäftigt seit", "Beschäftigt bis", () -> true);
-        VonBisFelder.zeitPaar(von, bisUhr, "Von", "Bis", () -> true);
+        VonBisFelder.zeitPaar(von, bisUhr, "Von", "Bis", () -> true, true); // P7: Nachtschicht erlaubt
 
         getChildren().addAll(kopf, feld("Name", name), feld("Arbeitgeber", arbeitgeber),
                 verguetung, feld("Beschäftigt seit", seit),

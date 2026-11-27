@@ -139,6 +139,16 @@ public class EinstellungService {
                 .map(Einstellung::getWert);
     }
 
+    /** Alle gespeicherten Werte, deren Schlüssel mit {@code praefix} beginnt, in EINER Abfrage: Rest des Schlüssels → Wert. */
+    @Transactional(readOnly = true)
+    public java.util.Map<String, String> datenAlle(Long studiengangId, String praefix) {
+        String p = DATEN_PRAEFIX + praefix;
+        java.util.Map<String, String> werte = new java.util.HashMap<>();
+        repository.findByStudiengangId(studiengangId == null ? GLOBAL_ID : studiengangId).stream()
+                .filter(zeile -> zeile.getSchluessel().startsWith(p)).forEach(zeile -> werte.put(zeile.getSchluessel().substring(p.length()), zeile.getWert()));
+        return werte;
+    }
+
     /** Speichert einen Wert (null oder leer löscht ihn). @throws IllegalArgumentException wenn er zu lang ist */
     public void datenSetzen(Long studiengangId, String schluessel, String wert) {
         Long id = studiengangId == null ? GLOBAL_ID : studiengangId;

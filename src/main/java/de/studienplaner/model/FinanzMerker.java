@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 /**
@@ -13,7 +14,7 @@ import jakarta.persistence.Table;
  * Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity
-@Table(name = "finanz_merker")
+@Table(name = "finanz_merker", indexes = @Index(name = "ix_finanz_merker_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class FinanzMerker {
 
     /** Ein Eintrag der größten Ausgaben, umbenannt (Wert = neuer Name). */

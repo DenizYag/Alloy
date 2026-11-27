@@ -413,6 +413,53 @@ public class StudiengangService {
     }
 
     /**
+     * P2: Hinweis „Ein neues Semester hat begonnen. Aktuelles Semester auf n erhöhen?“ für ein Profil ohne (erreichten) Studienbeginn,
+     * dessen gespeichertes aktuelles Semester nicht mehr im heutigen Halbjahr liegt; leer, wenn alles passt. Mit Studienbeginn führt
+     * {@link #studienverlaufNachfuehren} das Semester selbst nach. Erhöhen: {@link #aktuellesSemesterSetzen}.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Optional<String> semesterHinweis(Long studiengangId) {
+        Studiengang s = profilLaden(studiengangId);
+        LocalDate heute = heute();
+        int aktuell = Math.max(1, s.getAktuellesSemester());
+        if (!s.isStudiumAngelegt() || aktuell >= Studienverlauf.MAX_SEMESTER
+                || Studienverlauf.fachsemester(s.getStudienbeginn(), s.getAngerechneteFachsemester(), heute) != null) {
+            return java.util.Optional.empty();
+        }
+        // shortcut: gespeichert ist nur die Lage zum aktuellen Semester, kein Datum; ein ganzes Jahr ohne Pflege fällt nicht auf.
+        // Upgrade: das Halbjahr beim Setzen des Semesters mitspeichern (neue Spalte), wenn das stört.
+        boolean passt = Studiengang.semesterlage(s.getErsteSemesterLage(), aktuell) == Studienverlauf.lageHeute(heute);
+        return passt ? java.util.Optional.empty() : java.util.Optional.of(ProfilText.neuesSemester(aktuell + 1));
+    }
+
+    /**
+     * Runde 13 (P4): alles für die Box „Dieses Semester“ im Menü: Name des aktuellen Semesters, die Module mit Versuch darin
+     * ({@link ModulService#imSemester}, ohne bestandene) mit Bereich und frühestem geplanten Prüfungstermin, dazu der {@link #semesterHinweis}.
+     */
+    @Transactional(readOnly = true)
+    public DiesesSemester diesesSemester(Long studiengangId) {
+        Studiengang s = profilLaden(studiengangId);
+        LocalDate heute = heute();
+        int aktuell = Math.max(1, s.getAktuellesSemester());
+        record Eintrag(LocalDate datum, DiesesSemester.ModulTermin modul) { }
+        List<DiesesSemester.ModulTermin> module = s.getModule().stream()
+                .filter(m -> m.getStatus() != de.studienplaner.model.ModulStatus.BESTANDEN && ModulService.imSemester(m, aktuell))
+                .map(m -> {
+                    LocalDate datum = m.getVersuche().stream()
+                            .filter(v -> v.getErgebnis() == de.studienplaner.model.Versuchsergebnis.GEPLANT && v.getSemester() != null
+                                    && v.getSemester() == aktuell && v.getPruefungsdatum() != null)
+                            .map(Versuch::getPruefungsdatum).min(java.util.Comparator.naturalOrder()).orElse(null);
+                    Modulbereich b = m.getModulbereich();
+                    return new Eintrag(datum, new DiesesSemester.ModulTermin(m.getId(), m.getName(), b == null ? null : b.getName(),
+                            b == null ? null : BereichsFarbe.wirksam(b).name(), SemesterBoxText.termin(datum, heute)));
+                })
+                .sorted(java.util.Comparator.comparing(Eintrag::datum, java.util.Comparator.nullsLast(java.util.Comparator.<LocalDate>naturalOrder()))
+                        .thenComparing(e -> e.modul().name(), String.CASE_INSENSITIVE_ORDER))
+                .map(Eintrag::modul).toList();
+        return new DiesesSemester(aktuell, SemesterName.name(aktuell, aktuell, heute), module, semesterHinweis(studiengangId));
+    }
+
+    /**
      * "Aktuelles Semester ändern" bei gesetztem Studienbeginn: Der Studienbeginn wird geleert, das gewählte Semester gilt
      * (wie vor dem Studienbeginn-Feld); die Lage des 1. Fachsemesters folgt dem heutigen Datum. Die angerechneten
      * Fachsemester bleiben stehen.
@@ -517,6 +564,10 @@ public class StudiengangService {
         Studiengang studiengang = profilLaden(studiengangId);
         pruefeAktuellesSemester(semester);
         studiengang.setAktuellesSemester(semester);
+        if (studiengang.getStudienbeginn() == null) {
+            // Wer das Semester setzt, ist JETZT darin: die Lage des 1. Semesters folgt dem Datum (sonst falscher semesterHinweis)
+            studiengang.setErsteSemesterLage(Studienverlauf.lageErstesSemester(semester, heute()));
+        }
         return repository.save(studiengang);
     }
 

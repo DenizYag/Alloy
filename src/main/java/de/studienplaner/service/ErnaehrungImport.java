@@ -34,6 +34,7 @@ public final class ErnaehrungImport {
             if (datum < 0 || kcal < 0) {
                 continue;
             }
+            double kj = kopf.get(kcal).contains("kj") ? 4.184 : 1; // P1: „Energie (kJ)“ sind Kilojoule, 1 kcal = 4,184 kJ
             int name = spalte(kopf, "meal", "mahlzeit", "food", "lebensmittel", "name");
             int eiweiss = spalte(kopf, "protein", "eiweiß", "eiweiss");
             int kh = spalte(kopf, "carbohydrates", "kohlenhydrate", "carbs");
@@ -43,6 +44,7 @@ public final class ErnaehrungImport {
                 List<String> f = KontoauszugLeser.felder(zeilen[j], trenner);
                 LocalDate d = KontoauszugLeser.datum(feld(f, datum));
                 Double k = zahl(feld(f, kcal));
+                k = k == null ? null : k / kj;
                 if (d == null || k == null || k < 0 || k > Ernaehrung.KCAL_MAX) {
                     continue;
                 }

@@ -615,16 +615,15 @@ final class StammdatenAnsicht extends HBox {
             }
         }
         if (fehler == null) {
+            // P6: die Grenzen stehen nur in LebenRechnung (der Dienst prüft dort auch)
             Integer g = Formularbausteine.optionaleZahlSicher(groesse.getText());
-            if (!groesse.getText().isBlank() && (g == null || g < 100 || g > 250)) {
-                fehler = "Die Größe liegt zwischen 100 und 250 cm.";
+            if (!groesse.getText().isBlank()) {
+                fehler = g == null ? LebenRechnung.GROESSE_FEHLER : LebenRechnung.groesseFehler(g).orElse(null);
             }
         }
         if (fehler == null && !zielgewicht.getText().isBlank()) {
             Double z = dezSicher(zielgewicht);
-            if (z == null || z < 30 || z > 300) {
-                fehler = "Das Zielgewicht liegt zwischen 30 und 300 kg.";
-            }
+            fehler = z == null ? LebenRechnung.GEWICHT_FEHLER : LebenRechnung.gewichtFehler(z).orElse(null);
         }
         speichern.setFehler(fehler);
         // Runde 10 (Prüfung 26.11.): roter Rand an fehlenden Pflichtfeldern (nach Berührung bzw. nach dem Klick auf Speichern)

@@ -151,10 +151,13 @@ class JobServiceTest {
 
     @Test
     void festeZeitenWerdenGeprueft() {
-        // Ende nicht nach Beginn
+        // P7: Ende gleich Beginn ist ungültig; Ende vor Beginn ist eine Nachtschicht (Folgetag)
         assertThatThrownBy(() -> service.jobAnlegen(profilId, new JobEingabe("A", "Firma", Verguetung.LOHN,
                 new BigDecimal("12.50"), null, SEIT, null, Set.of(DayOfWeek.MONDAY), LocalTime.of(16, 0),
-                LocalTime.of(14, 0), null, null))).hasMessage("Das Ende muss nach dem Beginn liegen.");
+                LocalTime.of(16, 0), null, null))).hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
+        assertThat(service.jobAnlegen(profilId, new JobEingabe("Nacht", "Firma", Verguetung.LOHN,
+                new BigDecimal("12.50"), null, SEIT, null, Set.of(DayOfWeek.MONDAY), LocalTime.of(22, 0),
+                LocalTime.of(6, 0), null, null)).festeZeitenText()).isEqualTo("Mo · 22:00–06:00 (+1)");
         // Zeiten, aber kein Wochentag
         assertThatThrownBy(() -> service.jobAnlegen(profilId, new JobEingabe("A", "Firma", Verguetung.LOHN,
                 new BigDecimal("12.50"), null, SEIT, null, Set.of(), LocalTime.of(14, 0), LocalTime.of(16, 0), null,
@@ -244,8 +247,9 @@ class JobServiceTest {
         assertThatThrownBy(() -> service.terminAnlegen(profilId, new TerminEingabe(job.id(), null, null,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), null, false, null, null, null, null)))
                 .hasMessage("Gib das Datum ein.");
+        // P7: 16–14 wäre eine Nachtschicht; ungültig bleibt Ende gleich Beginn.
         assertThatThrownBy(() -> einzelTermin(job.id(), LocalDate.of(2026, 10, 12), LocalTime.of(16, 0),
-                LocalTime.of(14, 0))).hasMessage("Das Ende muss nach dem Beginn liegen.");
+                LocalTime.of(16, 0))).hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
         assertThatThrownBy(() -> service.terminAnlegen(profilId, new TerminEingabe(job.id(), null, null,
                 LocalTime.of(9, 0), LocalTime.of(10, 0), null, true, Set.of(), null, null, null)))
                 .hasMessage("Gib an, ab wann sich der Einsatz wiederholt.");

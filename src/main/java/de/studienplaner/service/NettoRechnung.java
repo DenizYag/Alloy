@@ -39,24 +39,39 @@ public final class NettoRechnung {
 
     /**
      * Runde 10: die EINE Regel für „Minijob“ (Netto und Steuern): als Minijob angegeben oder im Monat höchstens die Minijob-Grenze
-     * (auch als Werkstudent oder in Teilzeit). Das Monatsbrutto ist das Jahresbrutto ÷ 12.
+     * (auch als Werkstudent oder in Teilzeit). Das Monatsbrutto ist das Jahresbrutto ÷ die Monate mit Beschäftigung (P1; unbekannt: 12).
      */
-    public static boolean istMinijob(Stammdaten s, double bruttoJahr, int jahr) {
-        double monat = Math.max(0, bruttoJahr) / 12;
+    public static boolean istMinijob(Stammdaten s, double bruttoJahr, int monate, int jahr) {
+        double monat = monatsBrutto(bruttoJahr, monate);
         return s.beschaeftigung() == Stammdaten.Beschaeftigung.MINIJOB
                 || s.beschaeftigung() != Stammdaten.Beschaeftigung.KEINE && monat > 0 && monat <= SteuerWerte.fuer(jahr).minijobGrenze();
     }
 
+    private static double monatsBrutto(double bruttoJahr, int monate) {
+        return Math.max(0, bruttoJahr) / monate(monate);
+    }
+
+    // 1 bis 12 Monate; außerhalb (etwa 0 ohne Beschäftigung) gilt das ganze Jahr
+    private static int monate(int monate) {
+        return monate < 1 || monate > 12 ? 12 : monate;
+    }
+
     /** Netto für ein Jahresbrutto (gleichmäßig über 12 Monate verteilt). */
     public static Netto jahr(double bruttoJahr, Stammdaten s, int jahr, LocalDate heute) {
+        return jahr(bruttoJahr, 12, s, jahr, heute);
+    }
+
+    /** P1: Netto für ein Jahresbrutto, gleichmäßig verteilt auf die Monate mit Beschäftigung (Beiträge nur in diesen Monaten). */
+    public static Netto jahr(double bruttoJahr, int monate, Stammdaten s, int jahr, LocalDate heute) {
         SteuerWerte.Werte w = SteuerWerte.fuer(jahr);
         SteuerWerte.Sozial so = SteuerWerte.sozial(jahr);
         List<String> h = new ArrayList<>();
         SteuerWerte.fehlendText(jahr).ifPresent(h::add);
-        double monat = Math.max(0, bruttoJahr) / 12;
+        double monat = monatsBrutto(bruttoJahr, monate);
+        int zahl = monate(monate);
         Stammdaten.Beschaeftigung art = s.beschaeftigung() == null ? Stammdaten.Beschaeftigung.TEILZEIT : s.beschaeftigung();
         double g = w.minijobGrenze();
-        boolean minijob = istMinijob(s, bruttoJahr, jahr);
+        boolean minijob = istMinijob(s, bruttoJahr, monate, jahr);
         double rv = 0;
         double kv = 0;
         double pv = 0;
@@ -73,7 +88,7 @@ public final class NettoRechnung {
                 h.add("Über der Minijob-Grenze (" + FinanzPrognose.euro(g) + " im Monat).");
             }
             h.add("Minijob: Die Lohnsteuer zahlt meist der Arbeitgeber pauschal.");
-            return ergebnis(jahr, bruttoJahr, rv * 12, 0, 0, 0, 0, 0, 0, false, h);
+            return ergebnis(jahr, bruttoJahr, rv * zahl, 0, 0, 0, 0, 0, 0, false, h);
         }
         if (art == Stammdaten.Beschaeftigung.WERKSTUDENT) {
             // Runde 10: auch für Werkstudenten gilt in der Rente der Übergangsbereich (kleinere Bemessung bis 2.000 €)
@@ -105,10 +120,10 @@ public final class NettoRechnung {
                 h.add("Übergangsbereich (Midijob): kleinere Beiträge, volle Rente.");
             }
         }
-        double rvJ = rv * 12;
-        double kvJ = kv * 12;
-        double pvJ = pv * 12;
-        double avJ = av * 12;
+        double rvJ = rv * zahl;
+        double kvJ = kv * zahl;
+        double pvJ = pv * zahl;
+        double avJ = av * zahl;
         // Lohnsteuer
         double vorsorge = vorsorgepauschale(rvJ, kvJ, pvJ, avJ, s, so);
         int klasse = s.steuerklasse() == null ? 1 : s.steuerklasse();

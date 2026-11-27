@@ -459,7 +459,7 @@ final class LernplanWochenplanAnsicht extends HBox {
             if (m.zielMin() <= 0) {
                 continue;
             }
-            int prozent = (int) Math.min(100, Math.round(m.gesamtMin() * 100.0 / m.zielMin()));
+            int prozent = LernplanWochenplan.prozent(m);
             rechts.getChildren().add(TrackerRechts.zeile(namen.getOrDefault(m.id(), m.name()),
                     LernplanText.stundenVon((int) m.gesamtMin(), (int) m.zielMin()), m.name()));
             rechts.getChildren().add(TrackerRechts.balken(prozent));

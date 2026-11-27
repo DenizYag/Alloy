@@ -61,6 +61,12 @@ public class ModulService {
     private final FehlversuchService fehlversuchService;
     // "Heute" kommt aus einer Clock (Tests setzen eine feste); ohne Bean gilt die Systemuhr.
     private final Clock uhr;
+    // P3: Aufräumen beim Löschen (offene Lerneinheiten, Lern-Plan, To-dos)
+    private final de.studienplaner.repository.AufgabeErledigtRepository erledigtRepository;
+    private final de.studienplaner.repository.EinsatzAbweichungRepository abweichungRepository;
+    private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
+    private final de.studienplaner.repository.ToDoRepository toDoRepository;
+    private final de.studienplaner.repository.NotizRepository notizRepository; // P6: auch Notizen verlieren den Verweis
 
     public ModulService(StudiengangRepository studiengangRepository,
                         ModulbereichRepository modulbereichRepository,
@@ -68,7 +74,17 @@ public class ModulService {
                         VersuchRepository versuchRepository,
                         KalendereintragRepository kalenderRepository,
                         FehlversuchService fehlversuchService,
-                        ObjectProvider<Clock> uhr) {
+                        ObjectProvider<Clock> uhr,
+                        de.studienplaner.repository.AufgabeErledigtRepository erledigtRepository,
+                        de.studienplaner.repository.EinsatzAbweichungRepository abweichungRepository,
+                        de.studienplaner.repository.LernplanModulRepository lernplanModulRepository,
+                        de.studienplaner.repository.ToDoRepository toDoRepository,
+                        de.studienplaner.repository.NotizRepository notizRepository) {
+        this.notizRepository = notizRepository;
+        this.erledigtRepository = erledigtRepository;
+        this.abweichungRepository = abweichungRepository;
+        this.lernplanModulRepository = lernplanModulRepository;
+        this.toDoRepository = toDoRepository;
         this.studiengangRepository = studiengangRepository;
         this.modulbereichRepository = modulbereichRepository;
         this.modulRepository = modulRepository;
@@ -90,9 +106,12 @@ public class ModulService {
 
     /** Alle Module eines Studiengangs, sortiert nach Regelsemester (ohne Angabe am Ende), dann Name. */
     public List<ModulZeile> alleModule(Long studiengangId) {
-        return modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
-                .map(this::zeile)
-                .toList();
+        return zeilen(modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId));
+    }
+
+    /** P5: die Zeilen schon geladener Module (der Klausur-Planer liest die Module einmal). */
+    List<ModulZeile> zeilen(List<Modul> module) {
+        return module.stream().map(this::zeile).toList();
     }
 
     /**
@@ -104,6 +123,24 @@ public class ModulService {
         List<Long> bereiche = BereichsReihenfolge.sortiert(modulbereichRepository.findByStudiengangId(studiengangId))
                 .stream().map(Modulbereich::getId).toList();
         return alleModule(studiengangId).stream().sorted(ModulReihenfolge.komparator(bereiche)).toList();
+    }
+
+    /** Runde 13 (P4): Filter „Dieses Semester“ der Modulseite: nur Module mit einem Versuch im aktuellen Semester ({@link #imSemester}). */
+    @Transactional(readOnly = true)
+    public List<ModulZeile> modulListe(Long studiengangId, boolean nurDiesesSemester) {
+        List<ModulZeile> alle = modulListe(studiengangId);
+        if (!nurDiesesSemester) {
+            return alle;
+        }
+        int aktuell = Math.max(1, studiengangRepository.findById(studiengangId).map(Studiengang::getAktuellesSemester).orElse(1));
+        java.util.Set<Long> ids = modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
+                .filter(m -> imSemester(m, aktuell)).map(Modul::getId).collect(java.util.stream.Collectors.toSet());
+        return alle.stream().filter(z -> ids.contains(z.id())).toList();
+    }
+
+    /** Runde 13 (P4): Die eine Regel für „Dieses Semester“ (Filter der Modulseite, Box im Menü): das Modul hat einen Versuch in diesem Semester. */
+    static boolean imSemester(Modul modul, int semester) {
+        return modul.getVersuche().stream().anyMatch(v -> v.getSemester() != null && v.getSemester() == semester);
     }
 
     /**
@@ -428,13 +465,45 @@ public class ModulService {
     }
 
     /**
+     * P3: Die offenen Lerneinheiten des Moduls (einzige Stelle der Regel): ab heute und kein Vorkommen abgehakt. Abgehakte und
+     * vergangene sind Verlauf.
+     */
+    List<de.studienplaner.model.Kalendereintrag> offeneLerneinheiten(Long modulId) {
+        LocalDate heute = heute();
+        List<de.studienplaner.model.Kalendereintrag> ab = kalenderRepository.findByModulId(modulId).stream()
+                .filter(e -> e.getArt() == de.studienplaner.model.KalenderArt.LERNEINHEIT && e.getStartdatum() != null
+                        && !e.getStartdatum().isBefore(heute)).toList();
+        // P5: die Markierungen aller Kandidaten mit einer Abfrage
+        java.util.Set<Long> erledigt = ab.isEmpty() ? java.util.Set.of() : erledigtRepository.findByEintragIdIn(
+                ab.stream().map(de.studienplaner.model.Kalendereintrag::getId).toList()).stream()
+                .map(de.studienplaner.model.AufgabeErledigt::getEintragId).collect(java.util.stream.Collectors.toSet());
+        return ab.stream().filter(e -> !erledigt.contains(e.getId())).toList();
+    }
+
+    /** P3: Anzahl für die Lösch-Rückfrage. */
+    public int offeneLerneinheitenAnzahl(Long modulId) {
+        return offeneLerneinheiten(modulId).size();
+    }
+
+    /**
      * Löscht ein Modul endgültig.
      *
      * @throws IllegalArgumentException wenn die Id fehlt oder unbekannt ist
      */
     public void modulLoeschen(Long modulId) {
         Modul modul = modulLaden(modulId);
-        // Kalendereinträge bleiben bestehen, verlieren aber den Modulbezug.
+        // P3: Offene Lerneinheiten gehen mit (wie KalenderService.eintragLoeschen; Arbeits-Tabellen betreffen Lerneinheiten nicht,
+        // abgehakte Vorkommen gibt es bei offenen nicht). Der Lern-Plan vergisst das Modul, To-dos und Notizen verlieren den Verweis.
+        for (de.studienplaner.model.Kalendereintrag offen : offeneLerneinheiten(modulId)) {
+            abweichungRepository.deleteByEintragId(offen.getId());
+            kalenderRepository.delete(offen);
+        }
+        lernplanModulRepository.deleteAll(lernplanModulRepository.findByModulId(modulId));
+        toDoRepository.findByStudiengangId(modul.getStudiengang().getId()).stream().filter(t -> modulId.equals(t.getModulId()))
+                .forEach(t -> t.setModulId(null));
+        notizRepository.findByStudiengangId(modul.getStudiengang().getId()).stream().filter(n -> modulId.equals(n.getModulId()))
+                .forEach(n -> n.setModulId(null));
+        // Übrige Kalendereinträge (auch erledigte Lerneinheiten) bleiben bestehen, verlieren aber den Modulbezug.
         kalenderRepository.findByModulId(modulId).forEach(eintrag -> eintrag.setModul(null));
         // Ist das Modul Voraussetzung anderer Module, verschwindet es aus deren Gruppen (leere Gruppen fallen weg).
         for (Modul anderes : modul.getStudiengang().getModule()) {
@@ -570,12 +639,11 @@ public class ModulService {
         java.util.Set<Long> bestanden = new java.util.HashSet<>();
         Map<Long, Integer> frueh = new java.util.HashMap<>();
         Map<Long, Integer> cp = new java.util.HashMap<>();
-        int erreicht = studiengang.getErreichteCp();
+        int erreicht = StatistikService.erreichteLp(studiengang); // P2: eine Rechnung für erreichte LP
         for (Modul m : studiengang.getModule()) {
             cp.put(m.getId(), m.getCreditPoints());
             if (m.getStatus() == ModulStatus.BESTANDEN) {
                 bestanden.add(m.getId());
-                erreicht += m.getCreditPoints();
             } else {
                 m.getGeplanteVersuche().stream().map(Versuch::getSemester).min(Integer::compare)
                         .ifPresent(s -> frueh.put(m.getId(), s));
@@ -647,7 +715,7 @@ public class ModulService {
                 continue;
             }
             Semesterlage lage = m.getSemesterTyp();
-            if (!lage.istUneingeschraenkt() && m.getStudiengang().semesterlage(semester) != lage) {
+            if (!lage.istUneingeschraenkt() && semesterlage(m, semester) != lage) {
                 continue;
             }
             Modulbereich b = m.getModulbereich();
@@ -1687,8 +1755,7 @@ public class ModulService {
                 .filter(Objects::nonNull)
                 .mapToInt(Integer::intValue)
                 .max().orElse(0);
-        int bis = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstes,
-                Math.max(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester())));
+        int bis = SemesterListeText.letztes(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester(), hoechstes); // P2
         List<Integer> semester = new ArrayList<>();
         for (int n = 1; n <= bis; n++) {
             semester.add(n);
@@ -1799,9 +1866,14 @@ public class ModulService {
         pruefeSemesterlage(modul, semester);
     }
 
+    /** P2: Lage eines Fachsemesters im Profil des Moduls, aus {@link SemesterDatum#lage} (wie der Semestername). */
+    private Semesterlage semesterlage(Modul modul, int semester) {
+        return SemesterDatum.lage(semester, modul.getStudiengang().getAktuellesSemester(), heute());
+    }
+
     /**
      * Ein Nur-SoSe- bzw. Nur-WiSe-Modul darf nur in ein passendes Semester.
-     * Die Lage des Ziel-Semesters berechnet der Studiengang aus dem 1. Fachsemester.
+     * Die Lage des Ziel-Semesters kommt aus {@link SemesterDatum#lage} (P2: dieselbe Quelle wie der Semestername).
      */
     private void pruefeSemesterlage(Modul modul, int semester) {
         Semesterlage modulLage = modul.getSemesterTyp();
@@ -1809,7 +1881,7 @@ public class ModulService {
             return; // in jedem Semester erlaubt (auch "Unbekannt")
         }
         // Innerhalb der Transaktion dürfen wir den (LAZY geladenen) Studiengang lesen.
-        Semesterlage zielLage = modul.getStudiengang().semesterlage(semester);
+        Semesterlage zielLage = semesterlage(modul, semester);
         if (zielLage != modulLage) {
             throw new IllegalArgumentException("Das Modul wird nur im " + modulLage.getLangname()
                     + " angeboten, " + semName(modul, semester) + " ist ein " + zielLage.getLangname() + ".");
@@ -1944,7 +2016,7 @@ public class ModulService {
                 if (versuch.getSemester() == null || versuch.getSemester() != semester) {
                     continue;
                 }
-                int nummer = i + 1;
+                int nummer = FehlversuchService.versuchNummer(modul, versuch); // P2: eine Nummer
                 // Nur ein eingeplanter Versuch kann "der letzte mögliche" sein (Warnfarbe im Planer).
                 boolean letzter = versuch.getErgebnis() == Versuchsergebnis.GEPLANT
                         && nummer >= modul.getMaxVersuche();
@@ -2111,7 +2183,12 @@ public class ModulService {
      */
     @Transactional(readOnly = true)
     public List<ModulZeile> nichtEingeplant(Long studiengangId) {
-        return modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId).stream()
+        return nichtEingeplant(modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId));
+    }
+
+    /** P5: wie oben aus schon geladenen Modulen. */
+    List<ModulZeile> nichtEingeplant(List<Modul> module) {
+        return module.stream()
                 .filter(m -> m.getStatus() != ModulStatus.BESTANDEN
                         && m.getGeplanteVersuche().isEmpty()
                         && !m.isVersucheAufgebraucht())

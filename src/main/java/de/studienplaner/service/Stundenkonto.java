@@ -135,6 +135,13 @@ public final class Stundenkonto {
         return tage <= 0 || tage == monat.lengthOfMonth() ? null : new Anteil((int) tage, monat.lengthOfMonth(), von, ende);
     }
 
+    /** P1: ein fester Monatsbetrag ist im ersten und letzten Monat anteilig wie das Soll ({@link #anteil}), HALF_UP auf zwei Stellen. */
+    public static BigDecimal anteilig(BigDecimal betrag, YearMonth monat, LocalDate beginn, LocalDate bis) {
+        Anteil a = betrag == null || monat == null ? null : anteil(monat, beginn, bis);
+        return a == null ? betrag : betrag.multiply(BigDecimal.valueOf(a.tage())).divide(BigDecimal.valueOf(a.monatsTage()), 2,
+                RoundingMode.HALF_UP);
+    }
+
     /**
      * Das Ergebnis.
      *

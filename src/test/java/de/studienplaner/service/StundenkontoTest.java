@@ -207,16 +207,6 @@ class StundenkontoTest {
                 .hasMessage("kein Minus");
     }
 
-    @Test
-    void sollStundenSindPflichtBeiDerBerechnungNachSollStunden() {
-        assertThat(JobProfilPflicht.grund("A", "B", true, "20,00", true, "")).isEqualTo("Gib zuerst vereinbarte Stunden ein.");
-        assertThat(JobProfilPflicht.grund("", "B", true, "", true, " "))
-                .isEqualTo("Gib zuerst Name, Betrag und vereinbarte Stunden ein.");
-        assertThat(JobProfilPflicht.grund("A", "B", true, "20,00", true, "16")).isNull();
-        // ohne diese Berechnung sind die Soll-Stunden freiwillig
-        assertThat(JobProfilPflicht.grund("A", "B", true, "20,00", false, "")).isNull();
-    }
-
     // ---------- Erklärung: Zeile mit Geplant, Konto, anteiliges Soll ----------
 
     @Test

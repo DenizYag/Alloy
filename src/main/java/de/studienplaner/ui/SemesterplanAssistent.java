@@ -470,12 +470,12 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
 
         Button wuerfeln = new Button(SemesterplanText.NEU_WUERFELN);
         wuerfeln.setTooltip(TooltipFabrik.geteilt(SemesterplanText.NEU_WUERFELN_TIPP));
-        wuerfeln.setOnAction(e -> neuWuerfeln());
         Button speichern = new Button(SemesterplanText.SPEICHERN);
         speichern.setOnAction(e -> speichern());
         Button aktivieren = new Button(SemesterplanText.AKTIVIEREN);
         aktivieren.getStyleClass().add("hauptknopf");
         aktivieren.setOnAction(e -> aktivieren());
+        wuerfeln.setOnAction(e -> neuWuerfelnImHintergrund(wuerfeln, List.of(wuerfeln, speichern, aktivieren)));
         HBox knoepfe = new HBox(8, wuerfeln, speichern, aktivieren);
 
         VBox rechts = new VBox(8, Formularbausteine.abschnittskopf("Gewählte Module"), modulListe(), hinzufuegen(), knoepfe);
@@ -694,7 +694,35 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
     void neuWuerfeln() {
         gesehen.add(SemesterplanVerteiler.signatur(SemesterplanService.wahl(d)));
         d.startwert = d.startwert + 1;
-        SemesterplanVerteiler.Ergebnis neu = service.planen(profilId, d, d.startwert, gesehen);
+        gewuerfelt(service.planen(profilId, d, d.startwert, gesehen));
+    }
+
+    /**
+     * P5: „Neu würfeln“ per Knopf: Der Verteiler sucht bis {@link SemesterplanVerteiler#ZEITLIMIT_MS} ms, darum im Hintergrund (auf einer Kopie der Daten);
+     * die Knöpfe sind solange gesperrt, das Ergebnis kommt auf dem Oberflächen-Thread an.
+     */
+    private void neuWuerfelnImHintergrund(Button knopf, List<Button> sperren) {
+        gesehen.add(SemesterplanVerteiler.signatur(SemesterplanService.wahl(d)));
+        d.startwert = d.startwert + 1;
+        SemesterplanDaten kopie = d.kopie();
+        Set<String> vermeiden = Set.copyOf(gesehen);
+        long startwert = d.startwert;
+        String stand = d.alsText(); // P6: ändert sich der Entwurf in der Zwischenzeit, gilt das Ergebnis nicht mehr
+        sperren.forEach(k -> k.setDisable(true));
+        HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> service.planen(profilId, kopie, startwert, vermeiden), neu -> {
+            sperren.forEach(k -> k.setDisable(false));
+            if (HintergrundArbeit.nochAktuell(this, stand, d.alsText())) {
+                gewuerfelt(neu);
+            } else {
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, SemesterplanText.NEU_WUERFELN_VERWORFEN); // P7: nicht stumm
+            }
+        }, fehler -> {
+            sperren.forEach(k -> k.setDisable(false));
+            FehlerKonzept.amKnopf(SemesterplanText.NEU_WUERFELN_FEHLER, knopf);
+        });
+    }
+
+    private void gewuerfelt(SemesterplanVerteiler.Ergebnis neu) {
         if (!neu.gefunden()) {
             Statusband.zeigen(MeldungBox.Typ.WARNUNG, neu.grund());
             return;

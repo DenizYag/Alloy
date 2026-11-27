@@ -70,6 +70,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private final ComboBox<String> kategorie = new ComboBox<>();
     private final TextField notiz = new TextField();
     private final SchalterZelle monatlich = new SchalterZelle("Monatlich wiederkehrend");
+    /** P7: „Läuft bis“ (letzter Monat, optional), nur bei „Monatlich wiederkehrend“ sichtbar. */
+    private final DatePicker laeuftBis = new DatePicker();
     private final ComboBox<String> konto = new ComboBox<>();
     private final ComboBox<FinanzMuster.Spanne> spanne = new ComboBox<>();
     private final ComboBox<String> filter = new ComboBox<>();
@@ -88,14 +90,13 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     FinanzAnsicht(LebenService dienst, Long profilId) {
         this.dienst = dienst;
         this.profilId = profilId;
-        // alte Kontoauszüge: die Seite öffnet beim Monat der neuesten Buchung, nicht bei einem leeren heutigen Monat
-        this.monat = YearMonth.from(FinanzMuster.stand(dienst.buchungen(profilId), dienst.heute()));
+        // alte Kontoauszüge: die Seite öffnet beim Monat der neuesten Buchung (monat null: das erste neuLaden holt ihn aus finanzseite)
         setPadding(new Insets(15));
         konto.setOnAction(e -> neuLaden());
         konto.setTooltip(TooltipFabrik.geteilt("Zeigt nur die Buchungen dieses Kontos; neue Einträge kommen in das gewählte Konto."));
         kontenLaden(null);
         importKnopf = new Ablagefeld("KONTOAUSZUG IMPORTIEREN", LifestyleImporte.KONTO_FORMATE, LifestyleImporte.KONTO_ENDUNGEN, this::importieren,
-                dateien -> importieren(dateien, this::kontoFragen));
+                this::importierenImHintergrund);
         javafx.scene.control.Tooltip.install(importKnopf, TooltipFabrik.neu("PDF oder CSV aus dem Online-Banking, auch mehrere.\nNichts kommt doppelt."));
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
@@ -106,7 +107,10 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         Button konten = new Button(Symbole.EINSTELLUNGEN + " Konten");
         konten.setTooltip(TooltipFabrik.neu("Eigene Konten und IBAN-Teil"));
         konten.setOnAction(e -> KontenFenster.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, this::neuLaden));
-        HBox oben = new HBox(8, LebenBausteine.kopf("Finanzen", null), luecke, konto, kontoWeg, konten);
+        Button budgets = new Button("Budgets");
+        budgets.setTooltip(TooltipFabrik.neu("Monatsbudget je Ausgaben-Kategorie"));
+        budgets.setOnAction(e -> BudgetFenster.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, this::neuLaden));
+        HBox oben = new HBox(8, LebenBausteine.kopf("Finanzen", null), luecke, konto, kontoWeg, budgets, konten);
         oben.setAlignment(Pos.TOP_LEFT);
         setTop(oben);
         setCenter(links);
@@ -145,9 +149,15 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
         auszuege.setMinHeight(0);
+        KalenderFormular.datumFeldEinrichten(laeuftBis);
+        Formularbausteine.optional(laeuftBis, "Letzter Monat, in dem die Zahlung noch kommt (z. B. Abo gekündigt). Leer: ohne Ende.");
+        VBox bisFeld = KalenderFormular.feld("Läuft bis", laeuftBis);
+        bisFeld.visibleProperty().bind(monatlich.selectedProperty());
+        bisFeld.managedProperty().bind(monatlich.selectedProperty());
+        VonBisFelder.datumsPaar(datum, laeuftBis, "Datum", "Läuft bis", monatlich::isSelected);
         VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), new HBox(4, ausgabe, einnahme), KalenderFormular.feld("Datum", datum),
                 KalenderFormular.feld("Betrag (€)", betrag), KalenderFormular.feld("Empfänger und Zweck", notiz),
-                KalenderFormular.feld("Kategorie", kategorie), monatlich, knoepfe, Formularbausteine.abschnittskopf("Zuletzt importierte Auszüge"),
+                KalenderFormular.feld("Kategorie", kategorie), monatlich, bisFeld, knoepfe, Formularbausteine.abschnittskopf("Zuletzt importierte Auszüge"),
                 auszuege);
         box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         box.setMinWidth(LebenBausteine.RECHTS_BREITE);
@@ -308,7 +318,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             super.updateItem(wert, leer);
             Buchung b = leer || getTableRow() == null ? null : getTableRow().getItem();
             setText(b == null ? null : wert);
-            setTooltip(b == null ? null : TooltipFabrik.neu(text(b) + (b.monatlich() ? "\n↻ wiederholt sich jeden Monat" : "")
+            setTooltip(b == null ? null : TooltipFabrik.neu(text(b) + (b.monatlich() ? "\n↻ wiederholt sich jeden Monat"
+                    + (b.monatlichBis() == null ? "" : " bis " + de.studienplaner.service.ArbeitRechnung.monatText(YearMonth.from(b.monatlichBis()))) : "")
                     + (FinanzKategorien.zaehlt(b) ? "" : "\n" + Symbole.UMBUCHUNG + " Umbuchung oder Sparen: zählt nicht als Einnahme oder Ausgabe")));
         }
     }
@@ -364,10 +375,14 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     }
 
     private BigDecimal wert() {
-        String t = betrag.getText() == null ? "" : betrag.getText().strip().replace(".", "").replace(',', '.');
+        return wert(betrag.getText());
+    }
+
+    // P1: die gemeinsame Betrags-Regel („12.50“ sind 12,50 €); leer oder unlesbar = null
+    static BigDecimal wert(String text) {
         try {
-            return t.isEmpty() ? null : new BigDecimal(t);
-        } catch (NumberFormatException keineZahl) {
+            return de.studienplaner.service.ArbeitRechnung.betragLesen(text);
+        } catch (IllegalArgumentException keinBetrag) {
             return null;
         }
     }
@@ -397,7 +412,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         }
         try {
             dienst.buchungSpeichern(profilId, bearbeitet, datum.getValue(), wert(), einnahme.isSelected(), kategorieText(), notiz.getText(),
-                    monatlich.isSelected(), kontoGewaehlt());
+                    monatlich.isSelected(), kontoGewaehlt(), VonBisFelder.datum(laeuftBis));
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amKnopf(falsch.getMessage(), speichern);
             return false;
@@ -416,6 +431,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         kategorie.setValue(null);
         kategorie.getEditor().clear();
         monatlich.setSelected(false);
+        KalenderFormular.datumSetzen(laeuftBis, null);
         ausgabe.setSelected(true);
         datum.setValue(dienst.heute());
         ausgang = stand();
@@ -431,6 +447,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             kategorie.getEditor().setText(echt.rubrik());
             notiz.setText(echt.notiz() == null ? "" : echt.notiz());
             monatlich.setSelected(echt.monatlich());
+            KalenderFormular.datumSetzen(laeuftBis, echt.monatlichBis());
             (echt.einnahme() ? einnahme : ausgabe).setSelected(true);
             ausgang = stand();
         });
@@ -450,7 +467,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
 
     private String stand() {
         String k = kategorie.getEditor().getText() == null ? "" : kategorie.getEditor().getText();
-        return datum.getValue() + "|" + betrag.getText() + "|" + k + "|" + notiz.getText() + "|" + monatlich.isSelected() + "|" + einnahme.isSelected();
+        return datum.getValue() + "|" + betrag.getText() + "|" + k + "|" + notiz.getText() + "|" + monatlich.isSelected() + "|" + einnahme.isSelected()
+                + "|" + (monatlich.isSelected() ? laeuftBis.getEditor().getText() : "");
     }
 
     boolean hatAenderungen() {
@@ -498,14 +516,43 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     void importieren() {
         List<java.io.File> dateien = LifestyleImporte.waehlen(this, "Kontoauszüge wählen", "Kontoauszug (PDF oder CSV)", LifestyleImporte.KONTO_ENDUNGEN);
         if (!dateien.isEmpty()) {
-            importieren(dateien, this::kontoFragen);
+            importierenImHintergrund(dateien);
         }
+    }
+
+    /**
+     * P5: Lesen (ein PDF kann dauern) im Hintergrund, das Feld ist solange gesperrt; die Frage nach dem Konto und das Übernehmen kommen danach auf dem
+     * Oberflächen-Thread.
+     */
+    private void importierenImHintergrund(List<java.io.File> dateien) {
+        importKnopf.beschaeftigt(true);
+        javafx.scene.Node seite = HintergrundArbeit.seite(this); // P7: ein Reiterwechsel in Finanzen verwirft nichts
+        HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> LifestyleImporte.kontoauszugLesenFuerHintergrund(dateien), gelesen -> {
+            importKnopf.beschaeftigt(false);
+            if (!HintergrundArbeit.nochAufSeite(seite)) {
+                // P6/P7: die ganze Seite wurde verlassen; nichts wird gefragt oder übernommen
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, de.studienplaner.service.ImportText.KONTOAUSZUG_SEITE_VERLASSEN);
+                return;
+            }
+            if (gelesen.fehler() != null) {
+                FehlerKonzept.amKnopf(gelesen.fehler(), importKnopf);
+            } else {
+                uebernehmen(() -> LifestyleImporte.kontoauszugUebernehmen(dienst, profilId, gelesen.ergebnis(), this::kontoFragen));
+            }
+        }, fehler -> {
+            importKnopf.beschaeftigt(false);
+            FehlerKonzept.amKnopf(de.studienplaner.service.FehlerText.KONTOAUSZUG_UNLESBAR, importKnopf);
+        });
     }
 
     /** @param kontoWahl fragt nach dem Konto (Anzahl und Zeitraum stehen dabei); leer = abgebrochen */
     void importieren(List<java.io.File> dateien, java.util.function.Function<String, java.util.Optional<String>> kontoWahl) {
+        uebernehmen(() -> LifestyleImporte.kontoauszug(dienst, profilId, dateien, kontoWahl));
+    }
+
+    private void uebernehmen(java.util.function.Supplier<java.util.Optional<LifestyleImporte.Konto>> ablauf) {
         try {
-            LifestyleImporte.kontoauszug(dienst, profilId, dateien, kontoWahl).ifPresent(k -> {
+            ablauf.get().ifPresent(k -> {
                 Statusband.zeigen(MeldungBox.Typ.ERFOLG, k.meldung());
                 monat = YearMonth.from(k.bis());
                 spanne.setValue(FinanzMuster.Spanne.MONAT);
@@ -537,10 +584,12 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     }
 
     void neuLaden() {
-        KategorieFarbe.zuordnen(dienst.kategorieFarben(profilId));
-        List<Buchung> alle = dienst.buchungen(profilId, kontoGewaehlt());
+        LebenService.Finanzseite seite = dienst.finanzseite(profilId, kontoGewaehlt(), monat); // P5: ein Lesen der Buchungen statt drei
+        monat = seite.monat();
+        KategorieFarbe.zuordnen(seite.kategorieFarben());
+        List<Buchung> alle = seite.buchungen();
         laedt = true;
-        kategorien = dienst.kategorien(profilId);
+        kategorien = seite.kategorien();
         if (!kategorie.getItems().equals(kategorien)) {
             String text = kategorie.getEditor().getText();
             kategorie.getItems().setAll(kategorien);
@@ -575,8 +624,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         String vergleich = "";
         String vergleichKlasse = null;
         FinanzMuster.Schnitt vorher = FinanzMuster.schnitt(alle, monat, 3);
-        if (sp == FinanzMuster.Spanne.MONAT && vorher.monate() > 0 && vorher.ausgaben().signum() > 0) {
-            double prozent = (m.ausgaben().doubleValue() - vorher.ausgaben().doubleValue()) * 100 / vorher.ausgaben().doubleValue();
+        Double prozent = sp == FinanzMuster.Spanne.MONAT && vorher.monate() > 0 ? LebenRechnung.abweichungProzent(m.ausgaben(), vorher.ausgaben()) : null;
+        if (prozent != null) {
             vergleich = (prozent > 0 ? "▲ +" : prozent < 0 ? "▼ −" : "± ") + LebenRechnung.zahl(Math.abs(prozent), 0) + " % zum Schnitt ("
                     + LebenRechnung.euro(vorher.ausgaben(), false) + ")";
             vergleichKlasse = prozent > 5 ? "leben-minus" : prozent < -5 ? "leben-plus" : null;
@@ -587,7 +636,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         kacheln.add(LebenBausteine.kachel("Saldo", LebenRechnung.euro(m.saldo(), true), m.saldo().signum() >= 0 ? "▲ im Plus" : "▼ im Minus",
                 saldoKlasse, saldoKlasse));
         // Sparquote statt „Meiste Ausgaben“: ein Wert sagt, wie viel von den Einnahmen bleibt (die Kategorien stehen in Filter und Tabelle)
-        Double quote = m.einnahmen().signum() > 0 ? m.saldo().doubleValue() * 100 / m.einnahmen().doubleValue() : null;
+        Double quote = LebenRechnung.sparquote(m.einnahmen(), m.saldo());
         String quoteKlasse = quote == null || quote == 0 ? null : quote > 0 ? "leben-plus" : "leben-minus";
         VBox sparquote = LebenBausteine.kachel("Sparquote", quote == null ? "–" : (quote > 0 ? "+" : quote < 0 ? "−" : "") + LebenRechnung.zahl(Math.abs(quote), 0)
                 + " %", quote == null ? "ohne Einnahmen" : "der Einnahmen bleiben", quoteKlasse, quoteKlasse);
@@ -603,6 +652,9 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         fixSpalte.aktualisieren(zeigen);
         VBox.setVgrow(tabelle, Priority.ALWAYS);
         inhalt.getChildren().add(LebenBausteine.kachelReihe(kacheln));
+        if (sp == FinanzMuster.Spanne.MONAT) {
+            budgetZeile(seite.budgets()).ifPresent(inhalt.getChildren()::add);
+        }
         inhalt.getChildren().addAll(umbuchungVorschlaege());
         inhalt.getChildren().add(tabelle);
         if (f != null || !q.isEmpty()) {
@@ -611,7 +663,34 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         ausgang = stand();
     }
 
+    /**
+     * Budgets des Monats in einer Zeile (alle Konten): „Essen: 230,00 € von 250,00 €“, ab 90 % „(fast erreicht)“, darüber ⚠ in Rot. Leer ohne
+     * Budget; der Knopf „Budgets“ oben legt sie fest.
+     */
+    private java.util.Optional<javafx.scene.layout.FlowPane> budgetZeile(List<de.studienplaner.service.BudgetRechnung.Stand> stand) {
+        if (stand.isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        javafx.scene.layout.FlowPane zeile = new javafx.scene.layout.FlowPane(16, 4);
+        zeile.getChildren().add(Formularbausteine.beschriftung("Budget"));
+        for (de.studienplaner.service.BudgetRechnung.Stand s : stand) {
+            Label l = new Label(de.studienplaner.service.BudgetRechnung.text(s));
+            if (s.stufe() == de.studienplaner.service.BudgetRechnung.Stufe.UEBER) {
+                l.getStyleClass().add("leben-minus");
+            }
+            zeile.getChildren().add(l);
+        }
+        budgetZeileFuerTest = zeile;
+        return java.util.Optional.of(zeile);
+    }
+
     // ---------- Tests
+
+    private javafx.scene.layout.FlowPane budgetZeileFuerTest;
+
+    javafx.scene.layout.FlowPane budgetZeileFuerTest() {
+        return budgetZeileFuerTest;
+    }
 
     TableView<Buchung> tabelleFuerTest() {
         return tabelle;

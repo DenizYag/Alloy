@@ -12,6 +12,8 @@ public enum MenueSymbol {
     PROGNOSE("M3 3v18h18 M6 17l4-5 3 3 6-8 M15 7h4v4"),
     /** Kalender mit Wochenraster (Kästchen in Spalten). */
     SEMESTERPLANER("M3 4h18v17H3z M3 9h18 M9 9v12 M15 9v12 M7 2v4 M17 2v4"),
+    /** Runde 13 (P4): Stoppuhr mit Krone und Zeiger (Lern-Timer; die Uhr ohne Krone ist der Lern-Planer). */
+    TIMER("M12 7a7 7 0 1 0 0.01 0z M12 10v4l3 2 M10 2h4 M12 2v5"),
     /** Notizblock mit Zeilen. */
     NOTIZEN("M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h4"),
     /** Herz. */

@@ -118,23 +118,43 @@ final class LifestyleImporte {
      * @return leer, wenn abgebrochen
      */
     static Optional<Konto> kontoauszug(LebenService dienst, Long profilId, List<File> dateien, Function<String, Optional<String>> kontoWahl) {
+        return kontoauszugUebernehmen(dienst, profilId, kontoauszugLesen(dateien), kontoWahl);
+    }
+
+    /** P5: Ergebnis des Lesens im Hintergrund; ein Fehler kommt als Satz zurück, nicht als Ausnahme (die nennt die Datei und käme sonst ins Log). */
+    record Gelesen(KontoauszugLeser.Ergebnis ergebnis, String fehler) { }
+
+    /** P5: nur das Lesen (bei PDF langsam), für {@link HintergrundArbeit}; nichts wird gespeichert. */
+    static Gelesen kontoauszugLesenFuerHintergrund(List<File> dateien) {
+        try {
+            return new Gelesen(kontoauszugLesen(dateien), null);
+        } catch (IllegalArgumentException falsch) {
+            return new Gelesen(null, falsch.getMessage());
+        }
+    }
+
+    /** Liest und prüft die Kontoauszüge; ein Fehler als IllegalArgumentException mit einem Satz. */
+    private static KontoauszugLeser.Ergebnis kontoauszugLesen(List<File> dateien) {
         List<KontoauszugLeser.Ergebnis> teile = new ArrayList<>();
         for (File datei : dateien) {
             if (datei.length() > 20L * 1024 * 1024) {
-                throw new IllegalArgumentException("„" + datei.getName() + "“ ist größer als 20 MB.");
+                throw new IllegalArgumentException(de.studienplaner.service.FehlerText.KONTOAUSZUG_ZU_GROSS);
             }
             try {
                 teile.add(KontoauszugLeser.lesen(datei.getName(), java.nio.file.Files.readAllBytes(datei.toPath())));
             } catch (IOException nichtLesbar) {
-                throw new IllegalArgumentException("„" + datei.getName() + "“ ließ sich nicht lesen.");
-            } catch (IllegalArgumentException falsch) {
-                throw new IllegalArgumentException("„" + datei.getName() + "“: " + falsch.getMessage());
+                throw new IllegalArgumentException(de.studienplaner.service.FehlerText.KONTOAUSZUG_DATEI_UNLESBAR);
             }
         }
         KontoauszugLeser.Ergebnis e = KontoauszugLeser.zusammen(teile);
         KontoauszugLeser.fehler(e).ifPresent(f -> {
             throw new IllegalArgumentException(f);
         });
+        return e;
+    }
+
+    /** Fragt nach dem Konto und übernimmt die gelesenen Buchungen (Oberflächen-Thread: die Frage ist ein Dialog); leer, wenn abgebrochen. */
+    static Optional<Konto> kontoauszugUebernehmen(LebenService dienst, Long profilId, KontoauszugLeser.Ergebnis e, Function<String, Optional<String>> kontoWahl) {
         LocalDate von = e.buchungen().stream().map(KontoauszugLeser.Buchung::datum).min(LocalDate::compareTo).orElseThrow();
         LocalDate bis = e.buchungen().stream().map(KontoauszugLeser.Buchung::datum).max(LocalDate::compareTo).orElseThrow();
         Optional<String> ziel = kontoWahl.apply(e.buchungen().size() + " Buchungen vom " + TAG.format(von) + " bis " + TAG.format(bis) + ". In welches Konto?");

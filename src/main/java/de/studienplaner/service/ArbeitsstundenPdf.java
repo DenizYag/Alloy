@@ -225,7 +225,7 @@ public final class ArbeitsstundenPdf {
             float x = RAND;
             String dauer = ArbeitsstundenText.stunden(e.minuten()) + (e.ohneUhrzeit() ? " *" : "");
             String[] zellen = {ArbeitsstundenText.datum(e.datum()), ArbeitsstundenText.wochentag(e.datum()),
-                    ArbeitsstundenText.uhrzeit(e.beginn()), ArbeitsstundenText.uhrzeit(e.ende()), dauer};
+                    ArbeitsstundenText.uhrzeit(e.beginn()), ArbeitsstundenText.ende(e.beginn(), e.ende()), dauer};
             for (int i = 0; i < zellen.length; i++) {
                 zelle(zellen[i], normal, x, breiten[i], basis, i == 4);
                 x += breiten[i];

@@ -234,7 +234,7 @@ class KalenderSucheUiTest {
         fx(() -> {
             TagesBox karte = new TagesBox(kalender, p.getId(), tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService));
             karte.ueberfaelligSetzen(() -> nachholen.ueberfaelligeZeilen(p.getId()));
-            LernfortschrittBox box = new LernfortschrittBox(nachholen, p.getId(), () -> { }, () -> { });
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { }); // Runde 13 (P4): neue Box
             VBox menue = new VBox(12, karte, box);
             SeitenPruefung.pruefe("Karte Heute und Box mit Überfälligem", menue);
             assertThat(SeitenPruefung.gekuerzt(menue)).as("nichts abgeschnitten").isEmpty();

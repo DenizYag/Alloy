@@ -59,7 +59,25 @@ public final class FinanzPrognose {
      */
     public record Sparergebnis(Optional<Integer> monate, double eingezahlt, double ertrag, List<Double> verlauf) { }
 
+    /** P6: Summen der Kredite für die Kacheln: Raten im Monat, Zinsen im laufenden Monat, Restschuld heute. */
+    public record KreditSummen(double raten, double zinsenImMonat, double restschuld) { }
+
     private FinanzPrognose() {
+    }
+
+    public static KreditSummen summen(List<Kredit> kredite) {
+        return new KreditSummen(kredite.stream().mapToDouble(Kredit::rate).sum(), kredite.stream().mapToDouble(Kredit::zinsenImMonat).sum(),
+                kredite.stream().mapToDouble(Kredit::restschuld).sum());
+    }
+
+    /** P6: Sparrate aller Pläne im Monat. */
+    public static double sparrate(List<Sparplan> plaene) {
+        return plaene.stream().mapToDouble(Sparplan::rate).sum();
+    }
+
+    /** P6: Summe der Ziele; Pläne ohne Ziel zählen nicht. */
+    public static double zielSumme(List<Sparplan> plaene) {
+        return plaene.stream().map(Sparplan::ziel).filter(java.util.Objects::nonNull).mapToDouble(Double::doubleValue).sum();
     }
 
     // ---------- Kredite

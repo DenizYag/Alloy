@@ -215,7 +215,7 @@ public class ProfilMenue extends StackPane {
 
     /** Dünner Balken (6 px hoch, 280 px breit) für die erreichten CP. */
     private static Node fortschrittsbalken(int erreicht, int gesamt) {
-        double anteil = gesamt <= 0 ? 0 : Math.max(0, Math.min(1, erreicht / (double) gesamt));
+        double anteil = Math.max(0, de.studienplaner.service.StatistikService.fortschritt(erreicht, gesamt) / 100);
         Region fuellung = new Region();
         fuellung.setMinHeight(6);
         fuellung.setPrefHeight(6);

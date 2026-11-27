@@ -285,6 +285,16 @@ public class ModulbereichService {
         return bereinigterName;
     }
 
+    /** P6: Summe der nötigen LP aller Bereiche (Infozeile „verplant“). */
+    public static int mindestSumme(List<Modulbereich> bereiche) {
+        return bereiche.stream().mapToInt(Modulbereich::getMindestCp).sum();
+    }
+
+    /** P6: was von den Gesamt-LP noch nicht verplant ist; nie negativ. */
+    public static int nochFrei(int gesamt, int verplant) {
+        return Math.max(0, gesamt - verplant);
+    }
+
     /** Vergleicht über die Id: Zwei Objekte mit derselben Id sind derselbe Datensatz. */
     private static boolean istDerselbe(Modulbereich bereich, Modulbereich ausgenommen) {
         return ausgenommen != null && Objects.equals(bereich.getId(), ausgenommen.getId());

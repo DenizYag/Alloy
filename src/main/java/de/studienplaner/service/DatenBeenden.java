@@ -79,8 +79,9 @@ public final class DatenBeenden {
                             .ifPresent(datei -> DatenExport.standNotieren(datei, stand.get())); // Begleitdatei: was der Export enthalten muss
                 });
             }
-        } catch (RuntimeException ignorieren) {
-            // Das Beenden darf nie am Export scheitern.
+        } catch (RuntimeException exportFehler) {
+            // Das Beenden darf nie am Export scheitern; P6: nicht still, ins Log nur die Klasse (die Meldung kann Pfade oder Daten enthalten)
+            org.slf4j.LoggerFactory.getLogger(DatenBeenden.class).warn("Export beim Beenden fehlgeschlagen: {}", exportFehler.getClass().getName());
         }
         try {
             schliessen.run();

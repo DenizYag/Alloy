@@ -17,8 +17,7 @@ final class LernTimerSeite extends BorderPane {
         setPadding(new Insets(15));
         karte = new TimerKarte(steuerung, profil);
         karte.setMaxWidth(520);
-        Label erklaerung = Formularbausteine.grauerText("Gespeicherte Lernzeit steht als erledigte Lerneinheit im Kalender und zählt im Lernfortschritt des Moduls."
-                + " Pausen zählen nicht.");
+        Label erklaerung = Formularbausteine.grauerText(ProduktivText.TIMER_ERKLAERUNG);
         erklaerung.setWrapText(true);
         erklaerung.setMaxWidth(520);
         karte.getStyleClass().add("timer-flaeche");

@@ -242,6 +242,7 @@ class Nachbesserung3UiTest {
 
     @Test
     void dieKarteHeuteZeigtUeberfaelligesDieBoxZaehltBeideUndEinHakenAktualisiertSofort() throws Exception {
+        fx(() -> { Fortschrittsmelder.zuruecksetzenFuerTest(); return null; }); // Anzeigen früherer Tests (geschlossener Kontext) abmelden
         Studiengang p = profil();
         Long modul = modulMitPruefung(p, "Beispielmodul Heute");
         blatt(p, modul, "Blatt Eins", 3);
@@ -251,21 +252,23 @@ class Nachbesserung3UiTest {
         fx(() -> {
             TagesBox karte = new TagesBox(kalender, p.getId(), tag -> { }, termin -> { }, new KachelSymbole(kalender, jobService));
             karte.ueberfaelligSetzen(() -> nachholen.ueberfaelligeZeilen(p.getId()));
-            LernfortschrittBox box = new LernfortschrittBox(nachholen, p.getId(), () -> { }, () -> { });
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { }); // Runde 13 (P4): neue Box
             VBox huelle = new VBox(karte, box);
             szene(huelle);
 
             List<String> kartenTexte = texte(karte.eintraegeFuerTest());
             assertThat(kartenTexte.get(0)).as("Abschnitt Überfällig steht oben").isEqualTo(LernHeuteText.UEBERFAELLIG_TITEL);
             assertThat(kartenTexte).contains("Blatt Eins", "Wiederholung Alpha");
-            assertThat(box.texteFuerTest()).contains("⚠ 2 überfällig");
-            assertThat(box.nachholenLinkFuerTest()).as("Nachholen gibt es, weil eine Lerneinheit überfällig ist").isNotNull();
+            // Runde 13 (P4): Überfälliges steht im Menü nur in der Karte „Heute“, die Box zählt es nicht mehr
+            assertThat(nachholen.ueberfaellige(p.getId())).hasSize(2);
+            assertThat(box.texteFuerTest()).noneMatch(t -> t.startsWith("⚠"));
 
             kalender.erledigtSetzen(blatt.eintragId(), blatt.ursprungStart(), true); // abhaken, dann melden wie der Haken der Karte
             Fortschrittsmelder.melden();
 
             assertThat(texte(karte.eintraegeFuerTest())).as("das Blatt ist aus dem Abschnitt weg").doesNotContain("Blatt Eins").contains("Wiederholung Alpha");
-            assertThat(box.texteFuerTest()).contains("⚠ 1 überfällig");
+            assertThat(nachholen.ueberfaellige(p.getId())).hasSize(1); // Runde 13 (P4): statt der Zahl in der Box
+            huelle.getChildren().clear(); // Runde 13 (P4): Box und Karte abmelden, die Box liest ihr Profil bei jeder Meldung
             return null;
         });
     }

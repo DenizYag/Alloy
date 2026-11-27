@@ -90,13 +90,14 @@ class JobServiceArbeitsstundenTest {
     }
 
     @Test
-    void einsatzUeberMitternachtGibtEsInDerAppNicht() {
-        // Die App lässt kein Ende vor dem Beginn zu; so kann kein Einsatz über Mitternacht im PDF landen.
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.terminAnlegen(profilId, new TerminEingabe(kellner.id(), null,
-                LocalDate.of(2026, 10, 3), LocalTime.of(22, 0), LocalTime.of(2, 0), null, false, null, null, null, null)))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThat(service.arbeitsstundenEinsaetze(profilId, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), JobFilter.ALLE))
-                .isEmpty();
+    void einsatzUeberMitternachtZaehltAmStarttag() {
+        // Runde 13 (P7, Nachtschicht freigegeben): Ende vor Beginn = Folgetag; der Einsatz steht einmal am Starttag mit 4 h im PDF.
+        service.terminAnlegen(profilId, new TerminEingabe(kellner.id(), null,
+                LocalDate.of(2026, 10, 3), LocalTime.of(22, 0), LocalTime.of(2, 0), null, false, null, null, null, null));
+        List<ArbeitsstundenEinsatz> liste = service.arbeitsstundenEinsaetze(profilId, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31),
+                JobFilter.ALLE);
+        assertThat(liste).hasSize(1);
+        assertThat(liste.get(0).minuten()).isEqualTo(240);
     }
 
     /** In der Nacht zur Zeitumstellung (So 25.10.2026, 3 Uhr zurück auf 2 Uhr) zählt die Uhrzeitdifferenz, wie auf der Arbeitsseite. */

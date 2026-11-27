@@ -6,6 +6,7 @@ import de.studienplaner.service.JobFilter;
 import de.studienplaner.service.JobService.JobZeile;
 import de.studienplaner.service.JobService.KontoGruppe;
 import de.studienplaner.service.Kuerzung;
+import de.studienplaner.service.LohnAbgleich;
 import de.studienplaner.service.JobStatistik;
 import de.studienplaner.service.MonatsStatistik;
 import de.studienplaner.service.Stundenkonto;
@@ -100,6 +101,15 @@ final class TrackerStatistikFelder {
     static final int MAX_WOCHENZEILEN = 3;
 
     static VBox monat(MonatsStatistik s, JobFilter filter, String filterName, List<KontoGruppe> konten) {
+        return monat(s, filter, filterName, konten, List.of(), e -> { });
+    }
+
+    /**
+     * Wie oben; unter „Erhalten“ je gefundenem Lohneingang „Eingang laut Konto …“ und die Abweichung zum Soll (+/−), bei einem Gehalt, das noch
+     * nicht Erhalten ist, der Link „Als erhalten markieren“ ({@code markieren}). Ohne sichtbare Finanzen ist {@code eingaenge} leer.
+     */
+    static VBox monat(MonatsStatistik s, JobFilter filter, String filterName, List<KontoGruppe> konten,
+                      List<LohnAbgleich.Eingang> eingaenge, Consumer<LohnAbgleich.Eingang> markieren) {
         VBox box = TrackerRechts.rahmen();
         box.setSpacing(2); // kompakt: Die Statistik soll bei 1280 x 820 nie scrollen müssen
         Label titel = new Label(ArbeitRechnung.monatText(s.monat()));
@@ -143,6 +153,9 @@ final class TrackerStatistikFelder {
                 "wert-offen", StatusText.OFFEN_HINWEIS));
         box.getChildren().add(statusZeile(new Node[] {StatusSymbol.iconMitHinweis(ArbeitStatus.ERHALTEN, 14)}, "Erhalten",
                 ArbeitRechnung.geld(s.erhalten()), "wert-erhalten"));
+        for (LohnAbgleich.Eingang e : eingaenge) {
+            box.getChildren().addAll(eingangZeilen(e, filter.art() == JobFilter.Art.ALLE, markieren));
+        }
         // Einsätze ohne Job-Profil (Altbestand): Ihr Verdienst lässt sich nicht berechnen.
         if (s.einsaetzeOhneTaetigkeit() > 0) {
             Label ohne = new Label("Ohne Job-Profil: Verdienst nicht berechenbar");
@@ -155,6 +168,29 @@ final class TrackerStatistikFelder {
         box.getChildren().add(TrackerRechts.zeile("Gesamt für " + ArbeitRechnung.monatName(s.monat().getMonth()),
                 ArbeitRechnung.geld(s.gesamt()), null, null, true));
         return box;
+    }
+
+    /** Zwei Zeilen je Lohneingang: Datum und Betrag, darunter die Abweichung (Vorzeichen und Farbe) und gegebenenfalls der Link. */
+    private static List<Node> eingangZeilen(LohnAbgleich.Eingang e, boolean mitName, Consumer<LohnAbgleich.Eingang> markieren) {
+        Label eingang = new Label(LohnAbgleich.eingangText(mitName ? e.jobName() : null, e.datum(), e.betrag()));
+        eingang.setWrapText(true);
+        eingang.setMinHeight(Region.USE_PREF_SIZE);
+        Label abweichung = new Label(LohnAbgleich.abweichungText(e.abweichung()));
+        abweichung.setMinWidth(Region.USE_PREF_SIZE);
+        if (e.abweichung().signum() != 0) {
+            abweichung.getStyleClass().add(e.abweichung().signum() > 0 ? "leben-plus" : "leben-minus");
+        }
+        Region platz = new Region();
+        HBox.setHgrow(platz, Priority.ALWAYS);
+        HBox zweite = new HBox(6, abweichung, platz);
+        zweite.setAlignment(Pos.CENTER_LEFT);
+        if (e.markierbar()) {
+            javafx.scene.control.Hyperlink link = HilfeLink.aktion(LohnAbgleich.ALS_ERHALTEN, () -> markieren.accept(e));
+            link.setTooltip(TooltipFabrik.geteilt(LohnAbgleich.ALS_ERHALTEN_TIPP));
+            link.setMinWidth(Region.USE_PREF_SIZE);
+            zweite.getChildren().add(link);
+        }
+        return List.of(eingang, zweite);
     }
 
     /** Eine Zeile der Liste "Ø Arbeitszeit pro Woche" (eingerückt, bricht nie ab; {@code tooltip} null = keiner). */

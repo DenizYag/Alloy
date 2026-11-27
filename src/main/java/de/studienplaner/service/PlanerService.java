@@ -4,7 +4,6 @@ import de.studienplaner.model.Modul;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuch;
-import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.ModulRepository;
 import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.stereotype.Service;
@@ -43,7 +42,7 @@ public class PlanerService {
      *   <li>Anerkannt: Bestanden = Startwert des Profils plus CP der anerkannten Module (bestanden und
      *       nachgetragen oder ohne Semester beim bestandenen Versuch); Eingeplant leer.</li>
      *   <li>Nicht eingeplant: beide Spalten leer.</li>
-     *   <li>Wurzel: Eingeplant = Summe aller Semester, Bestanden = erreichte CP laut Statistik,
+     *   <li>Wurzel: Eingeplant = CP jedes eingeplanten Moduls einmal (P2), Bestanden = erreichte CP laut Statistik,
      *       Warnungen = alle Warnungen aller Semester.</li>
      * </ul>
      */
@@ -54,6 +53,14 @@ public class PlanerService {
 
     @Transactional(readOnly = true)
     public List<PlanerKnoten> knoten(Long studiengangId) {
+        return daten(studiengangId).knoten();
+    }
+
+    /** P5: alles, was der Klausur-Planer beim Laden braucht, aus EINEM Lesen der Module: Baum, Statistik, Modulzeilen und „Nicht eingeplant“. */
+    public record Daten(List<PlanerKnoten> knoten, Statistik statistik, List<ModulZeile> module, List<ModulZeile> nichtEingeplant) { }
+
+    @Transactional(readOnly = true)
+    public Daten daten(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException("Das Profil wurde nicht gefunden."));
         List<Modul> module = modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId);
@@ -61,25 +68,21 @@ public class PlanerService {
         int hoechstes = module.stream().flatMap(m -> m.getVersuche().stream())
                 .map(Versuch::getSemester).filter(java.util.Objects::nonNull)
                 .mapToInt(Integer::intValue).max().orElse(0);
-        int anzahl = Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstes,
-                Math.max(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester())));
+        int anzahl = SemesterListeText.letztes(studiengang.getRegelstudienzeit(), studiengang.getAktuellesSemester(), hoechstes);
+        // P2: alle LP-Summen aus EINER Rechnung (StatistikService): je Semester jedes Modul einmal
+        Statistik statistik = statistikService.berechne(studiengang);
 
         List<PlanerKnoten> semesterKnoten = new ArrayList<>();
-        int eingeplantGesamt = 0;
+        int bestandenInSemestern = 0;
         List<String> alleWarnungen = new ArrayList<>();
         for (int n = 1; n <= anzahl; n++) {
-            int eingeplant = 0;
-            int bestanden = 0;
+            int eingeplant = statistik.eingeplanteCpJeSemester().getOrDefault(n, 0);
+            int bestanden = statistik.bestandeneCpJeSemester().getOrDefault(n, 0);
             List<String> warnungen = new ArrayList<>();
             for (Modul modul : module) {
                 for (Versuch versuch : modul.getVersuche()) {
                     if (versuch.getSemester() == null || versuch.getSemester() != n) {
                         continue;
-                    }
-                    if (versuch.getErgebnis() == Versuchsergebnis.GEPLANT) {
-                        eingeplant += modul.getCreditPoints();
-                    } else if (versuch.getErgebnis() == Versuchsergebnis.BESTANDEN) {
-                        bestanden += modul.getCreditPoints();
                     }
                     for (String text : ModulService.warnungen(modul, versuch, modulService.heute())) {
                         warnungen.add(modul.getName() + ": " + text);
@@ -90,25 +93,29 @@ public class PlanerService {
                     n == studiengang.getAktuellesSemester());
             semesterKnoten.add(new PlanerKnoten(PlanerKnoten.Art.SEMESTER, n, name, eingeplant, bestanden,
                     warnungen));
-            eingeplantGesamt += eingeplant;
+            bestandenInSemestern += bestanden;
             alleWarnungen.addAll(warnungen);
         }
+        // P2: die Wurzel zählt jedes eingeplante Modul einmal (auch wenn es in S3 und S4 steht)
+        int eingeplantGesamt = module.stream().filter(m -> !m.getGeplanteVersuche().isEmpty()).mapToInt(Modul::getCreditPoints).sum();
 
+        // Ein nachgetragenes Modul hat nie ein Semester (ModulService.modulAendern); die Liste zählt dieselben Module wie die LP.
         List<Modul> anerkannt = module.stream()
                 .filter(m -> m.getStatus() == ModulStatus.BESTANDEN && (m.isNachgetragen() || ohneSemester(m.getBestandenerVersuch())))
                 .toList();
-        int anerkanntCp = studiengang.getErreichteCp()
-                + anerkannt.stream().mapToInt(Modul::getCreditPoints).sum();
+        // P2: Anerkannt = erreichte LP (Statistik) minus die LP in den Semestern, keine eigene Summe
+        int anerkanntCp = statistik.erreichteCp() - bestandenInSemestern;
 
         List<PlanerKnoten> alle = new ArrayList<>();
         alle.add(new PlanerKnoten(PlanerKnoten.Art.WURZEL, 0, "Studienverlauf", eingeplantGesamt,
-                statistikService.berechne(studiengang).erreichteCp(), alleWarnungen));
+                statistik.erreichteCp(), alleWarnungen));
         alle.add(new PlanerKnoten(PlanerKnoten.Art.ANERKANNT, 0, "Anerkannt (" + anerkannt.size() + ")",
                 null, anerkanntCp, List.of()));
+        List<ModulZeile> nichtEingeplant = modulService.nichtEingeplant(module);
         alle.add(new PlanerKnoten(PlanerKnoten.Art.NICHT_EINGEPLANT, 0,
-                "Nicht eingeplant (" + modulService.nichtEingeplant(studiengangId).size() + ")",
+                "Nicht eingeplant (" + nichtEingeplant.size() + ")",
                 null, null, List.of()));
         alle.addAll(semesterKnoten);
-        return alle;
+        return new Daten(alle, statistik, modulService.zeilen(module), nichtEingeplant);
     }
 }

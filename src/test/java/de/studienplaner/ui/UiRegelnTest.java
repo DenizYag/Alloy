@@ -1120,6 +1120,16 @@ class UiRegelnTest {
         assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".heute-gruppe");
     }
 
+    /** P6: Die Heute-Box setzt ihre festen Farben (flache Knöpfe, Bildlauf, Linie, „Im Kalender öffnen“) nur über CSS-Klassen. */
+    @Test
+    void dieHeuteBoxSetztFesteFarbenNurUeberCssKlassen() throws IOException {
+        String box = code(UI.resolve("TagesBox.java"));
+        assertThat(box).doesNotContain("-fx-background-color: transparent").doesNotContain("-token-hover").doesNotContain("-token-aktiv-text")
+                .doesNotContain("knopf.setStyle(");
+        assertThat(text(Path.of("src/main/resources/studienplaner.css"))).contains(".button.tagesbox-knopf:hover").contains(".tagesbox-oeffnen")
+                .contains(".tagesbox-bildlauf").contains(".tagesbox-linie");
+    }
+
     @Test
     void modulbereicheZeigenNoetigStattMindestUndKeineSummeAllerModule() throws IOException {
         String panel = code(UI.resolve("PanelInhalte.java"));
@@ -1141,7 +1151,7 @@ class UiRegelnTest {
 
     @Test
     void lernplanLogikBleibtReinUndDieTexteStehenZentral() throws IOException {
-        for (String name : List.of("LernplanAnalyse", "Einheitenspanne", "Abstandsregel", "Lernstufenbewertung", "Rueckstand", "LernOptionen",
+        for (String name : List.of("LernplanAnalyse", "Einheitenspanne", "Abstandsregel", "Lernstufenbewertung", "LernOptionen",
                 "LernOptionenRegeln")) {
             String quelle = code(Path.of("src/main/java/de/studienplaner/service/" + name + ".java"));
             assertThat(quelle).as(name).doesNotContain("javafx").doesNotContain("org.springframework").doesNotContain("LocalDate.now")

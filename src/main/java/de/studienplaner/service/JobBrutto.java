@@ -10,7 +10,8 @@ import java.util.Map;
  * Runde 9 (F1): Brutto im Jahr aus den Job-Profilen (rein, ohne JavaFX und Spring). Je Job zählen nur die Monate in „beschäftigt seit … bis“.
  * <ul>
  *   <li>Vergangene Monate: was tatsächlich verdient ist (Einsätze × Lohn bzw. das Gehalt des Monats, aus der Monatsstatistik).</li>
- *   <li>Laufender und künftige Monate: Gehalt; bei Lohn Soll-Stunden je Woche × Wochen je Monat × Lohn; ohne Soll die geplanten Einsätze.</li>
+ *   <li>Laufender und künftige Monate: festes Monatsgehalt (im ersten und letzten Monat anteilig); bei Lohn Soll-Stunden je Woche × Wochen je
+ *   Monat × Lohn; sonst die geplanten Einsätze bzw. das Gehalt des Monats aus {@code ist} (so rechnet der JobService jedes Gehalt, P1).</li>
  * </ul>
  * Mehrere Jobs werden addiert.
  */
@@ -40,13 +41,19 @@ public final class JobBrutto {
         return summe.setScale(2, java.math.RoundingMode.HALF_UP).doubleValue();
     }
 
+    /** P1: Monate des Jahres, in denen mindestens ein Job beschäftigt ist (Monatsbrutto = Jahresbrutto ÷ diese Monate). */
+    public static int monate(int jahr, List<Job> jobs) {
+        return (int) java.util.stream.IntStream.rangeClosed(1, 12)
+                .filter(m -> jobs.stream().anyMatch(j -> beschaeftigt(j, YearMonth.of(jahr, m)))).count();
+    }
+
     private static BigDecimal ist(Job j, YearMonth m) {
         return j.ist().getOrDefault(m, BigDecimal.ZERO);
     }
 
     private static BigDecimal geplant(Job j, YearMonth m) {
         if (j.monatsgehalt() != null && j.monatsgehalt().signum() > 0) {
-            return j.monatsgehalt();
+            return Stundenkonto.anteilig(j.monatsgehalt(), m, j.seit(), j.bis()); // P1: erster und letzter Monat anteilig wie das Soll
         }
         if (j.stundenlohn() != null && j.sollWoche() != null && j.sollWoche().signum() > 0) {
             BigDecimal wochen = j.wochenProMonat() == null || j.wochenProMonat().signum() <= 0 ? WOCHEN_JE_MONAT : j.wochenProMonat();

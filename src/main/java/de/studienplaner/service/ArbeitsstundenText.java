@@ -117,6 +117,11 @@ public final class ArbeitsstundenText {
         return zeit == null ? "–" : zeit.format(UHRZEIT);
     }
 
+    /** P7: Das Ende; bei einer Nachtschicht mit "+1" (Folgetag), kurz, damit es in die schmale Spalte passt: "06:00 +1". */
+    public static String ende(LocalTime beginn, LocalTime ende) {
+        return uhrzeit(ende) + (ArbeitRechnung.endeAmFolgetag(beginn, ende) ? " +1" : "");
+    }
+
     /** "12,50 h" (wie auf der Arbeitsseite). */
     public static String stunden(int minuten) {
         return ArbeitRechnung.stundenText(minuten);

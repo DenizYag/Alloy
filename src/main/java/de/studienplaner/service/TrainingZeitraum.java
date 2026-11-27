@@ -1,10 +1,8 @@
 package de.studienplaner.service;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -70,7 +68,7 @@ public final class TrainingZeitraum {
             LocalDate bis;
             String text;
             if (einheit == Einheit.WOCHE) {
-                von = heute.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(i);
+                von = KalenderNavigation.wochenStart(heute).minusWeeks(i);
                 bis = von.plusDays(6);
                 text = LebenRechnung.wochenText(von);
             } else {

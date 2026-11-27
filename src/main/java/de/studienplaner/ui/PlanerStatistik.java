@@ -21,8 +21,8 @@ import static de.studienplaner.ui.Formularbausteine.ueberschrift;
  * <p>
  * Hier wird nichts berechnet. Alle Zahlen (CP, Schnitt, Prozent, "erfüllt") kommen aus dem
  * StatistikService. Die Klasse wandelt sie nur in Text und Balken um.
- * Nur Abschnitt 4 ("Eingeplant") bekommt seine Zahl von der PlanerSeite (Summe der ModulZeilen,
- * wie im Semesterbaum).
+ * Abschnitt 4 ("Gewähltes Semester") bekommt seine Zahlen von der PlanerSeite: aus dem Semesterknoten des
+ * PlanerService, der sie aus dem StatistikService übernimmt (dieselben Zahlen wie im Semesterbaum).
  */
 class PlanerStatistik extends ScrollPane {
 
@@ -94,7 +94,7 @@ class PlanerStatistik extends ScrollPane {
         sichtbar(semesterAbschnitt, zeigen);
         if (zeigen) {
             Formularbausteine.abschnittskopfText(eingeplantKopf, semesterName);
-            // Beide Summen rechnet der StatistikService; hier nur Text.
+            // Beide Summen rechnet der StatistikService (über den Semesterknoten des PlanerService); hier nur Text.
             eingeplant.setText("Eingeplant: " + geplanteCp + " " + Leistungseinheit.name() + " · Bestanden: " + bestandeneCp + " "
                     + Leistungseinheit.name());
         }

@@ -3,7 +3,7 @@ package de.studienplaner.service;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
-/** Die Texte des Reiters "Heute" im Lern-Planer, des Nachholens und der Menü-Box "Lernfortschritt"; Texte mit Zahlen sind Methoden. */
+/** Die Texte des Reiters "Heute" im Lern-Planer, des Nachholens und des Lernplan-Teils der Menü-Box "Dieses Semester"; Texte mit Zahlen sind Methoden. */
 public final class LernHeuteText {
 
     private LernHeuteText() {
@@ -16,7 +16,7 @@ public final class LernHeuteText {
     public static final String NICHTS_UEBERFAELLIG = "Nichts überfällig. Alle Einheiten vor heute sind erledigt oder gehören zu einer Prüfung, die vorbei ist.";
     /** Der Knopf (Karte "Heute" im Menü und Reiter "Heute" im Lern-Planer) und der Titel des Fensters: überall derselbe Name. */
     public static final String NACHHOLEN = "Überfälliges nachholen";
-    /** Der Link in der Box "Lernfortschritt" neben der Zahl der überfälligen Einheiten. */
+    /** Der frühere Link in der Box "Lernfortschritt" (Runde 13: Überfälliges steht im Menü nur noch in der Karte "Heute"). */
     public static final String NACHHOLEN_LINK = "Nachholen ›";
     public static final String NACHHOLEN_TIPP = "Zeigt einen Vorschlag, wo du die überfälligen Einheiten nachholen kannst. Es wird nichts verschoben, bis du bestätigst.";
     public static final String NACHHOLEN_TITEL = NACHHOLEN;

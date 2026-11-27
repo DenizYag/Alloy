@@ -167,8 +167,12 @@ public final class SteuerWerte {
         if (MINDESTLOHN.containsKey(jahr)) {
             return java.util.Optional.empty();
         }
-        int naechstes = MINDESTLOHN.keySet().stream().min(java.util.Comparator.comparingInt(j -> Math.abs(j - jahr))).orElse(2026);
-        return java.util.Optional.of("Werte für " + jahr + " fehlen, gerechnet mit " + naechstes + ".");
+        return java.util.Optional.of("Werte für " + jahr + " fehlen, gerechnet mit " + mindestlohnJahr(jahr) + ".");
+    }
+
+    /** P1: das Jahr, dessen Mindestlohn gilt (das Jahr selbst oder das nächste bekannte); Satz und Wert nehmen beide dieses Jahr. */
+    private static int mindestlohnJahr(int jahr) {
+        return MINDESTLOHN.keySet().stream().min(java.util.Comparator.comparingInt(j -> Math.abs(j - jahr))).orElse(2026);
     }
 
     /** Runde 9: das Jahr, dessen Werte die App nimmt (das Jahr selbst oder das nächste bekannte). */
@@ -196,7 +200,7 @@ public final class SteuerWerte {
                 w.gwgBrutto(), w.sonderausgabenPausch(), w.ausbildungMax(), w.sparerPausch(), w.haushaltsnahSatz(), w.haushaltsnahMax(),
                 w.handwerkerMax(), w.soliFreigrenze(), w.soliSatz(), w.kirchensteuer8(), w.kirchensteuer9(),
                 // Runde 9: der Mindestlohn ist für mehr Jahre bekannt als der Tarif; die Minijob-Grenze folgt ihm
-                minijobGrenze(MINDESTLOHN.getOrDefault(jahr, w.mindestlohn())), MINDESTLOHN.getOrDefault(jahr, w.mindestlohn()),
+                minijobGrenze(MINDESTLOHN.get(mindestlohnJahr(jahr))), MINDESTLOHN.get(mindestlohnJahr(jahr)),
                 w.spendenVereinfacht(), "Werte von " + w.jahr() + " (für " + jahr + " nicht geprüft). " + w.quelle());
     }
 

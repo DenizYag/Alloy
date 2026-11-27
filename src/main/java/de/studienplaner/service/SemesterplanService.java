@@ -104,15 +104,19 @@ public class SemesterplanService {
     /** Die Arbeitseinsätze im Zeitraum als einzelne Termine (Überschneidung = Warnung). */
     @Transactional(readOnly = true)
     public List<Lehrzeit> jobZeiten(Long profilId, int semester) {
-        SemesterplanVerteiler.Zeitraum z = zeitraum(profilId, semester);
+        return jobZeiten(profilId, zeitraum(profilId, semester));
+    }
+
+    private List<Lehrzeit> jobZeiten(Long profilId, SemesterplanVerteiler.Zeitraum z) {
         List<Lehrzeit> liste = new ArrayList<>();
         for (KalenderTermin t : kalender.arbeitTermine(profilId, z.von(), z.bis())) {
-            if (t.start() == null || t.ende() == null || !t.start().toLocalDate().equals(t.ende().toLocalDate())
-                    || !t.ende().toLocalTime().isAfter(t.start().toLocalTime())) {
+            if (t.start() == null || t.ende() == null || !t.ende().isAfter(t.start())) {
                 continue;
             }
-            LocalDate tag = t.start().toLocalDate();
-            liste.add(new Lehrzeit(tag.getDayOfWeek(), t.start().toLocalTime(), t.ende().toLocalTime(), tag, tag, 1));
+            // P7: eine Nachtschicht belegt den Starttag bis 24:00 und den Folgetag ab 0:00
+            for (ArbeitRechnung.Tagesstueck s : ArbeitRechnung.tagesstuecke(t.start(), t.ende())) {
+                liste.add(new Lehrzeit(s.tag().getDayOfWeek(), s.von(), s.bis(), s.tag(), s.tag(), 1));
+            }
         }
         return liste;
     }
@@ -120,8 +124,8 @@ public class SemesterplanService {
     // ---------- Schritt 3
 
     public SemesterplanVerteiler.Ergebnis planen(Long profilId, SemesterplanDaten d, long startwert, Set<String> vermeiden) {
-        return SemesterplanVerteiler.planen(kandidaten(profilId, d.semester), d, jobZeiten(profilId, d.semester), zeitraum(profilId, d.semester),
-                startwert, vermeiden);
+        SemesterplanVerteiler.Zeitraum z = zeitraum(profilId, d.semester); // P5: einmal je Aufruf
+        return SemesterplanVerteiler.planen(kandidaten(profilId, d.semester), d, jobZeiten(profilId, z), z, startwert, vermeiden);
     }
 
     /** Übernimmt ein Ergebnis in die Daten: gewählte Module und Gruppen (Status GEWAEHLT für neue Gruppen). */
@@ -293,6 +297,7 @@ public class SemesterplanService {
         int versuche = 0;
         int nicht = 0;
         List<Long> gewaehlt = new ArrayList<>();
+        List<ModulZeile> alleModule = null; // P5: erst bei Bedarf und dann einmal für alle Module geladen
         for (ModulPlan mp : d.module) {
             if (!mp.gewaehlt) {
                 continue;
@@ -314,9 +319,13 @@ public class SemesterplanService {
                 if (module.einplanenFehler(mp.modulId, d.semester, 1) == null) {
                     module.einplanen(mp.modulId, d.semester);
                     versuche++;
-                } else if (!module.alleModule(profilId).stream().filter(m -> m.id().equals(mp.modulId))
-                        .anyMatch(m -> m.geplanteSemester().contains(d.semester))) {
-                    nicht++; // schon im Semester geplant zählt nicht als "nicht möglich"
+                } else {
+                    if (alleModule == null) {
+                        alleModule = module.alleModule(profilId); // jedes Modul steht nur einmal im Plan: frühere Einplanungen betreffen andere Module
+                    }
+                    if (alleModule.stream().filter(m -> m.id().equals(mp.modulId)).noneMatch(m -> m.geplanteSemester().contains(d.semester))) {
+                        nicht++; // schon im Semester geplant zählt nicht als "nicht möglich"
+                    }
                 }
             }
         }

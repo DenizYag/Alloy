@@ -4,7 +4,6 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -524,7 +523,7 @@ public final class LernplanAnalyse {
         double wochen = Math.max(1.0, tageAnzahl / 7.0);
         int proWoche = (int) Math.min(spanne.max(), Math.max(spanne.min(), Math.ceil(noetig / wochen)));
         int platziert = 0;
-        LocalDate wochenStart = start.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate wochenStart = KalenderNavigation.wochenStart(start);
         while (wochenStart.isBefore(ende) && platziert < noetig) {
             int soll = Math.min(proWoche, noetig - platziert);
             int lerntage = Math.min(soll, Abstandsregel.MAX_LERNTAGE);

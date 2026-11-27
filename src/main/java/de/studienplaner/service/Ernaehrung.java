@@ -112,6 +112,12 @@ public final class Ernaehrung {
         }).sorted(Comparator.comparingInt(Vorlage::anzahl).reversed().thenComparing(Vorlage::name)).limit(anzahl).toList();
     }
 
+    /** P6: Schnitt der kcal über die Tage mit Einträgen in den sieben Tagen bis {@code tag} (gerundet); 0 = keine Einträge. */
+    public static int schnitt7(List<Tag> tage, LocalDate tag) {
+        return (int) Math.round(tage.stream().filter(t -> t.datum().isAfter(tag.minusDays(7)) && !t.datum().isAfter(tag))
+                .mapToInt(Tag::kcal).average().orElse(0));
+    }
+
     /** Die Bilanz eines Tages gegen das Ziel: positiv = mehr gegessen als geplant. */
     public static int bilanz(Tag tag, int tagesziel) {
         return tag.kcal() - tagesziel;

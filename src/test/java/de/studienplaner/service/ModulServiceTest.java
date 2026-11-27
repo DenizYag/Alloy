@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.tuple;
  */
 @DataJpaTest
 @Import({ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class,
-        StatistikService.class, PlanerService.class})
+        StatistikService.class, PlanerService.class, WinterUhr.class}) // P2: Lage folgt dem Datum, deshalb feste Uhr
 class ModulServiceTest {
 
     @Autowired
@@ -654,7 +654,7 @@ class ModulServiceTest {
     /** Hilfsmethode: ALLE Warnungen des Versuchs in diesem Semester. */
     /** Der Semestername in den Warnungen: aus der Nummer, dem aktuellen Semester des Profils und heute (SemesterName). */
     private static String sem(int nummer, int aktuell) {
-        return SemesterName.name(nummer, aktuell, java.time.LocalDate.now());
+        return SemesterName.name(nummer, aktuell, WinterUhr.HEUTE);
     }
 
     private List<String> warnungenIn(Long modulId, int semester) {
@@ -1637,7 +1637,8 @@ class ModulServiceTest {
 
     @Test
     void beiSommerStartSpiegelnSichDieRegeln() {
-        profilId = studiengangService.profilAnlegen("Sommerstart", Abschluss.BACHELOR, 1, 180, 6, 0, 4,
+        // P2: heute ist WiSe; ein Sommerstart passt dazu im 2. Semester (vorher Semester 1: Name "WiSe", Meldung "Sommersemester")
+        profilId = studiengangService.profilAnlegen("Sommerstart", Abschluss.BACHELOR, 2, 180, 6, 0, 4,
                 Semesterlage.SOMMER).getId();
         Long soSe = modulMitLage("Statistik", Semesterlage.SOMMER);
         Long wiSe = modulMitLage("Analysis", Semesterlage.WINTER);
@@ -1645,7 +1646,7 @@ class ModulServiceTest {
         service.einplanen(soSe, 1); // Semester 1 ist jetzt ein Sommersemester
         assertThatThrownBy(() -> service.einplanen(wiSe, 1))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Das Modul wird nur im Wintersemester angeboten, " + sem(1, 1) + " ist ein Sommersemester.");
+                .hasMessage("Das Modul wird nur im Wintersemester angeboten, " + sem(1, 2) + " ist ein Sommersemester.");
         service.einplanen(wiSe, 2);
 
         assertThat(frisch(soSe).geplanteSemester()).containsExactly(1);

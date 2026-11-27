@@ -1324,6 +1324,33 @@
     -fx-padding: 10 0 2 0;
 }
 
+/* P6: Heute-Box (TagesBox) ohne setStyle: flache Knöpfe mit Hover, „Im Kalender öffnen“ in der Aktivfarbe, durchsichtiger Bildlauf, Trennlinie. */
+.button.tagesbox-knopf,
+.button.tagesbox-knopf:focused,
+.button.tagesbox-knopf:armed {
+    -fx-background-color: transparent;
+    -fx-padding: 2 8 2 8;
+    -fx-cursor: hand;
+}
+
+.button.tagesbox-knopf:hover {
+    -fx-background-color: -token-hover;
+}
+
+.button.tagesbox-oeffnen {
+    -fx-text-fill: -token-aktiv-text;
+}
+
+.scroll-pane.tagesbox-bildlauf,
+.scroll-pane.tagesbox-bildlauf > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.tagesbox-linie {
+    -fx-background-color: -token-hover;
+}
+
 /* Schmaler Fortschrittsbalken in den rechten Feldern (Modulbereiche): Spur und Füllung nur aus den Tokens. */
 .fortschritt-balken {
     -fx-pref-height: 8px;
@@ -2255,6 +2282,17 @@
 .lern-ueberfaellig {
     -fx-text-fill: -meldung-warnung;
     -fx-font-weight: bold;
+}
+
+/* Runde 13 (P4): Box „Dieses Semester“ im Menü: Semestername und Termine grau, Kopf des Lernplan-Teils halbfett mit Luft darüber. */
+.semester-box-name,
+.semester-box-termin {
+    -fx-text-fill: -token-text-grau;
+}
+
+.semester-box-teil {
+    -fx-font-weight: bold;
+    -fx-padding: 4 0 0 0;
 }
 
 /* Weisheit des Tages im Menü: Überschrift, Zitat (größer, kursiv) und der Name des Philosophen (klein, dezent; -text-grau hat 5,7 : 1 auf dem Menühintergrund). */

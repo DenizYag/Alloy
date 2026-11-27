@@ -15,8 +15,8 @@ import javafx.stage.Stage;
 import java.util.List;
 
 /**
- * Runde 10 (Teil 9): der ruhige Weltraum hinter allen Seiten (Canvas, feste Fenstergröße). Höchstens 30 Bilder je Sekunde; pausiert, solange
- * das Fenster minimiert oder versteckt ist; mit „Animationen“ aus und in Tests ({@code -Dtestruhe=an}) ein ruhendes Bild. Die Farben sind die
+ * Runde 10 (Teil 9): der ruhige Weltraum hinter allen Seiten (Canvas, feste Fenstergröße). Höchstens 15 Bilder je Sekunde (P5); pausiert, solange
+ * das Fenster minimiert, versteckt oder nicht im Vordergrund (ohne Fokus) ist und läuft bei Rückkehr weiter; mit „Animationen“ aus und in Tests ({@code -Dtestruhe=an}) ein ruhendes Bild. Die Farben sind die
  * des Logos; ein Canvas kann keine CSS-Tokens lesen, deshalb stehen sie hier (nur dieser Hintergrund).
  */
 final class SternenHimmel extends Pane {
@@ -26,7 +26,7 @@ final class SternenHimmel extends Pane {
     /** Runde 12 (R10-7): die Farben der Nebula (Violett, Magenta-Violett, Indigo, ein Hauch Cyan); die Deckkraft kommt aus {@link Sternenfeld#nebel}. */
     private static final Color[] NEBEL = {Color.web("#6B44C8"), Color.web("#9B4FD9"), Color.web("#3D3BB5"), Color.web("#5EE6F2")};
     private static final double[] NEBEL_ANTEIL = {1, 1, 1, 0.45};
-    private static final long BILD_NS = 1_000_000_000L / 30;
+    private static final long BILD_NS = 1_000_000_000L / 15;
 
     private final Canvas canvas;
     private final List<Sternenfeld.Stern> sterne;
@@ -68,13 +68,14 @@ final class SternenHimmel extends Pane {
             return;
         }
         fenster.showingProperty().addListener((o, a, n) -> laufen());
+        fenster.focusedProperty().addListener((o, a, n) -> laufen());
         if (fenster instanceof Stage s) {
             s.iconifiedProperty().addListener((o, a, n) -> laufen());
         }
         laufen();
     }
 
-    /** Läuft nur sichtbar, nicht minimiert, mit Animationen und außerhalb der Testruhe. */
+    /** Läuft nur sichtbar, nicht minimiert, mit Fokus, mit Animationen und außerhalb der Testruhe. */
     void laufen() {
         javafx.stage.Window f = getScene() == null ? null : getScene().getWindow();
         boolean animation = Bewegung.an.getAsBoolean();
@@ -82,7 +83,7 @@ final class SternenHimmel extends Pane {
             mitSternen = animation;
             zeichnen(0);
         }
-        boolean an = f != null && f.isShowing() && !(f instanceof Stage s && s.isIconified()) && animation
+        boolean an = f != null && f.isShowing() && f.isFocused() && !(f instanceof Stage s && s.isIconified()) && animation
                 && !"an".equalsIgnoreCase(System.getProperty("testruhe"));
         if (an) {
             takt.start();

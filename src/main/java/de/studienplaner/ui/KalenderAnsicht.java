@@ -271,12 +271,13 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             }
             case ANSICHT_MONAT -> {
                 kopf.setzen(KalenderNavigation.Ansicht.MONAT, monat.atDay(1));
-                monatsansicht.zeigen(monat, tag);
-                tagesliste.zeigen(tag, kalenderService.termineAmTagSortiert(studiengang.getId(), tag), auswahl.gewaehlt());
-                tagesliste.anstehendZeigen(kalenderService.anstehend(studiengang.getId(), kalenderService.jetzt(),
-                                einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_TAGE),
-                                einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_ANZAHL)),
-                        kalenderService.heute());
+                // P5: Raster, Tagesliste und Anstehend aus einem Lesen der Einträge (früher viermal)
+                KalenderService.MonatsDaten daten = kalenderService.monatsDaten(studiengang.getId(),
+                        de.studienplaner.service.KalenderLayout.rasterStart(monat), de.studienplaner.service.KalenderLayout.rasterEnde(monat), tag, einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_TAGE),
+                        einstellungService.wert(studiengang.getId(), Option.ANSTEHEND_ANZAHL));
+                monatsansicht.zeigen(monat, tag, daten.raster(), daten.eintraege());
+                tagesliste.zeigen(tag, daten.amTag(), auswahl.gewaehlt());
+                tagesliste.anstehendZeigen(daten.anstehend(), kalenderService.heute());
             }
             default -> laden();
         }
@@ -719,8 +720,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
             klausurInfoZeigen(-id);
             return;
         }
-        kalenderService.alleEintraege(studiengang.getId()).stream()
-                .filter(z -> z.id().equals(id)).findFirst().ifPresent(zeile -> bearbeiten(zeile, vorkommen));
+        kalenderService.eintragZeile(id).ifPresent(zeile -> bearbeiten(zeile, vorkommen)); // P5: nur diesen Eintrag laden
     }
 
     /**

@@ -121,14 +121,11 @@ public class KlausurTerminImportService {
         Map<Long, KlausurTerminPlan.ModulStand> stand = new LinkedHashMap<>();
         for (Modul m : modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(profilId)) {
             List<KlausurTerminPlan.VersuchStand> imSemester = new ArrayList<>();
-            // Die Nummer wie in der Versuchstabelle: ohne Semester zuerst, dann nach Semester, dann nach Id
-            List<Versuch> reihenfolge = m.getVersuche().stream().sorted(java.util.Comparator
-                    .comparing((Versuch v) -> v.getSemester() == null ? -1 : v.getSemester())
-                    .thenComparing(Versuch::getId, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))).toList();
-            for (Versuch v : reihenfolge) {
+            // P2: die Nummer wie überall (FehlversuchService.versuchNummer, mit Termin) statt einer eigenen Sortierung
+            for (Versuch v : m.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList()) {
                 if (v.getSemester() != null && v.getSemester() == aktuell) {
                     imSemester.add(new KlausurTerminPlan.VersuchStand(v.getId(), v.getErgebnis(), v.getTermin(), v.getPruefungsdatum(),
-                            v.getPruefungsuhrzeit(), v.getPruefungsort(), reihenfolge.indexOf(v) + 1, v.getNote()));
+                            v.getPruefungsuhrzeit(), v.getPruefungsort(), FehlversuchService.versuchNummer(m, v), v.getNote()));
                 }
             }
             stand.put(m.getId(), new KlausurTerminPlan.ModulStand(m.getId(), m.getName(), m.getKuerzel(), m.getPruefungsform(),

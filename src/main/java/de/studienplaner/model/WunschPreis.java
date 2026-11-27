@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -12,7 +13,7 @@ import java.time.LocalDate;
 
 /** Runde 9 (6W): ein Preis eines Wunsches an einem Tag; Quelle HAND (eingetragen) oder ABRUF (von der Shop-Seite gelesen). */
 @Entity
-@Table(name = "wunsch_preis")
+@Table(name = "wunsch_preis", indexes = @Index(name = "ix_wunsch_preis_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class WunschPreis {
 
     public static final String HAND = "HAND";

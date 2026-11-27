@@ -233,11 +233,12 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
     /** Holt alle Daten vom Service und baut Statistik, Baum und die Auswahl "Aktuelles Semester" neu. */
     private void datenLaden() {
-        module = modulService.alleModule(studiengang.getId());
-        nichtEingeplant = modulService.nichtEingeplant(studiengang.getId());
-        knoten = planerService.knoten(studiengang.getId());
-        // Der Service rechnet in einer readOnly-Transaktion; hier kommt nur das DTO an.
-        letzteStatistik = statistikService.statistikVon(studiengang.getId());
+        // P5: ein Aufruf liest die Module einmal (Baum, Statistik, Zeilen, „Nicht eingeplant“); der Service rechnet in einer readOnly-Transaktion.
+        de.studienplaner.service.PlanerService.Daten daten = planerService.daten(studiengang.getId());
+        module = daten.module();
+        nichtEingeplant = daten.nichtEingeplant();
+        knoten = daten.knoten();
+        letzteStatistik = daten.statistik();
         statistik.anzeigen(letzteStatistik);
         baumBauen();
         baum.refresh(); // Zeilen neu stylen (aktuelles Semester)

@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
@@ -15,7 +16,7 @@ import java.time.LocalDateTime;
  * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "notiz")
+@Table(name = "notiz", indexes = @Index(name = "ix_notiz_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class Notiz {
 
     @Id

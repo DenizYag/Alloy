@@ -24,6 +24,30 @@ class VonBisAbgleichTest {
         return LocalTime.of(h, m);
     }
 
+    // ---------- Uhrzeit über Mitternacht (P7, Arbeit) ----------
+
+    @Test
+    void nachtschichtBleibtStehenNurGleicheZeitenZiehen() {
+        // Ende vor den Beginn gesetzt: eine Nachtschicht (Folgetag), nichts zieht mit
+        assertThat(VonBisAbgleich.zeitNachEndeUeberNacht(t(22, 0), t(6, 0), Duration.ofMinutes(120)))
+                .isEqualTo(new ZeitPaar(t(22, 0), t(6, 0)));
+        // Beginn geändert: die Dauer bleibt, das Ende wandert mit (09–17 mit Beginn 18:00 wird 18–02 am Folgetag, nicht 18–17)
+        assertThat(VonBisAbgleich.zeitNachBeginnUeberNacht(t(18, 0), t(17, 0), Duration.ofMinutes(480)))
+                .isEqualTo(new ZeitPaar(t(18, 0), t(2, 0)));
+        assertThat(VonBisAbgleich.zeitNachBeginnUeberNacht(t(21, 0), t(6, 0), Duration.ofMinutes(480)))
+                .isEqualTo(new ZeitPaar(t(21, 0), t(5, 0)));
+        assertThat(VonBisAbgleich.zeitNachBeginnUeberNacht(t(23, 0), t(23, 0), Duration.ofMinutes(480)))
+                .isEqualTo(new ZeitPaar(t(23, 0), t(7, 0)));
+        // ohne bisherige Dauer (vorher gleich oder leer) und ohne Ende
+        assertThat(VonBisAbgleich.zeitNachBeginnUeberNacht(t(9, 0), t(12, 0), null)).isEqualTo(new ZeitPaar(t(9, 0), t(12, 0)));
+        assertThat(VonBisAbgleich.zeitNachBeginnUeberNacht(t(9, 0), t(9, 0), null)).isEqualTo(new ZeitPaar(t(9, 0), t(10, 0)));
+        assertThat(VonBisAbgleich.zeitNachBeginnUeberNacht(t(9, 0), null, Duration.ofMinutes(60))).isEqualTo(new ZeitPaar(t(9, 0), null));
+        assertThat(VonBisAbgleich.zeitNachEndeUeberNacht(t(1, 0), t(1, 0), null))
+                .isEqualTo(new ZeitPaar(t(0, 0), t(1, 0)));
+        assertThat(VonBisAbgleich.zeitNachEndeUeberNacht(t(0, 30), t(0, 30), Duration.ofMinutes(60)))
+                .isEqualTo(new ZeitPaar(t(23, 30), t(0, 30)));
+    }
+
     // ---------- Datum ----------
 
     @Test

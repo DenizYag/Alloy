@@ -57,6 +57,8 @@ public final class ProfilText {
     public static final String NAME_PFLICHT = "Bitte gib deinen Namen ein.";
     /** Die grüne Meldung nach dem Speichern des Profilformulars (beim Zwischenspeichern ersetzt sie "Automatisch zwischengespeichert"). */
     public static final String GESPEICHERT = "Profil gespeichert";
+    /** P6: die Meldung nach dem Speichern der Bereiche auf der Profilseite. */
+    public static final String BEREICHE_GESPEICHERT = "Bereiche gespeichert.";
 
     /** "Hallo, Anna"; ohne Namen nur "Hallo". */
     public static String hallo(String name) {
@@ -79,6 +81,11 @@ public final class ProfilText {
     /** Die graue Zeile, die das berechnete Fachsemester zeigt: "Aktuelles Fachsemester: 5". */
     public static String aktuellesFachsemester(int fachsemester) {
         return "Aktuelles Fachsemester: " + fachsemester;
+    }
+
+    /** P2: "Ein neues Semester hat begonnen. Aktuelles Semester auf 4 erhöhen?" (Profil ohne Studienbeginn). */
+    public static String neuesSemester(int vorschlag) {
+        return "Ein neues Semester hat begonnen. Aktuelles Semester auf " + vorschlag + " erhöhen?";
     }
 
     /** Neutraler Hinweis, kein Warnzeichen: "Regelstudienzeit überschritten (Semester 7 von 6)". */

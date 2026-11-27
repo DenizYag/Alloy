@@ -71,12 +71,18 @@ public class StatistikService {
                 statistik.notenschnitt());
     }
 
-    public Statistik berechne(Studiengang studiengang) {
-        int startCp = studiengang.getErreichteCp();
+    /**
+     * P2: Die EINE Rechnung für erreichte LP: Startwert des Profils plus CP ALLER bestandenen Module, nachgetragen oder nicht. Der
+     * Startwert enthält nur CP, die NICHT als Modul in der App stehen; deshalb zählt jedes Modul mit. Offene und nicht bestandene zählen nicht.
+     */
+    static int erreichteLp(Studiengang studiengang) {
+        return studiengang.getErreichteCp() + studiengang.getModule().stream()
+                .filter(m -> m.getStatus() == ModulStatus.BESTANDEN).mapToInt(Modul::getCreditPoints).sum();
+    }
 
-        // CP ALLER bestandenen Module, nachgetragen oder nicht. Der Startwert im Profil enthält
-        // nur CP, die NICHT als Modul in der App stehen; deshalb zählt jedes Modul hier mit.
-        int modulCp = 0;
+    public Statistik berechne(Studiengang studiengang) {
+        int erreichteCp = erreichteLp(studiengang);
+        int modulCp = erreichteCp - studiengang.getErreichteCp();
 
         // Gesamtnote: bestandene Module mit Note, LP und Faktor (Wertung); gerechnet wird in Notenrechnung.
         List<Notenrechnung.Eintrag> eintraege = new ArrayList<>();
@@ -87,8 +93,6 @@ public class StatistikService {
                 continue;
             }
 
-            modulCp += modul.getCreditPoints();
-
             // Die Note zählt auch bei nachgetragenen Modulen: Sie gehört zum Studium dazu.
             // "B" (bestanden ohne Note) zählt oben zu den CP, aber NICHT zum Schnitt: Die Gesamtnote
             // ist das gewichtete Mittel aller BENOTETEN Modulprüfungen (Eintrag ohne Note zählt nicht).
@@ -96,7 +100,6 @@ public class StatistikService {
                     modul.getWirksameWertung().getFaktor()));
         }
 
-        int erreichteCp = startCp + modulCp;
         int verbleibendeCp = OffeneLp.profilZahl(studiengang.getGesamtCp(), erreichteCp);
 
         // Ohne Noten gibt es keinen Schnitt (null statt einer irreführenden 0,0).
@@ -106,14 +109,13 @@ public class StatistikService {
         for (Modulbereich bereich : BereichsReihenfolge.sortiert(studiengang.getModulbereiche())) {
             bereiche.add(berechneBereich(bereich, studiengang.getModule()));
         }
-        // Eingeplante CP je Semester: Ein Modul zählt in JEDEM Semester, in dem es eingeplant ist (R6).
-        // TreeMap hält die Semester sortiert; merge addiert die CP pro Semester auf.
+        // Eingeplante CP je Semester: Ein Modul zählt in JEDEM Semester, in dem es eingeplant ist (R6), dort aber nur einmal
+        // (P2: 1. und 2. Termin im selben Semester). TreeMap hält die Semester sortiert; merge addiert die CP pro Semester auf.
         Map<Integer, Integer> eingeplanteCp = new TreeMap<>();
         Map<Integer, Integer> bestandeneCp = new TreeMap<>();
         for (Modul modul : studiengang.getModule()) {
-            for (Versuch geplant : modul.getGeplanteVersuche()) {
-                eingeplanteCp.merge(geplant.getSemester(), modul.getCreditPoints(), Integer::sum);
-            }
+            modul.getGeplanteVersuche().stream().map(Versuch::getSemester).distinct()
+                    .forEach(semester -> eingeplanteCp.merge(semester, modul.getCreditPoints(), Integer::sum));
             // Bestandene CP je Semester: das Semester des bestandenen Versuchs (unbekannt = nirgends).
             Versuch bestanden = modul.getBestandenerVersuch();
             if (bestanden != null && bestanden.getSemester() != null) {
@@ -181,7 +183,8 @@ public class StatistikService {
                 OffeneLp.bereich(bereich.getMindestCp(), erreichteCp));
     }
 
-    private double fortschritt(int erreichteCp, int gesamtCp) {
+    /** Anteil erreichter LP am Ziel in Prozent, höchstens 100 (P6: auch der Balken im Menü rechnet hier). */
+    public static double fortschritt(int erreichteCp, int gesamtCp) {
         // Schutz vor Division durch 0 (eigentlich verhindert @Min(1) das schon).
         if (gesamtCp <= 0) {
             return 0;

@@ -100,13 +100,12 @@ final class FinanzAuswertung extends BorderPane {
         // Runde 8: EIN Zeitraum für alles (Kacheln, Diagramm, Tabelle, größte Ausgaben)
         de.studienplaner.service.Zeitraeume.Zeitraum z = wahl.get(texte.indexOf(zeitraum.getValue()));
         zeitraumText = z.text();
-        LocalDate ende = z.bis().isAfter(stand) ? stand : z.bis();
-        YearMonth bis = YearMonth.from(ende);
-        int monate = (int) java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(z.von()), bis) + 1;
-        boolean aktuell = !YearMonth.from(z.bis()).isBefore(YearMonth.from(stand));
-        FinanzMuster.Bilanz bilanz = FinanzMuster.bilanz(alle, bis, monate, aktuell ? PROGNOSE : 0);
-        List<LebenRechnung.Buchung> drin = alle.stream().filter(b -> z.enthaelt(b.datum()) && !b.datum().isAfter(ende)).toList();
-        List<LebenRechnung.Buchung> bisEnde = alle.stream().filter(b -> !b.datum().isAfter(ende)).toList();
+        FinanzMuster.Ausschnitt a = FinanzMuster.ausschnitt(alle, z, stand); // P6: die Rechnung steht im Dienst
+        LocalDate ende = a.ende();
+        boolean aktuell = a.aktuell();
+        FinanzMuster.Bilanz bilanz = FinanzMuster.bilanz(alle, a.bis(), a.monate(), aktuell ? PROGNOSE : 0);
+        List<LebenRechnung.Buchung> drin = a.drin();
+        List<LebenRechnung.Buchung> bisEnde = a.bisEnde();
         // Runde 7: oben die Bündel aus dem Fenster „Fixkosten“ („Katzenfutter (2)“), dann die erkannten Zahlungen
         buendel.clear();
         buendelHover.clear();
@@ -119,10 +118,8 @@ final class FinanzAuswertung extends BorderPane {
         }
         fix.addAll(FinanzMuster.wiederkehrend(bisEnde, ende));
         // ohne laufenden Monat: der Schnitt über die vollen Monate des Zeitraums
-        FinanzMuster.Schnitt schnitt = FinanzMuster.schnitt(alle, aktuell ? bis : bis.plusMonths(1), aktuell ? monate - 1 : monate);
-        setCenter(links(bilanz, stand, schnitt, aktuell));
-        int tage = (int) java.time.temporal.ChronoUnit.DAYS.between(z.von(), ende) + 1;
-        setRight(rechts(fix, FinanzMuster.groessteAusgaben(alle, ende, tage, 5, dienst.ausgabenOhne(profilId))));
+        setCenter(links(bilanz, stand, a.schnitt(), aktuell));
+        setRight(rechts(fix, FinanzMuster.groessteAusgaben(alle, ende, a.tage(), 5, dienst.ausgabenOhne(profilId))));
         BorderPane.setMargin(getRight(), new Insets(0, 0, 0, 16));
     }
 

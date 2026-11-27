@@ -96,6 +96,12 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
      * Runde 9: zeigt „2026 · Brutto … · Netto etwa …“ (Schätzung aus Stammdaten und Job-Profilen, die Abzüge im Tooltip) und die Hinweise
      * nach den tatsächlichen Stunden (⚠, nie blockierend). {@code netto} null = kein Brutto bekannt.
      */
+    /** Lohneingänge laut Konto für die Monatsstatistik der Einsätze; nur, wenn die Finanzen sichtbar sind (StudienplanerFx). */
+    void eingaengeSetzen(java.util.function.BiFunction<java.time.YearMonth, de.studienplaner.service.JobFilter,
+            List<de.studienplaner.service.LohnAbgleich.Eingang>> quelle) {
+        termine.eingaengeSetzen(quelle);
+    }
+
     void geldUndHinweiseSetzen(de.studienplaner.service.NettoRechnung.Netto netto, List<String> hinweise) {
         Formularbausteine.sichtbar(geldJahr, netto != null && netto.brutto() > 0);
         if (netto != null && netto.brutto() > 0) {

@@ -11,6 +11,8 @@ import de.studienplaner.service.JobService.TerminZeile;
 import de.studienplaner.service.JobService.Umfang;
 import de.studienplaner.service.GruppenKopfKlick;
 import de.studienplaner.service.KalenderNavigation;
+import de.studienplaner.service.LohnAbgleich;
+import de.studienplaner.service.StatusDaten;
 import de.studienplaner.service.StandardDatum;
 import de.studienplaner.service.TitelZusatz;
 import de.studienplaner.service.ZeilenFolge;
@@ -212,7 +214,30 @@ final class TermineAnsicht extends HBox {
     private void statistikZeigen() {
         rechts.zeige(TrackerStatistikFelder.monat(service.monatsStatistik(studiengangId, monat, filter.filter()),
                 filter.filter(), filter.filter().art() == JobFilter.Art.ALLE ? null : filter.text(),
-                service.kontoGruppen(studiengangId, monat, filter.filter())));
+                service.kontoGruppen(studiengangId, monat, filter.filter()), eingaenge.apply(monat, filter.filter()), this::alsErhaltenMarkieren));
+    }
+
+    // Lohneingänge laut Konto (LebenService.lohnEingaenge); ohne sichtbare Finanzen bleibt es bei „keine“ (StudienplanerFx)
+    private java.util.function.BiFunction<YearMonth, JobFilter, List<LohnAbgleich.Eingang>> eingaenge = (m, f) -> List.of();
+
+    void eingaengeSetzen(java.util.function.BiFunction<YearMonth, JobFilter, List<LohnAbgleich.Eingang>> quelle) {
+        eingaenge = quelle;
+        datenGeaendert(null, null); // der eine Aktualisierungsweg (zeigt die Statistik neu, wenn kein Formular offen ist)
+    }
+
+    /** „Als erhalten markieren“: derselbe Weg wie Menü und Monatsformular, mit dem Buchungsdatum als „Erhalten am“. */
+    private void alsErhaltenMarkieren(LohnAbgleich.Eingang e) {
+        List<String> hinweise;
+        try {
+            hinweise = service.monatsStatusMitDatenSetzen(e.jobId(), e.monat(), ArbeitStatus.ERHALTEN, new StatusDaten(null, null, e.datum()));
+        } catch (IllegalArgumentException fehler) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, fehler.getMessage());
+            return;
+        }
+        datenGeaendert(gewaehlterSchluessel(), null);
+        String text = "Gehalt " + ArbeitRechnung.monatText(e.monat()) + " ist erhalten.";
+        Statusband.zeigen(hinweise.isEmpty() ? MeldungBox.Typ.ERFOLG : MeldungBox.Typ.HINWEIS,
+                hinweise.isEmpty() ? text : text + " " + String.join(" ", hinweise));
     }
 
     // ---------- Kopf: Navigation und Filter ----------

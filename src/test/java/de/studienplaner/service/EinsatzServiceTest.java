@@ -275,8 +275,8 @@ class EinsatzServiceTest {
         Long id = service.terminAnlegen(profilId, serie());
 
         assertThatThrownBy(() -> service.einsatzAendern(id, MO_12, Umfang.NUR_DIESER,
-                tag(MO_12, LocalTime.of(12, 0), LocalTime.of(10, 0), "Bar"), null))
-                .hasMessage("Das Ende muss nach dem Beginn liegen.");
+                tag(MO_12, LocalTime.of(10, 0), LocalTime.of(10, 0), "Bar"), null)) // P7: 12–10 ist eine Nachtschicht
+                .hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
         assertThatThrownBy(() -> service.einsatzAendern(id, LocalDate.of(2026, 10, 13), Umfang.NUR_DIESER,
                 tag(MO_12, LocalTime.of(10, 0), LocalTime.of(11, 0), "Bar"), null))
                 .hasMessage("Dieses Vorkommen gibt es nicht.");

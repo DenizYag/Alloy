@@ -223,6 +223,11 @@ public final class SteuerRechnung {
      * @param ausgaben die Ausgaben des Jahres auf dem gewählten Konto mit ihrem Posten (ohne Posten = nicht dabei)
      */
     public static Ergebnis rechnen(int jahr, Stammdaten s, List<Zuordnung> ausgaben) {
+        return rechnen(jahr, s, 12, ausgaben);
+    }
+
+    /** P1: wie oben; {@code monate} = Monate mit Beschäftigung, auf die sich das Brutto verteilt (Minijob-Regel, Beiträge). */
+    public static Ergebnis rechnen(int jahr, Stammdaten s, int monate, List<Zuordnung> ausgaben) {
         SteuerWerte.Werte w = SteuerWerte.fuer(jahr);
         Map<Posten, double[]> summe = new EnumMap<>(Posten.class); // [Betrag, Anzahl]
         for (Zuordnung z : ausgaben) {
@@ -309,7 +314,7 @@ public final class SteuerRechnung {
         double haushalt = summeVon(zeilen, Posten.HAUSHALTSNAH);
         double handwerk = summeVon(zeilen, Posten.HANDWERKER);
         double ermaessigung = Math.min(haushalt * w.haushaltsnahSatz(), w.haushaltsnahMax()) + Math.min(handwerk * w.haushaltsnahSatz(), w.handwerkerMax());
-        boolean minijob = NettoRechnung.istMinijob(s, s.bruttoJahr() == null ? 0 : s.bruttoJahr(), jahr);
+        boolean minijob = NettoRechnung.istMinijob(s, s.bruttoJahr() == null ? 0 : s.bruttoJahr(), monate, jahr);
         double wkMehr = minijob ? 0 : Math.max(0, wk - w.arbeitnehmerPausch());
         // Runde 10: ohne das Einkommen des Partners rechnet die App wie bei der Einzelveranlagung (kein Splitting, einfache Pauschbeträge)
         double saPausch = w.sonderausgabenPausch();
@@ -327,7 +332,7 @@ public final class SteuerRechnung {
             fehlt.add(0, "Trag dein Bruttoeinkommen in Einstellungen › Stammdaten ein, dann schätzt die App die Erstattung.");
         } else {
             double einkommen = minijob ? 0 : s.bruttoJahr();
-            double vorsorge = minijob ? 0 : NettoRechnung.vorsorgeaufwand(NettoRechnung.jahr(einkommen, s, jahr, java.time.LocalDate.of(jahr, 12, 31)),
+            double vorsorge = minijob ? 0 : NettoRechnung.vorsorgeaufwand(NettoRechnung.jahr(einkommen, monate, s, jahr, java.time.LocalDate.of(jahr, 12, 31)),
                     summeVon(zeilen, Posten.VERSICHERUNG), SteuerWerte.sozial(jahr));
             double basis = Math.max(0, einkommen - w.arbeitnehmerPausch() - saPausch - vorsorge);
             double mit = Math.max(0, einkommen - Math.max(wk, w.arbeitnehmerPausch()) - Math.max(sa, saPausch) - vorsorge);

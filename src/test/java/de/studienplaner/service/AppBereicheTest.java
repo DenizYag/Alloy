@@ -54,14 +54,39 @@ class AppBereicheTest {
         // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(AppBereiche.gruppen(Set.of())).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT,
                 NavigationsGruppe.LEBEN);
-        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(KALENDER, LERNPLANER, NOTIZEN, LERN_TIMER);
+        // Runde 13 (P4): Semester- und Klausur-Planer stehen jetzt in „Planung“
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER,
+                NOTIZEN, LERN_TIMER);
         // Reihenfolge nach Wunsch des Nutzers (17.11.2026): Zeile für Zeile, drei Spalten
         assertThat(AppBereiche.kacheln(Set.of())).extracting(AppBereich.Kachel::titel).containsExactly("Notizen", "Lifestyle", "Kalender",
-                "Modulbereiche", "Module", "Klausurübersicht", "Klausur-Planer", "Lern-Planer", "Semester-Planer", "Prognose", "Arbeit");
+                "Modulbereiche", "Module", "Klausurübersicht", "Klausur-Planer", "Lern-Planer", "Semester-Planer", "Prognose", "Arbeit",
+                "Lern-Timer"); // Runde 13 (P4): Lern-Timer als zwölfte Kachel (3, 3, 3, 3 ohne Lücke)
+        assertThat(KachelRaster.zeilen(AppBereiche.kacheln(Set.of()).size())).containsExactly(3, 3, 3, 3);
         // Wunsch des Nutzers (19.11.2026): Lifestyle klappt beim Hover auf wie die anderen Gruppen; die Themen öffnen die Seite beim Reiter
         assertThat(NavigationsGruppe.LEBEN.direkt()).isEmpty();
         assertThat(AppBereiche.eintraege(NavigationsGruppe.LEBEN, Set.of())).startsWith(LIFESTYLE).contains(Navigationsziel.FINANZEN);
         assertThat(NavigationsGruppe.PLANUNG.direkt()).isEmpty();
+    }
+
+    /** Runde 13 (P4): Klausur- und Semester-Planer stehen in der Gruppe „Planung“, Ein/Aus bleibt beim Bereich Studium. */
+    @Test
+    void klausurUndSemesterPlanerStehenInPlanungUndHaengenAmStudium() {
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER,
+                NOTIZEN, LERN_TIMER);
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.STUDIUM, Set.of())).containsExactly(MODULBEREICHE, MODULE, KLAUSUREN, PROGNOSE);
+        assertThat(PLANER.getGruppe()).isEqualTo(NavigationsGruppe.PLANUNG);
+        assertThat(SEMESTERPLANER.getGruppe()).isEqualTo(NavigationsGruppe.PLANUNG);
+        assertThat(AppBereiche.besitzer(PLANER)).contains(AppBereiche.STUDIUM);
+        // Planung aus, Studium an: die beiden Planer stehen trotzdem in „Planung“
+        assertThat(AppBereiche.gruppen(Set.of("PLANUNG"))).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG,
+                NavigationsGruppe.ARBEIT, NavigationsGruppe.LEBEN);
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of("PLANUNG"))).containsExactly(KALENDER, SEMESTERPLANER, PLANER);
+        // Studium aus: beide verschwinden
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of("STUDIUM"))).containsExactly(KALENDER, NOTIZEN, LERN_TIMER);
+        assertThat(AppBereiche.sichtbar(PLANER, Set.of("STUDIUM"))).isFalse();
+        // die Kacheln sagen eindeutig, was welcher Planer tut
+        assertThat(AppBereiche.kacheln(Set.of())).filteredOn(k -> k.ziel() == PLANER || k.ziel() == SEMESTERPLANER)
+                .extracting(AppBereich.Kachel::zeile).doesNotHaveDuplicates().noneMatch(z -> z.equals("Semester planen"));
     }
 
     @Test
@@ -69,7 +94,7 @@ class AppBereicheTest {
         Set<String> aus = Set.of("ARBEIT");
         // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.LEBEN);
-        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(10);
+        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(11); // Runde 13 (P4): mit Lern-Timer
         assertThat(AppBereiche.sichtbar(ARBEIT_STUNDENKONTO, aus)).isFalse();
         assertThat(AppBereiche.sichtbar(KALENDER, aus)).isTrue();
         assertThat(AppBereiche.sichtbar(MENUE, aus)).isTrue();

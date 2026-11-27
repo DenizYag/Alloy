@@ -27,21 +27,66 @@ public final class ArbeitRechnung {
     public static final String KEINE_UHRZEIT = "Keine Uhrzeit, Stunden fehlen.";
     public static final String AUSSERHALB = "Einsatz liegt außerhalb der Beschäftigung.";
     public static final String KEINE_TAETIGKEIT = "Keinem Job-Profil zugeordnet.";
+    public static final String ENDE_GLEICH_BEGINN = "Beginn und Ende dürfen nicht gleich sein.";
 
     private static final BigDecimal SECHZIG = BigDecimal.valueOf(60);
     private static final Pattern UHRZEIT = Pattern.compile("^(\\d{1,2})(?::?(\\d{2}))?$");
+    private static final java.time.format.DateTimeFormatter UHRZEIT_TEXT = java.time.format.DateTimeFormatter.ofPattern("HH:mm");
+    /** P7: Zusatz am Ende einer Nachtschicht ("22:00–06:00 (+1)"). */
+    public static final String FOLGETAG = " (+1)";
 
     private ArbeitRechnung() {
     }
 
     // ---------- Stunden und Verdienst ----------
 
-    /** Dauer in Minuten; fehlt eine Uhrzeit (oder liegt das Ende nicht nach dem Beginn), sind es 0. */
+    /**
+     * Dauer eines Einsatzes in Minuten, die EINE Regel für Lohn, Gehalt, Stundenkonto, Werkstudent-Stunden und PDF. P7: Liegt das
+     * Ende vor dem Beginn, ist es eine Nachtschicht und endet am Folgetag (22:00–06:00 = 480). Fehlt eine Uhrzeit oder ist das
+     * Ende gleich dem Beginn, sind es 0.
+     */
     public static int minuten(LocalTime von, LocalTime bis) {
         if (von == null || bis == null) {
             return 0;
         }
-        return (int) Math.max(0, Duration.between(von, bis).toMinutes());
+        long m = Duration.between(von, bis).toMinutes();
+        return (int) (m < 0 ? m + 24 * 60 : m);
+    }
+
+    /** P7: Das Ende eines Tagesstücks, das bis Mitternacht geht (wie ein ganzer belegter Tag im Lern-Planer). */
+    public static final LocalTime TAGESENDE = LocalTime.of(23, 59);
+
+    /** P7: Ein Stück eines Einsatzes an einem Tag. */
+    public record Tagesstueck(LocalDate tag, LocalTime von, LocalTime bis) { }
+
+    /**
+     * P7: Die EINE Stelle, die einen Einsatz über Mitternacht (Nachtschicht) in Tagesstücke teilt, für Lern- und Semester-Planer: am Starttag
+     * bis {@link #TAGESENDE}, an Folgetagen ab 0:00. Ein Einsatz an einem Tag bleibt ein Stück; endet er genau um 0:00, gibt es kein leeres
+     * Stück am Folgetag.
+     */
+    public static List<Tagesstueck> tagesstuecke(java.time.LocalDateTime start, java.time.LocalDateTime ende) {
+        List<Tagesstueck> stuecke = new ArrayList<>();
+        for (LocalDate tag = start.toLocalDate(); !tag.isAfter(ende.toLocalDate()); tag = tag.plusDays(1)) {
+            LocalTime von = tag.equals(start.toLocalDate()) ? start.toLocalTime() : LocalTime.MIDNIGHT;
+            LocalTime bis = tag.equals(ende.toLocalDate()) ? ende.toLocalTime() : TAGESENDE;
+            if (bis.isAfter(von)) {
+                stuecke.add(new Tagesstueck(tag, von, bis));
+            }
+        }
+        return stuecke;
+    }
+
+    /** P7: Endet der Einsatz am Folgetag (Ende vor dem Beginn)? Gilt nur für Arbeit. */
+    public static boolean endeAmFolgetag(LocalTime von, LocalTime bis) {
+        return von != null && bis != null && bis.isBefore(von);
+    }
+
+    /** "14:00–16:00", bei einer Nachtschicht "22:00–06:00 (+1)"; fehlt eine Uhrzeit "–". */
+    public static String zeitText(LocalTime von, LocalTime bis) {
+        if (von == null || bis == null) {
+            return "–";
+        }
+        return UHRZEIT_TEXT.format(von) + "–" + UHRZEIT_TEXT.format(bis) + (endeAmFolgetag(von, bis) ? FOLGETAG : "");
     }
 
     /** Stunden × Stundenlohn, HALF_UP auf zwei Stellen: 2 h 30 min × 12,50 € = 31,25 €. */
@@ -62,6 +107,12 @@ public final class ArbeitRechnung {
         return betrag.multiply(BigDecimal.valueOf(minuten)).divide(BigDecimal.valueOf(einheit), 2, RoundingMode.HALF_UP);
     }
 
+    /** P6: Lohn je Stunde aus Betrag und Einheit in Minuten (25 € je 45 min = 33,33 €), HALF_UP; null ohne Betrag oder Einheit. */
+    public static BigDecimal lohnJeStunde(BigDecimal betrag, BigDecimal einheitMinuten) {
+        return betrag == null || einheitMinuten == null || einheitMinuten.signum() <= 0 ? null
+                : betrag.multiply(SECHZIG).divide(einheitMinuten, 2, RoundingMode.HALF_UP);
+    }
+
     /** Summe der Minuten einer Job-Profil in einem Monat aus den Einsätzen; Ausgefallene zählen nicht. */
     public static int monatsMinuten(Long jobId, YearMonth monat, java.util.List<ArbeitVorkommen> vorkommen) {
         // Ausgefallene zählen nicht, Krank-Einsätze nicht als Verdienst (sie sind eine Gutschrift im Stundenkonto).
@@ -72,17 +123,19 @@ public final class ArbeitRechnung {
     /**
      * Das Gehalt einer Gehalt-Job-Profil für einen Monat: der feste Betrag oder, bei "nach Stunden", die Summe der Minuten
      * aller Einsätze des Monats × Stundenlohn (erst die Minuten summieren, dann einmal HALF_UP auf zwei Stellen).
-     * Ein Monat ohne Einsätze ergibt 0,00 €.
+     * Ein Monat ohne Einsätze ergibt 0,00 €. P1: Ein fester Betrag (fest oder nach Soll) ist im ersten und letzten Monat der
+     * Beschäftigung anteilig wie das Soll ({@link Stundenkonto#anteilig}), nach „Beschäftigt seit/bis“; ein nur aus dem ersten Einsatz
+     * abgeleiteter Beginn kürzt nicht (er ist kein Vertragsbeginn). Ohne Monat der volle Betrag.
      */
     public static BigDecimal gehaltImMonat(de.studienplaner.model.Job job, YearMonth monat,
                                            java.util.List<ArbeitVorkommen> vorkommen) {
         if (job.istGehaltNachSoll()) {
-            // Jeden Monat gleich, unabhängig von den gearbeiteten Stunden.
-            return Stundenkonto.monatsgehaltNachSoll(job.getSollStundenProWoche(), job.getWochenProMonat(),
-                    job.getMonatsgehalt());
+            // Jeden ganzen Monat gleich, unabhängig von den gearbeiteten Stunden.
+            return Stundenkonto.anteilig(Stundenkonto.monatsgehaltNachSoll(job.getSollStundenProWoche(), job.getWochenProMonat(),
+                    job.getMonatsgehalt()), monat, job.getBeschaeftigtSeit(), job.getBeschaeftigtBis());
         }
         if (!job.istGehaltNachStunden()) {
-            return job.getMonatsgehalt();
+            return Stundenkonto.anteilig(job.getMonatsgehalt(), monat, job.getBeschaeftigtSeit(), job.getBeschaeftigtBis());
         }
         return lohn(monatsMinuten(job.getId(), monat, vorkommen), job.getMonatsgehalt());
     }
@@ -221,9 +274,10 @@ public final class ArbeitRechnung {
     }
 
     /**
-     * Liest "14:00–16:00", "14:00-16:00", "1400-1600" oder "9-17" als Beginn und Ende.
+     * Liest "14:00–16:00", "14:00-16:00", "1400-1600" oder "9-17" als Beginn und Ende. P7: Ein Ende vor dem Beginn ist eine
+     * Nachtschicht ("22-6", auch mit dem Zusatz "(+1)" aus der Anzeige).
      *
-     * @return {Beginn, Ende}; bei ungültiger Eingabe oder wenn das Ende nicht nach dem Beginn liegt wirft es
+     * @return {Beginn, Ende}; bei ungültiger Eingabe oder wenn das Ende gleich dem Beginn ist wirft es
      *         IllegalArgumentException
      */
     public static LocalTime[] zeitBereichLesen(String text) {
@@ -231,14 +285,14 @@ public final class ArbeitRechnung {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException(fehler);
         }
-        String[] teile = text.strip().split("\\s*[-–—]\\s*");
+        String[] teile = text.strip().replaceFirst("\\s*\\(\\+1\\)$", "").split("\\s*[-–—]\\s*");
         if (teile.length != 2) {
             throw new IllegalArgumentException(fehler);
         }
         LocalTime von = uhrzeitLesen(teile[0], fehler);
         LocalTime bis = uhrzeitLesen(teile[1], fehler);
-        if (!bis.isAfter(von)) {
-            throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
+        if (bis.equals(von)) {
+            throw new IllegalArgumentException(ENDE_GLEICH_BEGINN);
         }
         return new LocalTime[] {von, bis};
     }

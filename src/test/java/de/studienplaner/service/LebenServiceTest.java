@@ -93,6 +93,19 @@ class LebenServiceTest {
     }
 
     @Test
+    void aboEndeWirdGespeichertUndGeprueft() {
+        // P7: „Läuft bis“ nur bei monatlich; vor dem ersten Monat ist es ungültig; ohne „monatlich“ wird es nicht gespeichert
+        Long id = dienst.buchungSpeichern(profil, null, T.minusMonths(3), new BigDecimal("9.99"), false, "Abo", "Streaming", true, null,
+                T.minusMonths(1));
+        assertThat(LebenRechnung.monat(dienst.buchungen(profil), YearMonth.from(T)).buchungen()).isEmpty();
+        assertThat(LebenRechnung.monat(dienst.buchungen(profil), YearMonth.from(T.minusMonths(1))).buchungen()).hasSize(1);
+        assertThatThrownBy(() -> dienst.buchungSpeichern(profil, id, T, new BigDecimal("9.99"), false, "Abo", null, true, null, T.minusMonths(2)))
+                .hasMessage(LebenRechnung.ABO_ENDE_ZU_FRUEH);
+        dienst.buchungSpeichern(profil, id, T.minusMonths(3), new BigDecimal("9.99"), false, "Abo", null, false, null, T.minusMonths(1));
+        assertThat(dienst.buchungen(profil)).singleElement().satisfies(b -> assertThat(b.monatlichBis()).isNull());
+    }
+
+    @Test
     void fitnessImportErkenntDoppelte() {
         String csv = "Datum;Übung;Gewicht;Wdh\n02.11.2026;Kniebeuge;80;5\n02.11.2026;Kniebeuge;80;5\n03.11.2026;Rudern;50;10\n";
         TrainingImport.Tabelle t = TrainingImport.lesen(csv);

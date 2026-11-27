@@ -103,6 +103,11 @@ class KalenderFormular extends VBox {
     private VBox verfuegbarTagBox;
     private VBox fristTagBox;
     private VBox faelligDatumBox;
+    // P6: die Beschriftungen, deren Wort an der Art hängt, als Referenzen (kein Zugriff über Kinder-Indizes)
+    private final Label fristTagName = Formularbausteine.beschriftung("Abgabe bis (Wochentag)");
+    private final Label faelligDatumName = Formularbausteine.beschriftung("Abgabe bis (Datum)");
+    private final Label ausnahmeFristName = Formularbausteine.beschriftung("Abgabe bis (Datum)");
+    private final Label vonName = Formularbausteine.beschriftung("Von");
     private VBox woechentlichHuelle;
     private VBox mitFristHuelle;
     private VBox zeitraumHuelle;
@@ -322,10 +327,10 @@ class KalenderFormular extends VBox {
         wochentageBox = feld("Wochentage", tage);
         festerBox = new VBox(8, wochentageBox,
                 new HBox(10, feld("Beginn", beginnFeld), feld("Ende", endeFeld)));
-        fristTagBox = feld("Abgabe bis (Wochentag)", fristTag);
+        fristTagBox = feld(fristTagName, fristTag);
         verfuegbarTagBox = feld("Verfügbar ab (Wochentag)", verfuegbarTag);
         ausnahmeVerfuegbarBox = feld("Verfügbar ab (Datum)", ausnahmeVerfuegbarDatum);
-        ausnahmeFristBox = feld("Abgabe bis (Datum)", ausnahmeFristDatum);
+        ausnahmeFristBox = feld(ausnahmeFristName, ausnahmeFristDatum);
         sichtbar(ausnahmeVerfuegbarBox, false);
         sichtbar(ausnahmeFristBox, false);
         fristFelder = new VBox(8, new HBox(10, fristTagBox, ausnahmeFristBox, feld("Uhrzeit", fristUhr)));
@@ -334,7 +339,7 @@ class KalenderFormular extends VBox {
                 feld("Uhrzeit", verfuegbarUhr)), mitFristHuelle, fristFelder);
         bisBox = feld("Bis", bisAuswahl);
         bisDatumBox = new VBox(feld("Datum", bisDatum));
-        vonBox = feld("Von", vonDatum);
+        vonBox = feld(vonName, vonDatum);
         zeitraumKopf = ueberschriftKlein("Von wann bis wann wiederholt sich das?");
         zeitraumBox = new VBox(8, zeitraumKopf, vonBox, bisBox, bisDatumBox);
         zeitraumHuelle = new VBox(zeitraumBox);
@@ -348,7 +353,7 @@ class KalenderFormular extends VBox {
         // Einmalig (Haken "Wöchentlich" aus): optional "Verfügbar ab" mit Datum und Uhrzeit, dazu die Frist.
         verfuegbarBox = new VBox(8, new HBox(10, feld("Verfügbar ab (Datum)", verfuegbarDatumFeld),
                 feld("Uhrzeit", einmaligVerfuegbarUhr)));
-        faelligDatumBox = feld("Abgabe bis (Datum)", faelligDatum);
+        faelligDatumBox = feld(faelligDatumName, faelligDatum);
         blattFristHinweis.getStyleClass().add("materialplan-hinweis");
         sichtbar(blattFristHinweis, false);
         fristBox = new VBox(8, mitVerfuegbarDatum, verfuegbarBox,
@@ -555,7 +560,12 @@ class KalenderFormular extends VBox {
 
     /** Beschriftung über dem Feld (wegen der schmalen Spalte). */
     static VBox feld(String beschriftung, Node feld) {
-        VBox box = new VBox(2, Formularbausteine.beschriftung(beschriftung), feld);
+        return feld(Formularbausteine.beschriftung(beschriftung), feld);
+    }
+
+    /** Wie oben mit einer Beschriftung, deren Text sich später ändert (die Referenz hält der Aufrufer). */
+    private static VBox feld(Label beschriftung, Node feld) {
+        VBox box = new VBox(2, beschriftung, feld);
         HBox.setHgrow(box, Priority.ALWAYS);
         return box;
     }
@@ -691,9 +701,9 @@ class KalenderFormular extends VBox {
         boolean fest = gewaehlt && !aufgabenArt && !arbeit;
         if (aufgabenArt) {
             // Die Wörter hängen an der Art (AufgabenBegriffe): "Abgabe bis" beim Übungsblatt, "Frist bis" beim Online-Test.
-            ((Label) fristTagBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Wochentag)");
-            ((Label) faelligDatumBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Datum)");
-            ((Label) ausnahmeFristBox.getChildren().get(0)).setText(AufgabenBegriffe.fristName(art) + " (Datum)");
+            fristTagName.setText(AufgabenBegriffe.fristName(art) + " (Wochentag)");
+            faelligDatumName.setText(AufgabenBegriffe.fristName(art) + " (Datum)");
+            ausnahmeFristName.setText(AufgabenBegriffe.fristName(art) + " (Datum)");
             mitFrist.setText(AufgabenBegriffe.mitFristName(art));
         }
         sichtbar(einsatz, arbeit);
@@ -710,7 +720,7 @@ class KalenderFormular extends VBox {
         sichtbar(aufgabeBox, woech);
         sichtbar(zeitraumBox, fest || woech);
         sichtbar(zeitraumKopf, !einzel);
-        ((Label) vonBox.getChildren().get(0)).setText(einzel ? LernplanText.DATUM : "Von");
+        vonName.setText(einzel ? LernplanText.DATUM : "Von");
         boolean lerneinheit = gewaehlt && art.isEinzeltermin();
         titelFeld.setPromptText(lerneinheit ? LernplanText.standardName(null, "") : TITEL_PLATZHALTER);
         titelFeld.setTooltip(TooltipFabrik.geteilt(lerneinheit ? LernplanText.TITEL_TIPP : TITEL_TIPP));
@@ -1282,7 +1292,7 @@ class KalenderFormular extends VBox {
     }
 
     String datumBeschriftungFuerTest() {
-        return ((Label) vonBox.getChildren().get(0)).getText();
+        return vonName.getText();
     }
 
     String beginnEndeFuerTest() {

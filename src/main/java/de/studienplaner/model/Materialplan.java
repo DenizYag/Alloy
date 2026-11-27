@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
@@ -16,7 +17,7 @@ import java.time.LocalTime;
  * alle Felder außer den Pflichtangaben nullable; der Wochentag steht als Zahl (1 = Montag bis 7 = Sonntag), keine Enum-Spalte.
  */
 @Entity
-@Table(name = "materialplan")
+@Table(name = "materialplan", indexes = @Index(name = "ix_materialplan_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class Materialplan {
 
     @Id

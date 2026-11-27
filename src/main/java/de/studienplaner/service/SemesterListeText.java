@@ -21,6 +21,12 @@ public final class SemesterListeText {
         return Math.min(Studienverlauf.MAX_SEMESTER, Math.max(hoechstesGeplant, Math.max(regelstudienzeit, aktuellesSemester)));
     }
 
+    /** P6: wie oben; das höchste geplante Semester kommt aus den Modul-Zeilen. */
+    public static int letztes(int regelstudienzeit, int aktuellesSemester, List<ModulZeile> zeilen) {
+        return letztes(regelstudienzeit, aktuellesSemester, zeilen.stream().flatMap(z -> z.geplanteSemester().stream()).mapToInt(Integer::intValue)
+                .max().orElse(0));
+    }
+
     /**
      * Die Zelle der Spalte "Semester" (Lauf Regeln-Anzeigen): der volle Text wie überall ("S4 WiSe 26/27"), bei mehreren der erste und " +n"; alle stehen im
      * Tooltip ({@link #tooltip}). Jedes Semester des Verlaufs: "Alle Semester"; keines: "–".

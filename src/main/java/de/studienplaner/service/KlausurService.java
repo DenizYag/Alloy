@@ -260,7 +260,7 @@ public class KlausurService {
                 if (v.getErgebnis() == Versuchsergebnis.GEPLANT) {
                     // Die Prüfungsphasen-Warnung steckt in der zentralen Warnliste (Fall 8).
                     List<Warnung> warnungen = new ArrayList<>(ModulService.warnungenMitFeld(modul, v, heute));
-                    geplant.add(zeile(modul, v, i + 1, heute, warnungen));
+                    geplant.add(zeile(modul, v, FehlversuchService.versuchNummer(modul, v), heute, warnungen));
                 } else if (auchMitErgebnis) {
                     List<Warnung> warnungen = new ArrayList<>();
                     String phase = ModulService.pruefungsphaseWarnung(modul, v, heute);
@@ -272,7 +272,7 @@ public class KlausurService {
                         warnungen.add(new Warnung(WarnFeld.DATUM, GeplantText.gleicherTermin(ModulService.semesterMitTermin(gleich,
                                 modul.getStudiengang().getAktuellesSemester(), heute()))));
                     }
-                    vergangen.add(zeile(modul, v, i + 1, heute, warnungen));
+                    vergangen.add(zeile(modul, v, FehlversuchService.versuchNummer(modul, v), heute, warnungen));
                 }
             }
         }
@@ -295,7 +295,7 @@ public class KlausurService {
         Long resttage = v.getPruefungsdatum() == null ? null
                 : ChronoUnit.DAYS.between(heute, v.getPruefungsdatum());
         return new KlausurZeile(v.getId(), modul.getId(), modul.getName(), v.getSemester(),
-                v.getSemester() == null ? null : modul.getStudiengang().semesterlage(v.getSemester()),
+                v.getSemester() == null ? null : SemesterDatum.lage(v.getSemester(), modul.getStudiengang().getAktuellesSemester(), heute),
                 v.getSemester() == null ? null : v.getTermin(), nummer, modul.getMaxVersuche(), v.getErgebnis(),
                 v.getPruefungsdatum(), v.getPruefungsuhrzeit(), v.getPruefungsort(), resttage, resttageText(resttage),
                 markierungen.stream().map(Warnung::text).toList(),
@@ -316,10 +316,9 @@ public class KlausurService {
     public KlausurStatistik klausurStatistik(Long versuchId) {
         Versuch v = versuchLaden(versuchId);
         Modul modul = v.getModul();
-        List<Versuch> reihenfolge = modul.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList();
         String semesterTermin = v.getSemester() == null ? "Ohne Semester"
                 : SemesterName.name(v.getSemester(), modul.getStudiengang().getAktuellesSemester(), heute()) + " · " + v.getTermin() + ". Termin";
-        String versuchText = "Versuch " + (reihenfolge.indexOf(v) + 1) + " von " + modul.getMaxVersuche();
+        String versuchText = "Versuch " + FehlversuchService.versuchNummer(modul, v) + " von " + modul.getMaxVersuche();
         Map<String, Integer> spiegel = new LinkedHashMap<>(v.getNotenspiegel());
         boolean hat = v.getErgebnis() != Versuchsergebnis.GEPLANT && Notenspiegel.teilnehmer(spiegel) > 0;
         if (!hat) {

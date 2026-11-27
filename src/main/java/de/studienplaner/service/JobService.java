@@ -29,7 +29,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -55,7 +54,6 @@ import java.util.stream.Collectors;
 @Transactional
 public class JobService {
 
-    private static final DateTimeFormatter UHRZEIT = DateTimeFormatter.ofPattern("HH:mm");
     private static final BigDecimal HOECHSTBETRAG = new BigDecimal("100000");
 
     public static final String ZUKUNFT_TERMIN = StatusRegeln.ZUKUNFT_EINSATZ;
@@ -344,9 +342,9 @@ public class JobService {
                     : eintragId + "|" + ursprung;
         }
 
-        /** "14:00–16:00" oder "–"; die Monatszeile hat keine Zeit (leer). */
+        /** "14:00–16:00", "22:00–06:00 (+1)" oder "–"; die Monatszeile hat keine Zeit (leer). */
         public String zeitText() {
-            return monatsZeile ? "" : von == null || bis == null ? "–" : UHRZEIT.format(von) + "–" + UHRZEIT.format(bis);
+            return monatsZeile ? "" : ArbeitRechnung.zeitText(von, bis);
         }
 
         /** "2,50 h"; bei der Monatszeile die Ist-Stunden des Monats bis heute (ohne Krank und Ausgefallene). */
@@ -424,18 +422,32 @@ public class JobService {
             return java.util.Optional.empty();
         }
         YearMonth jetzt = YearMonth.from(kalender.heute());
+        // P5: Jobs und Einsätze des Jahres einmal lesen (früher 12 × Jobs × alle Einsätze)
+        Map<Long, Job> nachId = jobsNachId(profilId);
+        List<KalenderTermin> imJahr = kalender.arbeitTermine(profilId, LocalDate.of(jahr, 1, 1), LocalDate.of(jahr, 12, 31));
         List<JobBrutto.Job> jobs = new java.util.ArrayList<>();
         for (Job j : alle) {
             Map<YearMonth, BigDecimal> ist = new HashMap<>();
+            JobFilter filter = JobFilter.job(j.getId());
             for (int m = 1; m <= 12; m++) {
                 YearMonth monat = YearMonth.of(jahr, m);
-                MonatsStatistik st = monatsStatistik(profilId, monat, JobFilter.job(j.getId()));
+                MonatsStatistik st = monatsStatistik(nachId, imMonat(imJahr, monat, filter), monat, filter);
                 ist.put(monat, st.gesamt()); // gesamt enthält Geplant, Fertig, Abgeschickt, Erhalten und offenes Gehalt
             }
-            jobs.add(new JobBrutto.Job(wirksamerBeginn(j), j.getBeschaeftigtBis(), j.getVerguetung() == Verguetung.GEHALT ? null : j.getStundenlohn(),
-                    j.getVerguetung() == Verguetung.GEHALT ? j.getMonatsgehalt() : null, j.getSollStundenProWoche(), j.getWochenProMonat(), ist));
+            // P1: Gehalt auch künftig aus der Monatsstatistik (ArbeitRechnung.gehaltImMonat: Art, Soll, anteilige Monate); im Feld
+            // „monatsgehalt“ steht bei „nach Stunden“ der Stundenlohn
+            boolean gehalt = j.getVerguetung() == Verguetung.GEHALT;
+            jobs.add(new JobBrutto.Job(wirksamerBeginn(j), j.getBeschaeftigtBis(), gehalt ? null : j.getStundenlohn(), null,
+                    j.getSollStundenProWoche(), j.getWochenProMonat(), ist));
         }
         return java.util.Optional.of(JobBrutto.jahr(jahr, jetzt, jobs));
+    }
+
+    /** P1: die Monate des Jahres mit Beschäftigung in mindestens einem Job-Profil ({@link JobBrutto#monate}); 0 ohne. */
+    @Transactional(readOnly = true)
+    public int bruttoMonate(Long profilId, int jahr) {
+        return JobBrutto.monate(jahr, jobRepository.findByStudiengangId(profilId).stream()
+                .map(j -> new JobBrutto.Job(wirksamerBeginn(j), j.getBeschaeftigtBis(), null, null, null, null, Map.of())).toList());
     }
 
     /** Runde 9 (F2): Hinweise nach den tatsächlichen Stunden als Werkstudent (Vorlesungszeit, 26-Wochen-Regel); leer, wenn nicht Werkstudent. */
@@ -556,8 +568,8 @@ public class JobService {
             if (e.zeitVon() == null || e.zeitBis() == null) {
                 throw new IllegalArgumentException("Gib Beginn und Ende der festen Zeiten an.");
             }
-            if (!e.zeitBis().isAfter(e.zeitVon())) {
-                throw new IllegalArgumentException("Das Ende muss nach dem Beginn liegen.");
+            if (ArbeitRechnung.minuten(e.zeitVon(), e.zeitBis()) == 0) { // P7: Ende vor Beginn ist eine Nachtschicht, nur gleich ist ungültig
+                throw new IllegalArgumentException(ArbeitRechnung.ENDE_GLEICH_BEGINN);
             }
         }
         if (e.ort() != null && e.ort().strip().length() > Job.MAX_ORT_LAENGE) {
@@ -658,7 +670,7 @@ public class JobService {
         String zeiten = null;
         if (!tage.isEmpty() && j.getZeitVon() != null && j.getZeitBis() != null) {
             zeiten = tage.stream().sorted().map(KalenderText::kurz).collect(Collectors.joining(", ")) + " · "
-                    + UHRZEIT.format(j.getZeitVon()) + "–" + UHRZEIT.format(j.getZeitBis());
+                    + ArbeitRechnung.zeitText(j.getZeitVon(), j.getZeitBis());
         }
         boolean aktiv = j.getBeschaeftigtBis() == null || !j.getBeschaeftigtBis().isBefore(heute);
         return new JobZeile(j.getId(), j.getName(), j.getArbeitgeber(), j.getVerguetung(), verguetungText, verguetungVoll,
@@ -794,7 +806,12 @@ public class JobService {
     }
 
     private List<KalenderTermin> termineDesMonats(Long studiengangId, YearMonth monat, JobFilter filter) {
-        return kalender.arbeitTermine(studiengangId, monat.atDay(1), monat.atEndOfMonth()).stream()
+        return imMonat(kalender.arbeitTermine(studiengangId, monat.atDay(1), monat.atEndOfMonth()), monat, filter);
+    }
+
+    /** Die Einsätze, die im Monat beginnen und zum Filter passen (aus einer größeren Liste, z. B. dem ganzen Jahr). */
+    private static List<KalenderTermin> imMonat(List<KalenderTermin> termine, YearMonth monat, JobFilter filter) {
+        return termine.stream()
                 .filter(t -> YearMonth.from(t.start()).equals(monat))
                 .filter(t -> filter.passt(t.arbeit().jobId()))
                 .toList();
@@ -1033,8 +1050,12 @@ public class JobService {
     /** Die Statistik eines Monats; bei einem Job-Filter nur dessen Werte. */
     @Transactional(readOnly = true)
     public MonatsStatistik monatsStatistik(Long studiengangId, YearMonth monat, JobFilter filter) {
-        Map<Long, Job> jobs = jobsNachId(studiengangId);
-        List<ArbeitVorkommen> vorkommen = termineDesMonats(studiengangId, monat, filter).stream()
+        return monatsStatistik(jobsNachId(studiengangId), termineDesMonats(studiengangId, monat, filter), monat, filter);
+    }
+
+    /** Wie oben mit schon geladenen Jobs und den Einsätzen des Monats ({@link #imMonat}). */
+    private MonatsStatistik monatsStatistik(Map<Long, Job> jobs, List<KalenderTermin> termine, YearMonth monat, JobFilter filter) {
+        List<ArbeitVorkommen> vorkommen = termine.stream()
                 .map(t -> vorkommen(t, jobs)).toList();
         List<GehaltsMonat> gehalt = jobs.values().stream()
                 .filter(j -> j.getVerguetung() == Verguetung.GEHALT && filter.passtJob(j.getId())

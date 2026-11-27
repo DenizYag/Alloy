@@ -55,7 +55,6 @@ class MaterialplanSperreTest {
         java.time.LocalDate tag = java.time.LocalDate.of(2026, 12, 1);
         assertThat(MaterialplanText.vorFreigabe("Blatt 3", tag)).isEqualTo("„Blatt 3“ erscheint erst am 01.12.2026.");
         assertThat(MaterialplanText.nachAbgabe("Blatt 3", tag)).contains("01.12.2026").contains("abzugeben");
-        assertThat(MaterialplanText.nachPruefung("Folien 2")).contains("Folien 2").contains("Prüfung");
     }
 
     @Test

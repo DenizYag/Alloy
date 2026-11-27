@@ -375,26 +375,27 @@ public class StudienplanerFx extends Application {
         // Die Kacheln kommen aus dem Bereich-Register (nur eingeschaltete Bereiche); jede wechselt über den einen Weg geheZu.
         layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp, ziel -> () -> nav.geheZu(ziel),
                 zitat,
-                // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Lernfortschritt".
+                // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Dieses Semester".
                 menueSeitenleiste()));
 
     }
 
-    /** Die rechte Spalte des Menüs: oben die Box "Heute" (füllt den Platz), unten die Box "Lernfortschritt". */
+    /** Die rechte Spalte des Menüs: oben die Box "Heute" (füllt den Platz), unten die Box "Dieses Semester". */
     private javafx.scene.layout.VBox menueSeitenleiste() {
         de.studienplaner.service.NachholenService nachholen = spring.getBean(de.studienplaner.service.NachholenService.class);
         Long profilId = aktuellesProfil.getId();
-        // Eine Vorschau "Überfälliges nachholen" für Karte "Heute", Box "Lernfortschritt" und Lern-Planer; danach rechnen alle Anzeigen neu.
+        // Eine Vorschau "Überfälliges nachholen" für Karte "Heute" und Lern-Planer; danach rechnen alle Anzeigen neu.
         Runnable nachholenOeffnen = () -> NachholenDialog.zeigen(layout.getScene().getWindow(), nachholen, profilId, Fortschrittsmelder::melden);
-        TagesBox heute = tagesBox();
+        // Nachholen und Abschnitt "Überfällig" gehören zum Lern-Planer (Register); Überfälliges steht im Menü nur in "Heute" (Runde 13).
+        // P5: die Karte bekommt alle Quellen beim Aufbau und rechnet die Überfällig-Liste je Aufbau und Meldung einmal (der Knopf zählt dieselbe).
+        boolean lernen = AppBereiche.sichtbar(Navigationsziel.LERNPLANER);
+        TagesBox heute = tagesBox(lernen ? () -> nachholen.ueberfaelligeZeilen(profilId) : null, lernen ? nachholenOeffnen : null);
         javafx.scene.layout.VBox.setVgrow(heute, javafx.scene.layout.Priority.ALWAYS);
         javafx.scene.layout.VBox leiste = new javafx.scene.layout.VBox(12, heute);
-        // Nachholen, Abschnitt "Überfällig" und die Box "Lernfortschritt" gehören zum Bereich Lernen (Register); die Termine in "Heute" bleiben.
-        if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) {
-            heute.nachholenSetzen(() -> nachholen.ueberfaellige(profilId).size(), nachholenOeffnen);
-            heute.ueberfaelligSetzen(() -> nachholen.ueberfaelligeZeilen(profilId));
-            leiste.getChildren().add(new LernfortschrittBox(
-                    nachholen, profilId, () -> nav.geheZu(Navigationsziel.LERNPLANER), nachholenOeffnen));
+        // Runde 13 (P4): Box "Dieses Semester" nur mit Studium (Module), der Lernplan-Teil nur mit sichtbarem Lern-Planer.
+        if (AppBereiche.sichtbar(Navigationsziel.PLANER)) {
+            leiste.getChildren().add(new SemesterBox(studiengangService, lernen ? nachholen : null, profilId,
+                    () -> nav.geheZu(Navigationsziel.PLANER), () -> nav.geheZu(Navigationsziel.LERNPLANER), this::profilGeaendert));
         }
         leiste.setMinWidth(TagesBox.BREITE);
         leiste.setPrefWidth(TagesBox.BREITE);
@@ -423,21 +424,21 @@ public class StudienplanerFx extends Application {
     }
 
     /** Die Info-Box "Heute"; fehlt bei einer aktuellen Klausur der Termin, zeigt sie den Hinweis auf den Klausur-Termin-Import. */
-    private TagesBox tagesBox() {
-        TagesBox box = new TagesBox(kalenderService, aktuellesProfil.getId(),
+    private TagesBox tagesBox(java.util.function.Supplier<List<de.studienplaner.service.TagesZeilen.TagesZeile>> ueberfaellig, Runnable nachholenOeffnen) {
+        TagesBox.Quellen quellen = new TagesBox.Quellen(null, null, ueberfaellig, nachholenOeffnen);
+        if (AppBereiche.sichtbar(Navigationsziel.NOTIZEN)) { // Block G: fällige To-dos nur mit Bereich Produktivität
+            de.studienplaner.service.ProduktivService produktiv = spring.getBean(de.studienplaner.service.ProduktivService.class);
+            Long profil = aktuellesProfil.getId();
+            quellen = new TagesBox.Quellen(() -> produktiv.faellige(profil), id -> produktiv.todoErledigt(id, true), ueberfaellig, nachholenOeffnen);
+        }
+        return new TagesBox(kalenderService, aktuellesProfil.getId(),
                         tag -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService, modulService,
                                 klausurService, einstellungService, aktuellesProfil, taetigkeitenLink(), tag)),
                                 Navigationsziel.KALENDER),
                         termin -> zeigeUnterseite(kalenderVerdrahtet(new KalenderAnsicht(kalenderService, jobService, modulService,
                                 klausurService, einstellungService, aktuellesProfil, taetigkeitenLink(), termin)),
                                 Navigationsziel.KALENDER),
-                        new KachelSymbole(kalenderService, jobService));
-        if (AppBereiche.sichtbar(Navigationsziel.NOTIZEN)) { // Block G: fällige To-dos nur mit Bereich Produktivität
-            de.studienplaner.service.ProduktivService produktiv = spring.getBean(de.studienplaner.service.ProduktivService.class);
-            Long profil = aktuellesProfil.getId();
-            box.todosSetzen(() -> produktiv.faellige(profil), id -> produktiv.todoErledigt(id, true));
-        }
-        return box;
+                        new KachelSymbole(kalenderService, jobService), quellen);
     }
 
     /**
@@ -689,9 +690,11 @@ public class StudienplanerFx extends Application {
                         + de.studienplaner.service.ProduktivText.gelernt(minuten, t.dienst().modulName(stand.profilId(), stand.modulId())),
                 de.studienplaner.service.ProduktivText.SPEICHERN, de.studienplaner.service.ProduktivText.NICHT_SPEICHERN);
         if (ja) {
-            t.stoppen();
-            t.speichern(false, null);
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Lernzeit gespeichert.");
+            if (t.nachAbsturzSpeichern()) {
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.ProduktivText.LERNZEIT_GESPEICHERT);
+            } else {
+                Statusband.zeigen(MeldungBox.Typ.WARNUNG, de.studienplaner.service.ProduktivText.TIMER_NICHT_GESPEICHERT);
+            }
         } else {
             t.verwerfen();
         }
@@ -753,6 +756,13 @@ public class StudienplanerFx extends Application {
             hervorholen(); // die Rückfrage braucht das Fenster
         }
         if (darfVerlassen()) {
+            try {
+                if (timer != null) {
+                    timer.pausieren(); // P3: die Zeit bis jetzt zählt, die Zeit bei geschlossener App nicht
+                }
+            } catch (RuntimeException ohneTimer) {
+                // das Beenden geht vor; der Start zählt dann bis zum letzten Sichern
+            }
             javafx.application.Platform.exit(); // stop() sichert und exportiert wie bisher
         }
     }
@@ -994,10 +1004,14 @@ public class StudienplanerFx extends Application {
                 .ifPresent(this::zeigeProfilmenue);
     }
 
-    /** Runde 9: Brutto/Netto des Jahres (Schätzung) und Werkstudent-Hinweise nach den tatsächlichen Stunden im Kopf der Seite Arbeit. */
+    /** Runde 9: Brutto/Netto des Jahres (Schätzung) und Werkstudent-Hinweise nach den tatsächlichen Stunden im Kopf der Seite Arbeit; dazu die Lohneingänge laut Konto. */
     private void geldUndHinweise(JobTrackerAnsicht tracker) {
         int jahr = leben().heute().getYear();
         tracker.geldUndHinweiseSetzen(leben().netto(aktuellesProfil.getId(), jahr).orElse(null), jobService.werkstudentHinweise(aktuellesProfil.getId()));
+        if (AppBereiche.sichtbar(Navigationsziel.FINANZEN)) { // Lohneingang laut Konto in der Monatsstatistik: nur mit sichtbaren Finanzen
+            Long profil = aktuellesProfil.getId();
+            tracker.eingaengeSetzen((monat, filter) -> leben().lohnEingaenge(profil, monat, filter));
+        }
     }
 
     /** Die Seite Arbeit auf dem gewählten Reiter; die Leiste folgt jedem Reiterwechsel der Seite. */

@@ -61,6 +61,12 @@ final class Fortschrittsmelder {
         MATERIALPLAN.clear();
     }
 
+    /** Meldet alle Anzeigen ab (Tests räumen so Anzeigen früherer Tests mit geschlossenem Spring-Kontext weg). */
+    static void zuruecksetzenFuerTest() {
+        HOERER.clear();
+        MATERIALPLAN.clear();
+    }
+
     /** Wie viele Anzeigen gerade angemeldet sind (für Tests). */
     static int angemeldetFuerTest() {
         return HOERER.size();

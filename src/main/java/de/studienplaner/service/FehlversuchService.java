@@ -76,6 +76,15 @@ public class FehlversuchService {
         return geplant;
     }
 
+    /**
+     * P2: Die EINE Nummer eines Versuchs („Versuch 2 von 4“): seine Position in der Versuchsliste des Moduls
+     * ({@link ModulService#VERSUCH_REIHENFOLGE}: ohne Semester zuerst, dann Semester, Termin, Id), wie in der Versuchstabelle.
+     * Nicht zu verwechseln mit {@link #versuchsInfo} (welcher Versuch des Moduls als nächster ansteht).
+     */
+    static int versuchNummer(Modul modul, Versuch versuch) {
+        return modul.getVersuche().stream().sorted(ModulService.VERSUCH_REIHENFOLGE).toList().indexOf(versuch) + 1;
+    }
+
     /** Fasst zusammen, welcher Versuch ansteht und ob gewarnt werden muss. */
     public Versuchsinfo versuchsInfo(Modul modul) {
         // Die eigentliche Regel steht schon im Modul, wir nutzen sie nur.

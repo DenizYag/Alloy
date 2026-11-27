@@ -207,17 +207,10 @@ public class Studiengang {
     public void setAvatarFarbe(Integer avatarFarbe) { this.avatarFarbe = avatarFarbe; }
 
     /**
-     * Lage eines Fachsemesters: Ungerade Semester (1, 3, 5 ...) haben dieselbe Lage
-     * wie das 1. Semester, gerade (2, 4, 6 ...) die andere.
-     * Beispiel: 1. Semester im Winter → Semester 2 ist ein Sommersemester.
-     */
-    public Semesterlage semesterlage(int semester) {
-        return semesterlage(ersteSemesterLage, semester);
-    }
-
-    /**
-     * Gleiche Regel, aber mit einer beliebigen Lage des 1. Semesters. "static": braucht kein
-     * Profil-Objekt. Der StudiengangService prüft damit, was eine NEUE Lage bedeuten würde.
+     * Lage eines Fachsemesters bei gegebener Lage des 1. Semesters: Ungerade Semester (1, 3, 5 ...) haben dieselbe Lage
+     * wie das 1. Semester, gerade (2, 4, 6 ...) die andere. Beispiel: 1. Semester im Winter → Semester 2 ist ein Sommersemester.
+     * Nur für die gespeicherte bzw. eine NEUE Lage (Lagenwechsel, Semester-Hinweis); die Lage im Planer kommt aus
+     * {@code SemesterDatum.lage} (P2: eine Quelle, die Instanz-Methode ist entfallen).
      */
     public static Semesterlage semesterlage(Semesterlage ersteLage, int semester) {
         // % 2 ist der Rest bei Division durch 2: 1 bei ungeraden, 0 bei geraden Zahlen.

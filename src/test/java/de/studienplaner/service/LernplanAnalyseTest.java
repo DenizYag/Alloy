@@ -198,15 +198,6 @@ class LernplanAnalyseTest {
         assertThat(m.tage().entrySet().stream().filter(x -> x.getKey().isBefore(intensivStart)).anyMatch(x -> x.getValue() >= 120)).isTrue();
     }
 
-    @Test
-    void rueckstandIstGeplantVorHeuteMinusErledigt() {
-        List<Rueckstand.Einheit> einheiten = List.of(new Rueckstand.Einheit(HEUTE.minusDays(3), 60, true),
-                new Rueckstand.Einheit(HEUTE.minusDays(2), 90, false), new Rueckstand.Einheit(HEUTE.minusDays(1), 60, false),
-                new Rueckstand.Einheit(HEUTE, 60, false), new Rueckstand.Einheit(HEUTE.plusDays(2), 60, false));
-        assertThat(Rueckstand.minuten(einheiten, HEUTE)).isEqualTo(150);
-        assertThat(Rueckstand.minuten(List.of(), HEUTE)).isZero();
-    }
-
     // ------------------------------------------------------------------ Danger-Zone, Bericht
 
     @Test

@@ -124,10 +124,6 @@ public final class MaterialplanText {
         return "Nach dem " + faellig.format(TAG) + " kommt schon das nächste Material zu „" + titel + "“.";
     }
 
-    public static String nachPruefung(String titel) {
-        return "„" + titel + "“ liegt nicht mehr vor der Prüfung.";
-    }
-
     /** Der Tag kurz mit Wochentag, zum Beispiel "Do 19.11.". */
     public static String tagKurz(LocalDate tag) {
         return tag.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.GERMAN).replace(".", "") + " "

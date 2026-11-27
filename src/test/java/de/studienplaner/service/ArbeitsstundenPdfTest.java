@@ -125,11 +125,22 @@ class ArbeitsstundenPdfTest {
 
     @Test
     void einsatzOhneUhrzeitZaehltNullUndHatFussnote() throws IOException {
+        // P7: Vorher stand hier eine Nachtschicht (damals 0 Minuten); sie zählt jetzt, ohne Uhrzeit bleibt es 0.
+        ArbeitsstundenEinsatz ohneUhrzeit = new ArbeitsstundenEinsatz(LocalDate.of(2026, 10, 5), null,
+                null, ArbeitRechnung.minuten(null, null), "Kellner", 0);
+        String t = text(ArbeitsstundenPdf.erzeugen(kopf(false, null, false, false), List.of(ohneUhrzeit)));
+        assertTrue(t.contains("0,00 h *"), t);
+        assertTrue(t.contains(ArbeitsstundenText.FUSSNOTE), t);
+    }
+
+    @Test
+    void nachtschichtZaehltAchtStundenMitFolgetag() throws IOException {
         ArbeitsstundenEinsatz nachtschicht = new ArbeitsstundenEinsatz(LocalDate.of(2026, 10, 5), LocalTime.of(22, 0),
                 LocalTime.of(6, 0), ArbeitRechnung.minuten(LocalTime.of(22, 0), LocalTime.of(6, 0)), "Kellner", 0);
         String t = text(ArbeitsstundenPdf.erzeugen(kopf(false, null, false, false), List.of(nachtschicht)));
-        assertTrue(t.contains("0,00 h *"), t);
-        assertTrue(t.contains(ArbeitsstundenText.FUSSNOTE), t);
+        assertTrue(t.contains("06:00 +1"), t);
+        assertTrue(t.contains("8,00 h"), t);
+        assertFalse(t.contains(ArbeitsstundenText.FUSSNOTE), t);
     }
 
     @Test

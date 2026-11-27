@@ -2,11 +2,9 @@ package de.studienplaner.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -105,9 +103,17 @@ public final class LebenRechnung {
 
     public record Gewicht(LocalDate datum, double kg) { }
 
-    /** Unmöglich: unter 30 oder über 300 kg (wird nicht gespeichert). */
+    public static final String GEWICHT_FEHLER = "Ein Gewicht unter 30 oder über 300 kg ist nicht möglich.";
+    public static final String GROESSE_FEHLER = "Die Größe liegt zwischen 100 und 250 cm.";
+
+    /** Unmöglich: unter 30 oder über 300 kg (wird nicht gespeichert). Gilt auch für das Zielgewicht (P6: eine Stelle für Dienst und Stammdaten). */
     public static Optional<String> gewichtFehler(double kg) {
-        return kg < KG_MIN || kg > KG_MAX ? Optional.of("Ein Gewicht unter 30 oder über 300 kg ist nicht möglich.") : Optional.empty();
+        return kg < KG_MIN || kg > KG_MAX ? Optional.of(GEWICHT_FEHLER) : Optional.empty();
+    }
+
+    /** P6: unmögliche Größe (unter 100 oder über 250 cm), eine Stelle für Dienst und Stammdaten. */
+    public static Optional<String> groesseFehler(int cm) {
+        return cm < 100 || cm > 250 ? Optional.of(GROESSE_FEHLER) : Optional.empty();
     }
 
     /** Ungewöhnlich: mehr als 3 kg Unterschied zum letzten Eintrag davor (Hinweis vor dem Speichern). */
@@ -280,7 +286,7 @@ public final class LebenRechnung {
     /** Trainingstage je Woche (Montag der Woche), die letzten {@code wochen} Wochen bis {@code heute}, auch leere Wochen. */
     public static Map<LocalDate, Integer> tageJeWoche(List<Satz> saetze, LocalDate heute, int wochen) {
         Map<LocalDate, Integer> karte = new LinkedHashMap<>();
-        LocalDate montag = heute.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate montag = KalenderNavigation.wochenStart(heute);
         for (int i = wochen - 1; i >= 0; i--) {
             LocalDate m = montag.minusWeeks(i);
             karte.put(m, (int) saetze.stream().map(Satz::datum).distinct().filter(d -> !d.isBefore(m) && d.isBefore(m.plusWeeks(1))).count());
@@ -291,7 +297,7 @@ public final class LebenRechnung {
     /** Wochenlast: Summe aus Gewicht × Wiederholungen × Sätze je Woche (Montag der Woche), auch leere Wochen; Körpergewicht (0 kg) zählt nicht. */
     public static Map<LocalDate, Double> volumenJeWoche(List<Satz> saetze, LocalDate heute, int wochen) {
         Map<LocalDate, Double> karte = new LinkedHashMap<>();
-        LocalDate montag = heute.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate montag = KalenderNavigation.wochenStart(heute);
         for (int i = wochen - 1; i >= 0; i--) {
             LocalDate m = montag.minusWeeks(i);
             karte.put(m, runden(saetze.stream().filter(s -> !s.datum().isBefore(m) && s.datum().isBefore(m.plusWeeks(1)))
@@ -303,7 +309,7 @@ public final class LebenRechnung {
     /** Sätze je Woche (Montag der Woche), auch leere Wochen. */
     public static Map<LocalDate, Integer> saetzeJeWoche(List<Satz> saetze, LocalDate heute, int wochen) {
         Map<LocalDate, Integer> karte = new LinkedHashMap<>();
-        LocalDate montag = heute.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate montag = KalenderNavigation.wochenStart(heute);
         for (int i = wochen - 1; i >= 0; i--) {
             LocalDate m = montag.minusWeeks(i);
             karte.put(m, saetze.stream().filter(s -> !s.datum().isBefore(m) && s.datum().isBefore(m.plusWeeks(1))).mapToInt(Satz::saetze).sum());
@@ -356,29 +362,51 @@ public final class LebenRechnung {
      * @param fix      Runde 7: gehört zu den Fixkosten (Haken „Fix“)
      * @param buendel  Runde 7: Name des Bündels (z. B. „Katzenfutter“); null = keins
      * @param rhythmus Runde 7: Rhythmus des Bündels ({@link FinanzMuster.Rhythmus}-Name); null = keins
+     * @param monatlichBis P7: „Läuft bis“ einer monatlichen Buchung (letzter Monat inklusive); null = ohne Ende
      */
     public record Buchung(Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String rubrik, String notiz, boolean monatlich, boolean fix,
-                          String buendel, String rhythmus) {
+                          String buendel, String rhythmus, LocalDate monatlichBis) {
+        public Buchung(Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String rubrik, String notiz, boolean monatlich, boolean fix,
+                       String buendel, String rhythmus) {
+            this(id, datum, betrag, einnahme, rubrik, notiz, monatlich, fix, buendel, rhythmus, null);
+        }
+
         public Buchung(Long id, LocalDate datum, BigDecimal betrag, boolean einnahme, String rubrik, String notiz, boolean monatlich) {
             this(id, datum, betrag, einnahme, rubrik, notiz, monatlich, false, null, null);
         }
+    }
+
+    /** P7: Fehler, wenn „Läuft bis“ vor dem ersten Monat liegt. */
+    public static final String ABO_ENDE_ZU_FRUEH = "„Läuft bis“ liegt vor dem ersten Monat.";
+
+    /**
+     * P7: Die EINE Regel der Ausrollung (Monatsansicht, Steuer, Prognose, Muster): Eine Buchung zählt in ihrem eigenen Monat; eine monatliche
+     * danach jeden Monat bis einschließlich „Läuft bis“ (leer = ohne Ende).
+     */
+    public static boolean imMonat(Buchung b, java.time.YearMonth monat) {
+        java.time.YearMonth erster = java.time.YearMonth.from(b.datum());
+        return erster.equals(monat) || b.monatlich() && erster.isBefore(monat) && !beendetVor(b, monat);
+    }
+
+    /** P7: Ist die monatliche Buchung vor diesem Monat schon ausgelaufen (Monat nach „Läuft bis“)? Ohne „Läuft bis“ nie. */
+    public static boolean beendetVor(Buchung b, java.time.YearMonth monat) {
+        return b.monatlichBis() != null && monat.isAfter(java.time.YearMonth.from(b.monatlichBis()));
     }
 
     public record Monat(BigDecimal einnahmen, BigDecimal ausgaben, BigDecimal saldo, Map<String, BigDecimal> ausgabenJeRubrik, List<Buchung> buchungen) { }
 
     /**
      * Ein Monat: die Buchungen des Monats und die wiederkehrenden aus früheren Monaten (ab ihrem ersten Monat jeden Monat am selben Tag, höchstens
-     * am letzten Tag des Monats). Beträge mit zwei Nachkommastellen.
+     * am letzten Tag des Monats; P7: bis „Läuft bis“, {@link #imMonat}). Beträge mit zwei Nachkommastellen.
      */
     public static Monat monat(List<Buchung> alle, java.time.YearMonth monat) {
         List<Buchung> drin = new ArrayList<>();
         for (Buchung b : alle) {
-            java.time.YearMonth erster = java.time.YearMonth.from(b.datum());
-            if (erster.equals(monat)) {
+            if (java.time.YearMonth.from(b.datum()).equals(monat)) {
                 drin.add(b);
-            } else if (b.monatlich() && erster.isBefore(monat)) {
+            } else if (imMonat(b, monat)) {
                 drin.add(new Buchung(b.id(), monat.atDay(Math.min(b.datum().getDayOfMonth(), monat.lengthOfMonth())), b.betrag(), b.einnahme(),
-                        b.rubrik(), b.notiz(), true, b.fix(), b.buendel(), b.rhythmus()));
+                        b.rubrik(), b.notiz(), true, b.fix(), b.buendel(), b.rhythmus(), b.monatlichBis()));
             }
         }
         drin.sort(Comparator.comparing(Buchung::datum));
@@ -389,6 +417,16 @@ public final class LebenRechnung {
         Map<String, BigDecimal> jeKat = new TreeMap<>();
         zaehlen.stream().filter(b -> !b.einnahme()).forEach(b -> jeKat.merge(b.rubrik(), b.betrag(), BigDecimal::add));
         return new Monat(ein, aus, ein.subtract(aus).setScale(2, RoundingMode.HALF_UP), jeKat, drin);
+    }
+
+    /** P6: Sparquote = Anteil des Saldos an den Einnahmen in Prozent, die eine Rechnung für Finanzen, Kennzahlen und Schnitt; null ohne Einnahmen. */
+    public static Double sparquote(BigDecimal einnahmen, BigDecimal saldo) {
+        return einnahmen.signum() <= 0 ? null : saldo.multiply(BigDecimal.valueOf(100)).divide(einnahmen, 10, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    /** P6: Abweichung eines Werts von der Basis in Prozent (+ = mehr); null ohne Basis. */
+    public static Double abweichungProzent(BigDecimal wert, BigDecimal basis) {
+        return basis.signum() <= 0 ? null : (wert.doubleValue() - basis.doubleValue()) * 100 / basis.doubleValue();
     }
 
     private static BigDecimal summe(List<Buchung> liste) {

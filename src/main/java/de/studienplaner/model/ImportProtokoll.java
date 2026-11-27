@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
@@ -14,7 +15,7 @@ import java.time.LocalDateTime;
  * Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "import_protokoll")
+@Table(name = "import_protokoll", indexes = @Index(name = "ix_import_protokoll_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class ImportProtokoll {
 
     public static final int ART_MAX = 50;

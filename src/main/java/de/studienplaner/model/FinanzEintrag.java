@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -15,7 +16,7 @@ import java.time.LocalDate;
  * Die Profil-Nummer ist keine Verknüpfung (wie bei {@link Einstellung}); der StudiengangService löscht die Zeilen mit dem Profil.
  */
 @Entity
-@Table(name = "finanz_eintrag")
+@Table(name = "finanz_eintrag", indexes = @Index(name = "ix_finanz_eintrag_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class FinanzEintrag {
 
     @Id
@@ -42,6 +43,10 @@ public class FinanzEintrag {
 
     @Column(name = "monatlich", nullable = false)
     private boolean monatlich;
+
+    /** P7: „Läuft bis“ einer monatlichen Buchung: letzter Monat, in dem sie noch zählt (inklusive, der Tag zählt nicht); null = ohne Ende. */
+    @Column(name = "monatlich_bis")
+    private LocalDate monatlichBis;
 
     /** Das Konto (z. B. „Mein Konto“, „Gemeinsames Konto“); null = keins angegeben. */
     @Column(name = "konto", length = 60)
@@ -86,6 +91,8 @@ public class FinanzEintrag {
     public void setNotiz(String notiz) { this.notiz = notiz; }
     public boolean isMonatlich() { return monatlich; }
     public void setMonatlich(boolean monatlich) { this.monatlich = monatlich; }
+    public LocalDate getMonatlichBis() { return monatlichBis; }
+    public void setMonatlichBis(LocalDate monatlichBis) { this.monatlichBis = monatlichBis; }
 
     public String getKonto() { return konto; }
     public void setKonto(String konto) { this.konto = konto; }

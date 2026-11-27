@@ -17,6 +17,7 @@ import java.util.List;
  * @param aktuellesSemester das aktuelle Fachsemester aus dem Planer
  * @param semesterName Kalenderhalbjahr dazu, z. B. "S3 WiSe 26/27"
  * @param wunschNote   die Wunschnote des Profils als Notenstufe (Startwert der Zielnote); null, wenn leer oder auf keiner Stufe
+ * @param offeneLp     P2: offene LP des Profils ({@link OffeneLp}), Obergrenze des Restgewichts im Zielrechner; null = ohne Grenze
  */
 public record PrognoseDaten(
         List<Notenrechnung.Eintrag> bestanden,
@@ -28,12 +29,13 @@ public record PrognoseDaten(
         int fehlendeCp,
         int aktuellesSemester,
         String semesterName,
-        java.math.BigDecimal wunschNote
+        java.math.BigDecimal wunschNote,
+        Integer offeneLp
 ) {
-    /** Ohne Wunschnote (Tests und Rechnungen, die sie nicht brauchen). */
+    /** Ohne Wunschnote und ohne Grenze (Tests und Rechnungen, die sie nicht brauchen). */
     public PrognoseDaten(List<Notenrechnung.Eintrag> bestanden, List<OffenesModul> offen, int lpNormal, int lpVierfach, int lpOhne,
                          List<String> hinweise, int fehlendeCp, int aktuellesSemester, String semesterName) {
-        this(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, fehlendeCp, aktuellesSemester, semesterName, null);
+        this(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, fehlendeCp, aktuellesSemester, semesterName, null, null);
     }
 
     /** Ein offenes Modul für die Tabelle "Was wäre wenn". */
@@ -51,8 +53,22 @@ public record PrognoseDaten(
         return bestanden.stream().filter(Notenrechnung.Eintrag::zaehlt).mapToInt(Notenrechnung.Eintrag::lp).sum();
     }
 
-    /** Die offenen Module als Einträge ohne Note (für den Zielrechner). */
+    /**
+     * Die offenen Module als Einträge ohne Note (für den Zielrechner), in der Reihenfolge der Tabelle. P2: zusammen höchstens
+     * {@code offeneLp} LP, damit überzählige Wahlpflicht das Restgewicht nicht aufbläht.
+     */
     public List<Notenrechnung.Eintrag> offeneEintraege() {
-        return offen.stream().map(m -> new Notenrechnung.Eintrag(null, m.cp(), m.faktor())).toList();
+        // shortcut: gekappt wird in Tabellenreihenfolge (Regelsemester, Name); eine Wahl, welche Module zählen, gibt es nicht.
+        int rest = offeneLp == null ? Integer.MAX_VALUE : offeneLp;
+        List<Notenrechnung.Eintrag> liste = new java.util.ArrayList<>();
+        for (OffenesModul m : offen) {
+            int lp = Math.min(m.cp(), rest);
+            if (lp <= 0) {
+                break;
+            }
+            liste.add(new Notenrechnung.Eintrag(null, lp, m.faktor()));
+            rest -= lp;
+        }
+        return liste;
     }
 }

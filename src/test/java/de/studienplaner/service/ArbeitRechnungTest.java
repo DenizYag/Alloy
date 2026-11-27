@@ -33,8 +33,38 @@ class ArbeitRechnungTest {
     void terminOhneUhrzeitZaehltNullMinuten() {
         assertThat(ArbeitRechnung.minuten(null, null)).isZero();
         assertThat(ArbeitRechnung.minuten(LocalTime.of(9, 0), null)).isZero();
-        // Ein Ende vor dem Beginn ergibt nie negative Stunden.
-        assertThat(ArbeitRechnung.minuten(LocalTime.of(10, 0), LocalTime.of(9, 0))).isZero();
+        // P7: Ein Ende vor dem Beginn ist eine Nachtschicht (Folgetag), nie negative Stunden.
+        assertThat(ArbeitRechnung.minuten(LocalTime.of(10, 0), LocalTime.of(9, 0))).isEqualTo(23 * 60);
+    }
+
+    @Test
+    void nachtschichtWirdInTagesstueckeGeteilt() {
+        java.time.LocalDateTime start = java.time.LocalDateTime.of(2026, 11, 20, 22, 0);
+        assertThat(ArbeitRechnung.tagesstuecke(start, start.plusHours(8))).containsExactly(
+                new ArbeitRechnung.Tagesstueck(LocalDate.of(2026, 11, 20), LocalTime.of(22, 0), ArbeitRechnung.TAGESENDE),
+                new ArbeitRechnung.Tagesstueck(LocalDate.of(2026, 11, 21), LocalTime.MIDNIGHT, LocalTime.of(6, 0)));
+        // ein Tag bleibt ein Stück; bis genau 0:00 gibt es kein leeres Stück am Folgetag
+        assertThat(ArbeitRechnung.tagesstuecke(start.withHour(9), start.withHour(17))).containsExactly(
+                new ArbeitRechnung.Tagesstueck(LocalDate.of(2026, 11, 20), LocalTime.of(9, 0), LocalTime.of(17, 0)));
+        assertThat(ArbeitRechnung.tagesstuecke(start, start.plusHours(2))).containsExactly(
+                new ArbeitRechnung.Tagesstueck(LocalDate.of(2026, 11, 20), LocalTime.of(22, 0), ArbeitRechnung.TAGESENDE));
+    }
+
+    @Test
+    void nachtschichtEndetAmFolgetag() {
+        assertThat(ArbeitRechnung.minuten(LocalTime.of(22, 0), LocalTime.of(6, 0))).isEqualTo(480);
+        assertThat(ArbeitRechnung.minuten(LocalTime.of(23, 30), LocalTime.MIDNIGHT)).isEqualTo(30);
+        assertThat(ArbeitRechnung.endeAmFolgetag(LocalTime.of(22, 0), LocalTime.of(6, 0))).isTrue();
+        assertThat(ArbeitRechnung.endeAmFolgetag(LocalTime.of(9, 0), LocalTime.of(17, 0))).isFalse();
+        assertThat(ArbeitRechnung.endeAmFolgetag(LocalTime.of(9, 0), LocalTime.of(9, 0))).isFalse();
+        // Ende gleich Beginn bleibt ungültig: 0 Stunden
+        assertThat(ArbeitRechnung.minuten(LocalTime.of(9, 0), LocalTime.of(9, 0))).isZero();
+        assertThat(ArbeitRechnung.zeitText(LocalTime.of(22, 0), LocalTime.of(6, 0))).isEqualTo("22:00–06:00 (+1)");
+        assertThat(ArbeitRechnung.zeitText(LocalTime.of(14, 0), LocalTime.of(16, 0))).isEqualTo("14:00–16:00");
+        assertThat(ArbeitRechnung.zeitText(null, LocalTime.of(16, 0))).isEqualTo("–");
+        assertThat(ArbeitRechnung.zeitBereichLesen("22:00-06:00")).containsExactly(LocalTime.of(22, 0), LocalTime.of(6, 0));
+        assertThat(ArbeitRechnung.zeitBereichLesen("22:00–06:00 (+1)")).containsExactly(LocalTime.of(22, 0), LocalTime.of(6, 0));
+        assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("14:00-14:00")).hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
     }
 
     @Test
@@ -93,8 +123,9 @@ class ArbeitRechnungTest {
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("abc")).hasMessageContaining("ungültig");
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("14:00")).hasMessageContaining("ungültig");
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("25:00-26:00")).hasMessageContaining("ungültig");
-        assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("16:00-14:00"))
-                .hasMessage("Das Ende muss nach dem Beginn liegen.");
+        // P7: "16:00-14:00" ist jetzt eine Nachtschicht (siehe nachtschichtEndetAmFolgetag), nur gleiche Zeiten sind ungültig.
+        assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("16:00-16:00"))
+                .hasMessage(ArbeitRechnung.ENDE_GLEICH_BEGINN);
         assertThatThrownBy(() -> ArbeitRechnung.zeitBereichLesen("")).hasMessageContaining("ungültig");
     }
 

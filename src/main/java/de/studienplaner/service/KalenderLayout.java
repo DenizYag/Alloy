@@ -59,7 +59,7 @@ public final class KalenderLayout {
 
     /** Montag der Woche des Ersten. */
     public static LocalDate rasterStart(YearMonth monat) {
-        return monat.atDay(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return KalenderNavigation.wochenStart(monat.atDay(1));
     }
 
     /** Sonntag der Woche des Monatsletzten. */

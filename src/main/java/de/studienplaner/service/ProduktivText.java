@@ -28,7 +28,12 @@ public final class ProduktivText {
     public static final String VERWERFEN = "Verwerfen";
     public static final String SPEICHERN = "Speichern";
     public static final String TIMER_LIEF = "Timer lief noch.";
+    public static final String TIMER_NICHT_GESPEICHERT = "Die Lernzeit ließ sich nicht speichern: Profil oder Modul gibt es nicht mehr. Der Timer ist zurückgesetzt.";
     public static final String NICHTS_OFFEN = "Heute ist nichts offen. Wähle „Lernzeit“ und ein Modul.";
+    public static final String LERNZEIT_GESPEICHERT = "Lernzeit gespeichert.";
+    public static final String TIMER_ERKLAERUNG = "Gespeicherte Lernzeit steht als erledigte Lerneinheit im Kalender und zählt im Lernfortschritt des Moduls."
+            + " Pausen zählen nicht.";
+    public static final String NOTIZ_GESPEICHERT = "Notiz gespeichert.";
 
     public static final String BEENDEN = "Beenden";
     public static final String BEENDEN_TITEL = "Beenden";

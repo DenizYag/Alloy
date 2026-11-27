@@ -19,17 +19,30 @@ final class TimerSteuerung {
 
     private final LernTimerService dienst;
     private final List<Runnable> beobachter = new ArrayList<>();
-    private final Timeline takt = new Timeline(new KeyFrame(Duration.seconds(1), e -> melden()));
+    private final Timeline takt = new Timeline(new KeyFrame(Duration.seconds(1), e -> ticken()));
     private LernTimer timer;
     /** Nach dem Stopp: die gezählten Minuten und der Zeitpunkt, bis die Frage beantwortet ist; null = keine Frage offen. */
     private Integer gestoppt;
     private LocalDateTime stoppZeit;
+    private int sekunden;
 
     TimerSteuerung(LernTimerService dienst) {
         this.dienst = dienst;
         takt.setCycleCount(Timeline.INDEFINITE);
-        this.timer = dienst.timer().orElse(null);
+        this.timer = dienst.nachStart().orElse(null); // P3: nach einem Absturz nur bis zum letzten Sichern
         taktAnpassen();
+    }
+
+    /** Jede Sekunde die Anzeige, jede Minute den Stand sichern (P3: nach einem Absturz zählt höchstens die letzte Minute nicht). */
+    private void ticken() {
+        if (++sekunden % 60 == 0 && timer != null && timer.laeuft()) {
+            try {
+                timer = dienst.sichern(timer);
+            } catch (RuntimeException spaeter) {
+                // nächster Versuch in einer Minute; die Anzeige läuft weiter
+            }
+        }
+        melden();
     }
 
     LernTimerService dienst() {
@@ -127,6 +140,23 @@ final class TimerSteuerung {
         taktAnpassen();
         melden();
         return minuten;
+    }
+
+    /**
+     * Antwort „Speichern“ auf die Frage nach einem Absturz. P3: Scheitert es (Profil oder Modul gelöscht), wird der Stand verworfen,
+     * sonst fragt jeder Start erneut.
+     *
+     * @return false, wenn nicht gespeichert werden konnte
+     */
+    boolean nachAbsturzSpeichern() {
+        try {
+            stoppen();
+            speichern(false, null);
+            return true;
+        } catch (RuntimeException nichtMehrDa) {
+            verwerfen();
+            return false;
+        }
     }
 
     void verwerfen() {

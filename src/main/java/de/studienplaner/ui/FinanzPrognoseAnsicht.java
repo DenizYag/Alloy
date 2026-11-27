@@ -222,8 +222,9 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             de.studienplaner.service.DepotImport.Ergebnis e = de.studienplaner.service.DepotImport.lesen(
                     de.studienplaner.service.NotizDatei.text(java.nio.file.Files.readAllBytes(datei.toPath())));
             boolean neu = dienst.depotUebernehmen(profilId, e);
-            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Sparplan „" + LebenService.DEPOT_PLAN + "“ " + (neu ? "angelegt" : "aktualisiert") + ": eingezahlt "
-                    + FinanzPrognose.euro(e.netto()) + ", im Schnitt " + FinanzPrognose.euro(e.jeMonat()) + " je Monat (" + e.kaeufe() + " Käufe).");
+            // P6: die Meldung nennt keine Beträge (Finanzdaten); sie stehen in der Seite
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Sparplan „" + LebenService.DEPOT_PLAN + "“ " + (neu ? "angelegt" : "aktualisiert") + " ("
+                    + e.kaeufe() + " Käufe).");
             neuLaden();
         } catch (java.io.IOException nichtLesbar) {
             FehlerKonzept.amKnopf("Die Datei ließ sich nicht lesen.", depotFeld);
@@ -667,10 +668,11 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         double zusatz = dienst.kreditExtra(profilId);
         FinanzPrognose.Gesamt ohne = FinanzPrognose.tilgen(kredite, 0);
         FinanzPrognose.Gesamt mit = zusatz > 0 ? FinanzPrognose.tilgen(kredite, zusatz) : null;
-        double raten = kredite.stream().mapToDouble(FinanzPrognose.Kredit::rate).sum();
-        double zinsenJetzt = kredite.stream().mapToDouble(FinanzPrognose.Kredit::zinsenImMonat).sum();
+        FinanzPrognose.KreditSummen summen = FinanzPrognose.summen(kredite);
+        double raten = summen.raten();
+        double zinsenJetzt = summen.zinsenImMonat();
         boolean nie = ohne.monate() >= FinanzPrognose.MAX_MONATE;
-        double rest = kredite.stream().mapToDouble(FinanzPrognose.Kredit::restschuld).sum();
+        double rest = summen.restschuld();
         List<VBox> kacheln = new ArrayList<>();
         kacheln.add(LebenBausteine.kachel("Schuldenfrei", nie ? "nie" : FinanzPrognose.monatText(heute, ohne.monate()),
                 nie ? "Die Raten decken die Zinsen nicht." : FinanzPrognose.dauerIn(ohne.monate()) + ", ohne Änderung", nie ? "leben-minus" : null));
@@ -892,9 +894,9 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                 : zeilen.size() + " Sparpläne", null);
         javafx.scene.control.Tooltip.install(heuteKachel, TooltipFabrik.neu("„Schon vorhanden“ der gewählten Sparpläne (ohne Girokonto)."));
         kacheln.add(heuteKachel);
-        kacheln.add(LebenBausteine.kachel("Sparrate", FinanzPrognose.euro(plaene.stream().mapToDouble(FinanzPrognose.Sparplan::rate).sum()), "im Monat",
+        kacheln.add(LebenBausteine.kachel("Sparrate", FinanzPrognose.euro(FinanzPrognose.sparrate(plaene)), "im Monat",
                 null));
-        double zielSumme = plaene.stream().map(FinanzPrognose.Sparplan::ziel).filter(java.util.Objects::nonNull).mapToDouble(Double::doubleValue).sum();
+        double zielSumme = FinanzPrognose.zielSumme(plaene);
         if (bisZumZiel) {
             kacheln.add(LebenBausteine.kachel("Ziel erreicht", FinanzPrognose.monatText(heute, bisZiel.getAsInt()),
                     FinanzPrognose.dauerIn(bisZiel.getAsInt()) + " · " + FinanzPrognose.euro(zielSumme), "leben-plus"));

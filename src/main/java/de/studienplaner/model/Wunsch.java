@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -15,7 +16,7 @@ import java.time.LocalDate;
  * Reihenfolge. Die Profil-Nummer ist keine Verknüpfung; die Zeilen gehen mit dem Profil (ProfilDaten).
  */
 @Entity
-@Table(name = "wunsch")
+@Table(name = "wunsch", indexes = @Index(name = "ix_wunsch_profil", columnList = "studiengang_id")) // P5: jede Seite liest nach Profil
 public class Wunsch {
 
     @Id

@@ -55,18 +55,6 @@ class JobProfilTest {
                 null, false, null, null, null, null));
     }
 
-    // ---------- Pflichtfelder (reine Logik) ----------
-
-    @Test
-    void grundNenntNurDieFehlendenPflichtfelder() {
-        assertThat(JobProfilPflicht.grund("", "", true, "")).isEqualTo("Gib zuerst Name, Arbeitgeber und Betrag ein.");
-        assertThat(JobProfilPflicht.grund("Kellner", "", true, "12,50")).isEqualTo("Gib zuerst Arbeitgeber ein.");
-        assertThat(JobProfilPflicht.grund("Kellner", "Bar", true, " ")).isEqualTo("Gib zuerst Betrag ein.");
-        assertThat(JobProfilPflicht.grund(" ", "Bar", true, "12")).isEqualTo("Gib zuerst Name ein.");
-        assertThat(JobProfilPflicht.grund("Kellner", "Bar", true, "12,50")).isNull();
-        assertThat(JobProfilPflicht.grund("Kellner", "Bar", false, "12,50")).isEqualTo("Wähle zuerst die Vergütung.");
-    }
-
     // ---------- Service ----------
 
     @Test

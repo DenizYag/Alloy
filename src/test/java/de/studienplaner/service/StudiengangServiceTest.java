@@ -26,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * nehmen wir die benötigten Services zusätzlich dazu. Die Datei unter data/ bleibt unberührt.
  */
 @DataJpaTest
-@Import({StudiengangService.class, ModulbereichService.class, FehlversuchService.class, ModulService.class})
+@Import({StudiengangService.class, ModulbereichService.class, FehlversuchService.class, ModulService.class,
+        WinterUhr.class}) // P2: Lage folgt dem Datum
 class StudiengangServiceTest {
 
     @Autowired
@@ -352,7 +353,9 @@ class StudiengangServiceTest {
         assertThat(geladen.getRegelstudienzeit()).isEqualTo(4);
         assertThat(geladen.getErreichteCp()).isEqualTo(30);
         assertThat(geladen.getErlaubteVersuche()).isEqualTo(3);
-        assertThat(geladen.getErsteSemesterLage()).isEqualTo(Semesterlage.SOMMER);
+        // Runde 13 (P2): ohne Studienbeginn folgt die Lage des 1. Semesters dem Datum (WinterUhr: S3 im WiSe → S1 WiSe),
+        // sonst meldet semesterHinweis fälschlich ein neues Semester (P2StudiumTest.keinHinweisNachKorrekturImSelbenHalbjahr)
+        assertThat(geladen.getErsteSemesterLage()).isEqualTo(Semesterlage.WINTER);
         assertThat(geladen.getNutzerName()).isEqualTo("Testnutzer");
     }
 

@@ -21,9 +21,20 @@ import java.util.Optional;
 public class PrognoseService {
 
     private final StudiengangRepository studiengangRepository;
+    // P2: "Heute" aus der Clock (Tests setzen eine feste); ohne Bean gilt die Systemuhr.
+    private final java.time.Clock uhr;
 
-    public PrognoseService(StudiengangRepository studiengangRepository) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public PrognoseService(StudiengangRepository studiengangRepository,
+                           org.springframework.beans.factory.ObjectProvider<java.time.Clock> uhr) {
         this.studiengangRepository = studiengangRepository;
+        this.uhr = uhr.getIfAvailable(java.time.Clock::systemDefaultZone);
+    }
+
+    /** Für reine Tests ohne Spring: Systemuhr. */
+    PrognoseService(StudiengangRepository studiengangRepository) {
+        this.studiengangRepository = studiengangRepository;
+        this.uhr = java.time.Clock.systemDefaultZone();
     }
 
     @Transactional(readOnly = true)
@@ -148,13 +159,12 @@ public class PrognoseService {
         int lpNormal = 0;
         int lpVierfach = 0;
         int lpOhne = 0;
-        int angelegteCp = 0;
+        int offenAngelegt = 0;
         int aktuell = Math.max(1, studiengang.getAktuellesSemester());
 
         for (Modul modul : studiengang.getModule()) {
             Wertung wertung = modul.getWirksameWertung();
             int cp = modul.getCreditPoints();
-            angelegteCp += cp;
             switch (wertung) {
                 case NORMAL -> lpNormal += cp;
                 case VIERFACH -> lpVierfach += cp;
@@ -162,7 +172,13 @@ public class PrognoseService {
             }
             if (modul.getStatus() == ModulStatus.BESTANDEN) {
                 bestanden.add(Notenrechnung.Eintrag.von(modul.getNote(), cp, wertung.getFaktor()));
-            } else if (wertung.getFaktor() > 0) {
+                continue;
+            }
+            if (modul.isVersucheAufgebraucht()) {
+                continue; // P2: endgültig nicht bestanden: zählt weder zum Rest noch als angelegt
+            }
+            offenAngelegt += cp;
+            if (wertung.getFaktor() > 0) {
                 offen.add(new PrognoseDaten.OffenesModul(modul.getId(), modul.getName(), cp, wertung.getFaktor(),
                         modul.getRegelsemester(), wertung,
                         modul.getVersuche().stream().map(v -> v.getSemester()).filter(java.util.Objects::nonNull).distinct().toList()));
@@ -172,7 +188,10 @@ public class PrognoseService {
                 .thenComparing(PrognoseDaten.OffenesModul::name));
 
         List<String> hinweise = new ArrayList<>();
-        int fehlend = studiengang.getGesamtCp() - studiengang.getErreichteCp() - angelegteCp;
+        // P2: offene LP aus der einen Rechnung (OffeneLp, erreichte LP wie in der Statistik); "noch nicht angelegt" ist der Teil davon,
+        // den kein offenes Modul abdeckt (endgültig nicht bestandene decken nichts ab)
+        Integer offeneLp = OffeneLp.profil(studiengang.getGesamtCp(), StatistikService.erreichteLp(studiengang));
+        int fehlend = (offeneLp == null ? 0 : offeneLp) - offenAngelegt;
         if (studiengang.getErreichteCp() > 0) {
             hinweise.add(PrognoseText.startwert(studiengang.getErreichteCp()));
         }
@@ -180,7 +199,7 @@ public class PrognoseService {
             hinweise.add(PrognoseText.MASTER_HINWEIS);
         }
         return new PrognoseDaten(bestanden, offen, lpNormal, lpVierfach, lpOhne, hinweise, Math.max(fehlend, 0),
-                aktuell, SemesterName.name(aktuell, aktuell, java.time.LocalDate.now()),
-                studiengang.getWunschNote() == null ? null : StudiengangService.stufeOderNull(studiengang.getWunschNote()));
+                aktuell, SemesterName.name(aktuell, aktuell, java.time.LocalDate.now(uhr)),
+                studiengang.getWunschNote() == null ? null : StudiengangService.stufeOderNull(studiengang.getWunschNote()), offeneLp);
     }
 }

@@ -3,11 +3,9 @@ package de.studienplaner.service;
 import de.studienplaner.service.LernplanAnalyse.Einheit;
 import de.studienplaner.service.LernplanAnalyse.ModulErgebnis;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.IsoFields;
-import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
 import java.util.List;
 
@@ -24,7 +22,7 @@ public final class LernplanWochenplan {
     }
 
     public static LocalDate montag(LocalDate tag) {
-        return tag.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return KalenderNavigation.wochenStart(tag); // P6: ein Helfer für den Wochenstart
     }
 
     /** "KW 46, 09.–15.11." bzw. über einen Monatswechsel "KW 49, 30.11.–06.12.". */
@@ -36,6 +34,11 @@ public final class LernplanWochenplan {
 
     public static List<Einheit> einheitenAm(List<Einheit> einheiten, LocalDate tag) {
         return einheiten.stream().filter(e -> e.datum().equals(tag)).sorted(Comparator.comparingInt(Einheit::startMinute)).toList();
+    }
+
+    /** P6: Balken rechts: geplante und erledigte Minuten im Verhältnis zum Ziel, 0 bis 100 (ohne Ziel 0). */
+    public static int prozent(ModulErgebnis m) {
+        return m.zielMin() <= 0 ? 0 : (int) Math.min(100, Math.round(m.gesamtMin() * 100.0 / m.zielMin()));
     }
 
     /** Alle Minuten der Einheiten in der Woche ab {@code montag}. */
