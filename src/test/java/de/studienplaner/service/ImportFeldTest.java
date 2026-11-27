@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Jedes Feld, das der Handbuch-Parser liefert, kommt im importierten Modul an; was fehlt, bleibt leer (erfundene Daten, H2). */
 @DataJpaTest
 @Import({ImportService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class,
-        StatistikService.class, PrognoseService.class, KlausurService.class, PlanerService.class})
+        StatistikService.class, PrognoseService.class, EinstellungService.class, KlausurService.class, PlanerService.class})
 class ImportFeldTest {
 
     @Autowired

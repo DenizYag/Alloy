@@ -489,6 +489,8 @@ final class Formularbausteine {
         knopf.setTooltip(TooltipFabrik.geteilt(hinweis));
         // Schrift, Farbe und Hover stehen in der CSS-Datei (.symbol-knopf + .aktion-*): in jeder Zeile und jedem Zustand gleich.
         knopf.getStyleClass().addAll("symbol-knopf", stilklasse);
+        // Runde 14: ein Symbol schrumpft nie zu „...“ (auch nicht in einer noch nicht ausgelegten Tabellenzeile)
+        knopf.setMinWidth(Region.USE_PREF_SIZE);
         // Klicks hier "verbrauchen" (consume): Sonst wandern sie weiter zur Tabellenzeile,
         // und ein schneller Doppelklick auf ✎ würde zusätzlich den Doppelklick der Zeile auslösen.
         // Die Aktion des Knopfs läuft trotzdem (sie hängt am Loslassen, nicht am "Klick"-Ereignis).

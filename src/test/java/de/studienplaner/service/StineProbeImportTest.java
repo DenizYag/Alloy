@@ -18,7 +18,7 @@ import java.nio.file.Path;
  */
 @DataJpaTest
 @Import({ImportService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class,
-        StatistikService.class, PrognoseService.class})
+        StatistikService.class, PrognoseService.class, EinstellungService.class})
 class StineProbeImportTest {
 
     @Autowired

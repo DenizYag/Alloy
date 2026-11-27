@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Import in eine Speicher-Datenbank mit erfundenen Daten; geprüft wird auch, wie die Anzeigen mit Versuchen ohne Semester umgehen. */
 @DataJpaTest
 @Import({ImportService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class,
-        StatistikService.class, PrognoseService.class, KlausurService.class, PlanerService.class})
+        StatistikService.class, PrognoseService.class, EinstellungService.class, KlausurService.class, PlanerService.class})
 class ImportServiceTest {
 
     @Autowired

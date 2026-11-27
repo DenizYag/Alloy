@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @DataJpaTest
 @Import({ImportService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, ModulbereichService.class,
-        StatistikService.class, PrognoseService.class, KlausurService.class, PlanerService.class})
+        StatistikService.class, PrognoseService.class, EinstellungService.class, KlausurService.class, PlanerService.class})
 class Runde10StudiumTest {
 
     @Autowired

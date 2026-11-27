@@ -345,8 +345,10 @@ public class StudienplanerFx extends Application {
         de.studienplaner.service.Einheitsdauer.setzen(einstellungService.wert(profil.getId(), de.studienplaner.service.Option.EINHEITSDAUER));
         // Die Bereiche gelten je Profil: Leiste, Kacheln, Tipps und Links fragen danach das Register.
         AppBereiche.ausSetzen(einstellungService.bereicheAus(profil.getId()));
-        zeigeMenue();
         profilGeoeffnetEffizienz(profil.getId());
+        if (darfVerlassen()) {
+            menueAufbauen(true);
+        }
     }
 
     /**
@@ -368,6 +370,11 @@ public class StudienplanerFx extends Application {
         if (!darfVerlassen()) {
             return;
         }
+        menueAufbauen(false);
+    }
+
+    /** Baut das Menü; {@code profilGeoeffnet}: das Profil wurde eben geöffnet (nur dann kann die Checkliste zum Monatsende erscheinen). */
+    private void menueAufbauen(boolean profilGeoeffnet) {
         nav.setzeAktuell(Navigationsziel.MENUE);
         navigationsleiste.anzeigen(aktuellesProfil, Navigationsziel.MENUE);
         layout.setTop(navigationsleiste);
@@ -385,12 +392,13 @@ public class StudienplanerFx extends Application {
                 zitat,
                 // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Dieses Semester".
                 menueSeitenleiste(), menueMotivation(motivation)));
-        motivationMelden(motivation);
+        motivationMelden(motivation, profilGeoeffnet);
     }
 
     // ---------- Phase 2 (Gruppe A): Motivation im Menü
 
     private javafx.scene.control.Dialog<Void> wochenDialog;
+    private MonatsabschlussDialog monatsDialog;
 
     private ProfilMenue.Motivation menueMotivation(de.studienplaner.service.MotivationService.MenueDaten m) {
         Navigationsziel ziel = m.schritt().ziel();
@@ -401,16 +409,28 @@ public class StudienplanerFx extends Application {
                 mitSerie ? de.studienplaner.service.MotivationText.serieTooltip(serie.rekord(), serie.heuteErfuellt()) : null);
     }
 
-    /** Neue Erfolge als Meldung, der Wochenrückblick als einmaliger Dialog (nie in Tests mit -Dtestruhe=an). */
-    private void motivationMelden(de.studienplaner.service.MotivationService.MenueDaten m) {
+    /**
+     * Neue Erfolge als Meldung; dazu höchstens ein automatischer Dialog ({@link de.studienplaner.service.AutoDialogRegel}: Checkliste zum
+     * Monatsende vor Wochenrückblick, nie in Tests mit -Dtestruhe=an).
+     */
+    private void motivationMelden(de.studienplaner.service.MotivationService.MenueDaten m, boolean profilGeoeffnet) {
         Long profil = aktuellesProfil.getId();
         javafx.application.Platform.runLater(() -> {
             if (!m.neueErfolge().isEmpty()) {
                 Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.MotivationText.neueErfolge(m.neueErfolge()));
             }
-            if (m.rueckblick() != null && (wochenDialog == null || !wochenDialog.isShowing())
-                    && de.studienplaner.service.StartAblauf.zeigen(true, System.getProperty("testruhe")) && layout.getScene() != null) {
-                wochenDialog = WochenRueckblickDialog.zeigen(layout.getScene().getWindow(), m.rueckblick(),
+            if (!de.studienplaner.service.StartAblauf.zeigen(true, System.getProperty("testruhe")) || layout.getScene() == null) {
+                return;
+            }
+            var stand = profilGeoeffnet ? monatsabschlussFaellig(profil) : java.util.Optional.<de.studienplaner.service.Monatsabschluss.Stand>empty();
+            boolean offen = (wochenDialog != null && wochenDialog.isShowing()) || (monatsDialog != null && monatsDialog.offen());
+            var dialog = de.studienplaner.service.AutoDialogRegel.waehlen(stand.isPresent(), m.rueckblick() != null, offen);
+            if (dialog.isEmpty()) {
+                return;
+            }
+            switch (dialog.get()) {
+                case MONATSABSCHLUSS -> monatsabschlussZeigen(profil, stand.get());
+                case WOCHENRUECKBLICK -> wochenDialog = WochenRueckblickDialog.zeigen(layout.getScene().getWindow(), m.rueckblick(),
                         () -> spring.getBean(de.studienplaner.service.MotivationService.class).rueckblickGeschlossen(profil));
             }
         });
@@ -862,30 +882,31 @@ public class StudienplanerFx extends Application {
                 });
     }
 
-    /** Ein Profil wurde geöffnet: Erinnerungen gleich prüfen, danach (einmal je Öffnen) die Checkliste zum Monatsende anbieten. */
+    /** Ein Profil wurde geöffnet: Erinnerungen gleich prüfen (die Checkliste zum Monatsende bietet danach {@link #motivationMelden} an). */
     private void profilGeoeffnetEffizienz(Long profilId) {
         erinnerungProfil = profilId;
         if (erinnerungen != null) {
             erinnerungen.jetztPruefen();
         }
-        javafx.application.Platform.runLater(this::monatsabschlussAnbieten);
     }
 
-    private void monatsabschlussAnbieten() {
-        if (aktuellesProfil == null || layout.getScene() == null) {
-            return;
-        }
-        Long profil = aktuellesProfil.getId();
+    /** Die Checkliste zum Monatsende, wenn sie (einmal je Öffnen) erscheinen soll; leer sonst oder bei einem Fehler. */
+    private java.util.Optional<de.studienplaner.service.Monatsabschluss.Stand> monatsabschlussFaellig(Long profil) {
         try {
-            var stand = effizienz().monatsabschluss(profil);
-            if (stand.isEmpty() || !stand.get().zeigen()) {
-                return;
-            }
-            java.time.YearMonth monat = stand.get().monat();
-            MonatsabschlussDialog.zeigen(layout.getScene().getWindow(), new MonatsabschlussDialog.Aktionen() {
+            return effizienz().monatsabschluss(profil).filter(de.studienplaner.service.Monatsabschluss.Stand::zeigen);
+        } catch (RuntimeException keineListe) {
+            // die Liste ist nur eine Hilfe: Fehler hier dürfen das Öffnen des Profils nie stören
+            return java.util.Optional.empty();
+        }
+    }
+
+    private void monatsabschlussZeigen(Long profil, de.studienplaner.service.Monatsabschluss.Stand erster) {
+        try {
+            java.time.YearMonth monat = erster.monat();
+            monatsDialog = MonatsabschlussDialog.zeigen(layout.getScene().getWindow(), new MonatsabschlussDialog.Aktionen() {
                 @Override
                 public de.studienplaner.service.Monatsabschluss.Stand stand() {
-                    return effizienz().monatsabschluss(profil).orElse(stand.get());
+                    return effizienz().monatsabschluss(profil).orElse(erster);
                 }
 
                 @Override

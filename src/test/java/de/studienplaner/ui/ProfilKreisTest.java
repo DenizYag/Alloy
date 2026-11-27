@@ -316,10 +316,11 @@ class ProfilKreisTest {
         });
         assertThat(service.wunschNote(p.getId())).isEqualByComparingTo("2.3");
         assertThat(laden(p.getId()).getWunschNote()).isEqualByComparingTo("2.3");
-        // Eine neu geöffnete Prognose startet wieder mit der Wunschnote des Profils.
+        // Runde 14 (B8): Eine neu geöffnete Prognose startet mit der zuletzt gewählten Zielnote (DATEN_ZIELNOTE); die Wunschnote des
+        // Profils bleibt unverändert (oben geprüft).
         fx(() -> {
             PrognoseAnsicht neu = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, p.getId());
-            assertThat(zielWert(neu).stufe()).isEqualByComparingTo("2.3");
+            assertThat(zielWert(neu).stufe()).isEqualByComparingTo("1.7");
             return null;
         });
     }

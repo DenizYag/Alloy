@@ -99,6 +99,10 @@ class EffizienzServiceTest {
 
     @Test
     void erinnerungenKommenHoechstensEinmalUndNieMitAusgeschalteterOption() {
+        // Runde 14: Standard aus (kein Tray-Symbol ohne aktives Einschalten)
+        assertThat(dienst.erinnerungenAn(profil)).as("Standard aus").isFalse();
+        assertThat(dienst.erinnerungenMelden(profil)).isEmpty();
+        einstellungen.setzen(profil, Option.ERINNERUNGEN, 1);
         dienst.erinnerungenMelden(profil);
         assertThat(dienst.erinnerungenMelden(profil)).as("schon gemeldet").isEmpty();
         einstellungen.setzen(profil, Option.ERINNERUNGEN, 0);

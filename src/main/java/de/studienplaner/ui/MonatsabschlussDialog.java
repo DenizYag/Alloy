@@ -53,6 +53,11 @@ final class MonatsabschlussDialog {
         return d;
     }
 
+    /** Ist das Fenster noch offen? */
+    boolean offen() {
+        return fenster.isShowing();
+    }
+
     /** Für Tests: aufbauen, ohne zu zeigen. */
     static MonatsabschlussDialog fuerTest(Aktionen aktionen) {
         MonatsabschlussDialog d = new MonatsabschlussDialog(aktionen);
