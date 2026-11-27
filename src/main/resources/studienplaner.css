@@ -4224,3 +4224,86 @@
 .fuss-version {
     -fx-text-fill: -token-text-grau;
 }
+
+/* Phase 2 (Gruppe A): nächster Schritt und Lern-Serie im Menü, Erfolge auf der Profilseite, Wochenrückblick */
+.menue-schritt {
+    -fx-font-size: 13px;
+    -fx-padding: 0;
+}
+
+.label.menue-schritt {
+    -fx-text-fill: -token-text-grau;
+}
+
+.menue-serie {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-aktiv-text;
+}
+
+.erfolg-abzeichen {
+    -fx-padding: 8 12 8 12;
+    -fx-min-width: 176px;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+}
+
+.erfolg-erreicht {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-border-color: -token-aktiv-text;
+}
+
+.erfolg-erreicht .erfolg-titel {
+    -fx-text-fill: -token-aktiv-text;
+}
+
+.erfolg-erreicht .erfolg-zusatz {
+    -fx-text-fill: -token-text;
+}
+
+.erfolg-offen {
+    -fx-background-color: transparent;
+    -fx-border-color: -token-rand;
+}
+
+.erfolg-offen .erfolg-titel,
+.erfolg-offen .erfolg-zusatz {
+    -fx-text-fill: -token-text-grau;
+}
+
+.erfolg-titel {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.erfolg-zusatz {
+    -fx-font-size: 12px;
+}
+
+.woche-titel {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.woche-wert {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.woche-grau {
+    -fx-font-size: 13px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.woche-besser {
+    -fx-font-size: 13px;
+    -fx-text-fill: -konto-plus;
+}
+
+.woche-schlechter {
+    -fx-font-size: 13px;
+    -fx-text-fill: -konto-minus;
+}

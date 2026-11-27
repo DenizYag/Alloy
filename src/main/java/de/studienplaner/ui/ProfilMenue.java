@@ -87,6 +87,20 @@ public class ProfilMenue extends StackPane {
      */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, java.util.function.Function<Navigationsziel, Runnable> aktion,
                        WeisheitText.Zitat weisheit, Node infoBox) {
+        this(studiengang, erreichteCp, aktion, weisheit, infoBox, null);
+    }
+
+    /**
+     * Phase 2 (A1, A4): die Zeile „Nächster Schritt“ unter der Begrüßung und die Lern-Serie neben dem Fortschrittsbalken.
+     *
+     * @param hin   was ein Klick auf den Schritt tut; null = nichts zu tun (nur Text)
+     * @param serie Text der Lern-Serie; null = keine Anzeige
+     */
+    public record Motivation(String schritt, Runnable hin, String serie, String serieTooltip) { }
+
+    /** Wie oben mit nächstem Schritt und Lern-Serie (null = ohne). */
+    public ProfilMenue(Studiengang studiengang, int erreichteCp, java.util.function.Function<Navigationsziel, Runnable> aktion,
+                       WeisheitText.Zitat weisheit, Node infoBox, Motivation motivation) {
         getStyleClass().add("menue-seite"); // Runde 10: Farben nur in der CSS
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
         // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
@@ -105,8 +119,31 @@ public class ProfilMenue extends StackPane {
         info.getStyleClass().add("menue-info");
         begruessung.setWrapText(true);
         info.setWrapText(true);
-        VBox kopfLinks = studiengang.isStudiumAngelegt() ? new VBox(6, begruessung, info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp()))
-                : info.getText().isEmpty() ? new VBox(6, begruessung) : new VBox(6, begruessung, info);
+        VBox kopfLinks = new VBox(6, begruessung);
+        Region schritt = motivation == null ? null : schrittZeile(motivation);
+        if (schritt != null) {
+            kopfLinks.getChildren().add(schritt);
+        }
+        Label serie = motivation == null || motivation.serie() == null ? null : new Label(motivation.serie());
+        if (serie != null) {
+            serie.getStyleClass().add("menue-serie");
+            serie.setMinWidth(Region.USE_PREF_SIZE);
+            serie.setTooltip(TooltipFabrik.neu(motivation.serieTooltip()));
+        }
+        if (studiengang.isStudiumAngelegt()) {
+            // Mit Serie ist der Balken kürzer: beide passen links neben das Zitat.
+            Node balken = fortschrittsbalken(erreichteCp, studiengang.getGesamtCp(), serie == null ? BALKEN_BREITE : BALKEN_MIT_SERIE);
+            HBox balkenZeile = serie == null ? new HBox(balken) : new HBox(8, balken, serie);
+            balkenZeile.setAlignment(Pos.CENTER_LEFT);
+            kopfLinks.getChildren().addAll(info, balkenZeile);
+        } else {
+            if (!info.getText().isEmpty()) {
+                kopfLinks.getChildren().add(info);
+            }
+            if (serie != null) {
+                kopfLinks.getChildren().add(serie);
+            }
+        }
         HBox kopf = new HBox(24, kopfLinks);
         kopf.setAlignment(Pos.TOP_LEFT);
         VBox zitatBox = weisheit == null ? null : zitatBox(weisheit);
@@ -164,8 +201,10 @@ public class ProfilMenue extends StackPane {
                 // Der linke Block (Begrüßung, Studiengang) nimmt höchstens den Platz links vom Zitat und bricht sonst um: Ein langer
                 // Name oder Nutzername versteckt die Weisheit des Tages nie (Ursache früher: "Willkommen im Studienplaner" ohne Nutzername).
                 double maxLinks = Math.max(120, breite / 2 - zitatBreite / 2 - RAND - 24);
-                for (Region r : new Region[]{kopfLinks, begruessung, info}) {
-                    r.setMaxWidth(maxLinks);
+                for (Region r : new Region[]{kopfLinks, begruessung, info, schritt}) {
+                    if (r != null) {
+                        r.setMaxWidth(maxLinks);
+                    }
                 }
                 double linksEnde = RAND + Math.min(kopfLinks.getWidth(), maxLinks) + 24;
                 boolean passt = breite / 2 - zitatBreite / 2 >= linksEnde
@@ -213,22 +252,34 @@ public class ProfilMenue extends StackPane {
         return box;
     }
 
-    /** Dünner Balken (6 px hoch, 280 px breit) für die erreichten CP. */
-    private static Node fortschrittsbalken(int erreicht, int gesamt) {
+    /** Phase 2 (A4): der nächste Schritt als Link (mit Ziel) oder als ruhiger Text („Alles erledigt“). */
+    private static Region schrittZeile(Motivation m) {
+        javafx.scene.control.Labeled zeile = m.hin() == null ? new Label(m.schritt()) : HilfeLink.aktion(m.schritt(), m.hin());
+        zeile.getStyleClass().add("menue-schritt");
+        zeile.setWrapText(true);
+        zeile.setTooltip(TooltipFabrik.neu(de.studienplaner.service.MotivationText.SCHRITT_TOOLTIP));
+        return zeile;
+    }
+
+    private static final double BALKEN_BREITE = 280;
+    private static final double BALKEN_MIT_SERIE = 160;
+
+    /** Dünner Balken (6 px hoch, 280 px breit, mit Lern-Serie daneben 160 px) für die erreichten CP. */
+    private static Node fortschrittsbalken(int erreicht, int gesamt, double breite) {
         double anteil = Math.max(0, de.studienplaner.service.StatistikService.fortschritt(erreicht, gesamt) / 100);
         Region fuellung = new Region();
         fuellung.setMinHeight(6);
         fuellung.setPrefHeight(6);
         fuellung.setMaxHeight(6);
-        fuellung.setMaxWidth(280 * anteil);
-        fuellung.setPrefWidth(280 * anteil);
-        fuellung.setMinWidth(280 * anteil);
+        fuellung.setMaxWidth(breite * anteil);
+        fuellung.setPrefWidth(breite * anteil);
+        fuellung.setMinWidth(breite * anteil);
         fuellung.getStyleClass().add("menue-balken-fuellung");
         StackPane balken = new StackPane(fuellung);
         StackPane.setAlignment(fuellung, Pos.CENTER_LEFT);
-        balken.setMinSize(280, 6);
-        balken.setPrefSize(280, 6);
-        balken.setMaxSize(280, 6);
+        balken.setMinSize(breite, 6);
+        balken.setPrefSize(breite, 6);
+        balken.setMaxSize(breite, 6);
         balken.getStyleClass().add("menue-balken");
         return balken;
     }

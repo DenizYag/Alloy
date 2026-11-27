@@ -373,11 +373,42 @@ public class StudienplanerFx extends Application {
         // Weisheit des Tages: ein Lernsatz aus WeisheitText, deterministisch nach dem heutigen Datum (kein Internet).
         de.studienplaner.service.WeisheitText.Zitat zitat = de.studienplaner.service.WeisheitText.fuer(kalenderService.heute());
         // Die Kacheln kommen aus dem Bereich-Register (nur eingeschaltete Bereiche); jede wechselt über den einen Weg geheZu.
+        // Phase 2 (Gruppe A): nächster Schritt, Lern-Serie, neue Erfolge und Wochenrückblick aus einem Aufruf
+        de.studienplaner.service.MotivationService.MenueDaten motivation = spring.getBean(de.studienplaner.service.MotivationService.class)
+                .menue(aktuellesProfil.getId());
         layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp, ziel -> () -> nav.geheZu(ziel),
                 zitat,
                 // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Dieses Semester".
-                menueSeitenleiste()));
+                menueSeitenleiste(), menueMotivation(motivation)));
+        motivationMelden(motivation);
+    }
 
+    // ---------- Phase 2 (Gruppe A): Motivation im Menü
+
+    private javafx.scene.control.Dialog<Void> wochenDialog;
+
+    private ProfilMenue.Motivation menueMotivation(de.studienplaner.service.MotivationService.MenueDaten m) {
+        Navigationsziel ziel = m.schritt().ziel();
+        de.studienplaner.service.LernSerie.Ergebnis serie = m.serie();
+        boolean mitSerie = serie != null && serie.aktuell() > 0;
+        return new ProfilMenue.Motivation(m.schritt().text(), ziel == null ? null : () -> nav.geheZu(ziel),
+                mitSerie ? de.studienplaner.service.MotivationText.serie(serie.aktuell()) : null,
+                mitSerie ? de.studienplaner.service.MotivationText.serieTooltip(serie.rekord(), serie.heuteErfuellt()) : null);
+    }
+
+    /** Neue Erfolge als Meldung, der Wochenrückblick als einmaliger Dialog (nie in Tests mit -Dtestruhe=an). */
+    private void motivationMelden(de.studienplaner.service.MotivationService.MenueDaten m) {
+        Long profil = aktuellesProfil.getId();
+        javafx.application.Platform.runLater(() -> {
+            if (!m.neueErfolge().isEmpty()) {
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.MotivationText.neueErfolge(m.neueErfolge()));
+            }
+            if (m.rueckblick() != null && (wochenDialog == null || !wochenDialog.isShowing())
+                    && de.studienplaner.service.StartAblauf.zeigen(true, System.getProperty("testruhe")) && layout.getScene() != null) {
+                wochenDialog = WochenRueckblickDialog.zeigen(layout.getScene().getWindow(), m.rueckblick(),
+                        () -> spring.getBean(de.studienplaner.service.MotivationService.class).rueckblickGeschlossen(profil));
+            }
+        });
     }
 
     /** Runde 13c: Abstand zwischen „Heute“ und „Dieses Semester“ (8 statt 12, damit „Heute“ vier Einträge zeigt). */
@@ -1083,7 +1114,8 @@ public class StudienplanerFx extends Application {
         // Runde 9 (6c): nur Profil-Sachen (Name, Bild, Farbe, Bereiche, Link zu den Stammdaten, Löschen); das Studium steht in Einstellungen › Stammdaten › Studium
         ProfilSeite seite = new ProfilSeite(studiengangService, einstellungService, aktuellesProfil, this::profilAktualisieren,
                 () -> zeigeOptionen(de.studienplaner.service.OptionenText.REITER_STAMMDATEN), profilAuswahl::profilLoeschenMitRueckfrage,
-                this::zeigeProfilauswahl, this::bereicheGeaendert);
+                this::zeigeProfilauswahl, this::bereicheGeaendert,
+                spring.getBean(de.studienplaner.service.MotivationService.class).erfolge(aktuellesProfil.getId())); // Phase 2 (A2)
         zeigeUnterseite(Formularbausteine.formularSeite(seite), Navigationsziel.PROFIL_BEARBEITEN);
     }
 

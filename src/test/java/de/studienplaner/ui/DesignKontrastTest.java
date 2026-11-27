@@ -48,7 +48,11 @@ class DesignKontrastTest {
             new String[] {"-token-text", "-dialog-grund"},
             new String[] {"-token-text-grau", "-dialog-grund"},
             new String[] {"-token-text", "-dialog-badge-grund"},
-            new String[] {"-gefahr-text", "-gefahr-grund"});
+            new String[] {"-gefahr-text", "-gefahr-grund"},
+            // Phase 2 (Gruppe A): Abzeichen und Wochenrückblick
+            new String[] {"-token-text", "-token-aktiv-grund"},
+            new String[] {"-konto-plus", "-dialog-grund"},
+            new String[] {"-konto-minus", "-dialog-grund"});
 
     @Test
     void jedesPaarIstLesbar() {
