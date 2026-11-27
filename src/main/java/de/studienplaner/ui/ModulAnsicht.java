@@ -170,7 +170,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 () -> PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(studiengang.getId()), this::neuesModul),
                 z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul,
                         () -> versucheOeffnen(z), materialOeffner == null ? null : () -> materialOeffner.accept(z),
-                        planerOeffner == null ? null : () -> planerOeffner.accept(z)));
+                        planerOeffner == null ? null : () -> planerOeffner.accept(z), notenbedarf.apply(z.id()).orElse(null)));
         steuerung.beiAuswahlBearbeiten(this::modulBearbeiten); // Runde 13c: Master-Detail
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -280,6 +280,14 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     private java.util.function.Consumer<ModulZeile> planerOeffner;
+
+    /** Runde 14 (B8): Notenbedarf je Modul aus der Prognose (Modul-Nummer → Satz); ohne Setter keiner. */
+    private java.util.function.Function<Long, java.util.Optional<String>> notenbedarf = id -> java.util.Optional.empty();
+
+    void notenbedarfSetzen(java.util.function.Function<Long, java.util.Optional<String>> quelle) {
+        this.notenbedarf = quelle;
+        steuerung.anzeigen();
+    }
 
     /** Setzt den Öffner für den Link "Materialplan ›" im Modul-Panel. */
     void materialplanOeffnerSetzen(java.util.function.Consumer<ModulZeile> oeffner) {

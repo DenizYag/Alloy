@@ -166,6 +166,20 @@ final class Formularbausteine {
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE); // Text bricht um und wird nie abgeschnitten
     }
 
+    /**
+     * Runde 14 (B7): eine Mitteilung im Stil der Rückfragen (Titel, Punkte mit dialog-badge) mit einer Aktion und „Schließen“ (der Standard), z. B. der
+     * Semester-Rückblick mit „Neues Semester planen“.
+     *
+     * @return true, wenn der Nutzer die Aktion gewählt hat
+     */
+    static boolean mitteilungMitAktion(DialogFrage frage, String aktionText, String schliessenText) {
+        ButtonType aktion = new ButtonType(aktionText, ButtonBar.ButtonData.OK_DONE);
+        ButtonType schliessen = new ButtonType(schliessenText, ButtonBar.ButtonData.CANCEL_CLOSE);
+        Alert dialog = new Alert(Alert.AlertType.INFORMATION, frage.text(), aktion, schliessen);
+        frageAufbauen(dialog, frage);
+        return dialog.showAndWait().filter(aktion::equals).isPresent();
+    }
+
     /** Runde 13c (Master-Detail): Liegt das Ziel eines Klicks in einem Knopf (✎, ✕ in der Zeile)? Dann lädt der einfache Klick nichts. */
     static boolean aufKnopf(Object ziel) {
         for (Node n = ziel instanceof Node k ? k : null; n != null; n = n.getParent()) {

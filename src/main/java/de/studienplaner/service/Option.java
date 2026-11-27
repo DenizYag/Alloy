@@ -39,6 +39,15 @@ public enum Option {
     LERN_FREIE_TAGE("lern_freie_tage", Gruppe.LERNPLANER, 0, java.util.stream.IntStream.range(0, 128).boxed().toList()),
     /** Lernplaner: Standard-Ziel-Stufe (0 Rookie, 1 Boss, 2 Nerd). */
     LERN_ZIEL_STUFE("lern_ziel_stufe", Gruppe.LERNPLANER, 1, List.of(0, 1, 2)),
+    // ---------- Runde 14 (B6): Pomodoro und Tagesziel im Lern-Timer ({@link Pomodoro})
+    /** Fokuszeit einer Pomodoro-Runde in Minuten. */
+    POMODORO_FOKUS("pomodoro_fokus", Gruppe.LERNPLANER, 25, List.of(15, 20, 25, 30, 45, 50)),
+    /** Kurze Pause nach einer Runde in Minuten. */
+    POMODORO_PAUSE("pomodoro_pause", Gruppe.LERNPLANER, 5, List.of(3, 5, 10, 15)),
+    /** Lange Pause nach vier Runden in Minuten. */
+    POMODORO_LANGE_PAUSE("pomodoro_lange_pause", Gruppe.LERNPLANER, 15, List.of(10, 15, 20, 30)),
+    /** Tagesziel des Lern-Timers in Minuten (0 = aus). */
+    LERN_TAGESZIEL("lern_tagesziel", Gruppe.LERNPLANER, 120, List.of(0, 30, 60, 90, 120, 180, 240, 300)),
     /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
     AUTO_SPEICHERN("auto_speichern", Gruppe.ALLGEMEIN, 1, List.of(1, 0)),
     /** Runde 9 (6W): Preise der Wishlist von der Shop-Seite lesen; seit Runde 10 Standard an (aus: die App geht nie ins Netz). */

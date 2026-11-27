@@ -161,6 +161,22 @@ public final class PrognoseText {
                 : "";
     }
 
+    // ---------- Runde 14 (B8): Notenbedarf im Modul-Panel ----------
+
+    public static final String NOTENBEDARF_TIPP = "Aus dem Zielrechner der Prognose: Angenommen, alle offenen Module bekommen dieselbe Note. "
+            + "Die Zielnote wählst du in der Prognose.";
+
+    /** "Für deine Zielnote 2,0 brauchst du hier höchstens 2,7."; null, wenn kein Modul mehr offen ist. */
+    public static String notenbedarf(Notenrechnung.Ziel ziel, BigDecimal zielStufe) {
+        String z = stufe(zielStufe);
+        return switch (ziel.art()) {
+            case ERREICHBAR -> "Für deine Zielnote " + z + " brauchst du hier höchstens " + stufe(ziel.naechsteStufe()) + ".";
+            case SICHER -> "✓ Deine Zielnote " + z + " ist sicher, hier reicht eine 4,0.";
+            case UNERREICHBAR -> "✕ Deine Zielnote " + z + " ist nicht mehr erreichbar.";
+            case KEIN_REST -> null;
+        };
+    }
+
     // ---------- Reiter Was wäre wenn ----------
 
     public static final String WENN_AUFFORDERUNG = "Wähle für offene Module eine Note, die du bekommen könntest.";

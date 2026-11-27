@@ -63,6 +63,10 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Lernzeitfenster: Ende";
             case LERN_FREIE_TAGE -> "Lernfreie Wochentage";
             case LERN_ZIEL_STUFE -> "Standard-Ziel-Stufe";
+            case POMODORO_FOKUS -> "Pomodoro: Fokus";
+            case POMODORO_PAUSE -> "Pomodoro: Pause";
+            case POMODORO_LANGE_PAUSE -> "Pomodoro: lange Pause";
+            case LERN_TAGESZIEL -> "Tagesziel im Lern-Timer";
             case AUTO_SPEICHERN -> "Automatisch zwischenspeichern";
             case PREISE_ABRUFEN -> "Preise der Wishlist abrufen";
         };
@@ -85,6 +89,10 @@ public final class OptionenText {
             case LERN_FENSTER_ENDE -> "Nur bis zu dieser Uhrzeit wird gelernt.";
             case LERN_FREIE_TAGE -> "An diesen Tagen wird nie gelernt.";
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
+            case POMODORO_FOKUS -> "So lang ist eine Fokusrunde im Pomodoro-Modus des Lern-Timers. Nur die Fokuszeit zählt als Lernzeit.";
+            case POMODORO_PAUSE -> "So lang ist die Pause nach einer Fokusrunde. Die Pause zählt nicht als Lernzeit.";
+            case POMODORO_LANGE_PAUSE -> "So lang ist die Pause nach vier Fokusrunden.";
+            case LERN_TAGESZIEL -> "So viele Minuten willst du am Tag lernen. Der Lern-Timer zeigt, wie weit du heute bist. Aus: keine Anzeige.";
             case PREISE_ABRUFEN -> "An: Die App liest Name und Preis eines Artikels von seiner Shop-Seite (nur diese Adresse, keine persönlichen"
                     + " Daten), automatisch höchstens einmal am Tag, solange sie läuft. Aus: nie ins Netz.";
             case AUTO_SPEICHERN -> "An: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
@@ -107,6 +115,8 @@ public final class OptionenText {
             case LERN_FENSTER_BEGINN, LERN_FENSTER_ENDE -> String.format("%02d:00 Uhr", wert);
             case LERN_FREIE_TAGE -> freieTage(wert);
             case LERN_ZIEL_STUFE -> Lernstufe.values()[wert].getAnzeigename();
+            case POMODORO_FOKUS, POMODORO_PAUSE, POMODORO_LANGE_PAUSE -> wert + " Minuten";
+            case LERN_TAGESZIEL -> wert == 0 ? SchalterText.AUS : wert + " Minuten";
         };
     }
 

@@ -755,6 +755,61 @@ public class LernplanService {
     }
 
     /**
+     * Runde 14 (B5): die Klausur-Bereitschaft je eingeplanter Klausur des aktuellen Semesters (Modul-Nummer → Bereitschaft). Erledigt zählt wie die
+     * {@link #lernbilanz} (im Lernplan: dessen Zeitraum und Stufe), sonst im aktuellen Semester mit der Standard-Ziel-Stufe des Profils; ein Eigener
+     * Lernaufwand ersetzt das Ziel ({@link Lernstufenbewertung#zielMinuten}). Module ohne Ziel (0 LP) fehlen. Nur lesend.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, KlausurBereitschaft> bereitschaft(Long profilId) {
+        Map<Long, KlausurBereitschaft> ergebnis = new LinkedHashMap<>();
+        Set<Long> ids = klausurService.aktuelleKlausuren(profilId).stream().map(KlausurZeile::modulId).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return ergebnis;
+        }
+        int semesterNr = klausurService.aktuellesSemester(profilId);
+        Map<Long, Lernbilanz> bilanzen = lernbilanz(profilId, semesterNr);
+        LernOptionen optionen = einstellungService.lernOptionen(profilId);
+        SemesterDatum.Zeitraum semester = semesterZeitraum(profilId, semesterNr);
+        List<KalenderTermin> termine = kalenderService.termineImZeitraum(profilId, semester.von(), semester.bis());
+        LocalDate heute = heute();
+        for (ModulBestand b : modulService.bestandVon(profilId)) {
+            if (!ids.contains(b.id())) {
+                continue;
+            }
+            Lernbilanz bilanz = bilanzen.get(b.id());
+            Integer eigen = b.info() == null ? null : b.info().eigenerLernaufwandStunden();
+            long ziel = Lernstufenbewertung.zielMinuten(b.cp(), bilanz != null ? bilanz.stufe() : optionen.zielStufe(), eigen);
+            int erledigt = bilanz != null ? bilanz.erledigtMin()
+                    : MaterialZaehlung.zaehle(termine, b.name(), heute, semester::enthaelt, optionen.einheitMinuten()).erledigt();
+            if (ziel > 0) {
+                ergebnis.put(b.id(), new KlausurBereitschaft(erledigt, ziel));
+            }
+        }
+        return ergebnis;
+    }
+
+    /**
+     * Runde 14 (B7): die Bilanz eines (eben abgeschlossenen) Semesters für den Rückblick: seine Versuche mit Ergebnis ({@link SemesterRueckblick}) und die
+     * abgehakte Lernzeit (Lerneinheiten) im Halbjahr des Semesters. Nur lesend.
+     */
+    @Transactional(readOnly = true)
+    public SemesterRueckblick semesterRueckblick(Long profilId, int semester) {
+        Map<Long, ModulZeile> module = modulService.alleModule(profilId).stream().collect(Collectors.toMap(ModulZeile::id, m -> m, (a, b) -> a));
+        List<SemesterRueckblick.Ergebnis> versuche = klausurService.klausurUebersicht(profilId, true).stream()
+                .filter(z -> z.semester() != null && z.semester() == semester && module.containsKey(z.modulId()))
+                .map(z -> {
+                    ModulZeile m = module.get(z.modulId());
+                    return new SemesterRueckblick.Ergebnis(z.modulId(), z.ergebnis(), z.note(), m.creditPoints(),
+                            m.wirksameWertung() == null ? 1 : m.wirksameWertung().getFaktor());
+                }).toList();
+        SemesterDatum.Zeitraum zeitraum = semesterZeitraum(profilId, semester);
+        int minuten = kalenderService.termineImZeitraum(profilId, zeitraum.von(), zeitraum.bis()).stream()
+                .filter(t -> t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt() && t.ende() != null)
+                .mapToInt(t -> (int) java.time.Duration.between(t.start(), t.ende()).toMinutes()).sum();
+        return SemesterRueckblick.von(semester, versuche, minuten);
+    }
+
+    /**
      * Die Lernbilanz fürs Seitenpanel der Klausurübersicht: Zustand (kein Plan, bestanden, Daten), die Bilanz des Moduls ({@link #lernbilanz}) und was das Panel
      * sonst zeigt (Blätter, Lerntage, Tage bis zur Klausur). Nur lesend.
      */
