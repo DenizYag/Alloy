@@ -76,10 +76,12 @@ class LohnZuordnungServiceTest {
 
     @Test
     void lohnZuordnenSchlaegtDieOffenenPostenVorUndUebernehmenSetztErhaltenMitDemBuchungsdatum() {
+        // Runde 13c: das Beispielprofil bringt drei offene Café-Posten (23., 28. und 30.9.) und am 10.10. 108 € vom Café ohne Job-Profil mit
         Long cafe = job("Beispielcafé");
-        LocalDate tag = LocalDate.of(2026, 11, 10);
-        oktoberFertig(3);
-        Long id = lohnEingang(tag, "108.00");
+        Long id = dienst.buchungen(profil).stream().filter(b -> BeispielProfil.CAFE_LOHN_TEXT.equals(b.notiz())).findFirst().orElseThrow().id();
+        LocalDate tag = LocalDate.of(2026, 10, 10);
+        assertThat(dienst.jobVon(profil, id)).as("noch ohne Job-Profil").isNull();
+        assertThat(dienst.lohnOffen(profil)).isEmpty();
 
         dienst.jobZuordnen(profil, id, cafe);
 
@@ -90,7 +92,9 @@ class LohnZuordnungServiceTest {
             assertThat(p.betrag()).isEqualByComparingTo("54.00");
             assertThat(p.datum()).isBeforeOrEqualTo(tag);
         });
-        assertThat(v.gewaehlt()).as("108 € = die zwei ältesten Einsätze zu 54 €").containsExactlyElementsOf(v.offen().subList(0, 2));
+        assertThat(v.gewaehlt()).as("108 € = die zwei ältesten (Abgeschickt) zu 54 €").containsExactlyElementsOf(v.offen().subList(0, 2));
+        assertThat(v.offen()).extracting(LohnTeilsumme.Posten::datum)
+                .containsExactly(LocalDate.of(2026, 9, 23), LocalDate.of(2026, 9, 28), LocalDate.of(2026, 9, 30));
 
         assertThat(dienst.lohnUebernehmen(profil, id, v.gewaehlt())).isEqualTo(2);
 
@@ -126,13 +130,15 @@ class LohnZuordnungServiceTest {
     void geplanteVergangeneEinsaetzeSindKeineOffenenPosten() {
         Long id = lohnEingang(LocalDate.of(2026, 11, 10), "108.00");
         dienst.jobZuordnen(profil, id, job("Beispielcafé"));
-        assertThat(dienst.lohnVorschlag(profil, id)).as("im Beispielprofil ist alles Geplant: nichts offen").isEmpty();
+        // Runde 13c: im Beispielprofil sind nur drei Café-Einsätze gearbeitet (Abgeschickt, Fertig), alle anderen Geplant
+        assertThat(dienst.lohnVorschlag(profil, id).orElseThrow().offen()).as("nur die drei gearbeiteten, nie Geplant").hasSize(3)
+                .allSatisfy(p -> assertThat(jobs.statusAm(p.eintragId(), p.vorkommen())).isIn(ArbeitStatus.FERTIG, ArbeitStatus.ABGESCHICKT));
 
         List<JobService.TerminZeile> fertig = oktoberFertig(2);
         jobs.statusSetzen(fertig.get(1).eintragId(), fertig.get(1).ursprung(), ArbeitStatus.ABGESCHICKT);
 
-        assertThat(dienst.lohnVorschlag(profil, id).orElseThrow().offen()).extracting(LohnTeilsumme.Posten::vorkommen)
-                .containsExactlyInAnyOrderElementsOf(fertig.stream().map(JobService.TerminZeile::ursprung).toList());
+        assertThat(dienst.lohnVorschlag(profil, id).orElseThrow().offen()).hasSize(5).extracting(LohnTeilsumme.Posten::vorkommen)
+                .containsAll(fertig.stream().map(JobService.TerminZeile::ursprung).toList());
     }
 
     @Test

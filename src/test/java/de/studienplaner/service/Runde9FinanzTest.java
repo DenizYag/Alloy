@@ -163,7 +163,7 @@ class Runde9FinanzTest {
         List<LebenRechnung.Buchung> alle = dienst.buchungen(p);
         assertThat(alle).anyMatch(b -> FinanzKategorien.UMBUCHUNG.equals(b.rubrik())).anyMatch(b -> FinanzKategorien.SPAREN.equals(b.rubrik()));
         LebenRechnung.Monat m = LebenRechnung.monat(alle, java.time.YearMonth.of(2026, 10));
-        assertThat(m.einnahmen()).isEqualByComparingTo("1200");
+        assertThat(m.einnahmen()).as("Gehalt und (Runde 13c) 108 € Lohn vom Café").isEqualByComparingTo("1308");
         assertThat(m.ausgaben()).as("Miete und Essen, ohne Umbuchung und Sparen").isEqualByComparingTo("584.30");
         assertThat(dienst.umbuchungVorschlaege(p)).isEmpty();
         // 6e: gezeichnetes Profilbild und passende Stammdaten

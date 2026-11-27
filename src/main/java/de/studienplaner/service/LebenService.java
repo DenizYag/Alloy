@@ -743,11 +743,11 @@ public class LebenService {
 
     // ---------- Runde 13b: Lohn-Einnahme einem Job-Profil zuordnen und offene Posten abgleichen (Regeln: LohnAbgleich, LohnTeilsumme)
 
-    /** Die Job-Profile zur Wahl (leer, wenn es den Arbeit-Dienst nicht gibt). */
+    /** Die Job-Profile zur Wahl (leer, wenn es den Arbeit-Dienst nicht gibt); Runde 13c (P5): nur die Namen, eine Abfrage. */
     @Transactional(readOnly = true)
-    public List<JobService.JobZeile> jobProfile(Long profilId) {
+    public List<JobService.JobName> jobProfile(Long profilId) {
         JobService j = jobs.getIfAvailable();
-        return j == null ? List.of() : j.jobsListe(profilId);
+        return j == null ? List.of() : j.jobNamen(profilId);
     }
 
     /** Das Job-Profil einer Buchung; null = keins. */
@@ -769,7 +769,7 @@ public class LebenService {
 
     /** Gelernt: Absender → Job-Profil (nur Job-Profile, die es noch gibt). */
     private Map<String, Long> gelernteJobs(Long profilId) {
-        Set<Long> da = new HashSet<>(jobProfile(profilId).stream().map(JobService.JobZeile::id).toList());
+        Set<Long> da = new HashSet<>(jobProfile(profilId).stream().map(JobService.JobName::id).toList());
         Map<String, Long> m = new HashMap<>();
         for (de.studienplaner.model.FinanzMerker x : merker.findByStudiengangIdAndArt(profilId, de.studienplaner.model.FinanzMerker.LOHN_JOB)) {
             try {
@@ -1045,8 +1045,10 @@ public class LebenService {
     }
 
     /** P5: was die Finanzseite beim Neuladen braucht, aus EINEM Lesen der Einträge: Farben, Buchungen des Kontos (null = alle) und Kategorien. */
+    /** Runde 13c (P5): dazu die Konten und die Umbuchungs-Vorschläge aus demselben Lesen der Buchungen. */
     public record Finanzseite(Map<String, Integer> kategorieFarben, List<LebenRechnung.Buchung> buchungen, List<String> kategorien,
-                              java.time.YearMonth monat, List<BudgetRechnung.Stand> budgets) { }
+                              java.time.YearMonth monat, List<BudgetRechnung.Stand> budgets, List<String> konten,
+                              List<Umbuchungen.Paar> umbuchungen) { }
 
     /**
      * Dazu der Stand der Budgets im Monat (über alle Konten). {@code monat} null = der Monat der neuesten Buchung, höchstens heute
@@ -1057,7 +1059,8 @@ public class LebenService {
         List<FinanzEintrag> alle = finanzen.findByStudiengangId(profilId);
         java.time.YearMonth m = monat != null ? monat : java.time.YearMonth.from(FinanzMuster.stand(buchungen(alle, null), heute()));
         return new Finanzseite(kategorieFarben(alle), buchungen(alle, konto), kategorien(alle), m,
-                budgetStand(alle, einstellungen.datenAlle(profilId, BUDGET), m));
+                budgetStand(alle, einstellungen.datenAlle(profilId, BUDGET), m), konten(alle),
+                offenePaare(profilId, alle).stream().filter(p -> !p.sicher()).toList());
     }
 
     private static LebenRechnung.Buchung buchung(FinanzEintrag f) {
@@ -1277,7 +1280,11 @@ public class LebenService {
     }
 
     public List<String> konten(Long profilId) {
-        return finanzen.findByStudiengangId(profilId).stream().map(de.studienplaner.model.FinanzEintrag::getKonto).filter(java.util.Objects::nonNull)
+        return konten(finanzen.findByStudiengangId(profilId));
+    }
+
+    private static List<String> konten(List<FinanzEintrag> alle) {
+        return alle.stream().map(de.studienplaner.model.FinanzEintrag::getKonto).filter(java.util.Objects::nonNull)
                 .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
     }
 
@@ -1469,8 +1476,11 @@ public class LebenService {
      * automatischer Kategorie oder schon Umbuchung (so findet eine Seite, die der IBAN-Teil erkannt hat, ihre Gegenbuchung).
      */
     private List<Umbuchungen.Paar> offenePaare(Long profilId) {
+        return offenePaare(profilId, finanzen.findByStudiengangId(profilId));
+    }
+
+    private List<Umbuchungen.Paar> offenePaare(Long profilId, List<FinanzEintrag> alle) {
         Map<String, String> gelernt = gelernteKategorien(profilId);
-        List<FinanzEintrag> alle = finanzen.findByStudiengangId(profilId);
         Set<Long> schon = new HashSet<>();
         List<Umbuchungen.Seite> seiten = new java.util.ArrayList<>();
         for (FinanzEintrag f : alle) {

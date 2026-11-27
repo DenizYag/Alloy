@@ -100,9 +100,13 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         this.profilId = profilId;
         // alte Kontoauszüge: die Seite öffnet beim Monat der neuesten Buchung (monat null: das erste neuLaden holt ihn aus finanzseite)
         setPadding(new Insets(15));
-        konto.setOnAction(e -> neuLaden());
+        konto.setOnAction(e -> {
+            if (!laedt) {
+                neuLaden();
+            }
+        });
         konto.setTooltip(TooltipFabrik.geteilt("Zeigt nur die Buchungen dieses Kontos; neue Einträge kommen in das gewählte Konto."));
-        kontenLaden(null);
+        // Runde 13c (P5): die Konten kommen mit dem ersten neuLaden aus der Finanzseite (kein eigenes Lesen der Buchungen)
         importKnopf = new Ablagefeld("KONTOAUSZUG IMPORTIEREN", LifestyleImporte.KONTO_FORMATE, LifestyleImporte.KONTO_ENDUNGEN, this::importieren,
                 this::importierenImHintergrund);
         javafx.scene.control.Tooltip.install(importKnopf, TooltipFabrik.neu("PDF oder CSV aus dem Online-Banking, auch mehrere.\nNichts kommt doppelt."));
@@ -323,10 +327,10 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private static final javafx.css.PseudoClass ZAEHLT_NICHT = javafx.css.PseudoClass.getPseudoClass("zaehlt-nicht");
 
     /** Runde 9: Vorschläge für Umbuchungen (nicht eindeutig): orange, ein Klick bestätigt. Höchstens drei; leer = nichts. */
-    private List<HBox> umbuchungVorschlaege() {
+    private List<HBox> umbuchungVorschlaege(List<de.studienplaner.service.Umbuchungen.Paar> vorschlaege) {
         List<HBox> zeilen = new ArrayList<>();
         DateTimeFormatter tag = DateTimeFormatter.ofPattern("dd.MM.");
-        for (de.studienplaner.service.Umbuchungen.Paar p : dienst.umbuchungVorschlaege(profilId).stream().limit(3).toList()) {
+        for (de.studienplaner.service.Umbuchungen.Paar p : vorschlaege.stream().limit(3).toList()) {
             Label text = new Label("Umbuchung? " + LebenRechnung.euro(p.rein().betrag(), false) + " von „" + p.raus().konto() + "“ ("
                     + tag.format(p.raus().datum()) + ") an „" + p.rein().konto() + "“ (" + tag.format(p.rein().datum()) + ")");
             text.setWrapText(true);
@@ -604,7 +608,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
                 + " löschen? Das lässt sich nicht rückgängig machen.", "Löschen")) {
             int weg = dienst.kontoLoeschen(profilId, k);
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Konto „" + k + "“ gelöscht (" + weg + (weg == 1 ? " Buchung)." : " Buchungen)."));
-            kontenLaden(ALLE_KONTEN);
+            kontoWaehlen(ALLE_KONTEN);
             neuLaden();
         }
     }
@@ -614,11 +618,19 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         return konto.getValue() == null || ALLE_KONTEN.equals(konto.getValue()) ? null : konto.getValue();
     }
 
-    private void kontenLaden(String waehlen) {
+    /** Wählt ein Konto, ohne neu zu laden (das folgende neuLaden holt die Liste der Konten). */
+    private void kontoWaehlen(String name) {
+        laedt = true;
+        konto.setValue(name);
+        laedt = false;
+    }
+
+    /** Runde 13c (P5): die Konten aus der Finanzseite; das gewählte bleibt, wenn es es noch gibt. Löst kein neuLaden aus. */
+    private void kontenSetzen(List<String> konten) {
         List<String> namen = new ArrayList<>();
         namen.add(ALLE_KONTEN);
-        namen.addAll(dienst.konten(profilId));
-        String jetzt = waehlen != null ? waehlen : konto.getValue();
+        namen.addAll(konten);
+        String jetzt = konto.getValue();
         konto.getItems().setAll(namen);
         konto.setValue(jetzt != null && namen.contains(jetzt) ? jetzt : ALLE_KONTEN);
         Formularbausteine.sichtbar(konto, namen.size() > 1);
@@ -669,7 +681,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
                 Statusband.zeigen(MeldungBox.Typ.ERFOLG, k.meldung());
                 monat = YearMonth.from(k.bis());
                 spanne.setValue(FinanzMuster.Spanne.MONAT);
-                kontenLaden(k.konto());
+                kontoWaehlen(k.konto());
                 neuLaden();
             });
         } catch (IllegalArgumentException falsch) {
@@ -702,6 +714,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         KategorieFarbe.zuordnen(seite.kategorieFarben());
         List<Buchung> alle = seite.buchungen();
         laedt = true;
+        kontenSetzen(seite.konten());
         kategorien = seite.kategorien();
         if (!kategorie.getItems().equals(kategorien)) {
             String text = kategorie.getEditor().getText();
@@ -768,7 +781,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         if (sp == FinanzMuster.Spanne.MONAT) {
             budgetZeile(seite.budgets()).ifPresent(inhalt.getChildren()::add);
         }
-        inhalt.getChildren().addAll(umbuchungVorschlaege());
+        inhalt.getChildren().addAll(umbuchungVorschlaege(seite.umbuchungen()));
         inhalt.getChildren().add(tabelle);
         if (f != null || !q.isEmpty()) {
             inhalt.getChildren().add(Formularbausteine.grauerText(zeigen.size() + " von " + m.buchungen().size() + " Buchungen (gefiltert)."));

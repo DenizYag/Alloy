@@ -474,6 +474,15 @@ public class JobService {
                 .toList();
     }
 
+    /** Runde 13c (P5): nur Nummer, Name und Vergütung der Job-Profile, mit einer Abfrage (die Finanzseite braucht keine Statistik je Job). */
+    public record JobName(Long id, String name, Verguetung verguetung) { }
+
+    @Transactional(readOnly = true)
+    public List<JobName> jobNamen(Long studiengangId) {
+        return jobRepository.findByStudiengangId(studiengangId).stream().map(j -> new JobName(j.getId(), j.getName(), j.getVerguetung()))
+                .sorted(Comparator.comparing(JobName::name, String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
     @Transactional(readOnly = true)
     public JobZeile jobDetail(Long jobId) {
         return zeile(jobLaden(jobId), kalender.heute());
