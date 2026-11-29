@@ -137,6 +137,7 @@ final class BildZuschnittFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle("Bild anpassen");
         fenster.setResizable(false);
         if (besitzer != null) {

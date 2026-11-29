@@ -13,6 +13,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.application.Preloader;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -32,7 +34,7 @@ import java.util.prefs.Preferences;
 
 /**
  * Die Startanimation (Preloader): JavaFX zeigt sie, während {@code StudienplanerFx.init} Spring startet, in einer durchsichtigen, rahmenlosen
- * Stage. Runde 11 (Prüfung 26.11.): eine ruhige Startkarte statt der Video-Bildfolge: das Logo blendet mit leichtem Cyan-Schein ein, darunter
+ * Stage. Runde 11 (Prüfung 26.11.): eine ruhige Startkarte statt der Video-Bildfolge: das Logo (Runde 15: das Original-Icon mit runden Ecken) blendet mit dezentem violett-blauem Schein ein, darunter
  * „Alloy“, ein schmaler Ladebalken mit Prozent und was gerade passiert. Der Balken schätzt aus der Dauer des letzten Starts
  * ({@link StartAblauf#fortschritt}); ist das Fenster da, springt er auf 100 % und die Karte blendet aus. Ein Klick überspringt. Ob sie läuft,
  * steht vor dem Start noch nicht in der Datenbank: die App merkt sich die Option „Animationen“ beim Beenden ({@link #merken}).
@@ -86,7 +88,14 @@ public final class StartAnimation extends Preloader {
 
         static final double BREITE = 440;
         static final double HOEHE = 340;
-        final ImageView logo = new ImageView(AppSymbol.fx(256));
+        /** Runde 15: das Original-Icon (Pixel-Space-Stil); nur das innere Quadrat ohne den dunklen Außenrand des Bildes. */
+        static final String BILD = "/icons/alloy-start.png";
+        private static final Rectangle2D INNEN = new Rectangle2D(46, 46, 292, 292);
+        static final double LOGO = 112;
+        // Rundung wie im Bild (rund 40 von 292 px), auf die Anzeigegröße umgerechnet
+        private static final double RUNDUNG = LOGO * 80 / 292;
+        final ImageView logo = new ImageView(StartAnimation.class.getResource(BILD).toExternalForm());
+        private final StackPane logoHuelle = new StackPane(logo);
         final ProgressBar balken = new ProgressBar(0);
         final Label status = new Label(FensterText.START_DATEN);
         final Label prozent = new Label(FensterText.prozent(0));
@@ -94,10 +103,17 @@ public final class StartAnimation extends Preloader {
         private Timeline atmen;
 
         Karte() {
-            logo.setFitWidth(96);
-            logo.setPreserveRatio(true);
+            logo.setViewport(INNEN);
+            logo.setFitWidth(LOGO);
+            logo.setFitHeight(LOGO);
             logo.setSmooth(true);
-            logo.getStyleClass().add("start-logo");
+            Rectangle ecken = new Rectangle(LOGO, LOGO);
+            ecken.setArcWidth(RUNDUNG);
+            ecken.setArcHeight(RUNDUNG);
+            logo.setClip(ecken);
+            // Der Schein sitzt auf der Hülle: ein Clip am Bild schnitte ihn sonst ab.
+            logoHuelle.getStyleClass().add("start-logo");
+            logoHuelle.setMaxSize(LOGO, LOGO);
             Label name = new Label(FensterText.NAME);
             name.getStyleClass().add("start-name");
             Label untertitel = new Label(FensterText.UNTERTITEL);
@@ -115,7 +131,7 @@ public final class StartAnimation extends Preloader {
             unten.setMaxWidth(320);
             texte = new VBox(2, name, untertitel);
             texte.setAlignment(Pos.CENTER);
-            VBox inhalt = new VBox(14, logo, texte, unten);
+            VBox inhalt = new VBox(14, logoHuelle, texte, unten);
             inhalt.setAlignment(Pos.CENTER);
             inhalt.getStyleClass().add("start-karte");
             inhalt.setMaxSize(BREITE - 48, HOEHE - 48);
@@ -145,9 +161,9 @@ public final class StartAnimation extends Preloader {
             FadeTransition texteEin = new FadeTransition(Duration.millis(400), texte);
             texteEin.setToValue(1);
             new SequentialTransition(new ParallelTransition(gross, logoEin), texteEin).play();
-            if (logo.getEffect() instanceof DropShadow schein) {
-                atmen = new Timeline(new KeyFrame(Duration.ZERO, new KeyValue(schein.radiusProperty(), 24, Interpolator.EASE_BOTH)),
-                        new KeyFrame(Duration.millis(1600), new KeyValue(schein.radiusProperty(), 40, Interpolator.EASE_BOTH)));
+            if (logoHuelle.getEffect() instanceof DropShadow schein) {
+                atmen = new Timeline(new KeyFrame(Duration.ZERO, new KeyValue(schein.radiusProperty(), 20, Interpolator.EASE_BOTH)),
+                        new KeyFrame(Duration.millis(1600), new KeyValue(schein.radiusProperty(), 32, Interpolator.EASE_BOTH)));
                 atmen.setAutoReverse(true);
                 atmen.setCycleCount(Timeline.INDEFINITE);
                 atmen.play();

@@ -1,6 +1,10 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.TooltipPosition;
 import javafx.scene.control.Tooltip;
+import javafx.stage.PopupWindow;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
 /**
@@ -11,7 +15,12 @@ import javafx.util.Duration;
 final class TooltipFabrik {
 
     static final Duration VERZOEGERUNG = Duration.millis(500);
-    static final Duration ANZEIGEDAUER = Duration.seconds(30);
+    // Runde 15: stehen bleiben, solange die Maus auf dem Knoten ist (vorher nach 30 s weg)
+    static final Duration ANZEIGEDAUER = Duration.INDEFINITE;
+    /** Runde 15: Höchstbreite, längere Texte brechen um. */
+    static final double MAX_BREITE = 360;
+    // JavaFX zeigt den Tooltip so viele Pixel unter der Mausspitze.
+    private static final double ZEIGER_VERSATZ = 7;
 
     private TooltipFabrik() {
     }
@@ -23,8 +32,30 @@ final class TooltipFabrik {
         Tooltip tipp = new Tooltip();
         tipp.setShowDelay(VERZOEGERUNG);
         tipp.setShowDuration(ANZEIGEDAUER);
+        tipp.setWrapText(true);
+        tipp.setMaxWidth(MAX_BREITE);
+        tipp.addEventHandler(WindowEvent.WINDOW_SHOWN, e -> imFensterHalten(tipp));
         erzeugt++;
         return tipp;
+    }
+
+    /** Runde 15: nie aus dem Fenster ragen und nie unter dem Zeiger stehen (Regel: {@link TooltipPosition}). */
+    static void imFensterHalten(Tooltip tipp) {
+        Window fenster = tipp.getOwnerWindow();
+        while (fenster instanceof PopupWindow popup && popup.getOwnerWindow() != null) {
+            fenster = popup.getOwnerWindow(); // Tooltip in einer Liste: es zählt das Fenster darunter
+        }
+        if (fenster == null) {
+            return;
+        }
+        double x = TooltipPosition.links(tipp.getX(), tipp.getWidth(), fenster.getX(), fenster.getWidth());
+        double y = TooltipPosition.oben(tipp.getY(), tipp.getHeight(), tipp.getY() - ZEIGER_VERSATZ, fenster.getY(), fenster.getHeight());
+        if (x != tipp.getX()) {
+            tipp.setX(x);
+        }
+        if (y != tipp.getY()) {
+            tipp.setY(y);
+        }
     }
 
     static Tooltip neu(String text) {

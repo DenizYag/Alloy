@@ -129,6 +129,10 @@ class Runde11UiTest {
             k.applyCss();
             k.layout();
             assertThat(k.prozent.getText()).isEqualTo("46 %");
+            // Runde 15: das Original-Icon mit runden Ecken
+            assertThat(k.logo.getImage().getUrl()).endsWith(StartAnimation.Karte.BILD);
+            assertThat(k.logo.getImage().isError()).isFalse();
+            assertThat(k.logo.getClip()).isInstanceOf(javafx.scene.shape.Rectangle.class);
             assertThat(k.status.getText()).isEqualTo(de.studienplaner.service.FensterText.START_OBERFLAECHE);
             probleme.addAll(LesbarkeitPruefung.pruefeFenster("Startkarte", szene));
             TabellenBild.speichern(k, "startkarte");

@@ -296,6 +296,10 @@ public final class TippText {
                     "Mit „Menü“ links oben erreichst du jede Seite; Profile wechselst du im [Profilmenü|PROFILMENUE]."),
             t("ALLE_LISTEN", null,
                     "Fahre mit der Maus über eine Gruppe der Leiste, dann öffnet sich ihre Liste, etwa [Module|MODULE]."),
+            t("ALLE_STRG_K", null,
+                    "Drücke Strg + K, dann findest du per Schnellsuche jede Seite und jedes Modul, etwa die [Module|MODULE]."),
+            t("ALLE_STRG_N", null,
+                    "Drücke Strg + N, dann trägst du schnell ein To-do, eine Ausgabe oder Lernzeit ein; alles im [Kalender|KALENDER]."),
             t("ALLE_RUECKGAENGIG", null,
                     "Mit Strg + Z machst du das Einfügen im Textfeld rückgängig; Import: [Optionen|OPTIONEN]."),
             t("ALLE_LOESCHEN", null,
@@ -304,6 +308,14 @@ public final class TippText {
                     "Lege ein zweites Studium als eigenes Profil im [Profilmenü|PROFILMENUE] an, dann bleiben die Daten getrennt."),
             t("ALLE_WARNUNG", null,
                     "Suche das ⚠ in der ersten Spalte, es nennt den Grund; offene Warnungen siehst du in der [Klausurübersicht|KLAUSUREN]."));
+
+    /** Runde 15: Tipps zu den Tastenkürzeln kommen öfter (so oft je Durchgang wie ihr Gewicht). */
+    public static final int GEWICHT_KUERZEL = 3;
+
+    /** Wie oft ein Tipp in einem Durchgang der Diashow vorkommt (Standard 1). */
+    public static int gewicht(Tipp tipp) {
+        return java.util.Set.of("ALLE_STRG_K", "ALLE_STRG_N").contains(tipp.id()) ? GEWICHT_KUERZEL : 1;
+    }
 
     /** Der Tipp mit dieser ID; leer, wenn es sie nicht gibt (zum Beispiel für das Onboarding). */
     public static java.util.Optional<Tipp> nachId(String id) {

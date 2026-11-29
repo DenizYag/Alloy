@@ -94,6 +94,7 @@ final class FitnessImportFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle("Training importieren");
         if (besitzer != null) {
             fenster.initOwner(besitzer);

@@ -37,6 +37,27 @@ class TippAuswahlTest {
         }
     }
 
+    /** Runde 15: Strg + K und Strg + N kommen dreimal je Durchgang, die anderen einmal; nie derselbe Tipp direkt hintereinander. */
+    @Test
+    void tippsZuStrgKUndStrgNKommenDreimalSoOftOhneDirekteWiederholung() {
+        Tipp k = TippText.nachId("ALLE_STRG_K").orElseThrow();
+        Tipp n = TippText.nachId("ALLE_STRG_N").orElseThrow();
+        assertThat(TippText.gewicht(k)).isEqualTo(3);
+        assertThat(TippText.gewicht(n)).isEqualTo(3);
+        assertThat(TippText.gewicht(A)).isEqualTo(1);
+        TippAuswahl a = auswahl(A, B, k, n);
+        java.util.Map<Tipp, Integer> anzahl = new java.util.HashMap<>();
+        Tipp davor = null;
+        for (int i = 0; i < 8 * 50; i++) { // 50 Durchgänge zu je 1 + 1 + 3 + 3
+            Tipp jetztTipp = a.weiter(null);
+            assertThat(jetztTipp).as("Tipp %d", i).isNotSameAs(davor);
+            anzahl.merge(jetztTipp, 1, Integer::sum);
+            davor = jetztTipp;
+        }
+        assertThat(anzahl.get(k)).isGreaterThan(2 * anzahl.get(A));
+        assertThat(anzahl.get(n)).isGreaterThan(2 * anzahl.get(B));
+    }
+
     @Test
     void derErsteTippDesNeuenDurchgangsIstNieDerLetzteDesAlten() {
         TippAuswahl a = auswahl(A, B, MODUL_1);

@@ -87,6 +87,7 @@ final class MonatsabschlussDialog {
             }
         });
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setResizable(false);
         neuZeichnen();
     }

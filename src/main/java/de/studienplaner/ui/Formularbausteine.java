@@ -920,6 +920,7 @@ final class Formularbausteine {
         if (!pane.getStylesheets().contains(css)) {
             pane.getStylesheets().add(css);
         }
+        FensterRahmen.einrichten(pane); // Runde 15: eigene Titelleiste statt der Windows-Leiste
     }
 
     static Label grauerText(String text) {

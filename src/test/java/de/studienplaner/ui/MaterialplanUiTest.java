@@ -161,7 +161,8 @@ class MaterialplanUiTest {
                 double fensterVorher = dialog.fensterFuerTest().getHeight();
                 assertThat(vorher).as("nicht mehr die feste Höhe mit leerer unterer Hälfte").isLessThan(760);
                 assertThat(vorher).as("der Inhalt hat ohne Scrollen Platz").isGreaterThanOrEqualTo(dialog.inhaltHoeheFuerTest());
-                assertThat(vorher - dialog.inhaltHoeheFuerTest()).as("kaum Leerraum darunter").isLessThan(8);
+                // Runde 15: die Szene enthält jetzt die eigene Fensterleiste
+                assertThat(vorher - FensterLeiste.HOEHE - dialog.inhaltHoeheFuerTest()).as("kaum Leerraum darunter").isLessThan(8);
 
                 for (int i = 0; i < 3; i++) {
                     dialog.sonstigesSetzenFuerTest("Praktikum " + i, 1);
