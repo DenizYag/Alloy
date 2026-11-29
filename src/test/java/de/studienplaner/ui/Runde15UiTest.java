@@ -66,6 +66,52 @@ class Runde15UiTest {
         assertThat(ergebnis).containsExactly(StageStyle.UNDECORATED, true, 200 + FensterLeiste.HOEHE, false);
     }
 
+    /** Hover und Fokus färben nur: Größe der Kategorie-Chips, Listenzellen, Auswahlzellen und Navigationsknöpfe bleibt gleich. */
+    @Test
+    void hoverVerschiebtNichts() throws Exception {
+        List<String> verschoben = new ArrayList<>();
+        imFx(() -> {
+            javafx.scene.control.ComboBox<String> chip = new javafx.scene.control.ComboBox<>();
+            chip.getStyleClass().add("kategorie-wahl");
+            chip.setValue("Beispiel");
+            javafx.scene.control.ComboBox<String> feld = new javafx.scene.control.ComboBox<>();
+            feld.getStyleClass().add("kategorie-feld");
+            feld.setValue("Beispiel");
+            javafx.scene.control.Button navi = new javafx.scene.control.Button("Start");
+            navi.getStyleClass().addAll("nav-knopf");
+            javafx.scene.control.ListView<String> liste = new javafx.scene.control.ListView<>(javafx.collections.FXCollections.observableArrayList("Eins", "Zwei"));
+            liste.setPrefHeight(120);
+            Scene s = new Scene(new javafx.scene.layout.VBox(chip, feld, navi, liste), 400, 300);
+            s.getStylesheets().add(Runde15UiTest.class.getResource("/studienplaner.css").toExternalForm());
+            s.getRoot().applyCss();
+            ((javafx.scene.Parent) s.getRoot()).layout();
+            javafx.scene.Node zelle = liste.lookup(".list-cell");
+            javafx.scene.Node auswahlZelle = chip.lookup(".list-cell"); // Zelle im Feld der Auswahl
+            for (javafx.scene.Node n : new javafx.scene.Node[] {chip, feld, navi, zelle, auswahlZelle}) {
+                if (n == null) {
+                    continue;
+                }
+                double b = n.prefWidth(-1);
+                double h = n.prefHeight(-1);
+                for (String zustand : List.of("hover", "focused")) {
+                    n.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass(zustand), true);
+                    s.getRoot().applyCss();
+                    if (n.prefWidth(-1) != b || n.prefHeight(-1) != h) {
+                        verschoben.add(n.getStyleClass() + ":" + zustand + " " + b + "x" + h + " -> " + n.prefWidth(-1) + "x" + n.prefHeight(-1));
+                    }
+                    n.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass(zustand), false);
+                }
+            }
+            double naviBreite = navi.prefWidth(-1);
+            navi.getStyleClass().add("nav-fokus"); // Tastaturfokus in der Leiste
+            s.getRoot().applyCss();
+            if (navi.prefWidth(-1) != naviBreite) {
+                verschoben.add("nav-fokus");
+            }
+        });
+        assertThat(verschoben).isEmpty();
+    }
+
     @Test
     void tooltipAnDerEckeBleibtImFensterUndBrichtUm() throws Exception {
         List<Double> werte = new ArrayList<>();

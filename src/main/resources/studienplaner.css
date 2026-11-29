@@ -326,6 +326,8 @@
     -token-aktiv-text: #7FEAF5;
     -token-fokus: #5EE6F2;
     -token-feld-rand: #4A4373;
+    /* Runde 15: unsichtbarer Rand, der Platz belegt (JavaFX lässt einen ganz durchsichtigen Rand weg); :hover färbt ihn nur */
+    -token-rand-leer: rgba(0, 0, 0, 0.01);
     -token-knopf-hover: #2E2856;
     -token-knopf-gedrueckt: #3A3368;
     -token-text: #EEEAF8;
@@ -1213,7 +1215,7 @@
 .nav-knopf.nav-fokus,
 .nav-knopf.nav-fokus:focused {
     -fx-border-color: -token-fokus;
-    -fx-border-width: 1.5;
+    -fx-border-width: 2; /* Runde 15: wie ohne Fokus, nichts verschiebt sich */
 }
 
 .nav-liste {
@@ -3218,6 +3220,10 @@
 .combo-box.kategorie-wahl {
     -fx-background-color: transparent;
     -fx-padding: 0;
+    /* Runde 15: Rand schon ohne Maus (unsichtbar), :hover färbt ihn nur: nichts verschiebt sich */
+    -fx-border-color: -token-rand-leer;
+    -fx-border-width: 1;
+    -fx-border-radius: 12;
 }
 
 /* Runde 13c: unter der Maus und mit Fokus bleibt der farbige Chip (dunkle Schrift auf hellem Grund); nur ein Rand zeigt das Feld */
@@ -3263,6 +3269,9 @@
 
 .combo-box.kategorie-feld {
     -fx-background-radius: 12;
+    -fx-border-color: -token-rand-leer; /* Runde 15: gleiche Randbreite wie mit Fokus */
+    -fx-border-width: 1;
+    -fx-border-radius: 12;
 }
 
 /* Runde 13c: Das Eingabefeld der bearbeitbaren Auswahl ist durchsichtig, darunter liegt der Chip (sonst dunkle Schrift auf dunklem Feld);
