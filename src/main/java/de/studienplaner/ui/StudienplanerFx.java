@@ -1108,6 +1108,13 @@ public class StudienplanerFx extends Application {
                 dienst.loeschen();
                 return java.util.Optional.empty();
             }
+
+            @Override
+            public void oeffnen(Long profilId) {
+                // Runde 15: nach dem Zurücksetzen des gerade benutzten Beispielprofils das neue öffnen
+                studiengangService.alleProfile().stream().filter(p -> p.getId().equals(profilId)).findFirst()
+                        .ifPresent(StudienplanerFx.this::zeigeProfilmenue);
+            }
         };
     }
 

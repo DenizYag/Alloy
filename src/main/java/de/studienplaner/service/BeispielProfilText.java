@@ -27,6 +27,15 @@ public final class BeispielProfilText {
     public static final String LOESCHEN_FRAGE = "„Erika Beispiel“ mit allen Daten; andere Profile bleiben unberührt.\n\n"
             + "Vorher sichert die App deine Daten.";
     public static final String LOESCHEN_JA = "Löschen";
+    // Runde 15
+    public static final String ZURUECKSETZEN = "Beispielprofil zurücksetzen";
+    public static final String ZURUECKSETZEN_TIPP = "Löscht nur das Profil „Erika Beispiel“ und legt es mit frischen erfundenen Daten neu an. "
+            + "Vorher sichert die App deine Daten.";
+    public static final String ZURUECKSETZEN_TITEL = "Beispielprofil zurücksetzen?";
+    public static final String ZURUECKSETZEN_FRAGE = "„Erika Beispiel“ wird gelöscht und mit frischen Daten neu angelegt; andere Profile bleiben "
+            + "unberührt.\n\nVorher sichert die App deine Daten.";
+    public static final String ZURUECKSETZEN_JA = "Zurücksetzen";
+    public static final String ZURUECKGESETZT = "Das Beispielprofil ist zurückgesetzt.";
 
     public static final String ZUERST_WECHSELN = "Du benutzt gerade das Beispielprofil. Wechsle zuerst zu einem anderen Profil.";
     public static final String SICHERUNG_FEHLT = "Die Sicherung ist nicht gelungen. Es wurde nichts geändert.";
