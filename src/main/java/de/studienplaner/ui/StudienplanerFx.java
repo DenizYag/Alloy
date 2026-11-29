@@ -406,7 +406,9 @@ public class StudienplanerFx extends Application {
         boolean mitSerie = serie != null && serie.aktuell() > 0;
         return new ProfilMenue.Motivation(m.schritt().text(), ziel == null ? null : () -> nav.geheZu(ziel),
                 mitSerie ? de.studienplaner.service.MotivationText.serie(serie.aktuell()) : null,
-                mitSerie ? de.studienplaner.service.MotivationText.serieTooltip(serie.rekord(), serie.heuteErfuellt()) : null);
+                mitSerie ? de.studienplaner.service.MotivationText.serieTooltip(serie.rekord(), serie.heuteErfuellt()) : null,
+                de.studienplaner.service.MotivationText.level(m.level().level()), de.studienplaner.service.MotivationText.levelTooltip(m.level()),
+                ProfilMenue.levelStil(m.level())); // Runde 15
     }
 
     /**
@@ -416,8 +418,9 @@ public class StudienplanerFx extends Application {
     private void motivationMelden(de.studienplaner.service.MotivationService.MenueDaten m, boolean profilGeoeffnet) {
         Long profil = aktuellesProfil.getId();
         javafx.application.Platform.runLater(() -> {
-            if (!m.neueErfolge().isEmpty()) {
-                Statusband.zeigen(MeldungBox.Typ.ERFOLG, de.studienplaner.service.MotivationText.neueErfolge(m.neueErfolge()));
+            String meldung = de.studienplaner.service.MotivationText.meldung(m.neueErfolge(), m.aufgestiegen() ? m.level().level() : null);
+            if (meldung != null) {
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, meldung);
             }
             if (!de.studienplaner.service.StartAblauf.zeigen(true, System.getProperty("testruhe")) || layout.getScene() == null) {
                 return;
@@ -1249,7 +1252,7 @@ public class StudienplanerFx extends Application {
         ProfilSeite seite = new ProfilSeite(studiengangService, einstellungService, aktuellesProfil, this::profilAktualisieren,
                 () -> zeigeOptionen(de.studienplaner.service.OptionenText.REITER_STAMMDATEN), profilAuswahl::profilLoeschenMitRueckfrage,
                 this::zeigeProfilauswahl, this::bereicheGeaendert,
-                spring.getBean(de.studienplaner.service.MotivationService.class).erfolge(aktuellesProfil.getId())); // Phase 2 (A2)
+                spring.getBean(de.studienplaner.service.MotivationService.class).profil(aktuellesProfil.getId())); // Phase 2 (A2), Runde 15: mit Level
         zeigeUnterseite(Formularbausteine.formularSeite(seite), Navigationsziel.PROFIL_BEARBEITEN);
     }
 

@@ -225,6 +225,35 @@ class MotivationLogikTest {
         assertThat(Erfolge.plusMonate(buchungen, sep, sep.plusMonths(1))).isEqualTo(1);
     }
 
+    // ---------- Runde 15: Account-Level
+
+    @Test
+    void dieLevelKurveSteigtUndDasAussehenWechseltAlleFuenfLevel() {
+        assertThat(AccountLevel.stand(0)).isEqualTo(new AccountLevel.Stand(1, 0, 0, 100));
+        assertThat(AccountLevel.stand(99).level()).isEqualTo(1);
+        assertThat(AccountLevel.stand(100)).isEqualTo(new AccountLevel.Stand(2, 100, 0, 200));
+        assertThat(AccountLevel.stand(1000).level()).isEqualTo(5);
+        assertThat(AccountLevel.stand(4499).level()).isEqualTo(9);
+        assertThat(AccountLevel.stand(4500).level()).isEqualTo(10);
+        assertThat(AccountLevel.stand(250).anteil()).isEqualTo(0.75);
+        assertThat(AccountLevel.stand(999).aussehen()).isZero();
+        assertThat(AccountLevel.stand(1000).aussehen()).isEqualTo(1);
+        assertThat(AccountLevel.stand(AccountLevel.beginn(20)).aussehen()).isEqualTo(AccountLevel.AUSSEHEN_MAX);
+        assertThat(AccountLevel.stand(AccountLevel.beginn(40)).aussehen()).isEqualTo(AccountLevel.AUSSEHEN_MAX);
+    }
+
+    @Test
+    void xpKommenVielAusErfolgenUndWenigAusLerntagen() {
+        var k = new Erfolge.Kennzahlen(java.util.EnumSet.allOf(Erfolge.Bereich.class),
+                Map.of(Erfolge.Groesse.KLAUSUREN, 1, Erfolge.Groesse.BUDGET_MONATE, 2), 0);
+        var liste = Erfolge.auswerten(k, Map.of(), HEUTE); // Bronze 50 + Silber 120 · 2
+        assertThat(AccountLevel.xp(liste, 0)).isEqualTo(290);
+        assertThat(AccountLevel.xp(liste, 10)).isEqualTo(340);
+        assertThat(MotivationText.meldung(List.of(), 3)).isEqualTo("Level-Aufstieg: Du bist jetzt Level 3!");
+        assertThat(MotivationText.meldung(List.of(), null)).isNull();
+        assertThat(MotivationText.levelFortschritt(AccountLevel.stand(1250))).isEqualTo("250 von 500 XP bis Level 6");
+    }
+
     // ---------- Wochenrückblick
 
     @Test

@@ -47,7 +47,13 @@ public class MotivationService {
      * @param neueErfolge Titel der eben erreichten Erfolge (jetzt gemerkt)
      * @param rueckblick null = nicht zeigen (in dieser Woche geschlossen oder nichts zu sagen)
      */
-    public record MenueDaten(LernSerie.Ergebnis serie, NaechsterSchritt.Schritt schritt, List<String> neueErfolge, WochenRueckblick.Inhalt rueckblick) { }
+    public record MenueDaten(LernSerie.Ergebnis serie, NaechsterSchritt.Schritt schritt, List<String> neueErfolge, WochenRueckblick.Inhalt rueckblick,
+                             AccountLevel.Stand level, boolean aufgestiegen) { }
+
+    /** Runde 15: Album und Level für die Profilseite. */
+    public record ProfilDaten(List<Erfolge.Abzeichen> erfolge, AccountLevel.Stand level) { }
+
+    static final String LEVEL = "ACCOUNT_LEVEL";
 
     private final KalendereintragRepository eintraege;
     private final AufgabeErledigtRepository erledigte;
@@ -92,15 +98,28 @@ public class MotivationService {
         }
         WochenRueckblick.Inhalt rueckblick = WochenRueckblick.zeigen(heute, einstellungen.datenLesen(profilId, WOCHE).orElse(null))
                 ? rueckblick(profilId, daten, heute) : null;
-        return new MenueDaten(lernenSichtbar() ? serie : null, naechsterSchritt(profilId, heute), neu, rueckblick);
+        // Runde 15: ein Aufstieg wird einmal gemeldet; beim ersten Merken nicht (sonst meldete jedes alte Profil einen Aufstieg)
+        AccountLevel.Stand level = AccountLevel.stand(AccountLevel.xp(abzeichen, lerntage(daten, heute)));
+        java.util.Optional<Integer> gemerkt = einstellungen.datenLesen(profilId, LEVEL).map(MotivationService::zahl);
+        if (gemerkt.isEmpty() || level.level() > gemerkt.get()) {
+            einstellungen.datenSetzen(profilId, LEVEL, String.valueOf(level.level()));
+        }
+        boolean aufgestiegen = gemerkt.isPresent() && level.level() > gemerkt.get();
+        return new MenueDaten(lernenSichtbar() ? serie : null, naechsterSchritt(profilId, heute), neu, rueckblick, level, aufgestiegen);
     }
 
-    /** Alle Abzeichen sichtbarer Bereiche für die Profilseite (neu erreichte stehen schon mit heutigem Datum da). */
+    /** Alle Abzeichen sichtbarer Bereiche und das Level für die Profilseite (neu erreichte stehen schon mit heutigem Datum da). */
     @Transactional(readOnly = true)
-    public List<Erfolge.Abzeichen> erfolge(Long profilId) {
+    public ProfilDaten profil(Long profilId) {
         LocalDate heute = kalender.heute();
         Erledigt daten = erledigt(profilId);
-        return erfolge(profilId, daten, serie(profilId, daten, heute), heute);
+        List<Erfolge.Abzeichen> abzeichen = erfolge(profilId, daten, serie(profilId, daten, heute), heute);
+        return new ProfilDaten(abzeichen, AccountLevel.stand(AccountLevel.xp(abzeichen, lerntage(daten, heute))));
+    }
+
+    /** Die Tage, die für die Lern-Serie zählen (bis heute); 0, wenn Lern-Planer und Lern-Timer aus sind. */
+    private int lerntage(Erledigt daten, LocalDate heute) {
+        return !lernenSichtbar() ? 0 : (int) LernSerie.erfuellteTage(daten.lernen()).stream().filter(t -> !t.isAfter(heute)).count();
     }
 
     /** Der Wochenrückblick wurde geschlossen: in dieser Kalenderwoche nicht mehr zeigen. */

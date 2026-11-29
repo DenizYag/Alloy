@@ -271,10 +271,15 @@ public class ProfilMenue extends StackPane {
         return zeile;
     }
 
+    /** Runde 15: die CSS-Klasse des Level-Aussehens (wechselt alle 5 Level). */
+    static String levelStil(de.studienplaner.service.AccountLevel.Stand s) {
+        return "level-aussehen-" + s.aussehen();
+    }
+
     /** Runde 15: eine kompakte Pille (Level oder Lern-Serie) mit Erklärung im Tooltip; volle Breite, nie gekürzt. */
-    private static Label badge(String text, String tooltip, String klasse, String stil) {
+    static Label badge(String text, String tooltip, String klasse, String stil) {
         Label badge = new Label(text);
-        badge.getStyleClass().addAll("menue-badge", klasse);
+        badge.getStyleClass().addAll("badge-pille", klasse);
         if (stil != null) {
             badge.getStyleClass().add(stil);
         }

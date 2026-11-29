@@ -4243,8 +4243,8 @@
     -fx-text-fill: -token-text-grau;
 }
 
-/* Runde 15: Level und Lern-Serie als Pillen oben rechts im Menü-Kopf */
-.menue-badge {
+/* Runde 15: Level und Lern-Serie als Pillen oben rechts im Menü-Kopf (Level auch auf der Profilseite) */
+.badge-pille {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
     -fx-padding: 4 10 4 10;
@@ -4257,6 +4257,18 @@
     -fx-text-fill: -token-aktiv-text;
     -fx-background-color: -token-aktiv-grund;
     -fx-border-color: -token-aktiv-text;
+}
+
+/* Aussehen des Levels: 1 bis 4 Bronze, 5 bis 9 Silber, 10 bis 14 Gold, 15 bis 19 Diamant, ab 20 Legende (gefüllt) */
+.level-aussehen-0 { -fx-text-fill: -stufe-bronze; -fx-border-color: -stufe-bronze; -fx-background-color: -token-flaeche; }
+.level-aussehen-1 { -fx-text-fill: -stufe-silber; -fx-border-color: -stufe-silber; -fx-background-color: -token-flaeche; }
+.level-aussehen-2 { -fx-text-fill: -stufe-gold; -fx-border-color: -stufe-gold; -fx-background-color: -token-flaeche; }
+.level-aussehen-3 { -fx-text-fill: -stufe-diamant; -fx-border-color: -stufe-diamant; -fx-background-color: -token-flaeche; }
+.level-aussehen-4 { -fx-text-fill: -token-text-auf-hell; -fx-border-color: -stufe-legende; -fx-background-color: -stufe-legende; }
+
+.level-fortschritt {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
 }
 
 /* Runde 15: Erfolge als Album; Karten gleich groß, Pokal und Rand in der Farbe der Stufe (dazu steht die Stufe als Text) */

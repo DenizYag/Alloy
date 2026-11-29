@@ -114,6 +114,38 @@ public final class MotivationText {
         return "zuerst am " + datum(tag);
     }
 
+    // ---------- Runde 15: Account-Level
+
+    public static final String LEVEL_TITEL = "Dein Level";
+
+    public static String level(int level) {
+        return "★ Level " + level;
+    }
+
+    public static String levelFortschritt(AccountLevel.Stand s) {
+        return zahl(s.xpImLevel()) + " von " + zahl(s.xpFuerNaechstes()) + " XP bis Level " + (s.level() + 1);
+    }
+
+    public static String levelTooltip(AccountLevel.Stand s) {
+        return "Dein Level wächst mit Erfolgen (Bronze " + Erfolge.Stufe.BRONZE.xp + ", Silber " + Erfolge.Stufe.SILBER.xp + ", Gold "
+                + Erfolge.Stufe.GOLD.xp + ", Diamant " + Erfolge.Stufe.DIAMANT.xp + " XP) und " + AccountLevel.XP_JE_LERNTAG
+                + " XP je Lerntag. Bisher " + zahl(s.xp()) + " XP, noch " + zahl(s.xpFuerNaechstes() - s.xpImLevel()) + " XP bis Level "
+                + (s.level() + 1) + ". Alle " + AccountLevel.LEVEL_JE_AUSSEHEN + " Level ändert sich das Aussehen.";
+    }
+
+    /** Die Meldung beim Menü-Aufbau: Aufstieg und neue Erfolge in einem Satz; null = nichts zu melden. */
+    public static String meldung(java.util.List<String> neueErfolge, Integer neuesLevel) {
+        String aufstieg = neuesLevel == null ? null : "Level-Aufstieg: Du bist jetzt Level " + neuesLevel + "!";
+        if (neueErfolge.isEmpty()) {
+            return aufstieg;
+        }
+        return aufstieg == null ? neueErfolge(neueErfolge) : aufstieg + " " + neueErfolge(neueErfolge);
+    }
+
+    private static String zahl(int n) {
+        return String.format(java.util.Locale.GERMANY, "%,d", n);
+    }
+
     // ---------- Album auf der Profilseite
 
     public static final String FILTER_ALLE = "Alle";

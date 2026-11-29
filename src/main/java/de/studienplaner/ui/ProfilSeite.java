@@ -64,13 +64,13 @@ final class ProfilSeite extends VBox implements Verlassbar {
      */
     ProfilSeite(StudiengangService studiengaenge, EinstellungService einstellungen, Studiengang profil, Consumer<Studiengang> gespeichert,
                 Runnable stammdaten, Predicate<Studiengang> loeschen, Runnable geloescht, Consumer<String> bereicheGeaendert) {
-        this(studiengaenge, einstellungen, profil, gespeichert, stammdaten, loeschen, geloescht, bereicheGeaendert, java.util.List.of());
+        this(studiengaenge, einstellungen, profil, gespeichert, stammdaten, loeschen, geloescht, bereicheGeaendert, null);
     }
 
-    /** Wie oben mit dem Abschnitt „Erfolge“ (Phase 2, A2; leer = kein Abschnitt). */
+    /** Wie oben mit Level und dem Album „Erfolge“ (Phase 2, A2; Runde 15; null = beides nicht). */
     ProfilSeite(StudiengangService studiengaenge, EinstellungService einstellungen, Studiengang profil, Consumer<Studiengang> gespeichert,
                 Runnable stammdaten, Predicate<Studiengang> loeschen, Runnable geloescht, Consumer<String> bereicheGeaendert,
-                java.util.List<de.studienplaner.service.Erfolge.Abzeichen> erfolge) {
+                de.studienplaner.service.MotivationService.ProfilDaten motivation) {
         super(14);
         this.studiengaenge = studiengaenge;
         this.einstellungen = einstellungen;
@@ -139,8 +139,11 @@ final class ProfilSeite extends VBox implements Verlassbar {
         links.setPrefWidth(380);
         links.setMinWidth(380);
         VBox rechts = new VBox(14, Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten);
-        if (!erfolge.isEmpty()) {
-            rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.ERFOLGE), new ErfolgeAlbum(erfolge));
+        if (motivation != null) {
+            rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.LEVEL_TITEL), levelBlock(motivation.level()));
+            if (!motivation.erfolge().isEmpty()) {
+                rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.ERFOLGE), new ErfolgeAlbum(motivation.erfolge()));
+            }
         }
         HBox.setHgrow(rechts, javafx.scene.layout.Priority.ALWAYS);
         HBox spalten = new HBox(48, links, rechts);
@@ -148,6 +151,20 @@ final class ProfilSeite extends VBox implements Verlassbar {
         getChildren().addAll(Formularbausteine.ueberschrift("Profil bearbeiten"), spalten);
         ausgang = stand();
         aktualisieren();
+    }
+
+    /** Runde 15: Level-Badge (Aussehen wie im Menü) mit Balken und „x von y XP bis Level n“. */
+    static HBox levelBlock(de.studienplaner.service.AccountLevel.Stand s) {
+        Label badge = ProfilMenue.badge(de.studienplaner.service.MotivationText.level(s.level()), de.studienplaner.service.MotivationText.levelTooltip(s),
+                "profil-level", ProfilMenue.levelStil(s));
+        javafx.scene.control.ProgressBar balken = new javafx.scene.control.ProgressBar(s.anteil());
+        balken.setPrefWidth(240);
+        Label text = new Label(de.studienplaner.service.MotivationText.levelFortschritt(s));
+        text.getStyleClass().add("level-fortschritt");
+        text.setMinWidth(Region.USE_PREF_SIZE);
+        HBox block = new HBox(12, badge, new VBox(4, balken, text));
+        block.setAlignment(Pos.CENTER_LEFT);
+        return block;
     }
 
     /**
