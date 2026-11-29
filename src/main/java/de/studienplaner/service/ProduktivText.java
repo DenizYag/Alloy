@@ -17,7 +17,6 @@ public final class ProduktivText {
     public static final String WAS_LERNEN = "Wähle eine Option";
     public static final String ERST_WAEHLEN = "Wähle zuerst, was du lernst.";
     public static final String LERNZEIT = "Lernzeit";
-    public static final String MODUL_WAEHLEN = "Wähle ein Modul.";
     public static final String START = "Start";
     public static final String PAUSE = "Pause";
     public static final String WEITER = "Weiter";
@@ -51,26 +50,41 @@ public final class ProduktivText {
     /** "01:25 gelernt für Beispielmodul. Speichern?" */
     /** Runde 13c: die Frage nach einem noch laufenden Timer ist der Titel. */
     public static String timerFrage(int minuten, String modul) {
-        return LernTimer.stundenMinuten(minuten) + " Lernzeit für " + modul + " speichern?";
+        return LernTimer.stundenMinuten(minuten) + " Lernzeit" + fuer(modul) + " speichern?";
     }
 
     public static String gelernt(int minuten, String modul) {
-        return LernTimer.stundenMinuten(minuten) + " gelernt für " + modul + ". Speichern?";
+        return LernTimer.stundenMinuten(minuten) + " gelernt" + fuer(modul) + ". Speichern?";
     }
 
     public static String gespeichert(int minuten, String modul) {
-        return LernTimer.stundenMinuten(minuten) + " Lernzeit für " + modul + " im Kalender gespeichert.";
+        return LernTimer.stundenMinuten(minuten) + " Lernzeit" + fuer(modul) + " im Kalender gespeichert.";
+    }
+
+    /** Runde 15: „ für Modul“; leer bei freier Lernzeit ohne Modul. */
+    private static String fuer(String modul) {
+        return modul == null || modul.isBlank() ? "" : " für " + modul;
     }
 
     // ---------- Runde 14 (B6): Pomodoro und Tagesziel
 
     public static final String POMODORO = "Pomodoro";
-    public static final String POMODORO_TIPP = "Fokus und Pause wechseln sich von selbst ab, nach vier Runden kommt eine lange Pause. "
-            + "Nur die Fokuszeit zählt als Lernzeit. Die Zeiten stellst du in den Einstellungen ein (Reiter Lern-Planer).";
+    public static final String POMODORO_TIPP = "Fokus und Pause wechseln sich von selbst ab, nach einigen Runden kommt eine lange Pause. "
+            + "Nur die Fokuszeit zählt als Lernzeit. Die Zeiten stellst du über das Zahnrad daneben ein.";
+    /** Runde 15: das Zahnrad neben dem Pomodoro-Schalter und sein kleines Fenster. */
+    public static final String ZAHNRAD = "⚙";
+    public static final String ZAHNRAD_TIPP = "Pomodoro und Tagesziel einstellen";
+    public static final String EINSTELLUNGEN_TITEL = "Lern-Timer einstellen";
+    public static final String EINSTELLUNGEN_GESPEICHERT = "Einstellungen des Lern-Timers gespeichert.";
 
-    /** "Fokus · Runde 2 von 4 · noch 12:30" */
+    /** "Fokus · Runde 2 von 4 · noch 12:30" (Standard: {@value Pomodoro#RUNDEN} Runden) */
     public static String fokus(int runde, long restMillis) {
-        return "Fokus · Runde " + runde + " von " + Pomodoro.RUNDEN + " · noch " + LernTimer.anzeige(restMillis);
+        return fokus(runde, Pomodoro.RUNDEN, restMillis);
+    }
+
+    /** Runde 15: "Fokus · Runde 2 von 3 · noch 01:00" mit den eingestellten Runden. */
+    public static String fokus(int runde, int runden, long restMillis) {
+        return "Fokus · Runde " + runde + " von " + runden + " · noch " + LernTimer.anzeige(restMillis);
     }
 
     /** "Pause · noch 04:10 (zählt nicht)" */
@@ -89,7 +103,7 @@ public final class ProduktivText {
 
     /** "45 von 120 min heute", erreicht mit ✓. */
     public static String tagesziel(Pomodoro.Tagesziel z) {
-        return (z.erreicht() ? "✓ " : "") + z.minuten() + " von " + z.ziel() + " min heute";
+        return z.erreicht() ? "Tagesziel erreicht ✓ (" + z.minuten() + " min)" : z.minuten() + " von " + z.ziel() + " min heute";
     }
 
     public static final String TAGESZIEL_TIPP = "Heute gespeicherte Lernzeit (abgehakte Lerneinheiten) und die laufende Zeit des Timers. "

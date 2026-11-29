@@ -46,6 +46,8 @@ public enum Option {
     POMODORO_PAUSE("pomodoro_pause", Gruppe.LERNPLANER, 5, List.of(3, 5, 10, 15)),
     /** Lange Pause nach vier Runden in Minuten. */
     POMODORO_LANGE_PAUSE("pomodoro_lange_pause", Gruppe.LERNPLANER, 15, List.of(10, 15, 20, 30)),
+    /** Runde 15: so viele Fokusrunden bis zur langen Pause. */
+    POMODORO_RUNDEN("pomodoro_runden", Gruppe.LERNPLANER, 4, List.of(2, 3, 4, 5, 6)),
     /** Tagesziel des Lern-Timers in Minuten (0 = aus). */
     LERN_TAGESZIEL("lern_tagesziel", Gruppe.LERNPLANER, 120, List.of(0, 30, 60, 90, 120, 180, 240, 300)),
     /** Automatisch zwischenspeichern: 1 = ein (Standard), 0 = aus. Gilt für die ganze App, nicht je Profil. */
