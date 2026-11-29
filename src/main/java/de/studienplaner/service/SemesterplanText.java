@@ -107,10 +107,6 @@ public final class SemesterplanText {
         return Leistungseinheit.text(module + (module == 1 ? " Modul, " : " Module, ") + lp + " {LP}");
     }
 
-    public static String gruppenZahl(int n) {
-        return n == 0 ? "–" : String.valueOf(n);
-    }
-
     /** Kurze Erklärung je Zeitwunsch (Tooltip am „?“); der Regler daneben sagt, wie wichtig er ist. */
     public static String wunschErklaerung(String titel) {
         return switch (titel) {

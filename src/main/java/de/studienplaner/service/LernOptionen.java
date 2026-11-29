@@ -64,11 +64,6 @@ public record LernOptionen(int intensivWochen, int tageslimitStunden, int maxMod
                 minuten, einheitenProModulTag);
     }
 
-    public LernOptionen mitZielStufe(Lernstufe stufe) {
-        return new LernOptionen(intensivWochen, tageslimitStunden, maxModuleProTag, fensterBeginn, fensterEnde, freieTageMaske, stufe,
-                einheitMinuten, einheitenProModulTag);
-    }
-
     public LernOptionen mitMaxModule(int module) {
         return new LernOptionen(intensivWochen, tageslimitStunden, module, fensterBeginn, fensterEnde, freieTageMaske, zielStufe,
                 einheitMinuten, einheitenProModulTag);

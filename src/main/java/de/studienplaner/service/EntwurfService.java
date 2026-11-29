@@ -105,9 +105,4 @@ public class EntwurfService {
     public void loeschen(Long id) {
         repository.deleteById(id);
     }
-
-    /** Beim Löschen eines Profils gehen auch seine Entwürfe. */
-    public void loeschenFuerProfil(Long profilId) {
-        repository.deleteByStudiengangId(profilId);
-    }
 }

@@ -154,18 +154,6 @@ public final class LernplanEntwurf {
         }
     }
 
-    /** Gegenmaßnahme "Ziel-Stufe senken": alle Module eine Stufe tiefer (Rookie bleibt). */
-    public void zieleSenken(Iterable<Long> modulIds) {
-        for (Long id : modulIds) {
-            Lernstufe jetzt = ziel(id);
-            setZielOhneStandard(id, jetzt == Lernstufe.NERD ? Lernstufe.BOSS : Lernstufe.ROOKIE);
-        }
-    }
-
-    private void setZielOhneStandard(Long id, Lernstufe stufe) {
-        zielJeModul.put(id, stufe);
-    }
-
     /** Die Nummer des gespeicherten Plans, der bearbeitet wird; null bei einem neuen Plan. */
     public Long planId() { return planId; }
     public void setPlanId(Long planId) { this.planId = planId; }

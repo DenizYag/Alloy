@@ -22,9 +22,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import de.studienplaner.ui.Formularbausteine.GrundKnopf;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.Hyperlink;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -48,7 +46,6 @@ import java.util.List;
 import java.util.Map;
 import de.studienplaner.service.LernplanText;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static de.studienplaner.ui.Formularbausteine.aktionsSpalte;
@@ -1016,11 +1013,6 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             return bearbeitet;
         }
         return !z.warnungen().isEmpty() && !zeile.isSelected() ? Formularbausteine.WARN_ZEILE : "";
-    }
-
-    /** "Geplant", "Nicht bestanden" oder bei bestanden nur die Note ("3,0") bzw. "B". */
-    private static String ergebnisText(PlanerZeile z) {
-        return Notenformat.ergebnisAnzeige(z.ergebnis(), z.note());
     }
 
     /** Spalte "Versuch" der Semestertabelle: Text vom Service, beim letzten möglichen Versuch orange. */

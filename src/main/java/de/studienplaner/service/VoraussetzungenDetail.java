@@ -28,11 +28,6 @@ public record VoraussetzungenDetail(List<List<Ziel>> gruppen, Integer mindestCp)
         return gruppen.isEmpty() && mindestCp == null;
     }
 
-    /** Als Eingabe (Ids), zum Vorbelegen des Formulars. */
-    public VoraussetzungenEingabe alsEingabe() {
-        return new VoraussetzungenEingabe(gruppen.stream().map(g -> g.stream().map(Ziel::id).toList()).toList(), mindestCp);
-    }
-
     /** Der Satzteil für die Anzeige im Modul-Panel ("ZZ-ONE und ZZ-TWO"); ohne Angaben null. */
     public String anzeige() {
         return VoraussetzungText.anzeige(gruppen.stream().map(g -> g.stream().map(Ziel::bezeichnung).toList()).toList(), mindestCp);

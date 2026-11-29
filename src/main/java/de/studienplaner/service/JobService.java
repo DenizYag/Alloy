@@ -1826,48 +1826,6 @@ public class JobService {
         return new StatusDaten(fertig, null, status == ArbeitStatus.ERHALTEN ? gespeichert.erhaltenAm() : null);
     }
 
-    /**
-     * Speichert "Fertig am" und "Erhalten am" der Gehaltszahlung (Formular der Monatszeile). Mit "Erhalten am" gilt Erhalten (die
-     * Einsätze werden vorher wie bei "Fertig" gesetzt, mit Sicherung). Ohne "Erhalten am" wird nur das Erhalten zurückgenommen:
-     * die Einsätze bleiben Fertig. "Fertig am" ist nur bei Fertig oder Erhalten möglich; zu frühe Daten rücken auf den
-     * Monatsanfang und "Erhalten am" nie vor "Fertig am" (jeweils mit HINWEIS), ein Datum in der Zukunft ist ein FEHLER.
-     *
-     * @return die HINWEISE
-     */
-    public List<String> monatsDatenSpeichern(Long jobId, YearMonth monat, LocalDate fertigAm, LocalDate erhaltenAm) {
-        if (erhaltenAm != null) {
-            monatPruefen(jobId, monat, ArbeitStatus.ERHALTEN);
-            return erhaltenSetzen(jobId, monat, new StatusDaten(fertigAm, null, erhaltenAm));
-        }
-        List<String> hinweise = new ArrayList<>();
-        var vorhanden = monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue());
-        // Erhalten zurücknehmen: die Zeile fällt weg (die Einsätze bleiben Fertig), "Fertig am" wird neu abgelegt
-        vorhanden.filter(z -> z.getStatus() == ArbeitStatus.ERHALTEN).ifPresent(monatStatusRepository::delete);
-        vorhanden = vorhanden.filter(z -> z.getStatus() != ArbeitStatus.ERHALTEN);
-        ArbeitStatus status = monatsStatus(jobId, monat);
-        if (status != ArbeitStatus.FERTIG || fertigAm == null) {
-            if (status == ArbeitStatus.GEPLANT || fertigAm == null) {
-                vorhanden.ifPresent(monatStatusRepository::delete);
-            }
-            return hinweise;
-        }
-        StatusRegeln.Ergebnis r = StatusRegeln.datenKlammern(ArbeitStatus.FERTIG, new StatusDaten(fertigAm, null, null),
-                monat.atDay(1), StatusRegeln.HINWEIS_KLAMMER_MONAT);
-        monatDatenPruefen(monat, r.daten());
-        if (r.hinweis() != null) {
-            hinweise.add(r.hinweis());
-        }
-        if (r.daten().fertigAm().equals(monatsFertigVorbelegung(jobId, monat))) {
-            vorhanden.ifPresent(monatStatusRepository::delete); // entspricht den Einsätzen: nichts extra speichern
-            return hinweise;
-        }
-        JobMonatStatus zeile = vorhanden.orElseGet(() -> new JobMonatStatus(jobId, monat, ArbeitStatus.FERTIG));
-        zeile.setStatus(ArbeitStatus.FERTIG);
-        zeile.setDaten(r.daten().fertigAm(), null, null);
-        monatStatusRepository.save(zeile);
-        return hinweise;
-    }
-
     /** Ein gespeichertes Erhalten (vom Nutzer gesetzt); ältere Werte Fertig und Abgeschickt werden ignoriert. */
     private java.util.Optional<JobMonatStatus> erhaltenGespeichert(Long jobId, YearMonth monat) {
         return monatStatusRepository.findByJobIdAndJahrAndMonat(jobId, monat.getYear(), monat.getMonthValue())

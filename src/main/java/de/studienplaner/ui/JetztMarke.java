@@ -92,9 +92,4 @@ final class JetztMarke {
         x.widthProperty().addListener((o, a, n) -> legen.run());
         legen.run();
     }
-
-    /** Das Band (für Tests); null, wenn keines gesetzt ist. */
-    static Region bandFuerTest(XYChart<?, ?> diagramm) {
-        return (Region) diagramm.getProperties().get(TEXT);
-    }
 }

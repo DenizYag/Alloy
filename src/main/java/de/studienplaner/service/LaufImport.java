@@ -314,12 +314,6 @@ public final class LaufImport {
     private static final java.util.regex.Pattern ZAHLEN = java.util.regex.Pattern.compile(
             "(\\d{1,4})[./-](\\d{1,2})[./-](\\d{1,4}),?[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?");
 
-    /** Tag von „Nov 13, 2026, 6:30:00 PM“ oder „13.11.2026, 18:30:00“ (wie in der Datei, ohne Umrechnung); null = unlesbar. */
-    static LocalDate stravaDatum(String t) {
-        java.time.LocalDateTime z = stravaZeit(t);
-        return z == null ? null : z.toLocalDate();
-    }
-
     /**
      * Zeitpunkt aus „Nov 13, 2026, 6:30:00 PM“, „13. Nov. 2026, 18:30:00“, „13.11.2026, 18:30:00“ oder „2026-11-13 18:30:00“; Monatsnamen
      * deutsch oder englisch, mit oder ohne Punkt (auch „Sept.“), schmale Leerzeichen erlaubt. null = unlesbar.

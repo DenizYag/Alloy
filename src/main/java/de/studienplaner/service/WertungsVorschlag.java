@@ -20,9 +20,4 @@ public final class WertungsVorschlag {
         }
         return Wertung.NORMAL;
     }
-
-    /** Hat der Vorschlag für diesen Namen einen besonderen Grund (nicht der Normalfall)? Für die Markierung "Vorschlag". */
-    public static boolean istBesonders(String bereichsname) {
-        return fuerBereich(bereichsname) != Wertung.NORMAL;
-    }
 }

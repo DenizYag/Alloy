@@ -25,12 +25,10 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.DateCell;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.TableCell;
@@ -41,7 +39,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
@@ -528,15 +525,6 @@ final class KlausurTerminImportAnsicht extends BorderPane implements Verlassbar,
         String grund = gruende.isEmpty() ? null : String.join("\n", gruende); // der rote Grund steht unter den Knöpfen (ImportFuss)
         ImportFuss.weiterSetzen(fuss.weiter(), grund);
         schritteAktualisieren();
-    }
-
-    private boolean fehlerGewaehlt() {
-        for (int i = 0; i < zeilen.size(); i++) {
-            if (zeilen.get(i).gewaehlt && ergebnisse.get(i).sperre() == null && ergebnisse.get(i).hatFehler()) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private Ergebnis ergebnis(Zeile z) {

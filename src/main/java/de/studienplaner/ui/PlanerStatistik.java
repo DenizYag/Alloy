@@ -154,13 +154,6 @@ class PlanerStatistik extends ScrollPane {
         return balken;
     }
 
-    /** Fett, normale Schriftgröße (wie die Formular-Überschriften). */
-    private static Label abschnittTitel(String text) {
-        Label label = new Label(text);
-        label.setStyle("-fx-font-weight: bold;");
-        return label;
-    }
-
     /** Etwas Luft zwischen den Abschnitten. */
     private static Region abstand() {
         Region region = new Region();

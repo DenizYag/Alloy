@@ -276,18 +276,9 @@ public final class LernplanText {
         return modul + ": " + fehltBis(fehltStunden(zielMin, gesamtMin) * 60, ziel) + (reichtNicht ? " " + DANGER_GRUND : "");
     }
 
-    public static String zielSenken(Lernstufe tiefer) {
-        return "Ziel auf " + tiefer.getAnzeigename() + " senken";
-    }
-
     /** "von 87 % auf 90 %" */
     public static String wirkung(int vorher, int nachher) {
         return "von " + vorher + " % auf " + nachher + " %";
-    }
-
-    /** Beschriftung der Semester-Auswahl und Name: "Lernplan WiSe 2026/27" kommt aus {@link LernplanSemester#standardName}. */
-    public static String terminFehltZeile(String modul) {
-        return modul + ": " + TERMIN_FEHLT_HINWEIS;
     }
 
     // ---- Lernfreie Zeit, Panel, Empfehlung, Plan-Übersicht

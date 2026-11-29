@@ -37,7 +37,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.util.Duration;
 
 import java.util.List;
 import java.util.Optional;
@@ -215,43 +214,6 @@ final class Formularbausteine {
         Optional<ButtonType> antwort = abfrage.showAndWait();
         int index = antwort.map(typen::indexOf).orElse(-1);
         return index == typen.size() - 1 ? -1 : index;
-    }
-
-    /**
-     * Kleiner Dialog mit einer Semester-Auswahl (nur die übergebenen, passenden Semester).
-     *
-     * @param beschriftung Text eines Semesters, z. B. "Semester 3 (WiSe)"
-     * @return das gewählte Semester; leer, wenn der Nutzer abgebrochen hat
-     */
-    static Optional<Integer> semesterWaehlen(String text, List<Integer> semester, int vorauswahl,
-                                             String bestaetigenText, Function<Integer, String> beschriftung) {
-        Dialog<Integer> dialog = new Dialog<>();
-        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 10: dunkles Design auch im Dialog
-        dialog.setTitle("Semester wählen");
-        dialog.setHeaderText(null);
-        ComboBox<Integer> auswahl = new ComboBox<>();
-        auswahl.getItems().setAll(semester);
-        auswahl.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(Integer n) {
-                return n == null ? "" : beschriftung.apply(n);
-            }
-
-            @Override
-            public Integer fromString(String eingabe) {
-                return null; // nicht bearbeitbar
-            }
-        });
-        auswahl.setValue(vorauswahl);
-        Label hinweis = new Label(text);
-        hinweis.setWrapText(true);
-        hinweis.setMaxWidth(380);
-        dialog.getDialogPane().setContent(new VBox(10, hinweis, auswahl));
-        ButtonType ok = new ButtonType(bestaetigenText, ButtonBar.ButtonData.OK_DONE);
-        ButtonType abbrechen = new ButtonType("Abbrechen", ButtonBar.ButtonData.CANCEL_CLOSE);
-        dialog.getDialogPane().getButtonTypes().addAll(ok, abbrechen);
-        dialog.setResultConverter(knopf -> knopf == ok ? auswahl.getValue() : null);
-        return dialog.showAndWait();
     }
 
     /**

@@ -102,11 +102,6 @@ public final class LernHeuteText {
         return datum.format(TAG);
     }
 
-    /** Der neue Platz in der Vorschau: "12.11. 09:00 (60 Minuten Abstand ...)" ohne Warnung. */
-    public static String neuerPlatz(java.time.LocalDateTime beginn) {
-        return beginn.format(KURZ);
-    }
-
     /** Der Abschnitt über den überfälligen Lerneinheiten und Blättern in der Karte "Heute". */
     public static final String UEBERFAELLIG_TITEL = "Überfällig";
 

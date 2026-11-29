@@ -93,10 +93,6 @@ public final class KlausurTerminText {
         return modul + ": Modul-Art " + modulArt + ", neue Art " + neueArt;
     }
 
-    public static String semesterAbweichung(String text, String aktuell) {
-        return "Der Text gehört zu " + text + ", aktuell ist " + aktuell + ".";
-    }
-
     public static String alleInsAktuelle(String semester) {
         return "Alles kommt in " + semester + ". Für andere Semester wähle oben ein anderes Semester.";
     }

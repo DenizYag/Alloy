@@ -18,10 +18,6 @@ public final class DatenSicherungText {
     private static final java.time.format.DateTimeFormatter ANZEIGE =
             java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm 'Uhr'");
 
-    public static String ordnerZeile(java.nio.file.Path datenordner) {
-        return "Datenordner: " + datenordner;
-    }
-
     public static String letzteZeile(Optional<java.time.LocalDateTime> letzte) {
         return letzte.map(zeit -> "Letzte Sicherung: " + ANZEIGE.format(zeit)).orElse(KEINE_SICHERUNG);
     }

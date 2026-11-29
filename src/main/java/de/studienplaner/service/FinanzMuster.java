@@ -561,12 +561,6 @@ public final class FinanzMuster {
         return stand.isBefore(heute.minusDays(31));
     }
 
-    /** Letzter Monat der Bilanz eines Kalenderjahres: Dezember, im laufenden Jahr der Monat des Stands. */
-    public static YearMonth jahresEnde(int jahr, LocalDate stand) {
-        YearMonth dezember = YearMonth.of(jahr, 12);
-        return dezember.isAfter(YearMonth.from(stand)) ? YearMonth.from(stand) : dezember;
-    }
-
     /** Runde 8: die Zeiträume der Auswertung, die man wählen kann. */
     public static final List<Integer> LETZTE_MONATE = List.of(3, 6, 12);
 

@@ -598,14 +598,6 @@ public class ModulService {
         }
     }
 
-    /** "Früheren Fehlversuch eintragen": die Termine, die im gewählten Semester möglich sind. */
-    @Transactional(readOnly = true)
-    public List<Integer> nachtragbareTermine(Long modulId, int semester) {
-        Modul modul = modulLaden(modulId);
-        return List.of(1, 2).stream()
-                .filter(t -> erlaubt(() -> pruefeFreiesSemester(modul, null, semester, t))).toList();
-    }
-
     /** true, wenn sich in diesem Semester mit irgendeinem Termin einplanen lässt. */
     private boolean einplanbar(Modul modul, int semester) {
         return erlaubt(() -> pruefeEinplanen(modul, semester, 1))
@@ -872,11 +864,6 @@ public class ModulService {
         pruefeSemester(modul, nachSemester, terminNr);
         // Auch das Verschieben eines eingeplanten Versuchs achtet auf die verbindlichen Voraussetzungen im Zielsemester.
         pruefeVoraussetzungen(modul, nachSemester);
-    }
-
-    /** true, wenn ein ANDERER Versuch des Moduls schon in diesem Semester liegt. */
-    private static boolean semesterBelegt(Modul modul, Versuch ausgenommen, int semester) {
-        return !versucheImSemester(modul, ausgenommen, semester).isEmpty();
     }
 
     /**
