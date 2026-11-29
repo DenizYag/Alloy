@@ -413,6 +413,12 @@
     /* Runde 10: Grund der Startseite und die Akzentfarbe (Fortschritt, Auswahl) */
     -menue-grund: transparent;
     -token-akzent: #5EE6F2;
+    /* Runde 15: Stufen der Erfolge und Aussehen des Levels (Schrift auf der Fläche über 4,5 : 1, dunkle Schrift darauf über 7 : 1) */
+    -stufe-bronze: #E3A06B;
+    -stufe-silber: #C9D1DE;
+    -stufe-gold: #F5CF4A;
+    -stufe-diamant: #8FE3FF;
+    -stufe-legende: #F0A6FF;
     /* Phase 2 (Gruppe C): abgedunkelter Grund hinter der Schnellsuche */
     -such-grund: rgba(5, 4, 15, 0.55);
     /* Runde 10 (Teil 9): dunkles Design (Modena-Brücke, Akzent, Text auf Farbe) */
@@ -4253,44 +4259,62 @@
     -fx-border-color: -token-aktiv-text;
 }
 
-.erfolg-abzeichen {
-    -fx-padding: 8 12 8 12;
-    -fx-min-width: 176px;
-    -fx-background-radius: 8;
-    -fx-border-radius: 8;
+/* Runde 15: Erfolge als Album; Karten gleich groß, Pokal und Rand in der Farbe der Stufe (dazu steht die Stufe als Text) */
+.erfolg-karte {
+    -fx-padding: 8;
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
-}
-
-.erfolg-erreicht {
-    -fx-background-color: -token-aktiv-grund;
-    -fx-border-color: -token-aktiv-text;
-}
-
-.erfolg-erreicht .erfolg-titel {
-    -fx-text-fill: -token-aktiv-text;
-}
-
-.erfolg-erreicht .erfolg-zusatz {
-    -fx-text-fill: -token-text;
-}
-
-.erfolg-offen {
-    -fx-background-color: transparent;
     -fx-border-color: -token-rand;
 }
 
-.erfolg-offen .erfolg-titel,
-.erfolg-offen .erfolg-zusatz {
-    -fx-text-fill: -token-text-grau;
+.erfolg-karte.rand-bronze { -fx-border-color: -stufe-bronze; }
+.erfolg-karte.rand-silber { -fx-border-color: -stufe-silber; }
+.erfolg-karte.rand-gold { -fx-border-color: -stufe-gold; }
+.erfolg-karte.rand-diamant { -fx-border-color: -stufe-diamant; }
+
+.pokal-bronze { -fx-fill: -stufe-bronze; }
+.pokal-silber { -fx-fill: -stufe-silber; }
+.pokal-gold { -fx-fill: -stufe-gold; }
+.pokal-diamant { -fx-fill: -stufe-diamant; }
+.pokal-offen { -fx-fill: -token-rand; }
+
+.pokal-zahl {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text-auf-hell;
 }
 
 .erfolg-titel {
     -fx-font-size: 13px;
     -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
 }
+
+.erfolg-offen .erfolg-titel {
+    -fx-text-fill: -token-text-grau;
+}
+
+.erfolg-stufe {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.stufe-text-bronze { -fx-text-fill: -stufe-bronze; }
+.stufe-text-silber { -fx-text-fill: -stufe-silber; }
+.stufe-text-gold { -fx-text-fill: -stufe-gold; }
+.stufe-text-diamant { -fx-text-fill: -stufe-diamant; }
+.stufe-text-offen { -fx-text-fill: -token-text-grau; }
 
 .erfolg-zusatz {
     -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.album-seite {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
 }
 
 .woche-titel {

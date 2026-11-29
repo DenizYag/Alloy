@@ -97,8 +97,16 @@ class MotivationLogikTest {
 
     // ---------- Erfolge
 
+    // Runde 15: Kennzahlen als Größen je Bereich (vorher feste Felder); Gemerktes mit Anzahl. Inhalt der Prüfungen unverändert.
     private static Erfolge.Kennzahlen kennzahlen(int bestanden, int lp, int lernMinuten, int serie, int rekord, boolean budget) {
-        return new Erfolge.Kennzahlen(true, bestanden, lp, 180, true, lernMinuten, serie, rekord, true, budget);
+        Map<Erfolge.Groesse, Integer> w = new java.util.EnumMap<>(Erfolge.Groesse.class);
+        w.put(Erfolge.Groesse.KLAUSUREN, bestanden);
+        w.put(Erfolge.Groesse.LP, lp);
+        w.put(Erfolge.Groesse.LERN_MINUTEN, lernMinuten);
+        w.put(Erfolge.Groesse.SERIE, serie);
+        w.put(Erfolge.Groesse.SERIE_REKORD, rekord);
+        w.put(Erfolge.Groesse.BUDGET_MONATE, budget ? 1 : 0);
+        return new Erfolge.Kennzahlen(java.util.EnumSet.allOf(Erfolge.Bereich.class), w, 180);
     }
 
     private static Erfolge.Abzeichen abzeichen(List<Erfolge.Abzeichen> liste, Erfolge.Erfolg e) {
@@ -124,7 +132,7 @@ class MotivationLogikTest {
     @Test
     void einGemerkterErfolgBleibtMitSeinemDatumUndIstNichtNeu() {
         LocalDate damals = LocalDate.of(2026, 3, 1);
-        var liste = Erfolge.auswerten(kennzahlen(0, 0, 0, 0, 0, false), Map.of(Erfolge.Erfolg.ERSTE_KLAUSUR, damals), HEUTE);
+        var liste = Erfolge.auswerten(kennzahlen(0, 0, 0, 0, 0, false), Map.of(Erfolge.Erfolg.ERSTE_KLAUSUR, new Erfolge.Gemerkt(damals, 1)), HEUTE);
         var klausur = abzeichen(liste, Erfolge.Erfolg.ERSTE_KLAUSUR);
         assertThat(klausur.erreicht()).isTrue();
         assertThat(klausur.neu()).isFalse();
@@ -134,8 +142,87 @@ class MotivationLogikTest {
 
     @Test
     void erfolgeUnsichtbarerBereicheFehlen() {
-        var k = new Erfolge.Kennzahlen(false, 1, 0, 0, false, 0, 0, 0, true, false);
-        assertThat(Erfolge.auswerten(k, Map.of(), HEUTE)).extracting(Erfolge.Abzeichen::erfolg).containsExactly(Erfolge.Erfolg.BUDGET_MONAT);
+        var k = new Erfolge.Kennzahlen(java.util.EnumSet.of(Erfolge.Bereich.FINANZEN), Map.of(Erfolge.Groesse.KLAUSUREN, 1), 0);
+        assertThat(Erfolge.auswerten(k, Map.of(), HEUTE)).extracting(Erfolge.Abzeichen::erfolg).contains(Erfolge.Erfolg.BUDGET_MONAT)
+                .allMatch(e -> e.groesse.bereich == Erfolge.Bereich.FINANZEN);
+    }
+
+    // ---------- Runde 15: Sammelalbum
+
+    @Test
+    void mindestensDreissigErfolgeInVierStufenAusFuenfBereichen() {
+        assertThat(Erfolge.Erfolg.values()).hasSizeGreaterThanOrEqualTo(30);
+        Map<Erfolge.Stufe, Long> jeStufe = java.util.Arrays.stream(Erfolge.Erfolg.values())
+                .collect(java.util.stream.Collectors.groupingBy(e -> e.stufe, java.util.stream.Collectors.counting()));
+        assertThat(jeStufe).containsKeys(Erfolge.Stufe.values());
+        assertThat(java.util.Arrays.stream(Erfolge.Erfolg.values()).map(e -> e.groesse.bereich).distinct()).hasSize(5);
+        assertThat(java.util.Arrays.stream(Erfolge.Erfolg.values()).filter(e -> e.wiederholbar)).isNotEmpty();
+        for (Erfolge.Erfolg e : Erfolge.Erfolg.values()) {
+            assertThat(MotivationText.erfolgTitel(e)).as(e.name()).isNotBlank().doesNotContain("…");
+            int fehlend = e.groesse.name().endsWith("MINUTEN") ? 120 : 2; // Zeiten in Minuten, Text in Stunden
+            assertThat(MotivationText.noch(e.groesse, fehlend)).as(e.name()).startsWith("noch 2");
+        }
+    }
+
+    @Test
+    void wiederholbareZaehlenMitUndMeldenJedesMehr() {
+        LocalDate damals = LocalDate.of(2026, 3, 1);
+        var k = new Erfolge.Kennzahlen(java.util.EnumSet.of(Erfolge.Bereich.FINANZEN), Map.of(Erfolge.Groesse.BUDGET_MONATE, 3), 0);
+        var mehr = abzeichen(Erfolge.auswerten(k, Map.of(Erfolge.Erfolg.BUDGET_MONAT, new Erfolge.Gemerkt(damals, 2)), HEUTE), Erfolge.Erfolg.BUDGET_MONAT);
+        assertThat(mehr.anzahl()).isEqualTo(3);
+        assertThat(mehr.neu()).isTrue();
+        assertThat(mehr.datum()).as("erstes Mal bleibt").isEqualTo(damals);
+        var gleich = abzeichen(Erfolge.auswerten(k, Map.of(Erfolge.Erfolg.BUDGET_MONAT, new Erfolge.Gemerkt(damals, 3)), HEUTE), Erfolge.Erfolg.BUDGET_MONAT);
+        assertThat(gleich.neu()).isFalse();
+        var weniger = abzeichen(Erfolge.auswerten(new Erfolge.Kennzahlen(k.sichtbar(), Map.of(), 0),
+                Map.of(Erfolge.Erfolg.BUDGET_MONAT, new Erfolge.Gemerkt(damals, 3)), HEUTE), Erfolge.Erfolg.BUDGET_MONAT);
+        assertThat(weniger.anzahl()).as("gemerkte Anzahl sinkt nie").isEqualTo(3);
+        assertThat(Erfolge.neueTitel(List.of(mehr))).containsExactly("Monat im Budget (3-mal)");
+        assertThat(abzeichen(Erfolge.auswerten(k, Map.of(), HEUTE), Erfolge.Erfolg.BUDGET_6).rest()).isEqualTo("noch 3 Monate im Budget");
+    }
+
+    @Test
+    void gemerktesLiestAltesUndNeuesFormat() {
+        assertThat(Erfolge.Gemerkt.lesen("2026-03-01")).isEqualTo(new Erfolge.Gemerkt(LocalDate.of(2026, 3, 1), 1));
+        assertThat(Erfolge.Gemerkt.lesen("2026-03-01;4")).isEqualTo(new Erfolge.Gemerkt(LocalDate.of(2026, 3, 1), 4));
+        assertThat(Erfolge.Gemerkt.lesen("kaputt")).isNull();
+        assertThat(new Erfolge.Gemerkt(LocalDate.of(2026, 3, 1), 4).text()).isEqualTo("2026-03-01;4");
+    }
+
+    private static KlausurZeile zeile(int semester, de.studienplaner.model.Versuchsergebnis ergebnis, Double note) {
+        return new KlausurZeile(1L, 1L, "Beispielmodul", semester, null, null, 1, 3, ergebnis, null, null, null, null, null, List.of(), note, List.of());
+    }
+
+    @Test
+    void semesterOhneFehlversuchUndEinserZaehlenNurFertiges() {
+        var b = de.studienplaner.model.Versuchsergebnis.BESTANDEN;
+        var nb = de.studienplaner.model.Versuchsergebnis.NICHT_BESTANDEN;
+        var zeilen = List.of(zeile(1, b, 1.0), zeile(1, b, 2.3), zeile(2, b, 1.3), zeile(2, nb, null), zeile(3, b, 1.7), zeile(4, b, 1.0));
+        assertThat(Erfolge.semesterOhneFehlversuch(zeilen, 4)).as("S1 und S3; S2 hat einen Fehlversuch, S4 läuft noch").isEqualTo(2);
+        assertThat(Erfolge.einser(zeilen)).isEqualTo(3);
+    }
+
+    @Test
+    void wochenMonateUndNaechteWerdenGezaehlt() {
+        LocalDate montag = LocalDate.of(2026, 11, 16);
+        var einheiten = List.of(timer(montag, 300), timer(montag.plusDays(6), 300), timer(montag.plusDays(7), 599));
+        assertThat(Erfolge.wochenAb(einheiten, Erfolge.LERN_WOCHE_MINUTEN)).isEqualTo(1);
+        assertThat(Erfolge.monateAb(einheiten, 1199)).isEqualTo(1);
+        var naechte = List.of(new LebenRechnung.Schlaf(montag, java.time.LocalTime.of(23, 0), java.time.LocalTime.of(6, 0), null),
+                new LebenRechnung.Schlaf(montag, java.time.LocalTime.of(0, 30), java.time.LocalTime.of(7, 0), null));
+        assertThat(Erfolge.guteNaechte(naechte)).as("über Mitternacht 7 h zählt").isEqualTo(1);
+    }
+
+    @Test
+    void budgetUndPlusMonate() {
+        var buchungen = List.of(
+                new LebenRechnung.Buchung(1L, LocalDate.of(2026, 9, 3), new BigDecimal("40"), false, "Essen", null, false, false, null, null),
+                new LebenRechnung.Buchung(2L, LocalDate.of(2026, 9, 1), new BigDecimal("500"), true, "Job", null, false, false, null, null),
+                new LebenRechnung.Buchung(3L, LocalDate.of(2026, 10, 3), new BigDecimal("120"), false, "Essen", null, false, false, null, null));
+        Map<String, BigDecimal> budgets = Map.of("Essen", new BigDecimal("100"));
+        java.time.YearMonth sep = java.time.YearMonth.of(2026, 9);
+        assertThat(Erfolge.budgetMonate(buchungen, budgets, sep, sep.plusMonths(1))).as("Oktober über dem Budget").isEqualTo(1);
+        assertThat(Erfolge.plusMonate(buchungen, sep, sep.plusMonths(1))).isEqualTo(1);
     }
 
     // ---------- Wochenrückblick

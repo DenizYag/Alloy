@@ -22,28 +22,118 @@ public final class MotivationText {
     // ---------- Erfolge
 
     public static final String ERFOLGE = "Erfolge";
-    public static final String NOCH_BUDGET = "noch kein Monat im Budget";
 
     public static String erfolgTitel(Erfolge.Erfolg e) {
-        return switch (e.art) {
-            case KLAUSUR -> "Erste Klausur bestanden";
-            case LP -> e.ziel == 100 ? "Studium geschafft" : e.ziel + " % geschafft";
-            case LERNEN -> e.ziel + " Stunden gelernt";
-            case SERIE -> e.ziel + " Tage in Folge";
-            case BUDGET -> "Erster Monat im Budget";
+        int z = e.ziel;
+        return switch (e.groesse) {
+            case KLAUSUREN -> z == 1 ? "Erste Klausur bestanden" : z + " Klausuren bestanden";
+            case LP -> z == 100 ? "Studium geschafft" : z + " % geschafft";
+            case EINSER -> "Note bis 1,3";
+            case SEMESTER_OHNE_FEHLVERSUCH -> "Semester ohne Fehlversuch";
+            case LERNEINHEITEN -> "Erste Lerneinheit";
+            case LERN_MINUTEN -> z / 60 + " Stunden gelernt";
+            case SERIE, SERIE_REKORD -> z + " Tage in Folge";
+            case LERN_WOCHEN -> "Woche mit 10 Stunden Lernzeit";
+            case ABGEHAKT -> z + "-mal abgehakt";
+            case EINSAETZE -> z == 1 ? "Erster Einsatz" : z + " Einsätze";
+            case ARBEIT_MINUTEN -> z / 60 + " Stunden gearbeitet";
+            case ARBEIT_MONATE -> "Monat mit 40 Stunden Arbeit";
+            case BUCHUNGEN -> z == 1 ? "Erste Buchung" : z + " Buchungen";
+            case BUDGET_MONATE -> z == 1 ? "Monat im Budget" : z + " Monate im Budget";
+            case PLUS_MONATE -> z == 1 ? "Monat im Plus" : z + " Monate im Plus";
+            case TRAININGSTAGE -> z == 1 ? "Erstes Training" : z + " Trainingstage";
+            case LAUF_KM -> z + " km gelaufen";
+            case GUTE_NAECHTE -> z + " Nächte mit 7 Stunden Schlaf";
+            case WIEGEN -> z + "-mal gewogen";
         };
+    }
+
+    /** Was noch fehlt, in der Einheit der Größe („noch 3 Klausuren“). */
+    public static String noch(Erfolge.Groesse g, int fehlend) {
+        int n = Math.max(1, fehlend);
+        boolean eins = n == 1;
+        return switch (g) {
+            case LP -> nochLp(n);
+            case LERN_MINUTEN, ARBEIT_MINUTEN -> nochStunden(n);
+            case SERIE, SERIE_REKORD -> nochTage(n);
+            case ABGEHAKT -> "noch " + n + "-mal abhaken";
+            case WIEGEN -> "noch " + n + "-mal wiegen";
+            default -> "noch " + n + " " + switch (g) {
+                case KLAUSUREN -> eins ? "Klausur" : "Klausuren";
+                case EINSER -> eins ? "Note bis 1,3" : "Noten bis 1,3";
+                case SEMESTER_OHNE_FEHLVERSUCH -> "Semester ohne Fehlversuch";
+                case LERNEINHEITEN -> eins ? "Lerneinheit" : "Lerneinheiten";
+                case LERN_WOCHEN -> eins ? "Woche mit 10 Stunden" : "Wochen mit 10 Stunden";
+                case EINSAETZE -> eins ? "Einsatz" : "Einsätze";
+                case ARBEIT_MONATE -> eins ? "Monat mit 40 Stunden" : "Monate mit 40 Stunden";
+                case BUCHUNGEN -> eins ? "Buchung" : "Buchungen";
+                case BUDGET_MONATE -> eins ? "Monat im Budget" : "Monate im Budget";
+                case PLUS_MONATE -> eins ? "Monat im Plus" : "Monate im Plus";
+                case TRAININGSTAGE -> eins ? "Trainingstag" : "Trainingstage";
+                case LAUF_KM -> "km";
+                case GUTE_NAECHTE -> eins ? "Nacht mit 7 Stunden" : "Nächte mit 7 Stunden";
+                default -> "";
+            };
+        };
+    }
+
+    public static String stufe(Erfolge.Stufe s) {
+        return switch (s) {
+            case BRONZE -> "Bronze";
+            case SILBER -> "Silber";
+            case GOLD -> "Gold";
+            case DIAMANT -> "Diamant";
+        };
+    }
+
+    public static String bereich(Erfolge.Bereich b) {
+        return switch (b) {
+            case STUDIUM -> "Studium";
+            case LERNEN -> "Lernen";
+            case ARBEIT -> "Arbeit";
+            case FINANZEN -> "Finanzen";
+            case LIFESTYLE -> "Lifestyle";
+        };
+    }
+
+    /** Tooltip einer Karte im Album: Stufe, Bereich, Punkte und ob der Erfolg mehrfach zählt. */
+    public static String erfolgTooltip(Erfolge.Erfolg e) {
+        return stufe(e.stufe) + " · " + bereich(e.groesse.bereich) + " · " + e.stufe.xp + " XP"
+                + (e.wiederholbar ? ". Zählt jedes Mal mit, die Zahl im Pokal sagt, wie oft." : ".");
+    }
+
+    public static String mitAnzahl(String titel, int anzahl) {
+        return titel + " (" + anzahl + "-mal)";
     }
 
     public static String erreichtAm(java.time.LocalDate tag) {
         return "erreicht am " + datum(tag);
     }
 
-    private static String datum(java.time.LocalDate tag) {
-        return tag.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+    public static String zuerstAm(java.time.LocalDate tag) {
+        return "zuerst am " + datum(tag);
     }
 
-    public static String nochKlausur() {
-        return "noch 1 Klausur";
+    // ---------- Album auf der Profilseite
+
+    public static final String FILTER_ALLE = "Alle";
+    public static final String FILTER_ERREICHT = "Erreicht";
+    public static final String FILTER_OFFEN = "Offen";
+    public static final String ZURUECK = "‹";
+    public static final String WEITER = "›";
+    public static final String LEER_ERREICHT = "Noch kein Erfolg erreicht. Leg los!";
+    public static final String LEER_OFFEN = "Alle Erfolge erreicht. Stark!";
+
+    public static String seite(int seite, int seiten) {
+        return "Seite " + seite + " von " + seiten;
+    }
+
+    public static String erreichtVon(int erreicht, int alle) {
+        return erreicht + " von " + alle + " erreicht";
+    }
+
+    private static String datum(java.time.LocalDate tag) {
+        return tag.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy"));
     }
 
     public static String nochLp(int lp) {

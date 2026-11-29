@@ -52,7 +52,18 @@ class DesignKontrastTest {
             // Phase 2 (Gruppe A): Abzeichen und Wochenrückblick
             new String[] {"-token-text", "-token-aktiv-grund"},
             new String[] {"-konto-plus", "-dialog-grund"},
-            new String[] {"-konto-minus", "-dialog-grund"});
+            new String[] {"-konto-minus", "-dialog-grund"},
+            // Runde 15: Stufen der Erfolge (Schrift auf der Fläche, Zahl im Pokal) und Aussehen des Levels
+            new String[] {"-stufe-bronze", "-token-flaeche"},
+            new String[] {"-stufe-silber", "-token-flaeche"},
+            new String[] {"-stufe-gold", "-token-flaeche"},
+            new String[] {"-stufe-diamant", "-token-flaeche"},
+            new String[] {"-stufe-legende", "-token-flaeche"},
+            new String[] {"-token-text-auf-hell", "-stufe-bronze"},
+            new String[] {"-token-text-auf-hell", "-stufe-silber"},
+            new String[] {"-token-text-auf-hell", "-stufe-gold"},
+            new String[] {"-token-text-auf-hell", "-stufe-diamant"},
+            new String[] {"-token-text-auf-hell", "-stufe-legende"});
 
     @Test
     void jedesPaarIstLesbar() {

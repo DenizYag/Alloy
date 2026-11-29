@@ -4,6 +4,7 @@ import de.studienplaner.model.AufgabeErledigt;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.model.Kalendereintrag;
+import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.AufgabeErledigtRepository;
 import de.studienplaner.repository.KalendereintragRepository;
@@ -19,9 +20,12 @@ import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -76,13 +80,13 @@ public class MotivationService {
         LocalDate heute = kalender.heute();
         Erledigt daten = erledigt(profilId);
         LernSerie.Ergebnis serie = serie(profilId, daten, heute);
-        List<String> neu = new ArrayList<>();
-        for (Erfolge.Abzeichen a : erfolge(profilId, daten, serie, heute)) {
+        List<Erfolge.Abzeichen> abzeichen = erfolge(profilId, daten, serie, heute);
+        for (Erfolge.Abzeichen a : abzeichen) {
             if (a.neu()) {
-                einstellungen.datenSetzen(profilId, ERFOLG + a.erfolg().name(), heute.toString());
-                neu.add(a.titel());
+                einstellungen.datenSetzen(profilId, ERFOLG + a.erfolg().name(), new Erfolge.Gemerkt(a.datum(), a.anzahl()).text());
             }
         }
+        List<String> neu = Erfolge.neueTitel(abzeichen);
         if (serie.rekord() > einstellungen.datenLesen(profilId, REKORD).map(MotivationService::zahl).orElse(0)) {
             einstellungen.datenSetzen(profilId, REKORD, String.valueOf(serie.rekord()));
         }
@@ -140,36 +144,76 @@ public class MotivationService {
         return LernSerie.berechnen(daten.lernen(), heute, einstellungen.datenLesen(profilId, REKORD).map(MotivationService::zahl).orElse(0));
     }
 
+    /** Runde 15: misst die Größen nur sichtbarer Bereiche; die Regeln (Ziele, Stufen, Zählen) stehen in {@link Erfolge}. */
     private List<Erfolge.Abzeichen> erfolge(Long profilId, Erledigt daten, LernSerie.Ergebnis serie, LocalDate heute) {
-        boolean studium = AppBereiche.sichtbar(Navigationsziel.MODULE)
-                && profile.findById(profilId).map(de.studienplaner.model.Studiengang::isStudiumAngelegt).orElse(false);
-        int bestanden = 0;
-        Statistik st = null;
-        if (studium) {
-            st = statistik.statistikVon(profilId);
-            bestanden = (int) klausuren.klausurUebersicht(profilId, true).stream().filter(z -> z.ergebnis() == Versuchsergebnis.BESTANDEN).count();
+        Set<Erfolge.Bereich> sichtbar = EnumSet.noneOf(Erfolge.Bereich.class);
+        Map<Erfolge.Groesse, Integer> w = new EnumMap<>(Erfolge.Groesse.class);
+        int gesamtLp = 0;
+        Studiengang profil = profile.findById(profilId).orElse(null);
+        if (AppBereiche.sichtbar(Navigationsziel.MODULE) && profil != null && profil.isStudiumAngelegt()) {
+            sichtbar.add(Erfolge.Bereich.STUDIUM);
+            Statistik st = statistik.statistikVon(profilId);
+            gesamtLp = st.gesamtCp();
+            List<KlausurZeile> zeilen = klausuren.klausurUebersicht(profilId, true);
+            w.put(Erfolge.Groesse.LP, st.erreichteCp());
+            w.put(Erfolge.Groesse.KLAUSUREN, (int) zeilen.stream().filter(z -> z.ergebnis() == Versuchsergebnis.BESTANDEN).count());
+            w.put(Erfolge.Groesse.EINSER, Erfolge.einser(zeilen));
+            w.put(Erfolge.Groesse.SEMESTER_OHNE_FEHLVERSUCH, Erfolge.semesterOhneFehlversuch(zeilen, profil.getAktuellesSemester()));
         }
-        boolean finanzen = AppBereiche.sichtbar(Navigationsziel.FINANZEN);
-        boolean budgetMonat = finanzen && budgetGehalten(profilId, YearMonth.from(heute).minusMonths(1));
-        int lernMinuten = daten.lernen().stream().filter(e -> !e.tag().isAfter(heute)).mapToInt(LernSerie.Einheit::minuten).sum();
-        Erfolge.Kennzahlen k = new Erfolge.Kennzahlen(studium, bestanden, st == null ? 0 : st.erreichteCp(), st == null ? 0 : st.gesamtCp(),
-                lernenSichtbar(), lernMinuten, serie.aktuell(), serie.rekord(), finanzen, budgetMonat);
-        Map<Erfolge.Erfolg, LocalDate> gemerkt = new EnumMap<>(Erfolge.Erfolg.class);
-        einstellungen.datenAlle(profilId, ERFOLG).forEach((name, datum) -> {
+        if (lernenSichtbar()) {
+            sichtbar.add(Erfolge.Bereich.LERNEN);
+            List<LernSerie.Einheit> bisHeute = daten.lernen().stream().filter(e -> !e.tag().isAfter(heute)).toList();
+            w.put(Erfolge.Groesse.LERNEINHEITEN, bisHeute.size());
+            w.put(Erfolge.Groesse.LERN_MINUTEN, bisHeute.stream().mapToInt(LernSerie.Einheit::minuten).sum());
+            w.put(Erfolge.Groesse.SERIE, serie.aktuell());
+            w.put(Erfolge.Groesse.SERIE_REKORD, serie.rekord());
+            w.put(Erfolge.Groesse.LERN_WOCHEN, Erfolge.wochenAb(bisHeute, Erfolge.LERN_WOCHE_MINUTEN));
+            w.put(Erfolge.Groesse.ABGEHAKT, (int) daten.alle().stream().filter(a -> !a.getVorkommenBeginn().toLocalDate().isAfter(heute)).count());
+        }
+        if (AppBereiche.sichtbar(Navigationsziel.ARBEIT_EINSAETZE)) {
+            sichtbar.add(Erfolge.Bereich.ARBEIT);
+            // shortcut: nur Einsätze der letzten drei Jahre (Serien werden je Tag aufgeklappt); bei längerer Nutzung den Zeitraum gemerkt fortschreiben
+            List<LernSerie.Einheit> einsaetze = kalender.arbeitTermine(profilId, heute.minusYears(3), heute.minusDays(1)).stream()
+                    .filter(t -> t.ende() != null && (t.arbeit() == null || t.arbeit().status() != ArbeitStatus.AUSGEFALLEN))
+                    .map(t -> new LernSerie.Einheit(t.start().toLocalDate(), (int) Duration.between(t.start(), t.ende()).toMinutes(), false)).toList();
+            w.put(Erfolge.Groesse.EINSAETZE, einsaetze.size());
+            w.put(Erfolge.Groesse.ARBEIT_MINUTEN, einsaetze.stream().mapToInt(LernSerie.Einheit::minuten).sum());
+            w.put(Erfolge.Groesse.ARBEIT_MONATE, Erfolge.monateAb(einsaetze, Erfolge.ARBEIT_MONAT_MINUTEN));
+        }
+        if (AppBereiche.sichtbar(Navigationsziel.FINANZEN)) {
+            sichtbar.add(Erfolge.Bereich.FINANZEN);
+            List<LebenRechnung.Buchung> buchungen = leben.buchungen(profilId);
+            w.put(Erfolge.Groesse.BUCHUNGEN, buchungen.size());
+            YearMonth bis = YearMonth.from(heute).minusMonths(1);
+            // shortcut: höchstens drei Jahre zurück (je Monat eine Rechnung über alle Buchungen)
+            YearMonth von = buchungen.stream().map(b -> YearMonth.from(b.datum())).min(YearMonth::compareTo)
+                    .filter(m -> m.isAfter(bis.minusMonths(36))).orElse(bis.minusMonths(35));
+            w.put(Erfolge.Groesse.BUDGET_MONATE, Erfolge.budgetMonate(buchungen, leben.budgets(profilId), von, bis));
+            w.put(Erfolge.Groesse.PLUS_MONATE, Erfolge.plusMonate(buchungen, von, bis));
+        }
+        if (AppBereiche.sichtbar(Navigationsziel.LIFESTYLE)) {
+            sichtbar.add(Erfolge.Bereich.LIFESTYLE);
+            List<LaufRechnung.Lauf> laeufe = leben.laufListe(profilId, null);
+            Set<LocalDate> trainingstage = new HashSet<>();
+            leben.saetze(profilId).forEach(s -> trainingstage.add(s.datum()));
+            laeufe.forEach(l -> trainingstage.add(l.datum()));
+            w.put(Erfolge.Groesse.TRAININGSTAGE, (int) trainingstage.stream().filter(t -> !t.isAfter(heute)).count());
+            w.put(Erfolge.Groesse.LAUF_KM, (int) laeufe.stream().mapToDouble(LaufRechnung.Lauf::km).sum());
+            w.put(Erfolge.Groesse.GUTE_NAECHTE, Erfolge.guteNaechte(leben.schlafListe(profilId)));
+            w.put(Erfolge.Groesse.WIEGEN, leben.gewichtListe(profilId).size());
+        }
+        Map<Erfolge.Erfolg, Erfolge.Gemerkt> gemerkt = new EnumMap<>(Erfolge.Erfolg.class);
+        einstellungen.datenAlle(profilId, ERFOLG).forEach((name, text) -> {
+            Erfolge.Gemerkt g = Erfolge.Gemerkt.lesen(text);
             try {
-                gemerkt.put(Erfolge.Erfolg.valueOf(name), LocalDate.parse(datum));
-            } catch (RuntimeException unbrauchbar) {
+                if (g != null) {
+                    gemerkt.put(Erfolge.Erfolg.valueOf(name), g);
+                }
+            } catch (IllegalArgumentException unbekannt) {
                 // ein unlesbarer Wert zählt als nicht gemerkt
             }
         });
-        return Erfolge.auswerten(k, gemerkt, heute);
-    }
-
-    /** Ein Monat mit mindestens einem Budget und Ausgaben, in dem keins überschritten ist. shortcut: prüft nur den Vormonat (je Menü-Aufbau). */
-    private boolean budgetGehalten(Long profilId, YearMonth monat) {
-        List<BudgetRechnung.Stand> stand = leben.budgetStand(profilId, monat);
-        return !stand.isEmpty() && stand.stream().noneMatch(s -> s.stufe() == BudgetRechnung.Stufe.UEBER)
-                && stand.stream().anyMatch(s -> s.ausgegeben().signum() > 0);
+        return Erfolge.auswerten(new Erfolge.Kennzahlen(sichtbar, w, gesamtLp), gemerkt, heute);
     }
 
     private WochenRueckblick.Inhalt rueckblick(Long profilId, Erledigt daten, LocalDate heute) {

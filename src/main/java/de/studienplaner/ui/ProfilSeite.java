@@ -140,7 +140,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         links.setMinWidth(380);
         VBox rechts = new VBox(14, Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten);
         if (!erfolge.isEmpty()) {
-            rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.ERFOLGE), erfolgeRaster(erfolge));
+            rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.ERFOLGE), new ErfolgeAlbum(erfolge));
         }
         HBox.setHgrow(rechts, javafx.scene.layout.Priority.ALWAYS);
         HBox spalten = new HBox(48, links, rechts);
@@ -148,21 +148,6 @@ final class ProfilSeite extends VBox implements Verlassbar {
         getChildren().addAll(Formularbausteine.ueberschrift("Profil bearbeiten"), spalten);
         ausgang = stand();
         aktualisieren();
-    }
-
-    /** Phase 2 (A2): je Erfolg ein Abzeichen; erreicht farbig mit ★ und Datum, offen grau mit ☆ und „noch x“. */
-    static javafx.scene.layout.FlowPane erfolgeRaster(java.util.List<de.studienplaner.service.Erfolge.Abzeichen> erfolge) {
-        javafx.scene.layout.FlowPane raster = new javafx.scene.layout.FlowPane(8, 8);
-        for (de.studienplaner.service.Erfolge.Abzeichen a : erfolge) {
-            Label titel = new Label((a.erreicht() ? "★ " : "☆ ") + a.titel());
-            titel.getStyleClass().add("erfolg-titel");
-            Label zusatz = new Label(a.erreicht() ? de.studienplaner.service.MotivationText.erreichtAm(a.datum()) : a.rest());
-            zusatz.getStyleClass().add("erfolg-zusatz");
-            VBox abzeichen = new VBox(2, titel, zusatz);
-            abzeichen.getStyleClass().addAll("erfolg-abzeichen", a.erreicht() ? "erfolg-erreicht" : "erfolg-offen");
-            raster.getChildren().add(abzeichen);
-        }
-        return raster;
     }
 
     /**
