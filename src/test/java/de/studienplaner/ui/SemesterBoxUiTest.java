@@ -439,7 +439,7 @@ class SemesterBoxUiTest {
             SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
             VBox leiste = spalte(box, new Region());
             assertThat(box.lookupAll(".termin-badge")).isNotEmpty().allSatisfy(n -> assertThat(n.getProperties().values())
-                    .anyMatch(v -> v instanceof javafx.scene.control.Tooltip t && t.getText().startsWith("Klausur-Bereitschaft 0 %")));
+                    .anyMatch(v -> v instanceof javafx.scene.control.Tooltip t && t.getText().startsWith("Bereit: 0 %"))); // Runde 15: kürzerer Tooltip
             assertThat(box.texteFuerTest()).noneMatch(t -> t.startsWith("⚠"));
             leiste.getChildren().clear();
             return null;

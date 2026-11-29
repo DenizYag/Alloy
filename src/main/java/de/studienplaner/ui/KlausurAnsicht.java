@@ -112,8 +112,14 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
     private java.util.function.Supplier<Map<Long, de.studienplaner.service.KlausurBereitschaft>> bereitschaft = Map::of;
     private Map<Long, de.studienplaner.service.KlausurBereitschaft> bereitschaftJetzt = Map.of();
 
+    // Die Tipp-Zeile unter der Tabelle; mit Bereitschaft nennt sie, wo die steht (Runde 15)
+    private javafx.scene.layout.HBox tipp;
+
     void bereitschaftSetzen(java.util.function.Supplier<Map<Long, de.studienplaner.service.KlausurBereitschaft>> quelle) {
         this.bereitschaft = quelle;
+        javafx.scene.layout.HBox neu = InfoHinweis.tippZeile(de.studienplaner.service.KlausurTerminText.UEBERSICHT_TIPP);
+        tabellenSeite.getChildren().set(tabellenSeite.getChildren().indexOf(tipp), neu);
+        tipp = neu;
         if (formular == null && tabelle.getSelectionModel().isEmpty()) {
             rechts.zeigeNichts(); // die Liste steht schon: neu zeichnen, damit die Bereitschaft dabei ist
         }
@@ -237,7 +243,8 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         rechts.fussSetzen(PanelFuss.fuss(eintragenGrund));
 
         // Rechts ein festes Feld (320 px) in allen Zuständen.
-        tabellenSeite = new VBox(10, naechste, tabelle, InfoHinweis.tippZeile(de.studienplaner.service.KlausurTerminText.TABELLE_TIPP));
+        tipp = InfoHinweis.tippZeile(de.studienplaner.service.KlausurTerminText.TABELLE_TIPP);
+        tabellenSeite = new VBox(10, naechste, tabelle, tipp);
         HBox.setHgrow(tabellenSeite, Priority.ALWAYS);
         HBox mitte = new HBox(10, tabellenSeite, rechts);
         VBox.setVgrow(mitte, Priority.ALWAYS);

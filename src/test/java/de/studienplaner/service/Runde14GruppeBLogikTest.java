@@ -23,7 +23,10 @@ class Runde14GruppeBLogikTest {
         assertThat(new KlausurBereitschaft(10, 0).prozent()).isZero();
         assertThat(LernbilanzText.bereitschaft(new KlausurBereitschaft(17 * 60, 20 * 60))).isEqualTo("✓ 85 %");
         assertThat(LernbilanzText.bereitschaft(new KlausurBereitschaft(0, 60))).startsWith("⚠");
-        assertThat(LernbilanzText.bereitschaftTipp(new KlausurBereitschaft(17 * 60, 20 * 60))).contains("17 h von 20 h");
+        // Runde 15: Tooltip kürzer, „17 von 20 h“ statt „17 h von 20 h“
+        assertThat(LernbilanzText.bereitschaftTipp(new KlausurBereitschaft(17 * 60, 20 * 60))).contains("17 von 20 h");
+        assertThat(LernbilanzText.bereitschaftTipp(new KlausurBereitschaft(450, 56 * 60)))
+                .isEqualTo("Bereit: 13 % – 7,5 von 56 h gelernt. ✓ ab 80 %, ⚠ unter 40 %.");
     }
 
     // ---------- B6 Pomodoro

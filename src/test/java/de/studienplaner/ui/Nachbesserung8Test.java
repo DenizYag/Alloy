@@ -207,6 +207,8 @@ class Nachbesserung8Test {
                 pruefeVorwahl(a.tabelleFuerTest(), a::formularFuerTest);
                 assertThat(texte(a)).as("Tipp-Zeile").contains(KlausurTerminText.TABELLE_TIPP);
                 assertThat(texte(a)).noneMatch(t -> t.contains("ändert den Wert direkt"));
+                a.bereitschaftSetzen(java.util.Map::of); // Runde 15: mit Lern-Planer nennt die Tipp-Zeile die Bereitschaft rechts
+                assertThat(texte(a)).as("Tipp-Zeile mit Bereitschaft").contains(KlausurTerminText.UEBERSICHT_TIPP);
             } finally {
                 stage.hide();
             }
