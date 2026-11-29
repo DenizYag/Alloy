@@ -65,4 +65,30 @@ class Runde15UiTest {
         });
         assertThat(ergebnis).containsExactly(StageStyle.UNDECORATED, true, 200 + FensterLeiste.HOEHE, false);
     }
+
+    @Test
+    void tooltipAnDerEckeBleibtImFensterUndBrichtUm() throws Exception {
+        List<Double> werte = new ArrayList<>();
+        imFx(() -> {
+            Label ziel = new Label("Ecke");
+            Stage fenster = new Stage();
+            fenster.setScene(new Scene(new StackPane(ziel), 600, 400));
+            fenster.setX(100);
+            fenster.setY(100);
+            fenster.show();
+            javafx.scene.control.Tooltip tipp = TooltipFabrik.neu("Ein langer Beispieltext, der umbrechen muss, weil er sonst viel breiter "
+                    + "als die Höchstbreite wäre und aus dem Fenster ragen würde.");
+            tipp.setAutoFix(false); // die Testruhe schiebt Fenster aus dem Bildschirm; JavaFX holte den Tooltip sonst auf den Bildschirm
+            tipp.show(ziel, fenster.getX() + 590, fenster.getY() + 390); // Mausspitze fast in der Ecke unten rechts
+            werte.add(tipp.getWidth());
+            werte.add(fenster.getX() + fenster.getWidth() - (tipp.getX() + tipp.getWidth()));
+            werte.add(tipp.getY() + tipp.getHeight());
+            werte.add(fenster.getY() + 390 - 7);
+            tipp.hide();
+            fenster.close();
+        });
+        assertThat(werte.get(0)).as("bricht um").isLessThanOrEqualTo(TooltipFabrik.MAX_BREITE + 40);
+        assertThat(werte.get(1)).as("rechts mindestens 8 px Rand").isGreaterThanOrEqualTo(8 - 0.5);
+        assertThat(werte.get(2)).as("steht über dem Zeiger, nicht darunter").isLessThan(werte.get(3));
+    }
 }
