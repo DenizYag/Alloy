@@ -78,11 +78,15 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
     private Studiengang studiengang;
     // Meldet ein geändertes Profil an das Hauptfenster (damit Menü und Leiste aktuell sind).
     private final Consumer<Studiengang> profilGeaendert;
-    /** Runde 14 (B7): bekommt das abgeschlossene Semester, wenn das aktuelle erhöht wurde (Semester-Rückblick); ohne Setter nichts. */
-    private java.util.function.IntConsumer semesterErhoeht = abgeschlossen -> { };
+    /**
+     * Runde 14 (B7): bekommt das abgeschlossene Semester, wenn das aktuelle erhöht wurde (Semester-Rückblick); ohne Setter nichts. Runde 15: derselbe
+     * Rückblick über den Link „Rückblick ›“ an jedem abgeschlossenen Semester (Statistik rechts).
+     */
+    private java.util.function.IntConsumer semesterErhoeht;
 
     void semesterErhoehtSetzen(java.util.function.IntConsumer rueckblick) {
         this.semesterErhoeht = rueckblick;
+        semesterStatistikAnzeigen(); // die Statistik steht schon: jetzt mit dem Link
     }
 
     // Auswahl "Aktuelles Semester" über dem Baum.
@@ -284,7 +288,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             profilGeaendert.accept(studiengang);
             neuLaden();
             zeigeMeldung(semesterName(semester) + " ist jetzt das aktuelle Semester.", Color.GREEN);
-            if (semester > vorher) {
+            if (semester > vorher && semesterErhoeht != null) {
                 semesterErhoeht.accept(vorher);
             }
         } catch (IllegalArgumentException fehler) {
@@ -485,6 +489,9 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         if (gewaehlteArt == Art.SEMESTER && letzteStatistik.hatDaten()) {
             statistik.semesterAnzeigen(semesterName(gewaehltesSemester), geplanteCp(gewaehltesSemester),
                     bestandeneCp(gewaehltesSemester));
+            int semester = gewaehltesSemester;
+            statistik.rueckblickSetzen(semesterErhoeht != null && semester < studiengang.getAktuellesSemester()
+                    ? () -> semesterErhoeht.accept(semester) : null); // Runde 15: nur abgeschlossene Semester
         } else {
             statistik.semesterAnzeigen(null, null, null);
         }

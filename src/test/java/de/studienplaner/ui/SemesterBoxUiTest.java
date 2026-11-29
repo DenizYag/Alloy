@@ -303,6 +303,39 @@ class SemesterBoxUiTest {
         assertThat(kontext.zurueckKnopf()).isFalse();
     }
 
+    /** Runde 15: an einem abgeschlossenen Semester steht im Klausur-Planer rechts „Rückblick ›“; am aktuellen nicht. */
+    @Test
+    void abgeschlosseneSemesterHabenDenLinkZumRueckblick() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielstudium", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long modul = modulService.modulAnlegen(p.getId(), "Beispielfach Alt", 6, 2, null, Semesterlage.BEIDE, false, null).id();
+        durchfallen(modul, 2, 1);
+        modulService.einplanen(modul, 3);
+        AtomicReference<Integer> rueckblick = new AtomicReference<>();
+        fx(() -> {
+            PlanerSeite alt = new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, p, x -> { }, 2);
+            alt.semesterErhoehtSetzen(rueckblick::set);
+            javafx.scene.control.Hyperlink link = rueckblickLink(alt);
+            assertThat(link).as("Link am abgeschlossenen Semester").isNotNull();
+            link.fire();
+            PlanerSeite jetzt = new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, p, x -> { }, 3);
+            jetzt.semesterErhoehtSetzen(x -> { });
+            assertThat(rueckblickLink(jetzt)).as("am aktuellen Semester kein Rückblick").isNull();
+            return null;
+        });
+        assertThat(rueckblick.get()).isEqualTo(2);
+    }
+
+    private static javafx.scene.control.Hyperlink rueckblickLink(PlanerSeite seite) {
+        if (seite.getScene() == null) {
+            new Scene(seite, 1280, 820); // erst mit Szene hängt der Inhalt der Statistik (ScrollPane) im Baum
+        }
+        seite.applyCss();
+        seite.layout();
+        return seite.lookupAll(".hyperlink").stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.isVisible() && h.isManaged()
+                && de.studienplaner.service.SemesterRueckblickText.LINK.equals(h.getText())).map(n -> (javafx.scene.control.Hyperlink) n).findFirst()
+                .orElse(null);
+    }
+
     private void durchfallen(Long modul, int semester, int termin) {
         modulService.einplanen(modul, semester, termin);
         long versuch = modulService.versuche(modul).stream().mapToLong(de.studienplaner.service.VersuchZeile::id).max().orElseThrow();
