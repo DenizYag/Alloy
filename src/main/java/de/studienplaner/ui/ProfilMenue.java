@@ -91,12 +91,19 @@ public class ProfilMenue extends StackPane {
     }
 
     /**
-     * Phase 2 (A1, A4): die Zeile „Nächster Schritt“ unter der Begrüßung und die Lern-Serie neben dem Fortschrittsbalken.
+     * Phase 2 (A1, A4): die Zeile „Nächster Schritt“ unter der Begrüßung. Runde 15: Level und Lern-Serie stehen als eigene Badges oben
+     * rechts im Kopf (früher stand die Serie neben dem Balken und drückte die Studienzeile zusammen).
      *
-     * @param hin   was ein Klick auf den Schritt tut; null = nichts zu tun (nur Text)
-     * @param serie Text der Lern-Serie; null = keine Anzeige
+     * @param hin        was ein Klick auf den Schritt tut; null = nichts zu tun (nur Text)
+     * @param serie      Text der Lern-Serie; null = keine Anzeige
+     * @param level      Text des Level-Badges; null = keine Anzeige
+     * @param levelStil  CSS-Klasse für das Aussehen des Levels (wechselt alle 5 Level)
      */
-    public record Motivation(String schritt, Runnable hin, String serie, String serieTooltip) { }
+    public record Motivation(String schritt, Runnable hin, String serie, String serieTooltip, String level, String levelTooltip, String levelStil) {
+        public Motivation(String schritt, Runnable hin, String serie, String serieTooltip) {
+            this(schritt, hin, serie, serieTooltip, null, null, null);
+        }
+    }
 
     /** Wie oben mit nächstem Schritt und Lern-Serie (null = ohne). */
     public ProfilMenue(Studiengang studiengang, int erreichteCp, java.util.function.Function<Navigationsziel, Runnable> aktion,
@@ -119,32 +126,32 @@ public class ProfilMenue extends StackPane {
         info.getStyleClass().add("menue-info");
         begruessung.setWrapText(true);
         info.setWrapText(true);
+        // Runde 15: Texte im Kopf brechen um, statt mit „…“ gekürzt zu werden (die Höhe folgt dem Text)
+        begruessung.setMinHeight(Region.USE_PREF_SIZE);
+        info.setMinHeight(Region.USE_PREF_SIZE);
         VBox kopfLinks = new VBox(6, begruessung);
         Region schritt = motivation == null ? null : schrittZeile(motivation);
         if (schritt != null) {
             kopfLinks.getChildren().add(schritt);
         }
-        Label serie = motivation == null || motivation.serie() == null ? null : new Label(motivation.serie());
-        if (serie != null) {
-            serie.getStyleClass().add("menue-serie");
-            serie.setMinWidth(Region.USE_PREF_SIZE);
-            serie.setTooltip(TooltipFabrik.neu(motivation.serieTooltip()));
-        }
         if (studiengang.isStudiumAngelegt()) {
-            // Mit Serie ist der Balken kürzer: beide passen links neben das Zitat.
-            Node balken = fortschrittsbalken(erreichteCp, studiengang.getGesamtCp(), serie == null ? BALKEN_BREITE : BALKEN_MIT_SERIE);
-            HBox balkenZeile = serie == null ? new HBox(balken) : new HBox(8, balken, serie);
-            balkenZeile.setAlignment(Pos.CENTER_LEFT);
-            kopfLinks.getChildren().addAll(info, balkenZeile);
-        } else {
-            if (!info.getText().isEmpty()) {
-                kopfLinks.getChildren().add(info);
-            }
-            if (serie != null) {
-                kopfLinks.getChildren().add(serie);
-            }
+            kopfLinks.getChildren().addAll(info, fortschrittsbalken(erreichteCp, studiengang.getGesamtCp(), BALKEN_BREITE));
+        } else if (!info.getText().isEmpty()) {
+            kopfLinks.getChildren().add(info);
         }
-        HBox kopf = new HBox(24, kopfLinks);
+        // Runde 15: Level und Lern-Serie als Badges oben rechts (über der Box „Heute“), nie gekürzt
+        HBox abzeichen = new HBox(8);
+        abzeichen.setAlignment(Pos.TOP_RIGHT);
+        abzeichen.setMinWidth(Region.USE_PREF_SIZE);
+        if (motivation != null && motivation.level() != null) {
+            abzeichen.getChildren().add(badge(motivation.level(), motivation.levelTooltip(), "menue-level", motivation.levelStil()));
+        }
+        if (motivation != null && motivation.serie() != null) {
+            abzeichen.getChildren().add(badge(motivation.serie(), motivation.serieTooltip(), "menue-serie", null));
+        }
+        Region kopfLuecke = new Region();
+        HBox.setHgrow(kopfLuecke, Priority.ALWAYS);
+        HBox kopf = new HBox(24, kopfLinks, kopfLuecke, abzeichen);
         kopf.setAlignment(Pos.TOP_LEFT);
         VBox zitatBox = weisheit == null ? null : zitatBox(weisheit);
         if (zitatBox != null) {
@@ -207,12 +214,14 @@ public class ProfilMenue extends StackPane {
                     }
                 }
                 double linksEnde = RAND + Math.min(kopfLinks.getWidth(), maxLinks) + 24;
+                double rechtsAnfang = breite - RAND - (abzeichen.getChildren().isEmpty() ? 0 : abzeichen.getWidth() + 24);
                 boolean passt = breite / 2 - zitatBreite / 2 >= linksEnde
-                        && breite / 2 + zitatBreite / 2 <= breite - RAND;
+                        && breite / 2 + zitatBreite / 2 <= rechtsAnfang;
                 Formularbausteine.sichtbar(zitatBox, passt);
             };
             widthProperty().addListener((o, alt, neu) -> pruefen.run());
             kopfLinks.widthProperty().addListener((o, alt, neu) -> pruefen.run());
+            abzeichen.widthProperty().addListener((o, alt, neu) -> pruefen.run());
         }
     }
 
@@ -257,14 +266,28 @@ public class ProfilMenue extends StackPane {
         javafx.scene.control.Labeled zeile = m.hin() == null ? new Label(m.schritt()) : HilfeLink.aktion(m.schritt(), m.hin());
         zeile.getStyleClass().add("menue-schritt");
         zeile.setWrapText(true);
+        zeile.setMinHeight(Region.USE_PREF_SIZE); // Runde 15: umbrechen statt kürzen
         zeile.setTooltip(TooltipFabrik.neu(de.studienplaner.service.MotivationText.SCHRITT_TOOLTIP));
         return zeile;
     }
 
-    private static final double BALKEN_BREITE = 280;
-    private static final double BALKEN_MIT_SERIE = 160;
+    /** Runde 15: eine kompakte Pille (Level oder Lern-Serie) mit Erklärung im Tooltip; volle Breite, nie gekürzt. */
+    private static Label badge(String text, String tooltip, String klasse, String stil) {
+        Label badge = new Label(text);
+        badge.getStyleClass().addAll("menue-badge", klasse);
+        if (stil != null) {
+            badge.getStyleClass().add(stil);
+        }
+        badge.setMinWidth(Region.USE_PREF_SIZE);
+        if (tooltip != null) {
+            badge.setTooltip(TooltipFabrik.neu(tooltip));
+        }
+        return badge;
+    }
 
-    /** Dünner Balken (6 px hoch, 280 px breit, mit Lern-Serie daneben 160 px) für die erreichten CP. */
+    private static final double BALKEN_BREITE = 280;
+
+    /** Dünner Balken (6 px hoch, 280 px breit) für die erreichten CP. */
     private static Node fortschrittsbalken(int erreicht, int gesamt, double breite) {
         double anteil = Math.max(0, de.studienplaner.service.StatistikService.fortschritt(erreicht, gesamt) / 100);
         Region fuellung = new Region();

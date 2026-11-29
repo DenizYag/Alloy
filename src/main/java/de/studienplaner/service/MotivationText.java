@@ -11,7 +11,7 @@ public final class MotivationText {
     // ---------- Lern-Serie
 
     public static String serie(int tage) {
-        return "🔥 " + tage + (tage == 1 ? " Tag" : " Tage") + " in Folge";
+        return "🔥 " + tage + (tage == 1 ? " Tag" : " Tage") + " Lern-Serie";
     }
 
     public static String serieTooltip(int rekord, boolean heuteErfuellt) {

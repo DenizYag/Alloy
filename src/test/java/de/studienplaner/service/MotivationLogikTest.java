@@ -60,6 +60,41 @@ class MotivationLogikTest {
         assertThat(e.rekord()).isEqualTo(9);
     }
 
+    // ---------- Runde 15: Lern-Serie gegengeprüft
+
+    @Test
+    void nurTimerUeberMitternachtZaehltJeTagGetrennt() {
+        // 23:40 bis 00:20 legt der Timer als zwei Blöcke an (je 20 Minuten): keiner der Tage erreicht 25 Minuten
+        assertThat(LernSerie.berechnen(List.of(timer(HEUTE.minusDays(1), 20), timer(HEUTE, 20)), HEUTE, 0).aktuell()).isZero();
+        var lang = LernSerie.berechnen(List.of(timer(HEUTE.minusDays(1), 30), timer(HEUTE, 30)), HEUTE, 0);
+        assertThat(lang.aktuell()).isEqualTo(2);
+        assertThat(lang.heuteErfuellt()).isTrue();
+    }
+
+    @Test
+    void nurEineLerneinheitAusDemPlanReichtAuchKurz() {
+        var e = LernSerie.berechnen(List.of(new LernSerie.Einheit(HEUTE, 5, true)), HEUTE, 0);
+        assertThat(e.aktuell()).isEqualTo(1);
+        assertThat(LernSerie.berechnen(List.of(timer(HEUTE, 20)), HEUTE, 0).aktuell()).as("eigene kurze Einheit").isZero();
+    }
+
+    @Test
+    void eineLueckeBeginntDieSerieNeuDerRekordBleibt() {
+        var e = LernSerie.berechnen(List.of(plan(HEUTE), plan(HEUTE.minusDays(1)), plan(HEUTE.minusDays(3)), plan(HEUTE.minusDays(4)),
+                plan(HEUTE.minusDays(5))), HEUTE, 0);
+        assertThat(e.aktuell()).isEqualTo(2);
+        assertThat(e.rekord()).isEqualTo(3);
+        assertThat(LernSerie.berechnen(List.of(plan(HEUTE)), HEUTE, 4).rekord()).as("gemerkter Rekord").isEqualTo(4);
+    }
+
+    @Test
+    void derTageswechselHaeltDieSerieBisMitternacht() {
+        List<LernSerie.Einheit> bisGestern = List.of(plan(HEUTE.minusDays(1)), plan(HEUTE.minusDays(2)));
+        assertThat(LernSerie.berechnen(bisGestern, HEUTE, 0).aktuell()).as("heute noch offen").isEqualTo(2);
+        assertThat(LernSerie.berechnen(bisGestern, HEUTE.plusDays(1), 0).aktuell()).as("ein Tag ohne Lernen").isZero();
+        assertThat(LernSerie.berechnen(bisGestern, HEUTE.plusDays(1), 0).rekord()).isEqualTo(2);
+    }
+
     // ---------- Erfolge
 
     private static Erfolge.Kennzahlen kennzahlen(int bestanden, int lp, int lernMinuten, int serie, int rekord, boolean budget) {
