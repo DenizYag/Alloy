@@ -29,7 +29,7 @@ public enum Navigationsziel {
     ERNAEHRUNG("Ernährung", true),
     FINANZEN("Finanzen", true),
     OPTIONEN("Einstellungen", true),
-    PROFIL_BEARBEITEN("Profil bearbeiten", true),
+    PROFIL_BEARBEITEN("Profil ansehen", true), // Runde 15: Text „Profil ansehen“, Name bleibt
     KLAUSUR_IMPORT("Klausur-Termin-Import", true),
     ICS_IMPORT("Kalender-Import (ICS)", true);
 

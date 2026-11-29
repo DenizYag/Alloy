@@ -182,8 +182,8 @@ public final class MotivationText {
 
     /** Die Meldung beim Menü-Aufbau: ein neuer Erfolg mit Namen, mehrere mit Anzahl. */
     public static String neueErfolge(java.util.List<String> titel) {
-        return titel.size() == 1 ? "Neuer Erfolg: " + titel.get(0) + ". Alle Erfolge stehen unter Profil bearbeiten."
-                : titel.size() + " neue Erfolge. Alle Erfolge stehen unter Profil bearbeiten.";
+        return titel.size() == 1 ? "Neuer Erfolg: " + titel.get(0) + ". Alle Erfolge stehen unter Profil ansehen."
+                : titel.size() + " neue Erfolge. Alle Erfolge stehen unter Profil ansehen.";
     }
 
     // ---------- Wochenrückblick

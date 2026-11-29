@@ -148,7 +148,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         HBox.setHgrow(rechts, javafx.scene.layout.Priority.ALWAYS);
         HBox spalten = new HBox(48, links, rechts);
         getStyleClass().add("profil-zwei-spalten");
-        getChildren().addAll(Formularbausteine.ueberschrift("Profil bearbeiten"), spalten);
+        getChildren().addAll(Formularbausteine.ueberschrift(de.studienplaner.service.Navigationsziel.PROFIL_BEARBEITEN.getTitel()), spalten);
         ausgang = stand();
         aktualisieren();
     }

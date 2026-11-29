@@ -209,9 +209,9 @@ class NavigationsTastaturTest {
         assertThat(NavigationsTastatur.profilTaste(Taste.ESC, ersterEintrag).zustand().ort())
                 .isEqualTo(NavigationsTastatur.Ort.LEISTE);
         assertThat(NavigationsTastatur.profilTaste(Taste.ESC, pille).verarbeitet()).isFalse();
-        // Reihenfolge und Titel der Einträge
+        // Reihenfolge und Titel der Einträge (Runde 15: „Profil ansehen“ statt „Profil bearbeiten“)
         assertThat(ProfilAktion.values()).extracting(ProfilAktion::getTitel)
-                .containsExactly("Profil bearbeiten", "Einstellungen", "Profil wechseln");
+                .containsExactly("Profil ansehen", "Einstellungen", "Profil wechseln");
         assertThat(LeistenListe.von(NavigationsGruppe.ARBEIT)).isEqualTo(LeistenListe.ARBEIT);
         assertThat(LeistenListe.PROFIL.gruppe()).isNull();
     }

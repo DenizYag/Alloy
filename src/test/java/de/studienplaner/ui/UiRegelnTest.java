@@ -914,7 +914,7 @@ class UiRegelnTest {
         assertThat(code(UI.resolve("Navigationsleiste.java"))).doesNotContain("MenuButton").doesNotContain("MenuItem");
         assertThat(text).contains("listenKnopf(LeistenListe.PROFIL").contains("ProfilAktion.values()");
         assertThat(de.studienplaner.service.ProfilAktion.values()).extracting(de.studienplaner.service.ProfilAktion::getTitel)
-                .containsExactly("Profil bearbeiten", "Einstellungen", "Profil wechseln");
+                .containsExactly("Profil ansehen", "Einstellungen", "Profil wechseln"); // Runde 15: „Profil ansehen“
     }
 
     @Test

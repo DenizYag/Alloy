@@ -230,7 +230,7 @@ final class OnboardingFenster implements EntwurfAblauf {
             aenderung();
         });
         return new VBox(12, Formularbausteine.ueberschrift("Wofür willst du die App nutzen?"),
-                Formularbausteine.grauerText("Wähle alles, was passt. Du kannst es jederzeit unter Profil bearbeiten ändern."), karten);
+                Formularbausteine.grauerText("Wähle alles, was passt. Du kannst es jederzeit unter Profil ansehen ändern."), karten);
     }
 
     private Node schrittStammdaten() {
