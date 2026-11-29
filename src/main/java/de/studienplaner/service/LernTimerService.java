@@ -79,10 +79,8 @@ public class LernTimerService {
         return einstellungen.datenLesen(null, SCHLUESSEL).map(LernTimer::aus);
     }
 
+    /** Runde 15: ohne Modul (freie Lernzeit, Aufgabe ohne Modul) startet er auch; die Sache bringt ihr Modul mit. */
     public LernTimer starten(Long profilId, Long modulId, OffeneSache sache) {
-        if (modulId == null && (sache == null || sache.modulId() == null)) {
-            throw new IllegalArgumentException(ProduktivText.MODUL_WAEHLEN);
-        }
         LernTimer t = LernTimer.starten(profilId, sache != null && sache.modulId() != null ? sache.modulId() : modulId,
                 sache == null ? null : sache.eintragId(), sache == null ? null : sache.beginn(), jetztMillis());
         merken(t);
@@ -133,7 +131,24 @@ public class LernTimerService {
     @Transactional(readOnly = true)
     public Pomodoro pomodoro(Long profilId) {
         return new Pomodoro(einstellungen.wert(profilId, Option.POMODORO_FOKUS), einstellungen.wert(profilId, Option.POMODORO_PAUSE),
-                einstellungen.wert(profilId, Option.POMODORO_LANGE_PAUSE));
+                einstellungen.wert(profilId, Option.POMODORO_LANGE_PAUSE), einstellungen.wert(profilId, Option.POMODORO_RUNDEN));
+    }
+
+    /** Runde 15: die Optionen, die das Zahnrad im Lern-Timer einstellt (dieselben wie in den Einstellungen). */
+    public static final List<Option> TIMER_OPTIONEN = List.of(Option.POMODORO_FOKUS, Option.POMODORO_PAUSE, Option.POMODORO_LANGE_PAUSE,
+            Option.POMODORO_RUNDEN, Option.LERN_TAGESZIEL);
+
+    @Transactional(readOnly = true)
+    public int timerOption(Long profilId, Option option) {
+        return einstellungen.wert(profilId, option);
+    }
+
+    /** Speichert eine der {@link #TIMER_OPTIONEN} (nur erlaubte Werte, sonst {@link IllegalArgumentException}). */
+    public void timerOptionSetzen(Long profilId, Option option, int wert) {
+        if (!TIMER_OPTIONEN.contains(option)) {
+            throw new IllegalArgumentException("Keine Einstellung des Lern-Timers.");
+        }
+        einstellungen.setzen(profilId, option, wert);
     }
 
     /** Das Tagesziel in Minuten (0 = aus). */
@@ -142,12 +157,17 @@ public class LernTimerService {
         return einstellungen.wert(profilId, Option.LERN_TAGESZIEL);
     }
 
-    /** Heute gespeicherte Lernzeit: alle abgehakten Lerneinheiten mit Beginn heute (vom Timer oder von Hand), in Minuten. */
+    /**
+     * Heute gespeicherte Lernzeit: alle abgehakten Lerneinheiten mit Beginn heute (vom Timer oder von Hand) und die freie Lernzeit des Timers
+     * (Termin „Lernzeit“ ohne Modul, Runde 15), in Minuten.
+     */
     @Transactional(readOnly = true)
     public int heuteGelerntMinuten(Long profilId) {
         java.time.LocalDate heute = kalender.heute();
         return kalender.termineImZeitraum(profilId, heute, heute).stream()
-                .filter(t -> t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt() && t.ende() != null && t.start().toLocalDate().equals(heute))
+                .filter(t -> (t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt()
+                        || t.art() == KalenderArt.SONSTIGES_TERMIN && ProduktivText.LERNZEIT.equals(t.titel()))
+                        && t.ende() != null && t.start().toLocalDate().equals(heute))
                 .mapToInt(t -> (int) java.time.Duration.between(t.start(), t.ende()).toMinutes()).sum();
     }
 
@@ -166,13 +186,14 @@ public class LernTimerService {
      * @return die gespeicherten Minuten
      */
     public int speichern(LernTimer t, LocalDateTime ende, int minuten, boolean fertig, String stand) {
-        if (t.modulId() == null) {
-            throw new IllegalArgumentException(ProduktivText.MODUL_WAEHLEN);
-        }
+        boolean mitModul = t.modulId() != null; // Runde 15: ohne Modul wird es ein Termin „Lernzeit“ (eine Lerneinheit braucht ein Modul)
         for (LernTimer.Block b : LernTimer.bloecke(ende, minuten)) {
-            EintragZeile e = kalender.eintragAnlegen(t.profilId(), new KalenderEingabe(KalenderArt.LERNEINHEIT, null, t.modulId(), null, null,
-                    Set.of(b.datum().getDayOfWeek()), b.von(), b.bis(), b.datum(), b.datum(), null, null, null, null, null, null), true);
-            kalender.erledigtSetzen(e.id(), LocalDateTime.of(b.datum(), b.von()), true);
+            EintragZeile e = kalender.eintragAnlegen(t.profilId(), new KalenderEingabe(mitModul ? KalenderArt.LERNEINHEIT : KalenderArt.SONSTIGES_TERMIN,
+                    mitModul ? null : ProduktivText.LERNZEIT, t.modulId(), null, null, Set.of(b.datum().getDayOfWeek()), b.von(), b.bis(), b.datum(),
+                    b.datum(), null, null, null, null, null, null), true);
+            if (mitModul) {
+                kalender.erledigtSetzen(e.id(), LocalDateTime.of(b.datum(), b.von()), true);
+            }
         }
         if (t.eintragId() != null) {
             if (fertig && t.beginn() != null) {

@@ -50,6 +50,7 @@ final class TimerKarte extends VBox {
     private final Label tageszielText = new Label();
     private final javafx.scene.control.ProgressBar tageszielBalken = new javafx.scene.control.ProgressBar(0);
     private final VBox tageszielBox = new VBox(4, tageszielText, tageszielBalken);
+    private final Button zahnrad = new Button(ProduktivText.ZAHNRAD);
     private int heuteGespeichert;
     private int tagesziel;
 
@@ -126,7 +127,14 @@ final class TimerKarte extends VBox {
         tageszielBalken.getStyleClass().add("timer-tagesziel-balken");
         tageszielBalken.setMaxWidth(260);
         tageszielBox.setAlignment(Pos.CENTER);
-        getChildren().addAll(sache, modul, pomodoroSchalter, uhr, phase, knoepfe, frage, tageszielBox);
+        // Runde 15: rechts neben dem Schalter das Zahnrad mit dem kleinen Fenster für Pomodoro und Tagesziel
+        zahnrad.getStyleClass().add("symbol-knopf");
+        zahnrad.setTooltip(TooltipFabrik.geteilt(ProduktivText.ZAHNRAD_TIPP));
+        zahnrad.setAccessibleText(ProduktivText.ZAHNRAD_TIPP);
+        zahnrad.setOnAction(e -> einstellungenOeffnen());
+        HBox pomodoroZeile = new HBox(8, pomodoroSchalter, zahnrad);
+        pomodoroZeile.setAlignment(Pos.CENTER);
+        getChildren().addAll(sache, modul, pomodoroZeile, uhr, phase, knoepfe, frage, tageszielBox);
         steuerung.beobachten(aktualisieren);
         // nur angemeldet, solange die Karte in einer Szene steht (Seite verlassen: kein Beobachter bleibt hängen)
         sceneProperty().addListener((o, alt, neu) -> {
@@ -179,6 +187,19 @@ final class TimerKarte extends VBox {
         return sache.getValue() == LERNZEIT;
     }
 
+    /** Runde 15: das kleine Fenster des Zahnrads; danach gelten Tagesziel und (bei eingeschaltetem Pomodoro) die neuen Zeiten sofort. */
+    private void einstellungenOeffnen() {
+        Long p = profil.get();
+        if (p == null || !new TimerEinstellungen(steuerung.dienst(), p).zeigen(getScene() == null ? null : getScene().getWindow())) {
+            return;
+        }
+        if (steuerung.pomodoro().isPresent()) {
+            steuerung.pomodoroSetzen(steuerung.dienst().pomodoro(p));
+        }
+        listenLaden();
+        anzeigen();
+    }
+
     private void starten() {
         String grund = startGrund.fehler();
         if (grund != null) {
@@ -186,7 +207,8 @@ final class TimerKarte extends VBox {
             return;
         }
         try {
-            steuerung.starten(profil.get(), lernzeit() ? modul.getValue().id() : null, lernzeit() ? null : sache.getValue());
+            // Runde 15: das Modul ist bei „Lernzeit“ freiwillig; eine offene Sache bringt ihr Modul selbst mit
+            steuerung.starten(profil.get(), lernzeit() && modul.getValue() != null ? modul.getValue().id() : null, lernzeit() ? null : sache.getValue());
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amKnopf(falsch.getMessage(), startGrund);
         }
@@ -200,8 +222,7 @@ final class TimerKarte extends VBox {
         sache.setDisable(da);
         modul.setDisable(da);
         Formularbausteine.sichtbar(modul, !da && lernzeit());
-        String grund = profil.get() == null ? "Öffne zuerst ein Profil." : sache.getValue() == null ? ProduktivText.ERST_WAEHLEN
-                : lernzeit() && modul.getValue() == null ? ProduktivText.MODUL_WAEHLEN : null;
+        String grund = profil.get() == null ? "Öffne zuerst ein Profil." : sache.getValue() == null ? ProduktivText.ERST_WAEHLEN : null;
         startGrund.setFehler(da ? null : grund);
         Formularbausteine.sichtbar(startGrund, !da);
         Formularbausteine.sichtbar(pause, da && !fragt);
@@ -225,7 +246,7 @@ final class TimerKarte extends VBox {
         }
         Long pauseRest = steuerung.pauseRestMillis();
         String text = steuerung.pomodoro().map(p -> pauseRest != null ? ProduktivText.pause(pauseRest)
-                : laeuft ? ProduktivText.fokus(p.runde(steuerung.millis()), p.fokusRestMillis(steuerung.millis())) : "").orElse("");
+                : laeuft ? ProduktivText.fokus(p.runde(steuerung.millis()), p.runden(), p.fokusRestMillis(steuerung.millis())) : "").orElse("");
         phase.setText(text);
         Formularbausteine.sichtbar(phase, !text.isEmpty());
         de.studienplaner.service.Pomodoro.Tagesziel z = new de.studienplaner.service.Pomodoro.Tagesziel(
@@ -301,6 +322,10 @@ final class TimerKarte extends VBox {
 
     VBox frageFuerTest() {
         return frage;
+    }
+
+    Button zahnradFuerTest() {
+        return zahnrad;
     }
 
     SchalterZelle pomodoroFuerTest() {

@@ -8,6 +8,9 @@ public final class SemesterRueckblickText {
 
     public static final String PLANEN = "Neues Semester planen";
     public static final String SCHLIESSEN = "Schließen";
+    /** Runde 15: Link an abgeschlossenen Semestern im Klausur-Planer (Statistik rechts), jederzeit statt nur nach „Erhöhen“. */
+    public static final String LINK = "Rückblick ›";
+    public static final String LINK_TIPP = "Zeigt, wie dieses Semester gelaufen ist: Prüfungen, Noten und Lernzeit.";
     public static final String LEER = "In diesem Semester ist keine Prüfung und keine Lernzeit eingetragen.";
     public static final String NICHTS_BESTANDEN = "Kein Modul bestanden.";
 

@@ -2069,6 +2069,11 @@
     -fx-font-weight: bold;
 }
 
+/* Runde 15: Fußzeile der Karte „Heute“ („Überfälliges nachholen“, „Im Kalender öffnen“): 4 px plus 4 px Abstand der Karte = 8 px Luft zur Liste. */
+.tagesbox-fuss {
+    -fx-padding: 4 0 0 0;
+}
+
 /* Semester-Auswahl: breit genug, dass "(aktuell)" ohne Aufklappen lesbar ist. */
 .semester-auswahl {
     -fx-min-width: 260px;
@@ -2311,10 +2316,13 @@
     -fx-padding: 4 0 0 0;
 }
 
-/* Runde 13c: Modul-Kürzel und Prüfungstermin als Badge („15.01.“ fett, „in 49 Tagen“ grau); bald (höchstens 7 Tage) Akzent und fett */
-.semester-box-kuerzel {
-    -fx-font-weight: bold;
+/* Runde 15: dezente Linie zwischen Modulliste und „Lernplan - Fortschritt“ (die Luft darunter gibt der Titel, .semester-box-teil). */
+.semester-box-trenner {
+    -fx-border-color: -token-linie transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
 }
+
+/* Runde 13c: Prüfungstermin als Badge („15.01.“ fett, „in 49 Tagen“ grau); bald (höchstens 7 Tage) Akzent und fett */
 
 .termin-badge {
     -fx-background-color: -token-hover;

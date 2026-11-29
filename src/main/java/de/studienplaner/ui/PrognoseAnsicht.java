@@ -316,7 +316,11 @@ final class PrognoseAnsicht extends VBox {
         zielAntwort.setWrapText(true);
         zielAntwort.setMinHeight(Region.USE_PREF_SIZE);
         zielBeispiel.getStyleClass().addAll("prognose-detail", "prognose-grau");
-        VBox inhaltBox = new VBox(10, frage, zielAuswahl, zielAntwort, zielBeispiel);
+        Label jeModul = new Label(PrognoseText.ZIEL_JE_MODUL); // Runde 15: wo der Notenbedarf je Modul steht
+        jeModul.getStyleClass().addAll("prognose-detail", "prognose-grau");
+        jeModul.setWrapText(true);
+        jeModul.setMinHeight(Region.USE_PREF_SIZE);
+        VBox inhaltBox = new VBox(10, frage, zielAuswahl, zielAntwort, zielBeispiel, jeModul);
         VBox.setVgrow(inhaltBox, Priority.ALWAYS);
         VBox box = new VBox(8, inhaltBox, InfoHinweis.tippZeile(PrognoseText.ZIEL_TIPP));
         box.setPadding(new Insets(8, 0, 0, 0));
@@ -340,7 +344,7 @@ final class PrognoseAnsicht extends VBox {
     }
 
     private void startwertWaehlen() {
-        BigDecimal wunsch = service.gemerkteZielnote(studiengangId).orElse(daten.wunschNote());
+        BigDecimal wunsch = service.zielnote(studiengangId, daten).orElse(null); // Runde 15: dieselbe Regel wie der Notenbedarf je Modul
         zielAuswahl.getItems().stream().filter(e -> e.waehlbar() && wunsch != null && e.stufe().compareTo(wunsch) == 0)
                 .findFirst().ifPresent(zielAuswahl::setValue);
     }

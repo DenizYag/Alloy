@@ -115,6 +115,14 @@ public class PrognoseService {
         });
     }
 
+    /**
+     * Runde 15 (eine Regel für Prognose › Zielnote und den Notenbedarf je Modul): die zuletzt gewählte Zielnote, sonst die Wunschnote des Profils
+     * (nur auf einer Notenstufe). Vorher galt die Wunschnote nur als Startwert der Prognose, der Notenbedarf blieb dann leer.
+     */
+    public Optional<BigDecimal> zielnote(Long studiengangId, PrognoseDaten daten) {
+        return gemerkteZielnote(studiengangId).or(() -> Optional.ofNullable(daten.wunschNote()));
+    }
+
     /** Merkt die Zielnote, die der Nutzer in der Prognose wählt (null = vergessen). */
     @Transactional
     public void zielnoteMerken(Long studiengangId, BigDecimal stufe) {
@@ -127,11 +135,11 @@ public class PrognoseService {
      */
     @Transactional(readOnly = true)
     public Optional<String> notenbedarf(Long studiengangId, Long modulId) {
-        Optional<BigDecimal> ziel = gemerkteZielnote(studiengangId);
+        PrognoseDaten daten = datenVon(studiengangId);
+        Optional<BigDecimal> ziel = zielnote(studiengangId, daten);
         if (ziel.isEmpty()) {
             return Optional.empty();
         }
-        PrognoseDaten daten = datenVon(studiengangId);
         if (daten.offen().stream().noneMatch(m -> m.id().equals(modulId))) {
             return Optional.empty();
         }

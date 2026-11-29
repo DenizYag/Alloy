@@ -12,6 +12,8 @@ public final class KlausurTerminText {
 
     /** Die Tipp-Zeile unter Klausur-Planer, Klausurübersicht und Versuchstabelle: Datum, Uhrzeit und Ort ändert man nur im Formular. */
     public static final String TABELLE_TIPP = "Doppelklick auf eine Zeile öffnet alle Angaben.";
+    /** Runde 15: Klausurübersicht mit Lern-Planer: wo die Klausur-Bereitschaft steht. */
+    public static final String UEBERSICHT_TIPP = TABELLE_TIPP + " Ist keine Klausur gewählt, steht rechts die Bereitschaft.";
 
     public static final String ART = "Art";
     public static final String TITEL = "Klausur-Termin-Import (Stine)";

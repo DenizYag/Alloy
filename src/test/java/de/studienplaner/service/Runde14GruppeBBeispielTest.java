@@ -74,7 +74,11 @@ class Runde14GruppeBBeispielTest {
         Long pid = beispiel.anlegen().profilId();
         Long offen = module.alleModule(pid).stream().filter(m -> m.name().equals("Beispielsysteme")).findFirst().orElseThrow().id();
         Long bestanden = module.alleModule(pid).stream().filter(m -> m.name().equals("Beispielkunst")).findFirst().orElseThrow().id();
-        assertThat(prognose.notenbedarf(pid, offen)).as("ohne gewählte Zielnote").isEmpty();
+        // Runde 15 (bewusst geändert, früher leer): ohne gewählte Zielnote gilt wie in Prognose › Zielnote die Wunschnote des Profils (2,0);
+        // sie stand dort schon als Zielnote, wurde aber nie gemerkt, darum sah der Nutzer bei Modulen nichts
+        assertThat(prognose.notenbedarf(pid, offen)).as("ohne gewählte Zielnote: die Wunschnote").hasValueSatisfying(s -> assertThat(s).contains("Zielnote 2,0"));
+        prognose.zielnoteMerken(pid, new BigDecimal("2.3"));
+        assertThat(prognose.notenbedarf(pid, offen)).hasValueSatisfying(s -> assertThat(s).contains("Zielnote 2,3"));
 
         prognose.zielnoteMerken(pid, new BigDecimal("2.0"));
         assertThat(prognose.gemerkteZielnote(pid)).hasValueSatisfying(z -> assertThat(z).isEqualByComparingTo("2.0"));

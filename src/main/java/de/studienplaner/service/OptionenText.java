@@ -66,6 +66,7 @@ public final class OptionenText {
             case POMODORO_FOKUS -> "Pomodoro: Fokus";
             case POMODORO_PAUSE -> "Pomodoro: Pause";
             case POMODORO_LANGE_PAUSE -> "Pomodoro: lange Pause";
+            case POMODORO_RUNDEN -> "Pomodoro: Runden bis zur langen Pause";
             case LERN_TAGESZIEL -> "Tagesziel im Lern-Timer";
             case AUTO_SPEICHERN -> "Automatisch zwischenspeichern";
             case PREISE_ABRUFEN -> "Preise der Wishlist abrufen";
@@ -92,12 +93,14 @@ public final class OptionenText {
             case LERN_ZIEL_STUFE -> LernplanText.stufenErklaerung();
             case POMODORO_FOKUS -> "So lang ist eine Fokusrunde im Pomodoro-Modus des Lern-Timers. Nur die Fokuszeit zählt als Lernzeit.";
             case POMODORO_PAUSE -> "So lang ist die Pause nach einer Fokusrunde. Die Pause zählt nicht als Lernzeit.";
-            case POMODORO_LANGE_PAUSE -> "So lang ist die Pause nach vier Fokusrunden.";
+            case POMODORO_LANGE_PAUSE -> "So lang ist die Pause nach den eingestellten Fokusrunden.";
+            case POMODORO_RUNDEN -> "Nach so vielen Fokusrunden kommt die lange Pause.";
             case LERN_TAGESZIEL -> "So viele Minuten willst du am Tag lernen. Der Lern-Timer zeigt, wie weit du heute bist. Aus: keine Anzeige.";
             case PREISE_ABRUFEN -> "An: Die App liest Name und Preis eines Artikels von seiner Shop-Seite (nur diese Adresse, keine persönlichen"
                     + " Daten), automatisch höchstens einmal am Tag, solange sie läuft. Aus: nie ins Netz.";
-            case ERINNERUNGEN -> "An: Windows erinnert dich an Klausuren in 3 Tagen und morgen, an Fristen morgen und an Einsätze von gestern"
-                    + " ohne Status. Jede Erinnerung kommt nur einmal. Aus: keine Erinnerungen.";
+            case ERINNERUNGEN -> "An: Eine Windows-Meldung unten rechts im Infobereich erinnert dich an Klausuren in 3 Tagen und morgen, an Fristen"
+                    + " morgen und an Einsätze von gestern ohne Status. Das geht nur, solange die App läuft; jede Erinnerung kommt nur einmal."
+                    + " Aus: keine Erinnerungen.";
             case AUTO_SPEICHERN -> "An: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
                     + "geändert hat. Aus: Die App fragt vorher. Ein neuer Lernplan fragt immer. Gilt für alle Profile.";
         });
@@ -120,6 +123,7 @@ public final class OptionenText {
             case LERN_ZIEL_STUFE -> Lernstufe.values()[wert].getAnzeigename();
             case POMODORO_FOKUS, POMODORO_PAUSE, POMODORO_LANGE_PAUSE -> wert + " Minuten";
             case LERN_TAGESZIEL -> wert == 0 ? SchalterText.AUS : wert + " Minuten";
+            case POMODORO_RUNDEN -> wert + " Runden";
         };
     }
 

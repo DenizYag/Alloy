@@ -125,6 +125,8 @@ public final class PrognoseText {
     public static final String ZIEL_FRAGE = "Welche Gesamtnote möchtest du am Ende erreichen?";
     public static final String ZIEL_PLATZHALTER = "Wähle eine Zielnote";
     public static final String ZIEL_TIPP = "Die Rechnung gilt für die angelegten Module.";
+    /** Runde 15: Hinweis im Reiter Zielnote, wo der Bedarf je Modul steht. */
+    public static final String ZIEL_JE_MODUL = "Was du je Modul brauchst, steht bei Module rechts.";
 
     /** Die Antwort des Zielrechners: ein Satz, die Antwort zuerst, mit Zeichen (✓ sicher, ✕ nicht erreichbar). */
     public static String antwort(Notenrechnung.Ziel ziel, BigDecimal zielStufe) {

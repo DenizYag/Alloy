@@ -144,6 +144,62 @@ class BeispielProfilRundlaufTest {
         assertThat(probleme).as("jede Seite mit dem Beispielprofil").isEmpty();
     }
 
+    /**
+     * Runde 15: Zielnote 2,3 in Prognose › Zielnote wählen, dann steht bei JEDEM offenen benoteten Modul rechts im Panel der Notenbedarf
+     * (der Weg wie in der App: Prognose-Seite, dann Module mit dem Notenbedarf aus dem Dienst).
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void nachGewaehlterZielnoteStehtBeiJedemOffenenModulDerNotenbedarf() throws Exception {
+        Long id = beispiel.anlegen().profilId();
+        Studiengang p = studiengangService.alleProfile().stream().filter(s -> s.getId().equals(id)).findFirst().orElseThrow();
+        List<Long> offen = prognoseService.datenVon(id).offen().stream().filter(m -> m.faktor() > 0)
+                .map(de.studienplaner.service.PrognoseDaten.OffenesModul::id).toList();
+        assertThat(offen).isNotEmpty();
+        List<String> ohne = new ArrayList<>();
+        List<String> prognoseTexte = new ArrayList<>();
+        fx(() -> {
+            PrognoseAnsicht prognose = new PrognoseAnsicht(prognoseService, modulService, modulbereichService, id);
+            new javafx.scene.Scene(prognose, 1280, 820);
+            prognose.reiterWaehlen(0);
+            prognose.applyCss();
+            javafx.scene.control.ComboBox<PrognoseAnsicht.ZielEintrag> box =
+                    (javafx.scene.control.ComboBox<PrognoseAnsicht.ZielEintrag>) prognose.lookup("#ziel-auswahl");
+            box.setValue(box.getItems().stream().filter(e -> e.waehlbar() && e.stufe().compareTo(new java.math.BigDecimal("2.3")) == 0)
+                    .findFirst().orElseThrow());
+            prognoseTexte.addAll(texte(prognose));
+
+            ModulAnsicht module = new ModulAnsicht(modulService, klausurService, modulbereichService, statistikService, p);
+            module.notenbedarfSetzen(modulId -> prognoseService.notenbedarf(id, modulId));
+            new javafx.scene.Scene(module, 1280, 820);
+            for (de.studienplaner.service.ModulZeile z : module.tabelleFuerTest().getItems()) {
+                if (!offen.contains(z.id())) {
+                    continue;
+                }
+                module.tabelleFuerTest().getSelectionModel().select(z);
+                module.applyCss();
+                module.layout();
+                boolean da = module.lookupAll(".notenbedarf").stream().anyMatch(n -> n instanceof javafx.scene.control.Label l && l.getText().contains("2,3"));
+                if (!da) {
+                    ohne.add(z.name());
+                }
+            }
+            return null;
+        });
+        assertThat(ohne).as("offene benotete Module ohne Notenbedarf").isEmpty();
+        assertThat(prognoseTexte).as("Prognose sagt, wo der Bedarf steht").contains(de.studienplaner.service.PrognoseText.ZIEL_JE_MODUL);
+    }
+
+    private static List<String> texte(Node wurzel) {
+        List<String> texte = new ArrayList<>();
+        wurzel.lookupAll(".label").forEach(n -> {
+            if (n instanceof javafx.scene.control.Label l && l.getText() != null) {
+                texte.add(l.getText());
+            }
+        });
+        return texte;
+    }
+
     /** Alle Seiten der App mit dem Beispielprofil (Rundlauf und Runde 10: Lesbarkeit). */
     private Map<String, Supplier<Node>> seiten(Studiengang p, Long id) {
         Map<String, Supplier<Node>> seiten = new LinkedHashMap<>();

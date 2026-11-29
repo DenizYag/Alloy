@@ -92,6 +92,23 @@ class LernplanSeiteTest {
 
     // ---------------------------------------------------------------- Seite Lernplaner
 
+    /** Runde 15: beim Öffnen (jeder Weg führt über diese Seite) ist der aktive Plan gewählt und rechts steht gleich seine Statistik. */
+    @Test
+    void beimOeffnenIstDerAktivePlanGewaehltMitStatistik() throws Exception {
+        ImportAnsichtTest.imFxThread(() -> {
+            List<LernplanPlan> umgedreht = List.of(plaene().get(1), plaene().get(0));
+            LernplanAnsicht seite = new LernplanAnsicht(() -> umgedreht, () -> { }, p -> { }, p -> { }, p -> { });
+            rendern(seite);
+            assertThat(seite.tabelleFuerTest().getSelectionModel().getSelectedItem()).isNotNull()
+                    .extracting(LernplanPlan::name).isEqualTo("Lernplan WiSe 2026/27");
+            assertThat(texte(seite)).contains("Fortschritt", "23 %", "Mathe", "5 von 12 h");
+            seite.tabelleFuerTest().getSelectionModel().select(0);
+            seite.neuLaden();
+            assertThat(seite.tabelleFuerTest().getSelectionModel().getSelectedItem().name()).as("eine eigene Wahl bleibt beim Neuladen")
+                    .isEqualTo("Alter Plan");
+        });
+    }
+
     @Test
     void ohnePlaeneSteheLeerzustandUndGesperrteKnoepfeMitGrund() throws Exception {
         ImportAnsichtTest.imFxThread(() -> {

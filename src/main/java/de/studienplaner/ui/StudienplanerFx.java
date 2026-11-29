@@ -596,19 +596,8 @@ public class StudienplanerFx extends Application {
             if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) {
                 planer.lernplanNamenSetzen(nr -> lernplanService.planNamenImSemester(aktuellesProfil.getId(), nr));
             }
-            if (semester instanceof PlanerEinstieg e && e.zurueck() != null) {
-                if (e.zurueckKnopf()) {
-                    planer.zurueckZumLernplanerSetzen(e.zurueck());
-                }
-                planer.abbrechenRueckwegSetzen(e.zurueck());
-            }
-            if (semester instanceof PlanerEinstieg e && e.versuchId() != null) {
-                planer.versuchBearbeiten(e.versuchId());
-                if (e.zurueckKnopf()) { // aus dem Lern-Planer: fehlt das Datum, ist das Feld markiert, mit Blase
-                    planer.datumFehltZeigen(de.studienplaner.service.LernplanText.TERMIN_DATUM_FEHLT);
-                }
-            } else if (semester instanceof PlanerEinstieg e && e.modulId() != null) {
-                planer.modulVorwaehlen(e.modulId());
+            if (semester instanceof PlanerEinstieg e) {
+                planer.einstiegAnwenden(e);
             }
             zeigeUnterseite(planer, Navigationsziel.PLANER);
         });

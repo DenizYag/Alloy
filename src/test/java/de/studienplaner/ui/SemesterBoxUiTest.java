@@ -90,6 +90,8 @@ class SemesterBoxUiTest {
     private de.studienplaner.service.KalenderService kalender;
     @Autowired
     private de.studienplaner.service.JobService jobs;
+    @Autowired
+    private de.studienplaner.service.PlanerService planerService;
 
     @AfterEach
     void aufraeumen() {
@@ -301,6 +303,111 @@ class SemesterBoxUiTest {
         assertThat(kontext.zurueckKnopf()).isFalse();
     }
 
+    /** Runde 15: an einem abgeschlossenen Semester steht im Klausur-Planer rechts „Rückblick ›“; am aktuellen nicht. */
+    @Test
+    void abgeschlosseneSemesterHabenDenLinkZumRueckblick() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielstudium", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long modul = modulService.modulAnlegen(p.getId(), "Beispielfach Alt", 6, 2, null, Semesterlage.BEIDE, false, null).id();
+        durchfallen(modul, 2, 1);
+        modulService.einplanen(modul, 3);
+        AtomicReference<Integer> rueckblick = new AtomicReference<>();
+        fx(() -> {
+            PlanerSeite alt = new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, p, x -> { }, 2);
+            alt.semesterErhoehtSetzen(rueckblick::set);
+            javafx.scene.control.Hyperlink link = rueckblickLink(alt);
+            assertThat(link).as("Link am abgeschlossenen Semester").isNotNull();
+            link.fire();
+            PlanerSeite jetzt = new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, p, x -> { }, 3);
+            jetzt.semesterErhoehtSetzen(x -> { });
+            assertThat(rueckblickLink(jetzt)).as("am aktuellen Semester kein Rückblick").isNull();
+            return null;
+        });
+        assertThat(rueckblick.get()).isEqualTo(2);
+    }
+
+    private static javafx.scene.control.Hyperlink rueckblickLink(PlanerSeite seite) {
+        if (seite.getScene() == null) {
+            new Scene(seite, 1280, 820); // erst mit Szene hängt der Inhalt der Statistik (ScrollPane) im Baum
+        }
+        seite.applyCss();
+        seite.layout();
+        return seite.lookupAll(".hyperlink").stream().filter(n -> n instanceof javafx.scene.control.Hyperlink h && h.isVisible() && h.isManaged()
+                && de.studienplaner.service.SemesterRueckblickText.LINK.equals(h.getText())).map(n -> (javafx.scene.control.Hyperlink) n).findFirst()
+                .orElse(null);
+    }
+
+    private void durchfallen(Long modul, int semester, int termin) {
+        modulService.einplanen(modul, semester, termin);
+        long versuch = modulService.versuche(modul).stream().mapToLong(de.studienplaner.service.VersuchZeile::id).max().orElseThrow();
+        modulService.ergebnisAendern(versuch, de.studienplaner.model.Versuchsergebnis.NICHT_BESTANDEN, null);
+    }
+
+    /** Runde 15: der echte Weg Link „Termin eintragen“ → Klausur-Planer: im Formular ist das Modul gewählt, Semester und Termin stehen. */
+    @Test
+    void terminEintragenOeffnetDasFormularMitDemModul() throws Exception {
+        Studiengang p = studiengangService.profilAnlegen("Beispielstudium", Abschluss.BACHELOR, 3, 180, 6, 0, 4, Semesterlage.WINTER);
+        Long geplant = modulService.modulAnlegen(p.getId(), "Beispielfach Ohne", 6, 3, null, Semesterlage.BEIDE, false, null).id();
+        modulService.einplanen(geplant, 3);
+        // im Semester einmal durchgefallen: der 2. Termin ist noch frei
+        Long einmal = modulService.modulAnlegen(p.getId(), "Beispielfach Einmal", 6, 3, null, Semesterlage.BEIDE, false, null).id();
+        durchfallen(einmal, 3, 1);
+        // wie „Beispielnetze“ im Beispielprofil: alle vier Versuche verbraucht, zuletzt in diesem Semester (der Fall aus der Handprüfung)
+        Long verbraucht = modulService.modulAnlegen(p.getId(), "Beispielfach Verbraucht", 6, 3, null, Semesterlage.BEIDE, false, null).id();
+        durchfallen(verbraucht, 1, 1);
+        durchfallen(verbraucht, 2, 1);
+        durchfallen(verbraucht, 3, 1);
+        durchfallen(verbraucht, 3, 2);
+        fx(() -> {
+            AtomicReference<PlanerSeite> planer = new AtomicReference<>();
+            SemesterBox box = new SemesterBox(studiengangService, null, p.getId(), () -> { }, () -> { }, x -> { }, modulId -> {
+                PlanerEinstieg e = PlanerEinstieg.fuerModul(klausurService.geplanterVersuchOhneTermin(p.getId(), modulId), 3, null, modulId);
+                PlanerSeite seite = new PlanerSeite(modulService, klausurService, statistikService, studiengangService, planerService, p, x -> { },
+                        e.semester());
+                seite.einstiegAnwenden(e);
+                planer.set(seite);
+            });
+            VBox leiste = spalte(box, new Region());
+            List<javafx.scene.control.Hyperlink> links = box.lookupAll(".hyperlink").stream()
+                    .filter(n -> n instanceof javafx.scene.control.Hyperlink h && SemesterBoxText.TERMIN_EINTRAGEN.equals(h.getText()))
+                    .map(n -> (javafx.scene.control.Hyperlink) n).toList();
+            assertThat(links).hasSize(3);
+            java.util.Set<Long> gezeigt = new java.util.HashSet<>();
+            for (javafx.scene.control.Hyperlink link : links) {
+                link.fire();
+                VersuchFormular formular = planer.get().formularFuerTest();
+                assertThat(formular.angezeigtesModulFuerTest()).as("das Modul ist gewählt").isNotNull();
+                gezeigt.add(formular.angezeigtesModulFuerTest().id());
+                assertThat(formular.semesterFuerTest()).isEqualTo(3);
+                assertThat(formular.terminFuerTest()).as("Termin vorbelegt").isNotNull();
+            }
+            assertThat(gezeigt).containsExactlyInAnyOrder(geplant, einmal, verbraucht);
+            leiste.getChildren().clear();
+            return null;
+        });
+    }
+
+    /** Runde 15: EIN Chip in der Bereichsfarbe mit dem Kürzel (Name und Bereich im Tooltip), kein eigenes Kürzel-Label; Trennlinie vor dem Lernplan. */
+    @Test
+    void derChipZeigtDasKuerzelInDerBereichsfarbe() throws Exception {
+        Studiengang p = volles();
+        Long id = modulService.bestandVon(p.getId()).stream().filter(m -> m.name().equals("Beispielfach 2")).findFirst().orElseThrow().id();
+        String kurz = modulService.anzeigeNamen(p.getId()).get(id);
+        fx(() -> {
+            SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
+            VBox leiste = spalte(box, new Region());
+            List<Label> chips = box.lookupAll(".bereich-chip").stream().map(n -> (Label) n).toList();
+            assertThat(chips).extracting(Label::getText).contains(kurz).noneMatch(t -> t.startsWith("Wahlpflicht"));
+            Label chip = chips.stream().filter(l -> l.getText().equals(kurz)).findFirst().orElseThrow();
+            assertThat(chip.getStyleClass()).anyMatch(k -> k.startsWith("bereich-chip-"));
+            assertThat(chip.getTooltip().getText()).contains("Beispielfach 2", "Wahlpflichtbereich Informatik und Gesellschaft");
+            assertThat(SeitenPruefung.gekuerzt(chip)).as("das Kürzel steht ganz").isEmpty();
+            assertThat(box.lookup(".semester-box-kuerzel")).as("kein eigenes Kürzel-Label mehr").isNull();
+            assertThat(box.lookup(".semester-box-trenner")).as("Trennlinie vor dem Lernplan").isNotNull();
+            leiste.getChildren().clear();
+            return null;
+        });
+    }
+
     @Test
     void erhoehenSetztDasSemesterUndGibtDasProfilWeiter() throws Exception {
         Studiengang p = volles();
@@ -365,7 +472,7 @@ class SemesterBoxUiTest {
             SemesterBox box = new SemesterBox(studiengangService, nachholen, p.getId(), () -> { }, () -> { }, x -> { });
             VBox leiste = spalte(box, new Region());
             assertThat(box.lookupAll(".termin-badge")).isNotEmpty().allSatisfy(n -> assertThat(n.getProperties().values())
-                    .anyMatch(v -> v instanceof javafx.scene.control.Tooltip t && t.getText().startsWith("Klausur-Bereitschaft 0 %")));
+                    .anyMatch(v -> v instanceof javafx.scene.control.Tooltip t && t.getText().startsWith("Bereit: 0 %"))); // Runde 15: kürzerer Tooltip
             assertThat(box.texteFuerTest()).noneMatch(t -> t.startsWith("⚠"));
             leiste.getChildren().clear();
             return null;

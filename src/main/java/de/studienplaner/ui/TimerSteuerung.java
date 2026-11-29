@@ -89,7 +89,7 @@ final class TimerSteuerung {
                 timer = dienst.pausieren(timer);
                 long dauer = pomodoro.pauseMillis(pausenGemacht);
                 pauseBis = jetzt + dauer;
-                Statusband.zeigen(MeldungBox.Typ.HINWEIS, ProduktivText.pauseBeginnt(dauer, pausenGemacht % Pomodoro.RUNDEN == 0));
+                Statusband.zeigen(MeldungBox.Typ.HINWEIS, ProduktivText.pauseBeginnt(dauer, pausenGemacht % pomodoro.runden() == 0));
             } else if (pauseBis != null && jetzt >= pauseBis) {
                 pauseBis = null;
                 timer = dienst.fortsetzen(timer);

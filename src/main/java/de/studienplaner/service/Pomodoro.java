@@ -7,11 +7,20 @@ package de.studienplaner.service;
  *
  * @param fokusMin      Fokuszeit in Minuten ({@link Option#POMODORO_FOKUS})
  * @param pauseMin      kurze Pause in Minuten ({@link Option#POMODORO_PAUSE})
- * @param langePauseMin lange Pause nach {@value #RUNDEN} Runden ({@link Option#POMODORO_LANGE_PAUSE})
+ * @param langePauseMin lange Pause nach {@code runden} Runden ({@link Option#POMODORO_LANGE_PAUSE})
+ * @param runden        Runde 15: so viele Runden bis zur langen Pause ({@link Option#POMODORO_RUNDEN}, Standard {@value #RUNDEN})
  */
-public record Pomodoro(int fokusMin, int pauseMin, int langePauseMin) {
+public record Pomodoro(int fokusMin, int pauseMin, int langePauseMin, int runden) {
 
     public static final int RUNDEN = 4;
+
+    public Pomodoro {
+        runden = Math.max(1, runden);
+    }
+
+    public Pomodoro(int fokusMin, int pauseMin, int langePauseMin) {
+        this(fokusMin, pauseMin, langePauseMin, RUNDEN);
+    }
 
     private long fokusMillis() {
         return Math.max(1, fokusMin) * 60_000L;
@@ -22,9 +31,9 @@ public record Pomodoro(int fokusMin, int pauseMin, int langePauseMin) {
         return (int) (Math.max(0, gezaehltMillis) / fokusMillis());
     }
 
-    /** Die laufende Runde im Block von {@value #RUNDEN} (1 bis 4). */
+    /** Die laufende Runde im Block von {@code runden} (1 bis runden). */
     public int runde(long gezaehltMillis) {
-        return fertigeRunden(gezaehltMillis) % RUNDEN + 1;
+        return fertigeRunden(gezaehltMillis) % runden + 1;
     }
 
     /** Ist seit der letzten Pause eine Fokusrunde fertig geworden ({@code pausenGemacht} = Runden, nach denen schon Pause war)? */
@@ -34,7 +43,7 @@ public record Pomodoro(int fokusMin, int pauseMin, int langePauseMin) {
 
     /** Länge der Pause nach so vielen fertigen Runden: nach jeder vierten die lange. */
     public long pauseMillis(int fertigeRunden) {
-        return (fertigeRunden > 0 && fertigeRunden % RUNDEN == 0 ? langePauseMin : pauseMin) * 60_000L;
+        return (fertigeRunden > 0 && fertigeRunden % runden == 0 ? langePauseMin : pauseMin) * 60_000L;
     }
 
     /** Restzeit der laufenden Fokusrunde. */

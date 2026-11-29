@@ -96,6 +96,37 @@ class PomodoroUiTest {
         });
     }
 
+    /** Runde 15: Zahnrad neben dem Schalter stellt Fokus, Pausen, Runden und Tagesziel ein; Aufgabe und freie Lernzeit starten ohne Modulwahl. */
+    @Test
+    void zahnradStelltDieZeitenEinUndOhneModulwahlStartetDerTimer() throws Exception {
+        P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:00:00Z");
+        Long p = beispiel.anlegen().profilId();
+        imFx(() -> {
+            TimerSteuerung t = new TimerSteuerung(timerDienst);
+            TimerKarte karte = new TimerKarte(t, () -> p);
+            assertThat(karte.zahnradFuerTest().getStyleClass()).contains("symbol-knopf");
+            assertThat(karte.zahnradFuerTest().getTooltip()).isNotNull();
+            TimerEinstellungen e = new TimerEinstellungen(timerDienst, p);
+            assertThat(e.auswahlFuerTest()).containsOnlyKeys(LernTimerService.TIMER_OPTIONEN);
+            e.auswahlFuerTest().get(de.studienplaner.service.Option.POMODORO_FOKUS).setValue(50);
+            e.auswahlFuerTest().get(de.studienplaner.service.Option.POMODORO_RUNDEN).setValue(3);
+            e.auswahlFuerTest().get(de.studienplaner.service.Option.LERN_TAGESZIEL).setValue(180);
+            e.speichern();
+            assertThat(timerDienst.pomodoro(p)).isEqualTo(new Pomodoro(50, 5, 15, 3));
+            assertThat(timerDienst.tageszielMinuten(p)).isEqualTo(180);
+
+            // eine Aufgabe (sie bringt ihr Modul mit) und freie Lernzeit ohne Modul starten
+            for (LernTimerService.OffeneSache sache : java.util.List.of(karte.sacheFuerTest().getItems().get(0),
+                    karte.sacheFuerTest().getItems().get(karte.sacheFuerTest().getItems().size() - 1))) {
+                karte.sacheFuerTest().setValue(sache);
+                karte.startenFuerTest();
+                assertThat(t.timer()).as("startet: " + sache.titel()).isPresent();
+                t.verwerfen();
+            }
+            karte.abmelden();
+        });
+    }
+
     @Test
     void dieKarteZeigtPhaseUndTagesziel() throws Exception {
         P3UiTest.BeweglicheUhr.jetzt = Instant.parse("2026-11-20T09:00:00Z");

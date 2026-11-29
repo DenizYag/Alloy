@@ -30,10 +30,11 @@ public final class LernbilanzText {
         return b.stufe().zeichen() + " " + b.prozent() + " %";
     }
 
-    /** Tooltip: "Klausur-Bereitschaft 85 %: 34 h von 40 h Ziel-Lernzeit gelernt." */
+    /** Tooltip (Runde 15 kürzer): "Bereit: 13 % – 7,5 von 56 h gelernt. ✓ ab 80 %, ⚠ unter 40 %." */
     public static String bereitschaftTipp(KlausurBereitschaft b) {
-        return "Klausur-Bereitschaft " + b.prozent() + " %: " + stunden(b.erledigtMin()) + " von " + stunden(b.zielMin())
-                + " Ziel-Lernzeit gelernt. Ab " + KlausurBereitschaft.BEREIT_AB + " % ✓, unter " + KlausurBereitschaft.MITTEL_AB + " % ⚠.";
+        String erledigt = stunden(b.erledigtMin());
+        return "Bereit: " + b.prozent() + " % – " + erledigt.substring(0, erledigt.length() - 2) + " von " + stunden(b.zielMin())
+                + " gelernt. ✓ ab " + KlausurBereitschaft.BEREIT_AB + " %, ⚠ unter " + KlausurBereitschaft.MITTEL_AB + " %.";
     }
 
     /** Stunden kurz: "12 h", bei Bruchteilen mit einer Stelle ("12,5 h"). */

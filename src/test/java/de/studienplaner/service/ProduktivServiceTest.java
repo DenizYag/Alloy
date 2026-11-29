@@ -122,10 +122,47 @@ class ProduktivServiceTest {
         assertThat(timer.timer()).isEmpty();
     }
 
+    /** Runde 15: jede offene Sache trägt ihr Modul (wie ihr Name zeigt) und startet ohne Modulwahl. */
+    @Test
+    void jedeOffeneSacheTraegtIhrModulUndStartet() {
+        List<LernTimerService.OffeneSache> offen = timer.offeneSachen(profil);
+        assertThat(offen).isNotEmpty();
+        for (LernTimerService.OffeneSache sache : offen) {
+            assertThat(sache.modulId()).as("Modul von " + sache.titel() + " (" + sache.modulName() + ")").isEqualTo(
+                    sache.modulName() == null || sache.modulName().isBlank() ? null : module.alleModule(profil).stream()
+                            .filter(m -> m.name().equals(sache.modulName())).map(ModulZeile::id).findFirst().orElse(-1L));
+            timer.starten(profil, null, sache);
+            timer.verwerfen();
+        }
+    }
+
+    /**
+     * Runde 15 (bewusst geändert: früher „Wähle ein Modul.“): freie Lernzeit und eine Aufgabe ohne Modul starten; gespeichert wird die Zeit als
+     * „Lernzeit“ im Kalender und zählt im Tagesziel mit.
+     */
+    @Test
+    void ohneModulStartetDerTimerUndDieZeitZaehltImTagesziel() {
+        int vorherMinuten = timer.heuteGelerntMinuten(profil);
+        int vorher = kalender.alleEintraege(profil).size();
+        LernTimer frei = timer.starten(profil, null, null);
+        timer.speichern(frei, LocalDateTime.of(HEUTE, java.time.LocalTime.of(9, 30)), 25, false, null);
+        assertThat(kalender.alleEintraege(profil)).hasSize(vorher + 1);
+        assertThat(timer.heuteGelerntMinuten(profil)).isEqualTo(vorherMinuten + 25);
+
+        // wie BeispielProfil.aufgabe: verfügbar vor einer Woche, fällig gestern (überfällig), ohne Modul
+        Long blatt = kalender.eintragAnlegen(profil, new KalenderEingabe(de.studienplaner.model.KalenderArt.UEBUNGSBLATT, "Beispielblatt ohne Modul",
+                null, null, null, null, null, null, null, null, null, java.time.LocalTime.of(10, 0), null, null, HEUTE.minusDays(1),
+                java.time.LocalTime.of(18, 0), HEUTE.minusDays(7)), false).id();
+        LernTimerService.OffeneSache ohne = timer.offeneSachen(profil).stream().filter(s -> s.eintragId().equals(blatt)).findFirst().orElseThrow();
+        assertThat(ohne.modulId()).isNull();
+        LernTimer t = timer.starten(profil, null, ohne);
+        timer.speichern(t, LocalDateTime.of(HEUTE, java.time.LocalTime.of(9, 55)), 20, true, null);
+        assertThat(timer.offeneSachen(profil)).noneMatch(s -> s.eintragId().equals(blatt) && s.beginn().equals(ohne.beginn()));
+    }
+
     @Test
     void lernzeitMitModulZaehltUndUeberlebtEinenAbsturz() {
         Long modul = timer.lernModule(profil).get(0).id();
-        assertThatThrownBy(() -> timer.starten(profil, null, null)).hasMessage(ProduktivText.MODUL_WAEHLEN);
         LernTimer t = timer.pausieren(timer.starten(profil, modul, null));
         // "Absturz": nur der gespeicherte Text bleibt; beim nächsten Start ist der Timer wieder da
         LernTimer wieder = timer.timer().orElseThrow();
