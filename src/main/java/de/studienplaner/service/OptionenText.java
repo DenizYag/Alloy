@@ -98,8 +98,9 @@ public final class OptionenText {
             case LERN_TAGESZIEL -> "So viele Minuten willst du am Tag lernen. Der Lern-Timer zeigt, wie weit du heute bist. Aus: keine Anzeige.";
             case PREISE_ABRUFEN -> "An: Die App liest Name und Preis eines Artikels von seiner Shop-Seite (nur diese Adresse, keine persönlichen"
                     + " Daten), automatisch höchstens einmal am Tag, solange sie läuft. Aus: nie ins Netz.";
-            case ERINNERUNGEN -> "An: Windows erinnert dich an Klausuren in 3 Tagen und morgen, an Fristen morgen und an Einsätze von gestern"
-                    + " ohne Status. Jede Erinnerung kommt nur einmal. Aus: keine Erinnerungen.";
+            case ERINNERUNGEN -> "An: Eine Windows-Meldung unten rechts im Infobereich erinnert dich an Klausuren in 3 Tagen und morgen, an Fristen"
+                    + " morgen und an Einsätze von gestern ohne Status. Das geht nur, solange die App läuft; jede Erinnerung kommt nur einmal."
+                    + " Aus: keine Erinnerungen.";
             case AUTO_SPEICHERN -> "An: Wer ein Formular oder einen Ablauf verlässt, wird nicht gefragt. Die App speichert, wenn sich etwas "
                     + "geändert hat. Aus: Die App fragt vorher. Ein neuer Lernplan fragt immer. Gilt für alle Profile.";
         });

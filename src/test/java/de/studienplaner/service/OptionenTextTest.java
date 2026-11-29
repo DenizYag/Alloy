@@ -36,6 +36,13 @@ class OptionenTextTest {
         }
     }
 
+    /** Runde 15: der Tooltip von „Erinnerungen“ (Einstellungen › Anzeige) sagt, wo die Meldung erscheint und wann. */
+    @Test
+    void erinnerungenErklaerenWoUndWannDieMeldungKommt() {
+        assertThat(Option.ERINNERUNGEN.getGruppe()).isEqualTo(Option.Gruppe.ANZEIGE);
+        assertThat(OptionenText.erklaerung(Option.ERINNERUNGEN)).contains("Infobereich", "solange die App läuft", "Klausuren", "Fristen");
+    }
+
     @Test
     void jedeOptionHatBezeichnungErklaerungUndWerttexte() {
         for (Option option : Option.values()) {
