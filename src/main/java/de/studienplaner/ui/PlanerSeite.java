@@ -901,10 +901,30 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         this.abbrechenRueckweg = zurueck;
     }
 
+    /** Der Kontext eines Links (Rückweg, Versuch zum Bearbeiten oder vorgewähltes Modul); das Semester kam schon über den Konstruktor. */
+    void einstiegAnwenden(PlanerEinstieg e) {
+        if (e.zurueck() != null) {
+            if (e.zurueckKnopf()) {
+                zurueckZumLernplanerSetzen(e.zurueck());
+            }
+            abbrechenRueckwegSetzen(e.zurueck());
+        }
+        if (e.versuchId() != null) {
+            versuchBearbeiten(e.versuchId());
+            if (e.zurueckKnopf()) { // aus dem Lern-Planer: fehlt das Datum, ist das Feld markiert, mit Blase
+                datumFehltZeigen(de.studienplaner.service.LernplanText.TERMIN_DATUM_FEHLT);
+            }
+        } else if (e.modulId() != null) {
+            modulVorwaehlen(e.modulId());
+        }
+    }
+
     /** Wählt das Modul im Formular "Versuch einplanen" vor (Semester wie beim Öffnen gewählt); die Vorwahl zählt nicht als Änderung. */
     void modulVorwaehlen(long modulId) {
-        if (aktuellesFormular != null) {
-            aktuellesFormular.modulVorwaehlen(modulId);
+        if (aktuellesFormular != null && !aktuellesFormular.modulVorwaehlen(modulId) && semesterTabelle != null) {
+            // Runde 15: nicht mehr einplanbar (zum Beispiel alle Versuche verbraucht): sein letzter Versuch im Semester öffnet zum Bearbeiten
+            semesterTabelle.getItems().stream().filter(z -> Long.valueOf(modulId).equals(z.modulId())).reduce((a, b) -> b)
+                    .ifPresent(z -> versuchBearbeiten(z.versuchId()));
         }
     }
 

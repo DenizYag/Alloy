@@ -39,6 +39,11 @@ public final class SemesterBoxText {
         return KlausurService.resttageText(ChronoUnit.DAYS.between(heute, datum));
     }
 
+    /** Runde 15: Tooltip des Kürzel-Chips: voller Modulname, darunter der Bereich (falls es einen gibt). */
+    public static String modulTipp(String name, String bereich) {
+        return bereich == null ? name : name + "\nBereich: " + bereich;
+    }
+
     /** Der Link unter der Liste, wenn nicht alle Module in die Box passen. */
     public static String weitere(int anzahl) {
         return "+" + anzahl + " weitere ›";

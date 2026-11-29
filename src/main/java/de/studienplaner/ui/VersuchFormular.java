@@ -902,6 +902,11 @@ class VersuchFormular extends VBox {
         return modulAuswahl.getValue();
     }
 
+    /** Das Modul, das das Formular zeigt: beim Bearbeiten das feste, sonst das gewählte (Runde 15). */
+    ModulZeile angezeigtesModulFuerTest() {
+        return modus == Modus.BEARBEITEN ? modul : modulAuswahl.getValue();
+    }
+
     Integer semesterFuerTest() {
         return semesterAuswahl.getValue();
     }
@@ -982,9 +987,11 @@ class VersuchFormular extends VBox {
     }
 
     /** Wählt das Modul in der Liste vor (nur beim Einplanen); die Vorwahl zählt nicht als Änderung. Gibt es das Modul dort nicht, bleibt alles leer. */
-    void modulVorwaehlen(long modulId) {
-        modulAuswahl.getItems().stream().filter(m -> m.id() == modulId).findFirst().ifPresent(modulAuswahl::setValue);
+    boolean modulVorwaehlen(long modulId) {
+        java.util.Optional<ModulZeile> treffer = modulAuswahl.getItems().stream().filter(m -> m.id() == modulId).findFirst();
+        treffer.ifPresent(modulAuswahl::setValue);
         zustandMerken();
+        return treffer.isPresent();
     }
 
     /** Gemeinsame Vorbereitung beider Modi für einen neuen Versuch. */

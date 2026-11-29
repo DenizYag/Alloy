@@ -19,15 +19,12 @@ import java.util.function.Consumer;
 
 /**
  * Runde 13 (P4): Die Menü-Box „Dieses Semester“ unter der Box „Heute“ (früher „Lernfortschritt“): Kopf mit dem Semesternamen, bei Bedarf
- * der Hinweis „Ein neues Semester hat begonnen …“ mit „Erhöhen“, die Module des aktuellen Semesters (Bereichs-Chip, Kürzel mit vollem Namen
- * im Tooltip, nächster Prüfungstermin als Badge oder „Termin eintragen“; höchstens {@link DiesesSemester#HOECHSTENS}, der Rest als Link im Kopf)
+ * der Hinweis „Ein neues Semester hat begonnen …“ mit „Erhöhen“, die Module des aktuellen Semesters (Runde 15: ein Chip in der Bereichsfarbe mit dem
+ * Kürzel, voller Name und Bereich im Tooltip; nächster Prüfungstermin als Badge oder „Termin eintragen“; höchstens {@link DiesesSemester#HOECHSTENS}, der Rest als Link im Kopf)
  * und der Fortschritt des aktiven Lernplans. Runde 13c: kompakt, damit „Heute“ darüber mindestens vier Einträge zeigt. Überfälliges steht nur in der Box „Heute“. Nur Anzeige: die Daten liefern {@link StudiengangService#diesesSemester} und
  * {@link NachholenService#fortschritt}. Sie rechnet sich neu, sobald sich etwas ändert ({@link Fortschrittsmelder}).
  */
 final class SemesterBox extends VBox {
-
-    /** Ein langer Bereichsname wird im Chip gekürzt (Tooltip zeigt ihn ganz), damit der Modulname Platz behält. */
-    private static final double CHIP_MAX = 96;
 
     private final StudiengangService studium;
     private final NachholenService nachholen;
@@ -122,18 +119,13 @@ final class SemesterBox extends VBox {
         for (DiesesSemester.ModulTermin m : d.ersteModule()) {
             HBox zeile = new HBox(8);
             zeile.setAlignment(Pos.CENTER_LEFT);
-            if (m.bereichName() != null) {
-                Label chip = BereichsChip.neu(m.bereichName(), m.bereichFarbe());
-                chip.setMaxWidth(CHIP_MAX);
-                zeile.getChildren().add(chip);
-            }
-            Label name = new Label(m.kuerzel());
-            name.getStyleClass().add("semester-box-kuerzel");
-            name.setMinWidth(0);
-            name.setMaxWidth(Double.MAX_VALUE);
-            name.setTooltip(TooltipFabrik.geteilt(m.name())); // Runde 13c: das Kürzel steht da, der Tooltip zeigt den vollen Namen
-            HBox.setHgrow(name, Priority.ALWAYS);
-            zeile.getChildren().addAll(name, m.tag() == null ? terminLink(m) : badge(m, bereit.get(m.modulId())));
+            // Runde 15: EIN Chip in der Bereichsfarbe (ohne Bereich grau) mit dem Kürzel; voller Name und Bereich im Tooltip
+            Label chip = BereichsChip.neu(m.kuerzel(), m.bereichFarbe());
+            chip.setMinWidth(Region.USE_PREF_SIZE);
+            chip.setTooltip(TooltipFabrik.geteilt(SemesterBoxText.modulTipp(m.name(), m.bereichName())));
+            Region luecke = new Region();
+            HBox.setHgrow(luecke, Priority.ALWAYS);
+            zeile.getChildren().addAll(chip, luecke, m.tag() == null ? terminLink(m) : badge(m, bereit.get(m.modulId())));
             getChildren().add(zeile);
         }
     }
@@ -179,6 +171,9 @@ final class SemesterBox extends VBox {
         HBox.setHgrow(luecke, Priority.ALWAYS);
         HBox kopf = new HBox(8, titel, luecke, HilfeLink.aktion(LernHeuteText.BOX_OEFFNEN, lernplaner)); // Runde 13c: der Link im Kopf
         kopf.setAlignment(Pos.BASELINE_LEFT);
+        if (planer != null) { // Runde 15: dezente Linie zwischen Modulliste und Lernplan-Teil
+            kopf.getStyleClass().add("semester-box-trenner");
+        }
         Label plan = new Label(f.text());
         plan.setWrapText(true);
         plan.setMinHeight(Region.USE_PREF_SIZE);
