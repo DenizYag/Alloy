@@ -161,6 +161,7 @@ final class SchnellErfassungFenster {
             }
         });
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(EffizienzText.ERFASSUNG_TITEL);
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {

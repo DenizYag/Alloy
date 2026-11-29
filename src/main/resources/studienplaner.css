@@ -4201,6 +4201,22 @@
     -fx-padding: 0 0 0 12;
 }
 
+/* Runde 15: jeder Dialog und jedes Nebenfenster trägt dieselbe Leiste mit seinem Titel (FensterRahmen) */
+.fenster-titel {
+    -fx-text-fill: -token-text;
+    -fx-font-size: 12px;
+}
+
+.dialog-pane {
+    -fx-border-color: -token-rand;
+    -fx-border-width: 1;
+}
+
+.dialog-kopftext {
+    -fx-text-fill: -token-text;
+    -fx-padding: 8 12 0 12;
+}
+
 .fenster-knopf, .fenster-knopf:focused {
     -fx-background-color: transparent;
     -fx-background-radius: 0;

@@ -110,6 +110,7 @@ final class TerminDialog {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()));
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle(LernplanText.TERMIN_EINTRAGEN);
         if (besitzer != null) {
             fenster.initOwner(besitzer);

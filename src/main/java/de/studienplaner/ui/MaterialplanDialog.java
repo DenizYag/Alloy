@@ -217,18 +217,19 @@ final class MaterialplanDialog {
         huelle.layout();
         double hoehe = Math.min(hoechsteHoehe(), gewuenschteSzenenHoehe());
         messen.setRoot(new StackPane());
-        Scene szene = new Scene(huelle, BREITE, hoehe);
+        Scene szene = new Scene(huelle, BREITE, hoehe - FensterLeiste.HOEHE); // die Leiste kommt im FensterRahmen dazu
         szene.getStylesheets().add(css);
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         // Wächst oder schrumpft der Inhalt (zum Beispiel "Sonstiges hinzufügen"), geht das Fenster mit.
         wurzel.heightProperty().addListener((o, vorher, jetzt) -> Platform.runLater(this::hoeheAnpassen));
         fenster.setTitle(MaterialplanText.TITEL + ": " + modulName);
         fenster.initOwner(besitzer);
     }
 
-    /** Die Höhe der Szene, in der der ganze Inhalt ohne Scrollen Platz hat (Inhalt plus Rand des Scrollbereichs). */
+    /** Die Höhe der Szene, in der der ganze Inhalt ohne Scrollen Platz hat (Inhalt plus Rand des Scrollbereichs plus Fensterleiste). */
     private double gewuenschteSzenenHoehe() {
-        return inhalt.getHeight() + scroll.getHeight() - scroll.getViewportBounds().getHeight();
+        return inhalt.getHeight() + scroll.getHeight() - scroll.getViewportBounds().getHeight() + FensterLeiste.HOEHE;
     }
 
     /** Die Höhe des Bildschirms, auf dem das Fenster steht, ohne Taskleiste, abzüglich der Fensterleiste (grob, damit nichts herausragt). */

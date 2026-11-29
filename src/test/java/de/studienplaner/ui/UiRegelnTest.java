@@ -481,6 +481,26 @@ class UiRegelnTest {
         }
     }
 
+    /** Runde 15: kein Fenster öffnet mit der Windows-Leiste; Nebenfenster über FensterRahmen, Dialoge über Formularbausteine.stylen. */
+    @Test
+    void keinFensterOeffnetDekoriert() throws IOException {
+        Set<String> eigenerStil = Set.of("FensterRahmen.java", "StudienplanerFx.java", "StartAnimation.java");
+        for (Path datei : dateien()) {
+            String name = datei.getFileName().toString();
+            String code = text(datei);
+            if (code.contains("new Stage(")) {
+                assertThat(code).as(name + ": Nebenfenster ohne FensterRahmen").contains("FensterRahmen.einrichten(");
+            }
+            if (code.contains("new Alert(") || code.contains("new Dialog<") || code.contains("ChoiceDialog<") || code.contains("TextInputDialog")) {
+                assertThat(code.contains("stylen(") || code.contains("frageAufbauen(")).as(name + ": Dialog ohne Formularbausteine.stylen").isTrue();
+            }
+            if (!eigenerStil.contains(name)) {
+                assertThat(code).as(name + " setzt selbst einen Fensterstil").doesNotContain("initStyle(");
+            }
+        }
+        assertThat(text(UI.resolve("Formularbausteine.java"))).contains("FensterRahmen.einrichten(pane)");
+    }
+
     @Test
     void dieFrageNachAenderungenWirdNurUeberFormularAuswahlGestellt() throws IOException {
         for (Path datei : dateien()) {

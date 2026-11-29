@@ -177,7 +177,7 @@ final class LifestyleImporte {
         if (feld != null) {
             feld.setEditable(true); // ein neues Konto einfach eintippen
         }
-        dialog.getDialogPane().getStylesheets().add(LifestyleImporte.class.getResource("/studienplaner.css").toExternalForm());
+        Formularbausteine.stylen(dialog.getDialogPane()); // Runde 15: dunkles Design und eigene Titelleiste
         Optional<String> antwort = dialog.showAndWait();
         if (feld != null && antwort.isPresent() && feld.getEditor().getText() != null && !feld.getEditor().getText().isBlank()) {
             return Optional.of(feld.getEditor().getText().strip());

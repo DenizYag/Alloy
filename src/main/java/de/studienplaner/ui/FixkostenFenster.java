@@ -126,6 +126,7 @@ final class FixkostenFenster {
         Scene szene = new Scene(new StackPane(inhalt, Sprechblase.installieren()), BREITE, HOEHE);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setResizable(false);
         fenster.setTitle("Fixkosten");
         if (besitzer != null) {

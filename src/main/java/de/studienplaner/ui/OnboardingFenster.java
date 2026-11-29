@@ -141,6 +141,7 @@ final class OnboardingFenster implements EntwurfAblauf {
         Scene szene = new Scene(new StackPane(wurzel, Sprechblase.installieren()), 760, 620);
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         fenster.setScene(szene);
+        FensterRahmen.einrichten(fenster); // Runde 15: eigene Titelleiste statt der Windows-Leiste
         fenster.setTitle("Neues Profil");
         fenster.setResizable(false);
         fenster.setOnCloseRequest(e -> {
