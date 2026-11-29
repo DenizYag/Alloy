@@ -135,10 +135,10 @@ final class LernplanAnsicht extends BorderPane {
         LernplanPlan gewaehlt = tabelle.getSelectionModel().getSelectedItem();
         List<LernplanPlan> liste = plaene.get();
         tabelle.setItems(FXCollections.observableArrayList(liste));
-        if (gewaehlt != null) {
-            liste.stream().filter(p -> p.name().equals(gewaehlt.name()) && p.istEntwurf() == gewaehlt.istEntwurf()).findFirst()
-                    .ifPresent(p -> tabelle.getSelectionModel().select(p));
-        }
+        // Runde 15: ohne eigene Wahl (beim Öffnen, egal über welchen Weg) ist der aktive Plan gewählt, rechts steht gleich seine Statistik
+        liste.stream().filter(p -> gewaehlt == null ? p.aktiv() && !p.istEntwurf()
+                        : p.name().equals(gewaehlt.name()) && p.istEntwurf() == gewaehlt.istEntwurf()).findFirst()
+                .ifPresent(p -> tabelle.getSelectionModel().select(p));
         rechtsZeigen();
     }
 
