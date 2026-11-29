@@ -3951,7 +3951,8 @@
 }
 
 .start-logo {
-    -fx-effect: dropshadow(gaussian, rgba(94, 230, 242, 0.55), 40, 0.25, 0, 0);
+    /* Runde 15: dezenter violett-blauer Schein um das Original-Icon */
+    -fx-effect: dropshadow(gaussian, rgba(124, 108, 255, 0.5), 24, 0.15, 0, 0);
 }
 
 /* Runde 10 (Teil 9): Startseite (ProfilMenue) ohne setStyle; die Werte wie bisher */
