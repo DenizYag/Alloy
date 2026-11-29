@@ -36,9 +36,6 @@ public final class LohnBudgetText {
 
     // ---------- Runde 13b: Einnahme einem Job-Profil zuordnen
 
-    public static final String JOB_PROFIL = "Job-Profil";
-    public static final String JOB_PROFIL_TIPP = "Zu welchem Job gehört dieser Lohn? Die App merkt es sich für diesen Absender und gleicht offene Posten ab.";
-    public static final String KEIN_JOB = "Keins";
     public static final String NUR_JOB_EINNAHME = "Ein Job-Profil gibt es nur für Einnahmen der Kategorie „" + LohnAbgleich.KATEGORIE + "“.";
     public static final String DIALOG_TITEL = "Lohneingang abgleichen";
     public static final String DIALOG_FRAGE = "Gehört dieser Eingang zu diesen offenen Posten?";
@@ -52,6 +49,11 @@ public final class LohnBudgetText {
     public static final String KEIN_VORSCHLAG = "Keine Auswahl ergibt genau diesen Betrag. Wähle selbst, was dazugehört.";
     public static final String KEINE_OFFENEN = "Für dieses Job-Profil ist nichts mehr offen.";
     public static final String ZUGEORDNET = "Job-Profil zugeordnet.";
+    // Runde 15: „Job ›“ klappt die Job-Profile aus
+    public static final String KEIN_JOB_PROFIL = "Noch kein Job-Profil";
+    public static final String JOB_PROFILE_OEFFNEN = "Job-Profil anlegen ›";
+    public static final String NUR_EINMALIGE_EINNAHME = "Nur für einmalige Einnahmen";
+    public static final String JOB_PROFIL_WAEHLEN = "Wähle unter „" + LohnAbgleich.KATEGORIE + " ›“ ein Job-Profil.";
 
     /** „Eingang vom 01.10.2026 · 250,00 € (Beispielcafé)“ (im Dialog, nicht im Statusband). */
     public static String eingang(LocalDate datum, BigDecimal betrag, String jobName) {

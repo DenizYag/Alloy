@@ -194,13 +194,13 @@ class LohnBudgetUiTest {
         de.studienplaner.service.LohnTeilsumme.Vorschlag v = leben.lohnVorschlag(p, id).orElseThrow();
         List<de.studienplaner.service.LohnTeilsumme.Posten> uebernommen = new ArrayList<>();
         imFx(() -> {
+            // Runde 15: kein eigenes Feld mehr; „Job ›“ klappt die Job-Profile aus, für Ausgaben nur ein Hinweis
             FinanzAnsicht seite = new FinanzAnsicht(leben, p);
-            assertThat(seite.jobFeldFuerTest().isVisible()).as("Ausgabe: kein Job-Profil").isFalse();
+            assertThat(seite.kategorieFuerTest().getItems()).contains("Job ›").doesNotContain(LohnAbgleich.KATEGORIE);
+            assertThat(seite.formJobMenueFuerTest().getItems()).singleElement().matches(javafx.scene.control.MenuItem::isDisable);
             seite.einnahmeFuerTest().setSelected(true);
-            seite.kategorieFuerTest().getEditor().setText(LohnAbgleich.KATEGORIE);
-            assertThat(seite.jobFeldFuerTest().isVisible()).as("Einnahme der Kategorie Job").isTrue();
-            seite.kategorieFuerTest().getEditor().setText("Essen");
-            assertThat(seite.jobFeldFuerTest().isVisible()).isFalse();
+            assertThat(seite.formJobMenueFuerTest().getItems()).extracting(javafx.scene.control.MenuItem::getText)
+                    .containsExactlyInAnyOrder("Beispielcafé", "Beispielhilfskraft");
 
             LohnAbgleichDialog d = new LohnAbgleichDialog(v);
             assertThat(d.zeilenFuerTest()).hasSize(v.offen().size());
@@ -250,18 +250,50 @@ class LohnBudgetUiTest {
             assertThat(seite.bearbeitetFuerTest()).isEqualTo(miete.id());
             seite.zeileGeklickt(eingaenge.get(0), 1);
             assertThat(seite.bearbeitetFuerTest()).as("Master-Detail: ein Klick lädt die andere Zeile").isEqualTo(eingaenge.get(0).id());
-            assertThat(seite.jobFeldFuerTest().isVisible()).isTrue();
-            seite.jobFuerTest().setValue(seite.jobFuerTest().getItems().stream().filter(w -> gehalt.equals(w.id())).findFirst().orElseThrow());
+            // Runde 15: Altbestand ohne Profil heißt „Job (ohne Profil)“; die Wahl unter „Job ›“ zeigt den Profilnamen
+            assertThat(seite.kategorieFuerTest().getEditor().getText()).isEqualTo("Job (ohne Profil)");
+            seite.formJobMenueFuerTest().getItems().stream().filter(i -> i.getText().equals("Beispielhilfskraft")).findFirst().orElseThrow().fire();
+            assertThat(seite.kategorieFuerTest().getEditor().getText()).isEqualTo("Beispielhilfskraft");
             assertThat(seite.hatAenderungen()).isTrue();
             assertThat(seite.speichern()).isTrue();
         });
         assertThat(leben.jobVon(p, eingaenge.get(0).id())).as("Job-Profil eines bestehenden Eintrags gespeichert").isEqualTo(gehalt);
+        assertThat(leben.buchungen(p).stream().filter(b -> b.id().equals(eingaenge.get(0).id())).findFirst().orElseThrow().rubrik())
+                .isEqualTo(LohnAbgleich.KATEGORIE);
+        de.studienplaner.service.LebenRechnung.Buchung miete2 = miete;
         imFx(() -> {
-            javafx.scene.control.ContextMenu menue = new FinanzAnsicht(leben, p).jobMenue(eingaenge.get(1).id());
+            FinanzAnsicht seite = new FinanzAnsicht(leben, p);
+            javafx.scene.control.ContextMenu menue = seite.jobMenue(eingaenge.get(1));
             assertThat(menue.getItems()).extracting(javafx.scene.control.MenuItem::getText).containsExactlyInAnyOrder("Beispielcafé", "Beispielhilfskraft");
             menue.getItems().stream().filter(i -> i.getText().equals("Beispielhilfskraft")).findFirst().orElseThrow().fire();
+            assertThat(seite.jobMenue(miete2).getItems()).as("Ausgabe: nur ein Hinweis").singleElement().matches(javafx.scene.control.MenuItem::isDisable);
         });
         assertThat(leben.jobVon(p, eingaenge.get(1).id())).as("Wahl an der Zelle ordnet zu").isEqualTo(gehalt);
+    }
+
+    /** Runde 15: Filter mit „Job“ als Gruppe und je Profil; die Zelle zeigt den Namen des Profils. */
+    @Test
+    void finanzFilterJeJobProfil() throws Exception {
+        Long p = beispiel.anlegenMitFinanzen().profilId();
+        Long gehalt = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielhilfskraft")).findFirst().orElseThrow().id();
+        de.studienplaner.service.LebenRechnung.Buchung eingang = leben.buchungen(p).stream()
+                .filter(b -> b.einnahme() && LohnAbgleich.KATEGORIE.equals(b.rubrik()) && b.notiz().startsWith("Gehalt")).findFirst().orElseThrow();
+        leben.jobZuordnen(p, eingang.id(), gehalt);
+        imFx(() -> {
+            FinanzAnsicht seite = new FinanzAnsicht(leben, p);
+            seite.spanneFuerTest().setValue(de.studienplaner.service.FinanzMuster.Spanne.ALLES);
+            seite.neuLaden();
+            assertThat(seite.filterFuerTest().getItems()).containsSubsequence("Job", "Job › Beispielcafé", "Job › Beispielhilfskraft");
+            int alle = seite.tabelleFuerTest().getItems().size();
+            seite.filterFuerTest().setValue("Job › Beispielhilfskraft");
+            seite.neuLaden();
+            // gelernt für den Absender: alle Gehaltseingänge gehören dazu, sonst nichts
+            assertThat(seite.tabelleFuerTest().getItems()).extracting(de.studienplaner.service.LebenRechnung.Buchung::id).contains(eingang.id());
+            assertThat(seite.tabelleFuerTest().getItems()).allMatch(b -> b.notiz().startsWith("Gehalt"));
+            seite.filterFuerTest().setValue("Job");
+            seite.neuLaden();
+            assertThat(seite.tabelleFuerTest().getItems().size()).isBetween(2, alle - 1);
+        });
     }
 
     @Test
