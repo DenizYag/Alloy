@@ -166,6 +166,7 @@ class LohnZuordnungServiceTest {
         Long oktober = dienst.buchungen(profil).stream().filter(b -> b.einnahme() && b.datum().equals(LocalDate.of(2026, 10, 1))).findFirst()
                 .orElseThrow().id();
 
+        ohneZuordnung(oktober, gehalt);
         dienst.jobZuordnen(profil, oktober, gehalt);
         List<String> meldungen = dienst.gehaltAbgleichen(profil);
 
@@ -187,6 +188,7 @@ class LohnZuordnungServiceTest {
         Long gehalt = job("Beispielhilfskraft");
         Long oktober = dienst.buchungen(profil).stream().filter(b -> b.einnahme() && b.datum().equals(LocalDate.of(2026, 10, 1))).findFirst()
                 .orElseThrow().id();
+        ohneZuordnung(oktober, gehalt);
         assertThat(dienst.lohnEingaenge(profil, SEPTEMBER, JobFilter.job(gehalt))).as("vorher geraten").hasSize(1);
 
         dienst.jobZuordnen(profil, oktober, job("Beispielcafé"));
@@ -194,5 +196,11 @@ class LohnZuordnungServiceTest {
         assertThat(dienst.lohnEingaenge(profil, SEPTEMBER, JobFilter.job(gehalt))).isEmpty();
         assertThat(dienst.gehaltAbgleichen(profil)).isEmpty();
         assertThat(jobs.monatsStatus(gehalt, SEPTEMBER)).isNotEqualTo(ArbeitStatus.ERHALTEN);
+    }
+
+    /** Runde 15: Das Beispielprofil ordnet das Gehalt schon zu und setzt den Monat auf Erhalten; hier wieder wie vorher (ohne Profil, Fertig). */
+    private void ohneZuordnung(Long buchung, Long gehalt) {
+        dienst.jobZuordnen(profil, buchung, null);
+        jobs.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.FERTIG, new StatusDaten(LocalDate.of(2026, 9, 30), null, null));
     }
 }

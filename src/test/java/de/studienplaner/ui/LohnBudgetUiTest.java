@@ -103,6 +103,11 @@ class LohnBudgetUiTest {
     void statistikZeigtDenEingangLautKontoUndDerLinkMarkiertAlsErhalten() throws Exception {
         Long p = beispiel.anlegenMitFinanzen().profilId();
         Long gehalt = jobs.jobsListe(p).stream().filter(j -> j.name().equals("Beispielhilfskraft")).findFirst().orElseThrow().id();
+        // Runde 15: das Beispielprofil ordnet das Gehalt schon zu (September Erhalten); für den Link wieder ohne Zuordnung und Fertig
+        Long oktober = leben.buchungen(p).stream().filter(b -> b.einnahme() && b.datum().equals(LocalDate.of(2026, 10, 1))).findFirst()
+                .orElseThrow().id();
+        leben.jobZuordnen(p, oktober, null);
+        jobs.monatsStatusMitDatenSetzen(gehalt, SEPTEMBER, ArbeitStatus.FERTIG, new StatusDaten(LocalDate.of(2026, 9, 30), null, null));
         List<LohnAbgleich.Eingang> eingaenge = leben.lohnEingaenge(p, SEPTEMBER, JobFilter.ALLE);
         List<LohnAbgleich.Eingang> geklickt = new ArrayList<>();
         imFx(() -> {
@@ -241,7 +246,10 @@ class LohnBudgetUiTest {
         List<de.studienplaner.service.LebenRechnung.Buchung> eingaenge = leben.buchungen(p).stream()
                 .filter(b -> b.einnahme() && LohnAbgleich.KATEGORIE.equals(b.rubrik()) && b.notiz().startsWith("Gehalt")).toList();
         de.studienplaner.service.LebenRechnung.Buchung miete = leben.buchungen(p).stream().filter(b -> "Miete".equals(b.rubrik())).findFirst().orElseThrow();
-        assertThat(eingaenge).hasSize(2);
+        assertThat(eingaenge).as("Runde 15: August bis November").hasSize(4);
+        // Runde 15: das Beispielprofil ordnet die Gehälter zu; zwei wieder ohne Profil (Altbestand), um die Wahl zu prüfen
+        leben.jobZuordnen(p, eingaenge.get(0).id(), null);
+        leben.jobZuordnen(p, eingaenge.get(1).id(), null);
         imFx(() -> {
             FinanzAnsicht seite = new FinanzAnsicht(leben, p);
             seite.zeileGeklickt(miete, 1);
@@ -316,13 +324,14 @@ class LohnBudgetUiTest {
         assertThat(leben.budgets(p)).containsEntry("Essen", new java.math.BigDecimal("60.00"));
         imFx(() -> {
             FinanzAnsicht seite = new FinanzAnsicht(leben, p);
-            assertThat(texte(seite.budgetZeileFuerTest())).contains("⚠ Essen: 64,30 € von 60,00 € (4,30 € drüber)", "Miete: 520,00 € von 600,00 €");
+            // Runde 15: die Seite öffnet beim laufenden Monat (November bis zum 21.)
+            assertThat(texte(seite.budgetZeileFuerTest())).contains("⚠ Essen: 136,90 € von 60,00 € (76,90 € drüber)", "Miete: 520,00 € von 600,00 €");
             Label essen = (Label) seite.budgetZeileFuerTest().getChildren().stream()
                     .filter(n -> n instanceof Label l && l.getText().contains("Essen")).findFirst().orElseThrow();
             assertThat(essen.getStyleClass()).contains("leben-minus");
             assertThat(BudgetFenster.fuerTest(leben, p, () -> { }).feldFuerTest("Essen").getText()).isEqualTo("60,00");
         });
-        // November (laufender Monat): noch nichts überschritten, kein Satz in der Übersicht
-        assertThat(lifestyle.budgetHinweise(p)).isEmpty();
+        // Runde 15: November (laufender Monat): Essen und Mobilität sind drüber, ein Satz in der Übersicht
+        assertThat(lifestyle.budgetHinweise(p)).hasSize(1);
     }
 }

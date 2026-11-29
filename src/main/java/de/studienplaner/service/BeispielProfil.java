@@ -62,6 +62,10 @@ public class BeispielProfil {
     /** Runde 9: die zwei Konten des Beispielprofils mit erfundenen IBAN-Teilen (Umbuchungen zwischen ihnen zählen nirgends mit). */
     public static final String GIROKONTO = "Beispiel Girokonto";
     public static final String GEMEINSAM = "Beispiel Gemeinsames Konto";
+    /** Runde 15: das Sparkonto (eine Umbuchung im Vormonat). */
+    public static final String SPARKONTO = "Beispiel Sparkonto";
+    /** Runde 15: Text des Gehalts der Werkstudenten-Stelle (erfunden), dem Job-Profil „Beispielhilfskraft“ zugeordnet. */
+    public static final String GEHALT_TEXT = "Gehalt Beispielinstitut";
 
     public BeispielProfil(StudiengangService studiengangService, ModulbereichService bereichService, ModulService modulService, KalenderService kalender,
                           MaterialplanService material, LernplanService lernplan, JobService jobService, EinstellungService einstellung,
@@ -373,21 +377,62 @@ public class BeispielProfil {
     // ---------------------------------------------------------------- Arbeit
 
     /**
-     * Runde 9: zwei Konten mit erfundenen IBAN-Teilen, je Monat (die letzten zwei vollen) Gehalt, Miete, eine Umbuchung vom Girokonto aufs
-     * gemeinsame Konto (beide Seiten „Umbuchung“, grau mit ⇄) und eine Sparplan-Rate (Sparen).
+     * Runde 9: zwei Konten mit erfundenen IBAN-Teilen, je Monat Gehalt, Miete, eine Umbuchung vom Girokonto aufs gemeinsame Konto (beide Seiten
+     * „Umbuchung“, grau mit ⇄) und eine Sparplan-Rate (Sparen).
+     * Runde 15: die letzten drei vollen Monate und der laufende bis heute, wie bei einer Werkstudentin: das Gehalt am Monatsanfang ist dem
+     * Job-Profil „Beispielhilfskraft“ zugeordnet (der Abgleich setzt den Vormonat jeweils auf Erhalten), dazu Lebensmittel, Deutschlandticket,
+     * zwei Abos (eines gekündigt, mit „Läuft bis“), eine Umbuchung aufs Sparkonto und Budgets für drei Kategorien (Mobilität ist jeden Monat
+     * überschritten: das Ticket kostet mehr als geplant). Die Finanzseite öffnet beim laufenden Monat. Alles erfunden.
      */
     private void finanzen() {
+        LebenService leben = this.leben.getObject();
         merker.save(new de.studienplaner.model.FinanzMerker(pid, de.studienplaner.model.FinanzMerker.KONTO_IBAN, GIROKONTO, "DE000001"));
         merker.save(new de.studienplaner.model.FinanzMerker(pid, de.studienplaner.model.FinanzMerker.KONTO_IBAN, GEMEINSAM, "DE000002"));
-        for (int m = 1; m <= 2; m++) {
+        merker.save(new de.studienplaner.model.FinanzMerker(pid, de.studienplaner.model.FinanzMerker.KONTO_IBAN, SPARKONTO, "DE000003"));
+        Long werkstudent = jobNummer("Beispielhilfskraft");
+        java.time.YearMonth vormonat = java.time.YearMonth.from(heute).minusMonths(1);
+        for (int m = 0; m <= 3; m++) {
             java.time.YearMonth monat = java.time.YearMonth.from(heute).minusMonths(m);
-            buchung(GIROKONTO, monat.atDay(1), "1200.00", true, "Job", "Gehalt Beispiel GmbH");
-            buchung(GIROKONTO, monat.atDay(2), "300.00", false, FinanzKategorien.UMBUCHUNG, "Max Muster Haushaltskasse");
-            buchung(GEMEINSAM, monat.atDay(3), "300.00", true, FinanzKategorien.UMBUCHUNG, "Max Muster Haushaltskasse");
-            buchung(GEMEINSAM, monat.atDay(4), "520.00", false, "Miete", "Miete Beispielhaus");
-            buchung(GIROKONTO, monat.atDay(5), "50.00", false, FinanzKategorien.SPAREN, "Sparplan Beispielbroker");
-            buchung(GIROKONTO, monat.atDay(12), "64.30", false, "Essen", "Beispielmarkt");
+            leben.jobZuordnen(pid, buchung(GIROKONTO, monat.atDay(1), "1200.00", true, LohnAbgleich.KATEGORIE, GEHALT_TEXT).getId(), werkstudent);
+            bisHeute(GIROKONTO, monat.atDay(2), "300.00", false, FinanzKategorien.UMBUCHUNG, "Max Muster Haushaltskasse");
+            bisHeute(GIROKONTO, monat.atDay(2), "58.00", false, "Mobilität", "Beispielverkehr Deutschlandticket");
+            bisHeute(GEMEINSAM, monat.atDay(3), "300.00", true, FinanzKategorien.UMBUCHUNG, "Max Muster Haushaltskasse");
+            bisHeute(GEMEINSAM, monat.atDay(4), "520.00", false, "Miete", "Miete Beispielhaus");
+            bisHeute(GIROKONTO, monat.atDay(5), "50.00", false, FinanzKategorien.SPAREN, "Sparplan Beispielbroker");
+            bisHeute(GIROKONTO, monat.atDay(7), "48.75", false, "Essen", "Beispielsupermarkt");
+            bisHeute(GIROKONTO, monat.atDay(12), "64.30", false, "Essen", "Beispielmarkt");
+            bisHeute(GIROKONTO, monat.atDay(18), "23.85", false, "Essen", "Beispielbäckerei");
+            bisHeute(GIROKONTO, monat.atDay(25), "41.60", false, "Essen", "Beispielsupermarkt");
         }
+        buchung(GIROKONTO, vormonat.atDay(20), "150.00", false, FinanzKategorien.UMBUCHUNG, "Übertrag Beispiel Sparkonto");
+        buchung(SPARKONTO, vormonat.atDay(20), "150.00", true, FinanzKategorien.UMBUCHUNG, "Übertrag Beispiel Sparkonto");
+        java.time.YearMonth start = java.time.YearMonth.from(heute).minusMonths(3);
+        abo(start.atDay(15), "13.99", "Beispielstream Abo", null);
+        abo(start.atDay(16), "10.99", "Beispielmusik Abo", java.time.YearMonth.from(heute).plusMonths(1).atDay(1)); // gekündigt
+        leben.budgetsSetzen(pid, java.util.Map.of("Essen", new BigDecimal("200.00"), "Mobilität", new BigDecimal("50.00"), ABOS,
+                new BigDecimal("30.00")));
+        leben.gehaltAbgleichen(pid);
+    }
+
+    /** Runde 15: Buchungen im laufenden Monat nur bis heute (nichts in der Zukunft). */
+    private void bisHeute(String konto, LocalDate tag, String betrag, boolean einnahme, String kategorie, String text) {
+        if (!tag.isAfter(heute)) {
+            buchung(konto, tag, betrag, einnahme, kategorie, text);
+        }
+    }
+
+    /** Runde 15: die Kategorie der Abos (eine eigene, keine Standard-Kategorie). */
+    public static final String ABOS = "Abos";
+
+    private void abo(LocalDate ab, String betrag, String text, LocalDate laeuftBis) {
+        de.studienplaner.model.FinanzEintrag f = buchung(GIROKONTO, ab, betrag, false, ABOS, text);
+        f.setMonatlich(true);
+        f.setMonatlichBis(laeuftBis);
+        finanzen.save(f);
+    }
+
+    private Long jobNummer(String name) {
+        return jobService.jobsListe(pid).stream().filter(j -> j.name().equals(name)).findFirst().orElseThrow().id();
     }
 
     /**
@@ -448,12 +493,28 @@ public class BeispielProfil {
     /**
      * Runde 13c: Den Lohn-Abgleich ausprobieren. Die letzten drei Café-Einsätze des vorletzten Monats sind gearbeitet, aber noch nicht bezahlt (die
      * zwei älteren Abgeschickt, der jüngste Fertig); am 10. des Vormonats kam eine Einnahme „Job“ vom Café über genau zwei davon (2 × 54 € =
-     * 108 €), noch ohne Job-Profil. Wer ihr das Job-Profil „Beispielcafé“ gibt, bekommt die zwei Abgeschickten vorgeschlagen. Der 10. liegt vor der
-     * neuesten Buchung (12.), damit die Finanzseite wie bisher beim Vormonat öffnet ({@link FinanzMuster#stand}).
+     * 108 €), noch ohne Job-Profil. Wer ihr das Job-Profil „Beispielcafé“ gibt, bekommt die zwei Abgeschickten vorgeschlagen. Die Finanzseite öffnet
+     * beim laufenden Monat; der Eingang steht einen Monat davor (‹).
+     * Runde 15: Der Lohn für die Einsätze drei Monate zurück kam am 10. des Monats danach, ist „Beispielcafé“ zugeordnet und abgeglichen (die
+     * Einsätze sind Erhalten).
      */
     private void lohnAbgleich() {
-        Long cafe = jobService.jobsListe(pid).stream().filter(j -> j.name().equals("Beispielcafé")).findFirst().orElseThrow().id();
+        Long cafe = jobNummer("Beispielcafé");
         java.time.YearMonth vormonat = java.time.YearMonth.from(heute).minusMonths(1);
+        LocalDate bezahlt = vormonat.minusMonths(1).atDay(10);
+        BigDecimal frueher = BigDecimal.ZERO;
+        for (JobService.TerminZeile z : jobService.termineImMonat(pid, vormonat.minusMonths(2), JobFilter.job(cafe))) {
+            if (!z.monatsZeile()) {
+                jobService.statusMitDatenSetzen(z.eintragId(), z.ursprung(), de.studienplaner.model.ArbeitStatus.ERHALTEN,
+                        new StatusDaten(z.datum(), z.datum().plusDays(1), bezahlt));
+                frueher = frueher.add(z.verdienst());
+            }
+        }
+        de.studienplaner.model.FinanzEintrag abgeglichen = buchung(GIROKONTO, bezahlt, frueher.toPlainString(), true, LohnAbgleich.KATEGORIE,
+                CAFE_LOHN_TEXT);
+        abgeglichen.setJobId(cafe);
+        abgeglichen.setLohnAbgeglichen(true);
+        finanzen.save(abgeglichen);
         LocalDate eingang = vormonat.atDay(10);
         List<JobService.TerminZeile> einsaetze = jobService.termineImMonat(pid, vormonat.minusMonths(1), JobFilter.job(cafe)).stream()
                 .filter(z -> !z.monatsZeile()).sorted(java.util.Comparator.comparing(JobService.TerminZeile::datum)).toList();
@@ -471,7 +532,7 @@ public class BeispielProfil {
         buchung(GIROKONTO, eingang, summe.toPlainString(), true, LohnAbgleich.KATEGORIE, CAFE_LOHN_TEXT);
     }
 
-    private void buchung(String konto, LocalDate tag, String betrag, boolean einnahme, String kategorie, String text) {
+    private de.studienplaner.model.FinanzEintrag buchung(String konto, LocalDate tag, String betrag, boolean einnahme, String kategorie, String text) {
         de.studienplaner.model.FinanzEintrag f = new de.studienplaner.model.FinanzEintrag(pid);
         f.setDatum(tag);
         f.setBetrag(new java.math.BigDecimal(betrag));
@@ -479,7 +540,7 @@ public class BeispielProfil {
         f.setRubrik(kategorie);
         f.setNotiz(text);
         f.setKonto(konto);
-        finanzen.save(f);
+        return finanzen.save(f);
     }
 
     private void arbeit() {
