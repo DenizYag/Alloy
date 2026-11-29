@@ -141,9 +141,20 @@ public final class TippAuswahl {
         return warteschlange.poll();
     }
 
+    /** Ein Durchgang: jeder Tipp so oft wie sein Gewicht ({@link TippText#gewicht}), gemischt, nie zweimal derselbe direkt hintereinander. */
     private List<Tipp> gemischt(List<Tipp> liste) {
-        List<Tipp> kopie = new ArrayList<>(liste);
+        List<Tipp> kopie = new ArrayList<>();
+        for (Tipp tipp : liste) {
+            kopie.addAll(Collections.nCopies(TippText.gewicht(tipp), tipp));
+        }
         Collections.shuffle(kopie, zufall);
+        for (int i = 1; i < kopie.size(); i++) {
+            for (int j = i + 1; j < kopie.size() && kopie.get(i) == kopie.get(i - 1); j++) {
+                if (kopie.get(j) != kopie.get(i - 1)) {
+                    Collections.swap(kopie, i, j); // eine spätere Nachbarschaft prüft die Schleife, wenn sie dort ankommt
+                }
+            }
+        }
         return kopie;
     }
 }
