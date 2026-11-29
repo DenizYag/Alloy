@@ -106,6 +106,49 @@ class BeispielProfilOptionenTest {
             geloescht++;
             return fehler;
         }
+
+        final List<Long> geoeffnet = new ArrayList<>();
+
+        @Override
+        public void oeffnen(Long profilId) {
+            geoeffnet.add(profilId);
+        }
+    }
+
+    /** Runde 15: mit Beispielprofil steht „zurücksetzen“ statt „anlegen“; es geht auch im Beispielprofil selbst und öffnet danach das neue. */
+    @Test
+    void zuruecksetzenFragtLegtNeuAnUndOeffnetImBeispielprofilDasNeue() throws Exception {
+        Long id = profil();
+        fx(() -> {
+            Aktion aktion = new Aktion();
+            aktion.vorhanden = Optional.of(id); // das gerade benutzte Profil ist das Beispielprofil
+            StackPane[] huelle = new StackPane[1];
+            OptionenAnsicht ansicht = seite(aktion, id, huelle);
+            assertThat(ansicht.beispielZuruecksetzenFuerTest().isVisible()).isTrue();
+            assertThat(ansicht.beispielAnlegenFuerTest().isVisible()).isFalse();
+            assertThat(SeitenPruefung.pruefe("Optionen mit Zurücksetzen", huelle[0]).gekuerzt()).isEmpty();
+            List<String> fragen = new ArrayList<>();
+            boolean[] antwort = {false};
+            OptionenAnsicht.frage = (titel, text, ja) -> {
+                fragen.add(titel + "|" + ja);
+                return antwort[0];
+            };
+
+            ansicht.beispielZuruecksetzenFuerTest().fire();
+            assertThat(fragen).containsExactly("Beispielprofil zurücksetzen?|Zurücksetzen");
+            assertThat(aktion.angelegt).as("Nein: nichts passiert").isZero();
+
+            antwort[0] = true;
+            ansicht.beispielZuruecksetzenFuerTest().fire();
+            assertThat(aktion.angelegt).isEqualTo(1);
+            assertThat(aktion.geoeffnet).as("das neue Beispielprofil öffnen").containsExactly(id);
+
+            aktion.vorhanden = Optional.of(id + 1000); // ein anderes Profil ist das Beispielprofil: nichts öffnen
+            ansicht.beispielZuruecksetzenFuerTest().fire();
+            assertThat(aktion.angelegt).isEqualTo(2);
+            assertThat(aktion.geoeffnet).hasSize(1);
+            return null;
+        });
     }
 
     private OptionenAnsicht seite(Aktion aktion, Long profilId, StackPane[] huelle) {

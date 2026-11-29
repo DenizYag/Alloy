@@ -1045,10 +1045,10 @@ public class LebenService {
     }
 
     /** P5: was die Finanzseite beim Neuladen braucht, aus EINEM Lesen der Einträge: Farben, Buchungen des Kontos (null = alle) und Kategorien. */
-    /** Runde 13c (P5): dazu die Konten und die Umbuchungs-Vorschläge aus demselben Lesen der Buchungen. */
+    /** Runde 13c (P5): dazu die Konten und die Umbuchungs-Vorschläge aus demselben Lesen der Buchungen; Runde 15: Buchung → Job-Profil. */
     public record Finanzseite(Map<String, Integer> kategorieFarben, List<LebenRechnung.Buchung> buchungen, List<String> kategorien,
                               java.time.YearMonth monat, List<BudgetRechnung.Stand> budgets, List<String> konten,
-                              List<Umbuchungen.Paar> umbuchungen) { }
+                              List<Umbuchungen.Paar> umbuchungen, Map<Long, Long> jobJeBuchung) { }
 
     /**
      * Dazu der Stand der Budgets im Monat (über alle Konten). {@code monat} null = der Monat der neuesten Buchung, höchstens heute
@@ -1060,7 +1060,8 @@ public class LebenService {
         java.time.YearMonth m = monat != null ? monat : java.time.YearMonth.from(FinanzMuster.stand(buchungen(alle, null), heute()));
         return new Finanzseite(kategorieFarben(alle), buchungen(alle, konto), kategorien(alle), m,
                 budgetStand(alle, einstellungen.datenAlle(profilId, BUDGET), m), konten(alle),
-                offenePaare(profilId, alle).stream().filter(p -> !p.sicher()).toList());
+                offenePaare(profilId, alle).stream().filter(p -> !p.sicher()).toList(),
+                alle.stream().filter(f -> f.getJobId() != null).collect(java.util.stream.Collectors.toMap(FinanzEintrag::getId, FinanzEintrag::getJobId)));
     }
 
     private static LebenRechnung.Buchung buchung(FinanzEintrag f) {

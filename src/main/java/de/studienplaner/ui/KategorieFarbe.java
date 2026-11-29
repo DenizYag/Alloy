@@ -28,7 +28,8 @@ final class KategorieFarbe {
     static void setzen(Node n, String kategorie) {
         n.getStyleClass().removeIf(c -> c.startsWith(PRAEFIX));
         if (kategorie != null && !kategorie.isBlank()) {
-            n.getStyleClass().add(PRAEFIX + FinanzKategorien.farbe(farben, kategorie));
+            // Runde 15: „Job ›“, „Job › Name“ und „Job (ohne Profil)“ tragen die Farbe von „Job“
+            n.getStyleClass().add(PRAEFIX + FinanzKategorien.farbe(farben, de.studienplaner.service.JobKategorieAuswahl.kategorie(kategorie)));
         }
     }
 

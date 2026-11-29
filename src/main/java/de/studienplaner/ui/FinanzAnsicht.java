@@ -2,6 +2,8 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.FinanzKategorien;
 import de.studienplaner.service.FinanzMuster;
+import de.studienplaner.service.JobKategorieAuswahl;
+import de.studienplaner.service.JobService;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenRechnung.Buchung;
 import de.studienplaner.service.LebenService;
@@ -75,12 +77,16 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     /** P7: „Läuft bis“ (letzter Monat, optional), nur bei „Monatlich wiederkehrend“ sichtbar. */
     private final DatePicker laeuftBis = new DatePicker();
     private final ComboBox<String> konto = new ComboBox<>();
-    /** Runde 13b: das Job-Profil einer Lohn-Einnahme (nur bei Einnahme, Kategorie „Job“ und sichtbarem Bereich Arbeit). */
-    record JobWahl(Long id, String name) { }
-    private static final JobWahl KEIN_JOB = new JobWahl(null, LohnBudgetText.KEIN_JOB);
-    private final ComboBox<JobWahl> job = new ComboBox<>();
-    private VBox jobFeld;
+    /** Runde 15: „Job ›“ klappt die Job-Profile aus ({@link JobKategorieAuswahl}); nur mit sichtbarem Bereich Arbeit. */
+    private final boolean mitJobs;
+    private final List<JobService.JobName> jobs;
+    private final Map<Long, String> jobNamen;
+    /** Runde 15: Link „Job-Profil anlegen“, wenn es noch keins gibt; null = ohne Link. */
+    private final Runnable zuJobProfilen;
+    /** Runde 15: das im Formular unter „Job ›“ gewählte Job-Profil; null = keins. */
+    private JobService.JobName formJob;
     private Long geladenerJob;
+    private Map<Long, Long> jobJeBuchung = Map.of();
     private final ComboBox<FinanzMuster.Spanne> spanne = new ComboBox<>();
     private final ComboBox<String> filter = new ComboBox<>();
     private final TextField suche = new TextField();
@@ -96,8 +102,16 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private boolean laedt;
 
     FinanzAnsicht(LebenService dienst, Long profilId) {
+        this(dienst, profilId, null);
+    }
+
+    FinanzAnsicht(LebenService dienst, Long profilId, Runnable zuJobProfilen) {
         this.dienst = dienst;
         this.profilId = profilId;
+        this.zuJobProfilen = zuJobProfilen;
+        mitJobs = de.studienplaner.service.AppBereiche.sichtbar(de.studienplaner.service.Navigationsziel.ARBEIT_JOBPROFILE);
+        jobs = mitJobs ? dienst.jobProfile(profilId) : List.of();
+        jobNamen = jobs.stream().collect(java.util.stream.Collectors.toMap(JobService.JobName::id, JobService.JobName::name));
         // alte Kontoauszüge: die Seite öffnet beim Monat der neuesten Buchung (monat null: das erste neuLaden holt ihn aus finanzseite)
         setPadding(new Insets(15));
         konto.setOnAction(e -> {
@@ -156,21 +170,31 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         kategorie.setMaxWidth(Double.MAX_VALUE);
         kategorie.getEditor().textProperty().addListener((o, a, n) -> pruefen());
         KategorieFarbe.auswahl(kategorie, null);
-        kategorie.getEditor().textProperty().addListener((o, a, n) -> KategorieFarbe.setzen(kategorie, n));
+        // Runde 15: nach dem Hörer von auswahl, damit ein Profilname die Farbe von „Job“ bekommt
+        kategorie.valueProperty().addListener((o, a, n) -> KategorieFarbe.setzen(kategorie, formKategorie(n)));
+        kategorie.getEditor().textProperty().addListener((o, a, n) -> KategorieFarbe.setzen(kategorie, formKategorie(n)));
+        kategorie.valueProperty().addListener((o, a, n) -> {
+            if (!laedt && JobKategorieAuswahl.zeigtProfile(n, mitJobs)) {
+                javafx.application.Platform.runLater(() -> {
+                    if (kategorie.getScene() != null) {
+                        formJobMenue().show(kategorie, javafx.geometry.Side.BOTTOM, 0, 0);
+                    }
+                });
+            }
+        });
         Formularbausteine.optional(notiz, "Wer hat bezahlt oder bekommen, wofür; danach erkennt die App wiederkehrende Zahlungen und die Kategorie.");
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::leeren, null, "", null);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
         auszuege.setMinHeight(0);
         KalenderFormular.datumFeldEinrichten(laeuftBis);
         Formularbausteine.optional(laeuftBis, "Letzter Monat, in dem die Zahlung noch kommt (z. B. Abo gekündigt). Leer: ohne Ende.");
-        jobFeldEinrichten();
         VBox bisFeld = KalenderFormular.feld("Läuft bis", laeuftBis);
         bisFeld.visibleProperty().bind(monatlich.selectedProperty());
         bisFeld.managedProperty().bind(monatlich.selectedProperty());
         VonBisFelder.datumsPaar(datum, laeuftBis, "Datum", "Läuft bis", monatlich::isSelected);
         VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), new HBox(4, ausgabe, einnahme), KalenderFormular.feld("Datum", datum),
                 KalenderFormular.feld("Betrag (€)", betrag), KalenderFormular.feld("Empfänger und Zweck", notiz),
-                KalenderFormular.feld("Kategorie", kategorie), jobFeld, monatlich, bisFeld, knoepfe, Formularbausteine.abschnittskopf("Zuletzt importierte Auszüge"),
+                KalenderFormular.feld("Kategorie", kategorie), monatlich, bisFeld, knoepfe, Formularbausteine.abschnittskopf("Zuletzt importierte Auszüge"),
                 auszuege);
         box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         box.setMinWidth(LebenBausteine.RECHTS_BREITE);
@@ -178,47 +202,30 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         return box;
     }
 
-    private void jobFeldEinrichten() {
-        job.getItems().add(KEIN_JOB);
-        dienst.jobProfile(profilId).forEach(j -> job.getItems().add(new JobWahl(j.id(), j.name())));
-        job.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(JobWahl w) {
-                return w == null ? "" : w.name();
-            }
-
-            @Override
-            public JobWahl fromString(String t) {
-                return null;
-            }
-        });
-        job.setValue(KEIN_JOB);
-        job.setMaxWidth(Double.MAX_VALUE);
-        job.setTooltip(TooltipFabrik.neu(LohnBudgetText.JOB_PROFIL_TIPP));
-        jobFeld = KalenderFormular.feld(LohnBudgetText.JOB_PROFIL, job);
-        kategorie.getEditor().textProperty().addListener((o, a, n) -> jobFeldAktualisieren());
-        kategorie.valueProperty().addListener((o, a, n) -> jobFeldAktualisieren());
-        // Runde 13c: „Job“ aus der Liste gewählt: gleich die Auswahl des Job-Profils öffnen (nur nach einer Wahl des Nutzers, nie beim Laden)
-        kategorie.setOnHidden(e -> {
-            if (jobFeld.isVisible() && job.getValue() == KEIN_JOB && job.getScene() != null) {
-                javafx.application.Platform.runLater(job::show);
-            }
-        });
-        einnahme.selectedProperty().addListener((o, a, n) -> jobFeldAktualisieren());
-        monatlich.selectedProperty().addListener((o, a, n) -> jobFeldAktualisieren());
-        jobFeldAktualisieren();
-    }
-
-    /** Querverbindung zur Arbeit nur, wenn der Bereich sichtbar ist und es Job-Profile gibt. */
+    /** Lohn und Gehalt: nur mit Arbeit und mindestens einem Job-Profil. */
     private boolean arbeitSichtbar() {
-        return de.studienplaner.service.AppBereiche.sichtbar(de.studienplaner.service.Navigationsziel.ARBEIT_EINSAETZE) && job.getItems().size() > 1;
+        return mitJobs && !jobs.isEmpty();
     }
 
-    private void jobFeldAktualisieren() {
-        String k = kategorie.getEditor().getText() == null || kategorie.getEditor().getText().isBlank() ? kategorie.getValue()
-                : kategorie.getEditor().getText();
-        Formularbausteine.sichtbar(jobFeld, arbeitSichtbar() && einnahme.isSelected() && !monatlich.isSelected() && k != null
-                && LohnAbgleich.KATEGORIE.equalsIgnoreCase(k.strip()));
+    /** Runde 15: die Kategorie hinter dem Text im Formular (der Name des gewählten Job-Profils und „Job (ohne Profil)“ sind „Job“). */
+    private String formKategorie(String text) {
+        if (text == null) {
+            return null;
+        }
+        return formJob != null && text.strip().equals(formJob.name()) ? LohnAbgleich.KATEGORIE : JobKategorieAuswahl.kategorie(text.strip());
+    }
+
+    /** Runde 15: Profil unter „Job ›“ im Formular gewählt: Kategorie „Job“ mit diesem Profil (der Text zeigt den Namen). */
+    private void formJobSetzen(Long jobId) {
+        formJob = jobs.stream().filter(j -> j.id().equals(jobId)).findFirst().orElse(null);
+        if (formJob != null) {
+            kategorie.setValue(formJob.name());
+            kategorie.getEditor().setText(formJob.name());
+        }
+    }
+
+    private javafx.scene.control.ContextMenu formJobMenue() {
+        return jobMenue(einnahme.isSelected() && !monatlich.isSelected(), this::formJobSetzen);
     }
 
     /** Zeitraum, Kategorie-Filter und Suche über der Liste. */
@@ -391,14 +398,20 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             wahl.setOnAction(e -> {
                 Buchung b = getTableRow() == null ? null : getTableRow().getItem();
                 String neu = wahl.getValue();
-                if (laedt || b == null || neu == null || neu.isBlank() || neu.strip().equals(b.rubrik())) {
+                if (laedt || b == null || neu == null || neu.isBlank() || neu.strip().equals(anzeige(b))) {
+                    return;
+                }
+                // Runde 15: „Job ›“ (oder „Job“ eingetippt) setzt nichts, sondern klappt die Job-Profile aus
+                if (JobKategorieAuswahl.zeigtProfile(neu, mitJobs)) {
+                    javafx.application.Platform.runLater(() -> {
+                        zeigen(b);
+                        if (wahl.getScene() != null) {
+                            jobMenue(b).show(wahl, javafx.geometry.Side.BOTTOM, 0, 0);
+                        }
+                    });
                     return;
                 }
                 kategorieSetzen(b, neu.strip());
-                // Runde 13c: Einnahme wird „Job“: gleich an der Zelle das Job-Profil wählen
-                if (b.einnahme() && !b.monatlich() && LohnAbgleich.KATEGORIE.equalsIgnoreCase(neu.strip()) && arbeitSichtbar()) {
-                    jobMenue(b.id()).show(wahl, javafx.geometry.Side.BOTTOM, 0, 0);
-                }
             });
         }
 
@@ -409,15 +422,30 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
                 setGraphic(null);
                 return;
             }
-            boolean vorher = laedt;
-            laedt = true;
-            wahl.getItems().setAll(kategorien);
-            wahl.setValue(rubrik);
-            KategorieFarbe.setzen(wahl, rubrik);
-            laedt = vorher;
+            Buchung b = getTableRow() == null ? null : getTableRow().getItem();
+            if (b == null) {
+                setGraphic(null);
+                return;
+            }
+            zeigen(b);
             setText(null);
             setGraphic(wahl);
         }
+
+        /** Runde 15: Job-Buchungen zeigen den Namen des Job-Profils (Chip in der Farbe von „Job“). */
+        private void zeigen(Buchung b) {
+            boolean vorher = laedt;
+            laedt = true;
+            wahl.getItems().setAll(JobKategorieAuswahl.eintraege(kategorien, mitJobs));
+            wahl.setValue(anzeige(b));
+            KategorieFarbe.setzen(wahl, b.rubrik());
+            laedt = vorher;
+        }
+    }
+
+    /** Runde 15: der Kategorie-Text einer Buchung ({@link JobKategorieAuswahl#anzeige}). */
+    private String anzeige(Buchung b) {
+        return JobKategorieAuswahl.anzeige(b.rubrik(), jobJeBuchung.get(b.id()), jobNamen, mitJobs);
     }
 
     /** Setzt die Kategorie und meldet, wie viele weitere Buchungen dazukamen. */
@@ -434,19 +462,37 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         javafx.application.Platform.runLater(this::neuLaden); // nicht mitten im Ereignis der Zelle neu aufbauen
     }
 
-    /** Runde 13c: die Job-Profile als kleine Auswahl an der Zelle; eine Wahl ordnet zu und gleicht ab (Gehalt still, Lohn mit Dialog bei offenen Posten). */
-    javafx.scene.control.ContextMenu jobMenue(Long buchungId) {
+    /**
+     * Runde 15: die Untereinträge von „Job ›“ an der Zelle; eine Wahl setzt Kategorie „Job“ mit dem Profil und gleicht ab (Gehalt still, Lohn mit
+     * Dialog bei offenen Posten).
+     */
+    javafx.scene.control.ContextMenu jobMenue(Buchung b) {
+        return jobMenue(b.einnahme() && !b.monatlich(), jobId -> jobAusZelle(b, jobId));
+    }
+
+    /** Runde 15: je Job-Profil ein Eintrag; ohne Profil „Noch kein Job-Profil“ und der Link zu Arbeit › Job-Profile. */
+    private javafx.scene.control.ContextMenu jobMenue(boolean lohn, java.util.function.Consumer<Long> wahl) {
         javafx.scene.control.ContextMenu menue = new javafx.scene.control.ContextMenu();
-        job.getItems().stream().filter(w -> w.id() != null).forEach(w -> {
-            javafx.scene.control.MenuItem eintrag = new javafx.scene.control.MenuItem(w.name());
-            eintrag.setOnAction(e -> jobAusZelle(buchungId, w.id()));
+        for (JobKategorieAuswahl.Unter u : JobKategorieAuswahl.unter(jobs, lohn)) {
+            javafx.scene.control.MenuItem eintrag = new javafx.scene.control.MenuItem(u.text());
+            eintrag.setDisable(!u.waehlbar());
+            eintrag.setOnAction(e -> wahl.accept(u.jobId()));
             menue.getItems().add(eintrag);
-        });
+        }
+        if (jobs.isEmpty() && zuJobProfilen != null) {
+            javafx.scene.control.MenuItem link = new javafx.scene.control.MenuItem(LohnBudgetText.JOB_PROFILE_OEFFNEN);
+            link.setOnAction(e -> zuJobProfilen.run());
+            menue.getItems().add(link);
+        }
         return menue;
     }
 
-    private void jobAusZelle(Long buchungId, Long jobId) {
+    private void jobAusZelle(Buchung b, Long jobId) {
+        Long buchungId = b.id();
         try {
+            if (!JobKategorieAuswahl.istJob(b.rubrik())) {
+                dienst.kategorieSetzen(profilId, buchungId, LohnAbgleich.KATEGORIE);
+            }
             dienst.jobZuordnen(profilId, buchungId, jobId);
             List<String> gehalt = dienst.gehaltAbgleichen(profilId);
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, LohnBudgetText.ZUGEORDNET + (gehalt.isEmpty() ? "" : " " + String.join(" ", gehalt)));
@@ -488,9 +534,13 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
 
     /** Eingetippte oder gewählte Kategorie; leer = Vorschlag der App aus Empfänger und Zweck (gelernt, Regel, sonst „Sonstiges“). */
     private String kategorieText() {
+        String wert = kategorieEingabe();
+        return wert == null || wert.isBlank() ? dienst.kategorieVorschlag(profilId, notiz.getText()) : formKategorie(wert);
+    }
+
+    private String kategorieEingabe() {
         String t = kategorie.getEditor().getText();
-        String wert = t == null || t.isBlank() ? kategorie.getValue() : t;
-        return wert == null || wert.isBlank() ? dienst.kategorieVorschlag(profilId, notiz.getText()) : wert;
+        return t == null || t.isBlank() ? kategorie.getValue() : t;
     }
 
     private void pruefen() {
@@ -498,7 +548,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         String fehler = betrag.getText() == null || betrag.getText().isBlank() ? "Gib den Betrag ein."
                 : w == null ? "Das ist kein Betrag."
                 : w.signum() <= 0 ? "Der Betrag muss über 0 liegen."
-                : w.stripTrailingZeros().scale() > 2 ? "Beträge haben höchstens zwei Nachkommastellen." : null;
+                : w.stripTrailingZeros().scale() > 2 ? "Beträge haben höchstens zwei Nachkommastellen."
+                : JobKategorieAuswahl.zeigtProfile(kategorieEingabe(), mitJobs) ? LohnBudgetText.JOB_PROFIL_WAEHLEN : null;
         FehlerZelle.setzen(betrag, betrag.getText() == null || betrag.getText().isBlank() || fehler == null ? null : fehler);
         speichern.setFehler(fehler);
     }
@@ -514,9 +565,11 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         try {
             id = dienst.buchungSpeichern(profilId, bearbeitet, datum.getValue(), wert(), einnahme.isSelected(), kategorieText(), notiz.getText(),
                     monatlich.isSelected(), kontoGewaehlt(), VonBisFelder.datum(laeuftBis));
-            // Runde 13b: Job-Profil nur, wenn das Feld zu sehen ist und sich die Wahl geändert hat (sonst bleibt ein gelerntes)
-            Long gewaehlt = job.getValue() == null ? null : job.getValue().id();
-            if (jobFeld.isVisible() && !java.util.Objects.equals(gewaehlt, geladenerJob)) {
+            // Runde 15: Job-Profil aus „Job ›“, nur wenn sich die Wahl geändert hat (sonst bleibt ein gelerntes); nur Lohn kann eins haben
+            String eingabe = kategorieEingabe();
+            Long gewaehlt = formJob != null && eingabe != null && eingabe.strip().equals(formJob.name()) && einnahme.isSelected()
+                    && !monatlich.isSelected() ? formJob.id() : null;
+            if (mitJobs && !java.util.Objects.equals(gewaehlt, geladenerJob)) {
                 dienst.jobZuordnen(profilId, id, gewaehlt);
             }
             if (arbeitSichtbar()) {
@@ -545,7 +598,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         monatlich.setSelected(false);
         KalenderFormular.datumSetzen(laeuftBis, null);
         geladenerJob = null;
-        job.setValue(KEIN_JOB);
+        formJob = null;
         ausgabe.setSelected(true);
         datum.setValue(dienst.heute());
         ausgang = stand();
@@ -557,14 +610,18 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             bearbeitet = echt.id();
             datum.setValue(echt.datum());
             betrag.setText(echt.betrag().toPlainString().replace('.', ','));
-            kategorie.setValue(echt.rubrik());
-            kategorie.getEditor().setText(echt.rubrik());
+            // Runde 15: Job-Buchungen zeigen den Namen des Job-Profils (oder „Job (ohne Profil)“)
+            geladenerJob = jobJeBuchung.get(echt.id());
+            formJob = jobs.stream().filter(j -> j.id().equals(geladenerJob)).findFirst().orElse(null);
+            String text = anzeige(echt);
+            laedt = true;
+            kategorie.setValue(text);
+            kategorie.getEditor().setText(text);
+            laedt = false;
             notiz.setText(echt.notiz() == null ? "" : echt.notiz());
             monatlich.setSelected(echt.monatlich());
             KalenderFormular.datumSetzen(laeuftBis, echt.monatlichBis());
             (echt.einnahme() ? einnahme : ausgabe).setSelected(true);
-            geladenerJob = dienst.jobVon(profilId, echt.id());
-            job.setValue(job.getItems().stream().filter(w -> java.util.Objects.equals(w.id(), geladenerJob)).findFirst().orElse(KEIN_JOB));
             ausgang = stand();
         });
     }
@@ -584,8 +641,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private String stand() {
         String k = kategorie.getEditor().getText() == null ? "" : kategorie.getEditor().getText();
         return datum.getValue() + "|" + betrag.getText() + "|" + k + "|" + notiz.getText() + "|" + monatlich.isSelected() + "|" + einnahme.isSelected()
-                + "|" + (monatlich.isSelected() ? laeuftBis.getEditor().getText() : "")
-                + "|" + (jobFeld != null && jobFeld.isVisible() && job.getValue() != null ? job.getValue().id() : "");
+                + "|" + (monatlich.isSelected() ? laeuftBis.getEditor().getText() : "");
     }
 
     boolean hatAenderungen() {
@@ -716,14 +772,16 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         laedt = true;
         kontenSetzen(seite.konten());
         kategorien = seite.kategorien();
-        if (!kategorie.getItems().equals(kategorien)) {
+        jobJeBuchung = seite.jobJeBuchung();
+        List<String> eintraege = JobKategorieAuswahl.eintraege(kategorien, mitJobs);
+        if (!kategorie.getItems().equals(eintraege)) {
             String text = kategorie.getEditor().getText();
-            kategorie.getItems().setAll(kategorien);
+            kategorie.getItems().setAll(eintraege);
             kategorie.getEditor().setText(text);
         }
         List<String> filterListe = new ArrayList<>();
         filterListe.add(ALLE_KATEGORIEN);
-        filterListe.addAll(kategorien);
+        filterListe.addAll(JobKategorieAuswahl.filter(kategorien, jobs, mitJobs));
         String gefiltert = filter.getValue() != null && filterListe.contains(filter.getValue()) ? filter.getValue() : ALLE_KATEGORIEN;
         filter.getItems().setAll(filterListe);
         filter.setValue(gefiltert);
@@ -771,7 +829,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
 
         String f = ALLE_KATEGORIEN.equals(filter.getValue()) ? null : filter.getValue();
         String q = suche.getText() == null ? "" : suche.getText().strip().toLowerCase(Locale.GERMAN);
-        List<Buchung> zeigen = m.buchungen().stream().filter(b -> f == null || f.equals(b.rubrik()))
+        List<Buchung> zeigen = m.buchungen().stream().filter(b -> JobKategorieAuswahl.passt(f, b.rubrik(), jobJeBuchung.get(b.id()), jobNamen))
                 .filter(b -> q.isEmpty() || text(b).toLowerCase(Locale.GERMAN).contains(q) || b.rubrik().toLowerCase(Locale.GERMAN).contains(q))
                 .sorted(java.util.Comparator.comparing(Buchung::datum)).toList();
         tabelle.setItems(FXCollections.observableArrayList(zeigen));
@@ -826,12 +884,12 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         return bearbeitet;
     }
 
-    ComboBox<JobWahl> jobFuerTest() {
-        return job;
+    javafx.scene.control.ContextMenu formJobMenueFuerTest() {
+        return formJobMenue();
     }
 
-    VBox jobFeldFuerTest() {
-        return jobFeld;
+    ComboBox<String> filterFuerTest() {
+        return filter;
     }
 
     ToggleButton einnahmeFuerTest() {

@@ -216,7 +216,12 @@ final class OptionenAnsicht extends VBox {
         beispielAnlegen.setOnAction(event -> beispielAnlegen());
         beispielLoeschen.setTooltip(TooltipFabrik.geteilt(BeispielProfilText.LOESCHEN_TIPP));
         beispielLoeschen.setOnAction(event -> beispielLoeschen());
-        HBox kopf = new HBox(10, Formularbausteine.ueberschrift(OptionenText.SEITE), abstand, beispielAnlegen, beispielLoeschen, zuruecksetzen);
+        // Runde 15: Gibt es das Beispielprofil schon, steht an der Stelle von „anlegen“ „zurücksetzen“ (geht auch im Beispielprofil selbst)
+        beispielZuruecksetzen.setTooltip(TooltipFabrik.geteilt(BeispielProfilText.ZURUECKSETZEN_TIPP));
+        beispielZuruecksetzen.setOnAction(event -> beispielZuruecksetzen());
+        Formularbausteine.sichtbar(beispielZuruecksetzen, false);
+        HBox kopf = new HBox(10, Formularbausteine.ueberschrift(OptionenText.SEITE), abstand, beispielAnlegen, beispielZuruecksetzen, beispielLoeschen,
+                zuruecksetzen);
         kopf.setAlignment(Pos.CENTER_LEFT);
         getChildren().add(kopf);
 
@@ -314,6 +319,10 @@ final class OptionenAnsicht extends VBox {
         java.util.Optional<String> anlegen();
 
         java.util.Optional<String> loeschen();
+
+        /** Runde 15: öffnet das Profil mit dieser Nummer (nach dem Zurücksetzen des gerade benutzten Beispielprofils). */
+        default void oeffnen(Long profilId) {
+        }
     }
 
     /** Die Rückfrage (Titel, Text, Ja-Knopf); Tests ersetzen sie. */
@@ -326,6 +335,7 @@ final class OptionenAnsicht extends VBox {
 
     private final Button beispielAnlegen = new Button(BeispielProfilText.ANLEGEN);
     private final Button beispielLoeschen = new Button(BeispielProfilText.LOESCHEN);
+    private final Button beispielZuruecksetzen = new Button(BeispielProfilText.ZURUECKSETZEN);
     private BeispielAktion beispiel;
 
     void beispielSetzen(BeispielAktion beispiel) {
@@ -336,6 +346,14 @@ final class OptionenAnsicht extends VBox {
     void beispielSetzen(BeispielAktion beispiel, Runnable nachAenderung) {
         this.beispiel = beispiel;
         this.beispielGeaendert = nachAenderung;
+        beispielKnoepfeZeigen();
+    }
+
+    /** Runde 15: ohne Beispielprofil „anlegen“, mit „zurücksetzen“. */
+    private void beispielKnoepfeZeigen() {
+        boolean da = beispiel != null && beispiel.vorhanden().isPresent();
+        Formularbausteine.sichtbar(beispielAnlegen, !da);
+        Formularbausteine.sichtbar(beispielZuruecksetzen, da);
     }
 
     private Runnable beispielGeaendert = () -> { };
@@ -346,6 +364,10 @@ final class OptionenAnsicht extends VBox {
 
     Button beispielLoeschenFuerTest() {
         return beispielLoeschen;
+    }
+
+    Button beispielZuruecksetzenFuerTest() {
+        return beispielZuruecksetzen;
     }
 
     /** Das Beispielprofil darf nie gelöscht oder ersetzt werden, solange man es gerade benutzt (diese Seite gehört zu ihm). */
@@ -372,8 +394,37 @@ final class OptionenAnsicht extends VBox {
             FehlerKonzept.amKnopf(fehler.get(), beispielAnlegen);
         } else {
             beispielGeaendert.run();
+            beispielKnoepfeZeigen();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, BeispielProfilText.ANGELEGT);
         }
+    }
+
+    /**
+     * Runde 15: löscht nur das Beispielprofil und legt es neu an (derselbe Weg wie „anlegen“, mit Sicherung vorher); andere Profile bleiben.
+     * War es das gerade benutzte Profil, öffnet danach das neue.
+     */
+    private void beispielZuruecksetzen() {
+        if (beispiel == null) {
+            return;
+        }
+        java.util.Optional<Long> alt = beispiel.vorhanden();
+        if (alt.isEmpty()) {
+            FehlerKonzept.amKnopf(BeispielProfilText.KEIN_BEISPIEL, beispielZuruecksetzen);
+            return;
+        }
+        if (!frage.stellen(BeispielProfilText.ZURUECKSETZEN_TITEL, BeispielProfilText.ZURUECKSETZEN_FRAGE, BeispielProfilText.ZURUECKSETZEN_JA)) {
+            return;
+        }
+        java.util.Optional<String> fehler = beispiel.anlegen();
+        if (fehler.isPresent()) {
+            FehlerKonzept.amKnopf(fehler.get(), beispielZuruecksetzen);
+            return;
+        }
+        beispielGeaendert.run();
+        if (alt.get().equals(profilId)) {
+            beispiel.vorhanden().ifPresent(beispiel::oeffnen);
+        }
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, BeispielProfilText.ZURUECKGESETZT);
     }
 
     private void beispielLoeschen() {
@@ -392,6 +443,7 @@ final class OptionenAnsicht extends VBox {
             FehlerKonzept.amKnopf(fehler.get(), beispielLoeschen);
         } else {
             beispielGeaendert.run();
+            beispielKnoepfeZeigen();
             Statusband.zeigen(MeldungBox.Typ.ERFOLG, BeispielProfilText.GELOESCHT);
         }
     }

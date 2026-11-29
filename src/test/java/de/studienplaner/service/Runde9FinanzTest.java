@@ -164,10 +164,44 @@ class Runde9FinanzTest {
         assertThat(alle).anyMatch(b -> FinanzKategorien.UMBUCHUNG.equals(b.rubrik())).anyMatch(b -> FinanzKategorien.SPAREN.equals(b.rubrik()));
         LebenRechnung.Monat m = LebenRechnung.monat(alle, java.time.YearMonth.of(2026, 10));
         assertThat(m.einnahmen()).as("Gehalt und (Runde 13c) 108 € Lohn vom Café").isEqualByComparingTo("1308");
-        assertThat(m.ausgaben()).as("Miete und Essen, ohne Umbuchung und Sparen").isEqualByComparingTo("584.30");
+        // Runde 15: Miete 520, Essen 178,50, Deutschlandticket 58, zwei Abos 24,98; ohne Umbuchung (auch aufs Sparkonto) und Sparen
+        assertThat(m.ausgaben()).as("Miete, Essen, Mobilität und Abos, ohne Umbuchung und Sparen").isEqualByComparingTo("781.48");
         assertThat(dienst.umbuchungVorschlaege(p)).isEmpty();
+        // Runde 15: Sparkonto, ein Abo mit „Läuft bis“, Mobilität über dem Budget, ein Café-Lohn zugeordnet und abgeglichen, einer offen
+        assertThat(dienst.kontoIbanTeile(p)).containsKey(BeispielProfil.SPARKONTO);
+        assertThat(alle).anyMatch(b -> b.monatlich() && b.monatlichBis() != null);
+        assertThat(dienst.budgetStand(p, java.time.YearMonth.of(2026, 10))).filteredOn(s -> s.stufe() == BudgetRechnung.Stufe.UEBER)
+                .extracting(BudgetRechnung.Stand::kategorie).containsExactly("Mobilität");
+        List<LebenRechnung.Buchung> cafe = alle.stream().filter(b -> BeispielProfil.CAFE_LOHN_TEXT.equals(b.notiz())).toList();
+        assertThat(cafe).hasSize(2);
+        assertThat(cafe).filteredOn(b -> dienst.jobVon(p, b.id()) != null).hasSize(1);
         // 6e: gezeichnetes Profilbild und passende Stammdaten
         assertThat(dienst.stammdaten(p).beschaeftigung()).isEqualTo(Stammdaten.Beschaeftigung.WERKSTUDENT);
+    }
+
+    @Autowired
+    private StudiengangService studiengangService;
+
+    /** Runde 15: „Beispielprofil zurücksetzen“ (neu anlegen mit Finanzen) löscht nur das Beispielprofil; ein zweites Profil bleibt unverändert. */
+    @Test
+    void beispielprofilZuruecksetzenLaesstEinZweitesProfilUnveraendert() {
+        Long anderes = studiengangService.profilAnlegen("Beispielfach Eigen", de.studienplaner.model.Abschluss.BACHELOR, 2, 180, 6, 0, 4,
+                de.studienplaner.model.Semesterlage.WINTER).getId();
+        dienst.buchungSpeichern(anderes, null, java.time.LocalDate.of(2026, 10, 3), new java.math.BigDecimal("12.50"), false, "Essen",
+                "Beispielladen", false);
+        List<LebenRechnung.Buchung> vorher = dienst.buchungen(anderes);
+        java.util.Map<String, java.math.BigDecimal> budgetsVorher = dienst.budgets(anderes);
+
+        Long alt = beispiel.anlegenMitFinanzen().profilId();
+        Long neu = beispiel.anlegenMitFinanzen().profilId();
+
+        assertThat(neu).isNotEqualTo(alt);
+        assertThat(beispiel.vorhandenes()).contains(neu);
+        assertThat(studiengangService.alleProfile()).extracting(de.studienplaner.model.Studiengang::getId).contains(anderes, neu)
+                .doesNotContain(alt);
+        assertThat(dienst.buchungen(anderes)).isEqualTo(vorher);
+        assertThat(dienst.budgets(anderes)).isEqualTo(budgetsVorher);
+        assertThat(dienst.buchungen(alt)).isEmpty();
     }
 
     private Stammdaten steuerFall(Double einbehalten) {

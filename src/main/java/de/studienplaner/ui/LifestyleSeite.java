@@ -62,7 +62,8 @@ final class LifestyleSeite {
                 start(unten, s.oben() == 2), tipps, true);
         leben.finanzenGeoeffnet(profilId); // Runde 10 (1.3): Altbestand einmal abgleichen, bevor Zahlen gezeigt werden
         List<ReiterSeite.Reiter> finanzReiter = new java.util.ArrayList<>(List.of(
-                new ReiterSeite.Reiter("Einnahmen und Ausgaben", Navigationsziel.FINANZEN, () -> new FinanzAnsicht(leben, profilId)),
+                new ReiterSeite.Reiter("Einnahmen und Ausgaben", Navigationsziel.FINANZEN, () -> new FinanzAnsicht(leben, profilId,
+                        () -> geheZu.accept(Navigationsziel.ARBEIT_JOBPROFILE))),
                 new ReiterSeite.Reiter("Auswertung", Navigationsziel.FINANZEN, () -> new FinanzAuswertung(leben, profilId)),
                 new ReiterSeite.Reiter("Steuern", Navigationsziel.FINANZEN, () -> new FinanzSteuern(leben, profilId)), // Runde 8
                 new ReiterSeite.Reiter("Kredite", Navigationsziel.FINANZEN, () -> new FinanzPrognoseAnsicht(leben, profilId, true)),
