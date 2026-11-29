@@ -372,6 +372,9 @@ class FortschrittLiveTest {
                 Bounds boxB = a.box.localToScene(a.box.getBoundsInLocal());
                 assertThat(boxB.getMaxY()).isLessThanOrEqualTo(820);
                 assertThat(knopf.getStyle()).as("kein setStyle").isEmpty();
+                javafx.scene.Node liste = a.karte.lookup(".tagesbox-bildlauf");
+                assertThat(knopfB.getMinY() - liste.localToScene(liste.getBoundsInLocal()).getMaxY())
+                        .as("Runde 15: mindestens 8 px Luft über „Überfälliges nachholen“").isGreaterThanOrEqualTo(8);
 
                 // Runde 13 (P4): nur noch der Knopf öffnet die Vorschau (der Link in der Box ist weg).
                 knopf.fire();

@@ -150,6 +150,7 @@ class TagesBox extends VBox {
         HBox.setHgrow(platz, Priority.ALWAYS);
         unten = new HBox(8, platz, oeffnen);
         unten.setAlignment(Pos.CENTER_LEFT);
+        unten.getStyleClass().add("tagesbox-fuss"); // Runde 15: Luft über „Überfälliges nachholen“ (nur CSS)
         if (quellen.ueberfaellig() != null && quellen.nachholenOeffnen() != null) {
             nachholenKnopfAnlegen(quellen.nachholenOeffnen()); // sichtbar je nach der Liste, die anzeigen() holt
         }
