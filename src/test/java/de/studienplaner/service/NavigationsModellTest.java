@@ -16,7 +16,7 @@ class NavigationsModellTest {
         assertThat(NavigationsModell.gruppen()).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG,
                 NavigationsGruppe.ARBEIT, NavigationsGruppe.LEBEN);
         for (NavigationsGruppe gruppe : NavigationsGruppe.values()) {
-            assertThat(gruppe.eintraege()).as(gruppe.getTitel()).isNotEmpty().hasSizeLessThanOrEqualTo(7);
+            assertThat(gruppe.eintraege()).as(gruppe.getTitel()).isNotEmpty().hasSizeLessThanOrEqualTo(8); // Runde 15b: die Übersicht steht mit in der Liste
         }
     }
 
@@ -26,13 +26,13 @@ class NavigationsModellTest {
         // Runde 9 (Anforderung geändert): zuerst die neue Seite „Studiengang“
         // Runde 10 (Anforderung geändert): keine Seite „Studiengang“ mehr, die Zahlen stehen in Stammdaten › Studium
         // Runde 13 (P4): Klausur- und Semester-Planer stehen in der Gruppe „Planung“ (Ein/Aus bleibt bei Studium)
-        assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.MODULBEREICHE,
+        assertThat(NavigationsGruppe.STUDIUM.eintraege()).containsExactly(Navigationsziel.STUDIUM_UEBERSICHT, Navigationsziel.MODULBEREICHE,
                 Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PROGNOSE);
         // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
-        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.SEMESTERPLANER,
+        assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.PLANUNG_UEBERSICHT, Navigationsziel.KALENDER, Navigationsziel.SEMESTERPLANER,
                 Navigationsziel.PLANER, Navigationsziel.LERNPLANER, Navigationsziel.NOTIZEN, Navigationsziel.LERN_TIMER, Navigationsziel.ZIELE);
-        assertThat(NavigationsGruppe.ARBEIT.eintraege()).containsExactly(Navigationsziel.ARBEIT_EINSAETZE,
-                Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO, Navigationsziel.BEWERBUNGEN, Navigationsziel.LEBENSLAUF);
+        assertThat(NavigationsGruppe.ARBEIT.eintraege()).containsExactly(Navigationsziel.ARBEIT_UEBERSICHT, Navigationsziel.ARBEIT_EINSAETZE,
+                Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO, Navigationsziel.BEWERBUNGEN); // Runde 15b: Übersicht zuerst, kein Lebenslauf
         assertThat(NavigationsGruppe.values().stream().map(NavigationsGruppe::getTitel))
                 .containsExactly("Studium", "Planung", "Arbeit", "Lifestyle"); // Block G, H; „Leben“ heißt seit 17.11.2026 Lifestyle
     }

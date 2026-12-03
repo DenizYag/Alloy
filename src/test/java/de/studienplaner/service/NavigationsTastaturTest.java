@@ -81,8 +81,9 @@ class NavigationsTastaturTest {
         // Block E: Planung hat Kalender (0) und Lern-Planer (1)
         // Runde 13 (P4): Planung hat jetzt Kalender (0), Semester-Planer (1), Klausur-Planer (2), Lern-Planer (3); der Umlauf bleibt gleich
         assertThat(taste(Taste.RUNTER, liste(1, 0)).zustand()).isEqualTo(liste(1, 1));
-        assertThat(taste(Taste.RUNTER, liste(1, 3)).zustand()).isEqualTo(liste(1, 0));
-        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 3));
+        // Runde 15b: Übersicht (0) steht vorn, der Lern-Planer ist jetzt Index 4
+        assertThat(taste(Taste.RUNTER, liste(1, 4)).zustand()).isEqualTo(liste(1, 0));
+        assertThat(taste(Taste.HOCH, liste(1, 0)).zustand()).isEqualTo(liste(1, 4));
         assertThat(taste(Taste.HOCH, liste(0, 2)).zustand()).isEqualTo(liste(0, 1));
     }
 
@@ -93,20 +94,21 @@ class NavigationsTastaturTest {
         // Runde 10 (Anforderung geändert): „Studiengang“ entfernt, Semester-Planer ist wieder der sechste Eintrag (Index 5).
         // Runde 13 (P4): die beiden Planer stehen in Planung; Studium hat vier Einträge, Prognose ist der letzte (Index 3).
         assertThat(taste(Taste.RUNTER, liste(0, 2)).zustand()).isEqualTo(liste(0, 3));
-        assertThat(taste(Taste.RUNTER, liste(0, 3)).zustand()).isEqualTo(liste(0, 0));
-        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 3));
+        // Runde 15b: Übersicht (0) steht vorn, Prognose ist jetzt Index 4
+        assertThat(taste(Taste.RUNTER, liste(0, 4)).zustand()).isEqualTo(liste(0, 0));
+        assertThat(taste(Taste.HOCH, liste(0, 0)).zustand()).isEqualTo(liste(0, 4));
     }
 
     @Test
     void enterUndLeertasteWaehlenDenEintragUndSchliessen() {
         for (Taste t : new Taste[] {Taste.ENTER, Taste.LEERTASTE}) {
-            Ergebnis e = taste(t, liste(1, 0)); // Block E: Kalender steht in Planung an erster Stelle
+            Ergebnis e = taste(t, liste(1, 1)); // Block E: Kalender steht in Planung an erster Stelle (Runde 15b: nach der Übersicht)
             assertThat(e.waehlen()).as(t.name()).isEqualTo(Navigationsziel.KALENDER);
             assertThat(e.zustand()).isEqualTo(leiste(1, false));
         }
         // Die aktuelle Seite wählen: schließt, der Wechsel selbst tut dann nichts (NavigationsModell.wechselt).
         // Runde 10 (Anforderung geändert): „Studiengang“ entfernt, Module steht wieder an Index 1.
-        assertThat(taste(Taste.ENTER, liste(0, 1)).waehlen()).isEqualTo(Navigationsziel.MODULE);
+        assertThat(taste(Taste.ENTER, liste(0, 2)).waehlen()).isEqualTo(Navigationsziel.MODULE); // Runde 15b: nach der Übersicht Index 2
     }
 
     @Test

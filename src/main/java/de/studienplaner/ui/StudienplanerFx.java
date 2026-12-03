@@ -628,12 +628,16 @@ public class StudienplanerFx extends Application {
         });
         nav.registrieren(Navigationsziel.BEWERBUNGEN, () -> zeigeUnterseite(
                 new KarriereAnsicht(spring.getBean(de.studienplaner.service.KarriereService.class), aktuellesProfil.getId()), Navigationsziel.BEWERBUNGEN));
-        nav.registrieren(Navigationsziel.LEBENSLAUF, () -> zeigeUnterseite(
-                new KarriereAnsicht(spring.getBean(de.studienplaner.service.KarriereService.class), aktuellesProfil.getId()), Navigationsziel.LEBENSLAUF));
         nav.registrieren(Navigationsziel.ZIELE, () -> zeigeUnterseite(new ZieleSeite(spring.getBean(de.studienplaner.service.ZieleService.class),
                 aktuellesProfil.getId(), modulService.alleModule(aktuellesProfil.getId()), () -> { }), Navigationsziel.ZIELE));
         nav.registrieren(Navigationsziel.JAHRESRUECKBLICK, () -> zeigeUnterseite(new JahresrueckblickAnsicht(
                 spring.getBean(de.studienplaner.service.JahresrueckblickService.class), aktuellesProfil.getId()), Navigationsziel.JAHRESRUECKBLICK));
+        // Runde 15b: die Bereichs-Übersichten der Gruppen (Lifestyle hat seine eigene: LIFESTYLE)
+        java.util.Map.of(Navigationsziel.STUDIUM_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.STUDIUM,
+                Navigationsziel.PLANUNG_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.PLANUNG,
+                Navigationsziel.ARBEIT_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.ARBEIT).forEach((ziel, gruppe) ->
+                nav.registrieren(ziel, () -> zeigeUnterseite(new BereichsUebersicht(gruppe,
+                        spring.getBean(de.studienplaner.service.MotivationService.class).naechsterSchritt(aktuellesProfil.getId()), nav::geheZu), ziel)));
         nav.registrieren(Navigationsziel.LERN_TIMER, () -> zeigeUnterseite(new LernTimerSeite(timerSteuerung(), this::profilNummer), Navigationsziel.LERN_TIMER));
         // Lifestyle: eine Seite mit Reitern; jedes Thema öffnet sie beim passenden Reiter
         for (Navigationsziel ziel : java.util.List.of(Navigationsziel.LIFESTYLE, Navigationsziel.FITNESS, Navigationsziel.GEWICHT, Navigationsziel.KOERPER,

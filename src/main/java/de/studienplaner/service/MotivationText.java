@@ -21,7 +21,7 @@ public final class MotivationText {
 
     // ---------- Erfolge
 
-    public static final String ERFOLGE = "Erfolge";
+    public static final String ERFOLGE = "Achievements";
 
     public static String erfolgTitel(Erfolge.Erfolg e) {
         int z = e.ziel;
@@ -46,7 +46,7 @@ public final class MotivationText {
             case GUTE_NAECHTE -> z + " Nächte mit 7 Stunden Schlaf";
             case WIEGEN -> z + "-mal gewogen";
             case HAKEN_TAGE -> z + " Tage mit Haken";
-            case GEWOHNHEIT_SERIE -> z + " Tage Gewohnheit in Folge";
+            case GEWOHNHEIT_SERIE -> z + " Tage Habit in Folge";
             case ZIELE_ERREICHT -> z == 1 ? "Erstes Ziel erreicht" : z + " Ziele erreicht";
             case REFLEXION_TAGE -> z + " Tage reflektiert";
             case ERSTE_SCHRITTE -> "Erste Schritte geschafft";
@@ -137,7 +137,7 @@ public final class MotivationText {
     }
 
     public static String levelTooltip(AccountLevel.Stand s) {
-        return "Dein Level wächst mit Erfolgen (Bronze " + Erfolge.Stufe.BRONZE.xp + ", Silber " + Erfolge.Stufe.SILBER.xp + ", Gold "
+        return "Dein Level wächst mit Achievements (Bronze " + Erfolge.Stufe.BRONZE.xp + ", Silber " + Erfolge.Stufe.SILBER.xp + ", Gold "
                 + Erfolge.Stufe.GOLD.xp + ", Diamant " + Erfolge.Stufe.DIAMANT.xp + " XP) und " + AccountLevel.XP_JE_LERNTAG
                 + " XP je Lerntag. Bisher " + zahl(s.xp()) + " XP, noch " + zahl(s.xpFuerNaechstes() - s.xpImLevel()) + " XP bis Level "
                 + (s.level() + 1) + ". Alle " + AccountLevel.LEVEL_JE_AUSSEHEN + " Level ändert sich das Aussehen.";
@@ -163,8 +163,8 @@ public final class MotivationText {
     public static final String FILTER_OFFEN = "Offen";
     public static final String ZURUECK = "‹";
     public static final String WEITER = "›";
-    public static final String LEER_ERREICHT = "Noch kein Erfolg erreicht. Leg los!";
-    public static final String LEER_OFFEN = "Alle Erfolge erreicht. Stark!";
+    public static final String LEER_ERREICHT = "Noch kein Achievement erreicht. Leg los!";
+    public static final String LEER_OFFEN = "Alle Achievements erreicht. Stark!";
 
     public static String seite(int seite, int seiten) {
         return "Seite " + seite + " von " + seiten;
@@ -192,8 +192,8 @@ public final class MotivationText {
 
     /** Die Meldung beim Menü-Aufbau: ein neuer Erfolg mit Namen, mehrere mit Anzahl. */
     public static String neueErfolge(java.util.List<String> titel) {
-        return titel.size() == 1 ? "Neuer Erfolg: " + titel.get(0) + ". Alle Erfolge stehen unter Profil ansehen."
-                : titel.size() + " neue Erfolge. Alle Erfolge stehen unter Profil ansehen.";
+        return titel.size() == 1 ? "Neues Achievement: " + titel.get(0) + ". Alle Achievements stehen unter Profil ansehen."
+                : titel.size() + " neue Achievements. Alle Achievements stehen unter Profil ansehen.";
     }
 
     // ---------- Wochenrückblick
@@ -226,6 +226,7 @@ public final class MotivationText {
     // ---------- Nächster Schritt
 
     public static final String ALLES_ERLEDIGT = "Alles erledigt 🎉";
+    public static final String SCHRITT_TITEL = "Nächster Schritt";
     public static final String SCHRITT_TOOLTIP = "Dein nächster Schritt: das Wichtigste, was gerade offen ist. Klick führt hin.";
 
     public static String ueberfaellig(int anzahl) {

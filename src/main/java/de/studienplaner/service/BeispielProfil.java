@@ -10,6 +10,7 @@ import de.studienplaner.model.Semesterlage;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.model.Versuch;
+import de.studienplaner.model.ZielArt;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.model.Wertung;
 import de.studienplaner.repository.ModulRepository;
@@ -128,6 +129,7 @@ public class BeispielProfil {
     // ---------------------------------------------------------------- Aufbau
 
     private LocalDate heute;
+    private int bestandenZaehler;
     private Long pid;
 
     /**
@@ -151,14 +153,14 @@ public class BeispielProfil {
     private void runde15Daten() {
         Long a = modulNummer("Beispielsysteme");
         Long b = modulNummer("Beispieldatenbanken");
-        sparziel();
+        Long sparplan = sparziel();
         KarriereService k = karriere.getIfAvailable();
         if (k != null) {
             bewerbungen(k);
         }
         ZieleService z = ziele.getIfAvailable();
         if (z != null) {
-            zieleUndGewohnheiten(z, a);
+            zieleUndGewohnheiten(z, a, sparplan);
         }
         KarteikartenService karten = karteikarten.getIfAvailable();
         if (karten != null) {
@@ -181,15 +183,24 @@ public class BeispielProfil {
     }
 
     /** Ein Sparplan mit Zielbetrag und Zieldatum; die Umbuchungen „Sparen“ ab heute zählen zum Fortschritt (der Beginn ist der Tag des Zieldatums). */
-    private void sparziel() {
+    private Long sparziel() {
         LebenService l = leben.getObject();
         Long plan = l.planSpeichern(pid, null, LebenService.SPARPLAN, BeispielProfilText.SPARZIEL, 2400.0, 600.0, 1.5, 150.0);
         l.planZielDatumSetzen(plan, heute.plusMonths(9));
         buchung(GIROKONTO, heute, "150.00", false, FinanzKategorien.SPAREN, "Sparziel Beispielreise");
         buchung(GIROKONTO, heute, "100.00", false, FinanzKategorien.SPAREN, "Sparziel Beispielreise");
+        return plan;
+    }
+
+    /** Ein Tag vor {@code zurueck} Tagen, aber nie vor dem Montag der laufenden Woche (zählt zum Wochenziel). */
+    private LocalDate dieseWoche(int zurueck) {
+        LocalDate montag = heute.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate tag = heute.minusDays(zurueck);
+        return tag.isBefore(montag) ? montag : tag;
     }
 
     private void bewerbungen(KarriereService k) {
+        k.zielSetzen(pid, new KarriereRegeln.Ziel(5, KarriereRegeln.Zeitraum.WOCHE));
         String s = BeispielProfilText.BEWERBUNG_NOTIZ;
         // Merkliste: Frist in 2 Tagen („Nächster Schritt“), eine zweite später
         k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_MERKLISTE, BeispielProfilText.STELLE_WERKSTUDENT, BewerbungStatus.MERKLISTE, null,
@@ -197,24 +208,24 @@ public class BeispielProfil {
         k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_MERKLISTE_SPAETER, BeispielProfilText.STELLE_ASSISTENZ, BewerbungStatus.MERKLISTE,
                 null, null, heute.plusDays(25), null, null, null, null));
         k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_BEWORBEN, BeispielProfilText.STELLE_PRAKTIKUM, BewerbungStatus.BEWORBEN, null,
-                heute.minusDays(9), null, null, null, null, null));
+                dieseWoche(1), null, null, null, null, null));
         k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_GESPRAECH, BeispielProfilText.STELLE_WERKSTUDENT, BewerbungStatus.GESPRAECH, null,
-                heute.minusDays(16), null, heute.plusDays(6), LocalTime.of(14, 30), null, null));
+                dieseWoche(3), null, heute.plusDays(6), LocalTime.of(14, 30), null, null));
         k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_ZUSAGE, BeispielProfilText.STELLE_ASSISTENZ, BewerbungStatus.ZUSAGE, null,
                 heute.minusDays(40), null, null, null, null, null));
         k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_ABSAGE, BeispielProfilText.STELLE_PRAKTIKUM, BewerbungStatus.ABSAGE, null,
                 heute.minusDays(30), null, null, null, null, null));
     }
 
-    private void zieleUndGewohnheiten(ZieleService z, Long modul) {
-        // Gewohnheiten: täglich (Serie läuft seit gestern, Lücken davor), Mo/Mi/Fr, sonntags; je rund zehn Wochen mit Lücken
+    private void zieleUndGewohnheiten(ZieleService z, Long modul, Long sparplan) {
+        // Gewohnheiten: täglich (Serie läuft seit gestern, Lücken davor), Mo/Mi/Fr, dreimal pro Woche (Di/Do/Sa gehakt); je zwölf Wochen mit Lücken
         Set<DayOfWeek> alle = Set.of(DayOfWeek.values());
         Set<DayOfWeek> sport = Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY);
-        Set<DayOfWeek> plan = Set.of(DayOfWeek.SUNDAY);
-        List<Set<DayOfWeek>> tage = List.of(alle, sport, plan);
+        Set<DayOfWeek> karten = Set.of(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY, DayOfWeek.SATURDAY);
+        List<Set<DayOfWeek>> tage = List.of(alle, sport, karten);
         for (int g = 0; g < 3; g++) {
-            Long id = z.gewohnheitSpeichern(pid, null, BeispielProfilText.GEWOHNHEITEN[g], tage.get(g));
-            for (int zurueck = 70; zurueck >= 1; zurueck--) { // heute bleibt offen
+            Long id = z.gewohnheitSpeichern(pid, null, BeispielProfilText.GEWOHNHEITEN[g], tage.get(g), g == 2 ? 3 : null);
+            for (int zurueck = 84; zurueck >= 1; zurueck--) { // heute bleibt offen
                 LocalDate tag = heute.minusDays(zurueck);
                 boolean luecke = zurueck > 9 && (zurueck * (g + 3)) % 5 < 2; // die letzten Tage lückenlos: eine laufende Serie
                 if (tage.get(g).contains(tag.getDayOfWeek()) && !luecke) {
@@ -222,12 +233,14 @@ public class BeispielProfil {
                 }
             }
         }
-        // Ziele: eines mit Modul und Teilschritten, eines ohne Modul, eines von Hand erreicht
-        Long ziel1 = z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_MODUL, heute.plusDays(45), modul, false);
-        schritte(z, ziel1, BeispielProfilText.ZIEL_MODUL_SCHRITTE, 2);
-        Long ziel2 = z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_PRAKTIKUM, heute.plusDays(90), null, false);
+        // Ziele: je eine Art (Modul, Teilschritte, Zähler, Manuell, Sparziel) und eines von Hand erreicht
+        z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_MODUL, heute.plusDays(45), ZielArt.MODUL, modul, null, null, null, null, false);
+        Long ziel2 = z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_PRAKTIKUM, heute.plusDays(90), ZielArt.TEILSCHRITTE, null, null, null, null, null, false);
         schritte(z, ziel2, BeispielProfilText.ZIEL_PRAKTIKUM_SCHRITTE, 2);
-        z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_ERLEDIGT, heute.minusDays(20), null, true);
+        z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_ZAEHLER, heute.plusDays(60), ZielArt.ZAEHLER, null, null, 3, 10, null, false);
+        z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_MANUELL, heute.plusDays(120), ZielArt.MANUELL, null, null, null, null, 40, false);
+        z.zielSpeichern(pid, null, BeispielProfilText.SPARZIEL, heute.plusMonths(9), ZielArt.SPARZIEL, null, sparplan, null, null, null, false);
+        z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_ERLEDIGT, heute.minusDays(20), ZielArt.MANUELL, null, null, null, null, 100, true);
         // Tagesreflexionen der letzten drei Wochen (jeder dritte Tag fehlt)
         int[] stimmung = {3, 4, 4, 2, 3, 5, 4, 3, 4, 2, 3, 4, 5, 4};
         int n = 0;
@@ -235,6 +248,7 @@ public class BeispielProfil {
             if (zurueck % 3 != 0) {
                 z.reflexionSpeichern(pid, null, heute.minusDays(zurueck), stimmung[n % stimmung.length],
                         BeispielProfilText.REFLEXION_GUT[n % BeispielProfilText.REFLEXION_GUT.length],
+                        BeispielProfilText.REFLEXION_SCHWACH[n % BeispielProfilText.REFLEXION_SCHWACH.length],
                         BeispielProfilText.REFLEXION_MORGEN[n % BeispielProfilText.REFLEXION_MORGEN.length]);
                 n++;
             }
@@ -265,12 +279,18 @@ public class BeispielProfil {
         }
     }
 
-    /** Lernzeit der letzten Wochen: abgehakte Lerneinheiten abends, damit die Auswertung im Reiter „Lernzeit“ etwas zeigt. */
+    /** Lernzeit der letzten gut drei Monate an rund 40 % der Tage (Mo bis Fr dichter), Minuten und Startzeiten gemischt: Heatmap und „Beste Lernzeiten“. */
     private void lernzeiten(LernTimerService t, Long a, Long b) {
-        int[] zurueck = {3, 5, 6, 8, 10, 12, 15, 17};
-        int[] minuten = {60, 45, 90, 60, 75, 45, 60, 90};
-        for (int i = 0; i < zurueck.length; i++) {
-            t.lernzeitEintragen(pid, i % 2 == 0 ? a : b, heute.minusDays(zurueck[i]).atTime(22, 0), minuten[i]);
+        int[] minuten = {15, 30, 45, 60, 90, 120, 150};
+        LocalTime[] start = {LocalTime.of(8, 30), LocalTime.of(13, 0), LocalTime.of(19, 0)};
+        for (int zurueck = 110; zurueck >= 1; zurueck--) {
+            LocalDate tag = heute.minusDays(zurueck);
+            boolean wochenende = tag.getDayOfWeek().getValue() >= 6;
+            int wuerfel = (zurueck * 37 + 11) % 100; // fester Zufall: gleiche Daten bei jedem Anlegen
+            if (wuerfel < (wochenende ? 20 : 48)) {
+                int min = minuten[(zurueck * 7) % minuten.length];
+                t.lernzeitEintragen(pid, zurueck % 2 == 0 ? a : b, tag.atTime(start[(zurueck * 5) % start.length]).plusMinutes(min), min);
+            }
         }
     }
 
@@ -279,6 +299,7 @@ public class BeispielProfil {
     public synchronized Ergebnis anlegen() {
         loeschen();
         heute = kalender.heute();
+        bestandenZaehler = 0;
         Studiengang profil = profilAnlegen();
         pid = profil.getId();
         einstellung.setzen(pid, Option.EINHEITSDAUER, 90);
@@ -418,7 +439,15 @@ public class BeispielProfil {
 
     private void bestanden(Long modul, int semester, Double note) {
         modulService.einplanen(modul, semester, 1);
-        modulService.ergebnisAendern(letzterVersuch(modul), Versuchsergebnis.BESTANDEN, note);
+        Long versuch = letzterVersuch(modul);
+        modulService.ergebnisAendern(versuch, Versuchsergebnis.BESTANDEN, note);
+        // Prüfungstag im laufenden Kalenderjahr (Februar bis Juli), sonst fehlen die Ergebnisse im „Dein Jahr“ (zählt nur Versuche mit Datum im Jahr)
+        LocalDate tag = heute.withDayOfYear(1).plusDays(40 + 25L * bestandenZaehler++);
+        for (Versuch v : modulRepository.findById(modul).orElseThrow().getVersuche()) {
+            if (versuch.equals(v.getId())) {
+                v.setPruefungsdatum(tag.isBefore(heute) ? tag : heute.minusDays(1));
+            }
+        }
     }
 
     private void durchgefallen(Long modul, int semester) {
@@ -558,6 +587,8 @@ public class BeispielProfil {
         // Runde 15 (12): das Abo ist ein Vertrag (12 Monate, 1 Monat Frist), kündbar in drei Wochen: ⚠ in der Liste „Verträge“
         leben.vertragSetzen(stream, heute.plusDays(21).minusMonths(11), 12, 1, 1);
         abo(start.atDay(16), "10.99", "Beispielmusik Abo", java.time.YearMonth.from(heute).plusMonths(1).atDay(1)); // gekündigt
+        Long cloud = abo(start.atDay(17), "4.99", "Beispiel-Cloud Abo", null); // zweiter Vertrag: 24 Monate, Frist 3 Monate, noch lange gebunden
+        leben.vertragSetzen(cloud, heute.minusMonths(6), 24, 3, 12);
         leben.budgetsSetzen(pid, java.util.Map.of("Essen", new BigDecimal("200.00"), "Mobilität", new BigDecimal("50.00"), ABOS,
                 new BigDecimal("30.00")));
         leben.gehaltAbgleichen(pid);

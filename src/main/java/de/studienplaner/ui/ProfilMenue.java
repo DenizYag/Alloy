@@ -47,6 +47,8 @@ public class ProfilMenue extends StackPane {
     /** Die Spalte mit Kopf und Raster; die Checkliste „Erste Schritte“ kommt per Setter dazwischen. */
     private VBox inhalt;
     private Node ersteSchritte;
+    private javafx.scene.layout.HBox schrittKarte;
+    private static final double KARTE_BREITE = 720;
 
     /**
      * @param erreichteCp erreichte CP laut StatistikService (Startwert + alle bestandenen Module);
@@ -137,7 +139,14 @@ public class ProfilMenue extends StackPane {
         begruessung.setMinHeight(Region.USE_PREF_SIZE);
         info.setMinHeight(Region.USE_PREF_SIZE);
         VBox kopfLinks = new VBox(6, begruessung);
-        Region schritt = motivation == null ? null : schrittZeile(motivation);
+        // Runde 15b: ein offener Schritt (Frist, Überfälliges, Offenes) steht als auffällige Karte unter dem Kopf; „Alles erledigt“ bleibt ein ruhiger Satz
+        boolean mitKarte = motivation != null && motivation.hin() != null;
+        Region schritt = motivation == null || mitKarte ? null : schrittZeile(motivation);
+        schrittKarte = mitKarte ? BereichsUebersicht.schrittKarte(motivation.schritt(), motivation.hin()) : null;
+        if (schrittKarte != null) {
+            schrittKarte.setMaxWidth(KARTE_BREITE);
+            schrittKarte.getStyleClass().add("menue-schritt"); // Markierung des nächsten Schritts im Menü, ohne eigene Regel
+        }
         if (schritt != null) {
             kopfLinks.getChildren().add(schritt);
         }
@@ -192,7 +201,13 @@ public class ProfilMenue extends StackPane {
         HBox spalten = new HBox(24, kacheln, infoBox);
         spalten.setFillHeight(true);
         VBox.setVgrow(spalten, Priority.ALWAYS);
-        inhalt.getChildren().addAll(kopf, spalten);
+        inhalt.getChildren().add(kopf);
+        if (schrittKarte != null) {
+            // Die Karte nutzt die freie Fläche unter dem Kopf (er ist wegen des Zitats mindestens 136 px hoch): Abstand oben 0, unten 8 px
+            VBox.setMargin(schrittKarte, new Insets(-24, 0, -16, 0));
+            inhalt.getChildren().add(schrittKarte);
+        }
+        inhalt.getChildren().add(spalten);
         getChildren().add(inhalt);
 
         if (zitatBox != null) {
@@ -282,27 +297,30 @@ public class ProfilMenue extends StackPane {
         if (zeilen.isEmpty() || zeilen.stream().allMatch(ErsteSchritte.Zeile::erledigt)) {
             return;
         }
+        // Runde 15b: Titel, Fortschritt als Badge und nur die nächsten offenen Schritte als klickbare Chips (Erledigtes bleibt weg)
         int erledigt = (int) zeilen.stream().filter(ErsteSchritte.Zeile::erledigt).count();
-        javafx.scene.layout.FlowPane reihe = new javafx.scene.layout.FlowPane(16, 4);
-        Label titel = new Label(ErsteSchritteText.TITEL + " · " + ErsteSchritteText.fortschritt(erledigt, zeilen.size()));
+        javafx.scene.layout.FlowPane reihe = new javafx.scene.layout.FlowPane(12, 6);
+        reihe.setAlignment(Pos.CENTER_LEFT);
+        Label titel = new Label(ErsteSchritteText.TITEL);
         titel.getStyleClass().add("menue-info");
-        reihe.getChildren().add(titel);
-        for (ErsteSchritte.Zeile z : zeilen) {
+        Label fortschritt = new Label(ErsteSchritteText.fortschritt(erledigt, zeilen.size()));
+        fortschritt.getStyleClass().addAll("badge", "badge-akzent");
+        reihe.getChildren().addAll(titel, fortschritt);
+        for (ErsteSchritte.Zeile z : ErsteSchritte.naechste(zeilen, ErsteSchritte.ANGEZEIGT)) {
             Runnable ziel = aktion.apply(z.punkt().ziel());
-            javafx.scene.control.Labeled punkt = z.erledigt() || ziel == null
-                    ? new Label((z.erledigt() ? "✓ " : "○ ") + ErsteSchritteText.titel(z.punkt()))
-                    : HilfeLink.aktion("○ " + ErsteSchritteText.titel(z.punkt()), ziel);
-            punkt.getStyleClass().add("menue-info");
-            punkt.setTooltip(TooltipFabrik.neu(ErsteSchritteText.tooltip(z.punkt())));
-            reihe.getChildren().add(punkt);
+            javafx.scene.control.Labeled chip = ziel == null ? new Label(ErsteSchritteText.titel(z.punkt()))
+                    : HilfeLink.aktion(ErsteSchritteText.titel(z.punkt()), ziel);
+            chip.getStyleClass().add("badge");
+            chip.setTooltip(TooltipFabrik.neu(ErsteSchritteText.tooltip(z.punkt())));
+            reihe.getChildren().add(chip);
         }
         ersteSchritte = reihe;
-        inhalt.getChildren().add(1, reihe); // zwischen Kopf und Kacheln
+        inhalt.getChildren().add(schrittKarte == null ? 1 : 2, reihe); // nach Kopf und Karte, vor den Kacheln
     }
 
     /** Phase 2 (A4): der nächste Schritt als Link (mit Ziel) oder als ruhiger Text („Alles erledigt“). */
     private static Region schrittZeile(Motivation m) {
-        javafx.scene.control.Labeled zeile = m.hin() == null ? new Label(m.schritt()) : HilfeLink.aktion(m.schritt(), m.hin());
+        Label zeile = new Label(m.schritt());
         zeile.getStyleClass().add("menue-schritt");
         zeile.setWrapText(true);
         zeile.setMinHeight(Region.USE_PREF_SIZE); // Runde 15: umbrechen statt kürzen

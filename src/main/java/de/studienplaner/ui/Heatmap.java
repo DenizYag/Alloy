@@ -1,11 +1,13 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.HeatmapStufen;
+import de.studienplaner.service.LernzeitText;
 import de.studienplaner.service.ZieleText;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.time.DayOfWeek;
@@ -16,7 +18,7 @@ import java.util.Map;
 import java.util.function.BiFunction;
 
 /**
- * Runde 15: Heatmap im Raster Wochen (Spalten) mal Wochentage (Zeilen, Montag oben) für eine Zahl je Tag, etwa erledigte Gewohnheiten oder
+ * Runde 15: Heatmap im Raster Wochen (Spalten) mal Wochentage (Zeilen, Montag oben, Monatsnamen oben) für eine Zahl je Tag, etwa erledigte Gewohnheiten oder
  * Lernminuten. Die Stufe 0 bis 4 rechnet {@link HeatmapStufen}; das Feld trägt die CSS-Klassen {@code heatmap-feld} und {@code heatmap-stufe-N}
  * (Farben nur dort). Tage vor {@code von} und nach {@code bis} bleiben leer. Der Tooltip kommt aus {@code tooltip(Tag, Wert)}.
  */
@@ -38,19 +40,37 @@ final class Heatmap extends VBox {
         GridPane raster = new GridPane();
         raster.setHgap(4);
         raster.setVgap(4);
-        for (int d = 0; d < 7; d++) {
-            if (d % 2 == 0) {
-                Label name = Formularbausteine.grauerText(ZieleText.tagKurz(TAGE[d]));
-                raster.add(name, 0, d);
-            }
+        // Zeile 0: Monate, Zeilen 1 bis 7: Wochentage (Montag oben), Spalte 0: Wochentagsnamen
+        for (int d = 0; d < 7; d += 2) {
+            Label name = Formularbausteine.grauerText(ZieleText.tagKurz(TAGE[d]));
+            name.getStyleClass().add("heatmap-tag");
+            name.setMinHeight(FELD);
+            name.setPrefHeight(FELD);
+            raster.add(name, 0, d + 1);
         }
+        int letzteSpalte = -3;
         for (int w = 0; w < wochen; w++) {
+            LocalDate wochenstart = montag.plusWeeks(w);
+            // Monatsname über der Woche, in der ein Monat beginnt (Sonntag am 1. bis 7.); die erste Woche nur, wenn gleich danach kein Monat beginnt
+            boolean neuerMonat = w == 0 ? !monatBeginnt(montag.plusWeeks(1)) && !monatBeginnt(montag.plusWeeks(2)) : monatBeginnt(wochenstart);
+            if (neuerMonat && w - letzteSpalte >= 3) {
+                Label monat = Formularbausteine.grauerText(LernzeitText.monatKurz(wochenstart.plusDays(6).getMonth()));
+                monat.getStyleClass().add("heatmap-monat");
+                monat.setMinWidth(Region.USE_PREF_SIZE);
+                raster.add(monat, w + 1, 0, Math.min(3, wochen - w), 1); // am rechten Rand nicht über das Raster hinaus
+                letzteSpalte = w;
+            }
             for (int d = 0; d < 7; d++) {
-                LocalDate tag = montag.plusDays(7L * w + d);
-                raster.add(feld(tag, tag.isBefore(von) || tag.isAfter(bis) ? null : werte.getOrDefault(tag, 0), hoechst, tooltip), w + 1, d);
+                LocalDate tag = wochenstart.plusDays(d);
+                raster.add(feld(tag, tag.isBefore(von) || tag.isAfter(bis) ? null : werte.getOrDefault(tag, 0), hoechst, tooltip), w + 1, d + 1);
             }
         }
         getChildren().addAll(raster, legende());
+    }
+
+    /** Beginnt in der Woche ab {@code wochenstart} ein Monat (der Sonntag liegt im Tag 1 bis 7)? */
+    private static boolean monatBeginnt(LocalDate wochenstart) {
+        return wochenstart.plusDays(6).getDayOfMonth() <= 7;
     }
 
     /** Ein Feld; {@code wert} null = außerhalb des Zeitraums (leer, ohne Tooltip). */

@@ -8,6 +8,10 @@ package de.studienplaner.service;
  */
 public enum Navigationsziel {
     MENUE(NavigationText.MENUE, true),
+    // Runde 15b: jede Gruppe der Leiste öffnet ihre Bereichs-Übersicht (Lifestyle: LIFESTYLE)
+    STUDIUM_UEBERSICHT("Übersicht", true),
+    PLANUNG_UEBERSICHT("Übersicht", true),
+    ARBEIT_UEBERSICHT("Übersicht", true),
     MODULBEREICHE("Modulbereiche", true),
     MODULE("Module", true),
     KLAUSUREN("Klausurübersicht", true),
@@ -30,7 +34,6 @@ public enum Navigationsziel {
     FINANZEN("Finanzen", true),
     // Runde 15: Bereich Karriere (Gruppe Arbeit)
     BEWERBUNGEN("Bewerbungen", true),
-    LEBENSLAUF("Lebenslauf", true),
     ZIELE("Ziele", true), // Runde 15: Ziele und Gewohnheiten (Gruppe Planung)
     JAHRESRUECKBLICK("Dein Jahr", true), // Runde 15: Rückblick, aus dem Profil erreichbar
     OPTIONEN("Einstellungen", true),
@@ -58,6 +61,11 @@ public enum Navigationsziel {
     /** Gibt es die Seite schon? Sonst steht sie grau mit "Bald verfügbar" in der Liste. */
     public boolean istGebaut() {
         return gebaut;
+    }
+
+    /** Die Bereichs-Übersicht einer Gruppe (der erste Punkt ihrer Liste, dorthin führt der Klick auf die Gruppe in der Leiste)? */
+    public boolean istUebersicht() {
+        return this == STUDIUM_UEBERSICHT || this == PLANUNG_UEBERSICHT || this == ARBEIT_UEBERSICHT || this == LIFESTYLE;
     }
 
     /** Ein Reiter der Seite Arbeit (Einsätze, Job-Profile, Stundenkonto)? */

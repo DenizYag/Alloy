@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({BeispielProfil.class, LebenService.class, KarriereService.class, StatistikService.class, ZieleService.class, KarteikartenService.class,
         ProduktivService.class, LernTimerService.class, MaterialplanService.class, NachholenService.class, LernplanService.class, KalenderService.class,
         JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class,
-        ModulbereichService.class, ProduktivServiceTest.Uhr.class})
+        ModulbereichService.class, JahresrueckblickService.class, MotivationService.class, ProduktivServiceTest.Uhr.class})
 class BeispielProfilRunde15Test {
 
     private static final LocalDate HEUTE = LocalDate.of(2026, 11, 13);
@@ -37,6 +37,8 @@ class BeispielProfilRunde15Test {
     private LernTimerService timer;
     @Autowired
     private ModulService module;
+    @Autowired
+    private JahresrueckblickService jahr;
 
     @Test
     void dieNeuenDatenSindNachDemAnlegenDa() {
@@ -53,8 +55,16 @@ class BeispielProfilRunde15Test {
         assertThat(ziele.tageMitHaken(pid)).isGreaterThan(20);
         assertThat(ziele.reflexionen(pid)).hasSizeGreaterThanOrEqualTo(10);
         List<ZieleService.ZielZeile> z = ziele.ziele(pid, module.alleModule(pid));
-        assertThat(z).hasSize(3);
+        assertThat(z).hasSize(6);
         assertThat(z.stream().filter(x -> x.modulId() != null).count()).isEqualTo(1);
+        assertThat(z).extracting(ZieleService.ZielZeile::art).contains(de.studienplaner.model.ZielArt.values());
+        assertThat(ziele.gewohnheiten(pid).stream().filter(g -> g.proWoche() != null).count()).isEqualTo(1);
+        assertThat(ziele.gewohnheiten(pid).stream().filter(g -> g.proWoche() == null && g.tage().size() == 7).count()).isEqualTo(1);
+        assertThat(karriere.fortschritt(pid)).get().extracting(KarriereRegeln.Fortschritt::gezaehlt).isEqualTo(2);
+        assertThat(timer.lernzeiten(pid, HEUTE.minusDays(120), HEUTE)).hasSizeGreaterThanOrEqualTo(40);
+        assertThat(jahr.dieses(pid).lp()).isGreaterThan(0);
+        assertThat(jahr.dieses(pid).lernMinuten()).isGreaterThan(0);
+        assertThat(jahr.dieses(pid).arbeitMinuten()).isGreaterThan(0);
 
         assertThat(karten.karten(pid, null)).hasSize(10);
         assertThat(karten.karten(pid, null).stream().map(KarteikartenService.KarteZeile::fach).distinct().count()).isGreaterThan(2);

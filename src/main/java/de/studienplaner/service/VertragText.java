@@ -36,6 +36,24 @@ public final class VertragText {
         return "Die Kündigungsfrist endet in höchstens " + VertragsFrist.WARN_TAGE + " Tagen.";
     }
 
+    public static final String REITER = "Verträge";
+    public static final String LEER = "Noch kein Vertrag: Lege unter „Einnahmen und Ausgaben“ einen monatlichen Eintrag an und schalte „"
+            + SCHALTER + "“ ein.";
+    public static final String BEARBEITEN = "Vertrag bearbeiten";
+    public static final String GEKUENDIGT = "gekündigt";
+
+    public static String betragMonat(String betrag) {
+        return betrag + " pro Monat";
+    }
+
+    public static String laufzeitBis(LocalDate ende) {
+        return "Laufzeit bis " + TAG.format(ende);
+    }
+
+    public static String frist(int monate) {
+        return "Kündigungsfrist " + monate + (monate == 1 ? " Monat" : " Monate");
+    }
+
     private static String inTagen(long tage) {
         return tage == 0 ? "heute" : tage == 1 ? "morgen" : "in " + tage + " Tagen";
     }

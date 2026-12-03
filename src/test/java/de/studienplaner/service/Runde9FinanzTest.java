@@ -165,7 +165,8 @@ class Runde9FinanzTest {
         LebenRechnung.Monat m = LebenRechnung.monat(alle, java.time.YearMonth.of(2026, 10));
         assertThat(m.einnahmen()).as("Gehalt und (Runde 13c) 108 € Lohn vom Café").isEqualByComparingTo("1308");
         // Runde 15: Miete 520, Essen 178,50, Deutschlandticket 58, zwei Abos 24,98; ohne Umbuchung (auch aufs Sparkonto) und Sparen
-        assertThat(m.ausgaben()).as("Miete, Essen, Mobilität und Abos, ohne Umbuchung und Sparen").isEqualByComparingTo("781.48");
+        // Runde 15b: drittes Abo (Beispiel-Cloud, 4,99 €, Vertrag mit Kündigungsfrist) kommt dazu
+        assertThat(m.ausgaben()).as("Miete, Essen, Mobilität und Abos, ohne Umbuchung und Sparen").isEqualByComparingTo("786.47");
         assertThat(dienst.umbuchungVorschlaege(p)).isEmpty();
         // Runde 15: Sparkonto, ein Abo mit „Läuft bis“, Mobilität über dem Budget, ein Café-Lohn zugeordnet und abgeglichen, einer offen
         assertThat(dienst.kontoIbanTeile(p)).containsKey(BeispielProfil.SPARKONTO);

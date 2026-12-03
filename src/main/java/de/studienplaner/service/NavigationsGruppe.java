@@ -24,6 +24,15 @@ public record NavigationsGruppe(String titel) {
         return e.size() == 1 ? java.util.Optional.of(e.get(0)) : java.util.Optional.empty();
     }
 
+    /**
+     * Wohin der Klick auf die Gruppe führt (Runde 15b): ihre Bereichs-Übersicht; hat die Gruppe keine (nur ein Bereich ohne Übersicht ist
+     * an), ihr erster Eintrag. Leer nur, wenn die Gruppe keinen Eintrag hat.
+     */
+    public java.util.Optional<Navigationsziel> uebersicht() {
+        List<Navigationsziel> e = eintraege();
+        return e.stream().filter(Navigationsziel::istUebersicht).findFirst().or(() -> e.stream().findFirst());
+    }
+
     /** Die Einträge der Liste dieser Gruppe, oben nach unten (nur sichtbare Bereiche). */
     public List<Navigationsziel> eintraege() {
         return AppBereiche.eintraege(this);

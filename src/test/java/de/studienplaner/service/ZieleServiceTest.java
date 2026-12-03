@@ -1,6 +1,12 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.ModulStatus;
+import de.studienplaner.model.Semesterlage;
+import de.studienplaner.model.Wertung;
+import de.studienplaner.model.ZielArt;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -25,6 +31,9 @@ class ZieleServiceTest {
 
     @Autowired
     private ZieleService dienst;
+
+    @MockitoBean
+    private LernplanService lernplan;
 
     @Test
     void gewohnheitAbhakenZaehltSerieUndKennzahlen() {
@@ -108,6 +117,106 @@ class ZieleServiceTest {
         assertThat(dienst.reflexionen(PROFIL).get(0).stimmung()).isEqualTo(5);
         dienst.reflexionLoeschen(id);
         assertThat(dienst.reflexionen(PROFIL)).hasSize(1);
+    }
+
+    @Test
+    void habitXMalProWocheZaehltWochenUndAlteDatenBleibenGueltig() {
+        Long id = dienst.gewohnheitSpeichern(PROFIL, null, "Sport", List.of(), 2); // Tage egal bei X-mal pro Woche
+        dienst.abhaken(id, HEUTE, true); // Fr 13.11.
+        dienst.abhaken(id, HEUTE.minusDays(2), true); // Mi 11.11.: zwei Haken in der Woche ab Mo 9.11.
+        dienst.abhaken(id, HEUTE.minusDays(7), true);
+        dienst.abhaken(id, HEUTE.minusDays(8), true); // Vorwoche ab Mo 2.11.: zwei Haken
+
+        ZieleService.GewohnheitZeile z = dienst.gewohnheiten(PROFIL).get(0);
+        assertThat(z.proWoche()).isEqualTo(2);
+        assertThat(z.inWochen()).isTrue();
+        assertThat(z.serie()).isEqualTo(2);
+        assertThat(z.rekord()).isEqualTo(2);
+        assertThat(z.wocheErledigt()).isEqualTo(2);
+        assertThat(z.heuteErledigt()).isTrue();
+        assertThat(z.heuteFaellig()).isTrue(); // der zweite Haken der Woche steht noch heute an
+        assertThat(dienst.laengsteSerie(PROFIL)).isZero(); // Wochen-Serien zählen nicht in der Tage-Kennzahl
+        assertThatThrownBy(() -> dienst.gewohnheitSpeichern(PROFIL, null, "A", List.of(), 8)).hasMessage(ZieleText.PRO_WOCHE_UNGUELTIG);
+        assertThatThrownBy(() -> dienst.gewohnheitSpeichern(PROFIL, null, "A", List.of(), 0)).hasMessage(ZieleText.PRO_WOCHE_UNGUELTIG);
+
+        // zurück auf feste Tage (Mo, Mi): proWoche ist weg, Serie wieder in Tagen
+        dienst.gewohnheitSpeichern(PROFIL, id, "Sport", List.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY));
+        z = dienst.gewohnheiten(PROFIL).get(0);
+        assertThat(z.proWoche()).isNull();
+        assertThat(z.tage()).containsExactlyInAnyOrder(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY);
+    }
+
+    @Test
+    void zielArtenRechnenJeNachArt() {
+        // Zähler mit +1-Knopf
+        Long zaehler = dienst.zielSpeichern(PROFIL, null, "Bücher", HEUTE.plusDays(30), ZielArt.ZAEHLER, null, null, 3, 10, null, false);
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).prozent()).isEqualTo(30);
+        dienst.zaehlerErhoehen(zaehler);
+        ZieleService.ZielZeile z = dienst.ziele(PROFIL, List.of()).get(0);
+        assertThat(z.prozent()).isEqualTo(40);
+        assertThat(z.ist()).isEqualTo(4);
+        assertThat(z.rechnung()).contains("4 von 10");
+        assertThatThrownBy(() -> dienst.zielSpeichern(PROFIL, zaehler, "Bücher", HEUTE, ZielArt.ZAEHLER, null, null, 0, 0, null, false))
+                .hasMessage(ZieleText.ZAEHLER_FEHLT);
+        dienst.zielLoeschen(zaehler);
+
+        // Manuell
+        Long manuell = dienst.zielSpeichern(PROFIL, null, "Portfolio", HEUTE.plusDays(30), ZielArt.MANUELL, null, null, null, null, 65, false);
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).prozent()).isEqualTo(65);
+        dienst.zielSpeichern(PROFIL, manuell, "Portfolio", HEUTE.plusDays(30), ZielArt.MANUELL, null, null, null, null, 65, true);
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).prozent()).isEqualTo(100); // von Hand erreicht
+        dienst.zielLoeschen(manuell);
+
+        // Teilschritte
+        Long schritte = dienst.zielSpeichern(PROFIL, null, "Abgabe", HEUTE.plusDays(30), ZielArt.TEILSCHRITTE, null, null, null, null, null, false);
+        dienst.schrittAbhaken(dienst.schrittHinzufuegen(schritte, "a"), true);
+        dienst.schrittHinzufuegen(schritte, "b");
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).prozent()).isEqualTo(50);
+        assertThatThrownBy(() -> dienst.zielSpeichern(PROFIL, null, "X", HEUTE, ZielArt.MODUL, null, null, null, null, null, false)).hasMessage(ZieleText.MODUL_FEHLT);
+        assertThatThrownBy(() -> dienst.zielSpeichern(PROFIL, null, "X", HEUTE, ZielArt.SPARZIEL, null, null, null, null, null, false)).hasMessage(ZieleText.SPARZIEL_FEHLT);
+    }
+
+    @Test
+    void modulZielNimmtLerneinheitenAusDemAktivenLernplan() {
+        ModulZeile bsy = modul(9L, "BSY", ModulStatus.OFFEN);
+        Long id = dienst.zielSpeichern(PROFIL, null, "BSY bestehen", HEUTE.plusDays(30), ZielArt.MODUL, 9L, null, null, null, null, false);
+        dienst.schrittAbhaken(dienst.schrittHinzufuegen(id, "Skript"), true);
+        dienst.schrittHinzufuegen(id, "Altklausur");
+
+        // ohne aktiven Plan zählen die Teilschritte
+        assertThat(dienst.ziele(PROFIL, List.of(bsy)).get(0).prozent()).isEqualTo(50);
+        assertThat(dienst.ziele(PROFIL, List.of(bsy)).get(0).rechnung()).contains("keinem aktiven Lernplan");
+
+        // aktiver Plan: 6 von 10 Einheiten (zu 120 Minuten); ein inaktiver Plan zählt nicht
+        LernplanPlan.ModulFortschritt fortschritt = new LernplanPlan.ModulFortschritt("BSY", Lernstufe.BOSS, Lernstufenbewertung.Stufe.BOSS, 720, 1200);
+        Mockito.when(lernplan.plaene(PROFIL)).thenReturn(List.of(
+                new LernplanPlan(1L, "Alt", "WS", false, 0, List.of(new LernplanPlan.ModulFortschritt("BSY", Lernstufe.BOSS, Lernstufenbewertung.Stufe.BOSS, 1200, 1200))),
+                new LernplanPlan(2L, "Jetzt", "SS", true, 4, List.of(fortschritt))));
+        ZieleService.ZielZeile z = dienst.ziele(PROFIL, List.of(bsy)).get(0);
+        assertThat(z.prozent()).isEqualTo(60);
+        assertThat(z.rechnung()).isEqualTo("So rechnet sich das: Modul BSY: 6 von 10 Lerneinheiten im Lernplan erledigt.");
+
+        // bestanden = 100
+        z = dienst.ziele(PROFIL, List.of(modul(9L, "BSY", ModulStatus.BESTANDEN))).get(0);
+        assertThat(z.prozent()).isEqualTo(100);
+        assertThat(z.erreicht()).isTrue();
+    }
+
+    private static ModulZeile modul(Long id, String name, ModulStatus status) {
+        return new ModulZeile(id, name, 6, 1, List.of(), Semesterlage.UNBEKANNT, null, null,
+                null, status, null, 0, 4, false, 1, Warnstufe.KEINE, "", false, null, 0, null, Wertung.NORMAL, null);
+    }
+
+    @Test
+    void reflexionSpeichertLeistungUndObjektivSchwach() {
+        Long id = dienst.reflexionSpeichern(PROFIL, null, HEUTE, 4, "Plan eingehalten", " Zu spät angefangen ", "Um 8 Uhr starten");
+        ZieleService.ReflexionZeile r = dienst.reflexionen(PROFIL).get(0);
+        assertThat(r.stimmung()).isEqualTo(4);
+        assertThat(r.schwach()).isEqualTo("Zu spät angefangen");
+        assertThat(r.morgen()).isEqualTo("Um 8 Uhr starten");
+        assertThatThrownBy(() -> dienst.reflexionSpeichern(PROFIL, id, HEUTE, 3, "", "x".repeat(501), "")).hasMessage(ZieleText.zuLang(500));
+        dienst.reflexionSpeichern(PROFIL, id, HEUTE, 3, "", "", ""); // ohne schwach geht weiter
+        assertThat(dienst.reflexionen(PROFIL).get(0).schwach()).isEmpty();
     }
 
     @Test

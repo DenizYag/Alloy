@@ -20,17 +20,6 @@ class LernzeitauswertungTest {
     }
 
     @Test
-    void minutenJeTagHatJedenTagUndSummiert() {
-        var m = Lernzeitauswertung.minutenJeTag(List.of(l(1, 9, 20), l(1, 18, 25), l(5, 9, 200),
-                new Lernzeitauswertung.Lernzeit(LocalDateTime.of(2026, 11, 3, 9, 0), 50)), VON, BIS);
-        assertThat(m).hasSize(31);
-        assertThat(m.get(LocalDate.of(2026, 10, 1))).isEqualTo(45);
-        assertThat(m.get(LocalDate.of(2026, 10, 5))).isEqualTo(200);
-        assertThat(m.get(LocalDate.of(2026, 10, 2))).isZero();
-        assertThat(m).as("außerhalb des Zeitraums zählt nicht").doesNotContainKey(LocalDate.of(2026, 11, 3));
-    }
-
-    @Test
     void stufenNachMinuten() {
         assertThat(List.of(0, 1, 30, 31, 60, 61, 120, 121, 500).stream().map(Lernzeitauswertung::stufe).toList())
                 .containsExactly(0, 1, 1, 2, 2, 3, 3, 4, 4);
@@ -72,6 +61,14 @@ class LernzeitauswertungTest {
         assertThat(e.jeTageszeit().get(0).anteil()).isEqualTo(1.0);
         assertThat(e.jeWochentag().get(1).minuten()).isEqualTo(150);
         assertThat(e.jeWochentag().get(0).anteil()).isEqualTo(100.0 / 150);
+    }
+
+    @Test
+    void lerntageUndSchnitt() {
+        Lernzeitauswertung.Ergebnis e = Lernzeitauswertung.auswerten(List.of(l(1, 9, 20), l(1, 18, 25), l(5, 9, 100)), VON, BIS);
+        assertThat(e.lerntage()).isEqualTo(2);
+        assertThat(e.schnittProLerntag()).isEqualTo(73);
+        assertThat(Lernzeitauswertung.auswerten(List.of(), VON, BIS).schnittProLerntag()).isZero();
     }
 
     @Test

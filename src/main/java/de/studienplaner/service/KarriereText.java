@@ -5,9 +5,8 @@ import de.studienplaner.model.BewerbungStatus;
 /** Runde 15: alle Texte des Bereichs Karriere (Bewerbungen, Statistik, Lebenslauf) an einer Stelle; Texte mit Zahlen sind Methoden. */
 public final class KarriereText {
 
-    public static final String BEREICH = "Bewerbungen, Fristen und Lebenslauf als PDF.";
+    public static final String BEREICH = "Bewerbungen, Fristen und dein Bewerbungsziel.";
     public static final String BEWERBUNGEN = "Bewerbungen";
-    public static final String LEBENSLAUF = "Lebenslauf";
 
     // Formular
     public static final String NEU = "Neue Bewerbung";
@@ -25,7 +24,7 @@ public final class KarriereText {
     public static final String UHRZEIT_OHNE_DATUM = "Die Uhrzeit braucht ein Datum.";
     public static final String GESPEICHERT = "Bewerbung gespeichert.";
     public static final String GELOESCHT = "Bewerbung gelöscht.";
-    public static final String LEER = "Noch keine Bewerbung. Trag unten die erste ein.";
+    public static final String LEER = "Noch keine Bewerbung. Trag oben die erste ein.";
     public static final String SPALTE_LEER = "Keine";
     public static final String WEITER_TIPP = "In die nächste Spalte schieben.";
     public static final String BEARBEITEN_TIPP = "Bewerbung bearbeiten.";
@@ -34,35 +33,19 @@ public final class KarriereText {
     public static final String FRIST_TIPP = "Bis wann du dich bewerben kannst. Steht im Kalender, solange die Bewerbung auf der Merkliste steht.";
     public static final String GESPRAECH_TIPP = "Datum und Uhrzeit (optional) des Gesprächs; steht im Kalender.";
 
-    // Statistik
-    public static final String STATISTIK_TIPP = "Quote: wie viele Bewerbungen zu einem Gespräch und wie viele Gespräche zu einer Zusage führten.";
-
-    // Lebenslauf
-    public static final String KENNTNISSE = "Kenntnisse";
-    public static final String SPRACHEN = "Sprachen";
-    public static final String KENNTNISSE_TIPP = "Zum Beispiel Programmiersprachen und Werkzeuge, mit Komma getrennt.";
-    public static final String SPRACHEN_TIPP = "Zum Beispiel Deutsch (Muttersprache), Englisch (C1).";
-    public static final String INHALT = "Inhalt des PDF";
-    public static final String INHALT_TEXT = "Studium mit Semester und Durchschnitt, bestandene Module mit Note, Job-Profile mit Zeitraum sowie Kenntnisse und Sprachen.";
-    public static final String EXPORT = "Als PDF speichern";
-    public static final String EXPORT_TIPP = "Speichert erst Kenntnisse und Sprachen, dann fragt die App nach dem Ort.";
-    public static final String DATEIDIALOG = "Lebenslauf speichern";
-    public static final String PDF_DATEITYP = "PDF-Dokument";
-    public static final String DATEINAME = "Lebenslauf.pdf";
-    public static final String NICHT_GESPEICHERT = "Das PDF konnte nicht gespeichert werden.";
-    public static final String ABSCHNITTE_GESPEICHERT = "Kenntnisse und Sprachen gespeichert.";
-    public static final String ORDNER_OEFFNEN = "Ordner öffnen";
-    public static final String ORDNER_OEFFNEN_TIPP = "Den Ordner mit dem PDF im Dateimanager öffnen.";
-
-    // im PDF
-    public static final String PDF_TITEL = "Lebenslauf";
-    public static final String PDF_STUDIUM = "Studium";
-    public static final String PDF_MODULE = "Bestandene Module";
-    public static final String PDF_ARBEIT = "Berufserfahrung";
-    public static final String PDF_KEINE_MODULE = "Noch keine bestandenen Module.";
-    public static final String PDF_KEINE_JOBS = "Noch keine Job-Profile.";
-    public static final String OHNE_NOTE = "bestanden";
-    public static final String HEUTE = "heute";
+    // Bewerbungsziel
+    public static final String ZIEL = "Bewerbungsziel";
+    public static final String ZIEL_TIPP = "Wie viele Bewerbungen du dir pro Tag, Woche (Montag bis Sonntag) oder Monat vornimmst. Gezählt wird das Datum „Beworben am“.";
+    public static final String ZIEL_SPEICHERN = "Ziel speichern";
+    public static final String ZIEL_ENTFERNEN = "Ziel entfernen";
+    public static final String ZIEL_GESPEICHERT = "Bewerbungsziel gespeichert.";
+    public static final String ZIEL_ENTFERNT = "Bewerbungsziel entfernt.";
+    public static final String ZIEL_LEER = "Noch kein Ziel. Wähle eine Anzahl und einen Zeitraum.";
+    public static final String ZIEL_ERREICHT = "Ziel erreicht";
+    public static final String OFFEN = "Offen";
+    public static final String BEWORBEN = "Beworben";
+    public static final String ZIEL_ENTFERNEN_FRAGE = "Bewerbungsziel entfernen?";
+    public static final String SEIT_ANTWORT = "Seit Antwort";
 
     private KarriereText() {
     }
@@ -80,18 +63,42 @@ public final class KarriereText {
     /** Titel der vierten Spalte (Zusage und Absage). */
     public static final String ERGEBNIS = "Zusage/Absage";
 
-    /** Der Kopf der Seite: offene Bewerbungen, Quote und Tage seit der letzten Antwort (null = noch keine). */
-    public static String statistik(KarriereRegeln.Stand s) {
-        String quote = "Beworben " + s.beworben() + " › Gespräch " + s.gespraech() + prozent(s.quoteGespraech())
-                + " › Zusage " + s.zusage() + prozent(s.quoteZusage());
-        String antwort = s.tageSeitAntwort() == null ? "noch keine Antwort"
-                : s.tageSeitAntwort() == 0 ? "letzte Antwort heute"
-                : s.tageSeitAntwort() == 1 ? "1 Tag seit letzter Antwort" : s.tageSeitAntwort() + " Tage seit letzter Antwort";
-        return s.offen() + " offen · " + quote + " · " + antwort;
+    /** Zeitraum in der Auswahl („pro Woche“). */
+    public static String proZeitraum(KarriereRegeln.Zeitraum z) {
+        return switch (z) {
+            case TAG -> "pro Tag";
+            case WOCHE -> "pro Woche";
+            case MONAT -> "pro Monat";
+        };
     }
 
-    private static String prozent(Integer p) {
-        return p == null ? "" : " (" + p + " %)";
+    /** „3 von 5 diese Woche“. */
+    public static String zielStand(KarriereRegeln.Fortschritt f) {
+        String wann = switch (f.ziel().zeitraum()) {
+            case TAG -> "heute";
+            case WOCHE -> "diese Woche";
+            case MONAT -> "diesen Monat";
+        };
+        return f.gezaehlt() + " von " + f.ziel().anzahl() + " " + wann;
+    }
+
+    public static String prozentWert(Integer p) {
+        return p == null ? "–" : p + " %";
+    }
+
+    /** Kennzahl „Seit Antwort“. */
+    public static String tage(Integer tage) {
+        return tage == null ? "–" : tage == 1 ? "1 Tag" : tage + " Tage";
+    }
+
+    /** Zusatz unter „Gespräch“ (null = noch keine Bewerbung). */
+    public static String quoteGespraech(Integer p) {
+        return p == null ? "" : p + " % der Bewerbungen";
+    }
+
+    /** Zusatz unter „Zusage“ (null = noch kein Gespräch). */
+    public static String quoteZusage(Integer p) {
+        return p == null ? "" : p + " % der Gespräche";
     }
 
     /** Titel im Kalender. */
@@ -108,14 +115,6 @@ public final class KarriereText {
         return "Bewerbung bei " + firma + (tage == 0 ? ": Frist heute" : tage == 1 ? ": Frist morgen" : ": Frist in " + tage + " Tagen");
     }
 
-    public static String gespeichert(String datei) {
-        return "Lebenslauf gespeichert: " + datei;
-    }
-
-    public static String ordnerNichtGeoeffnet(String ordner) {
-        return "Der Ordner ließ sich nicht öffnen: " + ordner;
-    }
-
     public static final String TITEL = "Karriere";
     public static final String BEWORBEN_TIPP = "Leer = heute, sobald die Bewerbung nicht mehr auf der Merkliste steht.";
 
@@ -125,13 +124,5 @@ public final class KarriereText {
 
     public static String hoechstens(int zeichen) {
         return "Höchstens " + zeichen + " Zeichen.";
-    }
-
-    public static String semester(int semester) {
-        return semester + ". Fachsemester";
-    }
-
-    public static String schnitt(String note) {
-        return "Durchschnitt " + note;
     }
 }

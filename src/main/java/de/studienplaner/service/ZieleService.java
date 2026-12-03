@@ -5,6 +5,7 @@ import de.studienplaner.model.GewohnheitHaken;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Reflexion;
 import de.studienplaner.model.Ziel;
+import de.studienplaner.model.ZielArt;
 import de.studienplaner.model.ZielSchritt;
 import de.studienplaner.repository.GewohnheitHakenRepository;
 import de.studienplaner.repository.GewohnheitRepository;
@@ -41,7 +42,13 @@ public class ZieleService {
     public static final int TEXT_MAX = 500;
 
     /** Eine Gewohnheit, wie die Liste sie zeigt. */
-    public record GewohnheitZeile(Long id, String name, Set<DayOfWeek> tage, boolean heuteFaellig, boolean heuteErledigt, int serie, int rekord) { }
+    public record GewohnheitZeile(Long id, String name, Set<DayOfWeek> tage, boolean heuteFaellig, boolean heuteErledigt, int serie, int rekord,
+                                  Integer proWoche, int wocheErledigt) {
+        /** Serie und Rekord zählen bei „X-mal pro Woche“ Wochen, sonst Tage. */
+        public boolean inWochen() {
+            return proWoche != null;
+        }
+    }
 
     /** Der Stand von heute über alle Gewohnheiten. */
     public record HeuteStand(int erledigt, int faellig) {
@@ -56,7 +63,7 @@ public class ZieleService {
 
     /** Ein Ziel mit Fortschritt; {@code erreicht} = 100 % (von Hand, Modul bestanden oder alle Teilschritte erledigt). */
     public record ZielZeile(Long id, String titel, LocalDate zieldatum, Long modulId, Long sparplanId, boolean handErreicht, boolean modulBestanden,
-                            int prozent, List<SchrittZeile> schritte) {
+                            int prozent, List<SchrittZeile> schritte, ZielArt art, int ist, int soll, int manuell, String rechnung) {
         public boolean erreicht() {
             return prozent >= 100;
         }
@@ -67,7 +74,7 @@ public class ZieleService {
     }
 
     /** Ein Eintrag der Tagesreflexion. */
-    public record ReflexionZeile(Long id, LocalDate tag, int stimmung, String gut, String morgen) { }
+    public record ReflexionZeile(Long id, LocalDate tag, int stimmung, String gut, String schwach, String morgen) { }
 
     private final GewohnheitRepository gewohnheiten;
     private final GewohnheitHakenRepository haken;
@@ -76,10 +83,13 @@ public class ZieleService {
     private final ReflexionRepository reflexionen;
     private final Clock uhr;
     private final ObjectProvider<LebenService> leben;
+    private final ObjectProvider<LernplanService> lernplaene;
 
     public ZieleService(GewohnheitRepository gewohnheiten, GewohnheitHakenRepository haken, ZielRepository ziele,
-                        ZielSchrittRepository schritte, ReflexionRepository reflexionen, ObjectProvider<Clock> uhr, ObjectProvider<LebenService> leben) {
+                        ZielSchrittRepository schritte, ReflexionRepository reflexionen, ObjectProvider<Clock> uhr, ObjectProvider<LebenService> leben,
+                        ObjectProvider<LernplanService> lernplaene) {
         this.leben = leben;
+        this.lernplaene = lernplaene;
         this.gewohnheiten = gewohnheiten;
         this.haken = haken;
         this.ziele = ziele;
@@ -101,13 +111,22 @@ public class ZieleService {
         Map<Long, Set<LocalDate>> hakenJe = hakenJeGewohnheit(profilId);
         return gewohnheiten.findByStudiengangIdOrderByIdAsc(profilId).stream().map(g -> {
             Set<LocalDate> h = hakenJe.getOrDefault(g.getId(), Set.of());
-            return new GewohnheitZeile(g.getId(), g.getName(), ZieleRechnung.tage(g.getWochentage()), ZieleRechnung.faellig(g.getWochentage(), heute),
-                    h.contains(heute), ZieleRechnung.serie(g.getWochentage(), h, heute), ZieleRechnung.rekord(g.getWochentage(), h));
+            ZieleRechnung.Plan plan = plan(g, h);
+            return new GewohnheitZeile(g.getId(), g.getName(), ZieleRechnung.tage(g.getWochentage()), plan.faellig(heute), h.contains(heute),
+                    plan.serie(heute), plan.rekord(), g.getProWoche(), ZieleRechnung.hakenDieseWoche(h, heute));
         }).toList();
     }
 
-    /** Legt eine Gewohnheit an (id null) oder ändert sie; gibt die Nummer zurück. */
+    /** Legt einen Habit mit festen Wochentagen an (id null) oder ändert ihn; gibt die Nummer zurück. */
     public Long gewohnheitSpeichern(Long profilId, Long id, String name, Collection<DayOfWeek> tage) {
+        return gewohnheitSpeichern(profilId, id, name, tage, null);
+    }
+
+    /**
+     * Wie oben; mit {@code proWoche} (1 bis 7) gilt „X-mal pro Woche“ an beliebigen Tagen und {@code tage} bleibt unbeachtet. Täglich = alle
+     * sieben Wochentage.
+     */
+    public Long gewohnheitSpeichern(Long profilId, Long id, String name, Collection<DayOfWeek> tage, Integer proWoche) {
         String n = name == null ? "" : name.strip();
         if (n.isEmpty()) {
             throw new IllegalArgumentException(ZieleText.NAME_FEHLT);
@@ -115,7 +134,10 @@ public class ZieleService {
         if (n.length() > NAME_MAX) {
             throw new IllegalArgumentException(ZieleText.zuLang(NAME_MAX));
         }
-        if (tage == null || tage.isEmpty()) {
+        if (proWoche != null && (proWoche < 1 || proWoche > 7)) {
+            throw new IllegalArgumentException(ZieleText.PRO_WOCHE_UNGUELTIG);
+        }
+        if (proWoche == null && (tage == null || tage.isEmpty())) {
             throw new IllegalArgumentException(ZieleText.TAGE_FEHLEN);
         }
         Gewohnheit g = id == null ? new Gewohnheit(profilId) : gewohnheiten.findById(id).orElseThrow(() -> new IllegalArgumentException(ZieleText.NICHT_GEFUNDEN));
@@ -123,7 +145,8 @@ public class ZieleService {
             g.setAngelegt(heute());
         }
         g.setName(n);
-        g.setWochentage(ZieleRechnung.wochentage(tage));
+        g.setProWoche(proWoche);
+        g.setWochentage(proWoche == null ? ZieleRechnung.wochentage(tage) : ZieleRechnung.TAEGLICH);
         return gewohnheiten.save(g).getId();
     }
 
@@ -159,18 +182,53 @@ public class ZieleService {
     @Transactional(readOnly = true)
     public List<ZielZeile> ziele(Long profilId, Collection<ModulZeile> module) {
         Set<Long> bestanden = new HashSet<>();
-        module.stream().filter(m -> m.status() == ModulStatus.BESTANDEN).forEach(m -> bestanden.add(m.id()));
+        Map<Long, String> modulNamen = new HashMap<>();
+        module.forEach(m -> {
+            modulNamen.put(m.id(), m.name());
+            if (m.status() == ModulStatus.BESTANDEN) {
+                bestanden.add(m.id());
+            }
+        });
         Map<Long, List<SchrittZeile>> schrittJe = new HashMap<>();
         schritte.findByStudiengangId(profilId).stream().sorted(Comparator.comparingInt(ZielSchritt::getPosition).thenComparing(ZielSchritt::getId))
                 .forEach(s -> schrittJe.computeIfAbsent(s.getZielId(), k -> new ArrayList<>()).add(new SchrittZeile(s.getId(), s.getText(), s.isErledigt())));
-        return ziele.findByStudiengangId(profilId).stream().map(z -> {
+        List<Ziel> alle = ziele.findByStudiengangId(profilId);
+        Map<String, int[]> lern = alle.stream().anyMatch(z -> art(z) == ZielArt.MODUL) ? lerneinheiten(profilId) : Map.of();
+        return alle.stream().map(z -> {
             List<SchrittZeile> liste = schrittJe.getOrDefault(z.getId(), List.of());
-            boolean modulOk = z.getModulId() != null && bestanden.contains(z.getModulId());
-            Double spar = sparAnteil(profilId, z.getSparplanId());
-            int prozent = ZieleRechnung.prozent(z.isErreicht(), modulOk, spar, (int) liste.stream().filter(SchrittZeile::erledigt).count(), liste.size());
-            return new ZielZeile(z.getId(), z.getTitel(), z.getZieldatum(), z.getModulId(), z.getSparplanId(), z.isErreicht(), modulOk, prozent, liste);
+            ZielArt art = art(z);
+            boolean modulOk = art == ZielArt.MODUL && z.getModulId() != null && bestanden.contains(z.getModulId());
+            String modulName = z.getModulId() == null ? null : modulNamen.get(z.getModulId());
+            int[] einheiten = art == ZielArt.MODUL && modulName != null ? lern.get(modulName) : null;
+            ZieleRechnung.Stand stand = new ZieleRechnung.Stand((int) liste.stream().filter(SchrittZeile::erledigt).count(), liste.size(),
+                    z.getIstWert() == null ? 0 : z.getIstWert(), z.getSollWert() == null ? 0 : z.getSollWert(),
+                    z.getManuellProzent() == null ? 0 : z.getManuellProzent(), modulOk, einheiten == null ? null : einheiten[0],
+                    einheiten == null ? null : einheiten[1], art == ZielArt.SPARZIEL ? sparAnteil(profilId, z.getSparplanId()) : null);
+            int prozent = ZieleRechnung.prozent(art, z.isErreicht(), stand);
+            return new ZielZeile(z.getId(), z.getTitel(), z.getZieldatum(), z.getModulId(), z.getSparplanId(), z.isErreicht(), modulOk, prozent, liste,
+                    art, stand.ist(), stand.soll(), stand.manuell(), ZieleText.rechnung(art, z.isErreicht(), stand, modulName));
         }).sorted(Comparator.comparing(ZielZeile::erreicht)
                 .thenComparing(ZielZeile::zieldatum, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(ZielZeile::id)).toList();
+    }
+
+    /** Alte Zeilen ohne Art: Modul, Sparziel oder Teilschritte je nach Verknüpfung. */
+    private static ZielArt art(Ziel z) {
+        return z.getArt() != null ? z.getArt() : z.getModulId() != null ? ZielArt.MODUL : z.getSparplanId() != null ? ZielArt.SPARZIEL : ZielArt.TEILSCHRITTE;
+    }
+
+    /** Modulname → {erledigte, geplante Lerneinheiten} im aktiven Lernplan (zu je 2 Stunden); ohne aktiven Plan leer. */
+    private Map<String, int[]> lerneinheiten(Long profilId) {
+        LernplanService l = lernplaene.getIfAvailable();
+        Map<String, int[]> je = new HashMap<>();
+        if (l != null) {
+            l.plaene(profilId).stream().filter(LernplanPlan::aktiv).flatMap(p -> p.module().stream()).forEach(m -> je.putIfAbsent(m.modul(),
+                    new int[]{einheiten(m.erledigtMin()), m.geplantMin() <= 0 ? 0 : Math.max(1, einheiten(m.geplantMin()))}));
+        }
+        return je;
+    }
+
+    private static int einheiten(int minuten) {
+        return (int) Math.round(minuten / (double) Lernstufe.REFERENZ_MINUTEN);
     }
 
     /** Anteil (0 bis 1) des Sparziels; null ohne Verknüpfung oder wenn das Sparziel keinen Stand hat (Zielbetrag/Datum fehlen). */
@@ -192,8 +250,28 @@ public class ZieleService {
 
     /** Legt ein Ziel an (id null) oder ändert es; gibt die Nummer zurück. Teilschritte bleiben unberührt. Modul und Sparziel nie beide. */
     public Long zielSpeichern(Long profilId, Long id, String titel, LocalDate zieldatum, Long modulId, Long sparplanId, boolean erreicht) {
+        return zielSpeichern(profilId, id, titel, zieldatum, null, modulId, sparplanId, null, null, null, erreicht);
+    }
+
+    /**
+     * Wie oben, mit der Art des Ziels (null = aus der Verknüpfung: Modul, Sparziel, sonst Teilschritte). Zähler: {@code ist} von {@code soll}
+     * (soll über 0); Manuell: {@code manuell} 0 bis 100; Modul und Sparziel brauchen ihre Verknüpfung. Nicht zur Art passende Werte werden
+     * nicht gespeichert.
+     */
+    public Long zielSpeichern(Long profilId, Long id, String titel, LocalDate zieldatum, ZielArt art, Long modulId, Long sparplanId, Integer ist,
+                              Integer soll, Integer manuell, boolean erreicht) {
         if (modulId != null && sparplanId != null) {
             throw new IllegalArgumentException(ZieleText.NUR_EINES);
+        }
+        ZielArt a = art != null ? art : modulId != null ? ZielArt.MODUL : sparplanId != null ? ZielArt.SPARZIEL : ZielArt.TEILSCHRITTE;
+        if (a == ZielArt.MODUL && modulId == null) {
+            throw new IllegalArgumentException(ZieleText.MODUL_FEHLT);
+        }
+        if (a == ZielArt.SPARZIEL && sparplanId == null) {
+            throw new IllegalArgumentException(ZieleText.SPARZIEL_FEHLT);
+        }
+        if (a == ZielArt.ZAEHLER && (soll == null || soll <= 0)) {
+            throw new IllegalArgumentException(ZieleText.ZAEHLER_FEHLT);
         }
         String t = titel == null ? "" : titel.strip();
         if (t.isEmpty()) {
@@ -208,10 +286,23 @@ public class ZieleService {
         Ziel z = id == null ? new Ziel(profilId) : ziele.findById(id).orElseThrow(() -> new IllegalArgumentException(ZieleText.NICHT_GEFUNDEN));
         z.setTitel(t);
         z.setZieldatum(zieldatum);
-        z.setModulId(modulId);
-        z.setSparplanId(sparplanId);
+        z.setArt(a);
+        z.setModulId(a == ZielArt.MODUL ? modulId : null);
+        z.setSparplanId(a == ZielArt.SPARZIEL ? sparplanId : null);
+        z.setIstWert(a == ZielArt.ZAEHLER ? Math.max(0, ist == null ? 0 : ist) : null);
+        z.setSollWert(a == ZielArt.ZAEHLER ? soll : null);
+        z.setManuellProzent(a == ZielArt.MANUELL ? Math.min(100, Math.max(0, manuell == null ? 0 : manuell)) : null);
         z.setErreicht(erreicht);
         return ziele.save(z).getId();
+    }
+
+    /** Zähler-Ziel: den Stand um 1 erhöhen (+1-Knopf). */
+    public void zaehlerErhoehen(Long zielId) {
+        Ziel z = ziele.findById(zielId).orElseThrow(() -> new IllegalArgumentException(ZieleText.NICHT_GEFUNDEN));
+        if (art(z) == ZielArt.ZAEHLER) {
+            z.setIstWert((z.getIstWert() == null ? 0 : z.getIstWert()) + 1);
+            ziele.save(z);
+        }
     }
 
     /** Löscht das Ziel mit allen Teilschritten. */
@@ -252,11 +343,19 @@ public class ZieleService {
     public List<ReflexionZeile> reflexionen(Long profilId) {
         return reflexionen.findByStudiengangId(profilId).stream().sorted(Comparator.comparing(Reflexion::getTag).reversed())
                 .map(r -> new ReflexionZeile(r.getId(), r.getTag(), r.getStimmung() == null ? 3 : r.getStimmung(),
-                        r.getGut() == null ? "" : r.getGut(), r.getMorgen() == null ? "" : r.getMorgen())).toList();
+                        r.getGut() == null ? "" : r.getGut(), r.getSchwach() == null ? "" : r.getSchwach(), r.getMorgen() == null ? "" : r.getMorgen())).toList();
     }
 
-    /** Legt den Eintrag eines Tages an (id null) oder ändert ihn; höchstens ein Eintrag je Tag, nicht nach heute. */
+    /** Wie unten, ohne „objektiv schwach“. */
     public Long reflexionSpeichern(Long profilId, Long id, LocalDate tag, Integer stimmung, String gut, String morgen) {
+        return reflexionSpeichern(profilId, id, tag, stimmung, gut, null, morgen);
+    }
+
+    /**
+     * Legt den Eintrag eines Tages an (id null) oder ändert ihn; höchstens ein Eintrag je Tag, nicht nach heute. {@code stimmung} ist die
+     * Leistung des Tages (1 bis 5; die Spalte hieß früher Stimmung).
+     */
+    public Long reflexionSpeichern(Long profilId, Long id, LocalDate tag, Integer stimmung, String gut, String schwach, String morgen) {
         if (tag == null) {
             throw new IllegalArgumentException(ZieleText.TAG_FEHLT);
         }
@@ -268,7 +367,8 @@ public class ZieleService {
         }
         String g = gut == null ? "" : gut.strip();
         String m = morgen == null ? "" : morgen.strip();
-        if (g.length() > TEXT_MAX || m.length() > TEXT_MAX) {
+        String s = schwach == null ? "" : schwach.strip();
+        if (g.length() > TEXT_MAX || m.length() > TEXT_MAX || s.length() > TEXT_MAX) {
             throw new IllegalArgumentException(ZieleText.zuLang(TEXT_MAX));
         }
         reflexionen.findByStudiengangIdAndTag(profilId, tag).filter(r -> !r.getId().equals(id)).ifPresent(r -> {
@@ -278,6 +378,7 @@ public class ZieleService {
         r.setTag(tag);
         r.setStimmung(stimmung);
         r.setGut(g);
+        r.setSchwach(s);
         r.setMorgen(m);
         return reflexionen.save(r).getId();
     }
@@ -309,7 +410,8 @@ public class ZieleService {
     /** Die längste Serie (Rekord) über alle Gewohnheiten, 0 ohne Gewohnheit. */
     @Transactional(readOnly = true)
     public int laengsteSerie(Long profilId) {
-        return gewohnheiten(profilId).stream().mapToInt(GewohnheitZeile::rekord).max().orElse(0);
+        // Wochen-Serien zählen nicht mit: die Kennzahl (für Erfolge) gilt in Tagen
+        return gewohnheiten(profilId).stream().filter(z -> !z.inWochen()).mapToInt(GewohnheitZeile::rekord).max().orElse(0);
     }
 
     /** Anzahl erreichter Ziele (100 %). */
@@ -327,7 +429,11 @@ public class ZieleService {
     private List<ZieleRechnung.Plan> plaene(Long profilId) {
         Map<Long, Set<LocalDate>> hakenJe = hakenJeGewohnheit(profilId);
         return gewohnheiten.findByStudiengangIdOrderByIdAsc(profilId).stream()
-                .map(g -> new ZieleRechnung.Plan(g.getWochentage(), g.getAngelegt(), hakenJe.getOrDefault(g.getId(), Set.of()))).toList();
+                .map(g -> plan(g, hakenJe.getOrDefault(g.getId(), Set.of()))).toList();
+    }
+
+    private static ZieleRechnung.Plan plan(Gewohnheit g, Set<LocalDate> h) {
+        return new ZieleRechnung.Plan(g.getWochentage(), g.getProWoche(), g.getAngelegt(), h);
     }
 
     private Map<Long, Set<LocalDate>> hakenJeGewohnheit(Long profilId) {

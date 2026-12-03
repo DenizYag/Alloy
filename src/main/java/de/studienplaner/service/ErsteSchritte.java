@@ -93,6 +93,14 @@ public class ErsteSchritte {
         return zeilen(profilId).stream().allMatch(Zeile::erledigt);
     }
 
+    /** Runde 15b: so viele offene Schritte zeigt das Menü höchstens (der Rest folgt, wenn diese erledigt sind). */
+    public static final int ANGEZEIGT = 3;
+
+    /** Rein: die ersten {@code max} offenen Zeilen in der Reihenfolge der Liste; Erledigtes fällt weg. */
+    public static List<Zeile> naechste(List<Zeile> zeilen, int max) {
+        return zeilen.stream().filter(z -> !z.erledigt()).limit(max).toList();
+    }
+
     /** Rein: aus den vorhandenen Daten und der Sichtbarkeit die Zeilen. */
     public static List<Zeile> auswerten(Set<Punkt> vorhanden, Predicate<Navigationsziel> sichtbar) {
         List<Zeile> zeilen = new ArrayList<>();

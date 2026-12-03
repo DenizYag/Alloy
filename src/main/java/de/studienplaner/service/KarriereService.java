@@ -2,30 +2,20 @@ package de.studienplaner.service;
 
 import de.studienplaner.model.Bewerbung;
 import de.studienplaner.model.BewerbungStatus;
-import de.studienplaner.model.Job;
-import de.studienplaner.model.Modul;
-import de.studienplaner.model.ModulStatus;
-import de.studienplaner.model.Studiengang;
 import de.studienplaner.repository.BewerbungRepository;
-import de.studienplaner.repository.JobRepository;
-import de.studienplaner.repository.StudiengangRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Runde 15 (Bereich Karriere): Bewerbungen anlegen, ändern, verschieben und löschen, die Statistik des Seitenkopfs und der Lebenslauf als PDF.
- * Die Regeln stehen in {@link KarriereRegeln}; Kenntnisse und Sprachen unter {@code einstellung} DATEN_LEBENSLAUF_….
+ * Runde 15 (Bereich Karriere): Bewerbungen anlegen, ändern, verschieben und löschen, die Statistik des Seitenkopfs und das Bewerbungsziel.
+ * Die Regeln stehen in {@link KarriereRegeln}.
  */
 @Service
 @Transactional
@@ -35,26 +25,14 @@ public class KarriereService {
     public static final int STELLE_MAX = 100;
     public static final int LINK_MAX = 300;
     public static final int NOTIZ_MAX = 500;
-    /** Höchstlänge von Kenntnissen und Sprachen (Spalte einstellung.wert). */
-    public static final int ABSCHNITT_MAX = EinstellungService.DATEN_MAX;
-    static final String KENNTNISSE = "LEBENSLAUF_KENNTNISSE";
-    static final String SPRACHEN = "LEBENSLAUF_SPRACHEN";
-
-    private static final DateTimeFormatter MONAT = DateTimeFormatter.ofPattern("MM.yyyy");
+    static final String ZIEL = "BEWERBUNGSZIEL";
 
     private final BewerbungRepository bewerbungen;
-    private final StudiengangRepository profile;
-    private final JobRepository jobs;
-    private final StatistikService statistik;
     private final EinstellungService einstellungen;
     private final Clock uhr;
 
-    public KarriereService(BewerbungRepository bewerbungen, StudiengangRepository profile, JobRepository jobs, StatistikService statistik,
-                           EinstellungService einstellungen, ObjectProvider<Clock> uhr) {
+    public KarriereService(BewerbungRepository bewerbungen, EinstellungService einstellungen, ObjectProvider<Clock> uhr) {
         this.bewerbungen = bewerbungen;
-        this.profile = profile;
-        this.jobs = jobs;
-        this.statistik = statistik;
         this.einstellungen = einstellungen;
         this.uhr = uhr.getIfAvailable(Clock::systemDefaultZone);
     }
@@ -150,56 +128,31 @@ public class KarriereService {
         return KarriereRegeln.dringendeFrist(bewerbungen(profilId), heute());
     }
 
-    // ---------- Lebenslauf
+    // ---------- Bewerbungsziel (einstellung DATEN_BEWERBUNGSZIEL, Form „5/WOCHE“)
 
     @Transactional(readOnly = true)
-    public String kenntnisse(Long profilId) {
-        return einstellungen.datenLesen(profilId, KENNTNISSE).orElse("");
+    public Optional<KarriereRegeln.Ziel> ziel(Long profilId) {
+        return einstellungen.datenLesen(profilId, ZIEL).flatMap(KarriereService::zielLesen);
     }
 
+    /** null löscht das Ziel. */
+    public void zielSetzen(Long profilId, KarriereRegeln.Ziel ziel) {
+        einstellungen.datenSetzen(profilId, ZIEL, ziel == null ? null : ziel.anzahl() + "/" + ziel.zeitraum());
+    }
+
+    /** Ziel und Zählung für heute; leer ohne Ziel. */
     @Transactional(readOnly = true)
-    public String sprachen(Long profilId) {
-        return einstellungen.datenLesen(profilId, SPRACHEN).orElse("");
+    public Optional<KarriereRegeln.Fortschritt> fortschritt(Long profilId) {
+        return ziel(profilId).map(z -> new KarriereRegeln.Fortschritt(z, KarriereRegeln.gezaehlt(bewerbungen(profilId), z.zeitraum(), heute())));
     }
 
-    /** @throws IllegalArgumentException wenn ein Text zu lang ist */
-    public void abschnitteSetzen(Long profilId, String kenntnisse, String sprachen) {
-        String k = kenntnisse == null ? null : kenntnisse.strip();
-        String s = sprachen == null ? null : sprachen.strip();
-        if ((k != null && k.length() > ABSCHNITT_MAX) || (s != null && s.length() > ABSCHNITT_MAX)) {
-            throw new IllegalArgumentException(KarriereText.hoechstens(ABSCHNITT_MAX));
+    private static Optional<KarriereRegeln.Ziel> zielLesen(String wert) {
+        try {
+            String[] teile = wert.split("/");
+            int anzahl = Integer.parseInt(teile[0]);
+            return anzahl < 1 ? Optional.empty() : Optional.of(new KarriereRegeln.Ziel(anzahl, KarriereRegeln.Zeitraum.valueOf(teile[1])));
+        } catch (RuntimeException kaputt) {
+            return Optional.empty();
         }
-        einstellungen.datenSetzen(profilId, KENNTNISSE, k);
-        einstellungen.datenSetzen(profilId, SPRACHEN, s);
-    }
-
-    /** Was ins PDF kommt (Profil, Ø Note aus der Statistik, bestandene Module, Job-Profile, eigene Abschnitte). */
-    @Transactional(readOnly = true)
-    public LebenslaufPdf.Inhalt lebenslauf(Long profilId) {
-        Studiengang p = profile.findById(profilId).orElseThrow();
-        BigDecimal schnitt = p.isStudiumAngelegt() ? statistik.berechne(p).notenschnitt() : null;
-        List<LebenslaufPdf.Zeile> module = p.getModule().stream().filter(m -> m.getStatus() == ModulStatus.BESTANDEN)
-                .sorted(Comparator.comparing(Modul::getName, String.CASE_INSENSITIVE_ORDER))
-                .map(m -> new LebenslaufPdf.Zeile(m.getName(), m.getNote() == null ? KarriereText.OHNE_NOTE
-                        : String.format(Locale.GERMANY, "%.1f", m.getNote()))).toList();
-        List<LebenslaufPdf.Zeile> stationen = jobs.findByStudiengangId(profilId).stream()
-                .sorted(Comparator.comparing(Job::getBeschaeftigtSeit, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(j -> new LebenslaufPdf.Zeile(j.getArbeitgeber() == null || j.getArbeitgeber().isBlank() ? j.getName()
-                        : j.getName() + ", " + j.getArbeitgeber(), zeitraum(j.getBeschaeftigtSeit(), j.getBeschaeftigtBis()))).toList();
-        String studium = p.getAbschluss() == null ? p.getName() : p.getName() + " (" + p.getAbschluss().getKuerzel() + ")";
-        return new LebenslaufPdf.Inhalt(p.getNutzerName(), p.getHochschule(), studium, p.getAktuellesSemester(),
-                schnitt == null ? null : PrognoseText.note(schnitt), module, stationen, kenntnisse(profilId), sprachen(profilId));
-    }
-
-    private static String zeitraum(LocalDate seit, LocalDate bis) {
-        if (seit == null) {
-            return "";
-        }
-        return MONAT.format(seit) + " – " + (bis == null ? KarriereText.HEUTE : MONAT.format(bis));
-    }
-
-    @Transactional(readOnly = true)
-    public byte[] lebenslaufPdf(Long profilId) throws IOException {
-        return LebenslaufPdf.erzeugen(lebenslauf(profilId));
     }
 }

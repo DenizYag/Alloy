@@ -1,5 +1,6 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.ZielArt;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
@@ -117,6 +118,93 @@ class ZieleRechnungTest {
         assertThat(v.get(0)).isEqualTo(new ZieleRechnung.Punkt(HEUTE.minusDays(29), 2));
         assertThat(v.get(29)).isEqualTo(new ZieleRechnung.Punkt(HEUTE, 4));
         assertThat(v.stream().filter(p -> p.stimmung() != null)).hasSize(2);
+    }
+
+    @Test
+    void xMalProWocheZaehltSerieInWochenAbXHaken() {
+        // Woche ab Mo 23.11. (heute Mi 25.): 2 von 3, die laufende Woche beendet die Serie nicht; davor zwei geschaffte Wochen
+        Set<LocalDate> haken = tage(2, 1, 9, 7, 5, 16, 15, 14);
+        ZieleRechnung.Plan plan = new ZieleRechnung.Plan(ZieleRechnung.TAEGLICH, 3, null, haken);
+        assertThat(plan.serie(HEUTE)).isEqualTo(2);
+        assertThat(plan.rekord()).isEqualTo(2);
+        assertThat(ZieleRechnung.hakenDieseWoche(haken, HEUTE)).isEqualTo(2);
+
+        haken.add(HEUTE); // dritter Haken: die laufende Woche ist geschafft
+        assertThat(plan.serie(HEUTE)).isEqualTo(3);
+        assertThat(plan.rekord()).isEqualTo(3);
+    }
+
+    @Test
+    void xMalProWocheEineVerfehlteWocheBeendetDieSerieUndDenLauf() {
+        Set<LocalDate> haken = tage(0, 16, 15, 14, 13); // Woche 9.-15.: 4 Haken; Woche 16.-22.: keine; laufende Woche: 1
+        ZieleRechnung.Plan plan = new ZieleRechnung.Plan(ZieleRechnung.TAEGLICH, 3, null, haken);
+        assertThat(plan.serie(HEUTE)).isZero();
+        assertThat(plan.rekord()).isEqualTo(1);
+        assertThat(new ZieleRechnung.Plan(ZieleRechnung.TAEGLICH, 3, null, Set.of()).serie(HEUTE)).isZero();
+    }
+
+    @Test
+    void xMalProWocheIstFaelligSolangeDieWocheNichtGeschafftIst() {
+        ZieleRechnung.Plan plan = new ZieleRechnung.Plan(ZieleRechnung.TAEGLICH, 2, null, tage(2, 1)); // Mo und Di abgehakt
+        assertThat(plan.faellig(HEUTE.minusDays(2))).isTrue(); // Mo: noch nichts davor
+        assertThat(plan.faellig(HEUTE.minusDays(1))).isTrue(); // Di: ein Haken davor
+        assertThat(plan.faellig(HEUTE)).isFalse(); // Mi: Woche geschafft
+        assertThat(plan.faellig(HEUTE.minusDays(7))).isTrue(); // Vorwoche ohne Haken
+        ZieleRechnung.Feld mittwoch = ZieleRechnung.heatmap(List.of(plan), HEUTE).get(ZieleRechnung.WOCHEN - 1).get(2);
+        assertThat(mittwoch.faellig()).isZero();
+        ZieleRechnung.Feld dienstag = ZieleRechnung.heatmap(List.of(plan), HEUTE).get(ZieleRechnung.WOCHEN - 1).get(1);
+        assertThat(dienstag.stufe()).isEqualTo(4);
+    }
+
+    @Test
+    void festeTageUndTaeglichRechnenWieBisher() {
+        ZieleRechnung.Plan taeglich = new ZieleRechnung.Plan(ZieleRechnung.TAEGLICH, null, tage(0, 1, 2));
+        assertThat(taeglich.serie(HEUTE)).isEqualTo(3);
+        ZieleRechnung.Plan moMiFr = new ZieleRechnung.Plan("135", null, tage(0, 2, 4));        assertThat(moMiFr.faellig(HEUTE)).isTrue();
+        assertThat(moMiFr.faellig(HEUTE.minusDays(1))).isFalse();
+    }
+
+    private static ZieleRechnung.Stand stand(int erledigt, int schritte, int ist, int soll, int manuell, boolean bestanden, Integer lernE, Integer lernG,
+                                             Double spar) {
+        return new ZieleRechnung.Stand(erledigt, schritte, ist, soll, manuell, bestanden, lernE, lernG, spar);
+    }
+
+    @Test
+    void zielFortschrittNachArt() {
+        // Teilschritte: erledigt durch alle
+        assertThat(ZieleRechnung.prozent(ZielArt.TEILSCHRITTE, false, stand(1, 3, 0, 0, 0, false, null, null, null))).isEqualTo(33);
+        assertThat(ZieleRechnung.prozent(ZielArt.TEILSCHRITTE, false, stand(0, 0, 0, 0, 0, false, null, null, null))).isZero();
+        // Zähler: Ist durch Soll, höchstens 100, Soll 0 = 0
+        assertThat(ZieleRechnung.prozent(ZielArt.ZAEHLER, false, stand(0, 0, 3, 10, 0, false, null, null, null))).isEqualTo(30);
+        assertThat(ZieleRechnung.prozent(ZielArt.ZAEHLER, false, stand(0, 0, 12, 10, 0, false, null, null, null))).isEqualTo(100);
+        assertThat(ZieleRechnung.prozent(ZielArt.ZAEHLER, false, stand(0, 0, 3, 0, 0, false, null, null, null))).isZero();
+        // Manuell: der gesetzte Wert, begrenzt auf 0 bis 100
+        assertThat(ZieleRechnung.prozent(ZielArt.MANUELL, false, stand(1, 1, 0, 0, 65, false, null, null, null))).isEqualTo(65);
+        assertThat(ZieleRechnung.prozent(ZielArt.MANUELL, false, stand(0, 0, 0, 0, 140, false, null, null, null))).isEqualTo(100);
+        // Modul: bestanden = 100, sonst Lerneinheiten im Plan, ohne Plan die Teilschritte
+        assertThat(ZieleRechnung.prozent(ZielArt.MODUL, false, stand(0, 2, 0, 0, 0, true, 1, 10, null))).isEqualTo(100);
+        assertThat(ZieleRechnung.prozent(ZielArt.MODUL, false, stand(0, 2, 0, 0, 0, false, 6, 10, null))).isEqualTo(60);
+        assertThat(ZieleRechnung.prozent(ZielArt.MODUL, false, stand(0, 2, 0, 0, 0, false, 14, 10, null))).isEqualTo(100);
+        assertThat(ZieleRechnung.prozent(ZielArt.MODUL, false, stand(1, 2, 0, 0, 0, false, null, null, null))).isEqualTo(50);
+        assertThat(ZieleRechnung.prozent(ZielArt.MODUL, false, stand(1, 4, 0, 0, 0, false, 0, 0, null))).isEqualTo(25);
+        // Sparziel: dessen Anteil, ohne Stand die Teilschritte
+        assertThat(ZieleRechnung.prozent(ZielArt.SPARZIEL, false, stand(1, 2, 0, 0, 0, false, null, null, 0.456))).isEqualTo(45);
+        assertThat(ZieleRechnung.prozent(ZielArt.SPARZIEL, false, stand(1, 2, 0, 0, 0, false, null, null, null))).isEqualTo(50);
+        // Von Hand erreicht = 100 bei jeder Art
+        for (ZielArt art : ZielArt.values()) {
+            assertThat(ZieleRechnung.prozent(art, true, stand(0, 2, 0, 5, 0, false, 0, 10, 0.0))).isEqualTo(100);
+        }
+    }
+
+    @Test
+    void dieRechnungsZeileNenntQuelleUndFormel() {
+        assertThat(ZieleText.rechnung(ZielArt.MODUL, false, stand(0, 0, 0, 0, 0, false, 6, 10, null), "BSY"))
+                .isEqualTo("So rechnet sich das: Modul BSY: 6 von 10 Lerneinheiten im Lernplan erledigt.");
+        assertThat(ZieleText.rechnung(ZielArt.ZAEHLER, false, stand(0, 0, 3, 10, 0, false, null, null, null), null)).contains("3 von 10");
+        assertThat(ZieleText.rechnung(ZielArt.TEILSCHRITTE, false, stand(1, 4, 0, 0, 0, false, null, null, null), null)).contains("1 von 4 Teilschritten");
+        assertThat(ZieleText.rechnung(ZielArt.MODUL, false, stand(1, 4, 0, 0, 0, false, null, null, null), "BSY")).contains("keinem aktiven Lernplan");
+        assertThat(ZieleText.rechnung(ZielArt.MANUELL, true, stand(0, 0, 0, 0, 20, false, null, null, null), null)).contains("erreicht").contains("100 %");
+        assertThat(ZieleText.rechnung(ZielArt.SPARZIEL, false, stand(0, 0, 0, 0, 0, false, null, null, 0.5), null)).contains("50 %");
     }
 
     @Test

@@ -167,6 +167,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
                 "profil-level", ProfilMenue.levelStil(s));
         javafx.scene.control.ProgressBar balken = new javafx.scene.control.ProgressBar(s.anteil());
         balken.setPrefWidth(240);
+        balken.getStyleClass().add("fortschritt-tuerkis");
         Label text = new Label(de.studienplaner.service.MotivationText.levelFortschritt(s));
         text.getStyleClass().add("level-fortschritt");
         text.setMinWidth(Region.USE_PREF_SIZE);

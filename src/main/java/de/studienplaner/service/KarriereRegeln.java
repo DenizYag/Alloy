@@ -66,6 +66,40 @@ public final class KarriereRegeln {
         return new Stand(offen, beworben, gespraech, zusage, prozent(gespraech, beworben), prozent(zusage, gespraech), tage);
     }
 
+    /** Der Zeitraum eines Bewerbungsziels: laufender Tag, laufende Woche (Mo bis So) oder laufender Monat. */
+    public enum Zeitraum { TAG, WOCHE, MONAT }
+
+    /** Bewerbungsziel: {@code anzahl} Bewerbungen je {@code zeitraum}. */
+    public record Ziel(int anzahl, Zeitraum zeitraum) { }
+
+    /** Wie weit das Ziel ist: {@code gezaehlt} von {@code ziel.anzahl()}. */
+    public record Fortschritt(Ziel ziel, int gezaehlt) {
+        public boolean erreicht() {
+            return gezaehlt >= ziel.anzahl();
+        }
+
+        /** 0 bis 1 für die Fortschrittsleiste. */
+        public double anteil() {
+            return Math.min(1.0, (double) gezaehlt / ziel.anzahl());
+        }
+    }
+
+    /** Gezählt wird das Bewerbungsdatum im laufenden Zeitraum von {@code heute}; die Merkliste hat keins. */
+    public static int gezaehlt(List<BewerbungZeile> bewerbungen, Zeitraum zeitraum, LocalDate heute) {
+        LocalDate start = switch (zeitraum) {
+            case TAG -> heute;
+            case WOCHE -> heute.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+            case MONAT -> heute.withDayOfMonth(1);
+        };
+        LocalDate ende = switch (zeitraum) {
+            case TAG -> heute;
+            case WOCHE -> start.plusDays(6);
+            case MONAT -> start.plusMonths(1).minusDays(1);
+        };
+        return (int) bewerbungen.stream().map(BewerbungZeile::beworbenAm)
+                .filter(d -> d != null && !d.isBefore(start) && !d.isAfter(ende)).count();
+    }
+
     private static Integer prozent(int teil, int ganz) {
         return ganz == 0 ? null : (int) Math.round(100.0 * teil / ganz);
     }

@@ -54,7 +54,9 @@ public final class BeispielProfilText {
     public static final String STELLE_ASSISTENZ = "Studentische Hilfskraft";
     public static final String BEWERBUNG_NOTIZ = "Lebenslauf und Anschreiben vorbereitet.";
 
-    public static final String[] GEWOHNHEITEN = {"Zwanzig Minuten lesen", "Sport", "Wochenplanung"};
+    public static final String[] GEWOHNHEITEN = {"Zwanzig Minuten lesen", "Sport", "Karteikarten wiederholen"};
+    public static final String ZIEL_ZAEHLER = "Zehn Übungsblätter abgeben";
+    public static final String ZIEL_MANUELL = "Eine Wohnung für das nächste Semester finden";
 
     public static final String ZIEL_MODUL = "Beispielsysteme mit einer guten Note bestehen";
     public static final String[] ZIEL_MODUL_SCHRITTE = {"Skript durcharbeiten", "Übungsblätter rechnen", "Probeklausur schreiben"};
@@ -63,8 +65,10 @@ public final class BeispielProfilText {
             "Zusage klären"};
     public static final String ZIEL_ERLEDIGT = "Lernplan für das Semester anlegen";
 
-    public static final String[] REFLEXION_GUT = {"Der Lernblock am Vormittag lief ruhig.", "Das Übungsblatt ist fertig geworden.",
-            "Ein Spaziergang hat den Kopf frei gemacht.", "Die Lerngruppe war hilfreich.", "Der Tag war gut geplant.", "Viel geschafft, ohne Hektik."};
+    public static final String[] REFLEXION_GUT = {"Der Lernblock am Vormittag war konzentriert.", "Das Übungsblatt ist fertig.",
+            "Ein Spaziergang in der Mittagspause.", "Die Lerngruppe hat Fragen geklärt.", "Der Tag war nach Plan.", "Alle drei Aufgaben erledigt."};
+    public static final String[] REFLEXION_SCHWACH = {"Zu spät angefangen.", "Das Telefon hat den Lernblock unterbrochen.", "Die Pause war zu lang.",
+            "Die Aufgabe war zu groß geplant.", "Zu wenig geschlafen."};
     public static final String[] REFLEXION_MORGEN = {"Früher mit den Datenbanken anfangen.", "Die Karteikarten wiederholen.",
             "Zuerst die schwerste Aufgabe.", "Pausen fest einplanen.", "Das Skript weiterlesen."};
 

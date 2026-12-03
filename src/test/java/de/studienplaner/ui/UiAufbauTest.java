@@ -871,14 +871,14 @@ class UiAufbauTest {
                 org.assertj.core.api.Assertions.assertThat(leiste.tasteDruecken(
                         de.studienplaner.service.NavigationsTastatur.Taste.ESC,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 2, 0, false))).isFalse();
-                // Enter in der Liste wählt den Eintrag: Kalender ist (seit Block E) der erste Eintrag der Planung.
+                // Enter in der Liste wählt den Eintrag: die Übersicht ist (seit Runde 15b) der erste Eintrag der Planung.
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.RUNTER,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(tastatur, 1, 0, false));
                 gewechselt.clear();
                 leiste.tasteDruecken(de.studienplaner.service.NavigationsTastatur.Taste.ENTER,
                         new de.studienplaner.service.NavigationsTastatur.Zustand(
                                 de.studienplaner.service.NavigationsTastatur.Ort.LISTE, 1, 0, true));
-                org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.KALENDER);
+                org.assertj.core.api.Assertions.assertThat(gewechselt).containsExactly(Navigationsziel.PLANUNG_UEBERSICHT);
                 org.assertj.core.api.Assertions.assertThat(leiste.listeOffen()).isFalse();
                 // "anzeigen" schließt eine offene Liste (jeder Seitenwechsel).
                 leiste.umschalten(de.studienplaner.service.NavigationsGruppe.ARBEIT);

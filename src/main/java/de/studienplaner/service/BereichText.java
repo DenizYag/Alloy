@@ -21,6 +21,16 @@ public final class BereichText {
     private BereichText() {
     }
 
+    /** Runde 15b: der eine Satz auf der Kachel einer Seite in der Bereichs-Übersicht (die Zeile der Menü-Kachel, sonst ein eigener Satz). */
+    public static String uebersichtSatz(Navigationsziel ziel) {
+        return AppBereiche.kacheln().stream().filter(k -> k.ziel() == ziel).findFirst().map(k -> Leistungseinheit.text(k.zeile()))
+                .orElseGet(() -> switch (ziel) {
+                    case ARBEIT_JOBPROFILE -> "Jobs mit Lohn, Vertrag und Beschäftigungszeit";
+                    case ARBEIT_STUNDENKONTO -> "Stunden, Soll und Saldo je Monat";
+                    default -> "";
+                });
+    }
+
     /** Tooltip am gesperrten Schalter eines Bereichs, der einen anderen braucht. */
     public static String braucht(String name, List<String> fehlt) {
         String liste = String.join(" und ", fehlt);

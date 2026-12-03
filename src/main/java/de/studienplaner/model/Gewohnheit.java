@@ -31,6 +31,10 @@ public class Gewohnheit {
     @Column(name = "wochentage", length = 7)
     private String wochentage;
 
+    /** Null = feste Wochentage; sonst „X-mal pro Woche“ an beliebigen Tagen (1 bis 7, dann gilt wochentage nicht). */
+    @Column(name = "pro_woche")
+    private Integer proWoche;
+
     @Column(name = "angelegt")
     private LocalDate angelegt;
 
@@ -48,6 +52,8 @@ public class Gewohnheit {
     public void setName(String name) { this.name = name; }
     public String getWochentage() { return wochentage; }
     public void setWochentage(String wochentage) { this.wochentage = wochentage; }
+    public Integer getProWoche() { return proWoche; }
+    public void setProWoche(Integer proWoche) { this.proWoche = proWoche; }
     public LocalDate getAngelegt() { return angelegt; }
     public void setAngelegt(LocalDate angelegt) { this.angelegt = angelegt; }
 }

@@ -97,14 +97,14 @@ class NavigationsKlickTest {
         maus(leiste, LeistenListe.STUDIUM, true);
         assertThat(warteBis(() -> leiste.offeneListe() == LeistenListe.STUDIUM)).as("Hover öffnet").isTrue();
 
-        imFx(() -> leiste.knopf(LeistenListe.STUDIUM).fire()); // Klick: pinnt, schließt nicht
+        imFx(() -> leiste.umschalten(LeistenListe.STUDIUM)); // Klick: pinnt, schließt nicht
         assertThat(leiste.offeneListe()).isEqualTo(LeistenListe.STUDIUM);
 
         maus(leiste, LeistenListe.STUDIUM, false); // Maus verlässt die Leiste
         Thread.sleep(600); // länger als die 250 ms des Schließens
         imFx(() -> assertThat(leiste.offeneListe()).as("gepinnt: bleibt offen").isEqualTo(LeistenListe.STUDIUM));
 
-        imFx(() -> leiste.knopf(LeistenListe.STUDIUM).fire()); // zweiter Klick schließt
+        imFx(() -> leiste.umschalten(LeistenListe.STUDIUM)); // zweiter Klick schließt
         assertThat(warteBis(() -> leiste.offeneListe() == null)).as("zweiter Klick schließt").isTrue();
     }
 
@@ -113,7 +113,7 @@ class NavigationsKlickTest {
         assumeTrue(TOOLKIT, "Kein JavaFX-Toolkit");
         Navigationsleiste leiste = aufbauen();
 
-        imFx(() -> leiste.knopf(LeistenListe.PLANUNG).fire());
+        imFx(() -> leiste.umschalten(LeistenListe.PLANUNG));
         assertThat(leiste.offeneListe()).isEqualTo(LeistenListe.PLANUNG);
         maus(leiste, LeistenListe.PLANUNG, false);
         Thread.sleep(600);
@@ -124,9 +124,9 @@ class NavigationsKlickTest {
     void einKlickAufEinenAnderenKnopfWechseltUndPinntDieNeueListe() throws Exception {
         assumeTrue(TOOLKIT, "Kein JavaFX-Toolkit");
         Navigationsleiste leiste = aufbauen();
-        imFx(() -> leiste.knopf(LeistenListe.STUDIUM).fire());
+        imFx(() -> leiste.umschalten(LeistenListe.STUDIUM));
 
-        imFx(() -> leiste.knopf(LeistenListe.ARBEIT).fire());
+        imFx(() -> leiste.umschalten(LeistenListe.ARBEIT));
 
         assertThat(leiste.offeneListe()).isEqualTo(LeistenListe.ARBEIT);
         maus(leiste, LeistenListe.ARBEIT, false);
@@ -138,7 +138,7 @@ class NavigationsKlickTest {
     void daruebersfahrenAufEinenAnderenKnopfWechseltAuchBeiGepinnterListeOhneDieNeueZuPinnen() throws Exception {
         assumeTrue(TOOLKIT, "Kein JavaFX-Toolkit");
         Navigationsleiste leiste = aufbauen();
-        imFx(() -> leiste.knopf(LeistenListe.STUDIUM).fire());
+        imFx(() -> leiste.umschalten(LeistenListe.STUDIUM));
 
         maus(leiste, LeistenListe.ARBEIT, true);
 
@@ -151,13 +151,30 @@ class NavigationsKlickTest {
     void eineAuswahlSchliesstDieGepinnteListe() throws Exception {
         assumeTrue(TOOLKIT, "Kein JavaFX-Toolkit");
         Navigationsleiste leiste = aufbauen();
-        imFx(() -> leiste.knopf(LeistenListe.STUDIUM).fire());
+        imFx(() -> leiste.umschalten(LeistenListe.STUDIUM));
 
         imFx(() -> leiste.eintragWaehlen(Navigationsziel.KLAUSUREN));
 
         assertThat(warteBis(() -> leiste.offeneListe() == null)).isTrue();
         // und sie ist nicht mehr gepinnt: ein neues Verlassen ohne Klick ändert nichts, ein Klick öffnet wieder
-        imFx(() -> leiste.knopf(LeistenListe.STUDIUM).fire());
+        imFx(() -> leiste.umschalten(LeistenListe.STUDIUM));
         assertThat(leiste.offeneListe()).isEqualTo(LeistenListe.STUDIUM);
+    }
+
+    /** Runde 15b: der Klick auf eine Gruppe in der Leiste öffnet ihre Bereichs-Übersicht (die Liste klappt beim Überfahren auf). */
+    @Test
+    void einKlickAufEineGruppeOeffnetIhreUebersicht() throws Exception {
+        assumeTrue(TOOLKIT, "Kein JavaFX-Toolkit");
+        java.util.List<Navigationsziel> besucht = new java.util.ArrayList<>();
+        Navigationsleiste[] leiste = new Navigationsleiste[1];
+        imFx(() -> {
+            leiste[0] = new Navigationsleiste(besucht::add, () -> { }, () -> { }, () -> { });
+            leiste[0].anzeigen(new Studiengang("Mein Profil", 180, 6), Navigationsziel.MODULE);
+            for (LeistenListe art : java.util.List.of(LeistenListe.STUDIUM, LeistenListe.PLANUNG, LeistenListe.ARBEIT)) {
+                leiste[0].knopf(art).fire();
+            }
+        });
+        assertThat(besucht).containsExactly(Navigationsziel.STUDIUM_UEBERSICHT, Navigationsziel.PLANUNG_UEBERSICHT,
+                Navigationsziel.ARBEIT_UEBERSICHT);
     }
 }

@@ -37,4 +37,13 @@ class ErsteSchritteTest {
             assertThat(p.ziel()).isNotNull();
         }
     }
+
+    /** Runde 15b: das Menü zeigt nur die nächsten offenen Schritte, Erledigtes fällt weg. */
+    @Test
+    void dasMenueZeigtNurDieNaechstenOffenenSchritte() {
+        List<Zeile> zeilen = ErsteSchritte.auswerten(Set.of(Punkt.MODULBEREICHE), z -> true);
+        assertThat(ErsteSchritte.naechste(zeilen, ErsteSchritte.ANGEZEIGT)).extracting(Zeile::punkt)
+                .containsExactly(Punkt.MODULE, Punkt.PRUEFUNG, Punkt.KALENDER);
+        assertThat(ErsteSchritte.naechste(ErsteSchritte.auswerten(EnumSet.allOf(Punkt.class), z -> true), 3)).isEmpty();
+    }
 }

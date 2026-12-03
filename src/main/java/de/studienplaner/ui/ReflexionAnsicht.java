@@ -28,8 +28,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Runde 15 (7): der Reiter „Tagesreflexion“. Links die früheren Einträge, rechts das Formular (Tag, Stimmung 1 bis 5, „Was lief gut?“, „Was
- * mache ich morgen?“) und darunter die Kurve der Stimmung der letzten {@value ZieleRechnung#STIMMUNG_TAGE} Tage. Gesundheitsnah: nur
+ * Runde 15 (7): der Reiter „Tagesreflexion“. Links die früheren Einträge, rechts das Formular (Tag, Leistung 1 bis 5, „Was lief gut?“, „Was
+ * war objektiv schwach?“, Maßnahme für morgen) und darunter die Leistungskurve der letzten {@value ZieleRechnung#STIMMUNG_TAGE} Tage. Gesundheitsnah: nur
  * lokal; die Texte stehen nie in Meldungen oder Logs. Alle Regeln stehen im {@link ZieleService}.
  */
 final class ReflexionAnsicht extends BorderPane implements Verlassbar {
@@ -43,6 +43,7 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
     private final DatePicker tag = new DatePicker();
     private final ToggleGroup stimmung = new ToggleGroup();
     private final TextArea gut = new TextArea();
+    private final TextArea schwach = new TextArea();
     private final TextArea morgen = new TextArea();
     private final VBox verlaufFlaeche = new VBox(8);
     private final Formularbausteine.GrundKnopf speichern;
@@ -73,10 +74,10 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
                 }
                 Label t = new Label(ZieleText.datum(r.tag()));
                 t.getStyleClass().add("notiz-karte-titel");
-                Label s = new Label(ZieleText.stimmung(r.stimmung()));
-                s.getStyleClass().add("notiz-karte-datum");
+                Label s = new Label(r.stimmung() + " · " + ZieleText.stimmung(r.stimmung()));
+                s.getStyleClass().addAll("badge", r.stimmung() >= 4 ? "badge-erfolg" : r.stimmung() <= 2 ? "badge-warnung" : "badge-gedaempft");
                 VBox karte = new VBox(4, t, s);
-                karte.getStyleClass().add("notiz-karte");
+                karte.getStyleClass().addAll("notiz-karte", "glas-karte");
                 karte.setMaxWidth(260);
                 setGraphic(karte);
             }
@@ -118,6 +119,8 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         stimmung.selectedToggleProperty().addListener((o, a, n) -> fehlerZeigen());
         gut.setWrapText(true);
         gut.setPrefRowCount(3);
+        schwach.setWrapText(true);
+        schwach.setPrefRowCount(3);
         morgen.setWrapText(true);
         morgen.setPrefRowCount(3);
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, () -> zeigen(aktuelle()), this::loeschen, ZieleText.REFLEXION_LOESCHEN);
@@ -125,7 +128,7 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         formularTitel.getStyleClass().add("notiz-karte-titel");
         VBox formular = new VBox(10, formularTitel, Formularbausteine.beschriftung(ZieleText.TAG), tag,
                 Formularbausteine.beschriftung(ZieleText.STIMMUNG), stimmungZeile, Formularbausteine.beschriftung(ZieleText.GUT), gut,
-                Formularbausteine.beschriftung(ZieleText.MORGEN), morgen, knoepfe);
+                Formularbausteine.beschriftung(ZieleText.SCHWACH), schwach, Formularbausteine.beschriftung(ZieleText.MORGEN), morgen, knoepfe);
         formular.getStyleClass().add("notiz-editor");
         VBox rechts = new VBox(16, formular, verlaufFlaeche);
         HBox.setHgrow(rechts, Priority.ALWAYS);
@@ -175,6 +178,7 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         tag.setValue(r == null ? dienst.heute() : r.tag());
         stimmung.getToggles().forEach(t -> t.setSelected(r != null && Objects.equals(t.getUserData(), r.stimmung())));
         gut.setText(r == null ? "" : r.gut());
+        schwach.setText(r == null ? "" : r.schwach());
         morgen.setText(r == null ? "" : r.morgen());
         formularTitel.setText(r == null ? ZieleText.NEUER_EINTRAG : ZieleText.BEARBEITEN);
         speichern.bestehend(r != null);
@@ -205,11 +209,11 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
     }
 
     private String stand() {
-        return tag.getValue() + "|" + wert() + "|" + gut.getText() + "|" + morgen.getText();
+        return tag.getValue() + "|" + wert() + "|" + gut.getText() + "|" + schwach.getText() + "|" + morgen.getText();
     }
 
     boolean hatAenderungen() {
-        boolean leerNeu = gewaehlt == null && wert() == null && gut.getText().isBlank() && morgen.getText().isBlank();
+        boolean leerNeu = gewaehlt == null && wert() == null && gut.getText().isBlank() && schwach.getText().isBlank() && morgen.getText().isBlank();
         return !stand().equals(ausgang) && !leerNeu;
     }
 
@@ -222,7 +226,7 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         }
         Long id;
         try {
-            id = dienst.reflexionSpeichern(profilId, gewaehlt, tag.getValue(), wert(), gut.getText(), morgen.getText());
+            id = dienst.reflexionSpeichern(profilId, gewaehlt, tag.getValue(), wert(), gut.getText(), schwach.getText(), morgen.getText());
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amFeld(tag, falsch.getMessage(), speichern);
             return false;

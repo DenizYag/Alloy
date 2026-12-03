@@ -228,9 +228,10 @@ public class Navigationsleiste extends HBox {
             knopf.setMinWidth(Region.USE_PREF_SIZE); // Gruppen nie schmaler als der Text: kein "…", auch nicht bei vielen Gruppen
         }
         knopf.setOnAction(event -> {
-            java.util.Optional<Navigationsziel> direkt = direkt(art);
-            if (direkt.isPresent()) {
-                eintragWaehlen(direkt.get()); // Gruppe mit einer Seite (Lifestyle): keine Liste, gleich hin
+            // Runde 15b: jede Gruppe öffnet beim Klick ihre Bereichs-Übersicht; die Liste klappt beim Überfahren auf (und per Tastatur)
+            java.util.Optional<Navigationsziel> hin = art.istProfil() ? java.util.Optional.empty() : art.gruppe().uebersicht();
+            if (hin.isPresent()) {
+                eintragWaehlen(hin.get());
             } else {
                 umschalten(art);
             }

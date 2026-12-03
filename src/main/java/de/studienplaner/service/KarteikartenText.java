@@ -28,6 +28,15 @@ public final class KarteikartenText {
     public static final String NICHT_GEWUSST = "✕ Nicht gewusst";
     public static final String BEENDEN = "Beenden";
     public static final String OHNE_MODUL = "ohne Modul";
+    public static final String IMPORT = "Aus Anki importieren";
+    public static final String IMPORT_TIPP = "Liest eine Textdatei (Anki: Datei, Exportieren, „Notizen als Klartext“) oder eine CSV-Datei. "
+            + "Spalte 1 wird die Vorderseite, Spalte 2 die Rückseite. Neue Karten starten in Fach 1; gleiche Vorderseiten im Modul werden "
+            + "übersprungen. Das Anki-Paket (.apkg) geht nicht.";
+    public static final String IMPORT_DATEITITEL = "Karten aus Anki importieren";
+    public static final String IMPORT_DATEITYP = "Anki-Text oder CSV";
+    public static final String IMPORT_MODUL_TITEL = "In welches Modul?";
+    public static final String IMPORT_MODUL_FRAGE = "Modul der neuen Karten:";
+    public static final String IMPORT_LESEFEHLER = "Die Datei konnte nicht gelesen werden. Wähle eine Textdatei im UTF-8-Format.";
     public static final int VORNE_MAX = 500;
     public static final int HINTEN_MAX = 1000;
 
@@ -58,6 +67,11 @@ public final class KarteikartenText {
 
     public static String zuLang(int max) {
         return "Höchstens " + max + " Zeichen.";
+    }
+
+    /** Meldung nach dem Import. */
+    public static String importiert(int neu, int uebersprungen) {
+        return neu + " importiert, " + uebersprungen + " übersprungen.";
     }
 
     /** Meldung nach dem Lernmodus. */

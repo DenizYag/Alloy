@@ -112,6 +112,11 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     }
 
     FinanzAnsicht(LebenService dienst, Long profilId, Runnable zuJobProfilen) {
+        this(dienst, profilId, zuJobProfilen, null);
+    }
+
+    /** @param vertragWahl vom Reiter „Verträge“ gesetzt: die Buchung, die beim Öffnen in die Bearbeitung kommt (wird geleert) */
+    FinanzAnsicht(LebenService dienst, Long profilId, Runnable zuJobProfilen, Long[] vertragWahl) {
         this.dienst = dienst;
         this.profilId = profilId;
         this.zuJobProfilen = zuJobProfilen;
@@ -151,6 +156,11 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         BorderPane.setMargin(getRight(), new Insets(0, 0, 0, 16));
         tabelleAufbauen();
         neuLaden();
+        if (vertragWahl != null && vertragWahl[0] != null) {
+            Long id = vertragWahl[0];
+            vertragWahl[0] = null;
+            dienst.buchungen(profilId).stream().filter(x -> x.id().equals(id)).findFirst().ifPresent(this::bearbeiten);
+        }
     }
 
     private Node rechts() {

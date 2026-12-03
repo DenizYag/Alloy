@@ -12,35 +12,31 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executor;
 
 /**
- * Runde 15: die Seite Karriere. Oben die Statistik, darunter der Tracker (Merkliste › Beworben › Gespräch › Zusage/Absage), darunter das
- * Formular für eine Bewerbung und der Lebenslauf (Kenntnisse, Sprachen, PDF). Die Seite rechnet nichts: Regeln in {@link KarriereRegeln},
- * Speichern und PDF im {@link KarriereService}, Texte in {@link KarriereText}.
+ * Runde 15: die Seite Karriere. Oben fest das Formular für eine Bewerbung, darunter das Bewerbungsziel mit Fortschritt, die Kennzahlen und
+ * der Tracker als Kanban (Merkliste › Beworben › Gespräch › Zusage/Absage). Die Seite rechnet nichts: Regeln in {@link KarriereRegeln},
+ * Speichern im {@link KarriereService}, Texte in {@link KarriereText}.
  */
 class KarriereAnsicht extends ScrollPane implements Verlassbar {
 
     private final KarriereService service;
     private final Long profilId;
-    private final Label statistik = new Label();
+    private final HBox kennzahlen = new HBox(16);
     private final HBox spalten = new HBox(16);
     private final TextField firma = new TextField();
     private final TextField stelle = new TextField();
@@ -51,19 +47,16 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
     private final TextField gespraechZeit = new TextField();
     private final TextField link = new TextField();
     private final TextField notiz = new TextField();
-    private final TextArea kenntnisse = new TextArea();
-    private final TextArea sprachen = new TextArea();
     private final Label formTitel = Formularbausteine.ueberschrift(KarriereText.NEU);
     private final HBox formKnoepfe;
     private final Formularbausteine.GrundKnopf speichernKnopf;
-    private final Button exportKnopf = new Button(KarriereText.EXPORT);
-    private final Formularbausteine.GrundKnopf exportMitGrund = new Formularbausteine.GrundKnopf(exportKnopf);
-    /** Austauschbar für Tests (kein echtes Explorer-Fenster). */
-    OrdnerOeffnen.Weg ordnerWeg = OrdnerOeffnen::imDateimanager;
-    Executor executor = HintergrundArbeit.THREAD;
+    private final Spinner<Integer> zielAnzahl = new Spinner<>(1, 99, 5);
+    private final ComboBox<KarriereRegeln.Zeitraum> zielZeitraum = new ComboBox<>();
+    private boolean zielEingabeGeladen;
+    private final Button zielEntfernen = new Button(KarriereText.ZIEL_ENTFERNEN);
+    private final VBox zielStand = new VBox(8);
     private Long bearbeiteId;
     private String ausgang = "";
-    private String abschnitteAusgang = "";
     private boolean bereit;
 
     /** @param profilId das gewählte Profil (die Seite zeigt nur dessen Bewerbungen) */
@@ -93,41 +86,30 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         Formularbausteine.optional(link, KarriereText.LINK_TIPP);
         Formularbausteine.optional(notiz);
         Formularbausteine.uhrzeitFeldEinrichten(gespraechZeit, true);
-        statistik.setTooltip(TooltipFabrik.geteilt(KarriereText.STATISTIK_TIPP));
-        kenntnisse.setPrefRowCount(2);
-        sprachen.setPrefRowCount(2);
-        kenntnisse.setWrapText(true);
-        sprachen.setWrapText(true);
-        kenntnisse.setTooltip(TooltipFabrik.geteilt(KarriereText.KENNTNISSE_TIPP));
-        sprachen.setTooltip(TooltipFabrik.geteilt(KarriereText.SPRACHEN_TIPP));
 
         formKnoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::formLeeren, null, null);
         speichernKnopf = Formularbausteine.speichernKnopf(formKnoepfe);
-        exportKnopf.setOnAction(event -> exportieren());
-        exportMitGrund.setHinweis(KarriereText.EXPORT_TIPP);
 
-        GridPane raster = Formularbausteine.formularRaster();
-        raster.addRow(0, Formularbausteine.beschriftung(KarriereText.FIRMA), firma);
-        raster.addRow(1, Formularbausteine.beschriftung(KarriereText.STELLE), stelle);
-        raster.addRow(2, Formularbausteine.beschriftung(KarriereText.STATUS), status);
-        raster.addRow(3, Formularbausteine.beschriftung(KarriereText.BEWORBEN_AM), beworbenAm);
-        raster.addRow(4, Formularbausteine.beschriftung(KarriereText.FRIST), frist);
-        raster.addRow(5, Formularbausteine.beschriftung(KarriereText.GESPRAECH), new HBox(8, gespraech, gespraechZeit));
-        raster.addRow(6, Formularbausteine.beschriftung(KarriereText.LINK), link);
-        raster.addRow(7, Formularbausteine.beschriftung(KarriereText.NOTIZ), notiz);
-        VBox formular = new VBox(12, formTitel, raster, formKnoepfe);
+        GridPane links = Formularbausteine.formularRaster();
+        links.addRow(0, Formularbausteine.beschriftung(KarriereText.FIRMA), firma);
+        links.addRow(1, Formularbausteine.beschriftung(KarriereText.STELLE), stelle);
+        links.addRow(2, Formularbausteine.beschriftung(KarriereText.STATUS), status);
+        links.addRow(3, Formularbausteine.beschriftung(KarriereText.BEWORBEN_AM), beworbenAm);
+        GridPane rechts = Formularbausteine.formularRaster();
+        rechts.addRow(0, Formularbausteine.beschriftung(KarriereText.FRIST), frist);
+        rechts.addRow(1, Formularbausteine.beschriftung(KarriereText.GESPRAECH), new HBox(8, gespraech, gespraechZeit));
+        rechts.addRow(2, Formularbausteine.beschriftung(KarriereText.LINK), link);
+        rechts.addRow(3, Formularbausteine.beschriftung(KarriereText.NOTIZ), notiz);
+        HBox felder = new HBox(32, links, rechts);
+        HBox.setHgrow(links, Priority.ALWAYS);
+        HBox.setHgrow(rechts, Priority.ALWAYS);
+        VBox formular = new VBox(12, formTitel, felder, formKnoepfe);
+        formular.getStyleClass().add("glas-karte");
+        formular.setPadding(new Insets(16));
 
-        GridPane lebenslauf = Formularbausteine.formularRaster();
-        lebenslauf.addRow(0, Formularbausteine.beschriftung(KarriereText.KENNTNISSE), kenntnisse);
-        lebenslauf.addRow(1, Formularbausteine.beschriftung(KarriereText.SPRACHEN), sprachen);
-        Label inhalt = new Label(KarriereText.INHALT_TEXT);
-        inhalt.setWrapText(true);
-        inhalt.getStyleClass().add("leer-hinweis");
-        VBox lebenslaufBox = new VBox(12, Formularbausteine.ueberschrift(KarriereText.LEBENSLAUF), lebenslauf, inhalt, exportMitGrund);
+        VBox ziel = zielKarte();
 
-        statistik.getStyleClass().add("ueberschrift");
-        HBox unten = new HBox(32, formular, lebenslaufBox);
-        VBox seite = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), statistik, spalten, unten);
+        VBox seite = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), formular, ziel, kennzahlen, spalten);
         seite.setPadding(new Insets(16));
         setContent(seite);
         setFitToWidth(true);
@@ -145,11 +127,90 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         aktualisieren();
     }
 
-    // ---------- Tracker
+    // ---------- Bewerbungsziel
 
-    /** Statistik und Spalten neu aus der Datenbank. */
+    private VBox zielKarte() {
+        Label titel = new Label(KarriereText.ZIEL);
+        titel.getStyleClass().add("abschnitt-titel");
+        zielZeitraum.getItems().setAll(KarriereRegeln.Zeitraum.values());
+        zielZeitraum.setValue(KarriereRegeln.Zeitraum.WOCHE);
+        zielZeitraum.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(KarriereRegeln.Zeitraum z) {
+                return z == null ? "" : KarriereText.proZeitraum(z);
+            }
+
+            @Override
+            public KarriereRegeln.Zeitraum fromString(String s) {
+                return null;
+            }
+        });
+        Button speichern = new Button(KarriereText.ZIEL_SPEICHERN);
+        speichern.setOnAction(e -> {
+            service.zielSetzen(profilId, new KarriereRegeln.Ziel(zielAnzahl.getValue(), zielZeitraum.getValue()));
+            aktualisieren();
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, KarriereText.ZIEL_GESPEICHERT);
+        });
+        zielEntfernen.setOnAction(e -> {
+            if (Formularbausteine.loeschen(KarriereText.ZIEL_ENTFERNEN_FRAGE)) {
+                service.zielSetzen(profilId, null);
+                aktualisieren();
+                Statusband.zeigen(MeldungBox.Typ.ERFOLG, KarriereText.ZIEL_ENTFERNT);
+            }
+        });
+        HBox eingabe = new HBox(8, zielAnzahl, zielZeitraum, speichern, zielEntfernen);
+        eingabe.setAlignment(Pos.CENTER_LEFT);
+        VBox karte = new VBox(12, Formularbausteine.erklaert(titel, KarriereText.ZIEL_TIPP), eingabe, zielStand);
+        karte.getStyleClass().add("glas-karte");
+        karte.setPadding(new Insets(16));
+        return karte;
+    }
+
+    private void zielAnzeigen() {
+        zielStand.getChildren().clear();
+        var fortschritt = service.fortschritt(profilId);
+        zielEntfernen.setDisable(fortschritt.isEmpty());
+        if (fortschritt.isEmpty()) {
+            zielStand.getChildren().add(new Label(KarriereText.ZIEL_LEER));
+            return;
+        }
+        KarriereRegeln.Fortschritt f = fortschritt.get();
+        if (!zielEingabeGeladen) { // nur beim Aufbau und nach Speichern/Entfernen, sonst überschreibt jedes Aktualisieren eine laufende Eingabe
+            zielAnzahl.getValueFactory().setValue(f.ziel().anzahl());
+            zielZeitraum.setValue(f.ziel().zeitraum());
+            zielEingabeGeladen = true;
+        }
+        ProgressBar leiste = new ProgressBar(f.anteil());
+        leiste.getStyleClass().add("fortschritt-tuerkis");
+        leiste.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(leiste, Priority.ALWAYS);
+        HBox zeile = new HBox(12, leiste, new Label(KarriereText.zielStand(f)));
+        zeile.setAlignment(Pos.CENTER_LEFT);
+        if (f.erreicht()) {
+            zeile.getChildren().add(badge(KarriereText.ZIEL_ERREICHT, "badge-erfolg"));
+        }
+        zielStand.getChildren().add(zeile);
+    }
+
+    private static Label badge(String text, String klasse) {
+        Label b = new Label(text);
+        b.getStyleClass().addAll("badge", klasse);
+        return b;
+    }
+
+    // ---------- Kennzahlen und Kanban
+
+    /** Ziel, Kennzahlen und Spalten neu aus der Datenbank. */
     final void aktualisieren() {
-        statistik.setText(KarriereText.statistik(service.stand(profilId)));
+        zielAnzeigen();
+        KarriereRegeln.Stand s = service.stand(profilId);
+        kennzahlen.getChildren().setAll(
+                kennzahl(KarriereText.OFFEN, String.valueOf(s.offen()), ""),
+                kennzahl(KarriereText.BEWORBEN, String.valueOf(s.beworben()), ""),
+                kennzahl(KarriereText.status(BewerbungStatus.GESPRAECH), String.valueOf(s.gespraech()), KarriereText.quoteGespraech(s.quoteGespraech())),
+                kennzahl(KarriereText.status(BewerbungStatus.ZUSAGE), String.valueOf(s.zusage()), KarriereText.quoteZusage(s.quoteZusage())),
+                kennzahl(KarriereText.SEIT_ANTWORT, KarriereText.tage(s.tageSeitAntwort()), ""));
+        kennzahlen.getChildren().forEach(k -> HBox.setHgrow(k, Priority.ALWAYS));
         List<BewerbungZeile> alle = service.bewerbungen(profilId);
         spalten.getChildren().clear();
         spalte(KarriereText.status(BewerbungStatus.MERKLISTE), alle, BewerbungStatus.MERKLISTE);
@@ -158,13 +219,38 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         spalte(KarriereText.ERGEBNIS, alle, BewerbungStatus.ZUSAGE, BewerbungStatus.ABSAGE);
     }
 
+    private Node kennzahl(String titel, String wert, String zusatz) {
+        Label w = new Label(wert);
+        w.getStyleClass().add("kennzahl-wert");
+        Label t = new Label(titel);
+        t.getStyleClass().add("kennzahl-titel");
+        VBox karte = new VBox(4, w, t);
+        if (!zusatz.isEmpty()) {
+            Label z = new Label(zusatz);
+            z.getStyleClass().add("kennzahl-zusatz");
+            karte.getChildren().add(z);
+        }
+        karte.getStyleClass().addAll("glas-karte", "kennzahl");
+        karte.setPadding(new Insets(12, 16, 12, 16));
+        karte.setMaxWidth(Double.MAX_VALUE);
+        karte.setPrefWidth(10); // alle Karten gleich breit
+        return karte;
+    }
+
     private void spalte(String titel, List<BewerbungZeile> alle, BewerbungStatus... stati) {
-        VBox spalte = new VBox(8, Formularbausteine.abschnittskopf(titel));
+        List<BewerbungStatus> liste = List.of(stati);
+        List<BewerbungZeile> treffer = alle.stream().filter(b -> liste.contains(b.status())).toList();
+        Label name = new Label(titel);
+        name.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(name, Priority.ALWAYS);
+        HBox kopf = new HBox(8, name, badge(String.valueOf(treffer.size()), "badge-gedaempft"));
+        kopf.setAlignment(Pos.CENTER_LEFT);
+        kopf.getStyleClass().add("kanban-kopf");
+        VBox spalte = new VBox(8, kopf);
+        spalte.getStyleClass().add("kanban-spalte");
         spalte.setMinWidth(0);
         HBox.setHgrow(spalte, Priority.ALWAYS);
         spalte.setPrefWidth(10); // alle vier Spalten gleich breit
-        List<BewerbungStatus> liste = List.of(stati);
-        List<BewerbungZeile> treffer = alle.stream().filter(b -> liste.contains(b.status())).toList();
         if (treffer.isEmpty()) {
             spalte.getChildren().add(new Label(alle.isEmpty() ? KarriereText.LEER : KarriereText.SPALTE_LEER));
         }
@@ -201,16 +287,21 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         kopf.getChildren().addAll(bearbeiten, weg);
 
         VBox karte = new VBox(4, kopf);
-        karte.getStyleClass().add("karte");
+        karte.getStyleClass().add("kanban-karte");
         karte.setPadding(new Insets(8, 12, 8, 12));
-        if (b.status() == BewerbungStatus.ABSAGE || b.status() == BewerbungStatus.ZUSAGE) {
-            karte.getChildren().add(new Label(KarriereText.status(b.status())));
+        String badgeKlasse = switch (b.status()) {
+            case MERKLISTE -> "badge-gedaempft";
+            case BEWORBEN, GESPRAECH -> "badge-akzent";
+            case ZUSAGE -> "badge-erfolg";
+            case ABSAGE -> "badge-fehler";
+        };
+        HBox badges = new HBox(4, badge(KarriereText.status(b.status()), badgeKlasse));
+        if (b.frist() != null && b.status() == BewerbungStatus.MERKLISTE) {
+            badges.getChildren().add(badge(KarriereText.FRIST + ": " + Datumsformat.datum(b.frist()), "badge-warnung"));
         }
+        karte.getChildren().add(badges);
         if (b.stelle() != null) {
             karte.getChildren().add(new Label(b.stelle()));
-        }
-        if (b.frist() != null && b.status() == BewerbungStatus.MERKLISTE) {
-            karte.getChildren().add(new Label(KarriereText.FRIST + ": " + Datumsformat.datum(b.frist())));
         }
         if (b.gespraechDatum() != null) {
             karte.getChildren().add(new Label(KarriereText.GESPRAECH + ": " + Datumsformat.datum(b.gespraechDatum())
@@ -251,10 +342,7 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         gespraechZeit.setText(b == null || b.gespraechZeit() == null ? "" : Datumsformat.uhrzeit(b.gespraechZeit()));
         link.setText(b == null || b.link() == null ? "" : b.link());
         notiz.setText(b == null || b.notiz() == null ? "" : b.notiz());
-        kenntnisse.setText(service.kenntnisse(profilId));
-        sprachen.setText(service.sprachen(profilId));
         ausgang = formStand();
-        abschnitteAusgang = abschnitteStand();
         bereit = war;
         abgleichen();
     }
@@ -277,10 +365,6 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         return String.join("|", firma.getText(), stelle.getText(), String.valueOf(status.getValue()),
                 beworbenAm.getEditor().getText(), frist.getEditor().getText(), gespraech.getEditor().getText(),
                 gespraechZeit.getText(), link.getText(), notiz.getText());
-    }
-
-    private String abschnitteStand() {
-        return kenntnisse.getText() + "|" + sprachen.getText();
     }
 
     /** Die Fehler, die das Speichern verhindern (Firma fehlt, Datum ungültig, Uhrzeit ohne Datum oder ungültig). */
@@ -317,10 +401,10 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
     }
 
     boolean hatAenderungen() {
-        return !formStand().equals(ausgang) || !abschnitteStand().equals(abschnitteAusgang);
+        return !formStand().equals(ausgang);
     }
 
-    /** Speichert die Bewerbung und die Abschnitte; false = Fehler (Blase zeigt den Grund). */
+    /** Speichert die Bewerbung; false = Fehler (Blase zeigt den Grund). */
     boolean speichern() {
         if (FehlerKonzept.zeigen(fehler(), speichernKnopf)) {
             return false;
@@ -329,7 +413,6 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
             LocalTime zeit = Datumsformat.uhrzeitOptional(gespraechZeit.getText());
             service.speichern(profilId, new BewerbungZeile(bearbeiteId, firma.getText(), stelle.getText(), status.getValue(), null,
                     datum(beworbenAm), datum(frist), datum(gespraech), zeit, link.getText(), notiz.getText()));
-            service.abschnitteSetzen(profilId, kenntnisse.getText(), sprachen.getText());
         } catch (IllegalArgumentException zuLang) {
             FehlerKonzept.amKnopf(zuLang.getMessage(), speichernKnopf);
             return false;
@@ -338,53 +421,6 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         aktualisieren();
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, KarriereText.GESPEICHERT);
         return true;
-    }
-
-    // ---------- Lebenslauf
-
-    /** Dateidialog, dann Kenntnisse und Sprachen speichern und das PDF im Hintergrund schreiben. */
-    private void exportieren() {
-        try {
-            service.abschnitteSetzen(profilId, kenntnisse.getText(), sprachen.getText());
-        } catch (IllegalArgumentException zuLang) {
-            FehlerKonzept.amKnopf(zuLang.getMessage(), exportMitGrund);
-            return;
-        }
-        abschnitteAusgang = abschnitteStand();
-        FileChooser wahl = new FileChooser();
-        wahl.setTitle(KarriereText.DATEIDIALOG);
-        wahl.setInitialFileName(KarriereText.DATEINAME);
-        wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter(KarriereText.PDF_DATEITYP, "*.pdf"));
-        File datei = wahl.showSaveDialog(getScene() == null ? null : getScene().getWindow());
-        if (datei != null) {
-            pdfSchreiben(datei.toPath().getFileName().toString().toLowerCase().endsWith(".pdf")
-                    ? datei.toPath() : datei.toPath().resolveSibling(datei.getName() + ".pdf"));
-        }
-    }
-
-    /** Erzeugt das PDF im Hintergrund und schreibt es nach {@code ziel}; Meldung am Ende. */
-    void pdfSchreiben(Path ziel) {
-        exportKnopf.setDisable(true);
-        HintergrundArbeit.starten(executor, () -> {
-            Files.write(ziel, service.lebenslaufPdf(profilId));
-            return ziel;
-        }, fertig -> {
-            exportKnopf.setDisable(false);
-            Statusband.zeigenMitAktion(MeldungBox.Typ.ERFOLG, KarriereText.gespeichert(fertig.getFileName().toString()),
-                    KarriereText.ORDNER_OEFFNEN, KarriereText.ORDNER_OEFFNEN_TIPP, () -> ordnerOeffnen(fertig),
-                    Statusband.DAUER_PDF_GESPEICHERT_MS);
-        }, fehler -> {
-            exportKnopf.setDisable(false);
-            FehlerKonzept.amKnopf(KarriereText.NICHT_GESPEICHERT, exportMitGrund);
-        });
-    }
-
-    private void ordnerOeffnen(Path pfad) {
-        Path ordner = OrdnerOeffnen.ordnerVon(pfad);
-        HintergrundArbeit.starten(executor, () -> {
-            ordnerWeg.oeffnen(ordner);
-            return ordner;
-        }, geoeffnet -> { }, fehler -> FehlerKonzept.amKnopf(KarriereText.ordnerNichtGeoeffnet(ordner.toString()), exportMitGrund));
     }
 
     @Override

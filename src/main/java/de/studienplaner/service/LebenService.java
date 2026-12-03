@@ -1289,6 +1289,12 @@ public class LebenService {
         return finanzen.findById(id).filter(f -> f.isMonatlich() && f.getVertragLaufzeit() != null).map(LebenService::vertrag);
     }
 
+    /** Der Monatsbetrag eines Vertrags (ohne Vorzeichen); 0, wenn die Buchung fehlt. */
+    @Transactional(readOnly = true)
+    public java.math.BigDecimal vertragBetrag(Long id) {
+        return finanzen.findById(id).map(f -> f.getBetrag().abs()).orElse(java.math.BigDecimal.ZERO);
+    }
+
     private static VertragsFrist.Vertrag vertrag(FinanzEintrag f) {
         String text = f.getNotiz() != null && !f.getNotiz().isBlank() ? f.getNotiz() : f.getRubrik();
         return new VertragsFrist.Vertrag(f.getId(), FinanzMuster.wer(text), f.getVertragBeginn() != null ? f.getVertragBeginn() : f.getDatum(),

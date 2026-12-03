@@ -21,7 +21,7 @@ import java.time.ZoneId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Bewerbungen speichern, Status wechseln, löschen, Frist für den nächsten Schritt und Lebenslauf-Abschnitte (Beispieldaten, feste Uhr). */
+/** Bewerbungen speichern, Status wechseln, löschen, Frist für den nächsten Schritt und Bewerbungsziel (Beispieldaten, feste Uhr). */
 @DataJpaTest
 @Import({KarriereService.class, StatistikService.class, EinstellungService.class, StudiengangService.class, ModulService.class,
         FehlversuchService.class, KarriereServiceTest.Uhr.class})
@@ -94,10 +94,18 @@ class KarriereServiceTest {
     }
 
     @Test
-    void kenntnisseUndSprachenBleibenErhalten() {
-        service.abschnitteSetzen(profilId, " Java, SQL ", "Deutsch");
+    void bewerbungszielWirdGespeichertGezaehltUndEntfernt() {
+        assertThat(service.fortschritt(profilId)).isEmpty();
+        service.speichern(profilId, neu("Acme", BewerbungStatus.BEWORBEN, null));
+        service.speichern(profilId, neu("Merk", BewerbungStatus.MERKLISTE, null));
 
-        assertThat(service.kenntnisse(profilId)).isEqualTo("Java, SQL");
-        assertThat(service.sprachen(profilId)).isEqualTo("Deutsch");
+        service.zielSetzen(profilId, new KarriereRegeln.Ziel(5, KarriereRegeln.Zeitraum.WOCHE));
+
+        KarriereRegeln.Fortschritt f = service.fortschritt(profilId).orElseThrow();
+        assertThat(f.ziel()).isEqualTo(new KarriereRegeln.Ziel(5, KarriereRegeln.Zeitraum.WOCHE));
+        assertThat(f.gezaehlt()).isEqualTo(1);
+
+        service.zielSetzen(profilId, null);
+        assertThat(service.ziel(profilId)).isEmpty();
     }
 }

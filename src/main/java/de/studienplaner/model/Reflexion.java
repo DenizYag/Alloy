@@ -39,6 +39,10 @@ public class Reflexion {
     @Column(name = "morgen", length = 500)
     private String morgen;
 
+    /** „Was war objektiv schwach?“; null bei alten Einträgen. */
+    @Column(name = "schwach", length = 500)
+    private String schwach;
+
     /** Für JPA. */
     protected Reflexion() {
     }
@@ -57,4 +61,6 @@ public class Reflexion {
     public void setGut(String gut) { this.gut = gut; }
     public String getMorgen() { return morgen; }
     public void setMorgen(String morgen) { this.morgen = morgen; }
+    public String getSchwach() { return schwach; }
+    public void setSchwach(String schwach) { this.schwach = schwach; }
 }

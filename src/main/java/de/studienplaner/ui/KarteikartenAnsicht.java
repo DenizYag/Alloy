@@ -18,8 +18,15 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.control.ChoiceDialog;
+import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -88,7 +95,10 @@ final class KarteikartenAnsicht extends BorderPane implements Verlassbar {
         Label erklaerung = Formularbausteine.grauerText(KarteikartenText.ERKLAERUNG);
         erklaerung.setWrapText(true);
         erklaerung.setMinHeight(Region.USE_PREF_SIZE);
-        HBox leiste = new HBox(12, filter, faellig, lernen);
+        Button importKnopf = new Button(KarteikartenText.IMPORT);
+        importKnopf.setTooltip(TooltipFabrik.geteilt(KarteikartenText.IMPORT_TIPP));
+        importKnopf.setOnAction(e -> importieren());
+        HBox leiste = new HBox(12, filter, faellig, lernen, importKnopf);
         leiste.setAlignment(Pos.CENTER_LEFT);
         setTop(new VBox(8, Formularbausteine.ueberschrift(KarteikartenText.REITER), erklaerung, leiste));
         BorderPane.setMargin(getTop(), new Insets(0, 0, 10, 0));
@@ -306,6 +316,42 @@ final class KarteikartenAnsicht extends BorderPane implements Verlassbar {
             laden();
             geaendert.run();
         }
+    }
+
+    /** Datei wählen, Modul wählen, Karten anlegen; die Meldung nennt neue und übersprungene Karten. */
+    private void importieren() {
+        if (module.isEmpty() || !verlassenErlaubt()) {
+            return;
+        }
+        FileChooser wahl = new FileChooser();
+        wahl.setTitle(KarteikartenText.IMPORT_DATEITITEL);
+        wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter(KarteikartenText.IMPORT_DATEITYP, "*.txt", "*.tsv", "*.csv"));
+        File datei = wahl.showOpenDialog(getScene() == null ? null : getScene().getWindow());
+        if (datei == null) {
+            return;
+        }
+        List<String> namen = module.stream().map(ModulZeile::name).toList();
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(filter.getValue() != null ? filter.getValue().name() : namen.get(0), namen);
+        dialog.setTitle(KarteikartenText.IMPORT_MODUL_TITEL);
+        dialog.setHeaderText(null);
+        dialog.setContentText(KarteikartenText.IMPORT_MODUL_FRAGE);
+        Formularbausteine.stylen(dialog.getDialogPane());
+        String gewaehlt = dialog.showAndWait().orElse(null);
+        if (gewaehlt == null) {
+            return;
+        }
+        ModulZeile ziel = module.get(namen.indexOf(gewaehlt));
+        String inhalt;
+        try {
+            inhalt = Files.readString(datei.toPath(), StandardCharsets.UTF_8);
+        } catch (IOException | UncheckedIOException nichtLesbar) {
+            Statusband.zeigen(MeldungBox.Typ.FEHLER, KarteikartenText.IMPORT_LESEFEHLER);
+            return;
+        }
+        KarteikartenService.ImportErgebnis e = dienst.importieren(profilId, ziel.id(), inhalt);
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, KarteikartenText.importiert(e.importiert(), e.uebersprungen()));
+        laden();
+        geaendert.run();
     }
 
     // ---------- Lernmodus

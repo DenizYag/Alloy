@@ -11,8 +11,8 @@ public final class JahresrueckblickText {
     public static final String LERNEN = "Gelernt";
     public static final String ARBEIT = "Gearbeitet";
     public static final String ERSPARNIS = "Ersparnis";
-    public static final String ERFOLGE = "Erfolge dieses Jahres";
-    public static final String KEINE_ERFOLGE = "In diesem Jahr kam noch kein neuer Erfolg dazu.";
+    public static final String ERFOLGE = "Achievements dieses Jahres";
+    public static final String KEINE_ERFOLGE = "In diesem Jahr kam noch kein neues Achievement dazu.";
     public static final String KEINE_NOTE = "–";
     public static final String ERSPARNIS_TOOLTIP = "Einnahmen minus Ausgaben bis heute. Umbuchungen und Sparen zählen nicht mit.";
 

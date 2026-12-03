@@ -61,9 +61,11 @@ final class LifestyleSeite {
                         () -> geheZu.accept(Navigationsziel.KOERPER)))),
                 start(unten, s.oben() == 2), tipps, true);
         leben.finanzenGeoeffnet(profilId); // Runde 10 (1.3): Altbestand einmal abgleichen, bevor Zahlen gezeigt werden
+        Long[] vertragWahl = {null}; // Reiter „Verträge“ → ✎ → Bearbeitung unter „Einnahmen und Ausgaben“
+        ReiterSeite[] finanzSeite = {null};
         List<ReiterSeite.Reiter> finanzReiter = new java.util.ArrayList<>(List.of(
                 new ReiterSeite.Reiter("Einnahmen und Ausgaben", Navigationsziel.FINANZEN, () -> new FinanzAnsicht(leben, profilId,
-                        () -> geheZu.accept(Navigationsziel.ARBEIT_JOBPROFILE))),
+                        () -> geheZu.accept(Navigationsziel.ARBEIT_JOBPROFILE), vertragWahl)),
                 new ReiterSeite.Reiter("Auswertung", Navigationsziel.FINANZEN, () -> new FinanzAuswertung(leben, profilId)),
                 new ReiterSeite.Reiter("Steuern", Navigationsziel.FINANZEN, () -> new FinanzSteuern(leben, profilId)), // Runde 8
                 new ReiterSeite.Reiter("Kredite", Navigationsziel.FINANZEN, () -> new FinanzPrognoseAnsicht(leben, profilId, true)),
@@ -72,7 +74,15 @@ final class LifestyleSeite {
             // Runde 9: nach Vermögensaufbau, weil die Wishlist mit dem rechnet, was nach Fixkosten, Krediten und Sparplänen frei ist
             finanzReiter.add(new ReiterSeite.Reiter("Wishlist", Navigationsziel.FINANZEN, () -> new WishlistAnsicht(wuensche, profilId)));
         }
-        Supplier<ReiterSeite> finanzen = () -> new ReiterSeite(finanzReiter, start(unten, s.oben() == 4), tipps, true);
+        finanzReiter.add(new ReiterSeite.Reiter(de.studienplaner.service.VertragText.REITER, Navigationsziel.FINANZEN, () -> new VertragAnsicht(
+                leben, profilId, id -> {
+                    vertragWahl[0] = id;
+                    finanzSeite[0].waehlen(0);
+                })));
+        Supplier<ReiterSeite> finanzen = () -> {
+            finanzSeite[0] = new ReiterSeite(finanzReiter, start(unten, s.oben() == 4), tipps, true);
+            return finanzSeite[0];
+        };
         List<ReiterSeite.Reiter> alle = List.of(
                 new ReiterSeite.Reiter("Übersicht", Navigationsziel.LIFESTYLE, () -> new LifestyleUebersicht(leben, lifestyle, profilId, geheZu)),
                 new ReiterSeite.Reiter("Sport", Navigationsziel.FITNESS, sport::get),

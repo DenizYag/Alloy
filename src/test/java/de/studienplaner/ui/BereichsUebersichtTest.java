@@ -1,0 +1,65 @@
+package de.studienplaner.ui;
+
+import de.studienplaner.service.NaechsterSchritt;
+import de.studienplaner.service.NavigationsGruppe;
+import de.studienplaner.service.Navigationsziel;
+import javafx.application.Platform;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Runde 15b: die Bereichs-Übersicht zeigt die Seiten der Gruppe als Kacheln und die Frist nur in der Gruppe, zu der sie gehört. */
+@Tag("ui")
+class BereichsUebersichtTest {
+
+    static {
+        try {
+            Platform.startup(() -> { });
+            Platform.setImplicitExit(false);
+        } catch (IllegalStateException schonGestartet) {
+            // Toolkit läuft schon (anderer UI-Test)
+        }
+    }
+
+    private static <T> T fx(Callable<T> aufgabe) throws Exception {
+        CompletableFuture<T> ergebnis = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                ergebnis.complete(aufgabe.call());
+            } catch (Throwable fehler) {
+                ergebnis.completeExceptionally(fehler);
+            }
+        });
+        return ergebnis.get(60, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void arbeitZeigtDieFristAlsKarteUndAlleSeitenAlsKacheln() throws Exception {
+        List<Navigationsziel> geoeffnet = new ArrayList<>();
+        NaechsterSchritt.Schritt frist = new NaechsterSchritt.Schritt("Bewerbung bei Muster GmbH: Frist morgen", Navigationsziel.BEWERBUNGEN);
+        BereichsUebersicht seite = fx(() -> new BereichsUebersicht(NavigationsGruppe.ARBEIT, frist, geoeffnet::add));
+        assertThat(seite.karteFuerTest()).isEqualTo(frist.text());
+        assertThat(seite.seitenFuerTest()).containsExactly(Navigationsziel.ARBEIT_EINSAETZE, Navigationsziel.ARBEIT_JOBPROFILE,
+                Navigationsziel.ARBEIT_STUNDENKONTO, Navigationsziel.BEWERBUNGEN);
+        fx(() -> {
+            seite.lookupAll(".uebersicht-kachel").stream().findFirst().orElseThrow().getOnMouseClicked().handle(null);
+            return null;
+        });
+        assertThat(geoeffnet).containsExactly(Navigationsziel.ARBEIT_EINSAETZE);
+    }
+
+    @Test
+    void eineFristAusEinerAnderenGruppeStehtNichtDa() throws Exception {
+        NaechsterSchritt.Schritt frist = new NaechsterSchritt.Schritt("Bewerbung bei Muster GmbH: Frist morgen", Navigationsziel.BEWERBUNGEN);
+        BereichsUebersicht studium = fx(() -> new BereichsUebersicht(NavigationsGruppe.STUDIUM, frist, z -> { }));
+        assertThat(studium.karteFuerTest()).isNull();
+        assertThat(studium.seitenFuerTest()).doesNotContain(Navigationsziel.STUDIUM_UEBERSICHT).contains(Navigationsziel.MODULE);
+    }
+}

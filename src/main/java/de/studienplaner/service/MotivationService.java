@@ -286,6 +286,12 @@ public class MotivationService {
         return new WochenRueckblick.Woche(montag, lern, erledigt, arbeit, WochenRueckblick.ausgaben(buchungen, montag, sonntag), budget);
     }
 
+    /** Runde 15b: nur der nächste Schritt (ohne etwas zu merken), für die Bereichs-Übersichten. */
+    @Transactional(readOnly = true)
+    public NaechsterSchritt.Schritt naechsterSchritt(Long profilId) {
+        return naechsterSchritt(profilId, kalender.heute());
+    }
+
     private NaechsterSchritt.Schritt naechsterSchritt(Long profilId, LocalDate heute) {
         boolean lernplaner = AppBereiche.sichtbar(Navigationsziel.LERNPLANER);
         int ueberfaellig = lernplaner ? nachholen.ueberfaelligeZeilen(profilId).size() : 0;

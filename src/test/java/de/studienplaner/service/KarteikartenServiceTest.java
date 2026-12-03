@@ -87,6 +87,21 @@ class KarteikartenServiceTest {
     }
 
     @Test
+    void ankiImportLegtKartenAnUndUeberspringtDuplikate() {
+        karten.speichern(profil, null, modul, "Schon da", "alt");
+        String text = "#separator:tab\n#html:true\nNeu eins\tHinten <b>eins</b>\nSchon da\tandere Antwort\nNeu eins\tDoppelt in Datei\n"
+                + "Neu zwei\tHinten zwei\nZu lang\t" + "x".repeat(1001) + "\n";
+        KarteikartenService.ImportErgebnis e = karten.importieren(profil, modul, text);
+        assertThat(e.importiert()).isEqualTo(2);
+        assertThat(e.uebersprungen()).isEqualTo(3);
+        KarteikartenService.KarteZeile k = karten.karten(profil, modul).stream().filter(z -> z.vorderseite().equals("Neu eins")).findFirst().orElseThrow();
+        assertThat(k.rueckseite()).isEqualTo("Hinten eins");
+        assertThat(k.fach()).isEqualTo(1);
+        assertThat(k.istFaellig()).isTrue();
+        assertThat(karten.importieren(profil, modul, text).importiert()).as("zweiter Lauf: alles Duplikate").isZero();
+    }
+
+    @Test
     void profilLoeschenNimmtKartenMit() {
         karten.speichern(profil, null, modul, "Weg", "Weg");
         profile.profilLoeschen(profil);

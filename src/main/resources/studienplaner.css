@@ -330,8 +330,19 @@
     -token-rand-leer: rgba(0, 0, 0, 0.01);
     -token-knopf-hover: #2E2856;
     -token-knopf-gedrueckt: #3A3368;
-    -token-text: #EEEAF8;
-    -token-text-grau: #B3ACCB;
+    -token-text: #F7F4FF;
+    -token-text-grau: #C8C2DF;
+    /* Runde 15b (Design): dezenter Neon-Glow (Türkis), Glas (halbtransparent, feine helle Kante, oben heller) und Neon-Rot */
+    -token-glow: rgba(94, 230, 242, 0.35);
+    -glas-grund: rgba(30, 25, 60, 0.62);
+    -glas-grund-oben: rgba(58, 50, 104, 0.62);
+    -glas-rand: rgba(255, 255, 255, 0.12);
+    -glas-rand-oben: rgba(255, 255, 255, 0.28);
+    -glas-schatten: rgba(0, 0, 0, 0.35);
+    -neon-rot: #FF5C7A;
+    -neon-rot-flaeche: rgba(255, 92, 122, 0.28);
+    -hinweis-grund: rgba(255, 196, 107, 0.14);
+    -hinweis-glow: rgba(255, 196, 107, 0.35);
     -token-hinweis: #FFC46B;
     -token-fehler: #F28B82;
     /* Fehlerkonzept: grauer, klickbarer Knopf (Text auf Grund 6,6 : 1) und Sprechblase (Text auf Grund 14 : 1). */
@@ -409,7 +420,7 @@
     -karte-null: #241F44;
     -balken-plus: #4CAF6A;
     -balken-minus: #D9706A;
-    -text-grau: #A9A2C4;
+    -text-grau: #BDB6D6;
     -meldung-hinweis: #8FD3FF;
     -meldung-warnung: #FFC46B;
     /* Runde 10: Grund der Startseite und die Akzentfarbe (Fortschritt, Auswahl) */
@@ -439,12 +450,12 @@
     -fx-control-inner-background-alt: #1B1736;
     -fx-accent: #5EE6F2;
     -fx-default-button: #5EE6F2;
-    -fx-text-base-color: #EEEAF8;
-    -fx-text-background-color: #EEEAF8;
-    -fx-text-inner-color: #EEEAF8;
-    -fx-mark-color: #EEEAF8;
+    -fx-text-base-color: #F7F4FF;
+    -fx-text-background-color: #F7F4FF;
+    -fx-text-inner-color: #F7F4FF;
+    -fx-mark-color: #F7F4FF;
     -fx-selection-bar-non-focused: #2A2848;
-    -fx-selection-bar-text: #EEEAF8;
+    -fx-selection-bar-text: #F7F4FF;
     -fx-box-border: #3A3460;
     -fx-outer-border: #3A3460;
     -token-auf-farbe: #FFFFFF;
@@ -820,7 +831,8 @@
 .ueberschrift {
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: -token-text-grau;
+    -fx-text-fill: -token-text;
+    -fx-effect: dropshadow(gaussian, -token-glow, 6, 0.0, 0, 0);
 }
 
 /* Beschriftung eines Formularfelds: überall gleich (12 px, normal, dunkel), auch wenn das Feld oder sein Bereich gesperrt ist. */
@@ -1378,6 +1390,20 @@
     -fx-pref-height: 8px;
     -fx-min-height: 8px;
     -fx-max-height: 8px;
+}
+
+/* Jede ProgressBar ohne eigene Klasse (XP-Leiste im Profil): Spur und Fuellung in Tuerkis, sonst zeichnet Modena sie leer */
+.progress-bar > .track {
+    -fx-background-color: -token-hover;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: -token-akzent;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
 }
 
 .fortschritt-balken > .track {
@@ -2809,6 +2835,20 @@
     -fx-stroke-dash-array: 6 6;
 }
 
+/* Vermögensaufbau: „Vermögen“ (Reihe 0) in Neon-Rot, Linie, Punkte und Legende; Eingezahlt bleibt orange */
+.vermoegen-diagramm .default-color0.chart-series-line {
+    -fx-stroke: -neon-rot;
+    -fx-effect: dropshadow(gaussian, -neon-rot-flaeche, 6, 0.0, 0, 0);
+}
+
+.vermoegen-diagramm .default-color0.chart-line-symbol {
+    -fx-background-color: -neon-rot, -token-flaeche;
+}
+
+.vermoegen-legende .legende-0 {
+    -fx-text-fill: -neon-rot;
+}
+
 .leben-diagramm .default-color0.chart-line-symbol {
     -fx-background-color: -diagramm-linie, -token-flaeche;
 }
@@ -4036,16 +4076,18 @@
 /* ======== Runde 10 (Teil 9): dunkles Design-System; Flächen als Glas über dem Weltraum, Akzent Cyan aus dem Logo ======== */
 
 /* Flächen: Glas über dem Weltraum, feine helle Kante */
-.karte, .konto-karte, .kachel, .bereich-karte, .wunsch-zeile, .stammdaten-abschnitt:selected {
-    -fx-background-color: rgba(23, 19, 47, 0.72);
-    -fx-border-color: rgba(255, 255, 255, 0.08);
+.karte, .konto-karte, .kachel, .bereich-karte, .wunsch-zeile, .stammdaten-abschnitt:selected, .glas, .uebersicht-kachel {
+    -fx-background-color: linear-gradient(to bottom, -glas-grund-oben, -glas-grund);
+    -fx-border-color: -glas-rand-oben -glas-rand -glas-rand -glas-rand;
     -fx-background-radius: 12;
     -fx-border-radius: 12;
+    -fx-effect: dropshadow(gaussian, -glas-schatten, 12, 0.0, 0, 3);
 }
 
 .kachel:hover {
-    -fx-background-color: rgba(42, 36, 80, 0.85);
+    -fx-background-color: linear-gradient(to bottom, -token-hover, -glas-grund-oben);
     -fx-border-color: rgba(94, 230, 242, 0.55);
+    -fx-effect: dropshadow(gaussian, -token-glow, 12, 0.0, 0, 0);
 }
 
 .kachel-symbol, .kachel .svg-path, .kachel SVGPath {
@@ -4116,7 +4158,7 @@
 
 /* Tabellen: eine Fläche, feine Linien, Auswahl in gedämpftem Cyan-Blau mit heller Schrift */
 .table-view {
-    -fx-background-color: rgba(255, 255, 255, 0.08), rgba(23, 19, 47, 0.72);
+    -fx-background-color: -glas-rand, linear-gradient(to bottom, -glas-grund-oben, -glas-grund);
     -fx-background-insets: 0, 1;
     -fx-background-radius: 12, 11;
 }
@@ -4164,6 +4206,7 @@
 
 .menue-hallo {
     -fx-font-size: 30px;
+    -fx-effect: dropshadow(gaussian, -token-glow, 8, 0.0, 0, 0);
 }
 
 /* Runde 10 (Teil 9): Dialoge als erhöhte Fläche */
@@ -4248,8 +4291,13 @@
 }
 
 .dialog-pane {
-    -fx-border-color: -token-rand;
+    -fx-border-color: -glas-rand-oben -glas-rand -glas-rand -glas-rand;
     -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, -glas-schatten, 16, 0.0, 0, 6);
+}
+
+.dialog-titel {
+    -fx-effect: dropshadow(gaussian, -token-glow, 6, 0.0, 0, 0);
 }
 
 .dialog-kopftext {
@@ -4284,12 +4332,9 @@
 }
 
 /* Phase 2 (Gruppe A): nächster Schritt und Lern-Serie im Menü, Erfolge auf der Profilseite, Wochenrückblick */
-.menue-schritt {
+.label.menue-schritt {
     -fx-font-size: 13px;
     -fx-padding: 0;
-}
-
-.label.menue-schritt {
     -fx-text-fill: -token-text-grau;
 }
 
@@ -4446,6 +4491,8 @@
 .notenbedarf {
     -fx-text-fill: -token-text;
     -fx-padding: 4 0 0 0;
+}
+
 /* ---------- Phase 2 (Gruppe C): Schnellsuche (Strg + K) und Monatsabschluss ---------- */
 .such-ebene {
     -fx-background-color: -such-grund;
@@ -4494,13 +4541,200 @@
     -fx-font-weight: bold;
 }
 
-/* ---------- Runde 15: Heatmap (Ziele, Lernzeit); Felder 16 x 16 ---------- */
+/* ---------- Runde 15b: Klassenkatalog Design (Glas, Kennzahlen, Badges, Hinweise, Kanban, Heatmap, Diagramme) ---------- */
+.glas-karte {
+    -fx-padding: 16;
+}
+
+.kennzahl {
+    -fx-spacing: 4;
+    -fx-alignment: center-left;
+}
+
+.kennzahl-wert {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+    -fx-effect: dropshadow(gaussian, -token-glow, 8, 0.0, 0, 0);
+}
+
+.kennzahl-titel {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text-grau;
+}
+
+.kennzahl-zusatz {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.abschnitt-titel {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+    -fx-effect: dropshadow(gaussian, -token-glow, 6, 0.0, 0, 0);
+}
+
+/* Badges: Pille mit Rand in der Farbe des Textes (nie nur Farbe: der Text sagt es) */
+.badge {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 10 2 10;
+    -fx-background-radius: 18;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+    -fx-text-fill: -token-text-grau;
+    -fx-border-color: -token-feld-rand;
+    -fx-background-color: -token-flaeche;
+}
+
+.badge-akzent { -fx-text-fill: -token-aktiv-text; -fx-border-color: -token-aktiv-text; -fx-background-color: -token-aktiv-grund; }
+.badge-erfolg { -fx-text-fill: -konto-plus; -fx-border-color: -konto-plus; -fx-background-color: -karte-plus; }
+.badge-warnung { -fx-text-fill: -token-hinweis; -fx-border-color: -token-hinweis; -fx-background-color: -gruppe-frueher-grund; }
+.badge-fehler { -fx-text-fill: -token-fehler; -fx-border-color: -fehler-rand; -fx-background-color: -karte-minus; }
+.badge-gedaempft { -fx-text-fill: -token-text-grau; -fx-border-color: -token-feld-rand; -fx-background-color: -token-flaeche; }
+
+/* Auffaelliger Hinweis (Fristen): Orange mit Glow, Titel fett */
+.hinweis-wichtig {
+    -fx-padding: 8 16 8 16;
+    -fx-spacing: 4;
+    -fx-background-color: -hinweis-grund;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-hinweis;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, -hinweis-glow, 10, 0.0, 0, 0);
+}
+
+.hinweis-wichtig-titel {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-hinweis;
+}
+
+.hinweis-wichtig-text {
+    -fx-text-fill: -token-text;
+    -fx-wrap-text: true;
+}
+
+/* Kanban: Spalte als Glas, Karte etwas heller; Hover aendert nur die Farbe */
+.kanban-spalte {
+    -fx-padding: 8;
+    -fx-spacing: 8;
+    -fx-background-color: -glas-grund;
+    -fx-background-radius: 12;
+    -fx-border-color: -glas-rand;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+}
+
+.kanban-kopf {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text-grau;
+    -fx-padding: 0 4 4 4;
+}
+
+.kanban-karte {
+    -fx-padding: 8;
+    -fx-background-color: -glas-grund-oben;
+    -fx-background-radius: 8;
+    -fx-border-color: -glas-rand;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+}
+
+.kanban-karte:hover {
+    -fx-border-color: -token-aktiv-text;
+}
+
+/* Fortschritt tuerkis (ProgressBar); die allgemeine Regel fuer jede ProgressBar steht bei .fortschritt-balken */
+.fortschritt-tuerkis > .track {
+    -fx-background-color: -token-hover;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+}
+
+.fortschritt-tuerkis > .bar {
+    -fx-background-color: -token-akzent;
+    -fx-background-radius: 6;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, -token-glow, 6, 0.0, 0, 0);
+}
+
+/* Diagramm in Neon-Rot (Linie und Flaeche) */
+.diagramm-neonrot .chart-series-line,
+.diagramm-neonrot .chart-series-area-line {
+    -fx-stroke: -neon-rot;
+    -fx-stroke-width: 2px;
+    -fx-effect: dropshadow(gaussian, -neon-rot-flaeche, 6, 0.0, 0, 0);
+}
+
+.diagramm-neonrot .chart-series-area-fill {
+    -fx-fill: -neon-rot-flaeche;
+}
+
+.diagramm-neonrot .chart-line-symbol,
+.diagramm-neonrot .chart-area-symbol {
+    -fx-background-color: -neon-rot, -token-flaeche;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 4;
+    -fx-padding: 4px;
+}
+
+/* Tabellenzellen mit umbrechendem Text, keine Ellipse */
+.tabelle-umbruch .table-cell {
+    -fx-wrap-text: true;
+    -fx-text-overrun: clip;
+    -fx-alignment: center-left;
+}
+
+/* ---------- Heatmap (Ziele, Lernzeit): Radius 3, Stufe 0 als leeres Feld mit Rand; die Groesse setzt Heatmap.java ---------- */
 .heatmap-feld {
     -fx-background-color: -heat-0;
-    -fx-background-radius: 4;
+    -fx-background-radius: 3;
+    -fx-border-color: -token-feld-rand;
+    -fx-border-radius: 3;
+    -fx-border-width: 1;
 }
-.heatmap-stufe-0 { -fx-background-color: -heat-0; }
-.heatmap-stufe-1 { -fx-background-color: -heat-1; }
-.heatmap-stufe-2 { -fx-background-color: -heat-2; }
-.heatmap-stufe-3 { -fx-background-color: -heat-3; }
-.heatmap-stufe-4 { -fx-background-color: -heat-4; }
+.heatmap-stufe-0 { -fx-background-color: -heat-0; -fx-border-color: -token-feld-rand; }
+.heatmap-stufe-1 { -fx-background-color: -heat-1; -fx-border-color: -heat-1; }
+.heatmap-stufe-2 { -fx-background-color: -heat-2; -fx-border-color: -heat-2; }
+.heatmap-stufe-3 { -fx-background-color: -heat-3; -fx-border-color: -heat-3; }
+.heatmap-stufe-4 { -fx-background-color: -heat-4; -fx-border-color: -heat-4; -fx-effect: dropshadow(gaussian, -token-glow, 4, 0.0, 0, 0); }
+
+.heatmap-monat {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.heatmap-tag {
+    -fx-font-size: 11px;
+    -fx-text-fill: -token-text-grau;
+    -fx-alignment: center-right;
+}
+
+/* Kachel der Bereichs-Uebersicht (Glas aus der gemeinsamen Flaechenregel; Hover nur Randfarbe) */
+.uebersicht-kachel {
+    -fx-padding: 16;
+    -fx-spacing: 4;
+    -fx-cursor: hand;
+}
+
+.uebersicht-kachel:hover {
+    -fx-border-color: -token-aktiv-text;
+}
+
+.uebersicht-kachel-titel {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.uebersicht-kachel-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+    -fx-wrap-text: true;
+}

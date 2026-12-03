@@ -234,11 +234,4 @@ public class LernTimerService {
         java.time.LocalDate bis = semester.bis().isBefore(heute) ? semester.bis() : heute;
         return Lernzeitauswertung.auswerten(lernzeiten(profilId, semester.von(), bis), semester.von(), semester.bis());
     }
-
-    /** Lernminuten je Tag im laufenden Semester (jeder Tag, auch 0), Daten für die Heatmap. */
-    @Transactional(readOnly = true)
-    public java.util.Map<java.time.LocalDate, Integer> lernminutenJeTag(Long profilId) {
-        SemesterDatum.Zeitraum semester = SemesterDatum.zeitraumZuDatum(kalender.heute());
-        return Lernzeitauswertung.minutenJeTag(lernzeiten(profilId, semester.von(), semester.bis()), semester.von(), semester.bis());
-    }
 }

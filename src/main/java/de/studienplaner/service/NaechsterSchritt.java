@@ -25,7 +25,12 @@ public final class NaechsterSchritt {
     }
 
     /** @param ziel wohin ein Klick führt; null = nichts zu tun */
-    public record Schritt(String text, Navigationsziel ziel) { }
+    public record Schritt(String text, Navigationsziel ziel) {
+        /** Runde 15b: gehört der Schritt in die Übersicht dieser Gruppe (sein Ziel steht in ihrer Liste)? */
+        public boolean gehoertZu(NavigationsGruppe gruppe) {
+            return ziel != null && gruppe.equals(ziel.getGruppe());
+        }
+    }
 
     private NaechsterSchritt() {
     }

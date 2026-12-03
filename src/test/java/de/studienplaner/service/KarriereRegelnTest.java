@@ -77,4 +77,31 @@ class KarriereRegelnTest {
         assertThat(KarriereRegeln.dringendeFrist(liste, HEUTE)).map(BewerbungZeile::id).contains(2L);
         assertThat(KarriereRegeln.dringendeFrist(liste.subList(0, 1), HEUTE)).isEmpty();
     }
+
+    private static BewerbungZeile am(long id, LocalDate beworbenAm) {
+        return new BewerbungZeile(id, "Firma" + id, null, BewerbungStatus.BEWORBEN, null, beworbenAm, null, null, null, null, null);
+    }
+
+    @Test
+    void zielZaehltDasBewerbungsdatumImLaufendenTagWocheMonat() {
+        // 10.03.2027 ist ein Mittwoch: Woche 08.03. bis 14.03., Monat März.
+        List<BewerbungZeile> liste = List.of(
+                am(1, HEUTE), am(2, HEUTE), am(3, LocalDate.of(2027, 3, 8)), am(4, LocalDate.of(2027, 3, 14)),
+                am(5, LocalDate.of(2027, 3, 7)), am(6, LocalDate.of(2027, 3, 1)), am(7, LocalDate.of(2027, 2, 28)),
+                am(8, LocalDate.of(2027, 3, 31)), am(9, null));
+
+        assertThat(KarriereRegeln.gezaehlt(liste, KarriereRegeln.Zeitraum.TAG, HEUTE)).isEqualTo(2);
+        assertThat(KarriereRegeln.gezaehlt(liste, KarriereRegeln.Zeitraum.WOCHE, HEUTE)).isEqualTo(4);
+        assertThat(KarriereRegeln.gezaehlt(liste, KarriereRegeln.Zeitraum.MONAT, HEUTE)).isEqualTo(7);
+    }
+
+    @Test
+    void fortschrittIstErreichtAbDerSollZahlUndDieLeisteStehtHoechstensVoll() {
+        KarriereRegeln.Ziel ziel = new KarriereRegeln.Ziel(4, KarriereRegeln.Zeitraum.WOCHE);
+
+        assertThat(new KarriereRegeln.Fortschritt(ziel, 3).erreicht()).isFalse();
+        assertThat(new KarriereRegeln.Fortschritt(ziel, 3).anteil()).isEqualTo(0.75);
+        assertThat(new KarriereRegeln.Fortschritt(ziel, 6).erreicht()).isTrue();
+        assertThat(new KarriereRegeln.Fortschritt(ziel, 6).anteil()).isEqualTo(1.0);
+    }
 }

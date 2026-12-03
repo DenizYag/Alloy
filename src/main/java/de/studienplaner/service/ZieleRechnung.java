@@ -1,5 +1,7 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.ZielArt;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
@@ -13,7 +15,7 @@ import java.util.Set;
 
 /**
  * Runde 15: die Regeln des Bereichs Ziele und Gewohnheiten (rein, ohne JavaFX und Spring; „heute“ als Parameter): wann eine Gewohnheit
- * fällig ist, Serie und Rekord, die Heatmap der letzten {@value #WOCHEN} Wochen, der Fortschritt eines Ziels und der Stimmungsverlauf.
+ * fällig ist, Serie und Rekord, die Heatmap der letzten {@value #WOCHEN} Wochen, der Fortschritt eines Ziels nach Art und der Leistungsverlauf.
  * <p>
  * Serie: Tage in Folge mit Haken, rückwärts ab heute; ein fälliger Tag ohne Haken beendet sie, freie Tage (nicht fällig) überspringt sie.
  * Heute ohne Haken zählt noch nicht als verpasst (der Tag läuft noch).
@@ -25,8 +27,29 @@ public final class ZieleRechnung {
     /** Alle Wochentage (Ziffern wie {@link DayOfWeek#getValue()}). */
     public static final String TAEGLICH = "1234567";
 
-    /** Eine Gewohnheit für die Heatmap: Wochentage, ab wann es sie gibt (null = immer), die Tage mit Haken. */
-    public record Plan(String wochentage, LocalDate angelegt, Set<LocalDate> haken) { }
+    /**
+     * Eine Gewohnheit: feste Wochentage oder, mit {@code proWoche} (1 bis 7), „X-mal pro Woche“ an beliebigen Tagen; ab wann es sie gibt
+     * (null = immer), die Tage mit Haken.
+     */
+    public record Plan(String wochentage, Integer proWoche, LocalDate angelegt, Set<LocalDate> haken) {
+        public Plan(String wochentage, LocalDate angelegt, Set<LocalDate> haken) {
+            this(wochentage, null, angelegt, haken);
+        }
+
+        /** Serie in Tagen, bei „X-mal pro Woche“ in Wochen. */
+        public int serie(LocalDate heute) {
+            return proWoche == null ? ZieleRechnung.serie(wochentage, haken, heute) : serieWochen(haken, proWoche, heute);
+        }
+
+        public int rekord() {
+            return proWoche == null ? ZieleRechnung.rekord(wochentage, haken) : rekordWochen(haken, proWoche);
+        }
+
+        /** Ist die Gewohnheit an diesem Tag noch zu erledigen? Bei „X-mal pro Woche“: solange die Woche vor diesem Tag noch nicht geschafft ist. */
+        public boolean faellig(LocalDate tag) {
+            return proWoche == null ? ZieleRechnung.faellig(wochentage, tag) : hakenInWoche(haken, montag(tag), tag.minusDays(1)) < proWoche;
+        }
+    }
 
     /**
      * Ein Feld der Heatmap.
@@ -115,6 +138,54 @@ public final class ZieleRechnung {
         return tage.size();
     }
 
+    // ---------- „X-mal pro Woche“ (Woche = Montag bis Sonntag; geschafft ab X Haken)
+
+    private static LocalDate montag(LocalDate tag) {
+        return tag.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    /** Haken von {@code von} bis {@code bis} (einschließlich). */
+    private static int hakenInWoche(Set<LocalDate> haken, LocalDate von, LocalDate bis) {
+        return (int) haken.stream().filter(t -> !t.isBefore(von) && !t.isAfter(bis)).count();
+    }
+
+    /** Haken der laufenden Woche (Montag bis heute). */
+    public static int hakenDieseWoche(Set<LocalDate> haken, LocalDate heute) {
+        return hakenInWoche(haken, montag(heute), heute);
+    }
+
+    /** Geschaffte Wochen in Folge bis zur aktuellen; die laufende Woche beendet die Serie nie, eine frühere ohne X Haken schon. */
+    static int serieWochen(Set<LocalDate> haken, int proWoche, LocalDate heute) {
+        LocalDate frueheste = haken.stream().min(LocalDate::compareTo).orElse(null);
+        if (frueheste == null) {
+            return 0;
+        }
+        LocalDate dieseWoche = montag(heute);
+        int serie = 0;
+        for (LocalDate woche = dieseWoche; !woche.isBefore(montag(frueheste)); woche = woche.minusWeeks(1)) {
+            if (hakenInWoche(haken, woche, woche.plusDays(6)) >= proWoche) {
+                serie++;
+            } else if (!woche.equals(dieseWoche)) {
+                break;
+            }
+        }
+        return serie;
+    }
+
+    static int rekordWochen(Set<LocalDate> haken, int proWoche) {
+        if (haken.isEmpty()) {
+            return 0;
+        }
+        LocalDate letzte = montag(haken.stream().max(LocalDate::compareTo).orElseThrow());
+        int rekord = 0;
+        int lauf = 0;
+        for (LocalDate woche = montag(haken.stream().min(LocalDate::compareTo).orElseThrow()); !woche.isAfter(letzte); woche = woche.plusWeeks(1)) {
+            lauf = hakenInWoche(haken, woche, woche.plusDays(6)) >= proWoche ? lauf + 1 : 0;
+            rekord = Math.max(rekord, lauf);
+        }
+        return rekord;
+    }
+
     // ---------- Heatmap
 
     /** {@value #WOCHEN} Wochen (Montag bis Sonntag), die letzte ist die aktuelle; je Woche 7 Felder. */
@@ -130,7 +201,7 @@ public final class ZieleRechnung {
                     continue;
                 }
                 int erledigt = (int) plaene.stream().filter(p -> p.haken().contains(tag)).count();
-                int faellig = (int) plaene.stream().filter(p -> (p.angelegt() == null || !tag.isBefore(p.angelegt())) && faellig(p.wochentage(), tag)).count();
+                int faellig = (int) plaene.stream().filter(p -> (p.angelegt() == null || !tag.isBefore(p.angelegt())) && p.faellig(tag)).count();
                 woche.add(new Feld(tag, erledigt, faellig, stufe(erledigt, faellig), false));
             }
             wochen.add(woche);
@@ -168,7 +239,33 @@ public final class ZieleRechnung {
         return schritte <= 0 ? 0 : Math.min(100, Math.max(0, erledigt) * 100 / schritte);
     }
 
-    // ---------- Stimmung
+    /** Quellen des Fortschritts eines Ziels; was zur Art nicht gehört, bleibt 0 oder null. */
+    public record Stand(int erledigt, int schritte, int ist, int soll, int manuell, boolean modulBestanden, Integer lernErledigt, Integer lernGeplant,
+                        Double sparAnteil) { }
+
+    /**
+     * Fortschritt eines Ziels nach seiner Art, in Prozent (abgerundet, 0 bis 100); von Hand „erreicht“ ist immer 100.
+     * Teilschritte: erledigt ÷ alle. Zähler: Ist ÷ Soll. Manuell: der gesetzte Wert. Modul: 100 bei bestanden, sonst erledigte ÷ geplante
+     * Lerneinheiten im aktiven Lernplan (null = Modul steht in keinem aktiven Plan: dann die Teilschritte). Sparziel: dessen Anteil (null = kein
+     * Stand: dann die Teilschritte).
+     */
+    public static int prozent(ZielArt art, boolean erreicht, Stand s) {
+        if (erreicht) {
+            return 100;
+        }
+        int teilschritte = s.schritte() <= 0 ? 0 : s.erledigt() * 100 / s.schritte();
+        int wert = switch (art) {
+            case TEILSCHRITTE -> teilschritte;
+            case ZAEHLER -> s.soll() <= 0 ? 0 : s.ist() * 100 / s.soll();
+            case MANUELL -> s.manuell();
+            case MODUL -> s.modulBestanden() ? 100 : s.lernGeplant() != null && s.lernGeplant() > 0
+                    ? Math.max(0, s.lernErledigt() == null ? 0 : s.lernErledigt()) * 100 / s.lernGeplant() : teilschritte;
+            case SPARZIEL -> s.sparAnteil() != null ? (int) Math.floor(s.sparAnteil() * 100) : teilschritte;
+        };
+        return Math.min(100, Math.max(0, wert));
+    }
+
+    // ---------- Leistung
 
     /** Die letzten {@value #STIMMUNG_TAGE} Tage bis heute, ältester zuerst; Tage ohne Eintrag mit Stimmung null. */
     public static List<Punkt> stimmungsverlauf(Map<LocalDate, Integer> stimmungen, LocalDate heute) {

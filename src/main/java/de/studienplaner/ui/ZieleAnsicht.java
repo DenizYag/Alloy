@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.model.ZielArt;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ZieleService;
@@ -15,7 +16,11 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -46,6 +51,15 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
     private final ComboBox<ModulZeile> modul = new ComboBox<>();
     private final ComboBox<LebenService.PlanZeile> sparziel = new ComboBox<>();
     private final SchalterZelle erreicht = new SchalterZelle(ZieleText.ERREICHT);
+    private final ToggleGroup art = new ToggleGroup();
+    private final Spinner<Integer> ist = new Spinner<>(0, 1_000_000, 0);
+    private final Spinner<Integer> soll = new Spinner<>(1, 1_000_000, 10);
+    private final Slider manuell = new Slider(0, 100, 0);
+    private final Label manuellWert = new Label();
+    private final VBox zaehlerBox = new VBox(6);
+    private final VBox manuellBox = new VBox(6);
+    private final VBox modulBox = new VBox(6);
+    private final VBox sparBox = new VBox(6);
     private final VBox schrittFlaeche = new VBox(6);
     private final Formularbausteine.GrundKnopf speichern;
     private Long gewaehlt;
@@ -130,26 +144,56 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.platzhalterAuswahl(sparziel, ZieleText.SPARZIEL_PROMPT);
         sparziel.setPrefWidth(280);
         sparziel.setTooltip(TooltipFabrik.geteilt(ZieleText.SPARZIEL_ERKLAERUNG));
-        // Modul oder Sparziel: die zuletzt getroffene Wahl gilt
-        modul.valueProperty().addListener((o, a, n) -> {
-            if (n != null) {
-                sparziel.setValue(null);
-            }
-        });
-        sparziel.valueProperty().addListener((o, a, n) -> {
-            if (n != null) {
-                modul.setValue(null);
-            }
-        });
         titel.textProperty().addListener((o, a, n) -> fehlerZeigen());
         datum.valueProperty().addListener((o, a, n) -> fehlerZeigen());
+        modul.valueProperty().addListener((o, a, n) -> fehlerZeigen());
+        sparziel.valueProperty().addListener((o, a, n) -> fehlerZeigen());
+
+        // Art: eine bleibt immer gewählt; sie bestimmt, welche Felder das Formular zeigt
+        HBox artZeile = new HBox(4);
+        for (ZielArt a : ZielArt.values()) {
+            ToggleButton knopf = new ToggleButton(ZieleText.artName(a));
+            knopf.setUserData(a);
+            knopf.setToggleGroup(art);
+            artZeile.getChildren().add(knopf);
+        }
+        art.selectedToggleProperty().addListener((o, alt, gewaehltNeu) -> {
+            if (gewaehltNeu == null) {
+                art.selectToggle(alt);
+            } else {
+                artAnzeigen();
+                fehlerZeigen();
+            }
+        });
+        ist.setEditable(true);
+        soll.setEditable(true);
+        for (Spinner<Integer> s : java.util.List.of(ist, soll)) { // getippte Zahl auch ohne Enter übernehmen (sonst speichert „Speichern“ den alten Wert)
+            s.focusedProperty().addListener((o, alt, fokus) -> {
+                if (!fokus) {
+                    s.commitValue();
+                }
+            });
+        }
+        manuell.setBlockIncrement(5);
+        manuellWert.setText(ZieleText.prozent(0));
+        manuell.valueProperty().addListener((o, a, n) -> manuellWert.setText(ZieleText.prozent(n.intValue())));
+        HBox manuellZeile = new HBox(8, manuell, manuellWert);
+        manuellZeile.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(manuell, Priority.ALWAYS);
+        zaehlerBox.getChildren().addAll(Formularbausteine.beschriftung(ZieleText.IST), ist, Formularbausteine.beschriftung(ZieleText.SOLL), soll);
+        manuellBox.getChildren().addAll(Formularbausteine.beschriftung(ZieleText.MANUELL_PROZENT), manuellZeile);
+        modulBox.getChildren().addAll(Formularbausteine.beschriftung(ZieleText.MODUL_PROMPT), modul);
+        sparBox.getChildren().addAll(Formularbausteine.beschriftung(ZieleText.SPARZIEL_PROMPT), sparziel);
+        Label artHinweis = Formularbausteine.grauerText(ZieleText.ART_ERKLAERUNG);
+        artHinweis.setWrapText(true);
+        artHinweis.setMinHeight(Region.USE_PREF_SIZE);
 
         HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, () -> zeigen(aktuelle()), this::loeschen, ZieleText.ZIEL_LOESCHEN);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
         formularTitel.getStyleClass().add("notiz-karte-titel");
         VBox formular = new VBox(10, formularTitel, Formularbausteine.beschriftung(ZieleText.ZIEL_TITEL), titel,
-                Formularbausteine.beschriftung(ZieleText.ZIELDATUM), datum, Formularbausteine.beschriftung(ZieleText.MODUL_PROMPT), modul,
-                Formularbausteine.beschriftung(ZieleText.SPARZIEL_PROMPT), sparziel, erreicht, knoepfe);
+                Formularbausteine.beschriftung(ZieleText.ZIELDATUM), datum, Formularbausteine.beschriftung(ZieleText.ART), artZeile, artHinweis,
+                zaehlerBox, manuellBox, modulBox, sparBox, erreicht, knoepfe);
         formular.getStyleClass().add("notiz-editor");
         VBox rechts = new VBox(16, formular, schrittFlaeche);
         HBox.setHgrow(rechts, Priority.ALWAYS);
@@ -165,6 +209,7 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
         t.getStyleClass().add("notiz-karte-titel");
         t.setWrapText(true);
         ProgressBar balken = new ProgressBar(z.prozent() / 100.0);
+        balken.getStyleClass().add("fortschritt-tuerkis");
         balken.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(balken, Priority.ALWAYS);
         Label prozent = new Label(ZieleText.prozent(z.prozent()));
@@ -172,12 +217,53 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
         fortschritt.setAlignment(Pos.CENTER_LEFT);
         Label frist = new Label(ZieleText.bis(z.zieldatum(), dienst.heute()));
         frist.getStyleClass().add("notiz-karte-datum");
-        Label schritte = new Label(z.modulBestanden() ? ZieleText.MODUL_BESTANDEN : z.sparplanId() != null ? ZieleText.SPARZIEL_FORTSCHRITT : ZieleText.schritte(z.erledigteSchritte(), z.schritte().size()));
-        schritte.getStyleClass().add("notiz-karte-datum");
-        VBox karte = new VBox(4, t, fortschritt, frist, schritte);
-        karte.getStyleClass().add("notiz-karte");
+        Label artBadge = new Label(ZieleText.artName(z.art()));
+        artBadge.getStyleClass().addAll("badge", z.erreicht() ? "badge-erfolg" : "badge-akzent");
+        HBox fristZeile = new HBox(8, artBadge, frist);
+        fristZeile.setAlignment(Pos.CENTER_LEFT);
+        // „So rechnet sich das: …“: Quelle und Formel des Fortschritts
+        Label rechnung = new Label(z.rechnung());
+        rechnung.getStyleClass().add("notiz-karte-datum");
+        rechnung.setWrapText(true);
+        VBox karte = new VBox(4, t, fortschritt, fristZeile, rechnung);
+        if (z.art() == ZielArt.ZAEHLER && !z.erreicht()) {
+            Button plus = new Button(ZieleText.PLUS_EINS);
+            plus.setTooltip(TooltipFabrik.geteilt(ZieleText.PLUS_EINS_TIPP));
+            plus.setOnAction(e -> plusEins(z.id()));
+            karte.getChildren().add(plus);
+        }
+        karte.getStyleClass().addAll("notiz-karte", "glas-karte");
         karte.setMaxWidth(340);
         return karte;
+    }
+
+    /** +1 am Zähler speichert sofort; ein Formular ohne eigene Änderungen zeigt danach den neuen Stand. */
+    private void plusEins(Long id) {
+        boolean sauber = !hatAenderungen();
+        dienst.zaehlerErhoehen(id);
+        laden();
+        if (sauber && Objects.equals(id, gewaehlt)) {
+            zeigen(aktuelle());
+        }
+        geaendert.run();
+    }
+
+    /** Zeigt zur Art nur die passenden Felder. */
+    private void artAnzeigen() {
+        ZielArt a = gewaehlteArt();
+        sichtbar(zaehlerBox, a == ZielArt.ZAEHLER);
+        sichtbar(manuellBox, a == ZielArt.MANUELL);
+        sichtbar(modulBox, a == ZielArt.MODUL);
+        sichtbar(sparBox, a == ZielArt.SPARZIEL);
+    }
+
+    private static void sichtbar(VBox box, boolean an) {
+        box.setVisible(an);
+        box.setManaged(an);
+    }
+
+    private ZielArt gewaehlteArt() {
+        return (ZielArt) art.getSelectedToggle().getUserData();
     }
 
     /** Liste neu aus der Datenbank (die Wahl bleibt). */
@@ -251,6 +337,11 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
         sparziel.setValue(z == null || z.sparplanId() == null ? null
                 : sparziel.getItems().stream().filter(s -> s != null && s.id().equals(z.sparplanId())).findFirst().orElse(null));
         erreicht.setSelected(z != null && z.handErreicht());
+        ist.getValueFactory().setValue(z == null ? 0 : z.ist());
+        soll.getValueFactory().setValue(z == null || z.soll() <= 0 ? 10 : z.soll());
+        manuell.setValue(z == null ? 0 : z.manuell());
+        art.getToggles().stream().filter(t -> t.getUserData() == (z == null ? ZielArt.TEILSCHRITTE : z.art())).findFirst().ifPresent(art::selectToggle);
+        artAnzeigen();
         formularTitel.setText(z == null ? ZieleText.NEUES_ZIEL : ZieleText.BEARBEITEN);
         speichern.bestehend(z != null);
         if (z == null) {
@@ -267,7 +358,12 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
         if (titel.getText() == null || titel.getText().isBlank()) {
             return ZieleText.TITEL_FEHLT;
         }
-        return datum.getValue() == null ? ZieleText.DATUM_FEHLT : null;
+        if (datum.getValue() == null) {
+            return ZieleText.DATUM_FEHLT;
+        }
+        ZielArt a = gewaehlteArt();
+        return a == ZielArt.MODUL && modul.getValue() == null ? ZieleText.MODUL_FEHLT
+                : a == ZielArt.SPARZIEL && sparziel.getValue() == null ? ZieleText.SPARZIEL_FEHLT : null;
     }
 
     private void fehlerZeigen() {
@@ -278,8 +374,9 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
 
     private String stand() {
         LocalDate d = datum.getValue();
-        return titel.getText() + "|" + d + "|" + (modul.getValue() == null ? "" : modul.getValue().id()) + "|"
-                + (sparziel.getValue() == null ? "" : sparziel.getValue().id()) + "|" + erreicht.isSelected();
+        return titel.getText() + "|" + d + "|" + gewaehlteArt() + "|" + (modul.getValue() == null ? "" : modul.getValue().id()) + "|"
+                + (sparziel.getValue() == null ? "" : sparziel.getValue().id()) + "|" + ist.getValue() + "|" + soll.getValue() + "|"
+                + (int) manuell.getValue() + "|" + erreicht.isSelected();
     }
 
     boolean hatAenderungen() {
@@ -290,13 +387,15 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
     boolean speichern() {
         String fehler = fehlt();
         if (fehler != null) {
-            FehlerKonzept.amFeld(titel.getText().isBlank() ? titel : datum, fehler, speichern);
+            FehlerKonzept.amFeld(titel.getText().isBlank() ? titel : datum.getValue() == null ? datum : gewaehlteArt() == ZielArt.MODUL ? modul : sparziel,
+                    fehler, speichern);
             return false;
         }
         Long id;
         try {
-            id = dienst.zielSpeichern(profilId, gewaehlt, titel.getText(), datum.getValue(), modul.getValue() == null ? null : modul.getValue().id(),
-                    sparziel.getValue() == null ? null : sparziel.getValue().id(), erreicht.isSelected());
+            id = dienst.zielSpeichern(profilId, gewaehlt, titel.getText(), datum.getValue(), gewaehlteArt(),
+                    modul.getValue() == null ? null : modul.getValue().id(), sparziel.getValue() == null ? null : sparziel.getValue().id(),
+                    ist.getValue(), soll.getValue(), (int) manuell.getValue(), erreicht.isSelected());
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amFeld(titel, falsch.getMessage(), speichern);
             return false;

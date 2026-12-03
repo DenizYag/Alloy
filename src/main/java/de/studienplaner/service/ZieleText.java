@@ -1,5 +1,7 @@
 package de.studienplaner.service;
 
+import de.studienplaner.model.ZielArt;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -14,9 +16,9 @@ public final class ZieleText {
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
     public static final String TITEL = "Ziele und Gewohnheiten";
-    public static final String BEREICH = "Gewohnheiten, Ziele mit Teilschritten und Tagesreflexion.";
-    public static final String KACHEL_ZEILE = "Gewohnheiten, Ziele, Reflexion";
-    public static final String REITER_GEWOHNHEITEN = "Gewohnheiten";
+    public static final String BEREICH = "Habits, Ziele mit klarem Fortschritt und Tagesreflexion.";
+    public static final String KACHEL_ZEILE = "Habits, Ziele, Reflexion";
+    public static final String REITER_GEWOHNHEITEN = "Habits";
     public static final String REITER_ZIELE = "Ziele";
     public static final String REITER_REFLEXION = "Tagesreflexion";
     public static final String NICHT_GEFUNDEN = "Diesen Eintrag gibt es nicht mehr.";
@@ -26,9 +28,9 @@ public final class ZieleText {
     public static final String BEARBEITEN = "Bearbeiten";
     public static final String NAME = "Name";
     public static final String WOCHENTAGE = "Wochentage";
-    public static final String NEUE_GEWOHNHEIT = "Neue Gewohnheit";
-    public static final String GEWOHNHEIT_LOESCHEN_KNOPF = "Gewohnheit löschen";
-    public static final String GEWOHNHEIT_GESPEICHERT = "Gewohnheit gespeichert.";
+    public static final String NEUE_GEWOHNHEIT = "Neuer Habit";
+    public static final String GEWOHNHEIT_LOESCHEN_KNOPF = "Habit löschen";
+    public static final String GEWOHNHEIT_GESPEICHERT = "Habit gespeichert.";
     public static final String MODUL_KEINS = "Kein Modul";
 
     private ZieleText() {
@@ -40,11 +42,17 @@ public final class ZieleText {
 
     // ---------- Gewohnheiten
 
-    public static final String NAME_PROMPT = "Neue Gewohnheit, etwa 20 Minuten lesen";
-    public static final String NAME_FEHLT = "Gib der Gewohnheit einen Namen.";
+    public static final String NAME_PROMPT = "Neuer Habit, etwa 20 Minuten lesen";
+    public static final String NAME_FEHLT = "Gib dem Habit einen Namen.";
     public static final String TAGE_FEHLEN = "Wähle mindestens einen Wochentag.";
+    public static final String PRO_WOCHE_UNGUELTIG = "Wähle 1 bis 7 Mal pro Woche.";
+    public static final String WIEDERHOLUNG = "Wiederholung";
+    public static final String ART_TAEGLICH = "Täglich";
+    public static final String ART_TAGE = "Bestimmte Tage";
+    public static final String ART_WOCHE = "X-mal pro Woche";
+    public static final String MAL_PRO_WOCHE = "-mal pro Woche";
     public static final String ZUKUNFT = "Abhaken geht nur bis heute.";
-    public static final String GEWOHNHEIT_LEER = "Noch keine Gewohnheit. Leg oben die erste an.";
+    public static final String GEWOHNHEIT_LEER = "Noch kein Habit. Leg rechts den ersten an.";
     public static final String TAEGLICH = "täglich";
     public static final String HAKEN_AN = "Heute erledigt. Klick nimmt den Haken weg.";
     public static final String HAKEN_AUS = "Heute abhaken";
@@ -54,7 +62,9 @@ public final class ZieleText {
     public static final String WENIGER = "weniger";
     public static final String MEHR = "mehr";
     public static final String GEWOHNHEIT_HINWEIS = "Kreis anklicken hakt für heute ab; Doppelklick bearbeitet.";
-    public static final String TAGE_ERKLAERUNG = "An diesen Tagen ist die Gewohnheit fällig. Freie Tage unterbrechen die Serie nicht.";
+    public static final String TAGE_ERKLAERUNG = "An diesen Tagen ist der Habit fällig. Freie Tage unterbrechen die Serie nicht.";
+    public static final String WOCHE_ERKLAERUNG = "Die Tage sind frei wählbar. Die Serie zählt Wochen (Montag bis Sonntag), die ab dieser Zahl an Haken geschafft sind.";
+    public static final String TAEGLICH_ERKLAERUNG = "Jeden Tag fällig. Ein Tag ohne Haken beendet die Serie.";
 
     /** Kurzname des Wochentags („Mo“). */
     public static String tagKurz(DayOfWeek tag) {
@@ -69,12 +79,35 @@ public final class ZieleText {
         return String.join(", ", tage.stream().sorted().map(ZieleText::tagKurz).toList());
     }
 
+    /** „3-mal pro Woche“, sonst „täglich“ oder „Mo, Mi, Fr“. */
+    public static String wiederholung(Set<DayOfWeek> tage, Integer proWoche) {
+        return proWoche == null ? wochentage(tage) : proWoche + "-mal pro Woche";
+    }
+
+    /** „2 von 3 diese Woche“. */
+    public static String wocheStand(int erledigt, int soll) {
+        return erledigt + " von " + soll + " diese Woche";
+    }
+
     public static String serie(int tage) {
-        return "🔥 " + tage + (tage == 1 ? " Tag" : " Tage");
+        return serie(tage, false);
+    }
+
+    /** „5 Tage“ oder bei „X-mal pro Woche“ „5 Wochen“. */
+    public static String serie(int n, boolean wochen) {
+        return "🔥 " + n + einheit(n, wochen);
     }
 
     public static String serieTooltip(int serie, int rekord) {
-        return "Serie: " + serie + (serie == 1 ? " Tag" : " Tage") + " in Folge. Rekord: " + rekord + (rekord == 1 ? " Tag." : " Tage.");
+        return serieTooltip(serie, rekord, false);
+    }
+
+    public static String serieTooltip(int serie, int rekord, boolean wochen) {
+        return "Serie: " + serie + einheit(serie, wochen) + " in Folge. Rekord: " + rekord + einheit(rekord, wochen) + ".";
+    }
+
+    private static String einheit(int n, boolean wochen) {
+        return wochen ? (n == 1 ? " Woche" : " Wochen") : (n == 1 ? " Tag" : " Tage");
     }
 
     public static String heuteStand(int erledigt, int faellig) {
@@ -88,7 +121,7 @@ public final class ZieleText {
     }
 
     public static String gewohnheitLoeschen(String name) {
-        return "Gewohnheit " + RueckfrageText.nameLoeschen(name);
+        return "Habit " + RueckfrageText.nameLoeschen(name);
     }
 
     // ---------- Ziele
@@ -114,6 +147,56 @@ public final class ZieleText {
     public static final String SPARZIEL_FORTSCHRITT = "Fortschritt aus dem Sparziel";
     public static final String NUR_EINES = "Ein Ziel kann Modul oder Sparziel haben, nicht beides.";
     public static final String MODUL_BESTANDEN = "Modul bestanden";
+
+    public static final String ART = "Art des Ziels";
+    public static final String ART_TEILSCHRITTE = "Teilschritte";
+    public static final String ART_ZAEHLER = "Zähler";
+    public static final String ART_MANUELL = "Manuell";
+    public static final String ART_MODUL = "Modul";
+    public static final String ART_SPARZIEL = "Sparziel";
+    public static final String IST = "Stand";
+    public static final String SOLL = "Ziel";
+    public static final String PLUS_EINS = "+1";
+    public static final String PLUS_EINS_TIPP = "Zähler um 1 erhöhen";
+    public static final String MANUELL_PROZENT = "Fortschritt";
+    public static final String ZAEHLER_FEHLT = "Gib beim Zähler eine Zielzahl über 0 an.";
+    public static final String MODUL_FEHLT = "Wähle ein Modul.";
+    public static final String SPARZIEL_FEHLT = "Wähle ein Sparziel.";
+    public static final String ART_ERKLAERUNG = "Teilschritte: erledigt ÷ alle. Zähler: Stand ÷ Ziel. Manuell: du stellst den Wert ein. "
+            + "Modul: 100 %, wenn bestanden, sonst die erledigten Lerneinheiten im aktiven Lernplan. Sparziel: Anteil aus dem Sparziel.";
+
+    public static String artName(ZielArt art) {
+        return switch (art) {
+            case TEILSCHRITTE -> ART_TEILSCHRITTE;
+            case ZAEHLER -> ART_ZAEHLER;
+            case MANUELL -> ART_MANUELL;
+            case MODUL -> ART_MODUL;
+            case SPARZIEL -> ART_SPARZIEL;
+        };
+    }
+
+    /** „Stand 3 von 10“ am Zähler. */
+    public static String zaehler(int ist, int soll) {
+        return ist + " von " + soll;
+    }
+
+    /** Die Zeile „So rechnet sich das: …“ unter jedem Ziel: Quelle und Formel. */
+    public static String rechnung(ZielArt art, boolean erreicht, ZieleRechnung.Stand s, String modulName) {
+        String teilschritte = s.schritte() == 0 ? "ohne Teilschritte 0 %" : s.erledigt() + " von " + s.schritte() + " Teilschritten erledigt";
+        String modul = modulName == null ? "Das Modul" : "Modul " + modulName;
+        String text = switch (art) {
+            case TEILSCHRITTE -> teilschritte;
+            case ZAEHLER -> zaehler(s.ist(), s.soll()) + " (Stand ÷ Ziel)";
+            case MANUELL -> "von dir auf " + s.manuell() + " % gesetzt";
+            case MODUL -> s.modulBestanden() ? modul + " ist bestanden"
+                    : s.lernGeplant() != null && s.lernGeplant() > 0
+                    ? modul + ": " + Math.max(0, s.lernErledigt() == null ? 0 : s.lernErledigt()) + " von " + s.lernGeplant() + " Lerneinheiten im Lernplan erledigt"
+                    : modul + " steht in keinem aktiven Lernplan, es zählen die Teilschritte: " + teilschritte;
+            case SPARZIEL -> s.sparAnteil() != null ? "Anteil des Sparziels: " + (int) Math.floor(s.sparAnteil() * 100) + " % gespart"
+                    : "Das Sparziel hat noch keinen Stand, es zählen die Teilschritte: " + teilschritte;
+        };
+        return "So rechnet sich das: " + (erreicht ? "von dir als erreicht gesetzt, 100 %" : text) + ".";
+    }
 
     public static String prozent(int prozent) {
         return prozent + " %";
@@ -141,30 +224,31 @@ public final class ZieleText {
     // ---------- Tagesreflexion
 
     public static final String TAG = "Tag";
-    public static final String STIMMUNG = "Wie war dein Tag?";
+    public static final String STIMMUNG = "Leistung heute (1–5)";
     public static final String GUT = "Was lief gut?";
-    public static final String MORGEN = "Was mache ich morgen?";
-    public static final String STIMMUNG_FEHLT = "Wähle deine Stimmung.";
+    public static final String SCHWACH = "Was war objektiv schwach?";
+    public static final String MORGEN = "Konkrete Maßnahme für morgen";
+    public static final String STIMMUNG_FEHLT = "Wähle die Leistung von 1 bis 5.";
     public static final String TAG_FEHLT = "Wähle einen Tag.";
     public static final String DOPPELT = "Für diesen Tag gibt es schon einen Eintrag. Wähle ihn rechts in der Liste.";
-    public static final String VERLAUF = "Stimmung der letzten 30 Tage";
+    public static final String VERLAUF = "Leistung der letzten 30 Tage";
     public static final String FRUEHER = "Frühere Einträge";
     public static final String REFLEXION_LEER = "Noch kein Eintrag.";
-    public static final String VERLAUF_LEER = "Noch keine Stimmung in den letzten 30 Tagen.";
+    public static final String VERLAUF_LEER = "Noch keine Leistung in den letzten 30 Tagen.";
     public static final String REFLEXION_GESPEICHERT = "Eintrag gespeichert.";
     public static final String REFLEXION_LOESCHEN = "Eintrag löschen";
     public static final String REFLEXION_ZUKUNFT = "Ein Eintrag geht nur bis heute.";
     public static final String NUR_LOKAL = "Deine Einträge bleiben nur auf diesem Rechner.";
     public static final String NEUER_EINTRAG = "Neuer Eintrag";
 
-    /** Name der Stimmung 1 bis 5. */
+    /** Name der Leistung 1 bis 5. */
     public static String stimmung(int wert) {
         return switch (wert) {
-            case 1 -> "Schlecht";
-            case 2 -> "Eher schlecht";
-            case 3 -> "Geht so";
-            case 4 -> "Gut";
-            default -> "Sehr gut";
+            case 1 -> "Unzureichend";
+            case 2 -> "Schwach";
+            case 3 -> "Solide";
+            case 4 -> "Stark";
+            default -> "Sehr stark";
         };
     }
 

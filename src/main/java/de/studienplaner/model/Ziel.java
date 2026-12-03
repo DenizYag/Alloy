@@ -2,11 +2,15 @@ package de.studienplaner.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 
@@ -41,6 +45,21 @@ public class Ziel {
     @Column(name = "erreicht")
     private Boolean erreicht;
 
+    /** Null bei alten Zeilen: dann gilt Modul, Sparziel oder Teilschritte je nach Verknüpfung. */
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "art", length = 50)
+    private ZielArt art;
+
+    @Column(name = "ist_wert")
+    private Integer istWert;
+
+    @Column(name = "soll_wert")
+    private Integer sollWert;
+
+    @Column(name = "manuell_prozent")
+    private Integer manuellProzent;
+
     /** Für JPA. */
     protected Ziel() {
     }
@@ -61,4 +80,12 @@ public class Ziel {
     public void setSparplanId(Long sparplanId) { this.sparplanId = sparplanId; }
     public boolean isErreicht() { return Boolean.TRUE.equals(erreicht); }
     public void setErreicht(boolean erreicht) { this.erreicht = erreicht; }
+    public ZielArt getArt() { return art; }
+    public void setArt(ZielArt art) { this.art = art; }
+    public Integer getIstWert() { return istWert; }
+    public void setIstWert(Integer istWert) { this.istWert = istWert; }
+    public Integer getSollWert() { return sollWert; }
+    public void setSollWert(Integer sollWert) { this.sollWert = sollWert; }
+    public Integer getManuellProzent() { return manuellProzent; }
+    public void setManuellProzent(Integer manuellProzent) { this.manuellProzent = manuellProzent; }
 }

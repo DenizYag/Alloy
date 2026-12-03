@@ -11,6 +11,11 @@ public final class LernzeitText {
     public static final String HEATMAP = "Lernzeit im Semester";
     public static final String HEATMAP_TIPP = "Jedes Feld ist ein Tag des laufenden Semesters, eine Spalte eine Woche (oben Montag). Je kräftiger "
             + "die Farbe, desto mehr Lernzeit: abgehakte Lerneinheiten und freie Lernzeit aus dem Lern-Timer und den Karteikarten.";
+    public static final String KENNZAHL_GESAMT = "Gesamt im Semester";
+    public static final String KENNZAHL_SCHNITT = "Ø pro Lerntag";
+    public static final String KENNZAHL_ZEIT = "Beste Tageszeit";
+    public static final String KENNZAHL_TAG = "Bester Wochentag";
+    public static final String VORSCHLAG_TITEL = "Vorschlag für den Wochenplan";
     public static final String WENIGER = "Weniger";
     public static final String MEHR = "Mehr";
     public static final String BESTE = "Beste Lernzeiten";
@@ -41,9 +46,19 @@ public final class LernzeitText {
                 : minuten / 60 + " Std." + (minuten % 60 == 0 ? "" : " " + minuten % 60 + " Min.");
     }
 
-    /** Die Summe über dem Feld. */
-    public static String summe(int minuten) {
-        return "Gesamt im Semester: " + minuten(minuten);
+    /** Der kurze Monatsname über der Heatmap, etwa „Okt“. */
+    public static String monatKurz(java.time.Month monat) {
+        return monat.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.GERMAN).replace(".", "");
+    }
+
+    /** Der ganze Wochentag, etwa „Dienstag“. */
+    public static String wochentag(DayOfWeek tag) {
+        return NAME[tag.getValue() - 1];
+    }
+
+    /** Zusatz der Karte „Gesamt“: „an 12 Lerntagen“. */
+    public static String lerntage(int tage) {
+        return "an " + tage + (tage == 1 ? " Lerntag" : " Lerntagen");
     }
 
     /** „Du lernst am meisten dienstags abends.“ */
@@ -53,7 +68,7 @@ public final class LernzeitText {
 
     /** Der Vorschlag für den Wochenplan. */
     public static String vorschlag(DayOfWeek tag, Lernzeitauswertung.Tageszeit zeit) {
-        return "Vorschlag: Leg feste Lerneinheiten im Wochenplan auf " + NAME[tag.getValue() - 1] + " " + zeit.anzeige()
+        return "Leg feste Lerneinheiten im Wochenplan auf " + NAME[tag.getValue() - 1] + " " + zeit.anzeige()
                 + ", dort lernst du bisher am meisten.";
     }
 }

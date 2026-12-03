@@ -62,6 +62,16 @@ public final class Lernzeitauswertung {
         public boolean leer() {
             return summeMinuten == 0;
         }
+
+        /** Tage mit Lernzeit. */
+        public int lerntage() {
+            return (int) tage.stream().filter(t -> t.minuten() > 0).count();
+        }
+
+        /** Durchschnitt der Minuten an Tagen mit Lernzeit (0 ohne Lernzeit). */
+        public int schnittProLerntag() {
+            return lerntage() == 0 ? 0 : Math.round((float) summeMinuten / lerntage());
+        }
     }
 
     private Lernzeitauswertung() {
@@ -115,18 +125,6 @@ public final class Lernzeitauswertung {
         DayOfWeek besterTag = groesster(wochentag);
         Tageszeit besteZeit = besterTag == null ? null : groesster(beides.get(besterTag));
         return new Ergebnis(tage, wochen, summe, zeitBalken, tagBalken, besterTag, besteZeit);
-    }
-
-    /** Lernminuten je Tag von {@code von} bis {@code bis} (jeder Tag, auch ohne Lernzeit mit 0), Daten für die Lernzeit-Heatmap. */
-    public static Map<LocalDate, Integer> minutenJeTag(List<Lernzeit> zeiten, LocalDate von, LocalDate bis) {
-        Map<LocalDate, Integer> jeTag = new java.util.TreeMap<>();
-        for (LocalDate d = von; !d.isAfter(bis); d = d.plusDays(1)) {
-            jeTag.put(d, 0);
-        }
-        for (Lernzeit l : zeiten) {
-            jeTag.computeIfPresent(l.beginn().toLocalDate(), (d, m) -> m + Math.max(0, l.minuten()));
-        }
-        return jeTag;
     }
 
     private static Balken balken(String name, int minuten, int max) {

@@ -439,7 +439,17 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         e.setMinWidth(300);
         e.setMaxWidth(Double.MAX_VALUE); // spaltenBreiten macht "Ergebnis" sonst fest (Notenspalte anderer Tabellen)
         Formularbausteine.nutzerTextMitTooltip(n);
-        Formularbausteine.textMitTooltip(e);
+        // Ergebnis ganz lesbar: der Text bricht um, die Zeile wird so hoch wie nötig (kein "…")
+        tabelle.getStyleClass().add("tabelle-umbruch");
+        e.setCellFactory(s -> new javafx.scene.control.TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean leer) {
+                super.updateItem(text, leer);
+                setText(leer ? null : text);
+                setWrapText(true);
+                setPrefHeight(javafx.scene.control.Control.USE_COMPUTED_SIZE);
+            }
+        });
         // Alle anderen Spalten sind fest, so bekommt "Ergebnis" den ganzen freien Platz.
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         tabelle.setRowFactory(x -> {
@@ -934,7 +944,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             linien.put("Ziel", ziel);
         }
         javafx.scene.chart.LineChart<Number, Number> verlauf = LebenBausteine.linien("€", linien, true);
-        verlauf.getStyleClass().add("vermoegen-diagramm"); // Runde 8: „Eingezahlt“ gestrichelt, ohne Rendite liegt sie sonst genau auf „Vermögen“
+        verlauf.getStyleClass().add("vermoegen-diagramm"); // Neon-Rot für „Vermögen“ (Linie und Punkte, siehe CSS); Runde 8: „Eingezahlt“ gestrichelt, ohne Rendite liegt sie sonst genau auf „Vermögen“
         verlauf.setLegendVisible(false);
         // der aktuelle Zeitraum nach der Achse: bis 1 Jahr der laufende Monat, sonst das laufende Jahr
         JetztMarke.zeitraum(verlauf, heute.withDayOfMonth(1), heute.withDayOfMonth(heute.lengthOfMonth()));
@@ -954,8 +964,10 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         if (bisZiel.isPresent()) {
             legende.add("Ziel " + FinanzPrognose.euro(zielSumme));
         }
-        HBox kopf = new HBox(12, LebenBausteine.legende(null, legende, Map.of("Eingezahlt", "Der Abstand zur blauen Linie ist der Ertrag."),
-                java.util.Set.of("Eingezahlt")), luecke,
+        HBox legendeBox = LebenBausteine.legende(null, legende, Map.of("Eingezahlt", "Der Abstand zur roten Linie ist der Ertrag."),
+                java.util.Set.of("Eingezahlt"));
+        legendeBox.getStyleClass().add("vermoegen-legende"); // „Vermögen“ in Neon-Rot wie die Linie
+        HBox kopf = new HBox(12, legendeBox, luecke,
                 Formularbausteine.beschriftung("Zeitraum"), horizont);
         kopf.setAlignment(Pos.CENTER_LEFT);
         javafx.scene.Node zinseszins = Formularbausteine.erklaert(Formularbausteine.beschriftung("Warum wird die Linie steiler?"), "Zinseszins: Der Ertrag bringt selbst wieder Ertrag.");

@@ -98,6 +98,34 @@ public class KarteikartenService {
         return t;
     }
 
+    /** Ergebnis eines Imports: neue Karten und übersprungene (Duplikat, zu lang). */
+    public record ImportErgebnis(int importiert, int uebersprungen) { }
+
+    /**
+     * Legt die Karten aus dem Text eines Anki-Exports oder einer CSV im Modul an (Fach 1, heute fällig). Dieselbe Vorderseite im Modul
+     * (oder zweimal in der Datei) und zu lange Texte werden übersprungen. Der Inhalt wird nur als Karten gespeichert.
+     */
+    public ImportErgebnis importieren(Long profilId, Long modulId, String inhalt) {
+        Set<String> vorhanden = karten.findByStudiengangId(profilId).stream().filter(k -> modulId != null && modulId.equals(k.getModulId()))
+                .map(k -> k.getVorderseite().strip()).collect(Collectors.toCollection(java.util.HashSet::new));
+        int neu = 0;
+        int uebersprungen = 0;
+        for (AnkiImport.Paar p : AnkiImport.lesen(inhalt)) {
+            if (vorhanden.contains(p.vorderseite())) {
+                uebersprungen++;
+                continue;
+            }
+            try {
+                speichern(profilId, null, modulId, p.vorderseite(), p.rueckseite());
+                vorhanden.add(p.vorderseite());
+                neu++;
+            } catch (IllegalArgumentException zuLang) {
+                uebersprungen++;
+            }
+        }
+        return new ImportErgebnis(neu, uebersprungen);
+    }
+
     public void loeschen(Long id) {
         karten.deleteById(id);
     }

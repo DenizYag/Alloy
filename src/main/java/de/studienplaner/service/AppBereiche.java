@@ -27,7 +27,7 @@ public final class AppBereiche {
     public static final String SCHLUESSEL_PRAEFIX = "BEREICH_";
 
     public static final AppBereich STUDIUM = new AppBereich("STUDIUM", "Studium", MenueSymbol.MODULE, BereichText.STUDIUM, true,
-            NavigationsGruppe.STUDIUM, List.of(MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER),
+            NavigationsGruppe.STUDIUM, List.of(STUDIUM_UEBERSICHT, MODULBEREICHE, MODULE, KLAUSUREN, PLANER, PROGNOSE, SEMESTERPLANER),
             List.of(new Kachel(MODULBEREICHE, "Modulbereiche", "Bereiche und Pflicht-{LP}", MenueSymbol.BEREICHE),
                     new Kachel(MODULE, "Module", "Alle Module und ihre Versuche", MenueSymbol.MODULE),
                     new Kachel(KLAUSUREN, "Klausurübersicht", "Termine, Ergebnisse, Statistik", MenueSymbol.KLAUSUR),
@@ -38,7 +38,7 @@ public final class AppBereiche {
 
     /** Fest: immer an, ohne Schalter. */
     public static final AppBereich KALENDER_FEST = new AppBereich("KALENDER", "Kalender", MenueSymbol.KALENDER, BereichText.KALENDER, false,
-            NavigationsGruppe.PLANUNG, List.of(KALENDER),
+            NavigationsGruppe.PLANUNG, List.of(PLANUNG_UEBERSICHT, KALENDER),
             List.of(new Kachel(KALENDER, "Kalender", "Termine, Aufgaben, Fristen", MenueSymbol.KALENDER)),
             Set.of(ICS_IMPORT, JAHRESRUECKBLICK), Set.of(), Set.of());
 
@@ -52,7 +52,7 @@ public final class AppBereiche {
             Set.of(), Set.of("MODUL_MATERIAL", "MODUL_AUSFALL", "KALENDER_ABHAKEN", "ALLE_ABHAKEN"), Set.of("STUDIUM"));
 
     public static final AppBereich ARBEIT = new AppBereich("ARBEIT", "Arbeit", MenueSymbol.JOB, BereichText.ARBEIT, true,
-            NavigationsGruppe.ARBEIT, List.of(ARBEIT_EINSAETZE, ARBEIT_JOBPROFILE, ARBEIT_STUNDENKONTO),
+            NavigationsGruppe.ARBEIT, List.of(ARBEIT_UEBERSICHT, ARBEIT_EINSAETZE, ARBEIT_JOBPROFILE, ARBEIT_STUNDENKONTO),
             List.of(new Kachel(ARBEIT_EINSAETZE, "Arbeit", "Arbeitszeiten und Honorar", MenueSymbol.JOB)),
             Set.of(), Set.of(), Set.of());
 
@@ -78,10 +78,10 @@ public final class AppBereiche {
             List.of(new Kachel(LIFESTYLE, "Lifestyle", "Sport, Gewicht, Schlaf, Finanzen", MenueSymbol.LEBEN)),
             Set.of(KOERPER), Set.of(), Set.of());
 
-    /** Runde 15: Bewerbungen (mit Statistik im Kopf) und Lebenslauf als PDF; eigener Schalter, Seiten in der Gruppe Arbeit, eine Kachel. */
+    /** Runde 15: Bewerbungen (mit Statistik und Fristen im Kopf); eigener Schalter, Seiten in der Gruppe Arbeit, eine Kachel. */
     public static final AppBereich KARRIERE = new AppBereich("KARRIERE", "Karriere", MenueSymbol.JOB, KarriereText.BEREICH, true,
-            NavigationsGruppe.ARBEIT, List.of(BEWERBUNGEN, LEBENSLAUF),
-            List.of(new Kachel(BEWERBUNGEN, "Karriere", "Bewerbungen und Lebenslauf", MenueSymbol.JOB)),
+            NavigationsGruppe.ARBEIT, List.of(BEWERBUNGEN),
+            List.of(new Kachel(BEWERBUNGEN, "Karriere", "Bewerbungen und Fristen", MenueSymbol.JOB)),
             Set.of(), Set.of(), Set.of());
 
     /** Runde 15: Gewohnheiten, Ziele und Tagesreflexion; eigener Schalter, die Seite steht in der Gruppe Planung (keine neuen Knöpfe in der Leiste). */
@@ -249,7 +249,7 @@ public final class AppBereiche {
             SEMESTERPLANER, NavigationsGruppe.PLANUNG);
 
     /** Runde 13 (P4): Reihenfolge in einer Gruppe mit Seiten mehrerer Bereiche; Seiten, die hier nicht stehen, behalten ihre Reihenfolge am Ende. */
-    static final List<Navigationsziel> LISTEN_REIHENFOLGE = List.of(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER, NOTIZEN, LERN_TIMER, ZIELE);
+    static final List<Navigationsziel> LISTEN_REIHENFOLGE = List.of(STUDIUM_UEBERSICHT, PLANUNG_UEBERSICHT, ARBEIT_UEBERSICHT, KALENDER, SEMESTERPLANER, PLANER, LERNPLANER, NOTIZEN, LERN_TIMER, ZIELE);
 
     private static NavigationsGruppe gruppe(AppBereich bereich, Navigationsziel ziel) {
         return GRUPPE_ABWEICHEND.getOrDefault(ziel, bereich.gruppe());
@@ -274,6 +274,9 @@ public final class AppBereiche {
                 .forEach(b -> b.liste().stream().filter(z -> gruppe(b, z).equals(gruppe)).forEach(eintraege::add));
         eintraege.removeIf(z -> !seiteFrei(z, aus));
         eintraege.sort(java.util.Comparator.comparingInt(z -> LISTEN_REIHENFOLGE.contains(z) ? LISTEN_REIHENFOLGE.indexOf(z) : LISTEN_REIHENFOLGE.size()));
+        if (eintraege.stream().filter(z -> !z.istUebersicht()).count() <= 1) { // eine Übersicht über nur eine Seite ist überflüssig
+            eintraege.removeIf(Navigationsziel::istUebersicht);
+        }
         return eintraege;
     }
 

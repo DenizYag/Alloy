@@ -13,7 +13,7 @@
 
     <groupId>de.studienplaner</groupId>
     <artifactId>studienplaner</artifactId>
-    <version>0.12.0</version>
+    <version>0.13.0</version>
     <name>Studienplaner</name>
     <description>Desktop-Anwendung zur Planung und Auswertung von Bachelor- und Masterstudiengängen</description>
 
