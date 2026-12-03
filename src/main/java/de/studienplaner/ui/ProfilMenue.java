@@ -103,14 +103,9 @@ public class ProfilMenue extends StackPane {
      * rechts im Kopf (früher stand die Serie neben dem Balken und drückte die Studienzeile zusammen).
      *
      * @param hin        was ein Klick auf den Schritt tut; null = nichts zu tun (nur Text)
-     * @param serie      Text der Lern-Serie; null = keine Anzeige
-     * @param level      Text des Level-Badges; null = keine Anzeige
-     * @param levelStil  CSS-Klasse für das Aussehen des Levels (wechselt alle 5 Level)
+     * @param serie      Text der Lern-Serie; null = keine Anzeige (das Level-Badge steht seit Runde 15d in der Navigationsleiste)
      */
-    public record Motivation(String schritt, Runnable hin, String serie, String serieTooltip, String level, String levelTooltip, String levelStil) {
-        public Motivation(String schritt, Runnable hin, String serie, String serieTooltip) {
-            this(schritt, hin, serie, serieTooltip, null, null, null);
-        }
+    public record Motivation(String schritt, Runnable hin, String serie, String serieTooltip) {
     }
 
     /** Wie oben mit nächstem Schritt und Lern-Serie (null = ohne). */

@@ -1,6 +1,7 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.AppBereiche;
+import de.studienplaner.service.ArbeitUebersichtText;
 import de.studienplaner.service.BereichText;
 import de.studienplaner.service.KachelRaster;
 import de.studienplaner.service.LifestyleKennzahlen;
@@ -36,27 +37,15 @@ final class BereichsUebersicht extends VBox {
      * @param oeffnen was ein Klick auf eine Kachel oder die Karte tut (Seitenwechsel über die Navigationssteuerung)
      */
     BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen) {
-        this(gruppe, schritt, oeffnen, z -> null);
-    }
-
-    /** @param kennzahl die Mini-Info je Kachel (Rechnung im Service); null = keine */
-    BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
-                       java.util.function.Function<Navigationsziel, String> kennzahl) {
-        this(gruppe, schritt, oeffnen, kennzahl, null, null);
+        this(gruppe, schritt, oeffnen, null, null);
     }
 
     /**
      * Runde 15d: Übersicht mit „Auf einen Blick“ (Hinweis-Karten) und „Deine Werte“ (Werte-Kacheln) wie die Lifestyle-Übersicht, statt
-     * einer Kachel je Seite. Karten und Hinweise zu nicht sichtbaren Seiten fallen weg.
+     * einer Kachel je Seite. Karten und Hinweise zu nicht sichtbaren Seiten fallen weg. Ohne Werte (null): eine Kachel je Seite.
      */
     BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
                        List<LifestyleKennzahlen.Hinweis> blick, List<LifestyleKennzahlen.Karte> werte) {
-        this(gruppe, schritt, oeffnen, z -> null, blick, werte);
-    }
-
-    private BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
-                       java.util.function.Function<Navigationsziel, String> kennzahl, List<LifestyleKennzahlen.Hinweis> blick,
-                       List<LifestyleKennzahlen.Karte> werte) {
         super(16);
         setPadding(new Insets(15));
         getChildren().add(Formularbausteine.ueberschrift(gruppe.getTitel()));
@@ -69,13 +58,13 @@ final class BereichsUebersicht extends VBox {
         karteText = text;
         seiten = gruppe.eintraege().stream().filter(z -> !z.istUebersicht() && AppBereiche.sichtbar(z)).toList();
         if (werte != null) {
-            getChildren().add(Formularbausteine.abschnittskopf("Auf einen Blick"));
+            getChildren().add(Formularbausteine.abschnittskopf(ArbeitUebersichtText.BLICK));
             List<LifestyleKennzahlen.Hinweis> sichtbar = blick.stream().filter(h -> AppBereiche.sichtbar(h.ziel())).toList();
             if (sichtbar.isEmpty()) {
-                getChildren().add(Formularbausteine.grauerText("Noch nichts Besonderes. Je mehr du einträgst, desto mehr sagt die Übersicht."));
+                getChildren().add(Formularbausteine.grauerText(ArbeitUebersichtText.BLICK_LEER));
             }
             reihen(sichtbar.size(), i -> LifestyleUebersicht.blickKarte(sichtbar.get(i), oeffnen), 12);
-            getChildren().add(Formularbausteine.abschnittskopf("Deine Werte"));
+            getChildren().add(Formularbausteine.abschnittskopf(ArbeitUebersichtText.WERTE));
             List<LifestyleKennzahlen.Karte> sichtbareWerte = werte.stream().filter(k -> AppBereiche.sichtbar(k.ziel())).toList();
             reihen(sichtbareWerte.size(), i -> LifestyleUebersicht.karte(sichtbareWerte.get(i), oeffnen), 12);
             return;
@@ -84,7 +73,7 @@ final class BereichsUebersicht extends VBox {
         for (int anzahl : KachelRaster.zeilen(seiten.size())) {
             HBox reihe = new HBox(14);
             for (Navigationsziel ziel : seiten.subList(naechste, naechste + anzahl)) {
-                VBox kachel = kachel(ziel, oeffnen, kennzahl.apply(ziel));
+                VBox kachel = kachel(ziel, oeffnen);
                 kachel.setPrefWidth(0); // alle Kacheln einer Zeile gleich breit
                 HBox.setHgrow(kachel, Priority.ALWAYS);
                 reihe.getChildren().add(kachel);
@@ -136,22 +125,14 @@ final class BereichsUebersicht extends VBox {
         return karte;
     }
 
-    private static VBox kachel(Navigationsziel ziel, Consumer<Navigationsziel> oeffnen, String info) {
+    private static VBox kachel(Navigationsziel ziel, Consumer<Navigationsziel> oeffnen) {
         Label titel = new Label(ziel.getTitel());
         titel.getStyleClass().add("uebersicht-kachel-titel");
         Label satz = new Label(BereichText.uebersichtSatz(ziel));
         satz.getStyleClass().add("uebersicht-kachel-text");
         satz.setWrapText(true);
         satz.setMinHeight(Region.USE_PREF_SIZE);
-        VBox kachel = new VBox(4, titel);
-        if (info != null) {
-            Label wert = new Label(info); // Aussehen wie die Werte der Lifestyle-Übersicht
-            wert.getStyleClass().add("lifestyle-karte-wert");
-            wert.setWrapText(true);
-            wert.setMinHeight(Region.USE_PREF_SIZE);
-            kachel.getChildren().add(wert);
-        }
-        kachel.getChildren().add(satz);
+        VBox kachel = new VBox(4, titel, satz);
         kachel.getStyleClass().add("uebersicht-kachel");
         kachel.setMaxWidth(Double.MAX_VALUE);
         kachel.setFocusTraversable(true);

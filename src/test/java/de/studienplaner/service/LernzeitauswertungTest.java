@@ -56,7 +56,6 @@ class LernzeitauswertungTest {
                 new Lernzeitauswertung.Lernzeit(LocalDateTime.of(2026, 11, 3, 19, 0), 500)), VON, BIS);
         assertThat(e.besterTag()).isEqualTo(DayOfWeek.TUESDAY);
         assertThat(e.besteZeit()).isEqualTo(Lernzeitauswertung.Tageszeit.ABEND);
-        assertThat(LernzeitText.aussage(e.besterTag(), e.besteZeit())).isEqualTo("Du lernst am meisten dienstags abends.");
         assertThat(e.jeTageszeit()).extracting(Lernzeitauswertung.Balken::minuten).containsExactly(130, 0, 120, 0);
         assertThat(e.jeTageszeit().get(0).anteil()).isEqualTo(1.0);
         assertThat(e.jeWochentag().get(1).minuten()).isEqualTo(150);

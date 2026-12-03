@@ -67,7 +67,7 @@ class MenueKopfUiTest {
             heute.setMinSize(380, 900); // eine volle Box „Heute“ drückt den Kopf so weit wie möglich zusammen
             ProfilMenue menue = new ProfilMenue(p, 42, z -> () -> { }, new de.studienplaner.service.WeisheitText.Zitat("Ein Beispielsatz.", "Beispiel"),
                     heute, new ProfilMenue.Motivation(MotivationText.klausurOhnePlan("Beispielmodul Analysis", 3), () -> { },
-                    MotivationText.serie(6), MotivationText.serieTooltip(9, true), "Level 3", "Beispiel", "level-aussehen-0"));
+                    MotivationText.serie(6), MotivationText.serieTooltip(9, true)));
             BorderPane layout = new BorderPane(SeitenRahmen.umhuellen(menue));
             Scene szene = new Scene(layout, 1280, 820);
             szene.getStylesheets().add(MenueKopfUiTest.class.getResource("/studienplaner.css").toExternalForm());

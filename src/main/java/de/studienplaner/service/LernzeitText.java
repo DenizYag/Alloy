@@ -18,13 +18,11 @@ public final class LernzeitText {
     public static final String VORSCHLAG_TITEL = "Vorschlag für den Wochenplan";
     public static final String WENIGER = "Weniger";
     public static final String MEHR = "Mehr";
-    public static final String BESTE = "Beste Lernzeiten";
     public static final String TAGESZEIT = "Nach Tageszeit";
     public static final String WOCHENTAG = "Nach Wochentag";
     public static final String NOCH_NICHTS = "Noch keine Lernzeit in diesem Semester. Hake Lerneinheiten ab oder miss deine Zeit mit dem Lern-Timer.";
 
     private static final String[] KURZ = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
-    private static final String[] ADVERB = {"montags", "dienstags", "mittwochs", "donnerstags", "freitags", "samstags", "sonntags"};
     private static final String[] NAME = {"Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"};
     private static final DateTimeFormatter TAG = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
@@ -59,11 +57,6 @@ public final class LernzeitText {
     /** Zusatz der Karte „Gesamt“: „an 12 Lerntagen“. */
     public static String lerntage(int tage) {
         return "an " + tage + (tage == 1 ? " Lerntag" : " Lerntagen");
-    }
-
-    /** „Du lernst am meisten dienstags abends.“ */
-    public static String aussage(DayOfWeek tag, Lernzeitauswertung.Tageszeit zeit) {
-        return "Du lernst am meisten " + ADVERB[tag.getValue() - 1] + " " + zeit.adverb() + ".";
     }
 
     /** Der Vorschlag für den Wochenplan. */

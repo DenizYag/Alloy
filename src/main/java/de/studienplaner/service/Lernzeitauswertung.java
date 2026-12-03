@@ -28,22 +28,19 @@ public final class Lernzeitauswertung {
 
     /** Tageszeiten nach der Startstunde. */
     public enum Tageszeit {
-        MORGEN("Morgen", "morgens", 5, 11), MITTAG("Mittag", "mittags", 11, 17), ABEND("Abend", "abends", 17, 22), NACHT("Nacht", "nachts", 22, 5);
+        MORGEN("Morgen", 5, 11), MITTAG("Mittag", 11, 17), ABEND("Abend", 17, 22), NACHT("Nacht", 22, 5);
 
         private final String name;
-        private final String adverb;
         private final int von;
         private final int bis;
 
-        Tageszeit(String name, String adverb, int von, int bis) {
+        Tageszeit(String name, int von, int bis) {
             this.name = name;
-            this.adverb = adverb;
             this.von = von;
             this.bis = bis;
         }
 
         public String anzeige() { return name; }
-        public String adverb() { return adverb; }
 
         /** Die Tageszeit einer Startstunde (Nacht: 22 bis 5 Uhr). */
         public static Tageszeit von(int stunde) {

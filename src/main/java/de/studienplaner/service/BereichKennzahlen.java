@@ -87,13 +87,4 @@ public final class BereichKennzahlen {
                 ArbeitUebersichtText.TIPP_ZUSAGEN));
         return karten;
     }
-
-    static String bewerbungen(List<BewerbungZeile> liste, LocalDate heute) {
-        List<BewerbungZeile> offen = liste.stream().filter(b -> b.status().offen()).toList();
-        // Frist: Merkliste (noch zu bewerben) und offene Bewerbungen
-        LocalDate frist = liste.stream().filter(b -> b.status().offen() || b.status() == BewerbungStatus.MERKLISTE)
-                .map(BewerbungZeile::frist).filter(f -> f != null && !f.isBefore(heute))
-                .min(Comparator.naturalOrder()).orElse(null);
-        return ArbeitUebersichtText.bewerbungen(liste.size(), offen.size(), frist);
-    }
 }

@@ -413,9 +413,7 @@ public class StudienplanerFx extends Application {
         boolean mitSerie = serie != null && serie.aktuell() > 0;
         return new ProfilMenue.Motivation(m.schritt().text(), ziel == null ? null : () -> nav.geheZu(ziel),
                 mitSerie ? de.studienplaner.service.MotivationText.serie(serie.aktuell()) : null,
-                mitSerie ? de.studienplaner.service.MotivationText.serieTooltip(serie.rekord(), serie.heuteErfuellt()) : null,
-                de.studienplaner.service.MotivationText.level(m.level().level()), de.studienplaner.service.MotivationText.levelTooltip(m.level()),
-                ProfilMenue.levelStil(m.level())); // Runde 15
+                mitSerie ? de.studienplaner.service.MotivationText.serieTooltip(serie.rekord(), serie.heuteErfuellt()) : null);
     }
 
     /**

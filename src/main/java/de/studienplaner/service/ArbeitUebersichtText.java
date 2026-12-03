@@ -1,19 +1,16 @@
 package de.studienplaner.service;
 
-import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
 import java.util.Locale;
 
-/** Runde 15c: die Mini-Infos auf den Kacheln der Arbeit-Übersicht (Texte mit Zahlen, daher Methoden). */
+/** Runde 15d: Texte der Arbeit-Übersicht „Auf einen Blick“ und „Deine Werte“ (Texte mit Zahlen sind Methoden). */
 public final class ArbeitUebersichtText {
 
-    public static final String KEIN_EINSATZ = "Noch kein Einsatz";
-    public static final String KEIN_KONTO = "Kein Stundenkonto";
-    public static final String KEIN_JOB = "Noch kein Job";
-    public static final String KEINE_BEWERBUNG = "Noch keine Bewerbung";
+    public static final String BLICK = "Auf einen Blick";
+    public static final String WERTE = "Deine Werte";
+    public static final String BLICK_LEER = "Noch nichts Besonderes. Je mehr du einträgst, desto mehr sagt die Übersicht.";
 
-    // Runde 15d: Titel und Tooltips der Abschnitte „Auf einen Blick“ und „Deine Werte“
     public static final String ARBEIT = "Arbeit";
     public static final String BEWERBUNG = "Bewerbung";
     public static final String STUNDENKONTO = "Stundenkonto";
@@ -37,17 +34,9 @@ public final class ArbeitUebersichtText {
         return (h == Math.rint(h) ? String.valueOf((long) h) : String.valueOf(h).replace('.', ',')) + " Std.";
     }
 
-    public static String einsaetze(int minuten, Month monat) {
-        return minuten <= 0 ? KEIN_EINSATZ : stunden(minuten) + " im " + monat.getDisplayName(TextStyle.FULL, Locale.GERMAN);
-    }
-
     /** Saldo mit Vorzeichen-Symbol (nie nur Farbe). */
     public static String saldo(int minuten) {
         return (minuten > 0 ? "+" : minuten < 0 ? "−" : "±") + stunden(minuten);
-    }
-
-    public static String jobs(int anzahl) {
-        return anzahl == 0 ? KEIN_JOB : anzahl == 1 ? "1 Job" : anzahl + " Jobs";
     }
 
     public static String imMonat(Month monat) {
@@ -78,15 +67,5 @@ public final class ArbeitUebersichtText {
     public static String ziel(int gezaehlt, int anzahl) {
         return gezaehlt >= anzahl ? "Ziel erreicht: " + gezaehlt + " von " + anzahl + "."
                 : "Noch " + (anzahl - gezaehlt) + " bis zum Ziel (" + gezaehlt + " von " + anzahl + ").";
-    }
-
-    /** @param naechsteFrist null = keine Frist in Sicht */
-    public static String bewerbungen(int gesamt, int offen, LocalDate naechsteFrist) {
-        if (gesamt == 0) {
-            return KEINE_BEWERBUNG;
-        }
-        String frist = naechsteFrist == null ? ""
-                : " · nächste Frist " + String.format("%02d.%02d.", naechsteFrist.getDayOfMonth(), naechsteFrist.getMonthValue());
-        return offen + " offen" + frist;
     }
 }
