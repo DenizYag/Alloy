@@ -42,6 +42,18 @@ public final class VertragText {
     public static final String BEARBEITEN = "Vertrag bearbeiten";
     public static final String GEKUENDIGT = "gekündigt";
 
+    public static final String UEBERSICHT = "Übersicht";
+    public static final String NAECHSTE_FRIST = "Nächste Kündigungsfrist";
+    public static final String KEINE_FRIST = "keine";
+
+    public static String anzahl(int n) {
+        return n + (n == 1 ? " Vertrag" : " Verträge");
+    }
+
+    public static String proJahr(String betrag) {
+        return betrag + " pro Jahr";
+    }
+
     public static String betragMonat(String betrag) {
         return betrag + " pro Monat";
     }

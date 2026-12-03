@@ -55,6 +55,9 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
     private final HBox wocheZeile = new HBox(8, proWoche, new Label(ZieleText.MAL_PRO_WOCHE));
     private final Label erklaerung = Formularbausteine.grauerText("");
     private final Formularbausteine.GrundKnopf speichern;
+    private final VBox tagesKarte = new VBox(8);
+    private LocalDate gewaehlterTag;
+    private boolean sync;
     private Long gewaehlt;
     private String ausgang = "";
 
@@ -63,6 +66,7 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
         this.profilId = profilId;
         this.geaendert = geaendert;
         setPadding(new Insets(15));
+        gewaehlterTag = dienst.heute();
 
         stand.getStyleClass().add("leben-wert");
         Label hinweis = Formularbausteine.grauerText(ZieleText.GEWOHNHEIT_HINWEIS);
@@ -76,14 +80,16 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
         liste.setFitToWidth(true);
         liste.setPrefWidth(420);
         liste.setMinWidth(420);
-        setLeft(liste);
 
         name.setPromptText(ZieleText.NAME_PROMPT);
         name.textProperty().addListener((o, a, n) -> fehlerZeigen());
         for (DayOfWeek tag : DayOfWeek.values()) {
             ToggleButton knopf = new ToggleButton(ZieleText.tagKurz(tag));
             knopf.setUserData(tag);
-            knopf.selectedProperty().addListener((o, a, n) -> fehlerZeigen());
+            knopf.selectedProperty().addListener((o, a, n) -> {
+                tageGeaendert();
+                fehlerZeigen();
+            });
             tage.add(knopf);
             tageZeile.getChildren().add(knopf);
         }
@@ -100,6 +106,9 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
             if (neu == null) {
                 art.selectToggle(alt);
             } else {
+                if (neu == artTaeglich) {
+                    alleTageSetzen();
+                }
                 artAnzeigen();
                 fehlerZeigen();
             }
@@ -113,13 +122,38 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
         VBox formular = new VBox(10, formularTitel, Formularbausteine.beschriftung(ZieleText.NAME), name,
                 Formularbausteine.beschriftung(ZieleText.WIEDERHOLUNG), artZeile, tageZeile, wocheZeile, erklaerung, knoepfe);
         formular.getStyleClass().add("notiz-editor");
-        VBox rechts = new VBox(16, formular, heatmapFlaeche);
-        HBox.setHgrow(rechts, Priority.ALWAYS);
-        BorderPane.setMargin(rechts, new Insets(0, 0, 0, 16));
-        setCenter(rechts);
+        HBox.setHgrow(formular, Priority.ALWAYS);
+        HBox oben = new HBox(16, liste, formular);
+        VBox.setVgrow(oben, Priority.ALWAYS);
+
+        // untere Zeile über die volle Breite: links die Heatmap, rechts der gewählte Tag
+        heatmapFlaeche.getStyleClass().add("glas-karte");
+        tagesKarte.getStyleClass().add("glas-karte");
+        tagesKarte.setMinWidth(320);
+        HBox.setHgrow(tagesKarte, Priority.ALWAYS);
+        HBox unten = new HBox(16, heatmapFlaeche, tagesKarte);
+        VBox mitte = new VBox(16, oben, unten);
+        setCenter(mitte);
 
         laden();
         zeigen(null);
+    }
+
+    private void alleTageSetzen() {
+        if (!sync) {
+            sync = true;
+            tage.forEach(t -> t.setSelected(true));
+            sync = false;
+        }
+    }
+
+    /** Ein Wochentag-Knopf wurde geändert: abgewählt = „Bestimmte Tage“, alle sieben an = „Täglich“. */
+    private void tageGeaendert() {
+        if (sync || gewaehlteArt() == Art.WOCHE) {
+            return;
+        }
+        boolean alle = tage.stream().allMatch(ToggleButton::isSelected);
+        art.selectToggle(alle ? artTaeglich : artTage);
     }
 
     /** Liste, Stand und Heatmap neu aus der Datenbank. */
@@ -143,7 +177,9 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
                 : ZieleText.wochentage(z.tage()) + (z.heuteFaellig() ? "" : " · " + ZieleText.HEUTE_FREI));
         Label wiederholung = new Label(ZieleText.wiederholung(z.tage(), z.proWoche()));
         wiederholung.getStyleClass().addAll("badge", "badge-akzent");
-        Label serie = new Label(ZieleText.serie(z.serie(), z.inWochen()));
+        Label feuer = new Label(ZieleText.FEUER);
+        feuer.getStyleClass().add("serie-feuer");
+        Label serie = new Label(ZieleText.serieZahl(z.serie(), z.inWochen()), feuer);
         serie.setTooltip(TooltipFabrik.geteilt(ZieleText.serieTooltip(z.serie(), z.rekord(), z.inWochen())));
         Button bearbeiten = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, "Bearbeiten", Formularbausteine.SYMBOL_GRAU);
         bearbeiten.setOnAction(e -> bearbeiten(z));
@@ -183,8 +219,50 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
         });
         LocalDate heute = dienst.heute();
         Heatmap karte = new Heatmap(erledigt, felder.isEmpty() ? heute : felder.get(0).tag(), heute, Math.max(1, anzahl),
-                (tag, wert) -> ZieleText.feldTooltip(tag, wert, faellig.getOrDefault(tag, 0)));
+                (tag, wert) -> ZieleText.feldTooltip(tag, wert, faellig.getOrDefault(tag, 0)), 24, this::tagWaehlen);
+        karte.waehle(gewaehlterTag);
         heatmapFlaeche.getChildren().setAll(Formularbausteine.ueberschrift(ZieleText.HEATMAP), karte);
+        tagZeigen();
+    }
+
+    private void tagWaehlen(LocalDate tag) {
+        gewaehlterTag = tag;
+        tagZeigen();
+    }
+
+    /** Die Karte „Erledigt am …“: je Habit ein Haken; für vergangene Tage trägt er nach. */
+    private void tagZeigen() {
+        List<ZieleService.TagesZeile> liste = dienst.gewohnheitenAm(profilId, gewaehlterTag);
+        VBox inhalt = new VBox(4);
+        if (liste.isEmpty()) {
+            inhalt.getChildren().add(Formularbausteine.grauerText(ZieleText.TAG_KEINE_HABITS));
+        }
+        for (ZieleService.TagesZeile t : liste) {
+            ErledigtSymbol haken = new ErledigtSymbol(t.erledigt(), "-token-text-grau", 20, () -> tagAbhaken(t));
+            Label text = new Label(t.name());
+            HBox zeile = new HBox(8, haken, text);
+            if (!t.faellig() && !t.erledigt()) {
+                zeile.getChildren().add(Formularbausteine.grauerText("· " + ZieleText.TAG_FREI));
+            }
+            zeile.setAlignment(Pos.CENTER_LEFT);
+            inhalt.getChildren().add(zeile);
+        }
+        ScrollPane scroll = new ScrollPane(inhalt);
+        scroll.setFitToWidth(true);
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        Label titel = new Label(ZieleText.erledigtAm(gewaehlterTag));
+        titel.getStyleClass().add("notiz-karte-titel");
+        tagesKarte.getChildren().setAll(titel, scroll);
+    }
+
+    private void tagAbhaken(ZieleService.TagesZeile t) {
+        try {
+            dienst.abhaken(t.id(), gewaehlterTag, !t.erledigt());
+        } catch (IllegalArgumentException falsch) {
+            Statusband.zeigen(MeldungBox.Typ.WARNUNG, falsch.getMessage());
+        }
+        laden();
+        geaendert.run();
     }
 
     // ---------- Formular
@@ -198,9 +276,11 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
     private void zeigen(GewohnheitZeile z) {
         gewaehlt = z == null ? null : z.id();
         name.setText(z == null ? "" : z.name());
+        sync = true;
         tage.forEach(t -> t.setSelected(z == null || z.tage().contains((DayOfWeek) t.getUserData())));
         proWoche.getValueFactory().setValue(z == null || z.proWoche() == null ? 3 : z.proWoche());
         art.selectToggle(z == null || z.tage().size() == 7 && !z.inWochen() ? artTaeglich : z.inWochen() ? artWoche : artTage);
+        sync = false;
         artAnzeigen();
         formularTitel.setText(z == null ? ZieleText.NEUE_GEWOHNHEIT : ZieleText.BEARBEITEN);
         speichern.bestehend(z != null);
@@ -217,8 +297,8 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
     /** Zeigt zur Art nur das Passende: die sieben Tage, die Zahl pro Woche oder nichts. */
     private void artAnzeigen() {
         Art a = gewaehlteArt();
-        tageZeile.setVisible(a == Art.TAGE);
-        tageZeile.setManaged(a == Art.TAGE);
+        tageZeile.setVisible(a != Art.WOCHE);
+        tageZeile.setManaged(a != Art.WOCHE);
         wocheZeile.setVisible(a == Art.WOCHE);
         wocheZeile.setManaged(a == Art.WOCHE);
         erklaerung.setText(a == Art.TAEGLICH ? ZieleText.TAEGLICH_ERKLAERUNG : a == Art.TAGE ? ZieleText.TAGE_ERKLAERUNG : ZieleText.WOCHE_ERKLAERUNG);

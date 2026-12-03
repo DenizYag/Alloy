@@ -53,7 +53,7 @@ public final class AppBereiche {
 
     public static final AppBereich ARBEIT = new AppBereich("ARBEIT", "Arbeit", MenueSymbol.JOB, BereichText.ARBEIT, true,
             NavigationsGruppe.ARBEIT, List.of(ARBEIT_UEBERSICHT, ARBEIT_EINSAETZE, ARBEIT_JOBPROFILE, ARBEIT_STUNDENKONTO),
-            List.of(new Kachel(ARBEIT_EINSAETZE, "Arbeit", "Arbeitszeiten und Honorar", MenueSymbol.JOB)),
+            List.of(new Kachel(ARBEIT_UEBERSICHT, "Arbeit", "Arbeitszeiten und Honorar", MenueSymbol.JOB)),
             Set.of(), Set.of(), Set.of());
 
     /**
@@ -95,7 +95,7 @@ public final class AppBereiche {
      * nach; Kacheln, die hier nicht stehen, kommen ans Ende.
      */
     static final List<Navigationsziel> KACHEL_REIHENFOLGE = List.of(NOTIZEN, LIFESTYLE, KALENDER, MODULBEREICHE, MODULE, KLAUSUREN, PLANER,
-            LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_EINSAETZE, LERN_TIMER);
+            LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_UEBERSICHT, LERN_TIMER); // Runde 15c: die Kachel Arbeit führt zur Übersicht
 
     /** Das Register der App, in der Reihenfolge von Leiste, Kacheln und Schaltern. */
     public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, PLANUNG, ARBEIT, LEBEN, KARRIERE, ZIELE_BEREICH); // Runde 15

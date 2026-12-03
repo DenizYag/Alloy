@@ -170,6 +170,19 @@ public class ZieleService {
         }
     }
 
+    /** Ein Habit an einem bestimmten Tag: fällig und erledigt. */
+    public record TagesZeile(Long id, String name, boolean faellig, boolean erledigt) { }
+
+    /** Alle Habits des Profils an diesem Tag (zum Nachtragen); {@link #abhaken} setzt oder entfernt den Haken, Serie und Rekord rechnen danach neu. */
+    @Transactional(readOnly = true)
+    public List<TagesZeile> gewohnheitenAm(Long profilId, LocalDate tag) {
+        Map<Long, Set<LocalDate>> hakenJe = hakenJeGewohnheit(profilId);
+        return gewohnheiten.findByStudiengangIdOrderByIdAsc(profilId).stream().map(g -> {
+            Set<LocalDate> h = hakenJe.getOrDefault(g.getId(), Set.of());
+            return new TagesZeile(g.getId(), g.getName(), plan(g, h).faellig(tag), h.contains(tag));
+        }).toList();
+    }
+
     /** Die Heatmap der letzten {@value ZieleRechnung#WOCHEN} Wochen über alle Gewohnheiten. */
     @Transactional(readOnly = true)
     public List<List<ZieleRechnung.Feld>> heatmap(Long profilId) {

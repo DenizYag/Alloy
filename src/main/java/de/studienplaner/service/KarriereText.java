@@ -115,6 +115,12 @@ public final class KarriereText {
         return "Bewerbung bei " + firma + (tage == 0 ? ": Frist heute" : tage == 1 ? ": Frist morgen" : ": Frist in " + tage + " Tagen");
     }
 
+    /** Nächster Schritt im Menü: das Bewerbungsziel ist im laufenden Zeitraum noch nicht erreicht. */
+    public static String zielRest(int rest, KarriereRegeln.Zeitraum zeitraum) {
+        return "Noch " + rest + (rest == 1 ? " Bewerbung " : " Bewerbungen ")
+                + switch (zeitraum) { case TAG -> "heute"; case WOCHE -> "diese Woche"; case MONAT -> "diesen Monat"; };
+    }
+
     public static final String TITEL = "Karriere";
     public static final String BEWORBEN_TIPP = "Leer = heute, sobald die Bewerbung nicht mehr auf der Merkliste steht.";
 

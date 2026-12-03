@@ -14,7 +14,7 @@ public final class SparzielText {
     private SparzielText() {
     }
 
-    /** Antwort je Zeile: „Gespart 40 % (800,00 € von 2.000,00 €). Noch 1.200,00 €: 150,00 € im Monat bis 31.12.2026.“ */
+    /** Antwort je Zeile: „Gespart 40 % (800,00 € von 2.000,00 €). Um das Ziel bis 31.12.2026 zu erreichen, lege ab jetzt 150,00 € im Monat zurück (es fehlen 1.200,00 €).“ */
     public static String zeile(SparzielRechnung.Stand s, LocalDate datum) {
         String stand = "Gespart " + Math.round(s.anteil() * 100) + " % (" + FinanzPrognose.euro(s.erreicht()) + " von " + FinanzPrognose.euro(s.ziel()) + ").";
         if (s.geschafft()) {
@@ -23,7 +23,8 @@ public final class SparzielText {
         if (s.abgelaufen()) {
             return stand + " Das Datum " + TAG.format(datum) + " ist vorbei, es fehlen noch " + FinanzPrognose.euro(s.fehlt()) + ".";
         }
-        return stand + " Noch " + FinanzPrognose.euro(s.fehlt()) + ": " + FinanzPrognose.euro(s.rate()) + " im Monat bis " + TAG.format(datum) + "."
+        return stand + " Um das Ziel bis " + TAG.format(datum) + " zu erreichen, lege ab jetzt " + FinanzPrognose.euro(s.rate())
+                + " im Monat zurück (es fehlen " + FinanzPrognose.euro(s.fehlt()) + ")."
                 + (s.imPlan() ? "" : " Deine Sparrate reicht dafür nicht.");
     }
 }

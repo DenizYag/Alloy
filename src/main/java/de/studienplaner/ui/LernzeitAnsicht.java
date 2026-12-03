@@ -25,7 +25,7 @@ import java.util.function.Supplier;
 final class LernzeitAnsicht extends ScrollPane {
 
     private final Supplier<Lernzeitauswertung.Ergebnis> quelle;
-    private final VBox inhalt = new VBox(16);
+    private final VBox inhalt = new VBox(12);
 
     LernzeitAnsicht(Supplier<Lernzeitauswertung.Ergebnis> quelle) {
         this.quelle = quelle;
@@ -47,7 +47,9 @@ final class LernzeitAnsicht extends ScrollPane {
             inhalt.getChildren().add(karte);
             return;
         }
-        inhalt.getChildren().addAll(kennzahlen(e), heatmap(e), besteZeiten(e), vorschlag(e));
+        HBox mitte = new HBox(12, heatmap(e), vorschlag(e));
+        mitte.setFillHeight(true);
+        inhalt.getChildren().addAll(kennzahlen(e), mitte, besteZeiten(e));
     }
 
     private static HBox kennzahlen(Lernzeitauswertung.Ergebnis e) {
@@ -65,13 +67,13 @@ final class LernzeitAnsicht extends ScrollPane {
         t.getStyleClass().add("kennzahl-titel");
         Label w = new Label(wert);
         w.getStyleClass().add("kennzahl-wert");
-        VBox karte = new VBox(4, t, w);
+        VBox karte = new VBox(2, t, w);
         if (zusatz != null) {
             Label z = new Label(zusatz);
             z.getStyleClass().add("kennzahl-zusatz");
             karte.getChildren().add(z);
         }
-        karte.getStyleClass().addAll("glas", "kennzahl");
+        karte.getStyleClass().addAll("glas", "kennzahl", "kennzahl-kompakt");
         HBox.setHgrow(karte, Priority.ALWAYS);
         karte.setMaxWidth(Double.MAX_VALUE);
         karte.setPrefWidth(0);
@@ -85,18 +87,17 @@ final class LernzeitAnsicht extends ScrollPane {
         kopf.setTooltip(TooltipFabrik.geteilt(LernzeitText.HEATMAP_TIPP));
         Map<LocalDate, Integer> werte = new HashMap<>();
         e.tage().forEach(t -> werte.put(t.datum(), t.minuten()));
-        VBox box = new VBox(12, kopf, new Heatmap(werte, e.tage().get(0).datum(), e.tage().get(e.tage().size() - 1).datum(), 0,
+        VBox box = new VBox(8, kopf, new Heatmap(werte, e.tage().get(0).datum(), e.tage().get(e.tage().size() - 1).datum(), 0,
                 (tag, minuten) -> LernzeitText.feld(tag, minuten)));
         box.getStyleClass().add("glas");
+        box.setMinWidth(Region.USE_PREF_SIZE); // Heatmap hat feste Feldgröße, die Vorschlagskarte nimmt den Rest
         return box;
     }
 
-    private static VBox besteZeiten(Lernzeitauswertung.Ergebnis e) {
-        Label aussage = Formularbausteine.grauerText(LernzeitText.aussage(e.besterTag(), e.besteZeit()));
+    private static HBox besteZeiten(Lernzeitauswertung.Ergebnis e) {
         HBox karten = new HBox(12, karte(LernzeitText.TAGESZEIT, e.jeTageszeit()), karte(LernzeitText.WOCHENTAG, e.jeWochentag()));
         karten.setFillHeight(true);
-        // Titel „Beste Lernzeiten“ steht über beiden Karten
-        return new VBox(8, titel(LernzeitText.BESTE), aussage, karten);
+        return karten;
     }
 
     private static Label titel(String text) {
@@ -106,7 +107,7 @@ final class LernzeitAnsicht extends ScrollPane {
     }
 
     private static VBox karte(String ueberschrift, List<Lernzeitauswertung.Balken> balken) {
-        VBox karte = new VBox(8, titel(ueberschrift));
+        VBox karte = new VBox(4, titel(ueberschrift));
         for (Lernzeitauswertung.Balken b : balken) {
             Label name = new Label(b.name());
             name.setMinWidth(72);
@@ -121,7 +122,7 @@ final class LernzeitAnsicht extends ScrollPane {
             HBox.setHgrow(leiste, Priority.ALWAYS);
             karte.getChildren().add(zeile);
         }
-        karte.getStyleClass().add("glas-karte");
+        karte.getStyleClass().addAll("glas-karte", "glas-karte-kompakt");
         HBox.setHgrow(karte, Priority.ALWAYS);
         karte.setPrefWidth(0);
         karte.setMaxWidth(Double.MAX_VALUE);
@@ -137,6 +138,8 @@ final class LernzeitAnsicht extends ScrollPane {
         text.setMinHeight(Region.USE_PREF_SIZE);
         VBox box = new VBox(4, titel, text);
         box.getStyleClass().add("hinweis-wichtig");
+        HBox.setHgrow(box, Priority.ALWAYS);
+        box.setMaxHeight(Double.MAX_VALUE);
         return box;
     }
 }

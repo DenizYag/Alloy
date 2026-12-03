@@ -4,6 +4,7 @@ import de.studienplaner.service.HeatmapStufen;
 import de.studienplaner.service.LernzeitText;
 import de.studienplaner.service.ZieleText;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -14,8 +15,10 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 /**
  * Runde 15: Heatmap im Raster Wochen (Spalten) mal Wochentage (Zeilen, Montag oben, Monatsnamen oben) für eine Zahl je Tag, etwa erledigte Gewohnheiten oder
@@ -26,6 +29,10 @@ final class Heatmap extends VBox {
 
     static final double FELD = 16;
     private static final DayOfWeek[] TAGE = DayOfWeek.values();
+    private final double feldGroesse;
+    private final Consumer<LocalDate> klick;
+    private final Map<LocalDate, Label> felder = new HashMap<>();
+    private Label gewaehlt;
 
     /**
      * @param werte   Zahl je Tag (fehlender Tag = 0)
@@ -33,7 +40,15 @@ final class Heatmap extends VBox {
      * @param tooltip Text je Feld (Tag, Wert)
      */
     Heatmap(Map<LocalDate, Integer> werte, LocalDate von, LocalDate bis, int max, BiFunction<LocalDate, Integer, String> tooltip) {
+        this(werte, von, bis, max, tooltip, FELD, null);
+    }
+
+    /** Wie oben mit Feldgröße und Klick-Rückruf (Tag des angeklickten Felds im Zeitraum); {@link #waehle} markiert ein Feld. */
+    Heatmap(Map<LocalDate, Integer> werte, LocalDate von, LocalDate bis, int max, BiFunction<LocalDate, Integer, String> tooltip,
+            double feldGroesse, Consumer<LocalDate> klick) {
         super(8);
+        this.feldGroesse = feldGroesse;
+        this.klick = klick;
         int hoechst = max > 0 ? max : HeatmapStufen.hoechstwert(werte.values());
         LocalDate montag = von.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         int wochen = (int) (ChronoUnit.WEEKS.between(montag, bis.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))) + 1;
@@ -44,8 +59,8 @@ final class Heatmap extends VBox {
         for (int d = 0; d < 7; d += 2) {
             Label name = Formularbausteine.grauerText(ZieleText.tagKurz(TAGE[d]));
             name.getStyleClass().add("heatmap-tag");
-            name.setMinHeight(FELD);
-            name.setPrefHeight(FELD);
+            name.setMinHeight(feldGroesse);
+            name.setPrefHeight(feldGroesse);
             raster.add(name, 0, d + 1);
         }
         int letzteSpalte = -3;
@@ -74,17 +89,36 @@ final class Heatmap extends VBox {
     }
 
     /** Ein Feld; {@code wert} null = außerhalb des Zeitraums (leer, ohne Tooltip). */
-    private static Label feld(LocalDate tag, Integer wert, int hoechst, BiFunction<LocalDate, Integer, String> tooltip) {
+    private Label feld(LocalDate tag, Integer wert, int hoechst, BiFunction<LocalDate, Integer, String> tooltip) {
         Label feld = new Label();
-        feld.setMinSize(FELD, FELD);
-        feld.setPrefSize(FELD, FELD);
-        feld.setMaxSize(FELD, FELD);
+        feld.setMinSize(feldGroesse, feldGroesse);
+        feld.setPrefSize(feldGroesse, feldGroesse);
+        feld.setMaxSize(feldGroesse, feldGroesse);
         feld.getStyleClass().add("heatmap-feld");
         if (wert != null) {
             feld.getStyleClass().add(klasse(HeatmapStufen.stufe(wert, hoechst)));
             feld.setTooltip(TooltipFabrik.geteilt(tooltip.apply(tag, wert)));
+            felder.put(tag, feld);
+            if (klick != null) {
+                feld.setCursor(Cursor.HAND);
+                feld.setOnMouseClicked(e -> {
+                    waehle(tag);
+                    klick.accept(tag);
+                });
+            }
         }
         return feld;
+    }
+
+    /** Markiert das Feld dieses Tags dezent (Klasse {@code heatmap-gewaehlt}); ein Tag außerhalb des Zeitraums hebt die Markierung auf. */
+    void waehle(LocalDate tag) {
+        if (gewaehlt != null) {
+            gewaehlt.getStyleClass().remove("heatmap-gewaehlt");
+        }
+        gewaehlt = felder.get(tag);
+        if (gewaehlt != null) {
+            gewaehlt.getStyleClass().add("heatmap-gewaehlt");
+        }
     }
 
     static String klasse(int stufe) {

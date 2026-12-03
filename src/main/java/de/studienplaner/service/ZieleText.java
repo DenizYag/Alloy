@@ -95,9 +95,23 @@ public final class ZieleText {
 
     /** „5 Tage“ oder bei „X-mal pro Woche“ „5 Wochen“. */
     public static String serie(int n, boolean wochen) {
-        return "🔥 " + n + einheit(n, wochen);
+        return FEUER + " " + serieZahl(n, wochen);
     }
 
+    /** Das Flammen-Symbol der Serie; die Oberfläche färbt es als Feuerverlauf. */
+    public static final String FEUER = "🔥";
+
+    /** „5 Tage“ ohne Symbol. */
+    public static String serieZahl(int n, boolean wochen) {
+        return n + einheit(n, wochen);
+    }
+
+    public static String erledigtAm(LocalDate tag) {
+        return "Erledigt am " + tagKurz(tag.getDayOfWeek()) + ", " + DATUM.format(tag);
+    }
+
+    public static final String TAG_FREI = "frei";
+    public static final String TAG_KEINE_HABITS = "Noch kein Habit.";
     public static String serieTooltip(int serie, int rekord) {
         return serieTooltip(serie, rekord, false);
     }
@@ -240,6 +254,11 @@ public final class ZieleText {
     public static final String REFLEXION_ZUKUNFT = "Ein Eintrag geht nur bis heute.";
     public static final String NUR_LOKAL = "Deine Einträge bleiben nur auf diesem Rechner.";
     public static final String NEUER_EINTRAG = "Neuer Eintrag";
+    public static final String ACHSE_LEISTUNG = "Leistung";
+    public static final String ACHSE_DATUM = "Datum";
+    /** Runde 15c: Reiter-Text der Ziele-Seite (der Bereich heißt weiter „Ziele“). */
+    public static final String REITER_GOALS = "Goals";
+    public static final String REITER_JAHR = "Dein Jahr";
 
     /** Name der Leistung 1 bis 5. */
     public static String stimmung(int wert) {

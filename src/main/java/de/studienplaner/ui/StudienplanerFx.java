@@ -629,7 +629,7 @@ public class StudienplanerFx extends Application {
         nav.registrieren(Navigationsziel.BEWERBUNGEN, () -> zeigeUnterseite(
                 new KarriereAnsicht(spring.getBean(de.studienplaner.service.KarriereService.class), aktuellesProfil.getId()), Navigationsziel.BEWERBUNGEN));
         nav.registrieren(Navigationsziel.ZIELE, () -> zeigeUnterseite(new ZieleSeite(spring.getBean(de.studienplaner.service.ZieleService.class),
-                aktuellesProfil.getId(), modulService.alleModule(aktuellesProfil.getId()), () -> { }), Navigationsziel.ZIELE));
+                spring.getBean(de.studienplaner.service.JahresrueckblickService.class), aktuellesProfil.getId(), modulService.alleModule(aktuellesProfil.getId()), () -> { }), Navigationsziel.ZIELE));
         nav.registrieren(Navigationsziel.JAHRESRUECKBLICK, () -> zeigeUnterseite(new JahresrueckblickAnsicht(
                 spring.getBean(de.studienplaner.service.JahresrueckblickService.class), aktuellesProfil.getId()), Navigationsziel.JAHRESRUECKBLICK));
         // Runde 15b: die Bereichs-Übersichten der Gruppen (Lifestyle hat seine eigene: LIFESTYLE)
@@ -637,7 +637,10 @@ public class StudienplanerFx extends Application {
                 Navigationsziel.PLANUNG_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.PLANUNG,
                 Navigationsziel.ARBEIT_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.ARBEIT).forEach((ziel, gruppe) ->
                 nav.registrieren(ziel, () -> zeigeUnterseite(new BereichsUebersicht(gruppe,
-                        spring.getBean(de.studienplaner.service.MotivationService.class).naechsterSchritt(aktuellesProfil.getId()), nav::geheZu), ziel)));
+                        spring.getBean(de.studienplaner.service.MotivationService.class).naechsterSchritt(aktuellesProfil.getId()), nav::geheZu,
+                        z -> gruppe != de.studienplaner.service.NavigationsGruppe.ARBEIT ? null : de.studienplaner.service.BereichKennzahlen.arbeit(z,
+                                spring.getBean(de.studienplaner.service.JobService.class), spring.getBean(de.studienplaner.service.KarriereService.class),
+                                aktuellesProfil.getId())), ziel)));
         nav.registrieren(Navigationsziel.LERN_TIMER, () -> zeigeUnterseite(new LernTimerSeite(timerSteuerung(), this::profilNummer), Navigationsziel.LERN_TIMER));
         // Lifestyle: eine Seite mit Reitern; jedes Thema öffnet sie beim passenden Reiter
         for (Navigationsziel ziel : java.util.List.of(Navigationsziel.LIFESTYLE, Navigationsziel.FITNESS, Navigationsziel.GEWICHT, Navigationsziel.KOERPER,

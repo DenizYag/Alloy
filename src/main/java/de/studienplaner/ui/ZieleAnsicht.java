@@ -72,7 +72,7 @@ final class ZieleAnsicht extends BorderPane implements Verlassbar {
         this.module = module;
         this.geaendert = geaendert;
         setPadding(new Insets(15));
-        setTop(Formularbausteine.ueberschrift(ZieleText.REITER_ZIELE));
+        setTop(Formularbausteine.ueberschrift(ZieleText.REITER_GOALS));
         BorderPane.setMargin(getTop(), new Insets(0, 0, 10, 0));
 
         liste.getStyleClass().add("notiz-liste");

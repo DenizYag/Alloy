@@ -16,7 +16,8 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.GridPane;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -28,12 +29,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 15: die Seite Karriere. Oben fest das Formular für eine Bewerbung, darunter das Bewerbungsziel mit Fortschritt, die Kennzahlen und
- * der Tracker als Kanban (Merkliste › Beworben › Gespräch › Zusage/Absage). Die Seite rechnet nichts: Regeln in {@link KarriereRegeln},
+ * Runde 15: die Seite Karriere. Links die Kennzahlen, das Bewerbungsziel mit Fortschritt und der Tracker als Kanban,
+ * rechts fest das Formular für eine Bewerbung (Merkliste › Beworben › Gespräch › Zusage/Absage). Die Seite rechnet nichts: Regeln in {@link KarriereRegeln},
  * Speichern im {@link KarriereService}, Texte in {@link KarriereText}.
  */
-class KarriereAnsicht extends ScrollPane implements Verlassbar {
+class KarriereAnsicht extends BorderPane implements Verlassbar {
 
+    private static final double FORMULAR_BREITE = 360;
     private final KarriereService service;
     private final Long profilId;
     private final HBox kennzahlen = new HBox(16);
@@ -90,29 +92,37 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         formKnoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::formLeeren, null, null);
         speichernKnopf = Formularbausteine.speichernKnopf(formKnoepfe);
 
-        GridPane links = Formularbausteine.formularRaster();
-        links.addRow(0, Formularbausteine.beschriftung(KarriereText.FIRMA), firma);
-        links.addRow(1, Formularbausteine.beschriftung(KarriereText.STELLE), stelle);
-        links.addRow(2, Formularbausteine.beschriftung(KarriereText.STATUS), status);
-        links.addRow(3, Formularbausteine.beschriftung(KarriereText.BEWORBEN_AM), beworbenAm);
-        GridPane rechts = Formularbausteine.formularRaster();
-        rechts.addRow(0, Formularbausteine.beschriftung(KarriereText.FRIST), frist);
-        rechts.addRow(1, Formularbausteine.beschriftung(KarriereText.GESPRAECH), new HBox(8, gespraech, gespraechZeit));
-        rechts.addRow(2, Formularbausteine.beschriftung(KarriereText.LINK), link);
-        rechts.addRow(3, Formularbausteine.beschriftung(KarriereText.NOTIZ), notiz);
-        HBox felder = new HBox(32, links, rechts);
-        HBox.setHgrow(links, Priority.ALWAYS);
-        HBox.setHgrow(rechts, Priority.ALWAYS);
-        VBox formular = new VBox(12, formTitel, felder, formKnoepfe);
+        HBox gespraechZeile = new HBox(8, gespraech, gespraechZeit);
+        gespraechZeit.setPrefWidth(80);
+        HBox.setHgrow(gespraech, Priority.ALWAYS);
+        VBox formular = new VBox(8, formTitel,
+                Formularbausteine.beschriftung(KarriereText.FIRMA), firma,
+                Formularbausteine.beschriftung(KarriereText.STELLE), stelle,
+                Formularbausteine.beschriftung(KarriereText.STATUS), status,
+                Formularbausteine.beschriftung(KarriereText.BEWORBEN_AM), beworbenAm,
+                Formularbausteine.beschriftung(KarriereText.FRIST), frist,
+                Formularbausteine.beschriftung(KarriereText.GESPRAECH), gespraechZeile,
+                Formularbausteine.beschriftung(KarriereText.LINK), link,
+                Formularbausteine.beschriftung(KarriereText.NOTIZ), notiz, formKnoepfe);
+        for (Region r : List.of(firma, stelle, status, beworbenAm, frist, link, notiz)) {
+            r.setMaxWidth(Double.MAX_VALUE);
+        }
         formular.getStyleClass().add("glas-karte");
         formular.setPadding(new Insets(16));
+        formular.setPrefWidth(FORMULAR_BREITE);
+        formular.setMinWidth(FORMULAR_BREITE);
+        formular.setMaxWidth(FORMULAR_BREITE);
 
-        VBox ziel = zielKarte();
-
-        VBox seite = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), formular, ziel, kennzahlen, spalten);
-        seite.setPadding(new Insets(16));
-        setContent(seite);
-        setFitToWidth(true);
+        VBox.setVgrow(spalten, Priority.ALWAYS);
+        VBox links = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), kennzahlen, zielKarte(), spalten);
+        setCenter(links);
+        BorderPane.setMargin(links, new Insets(0, 16, 0, 0));
+        ScrollPane rechts = new ScrollPane(formular);
+        rechts.setFitToWidth(true);
+        rechts.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        rechts.getStyleClass().add("kanban-scroll");
+        setRight(rechts);
+        setPadding(new Insets(16));
 
         for (var feld : List.of(firma, stelle, link, notiz, gespraechZeit)) {
             feld.textProperty().addListener((o, a, b) -> abgleichen());
@@ -251,10 +261,17 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
         spalte.setMinWidth(0);
         HBox.setHgrow(spalte, Priority.ALWAYS);
         spalte.setPrefWidth(10); // alle vier Spalten gleich breit
+        VBox inhalt = new VBox(8);
         if (treffer.isEmpty()) {
-            spalte.getChildren().add(new Label(alle.isEmpty() ? KarriereText.LEER : KarriereText.SPALTE_LEER));
+            inhalt.getChildren().add(new Label(alle.isEmpty() ? KarriereText.LEER : KarriereText.SPALTE_LEER));
         }
-        treffer.forEach(b -> spalte.getChildren().add(karte(b)));
+        treffer.forEach(b -> inhalt.getChildren().add(karte(b)));
+        ScrollPane scroll = new ScrollPane(inhalt); // jede Spalte scrollt in sich
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.getStyleClass().add("kanban-scroll");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        spalte.getChildren().add(scroll);
         spalten.getChildren().add(spalte);
     }
 
@@ -288,6 +305,16 @@ class KarriereAnsicht extends ScrollPane implements Verlassbar {
 
         VBox karte = new VBox(4, kopf);
         karte.getStyleClass().add("kanban-karte");
+        karte.setOnMouseClicked(e -> { // Klick auf die Karte (nicht auf einen Knopf) lädt sie ins Formular
+            for (javafx.scene.Node n = (javafx.scene.Node) e.getTarget(); n != null && n != karte; n = n.getParent()) {
+                if (n instanceof javafx.scene.control.ButtonBase) {
+                    return;
+                }
+            }
+            if (verlassenErlaubt()) {
+                formZeigen(b);
+            }
+        });
         karte.setPadding(new Insets(8, 12, 8, 12));
         String badgeKlasse = switch (b.status()) {
             case MERKLISTE -> "badge-gedaempft";

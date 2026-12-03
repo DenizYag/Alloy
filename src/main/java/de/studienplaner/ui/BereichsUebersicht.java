@@ -35,6 +35,12 @@ final class BereichsUebersicht extends VBox {
      * @param oeffnen was ein Klick auf eine Kachel oder die Karte tut (Seitenwechsel über die Navigationssteuerung)
      */
     BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen) {
+        this(gruppe, schritt, oeffnen, z -> null);
+    }
+
+    /** @param kennzahl die Mini-Info je Kachel (Rechnung im Service); null = keine */
+    BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
+                       java.util.function.Function<Navigationsziel, String> kennzahl) {
         super(16);
         setPadding(new Insets(15));
         getChildren().add(Formularbausteine.ueberschrift(gruppe.getTitel()));
@@ -50,7 +56,7 @@ final class BereichsUebersicht extends VBox {
         for (int anzahl : KachelRaster.zeilen(seiten.size())) {
             HBox reihe = new HBox(14);
             for (Navigationsziel ziel : seiten.subList(naechste, naechste + anzahl)) {
-                VBox kachel = kachel(ziel, oeffnen);
+                VBox kachel = kachel(ziel, oeffnen, kennzahl.apply(ziel));
                 kachel.setPrefWidth(0); // alle Kacheln einer Zeile gleich breit
                 HBox.setHgrow(kachel, Priority.ALWAYS);
                 reihe.getChildren().add(kachel);
@@ -87,14 +93,22 @@ final class BereichsUebersicht extends VBox {
         return karte;
     }
 
-    private static VBox kachel(Navigationsziel ziel, Consumer<Navigationsziel> oeffnen) {
+    private static VBox kachel(Navigationsziel ziel, Consumer<Navigationsziel> oeffnen, String info) {
         Label titel = new Label(ziel.getTitel());
         titel.getStyleClass().add("uebersicht-kachel-titel");
         Label satz = new Label(BereichText.uebersichtSatz(ziel));
         satz.getStyleClass().add("uebersicht-kachel-text");
         satz.setWrapText(true);
         satz.setMinHeight(Region.USE_PREF_SIZE);
-        VBox kachel = new VBox(4, titel, satz);
+        VBox kachel = new VBox(4, titel);
+        if (info != null) {
+            Label wert = new Label(info); // Aussehen wie die Werte der Lifestyle-Übersicht
+            wert.getStyleClass().add("lifestyle-karte-wert");
+            wert.setWrapText(true);
+            wert.setMinHeight(Region.USE_PREF_SIZE);
+            kachel.getChildren().add(wert);
+        }
+        kachel.getChildren().add(satz);
         kachel.getStyleClass().add("uebersicht-kachel");
         kachel.setMaxWidth(Double.MAX_VALUE);
         kachel.setFocusTraversable(true);

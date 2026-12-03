@@ -13,7 +13,13 @@ public final class NaechsterSchritt {
     /** Runde 15 (12): {@code vertrag} = der Vertrag mit der nächsten Kündigungsfrist in höchstens 30 Tagen (null = keiner). */
     /** {@code frist} = die Bewerbung mit einer Frist in höchstens 3 Tagen (null = keine), {@code fristInTagen} ab heute. */
     public record Lage(int ueberfaellig, String klausurModul, int klausurInTagen, int einsaetzeOhneStatus, int lohnOffen,
-                       VertragsFrist.Stand vertrag, String fristFirma, int fristInTagen) {
+                       VertragsFrist.Stand vertrag, String fristFirma, int fristInTagen, String bewerbungsZiel) {
+        /** {@code bewerbungsZiel} = Text „Noch n Bewerbungen …“, solange das Bewerbungsziel offen ist (null = keins oder erreicht). */
+        public Lage(int ueberfaellig, String klausurModul, int klausurInTagen, int einsaetzeOhneStatus, int lohnOffen,
+                    VertragsFrist.Stand vertrag, String fristFirma, int fristInTagen) {
+            this(ueberfaellig, klausurModul, klausurInTagen, einsaetzeOhneStatus, lohnOffen, vertrag, fristFirma, fristInTagen, null);
+        }
+
         public Lage(int ueberfaellig, String klausurModul, int klausurInTagen, int einsaetzeOhneStatus, int lohnOffen,
                     VertragsFrist.Stand vertrag) {
             this(ueberfaellig, klausurModul, klausurInTagen, einsaetzeOhneStatus, lohnOffen, vertrag, null, -1);
@@ -48,6 +54,11 @@ public final class NaechsterSchritt {
         if (l.vertrag() != null) {
             VertragsFrist.Stand v = l.vertrag();
             return new Schritt(VertragText.naechsterSchritt(v.vertrag().name(), v.kuendbarBis(), v.tage()), Navigationsziel.FINANZEN);
+        }
+        // Das Bewerbungsziel steht hinter Fristen mit Datum (Klausur, Bewerbung, Kündigung), aber vor Einsätzen und Lohn: es ist
+        // selbst gesetzt und lässt sich bis Zeitraumende nachholen, während offene Einsätze und Lohn nur Pflege sind.
+        if (l.bewerbungsZiel() != null) {
+            return new Schritt(l.bewerbungsZiel(), Navigationsziel.BEWERBUNGEN);
         }
         if (l.einsaetzeOhneStatus() > 0) {
             return new Schritt(MotivationText.einsaetzeOhneStatus(l.einsaetzeOhneStatus()), Navigationsziel.ARBEIT_EINSAETZE);

@@ -78,6 +78,11 @@ public final class KarriereRegeln {
             return gezaehlt >= ziel.anzahl();
         }
 
+        /** Wie viele Bewerbungen im laufenden Zeitraum noch fehlen (0, sobald erreicht). */
+        public int rest() {
+            return Math.max(0, ziel.anzahl() - gezaehlt);
+        }
+
         /** 0 bis 1 für die Fortschrittsleiste. */
         public double anteil() {
             return Math.min(1.0, (double) gezaehlt / ziel.anzahl());

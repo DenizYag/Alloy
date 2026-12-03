@@ -5,7 +5,7 @@ public final class FensterText {
 
     /** Runde 11: der sichtbare Name der App (Fenstertitel, Taskleiste, Meldungen); Dateinamen und Datenordner heißen weiter studienplaner. */
     public static final String NAME = "Alloy";
-    public static final String VERSION = "0.13.0";
+    public static final String VERSION = "0.14.0";
     public static final String MINIMIEREN = "Minimieren";
     public static final String SCHLIESSEN = "Schließen";
 

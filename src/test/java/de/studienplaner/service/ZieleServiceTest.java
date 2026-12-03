@@ -36,6 +36,27 @@ class ZieleServiceTest {
     private LernplanService lernplan;
 
     @Test
+    void gewohnheitenAmTagZeigtFaelligUndErledigtUndNachtragenRechnetSerieNeu() {
+        Long taeglich = dienst.gewohnheitSpeichern(PROFIL, null, "Lesen", List.of(DayOfWeek.values()));
+        Long montags = dienst.gewohnheitSpeichern(PROFIL, null, "Sport", List.of(DayOfWeek.MONDAY));
+        LocalDate gestern = HEUTE.minusDays(1);
+        LocalDate montag = LocalDate.of(2026, 11, 9);
+
+        assertThat(dienst.gewohnheitenAm(PROFIL, gestern)).extracting(ZieleService.TagesZeile::faellig).containsExactly(true, false);
+        assertThat(dienst.gewohnheitenAm(PROFIL, montag)).extracting(ZieleService.TagesZeile::faellig).containsExactly(true, true);
+
+        dienst.abhaken(taeglich, HEUTE, true);
+        dienst.abhaken(taeglich, gestern, true); // nachtragen
+        assertThat(dienst.gewohnheitenAm(PROFIL, gestern)).extracting(ZieleService.TagesZeile::erledigt).containsExactly(true, false);
+        assertThat(dienst.gewohnheiten(PROFIL).get(0).serie()).isEqualTo(2);
+
+        dienst.abhaken(taeglich, gestern, false); // entfernen
+        assertThat(dienst.gewohnheitenAm(PROFIL, gestern).get(0).erledigt()).isFalse();
+        assertThat(dienst.gewohnheiten(PROFIL).get(0).serie()).isEqualTo(1);
+        assertThat(montags).isNotNull();
+    }
+
+    @Test
     void gewohnheitAbhakenZaehltSerieUndKennzahlen() {
         Long id = dienst.gewohnheitSpeichern(PROFIL, null, " Lesen ", List.of(DayOfWeek.values()));
         dienst.abhaken(id, HEUTE, true);

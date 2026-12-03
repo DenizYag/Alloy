@@ -96,6 +96,14 @@ class KarriereRegelnTest {
     }
 
     @Test
+    void restIstDerFehlendeRestUndNieNegativ() {
+        KarriereRegeln.Ziel ziel = new KarriereRegeln.Ziel(4, KarriereRegeln.Zeitraum.WOCHE);
+        assertThat(new KarriereRegeln.Fortschritt(ziel, 2).rest()).isEqualTo(2);
+        assertThat(new KarriereRegeln.Fortschritt(ziel, 4).rest()).isZero();
+        assertThat(new KarriereRegeln.Fortschritt(ziel, 6).rest()).isZero();
+    }
+
+    @Test
     void fortschrittIstErreichtAbDerSollZahlUndDieLeisteStehtHoechstensVoll() {
         KarriereRegeln.Ziel ziel = new KarriereRegeln.Ziel(4, KarriereRegeln.Zeitraum.WOCHE);
 

@@ -189,6 +189,17 @@ class MotivationLogikTest {
     }
 
     @Test
+    void bewerbungszielIstNaechsterSchrittNachFristVorEinsaetzen() {
+        String ziel = KarriereText.zielRest(2, KarriereRegeln.Zeitraum.WOCHE);
+        assertThat(ziel).isEqualTo("Noch 2 Bewerbungen diese Woche");
+        assertThat(KarriereText.zielRest(1, KarriereRegeln.Zeitraum.TAG)).isEqualTo("Noch 1 Bewerbung heute");
+        assertThat(NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(0, null, -1, 1, 1, null, null, -1, ziel)).text()).isEqualTo(ziel);
+        assertThat(NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(0, null, -1, 0, 0, null, "Acme", 2, ziel)).text())
+                .isEqualTo(KarriereText.fristBald("Acme", 2));
+        assertThat(NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(0, null, -1, 0, 0, null, null, -1, null)).ziel()).isNull();
+    }
+
+    @Test
     void wiederholbareZaehlenMitUndMeldenJedesMehr() {
         LocalDate damals = LocalDate.of(2026, 3, 1);
         var k = new Erfolge.Kennzahlen(java.util.EnumSet.of(Erfolge.Bereich.FINANZEN), Map.of(Erfolge.Groesse.BUDGET_MONATE, 3), 0);

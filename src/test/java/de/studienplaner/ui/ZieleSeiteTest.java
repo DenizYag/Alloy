@@ -71,14 +71,15 @@ class ZieleSeiteTest {
         dienst.abhaken(gewohnheit, LocalDate.of(2026, 11, 13), true);
         dienst.zielSpeichern(profil, null, "Statistik", LocalDate.of(2026, 12, 31), null, false);
         dienst.reflexionSpeichern(profil, null, LocalDate.of(2026, 11, 12), 4, "gut", "mehr");
+        // Reiter-Beschriftung geändert in Runde 15c: Ziele heißt „Goals“, neu „Dein Jahr“
 
         CompletableFuture<List<Node>> felder = new CompletableFuture<>();
         Platform.runLater(() -> {
             try {
-                ZieleSeite seite = new ZieleSeite(dienst, profil, List.of(), () -> { });
+                ZieleSeite seite = new ZieleSeite(dienst, jahr(), profil, List.of(), () -> { });
                 List<Node> treffer = new ArrayList<>();
                 sammeln(seite, "heatmap-feld", treffer);
-                for (int i = 1; i < 3; i++) {
+                for (int i = 1; i < 4; i++) { // Runde 15c: vier Reiter (Habits, Goals, Tagesreflexion, Dein Jahr)
                     seite.reiterFuerTest().waehlen(i);
                 }
                 assertThat(seite.verlassenErlaubt()).isTrue();
@@ -89,5 +90,92 @@ class ZieleSeiteTest {
         });
         // 12 Wochen * 7 Tage plus 5 Felder der Legende
         assertThat(felder.get(20, TimeUnit.SECONDS)).hasSize(12 * 7 + 5);
+    }
+
+    private static de.studienplaner.service.JahresrueckblickService jahr() {
+        var dienstMock = org.mockito.Mockito.mock(de.studienplaner.service.JahresrueckblickService.class);
+        org.mockito.Mockito.when(dienstMock.dieses(org.mockito.ArgumentMatchers.any())).thenReturn(new de.studienplaner.service.Jahresrueckblick(
+                2026, 0, 0, null, 0, 0, java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO, java.math.BigDecimal.ZERO, List.of()));
+        return dienstMock;
+    }
+
+    private <T> T imFx(java.util.concurrent.Callable<T> aufgabe) throws Exception {
+        CompletableFuture<T> f = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                f.complete(aufgabe.call());
+            } catch (Throwable t) {
+                f.completeExceptionally(t);
+            }
+        });
+        return f.get(20, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void reiterHeissenHabitsGoalsReflexionJahr() throws Exception {
+        List<String> namen = imFx(() -> {
+            ZieleSeite seite = new ZieleSeite(dienst, jahr(), 4713L, List.of(), () -> { });
+            List<String> n = new ArrayList<>();
+            sammelnTexte(seite, n);
+            return n;
+        });
+        assertThat(namen).contains("Habits", "Goals", "Tagesreflexion", "Dein Jahr");
+    }
+
+    private static void sammelnTexte(Node knoten, List<String> aus) {
+        if (knoten instanceof javafx.scene.control.Labeled l && l.getText() != null) {
+            aus.add(l.getText());
+        }
+        if (knoten instanceof Parent p) {
+            p.getChildrenUnmodifiable().forEach(k -> sammelnTexte(k, aus));
+        }
+    }
+
+    @Test
+    void abbrechenLeertDasFormular() throws Exception {
+        Long profil = 4714L;
+        dienst.reflexionSpeichern(profil, null, LocalDate.of(2026, 11, 10), 4, "gut", "mehr", "morgen");
+        dienst.reflexionSpeichern(profil, null, LocalDate.of(2026, 11, 12), 2, "x", "y", "z");
+        LocalDate danach = imFx(() -> {
+            ReflexionAnsicht a = new ReflexionAnsicht(dienst, profil, () -> { });
+            a.listeFuerTest().getSelectionModel().select(1);
+            a.abbrechen();
+            assertThat(a.listeFuerTest().getSelectionModel().getSelectedItem()).isNull();
+            return a.tagFuerTest().getValue();
+        });
+        assertThat(danach).isEqualTo(LocalDate.of(2026, 11, 13)); // heute der festen Uhr: leerer neuer Eintrag
+    }
+
+    @Test
+    void formularFolgtDerGewaehltenZeileAuchNachNeuLaden() throws Exception {
+        Long profil = 4715L;
+        dienst.reflexionSpeichern(profil, null, LocalDate.of(2026, 11, 3), 4, "gut", "mehr", "morgen");
+        dienst.reflexionSpeichern(profil, null, LocalDate.of(2026, 11, 12), 2, "x", "y", "z");
+        List<LocalDate> tage = imFx(() -> {
+            ReflexionAnsicht a = new ReflexionAnsicht(dienst, profil, () -> { });
+            a.listeFuerTest().getSelectionModel().select(1);
+            a.laden();
+            a.listeFuerTest().getSelectionModel().select(0);
+            a.laden();
+            return List.of(a.tagFuerTest().getValue(), a.listeFuerTest().getSelectionModel().getSelectedItem().tag());
+        });
+        assertThat(tage.get(0)).isEqualTo(tage.get(1));
+    }
+
+    @Test
+    void reflexionPasstOhneScrollenInsFenster() throws Exception {
+        Long profil = 4716L;
+        for (int i = 1; i <= 8; i++) {
+            dienst.reflexionSpeichern(profil, null, LocalDate.of(2026, 11, i), 3, "g", "s", "m");
+        }
+        double hoehe = imFx(() -> {
+            ReflexionAnsicht a = new ReflexionAnsicht(dienst, profil, () -> { });
+            new javafx.scene.Scene(a, 1280, 820);
+            a.applyCss();
+            a.layout();
+            return a.prefHeight(1280);
+        });
+        // Fenster 820 minus Titelzeile, Menü, Reiter und Statusband
+        assertThat(hoehe).isLessThanOrEqualTo(660);
     }
 }

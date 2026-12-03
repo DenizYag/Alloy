@@ -110,6 +110,7 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         HeuteDatum.einrichten(tag, dienst::heute);
         tag.valueProperty().addListener((o, a, n) -> fehlerZeigen());
         HBox stimmungZeile = new HBox(4);
+        stimmungZeile.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         for (int wert = 1; wert <= 5; wert++) {
             ToggleButton knopf = new ToggleButton(wert + " " + ZieleText.stimmung(wert));
             knopf.setUserData(wert);
@@ -118,19 +119,25 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         }
         stimmung.selectedToggleProperty().addListener((o, a, n) -> fehlerZeigen());
         gut.setWrapText(true);
-        gut.setPrefRowCount(3);
+        gut.setPrefRowCount(2);
+        gut.setMaxHeight(56);
         schwach.setWrapText(true);
-        schwach.setPrefRowCount(3);
+        schwach.setPrefRowCount(2);
+        schwach.setMaxHeight(56);
         morgen.setWrapText(true);
-        morgen.setPrefRowCount(3);
-        HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, () -> zeigen(aktuelle()), this::loeschen, ZieleText.REFLEXION_LOESCHEN);
+        morgen.setPrefRowCount(2);
+        morgen.setMaxHeight(56);
+        HBox knoepfe = Formularbausteine.formularKnoepfe(this::speichern, this::abbrechen, this::loeschen, ZieleText.REFLEXION_LOESCHEN);
         speichern = Formularbausteine.speichernKnopf(knoepfe);
         formularTitel.getStyleClass().add("notiz-karte-titel");
-        VBox formular = new VBox(10, formularTitel, Formularbausteine.beschriftung(ZieleText.TAG), tag,
-                Formularbausteine.beschriftung(ZieleText.STIMMUNG), stimmungZeile, Formularbausteine.beschriftung(ZieleText.GUT), gut,
+        // Runde 15c: Tag und Leistung in einer Zeile, damit die Seite nicht scrollen muss (nur die Liste links scrollt)
+        VBox tagBox = new VBox(4, Formularbausteine.beschriftung(ZieleText.TAG), tag);
+        VBox leistungBox = new VBox(4, Formularbausteine.beschriftung(ZieleText.STIMMUNG), stimmungZeile);
+        HBox kopfzeile = new HBox(24, tagBox, leistungBox);
+        VBox formular = new VBox(6, formularTitel, kopfzeile, Formularbausteine.beschriftung(ZieleText.GUT), gut,
                 Formularbausteine.beschriftung(ZieleText.SCHWACH), schwach, Formularbausteine.beschriftung(ZieleText.MORGEN), morgen, knoepfe);
-        formular.getStyleClass().add("notiz-editor");
-        VBox rechts = new VBox(16, formular, verlaufFlaeche);
+        formular.getStyleClass().addAll("notiz-editor", "reflexion-formular");
+        VBox rechts = new VBox(8, formular, verlaufFlaeche);
         HBox.setHgrow(rechts, Priority.ALWAYS);
         BorderPane.setMargin(rechts, new Insets(0, 0, 0, 16));
         setCenter(rechts);
@@ -144,6 +151,8 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         Long merk = gewaehlt;
         laedt = true;
         liste.getItems().setAll(dienst.reflexionen(profilId));
+        // die Auswahl folgt immer dem Formular (setAll kann sie nach Index behalten und so auf eine andere Zeile legen)
+        liste.getSelectionModel().clearSelection();
         liste.getItems().stream().filter(r -> r.id().equals(merk)).findFirst().ifPresent(r -> liste.getSelectionModel().select(r));
         laedt = false;
         verlaufZeigen();
@@ -161,10 +170,33 @@ final class ReflexionAnsicht extends BorderPane implements Verlassbar {
         List<LocalDate> rahmen = List.of(verlauf.get(0).tag(), verlauf.get(verlauf.size() - 1).tag());
         Map<String, Map<LocalDate, Double>> linien = new LinkedHashMap<>();
         linien.put(ZieleText.REITER_REFLEXION, werte);
-        LineChart<Number, Number> kurve = LebenBausteine.linien(ZieleText.TAG, linien, true, rahmen);
+        LineChart<Number, Number> kurve = LebenBausteine.linien(ZieleText.ACHSE_LEISTUNG, linien, true, rahmen);
         kurve.setLegendVisible(false);
-        kurve.setPrefHeight(240);
+        kurve.getXAxis().setLabel(ZieleText.ACHSE_DATUM);
+        javafx.scene.chart.NumberAxis y = (javafx.scene.chart.NumberAxis) kurve.getYAxis();
+        y.setAutoRanging(false); // die Leistung geht von 1 bis 5, die Achse bis 6
+        y.setLowerBound(1);
+        y.setUpperBound(6);
+        y.setTickUnit(1);
+        kurve.setMinHeight(150);
+        kurve.setPrefHeight(170);
+        kurve.setMaxHeight(190);
         verlaufFlaeche.getChildren().add(kurve);
+    }
+
+    /** Abbrechen: die Auswahl fällt weg, das Formular ist leer für einen neuen Eintrag (bei Änderungen vorher die Rückfrage). */
+    void abbrechen() {
+        if (verlassenErlaubt()) {
+            zeigen(null);
+        }
+    }
+
+    ListView<ReflexionZeile> listeFuerTest() {
+        return liste;
+    }
+
+    DatePicker tagFuerTest() {
+        return tag;
     }
 
     private ReflexionZeile aktuelle() {

@@ -475,6 +475,10 @@
     -gefahr-grund: #4A1F26;
     -gefahr-rand: #E57373;
     -gefahr-text: #FFB4AB;
+    /* Runde 15c: Serien-Flamme als Feuerverlauf */
+    -feuer-gelb: #FFD54A;
+    -feuer-orange: #FF8A1F;
+    -feuer-rot: #E8362B;
 }
 
 /* ---------- Weiche Gestaltung: Knöpfe, Reiter, Eingabefelder (Tokens oben; Größen und Abstände bleiben wie vorher) ---------- */
@@ -1394,7 +1398,7 @@
 
 /* Jede ProgressBar ohne eigene Klasse (XP-Leiste im Profil): Spur und Fuellung in Tuerkis, sonst zeichnet Modena sie leer */
 .progress-bar > .track {
-    -fx-background-color: -token-hover;
+    -fx-background-color: -token-feld-rand;
     -fx-background-radius: 6;
     -fx-background-insets: 0;
 }
@@ -1403,7 +1407,7 @@
     -fx-background-color: -token-akzent;
     -fx-background-radius: 6;
     -fx-background-insets: 0;
-    -fx-padding: 0;
+    -fx-padding: 4px;
 }
 
 .fortschritt-balken > .track {
@@ -1416,7 +1420,7 @@
     -fx-background-color: -token-aktiv-text;
     -fx-background-radius: 6;
     -fx-background-insets: 0;
-    -fx-padding: 0;
+    -fx-padding: 4px;
 }
 
 .hilfe-symbol {
@@ -4651,7 +4655,7 @@
 
 /* Fortschritt tuerkis (ProgressBar); die allgemeine Regel fuer jede ProgressBar steht bei .fortschritt-balken */
 .fortschritt-tuerkis > .track {
-    -fx-background-color: -token-hover;
+    -fx-background-color: -token-feld-rand;
     -fx-background-radius: 6;
     -fx-background-insets: 0;
 }
@@ -4660,7 +4664,7 @@
     -fx-background-color: -token-akzent;
     -fx-background-radius: 6;
     -fx-background-insets: 0;
-    -fx-padding: 0;
+    -fx-padding: 4px;
     -fx-effect: dropshadow(gaussian, -token-glow, 6, 0.0, 0, 0);
 }
 
@@ -4737,4 +4741,43 @@
     -fx-font-size: 12px;
     -fx-text-fill: -token-text-grau;
     -fx-wrap-text: true;
+}
+
+/* Runde 15c – Bewerbungen */
+.kanban-scroll,
+.kanban-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+/* Runde 15c – Lernzeit, Verträge */
+.kennzahl-kompakt .kennzahl-wert {
+    -fx-font-size: 18px;
+}
+
+.glas-karte-kompakt {
+    -fx-padding: 12;
+}
+
+/* Runde 15c – Reflexion */
+.reflexion-formular {
+    -fx-padding: 8 16 8 16;
+}
+
+/* Runde 15c – Habits */
+.toggle-button:selected {
+    -fx-background-color: -token-aktiv-grund;
+    -fx-border-color: -token-akzent;
+    -fx-text-fill: -token-aktiv-text;
+    -fx-font-weight: bold;
+}
+
+.heatmap-gewaehlt {
+    -fx-border-color: -token-akzent;
+    -fx-border-width: 2;
+}
+
+.serie-feuer {
+    -fx-text-fill: linear-gradient(to bottom, -feuer-gelb, -feuer-orange, -feuer-rot);
 }

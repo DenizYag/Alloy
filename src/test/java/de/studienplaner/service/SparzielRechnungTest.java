@@ -43,7 +43,7 @@ class SparzielRechnungTest {
     @Test
     void textNenntNurDieNoetigenTeile() {
         SparzielRechnung.Stand s = SparzielRechnung.stand(1000, 0, 250, 10, LocalDate.of(2026, 12, 15), HEUTE);
-        assertThat(SparzielText.zeile(s, LocalDate.of(2026, 12, 15))).contains("25 %", "15.12.2026", "reicht dafür nicht");
+        assertThat(SparzielText.zeile(s, LocalDate.of(2026, 12, 15))).contains("25 %", "15.12.2026", "lege ab jetzt", "reicht dafür nicht"); // Wortlaut Runde 15c, Inhalt gleich
         assertThat(SparzielText.zeile(SparzielRechnung.stand(100, 0, 100, 0, LocalDate.of(2026, 12, 15), HEUTE), LocalDate.of(2026, 12, 15)))
                 .endsWith("Ziel erreicht.");
     }

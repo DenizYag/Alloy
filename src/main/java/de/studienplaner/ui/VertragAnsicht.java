@@ -2,7 +2,11 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
+import de.studienplaner.service.VertragSumme;
 import de.studienplaner.service.VertragText;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.Map;
 import de.studienplaner.service.VertragsFrist;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -23,24 +27,54 @@ import java.util.function.Consumer;
 final class VertragAnsicht extends ScrollPane {
 
     VertragAnsicht(LebenService dienst, Long profilId, Consumer<Long> bearbeiten) {
-        VBox karten = new VBox(8);
-        karten.setPadding(new Insets(15));
-        karten.getChildren().add(Formularbausteine.ueberschrift(VertragText.REITER));
+        VBox karten = new VBox(12);
         var staende = VertragsFrist.staende(dienst.vertraege(profilId), dienst.heute());
+        VBox wurzel = new VBox(12, Formularbausteine.ueberschrift(VertragText.REITER));
+        wurzel.setPadding(new Insets(15));
         if (staende.isEmpty()) {
             Label leer = new Label(VertragText.LEER);
             leer.setWrapText(true);
             leer.getStyleClass().add("optionen-erklaerung");
-            karten.getChildren().add(leer);
+            wurzel.getChildren().add(leer);
+        } else {
+            Map<Long, BigDecimal> betraege = new HashMap<>();
+            for (VertragsFrist.Stand s : staende) {
+                betraege.put(s.vertrag().id(), dienst.vertragBetrag(s.vertrag().id()));
+                karten.getChildren().add(karte(betraege.get(s.vertrag().id()), s, bearbeiten));
+            }
+            HBox.setHgrow(karten, Priority.ALWAYS);
+            wurzel.getChildren().add(new HBox(16, karten, statistik(VertragSumme.von(staende, betraege))));
         }
-        for (VertragsFrist.Stand s : staende) {
-            karten.getChildren().add(karte(dienst, s, bearbeiten));
-        }
-        setContent(karten);
+        setContent(wurzel);
         setFitToWidth(true);
     }
 
-    private static VBox karte(LebenService dienst, VertragsFrist.Stand s, Consumer<Long> bearbeiten) {
+    /** Schmale Spalte rechts: Anzahl, Summe pro Monat und Jahr, nächste Frist. */
+    private static VBox statistik(VertragSumme.Summe summe) {
+        Label titel = new Label(VertragText.UEBERSICHT);
+        titel.getStyleClass().add("abschnitt-titel");
+        Label frist = new Label(VertragText.NAECHSTE_FRIST);
+        frist.getStyleClass().add("kennzahl-titel");
+        Label fristWert = new Label(summe.naechste() == null ? VertragText.KEINE_FRIST
+                : summe.naechste().vertrag().name() + ": " + summe.naechste().text());
+        fristWert.setWrapText(true);
+        VBox box = new VBox(8, titel, wert(VertragText.anzahl(summe.anzahl())), wert(VertragText.betragMonat(LebenRechnung.euro(summe.proMonat(), false))),
+                wert(VertragText.proJahr(LebenRechnung.euro(summe.proJahr(), false))), frist, fristWert);
+        box.getStyleClass().add("glas-karte");
+        box.setMinWidth(260);
+        box.setPrefWidth(260);
+        box.setMaxWidth(260);
+        box.setAlignment(Pos.TOP_LEFT);
+        return box;
+    }
+
+    private static Label wert(String text) {
+        Label l = new Label(text);
+        l.getStyleClass().add("leben-wert");
+        return l;
+    }
+
+    private static VBox karte(BigDecimal betrag, VertragsFrist.Stand s, Consumer<Long> bearbeiten) {
         VertragsFrist.Vertrag v = s.vertrag();
         Label name = new Label(v.name());
         name.getStyleClass().add("leben-wert");
@@ -55,13 +89,13 @@ final class VertragAnsicht extends ScrollPane {
         HBox.setHgrow(luecke, Priority.ALWAYS);
         HBox kopf = new HBox(8, name, luecke, badge, knopf);
         kopf.setAlignment(Pos.CENTER_LEFT);
-        Label zeile = new Label(VertragText.betragMonat(LebenRechnung.euro(dienst.vertragBetrag(v.id()), false)) + "  ·  "
+        Label zeile = new Label(VertragText.betragMonat(LebenRechnung.euro(betrag, false)) + "  ·  "
                 + VertragText.laufzeitBis(s.laufzeitEnde()) + "  ·  " + VertragText.frist(v.frist()));
         zeile.setWrapText(true);
         zeile.getStyleClass().add("optionen-erklaerung");
         VBox karte = new VBox(4, kopf, zeile);
         karte.getStyleClass().add("glas-karte");
-        karte.setPadding(new Insets(8, 12, 8, 12));
+        karte.setMaxWidth(Double.MAX_VALUE);
         return karte;
     }
 }

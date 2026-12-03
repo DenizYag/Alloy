@@ -322,8 +322,11 @@ public class MotivationService {
                 ? VertragsFrist.naechsterBald(leben.vertraege(profilId), heute).orElse(null) : null;
         KarriereService k = AppBereiche.sichtbar(Navigationsziel.BEWERBUNGEN) ? karriere.getIfAvailable() : null; // Runde 15: Bewerbungsfrist
         BewerbungZeile frist = k == null ? null : k.dringendeFrist(profilId).orElse(null);
+        String bewerbungsZiel = k == null ? null : k.fortschritt(profilId).filter(f -> !f.erreicht())
+                .map(f -> KarriereText.zielRest(f.rest(), f.ziel().zeitraum())).orElse(null);
         return NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(ueberfaellig, modul, tage, ohneStatus, lohnOffen, vertrag,
-                frist == null ? null : frist.firma(), frist == null ? -1 : (int) ChronoUnit.DAYS.between(k.heute(), frist.frist())));
+                frist == null ? null : frist.firma(), frist == null ? -1 : (int) ChronoUnit.DAYS.between(k.heute(), frist.frist()),
+                bewerbungsZiel));
     }
 
     private static boolean lernenSichtbar() {

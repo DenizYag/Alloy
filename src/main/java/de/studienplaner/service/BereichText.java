@@ -25,6 +25,7 @@ public final class BereichText {
     public static String uebersichtSatz(Navigationsziel ziel) {
         return AppBereiche.kacheln().stream().filter(k -> k.ziel() == ziel).findFirst().map(k -> Leistungseinheit.text(k.zeile()))
                 .orElseGet(() -> switch (ziel) {
+                    case ARBEIT_EINSAETZE -> "Arbeitszeiten und Honorar"; // die Menü-Kachel führt seit 15c zur Übersicht
                     case ARBEIT_JOBPROFILE -> "Jobs mit Lohn, Vertrag und Beschäftigungszeit";
                     case ARBEIT_STUNDENKONTO -> "Stunden, Soll und Saldo je Monat";
                     default -> "";
