@@ -63,6 +63,7 @@ class BeispielProfilRunde15Test {
         assertThat(karriere.fortschritt(pid)).get().extracting(KarriereRegeln.Fortschritt::gezaehlt).isEqualTo(2);
         assertThat(timer.lernzeiten(pid, HEUTE.minusDays(120), HEUTE)).hasSizeGreaterThanOrEqualTo(40);
         assertThat(jahr.dieses(pid).lp()).isGreaterThan(0);
+        assertThat(jahr.dieses(pid).schnitt()).isNotNull();
         assertThat(jahr.dieses(pid).lernMinuten()).isGreaterThan(0);
         assertThat(jahr.dieses(pid).arbeitMinuten()).isGreaterThan(0);
 

@@ -31,6 +31,7 @@ final class Heatmap extends VBox {
     private static final DayOfWeek[] TAGE = DayOfWeek.values();
     private final double feldGroesse;
     private final Consumer<LocalDate> klick;
+    private final LocalDate heute;
     private final Map<LocalDate, Label> felder = new HashMap<>();
     private Label gewaehlt;
 
@@ -49,6 +50,7 @@ final class Heatmap extends VBox {
         super(8);
         this.feldGroesse = feldGroesse;
         this.klick = klick;
+        this.heute = bis;
         int hoechst = max > 0 ? max : HeatmapStufen.hoechstwert(werte.values());
         LocalDate montag = von.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         int wochen = (int) (ChronoUnit.WEEKS.between(montag, bis.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))) + 1;
@@ -95,6 +97,18 @@ final class Heatmap extends VBox {
         feld.setPrefSize(feldGroesse, feldGroesse);
         feld.setMaxSize(feldGroesse, feldGroesse);
         feld.getStyleClass().add("heatmap-feld");
+        if (wert != null && klick != null) { // erweiterte Fassung (Habits): Tageszahl, Heute (= letzter Tag), Monatsanfang
+            if (feldGroesse >= 20) {
+                feld.setText(String.valueOf(tag.getDayOfMonth()));
+                feld.getStyleClass().add("heatmap-zahl");
+            }
+            if (tag.equals(heute)) {
+                feld.getStyleClass().add("heatmap-heute");
+            }
+            if (tag.getDayOfMonth() == 1) {
+                feld.getStyleClass().add("heatmap-monatsanfang");
+            }
+        }
         if (wert != null) {
             feld.getStyleClass().add(klasse(HeatmapStufen.stufe(wert, hoechst)));
             feld.setTooltip(TooltipFabrik.geteilt(tooltip.apply(tag, wert)));

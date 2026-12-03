@@ -60,4 +60,13 @@ class JahresrueckblickTest {
         assertThat(j.ersparnis()).isEqualByComparingTo("0");
         assertThat(j.erfolge()).isEmpty();
     }
+
+    @Test
+    void besterMonatUndLerntage() {
+        Jahresrueckblick j = Jahresrueckblick.von(2026, YearMonth.of(2026, 12), List.of(), 600, 0, List.of(), List.of(), 9,
+                java.util.Map.of(YearMonth.of(2026, 3), 100, YearMonth.of(2026, 5), 300, YearMonth.of(2026, 7), 300), java.util.Map.of());
+        assertThat(j.lernTage()).isEqualTo(9);
+        assertThat(j.lernMonat()).isEqualTo(new Jahresrueckblick.Monatsbest(YearMonth.of(2026, 5), 300));
+        assertThat(j.arbeitMonat()).isNull();
+    }
 }

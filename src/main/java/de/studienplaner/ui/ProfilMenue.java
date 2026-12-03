@@ -159,9 +159,6 @@ public class ProfilMenue extends StackPane {
         HBox abzeichen = new HBox(8);
         abzeichen.setAlignment(Pos.TOP_RIGHT);
         abzeichen.setMinWidth(Region.USE_PREF_SIZE);
-        if (motivation != null && motivation.level() != null) {
-            abzeichen.getChildren().add(badge(motivation.level(), motivation.levelTooltip(), "menue-level", motivation.levelStil()));
-        }
         if (motivation != null && motivation.serie() != null) {
             abzeichen.getChildren().add(badge(motivation.serie(), motivation.serieTooltip(), "menue-serie", null));
         }

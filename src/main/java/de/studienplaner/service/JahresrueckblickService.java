@@ -53,9 +53,17 @@ public class JahresrueckblickService {
                     return new SemesterRueckblick.Ergebnis(z.modulId(), z.ergebnis(), z.note(), m.creditPoints(),
                             m.wirksameWertung() == null ? 1 : m.wirksameWertung().getFaktor());
                 }).toList();
-        int lernen = lernTimer.lernzeiten(profilId, von, bis).stream().mapToInt(Lernzeitauswertung.Lernzeit::minuten).sum();
-        int arbeit = jobs.arbeitsstundenEinsaetze(profilId, von, bis, JobFilter.ALLE).stream().mapToInt(ArbeitsstundenEinsatz::minuten).sum();
+        List<Lernzeitauswertung.Lernzeit> lernzeiten = lernTimer.lernzeiten(profilId, von, bis);
+        List<ArbeitsstundenEinsatz> einsaetze = jobs.arbeitsstundenEinsaetze(profilId, von, bis, JobFilter.ALLE);
+        int lernen = lernzeiten.stream().mapToInt(Lernzeitauswertung.Lernzeit::minuten).sum();
+        int arbeit = einsaetze.stream().mapToInt(ArbeitsstundenEinsatz::minuten).sum();
+        int lernTage = (int) lernzeiten.stream().filter(l -> l.minuten() > 0).map(l -> l.beginn().toLocalDate()).distinct().count();
+        Map<YearMonth, Integer> lernJeMonat = lernzeiten.stream()
+                .collect(Collectors.groupingBy(l -> YearMonth.from(l.beginn()), Collectors.summingInt(Lernzeitauswertung.Lernzeit::minuten)));
+        Map<YearMonth, Integer> arbeitJeMonat = einsaetze.stream()
+                .collect(Collectors.groupingBy(e -> YearMonth.from(e.datum()), Collectors.summingInt(ArbeitsstundenEinsatz::minuten)));
         return Jahresrueckblick.von(jahr, YearMonth.from(heute),
-                versuche, lernen, arbeit, leben.buchungen(profilId), motivation.profil(profilId).erfolge());
+                versuche, lernen, arbeit, leben.buchungen(profilId), motivation.profil(profilId).erfolge(),
+                lernTage, lernJeMonat, arbeitJeMonat);
     }
 }

@@ -286,7 +286,8 @@ class MotivationLogikTest {
         assertThat(AccountLevel.xp(liste, 10)).isEqualTo(340);
         assertThat(MotivationText.meldung(List.of(), 3)).isEqualTo("Level-Aufstieg: Du bist jetzt Level 3!");
         assertThat(MotivationText.meldung(List.of(), null)).isNull();
-        assertThat(MotivationText.levelFortschritt(AccountLevel.stand(1250))).isEqualTo("250 von 500 XP bis Level 6");
+        // Runde 15d (Anforderung geändert): „x / y XP · noch z XP bis Level n“ statt „x von y XP bis Level n“ (unverständlich)
+        assertThat(MotivationText.levelFortschritt(AccountLevel.stand(1250))).isEqualTo("250 / 500 XP · noch 250 XP bis Level 6");
     }
 
     // ---------- Wochenrückblick

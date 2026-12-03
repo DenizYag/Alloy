@@ -42,10 +42,8 @@ public final class KarriereText {
     public static final String ZIEL_ENTFERNT = "Bewerbungsziel entfernt.";
     public static final String ZIEL_LEER = "Noch kein Ziel. Wähle eine Anzahl und einen Zeitraum.";
     public static final String ZIEL_ERREICHT = "Ziel erreicht";
-    public static final String OFFEN = "Offen";
-    public static final String BEWORBEN = "Beworben";
     public static final String ZIEL_ENTFERNEN_FRAGE = "Bewerbungsziel entfernen?";
-    public static final String SEIT_ANTWORT = "Seit Antwort";
+    public static final String ZIEL_SETZEN = "Bewerbungsziel setzen";
 
     private KarriereText() {
     }
@@ -72,23 +70,14 @@ public final class KarriereText {
         };
     }
 
-    /** „3 von 5 diese Woche“. */
+    /** „3 / 5 diese Woche“. */
     public static String zielStand(KarriereRegeln.Fortschritt f) {
         String wann = switch (f.ziel().zeitraum()) {
             case TAG -> "heute";
             case WOCHE -> "diese Woche";
             case MONAT -> "diesen Monat";
         };
-        return f.gezaehlt() + " von " + f.ziel().anzahl() + " " + wann;
-    }
-
-    public static String prozentWert(Integer p) {
-        return p == null ? "–" : p + " %";
-    }
-
-    /** Kennzahl „Seit Antwort“. */
-    public static String tage(Integer tage) {
-        return tage == null ? "–" : tage == 1 ? "1 Tag" : tage + " Tage";
+        return f.gezaehlt() + " / " + f.ziel().anzahl() + " " + wann;
     }
 
     /** Zusatz unter „Gespräch“ (null = noch keine Bewerbung). */

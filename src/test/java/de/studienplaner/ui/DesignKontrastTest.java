@@ -73,6 +73,30 @@ class DesignKontrastTest {
         }
     }
 
+    /** Runde 15d: jede Akzentfarbe (.root.akzent-&lt;name&gt;) bleibt lesbar: Text in Akzent auf Fläche, Hover und Aktiv-Grund, dunkle Schrift auf Akzent. */
+    @Test
+    void jedeAkzentfarbeIstLesbar() throws java.io.IOException {
+        String css = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/studienplaner.css"));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\.root\\.akzent-(\\w+) \\{([^}]*)\\}").matcher(css);
+        int anzahl = 0;
+        while (m.find()) {
+            anzahl++;
+            java.util.Map<String, String> w = new java.util.HashMap<>();
+            java.util.regex.Matcher t = java.util.regex.Pattern.compile("(-[a-z-]+):\\s*(#[0-9A-Fa-f]{6});").matcher(m.group(2));
+            while (t.find()) {
+                w.put(t.group(1), t.group(2));
+            }
+            String n = m.group(1);
+            assertThat(KontrastHilfe.kontrast(w.get("-token-akzent"), Tokenfarbe.hex("-token-flaeche"))).as(n + " Akzent auf Fläche").isGreaterThanOrEqualTo(4.5);
+            assertThat(KontrastHilfe.kontrast(w.get("-token-akzent"), Tokenfarbe.hex("-token-hover"))).as(n + " Akzent auf Hover").isGreaterThanOrEqualTo(4.5);
+            assertThat(KontrastHilfe.kontrast(w.get("-token-aktiv-text"), Tokenfarbe.hex("-token-flaeche"))).as(n + " Aktiv-Text auf Fläche").isGreaterThanOrEqualTo(4.5);
+            assertThat(KontrastHilfe.kontrast(w.get("-token-aktiv-text"), w.get("-token-aktiv-grund"))).as(n + " Aktiv-Text auf Aktiv-Grund").isGreaterThanOrEqualTo(4.5);
+            assertThat(KontrastHilfe.kontrast(Tokenfarbe.hex("-token-text"), w.get("-token-aktiv-grund"))).as(n + " Text auf Aktiv-Grund").isGreaterThanOrEqualTo(4.5);
+            assertThat(KontrastHilfe.kontrast(Tokenfarbe.hex("-token-text-auf-hell"), w.get("-token-akzent"))).as(n + " dunkle Schrift auf Akzent").isGreaterThanOrEqualTo(4.5);
+        }
+        assertThat(anzahl).as("eine Variante je Farbe außer Türkis").isEqualTo(de.studienplaner.service.AkzentFarbe.values().length - 1);
+    }
+
     @Test
     void dieFlaecheIstDunkelUndDerTextHell() {
         assertThat(KontrastHilfe.helligkeit(Tokenfarbe.hex("-token-flaeche"))).isLessThan(0.1);

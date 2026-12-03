@@ -133,7 +133,8 @@ public final class MotivationText {
     }
 
     public static String levelFortschritt(AccountLevel.Stand s) {
-        return zahl(s.xpImLevel()) + " von " + zahl(s.xpFuerNaechstes()) + " XP bis Level " + (s.level() + 1);
+        return zahl(s.xpImLevel()) + " / " + zahl(s.xpFuerNaechstes()) + " XP · noch " + zahl(s.xpFuerNaechstes() - s.xpImLevel())
+                + " XP bis Level " + (s.level() + 1);
     }
 
     public static String levelTooltip(AccountLevel.Stand s) {

@@ -11,12 +11,15 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -29,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runde 15: die Seite Karriere. Links die Kennzahlen, das Bewerbungsziel mit Fortschritt und der Tracker als Kanban,
+ * Runde 15: die Seite Karriere. Links das Bewerbungsziel als eine Zeile mit Fortschritt und der Tracker als Kanban,
  * rechts fest das Formular für eine Bewerbung (Merkliste › Beworben › Gespräch › Zusage/Absage). Die Seite rechnet nichts: Regeln in {@link KarriereRegeln},
  * Speichern im {@link KarriereService}, Texte in {@link KarriereText}.
  */
@@ -38,7 +41,6 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
     private static final double FORMULAR_BREITE = 360;
     private final KarriereService service;
     private final Long profilId;
-    private final HBox kennzahlen = new HBox(16);
     private final HBox spalten = new HBox(16);
     private final TextField firma = new TextField();
     private final TextField stelle = new TextField();
@@ -56,7 +58,8 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
     private final ComboBox<KarriereRegeln.Zeitraum> zielZeitraum = new ComboBox<>();
     private boolean zielEingabeGeladen;
     private final Button zielEntfernen = new Button(KarriereText.ZIEL_ENTFERNEN);
-    private final VBox zielStand = new VBox(8);
+    private final HBox zielStand = new HBox(12);
+    private final HBox eingabe = new HBox(8, zielAnzahl, zielZeitraum);
     private Long bearbeiteId;
     private String ausgang = "";
     private boolean bereit;
@@ -114,7 +117,7 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
         formular.setMaxWidth(FORMULAR_BREITE);
 
         VBox.setVgrow(spalten, Priority.ALWAYS);
-        VBox links = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), kennzahlen, zielKarte(), spalten);
+        VBox links = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), zielKarte(), spalten);
         setCenter(links);
         BorderPane.setMargin(links, new Insets(0, 16, 0, 0));
         ScrollPane rechts = new ScrollPane(formular);
@@ -140,8 +143,6 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
     // ---------- Bewerbungsziel
 
     private VBox zielKarte() {
-        Label titel = new Label(KarriereText.ZIEL);
-        titel.getStyleClass().add("abschnitt-titel");
         zielZeitraum.getItems().setAll(KarriereRegeln.Zeitraum.values());
         zielZeitraum.setValue(KarriereRegeln.Zeitraum.WOCHE);
         zielZeitraum.setConverter(new StringConverter<>() {
@@ -168,20 +169,24 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
                 Statusband.zeigen(MeldungBox.Typ.ERFOLG, KarriereText.ZIEL_ENTFERNT);
             }
         });
-        HBox eingabe = new HBox(8, zielAnzahl, zielZeitraum, speichern, zielEntfernen);
+        eingabe.getChildren().addAll(speichern, zielEntfernen);
         eingabe.setAlignment(Pos.CENTER_LEFT);
-        VBox karte = new VBox(12, Formularbausteine.erklaert(titel, KarriereText.ZIEL_TIPP), eingabe, zielStand);
-        karte.getStyleClass().add("glas-karte");
-        karte.setPadding(new Insets(16));
-        return karte;
+        eingabe.setVisible(false); // klappt per ✎ oder Link auf
+        eingabe.setManaged(false);
+        zielStand.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(8, zielStand, eingabe);
     }
 
     private void zielAnzeigen() {
         zielStand.getChildren().clear();
         var fortschritt = service.fortschritt(profilId);
         zielEntfernen.setDisable(fortschritt.isEmpty());
+        eingabe.setVisible(false);
+        eingabe.setManaged(false);
         if (fortschritt.isEmpty()) {
-            zielStand.getChildren().add(new Label(KarriereText.ZIEL_LEER));
+            Hyperlink setzen = new Hyperlink(KarriereText.ZIEL_SETZEN);
+            setzen.setOnAction(e -> eingabeUmschalten());
+            zielStand.getChildren().add(setzen);
             return;
         }
         KarriereRegeln.Fortschritt f = fortschritt.get();
@@ -192,68 +197,54 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
         }
         ProgressBar leiste = new ProgressBar(f.anteil());
         leiste.getStyleClass().add("fortschritt-tuerkis");
-        leiste.setMaxWidth(Double.MAX_VALUE);
-        HBox.setHgrow(leiste, Priority.ALWAYS);
-        HBox zeile = new HBox(12, leiste, new Label(KarriereText.zielStand(f)));
-        zeile.setAlignment(Pos.CENTER_LEFT);
+        leiste.setPrefWidth(160);
+        Button aendern = Formularbausteine.symbolKnopf(Symbole.BEARBEITEN, KarriereText.ZIEL_TIPP, Formularbausteine.SYMBOL_GRAU);
+        aendern.setOnAction(e -> eingabeUmschalten());
+        zielStand.getChildren().addAll(badge(KarriereText.zielStand(f), f.erreicht() ? "badge-erfolg" : "badge-akzent"), leiste);
         if (f.erreicht()) {
-            zeile.getChildren().add(badge(KarriereText.ZIEL_ERREICHT, "badge-erfolg"));
+            zielStand.getChildren().add(badge(KarriereText.ZIEL_ERREICHT, "badge-erfolg"));
         }
-        zielStand.getChildren().add(zeile);
+        zielStand.getChildren().add(aendern);
+    }
+
+    private void eingabeUmschalten() {
+        boolean zu = !eingabe.isVisible();
+        eingabe.setVisible(zu);
+        eingabe.setManaged(zu);
     }
 
     private static Label badge(String text, String klasse) {
         Label b = new Label(text);
         b.getStyleClass().addAll("badge", klasse);
+        b.setMinWidth(Region.USE_PREF_SIZE); // Badges nie kürzen
         return b;
     }
 
-    // ---------- Kennzahlen und Kanban
+    // ---------- Kanban
 
-    /** Ziel, Kennzahlen und Spalten neu aus der Datenbank. */
+    /** Ziel und Spalten neu aus der Datenbank. */
     final void aktualisieren() {
         zielAnzeigen();
         KarriereRegeln.Stand s = service.stand(profilId);
-        kennzahlen.getChildren().setAll(
-                kennzahl(KarriereText.OFFEN, String.valueOf(s.offen()), ""),
-                kennzahl(KarriereText.BEWORBEN, String.valueOf(s.beworben()), ""),
-                kennzahl(KarriereText.status(BewerbungStatus.GESPRAECH), String.valueOf(s.gespraech()), KarriereText.quoteGespraech(s.quoteGespraech())),
-                kennzahl(KarriereText.status(BewerbungStatus.ZUSAGE), String.valueOf(s.zusage()), KarriereText.quoteZusage(s.quoteZusage())),
-                kennzahl(KarriereText.SEIT_ANTWORT, KarriereText.tage(s.tageSeitAntwort()), ""));
-        kennzahlen.getChildren().forEach(k -> HBox.setHgrow(k, Priority.ALWAYS));
         List<BewerbungZeile> alle = service.bewerbungen(profilId);
         spalten.getChildren().clear();
-        spalte(KarriereText.status(BewerbungStatus.MERKLISTE), alle, BewerbungStatus.MERKLISTE);
-        spalte(KarriereText.status(BewerbungStatus.BEWORBEN), alle, BewerbungStatus.BEWORBEN);
-        spalte(KarriereText.status(BewerbungStatus.GESPRAECH), alle, BewerbungStatus.GESPRAECH);
-        spalte(KarriereText.ERGEBNIS, alle, BewerbungStatus.ZUSAGE, BewerbungStatus.ABSAGE);
+        spalte(KarriereText.status(BewerbungStatus.MERKLISTE), null, alle, BewerbungStatus.MERKLISTE);
+        spalte(KarriereText.status(BewerbungStatus.BEWORBEN), null, alle, BewerbungStatus.BEWORBEN);
+        spalte(KarriereText.status(BewerbungStatus.GESPRAECH), KarriereText.quoteGespraech(s.quoteGespraech()), alle, BewerbungStatus.GESPRAECH);
+        spalte(KarriereText.ERGEBNIS, KarriereText.quoteZusage(s.quoteZusage()), alle, BewerbungStatus.ZUSAGE, BewerbungStatus.ABSAGE);
     }
 
-    private Node kennzahl(String titel, String wert, String zusatz) {
-        Label w = new Label(wert);
-        w.getStyleClass().add("kennzahl-wert");
-        Label t = new Label(titel);
-        t.getStyleClass().add("kennzahl-titel");
-        VBox karte = new VBox(4, w, t);
-        if (!zusatz.isEmpty()) {
-            Label z = new Label(zusatz);
-            z.getStyleClass().add("kennzahl-zusatz");
-            karte.getChildren().add(z);
-        }
-        karte.getStyleClass().addAll("glas-karte", "kennzahl");
-        karte.setPadding(new Insets(12, 16, 12, 16));
-        karte.setMaxWidth(Double.MAX_VALUE);
-        karte.setPrefWidth(10); // alle Karten gleich breit
-        return karte;
-    }
-
-    private void spalte(String titel, List<BewerbungZeile> alle, BewerbungStatus... stati) {
+    private void spalte(String titel, String quote, List<BewerbungZeile> alle, BewerbungStatus... stati) {
         List<BewerbungStatus> liste = List.of(stati);
         List<BewerbungZeile> treffer = alle.stream().filter(b -> liste.contains(b.status())).toList();
         Label name = new Label(titel);
         name.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(name, Priority.ALWAYS);
-        HBox kopf = new HBox(8, name, badge(String.valueOf(treffer.size()), "badge-gedaempft"));
+        Label zaehler = badge(String.valueOf(treffer.size()), "badge-gedaempft");
+        if (quote != null && !quote.isEmpty()) { // Quote (z. B. „50 % der Bewerbungen“) nur als Tooltip
+            Tooltip.install(zaehler, TooltipFabrik.neu(quote));
+        }
+        HBox kopf = new HBox(8, name, zaehler);
         kopf.setAlignment(Pos.CENTER_LEFT);
         kopf.getStyleClass().add("kanban-kopf");
         VBox spalte = new VBox(8, kopf);
@@ -277,6 +268,8 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
 
     private Node karte(BewerbungZeile b) {
         Label name = new Label(b.firma());
+        name.setWrapText(true);
+        name.setMaxHeight(40); // höchstens 2 Zeilen
         name.setMinWidth(0);
         HBox.setHgrow(name, Priority.ALWAYS);
         name.setMaxWidth(Double.MAX_VALUE);
@@ -322,13 +315,20 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
             case ZUSAGE -> "badge-erfolg";
             case ABSAGE -> "badge-fehler";
         };
-        HBox badges = new HBox(4, badge(KarriereText.status(b.status()), badgeKlasse));
+        FlowPane badges = new FlowPane(4, 4);
+        if (b.status() == BewerbungStatus.ZUSAGE || b.status() == BewerbungStatus.ABSAGE) { // sonst steht der Status in der Spaltenüberschrift
+            badges.getChildren().add(badge(KarriereText.status(b.status()), badgeKlasse));
+        }
         if (b.frist() != null && b.status() == BewerbungStatus.MERKLISTE) {
             badges.getChildren().add(badge(KarriereText.FRIST + ": " + Datumsformat.datum(b.frist()), "badge-warnung"));
         }
-        karte.getChildren().add(badges);
+        if (!badges.getChildren().isEmpty()) {
+            karte.getChildren().add(badges);
+        }
         if (b.stelle() != null) {
-            karte.getChildren().add(new Label(b.stelle()));
+            Label st = new Label(b.stelle());
+            st.setWrapText(true);
+            karte.getChildren().add(st);
         }
         if (b.gespraechDatum() != null) {
             karte.getChildren().add(new Label(KarriereText.GESPRAECH + ": " + Datumsformat.datum(b.gespraechDatum())

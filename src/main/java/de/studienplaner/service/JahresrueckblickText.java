@@ -1,6 +1,7 @@
 package de.studienplaner.service;
 
 import java.math.BigDecimal;
+import java.time.Month;
 
 /** Die festen Texte der Seite „Dein Jahr“ und des Links dorthin. */
 public final class JahresrueckblickText {
@@ -15,6 +16,12 @@ public final class JahresrueckblickText {
     public static final String KEINE_ERFOLGE = "In diesem Jahr kam noch kein neues Achievement dazu.";
     public static final String KEINE_NOTE = "–";
     public static final String ERSPARNIS_TOOLTIP = "Einnahmen minus Ausgaben bis heute. Umbuchungen und Sparen zählen nicht mit.";
+
+    public static final String HOEHEPUNKTE = "Höhepunkte";
+    public static final String KEINE_HOEHEPUNKTE = "Noch nichts, was hier stehen könnte.";
+    public static final String BESTER_LERNMONAT = "Bester Lernmonat";
+    public static final String BESTER_ARBEITSMONAT = "Bester Arbeitsmonat";
+    public static final String ACHIEVEMENTS = "Achievements";
 
     private JahresrueckblickText() {
     }
@@ -39,5 +46,24 @@ public final class JahresrueckblickText {
     /** „+ 120,00 €“ oder „− 40,00 €“; das Vorzeichen steht immer da, nie nur die Farbe. */
     public static String geld(BigDecimal betrag) {
         return LebenRechnung.euro(betrag, true);
+    }
+
+    /** „in 3 Modulen“ (Zusatz der Punkte-Kachel). */
+    public static String inModulen(int anzahl) {
+        return "in " + anzahl + (anzahl == 1 ? " Modul" : " Modulen");
+    }
+
+    /** „an 9 Lerntagen“ (Zusatz der Lern-Kachel). */
+    public static String anLerntagen(int tage) {
+        return "an " + tage + (tage == 1 ? " Lerntag" : " Lerntagen");
+    }
+
+    /** „November · 12 Std.“ für Höhepunkte; null ohne Monat. */
+    public static String monat(Jahresrueckblick.Monatsbest best) {
+        return best == null ? null : ArbeitRechnung.monatName(Month.of(best.monat().getMonthValue())) + " · " + stunden(best.minuten());
+    }
+
+    public static String anzahlAchievements(int n) {
+        return n + (n == 1 ? " neues Achievement" : " neue Achievements");
     }
 }

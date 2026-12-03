@@ -80,6 +80,7 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
         liste.setFitToWidth(true);
         liste.setPrefWidth(420);
         liste.setMinWidth(420);
+        liste.setMaxWidth(420);
 
         name.setPromptText(ZieleText.NAME_PROMPT);
         name.textProperty().addListener((o, a, n) -> fehlerZeigen());
@@ -122,17 +123,15 @@ final class GewohnheitenAnsicht extends BorderPane implements Verlassbar {
         VBox formular = new VBox(10, formularTitel, Formularbausteine.beschriftung(ZieleText.NAME), name,
                 Formularbausteine.beschriftung(ZieleText.WIEDERHOLUNG), artZeile, tageZeile, wocheZeile, erklaerung, knoepfe);
         formular.getStyleClass().add("notiz-editor");
-        HBox.setHgrow(formular, Priority.ALWAYS);
-        HBox oben = new HBox(16, liste, formular);
-        VBox.setVgrow(oben, Priority.ALWAYS);
-
-        // untere Zeile über die volle Breite: links die Heatmap, rechts der gewählte Tag
+        // links nur die Liste über die volle Höhe; rechts Formular, darunter Heatmap und Tageskarte nebeneinander
         heatmapFlaeche.getStyleClass().add("glas-karte");
         tagesKarte.getStyleClass().add("glas-karte");
-        tagesKarte.setMinWidth(320);
+        tagesKarte.setMinWidth(240);
         HBox.setHgrow(tagesKarte, Priority.ALWAYS);
         HBox unten = new HBox(16, heatmapFlaeche, tagesKarte);
-        VBox mitte = new VBox(16, oben, unten);
+        VBox rechts = new VBox(16, formular, unten);
+        HBox.setHgrow(rechts, Priority.ALWAYS);
+        HBox mitte = new HBox(16, liste, rechts);
         setCenter(mitte);
 
         laden();

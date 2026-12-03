@@ -82,13 +82,13 @@ class MenueKopfUiTest {
             String studienzeile = ((Label) menue.lookup(".menue-info")).getText();
             assertThat(studienzeile).endsWith("42 von 180");
             assertThat(alle).extracting(t -> t.getText().replaceAll("\\s+", " ")).as("Studienzeile ganz gezeichnet").contains(studienzeile);
-            Node level = menue.lookup(".menue-level");
+            // Runde 15d (Anforderung geändert): das Level-Badge steht in der oberen Leiste neben dem Profil-Knopf, im Menü nur die Serie
+            assertThat(menue.lookup(".menue-level")).isNull();
             Node serie = menue.lookup(".menue-serie");
-            assertThat(level).isNotNull();
             assertThat(serie).isNotNull();
             assertThat(((Label) serie).getText()).isEqualTo("🔥 6 Tage Lern-Serie");
             double hallo = menue.lookup(".menue-hallo").localToScene(0, 0).getX();
-            assertThat(level.localToScene(0, 0).getX()).as("Badges rechts").isGreaterThan(hallo + 600);
+            assertThat(serie.localToScene(0, 0).getX()).as("Badge rechts").isGreaterThan(hallo + 600);
             return null;
         });
     }

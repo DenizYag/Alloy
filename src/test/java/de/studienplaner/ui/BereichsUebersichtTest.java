@@ -56,6 +56,24 @@ class BereichsUebersichtTest {
     }
 
     @Test
+    void arbeitMitWertenZeigtHinweiseUndWerteKarten() throws Exception {
+        List<Navigationsziel> geoeffnet = new ArrayList<>();
+        var hinweis = new de.studienplaner.service.LifestyleKennzahlen.Hinweis(de.studienplaner.service.LifestyleKennzahlen.Art.ACHTUNG,
+                "Bewerbung", "Bewerbungsfrist morgen.", Navigationsziel.BEWERBUNGEN);
+        var karte = new de.studienplaner.service.LifestyleKennzahlen.Karte(Navigationsziel.ARBEIT_EINSAETZE, "Einsätze im Dezember", "10 Std.",
+                "▲ 5 Std. zum Vormonat", de.studienplaner.service.LifestyleKennzahlen.Tendenz.NEUTRAL, "Erklärung");
+        BereichsUebersicht seite = fx(() -> new BereichsUebersicht(NavigationsGruppe.ARBEIT, null, geoeffnet::add, List.of(hinweis), List.of(karte)));
+        assertThat(seite.lookupAll(".blick-karte")).hasSize(1);
+        assertThat(seite.lookupAll(".lifestyle-karte")).hasSize(1);
+        assertThat(seite.lookupAll(".uebersicht-kachel")).isEmpty();
+        fx(() -> {
+            seite.lookupAll(".lifestyle-karte").stream().findFirst().orElseThrow().getOnMouseClicked().handle(null);
+            return null;
+        });
+        assertThat(geoeffnet).containsExactly(Navigationsziel.ARBEIT_EINSAETZE);
+    }
+
+    @Test
     void eineFristAusEinerAnderenGruppeStehtNichtDa() throws Exception {
         NaechsterSchritt.Schritt frist = new NaechsterSchritt.Schritt("Bewerbung bei Muster GmbH: Frist morgen", Navigationsziel.BEWERBUNGEN);
         BereichsUebersicht studium = fx(() -> new BereichsUebersicht(NavigationsGruppe.STUDIUM, frist, z -> { }));

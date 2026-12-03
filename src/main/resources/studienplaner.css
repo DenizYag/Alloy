@@ -432,6 +432,7 @@
     -heat-2: #3A7D90;
     -heat-3: #4CB1C1;
     -heat-4: #5EE6F2;
+    -heat-zahl-hell: #FFFFFF; /* Tageszahl auf Stufe 2: 4,65 : 1 */
     /* Runde 15: Stufen der Erfolge und Aussehen des Levels (Schrift auf der Fläche über 4,5 : 1, dunkle Schrift darauf über 7 : 1) */
     -stufe-bronze: #E3A06B;
     -stufe-silber: #C9D1DE;
@@ -479,6 +480,186 @@
     -feuer-gelb: #FFD54A;
     -feuer-orange: #FF8A1F;
     -feuer-rot: #E8362B;
+    /* Runde 15d: Türkis-Töne des Akzents als Tokens (Rand, Hover, Schein), damit die Akzentfarbe sie überall ersetzt */
+    -akzent-schwach: rgba(94, 230, 242, 0.22);
+    -akzent-mittel: rgba(94, 230, 242, 0.45);
+    -akzent-stark: rgba(94, 230, 242, 0.55);
+}
+
+/* Runde 15d: Akzentfarben (die Auswahl im Profil setzt die Klasse akzent-<name> an den Wurzelknoten jedes Fensters; Türkis = Standard oben) */
+.root.akzent-pink {
+    -token-akzent: #FF6EC7;
+    -token-fokus: #FF6EC7;
+    -token-aktiv-grund: #41234A;
+    -token-aktiv-eintrag: #372044;
+    -token-aktiv-text: #FF92D5;
+    -token-glow: rgba(255, 110, 199, 0.35);
+    -akzent-schwach: rgba(255, 110, 199, 0.22);
+    -akzent-mittel: rgba(255, 110, 199, 0.45);
+    -akzent-stark: rgba(255, 110, 199, 0.55);
+    -schalter-an: #FF6EC7;
+    -schalter-an-gesperrt: #78497F;
+    -schalter-fokus: #FFA8DD;
+    -fx-focus-color: #FF6EC7;
+    -fx-faint-focus-color: rgba(255, 110, 199, 0.2);
+    -heat-1: #4E2E5B;
+    -heat-2: #904684;
+    -heat-3: #C85AA5;
+    -heat-4: #FF6EC7;
+    -fx-accent: #FF6EC7;
+    -fx-default-button: #FF6EC7;
+    -diagramm-balken-hover: #FF6EC7;
+    -diagramm-linie: #FF6EC7;
+}
+
+.root.akzent-rot {
+    -token-akzent: #FF6B81;
+    -token-fokus: #FF6B81;
+    -token-aktiv-grund: #41233E;
+    -token-aktiv-eintrag: #371F3A;
+    -token-aktiv-text: #FF90A0;
+    -token-glow: rgba(255, 107, 129, 0.35);
+    -akzent-schwach: rgba(255, 107, 129, 0.22);
+    -akzent-mittel: rgba(255, 107, 129, 0.45);
+    -akzent-stark: rgba(255, 107, 129, 0.55);
+    -schalter-an: #FF6B81;
+    -schalter-an-gesperrt: #78486A;
+    -schalter-fokus: #FFA6B3;
+    -fx-focus-color: #FF6B81;
+    -fx-faint-focus-color: rgba(255, 107, 129, 0.2);
+    -heat-1: #4E2D4D;
+    -heat-2: #904460;
+    -heat-3: #C85871;
+    -heat-4: #FF6B81;
+    -fx-accent: #FF6B81;
+    -fx-default-button: #FF6B81;
+    -diagramm-balken-hover: #FF6B81;
+    -diagramm-linie: #FF6B81;
+}
+
+.root.akzent-gelb {
+    -token-akzent: #FFE14D;
+    -token-fokus: #FFE14D;
+    -token-aktiv-grund: #413834;
+    -token-aktiv-eintrag: #373033;
+    -token-aktiv-text: #FFE87A;
+    -token-glow: rgba(255, 225, 77, 0.35);
+    -akzent-schwach: rgba(255, 225, 77, 0.22);
+    -akzent-mittel: rgba(255, 225, 77, 0.45);
+    -akzent-stark: rgba(255, 225, 77, 0.55);
+    -schalter-an: #FFE14D;
+    -schalter-an-gesperrt: #786B5A;
+    -schalter-fokus: #FFED94;
+    -fx-focus-color: #FFE14D;
+    -fx-faint-focus-color: rgba(255, 225, 77, 0.2);
+    -heat-1: #4E4543;
+    -heat-2: #908046;
+    -heat-3: #C8B04A;
+    -heat-4: #FFE14D;
+    -fx-accent: #FFE14D;
+    -fx-default-button: #FFE14D;
+    -diagramm-balken-hover: #FFE14D;
+    -diagramm-linie: #FFE14D;
+}
+
+.root.akzent-gruen {
+    -token-akzent: #5CF2A0;
+    -token-fokus: #5CF2A0;
+    -token-aktiv-grund: #233B43;
+    -token-aktiv-eintrag: #21323F;
+    -token-aktiv-text: #85F5B8;
+    -token-glow: rgba(92, 242, 160, 0.35);
+    -akzent-schwach: rgba(92, 242, 160, 0.22);
+    -akzent-mittel: rgba(92, 242, 160, 0.45);
+    -akzent-stark: rgba(92, 242, 160, 0.55);
+    -schalter-an: #5CF2A0;
+    -schalter-an-gesperrt: #477073;
+    -schalter-fokus: #9DF7C6;
+    -fx-focus-color: #5CF2A0;
+    -fx-faint-focus-color: rgba(92, 242, 160, 0.2);
+    -heat-1: #2E4853;
+    -heat-2: #3F8870;
+    -heat-3: #4EBD88;
+    -heat-4: #5CF2A0;
+    -fx-accent: #5CF2A0;
+    -fx-default-button: #5CF2A0;
+    -diagramm-balken-hover: #5CF2A0;
+    -diagramm-linie: #5CF2A0;
+}
+
+.root.akzent-violett {
+    -token-akzent: #B79CFF;
+    -token-fokus: #B79CFF;
+    -token-aktiv-grund: #342C54;
+    -token-aktiv-eintrag: #2D264C;
+    -token-aktiv-text: #C9B5FF;
+    -token-glow: rgba(183, 156, 255, 0.35);
+    -akzent-schwach: rgba(183, 156, 255, 0.22);
+    -akzent-mittel: rgba(183, 156, 255, 0.45);
+    -akzent-stark: rgba(183, 156, 255, 0.55);
+    -schalter-an: #B79CFF;
+    -schalter-an-gesperrt: #625790;
+    -schalter-fokus: #D4C4FF;
+    -fx-focus-color: #B79CFF;
+    -fx-faint-focus-color: rgba(183, 156, 255, 0.2);
+    -heat-1: #403766;
+    -heat-2: #6C5DA0;
+    -heat-3: #927CCF;
+    -heat-4: #B79CFF;
+    -fx-accent: #B79CFF;
+    -fx-default-button: #B79CFF;
+    -diagramm-balken-hover: #B79CFF;
+    -diagramm-linie: #B79CFF;
+}
+
+.root.akzent-orange {
+    -token-akzent: #FFA24D;
+    -token-fokus: #FFA24D;
+    -token-aktiv-grund: #412D34;
+    -token-aktiv-eintrag: #372733;
+    -token-aktiv-text: #FFB97A;
+    -token-glow: rgba(255, 162, 77, 0.35);
+    -akzent-schwach: rgba(255, 162, 77, 0.22);
+    -akzent-mittel: rgba(255, 162, 77, 0.45);
+    -akzent-stark: rgba(255, 162, 77, 0.55);
+    -schalter-an: #FFA24D;
+    -schalter-an-gesperrt: #78585A;
+    -schalter-fokus: #FFC794;
+    -fx-focus-color: #FFA24D;
+    -fx-faint-focus-color: rgba(255, 162, 77, 0.2);
+    -heat-1: #4E3843;
+    -heat-2: #906046;
+    -heat-3: #C8814A;
+    -heat-4: #FFA24D;
+    -fx-accent: #FFA24D;
+    -fx-default-button: #FFA24D;
+    -diagramm-balken-hover: #FFA24D;
+    -diagramm-linie: #FFA24D;
+}
+
+.root.akzent-blau {
+    -token-akzent: #5AA9FF;
+    -token-fokus: #5AA9FF;
+    -token-aktiv-grund: #232E54;
+    -token-aktiv-eintrag: #20284C;
+    -token-aktiv-text: #83BEFF;
+    -token-glow: rgba(90, 169, 255, 0.35);
+    -akzent-schwach: rgba(90, 169, 255, 0.22);
+    -akzent-mittel: rgba(90, 169, 255, 0.45);
+    -akzent-stark: rgba(90, 169, 255, 0.55);
+    -schalter-an: #5AA9FF;
+    -schalter-an-gesperrt: #465B90;
+    -schalter-fokus: #9CCBFF;
+    -fx-focus-color: #5AA9FF;
+    -fx-faint-focus-color: rgba(90, 169, 255, 0.2);
+    -heat-1: #2D3A66;
+    -heat-2: #3E64A0;
+    -heat-3: #4C86CF;
+    -heat-4: #5AA9FF;
+    -fx-accent: #5AA9FF;
+    -fx-default-button: #5AA9FF;
+    -diagramm-balken-hover: #5AA9FF;
+    -diagramm-linie: #5AA9FF;
 }
 
 /* ---------- Weiche Gestaltung: Knöpfe, Reiter, Eingabefelder (Tokens oben; Größen und Abstände bleiben wie vorher) ---------- */
@@ -2512,7 +2693,7 @@
 .stoppuhr-blatt {
     /* Runde 10: dunkles Zifferblatt, die Zeit hell darauf */
     -fx-fill: radial-gradient(center 50% 40%, radius 75%, #1B1442 0%, #0B0820 100%);
-    -fx-stroke: rgba(94, 230, 242, 0.35);
+    -fx-stroke: -token-glow;
     -fx-stroke-width: 1;
 }
 
@@ -3977,7 +4158,7 @@
 .start-karte {
     -fx-background-color: linear-gradient(to bottom, #1B1442, #0B0920);
     -fx-background-radius: 16;
-    -fx-border-color: rgba(94, 230, 242, 0.22);
+    -fx-border-color: -akzent-schwach;
     -fx-border-radius: 16;
     -fx-padding: 28 40 24 40;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.6), 24, 0.2, 0, 6);
@@ -4080,7 +4261,7 @@
 /* ======== Runde 10 (Teil 9): dunkles Design-System; Flächen als Glas über dem Weltraum, Akzent Cyan aus dem Logo ======== */
 
 /* Flächen: Glas über dem Weltraum, feine helle Kante */
-.karte, .konto-karte, .kachel, .bereich-karte, .wunsch-zeile, .stammdaten-abschnitt:selected, .glas, .uebersicht-kachel {
+.karte, .konto-karte, .kachel, .bereich-karte, .wunsch-zeile, .stammdaten-abschnitt:selected, .glas, .glas-karte, .uebersicht-kachel {
     -fx-background-color: linear-gradient(to bottom, -glas-grund-oben, -glas-grund);
     -fx-border-color: -glas-rand-oben -glas-rand -glas-rand -glas-rand;
     -fx-background-radius: 12;
@@ -4090,12 +4271,12 @@
 
 .kachel:hover {
     -fx-background-color: linear-gradient(to bottom, -token-hover, -glas-grund-oben);
-    -fx-border-color: rgba(94, 230, 242, 0.55);
+    -fx-border-color: -akzent-stark;
     -fx-effect: dropshadow(gaussian, -token-glow, 12, 0.0, 0, 0);
 }
 
 .kachel-symbol, .kachel .svg-path, .kachel SVGPath {
-    -fx-fill: #5EE6F2;
+    -fx-fill: -token-akzent;
 }
 
 .nav-leiste {
@@ -4126,7 +4307,7 @@
 }
 
 .button:hover {
-    -fx-background-color: rgba(94, 230, 242, 0.45), #2A2450;
+    -fx-background-color: -akzent-mittel, #2A2450;
 }
 
 .button.hauptknopf {
@@ -4781,3 +4962,54 @@
 .serie-feuer {
     -fx-text-fill: linear-gradient(to bottom, -feuer-gelb, -feuer-orange, -feuer-rot);
 }
+
+/* Runde 15d – Habits: Tageszahl im Heatmap-Feld, Heute und Monatsanfang */
+.heatmap-zahl { -fx-font-size: 10px; -fx-alignment: center; -fx-text-fill: -token-text; }
+.heatmap-stufe-2.heatmap-zahl { -fx-text-fill: -heat-zahl-hell; }
+.heatmap-stufe-3.heatmap-zahl, .heatmap-stufe-4.heatmap-zahl { -fx-text-fill: -token-text-auf-hell; }
+.heatmap-monatsanfang { -fx-border-color: -token-text-grau transparent transparent transparent; -fx-border-width: 3 0 0 0; }
+.heatmap-heute { -fx-border-color: -token-text; -fx-border-width: 2; -fx-font-weight: bold; }
+
+/* Runde 15d – Akzent */
+.akzent-wahl-tuerkis {
+    -avatar-farbe: #5EE6F2;
+}
+
+.akzent-wahl-pink {
+    -avatar-farbe: #FF6EC7;
+}
+
+.akzent-wahl-rot {
+    -avatar-farbe: #FF6B81;
+}
+
+.akzent-wahl-gelb {
+    -avatar-farbe: #FFE14D;
+}
+
+.akzent-wahl-gruen {
+    -avatar-farbe: #5CF2A0;
+}
+
+.akzent-wahl-violett {
+    -avatar-farbe: #B79CFF;
+}
+
+.akzent-wahl-orange {
+    -avatar-farbe: #FFA24D;
+}
+
+.akzent-wahl-blau {
+    -avatar-farbe: #5AA9FF;
+}
+
+.nav-level {
+    -fx-cursor: hand;
+}
+
+/* Runde 15d – Dein Jahr */
+.badge.stufe-text-bronze { -fx-text-fill: -stufe-bronze; -fx-border-color: -stufe-bronze; }
+.badge.stufe-text-silber { -fx-text-fill: -stufe-silber; -fx-border-color: -stufe-silber; }
+.badge.stufe-text-gold { -fx-text-fill: -stufe-gold; -fx-border-color: -stufe-gold; }
+.badge.stufe-text-diamant { -fx-text-fill: -stufe-diamant; -fx-border-color: -stufe-diamant; }
+.jahr-raster, .jahr-raster > .viewport { -fx-background-color: transparent; }

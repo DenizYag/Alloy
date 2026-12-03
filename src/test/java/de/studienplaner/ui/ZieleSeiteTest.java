@@ -92,6 +92,33 @@ class ZieleSeiteTest {
         assertThat(felder.get(20, TimeUnit.SECONDS)).hasSize(12 * 7 + 5);
     }
 
+    /** Runde 15d: Habits-Heatmap zeigt Tageszahlen, genau ein Heute-Feld und Monatsanfänge. */
+    @Test
+    void heatmapZeigtTageszahlHeuteUndMonatsanfang() throws Exception {
+        Long profil = 4713L;
+        dienst.gewohnheitSpeichern(profil, null, "Lesen", List.of(DayOfWeek.values()));
+        CompletableFuture<List<Node>[]> ergebnis = new CompletableFuture<>();
+        Platform.runLater(() -> {
+            try {
+                ZieleSeite seite = new ZieleSeite(dienst, jahr(), profil, List.of(), () -> { });
+                List<Node> zahl = new ArrayList<>();
+                List<Node> heute = new ArrayList<>();
+                List<Node> monat = new ArrayList<>();
+                sammeln(seite, "heatmap-zahl", zahl);
+                sammeln(seite, "heatmap-heute", heute);
+                sammeln(seite, "heatmap-monatsanfang", monat);
+                @SuppressWarnings("unchecked") List<Node>[] r = new List[] {zahl, heute, monat};
+                ergebnis.complete(r);
+            } catch (Throwable x) {
+                ergebnis.completeExceptionally(x);
+            }
+        });
+        List<Node>[] r = ergebnis.get(20, TimeUnit.SECONDS);
+        assertThat(r[0]).isNotEmpty().allMatch(n -> !((javafx.scene.control.Label) n).getText().isBlank());
+        assertThat(r[1]).hasSize(1);
+        assertThat(r[2]).isNotEmpty();
+    }
+
     private static de.studienplaner.service.JahresrueckblickService jahr() {
         var dienstMock = org.mockito.Mockito.mock(de.studienplaner.service.JahresrueckblickService.class);
         org.mockito.Mockito.when(dienstMock.dieses(org.mockito.ArgumentMatchers.any())).thenReturn(new de.studienplaner.service.Jahresrueckblick(

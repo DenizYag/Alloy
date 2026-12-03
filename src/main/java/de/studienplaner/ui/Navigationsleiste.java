@@ -273,6 +273,17 @@ public class Navigationsleiste extends HBox {
         return knoepfe.get(LeistenListe.PROFIL);
     }
 
+    private Label levelBadge;
+
+    /** Runde 15d: das Level-Badge steht links neben dem Profil-Knopf; ein Klick öffnet „Profil bearbeiten“ (dort stehen Level und Erfolge). */
+    void level(de.studienplaner.service.AccountLevel.Stand stand) {
+        getChildren().remove(levelBadge);
+        levelBadge = ProfilMenue.badge(de.studienplaner.service.MotivationText.level(stand.level()),
+                de.studienplaner.service.MotivationText.levelTooltip(stand), "nav-level", ProfilMenue.levelStil(stand));
+        levelBadge.setOnMouseClicked(e -> profilEintragWaehlen(ProfilAktion.BEARBEITEN));
+        getChildren().add(getChildren().indexOf(profil()), levelBadge);
+    }
+
     private static long jetzt() {
         return System.nanoTime() / 1_000_000;
     }

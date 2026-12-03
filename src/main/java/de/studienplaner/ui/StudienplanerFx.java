@@ -330,6 +330,7 @@ public class StudienplanerFx extends Application {
         Leistungseinheit.zuruecksetzen(); // ohne geöffnetes Profil gilt der Standard LP
         de.studienplaner.service.Einheitsdauer.zuruecksetzen();
         AppBereiche.ausSetzen(java.util.Set.of()); // ohne Profil sind alle Bereiche an
+        Akzent.anwenden(de.studienplaner.service.AkzentFarbe.TUERKIS); // Runde 15d
         erinnerungProfil = null;
         nav.setzeAktuell(null);
         layout.setTop(null);
@@ -345,6 +346,9 @@ public class StudienplanerFx extends Application {
         de.studienplaner.service.Einheitsdauer.setzen(einstellungService.wert(profil.getId(), de.studienplaner.service.Option.EINHEITSDAUER));
         // Die Bereiche gelten je Profil: Leiste, Kacheln, Tipps und Links fragen danach das Register.
         AppBereiche.ausSetzen(einstellungService.bereicheAus(profil.getId()));
+        // Runde 15d: die Akzentfarbe gilt je Profil
+        Akzent.anwenden(de.studienplaner.service.AkzentFarbe.von(
+                einstellungService.datenLesen(profil.getId(), de.studienplaner.service.AkzentFarbe.EINSTELLUNG).orElse(null)));
         profilGeoeffnetEffizienz(profil.getId());
         if (darfVerlassen()) {
             menueAufbauen(true);
@@ -388,6 +392,7 @@ public class StudienplanerFx extends Application {
         // Phase 2 (Gruppe A): nächster Schritt, Lern-Serie, neue Erfolge und Wochenrückblick aus einem Aufruf
         de.studienplaner.service.MotivationService.MenueDaten motivation = spring.getBean(de.studienplaner.service.MotivationService.class)
                 .menue(aktuellesProfil.getId());
+        navigationsleiste.level(motivation.level()); // Runde 15d: Level-Badge oben neben dem Profil-Knopf
         ProfilMenue menue = new ProfilMenue(aktuellesProfil, erreichteCp, ziel -> () -> nav.geheZu(ziel),
                 zitat,
                 // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Dieses Semester".
@@ -636,11 +641,17 @@ public class StudienplanerFx extends Application {
         java.util.Map.of(Navigationsziel.STUDIUM_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.STUDIUM,
                 Navigationsziel.PLANUNG_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.PLANUNG,
                 Navigationsziel.ARBEIT_UEBERSICHT, de.studienplaner.service.NavigationsGruppe.ARBEIT).forEach((ziel, gruppe) ->
-                nav.registrieren(ziel, () -> zeigeUnterseite(new BereichsUebersicht(gruppe,
-                        spring.getBean(de.studienplaner.service.MotivationService.class).naechsterSchritt(aktuellesProfil.getId()), nav::geheZu,
-                        z -> gruppe != de.studienplaner.service.NavigationsGruppe.ARBEIT ? null : de.studienplaner.service.BereichKennzahlen.arbeit(z,
-                                spring.getBean(de.studienplaner.service.JobService.class), spring.getBean(de.studienplaner.service.KarriereService.class),
-                                aktuellesProfil.getId())), ziel)));
+                nav.registrieren(ziel, () -> {
+                    var schritt = spring.getBean(de.studienplaner.service.MotivationService.class).naechsterSchritt(aktuellesProfil.getId());
+                    if (gruppe != de.studienplaner.service.NavigationsGruppe.ARBEIT) {
+                        zeigeUnterseite(new BereichsUebersicht(gruppe, schritt, nav::geheZu), ziel);
+                        return;
+                    }
+                    var daten = de.studienplaner.service.BereichKennzahlen.arbeitEingabe(spring.getBean(de.studienplaner.service.JobService.class),
+                            spring.getBean(de.studienplaner.service.KarriereService.class), aktuellesProfil.getId());
+                    zeigeUnterseite(new BereichsUebersicht(gruppe, schritt, nav::geheZu, de.studienplaner.service.BereichKennzahlen.arbeitBlick(daten),
+                            de.studienplaner.service.BereichKennzahlen.arbeitKarten(daten)), ziel);
+                }));
         nav.registrieren(Navigationsziel.LERN_TIMER, () -> zeigeUnterseite(new LernTimerSeite(timerSteuerung(), this::profilNummer), Navigationsziel.LERN_TIMER));
         // Lifestyle: eine Seite mit Reitern; jedes Thema öffnet sie beim passenden Reiter
         for (Navigationsziel ziel : java.util.List.of(Navigationsziel.LIFESTYLE, Navigationsziel.FITNESS, Navigationsziel.GEWICHT, Navigationsziel.KOERPER,

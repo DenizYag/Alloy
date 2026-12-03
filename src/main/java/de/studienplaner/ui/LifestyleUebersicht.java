@@ -219,7 +219,7 @@ final class LifestyleUebersicht extends BorderPane {
     }
 
     /** Eine Hinweis-Karte: Symbol und Thema oben (Farbe nach Art, nie nur Farbe), darunter der Satz; Klick führt zum Thema. */
-    private static VBox blickKarte(LifestyleKennzahlen.Hinweis h, Consumer<Navigationsziel> oeffnen) {
+    static VBox blickKarte(LifestyleKennzahlen.Hinweis h, Consumer<Navigationsziel> oeffnen) {
         String art = h.art().name().toLowerCase(java.util.Locale.ROOT);
         Label symbol = new Label(switch (h.art()) {
             case GUT -> Symbole.ERLEDIGT;
@@ -251,7 +251,7 @@ final class LifestyleUebersicht extends BorderPane {
         return box;
     }
 
-    private static VBox karte(LifestyleKennzahlen.Karte k, Consumer<Navigationsziel> oeffnen) {
+    static VBox karte(LifestyleKennzahlen.Karte k, Consumer<Navigationsziel> oeffnen) {
         Label titel = new Label(k.titel().toUpperCase(java.util.Locale.GERMAN));
         titel.getStyleClass().add("lifestyle-karte-titel");
         Label wert = new Label(k.wert());

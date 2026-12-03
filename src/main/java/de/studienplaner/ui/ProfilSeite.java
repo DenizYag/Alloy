@@ -143,6 +143,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         VBox links = new VBox(14, Formularbausteine.abschnittskopf("Dein Profil"), bildBlock,
                 new VBox(4, Formularbausteine.beschriftung("Dein Name"), name),
                 new VBox(4, Formularbausteine.beschriftung("Profilfarbe"), farbe),
+                new VBox(4, Formularbausteine.beschriftung(de.studienplaner.service.AkzentText.TITEL), akzentWahl()),
                 linkBlock, knoepfe);
         links.setPrefWidth(380);
         links.setMinWidth(380);
@@ -159,6 +160,35 @@ final class ProfilSeite extends VBox implements Verlassbar {
         getChildren().addAll(Formularbausteine.ueberschrift(de.studienplaner.service.Navigationsziel.PROFIL_BEARBEITEN.getTitel()), spalten);
         ausgang = stand();
         aktualisieren();
+    }
+
+    /** Runde 15d: farbige Kreise (Optik wie die Profilfarben); die Wahl wirkt sofort in der ganzen App und wird je Profil gespeichert. */
+    private javafx.scene.layout.FlowPane akzentWahl() {
+        de.studienplaner.service.AkzentFarbe gespeichert = de.studienplaner.service.AkzentFarbe.von(
+                einstellungen.datenLesen(profil.getId(), de.studienplaner.service.AkzentFarbe.EINSTELLUNG).orElse(null));
+        javafx.scene.control.ToggleGroup gruppe = new javafx.scene.control.ToggleGroup();
+        javafx.scene.layout.FlowPane reihe = new javafx.scene.layout.FlowPane(6, 6);
+        reihe.setPrefWrapLength(8 * 24 + 7 * 6);
+        for (de.studienplaner.service.AkzentFarbe f : de.studienplaner.service.AkzentFarbe.values()) {
+            javafx.scene.control.ToggleButton punkt = new javafx.scene.control.ToggleButton();
+            punkt.getStyleClass().addAll("avatar-punkt", f.wahlKlasse());
+            punkt.setToggleGroup(gruppe);
+            punkt.setUserData(f);
+            punkt.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.AkzentText.name(f)));
+            punkt.selectedProperty().addListener((o, vorher, jetzt) -> punkt.setText(jetzt ? Symbole.ERLEDIGT : ""));
+            punkt.setSelected(f == gespeichert);
+            reihe.getChildren().add(punkt);
+        }
+        gruppe.selectedToggleProperty().addListener((o, vorher, jetzt) -> {
+            if (jetzt == null) {
+                gruppe.selectToggle(vorher); // immer eine Farbe gewählt
+                return;
+            }
+            de.studienplaner.service.AkzentFarbe f = (de.studienplaner.service.AkzentFarbe) jetzt.getUserData();
+            einstellungen.datenSetzen(profil.getId(), de.studienplaner.service.AkzentFarbe.EINSTELLUNG, f.name());
+            Akzent.anwenden(f);
+        });
+        return reihe;
     }
 
     /** Runde 15: Level-Badge (Aussehen wie im Menü) mit Balken und „x von y XP bis Level n“. */
