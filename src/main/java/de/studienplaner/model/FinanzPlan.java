@@ -60,6 +60,21 @@ public class FinanzPlan {
     @Column(name = "laufende_kosten", precision = 5, scale = 2)
     private BigDecimal laufendeKosten;
 
+    /** Runde 15 (13): Sparziel mit Datum (bis wann es erreicht sein soll) und Beginn (ab da zählen Umbuchungen „Sparen“); beides null = kein Datum. */
+    @Column(name = "ziel_datum")
+    private java.time.LocalDate zielDatum;
+    @Column(name = "ziel_beginn")
+    private java.time.LocalDate zielBeginn;
+
+    public java.time.LocalDate getZielDatum() { return zielDatum; }
+    public java.time.LocalDate getZielBeginn() { return zielBeginn; }
+
+    /** Setzt das Zieldatum; der Beginn ist der Tag, an dem erstmals eines gesetzt wird; null entfernt beides. */
+    public void setZielDatum(java.time.LocalDate datum, java.time.LocalDate heute) {
+        this.zielDatum = datum;
+        this.zielBeginn = datum == null ? null : zielBeginn != null ? zielBeginn : heute;
+    }
+
     public BigDecimal getKaufkosten() { return kaufkosten; }
     public void setKaufkosten(BigDecimal kaufkosten) { this.kaufkosten = kaufkosten; }
     public BigDecimal getLaufendeKosten() { return laufendeKosten; }

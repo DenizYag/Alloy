@@ -40,7 +40,7 @@ public final class AppBereiche {
     public static final AppBereich KALENDER_FEST = new AppBereich("KALENDER", "Kalender", MenueSymbol.KALENDER, BereichText.KALENDER, false,
             NavigationsGruppe.PLANUNG, List.of(KALENDER),
             List.of(new Kachel(KALENDER, "Kalender", "Termine, Aufgaben, Fristen", MenueSymbol.KALENDER)),
-            Set.of(ICS_IMPORT), Set.of(), Set.of());
+            Set.of(ICS_IMPORT, JAHRESRUECKBLICK), Set.of(), Set.of());
 
     /**
      * Runde 10: nicht mehr im Register, aufgegangen in {@link #PLANUNG}. Der gespeicherte Schlüssel BEREICH_LERNEN zählt noch beim Lesen
@@ -78,6 +78,18 @@ public final class AppBereiche {
             List.of(new Kachel(LIFESTYLE, "Lifestyle", "Sport, Gewicht, Schlaf, Finanzen", MenueSymbol.LEBEN)),
             Set.of(KOERPER), Set.of(), Set.of());
 
+    /** Runde 15: Bewerbungen (mit Statistik im Kopf) und Lebenslauf als PDF; eigener Schalter, Seiten in der Gruppe Arbeit, eine Kachel. */
+    public static final AppBereich KARRIERE = new AppBereich("KARRIERE", "Karriere", MenueSymbol.JOB, KarriereText.BEREICH, true,
+            NavigationsGruppe.ARBEIT, List.of(BEWERBUNGEN, LEBENSLAUF),
+            List.of(new Kachel(BEWERBUNGEN, "Karriere", "Bewerbungen und Lebenslauf", MenueSymbol.JOB)),
+            Set.of(), Set.of(), Set.of());
+
+    /** Runde 15: Gewohnheiten, Ziele und Tagesreflexion; eigener Schalter, die Seite steht in der Gruppe Planung (keine neuen Knöpfe in der Leiste). */
+    public static final AppBereich ZIELE_BEREICH = new AppBereich("ZIELE", "Ziele", MenueSymbol.ZIELE, ZieleText.BEREICH, true,
+            NavigationsGruppe.PLANUNG, List.of(ZIELE),
+            List.of(new Kachel(ZIELE, "Ziele", ZieleText.KACHEL_ZEILE, MenueSymbol.ZIELE)),
+            Set.of(), Set.of(), Set.of());
+
     /**
      * Die Reihenfolge der Kacheln im Menü (drei Spalten, Zeile für Zeile; Wunsch des Nutzers). Fehlt eine (Bereich aus), rücken die anderen
      * nach; Kacheln, die hier nicht stehen, kommen ans Ende.
@@ -86,7 +98,7 @@ public final class AppBereiche {
             LERNPLANER, SEMESTERPLANER, PROGNOSE, ARBEIT_EINSAETZE, LERN_TIMER);
 
     /** Das Register der App, in der Reihenfolge von Leiste, Kacheln und Schaltern. */
-    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, PLANUNG, ARBEIT, LEBEN);
+    public static final List<AppBereich> STANDARD = List.of(STUDIUM, KALENDER_FEST, PLANUNG, ARBEIT, LEBEN, KARRIERE, ZIELE_BEREICH); // Runde 15
 
     private static List<AppBereich> register = STANDARD;
     private static Set<String> aus = Set.of();
@@ -237,7 +249,7 @@ public final class AppBereiche {
             SEMESTERPLANER, NavigationsGruppe.PLANUNG);
 
     /** Runde 13 (P4): Reihenfolge in einer Gruppe mit Seiten mehrerer Bereiche; Seiten, die hier nicht stehen, behalten ihre Reihenfolge am Ende. */
-    static final List<Navigationsziel> LISTEN_REIHENFOLGE = List.of(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER, NOTIZEN, LERN_TIMER);
+    static final List<Navigationsziel> LISTEN_REIHENFOLGE = List.of(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER, NOTIZEN, LERN_TIMER, ZIELE);
 
     private static NavigationsGruppe gruppe(AppBereich bereich, Navigationsziel ziel) {
         return GRUPPE_ABWEICHEND.getOrDefault(ziel, bereich.gruppe());

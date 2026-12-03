@@ -415,6 +415,12 @@
     /* Runde 10: Grund der Startseite und die Akzentfarbe (Fortschritt, Auswahl) */
     -menue-grund: transparent;
     -token-akzent: #5EE6F2;
+    /* Runde 15: Stufen der Heatmap (Cyan des Akzents über der Fläche, 0 fast leer bis 4 kräftig; die Zahl steht im Tooltip) */
+    -heat-0: #221E40;
+    -heat-1: #294860;
+    -heat-2: #3A7D90;
+    -heat-3: #4CB1C1;
+    -heat-4: #5EE6F2;
     /* Runde 15: Stufen der Erfolge und Aussehen des Levels (Schrift auf der Fläche über 4,5 : 1, dunkle Schrift darauf über 7 : 1) */
     -stufe-bronze: #E3A06B;
     -stufe-silber: #C9D1DE;
@@ -3598,6 +3604,16 @@
 .tipp-zeile > .label {
     -fx-text-fill: -token-text;
 }
+.tipp-zeile > .blick-symbol {
+    -fx-text-fill: #FFFFFF; /* weiß auf dem Farbkreis, nicht die dunkle Textfarbe der Zeile */
+    -fx-background-color: #1976D2;
+}
+.tipp-zeile > .blick-symbol-offen {
+    -fx-background-color: #A84300;
+}
+.tipp-zeile > .blick-symbol-achtung {
+    -fx-background-color: #BF360C;
+}
 .tipp-zeile > .tipp-zeichen-warnung {
     -fx-text-fill: -konto-minus;
     -fx-font-weight: bold;
@@ -4388,6 +4404,8 @@
 .woche-schlechter {
     -fx-font-size: 13px;
     -fx-text-fill: -konto-minus;
+}
+
 /* ---------- Runde 14, Gruppe B: Klausur-Bereitschaft, Pomodoro, Semester-Rückblick, Notenbedarf (nur bestehende Tokens) ---------- */
 .bereitschaft-wenig {
     -fx-text-fill: -token-hinweis;
@@ -4469,3 +4487,20 @@
     -fx-font-size: 16px;
     -fx-text-fill: -token-hinweis;
 }
+
+/* Runde 15 (12): Vertrag, dessen Kündigungsfrist bald endet (orange = Offenes, dazu ⚠) */
+.vertrag-bald {
+    -fx-text-fill: -meldung-warnung;
+    -fx-font-weight: bold;
+}
+
+/* ---------- Runde 15: Heatmap (Ziele, Lernzeit); Felder 16 x 16 ---------- */
+.heatmap-feld {
+    -fx-background-color: -heat-0;
+    -fx-background-radius: 4;
+}
+.heatmap-stufe-0 { -fx-background-color: -heat-0; }
+.heatmap-stufe-1 { -fx-background-color: -heat-1; }
+.heatmap-stufe-2 { -fx-background-color: -heat-2; }
+.heatmap-stufe-3 { -fx-background-color: -heat-3; }
+.heatmap-stufe-4 { -fx-background-color: -heat-4; }

@@ -56,6 +56,13 @@ final class ProfilSeite extends VBox implements Verlassbar {
     private Supplier<Optional<Path>> dateiWahl = this::dateiDialog;
     /** Runde 10 (1.1): Ein Klick öffnet genau einen Dialog; während er offen ist, löst nichts einen zweiten aus. */
     private boolean waehlt;
+    /** Die Links unter „Dein Profil“ (Stammdaten, Dein Jahr). */
+    private final VBox linkBlock = new VBox(2);
+
+    /** Runde 15: der Link „Dein Jahr ›“ unter den Stammdaten; {@code oeffnen} zeigt die Seite (Navigation macht der Aufrufer). */
+    void setDeinJahr(Runnable oeffnen) {
+        linkBlock.getChildren().add(HilfeLink.aktion(de.studienplaner.service.JahresrueckblickText.LINK, oeffnen));
+    }
 
     /**
      * @param stammdaten       öffnet Einstellungen › Stammdaten
@@ -117,6 +124,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         Hyperlink zuStammdaten = HilfeLink.aktion("Stammdaten ›", stammdaten);
         Label stammErklaerung = Formularbausteine.grauerText(de.studienplaner.service.ProfilText.STAMMDATEN_ERKLAERUNG);
         stammErklaerung.setWrapText(true);
+        linkBlock.getChildren().addAll(zuStammdaten, stammErklaerung);
         Button weg = new Button("Profil löschen");
         weg.getStyleClass().add("knopf-loeschen");
         weg.setOnAction(e -> {
@@ -135,7 +143,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         VBox links = new VBox(14, Formularbausteine.abschnittskopf("Dein Profil"), bildBlock,
                 new VBox(4, Formularbausteine.beschriftung("Dein Name"), name),
                 new VBox(4, Formularbausteine.beschriftung("Profilfarbe"), farbe),
-                new VBox(2, zuStammdaten, stammErklaerung), knoepfe);
+                linkBlock, knoepfe);
         links.setPrefWidth(380);
         links.setMinWidth(380);
         VBox rechts = new VBox(14, Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten);

@@ -59,6 +59,8 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
     private final ListView<NotizZeile> liste = new ListView<>();
     private final TextField titel = new TextField();
     private final ComboBox<ModulZeile> notizModul = new ComboBox<>();
+    private final ComboBox<ModulZeile> notizFilter = new ComboBox<>();
+    private final Long startModulId;
     private final TextArea text = new TextArea();
     private Formularbausteine.GrundKnopf notizSpeichern;
     private Long notizId;
@@ -68,6 +70,12 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
     private boolean laedt;
 
     NotizenAnsicht(ProduktivService dienst, Long profilId, List<ModulZeile> module, Map<Long, String> namen) {
+        this(dienst, profilId, module, namen, null);
+    }
+
+    /** Mit {@code startModulId} (aus „Notizen (n) ›“ im Modul-Panel) startet die Notizenliste gefiltert auf dieses Modul. */
+    NotizenAnsicht(ProduktivService dienst, Long profilId, List<ModulZeile> module, Map<Long, String> namen, Long startModulId) {
+        this.startModulId = startModulId;
         this.dienst = dienst;
         this.profilId = profilId;
         this.module = module;
@@ -81,6 +89,9 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         kopf.setPadding(new Insets(0, 0, 10, 0));
         setTop(kopf);
         setCenter(todo);
+        if (startModulId != null) {
+            reiter.waehlen(1); // aus dem Modul-Panel: gleich die Notizen zeigen
+        }
     }
 
     private void modulAuswahl(ComboBox<ModulZeile> box) {
@@ -398,7 +409,13 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                         importieren(dateien);
                     }
                 }, this::importieren).breit();
-        VBox links = new VBox(8, suche, liste, new HBox(8, neu, export, alle), ziehen);
+        modulAuswahl(notizFilter);
+        notizFilter.getItems().add(0, null);
+        notizFilter.setMaxWidth(Double.MAX_VALUE);
+        Formularbausteine.platzhalterAuswahl(notizFilter, "Alle Module");
+        notizFilter.setValue(modul(startModulId));
+        notizFilter.valueProperty().addListener((o, a, n) -> notizenLaden());
+        VBox links = new VBox(8, suche, notizFilter, liste, new HBox(8, neu, export, alle), ziehen);
         VBox.setVgrow(liste, Priority.ALWAYS);
         links.setPrefWidth(360);
         links.setMinWidth(360);
@@ -492,19 +509,21 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
     }
 
     private void notizenLaden() {
-        List<NotizZeile> zeilen = dienst.notizen(profilId, suche.getText());
+        ModulZeile filter = notizFilter.getValue();
+        List<NotizZeile> zeilen = dienst.notizen(profilId, suche.getText(), filter == null ? null : filter.id());
         laedt = true;
         liste.setItems(FXCollections.observableArrayList(zeilen));
         zeilen.stream().filter(n -> Objects.equals(n.id(), notizId)).findFirst().ifPresent(n -> liste.getSelectionModel().select(n));
         laedt = false;
-        liste.setPlaceholder(new Label(suche.getText() == null || suche.getText().isBlank() ? ProduktivText.NOTIZ_LEER : ProduktivText.NOTIZ_SUCHE_LEER));
+        boolean ohneSuche = suche.getText() == null || suche.getText().isBlank();
+        liste.setPlaceholder(new Label(!ohneSuche ? ProduktivText.NOTIZ_SUCHE_LEER : filter != null ? ProduktivText.NOTIZ_MODUL_LEER : ProduktivText.NOTIZ_LEER));
     }
 
     private void notizZeigen(NotizZeile n) {
         notizId = n == null ? null : n.id();
         titel.setText(n == null ? "" : n.titel());
         text.setText(n == null ? "" : n.text());
-        notizModul.setValue(n == null ? null : modul(n.modulId()));
+        notizModul.setValue(n == null ? notizFilter.getValue() : modul(n.modulId())); // eine neue Notiz bekommt das gefilterte Modul
         notizGeaendert.setText(n == null || n.geaendert() == null ? "Neue Notiz" : "Zuletzt geändert am " + NOTIZ_ZEIT.format(n.geaendert()));
         notizAusgang = notizStand();
         notizSpeichern.setFehler(titel.getText().isBlank() ? ProduktivText.NOTIZ_TITEL_FEHLT : null);

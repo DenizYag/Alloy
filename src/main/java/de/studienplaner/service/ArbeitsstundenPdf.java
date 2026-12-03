@@ -346,57 +346,71 @@ public final class ArbeitsstundenPdf {
         // ----- Text -----
 
         private float breite(String t, PDFont f, float groesse) throws IOException {
-            return f.getStringWidth(rein(t)) / 1000f * groesse;
+            return breiteText(t, f, groesse);
         }
 
-        /** Nur Zeichen, die Helvetica (WinAnsi) kennt; alles andere wird "?", Steuerzeichen werden Leerzeichen. */
         private String rein(String t) {
-            StringBuilder b = new StringBuilder();
-            for (int i = 0; i < t.length(); ) {
-                int cp = t.codePointAt(i);
-                i += Character.charCount(cp);
-                if (cp < 32) {
-                    b.append(' ');
-                    continue;
-                }
-                String zeichen = new String(Character.toChars(cp));
-                try {
-                    normal.encode(zeichen);
-                    b.append(zeichen);
-                } catch (IOException | IllegalArgumentException e) {
-                    b.append('?');
-                }
-            }
-            return b.toString();
+            return reinText(t, normal);
         }
 
-        /** Bricht an Leerzeichen um; ein zu langes Wort wird zeichenweise getrennt. Mindestens eine Zeile. */
         private List<String> umbrechen(String t, float breite, PDFont f, float groesse) throws IOException {
-            List<String> zeilen = new ArrayList<>();
-            StringBuilder aktuell = new StringBuilder();
-            for (String wort : rein(t).strip().split("\\s+")) {
-                String versuch = aktuell.length() == 0 ? wort : aktuell + " " + wort;
-                if (breite(versuch, f, groesse) <= breite) {
-                    aktuell = new StringBuilder(versuch);
-                    continue;
-                }
-                if (aktuell.length() > 0) {
-                    zeilen.add(aktuell.toString());
-                    aktuell = new StringBuilder();
-                }
-                String rest = wort;
-                while (breite(rest, f, groesse) > breite && rest.length() > 1) {
-                    int n = rest.length() - 1;
-                    while (n > 1 && breite(rest.substring(0, n), f, groesse) > breite) {
-                        n--;
-                    }
-                    zeilen.add(rest.substring(0, n));
-                    rest = rest.substring(n);
-                }
-                aktuell = new StringBuilder(rest);
-            }
-            zeilen.add(aktuell.toString());
-            return zeilen;
+            return umbrechenText(t, breite, f, groesse);
         }
+    }
+
+    // ---------- Text (Runde 15: auch für den Lebenslauf, LebenslaufPdf) ----------
+
+    static float breiteText(String t, PDFont f, float groesse) throws IOException {
+        return f.getStringWidth(reinText(t, f)) / 1000f * groesse;
+    }
+
+    /** Nur Zeichen, die Helvetica (WinAnsi) kennt; alles andere wird "?", Steuerzeichen werden Leerzeichen. */
+    static String reinText(String t, PDFont f) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < t.length(); ) {
+            int cp = t.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp < 32) {
+                b.append(' ');
+                continue;
+            }
+            String zeichen = new String(Character.toChars(cp));
+            try {
+                f.encode(zeichen);
+                b.append(zeichen);
+            } catch (IOException | IllegalArgumentException e) {
+                b.append('?');
+            }
+        }
+        return b.toString();
+    }
+
+    /** Bricht an Leerzeichen um; ein zu langes Wort wird zeichenweise getrennt. Mindestens eine Zeile. */
+    static List<String> umbrechenText(String t, float breite, PDFont f, float groesse) throws IOException {
+        List<String> zeilen = new ArrayList<>();
+        StringBuilder aktuell = new StringBuilder();
+        for (String wort : reinText(t, f).strip().split("\\s+")) {
+            String versuch = aktuell.length() == 0 ? wort : aktuell + " " + wort;
+            if (breiteText(versuch, f, groesse) <= breite) {
+                aktuell = new StringBuilder(versuch);
+                continue;
+            }
+            if (aktuell.length() > 0) {
+                zeilen.add(aktuell.toString());
+                aktuell = new StringBuilder();
+            }
+            String rest = wort;
+            while (breiteText(rest, f, groesse) > breite && rest.length() > 1) {
+                int n = rest.length() - 1;
+                while (n > 1 && breiteText(rest.substring(0, n), f, groesse) > breite) {
+                    n--;
+                }
+                zeilen.add(rest.substring(0, n));
+                rest = rest.substring(n);
+            }
+            aktuell = new StringBuilder(rest);
+        }
+        zeilen.add(aktuell.toString());
+        return zeilen;
     }
 }

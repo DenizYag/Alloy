@@ -22,7 +22,7 @@ import java.util.function.Function;
  */
 public final class Erfolge {
 
-    public enum Bereich { STUDIUM, LERNEN, ARBEIT, FINANZEN, LIFESTYLE }
+    public enum Bereich { STUDIUM, LERNEN, ARBEIT, FINANZEN, LIFESTYLE, PERSOENLICH }
 
     /** Die Stufe und ihre Punkte (XP) für das Account-Level. */
     public enum Stufe {
@@ -42,7 +42,10 @@ public final class Erfolge {
         LERN_WOCHEN(Bereich.LERNEN), ABGEHAKT(Bereich.LERNEN),
         EINSAETZE(Bereich.ARBEIT), ARBEIT_MINUTEN(Bereich.ARBEIT), ARBEIT_MONATE(Bereich.ARBEIT),
         BUCHUNGEN(Bereich.FINANZEN), BUDGET_MONATE(Bereich.FINANZEN), PLUS_MONATE(Bereich.FINANZEN),
-        TRAININGSTAGE(Bereich.LIFESTYLE), LAUF_KM(Bereich.LIFESTYLE), GUTE_NAECHTE(Bereich.LIFESTYLE), WIEGEN(Bereich.LIFESTYLE);
+        TRAININGSTAGE(Bereich.LIFESTYLE), LAUF_KM(Bereich.LIFESTYLE), GUTE_NAECHTE(Bereich.LIFESTYLE), WIEGEN(Bereich.LIFESTYLE),
+        // Runde 15: Gewohnheiten, Ziele, Reflexion, Erste Schritte
+        HAKEN_TAGE(Bereich.PERSOENLICH), GEWOHNHEIT_SERIE(Bereich.PERSOENLICH), ZIELE_ERREICHT(Bereich.PERSOENLICH),
+        REFLEXION_TAGE(Bereich.PERSOENLICH), ERSTE_SCHRITTE(Bereich.PERSOENLICH);
 
         public final Bereich bereich;
 
@@ -83,7 +86,13 @@ public final class Erfolge {
         // Lifestyle
         ERSTES_TRAINING(Groesse.TRAININGSTAGE, 1, Stufe.BRONZE), TRAINING_50(Groesse.TRAININGSTAGE, 50, Stufe.SILBER),
         TRAINING_200(Groesse.TRAININGSTAGE, 200, Stufe.GOLD), LAUF_100(Groesse.LAUF_KM, 100, Stufe.SILBER),
-        LAUF_1000(Groesse.LAUF_KM, 1000, Stufe.DIAMANT), SCHLAF_30(Groesse.GUTE_NAECHTE, 30, Stufe.SILBER), WIEGEN_10(Groesse.WIEGEN, 10, Stufe.BRONZE);
+        LAUF_1000(Groesse.LAUF_KM, 1000, Stufe.DIAMANT), SCHLAF_30(Groesse.GUTE_NAECHTE, 30, Stufe.SILBER), WIEGEN_10(Groesse.WIEGEN, 10, Stufe.BRONZE),
+        // Persönlich (Gewohnheiten, Ziele, Reflexion, Erste Schritte)
+        HAKEN_10(Groesse.HAKEN_TAGE, 10, Stufe.BRONZE), HAKEN_50(Groesse.HAKEN_TAGE, 50, Stufe.SILBER), HAKEN_200(Groesse.HAKEN_TAGE, 200, Stufe.GOLD),
+        GEWOHNHEIT_7(Groesse.GEWOHNHEIT_SERIE, 7, Stufe.SILBER), GEWOHNHEIT_30(Groesse.GEWOHNHEIT_SERIE, 30, Stufe.GOLD),
+        ERSTES_ZIEL(Groesse.ZIELE_ERREICHT, 1, Stufe.BRONZE), ZIELE_5(Groesse.ZIELE_ERREICHT, 5, Stufe.SILBER),
+        REFLEXION_7(Groesse.REFLEXION_TAGE, 7, Stufe.BRONZE), REFLEXION_30(Groesse.REFLEXION_TAGE, 30, Stufe.SILBER),
+        ERSTE_SCHRITTE(Groesse.ERSTE_SCHRITTE, 1, Stufe.SILBER);
 
         public final Groesse groesse;
         public final int ziel;

@@ -1,6 +1,7 @@
 package de.studienplaner.service;
 
 import de.studienplaner.model.Abschluss;
+import de.studienplaner.model.BewerbungStatus;
 import de.studienplaner.model.BuchungsGrund;
 import de.studienplaner.model.Gehaltsart;
 import de.studienplaner.model.KalenderArt;
@@ -58,6 +59,12 @@ public class BeispielProfil {
     private final de.studienplaner.repository.WunschPreisRepository wunschPreise;
     // Runde 11: erst bei Bedarf (nur anlegenMitFinanzen); viele Tests laden das Beispielprofil ohne LebenService
     private final org.springframework.beans.factory.ObjectProvider<LebenService> leben;
+    // Runde 15: ebenfalls erst bei Bedarf; fehlt ein Dienst, entfällt sein Bereich
+    private final org.springframework.beans.factory.ObjectProvider<KarriereService> karriere;
+    private final org.springframework.beans.factory.ObjectProvider<ZieleService> ziele;
+    private final org.springframework.beans.factory.ObjectProvider<KarteikartenService> karteikarten;
+    private final org.springframework.beans.factory.ObjectProvider<LernTimerService> lernTimer;
+    private final org.springframework.beans.factory.ObjectProvider<ProduktivService> produktiv;
 
     /** Runde 9: die zwei Konten des Beispielprofils mit erfundenen IBAN-Teilen (Umbuchungen zwischen ihnen zählen nirgends mit). */
     public static final String GIROKONTO = "Beispiel Girokonto";
@@ -72,8 +79,18 @@ public class BeispielProfil {
                           ModulRepository modulRepository, de.studienplaner.repository.FinanzEintragRepository finanzen,
                           de.studienplaner.repository.FinanzMerkerRepository merker, de.studienplaner.repository.WunschRepository wuensche,
                           de.studienplaner.repository.WunschPreisRepository wunschPreise,
-                          org.springframework.beans.factory.ObjectProvider<LebenService> leben) {
+                          org.springframework.beans.factory.ObjectProvider<LebenService> leben,
+                          org.springframework.beans.factory.ObjectProvider<KarriereService> karriere,
+                          org.springframework.beans.factory.ObjectProvider<ZieleService> ziele,
+                          org.springframework.beans.factory.ObjectProvider<KarteikartenService> karteikarten,
+                          org.springframework.beans.factory.ObjectProvider<LernTimerService> lernTimer,
+                          org.springframework.beans.factory.ObjectProvider<ProduktivService> produktiv) {
         this.leben = leben;
+        this.karriere = karriere;
+        this.ziele = ziele;
+        this.karteikarten = karteikarten;
+        this.lernTimer = lernTimer;
+        this.produktiv = produktiv;
         this.wuensche = wuensche;
         this.wunschPreise = wunschPreise;
         this.finanzen = finanzen;
@@ -124,7 +141,137 @@ public class BeispielProfil {
         lohnAbgleich();
         profilUndStammdaten();
         training();
+        runde15Daten();
         return e;
+    }
+
+    // ---------------------------------------------------------------- Runde 15: Karriere, Ziele, Lernen, Notizen, Sparziel
+
+    /** Nur diese Dienste kennt das Beispielprofil erst bei Bedarf; fehlt einer (kleine Tests), entfällt sein Bereich. */
+    private void runde15Daten() {
+        Long a = modulNummer("Beispielsysteme");
+        Long b = modulNummer("Beispieldatenbanken");
+        sparziel();
+        KarriereService k = karriere.getIfAvailable();
+        if (k != null) {
+            bewerbungen(k);
+        }
+        ZieleService z = ziele.getIfAvailable();
+        if (z != null) {
+            zieleUndGewohnheiten(z, a);
+        }
+        KarteikartenService karten = karteikarten.getIfAvailable();
+        if (karten != null) {
+            karteikarten(karten, a, b);
+        }
+        LernTimerService timer = lernTimer.getIfAvailable();
+        if (timer != null) {
+            lernzeiten(timer, a, b);
+        }
+        ProduktivService p = produktiv.getIfAvailable();
+        if (p != null) {
+            p.notizSpeichern(pid, null, BeispielProfilText.NOTIZEN[0][0], BeispielProfilText.NOTIZEN[0][1], a);
+            p.notizSpeichern(pid, null, BeispielProfilText.NOTIZEN[1][0], BeispielProfilText.NOTIZEN[1][1], b);
+            p.notizSpeichern(pid, null, BeispielProfilText.NOTIZEN[2][0], BeispielProfilText.NOTIZEN[2][1], null);
+        }
+    }
+
+    private Long modulNummer(String name) {
+        return modulService.alleModule(pid).stream().filter(m -> m.name().equals(name)).findFirst().orElseThrow().id();
+    }
+
+    /** Ein Sparplan mit Zielbetrag und Zieldatum; die Umbuchungen „Sparen“ ab heute zählen zum Fortschritt (der Beginn ist der Tag des Zieldatums). */
+    private void sparziel() {
+        LebenService l = leben.getObject();
+        Long plan = l.planSpeichern(pid, null, LebenService.SPARPLAN, BeispielProfilText.SPARZIEL, 2400.0, 600.0, 1.5, 150.0);
+        l.planZielDatumSetzen(plan, heute.plusMonths(9));
+        buchung(GIROKONTO, heute, "150.00", false, FinanzKategorien.SPAREN, "Sparziel Beispielreise");
+        buchung(GIROKONTO, heute, "100.00", false, FinanzKategorien.SPAREN, "Sparziel Beispielreise");
+    }
+
+    private void bewerbungen(KarriereService k) {
+        String s = BeispielProfilText.BEWERBUNG_NOTIZ;
+        // Merkliste: Frist in 2 Tagen („Nächster Schritt“), eine zweite später
+        k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_MERKLISTE, BeispielProfilText.STELLE_WERKSTUDENT, BewerbungStatus.MERKLISTE, null,
+                null, heute.plusDays(2), null, null, null, s));
+        k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_MERKLISTE_SPAETER, BeispielProfilText.STELLE_ASSISTENZ, BewerbungStatus.MERKLISTE,
+                null, null, heute.plusDays(25), null, null, null, null));
+        k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_BEWORBEN, BeispielProfilText.STELLE_PRAKTIKUM, BewerbungStatus.BEWORBEN, null,
+                heute.minusDays(9), null, null, null, null, null));
+        k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_GESPRAECH, BeispielProfilText.STELLE_WERKSTUDENT, BewerbungStatus.GESPRAECH, null,
+                heute.minusDays(16), null, heute.plusDays(6), LocalTime.of(14, 30), null, null));
+        k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_ZUSAGE, BeispielProfilText.STELLE_ASSISTENZ, BewerbungStatus.ZUSAGE, null,
+                heute.minusDays(40), null, null, null, null, null));
+        k.speichern(pid, new BewerbungZeile(null, BeispielProfilText.FIRMA_ABSAGE, BeispielProfilText.STELLE_PRAKTIKUM, BewerbungStatus.ABSAGE, null,
+                heute.minusDays(30), null, null, null, null, null));
+    }
+
+    private void zieleUndGewohnheiten(ZieleService z, Long modul) {
+        // Gewohnheiten: täglich (Serie läuft seit gestern, Lücken davor), Mo/Mi/Fr, sonntags; je rund zehn Wochen mit Lücken
+        Set<DayOfWeek> alle = Set.of(DayOfWeek.values());
+        Set<DayOfWeek> sport = Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY);
+        Set<DayOfWeek> plan = Set.of(DayOfWeek.SUNDAY);
+        List<Set<DayOfWeek>> tage = List.of(alle, sport, plan);
+        for (int g = 0; g < 3; g++) {
+            Long id = z.gewohnheitSpeichern(pid, null, BeispielProfilText.GEWOHNHEITEN[g], tage.get(g));
+            for (int zurueck = 70; zurueck >= 1; zurueck--) { // heute bleibt offen
+                LocalDate tag = heute.minusDays(zurueck);
+                boolean luecke = zurueck > 9 && (zurueck * (g + 3)) % 5 < 2; // die letzten Tage lückenlos: eine laufende Serie
+                if (tage.get(g).contains(tag.getDayOfWeek()) && !luecke) {
+                    z.abhaken(id, tag, true);
+                }
+            }
+        }
+        // Ziele: eines mit Modul und Teilschritten, eines ohne Modul, eines von Hand erreicht
+        Long ziel1 = z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_MODUL, heute.plusDays(45), modul, false);
+        schritte(z, ziel1, BeispielProfilText.ZIEL_MODUL_SCHRITTE, 2);
+        Long ziel2 = z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_PRAKTIKUM, heute.plusDays(90), null, false);
+        schritte(z, ziel2, BeispielProfilText.ZIEL_PRAKTIKUM_SCHRITTE, 2);
+        z.zielSpeichern(pid, null, BeispielProfilText.ZIEL_ERLEDIGT, heute.minusDays(20), null, true);
+        // Tagesreflexionen der letzten drei Wochen (jeder dritte Tag fehlt)
+        int[] stimmung = {3, 4, 4, 2, 3, 5, 4, 3, 4, 2, 3, 4, 5, 4};
+        int n = 0;
+        for (int zurueck = 21; zurueck >= 1; zurueck--) {
+            if (zurueck % 3 != 0) {
+                z.reflexionSpeichern(pid, null, heute.minusDays(zurueck), stimmung[n % stimmung.length],
+                        BeispielProfilText.REFLEXION_GUT[n % BeispielProfilText.REFLEXION_GUT.length],
+                        BeispielProfilText.REFLEXION_MORGEN[n % BeispielProfilText.REFLEXION_MORGEN.length]);
+                n++;
+            }
+        }
+    }
+
+    private void schritte(ZieleService z, Long ziel, String[] texte, int erledigt) {
+        for (int i = 0; i < texte.length; i++) {
+            Long id = z.schrittHinzufuegen(ziel, texte[i]);
+            if (i < erledigt) {
+                z.schrittAbhaken(id, true);
+            }
+        }
+    }
+
+    /** Karteikarten für zwei Module: verschiedene Leitner-Fächer (je Karte mehr richtige Antworten), die letzten je Modul heute fällig. */
+    private void karteikarten(KarteikartenService k, Long a, Long b) {
+        String[][][] karten = {BeispielProfilText.KARTEN_SYSTEME, BeispielProfilText.KARTEN_DATENBANKEN};
+        Long[] module = {a, b};
+        for (int m = 0; m < 2; m++) {
+            String[][] inhalt = karten[m];
+            for (int i = 0; i < inhalt.length; i++) {
+                Long id = k.speichern(pid, null, module[m], inhalt[i][0], inhalt[i][1]);
+                for (int richtig = 0; richtig < inhalt.length - 1 - i; richtig++) {
+                    k.antworten(id, true);
+                }
+            }
+        }
+    }
+
+    /** Lernzeit der letzten Wochen: abgehakte Lerneinheiten abends, damit die Auswertung im Reiter „Lernzeit“ etwas zeigt. */
+    private void lernzeiten(LernTimerService t, Long a, Long b) {
+        int[] zurueck = {3, 5, 6, 8, 10, 12, 15, 17};
+        int[] minuten = {60, 45, 90, 60, 75, 45, 60, 90};
+        for (int i = 0; i < zurueck.length; i++) {
+            t.lernzeitEintragen(pid, i % 2 == 0 ? a : b, heute.minusDays(zurueck[i]).atTime(22, 0), minuten[i]);
+        }
     }
 
     /** Legt das Beispielprofil an (ein vorhandenes wird vorher gelöscht). */
@@ -407,7 +554,9 @@ public class BeispielProfil {
         buchung(GIROKONTO, vormonat.atDay(20), "150.00", false, FinanzKategorien.UMBUCHUNG, "Übertrag Beispiel Sparkonto");
         buchung(SPARKONTO, vormonat.atDay(20), "150.00", true, FinanzKategorien.UMBUCHUNG, "Übertrag Beispiel Sparkonto");
         java.time.YearMonth start = java.time.YearMonth.from(heute).minusMonths(3);
-        abo(start.atDay(15), "13.99", "Beispielstream Abo", null);
+        Long stream = abo(start.atDay(15), "13.99", "Beispielstream Abo", null);
+        // Runde 15 (12): das Abo ist ein Vertrag (12 Monate, 1 Monat Frist), kündbar in drei Wochen: ⚠ in der Liste „Verträge“
+        leben.vertragSetzen(stream, heute.plusDays(21).minusMonths(11), 12, 1, 1);
         abo(start.atDay(16), "10.99", "Beispielmusik Abo", java.time.YearMonth.from(heute).plusMonths(1).atDay(1)); // gekündigt
         leben.budgetsSetzen(pid, java.util.Map.of("Essen", new BigDecimal("200.00"), "Mobilität", new BigDecimal("50.00"), ABOS,
                 new BigDecimal("30.00")));
@@ -424,11 +573,11 @@ public class BeispielProfil {
     /** Runde 15: die Kategorie der Abos (eine eigene, keine Standard-Kategorie). */
     public static final String ABOS = "Abos";
 
-    private void abo(LocalDate ab, String betrag, String text, LocalDate laeuftBis) {
+    private Long abo(LocalDate ab, String betrag, String text, LocalDate laeuftBis) {
         de.studienplaner.model.FinanzEintrag f = buchung(GIROKONTO, ab, betrag, false, ABOS, text);
         f.setMonatlich(true);
         f.setMonatlichBis(laeuftBis);
-        finanzen.save(f);
+        return finanzen.save(f).getId();
     }
 
     private Long jobNummer(String name) {

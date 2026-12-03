@@ -181,7 +181,7 @@ class Nachbesserung7DatumTest {
     @Test
     void a_zellenEditorUndFormularFelderUebernehmenDenKlick() throws Exception {
         fx(() -> {
-            LocalDate heute = LocalDate.of(2026, 11, 13);
+            LocalDate heute = LocalDate.now().withDayOfMonth(13); // das leere Feld öffnet im aktuellen Monat
             DatePicker zelle = ZellBearbeitung.datumFeld(null);
             DatePicker formular = new DatePicker();
             KalenderFormular.datumFeldEinrichten(formular);

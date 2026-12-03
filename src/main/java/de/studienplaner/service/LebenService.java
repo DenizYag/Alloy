@@ -499,6 +499,37 @@ public class LebenService {
         plaene.deleteById(id);
     }
 
+    /** Runde 15 (13): das Zieldatum eines Sparplans (leer = keins). */
+    @Transactional(readOnly = true)
+    public Optional<LocalDate> planZielDatum(Long id) {
+        return id == null ? Optional.empty() : plaene.findById(id).map(de.studienplaner.model.FinanzPlan::getZielDatum);
+    }
+
+    /** Runde 15 (13): setzt das Zieldatum (null entfernt es); ab dem ersten Setzen zählen Umbuchungen „Sparen“ zum Fortschritt. */
+    public void planZielDatumSetzen(Long id, LocalDate datum) {
+        de.studienplaner.model.FinanzPlan p = plaene.findById(id).orElseThrow(LebenService::fehlt);
+        p.setZielDatum(datum, heute());
+        plaene.save(p);
+    }
+
+    /**
+     * Runde 15 (13): Fortschritt eines Sparziels (Zielbetrag und Datum nötig, sonst leer): Startbetrag plus Umbuchungen „Sparen“ seit dem Beginn
+     * (Ausgaben zählen plus, Einnahmen minus). Hinweis: Hat ein Profil mehrere Sparziele, zählen dieselben Umbuchungen für jedes.
+     */
+    @Transactional(readOnly = true)
+    public Optional<SparzielRechnung.Stand> sparziel(Long profilId, Long planId) {
+        de.studienplaner.model.FinanzPlan p = plaene.findById(planId).orElse(null);
+        if (p == null || !SPARPLAN.equals(p.getArt()) || p.getBetrag() == null || p.getZielDatum() == null) {
+            return Optional.empty();
+        }
+        LocalDate ab = p.getZielBeginn() == null ? p.getZielDatum() : p.getZielBeginn();
+        double gespart = finanzen.findByStudiengangId(profilId).stream()
+                .filter(f -> FinanzKategorien.SPAREN.equalsIgnoreCase(f.getRubrik()) && f.getDatum() != null && !f.getDatum().isBefore(ab))
+                .mapToDouble(f -> (f.isEinnahme() ? -1 : 1) * f.getBetrag().doubleValue()).sum();
+        return Optional.of(SparzielRechnung.stand(p.getBetrag().doubleValue(), p.getStartkapital() == null ? 0 : p.getStartkapital().doubleValue(), gespart,
+                p.getMonatlich() == null ? 0 : p.getMonatlich().doubleValue(), p.getZielDatum(), heute()));
+    }
+
     /** Der Zusatzbetrag, den der Nutzer monatlich in die Kredite stecken will (0 = keiner). */
     @Transactional(readOnly = true)
     public double kreditExtra(Long profilId) {
@@ -1241,6 +1272,41 @@ public class LebenService {
             gelerntenJobSetzen(f, gelernteJobs(profilId));
         }
         return finanzen.save(f).getId();
+    }
+
+    // ---------- Runde 15 (12): Verträge
+
+    /** Alle Verträge des Profils (monatliche Buchungen mit Laufzeit); Name wie „Wer“. */
+    @Transactional(readOnly = true)
+    public List<VertragsFrist.Vertrag> vertraege(Long profilId) {
+        return finanzen.findByStudiengangId(profilId).stream().filter(f -> f.isMonatlich() && f.getVertragLaufzeit() != null)
+                .map(LebenService::vertrag).toList();
+    }
+
+    /** Der Vertrag einer Buchung (leer = keiner). */
+    @Transactional(readOnly = true)
+    public java.util.Optional<VertragsFrist.Vertrag> vertragVon(Long id) {
+        return finanzen.findById(id).filter(f -> f.isMonatlich() && f.getVertragLaufzeit() != null).map(LebenService::vertrag);
+    }
+
+    private static VertragsFrist.Vertrag vertrag(FinanzEintrag f) {
+        String text = f.getNotiz() != null && !f.getNotiz().isBlank() ? f.getNotiz() : f.getRubrik();
+        return new VertragsFrist.Vertrag(f.getId(), FinanzMuster.wer(text), f.getVertragBeginn() != null ? f.getVertragBeginn() : f.getDatum(),
+                f.getVertragLaufzeit(), f.getVertragFrist() == null ? 0 : f.getVertragFrist(),
+                f.getVertragVerlaengerung() == null ? 1 : f.getVertragVerlaengerung(), f.getMonatlichBis());
+    }
+
+    /** Macht eine monatliche Buchung zum Vertrag; {@code laufzeit} null entfernt ihn. Unmögliche Werte werfen (nichts gespeichert). */
+    public void vertragSetzen(Long id, LocalDate beginn, Integer laufzeit, Integer frist, Integer verlaengerung) {
+        FinanzEintrag f = finanzen.findById(id).orElseThrow(LebenService::fehlt);
+        if (laufzeit != null) {
+            if (!f.isMonatlich()) {
+                throw new IllegalArgumentException("Nur monatliche Einträge können ein Vertrag sein.");
+            }
+            VertragsFrist.pruefen(laufzeit, frist == null ? 0 : frist, verlaengerung == null ? 1 : verlaengerung);
+        }
+        f.setVertrag(beginn, laufzeit, frist == null ? 0 : frist, verlaengerung == null ? 1 : verlaengerung);
+        finanzen.save(f);
     }
 
     /** Die Buchungen eines Kontos (null = alle Konten). */

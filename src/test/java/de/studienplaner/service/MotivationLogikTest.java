@@ -155,13 +155,37 @@ class MotivationLogikTest {
         Map<Erfolge.Stufe, Long> jeStufe = java.util.Arrays.stream(Erfolge.Erfolg.values())
                 .collect(java.util.stream.Collectors.groupingBy(e -> e.stufe, java.util.stream.Collectors.counting()));
         assertThat(jeStufe).containsKeys(Erfolge.Stufe.values());
-        assertThat(java.util.Arrays.stream(Erfolge.Erfolg.values()).map(e -> e.groesse.bereich).distinct()).hasSize(5);
+        assertThat(java.util.Arrays.stream(Erfolge.Erfolg.values()).map(e -> e.groesse.bereich).distinct()).hasSize(Erfolge.Bereich.values().length);
         assertThat(java.util.Arrays.stream(Erfolge.Erfolg.values()).filter(e -> e.wiederholbar)).isNotEmpty();
         for (Erfolge.Erfolg e : Erfolge.Erfolg.values()) {
             assertThat(MotivationText.erfolgTitel(e)).as(e.name()).isNotBlank().doesNotContain("…");
             int fehlend = e.groesse.name().endsWith("MINUTEN") ? 120 : 2; // Zeiten in Minuten, Text in Stunden
             assertThat(MotivationText.noch(e.groesse, fehlend)).as(e.name()).startsWith("noch 2");
         }
+    }
+
+    @Test
+    void persoenlicheErfolgeUndXpFuerGewohnheitenZieleUndErsteSchritte() {
+        var k = new Erfolge.Kennzahlen(java.util.EnumSet.of(Erfolge.Bereich.PERSOENLICH), Map.of(Erfolge.Groesse.HAKEN_TAGE, 12,
+                Erfolge.Groesse.GEWOHNHEIT_SERIE, 7, Erfolge.Groesse.ZIELE_ERREICHT, 1, Erfolge.Groesse.ERSTE_SCHRITTE, 1), 0);
+        var liste = Erfolge.auswerten(k, Map.of(), HEUTE);
+        assertThat(liste).hasSize(10).allMatch(a -> a.erfolg().groesse.bereich == Erfolge.Bereich.PERSOENLICH);
+        assertThat(abzeichen(liste, Erfolge.Erfolg.HAKEN_10).erreicht()).isTrue();
+        assertThat(abzeichen(liste, Erfolge.Erfolg.HAKEN_50).rest()).isEqualTo("noch 38 Tage mit Haken");
+        assertThat(abzeichen(liste, Erfolge.Erfolg.GEWOHNHEIT_7).erreicht()).isTrue();
+        assertThat(abzeichen(liste, Erfolge.Erfolg.ERSTES_ZIEL).erreicht()).isTrue();
+        assertThat(abzeichen(liste, Erfolge.Erfolg.REFLEXION_7).erreicht()).isFalse();
+        assertThat(abzeichen(liste, Erfolge.Erfolg.ERSTE_SCHRITTE).erreicht()).isTrue();
+        // Bronze 50 + Silber 120 + Bronze 50 + Silber 120
+        assertThat(AccountLevel.xp(liste, 0)).isEqualTo(340);
+    }
+
+    @Test
+    void bewerbungsfristIstNaechsterSchrittNachKlausurVorVertrag() {
+        var frist = NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(0, null, -1, 1, 1, null, "Acme", 2));
+        assertThat(frist.text()).isEqualTo(KarriereText.fristBald("Acme", 2));
+        assertThat(frist.ziel()).isEqualTo(Navigationsziel.BEWERBUNGEN);
+        assertThat(NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(1, null, -1, 0, 0, null, "Acme", 2)).ziel()).isEqualTo(Navigationsziel.LERNPLANER);
     }
 
     @Test

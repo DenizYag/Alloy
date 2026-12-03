@@ -76,6 +76,12 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private final SchalterZelle monatlich = new SchalterZelle("Monatlich wiederkehrend");
     /** P7: „Läuft bis“ (letzter Monat, optional), nur bei „Monatlich wiederkehrend“ sichtbar. */
     private final DatePicker laeuftBis = new DatePicker();
+    /** Runde 15 (12): eine monatliche Buchung als Vertrag (Beginn, Laufzeit, Frist, Verlängerung in Monaten). */
+    private final SchalterZelle vertrag = new SchalterZelle(de.studienplaner.service.VertragText.SCHALTER);
+    private final DatePicker vertragBeginn = new DatePicker();
+    private final TextField laufzeit = new TextField();
+    private final TextField frist = new TextField();
+    private final TextField verlaengerung = new TextField();
     private final ComboBox<String> konto = new ComboBox<>();
     /** Runde 15: „Job ›“ klappt die Job-Profile aus ({@link JobKategorieAuswahl}); nur mit sichtbarem Bereich Arbeit. */
     private final boolean mitJobs;
@@ -194,12 +200,62 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         VonBisFelder.datumsPaar(datum, laeuftBis, "Datum", "Läuft bis", monatlich::isSelected);
         VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), new HBox(4, ausgabe, einnahme), KalenderFormular.feld("Datum", datum),
                 KalenderFormular.feld("Betrag (€)", betrag), KalenderFormular.feld("Empfänger und Zweck", notiz),
-                KalenderFormular.feld("Kategorie", kategorie), monatlich, bisFeld, knoepfe, Formularbausteine.abschnittskopf("Zuletzt importierte Auszüge"),
+                KalenderFormular.feld("Kategorie", kategorie), monatlich, bisFeld, vertragFelder(), knoepfe, Formularbausteine.abschnittskopf("Zuletzt importierte Auszüge"),
                 auszuege);
         box.setPrefWidth(LebenBausteine.RECHTS_BREITE);
         box.setMinWidth(LebenBausteine.RECHTS_BREITE);
         pruefen();
         return box;
+    }
+
+    /** Runde 15 (12): Schalter „Vertrag mit Laufzeit“ (nur bei monatlich) und darunter die vier Felder (nur wenn an). */
+    private VBox vertragFelder() {
+        KalenderFormular.datumFeldEinrichten(vertragBeginn);
+        Formularbausteine.optional(vertragBeginn, "Leer: das Datum des Eintrags.");
+        for (TextField t : List.of(laufzeit, frist, verlaengerung)) {
+            t.setPrefColumnCount(3);
+            t.textProperty().addListener((o, a, n) -> pruefen());
+        }
+        javafx.scene.control.Tooltip.install(vertrag, TooltipFabrik.neu(de.studienplaner.service.VertragText.SCHALTER_HILFE));
+        vertrag.selectedProperty().addListener((o, a, n) -> pruefen());
+        monatlich.selectedProperty().addListener((o, a, n) -> pruefen());
+        HBox oben = new HBox(8, KalenderFormular.feld("Beginn", vertragBeginn), KalenderFormular.feld("Laufzeit (Monate)", laufzeit));
+        HBox unten = new HBox(8, KalenderFormular.feld("Kündigungsfrist (Monate)", frist), KalenderFormular.feld("Verlängerung (Monate)",
+                verlaengerung));
+        VBox felder = new VBox(8, oben, unten);
+        felder.visibleProperty().bind(monatlich.selectedProperty().and(vertrag.selectedProperty()));
+        felder.managedProperty().bind(felder.visibleProperty());
+        VBox box = new VBox(8, vertrag, felder);
+        box.visibleProperty().bind(monatlich.selectedProperty());
+        box.managedProperty().bind(monatlich.selectedProperty());
+        return box;
+    }
+
+    private boolean mitVertrag() {
+        return monatlich.isSelected() && vertrag.isSelected();
+    }
+
+    /** Eine ganze Zahl aus dem Feld; leer = {@code leer}, unlesbar = −1 (die Prüfung lehnt das ab). */
+    private static int zahl(TextField t, int leer) {
+        String text = t.getText() == null ? "" : t.getText().strip();
+        try {
+            return text.isEmpty() ? leer : Integer.parseInt(text);
+        } catch (NumberFormatException keineZahl) {
+            return -1;
+        }
+    }
+
+    /** Fehler der Vertragsfelder (null = in Ordnung); die Regel steht in {@link de.studienplaner.service.VertragsFrist#pruefen}. */
+    private String vertragFehler() {
+        if (!mitVertrag()) {
+            return null;
+        }
+        try {
+            de.studienplaner.service.VertragsFrist.pruefen(zahl(laufzeit, 0), zahl(frist, 0), zahl(verlaengerung, 1));
+            return null;
+        } catch (IllegalArgumentException falsch) {
+            return falsch.getMessage();
+        }
     }
 
     /** Lohn und Gehalt: nur mit Arbeit und mindestens einem Job-Profil. */
@@ -551,6 +607,9 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
                 : w.stripTrailingZeros().scale() > 2 ? "Beträge haben höchstens zwei Nachkommastellen."
                 : JobKategorieAuswahl.zeigtProfile(kategorieEingabe(), mitJobs) ? LohnBudgetText.JOB_PROFIL_WAEHLEN : null;
         FehlerZelle.setzen(betrag, betrag.getText() == null || betrag.getText().isBlank() || fehler == null ? null : fehler);
+        if (fehler == null) {
+            fehler = vertragFehler();
+        }
         speichern.setFehler(fehler);
     }
 
@@ -565,6 +624,11 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         try {
             id = dienst.buchungSpeichern(profilId, bearbeitet, datum.getValue(), wert(), einnahme.isSelected(), kategorieText(), notiz.getText(),
                     monatlich.isSelected(), kontoGewaehlt(), VonBisFelder.datum(laeuftBis));
+            if (mitVertrag()) {
+                dienst.vertragSetzen(id, VonBisFelder.datum(vertragBeginn), zahl(laufzeit, 0), zahl(frist, 0), zahl(verlaengerung, 1));
+            } else {
+                dienst.vertragSetzen(id, null, null, null, null);
+            }
             // Runde 15: Job-Profil aus „Job ›“, nur wenn sich die Wahl geändert hat (sonst bleibt ein gelerntes); nur Lohn kann eins haben
             String eingabe = kategorieEingabe();
             Long gewaehlt = formJob != null && eingabe != null && eingabe.strip().equals(formJob.name()) && einnahme.isSelected()
@@ -597,6 +661,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         kategorie.getEditor().clear();
         monatlich.setSelected(false);
         KalenderFormular.datumSetzen(laeuftBis, null);
+        vertragLaden(null);
         geladenerJob = null;
         formJob = null;
         ausgabe.setSelected(true);
@@ -621,9 +686,18 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             notiz.setText(echt.notiz() == null ? "" : echt.notiz());
             monatlich.setSelected(echt.monatlich());
             KalenderFormular.datumSetzen(laeuftBis, echt.monatlichBis());
+            vertragLaden(dienst.vertragVon(echt.id()).orElse(null));
             (echt.einnahme() ? einnahme : ausgabe).setSelected(true);
             ausgang = stand();
         });
+    }
+
+    private void vertragLaden(de.studienplaner.service.VertragsFrist.Vertrag v) {
+        vertrag.setSelected(v != null);
+        KalenderFormular.datumSetzen(vertragBeginn, v == null ? null : v.beginn());
+        laufzeit.setText(v == null ? "" : String.valueOf(v.laufzeit()));
+        frist.setText(v == null ? "" : String.valueOf(v.frist()));
+        verlaengerung.setText(v == null ? "" : String.valueOf(v.verlaengerung()));
     }
 
     private void loeschen(Buchung b) {
@@ -641,7 +715,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private String stand() {
         String k = kategorie.getEditor().getText() == null ? "" : kategorie.getEditor().getText();
         return datum.getValue() + "|" + betrag.getText() + "|" + k + "|" + notiz.getText() + "|" + monatlich.isSelected() + "|" + einnahme.isSelected()
-                + "|" + (monatlich.isSelected() ? laeuftBis.getEditor().getText() : "");
+                + "|" + (monatlich.isSelected() ? laeuftBis.getEditor().getText() : "")
+                + "|" + (mitVertrag() ? vertragBeginn.getEditor().getText() + "|" + laufzeit.getText() + "|" + frist.getText() + "|" + verlaengerung.getText() : "");
     }
 
     boolean hatAenderungen() {

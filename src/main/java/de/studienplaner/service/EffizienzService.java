@@ -209,7 +209,10 @@ public class EffizienzService {
         List<KalenderTermin> termine = kalender.termineImZeitraum(profilId, heute.minusDays(1), heute.plusDays(3)).stream()
                 .filter(t -> t.art() == KalenderArt.ARBEIT ? arbeit : t.istKlausur() ? klausuren : fristen).toList();
         Set<String> gemeldet = Erinnerungen.lesen(einstellungen.datenLesen(profilId, Erinnerungen.MERKER).orElse(null));
-        List<Erinnerungen.Erinnerung> neu = Erinnerungen.faellige(termine, jetzt, gemeldet);
+        List<Erinnerungen.Erinnerung> neu = new ArrayList<>(Erinnerungen.faellige(termine, jetzt, gemeldet));
+        if (AppBereiche.sichtbar(Navigationsziel.FINANZEN)) { // Runde 15 (12): Kündigungsfristen in höchstens 30 Tagen
+            neu.addAll(VertragsFrist.erinnerungen(leben.vertraege(profilId), heute, gemeldet));
+        }
         if (!neu.isEmpty()) {
             einstellungen.datenSetzen(profilId, Erinnerungen.MERKER, Erinnerungen.merken(gemeldet, neu, heute, EinstellungService.DATEN_MAX));
         }

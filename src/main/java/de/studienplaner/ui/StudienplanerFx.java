@@ -388,10 +388,12 @@ public class StudienplanerFx extends Application {
         // Phase 2 (Gruppe A): nächster Schritt, Lern-Serie, neue Erfolge und Wochenrückblick aus einem Aufruf
         de.studienplaner.service.MotivationService.MenueDaten motivation = spring.getBean(de.studienplaner.service.MotivationService.class)
                 .menue(aktuellesProfil.getId());
-        layout.setCenter(new ProfilMenue(aktuellesProfil, erreichteCp, ziel -> () -> nav.geheZu(ziel),
+        ProfilMenue menue = new ProfilMenue(aktuellesProfil, erreichteCp, ziel -> () -> nav.geheZu(ziel),
                 zitat,
                 // Rechte Spalte: Info-Box "Heute" (zeigt heute; "Im Kalender öffnen" geht in die Tagesansicht) und unten die Box "Dieses Semester".
-                menueSeitenleiste(), menueMotivation(motivation)));
+                menueSeitenleiste(), menueMotivation(motivation));
+        menue.setErsteSchritte(spring.getBean(de.studienplaner.service.ErsteSchritte.class).zeilen(aktuellesProfil.getId()), ziel -> () -> nav.geheZu(ziel));
+        layout.setCenter(menue);
         motivationMelden(motivation, profilGeoeffnet);
     }
 
@@ -540,6 +542,11 @@ public class StudienplanerFx extends Application {
                 nav.geheZu(Navigationsziel.PLANER, PlanerEinstieg.fuerModul(klausurService.geplanterVersuchOhneTermin(aktuellesProfil.getId(), z.id()),
                         aktuellesProfil.getAktuellesSemester(), () -> nav.geheZu(Navigationsziel.MODULE), z.id()));
             });
+            if (AppBereiche.sichtbar(Navigationsziel.NOTIZEN)) { // Runde 15: Notizen je Modul
+                de.studienplaner.service.ProduktivService notizen = spring.getBean(de.studienplaner.service.ProduktivService.class);
+                ansicht.notizenOeffnerSetzen(modulId -> notizen.notizAnzahl(aktuellesProfil.getId(), modulId),
+                        z -> nav.geheZu(Navigationsziel.NOTIZEN, z.id()));
+            }
             zeigeUnterseite(ansicht, Navigationsziel.MODULE);
             if (kontext instanceof Long modulId) {
                 ansicht.versucheFuerModulOeffnen(modulId);
@@ -613,9 +620,20 @@ public class StudienplanerFx extends Application {
         nav.registrieren(Navigationsziel.LERNPLANER, this::zeigeLernplaner);
         nav.registrieren(Navigationsziel.SEMESTERPLANER, this::zeigeSemesterplaner);
         // Block G und H: Produktivität und Leben
-        nav.registrieren(Navigationsziel.NOTIZEN, () -> zeigeUnterseite(new NotizenAnsicht(spring.getBean(de.studienplaner.service.ProduktivService.class),
-                aktuellesProfil.getId(), modulService.alleModule(aktuellesProfil.getId()), modulService.anzeigeNamen(aktuellesProfil.getId())),
-                Navigationsziel.NOTIZEN));
+        nav.registrierenMitKontext(Navigationsziel.NOTIZEN, kontext -> {
+            Long startModul = kontext instanceof Long id ? id : null; // vom Link „Notizen (n) ›“ im Modul-Panel
+            zeigeUnterseite(new NotizenAnsicht(spring.getBean(de.studienplaner.service.ProduktivService.class),
+                    aktuellesProfil.getId(), modulService.alleModule(aktuellesProfil.getId()), modulService.anzeigeNamen(aktuellesProfil.getId()),
+                    startModul), Navigationsziel.NOTIZEN);
+        });
+        nav.registrieren(Navigationsziel.BEWERBUNGEN, () -> zeigeUnterseite(
+                new KarriereAnsicht(spring.getBean(de.studienplaner.service.KarriereService.class), aktuellesProfil.getId()), Navigationsziel.BEWERBUNGEN));
+        nav.registrieren(Navigationsziel.LEBENSLAUF, () -> zeigeUnterseite(
+                new KarriereAnsicht(spring.getBean(de.studienplaner.service.KarriereService.class), aktuellesProfil.getId()), Navigationsziel.LEBENSLAUF));
+        nav.registrieren(Navigationsziel.ZIELE, () -> zeigeUnterseite(new ZieleSeite(spring.getBean(de.studienplaner.service.ZieleService.class),
+                aktuellesProfil.getId(), modulService.alleModule(aktuellesProfil.getId()), () -> { }), Navigationsziel.ZIELE));
+        nav.registrieren(Navigationsziel.JAHRESRUECKBLICK, () -> zeigeUnterseite(new JahresrueckblickAnsicht(
+                spring.getBean(de.studienplaner.service.JahresrueckblickService.class), aktuellesProfil.getId()), Navigationsziel.JAHRESRUECKBLICK));
         nav.registrieren(Navigationsziel.LERN_TIMER, () -> zeigeUnterseite(new LernTimerSeite(timerSteuerung(), this::profilNummer), Navigationsziel.LERN_TIMER));
         // Lifestyle: eine Seite mit Reitern; jedes Thema öffnet sie beim passenden Reiter
         for (Navigationsziel ziel : java.util.List.of(Navigationsziel.LIFESTYLE, Navigationsziel.FITNESS, Navigationsziel.GEWICHT, Navigationsziel.KOERPER,
@@ -660,7 +678,8 @@ public class StudienplanerFx extends Application {
         });
         LernplanHeuteAnsicht heute = new LernplanHeuteAnsicht(spring.getBean(de.studienplaner.service.NachholenService.class), profilId,
                 kalenderService::heute, () -> layout.getScene().getWindow());
-        zeigeUnterseite(new LernplanSeite(ansicht, heute), Navigationsziel.LERNPLANER);
+        zeigeUnterseite(new LernplanSeite(ansicht, heute, spring.getBean(de.studienplaner.service.KarteikartenService.class), profilId,
+                modulService.alleModule(profilId)), Navigationsziel.LERNPLANER);
     }
 
     /** Ein gespeicherter Plan wird bearbeitet, sonst entsteht ein neuer; mit Entwurfsnummer geht es im gespeicherten Stand weiter. */
@@ -1249,6 +1268,7 @@ public class StudienplanerFx extends Application {
                 () -> zeigeOptionen(de.studienplaner.service.OptionenText.REITER_STAMMDATEN), profilAuswahl::profilLoeschenMitRueckfrage,
                 this::zeigeProfilauswahl, this::bereicheGeaendert,
                 spring.getBean(de.studienplaner.service.MotivationService.class).profil(aktuellesProfil.getId())); // Phase 2 (A2), Runde 15: mit Level
+        seite.setDeinJahr(() -> nav.geheZu(Navigationsziel.JAHRESRUECKBLICK));
         zeigeUnterseite(Formularbausteine.formularSeite(seite), Navigationsziel.PROFIL_BEARBEITEN);
     }
 

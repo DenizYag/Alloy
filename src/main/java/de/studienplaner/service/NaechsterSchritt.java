@@ -10,7 +10,19 @@ public final class NaechsterSchritt {
     public static final int KLAUSUR_TAGE = 7;
 
     /** @param klausurModul Modul der nächsten Klausur ohne Lernplan (null = keine), {@code klausurInTagen} ab heute */
-    public record Lage(int ueberfaellig, String klausurModul, int klausurInTagen, int einsaetzeOhneStatus, int lohnOffen) { }
+    /** Runde 15 (12): {@code vertrag} = der Vertrag mit der nächsten Kündigungsfrist in höchstens 30 Tagen (null = keiner). */
+    /** {@code frist} = die Bewerbung mit einer Frist in höchstens 3 Tagen (null = keine), {@code fristInTagen} ab heute. */
+    public record Lage(int ueberfaellig, String klausurModul, int klausurInTagen, int einsaetzeOhneStatus, int lohnOffen,
+                       VertragsFrist.Stand vertrag, String fristFirma, int fristInTagen) {
+        public Lage(int ueberfaellig, String klausurModul, int klausurInTagen, int einsaetzeOhneStatus, int lohnOffen,
+                    VertragsFrist.Stand vertrag) {
+            this(ueberfaellig, klausurModul, klausurInTagen, einsaetzeOhneStatus, lohnOffen, vertrag, null, -1);
+        }
+
+        public Lage(int ueberfaellig, String klausurModul, int klausurInTagen, int einsaetzeOhneStatus, int lohnOffen) {
+            this(ueberfaellig, klausurModul, klausurInTagen, einsaetzeOhneStatus, lohnOffen, null);
+        }
+    }
 
     /** @param ziel wohin ein Klick führt; null = nichts zu tun */
     public record Schritt(String text, Navigationsziel ziel) { }
@@ -24,6 +36,13 @@ public final class NaechsterSchritt {
         }
         if (l.klausurModul() != null && l.klausurInTagen() >= 0 && l.klausurInTagen() <= KLAUSUR_TAGE) {
             return new Schritt(MotivationText.klausurOhnePlan(l.klausurModul(), l.klausurInTagen()), Navigationsziel.LERNPLANER);
+        }
+        if (l.fristFirma() != null) {
+            return new Schritt(KarriereText.fristBald(l.fristFirma(), l.fristInTagen()), Navigationsziel.BEWERBUNGEN);
+        }
+        if (l.vertrag() != null) {
+            VertragsFrist.Stand v = l.vertrag();
+            return new Schritt(VertragText.naechsterSchritt(v.vertrag().name(), v.kuendbarBis(), v.tage()), Navigationsziel.FINANZEN);
         }
         if (l.einsaetzeOhneStatus() > 0) {
             return new Schritt(MotivationText.einsaetzeOhneStatus(l.einsaetzeOhneStatus()), Navigationsziel.ARBEIT_EINSAETZE);

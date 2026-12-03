@@ -1,0 +1,120 @@
+package de.studienplaner.service;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * Runde 15: Dienst-Methoden von Gewohnheiten, Zielen und Tagesreflexion (dieselben wie die Oberfläche), Heute Fr 13.11.2026. Die Profil-Nummer
+ * ist keine Verknüpfung, die Zeilen sind erfunden.
+ */
+@DataJpaTest
+@Import({ZieleService.class, ProduktivServiceTest.Uhr.class})
+class ZieleServiceTest {
+
+    private static final LocalDate HEUTE = LocalDate.of(2026, 11, 13);
+    private static final Long PROFIL = 4711L;
+
+    @Autowired
+    private ZieleService dienst;
+
+    @Test
+    void gewohnheitAbhakenZaehltSerieUndKennzahlen() {
+        Long id = dienst.gewohnheitSpeichern(PROFIL, null, " Lesen ", List.of(DayOfWeek.values()));
+        dienst.abhaken(id, HEUTE, true);
+        dienst.abhaken(id, HEUTE.minusDays(1), true);
+        dienst.abhaken(id, HEUTE, true); // doppelt: bleibt ein Haken
+
+        ZieleService.GewohnheitZeile z = dienst.gewohnheiten(PROFIL).get(0);
+        assertThat(z.name()).isEqualTo("Lesen");
+        assertThat(z.heuteErledigt()).isTrue();
+        assertThat(z.serie()).isEqualTo(2);
+        assertThat(dienst.tageMitHaken(PROFIL)).isEqualTo(2);
+        assertThat(dienst.laengsteSerie(PROFIL)).isEqualTo(2);
+
+        dienst.abhaken(id, HEUTE, false);
+        assertThat(dienst.gewohnheiten(PROFIL).get(0).heuteErledigt()).isFalse();
+        assertThatThrownBy(() -> dienst.abhaken(id, HEUTE.plusDays(1), true)).hasMessage(ZieleText.ZUKUNFT);
+        assertThatThrownBy(() -> dienst.gewohnheitSpeichern(PROFIL, null, " ", List.of(DayOfWeek.MONDAY))).hasMessage(ZieleText.NAME_FEHLT);
+        assertThatThrownBy(() -> dienst.gewohnheitSpeichern(PROFIL, null, "A", List.of())).hasMessage(ZieleText.TAGE_FEHLEN);
+
+        dienst.gewohnheitLoeschen(id);
+        assertThat(dienst.gewohnheiten(PROFIL)).isEmpty();
+        assertThat(dienst.tageMitHaken(PROFIL)).isZero();
+    }
+
+    @Test
+    void zielHatFortschrittAusTeilschrittenUndLaesstSichAbschliessenUndLoeschen() {
+        Long id = dienst.zielSpeichern(PROFIL, null, " Statistik bestehen ", HEUTE.plusDays(30), null, false);
+        Long a = dienst.schrittHinzufuegen(id, "Skript lesen");
+        dienst.schrittHinzufuegen(id, "Altklausur");
+        dienst.schrittAbhaken(a, true);
+
+        ZieleService.ZielZeile z = dienst.ziele(PROFIL, List.of()).get(0);
+        assertThat(z.titel()).isEqualTo("Statistik bestehen");
+        assertThat(z.prozent()).isEqualTo(50);
+        assertThat(z.schritte()).extracting(ZieleService.SchrittZeile::text).containsExactly("Skript lesen", "Altklausur");
+        assertThat(dienst.erreichteZiele(PROFIL, List.of())).isZero();
+
+        dienst.zielSpeichern(PROFIL, id, "Statistik bestehen", HEUTE.plusDays(30), null, true);
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).prozent()).isEqualTo(100);
+        assertThat(dienst.erreichteZiele(PROFIL, List.of())).isEqualTo(1);
+
+        dienst.schrittEntfernen(a);
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).schritte()).hasSize(1);
+        assertThatThrownBy(() -> dienst.zielSpeichern(PROFIL, null, "", HEUTE, null, false)).hasMessage(ZieleText.TITEL_FEHLT);
+        assertThatThrownBy(() -> dienst.zielSpeichern(PROFIL, null, "A", null, null, false)).hasMessage(ZieleText.DATUM_FEHLT);
+        assertThatThrownBy(() -> dienst.schrittHinzufuegen(id, " ")).hasMessage(ZieleText.SCHRITT_LEER);
+
+        dienst.zielLoeschen(id);
+        assertThat(dienst.ziele(PROFIL, List.of())).isEmpty();
+    }
+
+    @Test
+    void offeneZieleStehenVorErreichtenNachDatum() {
+        Long spaet = dienst.zielSpeichern(PROFIL, null, "Spät", HEUTE.plusDays(90), null, false);
+        Long frueh = dienst.zielSpeichern(PROFIL, null, "Früh", HEUTE.plusDays(10), null, false);
+        Long fertig = dienst.zielSpeichern(PROFIL, null, "Fertig", HEUTE.minusDays(5), null, true);
+        assertThat(dienst.ziele(PROFIL, List.of())).extracting(ZieleService.ZielZeile::id).containsExactly(frueh, spaet, fertig);
+    }
+
+    @Test
+    void reflexionEinEintragJeTagMitVerlaufUndPruefungen() {
+        Long id = dienst.reflexionSpeichern(PROFIL, null, HEUTE, 4, " gut gelaufen ", "früh anfangen");
+        dienst.reflexionSpeichern(PROFIL, null, HEUTE.minusDays(2), 2, "", "");
+
+        assertThat(dienst.reflexionen(PROFIL)).extracting(ZieleService.ReflexionZeile::tag).containsExactly(HEUTE, HEUTE.minusDays(2));
+        assertThat(dienst.reflexionen(PROFIL).get(0).gut()).isEqualTo("gut gelaufen");
+        List<ZieleRechnung.Punkt> verlauf = dienst.stimmungsverlauf(PROFIL);
+        assertThat(verlauf).hasSize(ZieleRechnung.STIMMUNG_TAGE);
+        assertThat(verlauf.get(verlauf.size() - 1)).isEqualTo(new ZieleRechnung.Punkt(HEUTE, 4));
+        assertThat(verlauf.get(verlauf.size() - 2).stimmung()).isNull();
+        assertThat(dienst.reflexionTage(PROFIL)).isEqualTo(2);
+
+        assertThatThrownBy(() -> dienst.reflexionSpeichern(PROFIL, null, HEUTE, 3, "", "")).hasMessage(ZieleText.DOPPELT);
+        assertThatThrownBy(() -> dienst.reflexionSpeichern(PROFIL, id, HEUTE, 6, "", "")).hasMessage(ZieleText.STIMMUNG_FEHLT);
+        assertThatThrownBy(() -> dienst.reflexionSpeichern(PROFIL, null, HEUTE.plusDays(1), 3, "", "")).hasMessage(ZieleText.REFLEXION_ZUKUNFT);
+        assertThatThrownBy(() -> dienst.reflexionSpeichern(PROFIL, id, HEUTE, 3, "x".repeat(501), "")).hasMessage(ZieleText.zuLang(500));
+
+        dienst.reflexionSpeichern(PROFIL, id, HEUTE, 5, "neu", "");
+        assertThat(dienst.reflexionen(PROFIL).get(0).stimmung()).isEqualTo(5);
+        dienst.reflexionLoeschen(id);
+        assertThat(dienst.reflexionen(PROFIL)).hasSize(1);
+    }
+
+    @Test
+    void zielMerktSparzielUndLehntModulPlusSparzielAb() {
+        Long id = dienst.zielSpeichern(PROFIL, null, "Rücklage", HEUTE.plusDays(60), null, 77L, false);
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).sparplanId()).isEqualTo(77L);
+        assertThat(dienst.ziele(PROFIL, List.of()).get(0).prozent()).isZero(); // ohne Stand des Sparziels kein Fortschritt
+        assertThatThrownBy(() -> dienst.zielSpeichern(PROFIL, id, "Rücklage", HEUTE, 5L, 77L, false)).hasMessage(ZieleText.NUR_EINES);
+    }
+}

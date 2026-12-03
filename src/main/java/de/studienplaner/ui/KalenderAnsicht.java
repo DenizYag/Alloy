@@ -768,6 +768,9 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
     }
 
     private void eintragBearbeiten(Long id, LocalDate vorkommen) {
+        if (id <= KalenderTermin.BEWERBUNG_BASIS) {
+            return; // Runde 15: Frist und Gespräch einer Bewerbung ändert man auf der Seite Bewerbungen
+        }
         if (id < 0) {
             // Klausuren haben eine negative Id (-versuchId): links das Versuch-Formular.
             klausurInfoZeigen(-id);

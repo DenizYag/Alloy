@@ -170,7 +170,8 @@ public class ModulAnsicht extends VBox implements Verlassbar {
                 () -> PanelInhalte.modulUebersicht(statistikService.modulUebersichtVon(studiengang.getId()), this::neuesModul),
                 z -> PanelInhalte.modul(z, modulService.detail(z.id()), studiengang, this::neuesModul,
                         () -> versucheOeffnen(z), materialOeffner == null ? null : () -> materialOeffner.accept(z),
-                        planerOeffner == null ? null : () -> planerOeffner.accept(z), notenbedarf.apply(z.id()).orElse(null)));
+                        planerOeffner == null ? null : () -> planerOeffner.accept(z), notenbedarf.apply(z.id()).orElse(null),
+                        notizOeffner == null ? 0 : notizAnzahl.apply(z.id()), notizOeffner == null ? null : () -> notizOeffner.accept(z)));
         steuerung.beiAuswahlBearbeiten(this::modulBearbeiten); // Runde 13c: Master-Detail
         formular = formularBauen();
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -280,6 +281,16 @@ public class ModulAnsicht extends VBox implements Verlassbar {
     }
 
     private java.util.function.Consumer<ModulZeile> planerOeffner;
+
+    /** Runde 15: „Notizen (n) ›“ im Modul-Panel; {@code anzahl} liefert n je Modul-Nummer, {@code oeffner} zeigt die Notizen dieses Moduls. */
+    void notizenOeffnerSetzen(java.util.function.Function<Long, Integer> anzahl, java.util.function.Consumer<ModulZeile> oeffner) {
+        this.notizAnzahl = anzahl;
+        this.notizOeffner = oeffner;
+        steuerung.anzeigen();
+    }
+
+    private java.util.function.Function<Long, Integer> notizAnzahl = id -> 0;
+    private java.util.function.Consumer<ModulZeile> notizOeffner;
 
     /** Runde 14 (B8): Notenbedarf je Modul aus der Prognose (Modul-Nummer → Satz); ohne Setter keiner. */
     private java.util.function.Function<Long, java.util.Optional<String>> notenbedarf = id -> java.util.Optional.empty();

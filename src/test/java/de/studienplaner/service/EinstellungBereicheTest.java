@@ -68,8 +68,10 @@ class EinstellungBereicheTest {
         service.bereichSetzen(profilA, "PLANUNG", false);
         service.bereichSetzen(profilA, "LEBEN", false);
         service.bereichSetzen(profilA, "ARBEIT", false);
+        service.bereichSetzen(profilA, "KARRIERE", false); // Runde 15: neue Bereiche
+        service.bereichSetzen(profilA, "ZIELE", false);
         assertThatThrownBy(() -> service.bereichSetzen(profilA, "STUDIUM", false)).hasMessage(BereichText.LETZTER);
-        assertThat(service.bereicheAus(profilA)).containsExactlyInAnyOrder("ARBEIT", "PLANUNG", "LEBEN");
+        assertThat(service.bereicheAus(profilA)).containsExactlyInAnyOrder("ARBEIT", "PLANUNG", "LEBEN", "KARRIERE", "ZIELE");
     }
 
     @Test

@@ -2,6 +2,8 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.AppBereich;
 import de.studienplaner.service.AppBereiche;
+import de.studienplaner.service.ErsteSchritte;
+import de.studienplaner.service.ErsteSchritteText;
 import de.studienplaner.service.KachelRaster;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.Navigationsziel;
@@ -41,6 +43,10 @@ public class ProfilMenue extends StackPane {
     /** Der Kopf ist mit Zitat immer so hoch, dass Überschrift, drei Zeilen, Autorzeile und ⓘ nie in die Karten ragen. */
     private static final double KOPF_MIN_HOEHE = 136;
     private static final double RAND = 32;
+
+    /** Die Spalte mit Kopf und Raster; die Checkliste „Erste Schritte“ kommt per Setter dazwischen. */
+    private VBox inhalt;
+    private Node ersteSchritte;
 
     /**
      * @param erreichteCp erreichte CP laut StatistikService (Startwert + alle bestandenen Module);
@@ -112,6 +118,7 @@ public class ProfilMenue extends StackPane {
         // Unten die Inhalte (Kopf und Raster), darüber eine eigene Schicht nur für das Zitat: So liegt seine Mitte
         // in der Mitte des ganzen Fensters, unabhängig von Begrüßung und Box, und nichts verschiebt sich.
         VBox inhalt = new VBox(24);
+        this.inhalt = inhalt;
         inhalt.setPadding(new Insets(RAND));
 
         // Kopf: "Hallo x!" (26 px fett), Zeile mit Studiengang, Semester und CP (13 px grau), Fortschrittsbalken.
@@ -261,6 +268,38 @@ public class ProfilMenue extends StackPane {
         return box;
     }
 
+    /**
+     * Die Checkliste „Erste Schritte“ unter dem Kopf (Runde 15). Ist nichts zu tun (alles erledigt oder leer), steht keine da; ein
+     * zweiter Aufruf ersetzt die erste.
+     *
+     * @param aktion was ein Klick auf einen offenen Punkt tut (die Seite öffnen), wie bei den Kacheln
+     */
+    public void setErsteSchritte(java.util.List<ErsteSchritte.Zeile> zeilen, java.util.function.Function<Navigationsziel, Runnable> aktion) {
+        if (ersteSchritte != null) {
+            inhalt.getChildren().remove(ersteSchritte);
+            ersteSchritte = null;
+        }
+        if (zeilen.isEmpty() || zeilen.stream().allMatch(ErsteSchritte.Zeile::erledigt)) {
+            return;
+        }
+        int erledigt = (int) zeilen.stream().filter(ErsteSchritte.Zeile::erledigt).count();
+        javafx.scene.layout.FlowPane reihe = new javafx.scene.layout.FlowPane(16, 4);
+        Label titel = new Label(ErsteSchritteText.TITEL + " · " + ErsteSchritteText.fortschritt(erledigt, zeilen.size()));
+        titel.getStyleClass().add("menue-info");
+        reihe.getChildren().add(titel);
+        for (ErsteSchritte.Zeile z : zeilen) {
+            Runnable ziel = aktion.apply(z.punkt().ziel());
+            javafx.scene.control.Labeled punkt = z.erledigt() || ziel == null
+                    ? new Label((z.erledigt() ? "✓ " : "○ ") + ErsteSchritteText.titel(z.punkt()))
+                    : HilfeLink.aktion("○ " + ErsteSchritteText.titel(z.punkt()), ziel);
+            punkt.getStyleClass().add("menue-info");
+            punkt.setTooltip(TooltipFabrik.neu(ErsteSchritteText.tooltip(z.punkt())));
+            reihe.getChildren().add(punkt);
+        }
+        ersteSchritte = reihe;
+        inhalt.getChildren().add(1, reihe); // zwischen Kopf und Kacheln
+    }
+
     /** Phase 2 (A4): der nächste Schritt als Link (mit Ziel) oder als ruhiger Text („Alles erledigt“). */
     private static Region schrittZeile(Motivation m) {
         javafx.scene.control.Labeled zeile = m.hin() == null ? new Label(m.schritt()) : HilfeLink.aktion(m.schritt(), m.hin());
@@ -344,13 +383,14 @@ public class ProfilMenue extends StackPane {
             Label name = new Label(titel);
             name.getStyleClass().add("kachel-name");
             name.setMinWidth(Region.USE_PREF_SIZE);
-            HBox titelZeile = new HBox(8, name);
+            // Symbol neben dem Titel: so sind die Kacheln niedrig genug für fünf Zeilen (Runde 15: 14 Kacheln) und das Menü scrollt nicht doppelt
+            HBox titelZeile = new HBox(10, symbolPlatz, name);
             titelZeile.setAlignment(Pos.CENTER_LEFT);
             Label text = new Label(beschreibung);
             text.getStyleClass().add("kachel-text");
             text.setWrapText(true);
             text.setMaxHeight(34); // höchstens zwei Zeilen
-            getChildren().addAll(symbolPlatz, titelZeile, text);
+            getChildren().addAll(titelZeile, text);
 
             if (aktiv) {
                 getStyleClass().add("kachel");
@@ -366,7 +406,8 @@ public class ProfilMenue extends StackPane {
                 getStyleClass().add("kachel-gesperrt");
                 Label etikett = new Label("Bald verfügbar");
                 etikett.getStyleClass().add("kachel-etikett");
-                titelZeile.getChildren().add(etikett);
+                getChildren().remove(text); // Platz: das Etikett steht statt der Beschreibung unter dem Titel
+                getChildren().add(etikett);
             }
         }
     }

@@ -16,8 +16,8 @@ class TippListeTest {
 
     @Test
     void esGibtZwischenSechzigUndAchtzigTippsOhneDuplikate() {
-        // Block F, G, H: acht neue Seiten mit je mindestens drei Tipps (TippTextTest) heben die Obergrenze
-        assertThat(TippText.ALLE.size()).isBetween(60, 110);
+        // Block F, G, H: acht neue Seiten mit je mindestens drei Tipps (TippTextTest) heben die Obergrenze; Runde 15: Karriere, Ziele, Dein Jahr
+        assertThat(TippText.ALLE.size()).isBetween(60, 130);
         assertThat(new HashSet<>(TippText.ALLE.stream().map(Tipp::text).map(t -> t.toLowerCase(Locale.GERMAN)).toList())).hasSameSizeAs(TippText.ALLE);
     }
 

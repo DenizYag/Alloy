@@ -28,6 +28,11 @@ public enum Navigationsziel {
     KOERPER("Körper", true),
     ERNAEHRUNG("Ernährung", true),
     FINANZEN("Finanzen", true),
+    // Runde 15: Bereich Karriere (Gruppe Arbeit)
+    BEWERBUNGEN("Bewerbungen", true),
+    LEBENSLAUF("Lebenslauf", true),
+    ZIELE("Ziele", true), // Runde 15: Ziele und Gewohnheiten (Gruppe Planung)
+    JAHRESRUECKBLICK("Dein Jahr", true), // Runde 15: Rückblick, aus dem Profil erreichbar
     OPTIONEN("Einstellungen", true),
     PROFIL_BEARBEITEN("Profil ansehen", true), // Runde 15: Text „Profil ansehen“, Name bleibt
     KLAUSUR_IMPORT("Klausur-Termin-Import", true),

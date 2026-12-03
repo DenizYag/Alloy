@@ -1160,11 +1160,19 @@ public class KalenderService {
     }
 
     /** P5: die gelesenen Einträge, ihr Zusatz und die Module (für Klausuren) eines Profils; mehrere Zeiträume rechnen aus einem Lesen. */
-    private record Quelle(List<Kalendereintrag> eintraege, Zusatz zusatz, List<Modul> module) { }
+    private record Quelle(List<Kalendereintrag> eintraege, Zusatz zusatz, List<Modul> module, List<BewerbungZeile> bewerbungen) { }
+
+    /** Runde 15 (Karriere): Bewerbungsfristen und Gespräche, als Feld, damit der Konstruktor gleich bleibt (kein Test baut den Dienst selbst). */
+    @org.springframework.beans.factory.annotation.Autowired
+    private de.studienplaner.repository.BewerbungRepository bewerbungRepository;
 
     private Quelle quelle(Long studiengangId) {
         List<Kalendereintrag> eintraege = repository.findByStudiengangId(studiengangId);
-        return new Quelle(eintraege, zusatzFuer(eintraege), modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId));
+        // Querverbindung nur bei sichtbarem Bereich Karriere (Block E)
+        List<BewerbungZeile> bewerbungen = AppBereiche.sichtbar(Navigationsziel.BEWERBUNGEN)
+                ? bewerbungRepository.findByStudiengangId(studiengangId).stream().map(KarriereService::zeile).toList() : List.of();
+        return new Quelle(eintraege, zusatzFuer(eintraege), modulRepository.findByStudiengangIdOrderByRegelsemesterAscNameAsc(studiengangId),
+                bewerbungen);
     }
 
     private List<KalenderTermin> termineImZeitraum(Quelle quelle, LocalDate von, LocalDate bisEinschliesslich) {
@@ -1173,6 +1181,7 @@ public class KalenderService {
             zeitraumTermine(eintrag, von, bisEinschliesslich, termine, quelle.zusatz());
         }
         klausurTermine(quelle.module(), von, bisEinschliesslich, termine);
+        termine.addAll(KarriereRegeln.termine(quelle.bewerbungen(), von, bisEinschliesslich));
         termine.sort(Comparator.comparing(KalenderTermin::start)
                 .thenComparing(KalenderTermin::titel, String.CASE_INSENSITIVE_ORDER));
         return termine;

@@ -6,6 +6,7 @@ import de.studienplaner.service.LebenService;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -284,11 +285,41 @@ final class FinanzAuswertung extends BorderPane {
         HBox kopfZeile = new HBox(8, Formularbausteine.abschnittskopf("Wiederkehrende Zahlungen"), fixkosten);
         HBox.setHgrow(kopfZeile.getChildren().get(0), Priority.ALWAYS);
         kopfZeile.setAlignment(Pos.BOTTOM_LEFT);
-        VBox box = new VBox(8, kopfZeile, wiederkehrend, zusammen,
-                Formularbausteine.abschnittskopf("Größte Ausgaben (" + zeitraumText + ")"), liste);
+        VBox box = new VBox(8, kopfZeile, wiederkehrend, zusammen);
+        box.getChildren().addAll(vertraege()); // Runde 15 (12)
+        box.getChildren().addAll(Formularbausteine.abschnittskopf("Größte Ausgaben (" + zeitraumText + ")"), liste);
         box.setPrefWidth(400);
         box.setMinWidth(400);
         return box;
+    }
+
+    /**
+     * Runde 15 (12): die Verträge (monatliche Buchungen mit Laufzeit, im Formular unter Einnahmen und Ausgaben markiert): Name, „kündbar bis
+     * TT.MM.“ und ⚠, wenn die Frist in höchstens 30 Tagen endet. Ohne Verträge nichts.
+     */
+    List<Node> vertraege() {
+        List<de.studienplaner.service.VertragsFrist.Stand> staende = de.studienplaner.service.VertragsFrist.staende(dienst.vertraege(profilId),
+                dienst.heute());
+        if (staende.isEmpty()) {
+            return List.of();
+        }
+        VBox liste = new VBox(4);
+        for (de.studienplaner.service.VertragsFrist.Stand s : staende) {
+            Label name = new Label(s.vertrag().name());
+            Region luecke = new Region();
+            HBox.setHgrow(luecke, Priority.ALWAYS);
+            Label frist = new Label((s.bald() ? Symbole.WARNUNG + " " : "") + s.text());
+            frist.setMinWidth(Region.USE_PREF_SIZE);
+            if (s.bald()) {
+                frist.getStyleClass().add("vertrag-bald");
+            }
+            HBox zeile = new HBox(8, name, luecke, frist);
+            zeile.setAlignment(Pos.CENTER_LEFT);
+            javafx.scene.control.Tooltip.install(zeile, TooltipFabrik.neu((s.bald() ? de.studienplaner.service.VertragText.baldTooltip() + "\n" : "")
+                    + de.studienplaner.service.VertragText.zeile(s.laufzeitEnde(), s.vertrag().verlaengerung())));
+            liste.getChildren().add(zeile);
+        }
+        return List.of(Formularbausteine.abschnittskopf(de.studienplaner.service.VertragText.ABSCHNITT), liste);
     }
 
     /**

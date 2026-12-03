@@ -136,7 +136,14 @@ public class ProduktivService {
     /** Notizen, die zur Suche passen (Titel oder Text, Groß- und Kleinschreibung egal), zuletzt geänderte zuerst. */
     @Transactional(readOnly = true)
     public List<NotizZeile> notizen(Long profilId, String suche) {
-        return notizen.findByStudiengangId(profilId).stream().filter(n -> passt(n.getTitel(), n.getText(), suche))
+        return notizen(profilId, suche, null);
+    }
+
+    /** Wie oben; mit {@code modulId} nur die Notizen dieses Moduls (null = alle). */
+    @Transactional(readOnly = true)
+    public List<NotizZeile> notizen(Long profilId, String suche, Long modulId) {
+        return notizen.findByStudiengangId(profilId).stream().filter(n -> modulId == null || modulId.equals(n.getModulId()))
+                .filter(n -> passt(n.getTitel(), n.getText(), suche))
                 .map(n -> new NotizZeile(n.getId(), n.getTitel(), n.getText(), n.getModulId(), n.getGeaendert()))
                 .sorted(Comparator.comparing(NotizZeile::geaendert, Comparator.nullsLast(Comparator.reverseOrder()))).toList();
     }
@@ -169,6 +176,12 @@ public class ProduktivService {
         notiz.setModulId(modulId);
         notiz.setGeaendert(LocalDateTime.now(uhr));
         return notizen.save(notiz).getId();
+    }
+
+    /** Zahl der Notizen dieses Moduls (für „Notizen (n) ›“ im Modul-Panel). */
+    @Transactional(readOnly = true)
+    public int notizAnzahl(Long profilId, Long modulId) {
+        return notizen(profilId, "", modulId).size();
     }
 
     public void notizLoeschen(Long id) {

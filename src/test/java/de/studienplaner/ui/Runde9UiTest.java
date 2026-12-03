@@ -349,7 +349,7 @@ class Runde9UiTest {
             OnboardingFenster f = OnboardingFenster.fuerTest(studiengaenge, leben, einstellungen, entwuerfe, neu::set);
             BereichKarten k = f.kartenFuerTest();
             // Runde 10 (Anforderung geändert): Planung und Lifestyle je ein Schalter, ohne Teile
-            assertThat(k.gewaehlt()).containsExactlyInAnyOrder("STUDIUM", "PLANUNG", "ARBEIT", "LEBEN");
+            assertThat(k.gewaehlt()).containsExactlyInAnyOrder("STUDIUM", "PLANUNG", "ARBEIT", "LEBEN", "KARRIERE", "ZIELE"); // Runde 15: neue Bereiche Karriere und Ziele
             k.umschalten("ARBEIT");
             assertThat(f.hatAenderungen()).isTrue();
             assertThat(f.weiterFuerTest().fehler()).isNull();

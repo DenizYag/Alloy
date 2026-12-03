@@ -45,7 +45,7 @@ class AppBereicheTest {
             long besitzer = AppBereiche.alle().stream().filter(b -> b.enthaelt(z)).count();
             assertThat(besitzer).as(z.name()).isEqualTo(List.of(MENUE, OPTIONEN, PROFIL_BEARBEITEN).contains(z) ? 0 : 1);
         }
-        assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).containsExactly("Studium", "Planung", "Arbeit", "Lifestyle");
+        assertThat(AppBereiche.abschaltbare()).extracting(AppBereich::name).containsExactly("Studium", "Planung", "Arbeit", "Lifestyle", "Karriere", "Ziele"); // Runde 15: Karriere und Ziele
         assertThat(AppBereiche.festeNamen()).containsExactly("Kalender");
     }
 
@@ -56,12 +56,12 @@ class AppBereicheTest {
                 NavigationsGruppe.LEBEN);
         // Runde 13 (P4): Semester- und Klausur-Planer stehen jetzt in „Planung“
         assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER,
-                NOTIZEN, LERN_TIMER);
+                NOTIZEN, LERN_TIMER, ZIELE); // Runde 15: Ziele und Gewohnheiten
         // Reihenfolge nach Wunsch des Nutzers (17.11.2026): Zeile für Zeile, drei Spalten
         assertThat(AppBereiche.kacheln(Set.of())).extracting(AppBereich.Kachel::titel).containsExactly("Notizen", "Lifestyle", "Kalender",
                 "Modulbereiche", "Module", "Klausurübersicht", "Klausur-Planer", "Lern-Planer", "Semester-Planer", "Prognose", "Arbeit",
-                "Lern-Timer"); // Runde 13 (P4): Lern-Timer als zwölfte Kachel (3, 3, 3, 3 ohne Lücke)
-        assertThat(KachelRaster.zeilen(AppBereiche.kacheln(Set.of()).size())).containsExactly(3, 3, 3, 3);
+                "Lern-Timer", "Karriere", "Ziele"); // Runde 13 (P4): Lern-Timer als zwölfte Kachel; Runde 15: Karriere und Ziele am Ende
+        assertThat(KachelRaster.zeilen(AppBereiche.kacheln(Set.of()).size())).containsExactly(3, 3, 3, 3, 2); // Runde 15: 14 Kacheln, in der letzten Zeile zwei
         // Wunsch des Nutzers (19.11.2026): Lifestyle klappt beim Hover auf wie die anderen Gruppen; die Themen öffnen die Seite beim Reiter
         assertThat(NavigationsGruppe.LEBEN.direkt()).isEmpty();
         assertThat(AppBereiche.eintraege(NavigationsGruppe.LEBEN, Set.of())).startsWith(LIFESTYLE).contains(Navigationsziel.FINANZEN);
@@ -72,7 +72,7 @@ class AppBereicheTest {
     @Test
     void klausurUndSemesterPlanerStehenInPlanungUndHaengenAmStudium() {
         assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of())).containsExactly(KALENDER, SEMESTERPLANER, PLANER, LERNPLANER,
-                NOTIZEN, LERN_TIMER);
+                NOTIZEN, LERN_TIMER, ZIELE); // Runde 15: Ziele und Gewohnheiten
         assertThat(AppBereiche.eintraege(NavigationsGruppe.STUDIUM, Set.of())).containsExactly(MODULBEREICHE, MODULE, KLAUSUREN, PROGNOSE);
         assertThat(PLANER.getGruppe()).isEqualTo(NavigationsGruppe.PLANUNG);
         assertThat(SEMESTERPLANER.getGruppe()).isEqualTo(NavigationsGruppe.PLANUNG);
@@ -80,9 +80,9 @@ class AppBereicheTest {
         // Planung aus, Studium an: die beiden Planer stehen trotzdem in „Planung“
         assertThat(AppBereiche.gruppen(Set.of("PLANUNG"))).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG,
                 NavigationsGruppe.ARBEIT, NavigationsGruppe.LEBEN);
-        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of("PLANUNG"))).containsExactly(KALENDER, SEMESTERPLANER, PLANER);
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of("PLANUNG"))).containsExactly(KALENDER, SEMESTERPLANER, PLANER, ZIELE);
         // Studium aus: beide verschwinden
-        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of("STUDIUM"))).containsExactly(KALENDER, NOTIZEN, LERN_TIMER);
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, Set.of("STUDIUM"))).containsExactly(KALENDER, NOTIZEN, LERN_TIMER, ZIELE);
         assertThat(AppBereiche.sichtbar(PLANER, Set.of("STUDIUM"))).isFalse();
         // die Kacheln sagen eindeutig, was welcher Planer tut
         assertThat(AppBereiche.kacheln(Set.of())).filteredOn(k -> k.ziel() == PLANER || k.ziel() == SEMESTERPLANER)
@@ -93,8 +93,10 @@ class AppBereicheTest {
     void arbeitAusVerschwindetUeberall() {
         Set<String> aus = Set.of("ARBEIT");
         // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
-        assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.LEBEN);
-        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(11); // Runde 13 (P4): mit Lern-Timer
+        // Runde 15: die Gruppe „Arbeit“ bleibt, solange Karriere an ist (eigener Schalter)
+        assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.STUDIUM, NavigationsGruppe.PLANUNG, NavigationsGruppe.LEBEN,
+                NavigationsGruppe.ARBEIT);
+        assertThat(AppBereiche.kacheln(aus)).extracting(AppBereich.Kachel::titel).doesNotContain("Arbeit").hasSize(13); // Runde 13 (P4): mit Lern-Timer
         assertThat(AppBereiche.sichtbar(ARBEIT_STUNDENKONTO, aus)).isFalse();
         assertThat(AppBereiche.sichtbar(KALENDER, aus)).isTrue();
         assertThat(AppBereiche.sichtbar(MENUE, aus)).isTrue();
@@ -108,7 +110,7 @@ class AppBereicheTest {
         assertThat(AppBereiche.sichtbar(LERNPLANER, aus)).isFalse();
         // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(AppBereiche.gruppen(aus)).containsExactly(NavigationsGruppe.PLANUNG, NavigationsGruppe.ARBEIT, NavigationsGruppe.LEBEN);
-        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, aus)).as("Lern-Planer braucht Studium").containsExactly(KALENDER, NOTIZEN, LERN_TIMER);
+        assertThat(AppBereiche.eintraege(NavigationsGruppe.PLANUNG, aus)).as("Lern-Planer braucht Studium").containsExactly(KALENDER, NOTIZEN, LERN_TIMER, ZIELE);
         assertThat(AppBereiche.sperrgrund(AppBereiche.LERNEN, aus)).contains("Lernen braucht Studium. Schalte zuerst Studium ein.");
         // der gespeicherte Wert von Lernen bleibt an: mit Studium kommt es zurück
         assertThat(AppBereiche.wirksamAn(AppBereiche.LERNEN, AppBereiche.umschalten("STUDIUM", true, aus))).isTrue();
@@ -117,13 +119,13 @@ class AppBereicheTest {
     @Test
     void mindestensEinBereichBleibtAn() {
         // Block G/H: Produktivität und Leben sind hier aus, dann gilt die Regel wie bisher für Studium, Lernen, Arbeit
-        assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM", "PLANUNG", "LEBEN"))).contains(BereichText.LETZTER);
-        assertThat(AppBereiche.sperrgrund(AppBereiche.STUDIUM, Set.of("ARBEIT", "PLANUNG", "LEBEN"))).contains(BereichText.LETZTER);
+        assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM", "PLANUNG", "LEBEN", "KARRIERE", "ZIELE"))).contains(BereichText.LETZTER);
+        assertThat(AppBereiche.sperrgrund(AppBereiche.STUDIUM, Set.of("ARBEIT", "PLANUNG", "LEBEN", "KARRIERE", "ZIELE"))).contains(BereichText.LETZTER);
         assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of("STUDIUM"))).as("mit Produktivität und Leben ist Arbeit nicht der letzte").isEmpty();
         assertThat(AppBereiche.sperrgrund(AppBereiche.LERNEN, Set.of("ARBEIT"))).isEmpty();
         assertThat(AppBereiche.sperrgrund(AppBereiche.ARBEIT, Set.of())).isEmpty();
         assertThat(AppBereiche.sperrgrund(AppBereiche.KALENDER_FEST, Set.of())).isEmpty();
-        assertThatThrownBy(() -> AppBereiche.umschalten("ARBEIT", false, Set.of("STUDIUM", "PLANUNG", "LEBEN"))).hasMessage(BereichText.LETZTER);
+        assertThatThrownBy(() -> AppBereiche.umschalten("ARBEIT", false, Set.of("STUDIUM", "PLANUNG", "LEBEN", "KARRIERE", "ZIELE"))).hasMessage(BereichText.LETZTER);
         // Einschalten geht auch, wenn es der letzte ist
         assertThat(AppBereiche.umschalten("ARBEIT", true, Set.of("ARBEIT", "LERNEN"))).containsExactly("LERNEN");
         assertThatThrownBy(() -> AppBereiche.umschalten("KALENDER", false, Set.of())).isInstanceOf(IllegalArgumentException.class);
@@ -187,7 +189,7 @@ class AppBereicheTest {
         assertThat(NavigationsModell.wechselt(MENUE, KALENDER)).isTrue();
         // Runde 10 (Anforderung geändert): ohne Produktivität
         assertThat(LeistenListe.values()).containsExactly(LeistenListe.STUDIUM, LeistenListe.PLANUNG,
-                LeistenListe.von(NavigationsGruppe.LEBEN), LeistenListe.PROFIL);
+                LeistenListe.von(NavigationsGruppe.LEBEN), LeistenListe.von(NavigationsGruppe.ARBEIT), LeistenListe.PROFIL); // Runde 15: Arbeit bleibt mit Karriere
         AppBereiche.ausSetzen(Set.of());
         assertThat(NavigationsModell.wechselt(MENUE, ARBEIT_EINSAETZE)).isTrue();
     }

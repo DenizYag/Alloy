@@ -74,6 +74,15 @@ public class FinanzEintrag {
     /** Runde 13b: Lohn-Abgleich erledigt (übernommen oder „Gehört nicht dazu“); null = noch offen. */
     @Column(name = "lohn_abgeglichen")
     private Boolean lohnAbgeglichen;
+    /** Runde 15 (12): Vertrag einer monatlichen Buchung (Beginn, Monate Mindestlaufzeit, Kündigungsfrist, Verlängerung); Laufzeit null = kein Vertrag. */
+    @Column(name = "vertrag_beginn")
+    private LocalDate vertragBeginn;
+    @Column(name = "vertrag_laufzeit")
+    private Integer vertragLaufzeit;
+    @Column(name = "vertrag_frist")
+    private Integer vertragFrist;
+    @Column(name = "vertrag_verlaengerung")
+    private Integer vertragVerlaengerung;
 
     /** Für JPA. */
     protected FinanzEintrag() {
@@ -116,4 +125,16 @@ public class FinanzEintrag {
     public void setJobId(Long jobId) { this.jobId = jobId; }
     public boolean isLohnAbgeglichen() { return Boolean.TRUE.equals(lohnAbgeglichen); }
     public void setLohnAbgeglichen(boolean erledigt) { this.lohnAbgeglichen = erledigt ? Boolean.TRUE : null; }
+    public LocalDate getVertragBeginn() { return vertragBeginn; }
+    public Integer getVertragLaufzeit() { return vertragLaufzeit; }
+    public Integer getVertragFrist() { return vertragFrist; }
+    public Integer getVertragVerlaengerung() { return vertragVerlaengerung; }
+
+    /** Runde 15: Laufzeit null entfernt den Vertrag (alle vier Werte leer). */
+    public void setVertrag(LocalDate beginn, Integer laufzeit, Integer frist, Integer verlaengerung) {
+        this.vertragBeginn = laufzeit == null ? null : beginn;
+        this.vertragLaufzeit = laufzeit;
+        this.vertragFrist = laufzeit == null ? null : frist;
+        this.vertragVerlaengerung = laufzeit == null ? null : verlaengerung;
+    }
 }

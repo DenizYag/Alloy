@@ -10,6 +10,13 @@ public final class ProduktivText {
     public static final String NICHT_GEFUNDEN = "Der Eintrag wurde nicht gefunden.";
     public static final String TODO_LEER = "Noch keine To-dos. Schreib oben, was zu tun ist, und drück Enter.";
     public static final String NOTIZ_LEER = "Noch keine Notizen. Lege die erste an.";
+    public static final String NOTIZ_MODUL_LEER = "Zu diesem Modul gibt es noch keine Notizen.";
+
+    /** Link im Modul-Panel. */
+    public static String notizenLink(int anzahl) {
+        return "Notizen (" + anzahl + ") ›";
+    }
+
     public static final String NOTIZ_SUCHE_LEER = "Keine Notiz passt zur Suche.";
     public static final String HEUTE_TITEL = "To-dos";
 

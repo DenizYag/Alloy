@@ -47,6 +47,8 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
     private final TextField name = new TextField();
     private final TextField betrag = new TextField();
     private final TextField start = new TextField();
+    /** Runde 15 (13): bis wann das Sparziel erreicht sein soll (optional). */
+    private final javafx.scene.control.DatePicker zielDatum = new javafx.scene.control.DatePicker();
     private final TextField zins = new TextField();
     private final TextField monatlich = new TextField();
     private final TextField kaufkosten = new TextField();
@@ -157,7 +159,10 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             anlageHinweis.setWrapText(true);
             anlageHinweis.getStyleClass().add("optionen-erklaerung");
             Formularbausteine.sichtbar(anlageHinweis, false);
+            KalenderFormular.datumFeldEinrichten(zielDatum);
+            Formularbausteine.optional(zielDatum, de.studienplaner.service.SparzielText.DATUM_HILFE);
             box.getChildren().addAll(KalenderFormular.feld("Zielbetrag (€), leer = reiner Vermögensaufbau", betrag),
+                    KalenderFormular.feld(de.studienplaner.service.SparzielText.DATUM_FELD, zielDatum),
                     KalenderFormular.feld("Anlageart", anlage), anlageHinweis,
                     KalenderFormular.feld("Schon vorhanden (€)", start),
                     paar(KalenderFormular.feld("Sparrate im Monat (€)", monatlich), KalenderFormular.feld("Rendite (% im Jahr)", zins)), kostenZeile());
@@ -456,6 +461,10 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             return "Getilgt " + FinanzPrognose.dauerIn(t.monate()) + " (" + FinanzPrognose.monatText(heute, t.monate()) + "), Zinsen "
                     + FinanzPrognose.euro(t.zinsen());
         }
+        Optional<de.studienplaner.service.SparzielRechnung.Stand> ziel = dienst.sparziel(profilId, p.id());
+        if (ziel.isPresent()) {
+            return de.studienplaner.service.SparzielText.zeile(ziel.get(), dienst.planZielDatum(p.id()).orElseThrow());
+        }
         if (p.betrag() == null) {
             return "Nach 1 Jahr " + FinanzPrognose.euro(FinanzPrognose.kapitalNach(p.sparplan(), 1)) + ", 5 Jahren "
                     + FinanzPrognose.euro(FinanzPrognose.kapitalNach(p.sparplan(), 5)) + ", 10 Jahren "
@@ -543,9 +552,12 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             return false;
         }
         try {
-            dienst.planSpeichern(profilId, bearbeitet, art(), name.getText(), zahl(betrag.getText()).orElse(null), zahl(start.getText()).orElse(0.0),
+            Long id = dienst.planSpeichern(profilId, bearbeitet, art(), name.getText(), zahl(betrag.getText()).orElse(null), zahl(start.getText()).orElse(0.0),
                     zahl(zins.getText()).orElse(0.0), zahl(monatlich.getText()).orElse(0.0), kredit ? null : anlage.getValue(),
                     zahl(kaufkosten.getText()).orElse(0.0), zahl(laufend.getText()).orElse(0.0));
+            if (!kredit) {
+                dienst.planZielDatumSetzen(id, leer(betrag) ? null : VonBisFelder.datum(zielDatum)); // ohne Zielbetrag kein Datum
+            }
         } catch (IllegalArgumentException falsch) {
             FehlerKonzept.amKnopf(falsch.getMessage(), speichern);
             return false;
@@ -563,6 +575,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
             f.clear();
         }
         anlage.setValue(null);
+        KalenderFormular.datumSetzen(zielDatum, null);
         schaetzText.setText("");
         ausgang = stand();
         pruefen();
@@ -585,6 +598,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         zins.setText(feld(p.zinsProzent())); // die Art setzt sonst ihren Vorschlag
         kaufkosten.setText(kredit ? "" : feld(p.kaufkosten()));
         laufend.setText(kredit ? "" : feld(p.laufendeKosten()));
+        KalenderFormular.datumSetzen(zielDatum, kredit ? null : dienst.planZielDatum(p.id()).orElse(null));
         ausgang = stand();
         name.requestFocus();
     }
@@ -599,7 +613,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
 
     private String stand() {
         return String.join("|", name.getText(), betrag.getText(), start.getText(), zins.getText(), monatlich.getText(), String.valueOf(anlage.getValue()),
-                kaufkosten.getText(), laufend.getText());
+                kaufkosten.getText(), laufend.getText(), zielDatum.getEditor().getText());
     }
 
     boolean hatAenderungen() {

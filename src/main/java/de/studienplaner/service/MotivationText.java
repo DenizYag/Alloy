@@ -45,6 +45,11 @@ public final class MotivationText {
             case LAUF_KM -> z + " km gelaufen";
             case GUTE_NAECHTE -> z + " Nächte mit 7 Stunden Schlaf";
             case WIEGEN -> z + "-mal gewogen";
+            case HAKEN_TAGE -> z + " Tage mit Haken";
+            case GEWOHNHEIT_SERIE -> z + " Tage Gewohnheit in Folge";
+            case ZIELE_ERREICHT -> z == 1 ? "Erstes Ziel erreicht" : z + " Ziele erreicht";
+            case REFLEXION_TAGE -> z + " Tage reflektiert";
+            case ERSTE_SCHRITTE -> "Erste Schritte geschafft";
         };
     }
 
@@ -55,7 +60,7 @@ public final class MotivationText {
         return switch (g) {
             case LP -> nochLp(n);
             case LERN_MINUTEN, ARBEIT_MINUTEN -> nochStunden(n);
-            case SERIE, SERIE_REKORD -> nochTage(n);
+            case SERIE, SERIE_REKORD, GEWOHNHEIT_SERIE -> nochTage(n);
             case ABGEHAKT -> "noch " + n + "-mal abhaken";
             case WIEGEN -> "noch " + n + "-mal wiegen";
             default -> "noch " + n + " " + switch (g) {
@@ -72,6 +77,10 @@ public final class MotivationText {
                 case TRAININGSTAGE -> eins ? "Trainingstag" : "Trainingstage";
                 case LAUF_KM -> "km";
                 case GUTE_NAECHTE -> eins ? "Nacht mit 7 Stunden" : "Nächte mit 7 Stunden";
+                case HAKEN_TAGE -> eins ? "Tag mit Haken" : "Tage mit Haken";
+                case ZIELE_ERREICHT -> eins ? "Ziel erreichen" : "Ziele erreichen";
+                case REFLEXION_TAGE -> eins ? "Tag reflektieren" : "Tage reflektieren";
+                case ERSTE_SCHRITTE -> eins ? "Schritt offen" : "Schritte offen";
                 default -> "";
             };
         };
@@ -93,6 +102,7 @@ public final class MotivationText {
             case ARBEIT -> "Arbeit";
             case FINANZEN -> "Finanzen";
             case LIFESTYLE -> "Lifestyle";
+            case PERSOENLICH -> "Persönlich";
         };
     }
 

@@ -53,7 +53,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({BeispielProfil.class, MaterialplanService.class, NachholenService.class, LernplanService.class, EntwurfService.class, KalenderService.class, JobService.class,
         ModulService.class, FehlversuchService.class, StudiengangService.class, KlausurService.class, EinstellungService.class, ModulbereichService.class,
-        PlanerService.class, StatistikService.class, PrognoseService.class, BeispielProfilRundlaufTest.Uhr.class})
+        PlanerService.class, StatistikService.class, PrognoseService.class, de.studienplaner.service.LernTimerService.class,
+        de.studienplaner.service.KarteikartenService.class, BeispielProfilRundlaufTest.Uhr.class})
 @Tag("ui")
 class BeispielProfilRundlaufTest {
 
@@ -81,6 +82,8 @@ class BeispielProfilRundlaufTest {
     private StudiengangService studiengangService;
     @Autowired
     private ModulService modulService;
+    @Autowired
+    private de.studienplaner.service.KarteikartenService karteikartenService;
     @Autowired
     private ModulbereichService modulbereichService;
     @Autowired
@@ -215,7 +218,7 @@ class BeispielProfilRundlaufTest {
         seiten.put("Arbeit", () -> new JobTrackerAnsicht(jobService, p));
         seiten.put("Lern-Planer", () -> new LernplanSeite(
                 new LernplanAnsicht(() -> lernplanService.plaene(id), () -> { }, plan -> { }, plan -> { }, plan -> { }),
-                new LernplanHeuteAnsicht(nachholenService, id, kalender::heute, () -> null)));
+                new LernplanHeuteAnsicht(nachholenService, id, kalender::heute, () -> null), karteikartenService, id, modulService.alleModule(id)));
         seiten.put("Optionen", () -> new OptionenAnsicht(einstellungService, id));
 
         return seiten;

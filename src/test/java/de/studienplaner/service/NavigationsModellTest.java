@@ -30,9 +30,9 @@ class NavigationsModellTest {
                 Navigationsziel.MODULE, Navigationsziel.KLAUSUREN, Navigationsziel.PROGNOSE);
         // Runde 10 (Anforderung geändert): Planung ersetzt Lernen und Produktivität; Lifestyle ist ein Schalter
         assertThat(NavigationsGruppe.PLANUNG.eintraege()).containsExactly(Navigationsziel.KALENDER, Navigationsziel.SEMESTERPLANER,
-                Navigationsziel.PLANER, Navigationsziel.LERNPLANER, Navigationsziel.NOTIZEN, Navigationsziel.LERN_TIMER);
+                Navigationsziel.PLANER, Navigationsziel.LERNPLANER, Navigationsziel.NOTIZEN, Navigationsziel.LERN_TIMER, Navigationsziel.ZIELE);
         assertThat(NavigationsGruppe.ARBEIT.eintraege()).containsExactly(Navigationsziel.ARBEIT_EINSAETZE,
-                Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO);
+                Navigationsziel.ARBEIT_JOBPROFILE, Navigationsziel.ARBEIT_STUNDENKONTO, Navigationsziel.BEWERBUNGEN, Navigationsziel.LEBENSLAUF);
         assertThat(NavigationsGruppe.values().stream().map(NavigationsGruppe::getTitel))
                 .containsExactly("Studium", "Planung", "Arbeit", "Lifestyle"); // Block G, H; „Leben“ heißt seit 17.11.2026 Lifestyle
     }

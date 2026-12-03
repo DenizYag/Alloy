@@ -9,6 +9,7 @@ import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.repository.AufgabeErledigtRepository;
 import de.studienplaner.repository.KalendereintragRepository;
 import de.studienplaner.repository.StudiengangRepository;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,10 +66,21 @@ public class MotivationService {
     private final JobService jobs;
     private final NachholenService nachholen;
     private final LebenService leben;
+    // Runde 15: per ObjectProvider, so bleibt der Dienst ohne diese Bereiche (und in kleinen Tests) lauffähig
+    private final ObjectProvider<ZieleService> ziele;
+    private final ObjectProvider<ErsteSchritte> ersteSchritte;
+    private final ObjectProvider<KarriereService> karriere;
+    private final ObjectProvider<ModulService> module;
 
     public MotivationService(KalendereintragRepository eintraege, AufgabeErledigtRepository erledigte, StudiengangRepository profile,
                              EinstellungService einstellungen, KalenderService kalender, KlausurService klausuren, StatistikService statistik,
-                             JobService jobs, NachholenService nachholen, LebenService leben) {
+                             JobService jobs, NachholenService nachholen, LebenService leben, ObjectProvider<ZieleService> ziele,
+                             ObjectProvider<ErsteSchritte> ersteSchritte, ObjectProvider<KarriereService> karriere,
+                             ObjectProvider<ModulService> module) {
+        this.ziele = ziele;
+        this.ersteSchritte = ersteSchritte;
+        this.karriere = karriere;
+        this.module = module;
         this.eintraege = eintraege;
         this.erledigte = erledigte;
         this.profile = profile;
@@ -221,6 +233,20 @@ public class MotivationService {
             w.put(Erfolge.Groesse.GUTE_NAECHTE, Erfolge.guteNaechte(leben.schlafListe(profilId)));
             w.put(Erfolge.Groesse.WIEGEN, leben.gewichtListe(profilId).size());
         }
+        ZieleService z = ziele.getIfAvailable();
+        ErsteSchritte es = ersteSchritte.getIfAvailable();
+        ModulService ms = module.getIfAvailable();
+        if (es != null) { // Erste Schritte gehören zur ganzen App, nicht zum Bereich Ziele
+            sichtbar.add(Erfolge.Bereich.PERSOENLICH);
+            w.put(Erfolge.Groesse.ERSTE_SCHRITTE, es.vollstaendig(profilId) ? 1 : 0);
+        }
+        if (z != null && ms != null && AppBereiche.sichtbar(Navigationsziel.ZIELE)) {
+            sichtbar.add(Erfolge.Bereich.PERSOENLICH);
+            w.put(Erfolge.Groesse.HAKEN_TAGE, z.tageMitHaken(profilId));
+            w.put(Erfolge.Groesse.GEWOHNHEIT_SERIE, z.laengsteSerie(profilId));
+            w.put(Erfolge.Groesse.ZIELE_ERREICHT, z.erreichteZiele(profilId, ms.alleModule(profilId)));
+            w.put(Erfolge.Groesse.REFLEXION_TAGE, z.reflexionTage(profilId));
+        }
         Map<Erfolge.Erfolg, Erfolge.Gemerkt> gemerkt = new EnumMap<>(Erfolge.Erfolg.class);
         einstellungen.datenAlle(profilId, ERFOLG).forEach((name, text) -> {
             Erfolge.Gemerkt g = Erfolge.Gemerkt.lesen(text);
@@ -286,7 +312,12 @@ public class MotivationService {
                     .filter(z -> z.monatsZeile() ? z.status() != ArbeitStatus.ERHALTEN
                             : z.status() != null && StatusRegeln.wartetAufGeld(z.status(), z.datum(), heute)).count();
         }
-        return NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(ueberfaellig, modul, tage, ohneStatus, lohnOffen));
+        VertragsFrist.Stand vertrag = AppBereiche.sichtbar(Navigationsziel.FINANZEN) // Runde 15 (12)
+                ? VertragsFrist.naechsterBald(leben.vertraege(profilId), heute).orElse(null) : null;
+        KarriereService k = AppBereiche.sichtbar(Navigationsziel.BEWERBUNGEN) ? karriere.getIfAvailable() : null; // Runde 15: Bewerbungsfrist
+        BewerbungZeile frist = k == null ? null : k.dringendeFrist(profilId).orElse(null);
+        return NaechsterSchritt.waehlen(new NaechsterSchritt.Lage(ueberfaellig, modul, tage, ohneStatus, lohnOffen, vertrag,
+                frist == null ? null : frist.firma(), frist == null ? -1 : (int) ChronoUnit.DAYS.between(k.heute(), frist.frist())));
     }
 
     private static boolean lernenSichtbar() {

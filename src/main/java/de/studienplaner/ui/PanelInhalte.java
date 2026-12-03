@@ -139,6 +139,12 @@ final class PanelInhalte {
     /** Wie oben; Runde 14 (B8): {@code notenbedarf} ist der fertige Satz aus der Prognose (null = keine Zeile). */
     static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material, Runnable planen,
                       String notenbedarf) {
+        return modul(z, detail, studiengang, neu, versuche, material, planen, notenbedarf, 0, null);
+    }
+
+    /** Wie oben; mit {@code notizen} steht „Notizen (n) ›“ dabei und öffnet die Notizen gefiltert auf dieses Modul (n = {@code notizAnzahl}). */
+    static VBox modul(ModulZeile z, ModulDetail detail, Studiengang studiengang, Runnable neu, Runnable versuche, Runnable material, Runnable planen,
+                      String notenbedarf, int notizAnzahl, Runnable notizen) {
         VBox box = TrackerRechts.rahmen();
         VBox erster = abschnittskopf("Modul");
         erster.setPadding(new Insets(0, 0, 6, 0));
@@ -190,6 +196,9 @@ final class PanelInhalte {
         if (material != null) {
             // Nur ein offenes Modul bekommt einen Materialplan; sonst ist der Link grau, der Klick zeigt eine Blase und öffnet nichts.
             box.getChildren().add(MaterialplanLink.neu(z.status(), material, planen != null ? planen : versuche));
+        }
+        if (notizen != null) {
+            box.getChildren().add(HilfeLink.aktion(de.studienplaner.service.ProduktivText.notizenLink(notizAnzahl), notizen));
         }
         hinzufuegen(box, "Modul hinzufügen", neu);
         return box;

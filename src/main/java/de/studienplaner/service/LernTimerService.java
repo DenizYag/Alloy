@@ -164,11 +164,7 @@ public class LernTimerService {
     @Transactional(readOnly = true)
     public int heuteGelerntMinuten(Long profilId) {
         java.time.LocalDate heute = kalender.heute();
-        return kalender.termineImZeitraum(profilId, heute, heute).stream()
-                .filter(t -> (t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt()
-                        || t.art() == KalenderArt.SONSTIGES_TERMIN && ProduktivText.LERNZEIT.equals(t.titel()))
-                        && t.ende() != null && t.start().toLocalDate().equals(heute))
-                .mapToInt(t -> (int) java.time.Duration.between(t.start(), t.ende()).toMinutes()).sum();
+        return lernzeiten(profilId, heute, heute).stream().mapToInt(Lernzeitauswertung.Lernzeit::minuten).sum();
     }
 
     /** Der Name des Moduls für die Meldung. */
@@ -186,15 +182,7 @@ public class LernTimerService {
      * @return die gespeicherten Minuten
      */
     public int speichern(LernTimer t, LocalDateTime ende, int minuten, boolean fertig, String stand) {
-        boolean mitModul = t.modulId() != null; // Runde 15: ohne Modul wird es ein Termin „Lernzeit“ (eine Lerneinheit braucht ein Modul)
-        for (LernTimer.Block b : LernTimer.bloecke(ende, minuten)) {
-            EintragZeile e = kalender.eintragAnlegen(t.profilId(), new KalenderEingabe(mitModul ? KalenderArt.LERNEINHEIT : KalenderArt.SONSTIGES_TERMIN,
-                    mitModul ? null : ProduktivText.LERNZEIT, t.modulId(), null, null, Set.of(b.datum().getDayOfWeek()), b.von(), b.bis(), b.datum(),
-                    b.datum(), null, null, null, null, null, null), true);
-            if (mitModul) {
-                kalender.erledigtSetzen(e.id(), LocalDateTime.of(b.datum(), b.von()), true);
-            }
-        }
+        lernzeitEintragen(t.profilId(), t.modulId(), ende, minuten);
         if (t.eintragId() != null) {
             if (fertig && t.beginn() != null) {
                 kalender.erledigtSetzen(t.eintragId(), t.beginn(), true);
@@ -205,5 +193,52 @@ public class LernTimerService {
         }
         verwerfen();
         return minuten;
+    }
+
+    /**
+     * Trägt gelernte Zeit ein, die am {@code ende} endet: mit Modul je Tag eine abgehakte Lerneinheit, ohne Modul ein Termin „Lernzeit“ (Runde 15).
+     * Der Zustand des Timers bleibt unberührt (Runde 15: auch der Lernmodus der Karteikarten trägt so ein).
+     */
+    public void lernzeitEintragen(Long profilId, Long modulId, LocalDateTime ende, int minuten) {
+        boolean mitModul = modulId != null; // Runde 15: ohne Modul wird es ein Termin „Lernzeit“ (eine Lerneinheit braucht ein Modul)
+        for (LernTimer.Block b : LernTimer.bloecke(ende, minuten)) {
+            EintragZeile e = kalender.eintragAnlegen(profilId, new KalenderEingabe(mitModul ? KalenderArt.LERNEINHEIT : KalenderArt.SONSTIGES_TERMIN,
+                    mitModul ? null : ProduktivText.LERNZEIT, modulId, null, null, Set.of(b.datum().getDayOfWeek()), b.von(), b.bis(), b.datum(),
+                    b.datum(), null, null, null, null, null, null), true);
+            if (mitModul) {
+                kalender.erledigtSetzen(e.id(), LocalDateTime.of(b.datum(), b.von()), true);
+            }
+        }
+    }
+
+    // ---------- Runde 15 (10, 11): Lernzeit über das Semester
+
+    /**
+     * Die gespeicherte Lernzeit im Zeitraum: alle abgehakten Lerneinheiten (vom Timer, aus Plänen oder von Hand) und die freie Lernzeit
+     * (Termin „Lernzeit“ ohne Modul), je Vorkommen mit Beginn und Minuten.
+     */
+    @Transactional(readOnly = true)
+    public List<Lernzeitauswertung.Lernzeit> lernzeiten(Long profilId, java.time.LocalDate von, java.time.LocalDate bis) {
+        return kalender.termineImZeitraum(profilId, von, bis).stream()
+                .filter(t -> (t.art() == KalenderArt.LERNEINHEIT && t.aufgabeErledigt()
+                        || t.art() == KalenderArt.SONSTIGES_TERMIN && ProduktivText.LERNZEIT.equals(t.titel()))
+                        && t.ende() != null && !t.start().toLocalDate().isBefore(von) && !t.start().toLocalDate().isAfter(bis))
+                .map(t -> new Lernzeitauswertung.Lernzeit(t.start(), (int) java.time.Duration.between(t.start(), t.ende()).toMinutes())).toList();
+    }
+
+    /** Heatmap und beste Lernzeiten des laufenden Semesters (bis heute). */
+    @Transactional(readOnly = true)
+    public Lernzeitauswertung.Ergebnis semesterAuswertung(Long profilId) {
+        java.time.LocalDate heute = kalender.heute();
+        SemesterDatum.Zeitraum semester = SemesterDatum.zeitraumZuDatum(heute);
+        java.time.LocalDate bis = semester.bis().isBefore(heute) ? semester.bis() : heute;
+        return Lernzeitauswertung.auswerten(lernzeiten(profilId, semester.von(), bis), semester.von(), semester.bis());
+    }
+
+    /** Lernminuten je Tag im laufenden Semester (jeder Tag, auch 0), Daten für die Heatmap. */
+    @Transactional(readOnly = true)
+    public java.util.Map<java.time.LocalDate, Integer> lernminutenJeTag(Long profilId) {
+        SemesterDatum.Zeitraum semester = SemesterDatum.zeitraumZuDatum(kalender.heute());
+        return Lernzeitauswertung.minutenJeTag(lernzeiten(profilId, semester.von(), semester.bis()), semester.von(), semester.bis());
     }
 }

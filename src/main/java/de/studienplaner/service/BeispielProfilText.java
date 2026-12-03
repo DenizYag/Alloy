@@ -41,4 +41,47 @@ public final class BeispielProfilText {
     public static final String SICHERUNG_FEHLT = "Die Sicherung ist nicht gelungen. Es wurde nichts geändert.";
     public static final String ANGELEGT = "Das Beispielprofil „Erika Beispiel“ ist angelegt. Du findest es unter Profil wechseln.";
     public static final String GELOESCHT = "Das Beispielprofil ist gelöscht.";
+
+    // Runde 15: erfundene Beispieldaten (Karriere, Ziele, Lernen, Notizen, Sparziel); alle Firmen und Inhalte sind frei erfunden
+    public static final String FIRMA_MERKLISTE = "Nordlicht Software GmbH";
+    public static final String FIRMA_MERKLISTE_SPAETER = "Beispielwerke AG";
+    public static final String FIRMA_BEWORBEN = "Musterdaten Systeme GmbH";
+    public static final String FIRMA_GESPRAECH = "Fiktiv Analytics GmbH";
+    public static final String FIRMA_ZUSAGE = "Beispielhafen Digital GmbH";
+    public static final String FIRMA_ABSAGE = "Erfunden Robotik GmbH";
+    public static final String STELLE_WERKSTUDENT = "Werkstudent Softwareentwicklung";
+    public static final String STELLE_PRAKTIKUM = "Praktikum Datenanalyse";
+    public static final String STELLE_ASSISTENZ = "Studentische Hilfskraft";
+    public static final String BEWERBUNG_NOTIZ = "Lebenslauf und Anschreiben vorbereitet.";
+
+    public static final String[] GEWOHNHEITEN = {"Zwanzig Minuten lesen", "Sport", "Wochenplanung"};
+
+    public static final String ZIEL_MODUL = "Beispielsysteme mit einer guten Note bestehen";
+    public static final String[] ZIEL_MODUL_SCHRITTE = {"Skript durcharbeiten", "Übungsblätter rechnen", "Probeklausur schreiben"};
+    public static final String ZIEL_PRAKTIKUM = "Ein Praktikum für den Sommer finden";
+    public static final String[] ZIEL_PRAKTIKUM_SCHRITTE = {"Lebenslauf aktualisieren", "Fünf Bewerbungen abschicken", "Gespräch vorbereiten",
+            "Zusage klären"};
+    public static final String ZIEL_ERLEDIGT = "Lernplan für das Semester anlegen";
+
+    public static final String[] REFLEXION_GUT = {"Der Lernblock am Vormittag lief ruhig.", "Das Übungsblatt ist fertig geworden.",
+            "Ein Spaziergang hat den Kopf frei gemacht.", "Die Lerngruppe war hilfreich.", "Der Tag war gut geplant.", "Viel geschafft, ohne Hektik."};
+    public static final String[] REFLEXION_MORGEN = {"Früher mit den Datenbanken anfangen.", "Die Karteikarten wiederholen.",
+            "Zuerst die schwerste Aufgabe.", "Pausen fest einplanen.", "Das Skript weiterlesen."};
+
+    public static final String SPARZIEL = "Beispielreise";
+
+    public static final String[][] NOTIZEN = {
+            {"Zusammenfassung Systeme", "Prozesse, Threads und Scheduling: die drei Verfahren mit je einem Beispiel durchgehen."},
+            {"Fragen zu Datenbanken", "Normalformen wiederholen. Offene Frage: Wann lohnt sich ein Index?"},
+            {"Ideen für die Gruppenarbeit", "Aufgaben nach Stärken verteilen, wöchentliches Treffen in der Bibliothek."}};
+
+    public static final String[][] KARTEN_SYSTEME = {{"Was ist ein Prozess?", "Ein Programm in Ausführung mit eigenem Adressraum."},
+            {"Was ist ein Thread?", "Ein Ausführungsstrang innerhalb eines Prozesses."}, {"Was ist ein Deadlock?", "Mehrere Prozesse warten gegenseitig aufeinander."},
+            {"Was macht der Scheduler?", "Er verteilt die Rechenzeit auf die bereiten Prozesse."},
+            {"Was ist virtueller Speicher?", "Eine Abbildung von Adressen eines Prozesses auf den echten Speicher."}};
+    public static final String[][] KARTEN_DATENBANKEN = {{"Was ist ein Primärschlüssel?", "Ein Merkmal, das jede Zeile eindeutig bestimmt."},
+            {"Was regelt die dritte Normalform?", "Nichtschlüsselattribute hängen nur vom Schlüssel ab."},
+            {"Wofür steht ACID?", "Atomarität, Konsistenz, Isolation, Dauerhaftigkeit."},
+            {"Was bewirkt ein Index?", "Schnelleres Suchen, dafür langsameres Schreiben."},
+            {"Was ist ein Join?", "Die Verknüpfung von Zeilen zweier Tabellen über ein gemeinsames Merkmal."}};
 }

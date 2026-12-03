@@ -20,7 +20,9 @@ public enum MenueSymbol {
     // Herz mit Pulslinie (Lifestyle: Gesundheit, Sport, Alltag)
     LEBEN("M12 20.5C5 15.5 3 12 3 8.8 3 6.1 5.1 4 7.7 4c1.7 0 3.3.9 4.3 2.3C13 4.9 14.6 4 16.3 4 18.9 4 21 6.1 21 8.8c0 3.2-2 6.7-9 11.7z M6.5 11.5h3l1.5-2.5 2 5 1.5-2.5h3"),
     /** Aktentasche mit Griff und Verschluss. */
-    JOB("M3 8h18v12H3z M8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3 M3 13h18 M10 12v3h4v-3");
+    JOB("M3 8h18v12H3z M8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3 M3 13h18 M10 12v3h4v-3"),
+    /** Fahne am Mast (Ziele). */
+    ZIELE("M5 21V4 M5 4h12l-2 4 2 4H5");
 
     private final String pfad;
 

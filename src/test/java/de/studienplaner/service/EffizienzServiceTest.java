@@ -109,4 +109,16 @@ class EffizienzServiceTest {
         assertThat(dienst.erinnerungenAn(profil)).isFalse();
         assertThat(dienst.erinnerungenMelden(profil)).isEmpty();
     }
+
+    /** Runde 15 (12): das Streaming-Abo des Beispielprofils ist ein Vertrag, kündbar in drei Wochen: einmal im Tray, ohne Betrag. */
+    @Test
+    void kuendigungsfristKommtEinmalAlsErinnerung() {
+        einstellungen.setzen(profil, Option.ERINNERUNGEN, 1);
+        assertThat(dienst.erinnerungenMelden(profil)).filteredOn(e -> e.schluessel().startsWith("V")).singleElement()
+                .satisfies(e -> assertThat(e.text()).contains("kündbar bis").contains("in 20 Tagen").doesNotContain("€"));
+        assertThat(dienst.erinnerungenMelden(profil)).noneMatch(e -> e.schluessel().startsWith("V"));
+        AppBereiche.ausSetzen(Set.of("LEBEN"));
+        einstellungen.datenSetzen(profil, Erinnerungen.MERKER, "");
+        assertThat(dienst.erinnerungenMelden(profil)).as("Lifestyle aus").noneMatch(e -> e.schluessel().startsWith("V"));
+    }
 }
