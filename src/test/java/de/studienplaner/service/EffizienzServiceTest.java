@@ -25,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Import({BeispielProfil.class, EffizienzService.class, ProduktivService.class, LebenService.class, MaterialplanService.class, NachholenService.class,
         LernplanService.class, KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
-        KlausurService.class, EinstellungService.class, ModulbereichService.class, EffizienzServiceTest.Uhr.class})
+        KlausurService.class, EinstellungService.class, ModulbereichService.class, KarteikartenService.class, ZieleService.class, KarriereService.class, WunschService.class,
+        LernTimerService.class, EffizienzServiceTest.Uhr.class})
 class EffizienzServiceTest {
 
     @TestConfiguration

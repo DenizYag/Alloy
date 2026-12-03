@@ -17,6 +17,9 @@ public final class NavigationText {
     private NavigationText() {
     }
 
+    /** Meldung des globalen Fehlerfängers (ohne Technik; die steht nur im Log). */
+    public static final String UNERWARTET = "Etwas ist schiefgelaufen. Versuch es noch einmal; bleibt es so, starte die App neu.";
+
     /** Runde 11 (offen A4): Meldung, wenn der Aufbau einer Seite scheitert (ohne Technik; die steht nur im Log). */
     public static String seiteNichtGeoeffnet(Navigationsziel ziel) {
         return "„" + ziel.getTitel() + "“ ließ sich nicht öffnen. Versuch es noch einmal; bleibt es so, starte die App neu.";

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FinanzKategorien;
 import de.studienplaner.service.FinanzMuster;
 import de.studienplaner.service.JobKategorieAuswahl;
@@ -67,8 +68,8 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
     private HBox kopf;
     private final TableView<Buchung> tabelle = new TableView<>();
     private HakenSpalte<Buchung> fixSpalte;
-    private final ToggleButton einnahme = new ToggleButton("Einnahme");
-    private final ToggleButton ausgabe = new ToggleButton("Ausgabe");
+    private final ToggleButton einnahme = new ToggleButton(AnsichtText.EINNAHME);
+    private final ToggleButton ausgabe = new ToggleButton(AnsichtText.AUSGABE);
     private final DatePicker datum = new DatePicker();
     private final TextField betrag = new TextField();
     private final ComboBox<String> kategorie = new ComboBox<>();
@@ -144,7 +145,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         Button konten = new Button(Symbole.EINSTELLUNGEN + " Konten");
         konten.setTooltip(TooltipFabrik.neu("Eigene Konten und IBAN-Teil"));
         konten.setOnAction(e -> KontenFenster.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, this::neuLaden));
-        Button budgets = new Button("Budgets");
+        Button budgets = new Button(AnsichtText.BUDGETS);
         budgets.setTooltip(TooltipFabrik.neu("Monatsbudget je Ausgaben-Kategorie"));
         budgets.setOnAction(e -> BudgetFenster.zeigen(getScene() == null ? null : getScene().getWindow(), dienst, profilId, this::neuLaden));
         HBox oben = new HBox(8, LebenBausteine.kopf("Finanzen", null), luecke, konto, kontoWeg, budgets, konten);
@@ -393,7 +394,7 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
             });
             return r;
         });
-        tabelle.setPlaceholder(new Label("In diesem Zeitraum gibt es keine Einträge."));
+        tabelle.setPlaceholder(new Label(AnsichtText.IN_DIESEM_ZEITRAUM_GIBT_ES));
         tabelle.setPrefHeight(220);
     }
 
@@ -404,12 +405,12 @@ final class FinanzAnsicht extends BorderPane implements Verlassbar {
         List<HBox> zeilen = new ArrayList<>();
         DateTimeFormatter tag = DateTimeFormatter.ofPattern("dd.MM.");
         for (de.studienplaner.service.Umbuchungen.Paar p : vorschlaege.stream().limit(3).toList()) {
-            Label text = new Label("Umbuchung? " + LebenRechnung.euro(p.rein().betrag(), false) + " von „" + p.raus().konto() + "“ ("
-                    + tag.format(p.raus().datum()) + ") an „" + p.rein().konto() + "“ (" + tag.format(p.rein().datum()) + ")");
+            Label text = new Label(AnsichtText.umbuchungFrage(LebenRechnung.euro(p.rein().betrag(), false), p.raus().konto(),
+                    tag.format(p.raus().datum()), p.rein().konto(), tag.format(p.rein().datum())));
             text.setWrapText(true);
             Region l = new Region();
             HBox.setHgrow(l, Priority.ALWAYS);
-            Button ja = new Button("Ist eine Umbuchung");
+            Button ja = new Button(AnsichtText.IST_EINE_UMBUCHUNG);
             ja.setOnAction(e -> {
                 dienst.umbuchungBestaetigen(profilId, p);
                 neuLaden();

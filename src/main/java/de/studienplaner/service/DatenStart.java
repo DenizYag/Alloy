@@ -13,6 +13,7 @@ public final class DatenStart {
 
     /** Die Eigenschaft, die Spring für die Datenbank-URL liest (Rückfall: {@code application.properties}). */
     public static final String URL_EIGENSCHAFT = "spring.datasource.url";
+    public static final String LOG_EIGENSCHAFT = "logging.file.name";
 
     /** Nichts vorbereitet (Standard, solange {@code init} nicht lief, zum Beispiel in Tests). */
     public static final Ergebnis LEER = new Ergebnis(Optional.empty(), Optional.empty());
@@ -90,6 +91,10 @@ public final class DatenStart {
         try {
             if (eigenschaften.getProperty(URL_EIGENSCHAFT) == null) {
                 eigenschaften.setProperty(URL_EIGENSCHAFT, ort.jdbcUrl());
+            }
+            // Log neben der Datenbank (rollierend, Größe in application.properties); nur wenn nicht schon gesetzt
+            if (eigenschaften.getProperty(LOG_EIGENSCHAFT) == null) {
+                eigenschaften.setProperty(LOG_EIGENSCHAFT, ort.datenordner().resolve("logs").resolve("alloy.log").toString());
             }
         } catch (RuntimeException ungueltigerPfad) {
             fehler = true; // z. B. Semikolon im Pfad: Spring nimmt dann den Rückfall aus application.properties

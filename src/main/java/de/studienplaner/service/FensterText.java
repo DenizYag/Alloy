@@ -5,7 +5,7 @@ public final class FensterText {
 
     /** Runde 11: der sichtbare Name der App (Fenstertitel, Taskleiste, Meldungen); Dateinamen und Datenordner heißen weiter studienplaner. */
     public static final String NAME = "Alloy";
-    public static final String VERSION = "0.15.1";
+    public static final String VERSION = "0.16.0";
     public static final String MINIMIEREN = "Minimieren";
     public static final String SCHLIESSEN = "Schließen";
 
@@ -35,4 +35,12 @@ public final class FensterText {
     public static String startStatus(double meilenstein, boolean fertig) {
         return fertig ? START_FERTIG : meilenstein >= 0.75 ? START_OBERFLAECHE : START_DATEN;
     }
+
+    // Runde 16 (C1): gemeinsame Knöpfe der Fenster
+    public static final String SPEICHERN = "Speichern";
+    public static final String ABBRECHEN = "Abbrechen";
+    public static final String UEBERNEHMEN = "Übernehmen";
+    public static final String ZURUECKSETZEN = "Zurücksetzen";
+    public static final String HINZUFUEGEN = "Hinzufügen";
+    public static final String OEFFNEN = "Öffnen";
 }

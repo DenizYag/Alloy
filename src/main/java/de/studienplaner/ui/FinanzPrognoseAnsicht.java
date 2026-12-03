@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FinanzPrognose;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
@@ -285,7 +286,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
                 return null;
             }
         });
-        javafx.scene.control.Button rechnen = new javafx.scene.control.Button("Schätzen");
+        javafx.scene.control.Button rechnen = new javafx.scene.control.Button(AnsichtText.SCHAETZEN);
         rechnen.setOnAction(e -> zinsSchaetzen());
         schaetzText.setWrapText(true);
         schaetzText.getStyleClass().add("optionen-erklaerung");
@@ -721,7 +722,7 @@ final class FinanzPrognoseAnsicht extends BorderPane implements Verlassbar {
         satz.getStyleClass().addAll("lauf-antwort", "kredit-zeilen", mit == null ? "lauf-antwort-info" : "lauf-antwort-gut");
         satz.setMinHeight(Region.USE_PREF_SIZE); // nie abgeschnitten: lieber wird das Diagramm kleiner
         if (mit == null) {
-            Label leer = new Label("Trag einen Betrag ein, dann siehst du hier, wie viel früher du schuldenfrei bist.");
+            Label leer = new Label(AnsichtText.TRAG_EINEN_BETRAG_EIN_DANN);
             leer.setWrapText(true);
             satz.getChildren().add(leer);
         } else {

@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.AppBereiche;
 import de.studienplaner.service.ArbeitUebersichtText;
+import de.studienplaner.service.BereichKennzahlen;
 import de.studienplaner.service.BereichText;
 import de.studienplaner.service.KachelRaster;
 import de.studienplaner.service.LifestyleKennzahlen;
@@ -46,6 +47,13 @@ final class BereichsUebersicht extends VBox {
      */
     BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
                        List<LifestyleKennzahlen.Hinweis> blick, List<LifestyleKennzahlen.Karte> werte) {
+        this(gruppe, schritt, oeffnen, blick, werte, List.of());
+    }
+
+    /** Runde 16: zusätzlich ein Verlauf (kleine Balken je Monat, schon gerechnet); leer = kein Abschnitt. */
+    BereichsUebersicht(NavigationsGruppe gruppe, NaechsterSchritt.Schritt schritt, Consumer<Navigationsziel> oeffnen,
+                       List<LifestyleKennzahlen.Hinweis> blick, List<LifestyleKennzahlen.Karte> werte,
+                       List<BereichKennzahlen.VerlaufBalken> verlauf) {
         super(16);
         setPadding(new Insets(15));
         getChildren().add(Formularbausteine.ueberschrift(gruppe.getTitel()));
@@ -67,6 +75,10 @@ final class BereichsUebersicht extends VBox {
             getChildren().add(Formularbausteine.abschnittskopf(ArbeitUebersichtText.WERTE));
             List<LifestyleKennzahlen.Karte> sichtbareWerte = werte.stream().filter(k -> AppBereiche.sichtbar(k.ziel())).toList();
             reihen(sichtbareWerte.size(), i -> LifestyleUebersicht.karte(sichtbareWerte.get(i), oeffnen), 12);
+            if (!verlauf.isEmpty()) {
+                getChildren().add(Formularbausteine.abschnittskopf(ArbeitUebersichtText.VERLAUF));
+                getChildren().add(verlaufBox(verlauf));
+            }
             return;
         }
         int naechste = 0;
@@ -81,6 +93,35 @@ final class BereichsUebersicht extends VBox {
             naechste += anzahl;
             getChildren().add(reihe);
         }
+    }
+
+    /** Sechs Spalten: Stunden oben, Balken (Höhe = Anteil des größten Monats, mindestens eine Linie), Brutto und Monat darunter. */
+    private static final double BALKEN_HOEHE = 64;
+
+    private static HBox verlaufBox(List<BereichKennzahlen.VerlaufBalken> verlauf) {
+        HBox box = new HBox(12);
+        box.getStyleClass().add("arbeit-verlauf");
+        for (BereichKennzahlen.VerlaufBalken b : verlauf) {
+            Label stunden = new Label(b.stunden());
+            stunden.getStyleClass().add("arbeit-verlauf-wert");
+            Region balken = new Region();
+            balken.getStyleClass().addAll("arbeit-balken", b.aktuell() ? "arbeit-balken-aktuell" : "arbeit-balken-alt");
+            balken.setMinHeight(4);
+            balken.setPrefHeight(Math.max(4, b.anteil() * BALKEN_HOEHE));
+            balken.setMaxHeight(Region.USE_PREF_SIZE);
+            Region fuell = new Region();
+            VBox.setVgrow(fuell, Priority.ALWAYS);
+            Label brutto = new Label(b.brutto().isEmpty() ? " " : b.brutto());
+            brutto.getStyleClass().add("arbeit-verlauf-text");
+            Label monat = new Label(b.monat());
+            monat.getStyleClass().add("arbeit-verlauf-text");
+            VBox spalte = new VBox(2, stunden, fuell, balken, brutto, monat);
+            spalte.setAlignment(javafx.geometry.Pos.BOTTOM_CENTER);
+            spalte.setPrefWidth(0);
+            HBox.setHgrow(spalte, Priority.ALWAYS);
+            box.getChildren().add(spalte);
+        }
+        return box;
     }
 
     /** Zeilen gleich breiter Karten, verteilt wie in der Lifestyle-Übersicht. */

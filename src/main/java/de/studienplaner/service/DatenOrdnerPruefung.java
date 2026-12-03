@@ -73,6 +73,11 @@ public final class DatenOrdnerPruefung {
                 || pfad.contains("googledrive") || pfad.contains("icloud");
     }
 
+    /** Liegen beide Ordner auf demselben Laufwerk (gleiche Wurzel, z. B. {@code C:\})? Dann schützt die Sicherung nicht vor einem Plattenausfall. */
+    public static boolean gleichesLaufwerk(Path a, Path b) {
+        return a.toAbsolutePath().getRoot().equals(b.toAbsolutePath().getRoot());
+    }
+
     private static Befund schlecht(String problem) {
         return new Befund(Optional.of(problem), false, Optional.empty());
     }

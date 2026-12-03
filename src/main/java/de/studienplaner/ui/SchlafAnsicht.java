@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.Stammdaten;
@@ -106,7 +107,7 @@ final class SchlafAnsicht extends BorderPane implements Verlassbar {
             });
             return r;
         });
-        tabelle.setPlaceholder(new Label("Noch keine Nacht."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_NACHT));
         HBox zeiten = new HBox(8, KalenderFormular.feld("Einschlafen", ein), KalenderFormular.feld("Aufwachen", auf));
         VBox box = new VBox(8, Formularbausteine.abschnittskopf("Nacht"), KalenderFormular.feld("Abend der Nacht", datum), zeiten,
                 KalenderFormular.feld("Qualität (optional)", qualitaet), dauer, knoepfe, tabelle);

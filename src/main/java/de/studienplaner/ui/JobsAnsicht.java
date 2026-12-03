@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.JobZeile;
 import de.studienplaner.service.Stundenkonto;
@@ -108,7 +109,7 @@ final class JobsAnsicht extends HBox {
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
         Formularbausteine.warnFelder(tabelle, JobZeile::warnungen);
-        tabelle.setPlaceholder(new Label("Noch keine Job-Profile angelegt. Klicke rechts auf 'Job-Profil hinzufügen'."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_JOB_PROFILE_ANGELEGT));
 
         tabelle.setRowFactory(t -> {
             TableRow<JobZeile> zeile = new TableRow<>() {

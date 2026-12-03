@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.TrainingImport;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -43,7 +44,7 @@ final class FitnessImportFenster {
     private final Runnable danach;
     private final Executor executor;
     private final Stage fenster = new Stage();
-    private final Label status = new Label("Wähle eine Datei (CSV oder JSON).");
+    private final Label status = new Label(AnsichtText.WAEHLE_EINE_DATEI_CSV_ODER);
     private final TableView<List<String>> vorschau = new TableView<>();
     private final List<ComboBox<Integer>> wahl = new ArrayList<>();
     private final Label zahlen = new Label();
@@ -69,7 +70,7 @@ final class FitnessImportFenster {
     }
 
     void aufbauen(Window besitzer) {
-        Button datei = new Button("Datei wählen");
+        Button datei = new Button(AnsichtText.DATEI_WAEHLEN);
         datei.getStyleClass().add("hauptknopf");
         datei.setOnAction(e -> dateiWaehlen());
         status.setWrapText(true);
@@ -84,7 +85,7 @@ final class FitnessImportFenster {
             zuordnung.addRow(f, Formularbausteine.beschriftung(TrainingImport.FELDER[f] + (f == 4 ? " (optional)" : "")), box);
         }
         vorschau.setPrefHeight(220);
-        vorschau.setPlaceholder(new Label("Noch keine Datei gelesen."));
+        vorschau.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_DATEI_GELESEN));
         fuss = ImportFuss.bauen("Importieren", null, this::importieren, fenster::close);
         VBox inhalt = new VBox(10, Formularbausteine.ueberschrift("Training importieren"),
                 Formularbausteine.grauerText("Zum Beispiel ein CSV- oder JSON-Export aus Liftosaur. Jede Zeile ohne Spalte „Sätze“ zählt als ein Satz."),

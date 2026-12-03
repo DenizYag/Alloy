@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.model.Verguetung;
 import de.studienplaner.service.ArbeitRechnung;
@@ -83,8 +84,8 @@ final class EinsatzFormular extends VBox implements TrackerFormular {
     private final Label kopf = Formularbausteine.ueberschrift("Einsatz hinzufügen");
     // Altbestand ohne Job-Profil
     private final MeldungBox warnung = Formularbausteine.meldung();
-    private final Hyperlink zuordnen = new Hyperlink("Job-Profil zuordnen");
-    private final Hyperlink zuDenTaetigkeiten = new Hyperlink("Zu den Job-Profilen ›");
+    private final Hyperlink zuordnen = new Hyperlink(AnsichtText.JOB_PROFIL_ZUORDNEN);
+    private final Hyperlink zuDenTaetigkeiten = new Hyperlink(AnsichtText.ZU_DEN_JOB_PROFILEN);
     private final HBox warnLinks = new HBox(12, zuordnen, zuDenTaetigkeiten);
     // Serie: Umfang der Änderung
     private final ToggleGroup umfangGruppe = new ToggleGroup();

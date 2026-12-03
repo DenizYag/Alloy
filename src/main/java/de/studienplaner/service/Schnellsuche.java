@@ -28,7 +28,12 @@ public final class Schnellsuche {
         TODO("To-dos", MenueSymbol.NOTIZEN),
         NOTIZ("Notizen", MenueSymbol.NOTIZEN),
         JOB("Job-Profile", MenueSymbol.JOB),
-        BUCHUNG("Finanzen", MenueSymbol.LEBEN);
+        BUCHUNG("Finanzen", MenueSymbol.LEBEN),
+        KARTE("Karteikarten", MenueSymbol.LERNEN),
+        ZIEL("Ziele", MenueSymbol.ZIELE),
+        BEWERBUNG("Bewerbungen", MenueSymbol.JOB),
+        WUNSCH("Wunschliste", MenueSymbol.LEBEN),
+        VERTRAG("Verträge", MenueSymbol.LEBEN);
 
         private final String gruppe;
         private final MenueSymbol symbol;

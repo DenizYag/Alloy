@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LernTimer;
 import de.studienplaner.service.LernTimerService.OffeneSache;
 import de.studienplaner.service.ModulZeile;
@@ -281,7 +282,7 @@ final class TimerKarte extends VBox {
             TextField bis = new TextField();
             bis.setPromptText("z. B. Seite 12");
             bis.setPrefColumnCount(10);
-            Button bisSpeichern = new Button("Stand speichern");
+            Button bisSpeichern = new Button(AnsichtText.STAND_SPEICHERN);
             bisSpeichern.setTooltip(TooltipFabrik.geteilt("Speichert die Lernzeit und merkt, wie weit du gekommen bist."));
             bisSpeichern.setOnAction(e -> speichern(false, bis.getText()));
             HBox standZeile = new HBox(6, Formularbausteine.beschriftung(ProduktivText.BIS), bis, bisSpeichern);

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.BudgetRechnung;
 import de.studienplaner.service.LebenService;
@@ -43,7 +44,7 @@ final class BudgetFenster {
         this.dienst = dienst;
         this.profilId = profilId;
         this.gespeichert = gespeichert;
-        Button knopf = new Button("Speichern");
+        Button knopf = new Button(FensterText.SPEICHERN);
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> speichern());
         speichern = new Formularbausteine.GrundKnopf(knopf);
@@ -80,7 +81,7 @@ final class BudgetFenster {
             raster.add(f, i / JE_SPALTE * 2 + 1, i % JE_SPALTE);
             i++;
         }
-        Button abbrechen = new Button("Abbrechen");
+        Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> schliessenFragen());
         HBox knoepfe = new HBox(8, speichern, abbrechen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);

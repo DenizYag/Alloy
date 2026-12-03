@@ -56,6 +56,81 @@ class ArbeitKennzahlenTest {
         assertThat(BereichKennzahlen.arbeitKarten(eingabe(0, 120, 0, List.of(), Optional.empty())).get(0).aenderung()).startsWith("▼");
     }
 
+    private static BereichKennzahlen.ArbeitEingabe mitZusatz(BereichKennzahlen.Zusatz z, List<BewerbungZeile> b) {
+        return new BereichKennzahlen.ArbeitEingabe(HEUTE, 600, 300, 0, 2, b, Optional.empty(), List.of(), z);
+    }
+
+    private static BereichKennzahlen.Zusatz zusatz(Stammdaten.Beschaeftigung art, double monat, double vor, Double jahr, int wochenMin, double offen,
+                                                   ArbeitsstundenEinsatz naechster) {
+        var verlauf = List.of(new BereichKennzahlen.Monat(java.time.YearMonth.of(2026, 11), 300, vor), new BereichKennzahlen.Monat(java.time.YearMonth.of(2026, 12), 600, monat));
+        return new BereichKennzahlen.Zusatz(art, monat, vor, jahr, 603, wochenMin, 14.0, offen, naechster, verlauf);
+    }
+
+    @Test
+    void verdienstKartenMitTrendJahrLohnUndAuszahlung() {
+        var z = zusatz(null, 500, 300, 4000.0, 600, 120, null);
+        var karten = BereichKennzahlen.arbeitKarten(mitZusatz(z, List.of()));
+        assertThat(karten).hasSize(8); // höchstens zwei Zeilen
+        assertThat(karten).extracting(LifestyleKennzahlen.Karte::titel).contains("Verdienst im Dezember", "Verdienst 2026", "Ø Stunden pro Woche",
+                "Ø Stundenlohn", "Offene Auszahlung");
+        var verdienst = karten.get(1);
+        assertThat(verdienst.aenderung()).startsWith("▲ ");
+        assertThat(verdienst.tendenz()).isEqualTo(LifestyleKennzahlen.Tendenz.GUT);
+        assertThat(karten.get(3).wert()).isEqualTo("10 Std."); // 600 Minuten pro Woche
+        var minus = BereichKennzahlen.arbeitKarten(mitZusatz(zusatz(null, 100, 300, null, 0, 0, null), List.of()));
+        assertThat(minus.get(1).aenderung()).startsWith("▼ ");
+        assertThat(minus).extracting(LifestyleKennzahlen.Karte::titel).doesNotContain("Verdienst 2026", "Offene Auszahlung");
+    }
+
+    @Test
+    void antwortQuoteZaehltNurAbgeschickte() {
+        assertThat(BereichKennzahlen.antwortQuote(List.of(zeile(BewerbungStatus.MERKLISTE, null)))).isNull();
+        assertThat(BereichKennzahlen.antwortQuote(List.of(zeile(BewerbungStatus.BEWORBEN, null), zeile(BewerbungStatus.ABSAGE, null),
+                zeile(BewerbungStatus.GESPRAECH, null), zeile(BewerbungStatus.ZUSAGE, null), zeile(BewerbungStatus.MERKLISTE, null)))).isEqualTo(75);
+        var karten = BereichKennzahlen.arbeitKarten(mitZusatz(zusatz(null, 0, 0, null, 0, 0, null),
+                List.of(zeile(BewerbungStatus.BEWORBEN, null), zeile(BewerbungStatus.ABSAGE, null))));
+        assertThat(karten).filteredOn(k -> k.titel().equals("Antwortquote")).extracting(LifestyleKennzahlen.Karte::wert).containsExactly("50 %");
+    }
+
+    @Test
+    void minijobUeberDerMonatsgrenzeIstAchtungUndSonstBleibtRestZurJahresgrenze() {
+        var ueber = BereichKennzahlen.arbeitBlick(mitZusatz(zusatz(Stammdaten.Beschaeftigung.MINIJOB, 700, 0, 3000.0, 0, 0, null), List.of()));
+        assertThat(ueber.get(0).art()).isEqualTo(LifestyleKennzahlen.Art.ACHTUNG);
+        assertThat(ueber.get(0).titel()).isEqualTo("Minijob");
+        var drunter = BereichKennzahlen.arbeitBlick(mitZusatz(zusatz(Stammdaten.Beschaeftigung.MINIJOB, 500, 0, 3000.0, 0, 0, null), List.of()));
+        assertThat(drunter).filteredOn(h -> h.titel().equals("Minijob")).extracting(LifestyleKennzahlen.Hinweis::art).containsExactly(LifestyleKennzahlen.Art.INFO);
+        var jahr = BereichKennzahlen.arbeitBlick(mitZusatz(zusatz(Stammdaten.Beschaeftigung.MINIJOB, 500, 0, 8000.0, 0, 0, null), List.of()));
+        assertThat(jahr.get(0).art()).isEqualTo(LifestyleKennzahlen.Art.ACHTUNG);
+    }
+
+    @Test
+    void werkstudentUeberZwanzigStundenIstAchtungUndNaechsterEinsatzStehtDa() {
+        var einsatz = new ArbeitsstundenEinsatz(HEUTE.plusDays(1), java.time.LocalTime.of(9, 0), java.time.LocalTime.of(13, 0), 240, "Muster-Job", 0);
+        var zuViel = BereichKennzahlen.arbeitBlick(mitZusatz(zusatz(Stammdaten.Beschaeftigung.WERKSTUDENT, 0, 0, null, 21 * 60, 0, einsatz), List.of()));
+        assertThat(zuViel.get(0).art()).isEqualTo(LifestyleKennzahlen.Art.ACHTUNG);
+        assertThat(zuViel.get(0).text()).isEqualTo("Ø 21 Std., erlaubt sind 20.");
+        assertThat(zuViel).extracting(LifestyleKennzahlen.Hinweis::text).contains("Fr. 04.12. Muster-Job.");
+        var ok = BereichKennzahlen.arbeitBlick(mitZusatz(zusatz(Stammdaten.Beschaeftigung.WERKSTUDENT, 0, 0, null, 15 * 60, 0, null), List.of()));
+        assertThat(ok.get(0).art()).isEqualTo(LifestyleKennzahlen.Art.INFO);
+    }
+
+    @Test
+    void offeneAuszahlungUndBlickGrenze() {
+        var blick = BereichKennzahlen.arbeitBlick(mitZusatz(zusatz(null, 0, 0, null, 0, 80, null), List.of()));
+        assertThat(blick).extracting(LifestyleKennzahlen.Hinweis::titel).contains("Offene Auszahlung");
+        assertThat(blick.size()).isLessThanOrEqualTo(6);
+    }
+
+    @Test
+    void verlaufBalkenSindRelativZumGroesstenMonat() {
+        var balken = BereichKennzahlen.arbeitVerlauf(mitZusatz(zusatz(null, 500, 0, null, 0, 0, null), List.of()));
+        assertThat(balken).extracting(BereichKennzahlen.VerlaufBalken::anteil).containsExactly(0.5, 1.0);
+        assertThat(balken).extracting(BereichKennzahlen.VerlaufBalken::aktuell).containsExactly(false, true);
+        assertThat(balken.get(0).brutto()).isEmpty(); // 0 Euro im Vormonat: nichts anzeigen
+        assertThat(balken.get(1).monat()).isEqualTo("Dez");
+        assertThat(BereichKennzahlen.arbeitVerlauf(eingabe(0, 0, null, List.of(), Optional.empty()))).isEmpty();
+    }
+
     @Test
     void zusagenUndOffeneWerden() {
         var karten = BereichKennzahlen.arbeitKarten(eingabe(0, 0, null, List.of(zeile(BewerbungStatus.BEWORBEN, null),

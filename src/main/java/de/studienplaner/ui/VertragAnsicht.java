@@ -2,6 +2,7 @@ package de.studienplaner.ui;
 
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
+import de.studienplaner.service.VertragErkennung;
 import de.studienplaner.service.VertragSumme;
 import de.studienplaner.service.VertragText;
 import java.math.BigDecimal;
@@ -26,31 +27,82 @@ import java.util.function.Consumer;
  */
 final class VertragAnsicht extends ScrollPane {
 
+    private final LebenService dienst;
+    private final Long profilId;
+    private final Consumer<Long> bearbeiten;
+
     VertragAnsicht(LebenService dienst, Long profilId, Consumer<Long> bearbeiten) {
-        VBox karten = new VBox(12);
-        var staende = VertragsFrist.staende(dienst.vertraege(profilId), dienst.heute());
-        VBox wurzel = new VBox(12, Formularbausteine.ueberschrift(VertragText.REITER));
-        wurzel.setPadding(new Insets(15));
-        if (staende.isEmpty()) {
-            Label leer = new Label(VertragText.LEER);
-            leer.setWrapText(true);
-            leer.getStyleClass().add("optionen-erklaerung");
-            wurzel.getChildren().add(leer);
-        } else {
-            Map<Long, BigDecimal> betraege = new HashMap<>();
-            for (VertragsFrist.Stand s : staende) {
-                betraege.put(s.vertrag().id(), dienst.vertragBetrag(s.vertrag().id()));
-                karten.getChildren().add(karte(betraege.get(s.vertrag().id()), s, bearbeiten));
-            }
-            HBox.setHgrow(karten, Priority.ALWAYS);
-            wurzel.getChildren().add(new HBox(16, karten, statistik(VertragSumme.von(staende, betraege))));
-        }
-        setContent(wurzel);
+        this.dienst = dienst;
+        this.profilId = profilId;
+        this.bearbeiten = bearbeiten;
         setFitToWidth(true);
+        aufbauen();
     }
 
-    /** Schmale Spalte rechts: Anzahl, Summe pro Monat und Jahr, nächste Frist. */
-    private static VBox statistik(VertragSumme.Summe summe) {
+    private void aufbauen() {
+        VBox karten = new VBox(12);
+        var staende = VertragsFrist.staende(dienst.vertraege(profilId), dienst.heute());
+        var vorschlaege = dienst.vertragVorschlaege(profilId);
+        VBox wurzel = new VBox(12, Formularbausteine.ueberschrift(VertragText.REITER));
+        wurzel.setPadding(new Insets(15));
+        Map<Long, BigDecimal> betraege = new HashMap<>();
+        if (staende.isEmpty()) {
+            karten.getChildren().add(hinweis(VertragText.LEER));
+        }
+        for (VertragsFrist.Stand s : staende) {
+            betraege.put(s.vertrag().id(), dienst.vertragBetrag(s.vertrag().id()));
+            karten.getChildren().add(karte(betraege.get(s.vertrag().id()), s, bearbeiten));
+        }
+        Label abschnitt = new Label(VertragText.VORSCHLAEGE);
+        abschnitt.getStyleClass().add("abschnitt-titel");
+        karten.getChildren().add(abschnitt);
+        if (vorschlaege.isEmpty()) {
+            karten.getChildren().add(hinweis(VertragText.VORSCHLAEGE_LEER));
+        }
+        vorschlaege.forEach(v -> karten.getChildren().add(vorschlag(v)));
+        HBox.setHgrow(karten, Priority.ALWAYS);
+        wurzel.getChildren().add(new HBox(16, karten, statistik(VertragSumme.von(staende, betraege), vorschlaege.size())));
+        setContent(wurzel);
+    }
+
+    private static Label hinweis(String text) {
+        Label l = new Label(text);
+        l.setWrapText(true);
+        l.getStyleClass().add("optionen-erklaerung");
+        return l;
+    }
+
+    /** Karte eines Vorschlags: Name, Grund als Badge, Betrag; „Übernehmen“ öffnet den Eintrag, „Ausblenden“ merkt sich den Vorschlag. */
+    private VBox vorschlag(VertragErkennung.Vorschlag v) {
+        boolean erkannt = v.grund() == VertragErkennung.Grund.ERKANNT;
+        Label name = new Label(v.name());
+        name.getStyleClass().add("leben-wert");
+        Label badge = new Label(erkannt ? VertragText.GRUND_ERKANNT : VertragText.GRUND_LAUFZEIT);
+        badge.getStyleClass().addAll("badge", "badge-akzent");
+        Region luecke = new Region();
+        HBox.setHgrow(luecke, Priority.ALWAYS);
+        Button nehmen = new Button(VertragText.UEBERNEHMEN);
+        nehmen.getStyleClass().add("hauptknopf");
+        javafx.scene.control.Tooltip.install(nehmen, TooltipFabrik.neu(erkannt ? VertragText.UEBERNEHMEN_ERKANNT_HILFE
+                : VertragText.UEBERNEHMEN_LAUFZEIT_HILFE));
+        nehmen.setOnAction(e -> bearbeiten.accept(erkannt ? dienst.vertragVorschlagUebernehmen(profilId, v) : v.eintragId()));
+        Button aus = new Button(VertragText.AUSBLENDEN);
+        javafx.scene.control.Tooltip.install(aus, TooltipFabrik.neu(VertragText.AUSBLENDEN_HILFE));
+        aus.setOnAction(e -> {
+            dienst.vertragVorschlagAusblenden(profilId, v.schluessel());
+            aufbauen();
+        });
+        HBox kopf = new HBox(8, name, luecke, badge, nehmen, aus);
+        kopf.setAlignment(Pos.CENTER_LEFT);
+        Label zeile = hinweis(VertragText.betragMonat(LebenRechnung.euro(v.betrag(), false)) + (erkannt ? "  ·  " + VertragText.seit(v.seit()) : ""));
+        VBox karte = new VBox(4, kopf, zeile);
+        karte.getStyleClass().add("glas-karte");
+        karte.setMaxWidth(Double.MAX_VALUE);
+        return karte;
+    }
+
+    /** Schmale Spalte rechts: Anzahl, Summe pro Monat und Jahr, nächste Frist, Zahl der Vorschläge. */
+    private static VBox statistik(VertragSumme.Summe summe, int vorschlaege) {
         Label titel = new Label(VertragText.UEBERSICHT);
         titel.getStyleClass().add("abschnitt-titel");
         Label frist = new Label(VertragText.NAECHSTE_FRIST);
@@ -59,7 +111,7 @@ final class VertragAnsicht extends ScrollPane {
                 : summe.naechste().vertrag().name() + ": " + summe.naechste().text());
         fristWert.setWrapText(true);
         VBox box = new VBox(8, titel, wert(VertragText.anzahl(summe.anzahl())), wert(VertragText.betragMonat(LebenRechnung.euro(summe.proMonat(), false))),
-                wert(VertragText.proJahr(LebenRechnung.euro(summe.proJahr(), false))), frist, fristWert);
+                wert(VertragText.proJahr(LebenRechnung.euro(summe.proJahr(), false))), frist, fristWert, wert(VertragText.vorschlaege(vorschlaege)));
         box.getStyleClass().add("glas-karte");
         box.setMinWidth(260);
         box.setPrefWidth(260);

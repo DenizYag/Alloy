@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.AppBereich;
 import de.studienplaner.service.AppBereiche;
@@ -47,7 +49,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
     final AvatarFarbWahl farbe = new AvatarFarbWahl();
     private final AvatarKreis kreis = AvatarKreis.profil();
     private final Formularbausteine.GrundKnopf speichern;
-    private final Button bildEntfernen = new Button("Bild entfernen");
+    private final Button bildEntfernen = new Button(AnsichtText.BILD_ENTFERNEN);
     byte[] bild;
     private String ausgang;
     /** Runde 10 (4.2): der große Kreis ist der Knopf; beim Hovern abgedunkelt mit ✎ und „Profilbild ändern“. */
@@ -58,6 +60,11 @@ final class ProfilSeite extends VBox implements Verlassbar {
     private boolean waehlt;
     /** Die Links unter „Dein Profil“ (Stammdaten, Dein Jahr). */
     private final VBox linkBlock = new VBox(2);
+    private HBox levelLinks;
+
+    HBox levelFuerTest() {
+        return levelLinks;
+    }
 
     /** Runde 15: der Link „Dein Jahr ›“ unter den Stammdaten; {@code oeffnen} zeigt die Seite (Navigation macht der Aufrufer). */
     void setDeinJahr(Runnable oeffnen) {
@@ -85,7 +92,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         this.gespeichert = gespeichert;
         this.bereicheGeaendert = bereicheGeaendert;
         setPadding(new Insets(4, 0, 0, 0));
-        Button knopf = new Button("Speichern");
+        Button knopf = new Button(FensterText.SPEICHERN);
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> speichern());
         speichern = new Formularbausteine.GrundKnopf(knopf);
@@ -125,7 +132,7 @@ final class ProfilSeite extends VBox implements Verlassbar {
         Label stammErklaerung = Formularbausteine.grauerText(de.studienplaner.service.ProfilText.STAMMDATEN_ERKLAERUNG);
         stammErklaerung.setWrapText(true);
         linkBlock.getChildren().addAll(zuStammdaten, stammErklaerung);
-        Button weg = new Button("Profil löschen");
+        Button weg = new Button(AnsichtText.PROFIL_LOESCHEN);
         weg.getStyleClass().add("knopf-loeschen");
         weg.setOnAction(e -> {
             if (loeschen.test(this.profil)) {
@@ -140,16 +147,22 @@ final class ProfilSeite extends VBox implements Verlassbar {
         VBox bildBlock = new VBox(4, bildKnopf, bildEntfernen);
         bildBlock.setAlignment(Pos.CENTER);
         // Runde 10 (4.1): links „Dein Profil“, rechts die Bereiche; passt ohne Scrollen in 1280 × 820
-        VBox links = new VBox(14, Formularbausteine.abschnittskopf("Dein Profil"), bildBlock,
+        // Runde 16: das Level steht direkt unter dem Profilbild (kein eigener Abschnitt mehr rechts)
+        VBox links = new VBox(8, Formularbausteine.abschnittskopf("Dein Profil"), bildBlock);
+        if (motivation != null) {
+            levelLinks = levelBlock(motivation.level());
+            levelLinks.setAlignment(Pos.CENTER);
+            links.getChildren().add(levelLinks);
+        }
+        links.getChildren().addAll(
                 new VBox(4, Formularbausteine.beschriftung("Dein Name"), name),
                 new VBox(4, Formularbausteine.beschriftung("Profilfarbe"), farbe),
                 new VBox(4, Formularbausteine.beschriftung(de.studienplaner.service.AkzentText.TITEL), akzentWahl()),
                 linkBlock, knoepfe);
         links.setPrefWidth(380);
         links.setMinWidth(380);
-        VBox rechts = new VBox(14, Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten);
+        VBox rechts = new VBox(8, Formularbausteine.abschnittskopf("Wofür nutzt du die App?"), karten);
         if (motivation != null) {
-            rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.LEVEL_TITEL), levelBlock(motivation.level()));
             if (!motivation.erfolge().isEmpty()) {
                 rechts.getChildren().addAll(Formularbausteine.abschnittskopf(de.studienplaner.service.MotivationText.ERFOLGE), new ErfolgeAlbum(motivation.erfolge()));
             }

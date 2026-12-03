@@ -116,15 +116,25 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
         formular.setMinWidth(FORMULAR_BREITE);
         formular.setMaxWidth(FORMULAR_BREITE);
 
-        VBox.setVgrow(spalten, Priority.ALWAYS);
-        VBox links = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), zielKarte(), spalten);
-        setCenter(links);
-        BorderPane.setMargin(links, new Insets(0, 16, 0, 0));
+        // Kopf über die ganze Breite; darunter Spalten und Formular, beide oben bündig. Die Spalten sind so hoch wie ihr Inhalt, höchstens so hoch wie der Platz.
+        VBox kopfBereich = new VBox(16, Formularbausteine.ueberschrift(KarriereText.TITEL), zielKarte());
+        kopfBereich.setPadding(new Insets(0, 0, 16, 0));
+        setTop(kopfBereich);
         ScrollPane rechts = new ScrollPane(formular);
         rechts.setFitToWidth(true);
         rechts.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         rechts.getStyleClass().add("kanban-scroll");
-        setRight(rechts);
+        rechts.setMinWidth(FORMULAR_BREITE);
+        rechts.setPrefWidth(FORMULAR_BREITE);
+        rechts.setMaxWidth(FORMULAR_BREITE);
+        HBox.setHgrow(spalten, Priority.ALWAYS);
+        spalten.setFillHeight(false); // jede Spalte so hoch wie ihr Inhalt, höchstens der Platz der Mitte (dann scrollt sie in sich)
+        HBox mitte = new HBox(16, spalten, rechts);
+        mitte.setFillHeight(false);
+        mitte.setAlignment(Pos.TOP_LEFT);
+        spalten.maxHeightProperty().bind(mitte.heightProperty());
+        rechts.maxHeightProperty().bind(mitte.heightProperty());
+        setCenter(mitte);
         setPadding(new Insets(16));
 
         for (var feld : List.of(firma, stelle, link, notiz, gespraechZeit)) {
@@ -254,14 +264,16 @@ class KarriereAnsicht extends BorderPane implements Verlassbar {
         spalte.setPrefWidth(10); // alle vier Spalten gleich breit
         VBox inhalt = new VBox(8);
         if (treffer.isEmpty()) {
-            inhalt.getChildren().add(new Label(alle.isEmpty() ? KarriereText.LEER : KarriereText.SPALTE_LEER));
+            Label leer = new Label(alle.isEmpty() ? KarriereText.LEER : KarriereText.SPALTE_LEER);
+            leer.setWrapText(true);
+            leer.setMinHeight(Region.USE_PREF_SIZE);
+            inhalt.getChildren().add(leer);
         }
         treffer.forEach(b -> inhalt.getChildren().add(karte(b)));
         ScrollPane scroll = new ScrollPane(inhalt); // jede Spalte scrollt in sich
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.getStyleClass().add("kanban-scroll");
-        VBox.setVgrow(scroll, Priority.ALWAYS);
         spalte.getChildren().add(scroll);
         spalten.getChildren().add(spalte);
     }

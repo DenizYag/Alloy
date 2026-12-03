@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.EinplanKandidat;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
@@ -597,7 +599,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             case ANERKANNT -> anerkanntAnzeigen();
             case NICHT_EINGEPLANT -> nichtEingeplantAnzeigen();
             case SEMESTER -> semesterAnzeigen(gewaehltesSemester);
-            case WURZEL -> mitte.getChildren().add(new Label("Bitte links ein Semester wählen."));
+            case WURZEL -> mitte.getChildren().add(new Label(AnsichtText.BITTE_LINKS_EIN_SEMESTER_WAEHLEN));
         }
         // Legende der Bereichsfarben unter der Tabelle (nur mit Bereichen im Profil).
         BereichsLegende legende = BereichsLegende.neu(letzteStatistik == null ? List.of() : letzteStatistik.bereiche());
@@ -643,7 +645,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
 
         mitte.getChildren().addAll(titelZeile("Nicht eingeplant"),
                 Formularbausteine.grauerText("Diese Module haben keinen eingeplanten Versuch."),
-                new Label("Zum Einplanen links ein Semester wählen."), tabelle);
+                new Label(AnsichtText.ZUM_EINPLANEN_LINKS_EIN_SEMESTER), tabelle);
     }
 
     /**
@@ -729,7 +731,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
                 new TabellenAktion<PlanerZeile>(Symbole.ENTFERNEN, "Versuch entfernen", Formularbausteine.SYMBOL_ROT,
                         z -> entfernen(z, semester)))));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tabelle.setPlaceholder(new Label("In diesem Semester gibt es noch keine Versuche."));
+        tabelle.setPlaceholder(new Label(AnsichtText.IN_DIESEM_SEMESTER_GIBT_ES));
         Formularbausteine.spaltenBreiten(tabelle);
         // Endgültige feste Breiten (px): CP 40, Bereich 70, Ergebnis 72, Termin 70, Versuch 60, Datum 80, Lernplan 72.
         for (TableColumn<PlanerZeile, ?> spalte : tabelle.getColumns()) {
@@ -1115,7 +1117,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
             }
         });
 
-        Button verschieben = new Button("Verschieben");
+        Button verschieben = new Button(AnsichtText.VERSCHIEBEN);
         verschieben.getStyleClass().add("hauptknopf");
         // Fehlerkonzept: Ohne Zielsemester ist der Knopf grau und das Feld rot; der Klick zeigt die Blase.
         Formularbausteine.GrundKnopf verschiebenKnopf = new Formularbausteine.GrundKnopf(verschieben);
@@ -1129,7 +1131,7 @@ public class PlanerSeite extends BorderPane implements Verlassbar {
         Runnable verschiebenFreigabe = () -> FehlerKonzept.anwenden(List.of(ziel), verschiebenFehler.get(), verschiebenKnopf);
         ziel.valueProperty().addListener((eigenschaft, vorher, jetzt) -> verschiebenFreigabe.run());
         verschiebenFreigabe.run();
-        Button abbrechen = new Button("Abbrechen");
+        Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(event -> sichtbar(formular, false));
 
         formular.getChildren().setAll(Formularbausteine.beschriftung("'" + modul.name() + "' verschieben nach:"),

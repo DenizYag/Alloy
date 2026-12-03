@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.JobService.KontoGruppe;
 import de.studienplaner.service.Stundenkonto;
 import javafx.geometry.Insets;
@@ -70,7 +71,7 @@ final class StundenkontoBlock {
         StatusSymbol.hinweisAn(stand, "Startsaldo plus die Salden aller abgeschlossenen Monate.");
         box.getChildren().add(zeile("Kontostand", stand));
         box.getChildren().add(TrackerRechts.zeile("Soll pro Monat", Stundenkonto.stundenText(konto.sollProMonatMinuten())));
-        Button link = new Button("Zum Stundenkonto ›");
+        Button link = new Button(AnsichtText.ZUM_STUNDENKONTO);
         link.setOnAction(event -> zumKonto.run());
         VBox.setMargin(link, new Insets(6, 0, 0, 0));
         box.getChildren().add(link);
@@ -82,7 +83,7 @@ final class StundenkontoBlock {
         VBox box = new VBox(4);
         box.getChildren().add(abschnittskopf("Stundenkonto"));
         box.getChildren().add(TrackerRechts.hinweis(EINRICHTEN));
-        Button link = new Button("Jetzt einrichten");
+        Button link = new Button(AnsichtText.JETZT_EINRICHTEN);
         link.setOnAction(event -> jetztEinrichten.run());
         VBox.setMargin(link, new Insets(6, 0, 0, 0));
         box.getChildren().add(link);
@@ -98,7 +99,7 @@ final class StundenkontoBlock {
     static VBox gruppe(KontoGruppe g) {
         // Zwei Zeilen: "Stundenkonto · Name" mit dem Kontostand rechts, darunter Soll, Ist und Saldo (klein, grau).
         VBox box = new VBox(0);
-        Label name = new Label("Stundenkonto · " + g.jobName());
+        Label name = new Label(AnsichtText.stundenkontoTitel(g.jobName()));
         name.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -token-aktiv-text;");
         name.setMinWidth(0);
         name.setMaxWidth(Double.MAX_VALUE);

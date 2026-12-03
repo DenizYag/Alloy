@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import javafx.animation.PauseTransition;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -67,7 +69,7 @@ final class Vorwaermen {
     }
 
     private static void steuerelemente() {
-        Button haupt = new Button("Speichern");
+        Button haupt = new Button(FensterText.SPEICHERN);
         haupt.getStyleClass().add("hauptknopf");
         ComboBox<String> auswahl = new ComboBox<>();
         auswahl.getItems().setAll("Eins", "Zwei");
@@ -75,8 +77,8 @@ final class Vorwaermen {
         TextField text = new TextField();
         text.setPromptText("Beispiel");
         DatePicker datum = new DatePicker();
-        VBox formular = new VBox(8, new Label("Beispiel"), text, auswahl, datum, new ToggleButton("Mo"),
-                new HBox(8, haupt, new Button("Abbrechen")));
+        VBox formular = new VBox(8, new Label(AnsichtText.BEISPIEL), text, auswahl, datum, new ToggleButton(AnsichtText.MO),
+                new HBox(8, haupt, new Button(FensterText.ABBRECHEN)));
         zeigen(formular);
         TooltipFabrik.neu("Beispiel"); // lädt auch die Tooltip-Klassen
     }

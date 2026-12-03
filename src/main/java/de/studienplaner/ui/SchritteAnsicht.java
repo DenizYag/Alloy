@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LifestyleService;
 import de.studienplaner.service.Schritte;
 import javafx.collections.FXCollections;
@@ -93,7 +94,7 @@ final class SchritteAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.spaltenBreiten(tabelle);
         Formularbausteine.rechts(s);
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        tabelle.setPlaceholder(new Label("Noch kein Tag eingetragen."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEIN_TAG_EINGETRAGEN));
         VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), KalenderFormular.feld("Datum", datum),
                 KalenderFormular.feld("Schritte", anzahl), knoepfe, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);

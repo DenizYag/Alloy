@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.LifestyleKennzahlen;
 import de.studienplaner.service.LifestyleKennzahlen.Grenzen;
@@ -47,7 +49,7 @@ final class GrenzenFenster {
         this.dienst = dienst;
         this.profilId = profilId;
         this.gespeichert = gespeichert;
-        Button knopf = new Button("Speichern");
+        Button knopf = new Button(FensterText.SPEICHERN);
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> speichern());
         speichern = new Formularbausteine.GrundKnopf(knopf);
@@ -109,9 +111,9 @@ final class GrenzenFenster {
             f.textProperty().addListener((o, a, n) -> pruefen());
         }
         gewicht.valueProperty().addListener((o, a, n) -> pruefen());
-        Button abbrechen = new Button("Abbrechen");
+        Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> schliessenFragen());
-        standard = new Button("Standard");
+        standard = new Button(AnsichtText.STANDARD);
         standard.setOnAction(e -> {
             Grenzen s = Grenzen.STANDARD;
             schlafAb.setText(zahl(s.schlafAb()));

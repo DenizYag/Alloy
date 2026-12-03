@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.BereichsFarbe;
 import de.studienplaner.service.BereichFortschritt;
 import de.studienplaner.service.DeinStudiumDaten;
@@ -181,7 +182,7 @@ public class ModulbereichAnsicht extends VBox implements Verlassbar {
 
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.spaltenBreiten(tabelle);
-        tabelle.setPlaceholder(new Label("Noch keine Modulbereiche angelegt. Klicke rechts auf 'Modulbereich hinzufügen'."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_MODULBEREICHE_ANGELEGT_KLICKE));
 
         // Doppelklick auf eine Zeile: Bereich bearbeiten (wie ✎).
         tabelle.setRowFactory(t -> {

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.AppBereich;
 import de.studienplaner.service.AppBereiche;
 import de.studienplaner.service.ErsteSchritte;
@@ -414,7 +415,7 @@ public class ProfilMenue extends StackPane {
                 });
             } else {
                 getStyleClass().add("kachel-gesperrt");
-                Label etikett = new Label("Bald verfügbar");
+                Label etikett = new Label(AnsichtText.BALD_VERFUEGBAR);
                 etikett.getStyleClass().add("kachel-etikett");
                 getChildren().remove(text); // Platz: das Etikett steht statt der Beschreibung unter dem Titel
                 getChildren().add(etikett);

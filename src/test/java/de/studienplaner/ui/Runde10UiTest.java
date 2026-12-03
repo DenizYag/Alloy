@@ -115,6 +115,28 @@ class Runde10UiTest {
         assertThat(aufrufe.get()).as("nichts kommt wieder").isEqualTo(1);
     }
 
+    /** Runde 16: Das Level steht links direkt unter dem Profilbild, und die Seite (mit Erfolgen) scrollt nicht als Ganzes. */
+    @Test
+    void profilSeiteLevelUnterBildOhneScrollen() throws Exception {
+        Long p = beispiel.anlegenMitFinanzen().profilId();
+        imFx(() -> {
+            Studiengang g = studiengaenge.alleProfile().stream().filter(x -> x.getId().equals(p)).findFirst().orElseThrow();
+            ProfilSeite s = new ProfilSeite(studiengaenge, einstellungen, g, x -> { }, () -> { }, x -> false, () -> { }, m -> { },
+                    new de.studienplaner.service.MotivationService.ProfilDaten(java.util.Arrays.stream(de.studienplaner.service.Erfolge.Erfolg.values())
+                            .map(e -> new de.studienplaner.service.Erfolge.Abzeichen(e, e.name(), false, null, "fehlt noch", false, 0)).toList(),
+                            de.studienplaner.service.AccountLevel.stand(565)));
+            javafx.scene.Node seite = Formularbausteine.formularSeite(s);
+            SeitenPruefung.pruefeOhneGesamtScroll("Profil mit Level", seite);
+            javafx.scene.Node level = s.levelFuerTest();
+            javafx.scene.Node bild = s.bildKnopfFuerTest();
+            javafx.geometry.Bounds lb = level.localToScene(level.getBoundsInLocal());
+            javafx.geometry.Bounds bb = bild.localToScene(bild.getBoundsInLocal());
+            assertThat(lb.getMinY()).as("Level unter dem Bild").isGreaterThanOrEqualTo(bb.getMaxY());
+            assertThat(lb.getMinX()).as("Level in der linken Spalte").isLessThan(bb.getMaxX() + 200);
+            assertThat(lb.getMaxY() - bb.getMaxY()).as("direkt darunter").isLessThan(100);
+        });
+    }
+
     /** 4.1/4.2: „Profil bearbeiten“ zweispaltig ohne Scrollen; „Bild anpassen“ schneidet zu und gibt das Bild nur mit „Übernehmen“ zurück. */
     @Test
     void profilSeiteZweispaltigUndBildAnpassen() throws Exception {

@@ -126,8 +126,6 @@ public final class MotivationText {
 
     // ---------- Runde 15: Account-Level
 
-    public static final String LEVEL_TITEL = "Dein Level";
-
     public static String level(int level) {
         return "★ Level " + level;
     }
@@ -164,6 +162,8 @@ public final class MotivationText {
     public static final String FILTER_OFFEN = "Offen";
     public static final String ZURUECK = "‹";
     public static final String WEITER = "›";
+    public static final String ZURUECK_NAME = "Vorherige Seite";
+    public static final String WEITER_NAME = "Nächste Seite";
     public static final String LEER_ERREICHT = "Noch kein Achievement erreicht. Leg los!";
     public static final String LEER_OFFEN = "Alle Achievements erreicht. Stark!";
 

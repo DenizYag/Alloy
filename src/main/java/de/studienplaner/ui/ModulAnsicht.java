@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FehlerText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Herkunft;
@@ -435,7 +436,7 @@ public class ModulAnsicht extends VBox implements Verlassbar {
         // Sortieren nach dem frühesten eingeplanten Semester (nicht eingeplant zuletzt).
         spalte.setComparator(Comparator.comparing(
                 (ModulZeile z) -> z.geplanteSemester().isEmpty() ? Integer.MAX_VALUE : z.geplanteSemester().get(0)));
-        spalte.setGraphic(Formularbausteine.erklaert(new Label("Semester"), "Semester, in denen das Modul eingeplant ist."));
+        spalte.setGraphic(Formularbausteine.erklaert(new Label(AnsichtText.SEMESTER), "Semester, in denen das Modul eingeplant ist."));
         spalte.getStyleClass().add("spalte-kopf-klein"); // Kopf zentriert und kleiner (CSS)
         spalte.setMinWidth(SEMESTER_MIN); // "S3 WiSe 26/27 +1"; nichts wird gekürzt
         return spalte;

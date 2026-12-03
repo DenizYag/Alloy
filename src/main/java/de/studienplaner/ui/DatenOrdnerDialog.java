@@ -1,9 +1,12 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.DatenExport;
 import de.studienplaner.service.DatenOrdnerPruefung;
 import de.studienplaner.service.DatenOrtDatei;
 import de.studienplaner.service.DatenOrtText;
 import de.studienplaner.service.DatenPfad;
+import de.studienplaner.service.DatenSicherungText;
+import de.studienplaner.service.DatenWiederherstellung;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -105,8 +108,8 @@ final class DatenOrdnerDialog {
         ButtonType aendern = new ButtonType(DatenOrtText.AENDERN, ButtonBar.ButtonData.OK_DONE);
         ButtonType abbrechen = new ButtonType(DatenOrtText.ABBRECHEN, ButtonBar.ButtonData.CANCEL_CLOSE);
         String cloud = DatenOrdnerPruefung.cloudVerdacht(ziel) ? "\n\n" + DatenOrtText.CLOUD_HINWEIS : "";
-        if (!frage(DatenOrtText.DIALOG_TITEL_SICHERUNG, DatenOrtText.SICHERUNG_FRAGE + cloud, aendern, abbrechen).filter(aendern::equals)
-                .isPresent()) {
+        if (!frage(DatenOrtText.DIALOG_TITEL_SICHERUNG, DatenOrtText.SICHERUNG_FRAGE + "\n\n" + DatenOrtText.UNVERSCHLUESSELT_HINWEIS + cloud,
+                aendern, abbrechen).filter(aendern::equals).isPresent()) {
             return false;
         }
         if (!DatenOrtDatei.sicherungsordnerVormerken(a.datei(), ziel)) {
@@ -128,6 +131,34 @@ final class DatenOrdnerDialog {
             return false;
         }
         Statusband.zeigen(MeldungBox.Typ.ERFOLG, DatenOrtText.VORGEMERKT_STANDARD);
+        return true;
+    }
+
+    /**
+     * "Aus Sicherung wiederherstellen": nur ein nachweislich vollständiger Export, Rückfrage, dann vorgemerkt. Der Tausch läuft beim nächsten Start
+     * ({@link DatenWiederherstellung#ausfuehren}) und kopiert vorher die jetzige Datenbank; hier wird nichts geändert außer der Marke.
+     *
+     * @return ob etwas vorgemerkt wurde
+     */
+    static boolean ausSicherungWiederherstellen(Angaben a, DatenExport.Eintrag sicherung, Node knopf) {
+        if (sicherung == null) {
+            FehlerKonzept.amKnopf(DatenOrtText.ZUERST_WAEHLEN, knopf);
+            return false;
+        }
+        Optional<DatenWiederherstellung.Angebot> angebot = DatenWiederherstellung.angebotFuer(a.ort(), sicherung.datei());
+        if (angebot.isEmpty()) {
+            FehlerKonzept.amKnopf(DatenOrtText.NICHT_VOLLSTAENDIG, knopf);
+            return false;
+        }
+        if (!Formularbausteine.bestaetigen(DatenOrtText.WIEDERHERSTELLEN_FRAGE_TITEL, DatenOrtText.wiederherstellenFrage(sicherung.zeit()),
+                DatenOrtText.WIEDERHERSTELLEN_JA)) {
+            return false;
+        }
+        if (!DatenWiederherstellung.vormerken(a.ort(), angebot.get())) {
+            FehlerKonzept.amKnopf(DatenSicherungText.VORMERKEN_FEHLER, knopf);
+            return false;
+        }
+        Statusband.zeigen(MeldungBox.Typ.ERFOLG, DatenOrtText.WIEDERHERSTELLEN_VORGEMERKT);
         return true;
     }
 

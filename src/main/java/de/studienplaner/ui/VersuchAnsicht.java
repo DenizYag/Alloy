@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.ModulStatus;
 import de.studienplaner.model.Studiengang;
@@ -76,8 +78,8 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
 
     // --- Tabelle und Knöpfe ---
     private final TableView<VersuchZeile> tabelle = new TableView<>();
-    private final GrundKnopf einplanenKnopf = new GrundKnopf(new Button("Versuch einplanen"));
-    private final GrundKnopf nachtragenKnopf = new GrundKnopf(new Button("Früheren Fehlversuch eintragen"));
+    private final GrundKnopf einplanenKnopf = new GrundKnopf(new Button(AnsichtText.VERSUCH_EINPLANEN));
+    private final GrundKnopf nachtragenKnopf = new GrundKnopf(new Button(AnsichtText.FRUEHEREN_FEHLVERSUCH_EINTRAGEN));
     private final RechtesFeld rechts;
     private final MeldungBox meldung = Formularbausteine.meldung();
 
@@ -134,7 +136,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                 zurueck.run();
             }
         });
-        Button modulBearbeitenKnopf = new Button("Modul bearbeiten");
+        Button modulBearbeitenKnopf = new Button(AnsichtText.MODUL_BEARBEITEN);
         if (modulBearbeiten != null) {
             modulBearbeitenKnopf.setOnAction(event -> {
                 if (verlassenErlaubt()) {
@@ -375,8 +377,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
             }
         }
         Formularbausteine.warnFelder(tabelle, VersuchZeile::markierungen);
-        tabelle.setPlaceholder(new Label("Noch keine Versuche. Plane das Modul im Klausur-Planer ein oder trage "
-                + "einen Versuch ein."));
+        tabelle.setPlaceholder(new Label(AnsichtText.KEINE_VERSUCHE_MODUL));
 
         // Doppelklick auf eine Versuchszeile: dieselbe Methode wie ✎; das angeklickte Feld (Datum, Uhrzeit, Ort) ist vorgewählt.
         tabelle.setRowFactory(t -> {
@@ -601,7 +602,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
         };
         kommentar.textProperty().addListener((o, a, b) -> zaehlerAktualisieren.run());
         zaehlerAktualisieren.run();
-        Button eintragen = new Button("Eintragen");
+        Button eintragen = new Button(AnsichtText.EINTRAGEN);
         eintragen.getStyleClass().add("hauptknopf");
         eintragen.setOnAction(event -> {
             try {
@@ -611,7 +612,7 @@ public class VersuchAnsicht extends VBox implements Verlassbar {
                 FehlerKonzept.amFeld(kommentar, e.getMessage(), eintragen);
             }
         });
-        Button abbrechenKnopf = new Button("Abbrechen");
+        Button abbrechenKnopf = new Button(FensterText.ABBRECHEN);
         abbrechenKnopf.setOnAction(event -> abbrechen());
         VBox box = new VBox(8, ueberschrift("Früheren Fehlversuch eintragen"),
                 Formularbausteine.grauerText("Für einen Versuch aus einem vorherigen Studiengang: Das Semester bleibt "

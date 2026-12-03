@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.Umbuchungen;
 import javafx.geometry.Insets;
@@ -39,7 +41,7 @@ final class KontenFenster {
         this.dienst = dienst;
         this.profilId = profilId;
         this.gespeichert = gespeichert;
-        Button knopf = new Button("Speichern");
+        Button knopf = new Button(FensterText.SPEICHERN);
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> speichern());
         speichern = new Formularbausteine.GrundKnopf(knopf);
@@ -81,10 +83,10 @@ final class KontenFenster {
         raster.addRow(z, neuName, neuIban);
         neuIban.setPromptText("Erste und letzte 4 Zeichen");
         neuIban.textProperty().addListener((o, a, n) -> pruefen());
-        Button abbrechen = new Button("Abbrechen");
+        Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> schliessenFragen());
         // Runde 10 (1.3): derselbe Abgleich wie beim ersten Öffnen; die Meldung nennt nur die Anzahl
-        Button neuPruefen = new Button("Neu prüfen");
+        Button neuPruefen = new Button(AnsichtText.NEU_PRUEFEN);
         neuPruefen.setOnAction(e -> {
             int n = dienst.bestandAbgleichen(profilId);
             gespeichert.run();

@@ -411,6 +411,6 @@ public class KlausurService {
         }
         return versuchRepository.findById(versuchId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Versuch mit der Id " + versuchId + " wurde nicht gefunden."));
+                        "Der Versuch wurde nicht gefunden."));
     }
 }

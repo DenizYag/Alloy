@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Stundenkonto;
 import de.studienplaner.service.StundenkontoText;
 import javafx.geometry.Pos;
@@ -34,7 +35,7 @@ final class StundenkontoKarte extends HBox {
         });
         symbol.getStyleClass().addAll("karte-symbol", klasse(art));
 
-        Label beschriftung = new Label("Dein Stundenkonto");
+        Label beschriftung = new Label(AnsichtText.DEIN_STUNDENKONTO);
         beschriftung.getStyleClass().add("karte-beschriftung");
         StundenkontoText.Anzeige anzeige = StundenkontoText.anzeige(stand);
         Label zahl = new Label(anzeige.zahl());

@@ -38,19 +38,25 @@ public final class DatenWiederherstellung {
     /** Das Angebot; leer, wenn die Daten reichen, es keinen vollständigen Export gibt oder etwas nicht lesbar ist. */
     public static Optional<Angebot> angebot(DatenPfad.Ort ort, DatenStand aktuell) {
         try {
-            Optional<Path> export = DatenExport.neuester(ort);
-            if (export.isEmpty()) {
-                return Optional.empty();
-            }
-            Optional<DatenStand> inhalt = DatenZaehler.ausExport(export.get());
-            if (inhalt.isEmpty() || !vollstaendig(ort, export.get(), inhalt.get())) {
-                return Optional.empty();
-            }
             // Nur anbieten, wenn die Datenbank nach derselben Regel wie die Verlust-Warnung zu wenig hat.
-            if (DatenStandPruefung.pruefen(inhalt, aktuell).isEmpty()) {
+            return DatenExport.neuester(ort).flatMap(export -> angebotFuer(ort, export))
+                    .filter(a -> DatenStandPruefung.pruefen(Optional.of(a.inhalt()), aktuell).isPresent());
+        } catch (RuntimeException unerwartet) {
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Das Angebot für einen selbst gewählten Export (Optionen, "Aus Sicherung wiederherstellen"): ohne die Frage, ob die Datenbank zu wenig hat,
+     * aber nur, wenn der Export nachweislich vollständig ist. Leer sonst oder wenn etwas nicht lesbar ist.
+     */
+    public static Optional<Angebot> angebotFuer(DatenPfad.Ort ort, Path export) {
+        try {
+            Optional<DatenStand> inhalt = DatenZaehler.ausExport(export);
+            if (inhalt.isEmpty() || !vollstaendig(ort, export, inhalt.get())) {
                 return Optional.empty();
             }
-            return Optional.of(new Angebot(export.get(), inhalt.get()));
+            return Optional.of(new Angebot(export, inhalt.get()));
         } catch (RuntimeException unerwartet) {
             return Optional.empty();
         }

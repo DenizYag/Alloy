@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LernfreieZeit;
 import de.studienplaner.service.MaterialplanService;
 import de.studienplaner.service.MaterialplanText;
@@ -460,7 +461,7 @@ final class MaterialplanDialog {
                 ausfall.remove(this);
                 ausfallZeilen.getChildren().remove(this.box);
             });
-            box = new HBox(8, new Label("von"), von, new Label("bis"), bis, weg);
+            box = new HBox(8, new Label(AnsichtText.VON), von, new Label(AnsichtText.BIS), bis, weg);
             box.setAlignment(Pos.CENTER_LEFT);
         }
     }

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
 import de.studienplaner.service.EntwurfText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.SemesterplanService;
@@ -93,7 +94,7 @@ final class SemesterplanSeite extends BorderPane {
         Button neuKnopf = new Button(SemesterplanText.NEU);
         neuKnopf.getStyleClass().add("hauptknopf");
         neuKnopf.setOnAction(e -> neu.run());
-        Button oeffnenButton = new Button("Öffnen");
+        Button oeffnenButton = new Button(FensterText.OEFFNEN);
         oeffnenButton.setOnAction(e -> {
             SemesterplanService.PlanZeile p = tabelle.getSelectionModel().getSelectedItem();
             if (p != null) {

@@ -91,6 +91,8 @@ final class ErfolgeAlbum extends VBox {
         for (Button b : new Button[]{zurueck, weiter}) {
             b.getStyleClass().add("symbol-knopf");
         }
+        zurueck.setAccessibleText(MotivationText.ZURUECK_NAME);
+        weiter.setAccessibleText(MotivationText.WEITER_NAME);
         zurueck.setOnAction(e -> blaettern(-1));
         weiter.setOnAction(e -> blaettern(1));
         seitenText.getStyleClass().add("album-seite");

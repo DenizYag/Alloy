@@ -48,6 +48,8 @@ final class FensterLeiste extends HBox {
         schliessen.getStyleClass().add("fenster-schliessen");
         minimieren.setTooltip(TooltipFabrik.neu(FensterText.MINIMIEREN));
         schliessen.setTooltip(TooltipFabrik.neu(FensterText.SCHLIESSEN));
+        minimieren.setAccessibleText(FensterText.MINIMIEREN);
+        schliessen.setAccessibleText(FensterText.SCHLIESSEN);
         // Ein Dialog minimiert das Hauptfenster: Windows nimmt die Dialoge mit und bringt sie beim Wiederherstellen zurück.
         minimieren.setOnAction(e -> oberstes(fenster).setIconified(true));
         schliessen.setOnAction(e -> beenden.run());

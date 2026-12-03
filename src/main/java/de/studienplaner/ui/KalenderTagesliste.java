@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.KalenderTermin;
 import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderText;
@@ -67,7 +68,7 @@ class KalenderTagesliste extends VBox {
                 gewaehltTermin.accept(t);
             }
         });
-        liste.setPlaceholder(new Label("Keine Einträge an diesem Tag."));
+        liste.setPlaceholder(new Label(AnsichtText.KEINE_EINTRAEGE_AN_DIESEM_TAG));
         liste.setCellFactory(l -> new ListCell<>() {
             private final Label zeit = new Label();
             private final Label titel = new Label();
@@ -172,7 +173,7 @@ class KalenderTagesliste extends VBox {
 
     /** Die Liste "Anstehend": Titel mit Farbstreifen der Art, darunter "Fr 16.10. · 12:30 · Ort". */
     private void anstehendEinrichten(Consumer<LocalDate> tagWaehlen, Consumer<KalenderTermin> oeffnen) {
-        anstehendListe.setPlaceholder(new Label("Nichts in den nächsten 30 Tagen."));
+        anstehendListe.setPlaceholder(new Label(AnsichtText.NICHTS_IN_DEN_NAECHSTEN_30));
         anstehendListe.setCellFactory(l -> new ListCell<>() {
             @Override
             protected void updateItem(TagesZeilen.TagesZeile z, boolean leer) {

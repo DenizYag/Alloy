@@ -67,6 +67,11 @@ public class ModulService {
     private final de.studienplaner.repository.LernplanModulRepository lernplanModulRepository;
     private final de.studienplaner.repository.ToDoRepository toDoRepository;
     private final de.studienplaner.repository.NotizRepository notizRepository; // P6: auch Notizen verlieren den Verweis
+    // Runde 16: Materialplan und Import-Regeln gehen mit, Karteikarten und Ziele verlieren den Verweis
+    private final ObjectProvider<MaterialplanService> materialplan; // Provider, weil MaterialplanService über LernplanService ModulService braucht
+    private final de.studienplaner.repository.KarteikarteRepository karteikarteRepository;
+    private final de.studienplaner.repository.ZielRepository zielRepository;
+    private final de.studienplaner.repository.ImportRegelRepository importRegelRepository;
 
     public ModulService(StudiengangRepository studiengangRepository,
                         ModulbereichRepository modulbereichRepository,
@@ -79,8 +84,16 @@ public class ModulService {
                         de.studienplaner.repository.EinsatzAbweichungRepository abweichungRepository,
                         de.studienplaner.repository.LernplanModulRepository lernplanModulRepository,
                         de.studienplaner.repository.ToDoRepository toDoRepository,
-                        de.studienplaner.repository.NotizRepository notizRepository) {
+                        de.studienplaner.repository.NotizRepository notizRepository,
+                        ObjectProvider<MaterialplanService> materialplan,
+                        de.studienplaner.repository.KarteikarteRepository karteikarteRepository,
+                        de.studienplaner.repository.ZielRepository zielRepository,
+                        de.studienplaner.repository.ImportRegelRepository importRegelRepository) {
         this.notizRepository = notizRepository;
+        this.materialplan = materialplan;
+        this.karteikarteRepository = karteikarteRepository;
+        this.zielRepository = zielRepository;
+        this.importRegelRepository = importRegelRepository;
         this.erledigtRepository = erledigtRepository;
         this.abweichungRepository = abweichungRepository;
         this.lernplanModulRepository = lernplanModulRepository;
@@ -492,6 +505,13 @@ public class ModulService {
      */
     public void modulLoeschen(Long modulId) {
         Modul modul = modulLaden(modulId);
+        Long profilId = modul.getStudiengang().getId();
+        // Zuerst der Materialplan (mit seinen offenen Terminen), solange Lerneinheiten und Modulbezug noch stehen; ohne die Bean (schlanke Tests) entfällt der Schritt.
+        materialplan.ifAvailable(s -> s.loeschen(modulId));
+        // Import-Regeln sind nur eine gelernte Zuordnung und gehen mit; Karteikarten und Ziele sind Inhalte und verlieren nur den Verweis.
+        importRegelRepository.deleteAll(importRegelRepository.findByStudiengangId(profilId).stream().filter(r -> modulId.equals(r.getModulId())).toList());
+        karteikarteRepository.findByStudiengangId(profilId).stream().filter(k -> modulId.equals(k.getModulId())).forEach(k -> k.setModulId(null));
+        zielRepository.findByStudiengangId(profilId).stream().filter(z -> modulId.equals(z.getModulId())).forEach(z -> z.setModulId(null));
         // P3: Offene Lerneinheiten gehen mit (wie KalenderService.eintragLoeschen; Arbeits-Tabellen betreffen Lerneinheiten nicht,
         // abgehakte Vorkommen gibt es bei offenen nicht). Der Lern-Plan vergisst das Modul, To-dos und Notizen verlieren den Verweis.
         for (de.studienplaner.model.Kalendereintrag offen : offeneLerneinheiten(modulId)) {
@@ -2224,7 +2244,7 @@ public class ModulService {
         }
         return studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Das Profil mit der Id " + studiengangId + " wurde nicht gefunden."));
+                        "Das Profil wurde nicht gefunden."));
     }
 
     private Modul modulLaden(Long modulId) {
@@ -2233,7 +2253,7 @@ public class ModulService {
         }
         return modulRepository.findById(modulId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Das Modul mit der Id " + modulId + " wurde nicht gefunden."));
+                        "Das Modul wurde nicht gefunden."));
     }
 
     private Versuch versuchLaden(Long versuchId) {
@@ -2242,7 +2262,7 @@ public class ModulService {
         }
         return versuchRepository.findById(versuchId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Versuch mit der Id " + versuchId + " wurde nicht gefunden."));
+                        "Der Versuch wurde nicht gefunden."));
     }
 
     /** Der letzte Versuch in der üblichen Reihenfolge, oder null, wenn es keinen gibt. */
@@ -2269,7 +2289,7 @@ public class ModulService {
         }
         Modulbereich bereich = modulbereichRepository.findById(modulbereichId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Modulbereich mit der Id " + modulbereichId + " wurde nicht gefunden."));
+                        "Der Modulbereich wurde nicht gefunden."));
         if (!Objects.equals(bereich.getStudiengang().getId(), studiengang.getId())) {
             throw new IllegalArgumentException(
                     "Der Modulbereich \"" + bereich.getName() + "\" gehört zu einem anderen Profil.");

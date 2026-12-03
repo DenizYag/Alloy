@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
+import de.studienplaner.service.FensterText;
 import de.studienplaner.service.EntwurfService;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.service.SemesterDatum;
@@ -580,6 +582,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         knopf.setSelected(an);
         knopf.getStyleClass().add("symbol-knopf");
         knopf.setTooltip(TooltipFabrik.geteilt(tipp));
+        knopf.setAccessibleText(tipp);
         knopf.selectedProperty().addListener((o, a, n) -> {
             knopf.setText(n ? "🔒" : "🔓");
             setzen.accept(n);
@@ -637,7 +640,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
         });
         Formularbausteine.platzhalterAuswahl(wahl, "Modul hinzufügen");
         wahl.setPrefWidth(260);
-        Button knopf = new Button("Hinzufügen");
+        Button knopf = new Button(FensterText.HINZUFUEGEN);
         hinzufuegenKnopf = new Formularbausteine.GrundKnopf(knopf);
         hinzufuegenKnopf.setGrund(frei.isEmpty() ? "Alle passenden Module sind schon im Plan." : null);
         knopf.setOnAction(e -> {
@@ -845,7 +848,7 @@ final class SemesterplanAssistent extends BorderPane implements Verlassbar, de.s
             SchalterZelle versuche = new SchalterZelle(SemesterplanText.VERSUCHE_SCHALTER);
             versuche.setSelected(true);
             versuche.setTooltip(TooltipFabrik.geteilt(SemesterplanText.VERSUCHE_TIPP));
-            Label text = new Label("Die Termine der gewählten Gruppen und Vorlesungen kommen in den Kalender (" + semester + ").");
+            Label text = new Label(AnsichtText.termineInKalender(semester));
             text.setWrapText(true);
             VBox inhalt = new VBox(12, text, versuche);
             inhalt.setPrefWidth(420);

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FinanzFix;
 import de.studienplaner.service.FinanzMuster;
 import de.studienplaner.service.LebenRechnung;
@@ -77,7 +78,7 @@ final class FixkostenFenster {
         this.dienst = dienst;
         this.profilId = profilId;
         this.geaendert = geaendert;
-        Button knopf = new Button("Zusammenführen");
+        Button knopf = new Button(AnsichtText.ZUSAMMENFUEHREN);
         knopf.setOnAction(e -> zusammenfuehren());
         zusammen = new Formularbausteine.GrundKnopf(knopf);
     }

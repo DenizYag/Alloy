@@ -1,9 +1,12 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.KalenderArt;
 import de.studienplaner.service.EinstellungService;
 import de.studienplaner.service.EintragZeile;
+import de.studienplaner.service.IcsExport;
+import de.studienplaner.service.IcsText;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.EinsatzDetail;
 import de.studienplaner.service.KalenderNavigation;
@@ -29,7 +32,11 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.LinkedHashMap;
@@ -165,6 +172,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         wochenansicht = new KalenderZeitansicht(7, kalenderService, studiengang.getId(), this::tagGewaehlt,
                 this::tagesansichtOeffnen, this::eintragBearbeitenPerId, auswahl, symbole);
         kopf = new KalenderKopf(this::zuHeute, this::schritt, this::springen);
+        kopf.exportSetzen(this::icsExportieren);
         // Erledigt-Kreis: nur das Raster wird neu gezeichnet; in den Listen wird nur der betroffene Eintrag ersetzt.
         symbole.beiErledigt(neu -> {
             rasterNeu();
@@ -334,6 +342,28 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         anzeigen();
     }
 
+    /** Dateidialog, dann die Termine als .ics schreiben (Zeitraum im Service); Meldung nur im Statusband. */
+    private void icsExportieren() {
+        FileChooser wahl = new FileChooser();
+        wahl.setTitle(IcsText.EXPORT);
+        wahl.setInitialFileName(IcsText.EXPORT_DATEINAME);
+        wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter(IcsText.DATEI_FILTER, "*.ics"));
+        File datei = wahl.showSaveDialog(kopf.getScene().getWindow());
+        if (datei == null) {
+            return;
+        }
+        Path ziel = datei.toPath();
+        if (!ziel.getFileName().toString().toLowerCase().endsWith(".ics")) {
+            ziel = ziel.resolveSibling(ziel.getFileName() + ".ics");
+        }
+        try {
+            IcsExport.schreiben(ziel, kalenderService.icsText(studiengang.getId()));
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, IcsText.EXPORT_OK);
+        } catch (IOException e) {
+            Statusband.zeigen(MeldungBox.Typ.WARNUNG, IcsText.EXPORT_FEHLER);
+        }
+    }
+
     /** Klick auf eine Kachel oder einen Tageskopf: Der Tag ist gewählt, die Ansicht bleibt. */
     private void tagGewaehlt(LocalDate neu) {
         tag = neu;
@@ -402,7 +432,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         tabelle.getColumns().add(Formularbausteine.aktionsSpalte(this::bearbeiten, this::loeschen));
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
-        tabelle.setPlaceholder(new Label("Noch keine Einträge. Wähle links eine Art und lege los."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_EINTRAEGE_WAEHLE_LINKS));
 
         // Doppelklick auf eine gefüllte Zeile bearbeitet; der Tooltip der Zeile zeigt den ganzen Zeitplan.
         tabelle.setRowFactory(t -> {
@@ -489,6 +519,7 @@ public class KalenderAnsicht extends HBox implements Verlassbar {
         sucheFeld.setMaxWidth(200);
         sucheLeeren.getStyleClass().add("symbol-knopf");
         sucheLeeren.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.KalenderText.SUCHE_LEEREN_TIPP));
+        sucheLeeren.setAccessibleText(de.studienplaner.service.KalenderText.SUCHE_LEEREN_TIPP);
         sucheLeeren.setOnAction(event -> sucheFeld.clear());
         Formularbausteine.sichtbar(sucheLeeren, false);
         sucheFeld.textProperty().addListener((eigenschaft, vorher, jetzt) -> {

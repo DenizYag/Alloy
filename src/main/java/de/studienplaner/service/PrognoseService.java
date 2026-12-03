@@ -42,6 +42,12 @@ public class PrognoseService {
         this.einstellungen = null;
     }
 
+    /** Name des Profils (für den Kopf des Noten-PDFs). */
+    @Transactional(readOnly = true)
+    public String profilName(Long studiengangId) {
+        return studiengangRepository.findById(studiengangId).map(Studiengang::getName).orElse("");
+    }
+
     @Transactional(readOnly = true)
     public PrognoseDaten datenVon(Long studiengangId) {
         Studiengang studiengang = studiengangRepository.findById(studiengangId)

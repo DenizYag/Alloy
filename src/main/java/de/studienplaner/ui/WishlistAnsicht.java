@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.PreisPrognose;
 import de.studienplaner.service.WunschService;
@@ -221,7 +222,7 @@ final class WishlistAnsicht extends BorderPane {
             satz.getStyleClass().addAll("lauf-antwort", p.guterPreis() ? "lauf-antwort-gut" : "lauf-antwort-info");
             rechts.getChildren().add(satz);
             if (p.guterPreis()) {
-                Button aufgabe = new Button("Als Aufgabe in den Kalender");
+                Button aufgabe = new Button(AnsichtText.ALS_AUFGABE_IN_DEN_KALENDER);
                 aufgabe.setOnAction(e -> {
                     dienst.alsAufgabe(profilId, z.id());
                     Statusband.zeigen(MeldungBox.Typ.ERFOLG, "Aufgabe „Kaufen: " + z.name() + "“ im Kalender.");
@@ -243,7 +244,7 @@ final class WishlistAnsicht extends BorderPane {
         TextField feld = new TextField();
         feld.setPromptText("z. B. 47,99");
         Formularbausteine.feldBreite(feld, Formularbausteine.Feldbreite.KURZ);
-        Button knopf = new Button("Preis eintragen");
+        Button knopf = new Button(AnsichtText.PREIS_EINTRAGEN);
         Formularbausteine.GrundKnopf eintragen = new Formularbausteine.GrundKnopf(knopf);
         eintragen.setFehler("Gib zuerst einen Preis ein.");
         feld.textProperty().addListener((o, a, b) -> eintragen.setFehler(b.isBlank() ? "Gib zuerst einen Preis ein." : null));
@@ -266,7 +267,7 @@ final class WishlistAnsicht extends BorderPane {
         handPreisFeld = feld;
         HBox zeile = new HBox(8, feld, eintragen);
         zeile.setAlignment(Pos.CENTER_LEFT);
-        return new VBox(4, Formularbausteine.erklaert(new Label("Preis von Hand"),
+        return new VBox(4, Formularbausteine.erklaert(new Label(AnsichtText.PREIS_VON_HAND),
                 "Für heute, wenn der Shop den Preis nicht automatisch hergibt. Du kannst ihn auch von der Shop-Seite kopieren und hier einfügen."),
                 zeile);
     }

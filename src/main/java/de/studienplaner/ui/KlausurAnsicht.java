@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.service.EinplanKandidat;
@@ -323,8 +324,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         }
         Formularbausteine.warnFelder(tabelle,
                 (Eintrag e) -> e.istKopf() ? List.<de.studienplaner.service.Warnung>of() : e.zeile().markierungen());
-        tabelle.setPlaceholder(new Label("Noch keine Klausuren geplant. Klicke unten auf 'Versuch eintragen' "
-                + "oder plane ein Modul im Klausur-Planer ein."));
+        tabelle.setPlaceholder(new Label(AnsichtText.KEINE_KLAUSUREN_GEPLANT));
 
         tabelle.getSelectionModel().selectedItemProperty().addListener((eigenschaft, alt, neu) -> auswahlGeaendert(neu));
         // Doppelklick öffnet das Formular; leere Zeilen und Kopfzeilen tun nichts.
@@ -524,7 +524,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         List<KlausurZeile> aktuelle = klausurService.aktuelleKlausuren(studiengang.getId());
         bereitschaftJetzt = aktuelle.isEmpty() ? Map.of() : bereitschaft.get();
         if (aktuelle.isEmpty()) {
-            Label leer = new Label("Keine geplanten Klausuren im aktuellen Semester.");
+            Label leer = new Label(AnsichtText.KEINE_GEPLANTEN_KLAUSUREN_IM_AKTUELLEN);
             leer.setWrapText(true);
             box.getChildren().add(leer);
         }
@@ -541,7 +541,7 @@ public class KlausurAnsicht extends VBox implements Verlassbar {
         name.setWrapText(true);
         Label detail;
         if (z.datum() == null) {
-            detail = new Label("Kein Termin");
+            detail = new Label(AnsichtText.KEIN_TERMIN);
             detail.setStyle("-fx-text-fill: -token-text-grau; -fx-font-style: italic;");
         } else {
             List<String> teile = new ArrayList<>();

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.SteuerPdf;
@@ -66,7 +67,7 @@ final class FinanzSteuern extends BorderPane {
         this.dienst = dienst;
         this.profilId = profilId;
         setPadding(new Insets(15));
-        Label warnung = new Label("Schätzung, keine Steuerberatung. Prüfe alles, bevor du es in die Steuererklärung überträgst.");
+        Label warnung = new Label(AnsichtText.SCHAETZUNG_KEINE_STEUERBERATUNG_PRUEFE_ALLES);
         warnung.getStyleClass().add("lifestyle-warnung");
         warnung.setWrapText(true);
         Region luecke = new Region();
@@ -178,7 +179,7 @@ final class FinanzSteuern extends BorderPane {
             if (ohneAusgaben) {
                 gruppenListe.getChildren().add(Formularbausteine.grauerText("Keine Ausgaben in diesem Jahr auf diesem Konto."));
             } else {
-                Button alleZeigen = new Button("Alle zeigen");
+                Button alleZeigen = new Button(AnsichtText.ALLE_ZEIGEN);
                 alleZeigen.setOnAction(e -> filter.setValue(ALLE));
                 HBox leer = new HBox(8, Formularbausteine.grauerText("Nichts zugeordnet (Filter „" + NUR_GEFUNDENE + "“)."), alleZeigen);
                 leer.setAlignment(Pos.CENTER_LEFT);
@@ -279,7 +280,7 @@ final class FinanzSteuern extends BorderPane {
         rollen.setFitToWidth(true);
         rollen.getStyleClass().add("edge-to-edge");
         VBox.setVgrow(rollen, Priority.ALWAYS);
-        Button pdf = new Button("Als PDF speichern");
+        Button pdf = new Button(AnsichtText.ALS_PDF_SPEICHERN);
         pdf.setDisable(ergebnis.liste().isEmpty());
         pdf.setOnAction(e -> pdfSpeichern());
         javafx.scene.control.Tooltip.install(pdf, TooltipFabrik.neu("Die ausführliche Liste zum Abtippen in ELSTER, ohne Namen und ohne Buchungstexte"));

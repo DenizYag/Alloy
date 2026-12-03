@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Versuchsergebnis;
 import de.studienplaner.service.KlausurStatistik;
 import de.studienplaner.service.Notenspiegel;
@@ -67,7 +68,7 @@ class KlausurStatistikFeld extends VBox {
         } else {
             getChildren().add(abschnittskopf("Notenspiegel"));
             if (!s.hatNotenspiegel()) {
-                Hyperlink link = new Hyperlink("Notenspiegel eintragen");
+                Hyperlink link = new Hyperlink(AnsichtText.NOTENSPIEGEL_EINTRAGEN);
                 link.setPadding(Insets.EMPTY);
                 link.setOnAction(event -> notenspiegelOeffnen.run());
                 getChildren().addAll(umbruch("Kein Notenspiegel eingetragen."), link);

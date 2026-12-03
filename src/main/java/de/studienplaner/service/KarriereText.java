@@ -24,7 +24,7 @@ public final class KarriereText {
     public static final String UHRZEIT_OHNE_DATUM = "Die Uhrzeit braucht ein Datum.";
     public static final String GESPEICHERT = "Bewerbung gespeichert.";
     public static final String GELOESCHT = "Bewerbung gelöscht.";
-    public static final String LEER = "Noch keine Bewerbung. Trag oben die erste ein.";
+    public static final String LEER = "Noch keine Bewerbung. Leg rechts eine an.";
     public static final String SPALTE_LEER = "Keine";
     public static final String WEITER_TIPP = "In die nächste Spalte schieben.";
     public static final String BEARBEITEN_TIPP = "Bewerbung bearbeiten.";

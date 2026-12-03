@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FinanzMuster;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
@@ -92,8 +93,7 @@ final class FinanzAuswertung extends BorderPane {
     void neuLaden() {
         List<LebenRechnung.Buchung> alle = dienst.buchungen(profilId);
         if (alle.isEmpty()) {
-            Label leer = new Label("Noch keine Buchungen. Importiere Kontoauszüge (Reiter Einnahmen und Ausgaben oder Übersicht), dann zeigt diese"
-                    + " Seite deine Bilanz über zwölf Monate, eine Prognose und die wiederkehrenden Zahlungen.");
+            Label leer = new Label(AnsichtText.KEINE_BUCHUNGEN_HINWEIS);
             leer.setWrapText(true);
             leer.setMaxWidth(560);
             Formularbausteine.sichtbar(zeitraum, false);
@@ -168,8 +168,7 @@ final class FinanzAuswertung extends BorderPane {
         VBox box = new VBox(12, LebenBausteine.kachelReihe(kacheln));
         // 2. nur wenn nötig: die Daten sind alt
         if (FinanzMuster.veraltet(stand, dienst.heute())) {
-            Label alt = new Label("Deine neueste Buchung ist vom " + TAG.format(stand) + ". Alles hier zählt bis dahin; für aktuelle Zahlen importiere"
-                    + " neuere Kontoauszüge.");
+            Label alt = new Label(AnsichtText.neuesteBuchung(TAG.format(stand)));
             alt.setWrapText(true);
             alt.getStyleClass().add("lifestyle-warnung");
             box.getChildren().add(alt);
@@ -279,7 +278,7 @@ final class FinanzAuswertung extends BorderPane {
             });
             liste.getChildren().add(zurueck);
         }
-        javafx.scene.control.Button fixkosten = new javafx.scene.control.Button("Fixkosten");
+        javafx.scene.control.Button fixkosten = new javafx.scene.control.Button(AnsichtText.FIXKOSTEN);
         fixkosten.setOnAction(e -> fixkostenOeffnen(null));
         javafx.scene.control.Tooltip.install(fixkosten, TooltipFabrik.neu("Fixkosten ansehen und bündeln"));
         HBox kopfZeile = new HBox(8, Formularbausteine.abschnittskopf("Wiederkehrende Zahlungen"), fixkosten);
@@ -343,7 +342,8 @@ final class FinanzAuswertung extends BorderPane {
         javafx.scene.control.Tooltip.install(summe, TooltipFabrik.neu(e.anzahl() + (e.anzahl() == 1 ? " Buchung" : " Buchungen") + " im Zeitraum"));
         javafx.scene.control.Button weg = new javafx.scene.control.Button(Symbole.ENTFERNEN);
         weg.getStyleClass().addAll("symbol-knopf", Formularbausteine.SYMBOL_ROT);
-        weg.setTooltip(TooltipFabrik.neu("Aus der Liste nehmen (die Buchungen bleiben)"));
+        weg.setTooltip(TooltipFabrik.neu(AnsichtText.AUS_LISTE_NEHMEN));
+        weg.setAccessibleText(AnsichtText.AUS_LISTE_NEHMEN);
         HBox zeile = new HBox(8, name, luecke, summe, weg);
         zeile.setAlignment(Pos.CENTER_LEFT);
         weg.setOnAction(a -> {

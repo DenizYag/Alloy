@@ -37,9 +37,18 @@ public class EffizienzService {
     private final LebenService leben;
     private final JobService jobs;
     private final EinstellungService einstellungen;
+    private final KarteikartenService karten;
+    private final ZieleService ziele;
+    private final KarriereService karriere;
+    private final WunschService wuensche;
 
     public EffizienzService(ModulService module, KalenderService kalender, ProduktivService produktiv, LebenService leben, JobService jobs,
-                            EinstellungService einstellungen) {
+                            EinstellungService einstellungen, KarteikartenService karten, ZieleService ziele, KarriereService karriere,
+                            WunschService wuensche) {
+        this.karten = karten;
+        this.ziele = ziele;
+        this.karriere = karriere;
+        this.wuensche = wuensche;
         this.module = module;
         this.kalender = kalender;
         this.produktiv = produktiv;
@@ -101,6 +110,31 @@ public class EffizienzService {
                     alle.add(new Schnellsuche.Eintrag(Schnellsuche.Art.BUCHUNG, b.notiz().strip(), b.datum() == null ? "" : TAG.format(b.datum()),
                             Navigationsziel.FINANZEN, null));
                 }
+            }
+        }
+        if (AppBereiche.sichtbar(Navigationsziel.LERNPLANER)) {
+            for (KarteikartenService.KarteZeile k : karten.karten(profilId, null)) { // nur die Vorderseite
+                alle.add(new Schnellsuche.Eintrag(Schnellsuche.Art.KARTE, erste(k.vorderseite()), "", Navigationsziel.LERNPLANER, null));
+            }
+        }
+        if (AppBereiche.sichtbar(Navigationsziel.ZIELE)) {
+            for (ZieleService.ZielZeile z : ziele.ziele(profilId, module.alleModule(profilId))) {
+                alle.add(new Schnellsuche.Eintrag(Schnellsuche.Art.ZIEL, z.titel(), z.zieldatum() == null ? "" : TAG.format(z.zieldatum()),
+                        Navigationsziel.ZIELE, null));
+            }
+        }
+        if (AppBereiche.sichtbar(Navigationsziel.BEWERBUNGEN)) {
+            for (BewerbungZeile b : karriere.bewerbungen(profilId)) {
+                alle.add(new Schnellsuche.Eintrag(Schnellsuche.Art.BEWERBUNG, b.firma(), b.stelle() == null ? "" : b.stelle(),
+                        Navigationsziel.BEWERBUNGEN, null));
+            }
+        }
+        if (AppBereiche.sichtbar(Navigationsziel.FINANZEN)) { // Wünsche und Verträge liegen im Finanz-Reiter; nie ein Betrag
+            for (WunschService.Zeile w : wuensche.liste(profilId)) {
+                alle.add(new Schnellsuche.Eintrag(Schnellsuche.Art.WUNSCH, w.name(), "", Navigationsziel.FINANZEN, null));
+            }
+            for (VertragsFrist.Vertrag v : leben.vertraege(profilId)) {
+                alle.add(new Schnellsuche.Eintrag(Schnellsuche.Art.VERTRAG, v.name(), "", Navigationsziel.FINANZEN, null));
             }
         }
         return alle;

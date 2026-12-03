@@ -1150,6 +1150,13 @@ public class KalenderService {
         return termineImZeitraum(studiengangId, tag, tag);
     }
 
+    /** Termine von heute −30 bis +365 Tage als .ics-Text; Zeitraum und Uhr kommen aus dem Service. */
+    @Transactional(readOnly = true)
+    public String icsText(Long studiengangId) {
+        LocalDate heute = heute();
+        return IcsExport.text(termineImZeitraum(studiengangId, heute.minusDays(30), heute.plusDays(365)), jetzt());
+    }
+
     /**
      * Berechnet alle konkreten Termine, die den Zeitraum von..bisEinschliesslich berühren
      * (Datumsvergleich inklusive), sortiert nach Beginn, dann Titel.

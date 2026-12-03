@@ -1295,6 +1295,28 @@ public class LebenService {
         return finanzen.findById(id).map(f -> f.getBetrag().abs()).orElse(java.math.BigDecimal.ZERO);
     }
 
+    private static final String VERTRAG_AUS = "VERTRAG_AUSGEBLENDET_";
+
+    /** Runde 16: mögliche Verträge ({@link VertragErkennung}) ohne die ausgeblendeten; nichts wird gespeichert. */
+    @Transactional(readOnly = true)
+    public List<VertragErkennung.Vorschlag> vertragVorschlaege(Long profilId) {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        vertraege(profilId).forEach(v -> ids.add(v.id()));
+        return VertragErkennung.erkennen(buchungen(profilId), ids, einstellungen.datenAlle(profilId, VERTRAG_AUS).keySet(), heute());
+    }
+
+    /** Merkt einen Vorschlag dauerhaft als ausgeblendet (je Profil); Buchungen bleiben unberührt. */
+    public void vertragVorschlagAusblenden(Long profilId, String schluessel) {
+        if (VERTRAG_AUS.length() + schluessel.length() + EinstellungService.DATEN_PRAEFIX.length() <= 190) {
+            einstellungen.datenSetzen(profilId, VERTRAG_AUS + schluessel, "1");
+        }
+    }
+
+    /** Übernimmt eine erkannte Zahlung als monatlichen Eintrag ab dem Monat nach der letzten Zahlung; liefert dessen Id. */
+    public Long vertragVorschlagUebernehmen(Long profilId, VertragErkennung.Vorschlag v) {
+        return buchungSpeichern(profilId, null, v.letzte().plusMonths(1), v.betrag(), false, v.rubrik(), v.notiz(), true);
+    }
+
     private static VertragsFrist.Vertrag vertrag(FinanzEintrag f) {
         String text = f.getNotiz() != null && !f.getNotiz().isBlank() ? f.getNotiz() : f.getRubrik();
         return new VertragsFrist.Vertrag(f.getId(), FinanzMuster.wer(text), f.getVertragBeginn() != null ? f.getVertragBeginn() : f.getDatum(),

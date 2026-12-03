@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.BildZuschnitt;
 import de.studienplaner.service.ProfilBild;
 import javafx.geometry.Insets;
@@ -108,20 +110,20 @@ final class BildZuschnittFenster {
         zoomZeile.setAlignment(Pos.CENTER);
         zoom.setTooltip(TooltipFabrik.neu("Vergrößern; geht auch mit dem Mausrad im Bild"));
 
-        Button drehen = new Button("90° drehen");
+        Button drehen = new Button(AnsichtText.DREHEN_90_GRAD);
         drehen.setOnAction(e -> {
             wahl = wahl.gedreht(KREIS);
             zeichnen();
         });
-        Button zurueck = new Button("Zurücksetzen");
+        Button zurueck = new Button(FensterText.ZURUECKSETZEN);
         zurueck.setOnAction(e -> {
             wahl = anfang;
             zoom.setValue(BildZuschnitt.ZOOM_MIN);
             zeichnen();
         });
-        Button abbrechen = new Button("Abbrechen");
+        Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> fenster.close());
-        Button nehmen = new Button("Übernehmen");
+        Button nehmen = new Button(FensterText.UEBERNEHMEN);
         nehmen.getStyleClass().add("hauptknopf");
         nehmen.setOnAction(e -> uebernehmen());
         Formularbausteine.GrundKnopf uebernehmenKnopf = new Formularbausteine.GrundKnopf(nehmen);

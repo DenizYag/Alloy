@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.JobService;
 import de.studienplaner.service.JobService.BuchungZeile;
@@ -64,7 +65,7 @@ final class StundenkontoAnsicht extends HBox {
     private final Runnable jobProfilEinrichten;
 
     private final ComboBox<Eintrag> jobAuswahl = new ComboBox<>();
-    private final Button buchungKnopf = new Button("Buchung hinzufügen");
+    private final Button buchungKnopf = new Button(AnsichtText.BUCHUNG_HINZUFUEGEN);
     private final VBox kopfzeile = new VBox(8);
     private final StundenkontoDiagramm diagramm = new StundenkontoDiagramm();
     private final VBox kontoBereich = new VBox(10);
@@ -107,7 +108,7 @@ final class StundenkontoAnsicht extends HBox {
         buchungKnopf.setOnAction(event -> buchungHinzufuegen());
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
-        HBox leiste = new HBox(10, new Label("Job-Profil"), jobAuswahl, abstand, buchungKnopf);
+        HBox leiste = new HBox(10, new Label(AnsichtText.JOB_PROFIL), jobAuswahl, abstand, buchungKnopf);
         leiste.setAlignment(Pos.CENTER_LEFT);
 
         tabelleEinrichten();
@@ -118,7 +119,7 @@ final class StundenkontoAnsicht extends HBox {
                 + "seit dem Start des Jobs."), InfoHinweis.tippZeile(StundenkontoBlock.HINWEIS));
         kontoBereich.getChildren().addAll(kopfzeile, tabelle, tipps);
         VBox.setVgrow(kontoBereich, Priority.ALWAYS);
-        Label platzhalterText = new Label("Wähle ein Job-Profil, um das Stundenkonto zu sehen.");
+        Label platzhalterText = new Label(AnsichtText.WAEHLE_EIN_JOB_PROFIL_UM);
         platzhalterText.getStyleClass().add("leer-hinweis");
         platzhalter.getChildren().add(platzhalterText);
         platzhalter.setAlignment(Pos.CENTER);
@@ -126,12 +127,11 @@ final class StundenkontoAnsicht extends HBox {
         links.getChildren().addAll(leiste, platzhalter);
         HBox.setHgrow(links, Priority.ALWAYS);
 
-        Label erklaerung = new Label("Noch kein Stundenkonto. Trage bei einem Job-Profil mit Gehalt die vereinbarten "
-                + "Stunden pro Woche ein.");
+        Label erklaerung = new Label(AnsichtText.KEIN_STUNDENKONTO);
         erklaerung.setWrapText(true);
         erklaerung.setMaxWidth(420);
         erklaerung.getStyleClass().add("leer-hinweis");
-        Button einrichten = new Button("Job-Profil einrichten");
+        Button einrichten = new Button(AnsichtText.JOB_PROFIL_EINRICHTEN);
         einrichten.setOnAction(event -> jobProfilEinrichten.run());
         leer.setAlignment(Pos.CENTER);
         leer.getChildren().addAll(erklaerung, einrichten);
@@ -208,7 +208,7 @@ final class StundenkontoAnsicht extends HBox {
                 }
                 setText(Stundenkonto.stundenText(m.sollMinuten()));
                 if (m.anteil() != null) {
-                    Label zusatz = new Label("anteilig");
+                    Label zusatz = new Label(AnsichtText.ANTEILIG);
                     zusatz.getStyleClass().add("zusatz");
                     setGraphic(zusatz);
                     setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
@@ -245,7 +245,7 @@ final class StundenkontoAnsicht extends HBox {
                 setText(Stundenkonto.stundenText(m.angerechnetMinuten()));
                 setTooltip(TooltipFabrik.geteilt(m.angerechnetText()));
                 if (m.laufend()) {
-                    Label zusatz = new Label("inkl. " + Stundenkonto.stundenText(m.geplantMinuten()) + " geplant");
+                    Label zusatz = new Label(AnsichtText.inklGeplant(Stundenkonto.stundenText(m.geplantMinuten())));
                     zusatz.getStyleClass().add("zusatz");
                     setGraphic(zusatz);
                     setContentDisplay(javafx.scene.control.ContentDisplay.RIGHT);
@@ -295,7 +295,7 @@ final class StundenkontoAnsicht extends HBox {
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
         Formularbausteine.ausrichten(tabelle);
         Formularbausteine.warnFelder(tabelle, StundenkontoAnsicht::warnungen);
-        tabelle.setPlaceholder(new Label("Noch kein Monat seit dem Beginn der Beschäftigung."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEIN_MONAT_SEIT_DEM));
         tabelle.setRowFactory(t -> {
             TableRow<Monat> zeile = new TableRow<>();
             Formularbausteine.warnZeile(zeile, m -> warnungen(m).stream().map(Warnung::text).toList());

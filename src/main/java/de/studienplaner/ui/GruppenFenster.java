@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.KleingruppenParser;
 import de.studienplaner.service.Lehrzeit;
 import de.studienplaner.service.SemesterplanDaten;
@@ -61,7 +63,7 @@ final class GruppenFenster {
         this.arbeit = kopie(plan);
         this.uebernehmen = uebernehmen;
         this.ausgang = stand();
-        Button knopf = new Button("Übernehmen");
+        Button knopf = new Button(FensterText.UEBERNEHMEN);
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> fertig());
         uebernehmenKnopf = new Formularbausteine.GrundKnopf(knopf);
@@ -85,7 +87,7 @@ final class GruppenFenster {
         eingabe.setPromptText(SemesterplanText.GRUPPEN_ANLEITUNG);
         eingabe.setWrapText(true);
         eingabe.setPrefRowCount(5);
-        Button lesen = new Button("Einlesen");
+        Button lesen = new Button(AnsichtText.EINLESEN);
         lesen.setOnAction(e -> gruppenLesen());
         gelesen.getStyleClass().add("optionen-erklaerung");
 
@@ -107,12 +109,12 @@ final class GruppenFenster {
         Formularbausteine.platzhalterAuswahl(tag, "Wochentag");
         Formularbausteine.uhrzeitFeldEinrichten(von, true);
         Formularbausteine.uhrzeitFeldEinrichten(bis, true);
-        Button vorlesungDazu = new Button("Vorlesung eintragen");
+        Button vorlesungDazu = new Button(AnsichtText.VORLESUNG_EINTRAGEN);
         vorlesungDazu.setOnAction(e -> vorlesungVonHand());
         plenum.setPromptText(SemesterplanText.VORLESUNG_TIPP);
         plenum.setWrapText(true);
         plenum.setPrefRowCount(2);
-        Button plenumLesen = new Button("Vorlesung einlesen");
+        Button plenumLesen = new Button(AnsichtText.VORLESUNG_EINLESEN);
         plenumLesen.setOnAction(e -> plenumLesen());
         vorlesungText.setWrapText(true);
         GridPane hand = new GridPane();
@@ -123,7 +125,7 @@ final class GruppenFenster {
         von.setPrefWidth(72);
         bis.setPrefWidth(72);
 
-        Button abbrechen = new Button("Abbrechen");
+        Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> schliessenFragen());
         HBox knoepfe = new HBox(8, uebernehmenKnopf, abbrechen);
         knoepfe.setAlignment(Pos.CENTER_LEFT);

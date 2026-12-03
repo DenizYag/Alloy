@@ -62,6 +62,32 @@ public final class DatenOrtText {
             + "Ohne Kopie startet das Programm dort leer.";
     public static final String SICHERUNG_FRAGE = "Neue Sicherungen beginnen dort; die bisherigen bleiben liegen.";
     public static final String CLOUD_HINWEIS = "Cloud- oder Netzordner (OneDrive, Dropbox) können die Datenbank beschädigen.";
+    public static final String UNVERSCHLUESSELT_HINWEIS = "Sicherungen sind unverschlüsselt. Liegt der Ordner auf einem USB-Stick, schütze ihn mit BitLocker.";
+    public static final String GLEICHES_LAUFWERK = "Sicherungen liegen auf demselben Laufwerk wie die Daten. Fällt es aus, sind beide weg; "
+            + "wähle besser eine zweite Platte oder einen USB-Stick.";
+
+    // ---------- Aus Sicherung wiederherstellen ----------
+
+    public static final String WIEDERHERSTELLEN_TITEL = "Wiederherstellen";
+    public static final String AUS_SICHERUNG = "Aus Sicherung wiederherstellen";
+    public static final String SICHERUNG_WAEHLEN = "Sicherung wählen";
+    public static final String KEINE_SICHERUNG = "Noch keine Sicherung";
+    public static final String ZUERST_WAEHLEN = "Wähle zuerst eine Sicherung.";
+    public static final String NICHT_VOLLSTAENDIG = "Diese Sicherung lässt sich nicht als vollständig prüfen.";
+    public static final String WIEDERHERSTELLEN_FRAGE_TITEL = "Aus dieser Sicherung wiederherstellen?";
+    public static final String WIEDERHERSTELLEN_JA = "Wiederherstellen";
+    public static final String WIEDERHERSTELLEN_VORGEMERKT = "Wird beim nächsten Start wiederhergestellt.";
+    private static final java.time.format.DateTimeFormatter SICHERUNG_ZEIT = java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy, HH:mm");
+
+    /** Ein Eintrag der Auswahl: Datum und Uhrzeit, ein verdächtiger Stand ist markiert. */
+    public static String sicherung(java.time.LocalDateTime zeit, boolean verdaechtig) {
+        return SICHERUNG_ZEIT.format(zeit) + (verdaechtig ? " ⚠ verdächtig (wenige Daten)" : "");
+    }
+
+    public static String wiederherstellenFrage(java.time.LocalDateTime zeit) {
+        return "Beim nächsten Start ersetzt die Sicherung vom " + SICHERUNG_ZEIT.format(zeit)
+                + " deine jetzigen Daten.\n\nDie jetzige Datenbank wird vorher in den Sicherungsordner kopiert.";
+    }
 
     // ---------- Start (Umzug) ----------
 

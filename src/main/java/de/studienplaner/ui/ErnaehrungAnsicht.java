@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Ernaehrung;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LifestyleService;
@@ -157,7 +158,7 @@ final class ErnaehrungAnsicht extends BorderPane implements Verlassbar {
         Formularbausteine.rechts(k);
         Formularbausteine.nutzerTextMitTooltip(was);
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tabelle.setPlaceholder(new Label("An diesem Tag noch nichts eingetragen."));
+        tabelle.setPlaceholder(new Label(AnsichtText.AN_DIESEM_TAG_NOCH_NICHTS));
         tabelle.setPrefHeight(220);
     }
 

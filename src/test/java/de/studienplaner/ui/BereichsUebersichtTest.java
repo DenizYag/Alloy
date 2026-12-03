@@ -74,6 +74,17 @@ class BereichsUebersichtTest {
     }
 
     @Test
+    void arbeitMitVerlaufZeigtSechsSpalten() throws Exception {
+        var balken = new java.util.ArrayList<de.studienplaner.service.BereichKennzahlen.VerlaufBalken>();
+        for (int i = 0; i < 6; i++) {
+            balken.add(new de.studienplaner.service.BereichKennzahlen.VerlaufBalken("Dez", "10 Std.", "200 €", i / 5.0, i == 5));
+        }
+        BereichsUebersicht seite = fx(() -> new BereichsUebersicht(NavigationsGruppe.ARBEIT, null, z -> { }, List.of(), List.of(), balken));
+        assertThat(seite.lookupAll(".arbeit-balken")).hasSize(6);
+        assertThat(seite.lookupAll(".arbeit-balken-aktuell")).hasSize(1);
+    }
+
+    @Test
     void eineFristAusEinerAnderenGruppeStehtNichtDa() throws Exception {
         NaechsterSchritt.Schritt frist = new NaechsterSchritt.Schritt("Bewerbung bei Muster GmbH: Frist morgen", Navigationsziel.BEWERBUNGEN);
         BereichsUebersicht studium = fx(() -> new BereichsUebersicht(NavigationsGruppe.STUDIUM, frist, z -> { }));

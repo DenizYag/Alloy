@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.KalenderTyp;
 import de.studienplaner.service.AufgabenAnzeige;
 import de.studienplaner.service.AufgabenAnzeige.Anzeige;
@@ -401,7 +402,7 @@ class KalenderZeitansicht extends VBox {
         }
         gitter.getRowConstraints().add(new RowConstraints(CHIP_ZEILE));
         if (layout.teile().isEmpty()) {
-            Label leer = new Label("Keine Aufgaben");
+            Label leer = new Label(AnsichtText.KEINE_AUFGABEN);
             leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: -token-text-grau;");
             gitter.add(leer, 0, 0, 7, 1);
             GridPane.setHalignment(leer, javafx.geometry.HPos.CENTER);
@@ -476,7 +477,7 @@ class KalenderZeitansicht extends VBox {
             karten.getColumnConstraints().add(spalte);
         }
         if (anzeige.sichtbar().isEmpty()) {
-            Label leer = new Label("Keine Aufgaben");
+            Label leer = new Label(AnsichtText.KEINE_AUFGABEN);
             leer.setStyle("-fx-font-size: 11px; -fx-font-style: italic; -fx-text-fill: -token-text-grau;");
             karten.add(leer, 0, 0, 4, 1);
             GridPane.setHalignment(leer, javafx.geometry.HPos.CENTER);

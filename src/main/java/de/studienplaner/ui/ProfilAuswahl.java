@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LagenText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Studiengang;
@@ -76,13 +77,13 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         tabelleEinrichten();
 
-        Button oeffnen = new Button("Profil öffnen");
+        Button oeffnen = new Button(AnsichtText.PROFIL_OEFFNEN);
         oeffnen.setOnAction(event -> ausgewaehltesProfilOeffnen());
         // Binding: Der Knopf ist automatisch gesperrt, solange keine Zeile ausgewählt ist.
         oeffnen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
 
         // Rot, unten bei den anderen Knöpfen: löscht das gewählte Profil (gleiche Methode wie das ✕).
-        Button loeschen = new Button("Profil löschen");
+        Button loeschen = new Button(AnsichtText.PROFIL_LOESCHEN);
         loeschen.setStyle("-fx-background-color: -token-fehler; -fx-text-fill: -token-auf-farbe;");
         loeschen.setOnAction(event -> profilLoeschen(tabelle.getSelectionModel().getSelectedItem()));
         loeschen.disableProperty().bind(tabelle.getSelectionModel().selectedItemProperty().isNull());
@@ -280,7 +281,7 @@ public class ProfilAuswahl extends VBox implements Verlassbar {
 
         // Die Spalten teilen sich die volle Breite und wachsen mit dem Fenster mit.
         tabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        tabelle.setPlaceholder(new Label("Noch keine Profile gespeichert. Klicke rechts auf „Neues Profil erstellen“."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_PROFILE_GESPEICHERT_KLICKE));
         Formularbausteine.ausrichten(tabelle);
 
         // RowFactory: Für jede Zeile erzeugen wir das Zeilenobjekt selbst

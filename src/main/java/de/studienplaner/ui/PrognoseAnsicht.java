@@ -1,8 +1,14 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.Leistungseinheit;
 import de.studienplaner.model.Wertung;
+import de.studienplaner.service.ArbeitsstundenText;
 import de.studienplaner.service.ModulAnzeige;
+import de.studienplaner.service.ModulZeile;
+import de.studienplaner.service.NotenPdf;
+import de.studienplaner.service.NotenPdfText;
 import de.studienplaner.service.ModulService;
 import de.studienplaner.service.ModulbereichService;
 import de.studienplaner.service.Notenrechnung;
@@ -37,7 +43,12 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 
+import javafx.stage.FileChooser;
+
+import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -111,12 +122,13 @@ final class PrognoseAnsicht extends VBox {
     private final ComboBox<FilterEintrag> filterAuswahl = new ComboBox<>();
     private boolean aktualisiert; // true, solange der Code den Filter selbst einstellt (kein Umschalten durch den Nutzer)
     private final VBox wennKarte = new VBox(2);
-    private final Formularbausteine.GrundKnopf zuruecksetzen = new Formularbausteine.GrundKnopf(new Button("Zurücksetzen"));
+    private final Formularbausteine.GrundKnopf pdfKnopf = new Formularbausteine.GrundKnopf(new Button(NotenPdfText.KNOPF));
+    private final Formularbausteine.GrundKnopf zuruecksetzen = new Formularbausteine.GrundKnopf(new Button(FensterText.ZURUECKSETZEN));
 
     private final TableView<WertungsZeile> wertungenTabelle = new TableView<>();
 
-    private final ToggleButton[] reiterKnoepfe = {new ToggleButton("Zielnote"), new ToggleButton("Was wäre wenn"),
-            new ToggleButton("Wertungen")};
+    private final ToggleButton[] reiterKnoepfe = {new ToggleButton(AnsichtText.ZIELNOTE), new ToggleButton(AnsichtText.WAS_WAERE_WENN),
+            new ToggleButton(AnsichtText.WERTUNGEN)};
     private final VBox[] reiter = new VBox[3];
 
     PrognoseAnsicht(PrognoseService service, ModulService modulService, ModulbereichService modulbereichService,
@@ -132,7 +144,7 @@ final class PrognoseAnsicht extends VBox {
         Notenrechnung.stufen().forEach(s -> liste.add(new NotenWahl(s, PrognoseText.stufe(s))));
         this.notenWahl = List.copyOf(liste);
 
-        Label untertitel = new Label("Hier siehst du, wo du notenmäßig stehst und was du dafür noch brauchst.");
+        Label untertitel = new Label(AnsichtText.HIER_SIEHST_DU_WO_DU);
         untertitel.getStyleClass().add("prognose-untertitel");
         karte.getStyleClass().addAll("konto-karte", "karte-null");
 
@@ -157,7 +169,12 @@ final class PrognoseAnsicht extends VBox {
         VBox.setVgrow(inhalt, Priority.ALWAYS);
 
         setPadding(new Insets(15));
-        getChildren().addAll(new VBox(2, ueberschrift("Prognose"), untertitel), karte, leiste, inhalt);
+        pdfKnopf.knopf().setOnAction(e -> pdfSpeichern());
+        Region kopfAbstand = new Region();
+        HBox.setHgrow(kopfAbstand, Priority.ALWAYS);
+        HBox kopfZeile = new HBox(10, new VBox(2, ueberschrift("Prognose"), untertitel), kopfAbstand, pdfKnopf);
+        kopfZeile.setAlignment(Pos.CENTER_LEFT);
+        getChildren().addAll(kopfZeile, karte, leiste, inhalt);
         Formularbausteine.auswahlBeiLeerklickLoeschen(this, wennTabelle);
         aktualisieren();
         zielStartwertSetzen();
@@ -179,6 +196,10 @@ final class PrognoseAnsicht extends VBox {
     /** Liest alles neu (nach einer Änderung der Wertungen) und baut Karte und Reiter neu auf; Annahmen und Zielnote bleiben. */
     private void aktualisieren() {
         daten = service.datenVon(studiengangId);
+        pdfKnopf.setGrund(daten.moduleMitNote() > 0 ? null : NotenPdfText.KNOPF_GRUND);
+        if (daten.moduleMitNote() > 0) {
+            pdfKnopf.setHinweis(NotenPdfText.KNOPF_TIPP);
+        }
         karteBauen();
         zielAnzeigen();
         filterAktualisieren();
@@ -186,10 +207,41 @@ final class PrognoseAnsicht extends VBox {
         wertungenTabelle.getItems().setAll(wertungsZeilen());
     }
 
+    /** Dateidialog, dann das PDF im Hintergrund erzeugen; Meldung am Ende. Rechnen tut der Service, hier wird nur weitergereicht. */
+    private void pdfSpeichern() {
+        FileChooser wahl = new FileChooser();
+        wahl.setTitle(NotenPdfText.DATEIDIALOG_TITEL);
+        wahl.setInitialFileName(NotenPdfText.DATEINAME);
+        wahl.getExtensionFilters().add(new FileChooser.ExtensionFilter(ArbeitsstundenText.PDF_DATEITYP, "*.pdf"));
+        File datei = wahl.showSaveDialog(getScene() == null ? null : getScene().getWindow());
+        if (datei == null) {
+            return;
+        }
+        Path ziel = datei.toPath();
+        if (!ziel.getFileName().toString().toLowerCase().endsWith(".pdf")) {
+            ziel = ziel.resolveSibling(ziel.getFileName() + ".pdf");
+        }
+        Path zielDatei = ziel;
+        NotenPdf.Kopf kopf = new NotenPdf.Kopf(service.profilName(studiengangId), LocalDate.now(),
+                service.aktuelleGesamtnote(daten).orElse(null), daten.lpMitNote());
+        List<ModulZeile> module = modulService.alleModule(studiengangId);
+        pdfKnopf.knopf().setDisable(true);
+        HintergrundArbeit.starten(HintergrundArbeit.THREAD, () -> {
+            NotenPdf.schreiben(zielDatei, NotenPdf.erzeugen(kopf, module));
+            return zielDatei;
+        }, fertig -> {
+            pdfKnopf.knopf().setDisable(false);
+            Statusband.zeigen(MeldungBox.Typ.ERFOLG, NotenPdfText.gespeichert(fertig.getFileName().toString()));
+        }, fehler -> {
+            pdfKnopf.knopf().setDisable(false);
+            FehlerKonzept.amKnopf(NotenPdfText.NICHT_GESPEICHERT, pdfKnopf);
+        });
+    }
+
     // ---------- Notenkarte ----------
 
     private void karteBauen() {
-        Label beschriftung = new Label("Deine Gesamtnote bisher");
+        Label beschriftung = new Label(AnsichtText.DEINE_GESAMTNOTE_BISHER);
         beschriftung.getStyleClass().add("karte-beschriftung");
         karte.getChildren().setAll(beschriftung);
         Optional<BigDecimal> durchschnitt = service.aktuelleGesamtnote(daten);
@@ -590,7 +642,7 @@ final class PrognoseAnsicht extends VBox {
         Formularbausteine.nutzerTextMitTooltip(name); // lange Namen werden gekürzt, der Tooltip zeigt sie ganz
         wertungenTabelle.getColumns().addAll(List.of(name, cp, wertung));
         wertungenTabelle.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
-        wertungenTabelle.setPlaceholder(new Label("Noch keine Module angelegt."));
+        wertungenTabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEINE_MODULE_ANGELEGT));
         wertungenTabelle.setRowFactory(t -> new TableRow<>() {
             @Override
             protected void updateItem(WertungsZeile zeile, boolean leer) {

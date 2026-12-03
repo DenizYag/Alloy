@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.JobFilter;
@@ -120,7 +121,7 @@ final class TrackerStatistikFelder {
         }
         box.getChildren().add(TrackerRechts.zeile("Einsätze", String.valueOf(s.einsaetze())));
         if (!s.wochenstunden().isEmpty()) {
-            box.getChildren().add(new Label("Ø Arbeitszeit pro Woche"));
+            box.getChildren().add(new Label(AnsichtText.OE_ARBEITSZEIT_PRO_WOCHE));
             Kuerzung.Ergebnis<MonatsStatistik.WochenStunden> gekuerzt = Kuerzung.kuerzen(s.wochenstunden(), MAX_WOCHENZEILEN);
             for (MonatsStatistik.WochenStunden w : gekuerzt.sichtbar()) {
                 box.getChildren().add(wochenZeile(w.name() + ": " + ArbeitRechnung.stundenText(w.stunden()), null));
@@ -158,7 +159,7 @@ final class TrackerStatistikFelder {
         }
         // Einsätze ohne Job-Profil (Altbestand): Ihr Verdienst lässt sich nicht berechnen.
         if (s.einsaetzeOhneTaetigkeit() > 0) {
-            Label ohne = new Label("Ohne Job-Profil: Verdienst nicht berechenbar");
+            Label ohne = new Label(AnsichtText.OHNE_JOB_PROFIL_VERDIENST_NICHT);
             ohne.setWrapText(true);
             ohne.setMinHeight(Region.USE_PREF_SIZE);
             ohne.getStyleClass().add("wert-ohne-taetigkeit");

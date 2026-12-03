@@ -39,7 +39,8 @@ public final class DatenExport {
     private DatenExport() {
     }
 
-    private record Eintrag(Path datei, LocalDateTime zeit, boolean verdaechtig) {
+    /** Ein Export im Sicherungsordner: Datei, Zeit aus dem Namen, aus einem verdächtigen Stand ({@code -verdaechtig}). */
+    public record Eintrag(Path datei, LocalDateTime zeit, boolean verdaechtig) {
     }
 
     /**
@@ -138,6 +139,15 @@ public final class DatenExport {
             return eintraege(ort.sicherungsordner()).stream().filter(e -> !e.verdaechtig()).max(Comparator.comparing(Eintrag::zeit)).map(Eintrag::datei);
         } catch (IOException | RuntimeException keinOrdner) {
             return Optional.empty();
+        }
+    }
+
+    /** Alle Exporte im Sicherungsordner, neueste zuerst (auch verdächtige); leer, wenn es keinen gibt oder der Ordner nicht lesbar ist. */
+    public static List<Eintrag> alle(DatenPfad.Ort ort) {
+        try {
+            return eintraege(ort.sicherungsordner()).stream().sorted(Comparator.comparing(Eintrag::zeit).reversed()).toList();
+        } catch (IOException | RuntimeException keinOrdner) {
+            return List.of();
         }
     }
 

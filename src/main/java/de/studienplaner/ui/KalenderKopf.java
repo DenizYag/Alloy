@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
+import de.studienplaner.service.IcsText;
 import de.studienplaner.service.KalenderNavigation;
 import de.studienplaner.service.KalenderNavigation.Ansicht;
 import javafx.geometry.Insets;
@@ -49,7 +51,7 @@ class KalenderKopf extends HBox {
     KalenderKopf(Runnable heute, IntConsumer verschieben, Consumer<LocalDate> springen) {
         getStyleClass().add(Leerklick.KALENDERBEREICH);
         this.springen = springen;
-        Button heuteKnopf = new Button("Heute");
+        Button heuteKnopf = new Button(AnsichtText.HEUTE);
         heuteKnopf.setOnAction(event -> heute.run());
         zurueck.setOnAction(event -> verschieben.accept(-1));
         weiter.setOnAction(event -> verschieben.accept(1));
@@ -81,6 +83,14 @@ class KalenderKopf extends HBox {
         setSpacing(6);
         setAlignment(Pos.CENTER_LEFT);
         getChildren().addAll(heuteKnopf, zurueck, weiter, titel, abstand, tagAuswahl, monatAuswahl, jahrAuswahl);
+    }
+
+    /** Hängt hinten den Knopf „Als .ics speichern“ an (nur der Kalender, nicht die Termine-Ansicht). */
+    void exportSetzen(Runnable export) {
+        Button knopf = new Button(IcsText.EXPORT);
+        knopf.setTooltip(TooltipFabrik.geteilt(IcsText.EXPORT_TIPP));
+        knopf.setOnAction(event -> export.run());
+        getChildren().add(knopf);
     }
 
     /**

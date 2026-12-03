@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.ArbeitStatus;
 import de.studienplaner.service.ArbeitRechnung;
 import de.studienplaner.service.JobFilter;
@@ -102,14 +103,14 @@ final class TermineAnsicht extends HBox {
         kopf = new KalenderKopf(this::zuHeute, this::schritt, this::springen);
         tabelleEinrichten();
         filterEinrichten();
-        Button neu = new Button("Einsatz hinzufügen");
+        Button neu = new Button(AnsichtText.EINSATZ_HINZUFUEGEN);
         neu.setOnAction(event -> neuerTermin(null));
         Region abstand = new Region();
         HBox.setHgrow(abstand, Priority.ALWAYS);
         Button pdf = new Button(de.studienplaner.service.ArbeitsstundenText.KNOPF);
         pdf.setTooltip(TooltipFabrik.geteilt(de.studienplaner.service.ArbeitsstundenText.KNOPF_TIPP));
         pdf.setOnAction(event -> ArbeitsstundenDialog.zeigen(pdf, service, studiengangId));
-        HBox filterZeile = new HBox(8, new Label("Job-Profil"), filterAuswahl, abstand, pdf, neu);
+        HBox filterZeile = new HBox(8, new Label(AnsichtText.JOB_PROFIL), filterAuswahl, abstand, pdf, neu);
         filterZeile.setAlignment(Pos.CENTER_LEFT);
 
         VBox.setVgrow(tabelle, Priority.ALWAYS);
@@ -455,7 +456,7 @@ final class TermineAnsicht extends HBox {
         Formularbausteine.ausrichten(tabelle);
         Formularbausteine.warnFelder(tabelle, TerminZeile::warnungen);
         tabelle.getStyleClass().add("einsaetze-tabelle");
-        tabelle.setPlaceholder(new Label("In diesem Monat gibt es keine Einsätze."));
+        tabelle.setPlaceholder(new Label(AnsichtText.IN_DIESEM_MONAT_GIBT_ES));
         TerminZellBearbeitung.installieren(tabelle, zellAktionen());
         // Datum der Monatszeile ("Erhalten am"): der Tooltip vergleicht "Fertig am" und "Erhalten am"
         var datumFabrik = datum.getCellFactory();

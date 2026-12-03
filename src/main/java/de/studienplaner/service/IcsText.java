@@ -18,6 +18,11 @@ public final class IcsText {
     public static final String KNOPF = "Kalender-Import (ICS)";
     public static final String KNOPF_TIPP = "Übernimmt Termine aus .ics-Dateien von Stine und Moodle in den Kalender.";
     public static final String OPTIONEN_ERKLAERUNG = "Lehrveranstaltungen aus Stine und Fristen aus Moodle, aus .ics-Dateien.";
+    public static final String EXPORT = "Als .ics speichern";
+    public static final String EXPORT_TIPP = "Speichert die Termine der nächsten 12 Monate als .ics-Datei für Handy und Outlook.";
+    public static final String EXPORT_DATEINAME = "alloy-kalender.ics";
+    public static final String EXPORT_OK = "Kalender gespeichert.";
+    public static final String EXPORT_FEHLER = "Der Kalender konnte nicht gespeichert werden.";
     public static final String OHNE_TITEL = "Termin ohne Titel";
 
     public static final String SCHRITT_DATEI = "1 Dateien";

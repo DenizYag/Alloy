@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.FristDringlichkeit;
 import de.studienplaner.service.KalenderService;
 import de.studienplaner.service.KalenderTermin;
@@ -259,7 +260,7 @@ class TagesBox extends VBox {
             todosZeigen();
         }
         if (zeilen.isEmpty()) {
-            Label leer = new Label("Für diesen Tag ist nichts geplant.");
+            Label leer = new Label(AnsichtText.FUER_DIESEN_TAG_IST_NICHTS);
             leer.setStyle(Formularbausteine.GRAUER_TEXT);
             leer.setPadding(new Insets(8, 0, 0, 0));
             eintraege.getChildren().add(leer);

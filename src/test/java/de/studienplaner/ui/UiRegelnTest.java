@@ -1244,6 +1244,26 @@ class UiRegelnTest {
     }
 
     @Test
+    void sichtbareTexteStehenNieAlsLiteralInDerOberflaeche() throws IOException {
+        // Runde 16 (C1): Knöpfe, Beschriftungen, Reiter, Haken, Links und Menüpunkte bekommen ihren Text aus einer *Text-Klasse.
+        // Reine Symbole ohne Buchstaben (‹ › ✎ ✕) sind ausgenommen.
+        var literal = java.util.regex.Pattern.compile(
+                "new (?:javafx\\.scene\\.control\\.)?(?:Button|Label|Tab|CheckBox|ToggleButton|Hyperlink|MenuItem)\\(\"[^\"\\n]*\\p{L}[^\"\\n]*\"");
+        List<String> treffer = new java.util.ArrayList<>();
+        try (var dateien = java.nio.file.Files.walk(UI)) {
+            for (Path datei : dateien.filter(p -> p.toString().endsWith(".java")).toList()) {
+                var m = literal.matcher(code(datei));
+                while (m.find()) {
+                    treffer.add(datei.getFileName() + ": " + m.group());
+                }
+            }
+        }
+        // Offen: dieWeisheitDesTagesIstEinBlockAusUeberschriftUndSatz prüft das Literal in ProfilMenue wörtlich.
+        treffer.remove("ProfilMenue.java: new Label(\"Weisheit des Tages\"");
+        assertThat(treffer).isEmpty();
+    }
+
+    @Test
     void ablaeufeMitSchrittanzeigeNutzenDenEntwurfUndDerEntwurfSpeichertKeinenRohtext() throws IOException {
         for (Path datei : dateien()) {
             String quelle = text(datei);

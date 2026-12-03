@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.Navigationsziel;
 import de.studienplaner.service.JobService;
@@ -26,9 +27,9 @@ public class JobTrackerAnsicht extends VBox implements Verlassbar {
     private final JobsAnsicht jobs;
     private final StundenkontoAnsicht konto;
     private final VBox inhalt = new VBox();
-    private final ToggleButton termineKnopf = new ToggleButton("Einsätze");
-    private final ToggleButton jobsKnopf = new ToggleButton("Job-Profile");
-    private final ToggleButton kontoKnopf = new ToggleButton("Stundenkonto");
+    private final ToggleButton termineKnopf = new ToggleButton(AnsichtText.EINSAETZE);
+    private final ToggleButton jobsKnopf = new ToggleButton(AnsichtText.JOB_PROFILE);
+    private final ToggleButton kontoKnopf = new ToggleButton(AnsichtText.STUNDENKONTO);
     private final ToggleGroup gruppe = new ToggleGroup();
     // true, solange die Seite selbst den Umschalter setzt (der Listener soll dann nichts tun).
     private boolean ignoriere;

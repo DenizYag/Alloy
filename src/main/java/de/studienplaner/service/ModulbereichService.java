@@ -308,7 +308,7 @@ public class ModulbereichService {
         // findById liefert ein Optional: entweder den Studiengang oder "nichts gefunden".
         return studiengangRepository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Studiengang mit der Id " + studiengangId + " wurde nicht gefunden."));
+                        "Der Studiengang wurde nicht gefunden."));
     }
 
     /** Lädt den Modulbereich oder meldet verständlich, dass es ihn nicht gibt. */
@@ -318,6 +318,6 @@ public class ModulbereichService {
         }
         return modulbereichRepository.findById(modulbereichId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Der Modulbereich mit der Id " + modulbereichId + " wurde nicht gefunden."));
+                        "Der Modulbereich wurde nicht gefunden."));
     }
 }

@@ -1,7 +1,9 @@
 package de.studienplaner.service;
 
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -72,12 +74,7 @@ public final class DatenBeenden {
         }
         try {
             if (export != null) {
-                ort.ifPresent(o -> {
-                    // Ein Stand deutlich unter dem Höchststand (oder eine winzige Datenbank) heißt -verdaechtig und verdrängt keinen guten Export.
-                    boolean verdaechtig = winzig || DatenStandPruefung.pruefen(DatenStandDatei.lesen(o), stand.get()).isPresent();
-                    DatenExport.exportieren(o, jetzt, verdaechtig, export)
-                            .ifPresent(datei -> DatenExport.standNotieren(datei, stand.get())); // Begleitdatei: was der Export enthalten muss
-                });
+                ort.ifPresent(o -> exportieren(o, winzig, stand.get(), export, jetzt));
             }
         } catch (RuntimeException exportFehler) {
             // Das Beenden darf nie am Export scheitern; P6: nicht still, ins Log nur die Klasse (die Meldung kann Pfade oder Daten enthalten)
@@ -98,5 +95,32 @@ public final class DatenBeenden {
         } catch (RuntimeException ignorieren) {
             return false;
         }
+    }
+
+    /**
+     * Der SQL-Export samt Begleitdatei {@code .stand} (eine Regel für das Beenden und den Zwischen-Export): ein Stand deutlich unter dem
+     * Höchststand (oder eine winzige Datenbank) heißt {@code -verdaechtig} und verdrängt keinen guten Export.
+     *
+     * @return die neue Datei; leer, wenn nichts geschrieben wurde
+     */
+    public static Optional<Path> exportieren(DatenPfad.Ort ort, boolean winzig, DatenStand stand, Consumer<Path> schreiber, LocalDateTime jetzt) {
+        boolean verdaechtig = winzig || DatenStandPruefung.pruefen(DatenStandDatei.lesen(ort), stand).isPresent();
+        Optional<Path> datei = DatenExport.exportieren(ort, jetzt, verdaechtig, schreiber);
+        datei.ifPresent(d -> DatenExport.standNotieren(d, stand)); // Begleitdatei: was der Export enthalten muss
+        return datei;
+    }
+
+    /**
+     * Der Zwischen-Export, während die App lange läuft: nur, wenn sich der Stand von dem des neuesten guten Exports unterscheidet. So verdrängen
+     * Stunden im Tray keine älteren guten Exporte ({@link DatenExport#BEHALTEN}).
+     *
+     * @return die neue Datei; leer, wenn nichts zu tun war oder nichts geschrieben wurde
+     */
+    public static Optional<Path> zwischenExport(DatenPfad.Ort ort, boolean winzig, DatenStand stand, Consumer<Path> schreiber, LocalDateTime jetzt) {
+        Optional<DatenStand> letzter = DatenExport.neuester(ort).flatMap(d -> DatenStandDatei.lesenAus(DatenExport.standDatei(d)));
+        if (letzter.filter(stand::equals).isPresent()) {
+            return Optional.empty();
+        }
+        return exportieren(ort, winzig, stand, schreiber, jetzt);
     }
 }

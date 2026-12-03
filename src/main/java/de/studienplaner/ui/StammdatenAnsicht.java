@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.AppBereiche;
@@ -107,10 +109,10 @@ final class StammdatenAnsicht extends HBox {
     // Runde 9 (F1): Brutto aus den Job-Profilen oder von Hand; einbehaltene Lohnsteuer (Lohnsteuerbescheinigung)
     final TextField lohnsteuer = zahlFeld("aus der Lohnsteuerbescheinigung");
     private final Label bruttoHerkunft = Formularbausteine.grauerText("");
-    final javafx.scene.control.Hyperlink zurArbeit = new javafx.scene.control.Hyperlink("Zur Seite Arbeit ›");
-    final Button wiederBerechnen = new Button("Wieder berechnen");
+    final javafx.scene.control.Hyperlink zurArbeit = new javafx.scene.control.Hyperlink(AnsichtText.ZUR_SEITE_ARBEIT);
+    final Button wiederBerechnen = new Button(AnsichtText.WIEDER_BERECHNEN);
     private final HBox herkunft = new HBox(8, bruttoHerkunft, zurArbeit, wiederBerechnen);
-    private final Button konten = new Button("Konten und IBAN-Teil ›");
+    private final Button konten = new Button(AnsichtText.KONTEN_UND_IBAN_TEIL);
     private boolean bruttoVonHand;
     private Double bruttoBerechnet;
     private Runnable arbeitOeffnen;
@@ -183,7 +185,7 @@ final class StammdatenAnsicht extends HBox {
             Formularbausteine.geldFeld(f);
         }
         Formularbausteine.feldBreite(lohnsteuer, Formularbausteine.Feldbreite.MITTEL); // der Hinweis passt sonst nicht hinein
-        Button knopf = new Button("Speichern");
+        Button knopf = new Button(FensterText.SPEICHERN);
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> speichern());
         speichern = new Formularbausteine.GrundKnopf(knopf);

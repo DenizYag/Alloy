@@ -1,6 +1,8 @@
 package de.studienplaner.ui;
 
 import de.studienplaner.service.KartenRechnung;
+import de.studienplaner.service.KartenKacheln;
+import de.studienplaner.service.KartenText;
 import javafx.application.Platform;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -11,11 +13,6 @@ import javafx.scene.shape.Polyline;
 import javafx.scene.shape.Rectangle;
 
 import java.io.ByteArrayInputStream;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,10 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class StreckenKarte extends Pane {
 
-    /** Nur für die Kacheln (Nutzungsregeln von OpenStreetMap: eigener Name statt „Java“), nie Daten des Nutzers. */
-    private static final String KENNUNG = "Studienplaner/1.0 (Desktop-Lernprojekt)";
     private static final Map<String, Image> SPEICHER = new ConcurrentHashMap<>();
-    private static final HttpClient NETZ = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     StreckenKarte(List<double[]> punkte, double breite, double hoehe) {
         getStyleClass().add("strecke-flaeche");
@@ -39,7 +33,7 @@ final class StreckenKarte extends Pane {
         setMaxSize(breite, hoehe);
         setClip(new Rectangle(breite, hoehe));
         KartenRechnung.Ausschnitt a = KartenRechnung.ausschnitt(punkte, breite, hoehe, 16);
-        Label keinBild = new Label("Karte nicht geladen (kein Internet?). Die Linie stimmt trotzdem.");
+        Label keinBild = new Label(KartenText.NICHT_GELADEN);
         keinBild.getStyleClass().add("karte-quelle");
         keinBild.relocate(6, 4);
         keinBild.setVisible(false);
@@ -67,7 +61,7 @@ final class StreckenKarte extends Pane {
         start.getStyleClass().add("strecke-start");
         Circle ziel = new Circle(xy.get(xy.size() - 2), xy.get(xy.size() - 1), 5);
         ziel.getStyleClass().add("strecke-ziel");
-        Label quelle = new Label("© OpenStreetMap-Mitwirkende");
+        Label quelle = new Label(KartenText.QUELLE);
         quelle.getStyleClass().add("karte-quelle");
         quelle.layoutXProperty().bind(widthProperty().subtract(quelle.widthProperty()).subtract(4));
         quelle.layoutYProperty().bind(heightProperty().subtract(quelle.heightProperty()).subtract(2));
@@ -81,19 +75,14 @@ final class StreckenKarte extends Pane {
             bild.setImage(da);
             return;
         }
-        HttpRequest anfrage = HttpRequest.newBuilder(URI.create("https://tile.openstreetmap.org/" + schluessel + ".png"))
-                .header("User-Agent", KENNUNG).timeout(Duration.ofSeconds(10)).GET().build();
-        NETZ.sendAsync(anfrage, HttpResponse.BodyHandlers.ofByteArray()).thenAccept(antwort -> {
-            Image kachel = antwort.statusCode() == 200 ? new Image(new ByteArrayInputStream(antwort.body())) : null;
-            if (kachel == null || kachel.isError()) {
+        KartenKacheln.laden(zoom, x, y).thenAccept(daten -> {
+            Image kachel = daten.map(b -> new Image(new ByteArrayInputStream(b))).orElse(null);
+            if (kachel == null || kachel.isError()) { // ohne Netz: Hinweis, die Linie steht trotzdem
                 fehlgeschlagen.run();
                 return;
             }
             SPEICHER.put(schluessel, kachel);
             Platform.runLater(() -> bild.setImage(kachel));
-        }).exceptionally(keinNetz -> {
-            fehlgeschlagen.run(); // ohne Netz: Hinweis, die Linie steht trotzdem
-            return null;
         });
     }
 }

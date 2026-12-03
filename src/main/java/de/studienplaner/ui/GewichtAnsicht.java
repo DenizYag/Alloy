@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
 import de.studienplaner.service.LebenService.GewichtZeile;
@@ -76,7 +77,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
             }
         });
         zeitraum.valueProperty().addListener((o, alt, neu) -> neuLaden());
-        Label zeitraumTitel = new Label("Zeitraum");
+        Label zeitraumTitel = new Label(AnsichtText.ZEITRAUM);
         zeitraumTitel.setLabelFor(zeitraum);
         javafx.scene.layout.HBox oben = new javafx.scene.layout.HBox(12, LebenBausteine.kopf("Gewicht", LebenBausteine.keineBeratung()), luecke,
                 zeitraumTitel, zeitraum);
@@ -125,7 +126,7 @@ final class GewichtAnsicht extends BorderPane implements Verlassbar {
             });
             return z;
         });
-        tabelle.setPlaceholder(new Label("Noch kein Eintrag."));
+        tabelle.setPlaceholder(new Label(AnsichtText.NOCH_KEIN_EINTRAG));
         VBox box = new VBox(8, Formularbausteine.abschnittskopf("Eintrag"), KalenderFormular.feld("Datum", datum), KalenderFormular.feld("Gewicht (kg)", kg),
                 hinweis, knoepfe, ziel, tabelle);
         VBox.setVgrow(tabelle, Priority.ALWAYS);

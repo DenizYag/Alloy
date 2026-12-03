@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.ModulZeile;
 import de.studienplaner.service.ProduktivService;
 import de.studienplaner.service.ProduktivService.NotizZeile;
@@ -50,7 +52,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
     private final TextField todoText = new TextField();
     private final DatePicker todoFaellig = new DatePicker();
     private final ComboBox<ModulZeile> todoModul = new ComboBox<>();
-    private final Button todoKnopf = new Button("Hinzufügen");
+    private final Button todoKnopf = new Button(FensterText.HINZUFUEGEN);
     private Formularbausteine.GrundKnopf todoGrund;
     private Long todoBearbeitet;
 
@@ -127,7 +129,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
         todoKnopf.getStyleClass().add("hauptknopf");
         todoKnopf.setOnAction(e -> todoSpeichern());
         todoGrund = new Formularbausteine.GrundKnopf(todoKnopf);
-        Button leeren = new Button("Abbrechen");
+        Button leeren = new Button(FensterText.ABBRECHEN);
         leeren.setOnAction(e -> todoLeeren());
         HBox zweite = new HBox(8, todoFaellig, todoModul, todoGrund, leeren);
         zweite.setAlignment(Pos.CENTER_LEFT);
@@ -388,7 +390,7 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
             }
             notizZeigen(neu);
         });
-        Button neu = new Button("Neue Notiz");
+        Button neu = new Button(AnsichtText.NEUE_NOTIZ);
         neu.getStyleClass().add("hauptknopf");
         neu.setOnAction(e -> {
             if (verlassenErlaubt()) {
@@ -396,10 +398,10 @@ final class NotizenAnsicht extends BorderPane implements Verlassbar {
                 titel.requestFocus();
             }
         });
-        Button export = new Button("Exportieren");
+        Button export = new Button(AnsichtText.EXPORTIEREN);
         export.setTooltip(TooltipFabrik.geteilt("Die gewählte Notiz als .txt-Datei speichern."));
         export.setOnAction(e -> exportieren(false));
-        Button alle = new Button("Alle exportieren");
+        Button alle = new Button(AnsichtText.ALLE_EXPORTIEREN);
         alle.setTooltip(TooltipFabrik.geteilt("Alle Notizen als .txt-Dateien in einen Ordner speichern."));
         alle.setOnAction(e -> exportieren(true));
         Ablagefeld ziehen = new Ablagefeld("NOTIZEN IMPORTIEREN", "Textdateien (.txt), auch mehrere: jede wird eine Notiz", List.of(".txt"),

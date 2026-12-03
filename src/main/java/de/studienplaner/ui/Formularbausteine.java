@@ -449,6 +449,7 @@ final class Formularbausteine {
     static Button symbolKnopf(String zeichen, String hinweis, String stilklasse) {
         Button knopf = new Button(zeichen);
         knopf.setTooltip(TooltipFabrik.geteilt(hinweis));
+        knopf.setAccessibleText(hinweis);
         // Schrift, Farbe und Hover stehen in der CSS-Datei (.symbol-knopf + .aktion-*): in jeder Zeile und jedem Zustand gleich.
         knopf.getStyleClass().addAll("symbol-knopf", stilklasse);
         // Runde 14: ein Symbol schrumpft nie zu „...“ (auch nicht in einer noch nicht ausgelegten Tabellenzeile)

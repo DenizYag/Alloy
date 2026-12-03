@@ -134,7 +134,49 @@ final class OptionenAnsicht extends VBox {
                 de.studienplaner.service.DatenOrtText.zeile(angaben.ort().sicherungsordner(), angaben.ort().sicherungStandard()),
                 vorgemerkt.sicherungsordnerNeu(), knopf -> DatenOrdnerDialog.sicherungsordnerAendern(getScene().getWindow(), angaben, knopf),
                 knopf -> DatenOrdnerDialog.sicherungsordnerStandard(angaben, knopf), neu);
+        wiederherstellenZeile(angaben, neu);
         ordner.getChildren().add(grauerText(letzteZeile));
+        if (de.studienplaner.service.DatenOrdnerPruefung.gleichesLaufwerk(geoeffnet, angaben.ort().sicherungsordner())) {
+            ordner.getChildren().add(grauerText(de.studienplaner.service.DatenOrtText.GLEICHES_LAUFWERK));
+        }
+    }
+
+    /** Die dritte Zeile im Ordner-Raster: einen Export wählen und für den nächsten Start zur Wiederherstellung vormerken. */
+    private void wiederherstellenZeile(DatenOrdnerDialog.Angaben angaben, Runnable neu) {
+        Label name = Formularbausteine.beschriftung(de.studienplaner.service.DatenOrtText.WIEDERHERSTELLEN_TITEL);
+        name.setMinWidth(ORDNER_NAME_BREITE);
+        name.setPrefWidth(ORDNER_NAME_BREITE);
+        List<de.studienplaner.service.DatenExport.Eintrag> exporte = de.studienplaner.service.DatenExport.alle(angaben.ort());
+        ComboBox<de.studienplaner.service.DatenExport.Eintrag> auswahl = new ComboBox<>(javafx.collections.FXCollections.observableArrayList(exporte));
+        auswahl.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(de.studienplaner.service.DatenExport.Eintrag e) {
+                return e == null ? "" : de.studienplaner.service.DatenOrtText.sicherung(e.zeit(), e.verdaechtig());
+            }
+
+            @Override
+            public de.studienplaner.service.DatenExport.Eintrag fromString(String text) {
+                return null;
+            }
+        });
+        Formularbausteine.platzhalterAuswahl(auswahl, exporte.isEmpty() ? de.studienplaner.service.DatenOrtText.KEINE_SICHERUNG
+                : de.studienplaner.service.DatenOrtText.SICHERUNG_WAEHLEN);
+        auswahl.setDisable(exporte.isEmpty());
+        VBox text = new VBox(2, auswahl);
+        if (de.studienplaner.service.DatenWiederherstellung.vorgemerkt(angaben.ort())) {
+            text.getChildren().add(grauerText(de.studienplaner.service.DatenOrtText.WIEDERHERSTELLEN_VORGEMERKT));
+        }
+        Button knopf = new Button(de.studienplaner.service.DatenOrtText.AUS_SICHERUNG);
+        knopf.setDisable(exporte.isEmpty());
+        knopf.setOnAction(event -> {
+            if (DatenOrdnerDialog.ausSicherungWiederherstellen(angaben, auswahl.getValue(), knopf)) {
+                neu.run();
+            }
+        });
+        ordnerRaster.addRow(ordnerRaster.getRowCount(), name, text, knopf);
+        for (javafx.scene.Node n : List.of(name, text, knopf)) {
+            GridPane.setValignment(n, VPos.CENTER);
+        }
     }
 
     private void datenOrtZeile(String titel, String wert, de.studienplaner.service.DatenOrtDatei.Wunsch wunsch,

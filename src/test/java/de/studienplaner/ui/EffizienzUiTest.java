@@ -45,7 +45,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({BeispielProfil.class, EffizienzService.class, ProduktivService.class, LebenService.class, MaterialplanService.class, NachholenService.class,
         LernplanService.class, KalenderService.class, JobService.class, ModulService.class, FehlversuchService.class, StudiengangService.class,
-        KlausurService.class, EinstellungService.class, ModulbereichService.class, EffizienzUiTest.Uhr.class})
+        KlausurService.class, EinstellungService.class, ModulbereichService.class,
+        de.studienplaner.service.KarteikartenService.class, de.studienplaner.service.ZieleService.class,
+        de.studienplaner.service.KarriereService.class, de.studienplaner.service.WunschService.class,
+        de.studienplaner.service.LernTimerService.class, EffizienzUiTest.Uhr.class})
 @Tag("ui")
 class EffizienzUiTest {
 

@@ -7,11 +7,11 @@ import java.util.List;
 import java.util.Optional;
 
 /** Die Materialpläne der Module (höchstens einer je Modul). */
-public interface MaterialplanRepository extends JpaRepository<Materialplan, Long> {
+public interface MaterialplanRepository extends JpaRepository<Materialplan, Long>, ProfilDaten {
 
     Optional<Materialplan> findByModulId(Long modulId);
 
     List<Materialplan> findByStudiengangId(Long studiengangId);
 
-    void deleteByModulId(Long modulId);
+    void deleteByStudiengangId(Long studiengangId);
 }

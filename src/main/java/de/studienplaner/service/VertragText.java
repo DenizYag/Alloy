@@ -40,6 +40,25 @@ public final class VertragText {
     public static final String LEER = "Noch kein Vertrag: Lege unter „Einnahmen und Ausgaben“ einen monatlichen Eintrag an und schalte „"
             + SCHALTER + "“ ein.";
     public static final String BEARBEITEN = "Vertrag bearbeiten";
+
+    public static final String VORSCHLAEGE = "Mögliche Verträge";
+    public static final String VORSCHLAEGE_LEER = "Keine Vorschläge: Wiederkehrende Zahlungen, die die App erkennt, und monatliche Ausgaben ohne Laufzeit"
+            + " erscheinen hier.";
+    public static final String UEBERNEHMEN = "Übernehmen";
+    public static final String AUSBLENDEN = "Ausblenden";
+    public static final String GRUND_LAUFZEIT = "Laufzeit fehlt";
+    public static final String GRUND_ERKANNT = "Wiederkehrende Zahlung erkannt";
+    public static final String UEBERNEHMEN_LAUFZEIT_HILFE = "Öffnet den Eintrag, damit du „" + SCHALTER + "“ einschalten kannst.";
+    public static final String UEBERNEHMEN_ERKANNT_HILFE = "Legt einen monatlichen Eintrag an und öffnet ihn.";
+    public static final String AUSBLENDEN_HILFE = "Der Vorschlag erscheint nicht wieder. Deine Buchungen bleiben unverändert.";
+
+    public static String vorschlaege(int n) {
+        return n + (n == 1 ? " Vorschlag" : " Vorschläge");
+    }
+
+    public static String seit(LocalDate seit) {
+        return "seit " + TAG.format(seit);
+    }
     public static final String GEKUENDIGT = "gekündigt";
 
     public static final String UEBERSICHT = "Übersicht";

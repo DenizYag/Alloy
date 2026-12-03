@@ -1,7 +1,6 @@
 # Projektübersicht Studienplaner
 
-Stand: Blöcke 1 bis 3, 4a, 4b, 4b-4, 4c, Menü 3 x 3 und Arbeit (Job-Profile, Einsätze, Status, Statistik, Stundenkonto), dazu
-die Korrekturrunden bis 23, Prognose (Wertung, Notenrechnung, Seite) und Runde 25 (einheitliches Rechtspanel) und die Prognose-Seite, dazu Stine-Import/Lernplaner Teil A, Läufe L1 bis L6, N4 bis N8 und „LP statt CP“. N10 (Menü-Listen vollständig lesbar). 1846 Tests, alle grün.
+Stand: 3790 Tests (gezählt: `@Test` in `src/test`), alle grün. Die Liste aller Runden steht in `docs/REGELN-DETAIL.md`.
 Diese Datei erklärt in einfachen Sätzen, wie das Programm aufgebaut ist. Sie ist zum Nachschlagen und zum Erklären im
 Vorstellungsgespräch gedacht.
 
@@ -120,6 +119,24 @@ Vorstellungsgespräch gedacht.
 | Block H | Leben: Gewicht, Schlaf, Fitness-Import (CSV/JSON), Kalorien und BMI, Finanzen; Kalender-Art Sport. Details: `docs/REGELN-DETAIL.md` (Block H). |
 
 Alle Seiten sind gebaut (keine Kachel ist mehr gesperrt).
+
+### Lifestyle, Karriere, Ziele (Runde 15)
+
+Neue Bereiche mit Karriere (Bewerbungen, Ziel-Erinnerung), Ziele und Gewohnheiten (Habits mit Heatmap), Karteikarten (Anki-Import), Lernzeit, Notizen je Modul, Verträge, Sparziele, Erste Schritte und Jahresrückblick („Dein Jahr“). Dazu Akzentfarbe je Profil, Glas-Panels und die Arbeit-Übersicht mit Kennzahlen (`BereichKennzahlen`, `ArbeitUebersichtText`). Texte stehen in `KarriereText`, `VertragText`, `MotivationText`.
+
+### Runde 16
+
+| Thema | Klassen |
+|-------|---------|
+| Verträge | `VertragErkennung` schlägt Verträge aus bestehenden Buchungen vor. |
+| Fenster | `FensterMass` merkt und prüft Größe und Lage, kleine Bildschirme werden berücksichtigt. |
+| Fehler | `FehlerProtokoll` schreibt eine Logdatei, `FehlerFaenger` (ui) fängt unerwartete Fehler ab. |
+| Export | `IcsExport` (Kalender als ICS, Texte in `IcsText`), `NotenPdf` (Notenübersicht als PDF, Texte in `NotenPdfText`). |
+| Karteikarten | `KartenKacheln` und `KartenText`. |
+| Daten | `DatenBeenden.zwischenExport` (Export während die App lange läuft), Sicherung wählen in `DatenOrdnerDialog` (mit `DatenOrdnerPruefung`). |
+| Suche | `Schnellsuche` mit weiteren Quellen. |
+| Aufräumen | Löschen von Modulen und Modulbereichen räumt abhängige Daten auf (`ModulService`, `ModulbereichService`, `MaterialplanRepository`). |
+| Oberfläche | Karriere-Layout, Profil-Seite und Barrierefreiheit (`KarriereAnsicht`, `ProfilSeite`, `Formularbausteine`). |
 
 ---
 
@@ -290,7 +307,7 @@ Der Kalender nimmt Klausuren automatisch aus den Versuchen (Schlüssel `klausur-
 
 ---
 
-## 7. Tests (1162, alle grün)
+## 7. Tests (3790, alle grün)
 
 | Art | Beispiele | Was wird geprüft? |
 |-----|-----------|-------------------|

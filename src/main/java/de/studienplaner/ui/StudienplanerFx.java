@@ -206,9 +206,8 @@ public class StudienplanerFx extends Application {
         navigationen();
         // Runde 11 (offen A4): scheitert der Aufbau einer Seite, sagt das Statusband es; ins Log nur Klasse und Stelle, nie die Meldung (Daten)
         nav.aufbauFehlerSetzen((ziel, fehler) -> {
-            org.slf4j.LoggerFactory.getLogger(StudienplanerFx.class).error("Seite {} nicht aufgebaut: {} bei {}", ziel,
-                    fehler.getClass().getName(), java.util.Arrays.stream(fehler.getStackTrace())
-                            .filter(s -> s.getClassName().startsWith("de.studienplaner")).findFirst().map(Object::toString).orElse("?"));
+            org.slf4j.LoggerFactory.getLogger(StudienplanerFx.class).error("Seite {} nicht aufgebaut: {}", ziel,
+                    de.studienplaner.service.FehlerProtokoll.kurz(fehler));
             Statusband.zeigen(MeldungBox.Typ.FEHLER, de.studienplaner.service.NavigationText.seiteNichtGeoeffnet(ziel));
         });
         himmel = new SternenHimmel(1280, 820);
@@ -257,7 +256,21 @@ public class StudienplanerFx extends Application {
         BorderPane fenster = new BorderPane(wurzel);
         fenster.setTop(new FensterLeiste(stage, this::beendenFragen));
         fenster.getStyleClass().add("fenster-rahmen");
-        Scene szene = new Scene(fenster, 1280, 820 + FensterLeiste.HOEHE);
+        var flaeche = javafx.stage.Screen.getPrimary().getVisualBounds();
+        double faktor = de.studienplaner.service.FensterMass.faktor(flaeche.getWidth(), flaeche.getHeight());
+        Scene szene;
+        if (faktor < 1) {
+            // Kleiner Bildschirm: Layouts bleiben 1280 x 820, nur das Bild wird verkleinert.
+            // Die Pane-Wurzel trägt .root (Hintergrund, Akzentfarbe); das Fenster selbst wird nicht mehr von ihr vergrößert.
+            fenster.setManaged(false);
+            fenster.resize(1280, 820 + FensterLeiste.HOEHE);
+            fenster.getTransforms().add(new javafx.scene.transform.Scale(faktor, faktor, 0, 0));
+            szene = new Scene(new javafx.scene.layout.Pane(fenster), 1280 * faktor, (820 + FensterLeiste.HOEHE) * faktor);
+            stage.setX(flaeche.getMinX());
+            stage.setY(flaeche.getMinY());
+        } else {
+            szene = new Scene(fenster, 1280, 820 + FensterLeiste.HOEHE);
+        }
         szene.getStylesheets().add(getClass().getResource("/studienplaner.css").toExternalForm());
         // Eine zentrale Leerklick-Regel für alle Seiten (Leerklick).
         Leerklick.installieren(szene);
@@ -278,6 +291,7 @@ public class StudienplanerFx extends Application {
         notifyPreloader(new StartAnimation.Fertig()); // Runde 10: die Startanimation endet erst, wenn das Fenster steht
         Vorwaermen.imLeerlauf(); // die erste Seite jeder Art soll nicht das Zehnfache der folgenden kosten
         preisTaktStarten();
+        exportTaktStarten();
         erinnerungenStarten();
         javafx.application.Platform.runLater(this::wiederherstellenAnbieten);
     }
@@ -648,7 +662,7 @@ public class StudienplanerFx extends Application {
                     var daten = de.studienplaner.service.BereichKennzahlen.arbeitEingabe(spring.getBean(de.studienplaner.service.JobService.class),
                             spring.getBean(de.studienplaner.service.KarriereService.class), aktuellesProfil.getId());
                     zeigeUnterseite(new BereichsUebersicht(gruppe, schritt, nav::geheZu, de.studienplaner.service.BereichKennzahlen.arbeitBlick(daten),
-                            de.studienplaner.service.BereichKennzahlen.arbeitKarten(daten)), ziel);
+                            de.studienplaner.service.BereichKennzahlen.arbeitKarten(daten), de.studienplaner.service.BereichKennzahlen.arbeitVerlauf(daten)), ziel);
                 }));
         nav.registrieren(Navigationsziel.LERN_TIMER, () -> zeigeUnterseite(new LernTimerSeite(timerSteuerung(), this::profilNummer), Navigationsziel.LERN_TIMER));
         // Lifestyle: eine Seite mit Reitern; jedes Thema öffnet sie beim passenden Reiter
@@ -847,6 +861,51 @@ public class StudienplanerFx extends Application {
             preisTakt.shutdownNow();
             preisTakt = null;
         }
+    }
+
+    /**
+     * Runde 16 (B1): läuft die App lange (Tray), entsteht alle 2 h ein SQL-Export, aber nur bei geändertem Stand ({@code DatenBeenden.zwischenExport}).
+     * Eigener Daemon-Thread, nie der FX-Thread; Fehler ins Log nur kurz ({@code FehlerProtokoll}), nie ins Statusband.
+     */
+    private java.util.concurrent.ScheduledExecutorService exportTakt;
+
+    private void exportTaktStarten() {
+        if (datenStart.ort().isEmpty()) {
+            return;
+        }
+        exportTakt = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(arbeit -> {
+            Thread t = new Thread(arbeit, "zwischen-export");
+            t.setDaemon(true);
+            return t;
+        });
+        exportTakt.scheduleWithFixedDelay(() -> {
+            try {
+                de.studienplaner.service.DatenBeenden.zwischenExport(datenStart.ort().get(), datenStart.winzig(),
+                        spring.getBean(de.studienplaner.service.DatenStandService.class).aktuell(),
+                        datei -> spring.getBean(org.springframework.jdbc.core.JdbcTemplate.class)
+                                .execute(de.studienplaner.service.DatenExport.skriptBefehl(datei)),
+                        java.time.LocalDateTime.now());
+            } catch (RuntimeException fehler) {
+                LOG.warn("Zwischen-Export fehlgeschlagen: {}", de.studienplaner.service.FehlerProtokoll.kurz(fehler));
+            }
+        }, 2, 2, java.util.concurrent.TimeUnit.HOURS);
+    }
+
+    /** Vor dem Schließen der Datenbank: ein laufender Export darf fertig werden (höchstens 30 s), ein geplanter entfällt. */
+    private void exportTaktAnhalten() {
+        if (exportTakt == null) {
+            return;
+        }
+        exportTakt.shutdown();
+        try {
+            if (!exportTakt.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                exportTakt.shutdownNow();
+            }
+        } catch (InterruptedException unterbrochen) {
+            exportTakt.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+        exportTakt = null;
     }
 
     private void beenden() {
@@ -1356,6 +1415,7 @@ public class StudienplanerFx extends Application {
     @Override
     public void stop() {
         preisTaktAnhalten();
+        exportTaktAnhalten(); // vor DatenBeenden: ein Export läuft nie in das Schließen der Datenbank
         if (erinnerungen != null) {
             erinnerungen.anhalten();
         }

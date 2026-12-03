@@ -1,5 +1,7 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.FensterText;
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.model.Abschluss;
 import de.studienplaner.model.Studiengang;
 import de.studienplaner.service.EinstellungService;
@@ -57,7 +59,7 @@ final class OnboardingFenster implements EntwurfAblauf {
     private final StackPane inhalt = new StackPane();
     private final SchrittAnzeige anzeige = new SchrittAnzeige(SCHRITTE, this::geheZuSchritt);
     private final Formularbausteine.GrundKnopf weiter;
-    private final Button zurueck = new Button("Zurück");
+    private final Button zurueck = new Button(AnsichtText.ZURUECK);
     private BereichKarten karten;
     private Set<String> gewaehlt = Set.copyOf(BereicheAbschnitt.mitUnterbereichen().stream().map(b -> b.schluessel()).toList());
     private int schritt;
@@ -85,7 +87,7 @@ final class OnboardingFenster implements EntwurfAblauf {
         this.einstellungen = einstellungen;
         this.entwurf = new EntwurfSteuerung(entwuerfe, null);
         this.erstellt = erstellt;
-        Button knopf = new Button("Weiter");
+        Button knopf = new Button(AnsichtText.WEITER);
         knopf.getStyleClass().add("hauptknopf");
         knopf.setOnAction(e -> weiter());
         weiter = new Formularbausteine.GrundKnopf(knopf);
@@ -128,7 +130,7 @@ final class OnboardingFenster implements EntwurfAblauf {
         }
         geburtsdatum.valueProperty().addListener((o, a, b) -> aenderung());
         zurueck.setOnAction(e -> geheZuSchritt(schritt - 1));
-        Button abbrechen = new Button("Abbrechen");
+        Button abbrechen = new Button(FensterText.ABBRECHEN);
         abbrechen.setOnAction(e -> schliessenFragen());
         Region luecke = new Region();
         HBox.setHgrow(luecke, Priority.ALWAYS);
@@ -278,9 +280,9 @@ final class OnboardingFenster implements EntwurfAblauf {
 
     private Node schrittZusammenfassung() {
         VBox box = new VBox(8, Formularbausteine.ueberschrift("Alles bereit"));
-        box.getChildren().add(new Label("Name: " + name.getText().strip()));
-        box.getChildren().add(new Label("Bereiche: " + String.join(", ", BereicheAbschnitt.mitUnterbereichen().stream()
-                .filter(b -> gewaehlt.contains(b.schluessel())).map(b -> b.name()).toList())));
+        box.getChildren().add(new Label(AnsichtText.zusammenfassungName(name.getText().strip())));
+        box.getChildren().add(new Label(AnsichtText.zusammenfassungBereiche(String.join(", ", BereicheAbschnitt.mitUnterbereichen().stream()
+                .filter(b -> gewaehlt.contains(b.schluessel())).map(b -> b.name()).toList()))));
         return box;
     }
 

@@ -5013,3 +5013,35 @@
 .badge.stufe-text-gold { -fx-text-fill: -stufe-gold; -fx-border-color: -stufe-gold; }
 .badge.stufe-text-diamant { -fx-text-fill: -stufe-diamant; -fx-border-color: -stufe-diamant; }
 .jahr-raster, .jahr-raster > .viewport { -fx-background-color: transparent; }
+
+/* Runde 16 – Arbeit-Übersicht */
+.arbeit-verlauf {
+    -fx-background-color: -token-flaeche;
+    -fx-background-radius: 12;
+    -fx-border-color: -token-rand;
+    -fx-border-radius: 12;
+    -fx-padding: 12 16 12 16;
+}
+
+.arbeit-verlauf-wert {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -token-text;
+}
+
+.arbeit-verlauf-text {
+    -fx-font-size: 12px;
+    -fx-text-fill: -token-text-grau;
+}
+
+.arbeit-balken-aktuell {
+    -fx-background-color: -token-akzent;
+    -fx-background-radius: 4;
+}
+
+.arbeit-balken-alt {
+    -fx-background-color: -token-rand;
+    -fx-background-radius: 4;
+}
+
+/* Runde 16 – Profil */

@@ -1,5 +1,6 @@
 package de.studienplaner.ui;
 
+import de.studienplaner.service.AnsichtText;
 import de.studienplaner.service.KoerperRechner;
 import de.studienplaner.service.LebenRechnung;
 import de.studienplaner.service.LebenService;
@@ -206,7 +207,7 @@ final class KoerperAnsicht extends BorderPane implements Verlassbar {
         Optional<KoerperRechner.Ergebnis> e = dienst.koerperErgebnis(profilId);
         if (e.isEmpty()) {
             Hyperlink link = HilfeLink.aktion("Gewicht eintragen ›", zumGewicht);
-            ergebnis.getChildren().addAll(new Label("Für die Rechnung fehlt noch ein Gewicht."), link);
+            ergebnis.getChildren().addAll(new Label(AnsichtText.FUER_DIE_RECHNUNG_FEHLT_NOCH), link);
             return;
         }
         KoerperRechner.Ergebnis r = e.get();

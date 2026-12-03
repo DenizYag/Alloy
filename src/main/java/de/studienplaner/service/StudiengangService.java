@@ -774,6 +774,6 @@ public class StudiengangService {
         // findById liefert ein Optional: entweder den Studiengang oder "nichts gefunden".
         return repository.findById(studiengangId)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "Das Profil mit der Id " + studiengangId + " wurde nicht gefunden."));
+                        "Das Profil wurde nicht gefunden."));
     }
 }
